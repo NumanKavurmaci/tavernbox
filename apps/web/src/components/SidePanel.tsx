@@ -1,7 +1,7 @@
 import type { GameEvent } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { t } from '../i18n.ts';
-import { abilityName, checkMath, checkTitle, clock, conditionEnds, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
+import { abilityName, checkMath, checkTitle, clock, conditionNote, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { AutomaticId, EquipChange, GameView, PartyMember, RestChoices as Choices } from '../model.ts';
 import { featureIcon } from '../featureIcons.ts';
@@ -208,7 +208,7 @@ function CharacterSheet(props: {
                 <Icon name={conditionIcon([termName(condition.id)])} className="icon-condition" />
                 <span className="skill-name">
                   {termName(condition.id)}
-                  <small className="item-note">{[condition.source, conditionEnds(condition.ends)].filter(Boolean).join(' · ')}</small>
+                  <small className="item-note">{conditionNote(condition)}</small>
                 </span>
               </li>
             ))}
@@ -457,7 +457,7 @@ function RollLog({ events }: { events: readonly GameEvent[] }) {
           </li>
         ) : (
           <li key={event.seq} className={`log-item ${event.success ? 'success' : 'failure'}`}>
-            <span className="log-total">{event.total}</span>
+            <span className="log-total">{noDie(event) ? '–' : event.total}</span>
             <span className="log-body">
               <span className="log-title">{checkTitle(event)}</span>
               <span className="log-math">

@@ -25,7 +25,7 @@ export function classIcon(className: string): IconName {
 }
 
 /** The mark of someone these conditions hold; `conditions` are their names on the screen. */
-export const conditionIcon = (conditions: readonly string[]): IconName => (conditions.includes('Poisoned') ? 'poison-bottle' : 'evil-eyes');
+export const conditionIcon = (conditions: readonly string[]): IconName => (conditions.includes('Unconscious') ? 'night-sleep' : conditions.includes('Poisoned') ? 'poison-bottle' : 'evil-eyes');
 
 export function abilityIcon(ability: string): IconName | null {
   return known(ability) ? ability : null;

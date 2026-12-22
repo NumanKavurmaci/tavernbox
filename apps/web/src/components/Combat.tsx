@@ -1,5 +1,7 @@
 import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
+import { Powers, SlotStars } from '../battle/Powers.tsx';
 import { CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
@@ -10,7 +12,7 @@ import { featureIcon } from '../featureIcons.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
 import { signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
-import type { GameView, PlayerCommand } from '../model.ts';
+import type { GameView, PartyMember, PlayerCommand } from '../model.ts';
 import { Icon } from './Icon.tsx';
 
 type Combatant = CombatView['combatants'][number];
@@ -404,7 +406,10 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
         : t('Sıra bekleniyor.')}
     </p>
   );
-  const shared = { combat, names, actorName: current?.name ?? '', disabled: game.status !== 'open' };
+  // While the game waits for somebody's die, the server takes no other move.
+  // Whoever this player acts for shows what they have left; between turns it is their own character. Nobody else's.
+  const shown = mayAct ? currentMember : game.party.find((member) => member.isMe);
+  const shared = { combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) };
 
   // On the map the controls stay in place when the turn passes on, so that the map does too.
   if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
@@ -467,6 +472,65 @@ function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost 
   );
 }
 
+/** The spell slot and the points that what is being aimed would take. */
+function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolean, costs: SorceryOptions['costs'] = {}): { slot: number | null; points: Record<string, number> } {
+  if (armed?.kind === 'attack') return { slot: armed.onHit?.slotLevel ?? null, points: {} };
+  if (armed?.kind === 'spell') return { slot: armed.slotLevel, points: { 'sorcery-points': armed.metamagic.reduce((total, id) => total + (costs[id] ?? 0), 0) } };
+  // A feature with uses of its own takes one; Lay on Hands takes as much as it is told to.
+  if (armed?.kind === 'feature' && !runs(armed.option) && armed.option.feature !== 'lay-on-hands') return { slot: null, points: { [armed.option.feature]: 1 } };
+  return { slot: null, points: {} };
+}
+
+/** The dice and the reach of a choice for the note about it. */
+const factsOf = (rolls: RollPreview | null | undefined, reach: string | null, area?: AreaOption | null): NonNullable<MoveInfo['facts']> => [
+  [t('Menzil'), reach],
+  [t('Alan'), area && SHAPE_NAMES[area.shape.kind](area.shape)],
+  [t('İsabet zarı'), rolls?.attack !== undefined && `d20${signed(rolls.attack)}`],
+  [t('Hasar'), rolls?.damage?.map(({ dice, type }) => `${dice}${type ? ` ${termName(type)}` : ''}`).join(' + ')],
+  [t('İyileştirme'), rolls?.healing && `${rolls.healing} HP`],
+  ['Save', rolls?.save && `${rolls.save.ability.toUpperCase()}, DC ${rolls.save.dc}${rolls.save.half ? ` (${t('başarırsa yarısı')})` : ''}`],
+];
+const reachOf = (feet: number | undefined): string | null => (!feet ? null : feet <= 5 ? 'Touch' : `${feet} ft`);
+
+function attackInfo(option: AttackOption): MoveInfo {
+  const { reach, range } = option;
+  return {
+    name: option.name,
+    kind: kindsOf(option).map(({ label }) => label).filter(Boolean).join(' · '),
+    cost: markOf(option.cost),
+    facts: factsOf(
+      { attack: option.attackBonus, damage: [{ dice: option.damage, type: option.damageType }] },
+      [reach ? `${reach} ft` : null, range ? `${range.normal} / ${range.long} ft` : null].filter(Boolean).join(' · '),
+    ),
+    text: { table: 'item', key: option.weapon },
+  };
+}
+
+function spellInfo(option: SpellOption): MoveInfo {
+  const slot = option.level === 0 || option.free || option.divine || option.again ? null : (option.slotLevels[0] ?? null);
+  const own = option.area?.origin === 'self';
+  return {
+    name: option.name,
+    kind: [option.level === 0 ? 'Cantrip' : `Lv ${option.level}`, option.concentration && 'Concentration'].filter(Boolean).join(' · '),
+    cost: option.time,
+    slot,
+    price: option.level > 0 && slot === null ? t('Slot harcamaz') : null,
+    facts: factsOf(option.rolls?.[slot ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
+    text: { table: 'spell', key: option.spell },
+  };
+}
+
+const itemInfo = (option: ItemOption, options: TurnOptions): MoveInfo => ({
+  name: option.name,
+  kind: t('{count} adet', { count: option.count }),
+  cost: itemCost(option, options),
+  facts: factsOf(option.rolls, reachOf(option.range)),
+  text: { table: 'item', key: option.item },
+});
+
+/** The kinds of move, one of which is open at a time. */
+type Tab = 'attack' | 'spells' | 'features' | 'items' | 'moves';
+
 /** The small line under a feature's name; nothing when there is nothing to say. */
 function FeatureNote({ parts }: { parts: ReadonlyArray<string | null> }) {
   const said = parts.map((part) => part?.replace(/^ · /, '')).filter(Boolean);
@@ -484,10 +548,14 @@ function TurnControls(props: {
   wrap?: (controls: MapControls, turn: ReactNode) => ReactNode;
   /** Shown in place of the choices while it is not this player's turn. */
   waiting?: ReactNode;
+  /** The character whose spell slots and points this player may see here. */
+  member: PartyMember | null;
 }) {
-  const { combat, options, names, actorName, disabled, send, wrap, waiting } = props;
+  const { combat, options, member, names, actorName, disabled, send, wrap, waiting } = props;
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
+  const [tab, setTab] = useState<Tab>('attack');
+  const tip = useMoveTip();
   const sides = new Map(combat.combatants.map((combatant) => [combatant.id, combatant.side]));
   const nameOf = (id: string) => names.get(id) ?? id;
 
@@ -500,6 +568,7 @@ function TurnControls(props: {
   useEffect(() => {
     setArmed(null);
     setGoal(null);
+    tip.close();
   }, [options]);
 
   // Aiming and walking take turns on the map.
@@ -789,28 +858,97 @@ function TurnControls(props: {
       option.targets.length === 0 && !option.extra && all.findIndex((other) => other.weapon === option.weapon && other.targets.length === 0) === index,
   );
 
+  const featureInfo = (option: FeatureOption): MoveInfo => {
+    const area = option.areas ? null : option.area;
+    return {
+      name: termName(featureKey(option)),
+      kind: placeOf(option),
+      cost: featureCost(option),
+      price: [priceOf(option), runs(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
+      facts: factsOf(option.rolls, area?.origin === 'self' ? 'Self' : reachOf(area?.range ?? option.range), area),
+      text: { table: 'feature', key: featureKey(option) },
+    };
+  };
 
-  const turn = waiting ?? (
+  const tabs = (
+    [
+      { id: 'attack', name: t('Saldırı'), icon: 'attack', filled: options.attacks.length > 0 },
+      { id: 'spells', name: t('Büyü'), icon: 'spell', filled: options.spells.length > 0 },
+      { id: 'features', name: t('Özellik'), icon: 'feature', filled: options.features.length > 0 },
+      { id: 'items', name: t('Eşya'), icon: 'round-potion', filled: options.items.length > 0 },
+      { id: 'moves', name: t('Diğer'), icon: 'sprint', filled: options.standardActions.length > 0 || Boolean(options.help) || Boolean(options.escapes?.length) },
+    ] satisfies Array<{ id: Tab; name: string; icon: IconName; filled: boolean }>
+  ).filter(({ filled }) => filled);
+  /** The kind last looked at stays open from turn to turn, as long as there is something in it. */
+  const open = armed ? null : (tabs.find(({ id }) => id === tab) ?? tabs[0])?.id;
+  /** The slots of a level where one is chosen, with the one that would go. */
+  const starsOf = (level: number, spend: boolean): ReactNode => {
+    const slot = member?.spellSlots.find((one) => one.level === level);
+    return slot ? <SlotStars slot={slot} spend={spend ? 1 : 0} /> : 'slot';
+  };
+  const powers = member && <Powers member={member} {...spendingOf(armed, runs, options.metamagic?.costs)} />;
+
+  const turn = waiting ? (
+    <div className="turn">
+      <div className="turn-head">
+        {waiting}
+        {powers}
+      </div>
+    </div>
+  ) : (
     <div className="turn">
       <div className="turn-head">
         <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
         <TurnPurse options={options} walk={goalCost ?? 0} />
+        {powers}
       </div>
+
+      {!armed && (
+        <div className="turn-tabs">
+          {tabs.map(({ id, name, icon }) => (
+            <button key={id} type="button" className={`ghost small${open === id ? ' armed' : ''}`} aria-pressed={open === id} onClick={() => setTab(id)}>
+              <span className="turn-name">
+                <Icon name={icon} />
+                {name}
+              </span>
+            </button>
+          ))}
+          <button type="button" className="turn-end" disabled={disabled} onClick={() => run({ type: 'end_turn', actorId })}>
+            {t('Turu bitir')}
+          </button>
+        </div>
+      )}
 
       {!options.canAct && <p className="hint">{t('Bu karakter şu an hamle yapamıyor.')}</p>}
 
-      {(usable.length > 0 || outOfReach.length > 0) && (
+      {!armed && ((goal && goalCost) || options.canStand) && (
+        <div className="turn-buttons turn-walk">
+          {goal && goalCost && (
+            <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
+              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{t('Buraya yürü')}</ButtonName>
+              <small>{goalCost} ft</small>
+            </button>
+          )}
+          {options.canStand && (
+            <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>
+              <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
+            </button>
+          )}
+        </div>
+      )}
+
+      {open === 'attack' && (
         <div className="turn-group">
-          <h5 lang="en">Attack</h5>
           <div className="turn-buttons">
             {usable.map((option) => (
               <button
                 key={[option.weapon, ...kindsOf(option).map(({ key }) => key)].join(':')}
                 type="button"
-                className={`ghost small${armed?.kind === 'attack' && armed.option === option ? ' armed' : ''}`}
+                className="ghost small"
                 disabled={disabled}
+                {...tip.about(attackInfo(option))}
                 onClick={() =>
-                  armed?.option === option ? setArmed(null) : setArmed({
+                  setArmed({
                     kind: 'attack',
                     option,
                     twoHanded: false,
@@ -840,7 +978,7 @@ function TurnControls(props: {
               </button>
             ))}
             {outOfReach.map((option) => (
-              <button key={option.weapon} type="button" className="ghost small" disabled title={t('Menzilde hedef yok')}>
+              <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: t('Menzilde hedef yok') })}>
                 <ButtonName icon={weaponIcon(option.weapon)}>{option.name}</ButtonName>
               </button>
             ))}
@@ -848,17 +986,17 @@ function TurnControls(props: {
         </div>
       )}
 
-      {options.spells.length > 0 && (
+      {open === 'spells' && (
         <div className="turn-group">
-          <h5 lang="en">Spells</h5>
           <div className="turn-buttons">
             {options.spells.map((option) => (
               <button
                 key={`${option.spell}:${option.divine === true}:${option.again === true}`}
                 type="button"
-                className={`ghost small${armed?.kind === 'spell' && armed.option === option ? ' armed' : ''}`}
+                className="ghost small"
                 disabled={disabled}
-                onClick={() => (armed?.option === option ? setArmed(null) : armSpell(option))}
+                {...tip.about(spellInfo(option))}
+                onClick={() => armSpell(option)}
               >
                 <ButtonName icon={spellIcon(option.spell)} cost={option.time}>{option.name}</ButtonName>
                 <small lang="en">
@@ -872,17 +1010,17 @@ function TurnControls(props: {
         </div>
       )}
 
-      {options.features.length > 0 && (
+      {open === 'features' && (
         <div className="turn-group">
-          <h5 lang="en">Features</h5>
           <div className="turn-buttons">
             {options.features.map((option) => (
               <button
                 key={[featureKey(option), option.ally, option.choices, option.targets].join(':')}
                 type="button"
-                className={`ghost small${armed?.kind === 'feature' && armed.option === option ? ' armed' : ''}`}
+                className="ghost small"
                 disabled={disabled}
-                onClick={() => (armed?.option === option ? setArmed(null) : armFeature(option))}
+                {...tip.about(featureInfo(option))}
+                onClick={() => armFeature(option)}
               >
                 <ButtonName icon={featureIcon(featureKey(option))} cost={featureCost(option)}>
                   {termName(featureKey(option))}
@@ -895,17 +1033,17 @@ function TurnControls(props: {
         </div>
       )}
 
-      {options.items.length > 0 && (
+      {open === 'items' && (
         <div className="turn-group">
-          <h5>{t('Eşyalar')}</h5>
           <div className="turn-buttons">
             {options.items.map((option) => (
               <button
                 key={option.item}
                 type="button"
-                className={`ghost small${armed?.kind === 'item' && armed.option === option ? ' armed' : ''}`}
+                className="ghost small"
                 disabled={disabled}
-                onClick={() => (!option.targets ? useOn(option) : setArmed(armed?.option === option ? null : { kind: 'item', option }))}
+                {...tip.about(itemInfo(option, options))}
+                onClick={() => (option.targets ? setArmed({ kind: 'item', option }) : useOn(option))}
               >
                 <ButtonName icon={consumableIcon(option.item)} cost={itemCost(option, options)}>
                   <span lang="en">{option.name}</span>
@@ -1139,7 +1277,9 @@ function TurnControls(props: {
                         onClick={() => setArmed({ ...armed, onHit: { option: spell, slotLevel: level } })}
                       >
                         {spell.name}
-                        <small>Lv {level} slot</small>
+                        <small>
+                          Lv {level} {starsOf(level, false)}
+                        </small>
                       </button>
                     )),
                   ])}
@@ -1166,6 +1306,7 @@ function TurnControls(props: {
             <SpellChoice
               state={armed}
               sorcery={options.metamagic ?? null}
+              starsOf={starsOf}
               nameOf={nameOf}
               onMap={wrap !== undefined}
               area={leap ? { choose: null, placed } : area && { choose: area.choose ?? null, placed }}
@@ -1297,28 +1438,8 @@ function TurnControls(props: {
         </div>
       )}
 
+      {open === 'moves' && (
       <div className="turn-group">
-        <h5>{t('Hareket')}</h5>
-        <div className="turn-buttons">
-          {goal && goalCost && (
-            <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
-              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{t('Buraya yürü')}</ButtonName>
-              <small>{goalCost} ft</small>
-            </button>
-          )}
-          {wrap && steps.length > 0 && !goal && !armed && <span className="hint">{t('Gideceğin kareyi haritadan seç.')}</span>}
-          {options.canStand && (
-            <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>
-              <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
-            </button>
-          )}
-          {steps.length === 0 && !options.canStand && (
-            <span className="hint">{t('Hareket kalmadı.')}</span>
-          )}
-        </div>
-      </div>
-
-      <div className="turn-group turn-last">
         <div className="turn-buttons" lang="en">
           {options.standardActions.map((entry) => (
             <button
@@ -1326,6 +1447,7 @@ function TurnControls(props: {
               type="button"
               className="ghost small"
               disabled={disabled}
+              {...tip.about({ name: termName(entry.action), kind: entry.haste ? 'Haste' : null, cost: entry.bonus ? 'bonus' : 'action', text: { table: 'action', key: entry.action } })}
               onClick={() =>
                 run({
                   type: 'action',
@@ -1343,24 +1465,24 @@ function TurnControls(props: {
           {options.help && (
             <button
               type="button"
-              className={`ghost small${armed?.kind === 'help' ? ' armed' : ''}`}
+              className="ghost small"
               disabled={disabled}
-              onClick={() => setArmed(armed?.kind === 'help' ? null : { kind: 'help', option: { targets: options.help ?? [] } })}
+              {...tip.about({ name: 'Help', cost: 'action', facts: factsOf(null, reachOf(5)), text: { table: 'action', key: 'help' } })}
+              onClick={() => setArmed({ kind: 'help', option: { targets: options.help ?? [] } })}
             >
               <ButtonName icon={ACTION_ICONS.help} cost="action">Help</ButtonName>
             </button>
           )}
           {options.escapes?.map((hold) => (
-            <button key={hold} type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'escape', actorId, from: hold })}>
+            <button key={hold} type="button" className="ghost small" disabled={disabled} {...tip.about({ name: HOLDS[hold].name, cost: 'action', text: { table: 'action', key: hold } })} onClick={() => run({ type: 'escape', actorId, from: hold })}>
               <ButtonName icon={HOLD_ICONS[hold]} cost="action">{HOLDS[hold].name}</ButtonName>
               <small lang={currentLanguage()}>{HOLDS[hold].note}</small>
             </button>
           ))}
         </div>
-        <button type="button" disabled={disabled} onClick={() => run({ type: 'end_turn', actorId })}>
-          {t('Turu bitir')}
-        </button>
       </div>
+      )}
+      {tip.note}
     </div>
   );
   return wrap
@@ -1542,6 +1664,7 @@ function SpellChoice(props: {
   state: Extract<Armed, { kind: 'spell' }>;
   /** Sorcery Points and what they can do; null for everyone but Sorcerers. */
   sorcery: SorceryOptions | null;
+  starsOf: (level: number, spend: boolean) => ReactNode;
   nameOf: (id: string) => string;
   /** Targets are chosen on the map and not here. */
   onMap: boolean;
@@ -1551,7 +1674,7 @@ function SpellChoice(props: {
   onChange: (state: Armed) => void;
   onCast: (targets: string[]) => void;
 }) {
-  const { state, sorcery, nameOf, onMap, area, disabled, onChange, onCast } = props;
+  const { state, sorcery, starsOf, nameOf, onMap, area, disabled, onChange, onCast } = props;
   const { option } = state;
   const limit = spellTargetLimit(state);
   const single = limit === 1;
@@ -1586,7 +1709,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === level}
               onClick={() => onChange({ ...state, slotLevel: level, picked: [] })}
             >
-              Lv {level} slot
+              Lv {level} {starsOf(level, state.slotLevel === level)}
             </button>
           ))}
         </div>

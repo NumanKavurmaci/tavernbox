@@ -183,8 +183,10 @@ export function withPoison(game: Game, name: string, args: unknown): unknown {
 const GAME_LINE = /^\s*(?:\[(?:rules engine|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({])/i;
 /** A line that may still turn into one. */
 const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
+/** The same between other words: "[rest: Short Rest]". */
+const GAME_NOTE = /\[(?:rules engine|gm|party|check|save|roll|player|rest|heal|[a-z]+(?:_[a-z]+)+)\b[^\]\n]*\]? ?/gi;
 
-/** Passes streamed text on without the lines that only the game may write. */
+/** Passes streamed text on without what only the game may write. */
 export class StoryFilter {
   private line = '';
   private shown = 0;
@@ -196,16 +198,22 @@ export class StoryFilter {
     for (const part of delta.split(/(?<=\n)/)) {
       this.line += part;
       if (this.line.endsWith('\n')) out += this.close();
-      else if (this.shown > 0 || !(GAME_LINE.test(this.line) || MAYBE_GAME_LINE.test(this.line))) {
-        out += this.line.slice(this.shown);
-        this.shown = this.line.length;
-      }
+      else if (this.shown > 0 || !(GAME_LINE.test(this.line) || MAYBE_GAME_LINE.test(this.line))) out += this.show();
     }
     return out;
   }
 
   end(): string {
     return this.close();
+  }
+
+  /** The new part of the line, up to a bracket that is still open or has only just closed. */
+  private show(): string {
+    const fresh = this.line.slice(this.shown);
+    const open = fresh.lastIndexOf('[');
+    const ready = open >= 0 && !/\][^]/.test(fresh.slice(open)) ? fresh.slice(0, open) : fresh;
+    this.shown += ready.length;
+    return ready.replace(GAME_NOTE, '');
   }
 
   private close(): string {
@@ -216,7 +224,9 @@ export class StoryFilter {
       this.held.push(line.trim());
       return '';
     }
-    return line.slice(shown);
+    const rest = line.slice(shown).replace(GAME_NOTE, '');
+    // A line that held nothing else leaves no empty line behind.
+    return shown === 0 && line.trim() && !rest.trim() ? '' : rest;
   }
 }
 
@@ -231,4 +241,25 @@ export function writtenCalls(lines: readonly string[], tools: ReadonlySet<string
       return [{ name: name!, args }];
     }),
   );
+}
+
+/** Leaves out the paragraphs the players have already read in this turn. */
+export function unsaid(text: string, told: string): string {
+  const known = new Set(told.split(/\n+/).map((part) => part.trim()));
+  return text
+    .split(/(?<=\n)/)
+    .filter((part) => part.trim().length < 40 || !known.has(part.trim()))
+    .join('');
+}
+
+/** A magic item is handed over by its index, which the model leaves out: the one its story named, or else the first. */
+export function withOffer(game: Game, name: string, args: unknown): unknown {
+  const { find: id, index } = (args ?? {}) as { find?: unknown; index?: unknown };
+  const find = name === 'give_items' && id !== undefined ? game.pendingFinds.find((entry) => entry.id === id) : undefined;
+  if (!find) return args;
+  if (!find.offers) return find.tier !== 'gear' ? { name: find.what.slice(0, 40), ...(args as object), index: undefined } : args;
+  if (find.offers.includes(String(index))) return args;
+  const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const told = plain(`${String((args as { name?: unknown }).name ?? '')} ${narrations(game).slice(-2).join(' ')}`);
+  return { ...(args as object), index: find.offers.find((offer) => told.includes(offer)) ?? find.offers[0] };
 }

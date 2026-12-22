@@ -1,4 +1,5 @@
 import type { PartyMember } from '../model.ts';
+import { isMockBattle } from './battle.ts';
 
 /**
  * A short scripted scene for the demo table. It exists so the screens can be
@@ -114,6 +115,13 @@ export const MOCK_PARTY: readonly PartyMember[] = MOCK_MEMBERS.map((member) => (
   spellSlots: [],
   spells: [],
   resources: member.resources ?? [],
+  // The demo fight lends Doran spells of every shape, so he has something to cast them with.
+  ...(isMockBattle() && member.id === 'doran'
+    ? {
+        spellSlots: [{ level: 1, left: 3, max: 4 }, { level: 2, left: 3, max: 3 }, { level: 3, left: 1, max: 2 }],
+        resources: [{ key: 'sorcery-points', left: 3, max: 5 }, { key: 'innate-sorcery', left: 1, max: 2 }],
+      }
+    : {}),
 }));
 
 export interface MockBeat {

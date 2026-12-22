@@ -75,6 +75,7 @@ import {
 } from './classes.ts';
 import type { ArmorDef, ConditionId, Content, DamageType, Size, WeaponDef } from './content.ts';
 import { itemUse } from './items.ts';
+import { title } from './names.ts';
 import {
   BACKGROUNDS,
   backgroundPick,
@@ -1541,16 +1542,92 @@ export function spanOf(hours: number): ConditionSpan {
 
 const SPANS: readonly ConditionSpan[] = ['short', 'long', 'cure'];
 
+/** A saving throw that is still to come: its ability, its DC and what failing it deals. */
+export interface OwedSave {
+  ability: Ability;
+  dc: number;
+  damage?: { dice: string; type?: DamageType; half?: boolean };
+}
+
 /** A condition a character carries between fights. */
 export interface LastingCondition {
   id: ConditionId;
   /** What gave it, as the players know it. */
   source: string;
   ends: ConditionSpan;
+  /** It holds only as long as the character also has this other condition: "Unconscious while Poisoned in this way". */
+  rides?: ConditionId;
+  /** It ends when the character takes damage. */
+  wakes?: boolean;
+  /** The character's Speed is halved while it lasts. */
+  slows?: boolean;
+  /** The save is made again with every day that passes: `left` more successes end the condition, a failure deals the damage. */
+  daily?: OwedSave & { left: number };
+  /** Nothing is felt yet: the save comes at midnight, unless the condition is ended first. Nobody sees it on the character until then. */
+  latent?: OwedSave;
 }
 
-/** The conditions the rules follow outside a fight. Any other ends with the fight that gave it. */
-export const LASTING_CONDITIONS: readonly ConditionId[] = ['poisoned'];
+/** What a condition that lasts does to a character between fights. */
+interface LastingRule {
+  /** The character cannot act: no ability checks, no spells, no features. */
+  helpless?: boolean;
+  /** Disadvantage on ability checks. */
+  hampers?: boolean;
+  /** Saving throws with these abilities fail. */
+  failSaves?: readonly Ability[];
+}
+
+const OUT_COLD: LastingRule = { helpless: true, failSaves: ['str', 'dex'] };
+
+/**
+ * The conditions the rules follow outside a fight, and what each does there.
+ * Any other ends with the fight that gave it. Blinded, Charmed, Deafened and
+ * Frightened are kept and shown, and what they mean for the story is the GM's
+ * to tell.
+ */
+const LASTING_RULES: Partial<Record<ConditionId, LastingRule>> = {
+  poisoned: { hampers: true },
+  blinded: {},
+  charmed: {},
+  deafened: {},
+  frightened: {},
+  incapacitated: { helpless: true },
+  paralyzed: OUT_COLD,
+  petrified: OUT_COLD,
+  stunned: OUT_COLD,
+  unconscious: OUT_COLD,
+};
+
+export const LASTING_CONDITIONS = Object.keys(LASTING_RULES) as ConditionId[];
+
+/**
+ * Why the character cannot attempt anything outside a fight, when it cannot:
+ * it is dead, at 0 Hit Points, or held by a condition that takes its actions.
+ */
+export function cannotAct(character: Pick<Character, 'conditions' | 'hp' | 'dead'>): string | undefined {
+  if (character.dead) return 'dead';
+  if (character.hp <= 0) return 'unconscious at 0 Hit Points';
+  const [helpless] = conditionsThat(character, (rule) => rule.helpless);
+  return helpless && title(helpless);
+}
+
+/** The lasting conditions the character feels: one that is still latent is not among them. */
+export const feltConditions = (character: Pick<Character, 'conditions'>): LastingCondition[] => (character.conditions ?? []).filter((condition) => !condition.latent);
+
+/** The felt conditions for which `rule` holds: "cannot act", "Disadvantage on checks", "fails this save". */
+export function conditionsThat(character: Pick<Character, 'conditions'>, rule: (rule: LastingRule) => boolean | undefined): ConditionId[] {
+  return feltConditions(character).filter((condition) => rule(LASTING_RULES[condition.id] ?? {})).map((condition) => condition.id);
+}
+
+/**
+ * The conditions that are left when those that match end. One that rides on
+ * another goes with it. The same rule serves a character between fights and a
+ * creature in one.
+ */
+export function conditionsLeft<T extends { id: ConditionId; rides?: ConditionId; latent?: unknown }>(conditions: readonly T[], match: (condition: T) => boolean): T[] {
+  const left = conditions.filter((condition) => !match(condition));
+  return left.filter((entry) => entry.rides === undefined || left.some((lead) => lead.id === entry.rides && !lead.latent));
+}
 
 /**
  * Puts a lasting condition on the character. The same condition does not
@@ -1559,19 +1636,20 @@ export const LASTING_CONDITIONS: readonly ConditionId[] = ['poisoned'];
  */
 export function afflict(character: Character, sheet: CharacterSheet, condition: LastingCondition): boolean {
   if (!LASTING_CONDITIONS.includes(condition.id) || sheet.conditionImmunities.includes(condition.id)) return false;
-  const held = character.conditions?.find((entry) => entry.id === condition.id);
+  // What is still latent is a matter of its own: it neither replaces what is felt nor is replaced by it.
+  const held = character.conditions?.find((entry) => entry.id === condition.id && Boolean(entry.latent) === Boolean(condition.latent));
   if (held && SPANS.indexOf(held.ends) >= SPANS.indexOf(condition.ends)) return false;
   character.conditions = [...(character.conditions ?? []).filter((entry) => entry !== held), { ...condition }];
   return true;
 }
 
-/** Ends the lasting conditions that match. Returns the ones that ended. */
+/** Ends the lasting conditions that match, and those that held only while they did. Returns the ones that ended. */
 export function relieve(character: Character, match: (condition: LastingCondition) => boolean): LastingCondition[] {
-  const ended = (character.conditions ?? []).filter(match);
-  const left = (character.conditions ?? []).filter((condition) => !match(condition));
+  const before = character.conditions ?? [];
+  const left = conditionsLeft(before, match);
   if (left.length > 0) character.conditions = left;
   else delete character.conditions;
-  return ended;
+  return before.filter((condition) => !left.includes(condition));
 }
 
 /**
@@ -2123,8 +2201,12 @@ export interface CharacterView {
   heroicInspiration: number;
   portent?: number[];
   longEffects: LongEffect[];
-  /** Outside a fight: the conditions the character carries, each with what ends it. In a fight the combat view has them. */
-  conditions?: LastingCondition[];
+  /**
+   * Outside a fight: the conditions the character feels, each with what ends
+   * it. A poison that still waits is not among them, and no saving throw DC
+   * is. In a fight the combat view has them.
+   */
+  conditions?: Array<Pick<LastingCondition, 'id' | 'source' | 'ends' | 'rides' | 'wakes' | 'slows'>>;
   settings: CharacterSettings;
   /** The settings that mean something for this character, each with its current state. */
   automatic: AutomaticView[];
@@ -2194,6 +2276,7 @@ export function characterView(character: Character, content: Content, party: rea
   if (pact && !attacks.some((attack) => attack.weapon === pact.index)) attacks.push(weaponAttack(sheet, pact, { unarmored }));
   attacks.push(weaponAttack(sheet, UNARMED, { unarmored }));
   const next = XP_FOR_LEVEL[sheet.level + 1];
+  const felt = feltConditions(character);
   return {
     id: character.id,
     build: structuredClone(character.build),
@@ -2219,7 +2302,7 @@ export function characterView(character: Character, content: Content, party: rea
     heroicInspiration: Number(character.heroicInspiration),
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
     longEffects: character.longEffects.map((effect) => ({ ...effect })),
-    ...(character.conditions?.length ? { conditions: character.conditions.map((condition) => ({ ...condition })) } : {}),
+    ...(felt.length > 0 ? { conditions: felt.map(({ id, source, ends, rides, wakes, slows }) => ({ id, source, ends, ...(rides ? { rides } : {}), ...(wakes ? { wakes } : {}), ...(slows ? { slows } : {}) })) } : {}),
     settings: { ...character.settings },
     automatic: automatics(
       sheet,

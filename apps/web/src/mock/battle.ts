@@ -55,7 +55,7 @@ export const MOCK_BATTLE = {
       ...['dash', 'disengage', 'dodge', 'hide'].map((action) => ({ action, bonus: false })),
       ...['dash', 'disengage', 'hide'].map((action) => ({ action, bonus: true })),
     ],
-    canEscape: false, canStand: false, features: [],
+    canEscape: false, canStand: false, features: [{ feature: 'innate-sorcery', cost: 'bonus', uses: 1 }],
     // One spell of each shape, so that all of them can be tried on the map.
     spells: [
       spell('fireball', 'Fireball', 3, { shape: { kind: 'sphere', feet: 20 }, range: 150, origin: 'point', who: 'all' }, '8d6', 'fire'),

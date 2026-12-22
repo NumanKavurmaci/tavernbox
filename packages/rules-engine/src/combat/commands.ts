@@ -4,6 +4,7 @@ import { COMPANIONS, COMPANION_IDS, CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_C
 import type { ConditionId, DamageType, LegendaryAction, MonsterAction, MonsterAttack, RangeBand, Size, WeaponDef } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
 import { parseDice } from '../dice.ts';
+import { title } from '../names.ts';
 import { findLineage } from '../origins.ts';
 import type { Rng } from '../rng.ts';
 import {
@@ -556,7 +557,6 @@ function strikesInMelee(ctx: Ctx, actor: Combatant, target: Combatant, def: Weap
 }
 
 /** "trip-attack" as it is written in the log: "Trip Attack". */
-const titleOf = (id: string): string => id.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
 /** What a maneuver does to the creature it hit, after the damage. */
 function maneuverRider(ctx: Ctx, actor: Combatant, target: Combatant, maneuver: ManeuverId): void {
@@ -722,7 +722,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const maneuver = s.maneuver && MANEUVERS[s.maneuver] === 'hit' && resource(actor, 'superiority-dice') > 0 ? s.maneuver : undefined;
   if (maneuver) {
     spendSuperiority(ctx, actor, maneuver, [target.id]);
-    if (maneuver !== 'sweeping-attack') extra(superiorityDie, damageType, titleOf(maneuver));
+    if (maneuver !== 'sweeping-attack') extra(superiorityDie, damageType, title(maneuver));
   }
   if (feint) extra(superiorityDie, damageType, 'Feinting Attack');
   const lunge = s.melee && s.attackAction ? effect(actor, 'lunging') : undefined;
@@ -2778,7 +2778,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (resource(actor, 'superiority-dice') < 1) throw new RuleError('no-uses', `${actor.name} has no Superiority Dice left`);
       const first = targets[0];
       const ally = (near = true): Combatant => {
-        if (!first || first.id === actor.id || hostile(actor, first) || !isActive(first)) throw new RuleError('invalid-target', `${titleOf(id)} needs an ally`);
+        if (!first || first.id === actor.id || hostile(actor, first) || !isActive(first)) throw new RuleError('invalid-target', `${title(id)} needs an ally`);
         if (near) within30(first);
         return first;
       };
@@ -2835,7 +2835,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
           return;
         }
         default:
-          throw new RuleError('wrong-time', `${titleOf(id)} is not used as a command of its own`);
+          throw new RuleError('wrong-time', `${title(id)} is not used as a command of its own`);
       }
     }
     case 'mantle-of-inspiration': {
@@ -3301,6 +3301,8 @@ function endOfTurn(ctx: Ctx, c: Combatant): void {
         ...(state.endsOnDamage ? { endsOnDamage: true } : {}),
         ...(state.sourceId ? { sourceId: state.sourceId } : {}),
         ...(state.concentrationOf ? { concentrationOf: state.concentrationOf } : {}),
+        // Turned to stone for good by a creature's gaze or bite: only a cure brings the victim back.
+        ...(state.becomes === 'petrified' && !state.concentrationOf && !state.until ? { lasting: 'cure' as const } : {}),
       });
     }
   }

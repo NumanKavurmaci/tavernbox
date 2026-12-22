@@ -1,0 +1,69 @@
+import { currentLanguage, t } from '../i18n.ts';
+
+/** Which text to look up for a move; `item` is a weapon or something from the pack. */
+export type MoveText = { table: 'spell' | 'item' | 'feature' | 'action'; key: string };
+
+/** What the rule data has no text of its own for: the actions, some uses of a feature, the potions. */
+const OWN: Readonly<Record<string, string>> = {
+  dash: t('Bu tur hızın kadar daha yürüyebilirsin.'),
+  disengage: t('Bu tur düşmanların yanından ayrılman Opportunity Attack’a yol açmaz.'),
+  dodge: t('Sıradaki turuna kadar sana yapılan saldırılar Disadvantage ile atılır, sen de Dexterity save’lerini Advantage ile atarsın.'),
+  hide: t('DC 15 Dexterity (Stealth) check atarsın. Başarırsan görünmez sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca ya da bulununca biter.'),
+  help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
+  grapple: t('Seni tutan yaratıktan kurtulmayı denersin.'),
+  net: t('Üstündeki ağdan kurtulmayı denersin.'),
+  burning: t('Yere yatıp üstündeki ateşi söndürürsün.'),
+  unarmed: t('Yumruk, tekme ya da kafa darbesi. Hasar yerine hedefi tutmayı (Grapple) ya da itmeyi (Shove) de seçebilirsin.'),
+  'divine-spark': t('30 ft içindeki bir yaratığı iyileştirirsin ya da ona Constitution save attırıp Necrotic ya da Radiant hasar verirsin. 1 Channel Divinity harcar.'),
+  'turn-undead': t('30 ft içindeki Undead yaratıklar Wisdom save atar. Başarısız olan 1 dakika boyunca Frightened ve Incapacitated olur, senden kaçar. 1 Channel Divinity harcar.'),
+  'divine-sense': t('60 ft içindeki Celestial, Fiend ve Undead yaratıkların yerini ve türünü bilirsin. 1 Channel Divinity harcar.'),
+  'patient-defense': t('Disengage yaparsın. 1 Focus Point harcarsan aynı anda Dodge da yaparsın.'),
+  'step-of-the-wind': t('Dash yaparsın. 1 Focus Point harcarsan aynı anda Disengage de yaparsın.'),
+  'breath-weapon': t('Atalarının nefesini üflersin: Cone ya da Line içindeki herkes Dexterity save atar, başaran yarım hasar alır.'),
+  'clouds-jaunt': t('30 ft içinde gördüğün boş bir yere ışınlanırsın.'),
+  'beasts-strike': t('Yoldaşına Beast’s Strike yaptırırsın.'),
+  'psychic-teleportation': t('Bir Psionic Energy Die atarsın ve zardaki her sayı için 10 ft uzağa kadar gördüğün boş bir yere ışınlanırsın.'),
+  'battle-medic': t('Healer’s Kit’in bir kullanımını harcar; hedef bir Hit Point Die atıp iyileşir.'),
+  'telekinetic-shove': t('30 ft içinde gördüğün bir yaratık Strength save atar. Başarısız olursa onu 5 ft çeker ya da itersin.'),
+  'potion-of-heroism': t('İçen 10 Temporary Hit Points alır ve Bless etkisine girer.'),
+  'potion-of-speed': t('İçen 1 dakika boyunca Haste etkisine girer.'),
+  'potion-of-invulnerability': t('İçen 1 dakika boyunca bütün hasara karşı Resistance kazanır.'),
+  'potion-of-resistance': t('İçen, zarla belirlenen bir hasar türüne karşı Resistance kazanır.'),
+  'potion-of-invisibility': t('İçen Invisible olur. Saldırınca ya da büyü yapınca biter.'),
+  'potion-of-flying': t('İçen, yürüme hızı kadar uçabilir.'),
+  'potion-of-poison': t('Zehirdir: içen hasar alır, save’de başarısız olursa Poisoned olur.'),
+  'potion-of-vitality': t('Poisoned durumunu kaldırır.'),
+  'elixir-of-health': t('Blinded, Deafened, Paralyzed ve Poisoned durumlarını kaldırır.'),
+  antitoxin: t('Zehirlenmeye karşı save’lerini Advantage ile atarsın.'),
+  'poison-basic': t('Silahına sürersin: 1 dakika içinde Piercing ya da Slashing hasar veren ilk isabetin 1d4 Poison hasar ekler.'),
+  acid: t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Acid hasar alır.'),
+  'alchemists-fire': t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Fire hasar alır ve ateşi söndürene kadar her turunun başında yanar.'),
+};
+const HEALING_POTION = t('İçen, yanında yazan zar kadar Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.');
+
+/** Features that are a spell under another name. */
+const AS_SPELLS: ReadonlySet<string> = new Set(['spiritual-weapon', 'dragons-breath']);
+
+type Table = Readonly<Record<string, string>>;
+/** The rule texts are large, so they come with the first move somebody asks about. */
+const load = async () => {
+  const [{ default: spells }, { default: equipment }, { default: features }, { default: core }] = await (currentLanguage() === 'en'
+    ? Promise.all([import('@dnd/srd-data/en/spells.json'), import('@dnd/srd-data/en/equipment.json'), import('@dnd/srd-data/en/features.json'), import('@dnd/srd-data/en/core.json')])
+    : Promise.all([import('@dnd/srd-data/tr/spells.json'), import('@dnd/srd-data/tr/equipment.json'), import('@dnd/srd-data/tr/features.json'), import('@dnd/srd-data/tr/core.json')]));
+  return { spell: spells as Table, item: equipment as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table };
+};
+let texts: ReturnType<typeof load> | undefined;
+
+/** Features are filed under their class: "rage" is "barbarian-rage", and not "barbarian-relentless-rage". */
+const featureText = (table: Table, key: string): string | undefined =>
+  table[key] ?? table[Object.keys(table).filter((id) => id.endsWith(`-${key}`)).sort((a, b) => a.length - b.length)[0] ?? ''];
+
+/** What a move does, in the table's language; null when nothing is written about it. */
+export async function moveText({ table, key }: MoveText): Promise<string | null> {
+  if (key.startsWith('potion-of-healing')) return HEALING_POTION;
+  const own = OWN[key.startsWith('unarmed') ? 'unarmed' : key];
+  if (own || table === 'action') return own ?? null;
+  const all = await (texts ??= load());
+  if (table === 'feature' && !AS_SPELLS.has(key)) return featureText(all.feature, key) ?? null;
+  return all[table === 'item' ? 'item' : 'spell'][key] ?? null;
+}

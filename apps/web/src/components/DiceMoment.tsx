@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
-import { checkSubject, extraMath, rollOutcome, rollVerdict } from '../labels.ts';
+import { checkSubject, extraMath, noDie, rollOutcome, rollVerdict } from '../labels.ts';
 import type { LandedRoll } from '../model.ts';
 
 const TUMBLE_MS = 800;
@@ -32,7 +32,7 @@ export function DiceMoment({ check, onDone }: { check: LandedRoll | null; onDone
 
   useEffect(() => {
     if (!check) return;
-    const still = prefersReducedMotion();
+    const still = prefersReducedMotion() || noDie(check) !== null;
     setLanded(still);
     const tumble = still
       ? undefined
@@ -52,6 +52,7 @@ export function DiceMoment({ check, onDone }: { check: LandedRoll | null; onDone
   if (!check) return null;
   const verdict = rollVerdict(check);
   const outcome = verdict === null ? 'counted' : verdict.good ? 'success' : 'failure';
+  const unrolled = noDie(check);
   // Nothing is added to a Death Saving Throw.
   const bare = check.type === 'fight_roll' && check.roll === 'death';
 
@@ -66,18 +67,22 @@ export function DiceMoment({ check, onDone }: { check: LandedRoll | null; onDone
         <span className="dice-who">{check.characterName}</span>
         <span className="dice-subject">{checkSubject(check)}</span>
         {check.reason && <span className="dice-reason">{check.reason}</span>}
-        <span className="dice-row" aria-hidden="true">
-          {check.rolls.map((value, index) => {
-            const counted = !landed || check.rolls.indexOf(check.natural) === index;
-            return (
-              <span key={index} className={`d20${landed ? '' : ' d20-tumbling'}${counted ? '' : ' d20-dropped'}`}>
-                {landed ? value : face}
-              </span>
-            );
-          })}
-        </span>
+        {!unrolled && (
+          <span className="dice-row" aria-hidden="true">
+            {check.rolls.map((value, index) => {
+              const counted = !landed || check.rolls.indexOf(check.natural) === index;
+              return (
+                <span key={index} className={`d20${landed ? '' : ' d20-tumbling'}${counted ? '' : ' d20-dropped'}`}>
+                  {landed ? value : face}
+                </span>
+              );
+            })}
+          </span>
+        )}
         <span className="dice-math" aria-hidden={!landed}>
-          {landed && !bare ? (
+          {unrolled ? (
+            unrolled
+          ) : landed && !bare ? (
             <>
               {check.natural} {check.modifier < 0 ? '−' : '+'} {Math.abs(check.modifier)}
               {(check.extra ?? []).map(extraMath)} = <strong>{check.total}</strong>

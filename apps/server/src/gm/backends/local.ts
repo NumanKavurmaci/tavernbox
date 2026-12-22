@@ -1,8 +1,8 @@
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, lootQuestion, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, closingReminder, harmMove, harmQuestion, hideEnemyNumbers, mayBeHarm, sortQuestion, sortedMove, type Move } from './local-guide.ts';
+import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, lootQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { LOCAL_GUIDE, STORY_OPTIONS, actorId, closingReminder, downMove, harmMove, harmQuestion, hideEnemyNumbers, mayBeHarm, sortQuestion, sortedMove, type Move } from './local-guide.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 
@@ -115,17 +115,19 @@ async function findElsewhere(settings: GmSettings, wanted: string | undefined): 
 const MAX_REASON = 80;
 
 /** The arguments with what the kind of move settles, and a reason that fits. */
-function tidied(name: string, args: unknown, move: Move | undefined): unknown {
+function tidied(name: string, args: unknown, move: Move | undefined, finds: boolean): unknown {
   if (typeof args !== 'object' || args === null) return args;
   const { reason, gp, from } = args as { reason?: unknown; gp?: unknown; from?: unknown };
   // Ids of a scenario are written with hyphens, which the model turns into underscores.
   const ids = Object.entries(args).filter(([key, value]) => ['flag', 'reward', 'clock', 'encounter'].includes(key) && typeof value === 'string');
   const { items: _items, gp: _gp, from: _from, ...found } = args as Record<string, unknown>;
-  const isFind = name === 'give_items' && ('find' in args || (move?.sets?.tool === name && 'find' in move.sets.args));
+  const isFind = finds && name === 'give_items' && ('find' in args || (move?.sets?.tool === name && 'find' in move.sets.args));
   const handed = from !== undefined || (move?.sets?.tool === name && 'from' in move.sets.args);
   return {
     ...(move?.fills?.tool === name && !('poison' in args) && !('against' in args) ? move.fills.args : {}),
     ...(isFind ? found : args),
+    // Nothing waits: the model takes a thing of the story for a find.
+    ...(name === 'give_items' && !finds ? { find: undefined, name: undefined, note: undefined, index: undefined } : {}),
     ...Object.fromEntries(ids.map(([key, value]) => [key, (value as string).replaceAll('_', '-')])),
     ...(handed && !isFind && typeof gp === 'number' ? { gp: Math.abs(gp) } : {}),
     ...(typeof reason === 'string' && reason.length > MAX_REASON ? { reason: `${reason.slice(0, MAX_REASON - 1).trimEnd()}…` } : {}),
@@ -173,6 +175,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   const actor = actorId(game);
   /** Calls refused in this turn, and whether another try is pointless. */
   let refused = 0;
+  /** What the players have read in this turn. */
+  let story = '';
   let errors = 0;
   /** Set once the model was told which tool fits. */
   let shown = false;
@@ -237,6 +241,27 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     return YES.test(answer) ? undefined : giftRefusal;
   };
 
+  /** Has the model write the arguments of a due tool and nothing else. */
+  const compel = async ({ id, thinking }: LocalModel, due: readonly string[]): Promise<{ id: string; name: string; json: string } | undefined> => {
+    const which = due.length > 1 ? await quick(model!, `${turn}\n\nDo not play the turn. Which tool does the last line of the log call for?\n${due.map((name, index) => `${index + 1}. ${name}`).join('\n')}\nAnswer with the number alone.`) : '1';
+    const name = due[Number(/\d/.exec(which)?.[0] ?? 1) - 1] ?? due[0]!;
+    if (!names.has(name)) return undefined;
+    const reply = await client.chat.completions.create({
+      model: id,
+      messages: [...messages!, { role: 'user', content: `Do not tell anything yet: ${name} has to be called first. Call ${name} now, and write nothing else.` }],
+      tools,
+      max_tokens: 400,
+      temperature: 0,
+      // LM Studio takes no response_format beside tools, and without the tools its prompt cache is lost.
+      tool_choice: 'required',
+      ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
+    });
+    const [choice] = reply.choices;
+    const call = choice?.message.tool_calls?.find((entry) => entry.type === 'function' && entry.function.name === name);
+    const json = call?.type === 'function' ? call.function.arguments : /\{[\s\S]*\}/.exec(choice?.message.content ?? '')?.[0];
+    return json ? { id: '', name, json } : undefined;
+  };
+
   /** Asks once. Null when the model thought without coming to an answer. */
   const ask = async ({ id, thinking }: LocalModel, messages: OpenAI.ChatCompletionMessageParam[], onText: (text: string) => void) => {
     const mayStop = !answerAtOnce && thinking?.includes('off') === true;
@@ -295,7 +320,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   return async (results, onText) => {
     model ??= await findLocalModel(settings);
     if (!messages) {
-      move = await sort(model);
+      move = downMove(game) ?? (await sort(model));
       if (move?.reply) return reply(move.reply[game.language], STORY_OPTIONS[game.language], onText);
       due = move?.must;
       messages = [rules, { role: 'user', content: `${turn}${closingReminder(game, move)}` }];
@@ -306,6 +331,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       messages.push(answer);
       if (isError) continue;
       due = undefined;
+      if (text.includes('FAILURE')) answer.content += '\n\nThe attempt FAILED: what the player wanted does not come about, in no part. Tell how it goes wrong.';
       const next = move?.then;
       if (next?.after === call.name && !text.includes('FAILURE') && !results.some((other) => other.call.name === next.must)) {
         due = [next.must];
@@ -321,7 +347,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const said = messages;
     const answered = async (tell: (text: string) => void) => {
       const first = await ask(model!, said, tell);
-      if (first) return first;
+      const silent = first !== null && !first.text.trim() && first.pieces.length === 0;
+      if (first && !(silent && said.at(-1)?.role === 'tool')) return first;
       // After a tool has answered the model may fall silent, and does so again when it is asked the same.
       if (said.at(-1)?.role === 'tool') said.push({ role: 'user', content: 'Now tell the players, as story, what came of it.' });
       answerAtOnce = true;
@@ -329,26 +356,30 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     };
     // While a tool is due the players see nothing: the story would tell what has not been rolled.
     // In a fight a move without tools is held back too: with a call beside it, it tells of a victory nobody won.
-    const held = due !== undefined || move?.only?.length === 0;
+    // So is a second part of the story, which can repeat the first.
+    const held = due !== undefined || move?.only?.length === 0 || story.trim() !== '';
     let answer = await answered(held ? () => {} : onText);
     if (due && answer.pieces.length === 0) {
-      said.push({ role: 'assistant', content: answer.text }, { role: 'user', content: `Nothing of that has happened, and the players have not seen it: you have not called ${due.join(' or ')}. Call it now, then tell the story anew.` });
-      // Coins the record knows nothing of are not told.
-      const watched = due.includes('give_items');
+      // Told, but not done, and the players have not seen it. Asked again the model often tells it again: here it only fills in the call.
+      const piece = await compel(model, due);
       due = undefined;
-      answer = await answered(watched ? () => {} : onText);
-      if (watched && answer.pieces.length === 0 && /\bGP\b|altın|gold|coin/i.test(answer.text)) return notSo(onText);
-      if (watched) onText(answer.text);
+      if (!piece) return notSo(onText);
+      answer = { ...answer, text: '', pieces: [piece] };
+      told = false;
     } else if (due || (held && answer.pieces.length > 0)) {
       answer.text = '';
       told = false;
-    } else if (held) onText(answer.text);
+    } else if (held) {
+      answer.text = unsaid(answer.text, story);
+      onText(answer.text);
+    }
+    story += `\n${answer.text}`;
     const { text, pieces, usage } = answer;
 
     // Gemma 4 can send one call twice in the same answer, which would deal its damage twice.
     const once = new Map(pieces.filter(Boolean).map((piece) => [`${piece.name} ${piece.json}`, piece]));
     const calls: ToolCall[] = [...once.values()].map(({ id, name, json }, index) => {
-      const args = withPoison(game, name, tidied(name, parseArgs(json), move));
+      const args = withPoison(game, name, withOffer(game, name, tidied(name, parseArgs(json), move, game.pendingFinds.length > 0)));
       return { id: id || `call_${said.length}_${index}`, name, args, refuse: () => refusal(name, args) };
     });
     if (calls.length > 0) {

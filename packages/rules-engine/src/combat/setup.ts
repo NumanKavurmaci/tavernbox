@@ -1,6 +1,8 @@
 import { ABILITIES, ABILITY_NAMES, abilityModifier, type AbilityScores } from '../abilities.ts';
 import {
   afflict,
+  feltConditions,
+  relieve,
   armorClass,
   deriveSheet,
   hitPointMaximum,
@@ -19,6 +21,7 @@ import { combineRollModes, rollD20 } from '../d20.ts';
 import type { Decisions } from '../decisions.ts';
 import { rollDice } from '../dice.ts';
 import { itemUse } from '../items.ts';
+import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
 import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
@@ -74,8 +77,10 @@ export function characterCombatant(character: Character, content: Content, zone:
     conditions: [
       ...(down ? [{ id: 'unconscious' as const, source: 'dying' }, { id: 'prone' as const, source: 'dying' }] : []),
       // What the character brings along, such as Poisoned from a trap: it is still there after the fight.
-      ...(character.conditions ?? []).map((condition) => ({ id: condition.id, source: condition.source, lasting: condition.ends })),
+      ...feltConditions(character).map(({ id, source, ends, latent: _latent, wakes, ...carried }) => ({ id, source, lasting: ends, ...(wakes ? { endsOnDamage: true } : {}), ...carried })),
     ],
+    // A poison that waits for midnight: it does nothing in the fight, and a cure in the fight still undoes it.
+    ...(character.conditions?.some((condition) => condition.latent) ? { dormant: character.conditions.filter((condition) => condition.latent) } : {}),
     effects: character.longEffects.map((effect) =>
       effect.id === 'aid' ? { id: effect.id, value: effect.hpBonus } : effect.id === 'inspired' ? { id: effect.id, value: effect.die } : { id: effect.id },
     ),
@@ -336,7 +341,6 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
 
 /** Class features that give Advantage on Initiative. */
 const INITIATIVE_EDGES = ['remarkable-athlete', 'feral-instinct'] as const;
-const title = (id: string): string => id.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 /** Rolls Initiative and starts the first turn. */
 export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decisions): CommandResult {
@@ -448,9 +452,11 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     longEffects,
   };
   // Conditions that outlast the fight stay; whatever was cured in it is gone.
-  for (const state of combatant.conditions) {
-    if (state.lasting) afflict(next, sheet, { id: state.id, source: state.source, ends: state.lasting });
+  for (const waiting of combatant.dormant ?? []) afflict(next, sheet, waiting);
+  for (const { id, source, lasting, endsOnDamage, rides, slows, daily } of combatant.conditions) {
+    if (lasting) afflict(next, sheet, { id, source, ends: lasting, ...(endsOnDamage ? { wakes: true } : {}), ...(rides ? { rides } : {}), ...(slows ? { slows } : {}), ...(daily ? { daily } : {}) });
   }
+  relieve(next, () => false);
   // What was drunk or thrown is gone from the pack.
   const left = combatant.items;
   if (left) next.inventory = next.inventory.map((item) => (item.index in left ? { ...item, count: Math.min(item.count, left[item.index]!) } : item)).filter((item) => item.count > 0 || !(item.index in left));

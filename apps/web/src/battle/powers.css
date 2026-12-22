@@ -1,0 +1,266 @@
+/* What a character has left for the day: stars for spell slots, dots for the points and uses of features. */
+.powers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+}
+
+.powers-slot,
+.powers-pool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.powers-slot {
+  gap: 0.2rem;
+}
+
+.powers-slot b {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.powers-pool .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #f59a4c;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: -0.15em;
+}
+
+.stars svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: #ff8fb8;
+  stroke: #ff8fb8;
+  stroke-linejoin: round;
+  stroke-width: 1.2;
+}
+
+.turn-buttons .stars svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.turn-buttons button:has(> .stars) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 0.62rem;
+  height: 0.62rem;
+  border: 1.5px solid #f59a4c;
+  border-radius: 50%;
+  background: #f59a4c;
+}
+
+.stars .gone,
+.dots .gone {
+  background: none;
+  fill: none;
+  opacity: 0.4;
+}
+
+/* What the choice being made would take. */
+.stars .going,
+.dots .going {
+  animation: going 1.1s ease-in-out infinite alternate;
+}
+
+.stars .going {
+  fill: color-mix(in srgb, #ff8fb8 30%, transparent);
+  stroke: #fff;
+}
+
+.dots .going {
+  border-color: #fff;
+  background: color-mix(in srgb, #f59a4c 30%, transparent);
+}
+
+@keyframes going {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars .going,
+  .dots .going {
+    animation: none;
+  }
+}
+
+.pool-bar {
+  position: relative;
+  display: inline-block;
+  width: 5.5rem;
+  height: 0.95rem;
+  overflow: hidden;
+  border: 1px solid #f59a4c;
+  border-radius: 4px;
+}
+
+.pool-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, #f59a4c 55%, transparent);
+}
+
+.pool-bar b {
+  position: relative;
+  display: block;
+  font-size: 0.7rem;
+  line-height: 0.85rem;
+  text-align: center;
+}
+
+/* One kind of move at a time. */
+.turn-tabs {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.turn-tabs .turn-end {
+  margin-left: auto;
+}
+
+/* On the map the line of what is left never breaks before there is no other way. */
+.bt-main .turn-head {
+  justify-content: flex-start;
+  gap: 0.4rem 1rem;
+}
+
+.bt-main .turn-head .purse {
+  gap: 0.4rem 0.6rem;
+  flex: 0 1 auto;
+}
+
+.bt-main .turn-head .purse-steps {
+  flex: none;
+  width: calc(var(--steps) * 1.1rem);
+  max-width: 7.5rem;
+}
+
+.bt-main .turn-head .powers {
+  margin-left: auto;
+}
+
+/* What a move does, for a mouse that rests on it or a finger that stays down. */
+.move-tip {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.7rem;
+  background: var(--panel-raised);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 60%);
+  font-size: 0.88rem;
+}
+
+.move-tip-mouse {
+  pointer-events: none;
+}
+
+.move-tip header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.move-tip header b {
+  font-size: 1.05rem;
+}
+
+.move-tip header small {
+  color: var(--muted);
+  text-align: right;
+}
+
+.move-tip-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+
+.move-tip-cost .stars {
+  margin-left: 0.6rem;
+}
+
+.move-tip dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 1rem;
+  margin: 0.6rem 0 0;
+  padding: 0.55rem 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.move-tip dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.move-tip dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.move-tip-text {
+  margin: 0.6rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+/* A finger held down reads the move and does not select its name. */
+.turn-buttons button {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 860px) {
+  .bt-main .turn-head .powers {
+    margin-left: 0;
+  }
+
+  .turn-tabs {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+
+  .turn-tabs button {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .turn-tabs .icon {
+    display: none;
+  }
+}

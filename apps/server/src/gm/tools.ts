@@ -1,7 +1,7 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { ABILITIES, CONDITIONS, DAMAGE_TYPES, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
 import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
-import { findPoison, plainPoisons } from '@dnd/srd-data';
+import { allPoisons, findPoison } from '@dnd/srd-data';
 import type { AbilityCheckEvent, DiceRollEvent, SavingThrowEvent } from '@dnd/shared';
 import { z } from 'zod';
 import { GameError, type CombatReport, type Game } from '../game.ts';
@@ -27,7 +27,7 @@ const CONDITION_ENDS = {
 
 /** What the save's consequence did, for the GM to narrate. */
 function describeOutcome(event: SavingThrowEvent): string[] {
-  const { damage, condition } = event.outcome ?? {};
+  const { damage, condition, also = [], played } = event.outcome ?? {};
   const name = event.characterName;
   const lines: string[] = [];
   if (damage) {
@@ -39,10 +39,20 @@ function describeOutcome(event: SavingThrowEvent): string[] {
     const id = title(condition.id);
     lines.push(
       condition.applied
-        ? `${name} now has the ${id} condition ${CONDITION_ENDS[condition.ends]}. The rules engine applies it from here on.`
+        ? `${name} now has the ${id} condition ${condition.hours ? `for ${condition.hours} hours, which in the game is ` : ''}${CONDITION_ENDS[condition.ends]}. The rules engine applies it from here on.`
         : condition.immune
           ? `${name} is immune to the ${id} condition.`
           : `${name} already has the ${id} condition.`,
+    );
+  }
+  if (also.length > 0) {
+    lines.push(`While it lasts ${name} is also ${also.map(title).join(' and ')}. The rules engine ends that together with the first condition and wakes a sleeper who takes damage; call end_condition when the story ends it sooner, such as someone shaking the sleeper awake.`);
+  }
+  if (played) {
+    const state = played.dead ? 'is dead' : played.down ? 'is at 0 Hit Points, unconscious but stable' : `has ${played.hp} Hit Points left`;
+    const held = played.conditions.map(title).join(' and ');
+    lines.push(
+      `The saves it repeats turn by turn were played out at once: over ${played.rounds} ${played.rounds === 1 ? 'round' : 'rounds'} (${played.rounds * 6} seconds) ${name} ${[held && `was ${held}`, played.damage > 0 && `took ${played.damage} more damage`].filter(Boolean).join(' and ') || 'fought it off'}. It is over now: ${name} ${state} and carries no condition from it. Narrate those seconds.`,
     );
   }
   return lines;
@@ -87,8 +97,8 @@ const dc = z.number().int().min(5).max(30).describe('DC: 5 very easy, 10 easy, 1
 const reason = z.string().max(80).describe('What it is for, shown to the players');
 const side = z.enum(['party', 'enemy']).optional().describe('Side caught off guard');
 const always = { alwaysLoad: true } as const;
-/** The poisons one saving throw settles, by name. */
-const POISONS = plainPoisons()
+/** The poisons of the rules, by name. */
+const POISONS = allPoisons()
   .map((poison) => poison.name)
   .join(', ');
 
@@ -153,6 +163,13 @@ export function buildGmTools(game: Game) {
             ...(fail.damage ? { damage: { dice: fail.damage, ...(fail.damage_type ? { type: fail.damage_type } : {}), ...(fail.half ? { half: true } : {}) } } : {}),
             ...(fail.condition ? { condition: fail.condition, ...(fail.hours ? { hours: fail.hours } : {}) } : {}),
           };
+          // A poison that waits for midnight: nothing is rolled, and the players are told nothing.
+          const waits = args.poison ? game.poisonThatWaits(args.character, args.poison) : undefined;
+          if (waits) {
+            return waits.taken
+              ? `${waits.poison.name} is in ${waits.characterName}'s blood. Nothing is rolled and nothing is felt now, so tell the players nothing of it. The rules engine asks for the save at the party's next Long Rest. Until then, anything that ends the Poisoned condition (a spell, a potion, your end_condition) undoes it.\nThe poison as the rules give it: ${waits.poison.text}`
+              : `${waits.characterName} is immune to poison: ${waits.poison.name} does nothing.`;
+          }
           const event = await game.askSavingThrow({
             characterId: args.character,
             reason: args.reason,

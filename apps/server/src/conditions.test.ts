@@ -62,8 +62,7 @@ describe('saving_throw with on_fail', () => {
     expect(result.text).toMatch(/The poison as the rules give it: A creature subjected to Serpent Venom/);
     expect(view('doran').hp).toBe(hp - 6);
     expect(events.find((event) => event.type === 'character')).toMatchObject({ kind: 'damage', text: `Doran took 6 damage (a snake in the chest). Hit Points: ${hp - 6}.` });
-    // A poison with rules of its own is refused with what to do instead, and so is a name the rules do not know.
-    expect(await call('saving_throw', { character: 'doran', poison: 'Midnight Tears', reason: 'x' })).toMatchObject({ failed: true, text: expect.stringMatching(/rules of its own/) });
+    // A name the rules do not know is refused with what to do instead.
     expect(await call('saving_throw', { character: 'doran', poison: 'Kara Zehir', reason: 'x' })).toMatchObject({ failed: true, text: expect.stringMatching(/not an SRD poison/) });
     expect(await call('saving_throw', { character: 'doran', reason: 'x' })).toMatchObject({ failed: true, text: expect.stringMatching(/needs an ability and a DC/) });
   });
@@ -71,9 +70,79 @@ describe('saving_throw with on_fail', () => {
   it('lists the ready poisons in the tool and names the condition rule in the prompt', () => {
     const { game } = table();
     const tool = buildGmTools(game).find((entry) => entry.name === 'saving_throw')!;
-    expect((tool.inputSchema as unknown as Record<string, { description?: string }>).poison!.description).toMatch(/Assassin's Blood, Purple Worm Poison, Serpent Venom, Truth Serum, Wyvern Poison$/);
+    expect((tool.inputSchema as unknown as Record<string, { description?: string }>).poison!.description).toMatch(/: Assassin's Blood, Burnt Othur Fumes, Crawler Mucus, .*, Torpor, Truth Serum, Wyvern Poison$/);
     expect(buildSystemPrompt(game)).toMatch(/give it on_fail/);
     expect(buildSystemPrompt(game)).not.toMatch(/nothing applies a condition/);
+  });
+});
+
+describe('Poisons with rules of their own, at the table', () => {
+  it('puts a character to sleep, who then can attempt nothing until someone wakes them', async () => {
+    const { call, view, events } = table(fixedRng([2]));
+    const result = await call('saving_throw', { character: 'lira', poison: 'Oil of Taggit', reason: 'şarap' });
+    expect(result.text).toMatch(/FAILURE\nLira now has the Poisoned condition until a spell, a potion or your end_condition cures it\. .*\nWhile it lasts Lira is also Unconscious\./);
+    expect(view('lira').conditions).toEqual([
+      { id: 'poisoned', source: 'şarap', ends: 'cure' },
+      { id: 'unconscious', source: 'şarap', ends: 'cure', rides: 'poisoned', wakes: true },
+    ]);
+    expect(events.find((event) => event.type === 'saving_throw')).toMatchObject({ outcome: { condition: { id: 'poisoned', applied: true }, also: ['unconscious'] } });
+    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual(['Lira artık Poisoned, Unconscious (şarap). Tedavi edilene kadar sürer.']);
+    expect(await call('ability_check', { character: 'lira', skill: 'perception', dc: 10, reason: 'ses' })).toMatchObject({ failed: true, text: expect.stringMatching(/Lira is Unconscious and cannot attempt anything/) });
+    // Shaken awake: the GM ends the sleep, and the poison stays.
+    expect((await call('end_condition', { character: 'lira', condition: 'unconscious', reason: 'sarsıp uyandırdılar' })).failed).toBe(false);
+    expect(view('lira').conditions).toEqual([{ id: 'poisoned', source: 'şarap', ends: 'cure' }]);
+  });
+
+  it('wakes a sleeper who takes damage', async () => {
+    const { call, view } = table(fixedRng([2]));
+    await call('saving_throw', { character: 'lira', poison: 'Essence of Ether', reason: 'buhar' });
+    expect(view('lira').conditions?.map((condition) => condition.id)).toEqual(['poisoned', 'unconscious']);
+    await call('deal_damage', { character: 'lira', amount: 1, reason: 'tokat' });
+    expect(view('lira').conditions).toEqual([{ id: 'poisoned', source: 'buhar', ends: 'long' }]);
+  });
+
+  it('plays out at once the saves a poison repeats turn by turn', async () => {
+    // Failed, failed, made: two rounds of Crawler Mucus.
+    const { call, view, events } = table(fixedRng([2, 2, 20]));
+    const hp = view('lira').hp;
+    const result = await call('saving_throw', { character: 'lira', poison: 'Crawler Mucus', reason: 'yapışkan salgı' });
+    expect(result.text).toMatch(/played out at once: over 2 rounds \(12 seconds\) Lira was Poisoned and Paralyzed\. It is over now: Lira has \d+ Hit Points left and carries no condition from it\./);
+    expect(view('lira').conditions).toBeUndefined();
+    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual([`Lira 2 tur boyunca Poisoned, Paralyzed kaldı (yapışkan salgı), sonra etkisi geçti. Hit Points: ${hp}.`]);
+  });
+
+  it('keeps Midnight Tears from the table until the day turns', async () => {
+    const { game, call, view, events } = table(seededRng(7), 'en');
+    const result = await call('saving_throw', { character: 'doran', poison: 'Midnight Tears', reason: 'the toast' });
+    expect(result).toMatchObject({ failed: false, text: expect.stringMatching(/^Midnight Tears is in Doran's blood\. Nothing is rolled and nothing is felt now/) });
+    // Nothing was rolled, nothing is logged and the sheet shows nothing: only the GM knows.
+    expect(events).toEqual([]);
+    expect(view('doran').conditions).toBeUndefined();
+    expect(game.hiddenPoisons).toEqual([{ characterName: 'Doran', source: 'Midnight Tears' }]);
+    const rest = await call('rest', { kind: 'long' });
+    expect(rest.text).toMatch(/Midnight Tears: Doran (?:made|failed) the saving throw in their sleep and took \d+ damage(?: and (?:died|went down))?; the poison is over\. Hit Points: \d+\./);
+    expect(game.hiddenPoisons).toEqual([]);
+    expect(events.flatMap((event) => (event.type === 'character' && event.characterId === 'doran' ? [event.kind] : []))).toEqual(['long_rest', 'damage']);
+  });
+
+  it('lets a character at 0 Hit Points do nothing of its own, while companions can still help', async () => {
+    const { game, call, view } = table(seededRng(3), 'en');
+    await call('deal_damage', { character: 'lira', amount: view('lira').hp, reason: 'a fall' });
+    expect(await call('ability_check', { character: 'lira', skill: 'perception', dc: 10, reason: 'x' })).toMatchObject({ failed: true, text: expect.stringMatching(/Lira is unconscious at 0 Hit Points and cannot attempt anything/) });
+    expect(await call('find_item', { character: 'lira', what: 'a coin', place: 'the floor' })).toMatchObject({ failed: true, text: expect.stringMatching(/cannot search for anything/) });
+    // The others carry on, and healing brings the fallen one back.
+    expect((await call('find_item', { character: 'doran', what: 'a coin', place: 'the floor' })).failed).toBe(false);
+    expect((await call('heal', { character: 'lira', amount: 3, reason: 'a potion' })).failed).toBe(false);
+    expect((await call('ability_check', { character: 'lira', skill: 'perception', dc: 10, reason: 'x' })).failed).toBe(false);
+    expect(game.party.length).toBeGreaterThan(1);
+  });
+
+  it('undoes Midnight Tears when the GM ends the Poisoned condition first', async () => {
+    const { game, call } = table(seededRng(7), 'en');
+    await call('saving_throw', { character: 'doran', poison: 'Midnight Tears', reason: 'the toast' });
+    expect((await call('end_condition', { character: 'doran', condition: 'poisoned', reason: 'an antidote' })).failed).toBe(false);
+    expect(game.hiddenPoisons).toEqual([]);
+    expect((await call('rest', { kind: 'long' })).text).not.toMatch(/Midnight Tears/);
   });
 });
 

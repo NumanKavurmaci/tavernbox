@@ -1,6 +1,6 @@
 import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
-import { ClientMessageSchema, PROTOCOL_VERSION, type ClientMessage, type ErrorCode, type ServerMessage, type TableView, type User } from '@dnd/shared';
+import { ClientMessageSchema, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
 import { runGmTurn, type GmTurnResult } from './gm/gm.ts';
@@ -51,7 +51,7 @@ export class Hub {
     game.log.subscribe((event) => this.broadcast({ type: 'event', event }));
     game.subscribe((change) => {
       if (change === 'party') this.broadcastParty();
-      if (change === 'combat') this.broadcast({ type: 'combat', combat: this.game.combatView() });
+      if (change === 'combat') this.broadcastCombat();
       if (change === 'suggestions') this.broadcast({ type: 'suggestions', actions: this.game.suggestions });
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView() });
       if (change === 'roll') this.announceRoll();
@@ -127,11 +127,27 @@ export class Hub {
     for (const player of this.sockets.values()) {
       if (player.characterId && !known.has(player.characterId)) player.characterId = null;
     }
-    const party = this.game.views();
     const claims = this.claims();
     const owners = this.owners();
     // Each connection also hears which character is its own.
-    for (const [socket, player] of this.sockets) this.send(socket, { type: 'party', party, claims, owners, characterId: player.characterId });
+    for (const [socket, player] of this.sockets) this.send(socket, { type: 'party', party: this.partyFor(player), claims, owners, characterId: player.characterId });
+    // Who may take the turn changes with who sits where.
+    if (this.game.combatView()?.options) this.broadcastCombat();
+  }
+
+  private broadcastCombat(): void {
+    for (const [socket, player] of this.sockets) this.send(socket, { type: 'combat', combat: this.combatFor(player) });
+  }
+
+  /** The party as this player is shown it: what a character has left to spend is for whoever may play it. */
+  private partyFor(player: Player): SeenCharacter[] {
+    return this.game.views().map((view) => (this.mayPlay(player.user, view.id) ? view : asOthersSee(view)));
+  }
+
+  /** The fight as this player is shown it: the options of the turn are for whoever may take it. */
+  private combatFor(player: Player): CombatView | null {
+    const combat = this.game.combatView();
+    return combat?.options && !this.mayPlay(player.user, combat.currentId) ? asOnlookersSee(combat) : combat;
   }
 
   /** Whether another user speaks for the character. The same user in a second tab does not count. */
@@ -186,11 +202,11 @@ export class Hub {
       characterId: player.characterId,
       history: this.game.log.recent(HISTORY_ON_JOIN),
       gmBusy: this.gmBusy,
-      party: this.game.views(),
+      party: this.partyFor(player),
       claims: this.claims(),
       owners: this.owners(),
       table: this.tableView(),
-      combat: this.game.combatView(),
+      combat: this.combatFor(player),
       suggestions: this.game.suggestions,
       scenario: this.game.scenarioView(),
       language: this.game.language,

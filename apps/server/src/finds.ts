@@ -18,7 +18,16 @@ export interface Find {
   gp: number;
   /** `uncommon` and `rare`: the magic items of the rules the GM picks one of. */
   offers?: string[];
+  /** GM turns that have told their story since the find was rolled. */
+  told?: number;
 }
+
+/**
+ * How long a find waits: through the GM turn that asks whether the player
+ * takes it and the one that hears the answer. Left alone after that, it is
+ * gone, so that nobody hands it over later unasked.
+ */
+export const FIND_WAITS = 2;
 
 export interface Finds {
   /** The number of the next find. */

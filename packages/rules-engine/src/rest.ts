@@ -2,6 +2,8 @@ import { ABILITIES, ABILITY_NAMES, SKILL_ABILITY, type Ability, type Skill } fro
 import {
   addItems,
   afflict,
+  cannotAct,
+  conditionsThat,
   deriveSheet,
   fastCraftingOptions,
   hitPointMaximum,
@@ -20,6 +22,7 @@ import type { ConditionId, Content, DamageType, SaveConsequence } from './conten
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
 import { rollDice } from './dice.ts';
 import { askToReroll, askToRoll, type Decisions, type RollAsked } from './decisions.ts';
+import { title } from './names.ts';
 import { cryptoRng, type Rng } from './rng.ts';
 import { DEFAULT_TABLE_RULES, type TableRules } from './table-rules.ts';
 
@@ -50,6 +53,22 @@ export interface RestResult {
   resourcesRecovered: Record<string, number>;
   /** Conditions the rest ended, such as Poisoned from a poison that works for an hour. */
   conditionsEnded: ConditionId[];
+  /** After a Long Rest: the saves the turning day asked for, from a poison that lingers or one that waited for midnight. */
+  lingering?: LingeringSave[];
+}
+
+/** A saving throw a poison in the blood asked for when the day turned. The rules roll it: the character sleeps. */
+export interface LingeringSave {
+  source: string;
+  ability: Ability;
+  dc: number;
+  natural: number;
+  total: number;
+  success: boolean;
+  /** What it cost: on a failure, or half of it on a success where the poison says so. */
+  damage?: { taken: number; type?: DamageType; hp: number; down: boolean; dead: boolean };
+  /** The poison is over. */
+  ended: boolean;
 }
 
 /** A rest ends what lasts no longer than the rest: conditions of that span, and Antitoxin. */
@@ -356,7 +375,42 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   openRestChoices(next, sheet, 'long');
   openCrafting(next, sheet);
   celestialResilience(next, sheet);
-  return { character: next, hitDiceRolls: [], hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short', 'long']) };
+  const hpRegained = next.hp - hpBefore;
+  const conditionsEnded = sleepOff(next, ['short', 'long']);
+  const lingering = dayTurns(next, sheet, rng);
+  return { character: next, hitDiceRolls: [], hpRegained, slotsRecovered, resourcesRecovered, conditionsEnded, ...(lingering.length > 0 ? { lingering } : {}) };
+}
+
+/**
+ * The day turns over a Long Rest. A poison that waited for midnight asks for
+ * its save now, and one that lingers asks for the day's: enough successes end
+ * it, a failure costs Hit Points the rest had just given back.
+ */
+function dayTurns(next: Character, sheet: CharacterSheet, rng: Rng): LingeringSave[] {
+  const saves: LingeringSave[] = [];
+  for (const held of [...(next.conditions ?? [])]) {
+    const owed = held.latent ?? held.daily;
+    if (!owed || next.dead || !next.conditions?.includes(held)) continue;
+    const { advantage, disadvantage } = saveEdges(next, sheet, owed.ability, [held.id]);
+    const roll = rollD20(combineRollModes(advantage.length > 0, disadvantage.length > 0), rng, { rerollOnes: sheet.traits.includes('luck') });
+    const total = roll.natural + sheet.savingThrows[owed.ability];
+    const success = total >= owed.dc;
+    const dealt = owed.damage && (!success || owed.damage.half) ? harm(next, sheet, owed.damage, success, rng) : undefined;
+    if (held.daily && success) held.daily.left -= 1;
+    const ended = held.latent !== undefined || (held.daily?.left ?? 1) <= 0;
+    if (ended) relieve(next, (condition) => condition === held);
+    saves.push({
+      source: held.source,
+      ability: owed.ability,
+      dc: owed.dc,
+      natural: roll.natural,
+      total,
+      success,
+      ...(dealt ? { damage: { taken: dealt.taken, ...(owed.damage?.type ? { type: owed.damage.type } : {}), hp: next.hp, down: dealt.down, dead: next.dead } } : {}),
+      ended,
+    });
+  }
+  return saves;
 }
 
 /* ------------------------------------------------------------------ */
@@ -460,6 +514,8 @@ export function characterCheck(character: Character, content: Content, input: Sh
   if (!ability || !ABILITIES.includes(ability)) throw new Error('An ability check needs an ability or a skill');
   assertDc(input.dc);
   const sheet = deriveSheet(character.build, content);
+  const helpless = cannotAct(character);
+  if (helpless) throw new RestError('helpless', `${character.build.name} is ${helpless} and cannot attempt anything`);
   const next = structuredClone(character);
   const modifier = checkModifier(sheet, ability, input.skill);
 
@@ -470,7 +526,7 @@ export function characterCheck(character: Character, content: Content, input: Sh
   const armor = next.equipped.armor ? content.armor(next.equipped.armor) : undefined;
   if (input.skill === 'stealth' && armor?.stealthDisadvantage) disadvantage.push(armor.name);
   // Poisoned: Disadvantage on ability checks. Saving throws are not touched.
-  if (next.conditions?.some((condition) => condition.id === 'poisoned')) disadvantage.push('Poisoned');
+  disadvantage.push(...conditionsThat(next, (rule) => rule.hampers).map(title));
 
   const options = { rerollOnes: sheet.traits.includes('luck') };
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
@@ -563,8 +619,16 @@ export interface SaveOutcome {
     down: boolean;
     dead: boolean;
   };
-  /** The condition a failure gave. `applied` is false when the character is immune or already had it for as long. */
-  condition?: { id: ConditionId; ends: ConditionSpan; applied: boolean; immune: boolean };
+  /** The condition a failure gave. `applied` is false when the character is immune or already had it for as long. `hours` when dice decided them. */
+  condition?: { id: ConditionId; ends: ConditionSpan; applied: boolean; immune: boolean; hours?: number };
+  /** Conditions that came with it and hold while it does. */
+  also?: ConditionId[];
+  /**
+   * The effect asked for the save again turn after turn, and outside a fight
+   * that is over within the minute: it was played out at once. `conditions`
+   * held for those rounds and are gone again.
+   */
+  played?: { rounds: number; failures: number; damage: number; conditions: ConditionId[]; hp: number; down: boolean; dead: boolean };
 }
 
 export interface SheetSaveResult extends SheetRoll {
@@ -575,38 +639,122 @@ export interface SheetSaveResult extends SheetRoll {
   outcome?: SaveOutcome;
 }
 
-/** Applies what a saving throw was about: damage (half of it on a success, when the effect says so) and a lasting condition on a failure. */
-function suffer(next: Character, sheet: CharacterSheet, content: Content, consequence: SaveConsequence, success: boolean, source: string, rng: Rng): { character: Character; outcome: SaveOutcome } {
+type SaveDamage = NonNullable<SaveConsequence['damage']>;
+
+/** The dice of a save's damage against the character: half on a success, half again with Resistance. */
+function harm(next: Character, sheet: CharacterSheet, damage: SaveDamage, success: boolean, rng: Rng): { rolled: number; taken: number; resisted: boolean; down: boolean } {
+  const rolled = rollDice(damage.dice, rng).total;
+  const resisted = damage.type !== undefined && sheet.resistances.includes(damage.type);
+  const taken = Math.max(0, Math.floor(Math.floor(rolled / (success ? 2 : 1)) / (resisted ? 2 : 1)));
+  return { rolled, taken, resisted, down: wound(next, sheet, taken) };
+}
+
+/** The save as it was made, for what follows from it. */
+interface SaveMade {
+  ability: Ability;
+  dc: number;
+  total: number;
+  success: boolean;
+  /** The same save once more, rolled by the rules. */
+  again(): boolean;
+}
+
+/** A minute is ten rounds; damage that keeps coming goes on until the saves are made or the character drops. */
+const MINUTE_ROUNDS = 10;
+const PLAYED_ROUNDS = 100;
+
+/**
+ * Applies what a saving throw was about. Damage comes first, half of it on a
+ * success when the effect says so. A failure then gives the condition, with
+ * whatever holds while it does. Saves repeated turn by turn are played out
+ * here, because outside a fight nobody acts between them; saves repeated day
+ * by day stay on the condition for the Long Rests to come.
+ */
+function suffer(next: Character, sheet: CharacterSheet, consequence: SaveConsequence, save: SaveMade, source: string, rng: Rng): SaveOutcome {
   const outcome: SaveOutcome = {};
-  const { damage, condition } = consequence;
-  if (damage && (!success || damage.half)) {
-    const rolled = rollDice(damage.dice, rng).total;
-    const resisted = damage.type !== undefined && sheet.resistances.includes(damage.type);
-    const taken = Math.max(0, Math.floor(Math.floor(rolled / (success ? 2 : 1)) / (resisted ? 2 : 1)));
-    const result = hurt(next, content, taken);
-    next = result.character;
-    outcome.damage = { rolled, taken, ...(damage.type ? { type: damage.type } : {}), resisted, hp: next.hp, down: result.down, dead: next.dead };
+  const { damage, condition, repeat } = consequence;
+  if (damage && (!save.success || damage.half)) {
+    const dealt = harm(next, sheet, damage, save.success, rng);
+    outcome.damage = { rolled: dealt.rolled, taken: dealt.taken, ...(damage.type ? { type: damage.type } : {}), resisted: dealt.resisted, hp: next.hp, down: dealt.down, dead: next.dead };
   }
-  if (condition && !success && !next.dead) {
-    const ends = spanOf(consequence.hours ?? 1);
-    outcome.condition = { id: condition, ends, applied: afflict(next, sheet, { id: condition, source, ends }), immune: sheet.conditionImmunities.includes(condition) };
+  if (save.success || next.dead) return outcome;
+  const immune = condition !== undefined && sheet.conditionImmunities.includes(condition);
+  // What comes with the condition holds while it does: nothing of it reaches a creature the condition cannot touch.
+  const riders = immune ? [] : (consequence.also ?? []).filter((rider) => save.dc - save.total >= (rider.by ?? 0) && !sheet.conditionImmunities.includes(rider.id));
+  if (condition && immune) {
+    outcome.condition = { id: condition, ends: 'short', applied: false, immune };
+  } else if (repeat?.every === 'turn') {
+    let successes = 0;
+    let failures = 0;
+    let dealt = 0;
+    let rounds = 0;
+    const up = next.hp > 0;
+    // Damage stops coming once the character is down; a condition runs its minute either way.
+    while (successes < repeat.successes && rounds < (condition ? MINUTE_ROUNDS : PLAYED_ROUNDS) && (next.hp > 0 || !repeat.damage) && !next.dead) {
+      rounds += 1;
+      if (save.again()) successes += 1;
+      else {
+        failures += 1;
+        if (repeat.damage) dealt += harm(next, sheet, { dice: repeat.damage, ...(damage?.type ? { type: damage.type } : {}) }, false, rng).taken;
+      }
+    }
+    if (rounds > 0) outcome.played = { rounds, failures, damage: dealt, conditions: condition ? [condition, ...riders.map((rider) => rider.id)] : [], hp: next.hp, down: up && next.hp === 0, dead: next.dead };
+  } else if (condition) {
+    const hours = typeof consequence.hours === 'string' ? rollDice(consequence.hours, rng).total : (consequence.hours ?? 1);
+    const daily = repeat?.every === 'day' ? { ability: save.ability, dc: save.dc, left: repeat.successes, ...(repeat.damage ? { damage: { dice: repeat.damage, ...(damage?.type ? { type: damage.type } : {}) } } : {}) } : undefined;
+    // What asks for a save every day lasts until the saves are made.
+    const ends = daily ? 'cure' : spanOf(hours);
+    const applied = afflict(next, sheet, { id: condition, source, ends, ...(consequence.slows ? { slows: true } : {}), ...(daily ? { daily } : {}) });
+    outcome.condition = { id: condition, ends, applied, immune, ...(typeof consequence.hours === 'string' ? { hours } : {}) };
+    const came = riders.filter((rider) => afflict(next, sheet, { id: rider.id, source, ends, rides: condition, ...(rider.wakes ? { wakes: true } : {}) })).map((rider) => rider.id);
+    if (came.length > 0) outcome.also = came;
   }
-  return { character: next, outcome };
+  return outcome;
+}
+
+/** Advantage and Disadvantage the sheet and the circumstances give a saving throw. */
+function saveEdges(character: Character, sheet: CharacterSheet, ability: Ability, against: readonly ConditionId[], mode?: RollMode): { advantage: string[]; disadvantage: string[] } {
+  const advantage: string[] = [];
+  const disadvantage: string[] = [];
+  gmMode(mode, advantage, disadvantage);
+  if (sheet.abilitySaveAdvantage.includes(ability)) advantage.push('Gnomish Cunning');
+  if (against.some((id) => sheet.conditionSaveAdvantage.includes(id))) advantage.push('species trait');
+  if (against.includes('poisoned') && character.longEffects.some((effect) => effect.id === 'antitoxin')) advantage.push('Antitoxin');
+  return { advantage, disadvantage };
+}
+
+/**
+ * A consequence that waits for midnight is put on the character without a
+ * roll: nothing is felt until the next Long Rest asks for the save. Whatever
+ * ends the Poisoned condition before then undoes it. Returns the character
+ * unchanged when it is immune.
+ */
+export function lieInWait(character: Character, content: Content, save: { ability: Ability; dc: number; onFail: SaveConsequence; source: string }): { character: Character; taken: boolean } {
+  const next = structuredClone(character);
+  const { damage } = save.onFail;
+  const taken = afflict(next, deriveSheet(next.build, content), { id: 'poisoned', source: save.source, ends: 'cure', latent: { ability: save.ability, dc: save.dc, ...(damage ? { damage } : {}) } });
+  return { character: next, taken };
 }
 
 /** A saving throw from the character sheet, outside combat (a trap, a poison, a hazard). */
 export function characterSave(character: Character, content: Content, input: SheetSaveInput, rng: Rng, decisions?: Decisions): SheetSaveResult {
   assertDc(input.dc);
   const sheet = deriveSheet(character.build, content);
-  const advantage: string[] = [];
-  const disadvantage: string[] = [];
-  gmMode(input.mode, advantage, disadvantage);
-  if (sheet.abilitySaveAdvantage.includes(input.ability)) advantage.push('Gnomish Cunning');
   const against = [...(input.against ?? []), ...(input.onFail?.condition ? [input.onFail.condition] : [])];
-  if (against.some((id) => sheet.conditionSaveAdvantage.includes(id))) advantage.push('species trait');
-  if (against.includes('poisoned') && character.longEffects.some((effect) => effect.id === 'antitoxin')) advantage.push('Antitoxin');
+  const { advantage, disadvantage } = saveEdges(character, sheet, input.ability, against, input.mode);
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
   const modifier = sheet.savingThrows[input.ability];
+  const options = { rerollOnes: sheet.traits.includes('luck') };
+  const next = structuredClone(character);
+  const again = (): boolean => rollD20(mode, rng, options).natural + modifier >= input.dc;
+  const settle = (made: Pick<SheetSaveResult, 'rolls' | 'natural' | 'mode' | 'extra' | 'total'>): SheetSaveResult => {
+    const success = made.rolls.length > 0 && made.total >= input.dc;
+    const outcome = input.onFail ? suffer(next, sheet, input.onFail, { ability: input.ability, dc: input.dc, total: made.total, success, again }, input.source ?? '', rng) : undefined;
+    return { ...made, modifier, dc: input.dc, success, advantage, disadvantage, ability: input.ability, character: next, ...(outcome ? { outcome } : {}) };
+  };
+  // Paralyzed, Petrified, Stunned, Unconscious: Strength and Dexterity saves fail, and no die is rolled.
+  const limp = conditionsThat(character, (rule) => rule.failSaves?.includes(input.ability))[0];
+  if (limp) return settle({ rolls: [], natural: 0, mode: 'normal', extra: [{ label: `${title(limp)}: fails automatically`, value: 0 }], total: 0 });
   const asked = {
     characterId: character.id,
     roll: 'save',
@@ -621,9 +769,8 @@ export function characterSave(character: Character, content: Content, input: She
     disadvantage,
   } as const satisfies RollAsked;
   askToRoll(decisions, asked);
-  const next = structuredClone(character);
   const attempt = (): Pick<SheetSaveResult, 'rolls' | 'natural' | 'mode' | 'extra' | 'total'> => {
-    const roll = rollD20(mode, rng, { rerollOnes: sheet.traits.includes('luck') });
+    const roll = rollD20(mode, rng, options);
     const extra = luckyDice(next, sheet, input.dc - (roll.natural + modifier), rng);
     return { ...roll, extra, total: roll.natural + modifier + extra.reduce((sum, die) => sum + die.value, 0) };
   };
@@ -634,19 +781,7 @@ export function characterSave(character: Character, content: Content, input: She
     const again = attempt();
     result = { ...again, extra: [{ label: 'Heroic Inspiration (reroll)', value: 0 }, ...again.extra] };
   }
-  const success = result.total >= input.dc;
-  const suffered = input.onFail ? suffer(next, sheet, content, input.onFail, success, input.source ?? '', rng) : undefined;
-  return {
-    ...result,
-    modifier,
-    dc: input.dc,
-    success,
-    advantage,
-    disadvantage,
-    ability: input.ability,
-    character: suffered?.character ?? next,
-    ...(suffered ? { outcome: suffered.outcome } : {}),
-  };
+  return settle(result);
 }
 
 /* ------------------------------------------------------------------ */
@@ -663,7 +798,11 @@ export function hurt(character: Character, content: Content, amount: number): { 
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Damage must be a whole number of 0 or more');
   const next = structuredClone(character);
   if (next.dead) return { character: next, taken: 0, down: false };
-  const sheet = deriveSheet(next.build, content);
+  return { character: next, taken: amount, down: wound(next, deriveSheet(next.build, content), amount) };
+}
+
+/** Takes the Hit Points from the character itself. Damage ends what ends when the creature takes damage. Returns whether it went down. */
+function wound(next: Character, sheet: CharacterSheet, amount: number): boolean {
   const absorbed = Math.min(next.tempHp, amount);
   next.tempHp -= absorbed;
   const rest = amount - absorbed;
@@ -671,7 +810,8 @@ export function hurt(character: Character, content: Content, amount: number): { 
   const wasUp = next.hp > 0;
   next.hp = Math.max(0, next.hp - rest);
   if (next.hp === 0 && overflow >= hitPointMaximum(sheet, next.longEffects)) next.dead = true;
-  return { character: next, taken: amount, down: wasUp && next.hp === 0 };
+  if (amount > 0) relieve(next, (condition) => condition.wakes === true);
+  return wasUp && next.hp === 0;
 }
 
 /** Healing outside combat, such as a potion. Returns the Hit Points actually regained. */

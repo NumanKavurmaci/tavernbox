@@ -279,9 +279,13 @@ describe('scenarios', () => {
     expect(fight.lines[0]).toMatch(/Boğulmuş 1/);
     expect(game.combatView()!.zones).toHaveLength(3);
     game.endCombat('none');
+    // What was fought is on record, so the GM is told not to start it again.
+    expect(game.encountersFought).toEqual(['sisten-gelenler']);
+    expect(game.scenarioProgress()).toMatch(/Encounters already fought, not to be started again: sisten-gelenler\./);
 
     game.startScenario('uyurgezerler');
     expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [] });
+    expect(game.encountersFought).toEqual([]);
     expect(game.character('lira').xp).toBe(100 + reward);
     // Each scenario stands on its own: only the characters carry over.
     expect(game.scenarioBrief()).not.toMatch(/Sarp Fener yeniden yanıyor/);
@@ -382,6 +386,18 @@ describe('items on the server', () => {
     expect(() => game.findItem('lira', 'a golden crown', 'throne')).not.toThrow();
     game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 1 }] });
     expect(() => game.findItem('lira', 'a sword', 'floor')).toThrow(/middle of a fight/);
+  });
+
+  it('lets go of a find its player did not take, once the GM has heard the answer and told on', () => {
+    const dice = [9, 5];
+    const { game } = table({ die: (sides) => Math.min(sides, dice.shift() ?? 1) });
+    game.findItem('lira', 'an old coat', 'wardrobe');
+    // The turn that asks "do you take it?", then the turn that hears "leave it".
+    game.log.append({ type: 'narration', text: 'Eski bir cübbe. Alıyor musun?' });
+    expect(game.pendingFinds).toMatchObject([{ id: 'f1' }]);
+    game.log.append({ type: 'narration', text: 'Cübbeyi dolapta bırakıyorsun.' });
+    expect(game.pendingFinds).toEqual([]);
+    expect(() => game.takeFind('lira', 'f1', { name: 'Old Coat' })).toThrow(/No find "f1" is waiting/);
   });
 
   it('passes items and coins from one character to another, and only what the giver has', () => {

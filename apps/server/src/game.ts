@@ -23,13 +23,16 @@ import {
   equip,
   freeEncounter,
   hitPointMaximum,
+  cannotAct,
   hurt,
+  lieInWait,
   inspiredOnce,
   levelUp,
   longRest,
   mend,
   monsterCombatant,
   relieve,
+  title,
   rollDice,
   shortRest,
   makeBoard,
@@ -92,7 +95,7 @@ import { allMonsters, findEquipment, findMonster, findSrd, loadSrd, srdContent }
 import { combatView } from './combat-view.ts';
 import { describeCombatEvents, seenEvents } from './describe.ts';
 import type { EventLog } from './event-log.ts';
-import { FIND_GEAR_GP, FIND_LIMIT, FIND_OFFERS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
+import { FIND_GEAR_GP, FIND_LIMIT, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
 import { PHRASES, installLanguage, type Language, type Phrases } from './phrases.ts';
 import type { SavedCharacter } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
@@ -192,11 +195,10 @@ const SUGGESTIONS_KEY = 'suggestions';
 const SEEDED_KEY = 'seeded';
 const SCENARIO_KEY = 'scenario';
 const FINDS_KEY = 'finds';
+const FOUGHT_KEY = 'fought';
 
 /** Whether the rule data, or the engine's own list of usable items, knows this index. */
 const knownItem = (index: string): boolean => findEquipment(index) !== undefined || findSrd('magic-items', index) !== undefined || itemUse(index) !== undefined;
-
-const title = (text: string): string => text.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 /** The build choices a rest opens again, by the feature the player knows them as. */
 const REST_CHOICE_NAMES: Record<RestChoice, string> = { landType: 'Circle of the Land', fiendishResilience: 'Fiendish Resilience', companion: 'Primal Companion' };
@@ -237,6 +239,8 @@ export class Game {
   private readonly say: Phrases;
   private owed: OwedRoll | null = null;
   private finds: Finds = structuredClone(NO_FINDS);
+  /** The scenario encounters that were started, as "scenario:encounter". */
+  private fought: string[] = [];
   /** A fight whose Initiative is still being rolled, and what waits for it to begin. */
   private starting: { begun: Promise<void>; done: () => void } | null = null;
   /** The rolls the GM asked for wait for their players one after the other. */
@@ -259,6 +263,11 @@ export class Game {
     this.encounter = this.store.get<Encounter>(ENCOUNTER_KEY) ?? null;
     this.nextSuggestions = this.store.get<string[]>(SUGGESTIONS_KEY) ?? [];
     this.finds = this.store.get<Finds>(FINDS_KEY) ?? structuredClone(NO_FINDS);
+    this.fought = this.store.get<string[]>(FOUGHT_KEY) ?? [];
+    // Each telling of the GM's is a turn a find has waited through.
+    this.log.subscribe((event) => {
+      if (event.type === 'narration') this.ageFinds();
+    });
     // A game saved before the chronicle existed has none.
     const saved = this.store.get<Omit<ScenarioState, 'chronicle'> & Partial<ScenarioState>>(SCENARIO_KEY);
     this.scenarioState = saved ? { ...saved, chronicle: saved.chronicle ?? [] } : null;
@@ -650,13 +659,32 @@ export class Game {
     this.exchange(work, (result) => done(this.logSave(this.character(id), result, source)), options);
   }
 
-  /** A poison one saving throw settles. One with rules of its own is refused, with what to do instead. */
-  private poison(name: string): PoisonDef {
+  /** A poison of the rules by name. One that waits for midnight has no saving throw to roll now. */
+  private poison(name: string, waits = false): PoisonDef {
     const poison = this.content.poison?.(name);
     if (!poison) throw new GameError(`"${name}" is not an SRD poison. Give the ability, the DC and on_fail yourself.`);
-    if (poison.special) throw new GameError(`${poison.name} has rules of its own that the rules engine does not run yet. Give the ability, the DC and on_fail yourself.`);
+    if (poison.onFail.delayed && !waits) throw new GameError(`${poison.name} does nothing until midnight: no saving throw is rolled for it now`);
     this.outsideCombat('A poison');
     return poison;
+  }
+
+  /**
+   * A poison that does nothing until midnight goes into the character
+   * without a roll, and nothing at the table shows it: the party's next Long
+   * Rest asks for the save, unless the Poisoned condition is ended first.
+   * Returns undefined for any other poison, which a saving throw settles.
+   */
+  poisonThatWaits(characterId: string, name: string): { poison: PoisonDef; characterName: string; taken: boolean } | undefined {
+    const poison = this.poison(name, true);
+    if (!poison.onFail.delayed) return undefined;
+    const result = lieInWait(this.character(characterId), this.content, { ability: poison.ability, dc: poison.dc, onFail: poison.onFail, source: poison.name });
+    this.put(result.character);
+    return { poison, characterName: result.character.build.name, taken: result.taken };
+  }
+
+  /** What the party carries that its players do not know of: a line each, for the GM alone. */
+  get hiddenPoisons(): Array<{ characterName: string; source: string }> {
+    return this.party.flatMap((character) => (character.conditions ?? []).filter((condition) => condition.latent).map((condition) => ({ characterName: character.build.name, source: condition.source })));
   }
 
   private logSave(character: Character, result: SheetSaveResult, reason: string | undefined): SavingThrowEvent {
@@ -687,9 +715,11 @@ export class Game {
   /** What a saving throw's consequence did, in the character's own record. */
   private noteOutcome({ character, outcome }: SheetSaveResult, reason: string | undefined): void {
     const name = character.build.name;
-    const { damage, condition } = outcome ?? {};
+    const { damage, condition, also = [], played } = outcome ?? {};
     if (damage) this.note(character, 'damage', this.say.hurt(name, damage.taken, reason ?? title(damage.type ?? 'damage'), damage.dead ? 'dead' : damage.down ? 'down' : undefined, damage.hp), damage.taken);
-    if (condition?.applied) this.note(character, 'condition', this.say.afflicted(name, title(condition.id), reason, condition.ends));
+    const given = [...(condition?.applied ? [condition.id] : []), ...also].map(title);
+    if (given.length > 0 && condition) this.note(character, 'condition', this.say.afflicted(name, given.join(', '), reason, condition.ends));
+    if (played) this.note(character, played.damage > 0 ? 'damage' : 'condition', this.say.playedOut(name, played.conditions.map(title).join(', '), played.rounds, played.damage, reason, played.dead ? 'dead' : played.down ? 'down' : undefined, played.hp), played.damage);
   }
 
   /** The GM ends a condition the story has cured. Returns one line for the GM. */
@@ -775,9 +805,22 @@ export class Game {
 
   /* ------------------------------ what the players find ------------------------------ */
 
+  /** A character at 0 Hit Points, or held by a condition that takes its actions, does nothing of its own between fights. */
+  private mayAct(character: Character, what: string): void {
+    const helpless = cannotAct(character);
+    if (helpless) throw new GameError(`${character.build.name} is ${helpless} and cannot ${what}`);
+  }
+
   /** The finds that wait for their player's answer. */
   get pendingFinds(): Find[] {
     return structuredClone(this.finds.waiting);
+  }
+
+  /** A find the player did not take is gone once the GM has heard the answer and told on. */
+  private ageFinds(): void {
+    if (this.finds.waiting.length === 0) return;
+    const waiting = this.finds.waiting.map((find) => ({ ...find, told: (find.told ?? 0) + 1 })).filter((find) => find.told < FIND_WAITS);
+    this.keepFinds({ ...this.finds, waiting });
   }
 
   private keepFinds(finds: Finds): void {
@@ -794,6 +837,7 @@ export class Game {
   findItem(characterId: string, what: string, place: string): string {
     const character = this.character(characterId);
     if (this.encounter) throw new GameError('Nothing is found in the middle of a fight', 'in-combat');
+    this.mayAct(character, 'search for anything');
     const spot = placeKey(place);
     if (!spot || !what.trim()) throw new GameError('A find needs what the character finds and the place');
     if (this.finds.searched.includes(spot)) throw new GameError(`"${place}" has already been searched: nothing more is found there before the party's next Long Rest`);
@@ -837,6 +881,7 @@ export class Game {
   takeFind(characterId: string, findId: string, as: { name?: string; note?: string; index?: string } = {}): string {
     const find = this.finds.waiting.find((entry) => entry.id === findId.trim().toLowerCase());
     if (!find) throw new GameError(`No find "${findId}" is waiting`);
+    this.mayAct(this.character(characterId), 'take anything');
     let items: InventoryItem[];
     if (find.offers) {
       if (!as.index || !find.offers.includes(as.index)) throw new GameError(`Find ${find.id} is one of: ${find.offers.join(', ')}. Name it in index`);
@@ -902,17 +947,25 @@ export class Game {
       const hitDice = Math.min(sheet.level - character.hitDiceSpent, Math.max(0, Math.round(missing / Math.max(1, average))));
       const rest = shortRest(character, this.content, this.rng, { hitDice, slotRecovery: suggestSlotRecovery(character, this.content) });
       this.put(rest.character);
-      const parts = [
-        rest.hitDiceRolls.length > 0 ? this.say.spentHitDice(rest.hitDiceRolls.length, rest.hpRegained) : '',
+      // What came back to spend is its own player's to know: the GM hears it, the table's log does not.
+      const back = [
         rest.slotsRecovered.length > 0 ? this.say.slotsBack(rest.slotsRecovered) : '',
         Object.keys(rest.resourcesRecovered).length > 0 ? this.say.resourcesBack(Object.keys(rest.resourcesRecovered).map(title).join(', ')) : '',
-        rest.character.spellChange === 'one' ? this.say.memorizeSpell : '',
-        restChoiceLine(rest.character, this.say),
-        rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
-      ].filter(Boolean);
-      const text = this.say.shortRest(character.build.name, parts, rest.character.hp);
-      this.note(rest.character, 'short_rest', text, rest.hpRegained);
-      lines.push(text);
+      ];
+      const told = (own: string[]) =>
+        this.say.shortRest(
+          character.build.name,
+          [
+            rest.hitDiceRolls.length > 0 ? this.say.spentHitDice(rest.hitDiceRolls.length, rest.hpRegained) : '',
+            ...own,
+            rest.character.spellChange === 'one' ? this.say.memorizeSpell : '',
+            restChoiceLine(rest.character, this.say),
+            rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
+          ].filter(Boolean),
+          rest.character.hp,
+        );
+      this.note(rest.character, 'short_rest', told([]), rest.hpRegained);
+      lines.push(told(back));
     }
     this.shareResilience();
     this.emit('party');
@@ -941,6 +994,13 @@ export class Game {
       const text = this.say.longRest(character.build.name, changes, rest.character.hp);
       this.note(rest.character, 'long_rest', text, rest.hpRegained);
       lines.push(text);
+      // The day turned: a poison in the blood asked for its save while the character slept.
+      for (const save of rest.lingering ?? []) {
+        const taken = save.damage;
+        const line = this.say.lingering(character.build.name, save.source, save.success, taken?.taken, save.ended, taken?.dead ? 'dead' : taken?.down ? 'down' : undefined, taken?.hp ?? rest.character.hp);
+        this.note(rest.character, taken ? 'damage' : 'condition', line, taken?.taken);
+        lines.push(line);
+      }
     }
     this.shareResilience();
     this.emit('party');
@@ -1260,6 +1320,7 @@ export class Game {
 
   moveParty(locationId: string): string {
     const place = this.place(locationId);
+    if (this.party.length > 0 && this.party.every((character) => cannotAct(character))) throw new GameError('Nobody in the party can walk: heal someone, end what holds them or let the party rest first');
     this.saveScenario({ ...this.activeScenario().state, locationId: place.id });
     return `The party is now at ${place.name} (${place.id}).`;
   }
@@ -1325,7 +1386,7 @@ export class Game {
     const resolved = resolveEncounter(scenario, encounterId, this.partyShape());
     if (resolved.creatures.length === 0) throw new GameError(`"${encounterId}" has no creatures to fight; run it as a scene`);
     const map = encounterMap(scenario, encounterId);
-    return this.startCombat({
+    const report = this.startCombat({
       monsters: resolved.creatures.map((group) => ({
         monster: group.monster,
         count: group.count,
@@ -1337,6 +1398,15 @@ export class Game {
       partyZone: 0,
       ...options,
     });
+    const played = `${scenario.id}:${encounterId}`;
+    if (!this.fought.includes(played)) this.store.set(FOUGHT_KEY, (this.fought = [...this.fought, played]));
+    return report;
+  }
+
+  /** The encounters of the scenario being played that were already started, by id. */
+  get encountersFought(): string[] {
+    const prefix = `${this.scenarioState?.id}:`;
+    return this.fought.filter((entry) => entry.startsWith(prefix)).map((entry) => entry.slice(prefix.length));
   }
 
   /**
@@ -1359,7 +1429,8 @@ export class Game {
       return `- ${clock.name} (${clock.id}): step ${at} of ${clock.steps.length}${at > 0 ? `. Now: ${clock.steps[at - 1]}` : ''}`;
     });
     const world = renderChronicle(state.chronicle, state.locationId);
-    return `Scenario state. Flags recorded: ${state.flags.join(', ') || 'none'}. Rewards given: ${state.rewards.join(', ') || 'none'}. Clocks:
+    const fought = this.encountersFought;
+    return `Scenario state. Flags recorded: ${state.flags.join(', ') || 'none'}. Rewards given: ${state.rewards.join(', ') || 'none'}.${fought.length > 0 ? ` Encounters already fought, not to be started again: ${fought.join(', ')}.` : ''} Clocks:
 ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
   }
 

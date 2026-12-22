@@ -1,6 +1,7 @@
 import type { TurnOptions } from '@dnd/shared';
 import { useState, type CSSProperties } from 'react';
 import { t } from '../i18n.ts';
+import { SlotStars } from './Powers.tsx';
 import './turn.css';
 
 /**
@@ -10,7 +11,7 @@ import './turn.css';
  */
 export type TurnCost = 'action' | 'bonus' | 'reaction' | 'attack' | 'movement';
 
-const NAMES: Readonly<Record<TurnCost, string>> = {
+export const COST_NAMES: Readonly<Record<TurnCost, string>> = {
   action: 'Action',
   bonus: 'Bonus Action',
   reaction: 'Reaction',
@@ -28,8 +29,8 @@ const SHAPES: Readonly<Record<TurnCost, string>> = {
 
 export function CostMark({ cost, spent = false }: { cost: TurnCost; spent?: boolean }) {
   return (
-    <svg className={`cost cost-${cost}${spent ? ' cost-spent' : ''}`} viewBox="0 0 16 16" role="img" aria-label={NAMES[cost]}>
-      <title>{NAMES[cost]}</title>
+    <svg className={`cost cost-${cost}${spent ? ' cost-spent' : ''}`} viewBox="0 0 16 16" role="img" aria-label={COST_NAMES[cost]}>
+      <title>{COST_NAMES[cost]}</title>
       <path d={SHAPES[cost]} />
     </svg>
   );
@@ -72,9 +73,18 @@ export function TurnPurse({ options, walk }: { options: TurnOptions; walk: numbe
         <span className="purse-legend">
           {(['action', 'bonus', 'reaction', 'attack', 'movement'] as const).map((cost) => (
             <span key={cost}>
-              <CostMark cost={cost} /> {NAMES[cost]}
+              <CostMark cost={cost} /> {COST_NAMES[cost]}
             </span>
           ))}
+          <span>
+            <SlotStars slot={{ level: 1, left: 1, max: 1 }} /> Spell slot
+          </span>
+          <span>
+            <span className="dots">
+              <i />
+            </span>{' '}
+            {t('Sınıf puanı ya da hakkı')}
+          </span>
         </span>
       )}
     </span>

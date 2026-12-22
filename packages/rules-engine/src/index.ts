@@ -1,6 +1,7 @@
 export * from './rng.ts';
 export * from './decisions.ts';
 export * from './table-rules.ts';
+export * from './names.ts';
 export * from './dice.ts';
 export * from './d20.ts';
 export * from './abilities.ts';

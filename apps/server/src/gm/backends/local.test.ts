@@ -9,7 +9,7 @@ import { GameStore } from '../../store.ts';
 import { runGmTurn } from '../gm.ts';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { StoryFilter, writtenCalls } from './local-guard.ts';
+import { StoryFilter, unsaid, writtenCalls } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, hideEnemyNumbers } from './local-guide.ts';
 import { findLocalModel } from './local.ts';
 
@@ -25,6 +25,8 @@ let answers: Json[][] = [];
 let sorted = '?';
 /** What the model says when it is asked whether the story leads to a gift. */
 let agrees = 'no';
+/** The arguments it writes when a tool is due that it has not called. */
+let filled: Json = {};
 let settings: GmSettings;
 
 beforeAll(async () => {
@@ -37,6 +39,7 @@ beforeAll(async () => {
     if (path === '/api/v1/models/load') return json({ type: 'llm', instance_id: 'gemma:2', status: 'loaded' });
     if (path === '/api/v1/models') return models ? json({ models }) : json({ error: 'not found' }, 404);
     if (path === '/v1/models') return json({ data: [{ id: 'llama' }] });
+    if (seen.at(-1)!.body!.tool_choice === 'required') return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(filled) }, finish_reason: 'stop' }] });
     if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? agrees : sorted }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
@@ -51,6 +54,7 @@ beforeEach(() => {
   answers = [];
   sorted = '?';
   agrees = 'no';
+  filled = {};
   models = [gemma(32_000)];
 });
 
@@ -151,7 +155,8 @@ describe('a model on this computer', () => {
   it('sorts the message first and tells nothing before the tool that is due', async () => {
     sorted = '5.';
     const early = [chunk({ content: 'Kapı kendiliğinden açıldı.' }), chunk({}, 'stop')];
-    answers = [early, [chunk({ content: 'Bakalım.' }), ...toolCall(0, CHECK), chunk({}, 'tool_calls')], STORY];
+    filled = JSON.parse(CHECK);
+    answers = [early, STORY];
     const { streamed, result } = await play();
     expect(streamed).toContain('Kapı açıldı.');
     expect(streamed).not.toContain('kendiliğinden');
@@ -162,7 +167,11 @@ describe('a model on this computer', () => {
     // The question and the turn share all of the prompt but its end, which the server keeps.
     expect(asked()[0]!.messages[0]).toEqual(question.messages[0]);
     expect(asked()[0]!.messages[1].content).toMatch(/The player tries something that could fail.*Call ability_check now/);
-    expect(asked()[1]!.messages.at(-1)).toMatchObject({ role: 'user', content: expect.stringContaining('you have not called ability_check') });
+    const compelled = seen.find(({ body }) => body?.tool_choice === 'required')!.body!;
+    expect(compelled.messages.at(-1).content).toMatch(/ability_check has to be called first/);
+    expect(compelled.tools).toEqual(asked()[0]!.tools);
+    // The story of what has not happened is not shown to the model again.
+    expect(JSON.stringify(asked()[1]!.messages)).not.toContain('kendiliğinden');
   });
 
   it('asks for the end of the fight once the enemies give up, and lets the engine set the reward', async () => {
@@ -173,14 +182,15 @@ describe('a model on this computer', () => {
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'maren', text: 'Teslim ol!' });
     sorted = '5';
     const call = (name: string, args: Json) => [chunk({ tool_calls: [{ index: 0, id: 't0', type: 'function', function: { name, arguments: JSON.stringify(args) } }] }), chunk({}, 'tool_calls')];
-    answers = [call('ability_check', { character: 'lira', ability: 'str', dc: 5, reason: 'Gözdağı' }), [chunk({ content: 'Kılıcını attı.' }), chunk({}, 'stop')], call('end_combat', { outcome: 'party_wins', xp: 1000 }), STORY];
+    answers = [call('ability_check', { character: 'lira', ability: 'str', dc: 5, reason: 'Gözdağı' }), [chunk({ content: 'Kılıcını attı.' }), chunk({}, 'stop')], STORY];
+    filled = { outcome: 'party_wins', xp: 1000 };
     const result = await runGmTurn(game, () => {}, settings);
     expect(asked()[0]!.messages[1].content).toMatch(/The player of Maren demands.*The character is Maren, unless/);
     expect(asked()[1]!.messages.at(-1).content).toMatch(/SUCCESS[^]*Call end_combat/);
     expect(game.inCombat).toBe(false);
     expect(result.narration).toBe('Kapı açıldı.');
     // One Goblin Warrior is worth 50, whatever the model asks for.
-    expect(asked()[3]!.messages.at(-1).content).toMatch(/Each of 4 characters earns 12 XP/);
+    expect(asked()[2]!.messages.at(-1).content).toMatch(/Each of 4 characters earns 12 XP/);
   });
 
   const one = (name: string, args: Json) => [chunk({ tool_calls: [{ index: 0, id: 't0', type: 'function', function: { name, arguments: JSON.stringify(args) } }] }), chunk({}, 'tool_calls')];
@@ -274,6 +284,39 @@ describe('a model on this computer', () => {
     expect(game.views().find((view) => view.id === 'tavi')!.gp).toBe(gp);
   });
 
+  it('hands over the magic item its story named, and leaves a find the player turns down', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: fixedRng([20, 2, 1, 2, 3]), store: new GameStore(save), seedParty: true });
+    game.findItem('tavi', 'bir ceket', 'gardırop');
+    const offers = game.pendingFinds[0]!.offers!;
+    log.append({ type: 'narration', text: `Bu bir ${offers[1]!.replaceAll('-', ' ').toUpperCase()}. Almak ister misin?` });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'tavi', text: 'Yok, kalsın.' });
+    sorted = '9';
+    answers = [one('give_items', { character: 'tavi', name: 'Ceket' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.pendingFinds).toHaveLength(1);
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'tavi', text: 'Alıyorum.' });
+    sorted = '8';
+    answers = [one('give_items', { character: 'tavi', name: 'Ceket' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.views().find((view) => view.id === 'tavi')!.inventory).toContainEqual(expect.objectContaining({ index: offers[1] }));
+  });
+
+  it('lets a scenario fight begin with the moment its notes name', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('sonen-fener');
+    game.moveParty('yamac-patikasi');
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Sise giriyorum.' });
+    sorted = '1';
+    answers = [[chunk({ content: 'Sis sizi yuttu.' }), chunk({}, 'stop')], STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(seen.find(({ body }) => body?.messages && !body.stream)!.body!.messages[1].content).toMatch(/1\. brings on the fight that waits here: "Grup sis kümesine/);
+    expect(game.inCombat).toBe(true);
+  });
+
   it('turns to the danger the GM has announced when the player takes it on', async () => {
     sorted = '5';
     agrees = 'yes';
@@ -281,6 +324,14 @@ describe('a model on this computer', () => {
     await play();
     expect(asked()[0]!.messages[1].content).toMatch(/knowingly sets off a trap/);
     expect(asked()[1]!.messages.at(-1).content).toMatch(/DC 13/);
+  });
+
+  it('keeps notes to the game out of the middle of a line, and what was read already', () => {
+    const filter = new StoryFilter();
+    const text = 'Ateş söndü. [rest: Maren, Short Rest] Sabah oldu.\n[rest]\nKapı [açık] duruyor.';
+    expect([...text].map((letter) => filter.push(letter)).join('') + filter.end()).toBe('Ateş söndü. Sabah oldu.\nKapı [açık] duruyor.');
+    const first = 'Sis iskelenin üstüne bir battaniye gibi iniyor, kimse konuşmuyor.';
+    expect(unsaid(`${first}\nKapı açıldı.`, first)).toBe('Kapı açıldı.');
   });
 
   it('runs calls written with braces and keeps the claims of a fight to itself', async () => {

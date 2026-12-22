@@ -33,7 +33,8 @@ export const DAMAGE = /(\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-
 export const diceOf = (match: RegExpMatchArray): string => (match[2] ?? match[1]!).replace(/[−–]/g, '-').replace(/\s+/g, '');
 
 const isDamageType = (type: string): type is DamageType => (DAMAGE_TYPES as readonly string[]).includes(type);
-const isCondition = (id: string): id is ConditionId => (CONDITIONS as readonly string[]).includes(id);
+/** A word of a rule text that names a condition, lower-cased. Monster effects and poisons read their conditions with it. */
+export const isCondition = (id: string): id is ConditionId => (CONDITIONS as readonly string[]).includes(id);
 
 function rolls(text: string): DamageRoll[] {
   return [...text.matchAll(DAMAGE)].flatMap((match) => {
@@ -72,6 +73,9 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
   if (UNPLAYABLE.test(text)) return undefined;
   const becomes = /Second Failure: The target has the ([A-Z][a-z]+) condition/.exec(text)?.[1]?.toLowerCase();
   const body = text.split(/\b(?:Second Failure|Failure by 5 or More|Success|Failure or Success|Hit or Miss):/)[0]!.replace(/\b(?:First )?Failure: /g, '');
+
+  // "Failure by 5 or More: While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage".
+  const worse = /Failure by (\d+) or More: While ([A-Z][a-z]+), the target also has the ([A-Z][a-z]+) condition(, which ends early if the target takes (?:any )?damage)?/.exec(text);
 
   type Draft = { -readonly [K in keyof MonsterEffect]: MonsterEffect[K] } & { conditions?: MonsterCondition[]; damage?: DamageRoll[]; marks?: Array<NonNullable<MonsterEffect['marks']>[number]> };
   const effects: Draft[] = [];
@@ -160,6 +164,13 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
     if (current.conditions.length === 0) delete current.conditions;
   }
   effects.push(current);
+  if (worse) {
+    // The second condition holds while the first does, for as long, and only for a save missed by that much.
+    const [by, lead, id] = [Number(worse[1]), worse[2]!.toLowerCase(), worse[3]!.toLowerCase()];
+    const first = effects.flatMap((entry) => entry.conditions ?? []).find((condition) => condition.id === lead);
+    const { damage: _damage, repeat: _repeat, becomes: _becomes, escapeDc: _escapeDc, ...span } = first ?? { id: lead };
+    if (first && isCondition(id)) effects.find((entry) => entry.conditions?.includes(first))!.conditions!.push({ ...span, id, rides: first.id, by, ...(worse[4] ? { endsOnDamage: true } : {}) });
+  }
   const kept = effects.filter(hasContent);
   return kept.length > 0 ? kept : undefined;
 }

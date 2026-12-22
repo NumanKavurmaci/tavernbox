@@ -92,6 +92,12 @@ export interface EffectOrigin {
   save?: { ability: Ability; dc: number };
 }
 
+/** By how much the creature missed the save it made last; 0 when it rolled none. */
+function missedBy(ctx: Ctx, target: Combatant): number {
+  const made = [...ctx.events].reverse().find((event) => event.type === 'save' && event.combatantId === target.id);
+  return made?.type === 'save' && made.roll && !made.success ? made.dc - made.roll.total : 0;
+}
+
 /** What a monster's hit or special action does to one creature besides its plain damage. */
 export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatant, effects: readonly MonsterEffect[], from: EffectOrigin): void {
   for (const entry of effects) {
@@ -112,6 +118,8 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
     if (entry.move === 'push') shove(ctx, target, actor, entry.distance ?? PUSH_FEET);
     if (entry.move === 'pull') pull(ctx, actor, target, entry.distance);
     for (const condition of entry.conditions ?? []) {
+      // "Failure by 5 or More": measured on the save this creature just failed.
+      if (condition.by !== undefined && missedBy(ctx, target) < condition.by) continue;
       const grapple = condition.id === 'grappled' && condition.escapeDc !== undefined;
       const state: ConditionState = {
         id: condition.id,
@@ -125,6 +133,7 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
         ...(condition.damage ? { damage: { ...condition.damage }, label: from.name } : {}),
         ...(condition.becomes ? { becomes: condition.becomes } : {}),
         ...(condition.endsOnDamage ? { endsOnDamage: true } : {}),
+        ...(condition.rides ? { rides: condition.rides } : {}),
       };
       // The conditions of one effect hang together ("while Poisoned, it is Paralyzed"): immunity to one stops the rest.
       if (!addCondition(ctx, target, state)) break;

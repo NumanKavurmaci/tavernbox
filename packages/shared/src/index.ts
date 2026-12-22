@@ -209,7 +209,13 @@ export const SavingThrowEventSchema = z.object({
         })
         .optional(),
       /** `ends`: with any rest, with a Long Rest, or only when cured. `applied` is false when the character is immune or already had it. */
-      condition: z.object({ id: z.string(), ends: z.enum(['short', 'long', 'cure']), applied: z.boolean(), immune: z.boolean() }).optional(),
+      condition: z.object({ id: z.string(), ends: z.enum(['short', 'long', 'cure']), applied: z.boolean(), immune: z.boolean(), hours: z.number().int().optional() }).optional(),
+      /** Conditions that came with it and hold while it does, such as Unconscious while Poisoned. */
+      also: z.array(z.string()).optional(),
+      /** Saves the effect asked for turn after turn, played out at once: `conditions` held for those rounds and are over. */
+      played: z
+        .object({ rounds: z.number().int(), failures: z.number().int(), damage: z.number().int(), conditions: z.array(z.string()), hp: z.number().int(), down: z.boolean(), dead: z.boolean() })
+        .optional(),
     })
     .optional(),
 });
@@ -710,6 +716,94 @@ export interface TableView {
   members: Array<{ username: string; online: boolean }>;
 }
 
+/* ------------------------------ table settings ------------------------------ */
+
+/**
+ * What a table decides for itself. Whoever founded the party changes it; a
+ * change made during a fight counts from the end of that fight.
+ */
+export const TableSettingsSchema = z.object({
+  /** A lost fight: 'rescue' leaves the fallen Stable for someone to find; 'deadly' has them roll their Death Saving Throws to the end. */
+  defeat: z.enum(['rescue', 'deadly']),
+  /** How the GM tells the story. */
+  tone: z.enum(['family', 'normal', 'dark']),
+  /** Heroic Inspiration one character can hold at a time. */
+  heroicInspirationLimit: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  /** The d20s the players roll themselves; the rest are rolled for them at once. */
+  playerRolls: z.enum(['all', 'saves-and-checks', 'none']),
+  /** How long a player has to roll before the game does; null waits for as long as the player is at the table. */
+  rollTimeoutSeconds: z.union([z.literal(60), z.literal(120), z.null()]),
+  /** The ways of setting ability scores a new character may use. */
+  abilityMethods: z.array(z.enum(ABILITY_METHODS)).min(1),
+  /** Standing 10 feet or more above a target gives a ranged attack Advantage, and below it Disadvantage. */
+  highGround: z.boolean(),
+  /** How often the party may search for things between two rests. */
+  finds: z.enum(['few', 'normal', 'many']),
+});
+export type TableSettings = z.infer<typeof TableSettingsSchema>;
+
+/** The game as it is played when nobody chose otherwise. */
+export const DEFAULT_TABLE_SETTINGS: TableSettings = {
+  defeat: 'rescue',
+  tone: 'normal',
+  heroicInspirationLimit: 1,
+  playerRolls: 'all',
+  rollTimeoutSeconds: 120,
+  abilityMethods: [...ABILITY_METHODS],
+  highGround: true,
+  finds: 'normal',
+};
+
+/** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
+export function tableSettings(saved: unknown): TableSettings {
+  const fields = saved && typeof saved === 'object' ? (saved as Record<string, unknown>) : {};
+  const shape = TableSettingsSchema.shape;
+  const read = <K extends keyof TableSettings>(key: K): TableSettings[K] => {
+    const parsed = shape[key].safeParse(fields[key]);
+    return (parsed.success ? parsed.data : DEFAULT_TABLE_SETTINGS[key]) as TableSettings[K];
+  };
+  return {
+    defeat: read('defeat'),
+    tone: read('tone'),
+    heroicInspirationLimit: read('heroicInspirationLimit'),
+    playerRolls: read('playerRolls'),
+    rollTimeoutSeconds: read('rollTimeoutSeconds'),
+    abilityMethods: read('abilityMethods'),
+    highGround: read('highGround'),
+    finds: read('finds'),
+  };
+}
+
+/** The settings in force, and those that take their place when the fight going on ends. */
+export interface TableSettingsView {
+  current: TableSettings;
+  pending: TableSettings | null;
+}
+
+/**
+ * What only the one who plays a character is told about it: what it has left
+ * to spend. At the table the players say such things to each other; the game
+ * does not show them. What a class gives at most stays on the sheet for all.
+ */
+export const OWN_EYES_ONLY = ['slots', 'resources', 'portent'] as const;
+type OwnEyesOnly = (typeof OWN_EYES_ONLY)[number];
+
+/** A character as a connection is sent it: with what it has left only when that connection may play it. */
+export type SeenCharacter = Omit<CharacterView, OwnEyesOnly> & Partial<Pick<CharacterView, OwnEyesOnly>>;
+
+/** A character as someone who does not play it sees it. */
+export function asOthersSee(view: CharacterView): SeenCharacter {
+  const seen: SeenCharacter = { ...view };
+  for (const field of OWN_EYES_ONLY) delete seen[field];
+  return seen;
+}
+
+/** A fight as someone sees it who does not play the creature whose turn it is: its options would say what it has left. */
+export function asOnlookersSee(combat: CombatView): CombatView {
+  const { options: _options, ...seen } = combat;
+  return seen;
+}
+
 const typed = <T>() => z.custom<T>((value) => typeof value === 'object' && value !== null);
 
 export const ServerMessageSchema = z.discriminatedUnion('type', [
@@ -721,7 +815,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     characterId: z.string().nullable(),
     history: z.array(GameEventSchema),
     gmBusy: z.boolean(),
-    party: z.array(typed<CharacterView>()),
+    party: z.array(typed<SeenCharacter>()),
     /** Who speaks for which character: character id to player name. */
     claims: z.record(z.string(), z.string()),
     /** Whom each character belongs to: character id to username. */
@@ -736,6 +830,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** The roll the game waits for, if any, and when it is made without the player (milliseconds since 1970). */
     roll: typed<RollRequestView>().nullable().optional(),
     rollDeadline: z.number().optional(),
+    /** What the table decided for itself. */
+    settings: typed<TableSettingsView>().optional(),
   }),
   /** The scenario in play or the party's place in it changed. */
   z.object({ type: z.literal('scenario'), scenario: typed<ScenarioView>().nullable() }),
@@ -743,7 +839,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   /** The party after any change to a character. */
   z.object({
     type: z.literal('party'),
-    party: z.array(typed<CharacterView>()),
+    party: z.array(typed<SeenCharacter>()),
     claims: z.record(z.string(), z.string()),
     owners: z.record(z.string(), z.string()),
     /** The character this connection speaks for. */
@@ -759,6 +855,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
    * (milliseconds since 1970) the roll is made without them.
    */
   z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional() }),
+  /** The table's settings changed, or a change waits for the fight to end. */
+  z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */
   z.object({ type: z.literal('gm_status'), busy: z.boolean(), turn: z.number().int().optional() }),
   /** A piece of narration that is still being written. */

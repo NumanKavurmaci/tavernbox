@@ -1,6 +1,5 @@
-import { EventEmitter } from 'node:events';
 import { PLAYER_ROLLS, RuleError, seededRng, type CombatCommand, type PlayerRoll, type Rng } from '@dnd/rules-engine';
-import type { ClientMessage, GameEvent, RollRequestView, ServerMessage, User } from '@dnd/shared';
+import type { GameEvent, RollRequestView } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
@@ -9,6 +8,7 @@ import { buildGmTools } from './gm/tools.ts';
 import { Hub } from './hub.ts';
 import { unsavedParty } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
+import { Seat, ada, bora, quiet } from './seats.ts';
 import { GameStore } from './store.ts';
 
 /**
@@ -232,29 +232,6 @@ describe('a roll the GM asks for', () => {
 });
 
 /* ------------------------------ the table ------------------------------ */
-
-class Seat extends EventEmitter {
-  readonly OPEN = 1;
-  readyState = 1;
-  readonly got: ServerMessage[] = [];
-  send(data: string): void {
-    this.got.push(JSON.parse(data) as ServerMessage);
-  }
-  say(message: ClientMessage): void {
-    this.emit('message', JSON.stringify(message));
-  }
-  leave(): void {
-    this.readyState = 3;
-    this.emit('close');
-  }
-  last<T extends ServerMessage['type']>(type: T): Extract<ServerMessage, { type: T }> | undefined {
-    return this.got.filter((message): message is Extract<ServerMessage, { type: T }> => message.type === type).at(-1);
-  }
-}
-
-const ada: User = { id: 'u-ada', username: 'ada' };
-const bora: User = { id: 'u-bora', username: 'bora' };
-const quiet = { info: () => {}, error: () => {} };
 
 /** Two players at a table, each with one character, in a fight that waits for a roll. */
 function seated(rollTimeoutMs?: number) {

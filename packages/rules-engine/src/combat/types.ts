@@ -1,5 +1,5 @@
 import type { Ability, AbilityScores } from '../abilities.ts';
-import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell } from '../character.ts';
+import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell, LastingCondition } from '../character.ts';
 import type { ManeuverId, MetamagicId } from '../classes.ts';
 import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Size, SpellDice, WeaponDef } from '../content.ts';
 import type { RollMode } from '../d20.ts';
@@ -49,6 +49,12 @@ export interface ConditionState {
   label?: string;
   /** The condition outlasts the fight: what ends it afterwards. */
   lasting?: ConditionSpan;
+  /** It holds only as long as the creature also has this other condition. */
+  rides?: ConditionId;
+  /** The creature's Speed is halved while it lasts. */
+  slows?: boolean;
+  /** A lasting condition's saves for the days to come: the fight only carries them. */
+  daily?: LastingCondition['daily'];
 }
 
 export const EFFECT_IDS = [
@@ -358,6 +364,8 @@ export interface Combatant {
   settings?: CharacterSettings;
   /** Heroic Inspiration the character holds. */
   heroicInspiration?: number;
+  /** What the character carries that is not felt yet, such as a poison that waits for midnight. Whatever ends that condition in the fight undoes it. */
+  dormant?: LastingCondition[];
   /** Dice from the last Long Rest: the Portent rolls a Diviner still holds, a Stars Druid's Cosmic Omen. */
   portent?: number[];
   /** The creature has started a turn in this fight (Assassinate looks for those that have not). */

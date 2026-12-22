@@ -1,4 +1,4 @@
-import type { CharacterView, CombatLogEvent, CombatView, TableView } from '@dnd/shared';
+import type { CombatLogEvent, CombatView, SeenCharacter, TableView } from '@dnd/shared';
 import { plainDamage, rollReason, SKILL_ABILITY, termName } from '../labels.ts';
 import type { LandedRoll, PartyMember, RollRequest } from '../model.ts';
 
@@ -24,7 +24,7 @@ export interface Seats {
  * worked out here: every number is copied from the rules engine's sheet.
  */
 export function toPartyMembers(
-  party: readonly CharacterView[],
+  party: readonly SeenCharacter[],
   { me, myCharacterId, claims, owners, members }: Seats,
   combat: CombatView | null,
 ): PartyMember[] {
@@ -32,7 +32,8 @@ export function toPartyMembers(
     const owner = owners[view.id];
     const mine = owner === undefined || owner === me;
     const online = owner === undefined || members.some((member) => member.username === owner && member.online);
-    const { sheet } = view;
+    // Left out by the server for another player's character: not known is not the same as used up, so nothing is drawn.
+    const { sheet, slots, resources } = view;
     const combatant = combat?.combatants.find((entry) => entry.kind === 'character' && entry.ref === view.id);
     const skills = (Object.keys(sheet.skills) as Array<keyof typeof sheet.skills>).sort().map((key) => ({
       key,
@@ -40,7 +41,6 @@ export function toPartyMembers(
       modifier: sheet.skills[key],
       proficient: sheet.skillProficiencies.includes(key),
     }));
-    const slotsMax = sheet.spellcasting?.slotsMax ?? [];
     return {
       id: view.id,
       name: sheet.name,
@@ -79,9 +79,9 @@ export function toPartyMembers(
             attackBonus: sheet.spellcasting.attackBonus,
           }
         : null,
-      spellSlots: slotsMax
-        .map((max, index) => ({ level: index + 1, left: view.slots[index] ?? 0, max }))
-        .filter((slot) => slot.max > 0),
+      spellSlots: slots
+        ? (sheet.spellcasting?.slotsMax ?? []).map((max, index) => ({ level: index + 1, left: slots[index] ?? 0, max })).filter((slot) => slot.max > 0)
+        : [],
       spells: sheet.spells
         .map((spell) => ({
           key: spell.index,
@@ -91,7 +91,7 @@ export function toPartyMembers(
           ritual: spell.ritual,
         }))
         .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)),
-      resources: Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: view.resources[key] ?? 0, max })),
+      resources: resources ? Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: resources[key] ?? 0, max })) : [],
       heroicInspiration: view.heroicInspiration,
       xp: { current: view.xp, next: view.xpForNextLevel ?? null },
       progress: {

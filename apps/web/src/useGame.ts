@@ -2,11 +2,11 @@ import {
   PROTOCOL_VERSION,
   ServerMessageSchema,
   type CharacterBuild,
-  type CharacterView,
   type ClientMessage,
   type CombatView,
   type GameEvent,
   type ScenarioView,
+  type SeenCharacter,
   type TableView,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -40,7 +40,7 @@ function storeCharacterId(partyId: string, characterId: string | null): void {
 }
 
 interface Table {
-  party: CharacterView[];
+  party: SeenCharacter[];
   claims: Record<string, string>;
   owners: Record<string, string>;
 }

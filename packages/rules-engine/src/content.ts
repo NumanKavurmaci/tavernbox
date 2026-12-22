@@ -128,6 +128,10 @@ export interface MonsterCondition {
   /** A failed repeat of the save turns the condition into this one. */
   becomes?: ConditionId;
   endsOnDamage?: boolean;
+  /** It holds only while the creature also has this other condition: "While Poisoned, the target also has the Unconscious condition". */
+  rides?: ConditionId;
+  /** Only when the save failed by this much or more. */
+  by?: number;
 }
 
 /**
@@ -400,14 +404,37 @@ export interface MonsterSpellcasting {
   spells: readonly MonsterSpell[];
 }
 
-/** What failing a saving throw outside a fight does to a character. */
+/**
+ * What failing a saving throw outside a fight does to a character. One
+ * description serves a trap the GM makes up, a poison of the rules and
+ * anything else a save decides: the engine applies all of it.
+ */
 export interface SaveConsequence {
-  /** A condition the failure gives. */
-  condition?: ConditionId;
-  /** How long the condition lasts; an hour without it. */
-  hours?: number;
   /** Damage the failure deals; with `half`, a success deals half of it. */
   damage?: { dice: string; type?: DamageType; half?: boolean };
+  /** A condition the failure gives. */
+  condition?: ConditionId;
+  /** How long the condition lasts, as a number or as dice ("4d6"); an hour without it. */
+  hours?: number | string;
+  /** Conditions that hold for as long as the first one does: "also Unconscious while Poisoned in this way". */
+  also?: ReadonlyArray<{
+    id: ConditionId;
+    /** Only when the save failed by this much or more. */
+    by?: number;
+    /** It ends when the creature takes damage. */
+    wakes?: boolean;
+  }>;
+  /** The creature's Speed is halved while the condition lasts. */
+  slows?: boolean;
+  /**
+   * After a failure the save is made again and again: each turn for something
+   * that is over within a minute, each day for something that lingers. A
+   * failed repeat deals `damage`, of the type of the first damage; after
+   * `successes` repeats that succeeded, it is over.
+   */
+  repeat?: { every: 'turn' | 'day'; successes: number; damage?: string };
+  /** Nothing is felt, and no save is made, until midnight. Whatever ends the Poisoned condition before then undoes it. */
+  delayed?: boolean;
 }
 
 /** A poison with its saving throw and what a failure does. */
@@ -419,8 +446,6 @@ export interface PoisonDef {
   onFail: SaveConsequence;
   /** The rule as written. */
   text: string;
-  /** The poison does more than `onFail` says: repeated saves, a delay, a second condition. */
-  special: boolean;
 }
 
 export interface Content {

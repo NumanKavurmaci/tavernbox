@@ -126,7 +126,15 @@ export function checkTitle(event: D20Event): string {
 /** What came on top of the modifier; a reroll adds no number. */
 export const extraMath = ({ label, value }: { label: string; value: number }): string => ` ${value === 0 ? '' : `${spacedSigned(value)} `}(${label})`;
 
+/** Why no die was rolled: "Zar atılmadı: Unconscious". Null when one was. */
+export function noDie(event: LandedRoll): string | null {
+  if (event.rolls.length > 0) return null;
+  return t('Zar atılmadı: {reason}', { reason: (event.extra ?? []).map(({ label }) => label.replace(/: fails automatically$/, '')).join(', ') });
+}
+
 export function checkMath(event: D20Event): string {
+  const none = noDie(event);
+  if (none) return none;
   const dice = event.rolls.length > 1 ? `[${event.rolls.join(', ')}] ${event.natural}` : `${event.natural}`;
   const extra = (event.extra ?? []).map((part) => extraMath(part)).join('');
   return `${dice} ${spacedSigned(event.modifier)}${extra} = ${event.total}${event.dc > 0 ? `, DC ${event.dc}` : ''}`;
@@ -140,18 +148,46 @@ const CONDITION_ENDS: Readonly<Record<LastingCondition['ends'], string>> = {
 
 export const conditionEnds = (ends: LastingCondition['ends']): string => CONDITION_ENDS[ends];
 
+/** What the character sheet says under a condition: where it came from, when it ends and what else it does. */
+export function conditionNote({ source, ends, rides, wakes, slows }: LastingCondition): string {
+  return [
+    source,
+    rides ? t('{condition} geçince biter', { condition: termName(rides) }) : conditionEnds(ends),
+    wakes && t('Hasar alınca biter'),
+    slows && t('Speed yarıya iner'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** What a roll led to, a line for each: the damage taken, the condition that stays, the Death Saving Throws so far. */
 export function rollOutcome(event: LandedRoll): string[] {
   // Standing up again and dying end the count.
   if (event.type === 'fight_roll' && event.deathSaves && (event.result === 'success' || event.result === 'failure')) return [t('{successes} başarı, {failures} başarısızlık', event.deathSaves)];
   if (event.type !== 'saving_throw' || !event.outcome) return [];
-  const { damage, condition } = event.outcome;
+  const { damage, condition, also = [], played } = event.outcome;
   const lines: string[] = [];
   if (damage) {
     lines.push([`${damage.taken} ${damage.type ? `${termName(damage.type)} ` : ''}damage`, damage.resisted && 'Resistance', damage.dead ? t('öldü') : damage.down && '0 HP'].filter(Boolean).join(' · '));
   }
-  if (condition?.applied) lines.push(`${termName(condition.id)} · ${conditionEnds(condition.ends)}`);
+  if (condition?.applied) {
+    const names = [condition.id, ...also].map(termName).join(', ');
+    lines.push(`${names} · ${condition.hours === undefined ? conditionEnds(condition.ends) : t('{hours} saat', { hours: condition.hours })}`);
+  }
   if (condition?.immune) lines.push(`${termName(condition.id)} · Immunity`);
+  // Someone already down plays no rounds.
+  if (played && played.rounds > 0) {
+    lines.push(
+      [
+        played.conditions.map(termName).join(', '),
+        t('{rounds} round sürdü', { rounds: played.rounds }),
+        played.damage > 0 && `${played.damage} damage`,
+        played.dead ? t('öldü') : played.down && '0 HP',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  }
   return lines;
 }
 

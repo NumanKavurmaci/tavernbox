@@ -64,7 +64,9 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
     setAnswered(request);
     answerRoll?.(request.characterId, accept);
   };
-  const reason = [request.actor, rollReason(request)].filter(Boolean).join(' · ');
+  // Whose move forced a save says something; nobody forces a Death Saving Throw or an attack of one's own.
+  const forcedBy = request.roll === 'save' || request.roll === 'check' ? request.actor : undefined;
+  const reason = [forcedBy, rollReason(request)].filter(Boolean).join(' · ');
   const reasons = [
     ...request.advantage.map((reason) => ({ mode: 'Advantage', reason })),
     ...request.disadvantage.map((reason) => ({ mode: 'Disadvantage', reason })),

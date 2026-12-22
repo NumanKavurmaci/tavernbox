@@ -1,5 +1,5 @@
 import { ABILITY_NAMES, abilityModifier, isSkill, type Ability } from '../abilities.ts';
-import { PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, weaponAttack, type AutoReaction, type WeaponAttack } from '../character.ts';
+import { PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, conditionsLeft, weaponAttack, type AutoReaction, type WeaponAttack } from '../character.ts';
 import type { FeatureId, FightingStyle, InvocationId, ManeuverId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
 import { SIZES, type ConditionId, type DamageType, type MonsterSpell, type RangeBand, type Size, type WeaponDef } from '../content.ts';
@@ -282,6 +282,7 @@ export function effectiveSpeed(c: Combatant): number {
   if (effect(c, 'haste')) speed *= 2;
   if (effect(c, 'slow') && !free) speed = Math.floor(speed / 2);
   if (effect(c, 'staggered')) speed = Math.floor(speed / 2);
+  if (c.conditions.some((state) => state.slows)) speed = Math.floor(speed / 2);
   return speed;
 }
 
@@ -550,9 +551,13 @@ export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState)
 }
 
 export function removeConditions(ctx: Ctx, target: Combatant, match: (state: ConditionState) => boolean): void {
-  const removed = target.conditions.filter(match);
+  // A cure reaches what is not felt yet, too.
+  if (target.dormant) target.dormant = target.dormant.filter(({ id, source }) => !match({ id, source }));
+  // What held only while another condition did goes with it.
+  const left = conditionsLeft(target.conditions, match);
+  const removed = target.conditions.filter((state) => !left.includes(state));
   if (removed.length === 0) return;
-  target.conditions = target.conditions.filter((state) => !match(state));
+  target.conditions = left;
   for (const state of removed) {
     ctx.events.push({ type: 'condition', targetId: target.id, condition: state.id, added: false, source: state.source });
   }

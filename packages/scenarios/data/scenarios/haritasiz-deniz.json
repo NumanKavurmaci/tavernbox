@@ -115,7 +115,8 @@
       "Sahnelerin en çok üçte biri dövüş olsun. Tehlikeyi önce iziyle göster, güçlü bir şeyi yenilmeden de geçilecek biçimde koy.",
       "Eski yerlere dönülsün. Grup yokken orada zaman geçmiştir: verdikleri öğüt yasa olmuş, bıraktıkları çocuk büyümüştür.",
       "İki ya da üç yerde bir, büyük güçlerden biri görünsün: haritasını çıkaran bir memur, ufukta siyah yelken, avucunu saklayan bir yolcu.",
-      "Oyuncu bir şeyi uydurursa ('burada kesin bir pazar vardır') ve zararı yoksa, vardır."
+      "Oyuncu bir şeyi uydurursa ('burada kesin bir pazar vardır') ve zararı yoksa, vardır.",
+      "Taşa çeviren bir yaratık (basilisk, medusa, gorgon) koyduğun yere çaresini de koy: taş kesilen karakter dövüşten sonra da taş kalır, çözülmesi yeni bir yolculuk ya da pazarlık olsun, oyunun sonu değil."
     ],
     "steps": [
       {
@@ -1393,7 +1394,8 @@
             1,
             1
           ],
-          "zone": 2
+          "zone": 2,
+          "notes": "Soluğuyla taş kesilen karakter dövüşten sonra da taş kalır. Taşan küre aynı soruyla kapatılınca ya da Greater Restoration ile çözülür."
         },
         {
           "monster": "phase-spider",
