@@ -1,0 +1,782 @@
+{
+  "id": "kul-ocagi",
+  "title": "Kül Ocağı'nın Son Fitili",
+  "teaser": "Fenerleri yakan kor fitiller bir zamanlar dağın içindeki Kül Ocağı'nda dökülürdü. Ocak yüz yıldır mühürlü, ama bacası hâlâ tütüyor. Bugün kapısına iki ayrı ekip dayandı; biri sizsiniz.",
+  "levels": {
+    "min": 2,
+    "max": 3
+  },
+  "estimatedMinutes": 90,
+  "tags": [
+    "zindan",
+    "rakipler",
+    "keşif",
+    "kısa"
+  ],
+  "premise": "Kıyıdaki fenerlerin fitilleri eskiyor ve yenisini dökmeyi bilen kalmadı. Son üç kor fitil, Işıkkule Birliği'nin mühürlü dökümhanesi Kül Ocağı'nın kasasında duruyor. Ocağı yüz yıldır Usta Kor adlı bir azer bekliyor: Birlik onu 'nöbeti devralacak fenerci gelene kadar ateşi söndürmemek' üzere bir sözleşmeyle bağladı ve sonra dağıldı. Kimse gelmedi. Usta Kor yorgun, yalnız ve sözüne sadık; fitilleri yalnızca 'bir fenerin adıyla isteyen' birine verir ve asıl istediği nöbetten azledilmektir. Azledilirse ocak söner ve bir daha kimse fitil dökemez. Aynı gün Tuzkapı Meclisi'nin tuttuğu bir ekip de buraya geldi. Başlarındaki Mirza Bey'in emri açık: üç fitilin üçünü de almak ve ocağı kullanılmaz hale getirmek, ki ışığın fiyatını Meclis belirlesin. Mirza kötü biri değil, iyi bir memur; daha kârlı bir yol gösterilirse dinler.",
+  "guidance": [
+    "Klasik bir zindan gibi başlar: kapı, tuzaklı salonlar, bekçiler. Ama asıl gerilim rakip ekipten ve sondaki karardan gelir.",
+    "Rakipleri düşman olarak değil, aynı işi yapan meslektaşlar olarak oynat. Selam verirler, şaka yaparlar, işbirliği önerirler ve çıkarlarına gelirse sözlerinden dönerler.",
+    "Ocağın içi sıcak, loş ve düzenlidir: yüz yıldır biri burayı her gün süpürmüş. Terk edilmişlik değil, bekleyiş hissi ver.",
+    "Usta Kor'u acele ettirme. Ağır konuşur, sorulara soruyla karşılık verir, her şeyi sözleşmenin maddeleriyle tartar.",
+    "Rakipler saati görünür kılsın: ilerideki salondan gelen sesler, açık bırakılmış kapılar, devrilmiş bir bekçi."
+  ],
+  "start": {
+    "location": "muhurlu-kapi",
+    "opening": "Dağın bacası tütüyor. Altında, keçi yolunun bittiği yerde, kayaya gömülü, iki insan boyunda bronz bir kapı var ve yüz yıldır açılmamış. İlk gelen siz değilsiniz: düzlükte dört kişi kamp ateşini söndürüyor, kır sakallı bir Dwarf kulağını bronza dayamış dinliyor. İnce bıyıklı, yeleği ütülü bir adam şapkasını kaldırıyor: 'Günaydın! Siz de mi fitil için? Ne tesadüf.' Dwarf elini kaldırıp onu susturuyor. Kapının arkasından, çok derinden, düzenli aralıklarla bir körüğün soluğu geliyor.",
+    "hooks": [
+      "Martıdere'nin (ya da başka bir köyün) fenerinin fitili tükenmek üzere; fenerci gruptan yeni bir kor fitil getirmesini istedi ve fenerin adını taşıyan bronz bir nişan verdi.",
+      "Fenerciler Loncası'nın yaşlı bir ustası, ocağın hâlâ tüttüğünü duyunca gruba kapının yeminini ezberletip yola çıkardı.",
+      "Karakterlerden biri eski bir haritada 'Kül Ocağı: son döküm' notunu buldu.",
+      "Tuzkapı'da biri gruba bu işi teklif etmişti, sonra teklifi geri çekti. Belli ki başkasını tuttu."
+    ]
+  },
+  "factions": [
+    {
+      "id": "nobetciler",
+      "name": "Ocağın nöbetçileri",
+      "goal": "Sözleşme ne diyorsa o: ateşi yakmak, kasayı korumak, yetkisiz olanı içeri almamak.",
+      "methods": "Bekçi zırhları ve uçan kılıçlar yalnızca kurala uyar; Usta Kor ise düşünür ve tartar.",
+      "leverage": "Bir fenerin nişanını ya da Birlik yeminini bilen 'yetkili' sayılır. Usta Kor nöbetten azledilmek için neredeyse her şeyi verir."
+    },
+    {
+      "id": "meclis-ekibi",
+      "name": "Mirza Bey'in ekibi",
+      "goal": "Üç fitili de Tuzkapı'ya götürmek ve ocağı kullanılmaz bırakmak.",
+      "methods": "Önce nezaket ve işbirliği, sonra hile. Dövüşü son çare sayarlar ama hazırlıklıdırlar.",
+      "leverage": "Mirza kişi başı ücretle çalışıyor ve Meclis'ten hoşlanmıyor. Ona daha iyi bir anlaşma, bir çıkış yolu ya da patronunu zor durumda bırakacak bir bilgi sunan kazanır."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "mirza",
+      "name": "Mirza Bey",
+      "role": "Meclis'in tuttuğu ekibin başı; kibar, hesaplı bir aracı.",
+      "appearance": "Otuzlarında, ince bıyıklı, yol tozuna rağmen ütülü yelekli. Kemerinde ince bir kılıç, cebinde bir hesap cetveli.",
+      "voice": "Güler yüzlü ve akıcı. 'Aramızda kalsın' diye başlayan cümleler kurar. Rakam konuşurken ciddileşir.",
+      "line": "Aramızda kalsın, ben de bu dağa bayılmıyorum. Üç fitil, iki ekip: gelin şunu kâğıda dökelim.",
+      "wants": "İşi bitirip parasını almak; mümkünse kimse ölmeden.",
+      "fears": "Meclis'e eli boş dönmek. Kardeşinin Tuzkapı'daki dükkânı Meclis'e borçlu.",
+      "secret": "Emrinde yazmayan bir madde var: ocağın ateşini söndürmek. Bunun ne anlama geldiğini tam bilmiyor ve içi rahat değil.",
+      "knows": [
+        "Kasada üç fitil olduğunu; Meclis'in arşivindeki döküm defterinden.",
+        "Kapının bir yeminle açıldığını ama yemini bilmediğini.",
+        "Meclis'in fitilleri fenerlere takmayacağını, kasada tutacağını."
+      ],
+      "faction": "meclis-ekibi",
+      "location": "muhurlu-kapi",
+      "statBlock": "spy"
+    },
+    {
+      "id": "kayrak",
+      "name": "Kayrak",
+      "role": "Mirza'nın ekibindeki dwarf taş ustası; kapıları ve mekanizmaları o çözer.",
+      "appearance": "Kır sakallı, tek gözünde büyüteç camı. Sürekli duvarlara vurup dinliyor.",
+      "voice": "Homurdanır, az konuşur. İşçiliği övülürse açılır.",
+      "line": "Hmf. Bu menteşeyi yapan el titrememiş. ...Ne var, dinliyorum burada.",
+      "wants": "Atalarının yaptığı bir ocağı görmek. Söndürmek değil.",
+      "secret": "Ocağı söndürme emrini öğrenirse Mirza'yı bırakır.",
+      "knows": [
+        "Buhar tünelindeki vanaların sırasını.",
+        "Böyle bir ocak bir kez sönerse yeniden yakılamayacağını."
+      ],
+      "faction": "meclis-ekibi",
+      "location": "muhurlu-kapi",
+      "statBlock": "tough"
+    },
+    {
+      "id": "usta-kor",
+      "name": "Usta Kor",
+      "role": "Ocağı yüz yıldır bekleyen azer; son dökümcü.",
+      "appearance": "Bronz tenli, sakalı ve saçı alev olan kısa boylu, geniş bir figür. Önlüğü yüz yerinden yamalı. Alevi kısık yanıyor.",
+      "voice": "Ağır, tok, çekiç vuruşu gibi aralıklı. Karşısındakine 'çırak' der. Sözleşmeden madde numarasıyla alıntı yapar.",
+      "line": "Madde yedi, çırak: ateş başında oturulmaz. Madde sekiz: gelene su verilir. Suyum yok. Yüz yıldır kimse gelmedi.",
+      "wants": "Nöbetten usulüne uygun azledilmek ve evine, ateşin ülkesine dönmek.",
+      "fears": "Sözünü bozmak. Bir de azledilmeden ölmek.",
+      "secret": "Dördüncü bir fitil dökebilir, ama bunun için ateşe bir fenercinin yemini gerekir: biri, bir feneri ömür boyu yakmaya söz vermeli.",
+      "knows": [
+        "Sözleşmenin maddelerini: fitil yalnızca bir fenerin adıyla isteyene verilir; nöbetçiyi ancak 'bir fenerin adına konuşan' azledebilir.",
+        "Azledilirse ocağın söneceğini ve fitil dökümünün biteceğini.",
+        "Birlik'in merceklerin içine ne koyduğunu. Sorulursa yüzü kararır: 'O işin dökümünü ben yapmadım. Kasnağını yaptım.'"
+      ],
+      "faction": "nobetciler",
+      "location": "ana-ocak",
+      "statBlock": "azer-sentinel"
+    }
+  ],
+  "locations": [
+    {
+      "id": "muhurlu-kapi",
+      "name": "Mühürlü kapı",
+      "scene": "mountain-gate",
+      "description": "Kayaya gömülü bronz kapı, önünde çakıllı bir düzlük ve rakip ekibin toplanmakta olan kampı. Rüzgâr dağdan soğuk esiyor, ama kapının dibindeki kar erimiş ve bronz dokununca ılık. Avuç içinde alev kabartmasının altında, zamanla aşınmış bir yazı var.",
+      "gmNotes": "Kapı Birlik yeminiyle ya da bir fener nişanıyla açılır. Zorla açılamaz. Açıldığında yarım saat açık kalır: rakipler de girer. Mirza girişte işbirliği önerir.",
+      "features": [
+        {
+          "id": "kapi-yazisi",
+          "name": "Kapıdaki yazı",
+          "description": "Aşınmış harfler: 'Işığı ... tutana açılır. ... alana kapanır.'",
+          "hidden": "Tam yemin: 'Işığı başkası için tutana açılır, kendisi için alana kapanır.' Yüksek sesle ve içtenlikle söylenirse kapı açılır. Bir fener nişanı kabartmadaki avuca konursa da açılır.",
+          "check": {
+            "purpose": "Eksik yemini tamamlamak",
+            "skill": "history",
+            "alternatives": [
+              "religion",
+              "investigation"
+            ],
+            "dc": 12,
+            "onSuccess": "Yemini hatırlarlar ya da harf izlerinden çıkarırlar. Kapı onların sesiyle açılır ve bekçiler onları 'yetkili' sayar.",
+            "onFailure": "Yemini bulamazlar. Kayrak yarım saat sonra menteşe pimlerini söker ve kapıyı rakipler açar; bekçiler içeri giren herkesi yetkisiz sayar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kalip-salonu",
+          "description": "Kapının ardında aşağı inen geniş, süpürülmüş bir rampa.",
+          "obstacle": "Kapı kapalıyken geçilmez."
+        }
+      ]
+    },
+    {
+      "id": "kalip-salonu",
+      "name": "Kalıp salonu",
+      "scene": "forge-hall",
+      "description": "Tavanı sütunlarla taşınan uzun bir salon. Raflarda yüzlerce taş kalıp, ortada soğumuş döküm masaları. Yüz yıllık bir yerde toz olması gerekir; burada parmak sürülen her yer temiz çıkıyor. Yanlardaki nişlerde boş zırhlar nöbet duruyor. Duvara çapraz asılmış kılıçlar, adım atıldıkça belli belirsiz titriyor.",
+      "gmNotes": "Bekçiler 'yetkili' olanlara dokunmaz, yeter ki raflardan bir şey alınmasın. Yetkisizlere ya da hırsızlığa saldırırlar. Rakipler kapıyı kendileri açtıysa burada bekçilerle boğuşurken bulunurlar.",
+      "features": [
+        {
+          "id": "kaliplar",
+          "name": "Kalıp rafları",
+          "description": "Fitil, kasnak ve mercek çerçevesi kalıpları. Her birinin altında bir fenerin adı yazıyor: on iki ad.",
+          "hidden": "On iki adın yedisinin üstü çizilmiş. Sarp Fener'inki çizilmemiş. Raftan bir kalıp alınırsa bekçiler harekete geçer. Kalıpların arasında gümüş kakmalı küçük bir döküm çekici duruyor: değerli ama almak hırsızlık sayılır."
+        },
+        {
+          "id": "nobet-defteri",
+          "name": "Nöbet levhası",
+          "description": "Duvara çakılı bronz bir levha; üstünde alt alta kazınmış çentikler var, binlercesi.",
+          "hidden": "Her çentik bir gün. Yüz yılı aşkın süredir biri her gün bir çentik atmış. En alttaki bugünün; hâlâ ılık.",
+          "check": {
+            "purpose": "Levhanın altındaki küçük yazıyı okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "perception"
+            ],
+            "dc": 12,
+            "onSuccess": "Sözleşmenin özeti kazınmış: 'Nöbetçi, bir fenerin adına konuşan onu azledene dek ateşi söndürmez, kasayı açmaz.' Usta Kor'un ne istediğini önceden anlarlar.",
+            "onFailure": "Yalnızca birinin burada çok uzun süredir beklediğini anlarlar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "muhurlu-kapi",
+          "description": "Yukarı, kapıya çıkan rampa."
+        },
+        {
+          "to": "buhar-tuneli",
+          "description": "Salonun dibinde, içinden sıcak nemli hava gelen alçak bir kemer."
+        }
+      ]
+    },
+    {
+      "id": "buhar-tuneli",
+      "name": "Buhar tüneli",
+      "scene": "tunnel",
+      "description": "Duvarları bakır borularla kaplı dar, uzun bir geçit. Zemin kaygan, hava ıslak ve sıcak; metal, kaynar su ve is kokuyor. İleride, sayılabilecek kadar düzenli aralıklarla beyaz buhar patlıyor. Her patlamanın ardından buharın içinden çocuk kıkırdamasına benzeyen sesler geliyor.",
+      "gmNotes": "Tünel ocağın soğutma sistemi. Vanalar doğru sırayla kapatılırsa güvenle geçilir. Buhar mephitleri sıkılmış yaramazlar: geçenlere buhar üfler, eşya çalar, övgüye ve parlak şeylere bayılırlar.",
+      "features": [
+        {
+          "id": "vanalar",
+          "name": "Bakır vanalar",
+          "description": "Tünelin girişinde yan yana beş vana çarkı. Üstlerindeki işaretler isle kapanmış.",
+          "check": {
+            "purpose": "Vanaların sırasını çözüp buharı kesmek",
+            "skill": "investigation",
+            "alternatives": [
+              "arcana",
+              "sleight-of-hand"
+            ],
+            "dc": 13,
+            "onSuccess": "Buhar kesilir; tünel güvenle ve sessizce geçilir.",
+            "onFailure": "Yanlış vana açılır: tüneldeki herkes 2d6 Fire hasar alır (Dexterity saving throw DC 12 ile yarısı) ve gürültü ocaktan duyulur."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kalip-salonu",
+          "description": "Geriye, kalıp salonuna açılan kemer."
+        },
+        {
+          "to": "ana-ocak",
+          "description": "Tünelin ucunda turuncu bir ışık ve körük sesi."
+        }
+      ]
+    },
+    {
+      "id": "ana-ocak",
+      "name": "Ana ocak",
+      "scene": "forge-hall",
+      "description": "Dağın kalbinde kubbeli bir oda. Ortadaki taş ocakta beyaz bir ateş ağır ağır soluyor; çevresinde örsler, körükler, tavana uzanan zincirler. Kısa boylu biri, sırtı size dönük, körüğe basıyor ve ritmini bozmadan konuşuyor: 'Yüz yılda ilk ziyaretçiler. Hem de iki takım birden. Hanginiz bir fenerin adıyla geldi?'",
+      "gmNotes": "Usta Kor konuşmak ister. Kasanın kapısı ocağın arkasında; yalnızca o açar. Ocağın ateşi onunla bağlı: o giderse ya da ölürse ateş bir saat içinde söner.",
+      "features": [
+        {
+          "id": "ocak-atesi",
+          "name": "Beyaz ateş",
+          "description": "Dumansız, neredeyse sessiz yanan beyaz bir alev. Yanında durunca yorgunluk hafifliyor.",
+          "hidden": "Fenerlerin ışığıyla aynı ateş. Kor fitiller bu ateşte dökülür ve bir fenere takıldığında o feneri bu ocağa bağlar: ocak sönerse kıyıdaki fenerler bir kuşak içinde birer birer zayıflar.",
+          "check": {
+            "purpose": "Ocak ateşi ile fenerler arasındaki bağı anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "religion"
+            ],
+            "dc": 13,
+            "onSuccess": "Ocağın sönmesinin yalnızca yeni fitil dökümünü değil, zamanla bütün fenerleri etkileyeceğini anlarlar.",
+            "onFailure": "Ateşin kutsal ya da büyülü olduğunu sezerler ama bağı kuramazlar. Usta Kor sorulursa söyler, ama yalnızca doğrudan sorulursa."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "buhar-tuneli",
+          "description": "Geriye giden buharlı tünel."
+        },
+        {
+          "to": "fitil-kasasi",
+          "description": "Ocağın arkasında, üstünde on iki küçük alev kabartması olan yuvarlak bronz bir kapak.",
+          "obstacle": "Kapağı yalnızca Usta Kor açar. Zorlanırsa bütün ocak alarma geçer ve Usta Kor bunu sözleşmenin ihlali sayar."
+        }
+      ]
+    },
+    {
+      "id": "fitil-kasasi",
+      "name": "Fitil kasası",
+      "scene": "vault",
+      "description": "Küçük, yuvarlak bir oda. Duvarda on iki oyuk var; dokuzu boş, boş olanların tabanında fanusların bıraktığı yuvarlak izler duruyor. Kalan üçünde, camın içinde, örgü fitiller kor rengiyle bir parlayıp bir sönüyor. Odanın ortasında boş bir döküm kalıbı ve işlenmemiş bir bronz külçe var.",
+      "gmNotes": "Üç fitil, üç fener demek. Kıyıda yanan beş fener var ve en az dördünün fitili eskidi. Kim hangisini alacak? Boş kalıp, Usta Kor'un dökebileceği dördüncü fitil için.",
+      "features": [
+        {
+          "id": "fitiller",
+          "name": "Üç kor fitil",
+          "description": "Her biri bir kol boyunda, sıcak ama yakmayan örgüler. Avuca alınınca bir süre sonra tutanın nabzıyla birlikte atıyorlar.",
+          "hidden": "Bir fitil bir feneri yaklaşık yüz yıl yakar. Meclis'in elinde kasada durursa hiçbir işe yaramaz; yalnızca fiyat belirler."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ana-ocak",
+          "description": "Bronz kapaktan ocağa dönüş."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yemin",
+      "text": "Ocak 'ışığı başkası için tutana' açılır: bir fenerin adına gelen yetkili sayılır, kendi kârı için gelen sayılmaz.",
+      "pointsTo": "Bir fener nişanı ya da içten bir yemin, bekçileri ve Usta Kor'u grubun yanına çeker.",
+      "foundAt": [
+        "muhurlu-kapi",
+        "kalip-salonu",
+        "usta-kor"
+      ]
+    },
+    {
+      "id": "nobetci-bekliyor",
+      "text": "Ocağı yüz yıldır tek başına biri bekliyor ve bir sözleşmeyle bağlı; azledilmek istiyor.",
+      "pointsTo": "Usta Kor'la dövüşmek gerekmez; ona istediğini verebilecek olan pazarlıkta güçlüdür.",
+      "foundAt": [
+        "kalip-salonu",
+        "ana-ocak",
+        "kayrak"
+      ]
+    },
+    {
+      "id": "meclisin-emri",
+      "text": "Mirza'nın emri yalnızca fitilleri almak değil, ocağı söndürmek; Meclis ışığın tek satıcısı olmak istiyor.",
+      "pointsTo": "Rakiplerle işbirliği bir yere kadar. Kayrak bu emri bilmiyor ve öğrenirse taraf değiştirir.",
+      "foundAt": [
+        "mirza",
+        "kayrak",
+        "buhar-tuneli"
+      ]
+    },
+    {
+      "id": "ocak-sonerse",
+      "text": "Ocak sönerse bir daha yakılamaz ve kıyıdaki bütün fenerler zamanla zayıflar.",
+      "pointsTo": "Usta Kor'u azletmek bir iyilik ama bedeli ağır. Belki nöbeti devralacak biri bulunabilir.",
+      "foundAt": [
+        "ana-ocak",
+        "kayrak",
+        "usta-kor"
+      ]
+    },
+    {
+      "id": "dorduncu-fitil",
+      "text": "Kasadaki boş kalıp bir fitil daha dökülebileceğini gösteriyor, ama ateş bunun için bir fenerci yemini istiyor.",
+      "pointsTo": "Herkese yetecek kadar fitil olabilir, eğer biri bir feneri ömür boyu yakmaya söz verirse.",
+      "foundAt": [
+        "fitil-kasasi",
+        "usta-kor"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kapida-tanisma",
+      "name": "Kapıda tanışma",
+      "kind": "social",
+      "location": "muhurlu-kapi",
+      "trigger": "Macera başlarken.",
+      "situation": "Mirza işbirliği önerir: 'Kapıyı kim açarsa açsın birlikte girelim, içeride ne varsa yarı yarıya.' Niyeti içeriyi öğrenene kadar grubu yanında tutmak. Ekibi güler yüzlü ama silahları el altında.",
+      "zones": [
+        "Çakıllı düzlük",
+        "Kamp ateşi",
+        "Kapının önü"
+      ],
+      "creatures": [
+        {
+          "monster": "spy",
+          "name": "Mirza Bey",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Kayrak",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "scout",
+          "name": "İzci",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "tough",
+          "name": "Koruma",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Burada dövüşmek istemezler. Saldırıya uğrarlarsa izci yüksekten ok atar, Mirza en zayıf görüneni hedef alır; ikisi düşünce geri çekilip içeride pusu kurmayı denerler.",
+      "otherWays": [
+        "İşbirliğini kabul etmek: birlikte girilir, Mirza ilk fırsatta öne geçmeye çalışır.",
+        "Reddedip kapıyı kendi başına açmak: rakipler yarım saat geriden gelir.",
+        "Kapıyı açıp arkalarından kapatmanın yolunu bulmak: yemin 'kendisi için alana kapanır' der; kapının önünde Mirza'ya niyetini söyletmek kapıyı ona kapatır."
+      ],
+      "checks": [
+        {
+          "purpose": "Mirza'nın teklifinin ardındaki niyeti okumak",
+          "skill": "insight",
+          "dc": 13,
+          "onSuccess": "Mirza'nın bilgiye ihtiyacı olduğunu, 'yarı yarıya' derken gözünü kaçırdığını ve Kayrak'ın bu konuşmadan rahatsız olduğunu fark ederler.",
+          "onFailure": "Teklif içten görünür."
+        },
+        {
+          "purpose": "Kayrak'la ya da ekipten biriyle baş başa konuşup ağzından laf almak",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "history"
+          ],
+          "dc": 12,
+          "onSuccess": "Kayrak, Meclis'in fitilleri kasada tutacağını ağzından kaçırır ve bundan hoşlanmadığını belli eder.",
+          "onFailure": "Kayrak homurdanıp susar; Mirza konuşmayı fark eder ve ekibini gruptan uzak tutar."
+        }
+      ],
+      "aftermath": "Rakiplerle ilişki burada kurulur: dost, soğuk ya da düşman. 'Rakipler ilerliyor' saati buna göre hızlanır ya da yavaşlar."
+    },
+    {
+      "id": "kalip-salonu-bekcileri",
+      "name": "Kalıp salonunun bekçileri",
+      "kind": "combat",
+      "location": "kalip-salonu",
+      "trigger": "Yetkisiz biri salona girdiğinde ya da raflardan bir şey alındığında.",
+      "situation": "Nişlerdeki zırhlar tek adımda öne çıkar, duvardaki kılıçlar askılarından kopar. Konuşmazlar. Amaçları öldürmek değil, davetsiz olanı rampaya geri sürmektir; kalıp raflarına zarar gelmesin diye salonun ortasında dövüşürler.",
+      "zones": [
+        "Rampanın dibi",
+        "Döküm masaları",
+        "Kalıp rafları"
+      ],
+      "creatures": [
+        {
+          "monster": "animated-armor",
+          "name": "Bekçi zırhı",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "animated-flying-sword",
+          "name": "Nöbetçi kılıç",
+          "count": [
+            2,
+            1,
+            3,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "En son içeri gireni ve elinde ocağa ait bir şey tutanı hedef alırlar. Rampaya geri çekilen kovalanmaz. Alınan şey yerine konursa dururlar.",
+      "otherWays": [
+        "Yemini yüksek sesle söylemek ya da fener nişanını göstermek: bekçiler nişlerine döner.",
+        "Alınan şeyi rafa geri koymak.",
+        "Rakipleri öne sürmek: bekçiler önce onlarla uğraşır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçilerin neye tepki verdiğini dövüşürken anlamak",
+          "skill": "arcana",
+          "alternatives": [
+            "investigation",
+            "perception"
+          ],
+          "dc": 12,
+          "onSuccess": "Bekçilerin yalnızca yetkisizlere ve raflara dokunanlara saldırdığını, yemin edenin önünden çekildiklerini fark ederler.",
+          "onFailure": "Bekçilerin durdurulamaz olduğunu sanırlar; kural ancak dövüş bitince, nişlerdeki yazıdan anlaşılır."
+        }
+      ],
+      "aftermath": "Bekçiler yok edilirse Usta Kor bunu sorar: 'Yüz yıllık arkadaşlarımdı. Yetkili miydiniz, yoksa yalnızca güçlü mü?'"
+    },
+    {
+      "id": "buhar-mephitleri",
+      "name": "Buhar tünelinin yaramazları",
+      "kind": "hazard",
+      "location": "buhar-tuneli",
+      "trigger": "Grup tünele girdiğinde.",
+      "situation": "Buhar mephitleri yüz yıldır ilk kez yeni oyuncak buldu. Geçenlerin şapkasını, kesesini, parlayan neyi varsa kapıp kaçarlar; buhar bulutlarının içinden kıkırdarlar. Kızdırılırlarsa ciddileşirler.",
+      "zones": [
+        "Vanaların önü",
+        "Buharlı orta kısım",
+        "Ocak tarafı"
+      ],
+      "creatures": [
+        {
+          "monster": "steam-mephit",
+          "name": "Buhar mephiti",
+          "count": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Uçar, buharın içinde saklanır, yaklaşıp buhar üfler ve kaçarlar. Biri ölürse diğerleri çığlık çığlığa ocağa kaçar ve Usta Kor'a şikâyet eder.",
+      "otherWays": [
+        "Parlak bir şey, bir şarkı ya da iltifatla oyalamak: sıkıntıdan patlıyorlar ve seyirci istiyorlar.",
+        "Vanaları kapatıp buharı kesmek: buharsız kalan mephitler küsüp borulara çekilir.",
+        "Onlardan bilgi almak: rakiplerin geçip geçmediğini ve 'yanan adamın' neye üzüldüğünü anlatırlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Mephitleri oyalamak ya da dost etmek",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "deception"
+          ],
+          "dc": 11,
+          "onSuccess": "Mephitler bayılır; çaldıklarını geri verir ve tünel boyunca eşlik ederler.",
+          "onFailure": "Sıkılırlar, bir eşya çalıp buhara karışırlar. Eşya sonradan ocakta, Usta Kor'un tezgâhında bulunur."
+        }
+      ]
+    },
+    {
+      "id": "ustanin-terazisi",
+      "name": "Ustanın terazisi",
+      "kind": "social",
+      "location": "ana-ocak",
+      "trigger": "Grup ana ocağa vardığında; rakipler de buradaysa aynı anda.",
+      "situation": "Usta Kor iki tarafı da dinler ve sözleşmeye göre tartar. Fitili 'bir fenerin adıyla isteyene' verir, kaç fener adı söylenirse o kadar. Kendisi için tek isteği azledilmektir. Mirza fitillerin üçünü de ister ve Meclis'in 'bütün fenerler adına' konuştuğunu söyler; bu teknik olarak yalan değildir ve Usta Kor kararsız kalır. Karar, kimin daha ikna edici ve daha dürüst olduğuna bağlıdır.",
+      "zones": [
+        "Tünel ağzı",
+        "Ocağın çevresi",
+        "Kasa kapağının önü"
+      ],
+      "creatures": [
+        {
+          "monster": "azer-sentinel",
+          "name": "Usta Kor",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "magmin",
+          "name": "Ocak kıvılcımı",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1,
+          "notes": "Yalnızca Usta Kor saldırıya uğrarsa ocaktan sıçrar."
+        }
+      ],
+      "tactics": "Usta Kor ilk vuran olmaz. Saldırıya uğrarsa çekicini alır ve sözleşmeyi bozanı ocaktan atmaya çalışır; öldürmek istemez. Ölürse ateş bir saat içinde söner.",
+      "otherWays": [
+        "Bir fenerin adıyla fitil istemek: nişan ya da içten bir söz yeter. Her gerçek fener adı için bir fitil verir.",
+        "Usta Kor'u azletmek: 'bir fenerin adına' söylenirse geçerlidir. Teşekkür eder, kasayı açar ve gider; ocak söner.",
+        "Nöbeti devralacak birini bulmak ya da söz vermek: Kayrak buna gönüllü olabilir. Usta Kor serbest kalır, ocak yanmaya devam eder.",
+        "Dördüncü fitil için fenerci yemini etmek: gruptan biri ya da bir NPC bir feneri ömür boyu yakmaya söz verir.",
+        "Mirza'nın gerçek emrini Usta Kor'un önünde açığa çıkarmak: 'ocağı söndürmek' sözleşmeye saldırıdır ve Mirza yetkisiz sayılır."
+      ],
+      "checks": [
+        {
+          "purpose": "Usta Kor'u grubun gerçekten bir fener adına geldiğine ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "religion",
+            "history"
+          ],
+          "dc": 12,
+          "onSuccess": "Usta Kor başını eğer: 'Yetkilisin, çırak.' Fitili verir ve grubun sözünü Mirza'nınkinden üstün tutar.",
+          "onFailure": "Usta Kor kanıt ister: fenerin adını, fenercisinin adını ve fitilin neden gerektiğini. Yalan söylenirse fark eder ve konuşmayı keser."
+        },
+        {
+          "purpose": "Mirza'nın 'bütün fenerler adına' iddiasını çürütmek",
+          "skill": "insight",
+          "alternatives": [
+            "investigation",
+            "intimidation"
+          ],
+          "dc": 13,
+          "onSuccess": "Mirza'ya fitilleri hangi fenere takacağı sorulur; cevap veremez. Usta Kor onu yetkisiz ilan eder.",
+          "onFailure": "Mirza soruyu ustaca savuşturur ve Usta Kor fitilleri iki taraf arasında bölmeyi önerir: bir size, iki onlara."
+        },
+        {
+          "purpose": "Kayrak'ı nöbeti devralmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "history"
+          ],
+          "dc": 14,
+          "onSuccess": "Kayrak uzun süre ateşe bakar, sonra önlüğü ister. Usta Kor ona çekicini verir.",
+          "onFailure": "Kayrak 'Benim işim taş, ateş değil' der; ama ocağın sönmesine de razı olmaz ve Mirza'ya karşı çıkar."
+        }
+      ],
+      "aftermath": "Usta Kor azledilirse gitmeden önce onu azledene alevinden bir kıvılcım verir. Ocak söndüyse dönüş yolunda bekçi zırhları oldukları yere yığılır."
+    },
+    {
+      "id": "cikista-pusu",
+      "name": "Çıkışta pusu",
+      "kind": "combat",
+      "location": "kalip-salonu",
+      "trigger": "Grup fitille çıkarken, Mirza eli boş kaldıysa ve hâlâ düşmansa.",
+      "situation": "Mirza son bir kez dener: kalıp salonunda yolu keser ve fitili ister. Önce para önerir, sonra silah çeker. Kayrak taraf değiştirdiyse bu pusuda yer almaz.",
+      "zones": [
+        "Buhar tüneli kemeri",
+        "Döküm masaları",
+        "Rampanın dibi"
+      ],
+      "creatures": [
+        {
+          "monster": "spy",
+          "name": "Mirza Bey",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "tough",
+          "name": "Koruma",
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "İzci",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "İzci rampadan ok atar, korumalar yolu tutar, Mirza fitili taşıyana yüklenir. Mirza yaralanınca pazarlığa döner; ekibinin yarısı düşerse teslim olur.",
+      "otherWays": [
+        "Mirza'ya bir çıkış yolu sunmak: Meclis'e 'ocak boştu' diyebileceği bir hikâye ve kardeşinin borcu için para.",
+        "Bekçileri uyandırmak: salonda silah çeken yetkisizlere saldırırlar.",
+        "Başka bir çıkış bulmak: bacadan tırmanmak (Athletics DC 14)."
+      ],
+      "checks": [
+        {
+          "purpose": "Mirza'yı dövüşmeden vazgeçirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "deception"
+          ],
+          "dc": 13,
+          "onSuccess": "Mirza kılıcını kınına sokar: 'Zaten bu iş için yeterince ödemiyorlar.' Yolu açar.",
+          "onFailure": "Mirza iç çeker, 'Kişisel bir şey değil' der ve işaret verir."
+        }
+      ],
+      "aftermath": "Mirza sağ kalırsa Tuzkapı'da grubun ya dostu ya da hasmı olur; nasıl ayrıldıklarına bağlı."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "rakipler-ilerliyor",
+      "name": "Rakipler ilerliyor",
+      "advancesWhen": "Grup bir yerde uzun süre oyalandığında, Short Rest yaptığında ya da bir denemede vakit kaybettiğinde. Rakiplerle birlikte hareket ediliyorsa saat durur.",
+      "steps": [
+        "Rakipler kapıdan girer ve kalıp salonunda bekçilerle karşılaşır; ileriden çelik sesi gelir.",
+        "Rakipler buhar tünelini geçer. Bir vana zorlanmıştır, tünel öncekinden tehlikelidir.",
+        "Mirza ana ocağa varır ve Usta Kor'la konuşmaya başlar; 'bütün fenerler adına' üç fitili ister.",
+        "Usta Kor fitilleri Mirza'ya verir. Rakipler çıkarken ocağın körüklerini kırar; ateş zayıflar ve grup geriye kalanla yetinmek zorundadır."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "fitil-alindi",
+      "description": "Grup, bir fener için kor fitil aldı."
+    },
+    {
+      "id": "usta-kor-azledildi",
+      "description": "Usta Kor nöbetten azledildi ve Kül Ocağı söndü; artık yeni fitil dökülemez."
+    },
+    {
+      "id": "ocagin-yeni-nobetcisi",
+      "description": "Kül Ocağı'nın nöbetini Kayrak ya da başka biri devraldı; ocak yanıyor."
+    },
+    {
+      "id": "meclis-fitilleri-aldi",
+      "description": "Tuzkapı Meclisi kor fitilleri ele geçirdi."
+    },
+    {
+      "id": "mirza-dost",
+      "description": "Mirza Bey gruba borçlu ya da dost ayrıldı."
+    },
+    {
+      "id": "fenerci-yemini",
+      "description": "Gruptan biri ya da bir yakınları bir feneri ömür boyu yakmaya yemin etti."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "iceri-girmek",
+      "when": "Grup ocağa girip ana ocağa ulaştığında",
+      "description": "Yüz yıldır kimsenin görmediği bir yeri gördüler.",
+      "xp": 800
+    },
+    {
+      "id": "fitil",
+      "when": "Grup en az bir fitille ya da ocağın geleceğini güvenceye alarak ayrıldığında",
+      "description": "Asıl iş tamamlandı. Fitili bekleyen köy elinden geleni verir.",
+      "xp": 1600,
+      "gp": 50
+    },
+    {
+      "id": "ustanin-kivilcimi",
+      "when": "Usta Kor grubun sayesinde serbest kaldığında (azledilerek ya da nöbeti devrederek)",
+      "description": "Usta Kor, alevinden bir kıvılcımı küçük bir bronz fenere koyup verir.",
+      "items": [
+        {
+          "index": "ring-of-warmth",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mirzanin-payi",
+      "when": "Grup Mirza ile anlaşıp fitilleri ya da bilgiyi sattığında",
+      "description": "Meclis iyi öder.",
+      "gp": 150
+    }
+  ],
+  "endings": [
+    {
+      "id": "nobet-devredildi",
+      "title": "Nöbet devredildi",
+      "when": "Usta Kor'un yerine yeni bir nöbetçi geçti ve grup fitille ayrıldı.",
+      "outcome": "Usta Kor yüz yıl sonra ilk kez ocağın başından ayrılır ve dağın içinde kaybolur. Ocak yanmaya devam eder. Kıyıda yeniden fitil dökülebileceği haberi yayılır; bu hem umut hem hedef demektir.",
+      "sets": [
+        "fitil-alindi",
+        "ocagin-yeni-nobetcisi"
+      ],
+      "followUp": "Meclis ocağı ele geçirmek için daha kalabalık gelir. Yeni nöbetçinin korunmaya ihtiyacı var."
+    },
+    {
+      "id": "ates-sondu",
+      "title": "Ateş söndü",
+      "when": "Usta Kor azledildi ve yerine kimse geçmedi.",
+      "outcome": "Usta Kor teşekkür eder, kasayı açar ve beyaz ateşle birlikte söner gibi gider. Grup üç fitille ayrılır: üç fener için yüz yıl. Ondan sonrası için kimsenin bir cevabı yok.",
+      "sets": [
+        "fitil-alindi",
+        "usta-kor-azledildi"
+      ],
+      "followUp": "Üç fitil, beş fener. Hangi köyler ışıksız kalacak ve buna kim karar verecek?"
+    },
+    {
+      "id": "isik-satilik",
+      "title": "Işık satılık",
+      "when": "Mirza fitilleri aldı ya da grup fitilleri Meclis'e sattı.",
+      "outcome": "Fitiller Tuzkapı'da bir kasaya girer. Meclis, fiyatını ödeyebilen köye fitil 'kiralar'. Grup ya zengin ya da eli boş ayrılır.",
+      "sets": [
+        "meclis-fitilleri-aldi"
+      ],
+      "followUp": "Martıdere gibi köyler fiyatı ödeyemez. Kasayı soymak mı, Meclis'i ikna etmek mi?"
+    },
+    {
+      "id": "paylasilan-isik",
+      "title": "Paylaşılan ışık",
+      "when": "Grup ve Mirza anlaştı: fitiller gerçekten fenerlere gidecek biçimde bölüşüldü.",
+      "outcome": "Mirza Meclis'e eksik bir rapor verir ve bir fitili kendi eliyle bir fenere götürür. İşinden olabilir; pişman görünmez.",
+      "sets": [
+        "fitil-alindi",
+        "mirza-dost"
+      ],
+      "followUp": "Mirza'nın Meclis içinden verdiği bilgiler bir sonraki işin kapısını açar."
+    }
+  ]
+}

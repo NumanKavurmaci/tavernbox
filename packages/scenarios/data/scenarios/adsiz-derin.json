@@ -1,0 +1,498 @@
+{
+  "id": "adsiz-derin",
+  "title": "Adsız Derin",
+  "teaser": "Sonliman'da Sis dokuz gündür kalkmıyor. Fenerin yağı tükenmek üzere. Dün gece Boğulmuşlar denizden sıra halinde çıktı, kimseye dokunmadı ve surların dibinde hep bir ağızdan tek bir cümle söyledi: adı olanlar aşağıya, konuşmaya çağrılıyor.",
+  "levels": { "min": 11, "max": 12 },
+  "estimatedMinutes": 150,
+  "tags": ["final", "Sis", "pazarlık", "derinlik"],
+  "premise": "Sis'in ardındaki irade, Boğuk Sığlık'ın ötesindeki çukurda yatan kadim bir aboleth; kıyı halkının Adsız Derin dediği şey. Sis onun soluğu, Boğulmuşlar onun kölesi. Asıl sır ise fenerlerde: ışıkyağı bir bitkiden ya da madenden değil, Derin'in kendi bedeninden elde edilir. Işıkkule Birliği'nin kurucuları üç yüz yıl önce onu çukurunda yaraladı, zincirledi ve yarasından sızan özü fıçılara doldurdu; bu yüzden fener ışığı onu geri iter: yanan şey kendi etidir. Zincirler yüz yıl önce koptu, hasat durdu, Lonca tarifi 'unuttu' çünkü geriye yalnızca tükenen depolar kaldı. Derin hiçbir şeyi unutmaz. Şimdi yağ biterken son fenerleri tek tek söndürüyor ve adı duyulmuş kahramanları çağırıyor: onlara kıyının bütün Boğulmuşlarını geri vermeyi, karşılığında fenerlerin söndürülmesini önerecek. Teklifin yarısı doğru: Boğulmuşları gerçekten bırakabilir. Öbür yarısı yalan: fenerler sönünce bütün kıyı onun olur. Sonliman'ın başfenercisi Usta Selvi hasat yerini eski bir haritadan buldu ve tam tersini istiyor: Derin'i yeniden yaralayıp depoları üç yüz yıl daha doldurmak.",
+  "guidance": [
+    "Bu bir final. Ağır, yavaş ve kişisel oynat. Sis her sahnede olsun: sesler boğuk, mesafeler yanlış, tanıdık yüzler bir an yabancı.",
+    "Derin doğrudan zihne konuşur ve karakterleri adlarıyla, anılarıyla tanır: başka maceralarda yaptıklarını, kaybettiklerini bilir. Oyuncuların karakter geçmişlerinden gerçek ayrıntılar kullan. Tehdit etmez; hatırlatır ve teklif eder.",
+    "Derin haklı bir mağdur ve korkunç bir efendidir; ikisi birden. Kurucuların yaptığı gerçekten bir suçtu. Bu, onun bin yıllık köleciliğini aklamaz. Oyuncuların iki gerçeği de görmesine izin ver.",
+    "Boğulmuşlar ölü değil, kayıp. İçlerinde tanıdık biri olsun. Onlarla dövüşmek mümkün ama her biri kurtarılabilecek bir insan.",
+    "Doğru son yok. Öldürmek, yeniden zincirlemek, antlaşma yapmak ya da fenerleri söndürmek: her birinin bedeli var. Oyuncuların kararını yargılama, sonucunu göster.",
+    "Aboleth ile dövüş bu seviyede bile tehlikelidir: zihinleri ele geçirir, suda üstündür. Tek ya da iki oyuncuyla onu pazarlığa çok daha yatkın oynat ve yanındaki köleleri azalt."
+  ],
+  "start": {
+    "location": "sonliman",
+    "opening": "Sonliman'ın surlarından bakınca deniz yok, ufuk yok; fenerin yorgun ışığının bittiği yerde gri bir duvar başlıyor. Gri kıpırdıyor. Yüzlerce insan omuz omuza sudan çıkıp kumsalda duruyor: balıkçılar, tayfalar, çocuklar. Surdaki yaşlı bir kadın içlerinden birini tanıyor, elli yıl önce kapısında kırk gün fener yaktığı kocasını; adam o günkü yaşında. Sonra hepsi aynı anda başını kaldırıp size dönüyor ve yüzlerce ağızdan tek bir ses adlarınızı söylüyor. Birer birer. Doğru söylüyor.",
+    "hooks": [
+      "Sonliman kıyının güneydeki son yanan feneri; düşerse üç kasaba ve iki bin kişi Sis'in içinde kalır. Kasabalar grubun adını duyup haber yolladı.",
+      "Boğulmuşların arasında karakterlerden birinin yıllar önce Sis'te yitirdiği biri var.",
+      "Fenerciler Loncası'nın son ustalarından biri, ışıkyağının gerçekte ne olduğunu bulduğunu ve bunu tek başına taşıyamayacağını yazıyor.",
+      "Çağrı doğrudan onlara: Derin, 'adı olanlarla' konuşmak istiyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "sonliman",
+      "name": "Sonliman ve fenerciler",
+      "goal": "Fenerin yanmayı sürdürmesi; iki bin kişinin sağ kalması.",
+      "methods": "Kalan yağı kısmak, surları tutmak, Usta Selvi'nin planına umut bağlamak.",
+      "leverage": "Çoğu yağın ne olduğunu bilmiyor. Öğrenirlerse kimi dehşete düşer, kimi 'olsun' der."
+    },
+    {
+      "id": "derin",
+      "name": "Adsız Derin",
+      "goal": "Kendi etinin yakılmasının son bulması ve kıyının yeniden onun olması.",
+      "methods": "Sis, Boğulmuşlar, sabır, teklif. Zihinlere girer, anıları okur.",
+      "leverage": "Hâlâ yaralı ve kurucuların zincirlerinden biri bedeninde duruyor. Adı konulmaktan, yani tanınmaktan ve hatırlanmaktan, tuhaf biçimde hoşlanır."
+    },
+    {
+      "id": "bogulmuslar",
+      "name": "Boğulmuşlar",
+      "goal": "Kendi başlarına bir amaçları yok; ama içlerinde uyanmaya çalışanlar var.",
+      "methods": "Derin'in sesi ve eli olarak yürürler.",
+      "leverage": "Fener ışığında ya da adlarıyla çağrıldıklarında bir an kendilerine gelirler. Yüzbaşı Tunahan gibi birkaçı o anı uzatmayı öğrendi."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "usta-selvi",
+      "name": "Usta Selvi",
+      "role": "Sonliman'ın başfenercisi; hasat yerini bulan kadın.",
+      "appearance": "Altmışlarında, saçı kısa kesilmiş, parmakları yağdan sararmış. Gözlerinin altı dokuz günün uykusuzluğu.",
+      "voice": "Hızlı, kesin, yorgun. Duygudan söz açılınca rakama döner: kaç fıçı, kaç gün, kaç kişi.",
+      "line": "On bir fıçı. Altı gece. İki bin kişi. Bana doğru mu diye sormayın, bölün, siz de bulun.",
+      "wants": "Depoları yeniden doldurmak; neye mal olursa olsun.",
+      "fears": "Kendi nöbetinde sönen bir fener.",
+      "secret": "Yağın ne olduğunu aylardır biliyor ve kimseye söylemedi. Kurucuların hasat düzeneğini yeniden çalıştıracak parçaları gizlice hazırlattı.",
+      "knows": [
+        "Fenerde dört gecelik yağ kaldığını.",
+        "Hasat mağarasının yerini ve oraya cezirde, Sis'in içinden yürünerek gidildiğini.",
+        "Kurucuların Derin'i üç zincirle bağladığını; ikisinin koptuğunu, birinin hâlâ durduğunu."
+      ],
+      "faction": "sonliman",
+      "location": "sonliman",
+      "statBlock": "mage"
+    },
+    {
+      "id": "tunahan",
+      "name": "Yüzbaşı Tunahan",
+      "role": "Yirmi yıl önce Sis'te kaybolan Sonliman muhafız yüzbaşısı; yarı uyanık bir Boğulmuş.",
+      "appearance": "Zırhı midye tutmuş, teni bal mumu gibi, gözlerinden biri berrak öbürü süt rengi bir adam.",
+      "voice": "İki sesle konuşur: biri kendi, kısık ve acele; öbürü Derin'in, sakin ve çoğul. Cümlenin ortasında değişir.",
+      "line": "Kapıyı tutun, geliyor, kap... Kapıya gerek yok. Biz sizi bekleriz. ...Tutun dedim!",
+      "wants": "Uyanık kaldığı kısa anlarda bir işe yaramak.",
+      "fears": "Kendi eliyle kendi kasabasına yürümek.",
+      "knows": [
+        "Derin'in çukura inen yolunu ve yanındaki bekçileri.",
+        "Derin'in yalan söylemediğini ama her sözünü tarttığını.",
+        "Boğulmuşların fener ışığında ve adları söylenince bir an uyandığını."
+      ],
+      "faction": "bogulmuslar",
+      "location": "sis-yolu",
+      "statBlock": "knight"
+    },
+    {
+      "id": "derin",
+      "name": "Adsız Derin",
+      "role": "Sis'in ardındaki irade; kadim aboleth.",
+      "appearance": "Çukurun karanlığında, bir gemi gövdesi kadar uzun, üç gözlü, dokunaçlı bir beden. Yan tarafında, hiç kapanmamış, içinden soluk bir ışık sızan uzun bir yara ve yaranın içinden geçen bronz bir zincir.",
+      "voice": "Ağızdan değil, hatıradan konuşur: karakterin kendi iç sesiyle, bazen sevdiği birinin sesiyle. Sakin, sonsuz sabırlı, kendinden 'biz' diye söz eder.",
+      "line": "Bu cümleyi sen kurdun, biz yalnızca bitiriyoruz. Annenin sesi miydi bu? Biz onu saklıyoruz.",
+      "wants": "Yanan her fenerin sönmesi ve kıyının, 'hırsızlardan önce olduğu gibi' kendisine dönmesi.",
+      "fears": "Unutulmak. Ve son zincir: o durdukça yarası kapanmıyor.",
+      "secret": "Boğulmuşları bırakabilir ama bırakmak onu zayıflatır; teklifi gerçek bir fedakârlık içerir. Son zincir çıkarılırsa yarası kapanır, ışıkyağı bir daha elde edilemez ve Sis'e duyduğu ihtiyaç azalır: Sis, yarasının acısını dindirmek için çektiği bir örtüdür.",
+      "knows": [
+        "Kıyıda son üç yüz yılda olan her şeyi; Boğulmuşların bütün anılarını.",
+        "Kurucuların adlarını ve ne yaptıklarını.",
+        "Karakterlerin geçmişini: Sis'e bir kez bile girmiş herkesi okumuştur."
+      ],
+      "faction": "derin",
+      "location": "derin-cukur",
+      "statBlock": "aboleth"
+    },
+    {
+      "id": "bademcik-ebe",
+      "name": "Pıtrak Ebe",
+      "role": "Sonliman'ın yaşlı Halfling ebesi; kasabanın vicdanı.",
+      "appearance": "Ufacık, bembeyaz saçlı, önlüğünün cebinde hep bir çocuk çıngırağı.",
+      "voice": "Yumuşak ama lafını esirgemez. Herkesi doğurttuğu için herkese adıyla hitap eder.",
+      "line": "Seni de ben doğurttum, yüzbaşını da. Şu kumsaldaki küçüğün adı Elvan. Say, unutma.",
+      "wants": "Kumsaldaki çocukların eve dönmesi.",
+      "fears": "Selvi'nin planının yeni bir üç yüz yıl açması.",
+      "knows": [
+        "Kumsaldaki Boğulmuşların çoğunu adıyla tanıdığını.",
+        "Adını söylediği bir Boğulmuşun bir an ağladığını gördüğünü.",
+        "Selvi'nin geceleri gizlice bronz parçalar döktürdüğünü."
+      ],
+      "faction": "sonliman",
+      "location": "sonliman",
+      "statBlock": "priest"
+    }
+  ],
+  "locations": [
+    {
+      "id": "sonliman",
+      "name": "Sonliman",
+      "scene": "lighthouse",
+      "description": "Surlarla çevrili bir liman kasabası ve ortasında kıyının güneydeki son feneri. Işığı soluk; bittiği yerde Sis bir duvar olmuş. Sokaklarda üç kasabanın sığınmacıları yatıyor, kimse sesini yükseltmiyor, her pencerede bir mum var. Kumsalda, ışığın bittiği çizgide, yüzlerce insan kıpırdamadan bekliyor. Bazılarının yüzü surdakilere benziyor.",
+      "gmNotes": "Usta Selvi fenerde, Pıtrak Ebe surlarda. Boğulmuşlar saldırmaz; beklerler. Fener parlatılırsa geri çekilirler ama yağ daha hızlı biter.",
+      "features": [
+        {
+          "id": "yag-deposu",
+          "name": "Fenerin yağ deposu",
+          "description": "Kulenin dibinde, kurşun kaplı kapıların ardında raflar. Çoğu boş. Kalan fıçılardan hafif, soluk bir ışık sızıyor.",
+          "hidden": "Yağ ışıkta bakılınca çok yavaş kıpırdıyor; sanki fıçının içinde bir yöne, denize doğru akmaya çalışıyor. Bir damlası tene değerse dokunan kişi bir an yabancı bir anı görür: karanlık su, bronz bir kanca, acı.",
+          "check": {
+            "purpose": "Işıkyağının ne olduğunu anlamak",
+            "skill": "arcana",
+            "alternatives": ["nature", "medicine"],
+            "dc": 16,
+            "onSuccess": "Yağın canlı bir varlığın özü olduğunu ve o varlığın hâlâ yaşadığını anlarlar.",
+            "onFailure": "Yağın tekinsiz olduğunu sezerler. Selvi sıkıştırılırsa gerçeği söyler."
+          }
+        },
+        {
+          "id": "kumsaldakiler",
+          "name": "Kumsalda bekleyenler",
+          "description": "Işığın bittiği çizgide sıra olmuş yüzlerce Boğulmuş.",
+          "hidden": "Adıyla çağrılan bir Boğulmuş bir an irkilir, gözleri berraklaşır, sonra yeniden donuklaşır. Işığın içine çekilirse bu an uzar; ama ışıktan çıkınca geri döner.",
+          "check": {
+            "purpose": "Bir Boğulmuşu adıyla uyandırmak",
+            "skill": "persuasion",
+            "alternatives": ["medicine", "religion"],
+            "dc": 15,
+            "onSuccess": "Kişi birkaç dakikalığına kendine gelir ve konuşur: 'Aşağıda bir yara var. Hep acıyor. Biz onun uykusuyuz.'",
+            "onFailure": "Kişi yalnızca konuşanın adını tekrar eder."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "sis-yolu", "description": "Kumsaldan, Boğulmuşların açtığı koridordan Sis'in içine.", "obstacle": "Sis'te yön bulmak imkânsızdır; bir Boğulmuş kılavuz, bir fener lambası ya da Derin'in daveti gerekir." }
+      ]
+    },
+    {
+      "id": "sis-yolu",
+      "name": "Sis yolu",
+      "scene": "shipwreck",
+      "description": "Çekilmiş denizin tabanı: ıslak kum, yan yatmış gemi leşleri, gri bir sessizlik. Kendi adımlarınız bir an gecikerek duyuluyor. İki yanda Boğulmuşlar sıra olmuş, yürünecek yolu gösteriyor. Sis'in içinden tanıdık bir ses birinizin adını söylüyor. İleride yol ikiye ayrılıyor: biri bronz boruların sudan çıktığı bir kaya kovuğuna, öbürü denizin birden karardığı bir uçuruma.",
+      "gmNotes": "Derin burada karakterleri okur: her birine geçmişinden bir an gösterir. Yüzbaşı Tunahan yol ayrımında bekler ve kısa uyanık anlarında yardım eder.",
+      "features": [
+        {
+          "id": "sisteki-sesler",
+          "name": "Sis'teki sesler",
+          "description": "Sis'in içinden her karaktere ayrı ayrı seslenen tanıdık sesler.",
+          "hidden": "Derin tehdit etmiyor, tanıyor. Sesler doğru şeyler söylüyor. Dinleyen, onun kendisi hakkında ne bildiğini ve ne teklif edeceğini önceden öğrenebilir.",
+          "check": {
+            "purpose": "Seslere kapılmadan dinlemek",
+            "skill": "insight",
+            "alternatives": ["arcana", "religion"],
+            "dc": 16,
+            "onSuccess": "Karakter Derin'in bir duygusunu yakalar: bitmeyen bir acı ve onun altında, eski, soğuk bir sahiplik.",
+            "onFailure": "Karakter Wisdom saving throw atar (DC 16); başaramazsa bir sonraki karşılaşmada Derin'in ilk sözüne karşı koymakta zorlanır."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "sonliman", "description": "Geride, Sis'in içinde soluk bir leke: fener." },
+        { "to": "hasat-magarasi", "description": "Bronz boruların girdiği kaya kovuğu." },
+        { "to": "derin-cukur", "description": "Deniz tabanının birden bittiği karanlık uçurum.", "obstacle": "Su altında nefes almak ve basınca dayanmak gerekir; Derin davet ettiklerine bunu kendi verir, davetsiz inenlere vermez." }
+      ]
+    },
+    {
+      "id": "hasat-magarasi",
+      "name": "Hasat mağarası",
+      "scene": "sea-cave",
+      "description": "Kayaya oyulmuş, bronzla kaplanmış bir işlik. Kancalar yağlanmış, zincirler sarılı; vardiya az önce bitmiş kadar düzenli. Duvarlarda boş fıçı yuvaları, yerde çukura inen bronz oluklar var ve olukların birinde soluk bir ışık damlıyor. Damla. Damla. Duvarda bir alev nişanı, altında on iki fener ustasının adı yazılı. Köşelerde bronz ve taş bekçiler duruyor.",
+      "gmNotes": "Kurucuların suç yeri. Düzenek onarılabilir: Selvi'nin parçalarıyla bir gecede çalışır. Bekçiler düzeneğe dokunanı değil, onu bozmaya kalkanı durdurur.",
+      "features": [
+        {
+          "id": "hasat-defteri",
+          "name": "Hasat defteri",
+          "description": "Kurşun bir kutuda, bronz levhalara kazınmış kayıtlar.",
+          "hidden": "Kurucuların kendi sözleri: 'Onu öldüremedik; öldürmek de istemedik. Yarası açık kaldıkça ışığımız var. Üç zincir, üç yüz yıl. Sonrası torunlarımızın vicdanına.' Son levhada zincirlerin yeri ve üçüncüsünün nasıl çözüleceği çizili.",
+          "check": {
+            "purpose": "Levhaları okuyup düzeneğin nasıl çalıştığını ve zincirin nasıl çözüleceğini anlamak",
+            "skill": "history",
+            "alternatives": ["arcana", "investigation"],
+            "dc": 15,
+            "onSuccess": "Üç yolu da görürler: düzeneği onarıp hasadı sürdürmek, son zinciri çözüp yarayı kapatmak ya da zinciri gererek Derin'i öldürecek kadar yaralamak.",
+            "onFailure": "Yalnızca burada bir şeyin canlı canlı sağıldığını anlarlar."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "sis-yolu", "description": "Kovuktan geri, Sis'e." },
+        { "to": "derin-cukur", "description": "Olukların indiği dar, dik baca: çukura arkadan açılır.", "obstacle": "Baca su dolu ve dar; buradan inen, Derin'in yaralı yanına, zincirin dibine çıkar." }
+      ]
+    },
+    {
+      "id": "derin-cukur",
+      "name": "Derin çukur",
+      "scene": "abyss",
+      "description": "Işığın inmediği bir uçurumun dibi. Su ağır ve soğuk; kulaklar basınçtan uğulduyor, sonra uğultunun arkasında biri sizin sesinizle düşünmeye başlıyor. Karanlıkta üç soluk göz açılıyor. Çevresinde yüzlerce Boğulmuş, saçları akıntıda, ayakta uyuyor. Uzun bir yara ışıldıyor; içinden geçen bronz zincir kayaya çakılı.",
+      "gmNotes": "Derin burada konuşur. Teklifini yapar, soruları yanıtlar, yalan söylemez ama eksik söyler. Zincire dokunulursa acıyla kasılır.",
+      "features": [
+        {
+          "id": "son-zincir",
+          "name": "Son zincir",
+          "description": "Yaranın içinden geçip kayaya saplanan, halkaları yosun tutmuş bronz bir zincir.",
+          "hidden": "Zincir çözülürse yara kapanmaya başlar ve yağ bir daha elde edilemez. Gerilirse yara derinleşir: Derin dehşetli bir acı çeker ve hasat yeniden başlar. Kayadaki çivisi sökülüp zincir bedene dolanırsa onu öldürebilecek tek silah olur.",
+          "check": {
+            "purpose": "Zinciri çözmek, germek ya da silaha çevirmek",
+            "skill": "athletics",
+            "alternatives": ["arcana", "sleight-of-hand"],
+            "dc": 17,
+            "onSuccess": "Zincir, karakterin seçtiği biçimde hareket eder.",
+            "onFailure": "Zincir kımıldamaz; Derin dokunanın zihnine bütün acısını bir an için boşaltır: 6d6 Psychic hasar."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "sis-yolu", "description": "Yukarı, uçurumun kenarına." },
+        { "to": "hasat-magarasi", "description": "Yaralı yanın arkasındaki dar baca." }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yag-canli",
+      "text": "Işıkyağı canlı bir varlığın özü; o varlık hâlâ yaşıyor ve acı çekiyor.",
+      "pointsTo": "Fenerler, Sis'in sahibinin kendi etini yakıyor.",
+      "foundAt": ["sonliman", "usta-selvi", "hasat-magarasi", "derin"]
+    },
+    {
+      "id": "kurucularin-sucu",
+      "text": "Işıkkule Birliği'nin kurucuları Derin'i bilerek öldürmedi; yarasını açık tutup üç yüz yıl sağdı.",
+      "pointsTo": "Kıyının bütün güvenliği bir işkencenin üstüne kurulu.",
+      "foundAt": ["hasat-magarasi", "derin", "tunahan"]
+    },
+    {
+      "id": "bogulmuslar-uyanir",
+      "text": "Boğulmuşlar ölü değil; fener ışığında ya da adlarıyla çağrılınca bir an uyanıyorlar.",
+      "pointsTo": "Geri getirilebilirler: ya Derin bırakırsa ya da Derin ölürse.",
+      "foundAt": ["sonliman", "bademcik-ebe", "tunahan", "sis-yolu"]
+    },
+    {
+      "id": "son-zincir",
+      "text": "Üç zincirden biri hâlâ Derin'in yarasında; yara o yüzden kapanmıyor ve Sis o acıyı örtmek için çekiliyor.",
+      "pointsTo": "Zincir hem pazarlığın hem dövüşün anahtarı.",
+      "foundAt": ["usta-selvi", "hasat-magarasi", "derin-cukur", "tunahan"]
+    },
+    {
+      "id": "teklifin-yarisi",
+      "text": "Derin yalan söylemez ama eksik söyler: Boğulmuşları bırakabilir; fenerler sönünce kıyıyı da alır.",
+      "pointsTo": "Teklifi kabul etmeden önce şartları tek tek saymak gerekir.",
+      "foundAt": ["tunahan", "sis-yolu", "derin"]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kumsaldaki-alay",
+      "name": "Kumsaldaki alay",
+      "kind": "combat",
+      "location": "sonliman",
+      "trigger": "Fener parlatıldığında, surlardan Boğulmuşlara saldırıldığında ya da grup çağrıyı açıkça reddettiğinde.",
+      "situation": "Alay bozulur. Derin'in bekçileri sudan çıkar ve Boğulmuşlar surlara yürür. Amaç kasabayı almak değil, feneri söndürmek. Boğulmuşların her biri bir komşu, bir akraba.",
+      "zones": ["Kumsal", "Sur dibi", "Fenerin kapısı"],
+      "creatures": [
+        { "monster": "chuul", "name": "Derin'in bekçisi", "count": [0, 2, 3, 5], "zone": 0 },
+        { "monster": "cultist-fanatic", "name": "Boğulmuş", "count": [3, 2, 3, 3], "zone": 1, "notes": "Kurtarılabilecek insanlar. Bayıltılırsa ve ışığa çekilirse uyanabilirler." }
+      ],
+      "tactics": "Chuul'lar felç edip sürükler; Boğulmuşlar surları tırmanır ve fenerin kapısına yüklenir. Grup aşağı inmeyi kabul ederse hepsi durur.",
+      "otherWays": [
+        "Çağrıyı kabul etmek: alay yol açar ve kasabaya dokunmaz.",
+        "Boğulmuşları adlarıyla çağırmak: Pıtrak Ebe hepsini tanır, saflar dağılır.",
+        "Feneri parlatmak yerine kısmak: Derin bunu iyi niyet sayar."
+      ],
+      "checks": [
+        {
+          "purpose": "Boğulmuşları öldürmeden durdurmak",
+          "skill": "persuasion",
+          "alternatives": ["medicine", "athletics"],
+          "dc": 15,
+          "onSuccess": "Boğulmuşların yarısı durur ve ışığın içinde uyanır: birkaç kişi geri kazanılır.",
+          "onFailure": "Boğulmuşlar yürümeyi sürdürür; onları durdurmak için vurmak gerekir."
+        }
+      ],
+      "aftermath": "Fener bu dövüşte parlatıldıysa 'Son yağ' saati bir adım ilerler."
+    },
+    {
+      "id": "kurucularin-bekcileri",
+      "name": "Kurucuların bekçileri",
+      "kind": "combat",
+      "location": "hasat-magarasi",
+      "trigger": "Grup düzeneği bozmaya, hasat defterini almaya ya da bacadan inmeye kalktığında.",
+      "situation": "Bronz ve taş bekçiler üç yüz yıldır tek bir emri bekliyor: hasadı koru. Düzeneği onarana dokunmazlar; ona zarar vereni ya da zincire inen yolu kullanmak isteyeni durdururlar.",
+      "zones": ["Kovuğun ağzı", "Fıçı yuvaları", "Oluklar ve baca"],
+      "creatures": [
+        { "monster": "shield-guardian", "name": "Bronz bekçi", "count": [0, 1, 2, 2], "zone": 2 },
+        { "monster": "gargoyle", "name": "Taş gözcü", "count": [2, 2, 3, 4], "zone": 1 }
+      ],
+      "tactics": "Bacanın ağzını kapatır, saldıranı oluklara doğru iterler. Mağaradan dışarı çıkmazlar.",
+      "otherWays": [
+        "Birlik'in alev nişanını ve doğru sözü göstermek: Usta Selvi sözü bilir.",
+        "Düzeneği onarır gibi yapmak: bekçiler izler ama karışmaz.",
+        "Bekçileri oyalayıp birinin defteri kapması."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçilere Birlik adına emir vermek",
+          "skill": "deception",
+          "alternatives": ["history", "arcana"],
+          "dc": 16,
+          "onSuccess": "Bekçiler geri çekilir ve grubu 'hasat ustası' sayar.",
+          "onFailure": "Bekçilerin gözleri yanar ve bacanın önüne dizilirler."
+        }
+      ]
+    },
+    {
+      "id": "iki-sesli-yuzbasi",
+      "name": "İki sesli yüzbaşı",
+      "kind": "social",
+      "location": "sis-yolu",
+      "trigger": "Grup yol ayrımına vardığında.",
+      "situation": "Yüzbaşı Tunahan iki sesle konuşur. Derin'in sesi grubu doğrudan çukura çağırır. Kendi sesi, araya sıkıştırabildiği kadarıyla, uyarır: 'Şartları say. Hepsini. Ve yaraya bak.' Uyanık anları kısadır; uzatmak grubun elinde.",
+      "creatures": [],
+      "otherWays": [
+        "Bir fener lambasının ışığını yüzüne tutmak: kendi sesi uzar.",
+        "Ona adını, rütbesini ve Sonliman'ı hatırlatmak.",
+        "Derin'in sesiyle doğrudan konuşmak: Tunahan'ı aradan çıkarır ama onu yorar."
+      ],
+      "checks": [
+        {
+          "purpose": "Tunahan'ı uyanık tutmak",
+          "skill": "medicine",
+          "alternatives": ["persuasion", "religion"],
+          "dc": 15,
+          "onSuccess": "Tunahan birkaç dakika kendisi olarak konuşur: çukurun yolunu, bekçilerin sayısını ve zincirin yerini anlatır.",
+          "onFailure": "Derin'in sesi geri döner: 'O yorgun. Bizimle konuşun.'"
+        }
+      ]
+    },
+    {
+      "id": "derinin-teklifi",
+      "name": "Derin'in teklifi",
+      "kind": "social",
+      "location": "derin-cukur",
+      "trigger": "Grup çukura indiğinde.",
+      "situation": "Derin konuşur. Önce her karaktere onu tanıdığını gösterir. Sonra teklifini yapar: 'Fenerleri söndürün. Uyuyanları geri vereyim. Hepsini.' Sorulursa şartları dürüstçe ama birer birer, yalnızca sorulduğu kadar açar. Pazarlığa açıktır: zincir, yara ve unutulmama karşılığında fenerlerin bir kısmına, Sis'in bir sınırına razı edilebilir. Saldırıya uğrarsa ya da zincir gerilirse dövüşür ve önce en güçlü olanın zihnini almaya çalışır.",
+      "zones": ["Uçurumun kenarı", "Uyuyanların arası", "Yara ve zincir"],
+      "creatures": [
+        { "monster": "aboleth", "name": "Adsız Derin", "count": [1, 1, 1, 1], "zone": 2 },
+        { "monster": "chuul", "name": "Derin'in bekçisi", "count": [0, 1, 1, 2], "zone": 1 },
+        { "monster": "water-elemental", "name": "Çukurun akıntısı", "count": [0, 0, 1, 1], "zone": 0 }
+      ],
+      "tactics": "Zihin ele geçirir ve köleleştirdiğini arkadaşlarına saldırtır. Dokunaçlarıyla dokunduğunu suya bağımlı kılar. Boğulmuşları canlı kalkan yapmaz ama aralarında durur. Canının yarısını yitirirse dövüşü durdurur ve yeniden, daha iyi şartlarla teklif eder. Öldürülmek üzereyse son sözü: 'Bizi unutacaksınız. Biz sizi unutmayacağız.'",
+      "otherWays": [
+        "Antlaşma: son zincirin çözülmesi karşılığında Boğulmuşların bırakılması ve Sis'in kıyıdan belli bir uzaklıkta kalması.",
+        "Zinciri germekle tehdit etmek: Derin acıdan korkar ve şartlarını yumuşatır.",
+        "Ona bir ad vermek: tanınmak ve hatırlanmak, onun için fenerlerden daha değerli olabilir.",
+        "Hasat mağarasındaki bacadan gizlice inip dövüş başlamadan zincirin başına geçmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Derin'in teklifindeki söylenmeyen şartları açığa çıkarmak",
+          "skill": "insight",
+          "alternatives": ["investigation", "arcana"],
+          "dc": 17,
+          "onSuccess": "Doğru soruyu sorarlar; Derin fenerler sönünce kıyıyı geri alacağını kabul eder ve pazarlık gerçek şartlar üstünden sürer.",
+          "onFailure": "Teklif olduğu gibi, eksiksiz ve cömert görünür."
+        },
+        {
+          "purpose": "Derin'le iki tarafın da tutacağı bir antlaşma yapmak",
+          "skill": "persuasion",
+          "alternatives": ["history", "intimidation"],
+          "dc": 17,
+          "onSuccess": "Derin antlaşmayı kabul eder ve onu Boğulmuşların yüzlerce ağzıyla tekrar ederek mühürler.",
+          "onFailure": "Derin 'Hırsızların torunları yine alıp vermek istemiyor' der. Elinde bir koz (zincir, ad, kısılmış fener) olan yeniden deneyebilir."
+        }
+      ],
+      "aftermath": "Derin öldürülürse Boğulmuşlar suyun içinde uyanır: hemen yüzeye çıkarılmazlarsa boğulurlar. Bedeni çukurda kalır ve yarasından yağ bir süre daha sızar."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "son-yag",
+      "name": "Son yağ",
+      "advancesWhen": "Her gece bir adım. Fener savunma için parlatılırsa bir adım daha.",
+      "steps": [
+        "Fenerin ışığı surlara kadar çekilir. Sığınmacı mahallesi Sis'te kalır; sabah on iki kişi eksik.",
+        "Usta Selvi beklemekten vazgeçer: parçalarını ve altı muhafızı alıp hasat mağarasına tek başına yürür.",
+        "Son fıçı açılır. Işık yalnızca kule meydanını aydınlatır; iki bin kişi oraya sıkışır.",
+        "Fener söner. Sis surları aşar. Sabah Sonliman'da kimse yoktur; kumsaldaki alay iki bin kişi daha uzundur."
+      ]
+    }
+  ],
+  "flags": [
+    { "id": "derin-olduruldu", "description": "Sis'in ardındaki kadim aboleth, Adsız Derin, öldürüldü." },
+    { "id": "sisle-antlasma", "description": "Grup Adsız Derin ile antlaşma yaptı: son zincir çözüldü, Boğulmuşlar geri verildi, Sis kıyıdan uzak duruyor." },
+    { "id": "hasat-yeniden", "description": "Kurucuların hasat düzeneği yeniden çalışıyor; ışıkyağı depoları doluyor." },
+    { "id": "fenerler-sondu", "description": "Kıyının fenerleri söndürüldü; kıyı Adsız Derin'in." },
+    { "id": "bogulmuslar-dondu", "description": "Boğulmuşlar uyandı ve evlerine döndü." }
+  ],
+  "rewards": [
+    {
+      "id": "yagin-sirri",
+      "when": "Grup ışıkyağının ve Sis'in gerçeğini öğrendiğinde",
+      "description": "Kıyıda bunu bilen bir avuç insandan biri oldular.",
+      "xp": 6000
+    },
+    {
+      "id": "cukura-inis",
+      "when": "Grup Derin'in huzuruna çıktığında",
+      "description": "Sonliman, ellerindeki en iyi şeyleri onlara yolluk olarak verir.",
+      "xp": 6000,
+      "items": [
+        { "index": "mantle-of-spell-resistance", "count": 1 },
+        { "index": "ring-of-spell-storing", "count": 1 }
+      ]
+    },
+    {
+      "id": "kiyinin-kaderi",
+      "when": "Kıyının kaderi belli olduğunda",
+      "description": "Üç kasaba borcunu nasıl ödeyeceğini bilemez; ellerinde ne varsa verirler.",
+      "xp": 8000,
+      "gp": 6000
+    },
+    {
+      "id": "kurucularin-mirasi",
+      "when": "Hasat mağarası ele geçirildiğinde",
+      "description": "Kurucuların işliğinde kalan bir asa.",
+      "items": [{ "index": "staff-of-thunder-and-lightning", "count": 1 }]
+    },
+    {
+      "id": "derinin-hatirasi",
+      "when": "Derin'le antlaşma yapıldığında",
+      "description": "Derin, 'unutmayın diye', karakterlerden birine bir armağan bırakır.",
+      "items": [{ "index": "ring-of-regeneration", "count": 1 }]
+    }
+  ],
+  "endings": [
+    {
+      "id": "adi-konan",
+      "title": "Adı konan",
+      "when": "Derin öldürüldü.",
+      "outcome": "Sis üç gün içinde, üç yüz yıldır ilk kez, bütün kıyıdan kalkar. Kurtarılabilen Boğulmuşlar eve yürür, yıllarını hatırlamadan. Fenerlere artık gerek yoktur; bir kuşak boyunca. Çukurdaki beden ise çürümez ve bilenler, onun gibilerin ölümü bir yolculuk saydığını fısıldar.",
+      "sets": ["derin-olduruldu", "bogulmuslar-dondu"],
+      "followUp": "Fenersiz bir kıyı ve bir gün geri dönebilecek, hiçbir şeyi unutmayan bir şey."
+    },
+    {
+      "id": "sisle-antlasma",
+      "title": "Sis'le antlaşma",
+      "when": "Son zincir çözüldü ve Derin'le antlaşma yapıldı.",
+      "outcome": "Yara kapanır. Boğulmuşlar kumsalda uyanır. Sis artık yalnızca açık denizde, ufukta gri bir çizgi olarak durur. Işıkyağı bir daha üretilemeyecektir; fenerler kalan yağla, birer anıt gibi, birkaç yıl daha yanar. Kıyı, komşusunun kim olduğunu artık biliyor.",
+      "sets": ["sisle-antlasma", "bogulmuslar-dondu"],
+      "followUp": "Antlaşma grubun sözüne bağlı. Kıyıda onu bozmak isteyenler çıkacak; denizde de."
+    },
+    {
+      "id": "ikinci-hasat",
+      "title": "İkinci hasat",
+      "when": "Zincir gerildi ve hasat düzeneği yeniden çalıştırıldı.",
+      "outcome": "Çukurdan yükselen ses bütün kıyıda, herkesin rüyasında duyulur. Depolar dolar. On iki fenerin on ikisi de yanar ve Sis ufka kadar çekilir. Boğulmuşlar geri dönmez. Usta Selvi grubun elini sıkar ve gözlerine bakmaz.",
+      "sets": ["hasat-yeniden"],
+      "followUp": "Üç yüz yıl sonra zincirler yine kopacak. Derin o güne kadar sayacak."
+    },
+    {
+      "id": "sonen-kiyi",
+      "title": "Sönen kıyı",
+      "when": "Grup fenerlerin söndürülmesini kabul etti ya da saat doldu.",
+      "outcome": "Fenerler birer birer kararır. Boğulmuşlar, söz verildiyse, evlerine döner ve bir süre her şey iyi görünür. Sonra Sis bir akşam gelir ve sabah gitmez. Kıyıda hayat sürer; sessiz, sakin ve başka birinin rüyasının içinde.",
+      "sets": ["fenerler-sondu"],
+      "followUp": "Sis'in içinde hâlâ kendi adını hatırlayan birkaç kişi var."
+    }
+  ]
+}

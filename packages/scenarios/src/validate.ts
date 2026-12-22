@@ -1,0 +1,146 @@
+import { findEquipment, findMonster, findSrd } from '@dnd/srd-data';
+import type { Scenario } from './schema.ts';
+
+export interface ScenarioIssue {
+  /** Where in the scenario the problem is, such as "encounters.ambush.creatures[0]". */
+  path: string;
+  message: string;
+}
+
+function duplicates(ids: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) twice.add(id);
+    seen.add(id);
+  }
+  return [...twice];
+}
+
+/**
+ * Checks what the schema cannot: that every reference inside the scenario
+ * leads somewhere, that SRD indexes exist, and that the map hangs together.
+ * An empty list means the scenario is ready to load.
+ */
+export function validateScenario(scenario: Scenario): ScenarioIssue[] {
+  const issues: ScenarioIssue[] = [];
+  const issue = (path: string, message: string) => issues.push({ path, message });
+
+  const lists = {
+    factions: scenario.factions,
+    npcs: scenario.npcs,
+    regions: scenario.regions,
+    locations: scenario.locations,
+    clues: scenario.clues,
+    encounters: scenario.encounters,
+    clocks: scenario.clocks,
+    flags: scenario.flags,
+    rewards: scenario.rewards,
+    endings: scenario.endings,
+  };
+  for (const [name, entries] of Object.entries(lists)) {
+    for (const id of duplicates(entries.map((entry) => entry.id))) issue(name, `"${id}" is used more than once`);
+  }
+
+  const locations = new Set(scenario.locations.map((location) => location.id));
+  const npcs = new Set(scenario.npcs.map((npc) => npc.id));
+  const factions = new Set(scenario.factions.map((faction) => faction.id));
+  const flags = new Set(scenario.flags.map((flag) => flag.id));
+
+  if (scenario.levels.min > scenario.levels.max) issue('levels', 'min is above max');
+  if (!locations.has(scenario.start.location)) {
+    issue('start.location', `"${scenario.start.location}" is not a location`);
+  }
+
+  for (const npc of scenario.npcs) {
+    const path = `npcs.${npc.id}`;
+    if (npc.faction && !factions.has(npc.faction)) issue(`${path}.faction`, `"${npc.faction}" is not a faction`);
+    if (npc.location && !locations.has(npc.location)) issue(`${path}.location`, `"${npc.location}" is not a location`);
+    if (npc.statBlock && !findMonster(npc.statBlock)) issue(`${path}.statBlock`, `"${npc.statBlock}" is not an SRD monster`);
+  }
+
+  for (const location of scenario.locations) {
+    const path = `locations.${location.id}`;
+    for (const id of duplicates(location.features.map((feature) => feature.id))) {
+      issue(`${path}.features`, `"${id}" is used more than once`);
+    }
+    for (const exit of location.exits) {
+      if (!locations.has(exit.to)) issue(`${path}.exits`, `"${exit.to}" is not a location`);
+      if (exit.to === location.id) issue(`${path}.exits`, 'an exit leads back to the same location');
+    }
+  }
+
+  if (scenario.regions.length > 0) {
+    const placed = scenario.regions.flatMap((region) => region.locations);
+    for (const id of duplicates(placed)) issue('regions', `"${id}" is in more than one region`);
+    for (const id of locations) if (!placed.includes(id)) issue('regions', `"${id}" is in no region`);
+  }
+  for (const region of scenario.regions) {
+    const path = `regions.${region.id}`;
+    for (const id of region.locations) if (!locations.has(id)) issue(`${path}.locations`, `"${id}" is not a location`);
+    if (region.levels.min > region.levels.max) issue(`${path}.levels`, 'min is above max');
+    if (region.levels.min < scenario.levels.min || region.levels.max > scenario.levels.max) issue(`${path}.levels`, "outside the scenario's levels");
+  }
+
+  scenario.openWorld?.palettes.forEach((palette, index) => {
+    for (const monster of palette.monsters) {
+      if (!findMonster(monster)) issue(`openWorld.palettes[${index}]`, `"${monster}" is not an SRD monster`);
+    }
+  });
+
+  // Every location can be reached from the start.
+  const reached = new Set<string>([scenario.start.location]);
+  const queue = [scenario.start.location];
+  while (queue.length > 0) {
+    const current = queue.pop();
+    const here = scenario.locations.find((location) => location.id === current);
+    for (const exit of here?.exits ?? []) {
+      if (!reached.has(exit.to)) {
+        reached.add(exit.to);
+        queue.push(exit.to);
+      }
+    }
+  }
+  for (const location of scenario.locations) {
+    if (!reached.has(location.id)) issue(`locations.${location.id}`, 'cannot be reached from the start location');
+  }
+
+  for (const clue of scenario.clues) {
+    for (const place of clue.foundAt) {
+      if (!locations.has(place) && !npcs.has(place)) {
+        issue(`clues.${clue.id}.foundAt`, `"${place}" is neither a location nor an NPC`);
+      }
+    }
+  }
+
+  for (const encounter of scenario.encounters) {
+    const path = `encounters.${encounter.id}`;
+    if (!locations.has(encounter.location)) issue(`${path}.location`, `"${encounter.location}" is not a location`);
+    if (encounter.kind === 'combat' && encounter.creatures.length === 0) issue(`${path}.creatures`, 'a combat encounter needs creatures');
+    encounter.creatures.forEach((group, index) => {
+      if (!findMonster(group.monster)) issue(`${path}.creatures[${index}]`, `"${group.monster}" is not an SRD monster`);
+      if (group.zone !== undefined && group.zone >= (encounter.zones?.length ?? 0)) {
+        issue(`${path}.creatures[${index}].zone`, `zone ${group.zone} does not exist; the encounter has ${encounter.zones?.length ?? 0} zones`);
+      }
+      if (group.count.every((count) => count === 0)) issue(`${path}.creatures[${index}].count`, 'never takes part');
+    });
+  }
+
+  for (const reward of scenario.rewards) {
+    if (reward.region && !scenario.regions.some((region) => region.id === reward.region)) {
+      issue(`rewards.${reward.id}.region`, `"${reward.region}" is not a region`);
+    }
+    reward.items.forEach((item, index) => {
+      if (!findEquipment(item.index) && !findSrd('magic-items', item.index)) {
+        issue(`rewards.${reward.id}.items[${index}]`, `"${item.index}" is neither SRD equipment nor an SRD magic item`);
+      }
+    });
+  }
+
+  for (const ending of scenario.endings) {
+    for (const flag of ending.sets) {
+      if (!flags.has(flag)) issue(`endings.${ending.id}.sets`, `"${flag}" is not a flag`);
+    }
+  }
+  return issues;
+}

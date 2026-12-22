@@ -1,0 +1,66 @@
+import { featureIcon } from '../featureIcons.ts';
+import { t, tx } from '../i18n.ts';
+import { termName } from '../labels.ts';
+import type { AutomaticId, PartyMember } from '../model.ts';
+import { Icon } from './Icon.tsx';
+
+/** What each switch lets the rules engine do by itself; `feature` names it where the setting's own key does not. */
+const AUTOMATICS: Readonly<Record<AutomaticId, { feature?: string; text: string }>> = {
+  autoOpportunityAttack: { feature: 'opportunity-attack', text: t('Yanından uzaklaşan düşmana vurursun.') },
+  autoInspiration: { feature: 'heroic-inspiration', text: t('Sen masada değilken, başarısız bir zarını Heroic Inspiration ile sunucu yeniden atar.') },
+  autoShield: { feature: 'shield', text: t('Seni ıskalatacaksa Shield büyüsünü yaparsın.') },
+  autoHellishRebuke: { feature: 'hellish-rebuke', text: t('Sana hasar verene Hellish Rebuke ile karşılık verirsin.') },
+  autoTacticalMind: { feature: 'tactical-mind', text: t('Başarısız bir ability check’i kurtarabilecekse 1d10 eklersin.') },
+  autoIndomitable: { feature: 'indomitable', text: t('Başarısız bir saving throw’u yeniden atarsın.') },
+  autoUncannyDodge: { feature: 'uncanny-dodge', text: t('Ağır bir vuruşun hasarını yarıya indirirsin.') },
+  autoDeflectAttacks: { feature: 'deflect-attacks', text: t('Sana isabet eden saldırının hasarını azaltırsın.') },
+  autoRetaliation: { feature: 'retaliation', text: t('Yanındaki düşman sana hasar verince ona vurursun.') },
+  autoCuttingWords: { feature: 'cutting-words', text: t('Ucu ucuna isabet edecek düşman saldırısını zayıflatırsın.') },
+  autoDarkOnesLuck: { feature: 'dark-ones-own-luck', text: t('Kurtarabilecekse başarısız zarına 1d10 eklersin.') },
+  'warding-flare': { text: t('Aynı bölgedeki düşmanın sana ya da dostuna saldırısına Disadvantage verirsin.') },
+  'guided-strike': { text: t('Az farkla kaçan saldırıya Channel Divinity ile +10 eklersin.') },
+  'fanatical-focus': { text: t('Rage sırasında başarısız bir saving throw’u bonusla yeniden atarsın.') },
+  parry: { text: t('Yakın dövüşte aldığın hasarı bir Superiority Die ile azaltırsın.') },
+  riposte: { text: t('Seni ıskalayan düşmana bir Superiority Die ile karşılık verirsin.') },
+  'combat-inspiration': { text: t('Elindeki Bardic Inspiration zarını, saldırı kaçacaksa AC’ne eklersin.') },
+  'restore-balance': { text: t('Düşmanın Advantage’ını ya da dostunun Disadvantage’ını silersin.') },
+  'beguiling-defenses': { text: t('Ağır bir vuruşun hasarını yarıya indirip saldıranı zorlarsın.') },
+  'bend-luck': { text: t('Bir Sorcery Point ile düşmanın saldırısından 1d4 düşersin.') },
+  'projected-ward': { text: t('Arcane Ward’ın yakındaki dostunun aldığı hasarı karşılar.') },
+  'illusory-self': { text: t('Sana isabet eden saldırıyı bir illüzyonla boşa çıkarırsın.') },
+  'cosmic-omen': { text: t('Dostunun zarına 1d6 ekler ya da düşmanınkinden düşersin.') },
+  lucky: { text: t('Sana isabet edecek saldırıya bir Luck Point ile Disadvantage verirsin.') },
+  protection: { text: t('Yanındaki dostuna yapılan saldırıya kalkanınla Disadvantage verirsin.') },
+  interception: { text: t('Yanındaki dostunun aldığı ağır hasarı azaltırsın.') },
+  'defensive-duelist': { text: t('Saldırıyı kaçıracaksa Proficiency Bonus’unu AC’ne eklersin.') },
+  'guarded-mind': { text: t('Başarısız bir Intelligence, Wisdom ya da Charisma saving throw’unu başarılı sayarsın.') },
+  sentinel: { text: t('Yanındaki düşman başkasına vurunca ya da Disengage yapınca ona vurursun.') },
+  'reactive-strike': { text: t('Silahının menziline giren düşmana vurursun.') },
+  'interpose-shield': { text: t('Başarılı bir Dexterity saving throw’dan sonra kalan hasarı da almazsın.') },
+};
+
+/** Switches for what happens without asking, such as Reactions, so that a fight does not stop at every blow. */
+export function Automatics({ member, onSwitch }: { member: PartyMember; onSwitch: (id: AutomaticId, on: boolean) => void }) {
+  const automatic = member.automatic ?? [];
+  if (automatic.length === 0) return null;
+  const off = automatic.filter((entry) => !entry.on).length;
+  return (
+    <details className="more-skills automatics">
+      <summary>{tx('Otomatik hamleler{off}', { off: off > 0 ? t(' ({off} kapalı)', { off }) : '' })}</summary>
+      <p className="hint">{t('İşaretli olanları sunucu yeri gelince sormadan kullanır. Hakkını kendine saklamak istediğinin işaretini kaldır.')}</p>
+      {automatic.map(({ id, on }) => {
+        const { feature = id, text } = AUTOMATICS[id];
+        return (
+          <label key={id} className="automatic">
+            <input type="checkbox" checked={on} onChange={(event) => onSwitch(id, event.target.checked)} />
+            <Icon name={featureIcon(feature)} />
+            <span>
+              <strong lang="en">{termName(feature)}</strong>
+              <small>{text}</small>
+            </span>
+          </label>
+        );
+      })}
+    </details>
+  );
+}

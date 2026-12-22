@@ -1,0 +1,1004 @@
+{
+  "id": "sonen-fener",
+  "title": "Sönen Fener",
+  "teaser": "Martıdere'nin feneri üç gecedir karanlık. Sis her gece köye biraz daha yaklaşıyor, fenerciden ise haber yok. Köylüler, yamaca çıkıp feneri yeniden yakacak birilerini arıyor.",
+  "levels": {
+    "min": 1,
+    "max": 2
+  },
+  "estimatedMinutes": 120,
+  "tags": [
+    "başlangıç",
+    "gizem",
+    "pazarlık",
+    "kıyı"
+  ],
+  "premise": "Fenerci Nazende, köy aç kalmasın diye iki yıldır fenerin ışıkyağını sulandırıp artanını Kaptan Yelda'nın kaçakçılarına satıyordu. Üç gece önce kaçakçılar bu kez yağın tamamını almaya geldi, çünkü yeni alıcıları fıçı başına inci ödüyor. Alıcı, Boğuk Sığlık'taki batıkta yaşayan sea hag Yosun Ana. Onun yağla işi yok; istediği karanlık. Fener sönük kaldıkça Sis kıyıya iniyor ve Boğulmuşları karaya yürüyebiliyor. Asıl hedefi fenerin merceğinin içindeki Ayna İnci: yüz yıl önce fenerciler bu inciyi ondan çalıp merceğe gömdü. Nazende yağı vermek istemeyince kaçakçılar onu fenerin mahzenine kapattı. Kaptan Yelda ise hag'e güvenmiyor: Yosun Ana 'rehin' diye iki tayfasını alıkoydu ve Yelda onları geri almadan gidemiyor. Köyde muhtar Bozdoğan yağ ticaretini baştan beri biliyor ve duyulmasından korkuyor.",
+  "guidance": [
+    "Bu bir 'canavarı öldür' macerası değil. Köyün, kaçakçıların ve Yosun Ana'nın her birinin haklı ve haksız yanı var. Oyuncular kimin yanında duracağına kendileri karar versin; hiçbir sonu doğru son diye ödüllendirme, hiçbirini cezalandırma.",
+    "Sis'i bir karakter gibi oynat: soğuktur, tuz ve çürük yosun kokar, sesleri boğar. İçinde bir şeyler yürür ama nadiren tam görünür.",
+    "Yosun Ana asla yalan söylemez ve verdiği sözü kelimesi kelimesine tutar. Oyuncular anlaşmanın boşluklarını ararsa buna izin ver; o da onların sözlerindeki boşlukları arar.",
+    "Zaman baskısını hissettir. Her gün batımında fener hâlâ sönükse saati bir adım ilerlet ve sonucunu sahnede göster, anlatma.",
+    "Tek ya da iki oyuncuyla dövüşleri seyrek tut. Ilgın ya da Çapraz yol gösteren, fener tutan, haber taşıyan bir yol arkadaşı olabilir; dövüşmezler.",
+    "Oyuncular burada yazmayan bir yol bulursa (yağı Tuzkapı'dan getirtmek, köyü Yosun Ana ile masaya oturtmak, kaçakçıları fenerci yapmak) tarafların ne istediğine bak ve ona göre karşılık ver."
+  ],
+  "start": {
+    "location": "martidere",
+    "opening": "Martıdere'de kapı eşiklerine avuç avuç tuz dökülmüş. İkindi güneşinde tekneler karaya çekili, ağlar kuru; denize çıkan olmamış. Yamacın tepesinde Sarp Fener'in camları kör, bacası dumansız. Kırık Kürek hanının önünde bir avuç köylü, ellerinde meşale ve ekmek çıkını, yamaç yolunun başında dikiliyor; ilk adımı atan yok. İki parmağı eksik, geniş omuzlu bir adam size dönüyor: 'Işığınız bol olsun. Bizimki üç gecedir yok. Günün batmasına dört saat var, bu gece Sis iskeleyi geçer.' Elindeki meşaleyi size uzatıyor.",
+    "hooks": [
+      "Köy, feneri yakana kırk altın ve bir kış boyu yatacak yer vadediyor. Yoksul bir köy için bu her şeyleri demek.",
+      "Fenerci Nazende, karakterlerden birinin eski tanıdığı ya da akrabası. Ondan haftalardır mektup gelmedi.",
+      "Karakterlerden biri Fenerciler Loncası ya da bir tapınak adına sönen fenerleri araştırıyor.",
+      "Karakterlerden biri Tuzdiş tayfalarını tanıyor ve Kaptan Yelda'nın bu koya neden demir attığını merak ediyor.",
+      "Yolcu olarak geldiniz; ama tekneler denize çıkmıyor ve Sis dağılmadan kıyı yolu geçilmiyor. Fener yanmadan buradan ayrılmak yok."
+    ]
+  },
+  "factions": [
+    {
+      "id": "koyluler",
+      "name": "Martıdere köylüleri",
+      "goal": "Fenerin yeniden yanması ve köyün ayakta kalması.",
+      "methods": "Rica ederler, az paralarını ortaya koyarlar, yabancılara her şeyi anlatmazlar. Korktuklarında kötü kararlar verirler.",
+      "leverage": "Fenercinin yağ sattığını öğrenirlerse ikiye bölünürler: yarısı Nazende'yi korur, yarısı kovmak ister. Çaresiz kalırlarsa inciyi Yosun Ana'ya vermeye razı olurlar."
+    },
+    {
+      "id": "kacakcilar",
+      "name": "Tuzdiş tayfası",
+      "goal": "Yağın parasını almak, alıkonan iki arkadaşlarını kurtarmak ve bu kıyıdan sağ çıkmak.",
+      "methods": "Tehdit ve pazarlık. Ölmek için para almıyorlar; işler kötüye giderse kaçarlar.",
+      "leverage": "Yağ fıçıları ellerinde. Batığa giden yolu ve Yosun Ana'nın nasıl pazarlık ettiğini biliyorlar. İki arkadaşlarını kurtarmayı vadeden biriyle anlaşırlar."
+    },
+    {
+      "id": "derindekiler",
+      "name": "Yosun Ana ve Boğulmuşlar",
+      "goal": "Ayna İnci'yi geri almak. O zamana kadar feneri karanlık tutmak.",
+      "methods": "Teklif, korku ve aracılar. Yosun Ana kendi eliyle almaz; verilmesini ister, çünkü çalınan şey ancak geri verilirse eski gücüne kavuşur.",
+      "leverage": "İnci geri verilirse Boğulmuşları Martıdere'den sonsuza dek çeker ve sözünü tutar. Ama inci olmadan fener sıradan bir lamba olur ve Sis'i tutmaz."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "bozdogan",
+      "name": "Muhtar Bozdoğan",
+      "role": "Köyün muhtarı; grubu işe çağıran kişi.",
+      "appearance": "Ellilerinde, geniş omuzlu eski bir balıkçı. Sağ elinin iki parmağı eksik. Üç gecedir uyumamış.",
+      "voice": "Kısa cümleler kurar, pazarlık eder gibi konuşur. Rahatsız olduğunda eksik parmaklarını ovuşturur.",
+      "line": "Kırk altın. Peşin yirmi. Fener yanarsa kalanı, yanmazsa zaten altına ihtiyacımız kalmaz.",
+      "wants": "Fenerin yanması. Bir de fenercinin kaçakçılarla işinin köy dışında duyulmaması.",
+      "fears": "Tuzkapı Meclisi'nin olayı bahane edip feneri ve limanı elinden alması.",
+      "secret": "Yağ ticaretini baştan beri biliyordu. Gelen parayla köyün kışlık tahılı alındı. Nazende'yi bu işe o ikna etti.",
+      "knows": [
+        "Fenere iki yol var: yamaç patikası ve gelgit çekilince açılan koy mağarası.",
+        "Nazende'nin 'denizden gelen bazı misafirleri' olurdu. Üstüne gidilirse kaçakçı olduklarını kabul eder.",
+        "Üç gece önce koyda bir teknenin feneri görüldü; ertesi sabah Sarp Fener yanmadı."
+      ],
+      "faction": "koyluler",
+      "location": "martidere",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "ilgin",
+      "name": "Ilgın",
+      "role": "Fenercinin on dört yaşındaki torunu ve çırağı.",
+      "appearance": "Sıska, güneş yanığı, kollarına kadar is lekesi. Boynunda fenerin yedek anahtarı asılı.",
+      "voice": "Hızlı ve soluk soluğa konuşur, büyüklerin sözünü keser. Korkusunu öfkeyle gizler.",
+      "line": "Yedek anahtar bende, yolu da biliyorum, hem kimse bana çocuk demesin, siz gelmezseniz tek başıma giderim!",
+      "wants": "Ninesini geri almak. Feneri kendi elleriyle yakmak.",
+      "fears": "Ninesinin öldüğünü öğrenmek.",
+      "secret": "Ninesinin yağı sulandırdığını fark etmişti ama kimseye söylemedi.",
+      "knows": [
+        "Fenerin mahzeninden koy mağarasına inen bir kapak var. Ninesi orayı hep kilitli tutardı.",
+        "Feneri yakmak için en az bir fıçı ışıkyağı gerekir. Mercek sağlamsa gerisini kendisi yapabilir.",
+        "Ninesi hep söylerdi: Sis'ten gelenler fener ışığına basamaz.",
+        "Üç gece önce nine onu köye, Kekik Nine'nin yanına yolladı. 'Bu gece ne duyarsan duy yukarı çıkma' dedi."
+      ],
+      "faction": "koyluler",
+      "location": "martidere",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "kekik-nine",
+      "name": "Kekik Nine",
+      "role": "Köyün ebesi ve masalcısı; yaşlı bir Halfling.",
+      "appearance": "Ufacık, kambur, gözleri perdeli ama kulakları keskin. Kucağında hep yamayacak bir ağ olur.",
+      "voice": "Ağır ağır, masal anlatır gibi konuşur. Soruya soruyla karşılık verir.",
+      "line": "Fener mi söndü, yoksa biri borcunu mu istedi? Otur da ipin ucunu tut, yavrum.",
+      "wants": "Köyün, çalınmış bir şeyin üstüne kurulu olduğunu kabul etmesi.",
+      "secret": "Çocukken Yosun Ana'yı gördü ve ondan bir iyilik aldı. Karşılığını hâlâ ödemedi.",
+      "knows": [
+        "Eski masal: fenerciler 'denizin kızının aynasını' çalıp fenerin gözüne koydu. Deniz o günden beri alacaklıdır.",
+        "Yosun Ana yalan söylemez ve sözünden dönmez. Ama yalnızca söylediğini verir, kastettiğini değil.",
+        "Boğulmuşlar fenerin ışığına giremez. Meşale ve lamba onları durdurmaz."
+      ],
+      "faction": "koyluler",
+      "location": "martidere",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "sarpkan",
+      "name": "Sarpkan",
+      "role": "Kırık Kürek hanının sahibi, eski gemici.",
+      "appearance": "İri, kel, bir kulağı küpeli. Önlüğünün altında balıkçı bıçağı taşır.",
+      "voice": "Gürültülü ve şakacı, ama konu Sis'e gelince sesi alçalır.",
+      "line": "Çorba bedava, laf paralı! ...Sis'i mi soruyorsun? Kapıyı kapat önce.",
+      "wants": "İki gece önce Sis'te kaybolan kardeşi Tunca'nın akıbetini öğrenmek.",
+      "fears": "Kardeşini Boğulmuşların arasında görmek.",
+      "knows": [
+        "Tuzdiş'in teknesi her dolunayda koya girer. Köyde bunu bilmeyen yoktur, konuşan da.",
+        "Kaptan Yelda sözünün eridir ama kimseye bedava iyilik yapmaz.",
+        "Kardeşi Tunca'nın teknesi Boğuk Sığlık yakınında kayboldu."
+      ],
+      "faction": "koyluler",
+      "location": "martidere",
+      "statBlock": "tough"
+    },
+    {
+      "id": "capraz",
+      "name": "Çapraz",
+      "role": "Fenerde nöbet tutan genç kaçakçı.",
+      "appearance": "On sekizinde ya var ya yok. Göğsünde çapraz iki bıçak kayışı, gözlerinin altı mor.",
+      "voice": "Kabadayılık taslar ama sesi titrer. Her gürültüde kapıya bakar.",
+      "line": "Bir adım daha atarsan yakarım canını! Yani... orada dur. Lütfen dur.",
+      "wants": "Bu fenerden ve bu kıyıdan gitmek.",
+      "fears": "Geceleri kapıyı tırmalayan şeyler. İki arkadaşının başına gelenin kendi başına gelmesi.",
+      "secret": "Mahzenin anahtarı onda. Nazende'ye gizlice su ve ekmek götürüyor.",
+      "knows": [
+        "Fenerci mahzende, yaralı ama sağ.",
+        "Yağ fıçıları aşağıda, koydaki teknenin yanında. Kaptan alıcıyı bekliyor.",
+        "Alıcı insan değil. Kaptan onunla sığlıktaki batıkta buluştu; iki kişiyle gitti, yalnız döndü."
+      ],
+      "faction": "kacakcilar",
+      "location": "sarp-fener",
+      "statBlock": "bandit"
+    },
+    {
+      "id": "nazende",
+      "name": "Fenerci Nazende",
+      "role": "Sarp Fener'in kırk yıllık fenercisi; mahzende tutsak.",
+      "appearance": "Yetmişine yakın, ince ve dimdik. Alnında kurumuş kan, bilekleri iple bağlı. Elleri yanık izleriyle dolu.",
+      "voice": "Sakin, öğretmen gibi. Yalan söylemez ama sorulmayanı da anlatmaz.",
+      "line": "Bana bunu sormadınız. Sorsaydınız söylerdim. Şimdi doğru düzgün sorun.",
+      "wants": "Yağı geri alıp feneri yakmak. Torununun bu işe bulaşmaması.",
+      "fears": "Köyün onu hırsız diye anması.",
+      "secret": "Merceğin içindekinin çalıntı bir inci olduğunu ve Yosun Ana'nın alacağının gerçek olduğunu biliyor. İnciyi çalanlardan biri kendi büyük ninesiydi.",
+      "knows": [
+        "Yağı köy için sattı, sulandırdığı için fener her yıl biraz daha zayıf yanıyordu.",
+        "Feneri yakmak için bir fıçı yağ ve sağlam mercek yeter. Altı fıçı bir kış idare eder.",
+        "İnci mercekten sökülürse fener yine yanar ama Sis'i tutmaz.",
+        "Yosun Ana ile pazarlık edilebilir. Ondan bir şey isteyen, karşılığında ne vereceğini önceden bilmelidir."
+      ],
+      "faction": "koyluler",
+      "location": "sarp-fener",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "yelda",
+      "name": "Kaptan Yelda",
+      "role": "Tuzdiş tayfasının kaptanı; yağ fıçıları onun elinde.",
+      "appearance": "Kırklarında, tuzdan ağarmış örgülü saçlar, ön dişlerinden biri gümüş. Sol kolunda taze, yosun yeşili bir el izi var.",
+      "voice": "Alaycı ve rahat. Her cümlesi bir pazarlığın açılışı gibidir. Tayfasından söz ederken ciddileşir.",
+      "line": "Tatlım, bana 'dur' diyen herkes karşılığında bir şey uzatır. Senin elin neden boş?",
+      "wants": "Rehin kalan iki tayfasını geri almak ve zarar etmeden gitmek.",
+      "fears": "Yosun Ana'ya verdiği sözü bozmak. Kolundaki iz, anlaşmanın mührü.",
+      "secret": "Anlaşmaya göre yağı üç gün içinde batığa teslim etmezse rehinler Yosun Ana'nın olur. Süre yarın gün batımında doluyor.",
+      "knows": [
+        "Yosun Ana yağı yakmayacak, denize dökecek. İstediği fenerin karanlık kalması.",
+        "Batığa gelgit çekilince koydan yürüyerek, diğer zamanlarda sandalla gidilir.",
+        "Yosun Ana fıçı başına üç inci ödüyor. Yelda ilk ödemeyi aldı; inciler avucunda soğuk duruyor ve geceleri fısıldıyor."
+      ],
+      "faction": "kacakcilar",
+      "location": "kacakci-koyu",
+      "statBlock": "pirate"
+    },
+    {
+      "id": "yosun-ana",
+      "name": "Yosun Ana",
+      "role": "Boğuk Sığlık'taki batıkta yaşayan sea hag; Sis'in arkasındaki pazarlıkçı.",
+      "appearance": "Islak şallara sarınmış yaşlı bir balıkçı kadın. Yakından bakınca şallar yosun, saçlar ağ, gözler iki donuk inci.",
+      "voice": "Yavaş, nazik, ıslak bir ses. Kimseye bağırmaz. Her cümlesi bir teklif ya da bir hesap hatırlatmasıdır.",
+      "line": "Üşümüşsün. Otur. Senden bir şey almam ben; sen verirsin, ben de sayarım.",
+      "wants": "Ayna İnci'nin kendi rızalarıyla geri verilmesi.",
+      "fears": "Fenerin tam gücüyle yanması: ışığı onu ve Boğulmuşları sığlığa hapseder.",
+      "secret": "İnci onun aynası değil, kız kardeşinden kalan tek şey. Bunu söylemez, çünkü acımak bir pazarlık kozu sayılmaz.",
+      "knows": [
+        "Fenercilerin yüz yıl önce inciyi nasıl çaldığını, kimin adıyla yemin ettiklerini.",
+        "Sis'in onun emrinde olmadığını; o yalnızca Sis'in açtığı yoldan yürüyor.",
+        "Sarpkan'ın kardeşi Tunca'nın nerede olduğunu."
+      ],
+      "faction": "derindekiler",
+      "location": "batik",
+      "statBlock": "sea-hag"
+    }
+  ],
+  "locations": [
+    {
+      "id": "martidere",
+      "name": "Martıdere köyü",
+      "scene": "coastal-village",
+      "description": "Dik bir koyun dibine sıkışmış kırk kadar taş ev. İskelenin tahtaları ayak altında yosundan kayıyor, tekneler kıyıya çekilmiş, bütün kepenkler gündüz vakti kapalı. Tek açık kapı Kırık Kürek hanınınki; içeriden balık çorbası ve ıslak yün kokusu geliyor. Köyün neresinde durulsa yamacın tepesindeki karanlık fener görünüyor ve konuşanlar cümlenin ortasında oraya bakıyor.",
+      "gmNotes": "Köylüler yardımsever ama ketum. Yağ ticaretini üç beş kişi biliyor, geri kalanı seziyor. Geceyi burada geçiren grup Sis'in indiğini ve iskelede dolaşan gölgeleri görür.",
+      "features": [
+        {
+          "id": "iskele",
+          "name": "İskele",
+          "description": "Parçalanmış ağlar, devrilmiş kasalar. Tahtaların üstünde denizden çıkıp köye giden ıslak ayak izleri var; öğle güneşi kurutmamış.",
+          "hidden": "İzler çıplak ayak izi ve hiçbiri denize geri dönmüyor: gün doğarken Sis'le birlikte silinmişler. Tahtaların arasına küçük, donuk bir inci sıkışmış.",
+          "check": {
+            "purpose": "Ayak izlerini ve ağlardaki yırtıkları incelemek",
+            "skill": "investigation",
+            "alternatives": [
+              "survival",
+              "perception"
+            ],
+            "dc": 10,
+            "onSuccess": "İzlerin en az dört ayrı kişiye ait olduğunu, ağların bıçakla değil elle yırtıldığını anlarlar ve inciyi bulurlar.",
+            "onFailure": "Yalnızca izlerin denizden geldiğini görürler. İnciyi akşamüstü bir çocuk bulup getirir."
+          }
+        },
+        {
+          "id": "kirik-kurek",
+          "name": "Kırık Kürek hanı",
+          "description": "Alçak tavanlı, isli bir salon. Sarpkan tezgâhın arkasında aynı bardağı siliyor, köyün yarısı masalarda, çorbalar soğumuş.",
+          "hidden": "Burada sıcak yemek, yatacak yer ve dedikodu var. Kekik Nine ocağın yanında ağ yamıyor; Ilgın onun yanından ayrılmıyor."
+        },
+        {
+          "id": "engin-sunagi",
+          "name": "Engin Baba sunağı",
+          "description": "İskelenin başında, üstü düğümlü halatlarla dolu yosunlu bir taş. En üstteki üç düğüm yeni.",
+          "hidden": "Yeni düğümlerden biri Sarpkan'ın kardeşi Tunca için. Halatların arasına biri bir avuç tuz ve bir tutam yosun bırakmış: köyden biri Yosun Ana'ya da adak sunuyor.",
+          "check": {
+            "purpose": "Sunaktaki adakların ne anlama geldiğini çıkarmak",
+            "skill": "religion",
+            "alternatives": [
+              "history",
+              "insight"
+            ],
+            "dc": 12,
+            "onSuccess": "Yosun adağının Engin Baba'ya değil, kıyı halkının adını anmadığı eski bir deniz varlığına bırakıldığını anlarlar.",
+            "onFailure": "Adağı tuhaf bulurlar ama anlam veremezler. Kekik Nine sorulursa açıklar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yamac-patikasi",
+          "description": "Köyün arkasından başlayıp yamaca tırmanan dar keçi yolu. Fenere yarım saat sürer."
+        },
+        {
+          "to": "kacakci-koyu",
+          "description": "Kıyı boyunca kayaların dibinden dolanan gelgit yolu, fenerin altındaki mağaraya çıkar.",
+          "obstacle": "Yalnızca gelgit çekildiğinde, şafakta ve gün batımından hemen önce geçilir. Başka zamanlarda sandal gerekir."
+        }
+      ]
+    },
+    {
+      "id": "yamac-patikasi",
+      "name": "Yamaç patikası",
+      "scene": "cliff-path",
+      "description": "Bir yanı kaya, bir yanı uçurum, iki kişinin yan yana zor sığdığı bir yol. Aşağıda dalga sesi var. Yarı yolda ses birden kesiliyor: öğleden sonra bile dağılmamış bir sis kümesi patikanın üstüne çökmüş. Sisin içinde devrilmiş bir el arabasının tekerleği dönüyor; rüzgâr yok.",
+      "gmNotes": "Sis kümesi Boğulmuşları gün ışığından saklıyor. Burası ilk dövüş için; kısa tut ve Boğulmuşların ne olduğunu göster.",
+      "features": [
+        {
+          "id": "el-arabasi",
+          "name": "Devrilmiş el arabası",
+          "description": "Fenerin yük arabası. Yanında parçalanmış boş bir fıçı; tahtalarında yağlı, hafifçe parlayan bir kalıntı var.",
+          "hidden": "Tekerlek izleri fenerden aşağı, köye değil koya inen yan patikaya doğru gidiyor. Araba zorla alınmamış: biri onu bile bile aşağı sürmüş, sonra sis içinde devirmiş.",
+          "check": {
+            "purpose": "Arabanın nereden gelip nereye gittiğini çözmek",
+            "skill": "survival",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 10,
+            "onSuccess": "Yağın fenerden koya taşındığını, taşıyanların çizmeli üç dört kişi olduğunu anlarlar.",
+            "onFailure": "Fıçının fenere ait olduğunu anlarlar ama yönü çıkaramazlar; sis izleri bozmuştur."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "martidere",
+          "description": "Aşağıda köyün damları ve iskele görünüyor."
+        },
+        {
+          "to": "sarp-fener",
+          "description": "Patika son bir dönemeçle fenerin taş avlusuna çıkıyor."
+        }
+      ]
+    },
+    {
+      "id": "sarp-fener",
+      "name": "Sarp Fener",
+      "scene": "lighthouse",
+      "description": "Uçurumun ucunda, deniz tuzundan ağarmış altı katlı taş bir kule. Avludaki tavuk kümesinin kapısı açık, içi boş, tüyler hâlâ yerde. Kulenin demir kuşaklı kapısı içeriden sürgülü; dış yüzünde, göğüs hizasından eşiğe inen derin çizikler var. Kapının arkasında kısık sesler konuşuyor, sonra biri ötekini susturuyor.",
+      "gmNotes": "Giriş katında kaçakçı nöbetçiler var; korkmuş ve uykusuzlar. Mahzende Nazende bağlı. En üstte ışık odası: büyük mercek sağlam, yağ haznesi kupkuru. Mahzendeki kapak dik bir merdivenle koya iner.",
+      "features": [
+        {
+          "id": "kapi",
+          "name": "Sürgülü kapı ve yük vinci",
+          "description": "Kapı sağlam. Kulenin deniz tarafında, ışık odasının balkonundan sarkan zincirli bir yük vinci var.",
+          "check": {
+            "purpose": "Zincire tırmanıp balkondan içeri girmek",
+            "skill": "athletics",
+            "alternatives": [
+              "acrobatics"
+            ],
+            "dc": 12,
+            "onSuccess": "Sessizce ışık odasına çıkarlar; nöbetçiler fark etmez.",
+            "onFailure": "Zincir şangırdar. Tırmanan yukarı ulaşır ama nöbetçiler alarma geçer ve kapının arkasında silahlanır."
+          }
+        },
+        {
+          "id": "fenerci-defteri",
+          "name": "Fenercinin defteri",
+          "description": "Giriş katındaki masada, deri kaplı kalın bir kayıt defteri. Son sayfası üç gece öncesine ait.",
+          "hidden": "Kırk yıllık düzenli kayıtlar. Son iki yılda her dolunayda aynı not: 'İki fıçı T.'ye. Kalanı üçte bir sulandırıldı.' Kenarda tahıl ve tuz fiyatları. Son satır: 'Hepsini istiyorlar. Vermeyeceğim. I. köyde, güvende.'"
+        },
+        {
+          "id": "mercek",
+          "name": "Işık odasındaki mercek",
+          "description": "İnsan boyunda, bronz kasnaklı bir mercek. Camın ortasında yumruk büyüklüğünde, süt beyazı bir çekirdek var. Odada nefesler buğulanıyor; kulağa deniz kabuğu dayayınca duyulan uğultu burada kendiliğinden var.",
+          "hidden": "Çekirdek cam değil, bir inci. Bronz kasnağın iç yüzünde eski bir yazı: 'Alındı, verilmedi. Işık bunun bedelidir.' İnciye dokunan, başının içinde ıslak ve nazik bir ses duyar: 'Onu bana geri getir, çocuğum. Karşılığında ne istersin?'",
+          "check": {
+            "purpose": "Merceğin çekirdeğinin ne olduğunu anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "nature",
+              "investigation"
+            ],
+            "dc": 12,
+            "onSuccess": "Çekirdeğin fey kökenli, canlıya yakın bir inci olduğunu ve merceğe zorla bağlandığını anlarlar. Fenerin Sis'i itme gücü camdan değil, ondan geliyor.",
+            "onFailure": "Yalnızca bunun sıradan bir cam olmadığını ve dokunmanın iyi bir fikir olmayabileceğini sezerler."
+          }
+        },
+        {
+          "id": "mahzen",
+          "name": "Mahzen",
+          "description": "Giriş katından inen taş merdivenin dibinde kilitli, alçak bir kapı. Arkasından öksürük sesi geliyor.",
+          "hidden": "İçeride Nazende bağlı duruyor. Köşede, üstüne boş çuvallar atılmış demir bir kapak var; altından tuz kokusu ve dalga sesi geliyor.",
+          "check": {
+            "purpose": "Anahtar olmadan mahzen kapısını açmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "athletics"
+            ],
+            "dc": 12,
+            "onSuccess": "Kilit sessizce açılır.",
+            "onFailure": "Kapı açılır ama gürültüyle; aşağıdaki koyda biri 'Yukarıda ne oluyor?' diye bağırır ve kaçakçılar tetikte bekler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yamac-patikasi",
+          "description": "Avludan köye inen patika."
+        },
+        {
+          "to": "kacakci-koyu",
+          "description": "Mahzendeki demir kapağın altında, kayaya oyulmuş dik ve kaygan bir merdiven.",
+          "obstacle": "Kapak kilitli; anahtarı Nazende'nin boynunda, yedeği Ilgın'da. Zorlanırsa gürültü çıkar."
+        }
+      ]
+    },
+    {
+      "id": "kacakci-koyu",
+      "name": "Kaçakçı koyu",
+      "scene": "sea-cave",
+      "description": "Fenerin tam altında, ağzı denize açılan yüksek tavanlı bir mağara. Her ses iki kez duyuluyor. Kumluğa uzun bir sandal çekilmiş; yanında branda örtülü altı fıçı, ateşin başında silahlı birkaç kişi var ve içlerinden biri sürekli denizi gözlüyor. Baktığı yerde, sığ suyun ötesinde bir batığın direkleri duruyor.",
+      "gmNotes": "Yelda burada, teslim saatini bekliyor. Tayfası gergin; ilk tepkileri silaha davranmak olsa da Yelda konuşmayı tercih eder. Fıçılar ağırdır: bir fıçıyı iki kişi taşır, merdivenden çıkarmak yarım saat sürer.",
+      "features": [
+        {
+          "id": "ficilar",
+          "name": "Işıkyağı fıçıları",
+          "description": "Altı meşe fıçı. Brandanın altından soluk, sarı bir ışık sızıyor.",
+          "hidden": "Fıçıların dördü dolu, ikisi yarım: Nazende'nin sulandırdığı yağ bu. Yine de bir kış feneri yakmaya yeter."
+        },
+        {
+          "id": "inci-kesesi",
+          "name": "Yelda'nın kesesi",
+          "description": "Kaptanın kemerinde ıslak deriden küçük bir kese; ara sıra eliyle yoklayıp yüzünü buruşturuyor.",
+          "hidden": "İçinde Yosun Ana'nın peşinatı olan altı inci var. Kulağa tutulursa boğuk sesler duyulur: her inci, Sis'te kaybolan birinin son nefesi. Biri Sarpkan'ın kardeşi Tunca'nın sesiyle konuşur."
+        },
+        {
+          "id": "gelgit-yolu",
+          "name": "Gelgit yolu",
+          "description": "Mağaranın ağzından batığa doğru uzanan, yosunlu kayalardan bir geçit. Su çekilmişse diz boyu, değilse boyu aşıyor.",
+          "check": {
+            "purpose": "Su yükselirken kaygan kayalardan geçmek",
+            "skill": "athletics",
+            "alternatives": [
+              "acrobatics"
+            ],
+            "dc": 12,
+            "onSuccess": "Islanmadan ve ses çıkarmadan karşıya geçerler.",
+            "onFailure": "Biri suya düşer ve dalgayla kayalara çarpar: 1d6 Bludgeoning hasar alır, taşıdığı ışık söner. Yine de karşıya varırlar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "sarp-fener",
+          "description": "Mağaranın dibindeki dik taş merdiven, fenerin mahzenine çıkar."
+        },
+        {
+          "to": "martidere",
+          "description": "Kayaların dibinden köye dolanan gelgit yolu.",
+          "obstacle": "Yalnızca gelgit çekildiğinde geçilir."
+        },
+        {
+          "to": "batik",
+          "description": "Sığ suyun içinden batığa giden kayalık geçit ya da kumluktaki sandal.",
+          "obstacle": "Gelgit çekilmemişse yürünmez; sandal için Yelda'nın izni ya da yokluğu gerekir."
+        }
+      ]
+    },
+    {
+      "id": "batik",
+      "name": "Boğuk Sığlık'taki batık",
+      "scene": "shipwreck",
+      "description": "Yan yatmış eski bir ticaret gemisi: 'Gümüş Martı'. Gövdesi midyeyle kaplı, basılan her yer çatırdıyor. Güvertenin altındaki ambar yarı yarıya su dolu ve suyun dibinden soluk yeşil bir ışık vuruyor. Işığın önünde insan siluetleri ayakta duruyor. Suda oldukları halde saçları kıpırdamıyor.",
+      "gmNotes": "Yosun Ana'nın evi. Gelenleri misafir gibi karşılar; önce konuşur. Ambarın kuru kalan köşesinde iki kaçakçı yosun iplerle bağlı, baygın ama sağ. Boğulmuşlar o emretmedikçe kıpırdamaz. Fener yanıyorsa Boğulmuşlar suyun altına çekilmiştir ve Yosun Ana çok daha uzlaşmacıdır.",
+      "features": [
+        {
+          "id": "inci-aglari",
+          "name": "İnci ağları",
+          "description": "Tavandan sarkan ağlara yüzlerce donuk inci dizilmiş. Ambarda alçak bir fısıltı dolaşıyor; hangi inciye yaklaşılsa ses oradan geliyor.",
+          "hidden": "Her inci Sis'in aldığı birinin son nefesi. Yosun Ana bunları Sis'ten 'satın alıyor'; ona göre bu bir kurtarma, köylülere göre bir hırsızlık. Bir inci sahibinin Boğulmuş bedenine geri verilirse beden huzurla çöker."
+        },
+        {
+          "id": "rehineler",
+          "name": "Bağlı iki kaçakçı",
+          "description": "Ambarın kuru köşesinde, yosun iplerle direğe bağlanmış bir kadın ve bir adam. Nefes alıyorlar ama uyanmıyorlar.",
+          "check": {
+            "purpose": "Yosun Ana fark etmeden rehineleri çözmek",
+            "skill": "stealth",
+            "alternatives": [
+              "sleight-of-hand"
+            ],
+            "dc": 15,
+            "onSuccess": "İpler çözülür, rehineler sersemlemiş halde ayağa kalkar.",
+            "onFailure": "İpler canlıymış gibi sıkılaşır ve Yosun Ana başını çevirmeden konuşur: 'Onlar bir sözün teminatı. Sözü mü bozuyorsunuz, yoksa yenisini mi veriyorsunuz?'"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kacakci-koyu",
+          "description": "Kayalık geçit ya da sandal ile koya dönüş.",
+          "obstacle": "Gelgit yükseldiyse yüzmek ya da sandal gerekir."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yag-satildi",
+      "text": "Fenerin yağı çalınmadı: fenerci iki yıldır kaçakçılara yağ satıyordu ve bu son sefer hepsini vermeyi reddetti.",
+      "pointsTo": "Kaçakçılar düşman değil, bozulmuş bir anlaşmanın öbür tarafı. Köyün de bu işte payı var.",
+      "foundAt": [
+        "sarp-fener",
+        "bozdogan",
+        "sarpkan",
+        "nazende"
+      ]
+    },
+    {
+      "id": "yag-koyda",
+      "text": "Yağ fıçıları hâlâ burada, fenerin altındaki koyda; kaçakçılar bir alıcıyı bekliyor.",
+      "pointsTo": "Fener bu gece yakılabilir, yeter ki yağ koydan çıkmadan alınsın.",
+      "foundAt": [
+        "yamac-patikasi",
+        "capraz",
+        "ilgin",
+        "bozdogan"
+      ]
+    },
+    {
+      "id": "alici-insan-degil",
+      "text": "Yağın alıcısı insan değil: sığlıktaki batıkta yaşayan, parayı inciyle ödeyen yaşlı bir deniz varlığı.",
+      "pointsTo": "Sis'in ve Boğulmuşların arkasında pazarlık edilebilecek biri var: Yosun Ana.",
+      "foundAt": [
+        "capraz",
+        "yelda",
+        "kekik-nine",
+        "martidere"
+      ]
+    },
+    {
+      "id": "inci-calinti",
+      "text": "Fenerin gücü merceğin içindeki inciden geliyor ve o inci yüz yıl önce denizden çalındı.",
+      "pointsTo": "Yosun Ana'nın asıl istediği yağ değil, inci. Alacağı gerçek.",
+      "foundAt": [
+        "sarp-fener",
+        "kekik-nine",
+        "nazende",
+        "yosun-ana"
+      ]
+    },
+    {
+      "id": "soz-kelimesi-kelimesine",
+      "text": "Yosun Ana yalan söylemez ve sözünü kelimesi kelimesine tutar; ne eksik ne fazla.",
+      "pointsTo": "Onunla anlaşma yapılabilir, ama cümleler dikkatle kurulmalı.",
+      "foundAt": [
+        "kekik-nine",
+        "yelda",
+        "nazende"
+      ]
+    },
+    {
+      "id": "isik-durdurur",
+      "text": "Boğulmuşlar fenerin ışığına giremez; fener yandığı anda suya geri çekilirler.",
+      "pointsTo": "Feneri yakmak, Yosun Ana ile konuşmadan önce eli güçlendirir.",
+      "foundAt": [
+        "kekik-nine",
+        "nazende",
+        "ilgin"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "sisten-gelenler",
+      "name": "Sisten gelenler",
+      "kind": "combat",
+      "location": "yamac-patikasi",
+      "trigger": "Grup sis kümesine girip el arabasına yaklaştığında.",
+      "situation": "Sis'in içinde bekleyen Boğulmuşlar canlı sıcaklığına doğru yürür. Balıkçı kıyafetleri içinde, şişmiş ve yosun tutmuş bedenler; konuşmazlar, yalnızca ağızlarından deniz suyu akar. Her birinin dilinin altında donuk bir inci vardır.",
+      "zones": [
+        "Patikanın üst yanı",
+        "Devrilmiş el arabası",
+        "Uçurum kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "zombie",
+          "name": "Boğulmuş",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 1,
+          "notes": "Biri Martıdereli bir balıkçının yeleğini taşır; köylüler onu tanır."
+        }
+      ],
+      "tactics": "Ağırdırlar ve en yakındaki canlıya yürürler. Sis kümesinin dışına, gün ışığına çıkmazlar. Uçurum kenarındaki birini itmeye çalışmazlar ama oraya sıkıştırırlar.",
+      "otherWays": [
+        "Sis kümesinin çevresinden, kayalara tırmanarak dolanmak (Athletics DC 12).",
+        "Geri çekilip gün ışığında beklemek: Boğulmuşlar peşlerinden gelmez, ama araba ve izler sis içinde kalır.",
+        "Bir Boğulmuşun dilinin altındaki inciyi almak: beden olduğu yere çöker ve bir daha kalkmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Dövüş sırasında Boğulmuşların ağzındaki inciyi fark etmek",
+          "skill": "perception",
+          "alternatives": [
+            "medicine"
+          ],
+          "dc": 12,
+          "onSuccess": "İncinin bedeni ayakta tutan şey olduğunu sezerler.",
+          "onFailure": "İnciyi ancak dövüş bittikten sonra, bedenleri ararken bulurlar."
+        }
+      ],
+      "aftermath": "Alınan inciler soğuktur ve kulağa tutulunca boğuk bir ses duyulur. Kekik Nine ya da Yosun Ana ne olduklarını açıklayabilir."
+    },
+    {
+      "id": "fener-nobetcileri",
+      "name": "Fenerdeki nöbetçiler",
+      "kind": "social",
+      "location": "sarp-fener",
+      "trigger": "Grup fenerin kapısına geldiğinde ya da içeri girdiğinde.",
+      "situation": "Kaçakçı nöbetçiler iki gecedir kapıyı tırmalayan şeyleri dinliyor. Gelenlerin canlı insan olduğunu anlayınca rahatlar, sonra görevlerini hatırlayıp silaha sarılırlar. İçlerinden biri Çapraz; en genci ve en korkmuşu o.",
+      "zones": [
+        "Avlu",
+        "Giriş katı",
+        "Merdiven başı"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit",
+          "name": "Kaçakçı nöbetçi",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 1,
+          "notes": "Çapraz bunlardan biridir."
+        }
+      ],
+      "tactics": "Kapıyı açmazlar, pencereden konuşurlar. Dövüşe mecbur kalırlarsa biri yaralanınca teslim olurlar; Çapraz ilk fırsatta silahını bırakır.",
+      "otherWays": [
+        "İkna: fenerin yanmasının onları da Boğulmuşlardan koruyacağını anlatmak.",
+        "Gözdağı: köyün ya da Sis'in adıyla korkutmak.",
+        "Yük vincinden tırmanıp onları atlatmak.",
+        "Çapraz'la yalnız konuşmak: mahzenin anahtarını ve olanları gönüllü verir."
+      ],
+      "checks": [
+        {
+          "purpose": "Nöbetçileri kapıyı açmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception"
+          ],
+          "dc": 12,
+          "onSuccess": "Kapıyı açar, silahlarını indirirler. Kaptanın aşağıda, koyda olduğunu söylerler.",
+          "onFailure": "Kapıyı açmazlar ama Çapraz pencereden 'Gece olmadan gidin buradan' diye fısıldar ve fenercinin sağ olduğunu ağzından kaçırır."
+        },
+        {
+          "purpose": "Nöbetçileri korkutup teslim almak",
+          "skill": "intimidation",
+          "dc": 13,
+          "onSuccess": "Silahlarını bırakıp kenara çekilirler.",
+          "onFailure": "Korku onları saldırganlaştırır: kapının arkasından ok atarlar ve dövüş başlar."
+        }
+      ],
+      "aftermath": "Nöbetçilere ne olduğu Yelda'nın gruba nasıl davranacağını belirler: öldürüldülerse pazarlık soğuk başlar, bırakıldılarsa Yelda bunu bir iyi niyet işareti sayar."
+    },
+    {
+      "id": "koydaki-pazarlik",
+      "name": "Koydaki pazarlık",
+      "kind": "social",
+      "location": "kacakci-koyu",
+      "trigger": "Grup koya indiğinde ya da Yelda ile konuşmak istediğinde.",
+      "situation": "Yelda yağı isteyenlerle konuşmaya hazır, çünkü kendisi de köşeye sıkışmış durumda. Yağı Yosun Ana'ya verirse rehinler dönecek ama köy ölecek ve bunu biliyor. Vermezse iki tayfası gidecek. Fiyatı açık: rehineleri sağ getiren, yağı alır.",
+      "zones": [
+        "Merdiven dibi",
+        "Ateşin başı",
+        "Sandal ve fıçılar"
+      ],
+      "creatures": [
+        {
+          "monster": "pirate",
+          "name": "Kaptan Yelda",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Kaptan Yelda",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "Bir ya da iki oyuncuyla Yelda bu stat block ile oynanır; kolundaki iz onu zayıf düşürmüştür."
+        },
+        {
+          "monster": "bandit",
+          "name": "Tayfa",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Yelda ilk kanı dökmez. Dövüş çıkarsa tayfa fıçıların arkasına siper alır, Yelda en tehlikeli görünene yüklenir. Yarı canına inince ateşkes ister; kabul edilmezse sandalla kaçmaya çalışır ve iki fıçıyı yanında götürür.",
+      "otherWays": [
+        "Rehineleri kurtarma sözü vermek: Yelda yağı o zamana kadar bekletir, hatta batığa giden yolu gösterir.",
+        "Yağı satın almak: Yelda fıçı başına 50 GP ister, köyün toplayabildiği 40 GP. Pazarlıkla tek fıçı alınabilir.",
+        "Yelda'yı Yosun Ana'ya karşı ortak yapmak: rehineler kurtulursa tayfa batıkta grubun yanında dövüşür.",
+        "Fıçıları gizlice mahzene taşımak: her fıçı için ayrı bir Stealth denemesi gerekir."
+      ],
+      "checks": [
+        {
+          "purpose": "Yelda'nın neden gitmediğini ve neyden korktuğunu anlamak",
+          "skill": "insight",
+          "dc": 12,
+          "onSuccess": "Kolundaki izi saklamaya çalıştığını ve bakışlarının sürekli batığa kaydığını fark ederler: biri onu burada tutuyor.",
+          "onFailure": "Yalnızca gergin olduğunu görürler. Yelda rehinelerden ancak güven kazanılırsa söz eder."
+        },
+        {
+          "purpose": "Yelda'yı yağı teslim süresi dolana kadar bekletmeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "intimidation"
+          ],
+          "dc": 13,
+          "onSuccess": "Yelda yarın gün batımına kadar bekler ve bir fıçıyı 'kaparo' olarak şimdiden verir.",
+          "onFailure": "Yelda beklemez: gruba bu gece yarısına kadar süre tanır, sonra yağı batığa götürecektir."
+        },
+        {
+          "purpose": "Tayfa fark etmeden bir fıçıyı merdivene taşımak",
+          "skill": "stealth",
+          "dc": 14,
+          "onSuccess": "Bir fıçı sessizce mahzene çıkar.",
+          "onFailure": "Fıçı taşa çarpar; tayfa ayağa fırlar. Yelda silahını çekmez ama fiyatı ikiye katlar."
+        }
+      ],
+      "aftermath": "En az bir fıçı fenere ulaşırsa Ilgın ya da Nazende feneri yakabilir. Fener yandığı anda Sis çekilir, Boğulmuşlar suya döner ve Yosun Ana'nın sabrı tükenir: ertesi gece inciyi istemeye bir aracı yollar."
+    },
+    {
+      "id": "yosun-ana-ile-hesap",
+      "name": "Yosun Ana ile hesap",
+      "kind": "social",
+      "location": "batik",
+      "trigger": "Grup batığa girdiğinde.",
+      "situation": "Yosun Ana onları bekliyordu. Suyun içinden yarı beline kadar çıkar, misafirlerine 'kuru bir yer' gösterir ve ne istediklerini sorar. İstediği tek şey Ayna İnci; onu getirene Martıdere'yi sonsuza dek rahat bırakmayı, rehineleri ve Sis'in aldığı köylülerin incilerini vermeyi önerir. Tehdit edilirse üzülmüş gibi yapar ve Boğulmuşlar sudan doğrulur.",
+      "zones": [
+        "Yan yatmış güverte",
+        "Ambarın kuru köşesi",
+        "Yarı su dolu ambar"
+      ],
+      "creatures": [
+        {
+          "monster": "sea-hag",
+          "name": "Yosun Ana",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "zombie",
+          "name": "Boğulmuş",
+          "count": [
+            0,
+            0,
+            2,
+            5
+          ],
+          "zone": 2,
+          "notes": "Fener yanıyorsa Boğulmuşlar dövüşe katılmaz."
+        }
+      ],
+      "tactics": "Önce korkutur, sonra en zayıf görüneni hedef alır. Canı yarıya inerse suya dalıp pazarlığı oradan sürdürür: ölmek istemez, kaybetmeyi kabul eder. Kaçamazsa son nefesinde inciyi lanetler.",
+      "otherWays": [
+        "İnciyi geri vermek: Yosun Ana sözünü tutar. Boğulmuşlar çekilir, rehineler ve köylülerin incileri geri verilir. Fener bir daha Sis'i tutmaz.",
+        "Başka bir bedel önermek: bir yıl boyunca her dolunayda fenerin bir gece karanlık kalması, bir isim, bir anı ya da ileride istenecek bir iyilik. Onun için gerçekten değerliyse süre tanır.",
+        "Feneri önce yakmak: Boğulmuşlarsız kalan Yosun Ana rehineleri bırakıp bir kış beklemeye razı olur, ama alacağını unutmaz.",
+        "Anlaşmanın boşluğunu bulmak: Yelda'nın sözü 'yağı batığa teslim etmek' idi; yağın yakılmış, dökülmüş ya da tek damla olması anlaşmada yazmaz.",
+        "Rehineleri gizlice kaçırmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Yosun Ana'nın teklifindeki tuzağı ya da boşluğu görmek",
+          "skill": "insight",
+          "alternatives": [
+            "investigation"
+          ],
+          "dc": 13,
+          "onSuccess": "'Martıdere'yi rahat bırakırım' sözünün komşu köyleri ve denizdeki tekneleri kapsamadığını fark ederler; sözü genişletmeyi isteyebilirler.",
+          "onFailure": "Teklif adil görünür. Boşluk, anlaşma yapıldıktan sonra ortaya çıkar."
+        },
+        {
+          "purpose": "Yosun Ana'yı inci dışında bir bedele ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception"
+          ],
+          "dc": 15,
+          "onSuccess": "Teklifi tartar ve kabul eder; anlaşmanın mührü olarak teklif edenin koluna yosun yeşili bir el izi bırakır.",
+          "onFailure": "Nazikçe reddeder ve fiyatı yükseltir: artık inciyle birlikte fenercinin bir yıllık hizmetini de ister."
+        },
+        {
+          "purpose": "İncinin onun için neden bu kadar önemli olduğunu anlamak",
+          "skill": "insight",
+          "dc": 15,
+          "onSuccess": "İnciden bir eşya gibi değil, biri gibi söz ettiğini fark ederler. Üstüne gidilirse kız kardeşini anlatır.",
+          "onFailure": "Yalnızca inatçı bir alacaklı görürler."
+        }
+      ],
+      "aftermath": "Yosun Ana ölürse Boğulmuşlar oldukları yere çöker ve ağlardaki inciler birer birer söner; Sis ise gelmeye devam eder, çünkü Sis onun değildi. Onunla anlaşılırsa kıyıda sözü geçen bir müttefik ya da alacaklı kazanılır."
+    },
+    {
+      "id": "iskele-baskini",
+      "name": "İskele baskını",
+      "kind": "combat",
+      "location": "martidere",
+      "trigger": "'Sis yükseliyor' saati üçüncü adıma geldiğinde.",
+      "situation": "Sis iskeleyi yutar ve Boğulmuşlar evlerin arasına yürür. Kapıları kırmaya çalışmazlar; tırmalar, bekler ve dışarı çıkanı denize doğru sürüklerler. Köylüler hana kapanmıştır.",
+      "zones": [
+        "İskele",
+        "Köy meydanı",
+        "Hanın kapısı"
+      ],
+      "creatures": [
+        {
+          "monster": "zombie",
+          "name": "Boğulmuş",
+          "count": [
+            1,
+            2,
+            4,
+            6
+          ],
+          "zone": 0,
+          "notes": "Biri Sarpkan'ın kardeşi Tunca'dır."
+        }
+      ],
+      "tactics": "Ağır ağır hana yürürler. Yakaladıklarını öldürmeye değil denize götürmeye çalışırlar. Gün doğarken ya da fener yanarsa geri çekilirler.",
+      "otherWays": [
+        "Hanın kapısını ve pencerelerini tahkim edip sabahı beklemek (Athletics ya da Survival DC 12; başarısızlıkta bir köylü kaçırılır).",
+        "Boğulmuşların incilerini almak: her inci bir bedeni durdurur.",
+        "O sırada biri feneri yakarsa baskın anında biter."
+      ],
+      "checks": [
+        {
+          "purpose": "Paniğe kapılan köylüleri hanın içinde tutmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "performance"
+          ],
+          "dc": 12,
+          "onSuccess": "Köylüler kapıları tutar; kimse dışarı fırlamaz.",
+          "onFailure": "Sarpkan kardeşinin sesini duyduğunu söyleyip kapıyı açar ve dışarı çıkar; biri onu geri getirmeli."
+        }
+      ],
+      "aftermath": "Baskından sonra köylüler inciyi vermeyi açıkça tartışmaya başlar. Tunca'nın incisi bedenine geri verilirse Sarpkan kardeşini gömer ve gruba ömür boyu borçlanır."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "sis-yukseliyor",
+      "name": "Sis yükseliyor",
+      "advancesWhen": "Fener hâlâ sönükken her gün batımında bir adım; ilk adım macera başladığı günün akşamıdır. Yelda ile pazarlık kötü biterse ikinci adım beklemeden gerçekleşir.",
+      "steps": [
+        "Sis iskeleye iner ve Boğulmuşlar köyün dış evlerinin kapılarını tırmalar. Sabah ağlar parçalanmış, bir keçi kayıp, eşiklerdeki tuz ıslanmış bulunur; bir aile hana sığınır.",
+        "Teslim süresi dolar: Yelda yağı batığa götürür ve Yosun Ana fıçıları denize döker. Rehineler serbest kalır, kaçakçılar gider. Fener artık ancak dışarıdan yağ getirilerek yakılabilir.",
+        "Boğulmuşlar iskeleyi basar. Köylüler hana kapanır ve Bozdoğan inciyi Yosun Ana'ya vermeyi önerir.",
+        "Martıdere boşaltılır. Köylüler ellerine geçeni alıp Tuzkapı yoluna düşer; Yosun Ana inciyi almak için fenere kendi yürür."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "fener-yandi",
+      "description": "Sarp Fener yeniden yanıyor ve Martıdere Sis'ten korunuyor."
+    },
+    {
+      "id": "inci-geri-verildi",
+      "description": "Ayna İnci Yosun Ana'ya geri verildi; Sarp Fener artık Sis'i tutmuyor."
+    },
+    {
+      "id": "yosun-ana-oldu",
+      "description": "Yosun Ana öldürüldü."
+    },
+    {
+      "id": "yosun-anaya-borclu",
+      "description": "Gruptan biri Yosun Ana'ya ileride ödenecek bir söz verdi ve kolunda onun izini taşıyor."
+    },
+    {
+      "id": "nazende-sirri-duyuldu",
+      "description": "Köy, fenercinin yağ sattığını ve muhtarın bunu bildiğini öğrendi."
+    },
+    {
+      "id": "kacakcilar-dost",
+      "description": "Kaptan Yelda ve tayfası gruba borçlu ayrıldı."
+    },
+    {
+      "id": "yag-denize-dokuldu",
+      "description": "Işıkyağı Yosun Ana'nın eline geçti ve denize döküldü."
+    },
+    {
+      "id": "martidere-bosaldi",
+      "description": "Martıdere terk edildi."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "fenere-varis",
+      "when": "Grup fenere ulaşıp orada ne olduğunu öğrendiğinde",
+      "description": "İlk adım atıldı: fenercinin kaybolmadığı, kapatıldığı ortaya çıktı.",
+      "xp": 150
+    },
+    {
+      "id": "nazende-ozgur",
+      "when": "Nazende serbest kaldığında",
+      "description": "Nazende teşekkür olarak fenerin ecza dolabını açar.",
+      "xp": 150,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "kacakcilarla-hesap",
+      "when": "Kaçakçılarla iş dövüşle, anlaşmayla ya da hileyle çözüldüğünde",
+      "description": "Yağın kaderi belli oldu. Yelda dost ayrıldıysa kesesindeki insan sesi taşımayan birkaç gerçek inciyi bırakır.",
+      "xp": 200,
+      "gp": 60
+    },
+    {
+      "id": "koyun-odulu",
+      "when": "Fener yandığında ya da köy başka bir yolla kurtulduğunda",
+      "description": "Köy söz verdiği kırk altını toplar; Sarpkan handa ömür boyu bedava yatak ve çorba sözü verir.",
+      "xp": 400,
+      "gp": 40
+    },
+    {
+      "id": "denizin-armagani",
+      "when": "Yosun Ana ile iki tarafın da razı olduğu bir anlaşma yapıldığında",
+      "description": "Yosun Ana iyi bir pazarlığı takdir eder ve batıktan çıkma bir armağan verir.",
+      "items": [
+        {
+          "index": "cloak-of-the-manta-ray",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "batigin-ganimeti",
+      "when": "Yosun Ana öldürüldüğünde ya da batık arandığında",
+      "description": "Gümüş Martı'nın kaptan sandığında eski sikkeler ve sağlam kalmış iki şişe bulunur.",
+      "gp": 120,
+      "items": [
+        {
+          "index": "potion-of-water-breathing",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "isik-geri-dondu",
+      "title": "Işık geri döndü",
+      "when": "Yağ fenere ulaştı ve inci merceğin içinde kaldı.",
+      "outcome": "Sarp Fener yanar, Sis açığa çekilir, tekneler yeniden denize çıkar. Yosun Ana sığlığına hapsolur ve alacağını unutmaz. Eldeki yağ ancak bir kış yeter.",
+      "sets": [
+        "fener-yandi"
+      ],
+      "followUp": "Yağ bitmeden yenisi bulunmalı ve bunun yolu Tuzkapı Meclisi'nden geçiyor. Yosun Ana inciyi başka ellerle istemeyi dener."
+    },
+    {
+      "id": "inci-sahibine-dondu",
+      "title": "İnci sahibine döndü",
+      "when": "Ayna İnci mercekten sökülüp Yosun Ana'ya verildi.",
+      "outcome": "Yosun Ana sözünü tutar: Boğulmuşlar Martıdere'ye bir daha ayak basmaz, Sis'in aldıklarının incileri geri verilir ve köy ölülerini gömer. Sarp Fener artık yalnızca bir lambadır; Sis her gece köyün kıyısına kadar gelir ve orada durur. Köy güvende ama yalnız: yabancı tekneler bu koya uğramaz olur.",
+      "sets": [
+        "inci-geri-verildi"
+      ],
+      "followUp": "Fenerciler Loncası bir merceğin 'boşaltıldığını' duyunca hesap sormaya gelir. Öteki fenerlerin merceklerinde ne var?"
+    },
+    {
+      "id": "yosun-ananin-sonu",
+      "title": "Yosun Ana'nın sonu",
+      "when": "Yosun Ana öldürüldü.",
+      "outcome": "Boğulmuşlar oldukları yere çöker, batıktaki inciler söner. Köy bayram eder. Ama Sis ertesi gece yine gelir: o hiç Yosun Ana'nın olmamıştı. Yağ varsa fener yanar, yoksa köyün süresi sayılıdır.",
+      "sets": [
+        "yosun-ana-oldu"
+      ],
+      "followUp": "Yosun Ana'nın sözünü ettiği kız kardeş kimdi ve öteki inciler hangi fenerlerde? Sis'i artık oyalayan kimse de yok."
+    },
+    {
+      "id": "yeni-bir-soz",
+      "title": "Yeni bir söz",
+      "when": "Grup Yosun Ana ile inci dışında bir bedel üzerine anlaştı.",
+      "outcome": "Fener yanar ya da yanmaz, ama Martıdere'ye bir süre dokunulmaz. Gruptan biri kolunda yosun yeşili bir el iziyle ayrılır. Yosun Ana alacağını ne zaman isteyeceğini söylemez.",
+      "sets": [
+        "yosun-anaya-borclu"
+      ],
+      "followUp": "Söz bir gün tahsil edilecek; en uygunsuz anda ve kelimesi kelimesine."
+    },
+    {
+      "id": "karanlik-kiyi",
+      "title": "Karanlık kıyı",
+      "when": "Saat doldu ya da yağ denize döküldü ve başka çare bulunamadı.",
+      "outcome": "Martıdere boşaltılır. Köylüler Tuzkapı surlarının dibindeki çadırlara sığınır, Meclis ise boş kalan limana el koyar. Sarp Fener, kıyıdaki sönmüş fenerlerin yedincisi olur.",
+      "sets": [
+        "martidere-bosaldi"
+      ],
+      "followUp": "Köylülerin Tuzkapı'da bir savunucuya ihtiyacı var. Ve fener hâlâ orada duruyor: yağ bulunursa geri dönülebilir."
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+import type {
+  ConditionId,
+  ConditionalDamage,
+  DamageRoll,
+  DamageType,
+  LegendaryAction,
+  MonsterAction,
+  MonsterCondition,
+  MonsterDuration,
+  MonsterEffect,
+  MonsterLegendary,
+  MonsterPassives,
+  MonsterSpell,
+  MonsterSpellcasting,
+  Size,
+  SpellInfo,
+} from '@dnd/rules-engine';
+import { CONDITIONS, DAMAGE_TYPES, asAbility } from './ids.ts';
+import type { MonsterAbility, SrdMonsterAttack } from './monsters.ts';
+
+/**
+ * Reads the parts of a stat block that the rules engine plays besides plain
+ * attack rolls: what a hit does after its damage, special actions with a
+ * saving throw, and the traits the engine knows by name. Stat blocks are
+ * written to a pattern, so this is pattern matching; anything it does not
+ * recognise is left alone and stays in the monster's notes for the GM.
+ */
+
+/** "5 (1d6 + 2) Slashing damage" or the flat "1 Piercing damage". */
+export const DAMAGE = /(\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-z]+) damage/g;
+
+/** The dice of a `DAMAGE` match the way the engine writes them: "1d6+2". */
+export const diceOf = (match: RegExpMatchArray): string => (match[2] ?? match[1]!).replace(/[−–]/g, '-').replace(/\s+/g, '');
+
+const isDamageType = (type: string): type is DamageType => (DAMAGE_TYPES as readonly string[]).includes(type);
+const isCondition = (id: string): id is ConditionId => (CONDITIONS as readonly string[]).includes(id);
+
+function rolls(text: string): DamageRoll[] {
+  return [...text.matchAll(DAMAGE)].flatMap((match) => {
+    const type = match[3]!.toLowerCase();
+    return isDamageType(type) ? [{ dice: diceOf(match), type }] : [];
+  });
+}
+
+const sentences = (text: string): string[] => text.split(/(?<=\.)\s+(?=[A-Z])/).map((s) => s.trim()).filter(Boolean);
+
+const SIZE_LIMIT = /(Tiny|Small|Medium|Large|Huge) or smaller/;
+const sizeLimit = (text: string): Size | undefined => SIZE_LIMIT.exec(text)?.[1]?.toLowerCase() as Size | undefined;
+
+/** "isn't an Undead or elf", "non-Undead creature". */
+function sparedTypes(text: string): string[] {
+  const match = /non-([A-Z][a-z]+) creature/.exec(text) ?? /isn[’']t an? ([A-Za-z]+)(?: or (?:an? )?([A-Za-z]+))?/.exec(text);
+  return match ? match.slice(1).filter((word): word is string => word !== undefined).map((word) => word.toLowerCase()) : [];
+}
+
+/** "until the start of the assassin's next turn", "Until the end of its next turn". */
+function duration(text: string): MonsterDuration | undefined {
+  const match = /(?:until|before) the (start|end) of (its|the target[’']s|the [^.,]*?[’']s?) next turn/i.exec(text);
+  if (!match) return undefined;
+  const whose = match[2] === 'its' || match[2]!.startsWith('the target') ? 'target' : 'source';
+  return `${whose}-turn-${match[1] as 'start' | 'end'}`;
+}
+
+const hasContent = (effect: MonsterEffect): boolean =>
+  Boolean(effect.damage?.length || effect.conditions?.length || effect.marks?.length || effect.move || effect.drain);
+
+/** Text the engine cannot play as written; an effect that depends on it is left to the GM whole. */
+const UNPLAYABLE = /attach|instead of dealing damage|is cursed|infernal wound|swallow/i;
+
+/** What a hit or a failed save does, sentence by sentence. Undefined when nothing in the text is something the engine plays. */
+export function parseEffects(text: string): MonsterEffect[] | undefined {
+  if (UNPLAYABLE.test(text)) return undefined;
+  const becomes = /Second Failure: The target has the ([A-Z][a-z]+) condition/.exec(text)?.[1]?.toLowerCase();
+  const body = text.split(/\b(?:Second Failure|Failure by 5 or More|Success|Failure or Success|Hit or Miss):/)[0]!.replace(/\b(?:First )?Failure: /g, '');
+
+  type Draft = { -readonly [K in keyof MonsterEffect]: MonsterEffect[K] } & { conditions?: MonsterCondition[]; damage?: DamageRoll[]; marks?: Array<NonNullable<MonsterEffect['marks']>[number]> };
+  const effects: Draft[] = [];
+  let current: Draft = {};
+  /** The last duration read: "Until this poison ends, ..." lasts as long as what came before it. */
+  let lasting: MonsterDuration | undefined;
+  for (const sentence of sentences(body)) {
+    // What happens when the creature drops is the GM's to tell.
+    if (/^If (?:this damage reduces|the target is reduced)/.test(sentence)) break;
+    if (/^If the target has \d+ Hit Points or fewer/.test(sentence)) continue;
+    if (/^If (?:the )?target is /.test(sentence) && hasContent(current)) {
+      effects.push(current);
+      current = {};
+    }
+    if (/^If (?:the )?target is /.test(sentence)) {
+      // A flammable object is not a creature.
+      if (/flammable object/.test(sentence) && !/creature/.test(sentence)) continue;
+      const size = sizeLimit(sentence);
+      if (size) current.maxSize = size;
+      const spared = sparedTypes(sentence);
+      if (spared.length > 0) current.notTypes = spared;
+      if (/moved \d+\+? feet straight toward/.test(sentence)) current.charge = true;
+    }
+    const save = /^([A-Z][a-z]+) Saving Throw: DC (\d+)/.exec(sentence);
+    if (save) {
+      // A save guards what comes after it, not what the hit already did.
+      if (hasContent(current)) {
+        effects.push(current);
+        current = {};
+      }
+      current.save = { ability: asAbility(save[1]!.toLowerCase().slice(0, 3)), dc: Number(save[2]) };
+      continue;
+    }
+
+    const until = duration(sentence);
+    lasting = until ?? lasting;
+    const fragile = /until it takes damage/.test(sentence);
+    const held = /until the grapple ends|While Grappled/i.test(sentence);
+    // "has the Poisoned condition for 1 hour": it outlasts the fight.
+    const hours = /conditions? for (\d+) hours?/.exec(sentence);
+    const added: MonsterCondition[] = [];
+    for (const match of sentence.matchAll(/(doesn[’']t )?\bha(?:s|ve) the ((?:[A-Z][a-z]+(?:, and |, | and )?)+) conditions?/g)) {
+      if (match[1]) continue;
+      for (const word of match[2]!.split(/, and |, | and /)) {
+        const id = word.toLowerCase();
+        if (!isCondition(id)) continue;
+        if (id === 'grappled') {
+          const escape = /\(escape DC (\d+)\)/.exec(sentence);
+          if (escape) added.push({ id, escapeDc: Number(escape[1]) });
+        } else added.push({ id, ...(held ? { withGrapple: true } : until ? { until } : {}), ...(fragile ? { endsOnDamage: true } : {}), ...(hours ? { hours: Number(hours[1]) } : {}) });
+      }
+    }
+    current.conditions = [...(current.conditions ?? []), ...added];
+    // A web or a rope holds until someone breaks it: the engine lets the creature strain against it each turn.
+    if (/repeats the save(?! whenever| every)|until the (?:web|rope|chain)[^.]*destroyed/.test(sentence)) {
+      const first = added[0] ?? current.conditions.find((condition) => !condition.until && !condition.withGrapple && condition.id !== 'grappled');
+      if (first) {
+        first.repeat = true;
+        if (becomes && isCondition(becomes)) first.becomes = becomes;
+      }
+    }
+    const ongoing = /takes (\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-z]+) damage at the start of each of (?:its|the [^.]*?) turns/.exec(sentence);
+    if (ongoing && isDamageType(ongoing[3]!.toLowerCase())) {
+      const bearer = current.conditions.find((condition) => condition.id === 'grappled') ?? current.conditions.at(-1);
+      if (bearer) bearer.damage = { dice: diceOf(ongoing), type: ongoing[3]!.toLowerCase() as DamageType };
+    }
+    const extra = /takes an extra (\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-z]+) damage/.exec(sentence);
+    if (extra && isDamageType(extra[3]!.toLowerCase())) current.damage = [...(current.damage ?? []), { dice: diceOf(extra), type: extra[3]!.toLowerCase() as DamageType }];
+
+    const mark = (id: NonNullable<MonsterEffect['marks']>[number]['id']): void => {
+      current.marks = [...(current.marks ?? []), { id, ...(lasting ? { until: lasting } : {}) }];
+    };
+    if (/can[’']t take (?:a Bonus Action or )?Reactions?/.test(sentence)) mark('no-reactions');
+    if (/Speed decreases by 10 feet/.test(sentence)) mark('slowed');
+    if (/target has Disadvantage on the next attack roll it makes|and has Disadvantage on the next attack roll it makes/.test(sentence)) mark('sapped');
+    if (/next attack roll made against the target[^.]* has Advantage/.test(sentence)) mark('exposed');
+    if (/can[’']t regain Hit Points/.test(sentence) && !/cursed/.test(sentence)) mark('no-healing');
+    if (/starts? burning/.test(sentence)) mark('burning');
+    if (/has Advantage on the next attack roll it makes before the end of this turn/.test(sentence)) mark('edge');
+    const moved = /(push|pull)(?:es|s|ed) (?:the target )?(?:up to )?(\d+) feet/.exec(sentence);
+    if (moved) {
+      current.move = moved[1] as 'push' | 'pull';
+      current.distance = Number(moved[2]);
+    } else if (/pulled into/.test(sentence)) current.move = 'pull';
+    if (/Hit Point maximum decreases by an amount equal to the (?:[A-Z][a-z]+ )?damage taken/.test(sentence)) current.drain = true;
+    if (current.conditions.length === 0) delete current.conditions;
+  }
+  effects.push(current);
+  const kept = effects.filter(hasContent);
+  return kept.length > 0 ? kept : undefined;
+}
+
+/** "or 18 (4d6 + 4) Piercing damage if the chimera had Advantage": when the stat block's wording is one the engine can check. */
+function conditional(attack: SrdMonsterAttack): ConditionalDamage[] {
+  const alternatives = new Set([...attack.description.matchAll(/(?:, |—)or (\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))?/g)].map(diceOf));
+  return attack.conditionalDamage.flatMap((entry) => {
+    const when: ConditionalDamage['when'] | undefined =
+      /had Advantage/.test(entry.condition) ? 'advantage'
+      : /target is Bloodied/.test(entry.condition) ? 'target-bloodied'
+      : /is Bloodied/.test(entry.condition) ? 'bloodied'
+      : /Grappled by/.test(entry.condition) ? 'grappling'
+      : /moved \d+\+? feet straight toward/.test(entry.condition) ? 'charge'
+      : undefined;
+    return when ? [{ when, damage: { dice: entry.dice, type: entry.type }, ...(alternatives.has(entry.dice) ? { replaces: true } : {}) }] : [];
+  });
+}
+
+/* ------------------------------ special actions ------------------------------ */
+
+/** Who an area or a reach catches, in the engine's zones, with the area's shape for a battle map. Undefined for wording the engine has no shape for. */
+function targetOf(clause: string): MonsterAction['target'] | undefined {
+  const text = clause.replace(/ \([^)]*\)/g, '').replace(/ (?:that )?the [a-z -]+ can see/g, '').replace(/ that can see the \w+/g, '');
+  const limits = {
+    ...(sizeLimit(text) ? { maxSize: sizeLimit(text)! } : {}),
+    ...(sparedTypes(text).length > 0 ? { notTypes: sparedTypes(text) } : {}),
+  };
+  const tail = '(?: and isn[’\']t an? [A-Za-z]+)?$';
+  const many = '^each (?:creature|enemy)(?: that isn[’\']t currently affected by this breath)? ';
+  let match = new RegExp(`${many}in an? (\\d+)-foot Cone${tail}`).exec(text);
+  if (match) {
+    const feet = Number(match[1]);
+    return { max: feet <= 15 ? 2 : feet <= 30 ? 3 : feet <= 60 ? 6 : 8, range: 'self', ...limits, shape: { kind: 'cone', feet } };
+  }
+  match = new RegExp(`${many}in an? (\\d+)-foot-long, (\\d+)-foot-?wide Line${tail}`).exec(text);
+  if (match) {
+    const feet = Number(match[1]);
+    const shape = { kind: 'line' as const, feet, width: Number(match[2]), own: true };
+    return feet <= 30 ? { max: 2, range: 'self', ...limits, shape } : { max: feet <= 60 ? 3 : 4, range: feet, ...limits, shape };
+  }
+  match = new RegExp(`${many}in an? (\\d+)-foot Emanation originating from the [a-z -]+${tail}`).exec(text);
+  if (match) return { max: 8, range: 'self', ...(Number(match[1]) <= 10 ? { adjacent: true } : {}), ...limits, shape: { kind: 'emanation', feet: Number(match[1]) } };
+  match = new RegExp(`${many}in an? (\\d+)-foot-radius(?:, \\d+-foot-high)? (?:Sphere|Cylinder) (?:centered on|originating from) a point within (\\d+) feet$`).exec(text);
+  if (match) {
+    const radius = Number(match[1]);
+    return { max: radius <= 10 ? 2 : radius <= 20 ? 4 : 6, range: Number(match[2]), ...limits, shape: { kind: 'sphere', feet: radius } };
+  }
+  if (/^each creature in the [a-z -]+[’']s space$/.test(text)) return { max: 2, range: 'self', adjacent: true };
+  if (/^each creature Grappled by the [a-z -]+$/.test(text)) return { max: 8, range: 'self', needs: 'grappled' };
+  const one = '^one (?:(?:Tiny|Small|Medium|Large|Huge) or smaller )?(Frightened )?creature';
+  match = new RegExp(`${one} within (\\d+) feet$`).exec(text);
+  if (match) {
+    const feet = Number(match[2]);
+    const reach = feet <= 5 ? { range: 'self' as const, adjacent: true } : feet <= 15 ? { range: 'self' as const } : { range: feet };
+    return { max: 1, ...reach, ...(match[1] ? { needs: 'frightened' as const } : {}), ...limits };
+  }
+  if (new RegExp(`${one} in the [a-z -]+[’']s space$`).test(text)) return { max: 1, range: 'self', adjacent: true, ...limits };
+  if (new RegExp(`${one} Grappled by the [a-z -]+$`).test(text)) return { max: 1, range: 'self', needs: 'grappled', ...limits };
+  return undefined;
+}
+
+/** Abilities whose text reads like a save for damage but that work in ways the engine has no model for. */
+const UNPLAYED_ACTIONS: readonly string[] = ['Swallow', 'Possession', 'Dominate Mind'];
+
+const baseName = (name: string): string => name.replace(/ \(.*\)$/, '');
+
+/** A saving-throw ability in the engine's shape, or undefined when its targets or its effect are beyond the engine. */
+function saveAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
+  const name = baseName(ability.name);
+  if (UNPLAYED_ACTIONS.includes(name)) return undefined;
+  const match = /([A-Z][a-z]+) Saving Throw: DC (\d+), ([^.]*)\.\s*(.*)$/s.exec(ability.description);
+  if (!match) return undefined;
+  const target = targetOf(match[3]!);
+  const failure = /\bFailure: (.*?)(?=\s*(?:Success|Failure or Success|Second Failure|Failure by 5 or More):|$)/s.exec(match[4]!)?.[1];
+  if (!target || !failure || UNPLAYABLE.test(failure)) return undefined;
+  const first = sentences(failure)[0] ?? '';
+  const drops = /If the target has (\d+) Hit Points or fewer, it drops to 0 Hit Points/.exec(failure);
+  const damage = drops ? rolls(/Otherwise, [^.]*\./.exec(failure)?.[0] ?? '') : rolls(first.replace(/takes an extra[^.]*/, '').replace(/[^,.]*at the start of each[^.]*/, ''));
+  const effects = parseEffects(match[4]!.slice(match[4]!.indexOf('Failure: ')));
+  if (damage.length === 0 && !effects) return undefined;
+  const onceEach = /Success: The target is immune/.test(match[4]!) && ability.rechargeOn === undefined && ability.usesPerDay === undefined;
+  return {
+    name,
+    time,
+    save: ability.save ?? { ability: asAbility(match[1]!.toLowerCase().slice(0, 3)), dc: Number(match[2]) },
+    target,
+    ...(damage.length > 0 ? { damage } : {}),
+    ...(drops ? { dropsAtOrBelow: Number(drops[1]) } : {}),
+    onSuccess: /Success: Half damage/.test(match[4]!) ? 'half' : 'none',
+    ...(effects ? { effects } : {}),
+    ...(ability.rechargeOn !== undefined ? { recharge: ability.rechargeOn } : {}),
+    // A creature that saves is immune for a day: one use a fight comes close without keeping lists.
+    ...(ability.usesPerDay !== undefined ? { perDay: ability.usesPerDay } : onceEach ? { perDay: 1 } : {}),
+  };
+}
+
+/** Fire Aura and its like: no save, damage to everyone around at the end of each of the monster's turns. */
+function aura(ability: MonsterAbility): MonsterAction | undefined {
+  const match = /^At the end of each of the [^,]*turns, each creature (?:of the [^ ]+ choice )?in a (\d+)-foot Emanation originating from the [a-z -]+? takes ([^.]*damage)/.exec(ability.description);
+  const damage = match ? rolls(match[2]!) : [];
+  if (!match || damage.length === 0) return undefined;
+  return {
+    name: baseName(ability.name),
+    time: 'turn-end',
+    target: { max: 8, range: 'self', ...(Number(match[1]) <= 10 ? { adjacent: true } : {}), shape: { kind: 'emanation', feet: Number(match[1]) } },
+    damage,
+    onSuccess: 'none',
+    ...(/start burning/.test(ability.description) ? { effects: [{ marks: [{ id: 'burning' as const }] }] } : {}),
+  };
+}
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** How the Multiattack sentence works the action in: "... and uses X", "It can replace one attack with a use of X". */
+function inMultiattack(name: string, text: string | undefined): MonsterAction['multiattack'] {
+  if (!text) return undefined;
+  const escaped = escapeRegExp(name);
+  if (new RegExp(`replace [^.]*? with a use of [^.]*?\\b${escaped}\\b`).test(text)) return 'replaces';
+  if (new RegExp(`\\buses? (?!of )[^.]*?\\b${escaped}\\b`).test(text)) return 'adds';
+  return undefined;
+}
+
+/* ------------------------------ traits ------------------------------ */
+
+const FLAGS: Readonly<Record<string, keyof MonsterPassives>> = {
+  'Pack Tactics': 'packTactics',
+  'Blood Frenzy': 'bloodFrenzy',
+  'Bloodied Frenzy': 'bloodiedFrenzy',
+  'Blurred Form': 'blurredForm',
+  'Magic Resistance': 'magicResistance',
+  'Undead Fortitude': 'undeadFortitude',
+  Flyby: 'flyby',
+  Evasion: 'evasion',
+  Invisibility: 'invisible',
+};
+
+export interface MonsterSpecials {
+  /** By attack name: what the hit does besides its plain damage. */
+  attacks: Map<string, { effects?: MonsterEffect[]; conditional?: ConditionalDamage[] }>;
+  actions: MonsterAction[];
+  passives: MonsterPassives;
+  /** What the engine now plays, as "Kind: Name" (kinds: Trait, Action, Bonus Action, Reaction, Rider, Conditional), so the GM's notes can leave it out. */
+  played: Set<string>;
+}
+
+export function monsterSpecials(block: {
+  attacks: readonly SrdMonsterAttack[];
+  traits: readonly MonsterAbility[];
+  otherActions: readonly MonsterAbility[];
+  bonusActions: readonly MonsterAbility[];
+  reactions: readonly MonsterAbility[];
+  multiattackText?: string;
+}): MonsterSpecials {
+  const out: MonsterSpecials = { attacks: new Map(), actions: [], passives: {}, played: new Set() };
+
+  for (const attack of block.attacks) {
+    const effects = attack.rider ? parseEffects(attack.rider) : undefined;
+    const extra = conditional(attack);
+    if (effects) out.played.add(`Rider: ${attack.name}`);
+    if (extra.length > 0 && extra.length === attack.conditionalDamage.length) out.played.add(`Conditional: ${attack.name}`);
+    if (effects || extra.length > 0) out.attacks.set(attack.name, { ...(effects ? { effects } : {}), ...(extra.length > 0 ? { conditional: extra } : {}) });
+  }
+
+  const add = (kind: string, ability: MonsterAbility, action: MonsterAction | undefined): void => {
+    if (!action) return;
+    const how = action.time === 'action' ? inMultiattack(action.name, block.multiattackText) : undefined;
+    out.actions.push({ ...action, ...(how ? { multiattack: how } : {}) });
+    out.played.add(`${kind}: ${ability.name}`);
+  };
+  for (const ability of block.otherActions) add('Action', ability, saveAction(ability, 'action'));
+  for (const ability of block.bonusActions) add('Bonus Action', ability, saveAction(ability, 'bonus'));
+
+  for (const trait of block.traits) {
+    const name = baseName(trait.name);
+    const flag = FLAGS[name];
+    const absorbs = /^([A-Z][a-z]+) Absorption$/.exec(name)?.[1]?.toLowerCase();
+    if (flag === 'invisible' && !/has the Invisible condition\.$/.test(trait.description)) continue;
+    if (flag) (out.passives as Record<string, unknown>)[flag] = true;
+    else if (name === 'Legendary Resistance') out.passives.legendaryResistance = trait.usesPerDay ?? Number(/\((\d+)\/Day/.exec(trait.name)?.[1] ?? 1);
+    else if (name === 'Regeneration') {
+      const amount = /regains (\d+) Hit Points at the start of each of its turns/.exec(trait.description);
+      const stopped = /takes ([A-Z][a-z]+)(?: or ([A-Z][a-z]+))? damage, this trait doesn[’']t function/.exec(trait.description);
+      if (!amount) continue;
+      const stoppedBy = (stopped?.slice(1) ?? []).filter((type): type is string => type !== undefined).map((type) => type.toLowerCase()).filter(isDamageType);
+      out.passives.regeneration = { amount: Number(amount[1]), ...(stoppedBy.length > 0 ? { stoppedBy } : {}) };
+    } else if (absorbs && isDamageType(absorbs)) out.passives.absorbs = absorbs;
+    else {
+      const dies = name === 'Death Burst' || /when it dies\./.test(trait.description);
+      add('Trait', trait, dies ? saveAction(trait, 'death') : aura(trait));
+      continue;
+    }
+    out.played.add(`Trait: ${trait.name}`);
+  }
+
+  for (const reaction of block.reactions) {
+    const name = baseName(reaction.name);
+    const bonus = /adds (\d+) to its AC against that attack/.exec(reaction.description);
+    if ((name !== 'Parry' && name !== 'Riposte') || !bonus) continue;
+    out.passives.parry = { bonus: Number(bonus[1]), ...(name === 'Riposte' ? { riposte: true } : {}) };
+    out.played.add(`Reaction: ${reaction.name}`);
+  }
+  return out;
+}
+
+/* ------------------------------ spells ------------------------------ */
+
+/** A stat block entry as the data file has it, for the entries that cast spells. */
+interface RawCaster {
+  name: string;
+  usage?: { type: string; times?: number };
+  spellcasting?: {
+    ability: { index: string };
+    dc?: number;
+    modifier?: number;
+    spells: Array<{ index: string; name: string; level: number; usage?: { type: string; times?: number } }>;
+  };
+}
+
+/** "It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version)." */
+const CAST_IN_MULTIATTACK = /Spellcasting to cast ([A-Z][A-Za-z' ]+?)(?= \(| or |[.,]|$)/g;
+
+/**
+ * The spells a monster casts, from its Spellcasting action and from the
+ * entries that cast one spell each: a Bonus Action Misty Step, a Reaction
+ * Shield, a Legendary Action that comes with numbers of its own. The engine plays those it has mechanics for and ignores the rest.
+ * A count on the entry itself is shared by the spells under it.
+ */
+export function monsterSpellcasting(
+  block: { actions: readonly RawCaster[]; bonusActions: readonly RawCaster[]; reactions: readonly RawCaster[]; legendaryActions: readonly RawCaster[]; multiattackText?: string },
+  spellInfo: (index: string) => (SpellInfo & { damage?: unknown }) | undefined,
+): MonsterSpellcasting | undefined {
+  // "It can replace one attack with a use of Spellcasting to cast X", "... and it can use Spellcasting to cast X", or Spellcasting with no spell named.
+  const routine = block.multiattackText ?? '';
+  const named = [...routine.matchAll(CAST_IN_MULTIATTACK)].map((match) => match[1]!.toLowerCase());
+  const how = /replace one attack with[^.]*Spellcasting/.test(routine) ? ('replaces' as const) : routine.includes('Spellcasting') ? ('adds' as const) : undefined;
+  const spells: MonsterSpell[] = [];
+  let numbers: Omit<MonsterSpellcasting, 'spells'> | undefined;
+  // A spell is listed once for each moment it is cast at: on the monster's turn, as a Reaction, as a Legendary Action.
+  const when = (time: MonsterSpell['time']): string => (time === 'reaction' || time === 'legendary' ? time : 'turn');
+  const read = (entries: readonly RawCaster[], time?: MonsterSpell['time']): void => {
+    for (const entry of entries) {
+      const casting = entry.spellcasting;
+      if (!casting) continue;
+      const ability = asAbility(casting.ability.index);
+      const dc = casting.dc ?? numbers?.dc ?? 10;
+      numbers ??= { ability, dc, attackBonus: casting.modifier ?? dc - 8 };
+      // "2/Day" on the entry, or a Recharge, which a fight seldom sees come back.
+      const shared = entry.usage?.type === 'per day' ? (entry.usage.times ?? 1) : entry.usage ? 1 : undefined;
+      for (const listed of casting.spells) {
+        const info = spellInfo(listed.index);
+        if (!info || spells.some((known) => known.spell.index === info.index && when(known.time) === when(time))) continue;
+        const rolls = [...(info.attack ? (['attack'] as const) : []), ...(info.save ? (['save'] as const) : [])];
+        const own = listed.usage?.type === 'per day' ? (listed.usage.times ?? 1) : undefined;
+        spells.push({
+          spell: {
+            index: info.index,
+            name: info.name,
+            level: info.level,
+            ability,
+            source: 'class',
+            school: info.school,
+            castingTime: info.castingTime,
+            concentration: info.concentration,
+            ritual: info.ritual,
+            ...(rolls.length > 0 ? { rolls } : {}),
+          },
+          level: Math.max(info.level, listed.level),
+          ...(own !== undefined ? { perDay: own } : shared !== undefined ? { perDay: shared, pool: entry.name } : {}),
+          ...(time ? { time } : {}),
+          ...(how && !time && (named.length === 0 || named.includes(info.name.toLowerCase())) ? { multiattack: how } : {}),
+          ...(info.damage ? { damages: true } : {}),
+        });
+      }
+    }
+  };
+  read(block.actions);
+  read(block.bonusActions, 'bonus');
+  read(block.reactions, 'reaction');
+  read(block.legendaryActions, 'legendary');
+  return numbers && spells.length > 0 ? { ...numbers, spells } : undefined;
+}
+
+/* ------------------------------ Legendary Actions ------------------------------ */
+
+/** Legendary Actions a monster has between two of its turns. Stat blocks give 3, and one more in the monster's lair. */
+const LEGENDARY_USES = 3;
+
+const LEGENDARY_ATTACK = /makes one ([A-Z][\w’' ]+?)(?: or ([A-Z][\w’' ]+?))? attack/;
+const LEGENDARY_CAST = /(?:uses Spellcasting to cast|casts) ([A-Z][\w’' ]+?)(?= \(|,|\.| on )/;
+const LEGENDARY_USE = /\buses ([A-Z][\w’' ]+?)(?=[.,]| and )/;
+/** The index the data files give a spell of that name. */
+const spellIndex = (name: string): string => name.toLowerCase().replace(/[’']/g, '').replace(/\s+/g, '-');
+
+/**
+ * The Legendary Actions the engine plays: one attack, with or without a move
+ * before it; a spell; a saving-throw effect; a special action of the stat
+ * block by name. The others stay in the notes.
+ */
+export function monsterLegendary(block: {
+  legendaryActions: readonly MonsterAbility[];
+  attacks: ReadonlyArray<{ name: string }>;
+  actions: readonly MonsterAction[];
+  spells: readonly MonsterSpell[];
+}): MonsterLegendary | undefined {
+  const has = (list: ReadonlyArray<{ name: string }>, name: string | undefined): name is string => name !== undefined && list.some((entry) => entry.name === name);
+  const actions: LegendaryAction[] = [];
+  for (const ability of block.legendaryActions) {
+    const text = ability.description;
+    const once = /can[’']t take this action again/.test(text);
+    const save = saveAction(ability, 'action');
+    const attack = LEGENDARY_ATTACK.exec(text);
+    const cast = LEGENDARY_CAST.exec(text);
+    const used = LEGENDARY_USE.exec(text)?.[1];
+    let option: Omit<LegendaryAction, 'name' | 'once'> | undefined;
+    if (save) {
+      // Its limit is the Legendary Action itself, not a Recharge or a count for the day.
+      const { recharge: _recharge, perDay: _perDay, ...special } = save;
+      option = { special };
+    } else if (attack && has(block.attacks, attack[1]) && (attack[2] === undefined || has(block.attacks, attack[2]))) {
+      const moves = /\b(?:moves|teleports?|fl(?:y|ies))\b/.test(text.slice(0, attack.index));
+      option = { attack: [attack[1]!, ...(attack[2] ? [attack[2]] : [])], ...(moves ? { moves } : {}) };
+    } else if (cast && !/on itself/.test(text) && block.spells.some((entry) => entry.spell.index === spellIndex(cast[1]!))) {
+      option = { spell: spellIndex(cast[1]!) };
+    } else if (has(block.attacks, used)) {
+      option = { attack: [used] };
+    } else if (has(block.actions, used)) {
+      option = { uses: used };
+    }
+    if (option) actions.push({ name: ability.name, ...(once ? { once } : {}), ...option });
+  }
+  return actions.length > 0 ? { uses: LEGENDARY_USES, actions } : undefined;
+}

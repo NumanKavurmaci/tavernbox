@@ -1,0 +1,513 @@
+{
+  "id": "koru-mahkemesi",
+  "title": "Koru Mahkemesi",
+  "teaser": "Yaşlı Koru'ya balta giren on iki oduncu ve onları geri getirmeye giden muhtarın kızı kayboldu. Ertesi sabah köy meydanındaki söğüdün gövdesinde yapraklardan bir yazı belirdi: sanıklar gün batımında yargılanacak ve savunacak biri varsa gelsin.",
+  "levels": { "min": 6, "max": 7 },
+  "estimatedMinutes": 120,
+  "tags": ["fey", "mahkeme", "orman"],
+  "premise": "Oduncular gerçekten Koru'nun içinde ağaç kesti, ama bile bile değil: Koru'nun sınırını gösteren yedi sınır taşı gece vakti yerinden oynatılmıştı. Taşları oynatan, Koru'nun bataklık ucunda yaşayan üç green hag, kendilerine verdikleri adla Üç Hala. Koru'nun eski töresine göre anlaşmayı çiğneyenin 'gölgesi' davacıya kalır ve davayı Halalar açtı: on üç insan gölgesi, yüz yıldır bekledikleri bir büyünün son malzemesi. Yargıç, Koru'nun en yaşlı treant'ı Kökbaba; adildir ama yalnızca önüne getirilen delile bakar ve kesilen kütükler ortadadır. Bir de kimsenin söylemediği şey var: taşları oynatma fikrini Halalara, kereste için Tuzkapı'ya borçlanan muhtar Tolga'ın kâhyası verdi; karşılığında 'yalnızca birkaç ağaçlık yer' istemişti. Muhtarın kızı Nazlı mahkemede kendi isteğiyle duruyor: oduncuları tek başına bırakmadı.",
+  "guidance": [
+    "Koru'yu güzel ve tehlikeli oynat: ışık yeşil, zaman eğri, her söz bağlayıcı. Fey'ler yalan söylemez ama doğruyu eğip büker.",
+    "Mahkeme gerçek bir sahne olsun: tanık çağrılır, delil gösterilir, söz kesilmez. Oyunculara savunma yapma zevkini tattır; her iyi delil hükmü hafifletsin.",
+    "Kökbaba yavaş konuşur ve acele edeni cezalandırır. Ona hakaret eden ya da salonda silah çeken davayı kaybeder; onunla dövüşmek en kötü yoldur.",
+    "Üç Hala her zaman birlikte ve nazik konuşur, birbirinin cümlesini tamamlar. Dışarıdan üç tonton köylü kadın gibi görünürler.",
+    "Koru halkı insanlardan hoşlanmaz ama Halalardan da hoşlanmaz. Tanıklık etmeleri için bir armağan, bir şarkı ya da bir iyilik gerekir."
+  ],
+  "start": {
+    "location": "sinir-taslari",
+    "opening": "Koru'nun kıyısındaki yosunlu taşın üstüne on üç çift ayakkabı yan yana dizilmiş: on ikisi çamurlu oduncu çizmesi, biri işlemeli kız pabucu. Taşın çevresinde on iki taze kütük var. Yedisöğüt'ün yarısı arkanızda, tarlanın son karığında duruyor ve oradan öteye geçmiyor. Muhtar pabucun tekini alıyor, içindeki yaprağı silkeleyip yerine koyuyor. Çalıların olduğu yerde şimdi dar, dümdüz bir yol açılıyor; ucunda tek boynuzu kırık biri eğilip selam veriyor: 'Savunma geldi demek. Buyurun. Güneş beklemez, Kökbaba hiç beklemez.'",
+    "hooks": [
+      "Muhtar Tolga, kızını ve oduncuları geri getirene köyün hasat payını ve ailesinin yadigârını vadediyor.",
+      "Sanıklardan biri karakterlerden birinin akrabası ya da eski dostu.",
+      "Fenerciler Loncası yeni fenerin kerestesini bekliyor ve işin neden durduğunu öğrenmek istiyor.",
+      "Koru halkından biri, karakterlerden birine eski bir iyiliği hatırlatıp 'adil bir savunma' rica ediyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "koy",
+      "name": "Yedisöğüt köyü",
+      "goal": "On üç kişiyi geri almak ve Koru'yla yeniden barışmak.",
+      "methods": "Yalvarır, armağan sunar, gerekirse baltaya sarılır.",
+      "leverage": "Köy, Koru'ya bir daha balta sokmamaya ve kesilen her ağaç için yedi fidan dikmeye yemin edebilir."
+    },
+    {
+      "id": "koru-divani",
+      "name": "Koru divanı",
+      "goal": "Töreyi korumak: anlaşma çiğnendiyse bedeli ödenir.",
+      "methods": "Mahkeme, yemin, sürgün. Kökbaba yargılar, dryad'lar ve satyr'ler tanıklık eder.",
+      "leverage": "Töre davacının temiz olmasını şart koşar. Davacının hilesi kanıtlanırsa dava düşer ve ceza ona döner."
+    },
+    {
+      "id": "uc-hala",
+      "name": "Üç Hala",
+      "goal": "On üç insan gölgesi.",
+      "methods": "Töreyi harfiyen kullanmak, tanıkları korkutmak, delili saklamak.",
+      "leverage": "Bataklıktaki kulübelerinde, oynattıkları sınır taşlarından kopardıkları yosunlu parçaları saklıyorlar: hilenin kanıtı."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "kokbaba",
+      "name": "Kökbaba",
+      "role": "Koru'nun yargıcı; en yaşlı treant.",
+      "appearance": "Kabuğu taşlaşmış, kararmış ulu bir meşe. Gözleri gövdesindeki iki oyukta yanan yeşil ışıklar.",
+      "voice": "Çok yavaş, çok derin. Her cümleden sonra uzun bir sessizlik. İnsanlara 'kısa ömürlüler' der.",
+      "line": "Kütük... orada. Balta... orada. Bana üzüntünüzü değil... delilinizi getirin... kısa ömürlüler.",
+      "wants": "Törenin şaşmadan uygulanması.",
+      "fears": "Koru'nun bir hileye alet olması: bu, töreyi anlamsız kılar.",
+      "knows": [
+        "Töreyi: sınırı bilerek çiğneyenin gölgesi davacıya kalır; bilmeden çiğneyen diyet öder; davacı hileli çıkarsa ceza ona döner.",
+        "Sınır taşlarının yüz yıl önce nereye dikildiğini; ama yerinden kalkıp bakmaya gitmedi.",
+        "Halaların ilk kez bir davada davacı olduğunu ve bunun tuhaf olduğunu."
+      ],
+      "faction": "koru-divani",
+      "location": "mahkeme-acikligi",
+      "statBlock": "treant"
+    },
+    {
+      "id": "uc-hala",
+      "name": "Üç Hala: Eğri, Büğrü ve Tatlı",
+      "role": "Davacı; bataklığın green hag'leri.",
+      "appearance": "Mahkemede üç tombul, güler yüzlü köylü teyze. Kulübelerinde gerçek halleri: yosun saçlı, uzun tırnaklı, sırıtan üç kocakarı.",
+      "voice": "Şeker gibi. Birinin başladığı cümleyi öbürü bitirir. Hep 'yavrum' derler.",
+      "line": "'Ah yavrum, ne kadar da zayıf...' '...üşümüş bu, gölgesi bile titriyor...' '...gel, bir kurabiye al!'",
+      "wants": "Gölgeleri alıp büyük kazanlarını doldurmak.",
+      "fears": "Kökbaba'nın gazabı ve birbirlerinden ayrı düşmek.",
+      "secret": "Taşları kendi elleriyle oynattılar. Fikri köyden biri verdi ve bunu ancak çok sıkışırlarsa, ortalığı karıştırmak için söylerler.",
+      "knows": [
+        "Töreyi Kökbaba kadar iyi bilirler.",
+        "Hangi tanığın neyle korkutulacağını.",
+        "Muhtarın kâhyasının kendilerine ne teklif ettiğini."
+      ],
+      "faction": "uc-hala",
+      "location": "mahkeme-acikligi",
+      "statBlock": "green-hag"
+    },
+    {
+      "id": "nazli",
+      "name": "Nazlı",
+      "role": "Muhtarın kızı; sanıkların sözcüsü.",
+      "appearance": "Yirmilerinde, saçında yapraklar, yalınayak. Yorgun ama dik duruyor.",
+      "voice": "Net ve sakin. Fey'lerle konuşurken her sözünü tartar.",
+      "line": "Teşekkür etmeyin onlara, teşekkür borçtur burada. 'Gördüm' deyin, yeter.",
+      "wants": "On iki oduncunun da eve dönmesi.",
+      "fears": "Babasının bu işte parmağı olması.",
+      "knows": [
+        "Oduncuların sınır taşlarını 'her zamanki yerinde' sandıkları yerde gördüğünü.",
+        "Kâhya Susam'ın kesim yerini bizzat gösterdiğini.",
+        "Halaların gece sanıkların yanına gelip gölgelerini ölçtüğünü."
+      ],
+      "faction": "koy",
+      "location": "mahkeme-acikligi",
+      "statBlock": "noble"
+    },
+    {
+      "id": "nilsu",
+      "name": "Nilsu",
+      "role": "Sınırdaki yaşlı söğüdün dryad'ı; görgü tanığı.",
+      "appearance": "Kabuk renginde tenli, saçı söğüt dalı. Bir kolunda taze balta yarası gibi bir iz.",
+      "voice": "Fısıltıyla, korkarak konuşur.",
+      "line": "Geceydi. Taş yürüdü. Taş yürümez, değil mi? Ben söylemedim, siz duymadınız.",
+      "wants": "Kesilen kız kardeş ağaçlarının yasını tutmak.",
+      "fears": "Halalar. Tanıklık ederse söğüdünü kurutacaklarını söylediler.",
+      "secret": "Taşların gece yürütüldüğünü gördü.",
+      "knows": [
+        "Üç kambur gölgenin dolunayda taşları sırtlayıp taşıdığını.",
+        "Taşların eski yerlerindeki çukurların hâlâ durduğunu.",
+        "Oduncuların ilk ağaçtan önce taşa bakıp selam verdiğini."
+      ],
+      "faction": "koru-divani",
+      "location": "senlik-cayiri",
+      "statBlock": "dryad"
+    },
+    {
+      "id": "tekeboynuz",
+      "name": "Tekeboynuz",
+      "role": "Mahkemenin mübaşiri; satyr.",
+      "appearance": "Tek boynuzu kırık, belinde yapraktan bir kuşak, elinde budaklı bir asa.",
+      "voice": "Alaycı ve törensel. Her şeyi duyurur gibi söyler.",
+      "line": "Sessizlik! Savunma öksürdü, tutanağa geçsin. Savunma şaşırdı, o da geçsin!",
+      "wants": "İyi bir dava, iyi bir şölen ve Halaların burnunun sürtülmesi.",
+      "knows": [
+        "Mahkemenin usulünü: kim ne zaman konuşur, hangi söz bağlar.",
+        "Tanıkların şenlik çayırında olduğunu ve neyle ikna olacaklarını.",
+        "Halaların kulübesine giden yolu, ama oraya adım atmaz."
+      ],
+      "faction": "koru-divani",
+      "location": "sinir-taslari",
+      "statBlock": "satyr"
+    },
+    {
+      "id": "susam",
+      "name": "Kâhya Susam",
+      "role": "Muhtarın kâhyası; kesim yerini gösteren adam.",
+      "appearance": "İnce, temiz giyimli, elleri hep ceplerinde.",
+      "voice": "Yumuşak, özür diler gibi. Sıkışınca borçtan söz eder.",
+      "line": "Affedersiniz, ben yalnızca yeri gösterdim. Borç dediğiniz şey de... kimin yok ki, öyle değil mi?",
+      "wants": "Köyün Tuzkapı'ya olan kereste borcunu kapatmak.",
+      "fears": "Yaptığının köyde duyulması.",
+      "secret": "Halalara gidip 'sınır biraz kaysa kimse fark etmez' diyen oydu. On üç kişinin bedel olacağını bilmiyordu.",
+      "knows": [
+        "Taşların oynatıldığını.",
+        "Halalarla hangi gece, nerede konuştuğunu.",
+        "Muhtarın bu işten haberi olmadığını."
+      ],
+      "faction": "koy",
+      "location": "sinir-taslari",
+      "statBlock": "spy"
+    }
+  ],
+  "locations": [
+    {
+      "id": "sinir-taslari",
+      "name": "Sınır taşları",
+      "scene": "forest-edge",
+      "description": "Tarlaların bittiği, Koru'nun başladığı çizgi. Hava talaş kokuyor. On iki taze kütüğün arasında, çimenin üstünde yosunlu, diz boyu bir taş duruyor; yüzüne bir balta ve baltanın üstüne bir çarpı kazınmış. Koru'nun içinden kuş sesi geliyor, tarla tarafında bir tek kuş yok.",
+      "gmNotes": "Taş yeni yerinde duruyor. Eski yeri otuz adım geride, köy tarafında. Susam kalabalığın içinde. Tekeboynuz grubu mahkemeye götürmek için bekler.",
+      "features": [
+        {
+          "id": "tasin-dibi",
+          "name": "Taşın dibi",
+          "description": "Taş çimenin üstünde duruyor; çevresinde toprak yumuşak.",
+          "hidden": "Taşın altındaki ot hâlâ yeşil: taş burada bir aydan az duruyor. Otuz adım geride, köy tarafında, tam taş biçiminde çökmüş çıplak bir çukur var.",
+          "check": {
+            "purpose": "Taşın yakın zamanda taşındığını anlamak",
+            "skill": "investigation",
+            "alternatives": ["nature", "survival"],
+            "dc": 13,
+            "onSuccess": "Eski çukuru bulurlar: oduncular eski sınıra göre Koru'nun dışındaydı. Bu, mahkemede güçlü bir delildir.",
+            "onFailure": "Taşta bir tuhaflık sezerler ama gösterecek bir şey bulamazlar; Nilsu'nun tanıklığı gerekir."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "senlik-cayiri", "description": "Tekeboynuz'un açtığı düz yol, Koru'nun içine." }
+      ]
+    },
+    {
+      "id": "senlik-cayiri",
+      "name": "Şenlik çayırı",
+      "scene": "forest-glade",
+      "description": "Mantar halkalarıyla çevrili geniş bir çayır; bal ve şarap kokuyor. Satyr'ler kaval çalıyor, sprite'lar ateşböcekleriyle yarışıyor, dryad'lar ağaçlarının gölgesinden bakıyor. Herkes bardağını kaldırıyor, kimse gülmüyor. Siz yürüdükçe önünüzde konuşmalar kesiliyor, arkanızda yeniden başlıyor.",
+      "gmNotes": "Tanıklar burada. Kimse bedavaya tanıklık etmez. Nilsu en değerli tanık ve en korkmuş olanı. Çayırdan iki yol çıkar: mahkemeye ve bataklığa.",
+      "features": [
+        {
+          "id": "taniklar",
+          "name": "Koru halkı",
+          "description": "Davayı izlemeye gelmiş fey'ler: meraklı, dedikoducu, ürkek.",
+          "hidden": "Çoğu Halalardan korkuyor. Biri korkusuzca öne çıkarsa ötekiler de konuşur.",
+          "check": {
+            "purpose": "Koru halkından tanık kazanmak",
+            "skill": "performance",
+            "alternatives": ["persuasion", "nature"],
+            "dc": 14,
+            "onSuccess": "Bir satyr ve iki sprite, oduncuların taşa selam verdiğine tanıklık etmeyi kabul eder.",
+            "onFailure": "Fey'ler eğlenir ama söz vermez. Bir armağan ya da bir iyilik isterler."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "sinir-taslari", "description": "Geldiğiniz düz yol." },
+        { "to": "mahkeme-acikligi", "description": "Yaşlı meşelerin arasından yükselen geniş, kök basamaklı yol." },
+        { "to": "hala-batakligi", "description": "Kimsenin bakmadığı tarafta, sazların arasına inen çamurlu patika.", "obstacle": "Patika yürüyeni döndürüp çayıra geri getirir; yolu bilen bir kılavuz ya da dikkatli iz sürmek gerekir." }
+      ]
+    },
+    {
+      "id": "hala-batakligi",
+      "name": "Halaların bataklığı",
+      "scene": "swamp-hut",
+      "description": "Koru'nun çürüyen ucu. Kara suyun üstünde soluk ışıklar asılı, eğri söğütlerin dalları suya kadar iniyor. Kazıkların üstünde çarpık bir kulübe var; bacasından tarçınlı kurabiye kokusu geliyor. Kapının önüne on üç boş kavanoz dizilmiş, her birine tebeşirle bir ad yazılmış.",
+      "gmNotes": "Halalar mahkemedeyken kulübeyi bekçileri korur. Mahkeme bitmeden dönerlerse (alarm verilirse) burada dövüşürler. Deliller içeride.",
+      "features": [
+        {
+          "id": "tas-parcalari",
+          "name": "Ocağın üstündeki raf",
+          "description": "Kurutulmuş otlar, kemikler ve bez torbalar.",
+          "hidden": "Bir torbada yedi yosunlu taş parçası var: her biri bir sınır taşından koparılmış ve üstünde taşın yeni yerini gösteren bir çizik bulunuyor. Yanında, Susam'ın el yazısıyla küçük bir not: 'Otuz adım yeter.'",
+          "check": {
+            "purpose": "Kulübede hilenin kanıtını bulmak",
+            "skill": "investigation",
+            "alternatives": ["perception", "arcana"],
+            "dc": 14,
+            "onSuccess": "Taş parçalarını ve notu bulurlar: mahkemeyi tek başına çevirecek delil.",
+            "onFailure": "Yalnızca adları yazılı on üç kavanozu alabilirler: niyeti gösterir, hileyi değil."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "senlik-cayiri", "description": "Çamurlu patikadan geri." }
+      ]
+    },
+    {
+      "id": "mahkeme-acikligi",
+      "name": "Mahkeme açıklığı",
+      "scene": "fey-court",
+      "description": "Kökleri basamak basamak inen ulu bir meşenin önünde, taş halkayla çevrili bir açıklık. Meşenin gövdesinde iki yeşil ışık açılıyor: yargıç bu. Solda, sarmaşıktan bir çitin ardında on üç insan duruyor; güneş yer değiştiriyor, gölgeleri değiştirmiyor. Sağda üç güler yüzlü teyze örgü örüyor ve şişlerin sesi bütün açıklıkta duyuluyor.",
+      "gmNotes": "Dava gün batımında başlar. Savunma tanık çağırabilir, delil sunabilir, davacıya soru sorabilir. Hüküm delillere göre üç basamaklıdır: gölgeler alınır, diyet ödenir ya da dava düşer.",
+      "features": [
+        {
+          "id": "civili-golgeler",
+          "name": "Çivilenmiş gölgeler",
+          "description": "Sanıkların gölgeleri önlerindeki yassı taşa gümüş dikenlerle tutturulmuş.",
+          "hidden": "Dikenler Halaların işi, mahkemenin değil. Töre, hükümden önce sanığa el konmasını yasaklar: bu da başlı başına bir usul hatasıdır.",
+          "check": {
+            "purpose": "Dikenlerin töreye aykırı olduğunu fark etmek",
+            "skill": "arcana",
+            "alternatives": ["insight", "religion"],
+            "dc": 15,
+            "onSuccess": "Kökbaba'ya itiraz edebilirler: yargıç dikenleri söktürür ve davacıya ilk kez kuşkuyla bakar.",
+            "onFailure": "Dikenlerin tekinsiz olduğunu sezerler ama neye dayanarak itiraz edeceklerini bilemezler."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "senlik-cayiri", "description": "Kök basamaklardan aşağı, çayıra." }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "taslar-oynatildi",
+      "text": "Sınır taşları bir aydan kısa süre önce otuz adım köy tarafına kaydırılmış.",
+      "pointsTo": "Oduncular sınırı bilerek çiğnemedi.",
+      "foundAt": ["sinir-taslari", "nilsu", "susam", "hala-batakligi"]
+    },
+    {
+      "id": "halalar-tasidi",
+      "text": "Taşları dolunay gecesi üç kambur gölge taşıdı.",
+      "pointsTo": "Davacı hileli: töreye göre ceza ona döner.",
+      "foundAt": ["nilsu", "hala-batakligi", "senlik-cayiri"]
+    },
+    {
+      "id": "golgeler-icin",
+      "text": "Halalar on üç kişinin gölgesini önceden ölçtü ve adlarına kavanoz hazırladı.",
+      "pointsTo": "Dava bir tuzak; amaç adalet değil.",
+      "foundAt": ["nazli", "hala-batakligi", "mahkeme-acikligi"]
+    },
+    {
+      "id": "kahyanin-payi",
+      "text": "Sınırın kaydırılması fikrini Halalara köyden biri, Kâhya Susam götürdü.",
+      "pointsTo": "Köy tümüyle masum değil; ama suçlu on üç sanık da değil.",
+      "foundAt": ["susam", "hala-batakligi", "uc-hala", "nazli"]
+    },
+    {
+      "id": "torenin-ucuncu-maddesi",
+      "text": "Koru töresine göre davacı hileli çıkarsa dava düşer ve bedeli davacı öder.",
+      "pointsTo": "Savunmanın en güçlü yolu sanıkları aklamak değil, davacıyı düşürmek.",
+      "foundAt": ["kokbaba", "tekeboynuz", "senlik-cayiri"]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "dikenli-yol",
+      "name": "Koru'nun sınaması",
+      "kind": "hazard",
+      "location": "senlik-cayiri",
+      "trigger": "Grup Koru'da balta, ateş ya da kaba kuvvet kullandığında, ya da Tekeboynuz'un yolundan saparak kendi başına ilerlediğinde.",
+      "situation": "Ağaçlar yürür. Yol kapanır, kökler ayak bileklerine dolanır. Koru davetsiz ve saygısız olanı dışarı atmak ister.",
+      "zones": ["Kapanan patika", "Yürüyen ağaçlar", "Çayırın kıyısı"],
+      "creatures": [{ "monster": "awakened-tree", "name": "Uyanmış ağaç", "count": [2, 4, 7, 9], "zone": 1 }],
+      "tactics": "Öldürmek için değil, kovmak için vururlar: yakalar, sürükler, Koru'nun dışına fırlatırlar. Ateş görürlerse gerçekten öfkelenirler.",
+      "otherWays": [
+        "Silahları indirip Koru'nun töresine göre özür dilemek.",
+        "Tekeboynuz'u çağırmak: 'Bunlar mahkemenin konuğu' demesi yeter.",
+        "Bir dal parçası dikip su vermek: ağaçlar durur ve izler."
+      ],
+      "checks": [
+        {
+          "purpose": "Ağaçları yatıştırmak",
+          "skill": "nature",
+          "alternatives": ["persuasion", "religion"],
+          "dc": 14,
+          "onSuccess": "Ağaçlar yerlerine döner; yol yeniden açılır.",
+          "onFailure": "Ağaçlar saldırır. Bu olay mahkemede savunmanın aleyhine anılır."
+        }
+      ]
+    },
+    {
+      "id": "kulube-bekcileri",
+      "name": "Kulübenin bekçileri",
+      "kind": "combat",
+      "location": "hala-batakligi",
+      "trigger": "Grup kulübeye yaklaştığında.",
+      "situation": "Halalar mahkemedeyken kulübeyi bataklığın kendisi korur: çamurdan doğrulan yosunlu bir kütle ve yolcuyu kara suya çeken ışıklar. Grup çok gürültü yaparsa ya da çok oyalanırsa Halalardan biri geri döner.",
+      "zones": ["Çamurlu patika", "Kara su", "Kulübenin iskelesi"],
+      "creatures": [
+        { "monster": "shambling-mound", "name": "Bataklık bekçisi", "count": [0, 1, 1, 1], "zone": 1 },
+        { "monster": "will-o-wisp", "name": "Bataklık ışığı", "count": [2, 0, 2, 2], "zone": 1 },
+        { "monster": "green-hag", "name": "Geri dönen Hala", "count": [0, 0, 0, 1], "zone": 2, "notes": "Yalnızca alarm verilirse gelir; tek başınayken kaçmayı dener." }
+      ],
+      "tactics": "Bekçi yutar ve suya çeker; ışıklar yaralıya üşüşür. Hala görünmez olur, kanıtı alıp kaçmaya çalışır.",
+      "otherWays": [
+        "Işıkları izlemeyip sazların üstünden, kazıktan kazığa gizlice geçmek.",
+        "Bir fey kılavuzla gelmek: bekçi Koru halkına saldırmaz.",
+        "Bekçiyi kuru zemine çekip oyalarken birinin kulübeye girmesi."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçilere görünmeden kulübeye ulaşmak",
+          "skill": "stealth",
+          "alternatives": ["acrobatics", "survival"],
+          "dc": 14,
+          "onSuccess": "Grup dövüşmeden içeri girer.",
+          "onFailure": "Kara su kabarır ve bekçi doğrulur."
+        }
+      ],
+      "aftermath": "Kulübe basılırsa Halalar bunu mahkemede 'savunmanın hırsızlığı' diye öne sürer; ama bulunan delil yine de geçerlidir."
+    },
+    {
+      "id": "durusma",
+      "name": "Duruşma",
+      "kind": "social",
+      "location": "mahkeme-acikligi",
+      "trigger": "Gün batımında, ya da grup hazır olduğunu söylediğinde.",
+      "situation": "Kökbaba davayı açar. Halalar kütükleri gösterir ve töreyi okur. Savunmanın sunduğu her sağlam delil ya da tanık hükmü bir basamak hafifletir: delilsiz savunmada gölgeler alınır; bilmeden çiğnendiği gösterilirse diyet; davacının hilesi kanıtlanırsa dava düşer ve ceza Halalara döner. Salonda silah çeken davayı kaybeder ve yargıcı karşısında bulur.",
+      "zones": ["Taş halka", "Sanık çiti", "Meşenin dibi"],
+      "creatures": [
+        { "monster": "treant", "name": "Kökbaba", "count": [1, 1, 1, 1], "zone": 2, "notes": "Yalnızca mahkemeye saldırılırsa dövüşür." },
+        { "monster": "awakened-tree", "name": "Uyanmış ağaç", "count": [0, 0, 2, 4], "zone": 2, "notes": "Kökbaba dövüşürse çevresinde uyandırdığı ağaçlar." }
+      ],
+      "tactics": "Kökbaba çevresindeki ağaçları uyandırır ve saldırganları açıklıktan atar. Öldürmek istemez; sürgün eder. Halalar dövüş çıkarsa karışıklıkta gölgeleri kapıp kaçmaya çalışır.",
+      "otherWays": [
+        "Delil ve tanıkla davayı kazanmak.",
+        "Usul itirazı: gölgelerin hükümden önce çivilenmesi töreye aykırıdır.",
+        "Halaları çapraz sorguda birbirine düşürmek: üçü ayrı ayrı sorulursa hikâyeleri tutmaz.",
+        "Diyet teklif etmek: köyün yemini, fidanlar ve grubun değerli bir şeyi."
+      ],
+      "checks": [
+        {
+          "purpose": "Halaları çapraz sorguda açık vermeye zorlamak",
+          "skill": "insight",
+          "alternatives": ["deception", "intimidation"],
+          "dc": 15,
+          "onSuccess": "Halalardan biri fazla konuşur: taşların 'eski yerini' bildiğini ağzından kaçırır.",
+          "onFailure": "Halalar soruyu tatlılıkla savuşturur ve yargıç savunmayı vakit harcamakla uyarır."
+        },
+        {
+          "purpose": "Kökbaba'yı diyete razı etmek",
+          "skill": "persuasion",
+          "alternatives": ["history", "nature"],
+          "dc": 14,
+          "onSuccess": "Kökbaba diyeti kabul eder: sanıklar gölgeleriyle birlikte döner, köy yemin eder.",
+          "onFailure": "Kökbaba 'söz delil değildir' der ve delil ister."
+        }
+      ],
+      "aftermath": "Dava düşerse Halalar yüz yıl bataklıktan çıkmamaya mahkûm edilir. Gölgeler alınırsa on üç kişi köye döner ama bir daha güneşte gölgeleri olmaz ve yavaş yavaş solarlar."
+    },
+    {
+      "id": "halalarin-ofkesi",
+      "name": "Halaların öfkesi",
+      "kind": "combat",
+      "location": "mahkeme-acikligi",
+      "trigger": "Dava Halaların aleyhine döndüğünde ya da hüküm okunurken.",
+      "situation": "Halalar kaybettiklerini anlayınca gerçek yüzlerini gösterir ve son bir hamle yapar: çivili gölgeleri söküp kaçmak. Kökbaba ağırdır; onları durdurmak savunmaya kalır.",
+      "zones": ["Taş halka", "Sanık çiti", "Kök basamaklar"],
+      "creatures": [
+        { "monster": "green-hag", "name": "Hala", "count": [1, 2, 3, 3], "zone": 1 },
+        { "monster": "will-o-wisp", "name": "Kazandan kaçan ışık", "count": [0, 0, 0, 2], "zone": 2 }
+      ],
+      "tactics": "Biri gölgeleri toplar, öbürleri oyalar. Görünmez olup dağılırlar. İkisi düşerse üçüncüsü yalvarır ve pazarlık eder.",
+      "otherWays": [
+        "Gümüş dikenleri onlardan önce sökmek: gölgeler sahiplerine döner ve kaçırılacak bir şey kalmaz.",
+        "Kökbaba'dan hükmü hemen okumasını istemek: töre bağlar, Halalar kök salar gibi yerlerinde kalır.",
+        "Koru halkını ayağa kaldırmak: korku bir kez kırılınca herkes yollarını keser."
+      ],
+      "checks": [
+        {
+          "purpose": "Dövüş çıkmadan dikenleri söküp gölgeleri kurtarmak",
+          "skill": "sleight-of-hand",
+          "alternatives": ["arcana", "athletics"],
+          "dc": 14,
+          "onSuccess": "Gölgeler sahiplerinin ayaklarına geri akar; Halalar eli boş kalır.",
+          "onFailure": "Bir Hala bir avuç gölgeyi kapar: onu yakalamak gerekir."
+        }
+      ]
+    }
+  ],
+  "clocks": [
+    {
+      "id": "gun-batimi",
+      "name": "Gün batımı",
+      "advancesWhen": "Grup her yeni yere gittiğinde ya da bir yerde uzun oyalandığında bir adım. Koru'da dövüş çıkarsa bir adım daha.",
+      "steps": [
+        "Öğleden sonra. Tekeboynuz boruyu ilk kez çalar: tanıklar toplanmaya başlar.",
+        "Gölgeler uzar. Halalar tanıkları tek tek ziyaret eder; korkan fey'ler çayırdan ayrılır.",
+        "Gün batımı. Duruşma başlar; savunma elinde ne varsa onunla konuşur.",
+        "Hüküm. Yeni delil kabul edilmez. Yargıç kararını okur."
+      ]
+    }
+  ],
+  "flags": [
+    { "id": "koru-davasi-dustu", "description": "Koru mahkemesinde dava düştü; Üç Hala bataklığa sürüldü." },
+    { "id": "koruya-diyet-odendi", "description": "Yedisöğüt, Koru'ya diyet ödedi ve yeniden yemin etti." },
+    { "id": "golgeler-alindi", "description": "On üç köylünün gölgesi Üç Hala'ya kaldı." },
+    { "id": "kokbaba-dusman", "description": "Grup Koru mahkemesine saldırdı; Koru onlara kapalı." },
+    { "id": "kahya-ortaya-cikti", "description": "Kâhya Susam'ın Halalarla anlaştığı köyde biliniyor." }
+  ],
+  "rewards": [
+    {
+      "id": "deliller",
+      "when": "Grup mahkemeye en az iki sağlam delil ya da tanıkla çıktığında",
+      "description": "Savunma hazır.",
+      "xp": 3000
+    },
+    {
+      "id": "hukum",
+      "when": "Hüküm okunduğunda ve sanıkların akıbeti belli olduğunda",
+      "description": "Dava bitti.",
+      "xp": 3500
+    },
+    {
+      "id": "eve-donus",
+      "when": "On üç kişi gölgeleriyle birlikte köye döndüğünde",
+      "description": "Muhtar hasat payını ve ailesinin yadigârını verir.",
+      "xp": 4500,
+      "gp": 900,
+      "items": [{ "index": "cloak-of-elvenkind", "count": 1 }]
+    },
+    {
+      "id": "korunun-hakki",
+      "when": "Dava düştüğünde",
+      "description": "Kökbaba kendi dalından kesilmiş bir asa verir; Koru halkı bir çift çizme bırakır.",
+      "items": [
+        { "index": "staff-of-the-woodlands", "count": 1 },
+        { "index": "boots-of-elvenkind", "count": 1 }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "dava-duser",
+      "title": "Dava düşer",
+      "when": "Halaların hilesi mahkemede kanıtlandı.",
+      "outcome": "Kökbaba ilk kez sesini yükseltir. Halalar yüz yıl bataklığa bağlanır, on üç kişi gölgeleriyle eve yürür. Sınır taşları eski yerlerine, bu kez köylülerle Koru halkının eliyle birlikte dikilir.",
+      "sets": ["koru-davasi-dustu"],
+      "followUp": "Halalar yüz yıl bekleyebilir; ama grubun adını ezberlediler."
+    },
+    {
+      "id": "diyet",
+      "title": "Yedi fidan",
+      "when": "Kökbaba diyeti kabul etti.",
+      "outcome": "Köy her kesilen ağaç için yedi fidan diker ve bir kuşak boyunca Koru'dan tek dal almaz. Sanıklar döner. Halalar eli boş ama cezasız kalır ve gülümseyerek ayrılır.",
+      "sets": ["koruya-diyet-odendi"],
+      "followUp": "Yeni fenerin kerestesi başka yerden bulunmak zorunda."
+    },
+    {
+      "id": "golgesizler",
+      "title": "Gölgesizler",
+      "when": "Savunma yetersiz kaldı ya da saat doldu.",
+      "outcome": "Hüküm okunur. On üç kişi köye döner, sağ ve sessiz. Ertesi sabah güneş doğduğunda hiçbirinin gölgesi yoktur. Bataklıkta bir kazan kaynamaya başlar.",
+      "sets": ["golgeler-alindi"],
+      "followUp": "Gölgeler geri alınabilir mi? Halaların kazanı dolmadan belki."
+    },
+    {
+      "id": "balta-ve-ates",
+      "title": "Balta ve ateş",
+      "when": "Grup mahkemeye saldırdı ya da sanıkları zorla kaçırdı.",
+      "outcome": "Sanıkların bir kısmı kurtulur. Koru o gece kapanır: yollar düğümlenir, dere kurur. Yedisöğüt, yüz yıllık anlaşmanın bittiğini kuyusundan anlar.",
+      "sets": ["kokbaba-dusman"],
+      "followUp": "Koru'yla savaş: köy göç mü edecek, yoksa yeni bir anlaşma mı aranacak?"
+    }
+  ]
+}

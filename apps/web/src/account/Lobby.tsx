@@ -1,0 +1,419 @@
+import {
+  InviteSchema,
+  MAX_PARTY_NAME_LENGTH,
+  type AccountHome,
+  type AdventureSummary,
+  type CharacterSummary,
+  type HeroSummary,
+  type Invite,
+  type PartySummary,
+} from '@dnd/shared';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { classIcon, Icon } from '../components/Icon.tsx';
+import { fromServer, locale, t, tx } from '../i18n.ts';
+import { inviteLink, readInviteLink } from '../route.ts';
+import { inviteBase } from '../serverUrl.ts';
+import { accountApi, ApiError } from './api.ts';
+import type { StoredSession } from './session.ts';
+import './account.css';
+
+const DAY = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+const DAY_AND_TIME = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const day = (iso: string) => DAY.format(new Date(iso));
+
+/** What a player finds after signing in: parties to go on with, characters and past adventures. */
+export function Lobby(props: {
+  serverUrl: string;
+  session: StoredSession;
+  notice: string | null;
+  /** Goes to a table; the code is for one the player is not a member of yet. */
+  onPlay: (slug: string, signupCode?: string) => void;
+  onSignOut: (reason?: string) => void;
+}) {
+  const { serverUrl, session, notice, onPlay, onSignOut } = props;
+  const api = useMemo(() => accountApi(serverUrl, session.token), [serverUrl, session]);
+  const [home, setHome] = useState<AccountHome | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const report = useCallback(
+    (problem: unknown) => {
+      if (problem instanceof ApiError && problem.code === 'auth') onSignOut(problem.message);
+      else setError(problem instanceof ApiError ? problem.message : t('Beklenmeyen bir hata oldu. Yeniden dene.'));
+    },
+    [onSignOut],
+  );
+  const load = useCallback(() => {
+    setError(null);
+    return api.home().then(setHome, report);
+  }, [api, report]);
+  useEffect(() => void load(), [load]);
+
+  /** Runs one request at a time and shows what went wrong. */
+  const run = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (problem) {
+      report(problem);
+    }
+    setBusy(false);
+  };
+  const signOut = () => void api.logout().catch(() => {}).then(() => onSignOut());
+
+  return (
+    <div className="lobby">
+      <header className="lobby-head">
+        <h1>Tavernbox</h1>
+        <div className="lobby-user">
+          <Icon name="adventurer" />
+          <span>{session.username}</span>
+          <button type="button" className="ghost small" onClick={signOut}>
+            {t('Çıkış yap')}
+          </button>
+        </div>
+      </header>
+      {notice && <p className="notice">{notice}</p>}
+      {error && (
+        <p className="notice notice-warn lobby-error" role="alert">
+          <span>{error}</span>
+          {!home && (
+            <button type="button" className="ghost small" onClick={() => void load()}>
+              {t('Yeniden dene')}
+            </button>
+          )}
+        </p>
+      )}
+      {!home && !error && <p className="hint">{t('Yükleniyor…')}</p>}
+      {home && (
+        <main className="lobby-body">
+          <section aria-labelledby="lobby-parties">
+            <h2 id="lobby-parties">{t('Partilerim')}</h2>
+            {home.parties.length === 0 && (
+              <p className="hint">{t('Henüz bir partide değilsin. İlk partini kur ya da arkadaşının davet linkiyle onunkine katıl.')}</p>
+            )}
+            <div className="lobby-cards">
+              {home.parties.map((party) => (
+                <PartyCard
+                  key={party.id}
+                  party={party}
+                  base={inviteBase(home.publicUrl)}
+                  open={home.open}
+                  busy={busy}
+                  onPlay={() => onPlay(party.slug)}
+                  onInvite={(invite) => run(() => api.setInvite(party.id, invite).then(load))}
+                />
+              ))}
+            </div>
+            {home.openTables.length > 0 && (
+              <ul className="lobby-rows" aria-label={t('Katılabileceğin masalar')}>
+                {home.openTables.map((table) => (
+                  <li key={table.slug} className="panel">
+                    <div className="lobby-row-text">
+                      <strong>{table.name}</strong>
+                      <small>{t('Boş yer var')}</small>
+                    </div>
+                    <div className="lobby-row-actions">
+                      <button type="button" className="ghost small" disabled={busy} onClick={() => onPlay(table.slug)}>
+                        {t('Katıl')}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="lobby-forms">
+              <OneFieldForm
+                label={t('Yeni parti kur')}
+                placeholder={t('Partinin adı')}
+                action={t('Kur')}
+                maxLength={MAX_PARTY_NAME_LENGTH}
+                busy={busy}
+                onSubmit={(name) => run(async () => onPlay((await api.createParty(name)).slug))}
+              />
+              <OneFieldForm
+                label={t('Davet linkiyle katıl')}
+                placeholder={t('Arkadaşının gönderdiği link')}
+                action={t('Katıl')}
+                maxLength={500}
+                busy={busy}
+                onSubmit={(link) => {
+                  const invite = readInviteLink(link);
+                  if (!invite) return setError(t('Bu bir davet linki değil. Linkin tamamını yapıştır.'));
+                  const { url, route } = invite;
+                  const here = [window.location.origin, serverUrl, home.publicUrl].includes(url.origin);
+                  if (here) onPlay(route.slug!, route.signupCode);
+                  else window.location.assign(url);
+                }}
+              />
+            </div>
+          </section>
+
+          <section aria-labelledby="lobby-characters">
+            <h2 id="lobby-characters">{t('Karakterlerim')}</h2>
+            {home.characters.length === 0 ? (
+              <p className="hint">{t('Karakterini bir partinin masasında oluşturursun. Partiden çıkardığın karakter burada seni bekler.')}</p>
+            ) : (
+              <ul className="lobby-rows">
+                {home.characters.map((character) => (
+                  <CharacterRow
+                    key={character.id}
+                    character={character}
+                    parties={home.parties}
+                    busy={busy}
+                    onBring={(partyId) => void run(() => api.bringCharacter(partyId, character.id).then(load))}
+                    onDelete={() => void run(() => api.deleteCharacter(character.id).then(load))}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="lobby-adventures">
+            <h2 id="lobby-adventures">{t('Maceralarım')}</h2>
+            {home.adventures.length === 0 ? (
+              <p className="hint">{t('Oynadığın senaryolar, kahramanları ve tarihleriyle burada birikir.')}</p>
+            ) : (
+              <ul className="lobby-rows">
+                {home.adventures.map((adventure) => (
+                  <AdventureRow key={adventure.id} adventure={adventure} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </main>
+      )}
+    </div>
+  );
+}
+
+function Heroes({ heroes }: { heroes: readonly HeroSummary[] }) {
+  return (
+    <ul className="lobby-heroes">
+      {heroes.map((hero, index) => (
+        <li key={index}>
+          <Icon name={classIcon(hero.className)} />
+          <span>
+            {hero.name}{' '}
+            <small lang="en">
+              {hero.className} {hero.level}
+            </small>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PartyCard(props: {
+  party: PartySummary;
+  /** Where invitations point; null while the server cannot be reached from outside. */
+  base: string | null;
+  /** Whether the link alone is enough, without the table's code. */
+  open: boolean;
+  busy: boolean;
+  onPlay: () => void;
+  onInvite: (invite: Invite) => Promise<void>;
+}) {
+  const { party, base, open, busy, onPlay, onInvite } = props;
+  const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const copy = (link: string) => {
+    void navigator.clipboard?.writeText(link).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  const where = [party.adventure ?? t('Serbest oyun'), party.inCombat ? t('savaşın ortasında') : ''].filter(Boolean).join(' · ');
+
+  return (
+    <article className="panel lobby-party">
+      <div>
+        <h3>{party.name}</h3>
+        <p className="hint">{tx('Oyuncular: {join}', { join: party.members.join(', ') })}</p>
+      </div>
+      {party.characters.length > 0 && <Heroes heroes={party.characters} />}
+      {party.lastPlayedAt && (
+        <p className="lobby-where">
+          {where}
+          <small>{tx('Son oyun: {format}', { format: DAY_AND_TIME.format(new Date(party.lastPlayedAt)) })}</small>
+        </p>
+      )}
+      {party.lastStory && <blockquote>{party.lastStory}</blockquote>}
+      <div className="lobby-party-foot">
+        <button type="button" onClick={onPlay}>
+          {party.lastPlayedAt ? t('Devam et') : t('Masaya otur')}
+        </button>
+        <div className="lobby-row-actions">
+          {base && (
+            <button type="button" className="ghost" onClick={() => copy(inviteLink(base, party.slug, open ? null : party.signupCode))}>
+              {copied ? t('Kopyalandı') : t('Davet linkini kopyala')}
+            </button>
+          )}
+          {party.isFounder && !editing && (
+            <button type="button" className="ghost" onClick={() => setEditing(true)}>
+              {open ? t('Adres') : t('Adres ve kod')}
+            </button>
+          )}
+        </div>
+      </div>
+      {!base && party.isFounder && <p className="hint">{t('Arkadaşlarını çağırmak için kurulum kutusunda “Davet et”e bas; link orada hazır olur.')}</p>}
+      {editing && (
+        <InviteForm
+          party={party}
+          open={open}
+          busy={busy}
+          onCancel={() => setEditing(false)}
+          onSave={(invite) => void onInvite(invite).then(() => setEditing(false))}
+        />
+      )}
+    </article>
+  );
+}
+
+function InviteForm(props: { party: PartySummary; open: boolean; busy: boolean; onCancel: () => void; onSave: (invite: Invite) => void }) {
+  const { party, open, busy, onCancel, onSave } = props;
+  const [slug, setSlug] = useState(party.slug);
+  const [signupCode, setSignupCode] = useState(party.signupCode);
+  const checked = InviteSchema.safeParse({ slug, signupCode });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (checked.success) onSave(checked.data);
+  };
+  return (
+    <form className="lobby-invite" onSubmit={submit}>
+      <label>
+        {t('Masanın adresi')}
+        <span className="lobby-address">
+          <code>/games/</code>
+          <input value={slug} maxLength={40} autoCapitalize="none" spellCheck={false} autoComplete="off" onChange={(event) => setSlug(event.target.value)} />
+        </span>
+      </label>
+      {!open && (
+        <label>
+          {t('Kayıt kodu')}
+          <input value={signupCode} maxLength={20} spellCheck={false} autoComplete="off" onChange={(event) => setSignupCode(event.target.value)} />
+        </label>
+      )}
+      <p className={checked.success ? 'hint' : 'hint lobby-invite-problem'} role="status">
+        {checked.success ? t('Değiştirirsen eski davet linki çalışmaz. Masadaki oyuncular etkilenmez.') : fromServer(checked.error.issues[0]?.message ?? '')}
+      </p>
+      <div className="lobby-row-actions">
+        <button type="submit" className="small" disabled={busy || !checked.success}>
+          {t('Kaydet')}
+        </button>
+        <button type="button" className="ghost small" onClick={onCancel}>
+          {t('Vazgeç')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function OneFieldForm(props: {
+  label: string;
+  placeholder: string;
+  action: string;
+  maxLength: number;
+  busy: boolean;
+  onSubmit: (value: string) => void;
+}) {
+  const { label, placeholder, action, maxLength, busy, onSubmit } = props;
+  const [value, setValue] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (value.trim()) onSubmit(value.trim());
+  };
+  return (
+    <form className="panel lobby-form" onSubmit={submit}>
+      <label>
+        {label}
+        <input value={value} placeholder={placeholder} maxLength={maxLength} autoComplete="off" onChange={(event) => setValue(event.target.value)} />
+      </label>
+      <button type="submit" className="ghost" disabled={busy || !value.trim()}>
+        {action}
+      </button>
+    </form>
+  );
+}
+
+function CharacterRow(props: {
+  character: CharacterSummary;
+  parties: readonly PartySummary[];
+  busy: boolean;
+  onBring: (partyId: string) => void;
+  onDelete: () => void;
+}) {
+  const { character, parties, busy, onBring, onDelete } = props;
+  const [asking, setAsking] = useState(false);
+  const open = parties.filter((party) => party.characters.length < 4 && !party.inCombat);
+  return (
+    <li className="panel">
+      <Icon name={classIcon(character.className)} className="lobby-icon" />
+      <div className="lobby-row-text">
+        <strong>{character.name}</strong>
+        <small>
+          <span lang="en">
+            {character.className} {character.level}
+          </span>
+          {character.dead ? t(' · öldü') : ''} · {character.party ? character.party.name : t('bir partide değil')}
+        </small>
+      </div>
+      {!character.party && (
+        <div className="lobby-row-actions">
+          {asking ? (
+            <>
+              <span className="hint">{t('Kalıcı olarak silinsin mi?')}</span>
+              <button type="button" className="small" disabled={busy} onClick={onDelete}>
+                {t('Sil')}
+              </button>
+              <button type="button" className="ghost small" onClick={() => setAsking(false)}>
+                {t('Vazgeç')}
+              </button>
+            </>
+          ) : (
+            <>
+              {open.length > 0 && (
+                <select
+                  aria-label={t('{character} karakterini bir partiye ekle', { character: character.name })}
+                  value=""
+                  disabled={busy}
+                  onChange={(event) => onBring(event.target.value)}
+                >
+                  <option value="" disabled>
+                    {t('Partiye ekle…')}
+                  </option>
+                  {open.map((party) => (
+                    <option key={party.id} value={party.id}>
+                      {party.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button type="button" className="ghost small" onClick={() => setAsking(true)}>
+                {t('Sil')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function AdventureRow({ adventure }: { adventure: AdventureSummary }) {
+  const started = day(adventure.startedAt);
+  const ended = adventure.endedAt ? day(adventure.endedAt) : null;
+  return (
+    <li className="panel">
+      <div className="lobby-row-text">
+        <strong>{adventure.title}</strong>
+        <small>
+          {adventure.partyName} · {ended === null ? t('{started}, sürüyor', { started }) : ended === started ? started : `${started} – ${ended}`}
+        </small>
+      </div>
+      <Heroes heroes={adventure.heroes} />
+    </li>
+  );
+}

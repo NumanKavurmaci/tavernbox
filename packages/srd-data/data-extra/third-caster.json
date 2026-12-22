@@ -1,0 +1,92 @@
+[
+  {
+    "level": 3,
+    "extraCantrips": 0,
+    "preparedSpells": 3,
+    "slots": [
+      2,
+      0
+    ]
+  },
+  {
+    "level": 4,
+    "extraCantrips": 0,
+    "preparedSpells": 4,
+    "slots": [
+      3,
+      0
+    ]
+  },
+  {
+    "level": 5,
+    "extraCantrips": 0,
+    "preparedSpells": 4,
+    "slots": [
+      3,
+      0
+    ]
+  },
+  {
+    "level": 6,
+    "extraCantrips": 0,
+    "preparedSpells": 4,
+    "slots": [
+      3,
+      0
+    ]
+  },
+  {
+    "level": 7,
+    "extraCantrips": 0,
+    "preparedSpells": 5,
+    "slots": [
+      4,
+      2
+    ]
+  },
+  {
+    "level": 8,
+    "extraCantrips": 0,
+    "preparedSpells": 6,
+    "slots": [
+      4,
+      2
+    ]
+  },
+  {
+    "level": 9,
+    "extraCantrips": 0,
+    "preparedSpells": 6,
+    "slots": [
+      4,
+      2
+    ]
+  },
+  {
+    "level": 10,
+    "extraCantrips": 1,
+    "preparedSpells": 7,
+    "slots": [
+      4,
+      3
+    ]
+  },
+  {
+    "level": 11,
+    "extraCantrips": 1,
+    "preparedSpells": 8,
+    "slots": [
+      4,
+      3
+    ]
+  },
+  {
+    "level": 12,
+    "extraCantrips": 1,
+    "preparedSpells": 8,
+    "slots": [
+      4,
+      3
+    ]
+  }
+]

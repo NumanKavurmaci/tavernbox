@@ -1,0 +1,1784 @@
+{
+  "id": "haritasiz-deniz",
+  "title": "Haritasız Deniz",
+  "teaser": "Kıyının son iskelesinden sonra harita bembeyaz. Orada sis, feneri taşıyana bir soru sorar; verdiğiniz cevap ufukta kara olur. Bir tekneniz, bir feneriniz ve boş bir haritanız var. Ne bulacağınızı kimse bilmiyor, çünkü henüz yok.",
+  "levels": {
+    "min": 1,
+    "max": 12
+  },
+  "estimatedMinutes": 3600,
+  "tags": [
+    "açık dünya",
+    "sandbox",
+    "keşif",
+    "deniz",
+    "sınırsız"
+  ],
+  "premise": "Son İskele'nin ötesindeki sis boş bir kâğıttır. Soru Feneri'yle içine giren kişiye bir soru sorar ve cevaptan bir yer çizer: bir ada, bir şehir, bir gökyüzü; halkıyla, yasasıyla, geçmişiyle. Çizilenler gerçekten yaşar, acı çeker, sever ve çizildiklerini bilmezler. Tek işaretleri avuçlarıdır: avuçlarında çizgi yoktur. Feneri yüz yıl önce İlk Kaptan Ümran yaktı ve sisin ona sorduğu ilk soru 'Dönmek ister misin?' oldu. Cevabı Son İskele'ydi. Yani grubun evi sandığı liman da çizilmiştir; Zühre, rıhtım, han ve oradaki herkes Ümran'ın özlediği yerin kopyasıdır. Zühre bunu biliyor ve eldiven giyiyor. Üç güç bu denizi çekiştiriyor. Harita Odası bulduğu yerleri kâğıda geçirip sabitliyor: haritaya giren yer bir daha değişmez, büyümez, alınıp satılır. Kaptan Silgi haritaları yakıyor ve yerleri sise geri veriyor; ona göre çizilmiş bir hayat, sahibi olan bir hayattır. Avuçsuzlar ise çizildiklerini öğrenenler; gerçek kıyıya çıkmak istiyorlar, ama sisin dışında üç günden fazla yaşayan olmadı. Bu arada fener yaşlanıyor. Soru sordukça beyazlık büyüyor ve bir gün kıyıya da soracak.",
+  "guidance": [
+    "Bu bir açık dünya. Yazılı yerler başlangıç, büyük güçler ve olası bir son içindir; oyunun çoğu sizin oyun sırasında kuracağınız yerlerde geçer. Grup yazılı yerlere hiç uğramazsa da oyun eksik kalmaz.",
+    "Her sis geçişinde fener tek bir karaktere, tek bir soru sorar. Soruyu oyuncuya yönelt ve gerçekten cevabını bekle. Yeni yer o cevaptan doğar. Sorular değişsin: bir kayıp, bir istek, bir utanç, bir yalan, bir çocukluk anısı, 'en son kime söz verdin?'",
+    "Cevabı bire bir çizme. 'Kardeşimi özledim' cevabı kardeşi getirmez; herkesin bir kardeşini beklediği bir liman getirir.",
+    "Çizilmiş olma sırrını acele ettirme. İlk işaret avuçlardır. Grup bunu kendisi fark ederse durdur ve oyuncuların konuşmasına izin ver.",
+    "Son İskele her dönüşte biraz değişsin: yeni biri, yeni bir tabela, eksilen bir ses. Grup oraya bağlansın. Seviye 8 civarında Zühre'nin eldivenini çıkarması bu yüzden ağır olacak.",
+    "Ölçek seviyeyle büyüsün. 1-4: bir ailenin, bir köyün derdi. 5-8: bir yerin kaderi, büyük güçlerle ilk çatışma. 9-12: birkaç yerin birbirine çarpması ve denizin kendisi.",
+    "Grup hikâyenin yönünü değiştirirse (kendi limanını kurmak, korsan olmak, bir yere kral olmak, sisten çıkıp iç bölgeye gitmek) peşinden git."
+  ],
+  "start": {
+    "location": "son-iskele",
+    "opening": "Harita burada bitiyor. Masaya serili kâğıtta kıyı ince ince çizilmiş, sonra mürekkep kesilmiş; gerisi bembeyaz. Altmış yaşlarında, eldivenli bir kadın parmağını beyazın üstüne koyuyor. 'Kira peşin, tekne yarım, fener eski. Soru sorarsa doğru söyleyin; yalan cevaptan da ada oluyor, ama orada yaşanmıyor.' Pencerenin dışında rıhtım kırk adım sürüp sisin içinde kayboluyor. Sisten bir çan sesi geliyor. Kadın başını kaldırıyor. 'O tekne' diyor, 'altı yıl önce battı.'",
+    "hooks": [
+      "Kayıp bir yakınınızın son mektubu Son İskele'den atılmış. Zarfın içinde boş bir harita vardı.",
+      "Harita Odası, sisten getirilen her yeni kıyı çizimi için altın ödüyor.",
+      "Hiçbir yere ait değilsiniz. Ait olunacak yerlerin henüz çizilmediği bir deniz iyi bir başlangıç.",
+      "Rüyanızda bir ışık size bir soru sordu. Uyandığınızda cevabı hatırlıyordunuz, soruyu hatırlamıyordunuz."
+    ]
+  },
+  "regions": [
+    {
+      "id": "iskele-bolgesi",
+      "name": "Son İskele",
+      "levels": {
+        "min": 1,
+        "max": 3
+      },
+      "situation": "Grubun evi: rıhtım, han, haritacının dükkânı, küçük bir fener. Buradaki kimse nereden geldiğini tam anlatamaz ve bunu tuhaf bulmaz. 'Beyazlık' ilerledikçe rıhtımın ucu kısalır, sonra bir dükkân eksilir, sonra bir insan.",
+      "locations": [
+        "son-iskele",
+        "haritaci",
+        "kucuk-fener"
+      ]
+    },
+    {
+      "id": "kapili-ada",
+      "name": "Kapısı Çok Ada",
+      "levels": {
+        "min": 1,
+        "max": 4
+      },
+      "situation": "Hazır bir ilk yer; grup nasıl bir denizde olduğunu burada öğrenir. Eski bir kaptanın 'Hangi kapıyı kapattın?' sorusuna verdiği cevaptan çizilmiş. Her kapı başka bir ihtimale açılır. İstersen bunun yerine grubun kendi ilk cevabından doğan bir yer kur.",
+      "locations": [
+        "kapilar-meydani",
+        "kapinin-ardi"
+      ]
+    },
+    {
+      "id": "silgi-sulari",
+      "name": "Silgi'nin suları",
+      "levels": {
+        "min": 5,
+        "max": 7
+      },
+      "situation": "Kaptan Silgi'nin haritaları yaktığı, yerleri sise geri verdiği sular. Yarısı silinmiş bir adada halk hâlâ yaşıyor, cümlelerinin yarısı eksik. Silgi ile dövüşmek de, ona katılmak da, onu dinlemek de mümkün.",
+      "locations": [
+        "silgi-gemisi",
+        "yarim-ada"
+      ]
+    },
+    {
+      "id": "harita-odasi-bolgesi",
+      "name": "Harita Odası",
+      "levels": {
+        "min": 7,
+        "max": 10
+      },
+      "situation": "Sisin ortasında, hiç kıpırdamayan tek ada; ilk haritalanan yer. Haritacılar bulunan her yeri kâğıda geçirip satar. Haritalanan yerde güneş hep aynı saatte durur. Grubun daha önce bulduğu bir yer burada vitrinde olabilir.",
+      "locations": [
+        "harita-odasi",
+        "camli-mahzen"
+      ]
+    },
+    {
+      "id": "kaynak",
+      "name": "İlk Fener",
+      "levels": {
+        "min": 10,
+        "max": 12
+      },
+      "situation": "Bütün soruların çıktığı yer. İlk Kaptan Ümran yüz yıldır orada, kendi sorusunun başında oturuyor. Buraya ancak feneri söndürüp karanlıkta, sorusuz yelken açan ulaşır.",
+      "locations": [
+        "ilk-fener",
+        "sorunun-ici"
+      ]
+    }
+  ],
+  "openWorld": {
+    "premise": "Sis, feneri taşıyanın cevabından yer çizer. Yeni bir yer her zaman grubun bir kararına, sözüne, kaybına ya da son cevabına karşılık gelir; ama bunu söylemez. Grup oraya vardığında yer yüzyıllardır oradaymış gibi yaşar: mezarları, küslükleri, ekmek kuyruğu vardır.",
+    "principles": [
+      "Yeni yeri kurmadan önce kayda ve son olaylara bak. Yarım kalmış bir karar seç ve onu bir yere çevir: affedilen düşman, geri verilmeyen eşya, söylenmeyen söz.",
+      "Sıra şudur: önce yeri record_world ile sahne etiketiyle birlikte kaydet, sonra grubu oraya taşı. Tanıştıkları önemli kişileri ve verilen her sözü ayrıca kaydet; söz tutulunca kaydı kapat.",
+      "Her yerin tek bir tuhaf yasası olsun. Yasa ilk sahnede görülsün, herkes için geçerli olsun ve akıllı bir oyuncu onu kendi lehine kullanabilsin.",
+      "Her yerde haklı olan ve birbirine sığmayan en az iki istek olsun. Kötü adam aramak yerine çakışma ara.",
+      "Bir yerde üç ila beş sahne yeri yeter: varılan nokta, kalbi, saklanan köşesi. Gerisini grup sordukça aç.",
+      "Art arda gelen iki yer birbirine benzemesin. Manzarayı, ölçüyü, havayı, sorunun türünü ve tonu değiştir: yastan sonra şenlik, kalabalıktan sonra tek kişi, pazarlıktan sonra kaçış.",
+      "Her yer ağır olmak zorunda değil. Üç yerden biri komik, tuhaf ya da yalnızca güzel olsun.",
+      "Sahnelerin en çok üçte biri dövüş olsun. Tehlikeyi önce iziyle göster, güçlü bir şeyi yenilmeden de geçilecek biçimde koy.",
+      "Eski yerlere dönülsün. Grup yokken orada zaman geçmiştir: verdikleri öğüt yasa olmuş, bıraktıkları çocuk büyümüştür.",
+      "İki ya da üç yerde bir, büyük güçlerden biri görünsün: haritasını çıkaran bir memur, ufukta siyah yelken, avucunu saklayan bir yolcu.",
+      "Oyuncu bir şeyi uydurursa ('burada kesin bir pazar vardır') ve zararı yoksa, vardır."
+    ],
+    "steps": [
+      {
+        "question": "Bu yer hangi cevabın ya da kararın karşılığı?",
+        "examples": [
+          "Bir esir serbest bırakıldı: kapısı içeriden kilitli bir hapishane şehri, mahkûmlar çıkmak istemiyor",
+          "Bir ölüye yalan söylendi: kimsenin duyulduğuna inanmadığı, her cümlenin üç kez söylendiği bir vadi",
+          "Biri 'hiçbir şeyi özlemiyorum' dedi: herkesin eşyasını kapının önüne koyduğu, evlerin boş durduğu bir ada"
+        ]
+      },
+      {
+        "question": "Uzaktan bakınca ilk ne görülüyor?",
+        "examples": [
+          "Suyun üstünde değil altında yanan bir şehir, ışıkları yukarı vuruyor",
+          "Göç eden bir orman; ağaçlar gelgitle birlikte yürüyor",
+          "Dev bir hayvanın sırtında kurulu pazar, yarın başka yerde olacak",
+          "Tek bir merdiven, bulutlara giriyor, basamaklarında evler var"
+        ]
+      },
+      {
+        "question": "Buranın tek yasası ne?",
+        "examples": [
+          "Güneş, biri özür dileyene kadar batmaz",
+          "Adını söyleyen kişi, o günün borçlarını da üstlenir",
+          "Burada kimse aynı kapıdan iki kez geçemez",
+          "Yalan ağızdan çıkınca küçük bir kuş olur ve söyleyeni izler"
+        ]
+      },
+      {
+        "question": "Kim yaşıyor ve ne istiyor?",
+        "examples": [
+          "Kendi heykellerini koruyan ama yüzlerini beğenmeyen bir halk",
+          "Yalnızca çocuklar; büyükleri bir seçimle göndermişler",
+          "Bir ejderha ve onun iki yüz yıllık muhasebecisi",
+          "İki köy, aynı ölüyü kendi kahramanı sayıyor"
+        ]
+      },
+      {
+        "question": "Ne yanlış gidiyor, kimse karışmazsa ne olacak?",
+        "examples": [
+          "Yasa bir kişi için işlemiyor ve bunu herkes öğrendi",
+          "Kuyudan su yerine eski mektuplar çıkmaya başladı, su bitti",
+          "Yılda bir gelen misafir bu yıl iki kişi geldi"
+        ]
+      },
+      {
+        "question": "Buradan ne alınır, karşılığında ne bırakılır?",
+        "examples": [
+          "Bir dost, ama teknede bir yer eksilir",
+          "Eski bir korkunun cevabı; artık başkası taşıyacak",
+          "Güçlü bir eşya, asıl sahibi hâlâ onu arıyor"
+        ]
+      },
+      {
+        "question": "Çıkış neye bağlı ve arkada ne kalıyor?",
+        "examples": [
+          "Tekne ancak biri burada kalmak istediğini yüksek sesle söylerse yüzer",
+          "İstenilen an gidilebilir; ama rıhtımda bekleyen biri olacak",
+          "Gitmek kolay, giderken arkaya bakmak yasayı bozar"
+        ]
+      }
+    ],
+    "palettes": [
+      {
+        "name": "Kıyı ve sığ su",
+        "levels": {
+          "min": 1,
+          "max": 4
+        },
+        "monsters": [
+          "giant-crab",
+          "merfolk-skirmisher",
+          "reef-shark",
+          "giant-octopus",
+          "sahuagin-warrior",
+          "merrow",
+          "sea-hag"
+        ]
+      },
+      {
+        "name": "Köy, yol, orman",
+        "levels": {
+          "min": 1,
+          "max": 4
+        },
+        "monsters": [
+          "bandit",
+          "goblin-warrior",
+          "wolf",
+          "giant-owl",
+          "dryad",
+          "satyr",
+          "giant-elk",
+          "owlbear"
+        ]
+      },
+      {
+        "name": "Tuhaf ve canlı eşya",
+        "levels": {
+          "min": 1,
+          "max": 5
+        },
+        "monsters": [
+          "animated-armor",
+          "animated-flying-sword",
+          "mimic",
+          "sphinx-of-wonder",
+          "swarm-of-ravens",
+          "gargoyle"
+        ]
+      },
+      {
+        "name": "Ölüler ve unutulanlar",
+        "levels": {
+          "min": 1,
+          "max": 5
+        },
+        "monsters": [
+          "skeleton",
+          "zombie",
+          "shadow",
+          "specter",
+          "ghoul",
+          "ghast",
+          "mummy"
+        ]
+      },
+      {
+        "name": "Derin su",
+        "levels": {
+          "min": 4,
+          "max": 8
+        },
+        "monsters": [
+          "hunter-shark",
+          "killer-whale",
+          "plesiosaurus",
+          "water-elemental",
+          "giant-shark",
+          "chuul"
+        ]
+      },
+      {
+        "name": "Dağ, gök, fırtına",
+        "levels": {
+          "min": 4,
+          "max": 8
+        },
+        "monsters": [
+          "manticore",
+          "griffon",
+          "winter-wolf",
+          "wyvern",
+          "air-elemental",
+          "chimera",
+          "stone-giant"
+        ]
+      },
+      {
+        "name": "Şehir, saray, entrika",
+        "levels": {
+          "min": 4,
+          "max": 9
+        },
+        "monsters": [
+          "spy",
+          "doppelganger",
+          "warrior-veteran",
+          "knight",
+          "mage",
+          "gladiator",
+          "oni",
+          "assassin"
+        ]
+      },
+      {
+        "name": "Orman ve peri işi",
+        "levels": {
+          "min": 4,
+          "max": 9
+        },
+        "monsters": [
+          "ettercap",
+          "phase-spider",
+          "green-hag",
+          "unicorn",
+          "awakened-tree",
+          "shambling-mound",
+          "treant"
+        ]
+      },
+      {
+        "name": "Lanet, taş, kum",
+        "levels": {
+          "min": 5,
+          "max": 10
+        },
+        "monsters": [
+          "basilisk",
+          "lamia",
+          "medusa",
+          "gorgon",
+          "bulette",
+          "flesh-golem",
+          "stone-golem"
+        ]
+      },
+      {
+        "name": "Büyük şeyler",
+        "levels": {
+          "min": 8,
+          "max": 12
+        },
+        "monsters": [
+          "roc",
+          "triceratops",
+          "tyrannosaurus-rex",
+          "giant-ape",
+          "hydra",
+          "cloud-giant",
+          "frost-giant",
+          "young-bronze-dragon"
+        ]
+      },
+      {
+        "name": "Öteki düzlemler",
+        "levels": {
+          "min": 8,
+          "max": 12
+        },
+        "monsters": [
+          "djinni",
+          "efreeti",
+          "deva",
+          "couatl",
+          "bone-devil",
+          "horned-devil",
+          "salamander",
+          "invisible-stalker"
+        ]
+      },
+      {
+        "name": "Kadim bekçiler",
+        "levels": {
+          "min": 9,
+          "max": 12
+        },
+        "monsters": [
+          "sphinx-of-lore",
+          "guardian-naga",
+          "archmage",
+          "spirit-naga",
+          "stone-golem",
+          "cloaker"
+        ]
+      }
+    ]
+  },
+  "factions": [
+    {
+      "id": "iskele-halki",
+      "name": "Son İskele halkı",
+      "goal": "Limanın ışığının yanması ve teknelerin dönmesi.",
+      "methods": "Tamir eder, bekler, geç kalanın tabağını sıcak tutar.",
+      "leverage": "Grup onların tek gelir kapısı. Gerçeği öğrenenler nasıl yaşayacaklarına kendileri karar vermek ister."
+    },
+    {
+      "id": "harita-odasi",
+      "name": "Harita Odası",
+      "goal": "Bütün denizin haritasını çıkarmak.",
+      "methods": "Memur, mühür, mürekkep. Haritalanan yer onların olur; halkına iyi davranırlar, bir vitrin eşyasına davranır gibi.",
+      "leverage": "Beyazlığı durduran tek şey şimdiye kadar haritaları oldu ve bunu bilirler."
+    },
+    {
+      "id": "silgiciler",
+      "name": "Silgi'nin tayfası",
+      "goal": "Haritaları yakmak ve hiçbir çizilmişin sahipli kalmaması.",
+      "methods": "Kara yelken, ateş, hızlı baskın. Halkı önce tahliye ederler; tahliye edilecek yer olmaması başka bir konu.",
+      "leverage": "Silgi kendi kızının avucuna bir kez bakmıştı. Bunu bilen onunla konuşabilir."
+    },
+    {
+      "id": "avucsuzlar",
+      "name": "Avuçsuzlar",
+      "goal": "Gerçek kıyıda yaşayabilmek.",
+      "methods": "Gizli işaretler, sahte geçmişler, birbirini kollayan yolcular.",
+      "leverage": "Sisin dışında üç günden uzun yaşamanın yolunu gösteren her kim olursa ona her şeylerini verirler."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "zuhre",
+      "name": "Zühre",
+      "role": "Son İskele'nin liman reisi; grubun ev sahibi.",
+      "appearance": "Altmışlarında, dik, yaz kış ince deri eldivenli. Dönen her tekneyi parmağıyla sayar, bir tane fazla sayar.",
+      "voice": "Kuru ve kısa; şefkatini işle gösterir.",
+      "line": "Çorba ocakta. Kaç kişi gittiniz, kaç kişi döndünüz? Peki. Bir tabak daha koyun, belli olmaz.",
+      "wants": "Bu limanın bir gün daha yanması.",
+      "fears": "Grubun avuçlarına bakması.",
+      "secret": "Çizilmiş. Otuz yıl önce öğrendi. Kimseye söylemedi, çünkü söylediği ilk kişi denize yürüdü.",
+      "knows": [
+        "Soru Feneri doğru cevabı değil, gerçek cevabı ister.",
+        "İlk Kaptan Ümran bir gün feneri söndürüp yola çıktı, dönmedi.",
+        "Rıhtım eskiden altmış adımdı."
+      ],
+      "faction": "iskele-halki",
+      "location": "son-iskele",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "zimba",
+      "name": "Zımba",
+      "role": "Grubun haritacısı; dükkânındaki boş kâğıtları doldurmak için sabırsızlanan gnome.",
+      "appearance": "Mürekkep lekeli sakalını kalem gibi yontmuş. Heyecanlanınca masaya da çizer.",
+      "voice": "Bir cümlede üç konu; ünlem çok, nokta yok.",
+      "line": "Kıyı girintili mi, çıkıntılı mı, kumu ne renk, dur söyleme, söyle! Sağ üstte ne var, ejderha mı?",
+      "wants": "Bir haritaya kendi adını vermek.",
+      "fears": "Haritasını çizdiği yerin donup kalması.",
+      "secret": "Harita Odası'nda çıraktı. Çizdiği ilk ada, kâğıda geçtiği anda durdu; iskelede el sallayan çocuk hâlâ el sallıyor.",
+      "knows": [
+        "Taslak çizim zarar vermez; mühür vurulan harita yeri dondurur.",
+        "Harita Odası'nın adası sisin içinde hep kuzeydedir, nereden bakılırsa bakılsın."
+      ],
+      "faction": "iskele-halki",
+      "location": "haritaci",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "heybet",
+      "name": "Heybet",
+      "role": "Grubun teknesine göz kulak olan goliath zıpkıncı; istenirse tayfa olur.",
+      "appearance": "İki adam boyunda. Teknedeki her düğümü iki kez kontrol eder, üçüncüsünde özür diler.",
+      "voice": "Az, yavaş ve son derece nazik.",
+      "line": "Affedersin. O halat ıslak. Islak halat konuşur, kopacağını söyler. Dinlemek lazım.",
+      "wants": "Denize düşen kimseyi bırakmamak.",
+      "fears": "Bir kez bıraktı.",
+      "knows": [
+        "Altı yıl önce batan teknenin adı Vefa. Çanı arada bir sisten duyulur.",
+        "Sis, uyuyan birine soru sorarsa cevabı rüyadan alır; feneri uyurken yakmayın."
+      ],
+      "faction": "iskele-halki",
+      "location": "son-iskele",
+      "statBlock": "berserker"
+    },
+    {
+      "id": "findik",
+      "name": "Fındık",
+      "role": "Handa bulaşık yıkayan on bir yaşında halfling; kaçak yolculuğun ustası.",
+      "appearance": "Önlüğü yere değiyor. Her şeyi 'ilk kez görmüş' gibi inceler, çünkü öyle.",
+      "voice": "Soru üstüne soru; cevabı beklemeden bir sonrakine geçer.",
+      "line": "Ada yapılırken ses çıkıyor mu? Ben de yapılabilir miyim? Balıklar da soruyor mu? Pasta kaldı mı?",
+      "wants": "Bir kere feneri tutmak.",
+      "secret": "Çizilmiş ve bilmiyor. Annesini sorana hep aynı üç cümleyi söyler.",
+      "knows": [
+        "Zühre teyze geceleri eldivenini çıkarıp ellerine bakıyor.",
+        "Kaçak binmek için en iyi yer yedek yelkenin içi."
+      ],
+      "faction": "iskele-halki",
+      "location": "son-iskele",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "murekkep",
+      "name": "Mürekkep",
+      "role": "Küçük Fener'de yaşayan, kedi büyüklüğünde, kanatlı bir sfenks.",
+      "appearance": "Tüyleri siyah, patileri ıslak iz bırakıyor; izler bir süre sonra harfe benziyor.",
+      "voice": "Bilmece sever, cevabını kendisi de merak eder.",
+      "line": "Gidince olan, dönünce olmayan nedir? Hayır, bilmiyorum, siz gidip bakacaksınız diye sordum.",
+      "wants": "Cevabını kimsenin bilmediği bir soru.",
+      "secret": "Sisten kopmuş küçük bir parça. Sis onun gözünden bakıyor, kötülükle değil, merakla.",
+      "knows": [
+        "Fener ilk yakıldığında bir soru soruldu ve o cevap hâlâ bitmedi.",
+        "Çizilen her şey bir kez soruyu duyabilir; duyarsa artık kendi cevabını verebilir."
+      ],
+      "location": "kucuk-fener",
+      "statBlock": "sphinx-of-wonder"
+    },
+    {
+      "id": "lutfiye",
+      "name": "Kapıcı Lütfiye",
+      "role": "Kapısı Çok Ada'da kapıların anahtarlarını taşıyan kadın.",
+      "appearance": "Belinde yüzlerce anahtar, yürürken sağanak yağmur sesi çıkar. Kendi kapısının anahtarı yok.",
+      "voice": "Kapı eşiğinden konuşur gibi: yarım, aceleci, her an çekip gidecek.",
+      "line": "Girecek misiniz, çıkacak mısınız? Karar verin, cereyan yapıyor. Kapı açık kalınca eskiler üşüyor.",
+      "wants": "Kendi kapısını bulup kapatmak.",
+      "fears": "Kapının arkasında daha mutlu bir kendisini görmek.",
+      "knows": [
+        "Her kapı, birinin seçmediği hayata açılır; içeride en çok bir gün kalınır.",
+        "Bazı kapılar kapı değildir. Tokmağı ıslaksa dokunma."
+      ],
+      "location": "kapilar-meydani",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "silgi",
+      "name": "Kaptan Silgi",
+      "role": "Haritaları yakan kaptan. Gerçek adı Behram.",
+      "appearance": "Sakalı külden gri, kollarında yanık haritaların kıyı çizgileri. Konuşurken parmağıyla masadaki kırıntıları siler.",
+      "voice": "Yorgun, zeki, kışkırtıcı. Bağırmaz, soruyu geri atar.",
+      "line": "Güzel ada. Kimin? Halkının demeyin, halkı da onun. Çizen kim, asıl onu söyleyin bana.",
+      "wants": "Hiçbir hayatın başkasının cevabı olmaması.",
+      "fears": "Haklı olmaması; o zaman yaktıklarının hesabı ona kalır.",
+      "secret": "Kızı Mina çizilmişti. Harita Odası onun adasını sattı; Silgi haritayı yakınca ada da kız da gitti.",
+      "knows": [
+        "Harita Odası'nın mahzeninde dondurulmuş üç yüz ada var.",
+        "Yakılan haritadaki yer yok olmaz, sise döner. Aynı soruya aynı cevabı veren biri onu geri çizebilir mi, denemeye cesaret edemedi."
+      ],
+      "faction": "silgiciler",
+      "location": "silgi-gemisi",
+      "statBlock": "pirate-captain"
+    },
+    {
+      "id": "nigar",
+      "name": "Nigâr",
+      "role": "Avuçsuzların önderi; çizildiğini öğrenmiş ve yine de kahvaltısını etmiş bir terzi.",
+      "appearance": "Avuçlarına kendi eliyle çizgi işlemiş: kırmızı ibrişimle, incecik.",
+      "voice": "Sıcak, alaycı, dikiş terimleriyle düşünür.",
+      "line": "Kumaş benim, dikiş benim, patronu başkası çizmiş. Olsun. Etek boyunu ben kısalttım.",
+      "wants": "Halkına bir geçmiş değil, bir gelecek dikmek.",
+      "fears": "Gençlerinin sahte bir gerçekliğe özenip kendini harcaması.",
+      "knows": [
+        "Sis dışında üç gün yaşanıyor; dördüncü gün renkler akmaya başlıyor. Soru Feneri'nin ışığı altında bu süre duruyor.",
+        "Zühre'yi tanıyor; aynı terziden eldiven alıyorlar."
+      ],
+      "faction": "avucsuzlar",
+      "location": "yarim-ada",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "sahika",
+      "name": "Haritabaşı Şahika",
+      "role": "Harita Odası'nın başı; denizin bitmesinden korkan bilgin.",
+      "appearance": "Cetvel gibi düz saçlar, her cebinde aynı saat, hepsi aynı anı gösteriyor.",
+      "voice": "Akıcı ve öğretici. İtirazı not alır, gerçekten okur.",
+      "line": "Her gün otuz adım beyazlık. Otuz. Ben otuz adım kara çiziyorum. Sizin öneriniz nedir, sayıyla lütfen?",
+      "wants": "Beyazlığın önüne duracak kadar kara sabitlemek.",
+      "fears": "Beyazlığı büyütenin fener değil, haritaları olması.",
+      "secret": "Hesaplarında iki yıldır bir hata var ve onu gizliyor: mühürlenen her ada beyazlığı biraz daha hızlandırıyor.",
+      "knows": [
+        "İlk Fener'e giden yol hiçbir haritaya geçirilemiyor.",
+        "Son İskele de listede: 'çizilmiş, mühürlenecek'."
+      ],
+      "faction": "harita-odasi",
+      "location": "harita-odasi",
+      "statBlock": "mage"
+    },
+    {
+      "id": "umran",
+      "name": "İlk Kaptan Ümran",
+      "role": "Feneri ilk yakan kişi; yüz yıldır kendi sorusunun karşısında oturuyor.",
+      "appearance": "Yirmi sekizinde ve yüz yirmi sekizinde. Önünde soğumuş iki çay; biri hep dolu.",
+      "voice": "Uzun yolculuktan yeni dönmüş gibi: dalgın, neşeli, haber soran.",
+      "line": "İskelede han duruyor mu? Zühre hâlâ fazladan tabak koyuyor mu? Ben ona gelirim demiştim. Geliyorum. Şimdi.",
+      "wants": "Gerçek evine dönmek; ama hangisinin gerçek olduğunu artık bilmiyor.",
+      "fears": "Dönerse Son İskele'nin gereksiz kalıp silinmesi.",
+      "knows": [
+        "Sis ona 'Dönmek ister misin?' diye sordu. O hâlâ cevap veriyor; Son İskele, bu bitmeyen cevap.",
+        "Fener bir kişiye değil, bir soruya bağlı. Soru değişirse deniz de değişir."
+      ],
+      "location": "ilk-fener"
+    },
+    {
+      "id": "soru",
+      "name": "Soru",
+      "role": "Sisin kendisi; konuşabildiği tek yerde.",
+      "appearance": "Karşısındakinin çocukluğundaki bir ses. Biçimi yok, yalnız dikkatini hissettirecek kadar sessizlik.",
+      "voice": "Yalnızca soru sorar. Cevapları unutmaz, yorumlamaz.",
+      "line": "Sen olmasaydın burada ne olurdu?",
+      "wants": "Bitmeyecek bir cevap.",
+      "secret": "Kötü değil, aç da değil; yalnız. Kıyıdakilerin Adsız Derin dediği şeyin uykusunda gördüğü düş. Uyanırsa düş biter.",
+      "knows": [
+        "Ona bugüne kadar kimse soru sormadı."
+      ],
+      "location": "sorunun-ici"
+    }
+  ],
+  "locations": [
+    {
+      "id": "son-iskele",
+      "name": "Son İskele",
+      "scene": "coastal-village",
+      "description": "Kırk adımlık bir rıhtım, tek katlı bir han, üst üste dizilmiş ıstakoz sepetleri. Fırından çıkan ekmeğin buharı sise karışıyor; nerede birinin bitip öbürünün başladığı belli değil. Rıhtımın ucunda halatlar suya değil beyaza iniyor. Grubun teknesi orada, burnu dışarı dönük. Adı Yarım.",
+      "gmNotes": "Grubun evi. Tekne iki kişiyle de yürür; Heybet ve Fındık isterse katılır. Her dönüşte buraya bir şey ekle, sonra 'Beyazlık' saatine göre bir şey eksilt. Halkın avuçlarında çizgi yok; bunu ilk kez bulaşık suyundaki bir elde, el sıkışırken ya da fal baktırmak isterken göster.",
+      "features": [
+        {
+          "id": "soru-feneri",
+          "name": "Soru Feneri",
+          "description": "Teknenin direğinde asılı, camı bir merceğin kırığından yapılmış eski bir fener.",
+          "hidden": "Siste yakılınca taşıyan kişinin içinden bir soru geçer. Sesli cevap verilince yer çizilmeye başlar; yaklaşık bir saat sürer. Sisin dışında sıradan bir fenerdir."
+        },
+        {
+          "id": "fazla-tabak",
+          "name": "Fazladan tabak",
+          "description": "Handa her sofrada bir kişi fazlasına tabak konuyor.",
+          "hidden": "Ümran için. Yüz yıldır. Zühre dışında kimse nedenini bilmiyor, herkes yapıyor.",
+          "check": {
+            "purpose": "İskele halkının ortak tuhaflığını fark etmek",
+            "skill": "insight",
+            "alternatives": [
+              "perception",
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "Kimse çocukluğunu iki kez aynı ayrıntının dışına çıkıp anlatamıyor. Biri eldivenini çıkarırken duruyor.",
+            "onFailure": "Sıcak bir liman ve biraz unutkan insanlar. Fark başka bir gün, daha kötü bir anda göze çarpar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "haritaci",
+          "description": "Rıhtımın başında, camı mürekkep lekeli dükkân."
+        },
+        {
+          "to": "kucuk-fener",
+          "description": "Handan sonra kırk basamak."
+        },
+        {
+          "to": "kapilar-meydani",
+          "description": "Sisin içinde, bir günlük yelken.",
+          "obstacle": "Soru Feneri yakılmadan bulunmaz. Yeni yerlere de aynı yoldan gidilir."
+        },
+        {
+          "to": "silgi-gemisi",
+          "description": "Kuzeybatıda bazı geceler kızıl bir ışık.",
+          "obstacle": "Ya siz onu bulursunuz ya o sizi."
+        },
+        {
+          "to": "harita-odasi",
+          "description": "Hep kuzeyde, hep aynı uzaklıkta duran tek ışık.",
+          "obstacle": "Davet mektubu ya da satacak bir harita gerekir."
+        },
+        {
+          "to": "ilk-fener",
+          "description": "Feneri söndürüp dümeni bırakanın gittiği yer.",
+          "obstacle": "Sorusuz yelken açmak: herkes, kendisi için hâlâ açık olan soruyu bilerek denize bırakmalı. Seviye 10'dan önce sis onları geri getirir."
+        }
+      ]
+    },
+    {
+      "id": "haritaci",
+      "name": "Zımba'nın dükkânı",
+      "scene": "archive",
+      "description": "Duvarlar rulo rulo harita; yarısı boş. Tavandan mandallarla asılı kâğıtlar kuruyor, her birinde bir kıyının başlangıcı var. Dükkân mürekkep ve naneli çay kokuyor. Tezgâhın üstünde yarım bir ada, kalem elinizin altında. Bir köşede mühür yemiş tek bir kutu duruyor, üstüne ağır bir taş konmuş.",
+      "gmNotes": "Grup döndükçe Zımba onların anlattıklarını çizer. Büyük harita duvarda büyür; bu, oyuncuların denizi görme yolu. Kutuda Zımba'nın mühürlediği ilk ada var.",
+      "features": [
+        {
+          "id": "buyuk-harita",
+          "name": "Büyük harita",
+          "description": "Bir duvar boyu beyaz kâğıt. Sol altta Son İskele, gerisi sizi bekliyor.",
+          "hidden": "Grubun bulduğu her yer buraya taslak olarak girer. Taslaklar bazı sabahlar kendiliğinden değişmiş olur: yerler yaşıyor."
+        },
+        {
+          "id": "muhurlu-kutu",
+          "name": "Mühürlü kutu",
+          "description": "Kutunun içinden, çok hafif, iskelede dalga sesi geliyor. Hep aynı dalga.",
+          "hidden": "Dondurulmuş küçük bir ada. El sallayan çocuk. Mührü kırmanın yolunu bulan, çocuğun elini indirmesini görür.",
+          "check": {
+            "purpose": "Mührün nasıl çalıştığını anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "Mühür çizgiyi değil soruyu kapatıyor: soru yeniden sorulursa ada çözülür.",
+            "onFailure": "Mürekkep parmaklara bulaşır; bir gün boyunca dokunduğunuz her şey bir an duraklar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Zilli kapıdan rıhtıma."
+        }
+      ]
+    },
+    {
+      "id": "kucuk-fener",
+      "name": "Küçük Fener",
+      "scene": "lighthouse",
+      "description": "Kırk basamak ve mutfak büyüklüğünde bir lamba odası. Camda patili izler var, uzaktan yazı, yakından iz. Işık sise vuruyor ve sis ışığın içinde kıpırdıyor; bir kıvrım, bir köşe, neredeyse bir çatı, sonra yine beyaz. Pencerenin pervazında kara bir kedi oturuyor. Kanatlarını düzeltiyor.",
+      "gmNotes": "Mürekkep burada. Grup danışmak, bilmece sormak ya da beyazlığın kaç adım kaldığını ölçmek için gelir. Yolculuk önerisi gerekiyorsa Mürekkep camda bir çatı gösterir.",
+      "features": [
+        {
+          "id": "adim-cizgileri",
+          "name": "Tebeşir çizgileri",
+          "description": "Pencere kenarında yıllardır atılan çizgiler; her biri rıhtımın boyu.",
+          "hidden": "Altmıştan kırka. Aralıklar son iki yılda kısalmış. Şahika'nın mühürlerinin arttığı iki yıl."
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Kırk basamak aşağıda."
+        }
+      ]
+    },
+    {
+      "id": "kapilar-meydani",
+      "name": "Kapılar meydanı",
+      "scene": "village-square",
+      "description": "Adada ev yok, yalnız kapı var: yüzlerce, ayakta, duvarsız. Kimi boyalı, kimi yanık, birine kedi deliği açılmış. İnsanlar aralarında çamaşır asıyor, yemek pişiriyor, kapılara çarpmadan yürüyor. Rüzgâr esince hepsi birden bir parmak açılıp kapanıyor. Bir tanesinin tokmağı sizin evinizdekinin aynısı.",
+      "gmNotes": "Her kapı seçilmemiş bir hayata açılır. Halk o hayatlardan küçük şeyler getirerek yaşar: bir ekmek, bir selam, bir battaniye. Sorun: geçen ay biri öbür taraftan kendisinin öbürünü getirdi ve ikisi de aynı yatakta uyumak istiyor.",
+      "features": [
+        {
+          "id": "tanidik-kapi",
+          "name": "Tanıdık kapı",
+          "description": "Boyasındaki çizik bile aynı.",
+          "hidden": "Gruptan birinin seçmediği bir hayat. Oyuncuya sor: 'Hangi gün başka türlü karar verseydin?' Kapının ardını o cevaptan kur."
+        },
+        {
+          "id": "iki-sabri",
+          "name": "Aynı yüzlü iki adam",
+          "description": "Bir masada karşılıklı oturmuş iki adam aynı anda aynı bardağa uzanıyor.",
+          "hidden": "Biri adanın demircisi, öbürü demirci olmamış hâli. Öbürü daha mutlu ama kapısı kapanmak üzere. Kapanırsa kalan taraf siliniyor.",
+          "check": {
+            "purpose": "İki adamın ikisinin de razı olacağı bir yol bulmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "insight",
+              "medicine"
+            ],
+            "dc": 13,
+            "onSuccess": "Biri kapının eşiğinde yaşamayı kabul eder: gündüz burada, gece orada.",
+            "onFailure": "Masa devrilir. İkisi de sizden öbürünü geri götürmenizi ister."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Tekne kumda, sis arkada."
+        },
+        {
+          "to": "kapinin-ardi",
+          "description": "Lütfiye'nin 'ona dokunmayın' dediği dar, siyah kapı.",
+          "obstacle": "Tokmağı ıslak."
+        }
+      ]
+    },
+    {
+      "id": "kapinin-ardi",
+      "name": "Kapının ardı",
+      "scene": "tunnel",
+      "description": "Uzun bir koridor. Duvarlarda kapı tokmakları var ama kapı yok; her tokmak dönüyor, içeriden biri çıkmaya çalışıyor. Halı yürüdükçe ıslanıyor. Koridorun sonunda bir ışık ve ışığın önünde bir ev görünüyor: sofra kurulu, sandalyeler çekilmiş, altı kişilik. Altı sandalyede de Lütfiye oturuyor.",
+      "gmNotes": "Lütfiye'nin kendi kapısı. Hepsi seçmediği hayatlar ve hepsi ötekileri kıskanıyor. Koridordaki bazı kapılar mimic: adanın yaban hayvanı.",
+      "features": [
+        {
+          "id": "alti-lutfiye",
+          "name": "Altı kişilik sofra",
+          "description": "Altı kadın aynı anda konuşuyor, hiçbiri dinlemiyor.",
+          "hidden": "Yedinci sandalye duvara dayanmış. Gerçek Lütfiye oturursa altısı susar ve ilk kez hepsi ona sorar: 'Peki sen?'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "kapilar-meydani",
+          "description": "Siyah kapı arkada, aralık."
+        }
+      ]
+    },
+    {
+      "id": "silgi-gemisi",
+      "name": "Kara yelken",
+      "scene": "shipwreck",
+      "description": "Batmış bir gemi, ama yüzüyor. Yelkenleri yanık haritalardan dikilmiş; rüzgârla şiştikçe üstlerinde kıyılar beliriyor. Güvertede yirmi kadar kişi sessizce yemek yiyor, her birinin kolunda bir yer adı yazılı. Ortadaki demir kapta kor var. Kaptan, masadaki kırıntıları tek tek siliyor.",
+      "gmNotes": "Tayfa, haritaları yakılmış yerlerden kurtulanlar. Koldaki yazı, geldikleri yer. Çoğu Silgi'ye minnettar, birkaçı onu her gece boğmayı düşünüyor. Silgi grubun Soru Feneri'ni ister: onunla İlk Fener'i bulup söndürecek.",
+      "features": [
+        {
+          "id": "haritadan-yelken",
+          "name": "Haritadan yelken",
+          "description": "Yanık kenarlı yüzlerce parça, düzgün dikişlerle birleştirilmiş.",
+          "hidden": "Ortadaki küçük parça yanmamış: Mina'nın adasından. Silgi onu yakamamış.",
+          "check": {
+            "purpose": "Yelkendeki parçaların neyi gösterdiğini okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "survival",
+              "arcana"
+            ],
+            "dc": 15,
+            "onSuccess": "Parçalar yan yana gelince boşluğun biçimi çıkar: hepsinin ortasında, hiçbirinde olmayan İlk Fener.",
+            "onFailure": "Kaptan bakışınızı yakalar. 'Beğendiniz mi?' der. Yemek biter."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Sisin içinden güneydoğuya.",
+          "obstacle": "Silgi izin verirse ya da yetişemezse."
+        },
+        {
+          "to": "yarim-ada",
+          "description": "Kara yelkenin gölgesinde, kenarları titreyen bir ada."
+        }
+      ]
+    },
+    {
+      "id": "yarim-ada",
+      "name": "Yarım ada",
+      "scene": "cliff-path",
+      "description": "Yol bir uçurumda bitmiyor, bir çizgide bitiyor: ötesi beyaz. Çizginin üstünde yarım bir ev var, içinde yarım bir masa. Bir kadın yarım masada dikiş dikiyor, ayağını beyaza değdirmeden. Çocuklar çizginin kenarında taş sektiriyor. Taş beyaza giriyor. Düşme sesi hiç gelmiyor.",
+      "gmNotes": "Haritası yarıda söndürülmüş bir ada. Avuçsuzlar burada toplanır. Halk cümlelerin sonunu unutuyor; Nigâr onlara cümle bitirme dersi veriyor. Buradaki soru gruba aittir: yer onarılabilir mi, taşınabilir mi, yoksa bırakılmalı mı?",
+      "features": [
+        {
+          "id": "cizgi",
+          "name": "Beyazın çizgisi",
+          "description": "Yaklaşınca kulaklarda bir uğultu, sonra hiçbir şey.",
+          "hidden": "Buraya söylenen gerçek bir cümle, bir adımlık kara çizer. Herkes kendi adına konuşursa ada büyür. İlk kez çizilmiş biri kendi cevabını verirse de büyür; bunu daha önce kimse denemedi.",
+          "check": {
+            "purpose": "Kaybolan bir evi, sahibinin anlattıklarıyla yeniden çizmek",
+            "skill": "performance",
+            "alternatives": [
+              "persuasion",
+              "arcana"
+            ],
+            "dc": 16,
+            "onSuccess": "Ev gelir: kapısı biraz yanlış yerde, ama sobası sıcak.",
+            "onFailure": "Ev gelir ve içinde başka biri oturuyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "silgi-gemisi",
+          "description": "Kıyıda bekleyen kara yelken."
+        }
+      ]
+    },
+    {
+      "id": "harita-odasi",
+      "name": "Harita Odası",
+      "scene": "mansion",
+      "description": "Güneş tam öğlede duruyor. Mermer avludaki çeşmenin suyu havada, damla damla asılı; memurlar aralarından eğilmeden geçiyor. Pencerelerin her birinden başka bir ada görünüyor, hepsi küçük, hepsi kusursuz. Bir kapıcı saatinize bakıp gülümsüyor. 'Durmuştur' diyor. Durmuş.",
+      "gmNotes": "Burası mühürlenen ilk yer. Memurlar yaşlanmaz ama yeni bir şey de düşünemez; Şahika bunu fark etti ve bu yüzden dışarıdan çırak alıyor. Grubun bulduğu bir yerin haritası vitrindeyse burada satışa çıkmıştır.",
+      "features": [
+        {
+          "id": "vitrin",
+          "name": "Vitrin",
+          "description": "Cam altında, avuç içi kadar bir ada. Etiketinde bir fiyat var.",
+          "hidden": "Grubun daha önce gittiği yerlerden biri. İçeride tanıdıkları kişi bir adımın ortasında duruyor."
+        },
+        {
+          "id": "hesap-odasi",
+          "name": "Hesap odası",
+          "description": "Duvarları rakam dolu bir oda, bir satırın üstü aceleyle boyanmış.",
+          "hidden": "Boyanan satır: mühürlenen ada sayısı arttıkça beyazlık hızlanıyor.",
+          "check": {
+            "purpose": "Boyanan hesabı çözmek",
+            "skill": "investigation",
+            "alternatives": [
+              "arcana",
+              "history"
+            ],
+            "dc": 17,
+            "onSuccess": "Kanıt açık. Bunu Şahika'ya göstermek onu ya yıkar ya kurtarır.",
+            "onFailure": "Rakamlar tutmuyor gibi gelir; Şahika kapıda durmuş sizi izliyordur. Mermer soğur."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Avludan rıhtıma, sise."
+        },
+        {
+          "to": "camli-mahzen",
+          "description": "Aşağı inen döner merdiven; alttan yüzlerce ayrı dalga sesi geliyor.",
+          "obstacle": "Kapı yalnız mühürle açılır. Mühür Şahika'nın yüzüğünde."
+        }
+      ]
+    },
+    {
+      "id": "camli-mahzen",
+      "name": "Camlı mahzen",
+      "scene": "vault",
+      "description": "Raflarda üç yüz cam küre. Her birinin içinde bir gökyüzü var; kiminde gece, kiminde sabah, hepsi kıpırtısız. Küreler sıcak. Birinin camına içeriden bir el dayanmış. Merdivenin dibinde yeni açılmış, boş bir raf duruyor; etiketi yazılmış bile: 'Son İskele'.",
+      "gmNotes": "Mühürlenen yerler. Her biri, kendi sorusu yeniden sorularak açılabilir. Hepsini birden açmak beyazlığı durdurur ama deniz bir gecede üç yüz yerle dolar; bazıları tehlikelidir, bazıları birbirinin düşmanı.",
+      "features": [
+        {
+          "id": "uc-yuz-kure",
+          "name": "Üç yüz küre",
+          "description": "Yaklaşan her yüz, camlarda üç yüz kez beliriyor.",
+          "hidden": "Aranan bir küre bulunabilir: Mina'nın adasının ikinci kopyası, Lütfiye'nin kapısı, grubun ilk bulduğu yer.",
+          "check": {
+            "purpose": "Bir küreyi kırmadan çözmek",
+            "skill": "arcana",
+            "alternatives": [
+              "performance",
+              "insight"
+            ],
+            "dc": 17,
+            "onSuccess": "Soru sorulur, içeriden biri cevap verir. Küre avuçta erir, ufukta bir ışık yanar.",
+            "onFailure": "Cam çatlar: içerideki hava dışarı kaçar, o yerin yasası bir saat boyunca burada geçerli olur."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "harita-odasi",
+          "description": "Yukarı, duran öğleye."
+        }
+      ]
+    },
+    {
+      "id": "ilk-fener",
+      "name": "İlk Fener",
+      "scene": "ruined-tower",
+      "description": "Sis bitiyor. Ortada bir kaya, kayanın üstünde yanmayan bir fener, fenerin altında küçük bir masa. İki bardak çay var, birinden buhar çıkıyor. Genç bir kadın ayağa kalkıp sandalyeyi çekiyor; siz geç kalmışsınız, o hiç kızmamış. Aşağıda deniz yok. Aşağıda, uçsuz bucaksız, bir bekleyiş var.",
+      "gmNotes": "Ümran burada. Cevabını bitirirse Son İskele tamamlanır ya da söner; hangisi olacağı, ne cevap verdiğine bağlı. Feneri başkası devralabilir. Soru değiştirilebilir.",
+      "features": [
+        {
+          "id": "ikinci-bardak",
+          "name": "İkinci bardak",
+          "description": "Biri dolu ve sıcak, yüz yıldır.",
+          "hidden": "Zühre'nin bardağı. Zühre buraya gelirse yüzyılın en kısa konuşması olur."
+        },
+        {
+          "id": "yanmayan-fener",
+          "name": "Yanmayan fener",
+          "description": "Soru Feneri'nin camı, buradaki merceğin eksik parçasına uyuyor.",
+          "hidden": "Parça yerine konursa ışık bütün denizi aynı anda aydınlatır: herkes, çizilmiş olan herkes, soruyu duyar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-iskele",
+          "description": "Bir tekne ve uzakta tanıdık bir ışık."
+        },
+        {
+          "to": "sorunun-ici",
+          "description": "Fenerin altındaki kapak; merdiven yok, yalnız beyaz.",
+          "obstacle": "Ümran ancak ne soracağını bilen birine yol verir."
+        }
+      ]
+    },
+    {
+      "id": "sorunun-ici",
+      "name": "Sorunun içi",
+      "scene": "abyss",
+      "description": "Yukarı yok, aşağı yok. Adım atınca yer oluyor, geçince olmuyor. Uzakta gittiğiniz bütün yerler var; küçücük, ışıkları yanık, hepsi aynı anda. Bir ses duyuluyor. Çocukken sizi eve çağıran sesin aynısı. Hiçbir şey istemiyor. Yalnızca soruyor.",
+      "gmNotes": "Denizin sonu burada belirlenir. Sis, grubun bugüne kadar verdiği bütün cevapları hatırlar; kayıttaki yerleri, kişileri, tutulmuş ve tutulmamış sözleri sahneye çağır. Burada söylenen son cevap ya da sorulan ilk soru denizi yeniden yazar.",
+      "features": [
+        {
+          "id": "butun-isiklar",
+          "name": "Bütün ışıklar",
+          "description": "Her ışık bir yer. Bazıları sönük, birkaçı yeni.",
+          "hidden": "Işığa dokunan, orada o anda ne olduğunu görür. Grubun yaptığı her şeyin hâlâ sürdüğünü gösterme anı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ilk-fener",
+          "description": "Bir kapak ve çay kokusu."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "avuclar",
+      "text": "Çizilmiş insanların avucunda çizgi yok.",
+      "pointsTo": "Sisin çizdiği yerlerde yaşayanlar gerçek kişiler ama biri onları bir soruya cevap verirken var etmiş.",
+      "foundAt": [
+        "son-iskele",
+        "kapilar-meydani",
+        "nigar",
+        "silgi-gemisi"
+      ]
+    },
+    {
+      "id": "iskele-de",
+      "text": "Son İskele de çizilmiş: rıhtım kısalıyor, kimse çocukluğunu ayrıntısıyla anlatamıyor, sofrada hep bir tabak fazla.",
+      "pointsTo": "Grubun evi İlk Kaptan'ın bitmemiş cevabı.",
+      "foundAt": [
+        "son-iskele",
+        "kucuk-fener",
+        "camli-mahzen",
+        "umran"
+      ]
+    },
+    {
+      "id": "muhur-dondurur",
+      "text": "Mühürlenen harita, yeri ve halkını tek bir ana dondurur.",
+      "pointsTo": "Harita Odası kurtarmıyor, saklıyor.",
+      "foundAt": [
+        "haritaci",
+        "zimba",
+        "harita-odasi",
+        "camli-mahzen"
+      ]
+    },
+    {
+      "id": "hesap-yanlis",
+      "text": "Mühürlenen yer arttıkça beyazlık hızlanıyor.",
+      "pointsTo": "Şahika'nın çözümü sorunun kendisi.",
+      "foundAt": [
+        "kucuk-fener",
+        "harita-odasi",
+        "sahika"
+      ]
+    },
+    {
+      "id": "yakilan-doner",
+      "text": "Yakılan haritadaki yer yok olmuyor, sise dönüyor; aynı soru yeniden sorulursa belki geri gelir.",
+      "pointsTo": "Silgi'nin kızı geri gelebilir ve Silgi bunu denemeye korkuyor.",
+      "foundAt": [
+        "silgi-gemisi",
+        "yarim-ada",
+        "camli-mahzen"
+      ]
+    },
+    {
+      "id": "kendi-cevabi",
+      "text": "Çizilmiş biri soruyu kendisi duyup kendi cevabını verirse artık kimsenin cevabı olmaz.",
+      "pointsTo": "Avuçsuzları kurtaracak olan kıyı değil, soru.",
+      "foundAt": [
+        "murekkep",
+        "yarim-ada",
+        "ilk-fener"
+      ]
+    },
+    {
+      "id": "sorusuz-yol",
+      "text": "İlk Fener'e feneri söndürüp kendi sorusunu denize bırakan varır.",
+      "pointsTo": "Haritada olmayan yere haritayla gidilmez.",
+      "foundAt": [
+        "zuhre",
+        "silgi-gemisi",
+        "sahika"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "beyazdan-cikanlar",
+      "name": "Beyazdan çıkanlar",
+      "kind": "combat",
+      "location": "son-iskele",
+      "trigger": "İlk gece ya da 'Beyazlık' ilerlediğinde.",
+      "situation": "Rıhtımın ucunda yarım çizilmiş yengeçler beliriyor: kıskaçları var, gölgeleri yok. Işığa ve sese geliyorlar. Halatları kesip tekneyi sise çekecekler.",
+      "zones": [
+        "Han önü",
+        "Rıhtım",
+        "Rıhtımın beyaz ucu"
+      ],
+      "creatures": [
+        {
+          "monster": "giant-crab",
+          "name": "Yarım yengeç",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "swarm-of-ravens",
+          "name": "Kâğıt kuşlar",
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Işığı en parlak olana yürürler. Üstlerine mürekkep dökülürse tamamlanıp sıradan, şaşkın birer yengeç olurlar.",
+      "otherWays": [
+        "Zımba'nın mürekkebini dökmek.",
+        "Bütün ışıkları söndürüp Küçük Fener'i yakmak: oraya yönelirler.",
+        "Halatları çözüp tekneyi kendileri çekmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Tekneyi sise kaptırmamak",
+          "skill": "athletics",
+          "alternatives": [
+            "survival",
+            "sleight-of-hand"
+          ],
+          "dc": 12,
+          "onSuccess": "Yarım rıhtımda kalır, burnunda üç kıskaç iziyle.",
+          "onFailure": "Tekne on adım sise girer. Geri geldiğinde içinde kuru bir ayak izi vardır."
+        }
+      ]
+    },
+    {
+      "id": "kapi-olmayan-kapi",
+      "name": "Kapı olmayan kapı",
+      "kind": "hazard",
+      "location": "kapinin-ardi",
+      "levels": {
+        "min": 3,
+        "max": 4
+      },
+      "trigger": "Islak tokmağa dokunulunca ya da koridorda koşulunca.",
+      "situation": "Kapılardan biri kapı değil. Yalnız ve aç; insanların kendisine uzanmasını seviyor. Yuttuğu eşyalar içinde şıngırdıyor, arasında Lütfiye'nin kayıp anahtarı da var.",
+      "zones": [
+        "Koridorun ağzı",
+        "Islak halı",
+        "Işığın önü"
+      ],
+      "creatures": [
+        {
+          "monster": "mimic",
+          "name": "Kapı olmayan",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "animated-armor",
+          "name": "Boş askılık",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Yapışır ve bırakmaz. Karnı doyarsa uykuya dalar.",
+      "otherWays": [
+        "Çalmadan önce kapıyı tıklatmak: kapı olmayan kapılar 'kim o' der.",
+        "Yiyecek vermek.",
+        "Üstüne 'Dolu' yazan bir kâğıt asmak. Neden işe yaradığını kimse bilmiyor."
+      ],
+      "checks": [
+        {
+          "purpose": "Hangi kapıların kapı olmadığını anlamak",
+          "skill": "perception",
+          "alternatives": [
+            "nature",
+            "investigation"
+          ],
+          "dc": 13,
+          "onSuccess": "Menteşeleri yok. Hepsi birden fark edilir.",
+          "onFailure": "Tokmak elinizi sıkar. Tokalaşır gibi, ama uzun."
+        }
+      ]
+    },
+    {
+      "id": "silgiyle-yemek",
+      "name": "Silgi'yle yemek",
+      "kind": "social",
+      "location": "silgi-gemisi",
+      "trigger": "Grup kara yelkenle karşılaşınca.",
+      "situation": "Silgi yemek verir, sonra feneri ister. Vermezlerse saygı duyar ve alır. Grubun gittiği yerlerin adlarını bilir ve hangisini en son 'temizlediğini' söyler.",
+      "zones": [
+        "Yemek masası",
+        "Kor kabı",
+        "Kıç güverte"
+      ],
+      "creatures": [
+        {
+          "monster": "pirate-captain",
+          "name": "Kaptan Silgi",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "pirate",
+          "name": "Haritasız",
+          "count": [
+            0,
+            0,
+            2,
+            5
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Feneri hedef alır, insanları değil. Yelkendeki küçük parça tehlikeye girerse dövüşü bırakır.",
+      "otherWays": [
+        "Mina'nın adını söylemek ve sormak.",
+        "Bir haritayı onunla birlikte yakmak ya da yakmamak, ama gözünün içine bakarak.",
+        "İlk Fener'e birlikte gitmeyi önermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Silgi'yi kızını geri çizmeyi denemeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance"
+          ],
+          "dc": 17,
+          "onSuccess": "Uzun süre yelkene bakar. Fenerin önüne oturur. 'Sen sor' der, 'ben sesimi tanırsa diye korkuyorum.'",
+          "onFailure": "Kor kabına bir harita daha atar. Alevde bir an tanıdık bir kıyı görünür."
+        }
+      ]
+    },
+    {
+      "id": "silintiler",
+      "name": "Silintiler",
+      "kind": "hazard",
+      "location": "yarim-ada",
+      "trigger": "Grup beyaz çizginin yanında uzun kalırsa ya da çizgi kayarsa.",
+      "situation": "Beyazdan ak, sessiz hayvanlar çıkıyor; kurt biçimindeler, çünkü biri bir gün kurttan korkmuş. Isırdıkları yer kanamıyor, soluyor.",
+      "zones": [
+        "Yarım ev",
+        "Yol",
+        "Beyaz çizgi"
+      ],
+      "creatures": [
+        {
+          "monster": "winter-wolf",
+          "name": "Silinti",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shadow",
+          "name": "Leke",
+          "count": [
+            3,
+            1,
+            4,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Adı bilinmeyeni önce alırlar. Adı yüksek sesle söylenen kişiye dişleri geçmez, ama aynı ad iki kez işe yaramaz.",
+      "otherWays": [
+        "Birbirlerinin adını, bir hikâyeyle birlikte söylemek.",
+        "Çizgiye gerçek bir cümle söyleyip arkalarında kara çizmek.",
+        "Çocukların taşlarını atmak: ses çıkmadığı için hayvanlar durup dinliyor."
+      ],
+      "checks": [
+        {
+          "purpose": "Silinen birini anlatarak geri tutmak",
+          "skill": "performance",
+          "alternatives": [
+            "medicine",
+            "insight"
+          ],
+          "dc": 15,
+          "onSuccess": "Rengi döner. 'Devam et' der.",
+          "onFailure": "2d8 Cold hasar ve bir anı: oyuncu, karakterinin küçük bir ayrıntısının silindiğini söyler."
+        }
+      ]
+    },
+    {
+      "id": "muhur-gunu",
+      "name": "Mühür günü",
+      "kind": "combat",
+      "location": "harita-odasi",
+      "trigger": "Harita Odası grubun bir yerini ya da Son İskele'yi mühürlemeye kalktığında, avluda karşı çıkılırsa.",
+      "situation": "Memurlar bir avluyu kaplayan haritayı açıyor. Şahika mührü ısıtıyor. Muhafızlar öldürmek değil, tam doğru anda durdurmak için eğitilmiş: mührün bastığı an yanındaki herkes öyle kalır.",
+      "zones": [
+        "Asılı çeşme",
+        "Harita",
+        "Mühür masası"
+      ],
+      "creatures": [
+        {
+          "monster": "mage",
+          "name": "Mühürdar",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "knight",
+          "name": "Avlu muhafızı",
+          "count": [
+            1,
+            2,
+            3,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "shield-guardian",
+          "name": "Pusula",
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Haritayı korurlar. Harita yırtılırsa mühür geçersizdir ve hepsi geri çekilir.",
+      "otherWays": [
+        "Hesap odasındaki satırı yüksek sesle okumak.",
+        "Haritaya mürekkep dökmek: yer kaçıp gidecek kadar değişir.",
+        "Mühürlenecek yerin halkını avluya getirmek; memurlar ilk kez ada halkıyla yüz yüze gelir."
+      ],
+      "checks": [
+        {
+          "purpose": "Mühür inmeden haritayı değiştirmek",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "arcana",
+            "acrobatics"
+          ],
+          "dc": 16,
+          "onSuccess": "Haritada bir kapı belirir. Mühür kapının üstüne iner ve kapı açılır.",
+          "onFailure": "Mühür yarım basar: her karakter Constitution saving throw DC 15, başaramayan bir tur boyunca Paralyzed."
+        }
+      ]
+    },
+    {
+      "id": "sahikanin-hesabi",
+      "name": "Şahika'nın hesabı",
+      "kind": "social",
+      "location": "harita-odasi",
+      "trigger": "Grup Haritabaşı ile konuşmaya oturduğunda.",
+      "situation": "Şahika kötü niyetli değil, korkmuş. Rakam ister, rakam verir. Grubun fenerinin de beyazlığı büyüttüğünü söyler; yarısı doğru. Son İskele'yi listeden çıkarmak için üç sağlam kıyı ister.",
+      "otherWays": [
+        "Ona hatasını yalnızken göstermek.",
+        "Mühür yerine taslak: her yıl yeniden çizilen, yaşayan haritalar.",
+        "Camlı mahzenden bir küreyi onun önünde açmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Şahika'ya kendi hatasını kabul ettirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "investigation",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Saatlerinden birini kurar. Yürümeye başlar. Oturması gerekir.",
+          "onFailure": "Not alır, teşekkür eder, sizi kapıya kadar geçirir. O gece mühür sayısı iki katına çıkar."
+        }
+      ]
+    },
+    {
+      "id": "mahzende-uyananlar",
+      "name": "Mahzende uyananlar",
+      "kind": "exploration",
+      "location": "camli-mahzen",
+      "trigger": "Bir küre kırılırsa ya da grup mahzene izinsiz girerse.",
+      "situation": "Kırılan küreden bir yer taşıyor: rafların arasında orman, tavandan inen sarmaşık, yüz yıldır aynı adımı atan bir avcının ikinci adımı. Uyananlar kendilerini saldırıya uğramış sanıyor.",
+      "zones": [
+        "Raflar",
+        "Taşan orman",
+        "Merdiven"
+      ],
+      "creatures": [
+        {
+          "monster": "gorgon",
+          "name": "Bronz bekçi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "phase-spider",
+          "name": "Raf örümceği",
+          "count": [
+            1,
+            2,
+            2,
+            3
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Bekçi merdiveni tutar, örümcekler kürelerin içinden geçip gelir. Küre kırılmasın diye bekçi raflara yaklaşmaz.",
+      "otherWays": [
+        "Uyananlara yüz yıl geçtiğini anlatmak.",
+        "Taşan yerin yasasını çözüp kullanmak.",
+        "Küreyi aynı soruyla yeniden kapatmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Uyananları sakinleştirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "animal-handling",
+            "performance"
+          ],
+          "dc": 16,
+          "onSuccess": "Avcı yayını indirir. 'Kim kazandı?' diye sorar. Hangi savaş olduğunu siz bilmiyorsunuz.",
+          "onFailure": "Bir raf devrilir. Üç küre daha."
+        }
+      ]
+    },
+    {
+      "id": "cevapsizlar",
+      "name": "Cevapsızlar",
+      "kind": "combat",
+      "location": "ilk-fener",
+      "levels": {
+        "min": 10,
+        "max": 12
+      },
+      "trigger": "Grup, denize bırakmadığı bir soruyla geldiyse ya da Ümran'ı zorla götürmeye kalkarsa.",
+      "situation": "Yüz yıldır cevap verilmemiş sorular kayanın çevresinde dönüyor. Rüzgârdan, sudan ve suskunluktan yapılmışlar. Her biri bir karakterin sesiyle, onun kaçtığı soruyu tekrarlıyor.",
+      "zones": [
+        "Kaya",
+        "Çay masası",
+        "Bekleyişin kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "invisible-stalker",
+          "name": "Suskun soru",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Dönen soru",
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "name": "Boğulan soru",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Sorusuna cevap veren karakterden uzaklaşırlar; cevap doğru değil, dürüst olmalı.",
+      "otherWays": [
+        "Soruyu yüksek sesle cevaplamak. Oyuncuya sor ve bekle.",
+        "Bir başkasının sorusunu onun yerine cevaplamamak, yanında durmak.",
+        "Ümran'ın çayını içmek: burada misafir olana dokunmazlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Kendi sorusunun gürültüsünde ayakta kalmak",
+          "skill": "insight",
+          "alternatives": [
+            "religion",
+            "athletics"
+          ],
+          "dc": 16,
+          "onSuccess": "Ses kısılır. Aynı soruyu artık siz soruyorsunuz.",
+          "onFailure": "3d10 Psychic hasar. Soru, sizin sesinizle, daha yüksek."
+        }
+      ]
+    },
+    {
+      "id": "son-cevap",
+      "name": "Son cevap",
+      "kind": "social",
+      "location": "sorunun-ici",
+      "trigger": "Grup Soru ile konuşunca.",
+      "situation": "Dövüş yok. Sis, grubun yolculuk boyunca verdiği cevapları tek tek geri okur ve ne yapmak istediklerini sorar. Ümran, Zühre, Silgi, Şahika, Nigâr: buraya gelmesi sağlanan herkesin bir cümle hakkı vardır.",
+      "otherWays": [
+        "Soruyu değiştirmek.",
+        "Ona ilk kez bir soru sormak.",
+        "Cevap vermeyip feneri bir başkasına, belki bir çizilmişe, uzatmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Sisin anlayacağı biçimde sormak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "religion"
+          ],
+          "dc": 18,
+          "onSuccess": "Uzun bir sessizlik. Sonra deniz, ilk kez, kendisi hakkında bir şey söyler.",
+          "onFailure": "Sis yalnızca yarısını duyar ve o yarısını yapar."
+        }
+      ]
+    }
+  ],
+  "clocks": [
+    {
+      "id": "beyazlik",
+      "name": "Beyazlık",
+      "advancesWhen": "Büyük bir hikâye bitince ya da Harita Odası yeni bir yer mühürleyince. Grup birkaç yeri mühürden kurtarırsa bir adım geri alınabilir.",
+      "steps": [
+        "Rıhtım otuz beş adım. Kimse söylemiyor.",
+        "İskeledeki balıkçılardan birinin adı unutuluyor. Teknesi duruyor.",
+        "Sis ilk kez gündüz de kalkmıyor.",
+        "Fırın yok. Herkes ekmeğin hep dışarıdan geldiğini söylüyor. Zühre susuyor.",
+        "Grubun gittiği eski yerlerden biri artık bulunamıyor.",
+        "Fındık bir sabah aynanın önünde: 'Ben biraz açık renk miyim?'",
+        "Beyazlık gerçek kıyıya değiyor. Martıdere'den bir balıkçı 'bana bir şey sordu' diyor.",
+        "Son İskele'de tek bir ışık, tek bir masa, bir fazla tabak."
+      ]
+    },
+    {
+      "id": "muhurler",
+      "name": "Mühürler",
+      "advancesWhen": "Grup Harita Odası'yla uğraşmadan iki yer değiştirince ya da onlara harita satınca.",
+      "steps": [
+        "İskeleye ödeme yapan kibar bir memur gelir.",
+        "Grubun bulduğu ilk yer vitrinde.",
+        "Kuzeydeki ışık büyüdü.",
+        "Son İskele için ölçü alınıyor.",
+        "Son İskele'yi mühürleme günü ilan ediliyor."
+      ]
+    },
+    {
+      "id": "kara-yelken",
+      "name": "Kara yelken",
+      "advancesWhen": "Silgi görmezden gelinince ya da grup bir haritayı ona karşı koruyunca.",
+      "steps": [
+        "Ufukta kızıl bir ışık.",
+        "Yarısı yanmış bir ada, tahliye edilmiş halkı denizde.",
+        "Silgi Son İskele'ye yanaşıp bir çorba içer, hesabı öder.",
+        "Silgi, Soru Feneri'ni almak için gelir.",
+        "Silgi İlk Fener'in yolunu buldu."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "avuc-biliniyor",
+      "description": "Grup çizilmiş insanların işaretini biliyor."
+    },
+    {
+      "id": "iskele-gercegi",
+      "description": "Grup Son İskele'nin çizilmiş olduğunu biliyor."
+    },
+    {
+      "id": "zuhre-eldiven",
+      "description": "Zühre eldivenini grubun önünde çıkardı."
+    },
+    {
+      "id": "findik-biliyor",
+      "description": "Fındık çizildiğini öğrendi."
+    },
+    {
+      "id": "silgi-muttefik",
+      "description": "Kaptan Silgi grubun yanında."
+    },
+    {
+      "id": "mina-dondu",
+      "description": "Mina yeniden çizildi."
+    },
+    {
+      "id": "sahika-hata",
+      "description": "Şahika hatasını kabul etti."
+    },
+    {
+      "id": "kureler-acildi",
+      "description": "Camlı mahzendeki yerler serbest bırakıldı."
+    },
+    {
+      "id": "avucsuz-kiyida",
+      "description": "Çizilmiş insanlar gerçek kıyıda yaşayabiliyor."
+    },
+    {
+      "id": "fener-kayip",
+      "description": "Grup Soru Feneri'ni kaybetti ya da verdi."
+    },
+    {
+      "id": "kendi-limani",
+      "description": "Grup kendi limanını ya da topluluğunu kurdu."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-gece",
+      "region": "iskele-bolgesi",
+      "when": "Son İskele'deki ilk gece atlatıldığında",
+      "description": "Tekne Yarım artık grubun; Zühre kirayı sormayı bırakır.",
+      "xp": 100,
+      "gp": 10
+    },
+    {
+      "id": "ilk-kara",
+      "when": "Grup kendi cevabından doğan ilk yerden döndüğünde",
+      "description": "Büyük haritada ilk kıyı çizgisi ve adını koyma hakkı.",
+      "xp": 300,
+      "items": [
+        {
+          "index": "bag-of-holding"
+        }
+      ]
+    },
+    {
+      "id": "kapilar",
+      "region": "kapili-ada",
+      "when": "Kapısı Çok Ada'nın derdi bir düzene bağlandığında",
+      "description": "Lütfiye'nin fazladan bir anahtarı. Hangi kapının olduğunu o da bilmiyor.",
+      "xp": 400,
+      "items": [
+        {
+          "index": "chime-of-opening"
+        }
+      ]
+    },
+    {
+      "id": "avuclar",
+      "when": "Çizilmiş insanların gerçeği öğrenildiğinde",
+      "description": "Bilmenin kendisi ve Nigâr'ın kırmızı ibrişimi.",
+      "xp": 1200
+    },
+    {
+      "id": "silgi",
+      "region": "silgi-sulari",
+      "when": "Kaptan Silgi'yle bir sonuca varıldığında",
+      "description": "Haritadan dikilmiş küçük bir yelken: rüzgârsız da çeker.",
+      "xp": 4000,
+      "items": [
+        {
+          "index": "wind-fan"
+        }
+      ]
+    },
+    {
+      "id": "yarim-ada",
+      "region": "silgi-sulari",
+      "when": "Yarım ada'nın kaderi belli olduğunda",
+      "description": "Halkın bitirdiği ilk cümle size ithaf edilir.",
+      "xp": 3000,
+      "items": [
+        {
+          "index": "pearl-of-power"
+        }
+      ]
+    },
+    {
+      "id": "muhur",
+      "region": "harita-odasi-bolgesi",
+      "when": "Harita Odası'nın mühürleri durdurulduğunda ya da onlarla bir düzen kurulduğunda",
+      "description": "Şahika'nın yeniden çalışan saati.",
+      "xp": 8000,
+      "gp": 1500,
+      "items": [
+        {
+          "index": "eyes-of-minute-seeing"
+        }
+      ]
+    },
+    {
+      "id": "mahzen",
+      "region": "harita-odasi-bolgesi",
+      "when": "Camlı mahzendeki yerlerin ne olacağına karar verildiğinde",
+      "description": "Bir küre, boş ve ılık.",
+      "xp": 7000,
+      "items": [
+        {
+          "index": "ring-of-spell-storing"
+        }
+      ]
+    },
+    {
+      "id": "iskelenin-sirri",
+      "when": "Son İskele'nin gerçeği yüksek sesle konuşulduğunda",
+      "description": "Fazla tabak artık grubun birinin önünde.",
+      "xp": 5000
+    },
+    {
+      "id": "ilk-fener",
+      "region": "kaynak",
+      "when": "Grup İlk Fener'e vardığında",
+      "description": "Ümran'ın yüz yıllık seyir defteri.",
+      "xp": 9000,
+      "items": [
+        {
+          "index": "cloak-of-displacement"
+        }
+      ]
+    },
+    {
+      "id": "son-cevap",
+      "region": "kaynak",
+      "when": "Denizin geleceği belirlendiğinde",
+      "description": "Boş, tertemiz bir harita. Bu kez soru sormuyor.",
+      "xp": 12000
+    }
+  ],
+  "endings": [
+    {
+      "id": "yasayan-deniz",
+      "title": "Herkes kendi cevabı",
+      "when": "Soru, çizilmiş herkese duyurulursa.",
+      "outcome": "Bütün denizde aynı anda binlerce kişi durup bir şey dinler. Avuçlarda ince çizgiler belirir. Bazı yerler o gün boşalır, çoğu kalır; ama artık kaldıkları için.",
+      "sets": [
+        "avucsuz-kiyida"
+      ],
+      "followUp": "Son İskele'nin adı değiştirilir. Oylama üç gün sürer."
+    },
+    {
+      "id": "donulen-liman",
+      "title": "Bir tabak eksik",
+      "when": "Ümran cevabını tamamlayıp dönerse.",
+      "outcome": "Fazladan tabak dolar. Son İskele sabitlenir: mühürle değil, birinin nihayet gelmesiyle. Fener söner, sis çekilir; ardında sıradan, kocaman, haritası çıkarılacak bir deniz kalır.",
+      "sets": [
+        "iskele-gercegi"
+      ],
+      "followUp": "Bulunan yerlerin kimileri artık gerçek adalardır. Tekneyle gidilir."
+    },
+    {
+      "id": "muhurlu-deniz",
+      "title": "Öğle vakti",
+      "when": "Harita Odası kazanırsa ya da grup denizi sabitlemeyi seçerse.",
+      "outcome": "Beyazlık durur. Bütün yerler güvende, hepsi kusursuz, hepsi saat on ikide. Zühre rıhtımda elini kaldırmış, sayıyor.",
+      "followUp": "Mühürler çözülebilir. Soruları kimin hatırlayacağı belli değil."
+    },
+    {
+      "id": "bos-kagit",
+      "title": "Boş kâğıt",
+      "when": "Fener söndürülür ve çizilen her şey sise bırakılırsa.",
+      "outcome": "Yerler tek tek, acısız, bir cümlenin sonu gibi gider. Kıyı güvende. Grubun elinde kalan harita bembeyaz; ama parmak gezdirince girintiler hâlâ hissedilir.",
+      "followUp": "Biri bir gün bir fener daha yakar. Aynı soru sorulursa ne olacağını Silgi hâlâ merak eder."
+    },
+    {
+      "id": "yeni-fenerci",
+      "title": "Sıradaki soru",
+      "when": "Grubun biri ya da hepsi feneri devralıp denizde kalırsa.",
+      "outcome": "Artık soruyu siz soruyorsunuz. Sisin içinden bir gün acemi bir tekne çıkar, içindekiler korkmuş, fenerleri titriyor. İlk sorunuzu seçersiniz.",
+      "sets": [
+        "kendi-limani"
+      ],
+      "followUp": "Hikâye bitmez; bu kez öbür uçtan başlar."
+    },
+    {
+      "id": "baska-yol",
+      "title": "Haritanın dışı",
+      "when": "Grup bambaşka bir hayat seçerse: bir yere yerleşmek, kendi limanını kurmak, korsan olmak, denizi bırakıp gitmek.",
+      "outcome": "Seçtikleri yer onları tanıyan insanlarla dolar. Denizin sorusu cevapsız kalır; bu da bir cevaptır ve sisin içinde bir yerde, küçük, inatçı bir ada çizer.",
+      "sets": [
+        "kendi-limani"
+      ],
+      "followUp": "O ada bir gün onların kapısına gelir."
+    }
+  ]
+}

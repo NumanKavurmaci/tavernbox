@@ -1,0 +1,2103 @@
+{
+  "id": "kirk-gun",
+  "title": "Kırk Gün",
+  "teaser": "On dokuz yıldır kimsenin gecelemediği bir balıkçı köyü. Eski kanun açık: feneri kırk gece söndürmeden yakan, köyün sahibi olur. Bir avuç evsiz aile arabalarını yükledi; yanlarında feneri yakacak ve kapıyı tutacak birileri lazım.",
+  "levels": {
+    "min": 1,
+    "max": 5
+  },
+  "estimatedMinutes": 1080,
+  "tags": [
+    "uzun",
+    "serbest",
+    "köy kurma",
+    "deniz",
+    "gizem"
+  ],
+  "premise": "Çakılağzı on dokuz yıl önce, Ringa Gecesi'nde öldü. Altmış iki kişi on bir tekneyle denizdeyken Eğri Fener gece yarısı söndü ve tekneler Ringa Sığlığı'nda parçalandı. Fener kaza ile sönmedi: köyün alacaklısı Rüstem Karaca, kılavuz kaptan Kadem'e otuz altın verip yağ fıçısını bir gece geciktirmesini istedi; köy korkup borç senedini imzalayacaktı. Kadem fıçıyı getirdi ama içine su katılmış olduğunu söylemedi. O gece kendi oğlu Emre de bir tekneye gizlice binmişti; Kadem bunu bugün bile bilmiyor, oğlunun kıyıdan kaçtığını sanıyor. Şimdi Kadem, yerleşimcilerin en çalışkan ustası. Fener yeniden yanınca denizde yolunu yitiren altmış iki kişi ışığı görüyor ve her gece eve dönüyor. Kötülük için gelmiyorlar: kendi kapılarını çalıyorlar. Muhtar Ayten yoklamayı kapatmadan hiçbiri gidemez, yoklama ise kapanmıyor, çünkü denizde altmış üç kişi var ve bir ad listede yok. Karaca ailesi köyü karanlık tuttuğu sürece kanunen de elinde tutuyor; limanı kaçakçı Palamut'a kiralıyor. Taş ocağındaki goblinler ise on dokuz yıldır buranın komşusu ve fenerin merceği onların ocağında asılı.",
+  "guidance": [
+    "Bu bir köy kurma hikâyesi. Kırk gün boyunca ne yapılacağına grup karar verir: yağ, mercek, erzak, komşular, geçmiş, savunma. Her gidiş dönüş birkaç gün sürer; 'Kırk Gün' saatini buna göre ilerlet ve kalan günü söyle.",
+    "Köy her dönüşte değişmiş olsun: tamir edilmiş bir çatı, ilk ekmek, bir kavga, yeni bir kapı. Grubun getirdiği her şey köyde bir işe yarasın.",
+    "Geri gelenler canavar gibi değil, evine geç kalmış insanlar gibi davranır. İlk gece korkutucu olsun, sonraki gecelerde ayrıntılar insanlaşsın: ayağını silen, ağı omzunda olan, çocuğunu soran.",
+    "Kadem'i ilk günden sevdir. Çalışkandır, şakacıdır, geceleri uyumaz. Sırrını ele veren şeyler küçük olsun.",
+    "Oyuncular köye yeni ev, yeni kural, yeni komşu eklemek isterse ekle. Uydurduğun kişileri bir isim ve bir istekle kaydet.",
+    "Goblinler de, kaçakçılar da, Karacalar da köyün komşusu olabilir. Kimin kapıda durduğunu grup belirler."
+  ],
+  "start": {
+    "location": "meydan",
+    "opening": "Üç vuruş. Durdu. Üç vuruş daha. Çakılağzı'nda bu gece yakılan ilk ocağın başında herkes kapıya bakıyor: yirmi iki yerleşimci, bir keçi, siz. Fener iki saat önce, on dokuz yıl sonra ilk kez yandı. Kapının altından içeri deniz suyu sızıyor. Hasene, kucağındaki çocuğu geriye verip eline maşayı alıyor. Komşu evin kapısından da vuruşlar başladı; o evde kimse yok. Dışarıdaki, kısık bir sesle, içeridekilerin hiçbirine ait olmayan bir ad söylüyor.",
+    "hooks": [
+      "Yerleşimciler sizi kırk gece için tuttu: kişi başı on altın ve köyde kapısı olan bir ev.",
+      "Kendi köyünüz de feneri sönünce boşaldı. Birinin geri döndüğünü görmek istiyorsunuz.",
+      "Bir yakınınız Ringa Gecesi'nde kaybolan teknelerden birindeydi.",
+      "Mizan'ın tapınağı, kırk gecenin tanığı olarak sizi gönderdi: fener sönerse bunu da siz yazacaksınız."
+    ]
+  },
+  "regions": [
+    {
+      "id": "koy",
+      "name": "Çakılağzı",
+      "levels": {
+        "min": 1,
+        "max": 2
+      },
+      "situation": "Yerleşimcilerin köyü ve grubun evi. Fener her gece yanmalı. Geri gelenler her gece biraz daha kalabalık gelir. Grup uzaktayken köy kendi başına karar verir: kapı açar, kavga eder, söz verir.",
+      "locations": [
+        "meydan",
+        "egri-fener",
+        "iskele"
+      ]
+    },
+    {
+      "id": "sazlik",
+      "name": "Kandil Sazlığı",
+      "levels": {
+        "min": 2,
+        "max": 3
+      },
+      "situation": "Köyün kuzeyindeki tuzlu bataklık. Burada yanan bir ot yetişir; bilen onu fener yağına çevirir. Batık değirmende yaşayan yalancı bir ışık, Eğri Fener yandığından beri aç kaldı: artık yolcuları değil, köyün çocuklarını çağırıyor.",
+      "locations": [
+        "isli-kulubesi",
+        "batik-degirmen"
+      ]
+    },
+    {
+      "id": "ocak",
+      "name": "Çıngırak Ocağı",
+      "levels": {
+        "min": 2,
+        "max": 3
+      },
+      "situation": "Terk edilmiş taş ocağında kırk goblin yaşar. On dokuz yıldır boş köyü ambarları sayarlar. Fenerin merceğini parlak diye almışlar; şimdi mağaralarının güneşidir, altında mantar ve bebek büyütürler. Grup gelmezse gece köye inip kendi mallarını, yani köyün kapılarını sökmeye başlarlar.",
+      "locations": [
+        "ocak-agzi",
+        "buyuk-kovuk"
+      ]
+    },
+    {
+      "id": "karaca",
+      "name": "Karaca Çiftliği",
+      "levels": {
+        "min": 3,
+        "max": 4
+      },
+      "situation": "Yarım gün içeride, zeytinlikler ve taş duvarlar. Köyün borç senetleri burada durur. Nermin Karaca kırk gecenin dolmasını istemez ama babasının ne yaptığını da bilmez. Grup gelmezse önce elçi, sonra Dursun Çavuş'un adamlarını gönderir.",
+      "locations": [
+        "zeytin-yolu",
+        "ciftlik",
+        "kayit-odasi"
+      ]
+    },
+    {
+      "id": "ringa",
+      "name": "Ringa Sığlığı",
+      "levels": {
+        "min": 4,
+        "max": 5
+      },
+      "situation": "Köyün açığında, on bir teknenin yattığı sığlık. Yoklama burada her gece yeniden başlar ve her gece aynı adda durur. Fener yandıkça buradan köye yürüyenler artar; kırkıncı gece hepsi birden gelecek.",
+      "locations": [
+        "siglik",
+        "batik-filo",
+        "muhtar-teknesi"
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "yerlesimciler",
+      "name": "Yerleşimciler",
+      "goal": "Kırk geceyi doldurup köyün sahibi olmak.",
+      "methods": "Çalışırlar, tartışırlar, oylarlar. Dövüşmeyi bilmezler ama kapı tutarlar.",
+      "leverage": "Gidecek başka yerleri yok; adil görünen her anlaşmayı dinlerler."
+    },
+    {
+      "id": "geri-gelenler",
+      "name": "Geri gelenler",
+      "goal": "Kendi evlerine girmek ve yoklamanın kapanması.",
+      "methods": "Kapılarını çalar, adlarını söylerler. Kapı açılıp yüzlerine 'sen kimsin' denirse ya da fener sönerse öfkelenirler.",
+      "leverage": "Adıyla çağrılan durur. Evinde kendisine bir yer ayrıldığını gören o gece dönüp gider."
+    },
+    {
+      "id": "cingirakli",
+      "name": "Çıngıraklılar",
+      "goal": "Ocaklarının ışığını kaybetmemek ve kimsenin kölesi olmamak.",
+      "methods": "Pusu, gürültü, hırsızlık; ama verdikleri sözü çıngırağa bağlar ve tutarlar.",
+      "leverage": "Mercek yerine onlara aynı işi görecek bir ışık bulunursa merceği verirler."
+    },
+    {
+      "id": "karacalar",
+      "name": "Karaca ailesi",
+      "goal": "Çakılağzı'nın karanlık kalması ve kira geliri.",
+      "methods": "Önce kanun, sonra para, sonra Dursun Çavuş.",
+      "leverage": "Ringa Gecesi'nin gerçeği. Nermin Hanım ailesinin adını topraktan çok önemser."
+    },
+    {
+      "id": "palamutcular",
+      "name": "Palamut'un tayfası",
+      "goal": "Karanlık ve sessiz bir liman.",
+      "methods": "Gece gelir, gece giderler. Kavga zarar demektir.",
+      "leverage": "Köyde bir iskele hakkı verilirse Karacalar'a kira ödemekten kurtulurlar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "hasene",
+      "name": "Hasene",
+      "role": "Yerleşimcilerin önderi; üç çocuklu, dul bir fırıncı.",
+      "appearance": "Kırklarında, kolları una ve yanık izine alışkın. Elinde her zaman bir iş vardır; konuşurken bile bir şey yoğurur, bağlar, siler.",
+      "voice": "Emir vermez, iş dağıtır. Cevabı beklerken gözünü ayırmaz.",
+      "line": "Kapıyı kim tutacak, ekmeği kim çevirecek? Korkmayı sabaha yazın, sabah hepimiz bir saat korkarız.",
+      "wants": "Çocuklarının bir kapısı olması.",
+      "fears": "Birini bu inat yüzünden toprağa vermek.",
+      "knows": [
+        "Kırk gece kuralını Mizan rahibinden öğrendi; kanun hâlâ geçerli.",
+        "Yağ on günlük. Mercek yok; ışık çıplak alevle ancak iskeleye kadar gidiyor.",
+        "Kadem yolda onlara kendi isteğiyle katıldı; köyün her taşını biliyor."
+      ],
+      "faction": "yerlesimciler",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "kadem",
+      "name": "Kadem Usta",
+      "role": "Yaşlı kılavuz kaptan; köyün bütün işlerini bilen usta.",
+      "appearance": "Yetmişine yakın, kırık burunlu, şapkası iki kez yamalı. Geceleri kimse uyanmasın diye yalınayak dolaşır.",
+      "voice": "Şakayla başlar, işle bitirir. Ringa Gecesi sorulunca alet arar.",
+      "line": "Şu çatı benden yaşlı, benden sağlam. İkimize de fazla yüklenmeyin, yeter.",
+      "wants": "Feneri kırk gece yanarken görmek. Sonrasını düşünmüyor.",
+      "fears": "Oğlunun adını duymak.",
+      "secret": "Rüstem Karaca'dan otuz altın alıp fenere sulu yağ taşıdı. Otuz altın hâlâ duruyor, bir kuruşunu harcamadı. Oğlu Emre'nin o gece teknede olduğunu bilmiyor.",
+      "knows": [
+        "Tekneler kayalığa fener söndüğü için oturdu.",
+        "Yağı o gece kendisi taşıdı. Bunu ancak doğrudan sorulursa söyler.",
+        "Oğlu Emre on yaşındaydı; Ringa Gecesi'nden sonra ortadan kayboldu, bir daha gelmedi."
+      ],
+      "faction": "yerlesimciler",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "defne",
+      "name": "Defne",
+      "role": "Hasene'nin dokuz yaşındaki kızı; geceleri kapının ardından biriyle konuşuyor.",
+      "appearance": "Bir ayakkabısı başka çift. Cebinde sakladığı midye kabuklarını sayar.",
+      "voice": "Bir solukta anlatır, sonra 'ama anneme demeyin' der.",
+      "line": "Kapıdaki çocuk üşümüş, ben de ona şarkı söyledim ama ikinci kısmını bilmiyordum, o söyledi, ama anneme demeyin.",
+      "wants": "Kapıdaki arkadaşının içeri girmesi.",
+      "knows": [
+        "Arkadaşının adı Emre. On yaşında ve çok uzun zamandır on yaşında.",
+        "Emre 'beni saymadılar' diyor.",
+        "Emre en çok bir kapının önünde duruyor: Kadem Usta'nın tamir ettiği ev."
+      ],
+      "faction": "yerlesimciler",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "tikir",
+      "name": "Tıkır",
+      "role": "Feneri çalışır tutmaya uğraşan gnome ustası.",
+      "appearance": "Kemerinde on iki anahtar, on biri işe yaramaz. Gözlüğünü alnına itip sonra her yerde arar.",
+      "voice": "Hızlı ve teknik; cümleyi yarıda bırakıp hesap yapar.",
+      "line": "Mercek yoksa ışık yarım mil, yarım mil yoksa... tutun şunu, hayır, öbür ucunu. Gözlüğüm nerede?",
+      "wants": "Eğri Fener'i tam ışığıyla yakmak.",
+      "fears": "Yaptığı şeyin yarım kalması.",
+      "knows": [
+        "Merceğin yuvasındaki çizikler küçük ellerin işi: goblinler sökmüş.",
+        "Eski yağ fıçısının dibinde tuz var. Işıkyağında tuz olmaz; ona su katılmış.",
+        "Bataklıktaki kandil otu kaynatılırsa yağın yerini tutar."
+      ],
+      "faction": "yerlesimciler",
+      "location": "egri-fener",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "palamut",
+      "name": "Palamut",
+      "role": "Limanı Karacalar'dan kiralayan kaçakçı kaptan.",
+      "appearance": "Dolgun yüzlü, yüzükleri parmağına küçük gelen bir adam. Güldüğünde omuzları sallanır, gözleri sayı sayar.",
+      "voice": "Tatlı dilli esnaf; her cümlede bir indirim yapar.",
+      "line": "Aslanım, kavga masraflı iş. Ben sana iki çuval un, sen bana iki saat karanlık. Anlaştık, bak ne güzel.",
+      "wants": "Gece kullanabileceği bir iskele.",
+      "fears": "Karacalar ile köy arasında sıkışıp ikisine birden ödemek.",
+      "knows": [
+        "Kirayı her ay Dursun Çavuş toplar.",
+        "Karacalar limanı on dokuz yıldır 'boş arazi' diye kiralıyor; kanunen kiralayacak hakları yok.",
+        "Sığlıkta bir çan sesi duyuluyor. Adamları oradan geçmez."
+      ],
+      "faction": "palamutcular",
+      "location": "iskele",
+      "statBlock": "bandit-captain"
+    },
+    {
+      "id": "isli",
+      "name": "İsli",
+      "role": "Sazlıkta tek başına yaşayan tiefling kandilci.",
+      "appearance": "Boynuzlarına mum damlamış, elleri kına renginde. Kulübesindeki yüz kandilin hepsini her akşam tek tek yakar.",
+      "voice": "Yavaş, uykulu, sorulara soruyla karşılık verir.",
+      "line": "Yağ mı istiyorsun, ışık mı? Aynı şey değil. Otur, su kaynayana kadar düşün.",
+      "wants": "Birinin zanaatını öğrenmesi.",
+      "fears": "Batık değirmendeki ışığın bir gün onun kandillerinin arasına oturması.",
+      "knows": [
+        "Kandil otu yalnız batık değirmenin çevresinde büyür. Üç çuval kırk geceye yeter.",
+        "Değirmendeki ışık acıdan beslenir. Karanlıkta ağlayana gelir, gülene yaklaşmaz.",
+        "Ringa Gecesi'nde fenerin söndüğünü gördü; on dakika sonra Karaca arabası sazlık yolundan geçti."
+      ],
+      "location": "isli-kulubesi",
+      "statBlock": "druid"
+    },
+    {
+      "id": "ziril",
+      "name": "Zırıl",
+      "role": "Çıngırak Ocağı'nın goblin reisi.",
+      "appearance": "Boyu bir fıçı kadar, göğsünde kırk küçük çıngırak: ocaktaki her goblin için bir tane. Kızınca yerinde zıplar.",
+      "voice": "Bağırarak konuşur, sonra kendi sesinden rahatsız olup fısıldar.",
+      "line": "KAPI BİZİM! Köyün hepsi bizim! ...tamam, yarısı. Hangi yarısını istersin, içinde fare olmayanı mı?",
+      "wants": "Ocağındaki bebeklerin mantarsız kalmaması.",
+      "fears": "Kıtır Nine'nin onu bırakıp yeni reis seçmesi.",
+      "knows": [
+        "Merceği Ringa Gecesi'nin ertesi yılı aldılar; o zaman köyde kimse kalmamıştı.",
+        "Bir fıçı da aldılar, ama yağ yanmadı. Hâlâ mağarada duruyor: yarısı su.",
+        "Dursun Çavuş her yıl gelip 'köye kimse yerleşirse korkutun' diye bir çuval un bırakıyor."
+      ],
+      "faction": "cingirakli",
+      "location": "buyuk-kovuk",
+      "statBlock": "goblin-boss"
+    },
+    {
+      "id": "kitir",
+      "name": "Kıtır Nine",
+      "role": "Goblinlerin en yaşlısı; ocağın sözünü o tutar.",
+      "appearance": "Tek dişi var ve onu altınla kaplatmış. Kucağında uyuyan üç bebekten hangisi kimin, bilmez.",
+      "voice": "Masal anlatır gibi; her cümlenin sonunda bir şey ister.",
+      "line": "Bir varmış, bir yokmuş, bir mantar çorbası varmış, içine tuz isteyen bir nine varmış. Tuzun var mı?",
+      "wants": "Bebeklerin dışarıda da korkmadan gezmesi.",
+      "secret": "Merceği vermeye razı; ama bunu isteyenin karşılığında bir bebeğe ad vermesini ister. Ad veren, onun büyüğü sayılır.",
+      "knows": [
+        "Goblin sözü çıngırağa bağlanır; çıngırağı geri istemek savaş demektir.",
+        "Geri gelenler goblinlere dokunmaz, çünkü goblinler onlara her gece yol verir ve 'hoş geldin' der."
+      ],
+      "faction": "cingirakli",
+      "location": "buyuk-kovuk"
+    },
+    {
+      "id": "nermin",
+      "name": "Nermin Karaca",
+      "role": "Karaca ailesinin başı; toprağı babasından devraldı.",
+      "appearance": "Otuzlarında, üstü başı sade, bakışı düz. Masasında babasının portresi duruyor, yüzü duvara dönük.",
+      "voice": "Ölçülü ve nazik; hayır derken teşekkür eder.",
+      "line": "Çay alır mıydınız? Almazsanız doğrudan konuya gireyim: o köyden çıkmanız için ne kadar gerekiyor?",
+      "wants": "Borç içindeki çiftliği ayakta tutmak ve babasından farklı biri olmak.",
+      "fears": "Babasının gerçekten söylendiği kadar kötü biri olduğunu öğrenmek.",
+      "knows": [
+        "Çakılağzı'nın senedi, köylüler öldüğü için bir gecede ucuza geldi.",
+        "Babası son yıllarında geceleri kapıyı üç kez yoklayıp yatarmış.",
+        "Kayıt odasının anahtarı Dursun Çavuş'ta; ona 'nemden' diye giremiyor."
+      ],
+      "faction": "karacalar",
+      "location": "ciftlik",
+      "statBlock": "noble"
+    },
+    {
+      "id": "dursun",
+      "name": "Dursun Çavuş",
+      "role": "Karacalar'ın kâhyası ve sopası; Ringa Gecesi'ni bilen iki kişiden biri.",
+      "appearance": "Ensesi kalın, sesi ince. Belindeki anahtarları konuşmadan önce avucunun içine alıp susturur.",
+      "voice": "Tehdidini nasihat diye verir. Kimseye adıyla hitap etmez.",
+      "line": "Bak evladım, deniz kenarı rutubetli olur. Çocuklar öksürür. Toplanın, kış gelmeden.",
+      "wants": "Rüstem Bey'in sırrının onunla birlikte mezarda kalması.",
+      "fears": "Nermin Hanım'ın kendisine babası gibi bakmaması.",
+      "secret": "Otuz altını Kadem'e kendi eliyle verdi. Makbuzu saklıyor, çünkü günün birinde Kadem'i susturması gerekebilir.",
+      "knows": [
+        "Kadem'in yerleşimcilerin arasında olduğunu biliyor ve bunu koz olarak kullanabilir."
+      ],
+      "faction": "karacalar",
+      "location": "zeytin-yolu",
+      "statBlock": "bandit-captain"
+    },
+    {
+      "id": "rahmi",
+      "name": "Kâtip Rahmi",
+      "role": "Çiftliğin yaşlı kâtibi; kayıt odasının tozunu alan tek kişi.",
+      "appearance": "İncecik, kambur, kulağının arkasında üç kalem. Sayfa çevirirken nefesini tutar.",
+      "voice": "Tarihle konuşur; duygusunu da tarihle söyler.",
+      "line": "On altı ekim. Hayır, on yedi. O gece defteri ben kapattım, sabah biri açmıştı.",
+      "wants": "Emekli olmadan önce bir kere doğru bir satır yazmak.",
+      "fears": "Dursun Çavuş.",
+      "knows": [
+        "Ringa Gecesi'nden bir gün önce defterden otuz altın çıktı; karşısında 'gecikme bedeli' yazıyor.",
+        "Senet, köyün muhtarı öldükten dört gün sonraki tarihle imzalı."
+      ],
+      "faction": "karacalar",
+      "location": "kayit-odasi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "mercan",
+      "name": "Mercan",
+      "role": "Sığlığın batıklarını bekleyen merfolk.",
+      "appearance": "Boynunda ip ip insan eşyası: tarak, kaşık, bir çocuk düdüğü. Hepsini bir gün sahibine verecek.",
+      "voice": "Kısa cümleler kurar, aralarına su sesi girer.",
+      "line": "Kaşık. Tarak. Düdük. Bunları alan yok. Sen alır mısın, yoksa sen de mi bakıp gidersin?",
+      "wants": "Batıkların huzur bulması; her gece başlayan sayımdan uyuyamıyor.",
+      "knows": [
+        "Yoklama her gece altmış ikide biter ve Ayten yeniden başlar.",
+        "Düdük, tekneye saklanan bir çocuğundu. Onu kimse saymıyor.",
+        "Muhtarın teknesine yalnız bir ad söyleyerek girilir: ya kendi adın ya onlardan birinin."
+      ],
+      "location": "siglik",
+      "statBlock": "merfolk-skirmisher"
+    },
+    {
+      "id": "ayten",
+      "name": "Muhtar Ayten",
+      "role": "Çakılağzı'nın boğulan muhtarı; on dokuz yıldır aynı listeyi okuyor.",
+      "appearance": "Saçları suda gibi ağır ağır dalgalanıyor. Elindeki defterin mürekkebi her gece akıyor, her gece yeniden yazıyor.",
+      "voice": "Yüksek ve düzgün, kalabalığa alışkın. Listeden sapınca sesi titrer.",
+      "line": "Altmış bir, Seher. Altmış iki, Yakup. Eksik var. Eksik var. Baştan alıyorum, kimse gitmesin.",
+      "wants": "Herkesi saymış olarak eve götürmek.",
+      "fears": "Birini geride bırakmış olmak.",
+      "knows": [
+        "Teknelere altmış iki kişi yazdı, ama denizde altmış üç ses duydu.",
+        "Fener söndüğünde rüzgâr yoktu.",
+        "Listeye bir ad ancak onu tanıyan ve sorumluluğunu alan biri yazdırabilir."
+      ],
+      "faction": "geri-gelenler",
+      "location": "muhtar-teknesi",
+      "statBlock": "ghost"
+    },
+    {
+      "id": "emre",
+      "name": "Emre",
+      "role": "Kadem'in on yaşındaki oğlu; listede olmayan altmış üçüncü kişi.",
+      "appearance": "Kısa pantolonlu, dizleri yara izli. Ayağının bastığı yerde küçük su birikintileri kalır.",
+      "voice": "Meraklı, sabırsız. Üzücü şeyleri gündelik şeyler gibi söyler.",
+      "line": "Babam kızmasın diye sandığın içine girdim. Çok uzun sürdü. Hâlâ kızgın mıdır?",
+      "wants": "Babasının ona kızgın olmadığını bilmek.",
+      "secret": "Suyu fıçıya kimin kattığını görmedi, ama o gün babasının ağladığını gördü.",
+      "knows": [
+        "Fener sönmeden önce iskelede babasını bir adamla konuşurken gördü; adamın anahtarları vardı."
+      ],
+      "faction": "geri-gelenler",
+      "location": "batik-filo"
+    }
+  ],
+  "locations": [
+    {
+      "id": "meydan",
+      "name": "Köy meydanı",
+      "scene": "coastal-village",
+      "description": "On dokuz evin kapısı denize bakıyor; dördünden duman çıkıyor, ötekilerin damında martılar oturuyor. Meydandaki çardağın altında hamur teknesi, çekiç sesi ve sıraya girmiş üç tavuk var. Her kapının tam ortasında, elin yettiği yükseklikte, tahta aşınmış. Eşiklerdeki su izleri bu sabah da kurumamış.",
+      "gmNotes": "Grubun evi. Evlerin hepsi birinin; kapıların içinde hâlâ eski sahiplerin çizdiği çocuk boyları, asılı ceketler, kurulmuş sofralar var. Yerleşimciler bunları kaldırıp kaldırmamayı tartışıyor. Kaldırılan evde o gece vuruşlar sertleşir.",
+      "features": [
+        {
+          "id": "kapilar",
+          "name": "Aşınmış kapılar",
+          "description": "Her kapıda üç parmak eninde bir oyuk var; tahta içeri doğru yenmiş.",
+          "hidden": "Vuruşlar bir geceye değil, yıllara ait. Işık yokken de gelmişler ama hiçbiri köyü tam bulamamış: oyuklar yanlış kapılarda da var.",
+          "check": {
+            "purpose": "Kapıdaki izlerden kimlerin geldiğini çıkarmak",
+            "skill": "investigation",
+            "alternatives": [
+              "survival",
+              "religion"
+            ],
+            "dc": 12,
+            "onSuccess": "Izlerin yüksekliğinden kapıyı çalanın kim olduğu anlaşılır: iki yetişkin, bir çocuk. Evde bulunan bir eşya sahibine geri verilirse o kapı bu gece çalınmaz.",
+            "onFailure": "İzler birbirine karışır. Vakit gece yarısını bulur ve grup vuruşlara hazırlıksız yakalanır."
+          }
+        },
+        {
+          "id": "sofra",
+          "name": "Kurulu sofra",
+          "description": "Boş evlerden birinde altı tabaklık bir sofra kurulu duruyor. Tuzluk devrilmemiş, sandalyenin biri geri çekilmiş.",
+          "hidden": "Duvarda aile listesi var: 'Ringa dönüşü yemek: Seher, Yakup, çocuklar.' Muhtar Ayten'in tekneye yazdığı adların bir kısmı burada."
+        },
+        {
+          "id": "oylama",
+          "name": "Çardağın altındaki oylama",
+          "description": "Yerleşimciler her akşam bir fasulye çanağının başında oy veriyor: siyah hayır, beyaz evet.",
+          "hidden": "Köyün büyük kararları burada alınır. Grubun da birer fasulyesi vardır; ağırlığı, köy için yaptıkları kadardır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "egri-fener",
+          "description": "Burnun ucuna çıkan yüz on basamak."
+        },
+        {
+          "to": "iskele",
+          "description": "Çakılların üstünden iskeleye inen kısa yol."
+        },
+        {
+          "to": "isli-kulubesi",
+          "description": "Kuzeye, sazların arasına giren tahta yol.",
+          "obstacle": "Tahtaların yarısı çürük; Kandil Sazlığı'na yarım gün sürer."
+        },
+        {
+          "to": "ocak-agzi",
+          "description": "Tepeye çıkan eski taş arabası yolu.",
+          "obstacle": "Ocak bir gün uzakta ve yol boyunca iplere asılı çıngıraklar var."
+        },
+        {
+          "to": "zeytin-yolu",
+          "description": "İç bölgelere giden araba yolu; Karaca Çiftliği yarım gün."
+        }
+      ]
+    },
+    {
+      "id": "egri-fener",
+      "name": "Eğri Fener",
+      "scene": "lighthouse",
+      "description": "Kule denize doğru bir karış yatık; merdivende yürürken sol omuz hep duvara değiyor. Yukarıda bir çanak dolusu alev, camsız pencerelerden giren rüzgârla yatıp kalkıyor. Tıkır, merceğin boş yuvasına kafasını sokmuş, söyleniyor. Aşağıda deniz karanlık. Işığın bittiği yerde dalga, kıyıya ters yönde kırılıyor.",
+      "gmNotes": "Alev her gece gün batımından doğuma kadar yanmalı. Bir gece sönerse kırk gece baştan sayılır (kanun böyle) ve o gece gelenlerin hepsi öfkelidir. Yarım mercekle ışık sığlığa yetişmez.",
+      "features": [
+        {
+          "id": "eski-fici",
+          "name": "On dokuz yıllık fıçı",
+          "description": "Köşede kapağı açık bir yağ fıçısı duruyor. İçindeki tortu beyaz, kabuk kabuk.",
+          "hidden": "Tortu deniz tuzu. Fıçı yarı yarıya deniz suyuyla doldurulmuş; fener bu yüzden gece yarısı söndü.",
+          "check": {
+            "purpose": "Fıçıdaki tortunun ne olduğunu anlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "nature",
+              "arcana"
+            ],
+            "dc": 12,
+            "onSuccess": "Tuz tortusu tanınır: yağa su katılmış. Fıçının kapağında kılavuz kaptanların teslim damgası var.",
+            "onFailure": "Tortuyu yağ kalıntısı sanırlar. Tıkır birkaç gün sonra aynı şeyi kendisi fark eder ve bunu herkesin içinde söyler."
+          }
+        },
+        {
+          "id": "nobet-defteri",
+          "name": "Nöbet defteri",
+          "description": "Duvara zincirli defterin son sayfasında tek satır var.",
+          "hidden": "'Gece yarısı. Işık cızırdıyor. Yağ cızırdamaz. Kadem'e sor.' Fenercinin yazısı; ertesi sabah o da denize çıkmış."
+        },
+        {
+          "id": "mercek-yuvasi",
+          "name": "Boş mercek yuvası",
+          "description": "Pirinç kasnak yerinde, ortası boş. Kenarında ince çizikler var.",
+          "hidden": "Çizikler taş ocağı yönünde sürüklenmiş küçük ayak izleriyle birlikte başlıyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Yüz on basamak aşağıda köy."
+        }
+      ]
+    },
+    {
+      "id": "iskele",
+      "name": "Çakıl iskelesi",
+      "scene": "storm-coast",
+      "description": "İskelenin yarısı ayakta, yarısı denizde. Sağlam kalan babalara yeni halat sürtmüş; bu limanda birileri çalışıyor. Çakıllar her çekilişte dişlerini gıcırdatıyor. Balıkhanenin kapısında parlak bir kilit asılı. Dolunaya yakın gecelerde, ışığı kapalı bir tekne burnun arkasında bekliyor.",
+      "gmNotes": "Palamut'un tayfası ayda iki gece gelir. Balıkhanede kaçak mal vardır: un, tuz, ışıkyağı değil ama işe yarar şeyler. Kira makbuzları da oradadır.",
+      "features": [
+        {
+          "id": "balikhane",
+          "name": "Kilitli balıkhane",
+          "description": "Taş bir yapı, içeriden kahve ve katran kokusu geliyor.",
+          "hidden": "Kırk çuval un, on top yelken bezi ve Karaca mühürlü kira makbuzları: aylığı on beş altın.",
+          "check": {
+            "purpose": "Balıkhaneye iz bırakmadan girmek",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "athletics"
+            ],
+            "dc": 13,
+            "onSuccess": "Mal ve makbuzlar bulunur. Kilit yerinde durur; Palamut hiçbir şey anlamaz.",
+            "onFailure": "Kilit kırılır. Palamut ertesi gelişinde nedenini sorar ve fiyatını yükseltir."
+          }
+        },
+        {
+          "id": "on-bir-halka",
+          "name": "On bir demir halka",
+          "description": "İskelenin sağlam ucunda on bir boş bağlama halkası var. Her birinde bir tekne adı kazılı.",
+          "hidden": "On bir teknenin adı batıklarda da işe yarar: adı bilinen teknenin tayfası, adıyla seslenilince durur."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Çakıllardan yukarı, köye."
+        },
+        {
+          "to": "siglik",
+          "description": "Açıkta köpüren karanlık bir çizgi: Ringa Sığlığı.",
+          "obstacle": "Deniz yolu iki saat sürer. Sağlam bir tekne ve kayaları bilen biri gerekir."
+        }
+      ]
+    },
+    {
+      "id": "isli-kulubesi",
+      "name": "İsli'nin kulübesi",
+      "scene": "swamp-hut",
+      "description": "Kazıkların üstünde bir kulübe; saçaklarından yüz kandil sarkıyor, hiçbiri aynı biçimde değil. Aşağıda su kıpırdamıyor ama kandiller sallanıyor. Kaynayan bir kazandan keskin, yeşil bir koku yükseliyor. Boynuzlu bir kadın sizi görüyor, bir kandil daha yakıp boş bir çiviye asıyor.",
+      "gmNotes": "İsli konuk sayısı kadar kandil yakar; biri sönerse o konuk tehlikededir. Yağın yapılışını karşılıksız öğretir ama öğrenen kişi birkaç gün burada çalışmalıdır.",
+      "features": [
+        {
+          "id": "kazan",
+          "name": "Kandil otu kazanı",
+          "description": "Kazanda ince uzun yapraklar kaynıyor; üstünde toplanan yağ kehribar renginde.",
+          "hidden": "Bu yağ gerçek ışıkyağının yarısı kadar güçlüdür, ama tükenmez.",
+          "check": {
+            "purpose": "Yağ yapmayı İsli'den öğrenmek",
+            "skill": "nature",
+            "alternatives": [
+              "medicine",
+              "survival"
+            ],
+            "dc": 13,
+            "onSuccess": "Üç günde öğrenilir. Köy artık kendi yağını yapabilir.",
+            "onFailure": "İlk kazan taşar: kulübenin yarısı isle kaplanır. Yine de öğrenilir, ama iki gün daha gider."
+          }
+        },
+        {
+          "id": "konuk-kandilleri",
+          "name": "Konuk kandilleri",
+          "description": "Grubun her üyesi için yeni bir kandil yanıyor; alevlerin her biri başka yöne yatıyor.",
+          "hidden": "Alev, kişinin en son verdiği sözün yönüne yatar. İsli bunu görür ve söz üstüne tek soru sorar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Tahta yol güneye, köye döner."
+        },
+        {
+          "to": "batik-degirmen",
+          "description": "Sazların arasında yarı batık bir çark.",
+          "obstacle": "Yol yok. Sığ kayıkla ya da belden suda yürüyerek gidilir."
+        }
+      ]
+    },
+    {
+      "id": "batik-degirmen",
+      "name": "Batık değirmen",
+      "scene": "watermill",
+      "description": "Değirmen omzuna kadar bataklığa gömülmüş; çarkı yan yatmış, kanatlarında ince uzun yapraklar bitmiş. Kurbağa sesleri bir adım ötede kesiliyor. Çatının tek penceresinde sıcak, sarı bir ışık yanıyor: akşam olmuş, sofra kurulmuş bir evin ışığı. İçeriden bir çocuk ağlıyor.",
+      "gmNotes": "Ağlayan çocuk yok. Işık, son kurbanının sesini kullanıyor. Kandil otu çarkın çevresinde bolca yetişir. Üç çuval toplamak iki saat alır ve ışık bu süre boyunca grubu dener.",
+      "features": [
+        {
+          "id": "kandil-otu",
+          "name": "Kandil otları",
+          "description": "Çarkın kanatlarında bel boyu otlar; kırılınca elde parlak bir leke bırakıyorlar.",
+          "hidden": "Üç çuval, fenerin otuz gecesine yeter. Kökü bırakılırsa ot ertesi ay yeniden biter.",
+          "check": {
+            "purpose": "Otu kökünü bozmadan toplamak",
+            "skill": "nature",
+            "alternatives": [
+              "survival",
+              "sleight-of-hand"
+            ],
+            "dc": 12,
+            "onSuccess": "Üç çuval dolar, kökler kalır: köyün yağ sıkıntısı biter.",
+            "onFailure": "İki çuval toplanır, üçüncüsünde kökler kopar. Işık gürültüye uyanır."
+          }
+        },
+        {
+          "id": "degirmen-ici",
+          "name": "Değirmenin içi",
+          "description": "Su altındaki öğütme taşının çevresinde ayakkabılar duruyor, hepsinin burnu ışığa dönük.",
+          "hidden": "On bir çift. En küçüğü yeni: iki yıl önce kaybolan bir oduncunun çocuğu. Eşyaları ailesine götürülebilir."
+        }
+      ],
+      "exits": [
+        {
+          "to": "isli-kulubesi",
+          "description": "Kayıkla geri, kandillerin ışığına doğru."
+        }
+      ]
+    },
+    {
+      "id": "ocak-agzi",
+      "name": "Ocağın ağzı",
+      "scene": "mountain-gate",
+      "description": "Dağın karnı kare kare oyulmuş; basamakların her biri bir adam boyu. Yolun üstüne gerilmiş iplerde yüzlerce çıngırak asılı: teneke, midye kabuğu, bir çift çocuk zili. Rüzgâr esiyor, hiçbiri çalmıyor. Yukarıda bir taşın arkasından üç kulak ucu görünüyor. Biri hapşırıyor.",
+      "gmNotes": "Çıngıraklar yalnız canlı bir şey dokununca çalar. Goblinler korkutmaya, sonra pazarlığa, en son dövüşe hazırdır. Hediye getiren ilk üç taştan sonra vurulmaz.",
+      "features": [
+        {
+          "id": "cingirak-ipleri",
+          "name": "Çıngıraklı ipler",
+          "description": "İpler diz, bel ve boyun hizasında geçiyor.",
+          "hidden": "Yirmi adımda bir, goblinlerin kendi geçtiği alçak bir aralık var.",
+          "check": {
+            "purpose": "İplere değmeden ocağa yaklaşmak",
+            "skill": "stealth",
+            "alternatives": [
+              "acrobatics",
+              "perception"
+            ],
+            "dc": 13,
+            "onSuccess": "Grup nöbetçileri fark edilmeden görür: yarısı uyuyor, biri çorap örüyor.",
+            "onFailure": "Yüz çıngırak birden çalar. Bütün ocak uyanır ve taşlar yuvarlanmaya başlar."
+          }
+        },
+        {
+          "id": "un-cuvali",
+          "name": "Boş un çuvalları",
+          "description": "Yol kenarına yığılmış çuvalların üstünde karaca başı damgası var.",
+          "hidden": "Karacalar goblinlere her yıl un veriyor. Karşılığında köye yerleşeni korkutmalarını istiyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Araba yolu denize doğru iniyor."
+        },
+        {
+          "to": "buyuk-kovuk",
+          "description": "Kare biçimli bir ağız; içeriden sıcak hava ve bebek sesi geliyor.",
+          "obstacle": "Nöbetçiler Zırıl'ın izni olmadan kimseyi almaz."
+        }
+      ]
+    },
+    {
+      "id": "buyuk-kovuk",
+      "name": "Büyük Kovuk",
+      "scene": "tunnel",
+      "description": "Mağaranın tavanında bir güneş asılı: tekne boyunda, kırk yüzlü bir kristal, arkasındaki yağ kandilini kat kat çoğaltıyor. Altında sıra sıra mantar, çamaşır ipi ve sepetlerde uyuyan goblin bebekleri var. Hava toprak ve çorba kokuyor. Kırk çift göz size dönüyor. Çorba kaşığı havada kalıyor.",
+      "gmNotes": "Kristal, Eğri Fener'in merceği. Onsuz mantar da bebek de büyümez. Kıtır Nine karar vericidir ama bunu Zırıl'ın onurunu kırmadan yapar. Mercek yerine geçecek ışık: İsli'nin kandilleri, Tıkır'ın aynaları ya da merceğin yalnız geceleri köye verilmesi.",
+      "features": [
+        {
+          "id": "mercek",
+          "name": "Tavandaki kristal",
+          "description": "Kristal halatlarla asılmış, tozu alınmış, kenarına boncuk dizilmiş.",
+          "hidden": "Bir yüzünde ince bir çatlak var; sert bir düşüşte ikiye ayrılır. Yarısı köye, yarısı ocağa yeter.",
+          "check": {
+            "purpose": "Merceği yerinden sökmek ya da ikiye ayırmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "athletics",
+              "arcana"
+            ],
+            "dc": 14,
+            "onSuccess": "Mercek zarar görmeden iner ya da çatlağından düzgünce ikiye ayrılır.",
+            "onFailure": "Bir köşesi kopar: ışığı zayıflar ve düşen parça bir goblin sepetini ezer. Kimse ölmez ama herkes görür."
+          }
+        },
+        {
+          "id": "sulu-fici",
+          "name": "Yanmayan fıçı",
+          "description": "Duvar dibinde, üstüne oturulan eski bir fıçı.",
+          "hidden": "Eğri Fener'e gelen son teslimatın öbür yarısı. İçinde yağdan çok su var; kapağında Kadem'in teslim damgası."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ocak-agzi",
+          "description": "Kare ağızdan gün ışığına."
+        }
+      ]
+    },
+    {
+      "id": "zeytin-yolu",
+      "name": "Zeytin yolu",
+      "scene": "cliff-path",
+      "description": "Yol iki taş duvarın arasında tepeye çıkıyor. Duvarların ardında yüzlerce zeytin ağacı, hepsi aynı yöne budanmış. Ağustos böcekleri sağ tarafta ötüyor, sol taraf sessiz. İleride, yolun ortasında ters çevrilmiş bir araba duruyor; tekerleğinin biri hâlâ dönüyor.",
+      "gmNotes": "Dursun Çavuş yolu tutar. Araba yemdir. Kanunen yol herkese açık olduğu için adamları önce 'yardım' ister, sonra geri dönmeyi öğütler.",
+      "features": [
+        {
+          "id": "sinir-tasi",
+          "name": "Kazınmış sınır taşı",
+          "description": "Yol kenarındaki taşta silinmiş bir yazı var; üstüne karaca başı oyulmuş.",
+          "hidden": "Altındaki eski yazı okunabiliyor: 'Çakılağzı merası buradan başlar.' Aile, sınırı iki mil denize doğru kaydırmış."
+        },
+        {
+          "id": "devrik-araba",
+          "name": "Devrik araba",
+          "description": "Arabanın yükü yola saçılmamış. Halatları düzgünce çözülmüş.",
+          "hidden": "Araba elle devrilmiş. Duvarların arkasında bekleyenlerin ayak izleri nemli toprakta duruyor.",
+          "check": {
+            "purpose": "Pusuyu görmek",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "survival"
+            ],
+            "dc": 13,
+            "onSuccess": "Sol duvarın ardındakiler görülür; grup ilk hamleyi yapar ya da başka yoldan dolanır.",
+            "onFailure": "Araba çevrilmek için tutulduğunda duvarların üstünde adamlar belirir."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Aşağıya, denize doğru."
+        },
+        {
+          "to": "ciftlik",
+          "description": "Yukarıda beyaz badanalı bir avlu.",
+          "obstacle": "Dursun Çavuş'un adamları davetsiz geleni sorar."
+        }
+      ]
+    },
+    {
+      "id": "ciftlik",
+      "name": "Karaca Çiftliği",
+      "scene": "mansion",
+      "description": "Beyaz badanalı bir avlu, ortasında kurumuş havuz. Ahırlar altı atlık, içeride tek at var. Sofada gümüş takımların yerinde tozdan daireler kalmış. Bir kadın pencerenin önünde ayakta, elinde hesap defteriyle bekliyor. Masada iki fincan duruyor. Çay taze; sizi bekliyormuş.",
+      "gmNotes": "Aile batıyor. Nermin Hanım kira gelirini kaybederse çiftliği satacak. Babasının suçunu öğrenirse ne yapacağı gruba bağlı: utanç da inat da mümkün.",
+      "features": [
+        {
+          "id": "portre",
+          "name": "Duvara dönük portre",
+          "description": "Çalışma masasında bir çerçeve yüzü duvara dönük duruyor.",
+          "hidden": "Rüstem Karaca'nın portresi. Arkasında kendi yazısıyla: 'Altmış iki. Bir gece demiştim.'"
+        },
+        {
+          "id": "uc-surgu",
+          "name": "Üç sürgülü kapı",
+          "description": "Yatak odalarından birinin kapısında içeriden takılmış üç sürgü var; üçü de aşınmış.",
+          "hidden": "Rüstem Bey son yıllarını burada geçirdi. Kapının dış yüzünde, elin yettiği yükseklikte, köydeki oyukların aynısı var. Ona da gelmişler."
+        }
+      ],
+      "exits": [
+        {
+          "to": "zeytin-yolu",
+          "description": "Avlu kapısından yola."
+        },
+        {
+          "to": "kayit-odasi",
+          "description": "Merdiven altında demir bir kapı.",
+          "obstacle": "Anahtar Dursun Çavuş'un belinde. Kâtip Rahmi yedeğin yerini biliyor."
+        }
+      ]
+    },
+    {
+      "id": "kayit-odasi",
+      "name": "Kayıt odası",
+      "scene": "archive",
+      "description": "Tavana kadar defter; sırtlarındaki yıllar soldan sağa dizilmiş, bir yıl eksik. Toz, zeytin sabunu ve fare kokusu. Dar pencerenin altında yaşlı bir adam kalem açıyor, talaşları tek tek kutuya koyuyor. Başını kaldırmadan boş rafı gösteriyor: 'Onu arayanı on dokuz yıldır bekliyorum.'",
+      "gmNotes": "Eksik defter Rahmi'nin yatağının altında. Dursun Çavuş geceleri köpekleri odaya kilitler. Rahmi defteri verirse işini, belki canını kaybeder; onu köye götürmek bir çözümdür.",
+      "features": [
+        {
+          "id": "eksik-defter",
+          "name": "Eksik defter",
+          "description": "Rafta iki parmak eninde bir boşluk var, tozu alınmış.",
+          "hidden": "Defterde iki satır önemli: 'Kılavuz Kadem'e gecikme bedeli, 30 altın' ve muhtarın ölümünden dört gün sonra atılmış senet imzası.",
+          "check": {
+            "purpose": "Defteri bulmak ya da Rahmi'yi ikna etmek",
+            "skill": "persuasion",
+            "alternatives": [
+              "investigation",
+              "insight"
+            ],
+            "dc": 14,
+            "onSuccess": "Rahmi defteri verir ve Mizan'ın önünde okumaya razı olur.",
+            "onFailure": "Rahmi yalnız o sayfayı yırtıp verir ve Dursun Çavuş'un köpekleri avluda havlamaya başlar."
+          }
+        },
+        {
+          "id": "senet",
+          "name": "Çakılağzı senedi",
+          "description": "Camlı dolapta mühürlü bir senet asılı.",
+          "hidden": "Tarih yanlış, imza Ayten'in değil. Bu senetle köy hiçbir zaman Karacalar'ın olmadı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ciftlik",
+          "description": "Demir kapıdan sofaya."
+        }
+      ]
+    },
+    {
+      "id": "siglik",
+      "name": "Sığlığın üstü",
+      "scene": "open-sea",
+      "description": "Kayaların başları dalganın arasında bir görünüp bir kayboluyor. Su burada karanlık değil, süt beyazı. Teknenin altından geçen uzun gölgeler var; bir direk, bir direk daha. Rüzgâr düşüyor ve o zaman duyuluyor: suyun altında bir kadın sayı sayıyor.",
+      "gmNotes": "Eğri Fener tam mercekle yanıyorsa sular durulur ve grup inişte bir işaret ışığına sahip olur. Mercek yoksa dönüş yolunu bulmak için kontrol gerekir.",
+      "features": [
+        {
+          "id": "sayan-ses",
+          "name": "Sayan ses",
+          "description": "Ses düzgün ve yorgun. Elli dokuz, altmış, altmış bir, altmış iki. Susuyor. Bir.",
+          "hidden": "Yoklama gün doğana kadar sürer. Altmış ikiden sonraki sessizlikte çok hafif bir düdük sesi duyulur."
+        },
+        {
+          "id": "mercan-kayasi",
+          "name": "Mercan'ın kayası",
+          "description": "Bir kayanın yüzüne taraklar, kaşıklar ve düğmeler dizilmiş, büyükten küçüğe.",
+          "hidden": "Altmış iki kişinin eşyası. Sahibinin adıyla köydeki kapıya bırakılan eşya, o kişiyi yumuşatır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "iskele",
+          "description": "Fenerin ışığını izleyerek köye.",
+          "obstacle": "Mercek yoksa Survival DC 13; başarısızlık kayalara çarpmak demektir."
+        },
+        {
+          "to": "batik-filo",
+          "description": "Aşağıda, beyaz suyun altında tekneler.",
+          "obstacle": "Dalmak gerekir. Mercan nefes için deniz kabukları verebilir."
+        }
+      ]
+    },
+    {
+      "id": "batik-filo",
+      "name": "Batık filo",
+      "scene": "shipwreck",
+      "description": "On bir tekne, denizin dibinde yan yana dizilmiş; limandaki sırayla. Ağları hâlâ gergin, içlerinde on dokuz yıllık ringa kılçığı. Güvertelerde birileri var: halat sarıyor, balık ayıklıyor, bekliyor. Hiçbiri başını çevirmiyor. En küçük teknede kapağı kapalı bir sandık, içeriden tıklıyor.",
+      "gmNotes": "Boğulmuşlar burada işlerinin başındadır ve kendilerine ışık tutulmadıkça saldırmaz. Işık onlara Ringa Gecesi'ni hatırlatır. Emre sandığın içindedir; hâlâ saklanıyor.",
+      "features": [
+        {
+          "id": "sandik",
+          "name": "Tıklayan sandık",
+          "description": "Balık sandığının kapağı içeriden tutuluyor. Üç tık, bir bekleyiş, üç tık.",
+          "hidden": "Emre burada. Adıyla çağrılırsa çıkar. Babasının sesini, sözünü ya da ondan bir eşyayı getiren olursa yüzeye kadar gelir.",
+          "check": {
+            "purpose": "Emre'yi saklandığı yerden çıkarmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "insight",
+              "performance"
+            ],
+            "dc": 13,
+            "onSuccess": "Kapak açılır. Emre elini uzatır ve babasını sorar.",
+            "onFailure": "Çocuk korkup düdüğünü çalar. Güvertelerdeki herkes ilk kez başını çevirir."
+          }
+        },
+        {
+          "id": "sari-iplik",
+          "name": "Kesik çapa halatı",
+          "description": "En öndeki teknenin çapa halatı baltayla kesilmiş.",
+          "hidden": "Ayten fener sönünce herkesi toplamak için demir almış. Kaçmamış; geri dönmüş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "siglik",
+          "description": "Yukarı, beyaz suya."
+        },
+        {
+          "to": "muhtar-teknesi",
+          "description": "En öndeki, en büyük tekne. Kamarasında ışık var.",
+          "obstacle": "Kapıda bir ad söylemek gerekir."
+        }
+      ]
+    },
+    {
+      "id": "muhtar-teknesi",
+      "name": "Muhtarın teknesi",
+      "scene": "underwater",
+      "description": "Kamara kupkuru. Lamba yanıyor, soba tütüyor, masada açık bir defter duruyor. Kapının dışında balıklar yüzüyor. Bir kadın satırları parmağıyla izleyerek ad okuyor; her adda dışarıdaki güvertelerden biri 'burada' diye karşılık veriyor. Sayfanın sonuna geliyor. Altmış iki. Parmağı boş satırda duruyor.",
+      "gmNotes": "Ayten grubu geç kalmış denizciler sanır ve adlarını listeye yazmak ister. Adı yazılan, gün doğana kadar tekneden çıkamaz (Wisdom saving throw DC 13 ile fark edip çekilebilir). Yoklamayı kapatan şey Emre'nin adı ve onu yazdıran kişidir.",
+      "features": [
+        {
+          "id": "defter",
+          "name": "Yoklama defteri",
+          "description": "Altmış iki ad, altmış iki işaret. Son satır boş; mürekkep orada birikip damlıyor.",
+          "hidden": "Boş satıra bir ad ancak onu bekleyen biri yazdırabilir. Kadem yazdırırsa fıçıyı da söylemek zorunda kalır: defter 'neden geç kaldı' sütununu boş kabul etmez."
+        },
+        {
+          "id": "soba",
+          "name": "Yanan soba",
+          "description": "Suyun altında çıtır çıtır odun yanıyor.",
+          "hidden": "Odunlar, köydeki evlerin kapı pervazları. Her gece birini getiriyorlar; ev özlemi burada yakıt olmuş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "batik-filo",
+          "description": "Kapıdan suya."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "sulu-yag",
+      "text": "Fenere gelen son yağa deniz suyu katılmış; fıçının kapağında kılavuz Kadem'in damgası var.",
+      "pointsTo": "Fener kaza ile sönmedi ve Kadem bir şey saklıyor.",
+      "foundAt": [
+        "egri-fener",
+        "tikir",
+        "buyuk-kovuk"
+      ]
+    },
+    {
+      "id": "gecikme-bedeli",
+      "text": "Karaca defterinde Ringa Gecesi'nden bir gün önce 'gecikme bedeli, 30 altın' yazıyor.",
+      "pointsTo": "Karacalar feneri söndürttü; Kadem parayı aldı.",
+      "foundAt": [
+        "kayit-odasi",
+        "rahmi",
+        "ciftlik"
+      ]
+    },
+    {
+      "id": "sahte-senet",
+      "text": "Çakılağzı senedi, imzayı atan muhtar öldükten dört gün sonraki tarihi taşıyor.",
+      "pointsTo": "Karacalar'ın köy üzerinde hakkı yok.",
+      "foundAt": [
+        "kayit-odasi",
+        "rahmi",
+        "ayten"
+      ]
+    },
+    {
+      "id": "altmis-uc",
+      "text": "Yoklama altmış ikide bitiyor ama denizde altmış üç kişi var; biri listeye hiç yazılmamış.",
+      "pointsTo": "Ayten eksik kişiyi bulmadan kimseyi bırakamaz.",
+      "foundAt": [
+        "siglik",
+        "mercan",
+        "muhtar-teknesi",
+        "defne"
+      ]
+    },
+    {
+      "id": "emre-kim",
+      "text": "Listede olmayan çocuk Emre, Kadem'in on dokuz yıldır kaçtı sandığı oğlu.",
+      "pointsTo": "Yoklamayı Kadem kapatabilir; bunun için gerçeği öğrenmesi ve söylemesi gerekir.",
+      "foundAt": [
+        "defne",
+        "kadem",
+        "batik-filo",
+        "mercan"
+      ]
+    },
+    {
+      "id": "kapi-toresi",
+      "text": "Geri gelenler yalnız kendi kapılarını çalıyor; adıyla karşılanan ya da eşyası geri verilen o gece dönüp gidiyor.",
+      "pointsTo": "Dövüşmeden de geceleri atlatmak mümkün.",
+      "foundAt": [
+        "meydan",
+        "kitir",
+        "mercan"
+      ]
+    },
+    {
+      "id": "un-anlasmasi",
+      "text": "Karacalar goblinlere her yıl un, kaçakçılara liman veriyor; ikisinden de köyün boş kalmasını istiyor.",
+      "pointsTo": "Köyün iki komşusu da aynı adamdan emir alıyor ve ikisi de daha iyi bir anlaşmaya açık.",
+      "foundAt": [
+        "ocak-agzi",
+        "iskele",
+        "ziril",
+        "palamut"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "uc-vurus",
+      "name": "Üç vuruş",
+      "kind": "combat",
+      "location": "meydan",
+      "trigger": "Oyunun açılışı. Köydeki ilk gece.",
+      "situation": "Eşikte eski ev sahipleri duruyor. İçeri girip sobanın yanına oturmak istiyorlar. İtilirlerse, vurulurlarsa ya da yüzlerine 'burası bizim' denirse saldırırlar.",
+      "zones": [
+        "Hasene'nin ocağı",
+        "Eşik ve sundurma",
+        "Karanlık meydan"
+      ],
+      "creatures": [
+        {
+          "monster": "zombie",
+          "name": "Geri gelen",
+          "count": [
+            1,
+            3,
+            4,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Yavaş ve inatçıdırlar; kapıya, sobaya ve sofraya yönelirler. Işığın altında duran birine en son saldırırlar.",
+      "otherWays": [
+        "Çağırdıkları adı evde bulup onlara o adla seslenmek.",
+        "Kapıyı açıp sofrada bir yer göstermek: oturur, bir süre ateşe bakar, giderler.",
+        "Şafağa kadar kapıyı tutmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Kapıdakini konuşarak durdurmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "religion",
+            "insight"
+          ],
+          "dc": 12,
+          "onSuccess": "Vuruşlar kesilir. Dışarıdaki 'yarın yine gelirim' der ve suya döner.",
+          "onFailure": "Kapı omuzlanır. Menteşe kopar ve dövüş içeride başlar."
+        }
+      ],
+      "aftermath": "Sabah eşikte bir ağ iğnesi ya da bir düğme kalır. Sahibini bulmak grubun elindedir."
+    },
+    {
+      "id": "fenerdeki-suru",
+      "name": "Fenerdeki sürü",
+      "kind": "hazard",
+      "location": "egri-fener",
+      "trigger": "Grup fenerin üst katını temizlerken ya da gece nöbetinde.",
+      "situation": "Külahın içine on dokuz yılda bir stirge sürüsü yerleşmiş. Alevin sıcaklığı onları uyandırdı. Alevi savunmak ile kendini savunmak aynı anda gerekiyor.",
+      "zones": [
+        "Döner merdiven",
+        "Lamba odası",
+        "Dış sahanlık"
+      ],
+      "creatures": [
+        {
+          "monster": "stirge",
+          "name": "Stirge",
+          "count": [
+            1,
+            3,
+            4,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Alevden kaçar, kana gelirler. Doyan stirge uçup gider.",
+      "otherWays": [
+        "Yaş saz yakıp dumanla dışarı sürmek.",
+        "Lamba odasının pencerelerini açıp alevi büyütmek.",
+        "Keçiyi ya da taze balığı dışarıda yem yapmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Dövüşürken alevi söndürmemek",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "sleight-of-hand"
+          ],
+          "dc": 12,
+          "onSuccess": "Alev bir an yatar, sonra doğrulur.",
+          "onFailure": "Yağ dökülür: 'Yağ' saati bir adım ilerler ve merdiven tutuşur, 1d6 Fire hasar."
+        }
+      ],
+      "aftermath": "Lamba odası temizlenince Tıkır çalışmaya başlar; ışık bir gecede iki katına çıkar."
+    },
+    {
+      "id": "palamutun-teklifi",
+      "name": "Palamut'un teklifi",
+      "kind": "social",
+      "location": "iskele",
+      "trigger": "Dolunaya yakın bir gece ya da grup balıkhaneye girince.",
+      "situation": "Işığı kapalı bir tekne yanaşır. Palamut selam verir, un ikram eder ve fenerin ayda iki gece iki saat kısılmasını ister. Kısık fener kanunen yanıyor sayılır; ama o iki saatte sığlıktan çok daha fazlası gelir.",
+      "zones": [
+        "Çakıl kıyı",
+        "İskele",
+        "Kaçakçı teknesi"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit",
+          "name": "Tayfa",
+          "count": [
+            2,
+            4,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "pirate",
+          "name": "Dümenci",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kimseyi öldürmek istemezler. Bir ikisi düşerse malı bırakıp açılırlar, ama Karacalar'a haber uçururlar.",
+      "otherWays": [
+        "İskele hakkı vermek: gündüz gelir, vergi öder, köye mal getirir.",
+        "Karacalar'a ödediği kiranın geçersiz olduğunu göstermek.",
+        "İki saat karanlığı kabul edip o iki saati savunmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Palamut'u köyden yana çekmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "intimidation"
+          ],
+          "dc": 13,
+          "onSuccess": "El sıkışır. Bir tekne ve kırkıncı gece için altı kürekçi sözü verir.",
+          "onFailure": "Güler, düşüneceğini söyler. Aynı hafta Dursun Çavuş grubun kaç kişi olduğunu öğrenir."
+        }
+      ]
+    },
+    {
+      "id": "sazlik-gecidi",
+      "name": "Sazlık geçidi",
+      "kind": "hazard",
+      "location": "batik-degirmen",
+      "trigger": "Sazların arasından değirmene giderken.",
+      "situation": "Su bel hizasında, kayık küçük. Bataklığın eski sahipleri yolu bekliyor ve yavrularının üstüne basılmasını istemiyor.",
+      "zones": [
+        "Kayık",
+        "Sığ su",
+        "Saz adası"
+      ],
+      "creatures": [
+        {
+          "monster": "crocodile",
+          "name": "Bataklık timsahı",
+          "count": [
+            2,
+            0,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-frog",
+          "name": "Dev kurbağa",
+          "count": [
+            0,
+            3,
+            3,
+            4
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Timsah tek birini suya çekmeye çalışır. Kurbağalar küçük olanı yutmayı dener; canı yanan kaçar.",
+      "otherWays": [
+        "Balık atıp dikkatlerini dağıtmak.",
+        "İsli'nin verdiği acı otu suya serpmek.",
+        "Saz adasının öbür yanından, yavrulardan uzağa dolanmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Kayığı devirmeden geçirmek",
+          "skill": "survival",
+          "alternatives": [
+            "animal-handling",
+            "stealth"
+          ],
+          "dc": 12,
+          "onSuccess": "Kayık sessizce süzülür; hayvanlar başını kaldırıp yeniden yatar.",
+          "onFailure": "Kayık bir sırta çarpar. Sırt hareket eder."
+        }
+      ]
+    },
+    {
+      "id": "yalanci-isik",
+      "name": "Yalancı ışık",
+      "kind": "hazard",
+      "location": "batik-degirmen",
+      "trigger": "Grup değirmene yaklaşınca ya da ot toplarken hava kararırsa.",
+      "situation": "Pencere ışığı biçim değiştirir: her biri kendi evinin ışığını görür. Yaratık önce çağırır, sonra ayırır, en son vurur. Ondan kurtulmak için öldürmek gerekmez; aç bırakmak yeter.",
+      "zones": [
+        "Saz adası",
+        "Çatı ve çark",
+        "Su altındaki öğütme odası"
+      ],
+      "creatures": [
+        {
+          "monster": "will-o-wisp",
+          "name": "Yalancı ışık",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "shadow",
+          "name": "Işığın gölgesi",
+          "count": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Yalnız kalana gider. Dövüş uzarsa görünmez olur ve ağlama sesini başka yerden çıkarır.",
+      "otherWays": [
+        "Kahkaha, şarkı, şaka: neşe onu iter.",
+        "İsli'nin kandillerinden birini değirmene asıp yemini elinden almak.",
+        "Ayakkabıların sahiplerini adlarıyla anmak; sesi çalınanlar susunca ışık kısılır."
+      ],
+      "checks": [
+        {
+          "purpose": "Işığın çağrısına gülerek karşılık vermek",
+          "skill": "performance",
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
+          "dc": 14,
+          "onSuccess": "Işık titrer ve geri çekilir. O gece bir daha gelmez.",
+          "onFailure": "Karakterin en son verdiği söz, sevdiği birinin sesiyle geri döner. Wisdom saving throw DC 13; başaramayan suya bir adım atar."
+        }
+      ],
+      "aftermath": "Işık yok edilir ya da sürülürse sazlık yolu güvenli olur ve köyün çocukları artık gece uyanmaz."
+    },
+    {
+      "id": "cingirakli-yol",
+      "name": "Çıngıraklı yol",
+      "kind": "combat",
+      "location": "ocak-agzi",
+      "trigger": "Çıngıraklar çalarsa ya da grup silahla yaklaşırsa.",
+      "situation": "Goblinler taş yuvarlar, bağırır, kulaklarını oynatır. Asıl istedikleri grubun geri dönmesi. Kan dökülürse iş onura biner.",
+      "zones": [
+        "Araba yolu",
+        "Taş basamaklar",
+        "Üst sahanlık"
+      ],
+      "creatures": [
+        {
+          "monster": "goblin-warrior",
+          "name": "Çıngıraklı nöbetçi",
+          "count": [
+            1,
+            2,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "goblin-minion",
+          "name": "Taş yuvarlayan",
+          "count": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Basamaktan basamağa kaçıp atış yaparlar. Yarısı düşerse kalanlar bir çıngırağı yere bırakıp konuşmak ister.",
+      "otherWays": [
+        "Un, tuz ya da kumaş hediye edip Zırıl'ı istemek.",
+        "Çıngırak iplerinden birini düzgünce çalmak: üç kısa, bir uzun, 'konuşmaya geldik' demektir.",
+        "Hapşıran nöbetçiyle dost olmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Goblinleri gülünç duruma düşürmeden geri çekilmeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "performance"
+          ],
+          "dc": 12,
+          "onSuccess": "Bir nöbetçi çıngırağını uzatır: grubun ocağa giriş hakkı var.",
+          "onFailure": "Taş yağmuru başlar: 1d8 Bludgeoning hasar, sonra gerçek dövüş."
+        }
+      ]
+    },
+    {
+      "id": "zirilin-sofrasi",
+      "name": "Zırıl'ın sofrası",
+      "kind": "social",
+      "location": "buyuk-kovuk",
+      "trigger": "Grup kovuğa kabul edildiğinde ya da gizlice girip yakalandığında.",
+      "situation": "Zırıl merceği vermeyeceğini bağırır, sonra çorba ikram eder. Bebekler ışığın altında uyur. Kıtır Nine grubun ne getirdiğine ve kime baktığına dikkat eder.",
+      "zones": [
+        "Sofra",
+        "Mantar tarlası",
+        "Kristalin altı"
+      ],
+      "creatures": [
+        {
+          "monster": "goblin-boss",
+          "name": "Zırıl",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "goblin-warrior",
+          "name": "Çıngıraklı",
+          "count": [
+            0,
+            2,
+            4,
+            7
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Zırıl darbeyi yanındakine atmaya çalışır, sonra utanıp öne geçer. Bir bebek ağlarsa iki taraf da durmaya hazırdır.",
+      "otherWays": [
+        "Ocağa başka bir ışık getirmek: İsli'nin kandilleri ya da Tıkır'ın ayna düzeneği.",
+        "Merceği çatlağından ikiye ayırmak.",
+        "Kıtır Nine'nin isteğini kabul edip bir bebeğe ad vermek: ad veren aileden sayılır ve merceği ödünç alabilir."
+      ],
+      "checks": [
+        {
+          "purpose": "Zırıl'ı reisliğini kaybetmeden razı etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "deception"
+          ],
+          "dc": 14,
+          "onSuccess": "Zırıl bunu baştan beri kendisinin düşündüğünü ilan eder. Göğsündeki kırk çıngıraktan birini gruba verir.",
+          "onFailure": "Zırıl düelloya çağırır: silahsız, kristalin altında, ilk düşen kaybeder. Athletics yarışı."
+        }
+      ],
+      "aftermath": "Dost ocak kırkıncı gece kapıda durur. Düşman ocak o gece merceği geri almaya gelir."
+    },
+    {
+      "id": "zeytinlikte-pusu",
+      "name": "Zeytinlikte pusu",
+      "kind": "combat",
+      "location": "zeytin-yolu",
+      "trigger": "Grup çiftliğe giderken ya da köye dönerken; 'Karacalar' saati ilerlediyse kesin.",
+      "situation": "Dursun Çavuş'un adamları duvarların üstünden belirir. Emir öldürmek değil, bacak kırmak. Dursun Çavuş uzaktan izler ve kimin öne çıktığını aklına yazar.",
+      "zones": [
+        "Devrik araba",
+        "Taş duvarlar",
+        "Zeytinlik"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Kolcubaşı",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Kolcu",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "scout",
+          "name": "Zeytinlikteki yaycı",
+          "count": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Önce en iri görüneni düşürürler. Kolcubaşı yaralanınca adamlarını geri çeker; maaşı ölmesine yetmez.",
+      "otherWays": [
+        "Adamların üç aydır maaş almadığını öğrenip onlara iş önermek.",
+        "Yolun herkese açık olduğunu söyleyip Mizan'ın adını anmak: yeminli iki kolcu geri durur.",
+        "Zeytinliğin içinden, budama merdivenleriyle dolanmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Kolcuların gözünü korkutmak ya da aklını çelmek",
+          "skill": "intimidation",
+          "alternatives": [
+            "persuasion",
+            "deception"
+          ],
+          "dc": 14,
+          "onSuccess": "İki adam çekilir, biri köye gelip iş ister.",
+          "onFailure": "Dursun Çavuş uzaktan ıslık çalar. Duvarın ardından iki kişi daha çıkar."
+        }
+      ]
+    },
+    {
+      "id": "nerminle-cay",
+      "name": "Nermin Hanım'la çay",
+      "kind": "social",
+      "location": "ciftlik",
+      "trigger": "Grup çiftliğe konuk olarak ya da kanıtla gelince.",
+      "situation": "Nermin Hanım köyü boşaltmaları için yüz elli altın önerir. Dursun Çavuş kapıda durur ve her cevabı ondan önce vermeye çalışır. Babası hakkında ilk doğru söz odadaki havayı değiştirir.",
+      "otherWays": [
+        "Senedin sahte olduğunu göstermek.",
+        "Portrenin arkasını okumasını sağlamak.",
+        "Çiftliği kurtaracak dürüst bir anlaşma sunmak: köyün balığı, çiftliğin yağı."
+      ],
+      "checks": [
+        {
+          "purpose": "Nermin Hanım'a babasının yaptığını kabul ettirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
+          "dc": 15,
+          "onSuccess": "Uzun süre susar, sonra Dursun'un anahtarlarını ister. Senedi kendi eliyle yırtar.",
+          "onFailure": "'Babam öldü, siz de kapıyı biliyorsunuz' der. Ama o gece kayıt odasında ışık yanar: kendisi bakmaya inmiştir."
+        }
+      ],
+      "aftermath": "Nermin gerçeği öğrenirse kırkıncı geceyi durduracak ya da güçlendirecek kişi olur."
+    },
+    {
+      "id": "gece-bekcileri",
+      "name": "Kayıt odasında gece",
+      "kind": "exploration",
+      "location": "kayit-odasi",
+      "trigger": "Grup kayıt odasına gizlice girince.",
+      "situation": "Dursun Çavuş geceleri köpekleri odaya kilitler, kapıya iki nöbetçi koyar. Rahmi köşesinde uyanıktır ve ses çıkarmaz.",
+      "zones": [
+        "Merdiven altı",
+        "Rafların arası",
+        "Dar pencere"
+      ],
+      "creatures": [
+        {
+          "monster": "mastiff",
+          "name": "Çiftlik köpeği",
+          "count": [
+            1,
+            2,
+            4,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "guard",
+          "name": "Gece nöbetçisi",
+          "count": [
+            2,
+            3,
+            4,
+            6
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Köpekler havlar, nöbetçiler ışık getirir. Üç tur içinde avlu uyanır.",
+      "otherWays": [
+        "Köpeklere Rahmi'nin peynirini vermek; onu tanıyorlar.",
+        "Pencereden yalnız küçük birini sokmak.",
+        "Yangın var diye bağırıp defterleri kurtarır gibi taşımak."
+      ],
+      "checks": [
+        {
+          "purpose": "Köpekleri uyandırmadan rafa ulaşmak",
+          "skill": "stealth",
+          "alternatives": [
+            "animal-handling",
+            "sleight-of-hand"
+          ],
+          "dc": 14,
+          "onSuccess": "Defter alınır, köpekler kuyruğunu sallar.",
+          "onFailure": "Bir defter düşer. Toz bulutunun içinden hırlama gelir."
+        }
+      ]
+    },
+    {
+      "id": "beyaz-su",
+      "name": "Beyaz suda",
+      "kind": "hazard",
+      "location": "siglik",
+      "trigger": "Tekne sığlığa girince ya da dalış sırasında.",
+      "situation": "Sığlığın köpekbalıkları on dokuz yıldır her gece ekmek atan bir muhtara alışmış. Gruptan da ekmek bekliyorlar; gelmeyince kendileri alıyor.",
+      "zones": [
+        "Tekne",
+        "Beyaz su",
+        "Kaya başları"
+      ],
+      "creatures": [
+        {
+          "monster": "reef-shark",
+          "name": "Sığlık köpekbalığı",
+          "count": [
+            2,
+            2,
+            4,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hunter-shark",
+          "name": "Yaralı ihtiyar",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Suya düşene saldırırlar. İhtiyar olanın sırtında hâlâ bir ringa ağı var; ağı kesen olursa grubu bir daha rahatsız etmez.",
+      "otherWays": [
+        "Balık ya da ekmek atmak.",
+        "İhtiyarın sırtındaki ağı kesmek.",
+        "Mercan'dan onları çağırmasını istemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Tekneyi kayaların arasında tutmak",
+          "skill": "survival",
+          "alternatives": [
+            "athletics",
+            "perception"
+          ],
+          "dc": 13,
+          "onSuccess": "Tekne iki kayanın arasına oturur, su durulur.",
+          "onFailure": "Omurga sıyrılır: herkes Dexterity saving throw DC 13, başaramayan suya düşer."
+        }
+      ]
+    },
+    {
+      "id": "filonun-nobeti",
+      "name": "Filonun nöbeti",
+      "kind": "combat",
+      "location": "batik-filo",
+      "trigger": "Batıkta güçlü bir ışık yakılırsa, düdük çalarsa ya da sandık zorla açılırsa.",
+      "situation": "Güvertedekiler başını çevirir. Işığı Ringa Gecesi'nin söndürülen feneri sanıp onu tutanı suçlarlar. 'Neden söndürdün?' diye sorarlar.",
+      "zones": [
+        "Küçük tekneler",
+        "Gergin ağlar",
+        "Deniz dibi"
+      ],
+      "creatures": [
+        {
+          "monster": "ghoul",
+          "name": "Güvertedeki denizci",
+          "count": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "ghast",
+          "name": "Dümenci",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Işığı tutanı hedef alırlar, ağlara sürüklemeye çalışırlar. Teknesinin adıyla seslenilen denizci bir tur durur.",
+      "otherWays": [
+        "Işığı söndürüp karanlıkta beklemek: işlerine dönerler.",
+        "Teknelerin adlarını tek tek söylemek.",
+        "Suçu kimin işlediğini söylemek. Kadem'in adı buradan köye kadar gider."
+      ],
+      "checks": [
+        {
+          "purpose": "Denizcileri işlerine döndürmek",
+          "skill": "religion",
+          "alternatives": [
+            "persuasion",
+            "performance"
+          ],
+          "dc": 14,
+          "onSuccess": "'Burada' der, halatını sarar.",
+          "onFailure": "Bütün güvertelerden aynı soru yükselir ve köyün kapıları o gece iki kat sert çalınır."
+        }
+      ]
+    },
+    {
+      "id": "yoklama",
+      "name": "Yoklama",
+      "kind": "social",
+      "location": "muhtar-teknesi",
+      "trigger": "Grup kamaraya girince.",
+      "situation": "Ayten grubun adlarını sorar ve yazmaya başlar. Karşı çıkılırsa lamba kısılır. Eksik adı arayan bir insanın çaresizliğiyle konuşur; saldırırsa Emre'nin adı onu durdurur.",
+      "zones": [
+        "Kamara",
+        "Kapı eşiği",
+        "Dışarıdaki güverte"
+      ],
+      "creatures": [
+        {
+          "monster": "ghost",
+          "name": "Muhtar Ayten",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "specter",
+          "name": "Adı okunan",
+          "count": [
+            0,
+            0,
+            2,
+            4
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Ayten önce korkutur, sonra birinin bedenine girip o ağızla yoklama yapar. Liste yanarsa hepsi dağılır ama hiçbiri kurtulmaz.",
+      "otherWays": [
+        "Emre'nin adını ve onu yazdıracak kişiyi getirmek: Kadem.",
+        "Grubun biri Emre'nin sorumluluğunu kendi üzerine alıp adını yazdırabilir. Kabul edilir, ama Emre babasını sormaya devam eder.",
+        "Karacalar'ın defterini göstermek: fenerin neden söndüğünü öğrenen Ayten sayımı bir geceliğine durdurur."
+      ],
+      "checks": [
+        {
+          "purpose": "Ayten'i defteri uzatmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
+          "dc": 15,
+          "onSuccess": "Kalemi verir. Boş satır bekler.",
+          "onFailure": "Grubun birinin adını yazar: o kişi Wisdom saving throw DC 13 ya da gün doğana kadar kamaradan çıkamaz."
+        }
+      ],
+      "aftermath": "Yoklama kapanırsa kırkıncı gece bir baskın değil, bir vedadır."
+    },
+    {
+      "id": "kirkinci-gece",
+      "name": "Kırkıncı gece: denizden gelenler",
+      "kind": "combat",
+      "location": "egri-fener",
+      "levels": {
+        "min": 4,
+        "max": 5
+      },
+      "trigger": "'Kırk Gün' saati dolduğunda yoklama hâlâ açıksa.",
+      "situation": "Altmış üç kişi aynı anda kıyıya çıkar. Köyün içinden geçip fenere yürürler; ışığı bu kez kendileri yakmak istiyorlar, bir daha sönmesin diye. Gün doğana kadar alevin yerinde kalması gerekir.",
+      "zones": [
+        "Yüz on basamak",
+        "Kule kapısı",
+        "Lamba odası"
+      ],
+      "creatures": [
+        {
+          "monster": "ghast",
+          "name": "Dümenci",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ghoul",
+          "name": "Denizci",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "zombie",
+          "name": "Geri gelen",
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Dalga dalga gelirler. Köyde dost edinilen her taraf (goblinler, Palamut, Nermin'in kolcuları) bir grubu tutar: dostu olan parti için ghast ya da iki ghoul eksilt.",
+      "otherWays": [
+        "Bütün kapıları açıp her evde bir sofra kurmak.",
+        "Yoklamayı kulede, herkesin önünde Kadem'e okutmak.",
+        "Alevi onlara bırakmak: geceyi onlar yakar, sabah köy kimin olur, kanun bunu yazmamış."
+      ],
+      "checks": [
+        {
+          "purpose": "Yürüyüşü merdivende durdurup konuşmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "religion",
+            "performance"
+          ],
+          "dc": 15,
+          "onSuccess": "En öndeki şapkasını çıkarır. Gerisi bekler.",
+          "onFailure": "İlk sıra kapıya yaslanır. Taş çatırdar."
+        }
+      ]
+    },
+    {
+      "id": "fener-baskini",
+      "name": "Fener baskını",
+      "kind": "combat",
+      "location": "egri-fener",
+      "levels": {
+        "min": 4,
+        "max": 5
+      },
+      "trigger": "'Karacalar' saati dolduysa; kırkıncı geceden önceki herhangi bir gece.",
+      "situation": "Dursun Çavuş, köy uyurken adamlarıyla kuleye çıkar. Tek bir gece karanlık yeter: sayım baştan başlar. Yanında yağ fıçısına dökmek için deniz suyu getirmiş. Yöntemini hiç değiştirmemiş.",
+      "zones": [
+        "Köy yolu",
+        "Yüz on basamak",
+        "Lamba odası"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Dursun Çavuş",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Kolcu",
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "Gözcü",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Dursun lamba odasına ulaşmaya çalışır, ötekiler merdiveni tutar. Alev sönerse çekilirler. Kadem'i görürse adını yüksek sesle söyler.",
+      "otherWays": [
+        "Kadem'in öne çıkıp suçunu kendi ağzıyla anlatması: Dursun'un kozu kalmaz.",
+        "Nermin Hanım'ı getirmek; kolcular ona bağlı.",
+        "Zilleri çalıp bütün köyü ve komşuları merdivene toplamak."
+      ],
+      "checks": [
+        {
+          "purpose": "Alevi boğulmaktan kurtarmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "sleight-of-hand"
+          ],
+          "dc": 14,
+          "onSuccess": "Su çanağın dışına dökülür. Alev bir karış kalır, sonra yükselir.",
+          "onFailure": "Alev söner. Yeniden yakmak için bir dakika vardır; bir dakika içinde yakılırsa Mizan'ın kâtibi bunu yanıyor sayar."
+        }
+      ]
+    }
+  ],
+  "clocks": [
+    {
+      "id": "kirk-gun",
+      "name": "Kırk Gün",
+      "advancesWhen": "Her adım beş gündür. Grup bir bölgeye gidip dönünce, uzun bir işe girişince ya da beklemeyi seçince ilerler. Fener bir gece sönerse sayım 1. adıma döner.",
+      "steps": [
+        "5. gün. Vuruşlar her gece aynı saatte. Köy uykusuz ama ilk ekmek çıktı.",
+        "10. gün. Dışarıdan bakan biri köyde duman görüyor: Karacalar haberdar. Getirilen yağ bitiyor.",
+        "15. gün. Yerleşimciler ikiye bölündü: boş evleri kaldırmak isteyenler ve sofralara dokunmayanlar.",
+        "20. gün. Yarısı doldu. Üç aile daha geldi; içlerinden biri Ringa Gecesi'nde kardeşini kaybetmiş.",
+        "25. gün. Geri gelenler artık yalnız kapı çalmıyor; işlerine başlıyorlar. Sabah iskele tamir edilmiş bulunuyor.",
+        "30. gün. Mizan'ın kâtibi köye gelip geceleri saymaya başlıyor. Karacalar'ın son teklifi masada.",
+        "35. gün. Deniz her gece daha geç çekiliyor. Kadem kulede yatıp kalkıyor.",
+        "40. gün. Son gece: yoklama açıksa hepsi birden gelir; kapandıysa hepsi birden vedaya gelir."
+      ]
+    },
+    {
+      "id": "yag",
+      "name": "Yağ",
+      "advancesWhen": "'Kırk Gün' saati her ilerlediğinde, köy yeni bir yağ kaynağı bulana kadar. Yağ kaynağı bulununca saat durur.",
+      "steps": [
+        "Beş gece daha yeter. Tıkır fitili inceltiyor.",
+        "İki gece daha yeter. Balık yağı katılıyor; ışık sararıyor.",
+        "Fıçı boş. Köy bu gece neyi yakacağını seçmek zorunda: tekneyi, çatıları, eski evlerin kapılarını."
+      ]
+    },
+    {
+      "id": "karacalar",
+      "name": "Karacalar",
+      "advancesWhen": "Grup çiftlikle uğraşmadan 'Kırk Gün' iki adım ilerleyince, Dursun Çavuş küçük düşürülünce ya da köyden haber sızınca.",
+      "steps": [
+        "Bir elçi gelir, nazikçe tahliye kâğıdı bırakır.",
+        "Dursun Çavuş köye uğrar. Kadem'le çardağın arkasında yalnız konuşur.",
+        "Değirmen yolu kesilir; köye un gelmez.",
+        "Yerleşimcilerden bir aileye gizlice para verilir. Artık içeride kulakları var.",
+        "Fener baskını."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "yag-kaynagi",
+      "description": "Köyün kırk geceye yetecek bir yağ kaynağı var."
+    },
+    {
+      "id": "mercek-yerinde",
+      "description": "Eğri Fener merceğine (ya da yarısına) kavuştu."
+    },
+    {
+      "id": "ocak-dost",
+      "description": "Çıngıraklılar köyün dostu."
+    },
+    {
+      "id": "ocak-dusman",
+      "description": "Çıngıraklılar köyün düşmanı."
+    },
+    {
+      "id": "palamut-anlasma",
+      "description": "Palamut ile bir iskele anlaşması var."
+    },
+    {
+      "id": "kadem-gercek",
+      "description": "Kadem'in Ringa Gecesi'nde yaptığı biliniyor."
+    },
+    {
+      "id": "kadem-emre",
+      "description": "Kadem oğlunun öldüğünü öğrendi."
+    },
+    {
+      "id": "nermin-gercek",
+      "description": "Nermin Karaca babasının ne yaptığını öğrendi."
+    },
+    {
+      "id": "senet-gecersiz",
+      "description": "Karaca senedinin sahte olduğu kanıtlandı."
+    },
+    {
+      "id": "yoklama-kapandi",
+      "description": "Emre'nin adı deftere yazıldı, yoklama kapandı."
+    },
+    {
+      "id": "fener-sondu",
+      "description": "Fener bir gece söndü ve sayım baştan başladı."
+    },
+    {
+      "id": "koy-kuruldu",
+      "description": "Çakılağzı artık yaşayan bir köy."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-gece",
+      "region": "koy",
+      "when": "İlk gece atlatıldığında",
+      "description": "Hasene gruba boş bir evin anahtarını verir.",
+      "xp": 100,
+      "items": [
+        {
+          "index": "potions-of-healing"
+        }
+      ]
+    },
+    {
+      "id": "alev-saglam",
+      "region": "koy",
+      "when": "Lamba odası temizlenip alev güvene alındığında",
+      "description": "Tıkır'ın yaptığı şişe kandil ve köyün ilk borcu.",
+      "xp": 200,
+      "gp": 10
+    },
+    {
+      "id": "iskele-duzeni",
+      "region": "koy",
+      "when": "Palamut'un tayfasıyla iş bir düzene bağlandığında",
+      "description": "Balıkhaneden bir pay.",
+      "xp": 150,
+      "gp": 40
+    },
+    {
+      "id": "kandil-yagi",
+      "region": "sazlik",
+      "when": "Köyün kendi yağ kaynağı olduğunda",
+      "description": "İsli'nin el yapımı kandili ve bir zanaat.",
+      "xp": 350,
+      "items": [
+        {
+          "index": "potions-of-healing",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "isik-sustu",
+      "region": "sazlik",
+      "when": "Yalancı ışık yok edildiğinde ya da sürüldüğünde",
+      "description": "Öğütme odasının dibinde, sahipsiz bir kese.",
+      "xp": 300,
+      "gp": 60,
+      "items": [
+        {
+          "index": "goggles-of-night"
+        }
+      ]
+    },
+    {
+      "id": "mercek",
+      "region": "ocak",
+      "when": "Mercek ya da yarısı fenere döndüğünde",
+      "description": "Eğri Fener'in ışığı sığlığa kadar uzanır.",
+      "xp": 450
+    },
+    {
+      "id": "ocak-komsu",
+      "region": "ocak",
+      "when": "Çıngıraklılar ile köy arasında bir düzen kurulduğunda",
+      "description": "Bir goblin çıngırağı ve ocaktan çıkma eski bir zırh ustası işi.",
+      "xp": 300,
+      "gp": 30,
+      "items": [
+        {
+          "index": "cloak-of-protection"
+        }
+      ]
+    },
+    {
+      "id": "kayitlar",
+      "region": "karaca",
+      "when": "Ringa Gecesi'nin kaydı ele geçtiğinde",
+      "description": "Gerçek, yazılı hâliyle.",
+      "xp": 700
+    },
+    {
+      "id": "karaca-hesabi",
+      "region": "karaca",
+      "when": "Karacalar'ın köy üzerindeki iddiası bittiğinde",
+      "description": "Çiftliğin borcuna karşılık verilen eski bir aile yadigârı.",
+      "xp": 700,
+      "gp": 150,
+      "items": [
+        {
+          "index": "bracers-of-archery"
+        }
+      ]
+    },
+    {
+      "id": "filo-adlari",
+      "region": "ringa",
+      "when": "Batık filonun denizcileri adlarıyla anıldığında ya da Emre bulunduğunda",
+      "description": "Mercan'ın bugüne kadar kimseye vermediği bir armağan.",
+      "xp": 800,
+      "items": [
+        {
+          "index": "cloak-of-the-manta-ray"
+        }
+      ]
+    },
+    {
+      "id": "yoklama",
+      "region": "ringa",
+      "when": "Yoklama kapandığında",
+      "description": "Ayten defterin son sayfasını gruba bırakır.",
+      "xp": 1200,
+      "items": [
+        {
+          "index": "pearl-of-power"
+        }
+      ]
+    },
+    {
+      "id": "kirk-gece",
+      "when": "Kırkıncı gece sabaha erdiğinde ve fener hâlâ yandığında",
+      "description": "Mizan'ın mührüyle: Çakılağzı, içinde yaşayanlarındır.",
+      "xp": 1500,
+      "gp": 200
+    },
+    {
+      "id": "yasayan-koy",
+      "when": "Köyde en az on ev doldurulduğunda ya da iki komşu tarafla anlaşma yapıldığında",
+      "description": "Köyün meclisinde grubun kalıcı bir sandalyesi olur.",
+      "xp": 300
+    }
+  ],
+  "endings": [
+    {
+      "id": "iki-halkli-koy",
+      "title": "Gündüz bizim, gece onların",
+      "when": "Yoklama kapanmadan geri gelenlerle bir düzen kurulursa.",
+      "outcome": "Köyde iki halk yaşar: gündüz yaşayanlar, gece dönenler. Her evde bir sofra fazladan kurulur. Dışarıdan gelen tüccarlar geceyi köyde geçirmez.",
+      "sets": [
+        "koy-kuruldu"
+      ],
+      "followUp": "Başka sönmüş köylerden de haber gelir: orada da kapılar çalınıyor."
+    },
+    {
+      "id": "yoklama-tamam",
+      "title": "Altmış üç",
+      "when": "Emre'nin adı yazılır ve fener kırkıncı geceyi tamamlarsa.",
+      "outcome": "Altmış üç kişi köyün içinden sessizce geçer, her biri kendi kapısına dokunup denize döner. Kapılardaki oyuklar kalır; kimse onları doldurmaz.",
+      "sets": [
+        "yoklama-kapandi",
+        "koy-kuruldu"
+      ],
+      "followUp": "Kadem'in ne olacağına köy karar verir. Fasulye çanağı ortada durur."
+    },
+    {
+      "id": "karacalarin-koyu",
+      "title": "Kira",
+      "when": "Grup Karacalar'la anlaşıp köyü onların mülkü olarak ayakta tutarsa.",
+      "outcome": "Yerleşimciler kalır ama kiracı olarak. Fener yanar, karaca başı kapının üstüne çakılır. Ayten her gece saymaya devam eder.",
+      "sets": [
+        "koy-kuruldu"
+      ],
+      "followUp": "Nermin Hanım bir gün kendi kapısında üç vuruş duyar."
+    },
+    {
+      "id": "karanlik-koy",
+      "title": "Yirminci yıl",
+      "when": "Fener söner ve yeniden yakılmazsa ya da yerleşimciler giderse.",
+      "outcome": "Arabalar yine yüklenir. Hasene kapıyı çeker ama kilitlemez. Denizdekiler ışığı bir kez daha kaybeder.",
+      "sets": [
+        "fener-sondu"
+      ],
+      "followUp": "Kırk gece kuralı hâlâ geçerli. Biri yeniden deneyebilir."
+    },
+    {
+      "id": "ates-ile",
+      "title": "Kapanan hesap",
+      "when": "Batık filo ve geri gelenler zorla yok edilirse.",
+      "outcome": "Geceler sessizleşir. Köy büyür, çocuklar rahat uyur. Emre'nin düdüğünü bir daha kimse duymaz; Defne onu sormayı uzun süre bırakmaz.",
+      "sets": [
+        "koy-kuruldu"
+      ],
+      "followUp": "Kadem kulede kalır. Kimseye nedenini söylemez."
+    }
+  ]
+}

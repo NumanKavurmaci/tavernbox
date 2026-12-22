@@ -1,0 +1,538 @@
+{
+  "id": "kurucularin-mahzeni",
+  "title": "Kurucuların Mahzeni",
+  "teaser": "Fenerciler Loncası'nın başustası vâris göstermeden öldü. İki aday da aynı şeyi söylüyor: kimin haklı olduğu, üç yüz yıldır kimsenin inmediği Kurucular Mahzeni'ndeki ilk beratta yazıyor. Mahzenin kapısı yarın gece, yüz yılda bir olduğu gibi, kendiliğinden açılacak.",
+  "levels": { "min": 7, "max": 8 },
+  "estimatedMinutes": 120,
+  "tags": ["zindan", "ölümsüzler", "entrika"],
+  "premise": "Berat iki adayın da istediği şeyi söylemiyor. Lonca'yı altı değil yedi usta kurdu. Yedincisi, Fitilci Sureyn, fenerlerin ışığının nasıl elde edildiğine karşı çıktığı için öbür altısı tarafından mahzene diri diri kapatıldı ve adı her kayıttan kazındı. Berat, başustalığın 'yedi ocağın soyundan, mahzenin kabul ettiğine' geçeceğini yazar; altı kurucu ise yeminleri gereği mahzeni wight olarak bekler ve yedinciden söz edeni susturur. Sureyn bir wraith olarak en dipte, kendi mühürlü hücresinde durur ve tek bir şey ister: adının yüksek sesle okunması. Adaylardan Kâhya Tolunay bunların bir kısmını eski bir defterden biliyor; berat ortaya çıkarsa Lonca'nın saygınlığının ve kendi iddiasının biteceğini düşünüyor ve grubun peşine beratı yok etmesi için bir kiralık katil taktı. Öbür aday Usta Örsgül hiçbir şey bilmiyor; yalnızca doğrusunu istiyor ve doğrunun kendisinden yana olduğuna inanıyor. Sureyn'in soyundan gelen tek kişi ise Lonca avlusunda fitil satan çırak Fitilcan; kendisi de bilmiyor.",
+  "guidance": [
+    "Mahzen bir canavar ini değil, bir yemin: her kat bir kurala bağlı. Kuralı anlayan dövüşmeden geçer, çiğneyen bekçileri uyandırır.",
+    "Wight'lar konuşur. Kaba, eski bir dille, Lonca yeminiyle seslenirler. Yemini doğru yanıtlayanı 'usta' sayar, yedinciden söz edene saldırırlar.",
+    "Arşivci hayalet yardımseverdir ama korkaktır; üç yüz yıldır altı kurucunun gözü önünde yalan kayıt tutuyor.",
+    "Sureyn öfkeli ama haksız değil. Onu bir canavar gibi değil, üç yüz yıldır kapalı kalmış bir insan gibi oynat. Adı okununca yumuşar.",
+    "Katil grubu aşağıda değil dönüşte, yorgunken ve berat ellerindeyken vurur. Tek ya da iki oyuncuyla katili tek başına ve pazarlığa açık oynat."
+  ],
+  "start": {
+    "location": "lonca-avlusu",
+    "opening": "Tuzkapı Feneri'nin ışığı gece yarısı Lonca avlusundan geçiyor ve yüz yıldır kıpırdamayan bronz kapak kendiliğinden aralanıyor. Avludaki yas tülleri bir an deliğe doğru çekiliyor, sonra duruluyor. Aşağıdan bal mumu kokan soğuk bir hava yükseliyor. Kapağın bir yanında nasırlı elli ustalar, öbür yanında defterli kâtipler var; iki taraf da size bakıyor. Usta Örsgül fenerini uzatıyor: 'Lonca'dan olan inemez, yemin öyle. Beratı getirin. Ne yazıyorsa o.' Kâhya Tolunay kapağın kenarındaki tozu parmağının ucuyla siliyor. 'Ne yazıyorsa,' diyor.",
+    "hooks": [
+      "Lonca, beratı getirene bin beş yüz altın ve mahzenden bir yadigâr vadediyor.",
+      "Usta Örsgül karakterlerden birinin eski tanıdığı ve yalnızca ona güveniyor.",
+      "Tuzkapı Meclisi, Lonca'nın başına kimin geçeceğini herkesten önce öğrenmek istiyor ve bunun için ayrıca ödüyor.",
+      "Karakterlerden biri bir fenerin neden söndüğünü araştırıyor; yanıtın Lonca'nın ilk kayıtlarında olduğu söyleniyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "ustalar",
+      "name": "Örsgül'ün ustaları",
+      "goal": "Lonca'nın başına işi bilen birinin geçmesi.",
+      "methods": "Açık konuşur, töreye uyar, mahzenin dediğini kabul ederler.",
+      "leverage": "Gerçeği kaldırabilirler: berat ne derse desin Lonca'yı ayakta tutmak isterler."
+    },
+    {
+      "id": "kahyalar",
+      "name": "Tolunay'ın kâhyaları",
+      "goal": "Lonca'nın saygınlığını ve Meclis'le olan kazançlı bağını korumak.",
+      "methods": "Para, sessizlik, kiralık adam. Beratın 'kaybolması'.",
+      "leverage": "Tolunay korkak değil, hesapçı: iddiasını koruyan bir çıkış gösterilirse katili geri çeker."
+    },
+    {
+      "id": "alti-kurucu",
+      "name": "Altı kurucu",
+      "goal": "Yemini ve sırrı sonsuza dek korumak.",
+      "methods": "Mahzenin kuralları, soğuk kılıçlar, yüz yıllık sabır.",
+      "leverage": "Yeminleri onları da bağlar: 'yedi ocağın soyundan gelen' birine el kaldıramazlar ve usulünce sorulan soruya yanıt vermek zorundadırlar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "orsgul",
+      "name": "Usta Örsgül",
+      "role": "Başustalık adayı; Lonca'nın en kıdemli mercek ustası.",
+      "appearance": "Kır sakallı, kolları yanık izli, gözlüğü alnında bir Dwarf.",
+      "voice": "Gür, sabırsız, dürüst. Lafı dolandıranı sevmez.",
+      "line": "Lafı dolandırma, mercek değil bu, parlatınca güzelleşmez. Yazıyor mu, yazmıyor mu?",
+      "wants": "Doğrunun ortaya çıkması; doğrunun kendisini seçeceğinden emin.",
+      "fears": "Lonca'nın Meclis'in bir şubesine dönüşmesi.",
+      "knows": [
+        "Lonca yeminini ve mahzenin 'yemini bilene yol verdiğini'.",
+        "Kayıtlarda altı kurucu yazdığını ama avludaki ocak taşında yedi oyuk bulunduğunu; bunu hep usta hatası sanmış.",
+        "Tolunay'ın son aylarda eski defterleri arşivden alıp geri getirmediğini."
+      ],
+      "faction": "ustalar",
+      "location": "lonca-avlusu",
+      "statBlock": "guard-captain"
+    },
+    {
+      "id": "tolunay",
+      "name": "Kâhya Tolunay",
+      "role": "Başustalık adayı; Lonca'nın hesaplarını tutan kâhya.",
+      "appearance": "İnce yapılı, mürekkep lekeli parmaklar, her zaman ütülü bir yaka.",
+      "voice": "Alçak sesle, tatlı tatlı konuşur. Tehdit etmez; 'endişelenir'.",
+      "line": "Ben yalnızca endişelenirim. Eski merdivenler, eski kâğıtlar... insan ikisinden de düşebilir.",
+      "wants": "Beratın hiç okunmaması.",
+      "fears": "Lonca'nın bir cinayet üstüne kurulduğunun duyulması ve yağ ticaretinin çökmesi.",
+      "secret": "Yedinci kurucuyu eski bir hesap defterinden biliyor: yedi ocağa yedi pay ayrılmış, biri üç yüz yıldır ödenmemiş. Katili o tuttu.",
+      "knows": [
+        "Mahzenin üç katlı olduğunu ve en dipte 'açılmaması gereken' bir hücre bulunduğunu.",
+        "Beratın başustalığı Lonca'ya değil bir soya bağladığını.",
+        "Katilin adını ve işaretini."
+      ],
+      "faction": "kahyalar",
+      "location": "lonca-avlusu",
+      "statBlock": "noble"
+    },
+    {
+      "id": "madenkol",
+      "name": "Kurucu Madenkol",
+      "role": "Altı kurucunun sözcüsü; yemin salonunun baş bekçisi.",
+      "appearance": "Zırhı yeşile dönmüş, göğsünde Lonca'nın ilk nişanı olan uzun bir wight. Gözleri iki sönük fitil.",
+      "voice": "Kuru, törensel, çok eski bir ağızla. 'Kim iner ışığın köküne?' diye sorar.",
+      "line": "Kim iner ışığın köküne? Adın ne, ustan kim, yeminin kime? Sırayla. Bizim vaktimiz çok.",
+      "wants": "Yeminin bozulmaması.",
+      "fears": "En dipteki hücrenin açılması.",
+      "secret": "Sureyn'i kapatan duvarın son taşını o koydu. Üç yüz yıldır bunun doğru olup olmadığını düşünüyor.",
+      "knows": [
+        "Mahzenin bütün kurallarını.",
+        "Beratın arşivde değil, yedinci hücrenin kapısındaki oyukta durduğunu: kimse almasın diye oraya koydular.",
+        "Fenerlerin ışığının gerçekte neyden alındığını."
+      ],
+      "faction": "alti-kurucu",
+      "location": "yemin-salonu",
+      "statBlock": "wight"
+    },
+    {
+      "id": "katip",
+      "name": "Kâtip Bademcik",
+      "role": "Arşivin hayaleti; Lonca'nın ilk kâtibi.",
+      "appearance": "Yarı saydam, tombul bir Halfling. Elinde hiç kurumayan bir kalem, kulağının arkasında bir yedeği.",
+      "voice": "Telaşlı, fısıltıyla. Sık sık omzunun üstünden yemin salonuna doğru bakar.",
+      "line": "Şşt! Yavaş çevir sayfayı, duyarlar. Hah, burada bir satır vardı. Vardı. Yemin ederim vardı.",
+      "wants": "Tek bir doğru kayıt düşüp huzura ermek.",
+      "fears": "Altı kurucu. Yedinciden söz ederse 'defterden silineceğini' söylediler.",
+      "secret": "Kazınan bütün adları gizli bir deftere yeniden yazdı. Defter kendi mezar taşının altında.",
+      "knows": [
+        "Yedinci kurucunun adını ve neden kapatıldığını.",
+        "Beratın nerede durduğunu.",
+        "Sureyn'in soyunun 'fitilciler' olarak sürdüğünü ve Lonca'nın onlara hiç usta payesi vermediğini."
+      ],
+      "location": "arsiv",
+      "statBlock": "ghost"
+    },
+    {
+      "id": "sureyn",
+      "name": "Fitilci Sureyn",
+      "role": "Yedinci kurucu; mühürlü hücredeki wraith.",
+      "appearance": "İnsan biçiminde bir karanlık; elleri fitil örer gibi sürekli kıpırdar. Yüzü yalnızca adı söylendiğinde belirir.",
+      "voice": "Çok alçak, kırık. İlk başta yalnızca tek soru sorar: 'Adım ne?'",
+      "line": "Adım ne? ...Hayır. Onlar da bilmediklerini söylediler. Adım ne?",
+      "wants": "Adının okunması ve beratın gün ışığına çıkması.",
+      "fears": "Bir üç yüz yıl daha.",
+      "secret": "Altı kurucuyu yok etmek istemiyor; yalnızca yanıldıklarını duymak istiyor.",
+      "knows": [
+        "Fenerlerin ışığına neden karşı çıktığını.",
+        "Beratın son satırını kendisinin yazdırdığını: 'yedi ocağın soyundan'.",
+        "Soyundan birinin hâlâ yaşadığını; fitillerinde onun elini tanıyor."
+      ],
+      "location": "yedinci-hucre",
+      "statBlock": "wraith"
+    },
+    {
+      "id": "fitilcan",
+      "name": "Fitilcan",
+      "role": "Lonca avlusunda fitil satan Gnome çırak.",
+      "appearance": "Genç, parmakları yağlı, boynunda yedi düğümlü bir ip.",
+      "voice": "Çekingen, hızlı. Ustaların yanında susar.",
+      "line": "Fitil bir bakır, ikisi iki... ucuzlatamam, ustam sayıyor. O kapaktan mı ineceksiniz? Sahiden mi?",
+      "wants": "Bir gün çıraklıktan çıkmak.",
+      "knows": [
+        "Ailesinin 'hep fitilci' olduğunu ve yedi düğümlü ipin nineden toruna geçtiğini.",
+        "Tolunay'ın gece yarısı avluda kukuletalı biriyle konuştuğunu gördüğünü."
+      ],
+      "faction": "ustalar",
+      "location": "lonca-avlusu",
+      "statBlock": "commoner"
+    }
+  ],
+  "locations": [
+    {
+      "id": "lonca-avlusu",
+      "name": "Lonca avlusu",
+      "scene": "lighthouse",
+      "description": "Tuzkapı Feneri'nin dibinde taş döşeli, yüksek duvarlı bir avlu. Fenerin ışığı düzenli aralıklarla duvarı yalayıp geçiyor, arada her şey karanlıkta kalıyor. Ortada bronz bir kapak var; çevresindeki yuvarlak ocak taşında yedi oyuk. Altısında lamba yanıyor. Yedincisi boş ve isli.",
+      "gmNotes": "İki aday ve Fitilcan burada. Grup dönüşte buradan çıkmak zorunda; katil merdivenin başında ya da hemen altında bekler.",
+      "features": [
+        {
+          "id": "yedinci-oyuk",
+          "name": "Ocak taşındaki yedinci oyuk",
+          "description": "Yanan altı lambanın yanında boş bir oyuk. İçi isli, demek ki bir zamanlar burada da bir şey yanmış.",
+          "hidden": "Oyuk boş değil, kazınmış: dibinde bir ad yazıyormuş ve keskiyle silinmiş. Yalnızca son hece okunuyor: '...eyn'.",
+          "check": {
+            "purpose": "Oyuğun kazındığını fark etmek",
+            "skill": "investigation",
+            "alternatives": ["perception", "history"],
+            "dc": 14,
+            "onSuccess": "Lonca'nın yedi kurucusu olduğunu ve birinin adının silindiğini anlarlar.",
+            "onFailure": "Oyuğu usta hatası sanarlar; Örsgül de öyle der."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "yemin-salonu", "description": "Bronz kapağın altından inen dar, sarmal merdiven.", "obstacle": "Kapak yalnızca bu gece açık; şafakta kapanır." }
+      ]
+    },
+    {
+      "id": "yemin-salonu",
+      "name": "Yemin salonu",
+      "scene": "crypt",
+      "description": "Altı sütunlu, alçak tavanlı yuvarlak bir salon. Hava buz kesiyor ve bal mumu kokuyor; sesler duvardan duvara gidip değişerek dönüyor. Her sütunun dibinde dik duran taş bir lahit var, kapakları içeriden aralanmış. Zemindeki mozaik fenerin çevresinde eski harflerle bir yazı dolanıyor.",
+      "gmNotes": "Altı kurucu burada. Giren herkese yemin sorusunu sorarlar. Kural: yemini bilen geçer, bilmeyen döner, yalan söyleyenle dövüşülür.",
+      "features": [
+        {
+          "id": "zemin-yazisi",
+          "name": "Mozaik yazı",
+          "description": "Fenerin çevresinde dönen eski harfler.",
+          "hidden": "Lonca yemininin ilk hali: 'Işığı tutarım, kökünü sormam, yediyi sayarım.' Bugünkü yeminde son söz 'altıyı sayarım' diye geçer; mozaikte 'yedi' sözcüğünün taşları sonradan sökülüp değiştirilmiş.",
+          "check": {
+            "purpose": "Yeminin değiştirildiğini fark etmek",
+            "skill": "history",
+            "alternatives": ["investigation", "religion"],
+            "dc": 14,
+            "onSuccess": "Asıl yemini öğrenirler. Bekçilere bu haliyle söylenirse altısı da bir an duraksar ve yol verir.",
+            "onFailure": "Yalnızca bugünkü yemini çıkarabilirler: bekçiler kabul eder ama arşivden öteye izin vermez."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "lonca-avlusu", "description": "Sarmal merdivenden yukarı." },
+        { "to": "arsiv", "description": "Salonun dibindeki alçak kemerden inen rampa." }
+      ]
+    },
+    {
+      "id": "arsiv",
+      "name": "Kurucuların arşivi",
+      "scene": "archive",
+      "description": "Tavana kadar raflarla dolu uzun bir oda; kurumuş deri ve mürekkep kokuyor. Tomarlar bal mumuyla, defterler zincirle kapatılmış. Ortadaki masada bir kalem kendi kendine yazıyor. Yazdığı satır bitince baştan soluyor, kalem durmadan yeniden başlıyor. Odanın sonunda zincirli demir bir kapı var.",
+      "gmNotes": "Kâtip burada. Berat arşivde değil; kâtip bunu ancak güvenirse söyler. Demir kapının anahtarı Madenkol'ta, ama kapı adını bilene kendiliğinden açılır.",
+      "features": [
+        {
+          "id": "kazinmis-kayitlar",
+          "name": "Kuruluş defterleri",
+          "description": "Lonca'nın ilk yıllarının kayıtları, sıra sıra.",
+          "hidden": "Her defterde aynı yerde, yedinci satırda, kazınmış bir boşluk var. Paylar yediye bölünmüş, yedinci pay 'ocakta' diye not edilmiş.",
+          "check": {
+            "purpose": "Kayıtlardaki boşluğun anlamını çözmek",
+            "skill": "investigation",
+            "alternatives": ["history", "insight"],
+            "dc": 13,
+            "onSuccess": "Yedinci bir kurucunun bilerek silindiğini ve payının hiç ödenmediğini kanıtlayan sayfaları bulurlar.",
+            "onFailure": "Defterlerin eksik olduğunu görürler; kâtip sorulursa kekeleyerek konuyu değiştirir."
+          }
+        },
+        {
+          "id": "katibin-mezari",
+          "name": "Köşedeki küçük mezar taşı",
+          "description": "Rafların arasında, zemine gömülü, üstünde bir kalem kabartması olan taş.",
+          "hidden": "Altında kâtibin gizli defteri var: kazınan bütün adlar, başta 'Fitilci Sureyn'."
+        }
+      ],
+      "exits": [
+        { "to": "yemin-salonu", "description": "Rampadan yukarı." },
+        { "to": "yedinci-hucre", "description": "Zincirli demir kapı.", "obstacle": "Kapı zincirli ve mühürlü. Adı söylenirse açılır; zorlanırsa bütün mahzen uyanır." }
+      ]
+    },
+    {
+      "id": "yedinci-hucre",
+      "name": "Yedinci hücre",
+      "scene": "vault",
+      "description": "Kapısının çevresinde sökülmüş bir duvarın izleri duran küçük bir oda. Taş bir tezgâhtan başlayan upuzun bir fitil bütün odayı ağ gibi sarmış, ucu hâlâ tezgâhta, yarım bir düğümde. Köşede zırhlı, kıpırtısız bir heykel dikiliyor. Kapının iç yüzü tırnak hizasında aşınmış; oyuğunda kurşun bir tomar kutusu var.",
+      "gmNotes": "Sureyn burada. Berat kutuda. Heykel bir shield guardian: muskası Sureyn'in tezgâhında. Altı kurucu onu hücreyi dışarıdan değil, içeriden beklesin diye koydu; muska kimdeyse ona uyar.",
+      "features": [
+        {
+          "id": "berat",
+          "name": "Kurşun tomar kutusu",
+          "description": "Lonca mührüyle kapatılmış ağır bir kutu.",
+          "hidden": "İçinde Kurucu Berat. Son satırı: 'Başustalık, yedi ocağın soyundan, mahzenin kabul ettiğine geçer. Yedi sayılmazsa ışık söner.' Altında yedi imza var; yedincinin üstü çizilmiş ama okunuyor."
+        },
+        {
+          "id": "muska",
+          "name": "Tezgâhtaki bronz muska",
+          "description": "Fitillerin arasında, zincirli, avuç içi kadar bir bronz disk.",
+          "hidden": "Shield guardian'ın muskası. Onu takan heykele komut verir.",
+          "check": {
+            "purpose": "Muskanın heykele bağlı olduğunu anlamak",
+            "skill": "arcana",
+            "alternatives": ["investigation", "history"],
+            "dc": 14,
+            "onSuccess": "Muskayı alan heykelin sahibi olur; heykel onu mahzenden çıkana dek korur.",
+            "onFailure": "Muskaya dokununca heykelin başı döner; ne yapacağını kestiremezler."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "arsiv", "description": "Demir kapıdan geri." }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yedi-kurucu",
+      "text": "Lonca'yı altı değil yedi usta kurdu; yedincinin adı her kayıttan kazındı.",
+      "pointsTo": "Mahzenin sakladığı şey bir berat değil, bir suç.",
+      "foundAt": ["lonca-avlusu", "yemin-salonu", "arsiv", "katip"]
+    },
+    {
+      "id": "yedincinin-adi",
+      "text": "Yedinci kurucunun adı Fitilci Sureyn.",
+      "pointsTo": "Bu ad zincirli kapıyı açar ve en dipteki varlığı yatıştırır.",
+      "foundAt": ["katip", "arsiv", "madenkol"]
+    },
+    {
+      "id": "berat-hucrede",
+      "text": "Berat arşivde değil, yedinci hücrenin kapısındaki oyukta duruyor.",
+      "pointsTo": "En dibe inmeden iş bitmez.",
+      "foundAt": ["katip", "madenkol", "tolunay"]
+    },
+    {
+      "id": "soy-suruyor",
+      "text": "Yedinci kurucunun soyu 'fitilciler' olarak sürüyor ve yedi düğümlü bir ip taşıyor.",
+      "pointsTo": "Beratın gösterdiği vâris avluda fitil satan çırak.",
+      "foundAt": ["katip", "sureyn", "fitilcan", "lonca-avlusu"]
+    },
+    {
+      "id": "tolunay-biliyor",
+      "text": "Kâhya Tolunay eski defterleri arşivden aldı ve gece yarısı kukuletalı biriyle görüştü.",
+      "pointsTo": "Beratı yok etmek isteyen biri var ve dönüş yolunu bekliyor.",
+      "foundAt": ["orsgul", "fitilcan", "arsiv"]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "yemin-sorusu",
+      "name": "Yemin sorusu",
+      "kind": "combat",
+      "location": "yemin-salonu",
+      "trigger": "Grup salona girdiğinde.",
+      "situation": "Altı lahit açılır. Kurucu Madenkol öne çıkar ve sorar: 'Kim iner ışığın köküne?' Yemini söyleyen geçer. Yalan söyleyen, lahitlere dokunan ya da 'yedi' diyen ama yemini bilmeyenle dövüşürler.",
+      "zones": ["Merdiven dibi", "Mozaik fener", "Lahitler"],
+      "creatures": [
+        { "monster": "wight", "name": "Kurucu", "count": [1, 1, 2, 3], "zone": 2, "notes": "Altı kurucunun hepsi uyanır ama yalnızca bu kadarı dövüşe girer; ötekiler lahitlerini bekler." },
+        { "monster": "specter", "name": "Sönmüş çırak", "count": [0, 3, 5, 6], "zone": 1 }
+      ],
+      "tactics": "Kurucular düzenli dövüşür, yaşam emer, düşeni geride bırakmaz. Grup merdivene çekilirse izlemezler. Asıl yemin söylenirse dövüşün ortasında bile dururlar.",
+      "otherWays": [
+        "Bugünkü Lonca yeminini söylemek: arşive kadar yol verirler.",
+        "Mozaikteki asıl yemini söylemek: altısı da geri çekilir.",
+        "Yanlarında yedi ocağın soyundan biriyle inmek: ona el kaldıramazlar.",
+        "Madenkol'a üç yüz yıllık kuşkusunu sormak: 'Son taşı sen mi koydun?'"
+      ],
+      "checks": [
+        {
+          "purpose": "Madenkol'ı yeminin değiştirildiğini kabul etmeye zorlamak",
+          "skill": "persuasion",
+          "alternatives": ["religion", "intimidation"],
+          "dc": 15,
+          "onSuccess": "Madenkol kılıcını indirir ve 'Sayı yediydi' der. Grubu en dibe kadar geçirir, ama hücreyi açmalarına yardım etmez.",
+          "onFailure": "Madenkol 'Yedi diyen yalancıdır' der ve saldırı emri verir."
+        }
+      ],
+      "aftermath": "Kurucular yok edilirse şafakta lahitlerinde yeniden doğrulurlar; yemin bozulmadıkça ölmezler."
+    },
+    {
+      "id": "korkak-katip",
+      "name": "Korkak kâtip",
+      "kind": "social",
+      "location": "arsiv",
+      "trigger": "Grup arşive girdiğinde.",
+      "situation": "Kâtip Bademcik önce grubu kovmaya çalışır: rafları titretir, tomarları uçurur. Aslında yardım etmek için can atıyor ama korkuyor. Kendisine saldırılırsa bir karakterin bedenine girip kaçmayı dener.",
+      "zones": ["Raflar", "Yazı masası", "Demir kapı"],
+      "creatures": [{ "monster": "ghost", "name": "Kâtip Bademcik", "count": [1, 1, 1, 1], "zone": 1 }],
+      "tactics": "Korkutur, ele geçirir, duvardan kaçar. Öldürmek istemez.",
+      "otherWays": [
+        "Ona doğru kaydı düşeceğine söz vermek.",
+        "Altı kurucunun artık ona dokunamayacağına inandırmak ya da Madenkol'ın sözünü getirmek.",
+        "Gizli defterini bulup önüne koymak: inkâr edemez."
+      ],
+      "checks": [
+        {
+          "purpose": "Kâtibi konuşmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": ["insight", "history"],
+          "dc": 13,
+          "onSuccess": "Kâtip yedincinin adını, beratın yerini ve soyun kim olduğunu anlatır.",
+          "onFailure": "Kâtip yalnızca 'Zincirli kapıya dokunmayın' der ve duvara çekilir."
+        }
+      ]
+    },
+    {
+      "id": "adim-ne",
+      "name": "Adım ne?",
+      "kind": "social",
+      "location": "yedinci-hucre",
+      "trigger": "Zincirli kapı açıldığında.",
+      "situation": "Karanlık kıpırdar ve sorar: 'Adım ne?' Doğru ad söylenirse Sureyn'in yüzü belirir ve konuşur. Ad bilinmiyorsa ya da kapı zorla açıldıysa, üç yüz yılın öfkesi gelenin üstüne boşalır; köşedeki heykel de muskayı kim tutuyorsa onun için kıpırdar.",
+      "zones": ["Kapı eşiği", "Fitil ağı", "Tezgâh"],
+      "creatures": [
+        { "monster": "wraith", "name": "Fitilci Sureyn", "count": [1, 1, 1, 1], "zone": 2 },
+        { "monster": "specter", "name": "Fitilden doğan gölge", "count": [0, 3, 7, 10], "zone": 1 }
+      ],
+      "tactics": "Sureyn yaşam emer, öldürdüğünden gölge çıkarır. Adı söylendiği an durur. Berata zarar vermez; beratı yakmaya kalkanı hedef alır.",
+      "otherWays": [
+        "Adını söylemek.",
+        "Beratı yüksek sesle okumak: yedinci imzaya gelince susar ve dinler.",
+        "Soyundan birini ya da onun ördüğü bir fitili göstermek.",
+        "Muskayı alıp shield guardian'ı araya koymak ve çekilmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Sureyn'i beratın dışarı çıkarılmasına razı etmek",
+          "skill": "persuasion",
+          "alternatives": ["history", "religion"],
+          "dc": 14,
+          "onSuccess": "Sureyn beratı kendi eliyle uzatır ve tek şart koşar: adı avluda, yedinci oyuğun başında okunacak.",
+          "onFailure": "Sureyn 'Siz de onlar gibisiniz' der; bir tur boyunca saldırır, sonra deneme yinelenebilir."
+        }
+      ],
+      "aftermath": "Adı avluda okunursa Sureyn ve altı kurucu aynı anda huzura erer; mahzen bir daha açılmaz."
+    },
+    {
+      "id": "sessiz-kalan-heykel",
+      "name": "Hücrenin bekçisi",
+      "kind": "hazard",
+      "location": "yedinci-hucre",
+      "trigger": "Muska alınmadan berat kutusuna dokunulduğunda.",
+      "situation": "Heykelin gözleri yanar. Altı kurucunun son önlemi: beratı hücreden çıkarmaya çalışanı durdurmak. Muskayı takan olursa anında durur ve ona uyar.",
+      "zones": ["Kapı eşiği", "Fitil ağı", "Tezgâh"],
+      "creatures": [
+        { "monster": "shield-guardian", "name": "Shield guardian", "count": [1, 1, 1, 1], "zone": 1 },
+        { "monster": "gargoyle", "name": "Taş gözcü", "count": [0, 0, 2, 4], "zone": 0, "notes": "Heykel kıpırdayınca kapı kemerindeki kabartmalardan kopar; muskayı takana dokunmaz." }
+      ],
+      "tactics": "Kapıyı kapatır ve kutuyu tutanı yere serer. Öldürmek için değil, alıkoymak için dövüşür. Hücreden dışarı çıkmaz.",
+      "otherWays": [
+        "Tezgâhtaki muskayı takmak.",
+        "Sureyn'den onu durdurmasını istemek: muska onun tezgâhında, sözü geçer.",
+        "Beratı çıkarmadan içeride okuyup kopyasını almak."
+      ],
+      "checks": [
+        {
+          "purpose": "Heykel harekete geçmeden muskayı kapmak",
+          "skill": "sleight-of-hand",
+          "alternatives": ["acrobatics", "arcana"],
+          "dc": 14,
+          "onSuccess": "Heykel durur ve muskayı tutanın arkasına geçer.",
+          "onFailure": "Heykel kapıyı kapatır; dövüşmek ya da bir tur sonra yeniden denemek gerekir."
+        }
+      ]
+    },
+    {
+      "id": "merdivendeki-bicak",
+      "name": "Merdivendeki bıçak",
+      "kind": "combat",
+      "location": "lonca-avlusu",
+      "trigger": "Grup beratla yukarı çıkarken.",
+      "situation": "Tolunay'ın tuttuğu adamlar sarmal merdivenin başında bekler. Amaçları grubu öldürmek değil, beratı ateşe atmak. Avludaki kalabalık bir şey olduğunu ancak çığlık kopunca anlar.",
+      "zones": ["Sarmal merdiven", "Bronz kapak", "Avlu"],
+      "creatures": [
+        { "monster": "assassin", "name": "Kukuletalı", "count": [0, 0, 1, 1], "zone": 1 },
+        { "monster": "tough-boss", "name": "Kiralık bıçak", "count": [1, 2, 0, 1], "zone": 1, "notes": "Bir ya da iki oyuncuyla pusuyu Kukuletalı değil, bunlardan biri yönetir." },
+        { "monster": "tough", "name": "Kiralık koruma", "count": [0, 0, 2, 2], "zone": 1 }
+      ],
+      "tactics": "İlk darbeyi beratı taşıyana indirirler. Kutuyu kapan avludaki ocağa koşar. Tolunay açığa çıkarsa ya da iş uzarsa çekilirler.",
+      "otherWays": [
+        "Pusuyu önceden sezip beratı başkasına ya da shield guardian'a taşıtmak.",
+        "Avludan Örsgül'ü çağırmak: tanık varken katil çekilir.",
+        "Katile Tolunay'dan fazlasını önermek ya da işverenin artık ödeyemeyeceğini göstermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Pusuyu merdiven bitmeden fark etmek",
+          "skill": "perception",
+          "alternatives": ["insight", "investigation"],
+          "dc": 16,
+          "onSuccess": "Grup hazırlıklı çıkar; pusudakiler ilk turda üstünlük kuramaz.",
+          "onFailure": "Katil ilk darbeyi hazırlıksız birine indirir."
+        }
+      ],
+      "aftermath": "Katil canlı yakalanırsa işvereninin adını verir."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "safak-kapagi",
+      "name": "Şafakta kapanan kapak",
+      "advancesWhen": "Grup mahzende her yeni kata indiğinde ya da uzun dinlendiğinde bir adım. Zincirli kapı zorlanırsa bir adım daha.",
+      "steps": [
+        "Gece yarısını geçti. Yukarıda Tolunay ustaları 'mahzende bir şey oldu' diye telaşlandırmaya başlar.",
+        "Fenerin ışığı solar. Yemin salonundaki lahitler kendiliğinden aralanır; bekçiler huzursuz.",
+        "Şafağa bir saat. Katil beklemekten vazgeçip aşağı iner.",
+        "Şafak. Bronz kapak kapanır. İçeride kalan yüz yıl bekler; berat çıkmadıysa Tolunay kendini başusta ilan eder."
+      ]
+    }
+  ],
+  "flags": [
+    { "id": "berat-okundu", "description": "Kurucu Berat Lonca avlusunda herkesin önünde okundu." },
+    { "id": "sureyn-huzura-erdi", "description": "Yedinci kurucu Fitilci Sureyn'in adı anıldı; mahzenin ölüleri huzura erdi." },
+    { "id": "fitilcan-basusta", "description": "Fitilci çırak Fitilcan, Lonca'nın başustası oldu." },
+    { "id": "berat-yok-edildi", "description": "Kurucu Berat yok edildi; Lonca'nın başında Kâhya Tolunay var." },
+    { "id": "lonca-sirri-sakli", "description": "Grup yedinci kurucunun sırrını Lonca ile birlikte saklamayı seçti." }
+  ],
+  "rewards": [
+    {
+      "id": "mahzenin-kurali",
+      "when": "Grup yemin salonunu geçtiğinde",
+      "description": "Mahzen onları içeri aldı.",
+      "xp": 4000
+    },
+    {
+      "id": "yedincinin-sirri",
+      "when": "Berat ele geçtiğinde ve yedinci kurucunun hikâyesi öğrenildiğinde",
+      "description": "Üç yüz yıllık sır artık grubun elinde. Tezgâhtan bir yadigâr alınabilir.",
+      "xp": 4500,
+      "items": [{ "index": "pearl-of-power", "count": 1 }]
+    },
+    {
+      "id": "avluda-son-soz",
+      "when": "Berat avluya ulaştığında ya da akıbeti kesinleştiğinde",
+      "description": "Lonca söz verdiği parayı öder.",
+      "xp": 5500,
+      "gp": 1500
+    },
+    {
+      "id": "kurucularin-yadigari",
+      "when": "Mahzenin ölüleri huzura erdiğinde",
+      "description": "Madenkol'ın lahdinde bir silah ve bir yüzük kalır.",
+      "items": [
+        { "index": "mace-of-disruption", "count": 1 },
+        { "index": "ring-of-mind-shielding", "count": 1 }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "yedi-sayilir",
+      "title": "Yedi sayılır",
+      "when": "Berat avluda okundu ve Sureyn'in adı yedinci oyuğun başında anıldı.",
+      "outcome": "Yedinci lamba yanar. Mahzenden yedi ayrı soluk yükselir ve fenerin ışığı bir an, kimsenin hatırlamadığı kadar parlak yanar. Lonca sarsılır ama dağılmaz. Fitilcan'ın elleri titrer; Örsgül ona ilk usta önlüğünü kendi bağlar.",
+      "sets": ["berat-okundu", "sureyn-huzura-erdi", "fitilcan-basusta"],
+      "followUp": "Berat, fenerlerin ışığının 'kökünü' de yazıyor. Bunu okuyan ustalar ne yapacak?"
+    },
+    {
+      "id": "sessiz-anlasma",
+      "title": "Sessiz anlaşma",
+      "when": "Grup beratı getirdi ama içeriğinin yalnızca bir kısmının açıklanmasına razı oldu.",
+      "outcome": "Örsgül başusta olur, Tolunay kâhya kalır. Yedinci oyuğa kimse bakmaz. Lonca ayakta, ticaret sürüyor. Aşağıda bir fitil örülmeye devam ediyor.",
+      "sets": ["lonca-sirri-sakli"],
+      "followUp": "Kapak yüz yıl sonra yeniden açılacak."
+    },
+    {
+      "id": "kul-olan-berat",
+      "title": "Kül olan berat",
+      "when": "Berat yok edildi ya da şafaktan önce çıkarılamadı.",
+      "outcome": "Tolunay yas tüllerini indirtir ve kendini başusta ilan eder. İlk işi yağ fiyatını Meclis'le birlikte yeniden belirlemek olur. Fenerin ışığı o kış bir ton daha soluk yanar.",
+      "sets": ["berat-yok-edildi"],
+      "followUp": "Kâtibin gizli defteri hâlâ mezar taşının altında."
+    }
+  ]
+}

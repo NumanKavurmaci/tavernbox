@@ -1,0 +1,141 @@
+import type { CSSProperties } from 'react';
+import { t, tx } from '../i18n.ts';
+import { termName } from '../labels.ts';
+import type { PartyMember } from '../model.ts';
+import { fighterIcon } from './BattleMap.tsx';
+import { pointing, type OnPoint, type Battle, type Board, type Fighter } from './contract.ts';
+
+/** How hurt a creature looks: all the players learn about an enemy's Hit Points. */
+export const HEALTH_NAMES: Readonly<Record<Fighter['health'], string>> = {
+  healthy: t('Sağlam'),
+  wounded: t('Yaralı'),
+  bloodied: 'Bloodied',
+  down: t('Yerde'),
+  dead: t('Öldü'),
+};
+
+function Portrait({ fighter, party }: { fighter: Fighter; party: readonly PartyMember[] }) {
+  const ratio = fighter.hp !== undefined && fighter.hpMax ? (Math.max(0, fighter.hp) / fighter.hpMax) * 100 : 100;
+  return (
+    <span className={`bt-portrait bt-${fighter.side}`} style={{ '--hp-part': `${ratio}%` } as CSSProperties}>
+      <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+        <path d={fighterIcon(fighter, party)} fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+const stateOf = (fighter: Fighter): string =>
+  fighter.hp !== undefined && fighter.hpMax !== undefined
+    ? `HP ${fighter.hp}/${fighter.hpMax}${fighter.tempHp ? ` +${fighter.tempHp}` : ''}`
+    : HEALTH_NAMES[fighter.health];
+
+/** The turn order, which is also how the whole party is doing. */
+export function InitiativeList(props: {
+  battle: Battle;
+  party: readonly PartyMember[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** Creatures the chosen attack, spell, feature or item can be aimed at. */
+  targets: ReadonlySet<string>;
+  picked: readonly string[];
+  onPoint: OnPoint;
+}) {
+  const { battle, party, selectedId, onSelect, targets, picked, onPoint } = props;
+  const turn = battle.fighters.findIndex((fighter) => fighter.id === battle.currentId);
+  return (
+    <aside className={`panel bt-order${targets.size > 0 ? ' bt-aiming' : ''}`} aria-label={t('Hamle sırası')}>
+      <h2>
+        {t('Hamle sırası')}{' '}<small lang="en">Round {battle.round}</small>
+      </h2>
+      <ol>
+        {battle.fighters.map((fighter, index) => {
+          const out = fighter.health === 'dead' || fighter.health === 'down';
+          return (
+            <li key={fighter.id} aria-current={index === turn ? 'step' : undefined}>
+              <button
+                type="button"
+                className={`bt-row${index === turn ? ' bt-now' : index < turn ? ' bt-past' : ''}${out ? ' bt-out' : ''}${fighter.id === selectedId || picked.includes(fighter.id) ? ' bt-picked' : ''}${targets.has(fighter.id) ? ' bt-target' : ''}`}
+                aria-label={targets.has(fighter.id) ? `${fighter.name}${t(', hedef seç')}` : undefined}
+                onClick={() => onSelect(fighter.id)}
+                {...pointing(fighter.id, onPoint)}
+              >
+                {fighter.initiative !== undefined && <span className="bt-roll">{fighter.initiative}</span>}
+                <Portrait fighter={fighter} party={party} />
+                <span className="bt-who">
+                  <b>{fighter.name}</b>
+                  <small>{[stateOf(fighter), ...fighter.conditions.map(termName)].join(' · ')}</small>
+                </span>
+                {index !== turn && !out && fighter.feet !== undefined && <span className="bt-feet">{fighter.feet} ft</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}
+
+const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' };
+
+/** What the ground of this map does, in the order a player meets it. */
+function groundNotes(board: Board): Array<[name: string, text: string]> {
+  const has = (letter: string) => board.ground.some((row) => row.includes(letter));
+  const notes: Array<[string, string]> = [];
+  if (board.height5.some((row) => /[2-9]/.test(row))) notes.push([t('Yüksek zemin'), t('Yalnızca yokuştan çıkılır; yokuşta her kare 10 ft sayılır. Aşağıdaki, 5 ft menzille yukarıya yetişemez.')]);
+  if (has('~')) notes.push([t('Zorlu zemin'), t('Difficult Terrain: her kare 10 ft sayılır.')]);
+  const lava = board.regions.some((region) => (region.theme ?? board.theme) === 'lava' && board.ground.some((row) => row.slice(region.x, region.x + region.w).includes('w')));
+  if (has('w')) notes.push([lava ? t('Lav') : t('Derin su'), t('Yürüyerek geçilmez.')]);
+  if (has('v')) notes.push([t('Yarık'), t('Yürüyerek geçilmez.')]);
+  return notes;
+}
+
+/** The creature the player looked at, from the outside; with nobody chosen, the ground. */
+export function BattleCard({ battle, party, selectedId, onClose }: { battle: Battle; party: readonly PartyMember[]; selectedId: string | null; onClose: () => void }) {
+  const fighter = battle.fighters.find((one) => one.id === selectedId);
+  const turn = battle.fighters.find((one) => one.id === battle.currentId);
+  if (!fighter) {
+    const notes = groundNotes(battle.board);
+    return (
+      <section className="panel bt-card" aria-label="Arena">
+        <h2>Arena</h2>
+        {notes.length === 0 && <p className="hint">{t('Düz ve açık bir alan.')}</p>}
+        <dl>
+          {notes.map(([name, text]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    );
+  }
+  return (
+    <section className="panel bt-card" aria-label={fighter.name}>
+      <div className="bt-card-head">
+        <Portrait fighter={fighter} party={party} />
+        <span className="bt-who">
+          <b>{fighter.name}</b>
+          <small lang="en">
+            {[fighter.form?.name, SIZE_NAMES[fighter.size ?? ''], stateOf(fighter)].filter(Boolean).join(' · ')}
+          </small>
+        </span>
+        <button type="button" className="ghost small" onClick={onClose}>
+          {t('Kapat')}
+        </button>
+      </div>
+      {turn && turn.id !== fighter.id && fighter.feet !== undefined && (
+        <p>{tx('{turn} ile arası {feet}.', { turn: turn.name, feet: <b>{fighter.feet} ft</b> })}</p>
+      )}
+      {(fighter.conditions.length > 0 || fighter.concentration) && (
+        <p className="bt-tags" lang="en">
+          {fighter.conditions.map((condition) => (
+            <span key={condition}>{termName(condition)}</span>
+          ))}
+          {fighter.concentration && <span>Concentration: {termName(fighter.concentration)}</span>}
+        </p>
+      )}
+    </section>
+  );
+}

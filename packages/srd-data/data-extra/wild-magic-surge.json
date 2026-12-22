@@ -1,0 +1,152 @@
+[
+  {
+    "index": "roll-each-turn",
+    "min": 1,
+    "max": 4,
+    "description": "At the start of each of your turns for the next minute, roll on this table, ignoring this result."
+  },
+  {
+    "index": "friendly-creature",
+    "min": 5,
+    "max": 8,
+    "description": "A creature Friendly to you appears in a random unoccupied space within 60 feet and vanishes after 1 minute. The GM controls it. Roll 1d4: 1, Modron Duodrone; 2, Flumph; 3, Modron Monodrone; 4, Unicorn."
+  },
+  {
+    "index": "regain-each-turn",
+    "min": 9,
+    "max": 12,
+    "description": "For the next minute, you regain 5 Hit Points at the start of each of your turns."
+  },
+  {
+    "index": "harder-saves",
+    "min": 13,
+    "max": 16,
+    "description": "Creatures have Disadvantage on saving throws against the next spell you cast in the next minute that calls for one."
+  },
+  {
+    "index": "odd-effect",
+    "min": 17,
+    "max": 20,
+    "description": "You gain an odd effect for 1 minute unless it says otherwise. Roll 1d8: 1, you and creatures within 5 feet hear faint ethereal music; 2, you grow one size; 3, you grow a long feather beard until you sneeze it off; 4, you must shout when you speak; 5, illusory butterflies flutter within 10 feet of you; 6, an eye on your forehead gives you Advantage on Wisdom (Perception) checks; 7, pink bubbles float from your mouth when you speak; 8, your skin turns bright blue for 24 hours or until Remove Curse ends it."
+  },
+  {
+    "index": "quick-spells",
+    "min": 21,
+    "max": 24,
+    "description": "For the next minute, your spells with a casting time of an action have a casting time of a Bonus Action."
+  },
+  {
+    "index": "astral-trip",
+    "min": 25,
+    "max": 28,
+    "description": "You are transported to the Astral Plane until the end of your next turn, then return to the space you left or the nearest unoccupied one."
+  },
+  {
+    "index": "maximum-damage",
+    "min": 29,
+    "max": 32,
+    "description": "The next damaging spell you cast within the next minute deals maximum damage instead of rolling."
+  },
+  {
+    "index": "resist-all",
+    "min": 33,
+    "max": 36,
+    "description": "You have Resistance to all damage for the next minute."
+  },
+  {
+    "index": "potted-plant",
+    "min": 37,
+    "max": 40,
+    "description": "You turn into a potted plant until the start of your next turn. You are Incapacitated and have Vulnerability to all damage. If you drop to 0 Hit Points, the pot breaks and you return to your form."
+  },
+  {
+    "index": "blink-steps",
+    "min": 41,
+    "max": 44,
+    "description": "For the next minute, you can teleport up to 20 feet as a Bonus Action on each of your turns."
+  },
+  {
+    "index": "group-invisibility",
+    "min": 45,
+    "max": 48,
+    "description": "You and up to three creatures you choose within 30 feet are Invisible for 1 minute. It ends for a creature right after it makes an attack roll, deals damage or casts a spell."
+  },
+  {
+    "index": "spectral-shield",
+    "min": 49,
+    "max": 52,
+    "description": "For the next minute, a spectral shield gives you +2 AC and immunity to Magic Missile."
+  },
+  {
+    "index": "extra-action",
+    "min": 53,
+    "max": 56,
+    "description": "You can take one extra action this turn."
+  },
+  {
+    "index": "random-spell",
+    "min": 57,
+    "max": 60,
+    "description": "You cast a random spell; it needs no Concentration and lasts its full duration. Roll 1d10: 1, Confusion; 2, Fireball; 3, Fog Cloud; 4, Fly on a random creature within 60 feet; 5, Grease; 6, Levitate on yourself; 7, Magic Missile as a level 5 spell; 8, Mirror Image; 9, Polymorph on yourself, becoming a Goat if you fail the save; 10, See Invisibility."
+  },
+  {
+    "index": "burning-touch",
+    "min": 61,
+    "max": 64,
+    "description": "For the next minute, any flammable, nonmagical object you touch that no creature is wearing or carrying bursts into flame, takes 1d4 Fire damage and is burning."
+  },
+  {
+    "index": "reincarnate",
+    "min": 65,
+    "max": 68,
+    "description": "If you die within the next hour, you immediately revive as if by the Reincarnate spell."
+  },
+  {
+    "index": "sudden-fear",
+    "min": 69,
+    "max": 72,
+    "description": "You have the Frightened condition until the end of your next turn. The GM decides the source of the fear."
+  },
+  {
+    "index": "teleport",
+    "min": 73,
+    "max": 76,
+    "description": "You teleport up to 60 feet to an unoccupied space you can see."
+  },
+  {
+    "index": "random-poison",
+    "min": 77,
+    "max": 80,
+    "description": "A random creature within 60 feet has the Poisoned condition for 1d4 hours."
+  },
+  {
+    "index": "blinding-glow",
+    "min": 81,
+    "max": 84,
+    "description": "For the next minute, you shed Bright Light in a 30-foot radius. A creature that ends its turn within 5 feet of you is Blinded until the end of its next turn."
+  },
+  {
+    "index": "life-drain",
+    "min": 85,
+    "max": 88,
+    "description": "Up to three creatures you choose that you can see within 30 feet take 1d10 Necrotic damage, and you regain Hit Points equal to the total damage dealt."
+  },
+  {
+    "index": "lightning-strike",
+    "min": 89,
+    "max": 92,
+    "description": "Up to three creatures you choose that you can see within 30 feet take 4d10 Lightning damage."
+  },
+  {
+    "index": "piercing-weakness",
+    "min": 93,
+    "max": 96,
+    "description": "For the next minute, you and all creatures within 30 feet of you have Vulnerability to Piercing damage."
+  },
+  {
+    "index": "lucky-restoration",
+    "min": 97,
+    "max": 100,
+    "description": "Roll 1d6: 1, you regain 2d10 Hit Points; 2, an ally of your choice within 300 feet regains 2d10 Hit Points; 3, you regain your lowest-level expended spell slot; 4, an ally of your choice within 300 feet regains their lowest-level expended spell slot; 5, you regain all expended Sorcery Points; 6, all the effects of the 17-20 row affect you at once."
+  }
+]

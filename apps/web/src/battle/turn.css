@@ -1,0 +1,169 @@
+/* What a turn can still spend, and the pictures and shapes on its buttons. */
+.cost {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: var(--cost);
+  stroke: var(--cost);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.cost-action {
+  --cost: #e7c079;
+}
+
+.cost-bonus {
+  --cost: #c79bff;
+}
+
+.cost-reaction {
+  --cost: #6fd3c4;
+}
+
+.cost-attack {
+  --cost: #ebe6da;
+}
+
+.cost-movement {
+  --cost: #5aa9ff;
+}
+
+.cost-spent {
+  fill: none;
+  opacity: 0.4;
+}
+
+.turn-name .icon {
+  flex: none;
+}
+
+/* A button filled with the accent colour would swallow its own picture. */
+button:not(.ghost) > .turn-name :is(.icon, .cost) {
+  color: inherit;
+  fill: currentColor;
+  stroke: none;
+}
+
+.turn-name .cost {
+  margin-left: 0.15rem;
+}
+
+.turn-head:has(.purse) {
+  align-items: center;
+}
+
+.purse {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.purse-marks {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.purse-marks .cost {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.purse-steps {
+  display: grid;
+  flex: 0 1 calc(var(--steps) * 1.4rem);
+  grid-template-columns: repeat(var(--steps), minmax(0.2rem, 1fr));
+  gap: 2px;
+  height: 0.8rem;
+}
+
+.purse-steps i {
+  border: 1px solid color-mix(in srgb, #5aa9ff 40%, transparent);
+  border-radius: 2px;
+}
+
+.purse-steps .step-left {
+  border-color: #5aa9ff;
+  background: #5aa9ff;
+}
+
+/* The part the chosen way would take. */
+.purse-steps .step-walk {
+  border-color: #5aa9ff;
+  background: repeating-linear-gradient(135deg, #5aa9ff 0 2px, transparent 2px 5px);
+}
+
+.purse-help {
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.purse-help:hover:not(:disabled) {
+  border-color: var(--hover-border);
+  background: none;
+  color: var(--text);
+}
+
+.purse-legend {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+
+.purse-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.turn-last > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rolls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+}
+
+.rolls > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rolls em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.rolls .advantage {
+  color: var(--success);
+}
+
+.rolls .disadvantage {
+  color: var(--failure);
+}
+
+@media (max-width: 40rem) {
+  .turn-last:has(> button) {
+    flex-wrap: wrap;
+  }
+
+  .turn-last > button {
+    flex: 1 0 100%;
+  }
+}

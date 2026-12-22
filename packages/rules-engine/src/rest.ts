@@ -1,0 +1,687 @@
+import { ABILITIES, ABILITY_NAMES, SKILL_ABILITY, type Ability, type Skill } from './abilities.ts';
+import {
+  addItems,
+  afflict,
+  deriveSheet,
+  fastCraftingOptions,
+  hitPointMaximum,
+  relieve,
+  shortRestRecovery,
+  spanOf,
+  validateBuild,
+  type Character,
+  type CharacterBuild,
+  type CharacterSheet,
+  type ConditionSpan,
+  type RestChoice,
+} from './character.ts';
+import { CLASSES, castingAt, type FeatureId } from './classes.ts';
+import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
+import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
+import { rollDice } from './dice.ts';
+import { askToReroll, askToRoll, type Decisions, type RollAsked } from './decisions.ts';
+import { cryptoRng, type Rng } from './rng.ts';
+import { DEFAULT_TABLE_RULES, type TableRules } from './table-rules.ts';
+
+/**
+ * What a character does between fights: rests, ability checks and saving
+ * throws. Every function returns a new character and leaves its input alone.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Rests                                                                */
+/* ------------------------------------------------------------------ */
+
+export interface ShortRestChoices {
+  /** Hit Point Dice to spend. Dice the character does not need are not spent. */
+  hitDice?: number;
+  /** Arcane Recovery (Wizard) or Natural Recovery (Circle of the Land): spell slot levels to recover, for example [1, 1] or [2]. */
+  slotRecovery?: number[];
+}
+
+export interface RestResult {
+  character: Character;
+  /** Each Hit Point Die rolled, with the Constitution modifier already added (minimum 1). */
+  hitDiceRolls: number[];
+  hpRegained: number;
+  /** Spell slots recovered, as slot levels. */
+  slotsRecovered: number[];
+  /** Feature uses recovered, by resource id. */
+  resourcesRecovered: Record<string, number>;
+  /** Conditions the rest ended, such as Poisoned from a poison that works for an hour. */
+  conditionsEnded: ConditionId[];
+}
+
+/** A rest ends what lasts no longer than the rest: conditions of that span, and Antitoxin. */
+function sleepOff(next: Character, spans: readonly ConditionSpan[]): ConditionId[] {
+  next.longEffects = next.longEffects.filter((effect) => effect.id !== 'antitoxin');
+  return relieve(next, (condition) => spans.includes(condition.ends)).map((condition) => condition.id);
+}
+
+export class RestError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RestError';
+  }
+}
+
+/** Combined slot levels Arcane Recovery or Natural Recovery brings back: half the level, rounded up. */
+export function arcaneRecoveryBudget(level: number): number {
+  return Math.ceil(level / 2);
+}
+
+/** Features that recover spell slots on a Short Rest once per Long Rest, with the resource that counts the use. */
+const SLOT_RECOVERY = [
+  { feature: 'arcane-recovery', resource: 'arcane-recovery', name: 'Arcane Recovery' },
+  { feature: 'natural-recovery', resource: 'natural-recovery-rest', name: 'Natural Recovery' },
+] as const;
+/** Slots of this level and lower can be recovered. */
+const SLOT_RECOVERY_MAX_LEVEL = 5;
+
+/** The slot recovery feature the character has and has not used since the last Long Rest. */
+function slotRecoveryOf(character: Character, sheet: CharacterSheet): (typeof SLOT_RECOVERY)[number] | undefined {
+  return SLOT_RECOVERY.find((entry) => sheet.features.includes(entry.feature) && (character.resourcesUsed[entry.resource] ?? 0) < 1);
+}
+
+/** The slots worth recovering on this Short Rest: the highest expended ones the budget covers. Empty without such a feature. */
+export function suggestSlotRecovery(character: Character, content: Content): number[] {
+  const sheet = deriveSheet(character.build, content);
+  if (!slotRecoveryOf(character, sheet)) return [];
+  const levels: number[] = [];
+  let budget = arcaneRecoveryBudget(sheet.level);
+  const spent = [...character.slotsUsed];
+  for (let level = Math.min(spent.length, SLOT_RECOVERY_MAX_LEVEL); level >= 1; level -= 1) {
+    while (level <= budget && (spent[level - 1] ?? 0) > 0) {
+      levels.push(level);
+      spent[level - 1]! -= 1;
+      budget -= level;
+    }
+  }
+  return levels;
+}
+
+/** Dice a feature rolls at the end of a Long Rest and keeps for the day: the feature and the sides of each die. */
+const DAY_DICE: ReadonlyArray<readonly [FeatureId, readonly number[]]> = [
+  ['portent', [20, 20]],
+  ['cosmic-omen', [6]],
+];
+
+/** Celestial Resilience: a Celestial Warlock ends a rest with Temporary Hit Points, its level + its Charisma modifier. */
+function celestialResilience(next: Character, sheet: CharacterSheet): void {
+  if (sheet.features.includes('celestial-resilience')) next.tempHp = Math.max(next.tempHp, sheet.level + Math.max(0, sheet.abilityModifiers.cha));
+}
+
+/**
+ * Gives the character Heroic Inspiration, up to what the table's rules let
+ * one character hold. Returns the character with it, or nothing when it
+ * already holds all it can.
+ */
+export function inspiredOnce(character: Character, rules: TableRules = DEFAULT_TABLE_RULES): Character | undefined {
+  const held = Number(character.heroicInspiration);
+  return held < rules.heroicInspirationLimit ? { ...structuredClone(character), heroicInspiration: held + 1 } : undefined;
+}
+
+/**
+ * Celestial Resilience for the others who rested with the Warlock: up to five
+ * get half its level + its Charisma modifier in Temporary Hit Points. An
+ * Inspiring Leader gives six characters Temporary Hit Points, and a Musician
+ * gives its allies Heroic Inspiration. Returns the characters that gained
+ * something, changed.
+ */
+export function sharedRestBenefits(party: readonly Character[], content: Content, rules: TableRules = DEFAULT_TABLE_RULES): Character[] {
+  const changed = new Map<string, Character>();
+  const now = (c: Character): Character => changed.get(c.id) ?? c;
+  const tempHp = (to: Character, amount: number): void => {
+    if (now(to).tempHp < amount) changed.set(to.id, { ...structuredClone(now(to)), tempHp: amount });
+  };
+  for (const giver of party) {
+    if (giver.dead) continue;
+    const sheet = deriveSheet(giver.build, content);
+    const others = party.filter((c) => c.id !== giver.id && !c.dead);
+    if (sheet.features.includes('celestial-resilience')) {
+      for (const other of others.slice(0, 5)) tempHp(other, Math.floor(sheet.level / 2) + Math.max(0, sheet.abilityModifiers.cha));
+    }
+    // Inspiring Leader: its level + the modifier of the ability the feat raised, for six who watched, itself among them.
+    const leading = sheet.featAbilities['inspiring-leader'];
+    if (leading) for (const c of [giver, ...others].slice(0, 6)) tempHp(c, sheet.level + sheet.abilityModifiers[leading]);
+    // Musician: Heroic Inspiration for as many allies as its Proficiency Bonus.
+    if (sheet.feats.includes('musician')) {
+      const inspired = others.flatMap((other) => inspiredOnce(now(other), rules) ?? []);
+      for (const c of inspired.slice(0, sheet.proficiencyBonus)) changed.set(c.id, c);
+    }
+  }
+  return [...changed.values()];
+}
+
+/** Opens the build choices a rest allows again, for the features the character has. */
+function openRestChoices(next: Character, sheet: CharacterSheet, rest: 'short' | 'long'): void {
+  const open: RestChoice[] = [];
+  if (rest === 'long' && sheet.features.includes('circle-of-the-land-spells')) open.push('landType');
+  if (sheet.features.includes('fiendish-resilience')) open.push('fiendishResilience');
+  if (rest === 'long' && sheet.features.includes('primal-companion')) open.push('companion');
+  if (open.length > 0) next.restChoices = open;
+  else delete next.restChoices;
+}
+
+/**
+ * Makes the build choices a rest opened: a Circle of the Land Druid picks its
+ * land after a Long Rest, a Fiend Warlock its Fiendish Resilience after any rest.
+ */
+export function changeRestChoices(character: Character, content: Content, choices: Partial<Pick<CharacterBuild, RestChoice>>): Character {
+  const next = structuredClone(character);
+  const made = (Object.keys(choices) as RestChoice[]).filter((field) => choices[field] !== undefined);
+  if (made.length === 0) throw new RestError('no-rest-choice', 'Name the choice to change');
+  for (const field of made) {
+    if (!character.restChoices?.includes(field)) throw new RestError('no-rest-choice', `${field} can be chosen again after a rest, once`);
+    Object.assign(next.build, { [field]: choices[field] });
+  }
+  const issues = validateBuild(next.build, content).filter((issue) => (made as string[]).includes(issue.field));
+  if (issues.length > 0) throw new RestError('bad-rest-choice', issues.map((issue) => issue.message).join('; '));
+  const left = (character.restChoices ?? []).filter((field) => !made.includes(field));
+  if (left.length > 0) next.restChoices = left;
+  else delete next.restChoices;
+  return next;
+}
+
+/**
+ * Fast Crafting: a Crafter makes one item after a Long Rest, with Artisan's
+ * Tools it is proficient with and carries. The item lasts until its next
+ * Long Rest.
+ */
+export function fastCraft(character: Character, content: Content, item: string): Character {
+  if (!character.crafting?.open) throw new RestError('no-crafting', 'Fast Crafting makes one item after a Long Rest');
+  const options = fastCraftingOptions(character, deriveSheet(character.build, content));
+  if (!options.includes(item)) {
+    throw new RestError('bad-crafting', options.length > 0 ? `The character's tools make: ${options.join(', ')}` : "The character carries none of the Artisan's Tools it is trained with");
+  }
+  const next = structuredClone(character);
+  addItems(next.inventory, [{ index: item, count: 1 }]);
+  next.crafting = { item };
+  return next;
+}
+
+/** Yesterday's Fast Crafting item falls apart, and a Crafter can make another. */
+function openCrafting(next: Character, sheet: CharacterSheet): void {
+  const made = next.inventory.find((entry) => entry.index === next.crafting?.item);
+  if (made) made.count -= 1;
+  next.inventory = next.inventory.filter((entry) => entry.count > 0);
+  if (sheet.feats.includes('crafter')) next.crafting = { open: true };
+  else delete next.crafting;
+}
+
+function wake(character: Character): void {
+  // A stable character at 0 Hit Points comes round with 1 Hit Point before resting.
+  if (character.hp <= 0) character.hp = 1;
+  character.deathSaves = { successes: 0, failures: 0 };
+}
+
+/**
+ * Changes the prepared spells, which a rest allows once: any of them after a
+ * Long Rest (one of them for a Paladin or a Ranger), one of them after a Short
+ * Rest with the Wizard's Memorize Spell.
+ * `spells` is the full new list, checked against the same rules as character
+ * creation; always-prepared spells are not part of it.
+ */
+export function changePreparedSpells(character: Character, content: Content, spells: readonly string[]): Character {
+  if (!character.spellChange) {
+    throw new RestError('no-spell-change', 'Prepared spells can be changed after a Long Rest, before a spell slot is spent');
+  }
+  const before = character.build.preparedSpells ?? [];
+  if (character.spellChange === 'one' && before.filter((index) => !spells.includes(index)).length > 1) {
+    throw new RestError('one-spell', 'Only one prepared spell can be replaced now');
+  }
+  const next = structuredClone(character);
+  next.build.preparedSpells = [...spells];
+  const issues = validateBuild(next.build, content).filter((issue) => issue.field === 'preparedSpells');
+  if (issues.length > 0) throw new RestError('bad-prepared-spells', issues.map((issue) => issue.message).join('; '));
+  delete next.spellChange;
+  return next;
+}
+
+/**
+ * A Short Rest: spend Hit Point Dice to heal, and recover the features that
+ * return on a Short Rest. A Wizard can use Arcane Recovery once per Long Rest.
+ */
+export function shortRest(character: Character, content: Content, rng: Rng, choices: ShortRestChoices = {}): RestResult {
+  if (character.dead) throw new RestError('dead', 'A dead character cannot rest');
+  const sheet = deriveSheet(character.build, content);
+  const next = structuredClone(character);
+  wake(next);
+  const hpMax = hitPointMaximum(sheet, next.longEffects);
+
+  const wanted = choices.hitDice ?? 0;
+  if (!Number.isInteger(wanted) || wanted < 0) throw new RestError('bad-hit-dice', 'Hit Dice to spend must be a whole number');
+  const available = sheet.level - next.hitDiceSpent;
+  if (wanted > available) {
+    throw new RestError('no-hit-dice', `Only ${available} Hit Point ${available === 1 ? 'Die' : 'Dice'} left`);
+  }
+  const hitDiceRolls: number[] = [];
+  const hpBefore = next.hp;
+  for (let spent = 0; spent < wanted && next.hp < hpMax; spent += 1) {
+    const roll = Math.max(1, rng.die(sheet.hitDie) + sheet.abilityModifiers.con);
+    hitDiceRolls.push(roll);
+    next.hitDiceSpent += 1;
+    next.hp = Math.min(hpMax, next.hp + roll);
+  }
+
+  const resourcesRecovered: Record<string, number> = {};
+  for (const [id, amount] of Object.entries(shortRestRecovery(sheet))) {
+    const used = next.resourcesUsed[id] ?? 0;
+    if (sheet.resourcesMax[id] === undefined || used <= 0) continue;
+    const back = amount === 'all' ? used : Math.min(used, amount);
+    next.resourcesUsed[id] = used - back;
+    resourcesRecovered[id] = back;
+  }
+
+  // Sorcerous Restoration: Sorcery Points up to half the Sorcerer level come back, once per Long Rest.
+  const pointsUsed = next.resourcesUsed['sorcery-points'] ?? 0;
+  if (sheet.features.includes('sorcerous-restoration') && pointsUsed > 0 && (next.resourcesUsed['sorcerous-restoration'] ?? 0) < 1) {
+    const back = Math.min(pointsUsed, Math.floor(sheet.level / 2));
+    next.resourcesUsed['sorcery-points'] = pointsUsed - back;
+    next.resourcesUsed['sorcerous-restoration'] = 1;
+    resourcesRecovered['sorcery-points'] = back;
+  }
+
+  const slotsRecovered: number[] = [];
+  // Pact Magic: every slot returns.
+  if (CLASSES[sheet.classId].pactMagic) {
+    next.slotsUsed = next.slotsUsed.map((used, index) => {
+      for (let n = 0; n < used; n += 1) slotsRecovered.push(index + 1);
+      return Math.min(0, used);
+    });
+  }
+  const recovery = choices.slotRecovery ?? [];
+  if (recovery.length > 0) {
+    const feature = slotRecoveryOf(next, sheet);
+    if (!feature) {
+      const has = SLOT_RECOVERY.find((entry) => sheet.features.includes(entry.feature));
+      if (!has) throw new RestError('no-arcane-recovery', `${sheet.name} has no feature that recovers spell slots on a Short Rest`);
+      throw new RestError('arcane-recovery-used', `${has.name} was already used since the last Long Rest`);
+    }
+    const budget = arcaneRecoveryBudget(sheet.level);
+    const total = recovery.reduce((sum, level) => sum + level, 0);
+    if (recovery.some((level) => !Number.isInteger(level) || level < 1 || level > SLOT_RECOVERY_MAX_LEVEL)) {
+      throw new RestError('bad-slot-level', `${feature.name} recovers slots of level 1 to ${SLOT_RECOVERY_MAX_LEVEL}`);
+    }
+    if (total > budget) throw new RestError('over-budget', `${feature.name} can recover ${budget} combined slot level(s)`);
+    for (const level of recovery) {
+      const used = next.slotsUsed[level - 1] ?? 0;
+      if (used <= 0) throw new RestError('slot-not-spent', `No expended level ${level} slot to recover`);
+      next.slotsUsed[level - 1] = used - 1;
+      slotsRecovered.push(level);
+    }
+    next.resourcesUsed[feature.resource] = 1;
+  }
+
+  // Memorize Spell: the Wizard may swap one prepared spell for another from the spellbook.
+  if (sheet.features.includes('memorize-spell') && !next.spellChange) next.spellChange = 'one';
+  openRestChoices(next, sheet, 'short');
+  celestialResilience(next, sheet);
+
+  return { character: next, hitDiceRolls, hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short']) };
+}
+
+/**
+ * A Long Rest: all Hit Points, Hit Point Dice, spell slots and feature uses
+ * return. Temporary Hit Points and lasting spells such as Mage Armor and Aid
+ * end. A character who prepares spells after a Long Rest may then change them
+ * (`changePreparedSpells`): all of them, one for a Paladin or a Ranger, none
+ * for the classes that change a spell when they gain a level.
+ */
+export function longRest(character: Character, content: Content, rng: Rng = cryptoRng(), rules: TableRules = DEFAULT_TABLE_RULES): RestResult {
+  if (character.dead) throw new RestError('dead', 'A dead character cannot rest');
+  const sheet = deriveSheet(character.build, content);
+  const next = structuredClone(character);
+  wake(next);
+  const hpBefore = next.hp;
+  const slotsRecovered = next.slotsUsed.flatMap((used, index) => Array.from({ length: Math.max(0, used) }, () => index + 1));
+  const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([, used]) => used > 0));
+  next.longEffects = [];
+  next.tempHp = 0;
+  next.hp = sheet.hpMax;
+  next.hitDiceSpent = 0;
+  next.slotsUsed = [];
+  next.resourcesUsed = {};
+  if (sheet.traits.includes('resourceful')) next.heroicInspiration = inspiredOnce(next, rules)?.heroicInspiration ?? next.heroicInspiration;
+  // Portent, Cosmic Omen: dice for the day; unused ones are lost.
+  const kept = DAY_DICE.find(([feature]) => sheet.features.includes(feature));
+  if (kept) next.portent = kept[1].map((sides) => rng.die(sides));
+  else delete next.portent;
+  const preparation = castingAt(sheet.classId, sheet.level, sheet.subclassId)?.preparation;
+  if ((sheet.spellcasting?.preparedCount ?? 0) > 0 && preparation !== 'level-up') next.spellChange = preparation === 'long-rest-one' ? 'one' : 'all';
+  else delete next.spellChange;
+  openRestChoices(next, sheet, 'long');
+  openCrafting(next, sheet);
+  celestialResilience(next, sheet);
+  return { character: next, hitDiceRolls: [], hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short', 'long']) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Ability checks and saving throws outside combat                      */
+/* ------------------------------------------------------------------ */
+
+export interface SheetCheckInput {
+  /** Defaults to the skill's own ability. */
+  ability?: Ability;
+  skill?: Skill;
+  dc: number;
+  /** Advantage or Disadvantage the GM grants for the circumstances. */
+  mode?: RollMode;
+  /** Spend Heroic Inspiration to reroll the d20 if the check fails, when there is no player to ask. */
+  useInspiration?: boolean;
+  /** What the roll is for, shown to the player who rolls it. */
+  source?: string;
+}
+
+export interface SheetRoll extends D20Roll {
+  modifier: number;
+  /** Dice and bonuses on top of the modifier, such as Tactical Mind. */
+  extra: Array<{ label: string; value: number }>;
+  total: number;
+  dc: number;
+  success: boolean;
+  /** Why the roll had Advantage or Disadvantage. */
+  advantage: string[];
+  disadvantage: string[];
+}
+
+export interface SheetCheckResult extends SheetRoll {
+  ability: Ability;
+  skill?: Skill;
+  /** The character after the check; it differs when a resource was spent. */
+  character: Character;
+}
+
+function assertDc(dc: number): void {
+  if (!Number.isInteger(dc) || dc < 1 || dc > 40) throw new RangeError(`DC must be 1-40, got ${dc}`);
+}
+
+function gmMode(mode: RollMode | undefined, advantage: string[], disadvantage: string[]): void {
+  if (mode === 'advantage') advantage.push('GM');
+  if (mode === 'disadvantage') disadvantage.push('GM');
+}
+
+/**
+ * Dice the character can add to a d20 Test that fell short by `miss`: a Bardic
+ * Inspiration die someone gave it, then a Fiend Warlock's Dark One's Own Luck.
+ * A die is spent only when it could make up what is missing.
+ */
+function luckyDice(next: Character, sheet: CharacterSheet, miss: number, rng: Rng): SheetRoll['extra'] {
+  const extra: SheetRoll['extra'] = [];
+  const inspired = next.longEffects.find((effect) => effect.id === 'inspired');
+  if (miss > 0 && inspired?.id === 'inspired' && miss <= inspired.die) {
+    next.longEffects = next.longEffects.filter((effect) => effect !== inspired);
+    extra.push({ label: 'Bardic Inspiration', value: rng.die(inspired.die) });
+  }
+  const left = miss - extra.reduce((total, die) => total + die.value, 0);
+  const luckUsed = next.resourcesUsed['dark-ones-own-luck'] ?? 0;
+  if (left > 0 && left <= 10 && next.settings.autoDarkOnesLuck !== false && luckUsed < (sheet.resourcesMax['dark-ones-own-luck'] ?? 0)) {
+    next.resourcesUsed['dark-ones-own-luck'] = luckUsed + 1;
+    extra.push({ label: "Dark One's Own Luck", value: rng.die(10) });
+  }
+  return extra;
+}
+
+/** Skill check modifier when a skill is used with an ability other than its own. */
+export function checkModifier(sheet: CharacterSheet, ability: Ability, skill?: Skill): number {
+  if (!skill) return sheet.abilityModifiers[ability];
+  return sheet.skills[skill] - sheet.abilityModifiers[SKILL_ABILITY[skill]] + sheet.abilityModifiers[ability];
+}
+
+/** Dice a character adds to a check that failed by no more than the die can cover. */
+const CHECK_RESCUES: ReadonlyArray<{
+  feature: FeatureId;
+  label: string;
+  resource: string;
+  sides(sheet: CharacterSheet): number;
+  fits(character: Character, sheet: CharacterSheet, skill?: Skill): boolean;
+}> = [
+  { feature: 'tactical-mind', label: 'Tactical Mind', resource: 'second-wind', sides: () => 10, fits: (character) => character.settings.autoTacticalMind },
+  // Psi-Bolstered Knack: a Psionic Energy Die on a check with a skill the Soulknife is proficient in.
+  {
+    feature: 'psionic-power',
+    label: 'Psi-Bolstered Knack',
+    resource: 'psionic-dice',
+    sides: (sheet) => sheet.psionicDie ?? 6,
+    fits: (_character, sheet, skill) => skill !== undefined && sheet.skillProficiencies.includes(skill),
+  },
+];
+
+/**
+ * An ability check from the character sheet, with what the sheet adds on its
+ * own: Remarkable Athlete, Halfling Luck, armor that hampers Stealth, and
+ * Tactical Mind on a failed check.
+ */
+export function characterCheck(character: Character, content: Content, input: SheetCheckInput, rng: Rng, decisions?: Decisions): SheetCheckResult {
+  const ability = input.ability ?? (input.skill ? SKILL_ABILITY[input.skill] : undefined);
+  if (!ability || !ABILITIES.includes(ability)) throw new Error('An ability check needs an ability or a skill');
+  assertDc(input.dc);
+  const sheet = deriveSheet(character.build, content);
+  const next = structuredClone(character);
+  const modifier = checkModifier(sheet, ability, input.skill);
+
+  const advantage: string[] = [];
+  const disadvantage: string[] = [];
+  gmMode(input.mode, advantage, disadvantage);
+  if (input.skill === 'athletics' && sheet.features.includes('remarkable-athlete')) advantage.push('Remarkable Athlete');
+  const armor = next.equipped.armor ? content.armor(next.equipped.armor) : undefined;
+  if (input.skill === 'stealth' && armor?.stealthDisadvantage) disadvantage.push(armor.name);
+  // Poisoned: Disadvantage on ability checks. Saving throws are not touched.
+  if (next.conditions?.some((condition) => condition.id === 'poisoned')) disadvantage.push('Poisoned');
+
+  const options = { rerollOnes: sheet.traits.includes('luck') };
+  const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
+  // The check is its player's to roll, and Heroic Inspiration its player's to spend.
+  const asked = {
+    characterId: character.id,
+    roll: 'check',
+    ability,
+    ...(input.skill ? { skill: input.skill } : {}),
+    source: input.source ?? '',
+    bonuses: [
+      { label: ABILITY_NAMES[ability], value: sheet.abilityModifiers[ability] },
+      { label: input.skill && sheet.skillExpertise.includes(input.skill) ? 'Expertise' : 'Proficiency', value: modifier - sheet.abilityModifiers[ability] },
+    ].filter((bonus) => bonus.value !== 0),
+    mode,
+    advantage,
+    disadvantage,
+  } as const satisfies RollAsked;
+  askToRoll(decisions, asked);
+  let roll = rollD20(mode, rng, options);
+  const extra: SheetRoll['extra'] = [];
+  // Reliable Talent: with a proficient skill, a d20 of 9 or lower counts as a 10.
+  const reliable = input.skill !== undefined && sheet.features.includes('reliable-talent') && sheet.skillProficiencies.includes(input.skill);
+  const floor = (natural: number): number => (reliable ? Math.max(10, natural) : natural);
+  let total = floor(roll.natural) + modifier;
+
+  if (total < input.dc && next.heroicInspiration && askToReroll(decisions, asked, { rolls: roll.rolls, natural: roll.natural, total }, input.useInspiration === true)) {
+    next.heroicInspiration = Number(next.heroicInspiration) - 1;
+    roll = rollD20(mode, rng, options);
+    total = floor(roll.natural) + modifier;
+    extra.push({ label: 'Heroic Inspiration (reroll)', value: 0 });
+  }
+  if (reliable && roll.natural < 10) extra.push({ label: 'Reliable Talent', value: 10 - roll.natural });
+
+  for (const die of luckyDice(next, sheet, input.dc - total, rng)) {
+    extra.push(die);
+    total += die.value;
+  }
+  for (const rescue of CHECK_RESCUES) {
+    const miss = input.dc - total;
+    const sides = rescue.sides(sheet);
+    const spent = next.resourcesUsed[rescue.resource] ?? 0;
+    if (miss <= 0 || miss > sides || !sheet.features.includes(rescue.feature) || !rescue.fits(next, sheet, input.skill)) continue;
+    if (spent >= (sheet.resourcesMax[rescue.resource] ?? 0)) continue;
+    const bonus = rng.die(sides);
+    extra.push({ label: rescue.label, value: bonus });
+    total += bonus;
+    // The use is spent only when the die turns the check into a success.
+    if (total >= input.dc) next.resourcesUsed[rescue.resource] = spent + 1;
+  }
+
+  return {
+    ...roll,
+    modifier,
+    extra,
+    total,
+    dc: input.dc,
+    success: total >= input.dc,
+    advantage,
+    disadvantage,
+    ability,
+    ...(input.skill ? { skill: input.skill } : {}),
+    character: next,
+  };
+}
+
+export interface SheetSaveInput {
+  ability: Ability;
+  dc: number;
+  mode?: RollMode;
+  /** Conditions a failure would impose; some species have Advantage against them. */
+  against?: readonly ConditionId[];
+  /** What a failure does: the rules apply it as soon as the save is rolled. */
+  onFail?: SaveConsequence;
+  /** What the roll is against, shown to the player who rolls it. */
+  source?: string;
+}
+
+/** What a saving throw's consequence did to the character. */
+export interface SaveOutcome {
+  damage?: {
+    /** The dice as rolled, before halving. */
+    rolled: number;
+    /** What the character lost after a halving success and Resistance. */
+    taken: number;
+    type?: DamageType;
+    resisted: boolean;
+    /** Hit Points left. */
+    hp: number;
+    down: boolean;
+    dead: boolean;
+  };
+  /** The condition a failure gave. `applied` is false when the character is immune or already had it for as long. */
+  condition?: { id: ConditionId; ends: ConditionSpan; applied: boolean; immune: boolean };
+}
+
+export interface SheetSaveResult extends SheetRoll {
+  ability: Ability;
+  /** The character after the save; it differs when a die or a use was spent, or when the save had a consequence. */
+  character: Character;
+  /** With `onFail`: what happened to the character. Empty when a success spared it everything. */
+  outcome?: SaveOutcome;
+}
+
+/** Applies what a saving throw was about: damage (half of it on a success, when the effect says so) and a lasting condition on a failure. */
+function suffer(next: Character, sheet: CharacterSheet, content: Content, consequence: SaveConsequence, success: boolean, source: string, rng: Rng): { character: Character; outcome: SaveOutcome } {
+  const outcome: SaveOutcome = {};
+  const { damage, condition } = consequence;
+  if (damage && (!success || damage.half)) {
+    const rolled = rollDice(damage.dice, rng).total;
+    const resisted = damage.type !== undefined && sheet.resistances.includes(damage.type);
+    const taken = Math.max(0, Math.floor(Math.floor(rolled / (success ? 2 : 1)) / (resisted ? 2 : 1)));
+    const result = hurt(next, content, taken);
+    next = result.character;
+    outcome.damage = { rolled, taken, ...(damage.type ? { type: damage.type } : {}), resisted, hp: next.hp, down: result.down, dead: next.dead };
+  }
+  if (condition && !success && !next.dead) {
+    const ends = spanOf(consequence.hours ?? 1);
+    outcome.condition = { id: condition, ends, applied: afflict(next, sheet, { id: condition, source, ends }), immune: sheet.conditionImmunities.includes(condition) };
+  }
+  return { character: next, outcome };
+}
+
+/** A saving throw from the character sheet, outside combat (a trap, a poison, a hazard). */
+export function characterSave(character: Character, content: Content, input: SheetSaveInput, rng: Rng, decisions?: Decisions): SheetSaveResult {
+  assertDc(input.dc);
+  const sheet = deriveSheet(character.build, content);
+  const advantage: string[] = [];
+  const disadvantage: string[] = [];
+  gmMode(input.mode, advantage, disadvantage);
+  if (sheet.abilitySaveAdvantage.includes(input.ability)) advantage.push('Gnomish Cunning');
+  const against = [...(input.against ?? []), ...(input.onFail?.condition ? [input.onFail.condition] : [])];
+  if (against.some((id) => sheet.conditionSaveAdvantage.includes(id))) advantage.push('species trait');
+  if (against.includes('poisoned') && character.longEffects.some((effect) => effect.id === 'antitoxin')) advantage.push('Antitoxin');
+  const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
+  const modifier = sheet.savingThrows[input.ability];
+  const asked = {
+    characterId: character.id,
+    roll: 'save',
+    ability: input.ability,
+    source: input.source ?? '',
+    bonuses: [
+      { label: ABILITY_NAMES[input.ability], value: sheet.abilityModifiers[input.ability] },
+      { label: 'Proficiency', value: modifier - sheet.abilityModifiers[input.ability] },
+    ].filter((bonus) => bonus.value !== 0),
+    mode,
+    advantage,
+    disadvantage,
+  } as const satisfies RollAsked;
+  askToRoll(decisions, asked);
+  const next = structuredClone(character);
+  const attempt = (): Pick<SheetSaveResult, 'rolls' | 'natural' | 'mode' | 'extra' | 'total'> => {
+    const roll = rollD20(mode, rng, { rerollOnes: sheet.traits.includes('luck') });
+    const extra = luckyDice(next, sheet, input.dc - (roll.natural + modifier), rng);
+    return { ...roll, extra, total: roll.natural + modifier + extra.reduce((sum, die) => sum + die.value, 0) };
+  };
+  let result = attempt();
+  // Heroic Inspiration: its player may roll a failed save again, and the new roll stands.
+  if (result.total < input.dc && next.heroicInspiration && askToReroll(decisions, asked, { rolls: result.rolls, natural: result.natural, total: result.total }, false)) {
+    next.heroicInspiration = Number(next.heroicInspiration) - 1;
+    const again = attempt();
+    result = { ...again, extra: [{ label: 'Heroic Inspiration (reroll)', value: 0 }, ...again.extra] };
+  }
+  const success = result.total >= input.dc;
+  const suffered = input.onFail ? suffer(next, sheet, content, input.onFail, success, input.source ?? '', rng) : undefined;
+  return {
+    ...result,
+    modifier,
+    dc: input.dc,
+    success,
+    advantage,
+    disadvantage,
+    ability: input.ability,
+    character: suffered?.character ?? next,
+    ...(suffered ? { outcome: suffered.outcome } : {}),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Damage and healing outside combat                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Damage from a trap, a fall or another hazard outside combat. Temporary Hit
+ * Points go first. A character brought to 0 Hit Points is left stable and
+ * unconscious rather than dying, except that damage left over that equals the
+ * Hit Point maximum kills outright.
+ */
+export function hurt(character: Character, content: Content, amount: number): { character: Character; taken: number; down: boolean } {
+  if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Damage must be a whole number of 0 or more');
+  const next = structuredClone(character);
+  if (next.dead) return { character: next, taken: 0, down: false };
+  const sheet = deriveSheet(next.build, content);
+  const absorbed = Math.min(next.tempHp, amount);
+  next.tempHp -= absorbed;
+  const rest = amount - absorbed;
+  const overflow = Math.max(0, rest - next.hp);
+  const wasUp = next.hp > 0;
+  next.hp = Math.max(0, next.hp - rest);
+  if (next.hp === 0 && overflow >= hitPointMaximum(sheet, next.longEffects)) next.dead = true;
+  return { character: next, taken: amount, down: wasUp && next.hp === 0 };
+}
+
+/** Healing outside combat, such as a potion. Returns the Hit Points actually regained. */
+export function mend(character: Character, content: Content, amount: number): { character: Character; healed: number } {
+  if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Healing must be a whole number of 0 or more');
+  const next = structuredClone(character);
+  if (next.dead) return { character: next, healed: 0 };
+  const hpMax = hitPointMaximum(deriveSheet(next.build, content), next.longEffects);
+  const before = next.hp;
+  next.hp = Math.min(hpMax, next.hp + amount);
+  if (next.hp > 0) next.deathSaves = { successes: 0, failures: 0 };
+  return { character: next, healed: next.hp - before };
+}

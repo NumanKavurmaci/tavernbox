@@ -1,0 +1,318 @@
+import { randomUUID } from 'node:crypto';
+import { CLASSES, cryptoRng, type Character, type Rng } from '@dnd/rules-engine';
+import type { AccountHome, HeroSummary, Invite, TableDoor, User } from '@dnd/shared';
+import type { FastifyBaseLogger } from 'fastify';
+import { AccountError, FailureLimit } from './accounts.ts';
+import type { Database } from './db.ts';
+import { EventLog } from './event-log.ts';
+import { Game } from './game.ts';
+import type { runGmTurn } from './gm/gm.ts';
+import { Hub } from './hub.ts';
+import { freeSlug, newSignupCode, signupCodeKey, slugOf } from './invites.ts';
+import { loadParty, type PartySave, type SavedHero } from './party-save.ts';
+import type { Language } from './phrases.ts';
+import { GameStore } from './store.ts';
+
+/** A party that is loaded and can be played. */
+export interface Table {
+  save: PartySave;
+  game: Game;
+  hub: Hub;
+}
+
+export interface PartiesOptions {
+  db: Database;
+  logger: FastifyBaseLogger;
+  rng?: Rng | undefined;
+  gmTurn?: typeof runGmTurn | undefined;
+  seedParty?: boolean | undefined;
+  /** Whether everyone who knows a table's address may sit down, without its signup code. */
+  openTables?: boolean | undefined;
+  /** The language the games are played in. GAME_LANGUAGE in .env when left out. */
+  language?: Language | undefined;
+}
+
+const MAX_MEMBERS = 4;
+
+const hero = ({ name, classId, level }: SavedHero): HeroSummary => ({
+  name,
+  className: CLASSES[classId as keyof typeof CLASSES]?.name ?? classId,
+  level,
+});
+
+function groupBy<Row, Key>(rows: readonly Row[], key: (row: Row) => Key): Map<Key, Row[]> {
+  const groups = new Map<Key, Row[]>();
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
+  return groups;
+}
+
+const EXCERPT = 180;
+const excerpt = (text: string): string => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > EXCERPT ? `${line.slice(0, EXCERPT).replace(/\s\S*$/, '')}…` : line;
+};
+
+/**
+ * Every party, stored and running. A party's table opens from its saved game
+ * the first time someone needs it, and stays open until the server stops.
+ */
+export class Parties {
+  private readonly tables = new Map<string, Promise<Table>>();
+  private readonly db: Database;
+  /** Wrong signup codes, by table: a short code cannot be found by trying. */
+  private readonly codeFailures = new FailureLimit(20, 15 * 60 * 1000);
+
+  /** Whether tables take players without a signup code. */
+  readonly areOpen: boolean;
+
+  constructor(private readonly options: PartiesOptions) {
+    this.db = options.db;
+    this.areOpen = options.openTables ?? false;
+  }
+
+  /* ------------------------------ tables ------------------------------ */
+
+  /** The running table of a party the user is a member of. */
+  async tableFor(user: User, partyId: string): Promise<Table> {
+    const [member] = await this.db.query('SELECT user_id FROM party_members WHERE party_id = ? AND user_id = ?', [partyId, user.id]);
+    if (!member) throw new AccountError('no-party', 'Bu partide değilsin.', 404);
+    return this.open(partyId);
+  }
+
+  private open(partyId: string): Promise<Table> {
+    let table = this.tables.get(partyId);
+    if (!table) {
+      table = this.load(partyId);
+      this.tables.set(partyId, table);
+      // A table that could not be read is tried again the next time.
+      table.catch(() => this.tables.delete(partyId));
+    }
+    return table;
+  }
+
+  private async load(partyId: string): Promise<Table> {
+    const { logger, rng, gmTurn, seedParty, language } = this.options;
+    const save = await loadParty(this.db, partyId, (error) => logger.error({ err: error, partyId }, 'Saving the game failed, trying again'));
+    const game = new Game({
+      log: new EventLog(save),
+      rng: rng ?? cryptoRng(),
+      store: new GameStore(save),
+      ...(seedParty !== undefined ? { seedParty } : {}),
+      ...(language !== undefined ? { language } : {}),
+    });
+    const hub = new Hub(game, await this.info(partyId), logger, gmTurn);
+    return { save, game, hub };
+  }
+
+  private async info(partyId: string) {
+    const [[party], members] = await Promise.all([
+      this.db.query<{ id: string; name: string }>('SELECT id, name FROM parties WHERE id = ?', [partyId]),
+      this.db.query<User>(
+        'SELECT users.id, users.username FROM party_members JOIN users ON users.id = party_members.user_id WHERE party_id = ? ORDER BY joined_at',
+        [partyId],
+      ),
+    ]);
+    if (!party) throw new AccountError('no-party', 'Bu parti bulunamadı.', 404);
+    return { ...party, members };
+  }
+
+  private async openSaves(): Promise<PartySave[]> {
+    const tables = await Promise.allSettled(this.tables.values());
+    return tables.flatMap((table) => (table.status === 'fulfilled' ? [table.value.save] : []));
+  }
+
+  /** Waits until the database holds what the running tables have done so far. */
+  private async settle(): Promise<void> {
+    await Promise.all((await this.openSaves()).map((save) => save.flush()));
+  }
+
+  /** Stores everything that is still waiting to be written. */
+  async close(): Promise<void> {
+    await Promise.all((await this.openSaves()).map((save) => save.close()));
+  }
+
+  /* ------------------------------ membership ------------------------------ */
+
+  async create(user: User, name: string): Promise<{ partyId: string; slug: string }> {
+    const partyId = randomUUID();
+    const now = new Date().toISOString();
+    const wanted = slugOf(name);
+    const near = await this.db.query<{ slug: string }>('SELECT slug FROM parties WHERE slug LIKE ?', [`${wanted}%`]);
+    const slug = freeSlug(wanted, new Set(near.map((row) => row.slug)));
+    await this.db.batch([
+      { sql: 'INSERT INTO parties (id, name, slug, signup_code, created_at) VALUES (?, ?, ?, ?, ?)', params: [partyId, name, slug, newSignupCode(), now] },
+      { sql: 'INSERT INTO party_members (party_id, user_id, joined_at) VALUES (?, ?, ?)', params: [partyId, user.id, now] },
+    ]);
+    return { partyId, slug };
+  }
+
+  /** What stands on a table's door: enough to know it is the right one. */
+  async door(slug: string): Promise<TableDoor> {
+    const [party] = await this.db.query<{ slug: string; name: string }>('SELECT slug, name FROM parties WHERE slug = ?', [slug.toLowerCase()]);
+    if (!party) throw this.unknown();
+    return { ...party, open: this.areOpen };
+  }
+
+  /** The party whose table has this address, when it is open or the code is its own. */
+  async invited(slug: string, code = ''): Promise<string> {
+    if (this.areOpen) {
+      const [open] = await this.db.query<{ id: string }>('SELECT id FROM parties WHERE slug = ?', [slug]);
+      if (!open) throw this.unknown();
+      return open.id;
+    }
+    this.codeFailures.check(slug);
+    const [party] = await this.db.query<{ id: string; signup_code: string }>('SELECT id, signup_code FROM parties WHERE slug = ?', [slug]);
+    if (!party || signupCodeKey(party.signup_code) !== signupCodeKey(code)) {
+      this.codeFailures.fail(slug);
+      throw new AccountError('wrong-code', 'Bu masanın kayıt kodu yanlış. Yeni davet linkini ev sahibinden iste.', 403);
+    }
+    return party.id;
+  }
+
+  /** Changes a table's address and signup code. Only the player who founded the party may. */
+  async setInvite(user: User, partyId: string, { slug, signupCode }: Invite): Promise<void> {
+    const { members } = await this.info(partyId);
+    if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Masanın adresini ve kodunu yalnızca partiyi kuran değiştirebilir.', 403);
+    const [other] = await this.db.query('SELECT id FROM parties WHERE slug = ? AND id <> ?', [slug, partyId]);
+    if (other) throw new AccountError('slug-taken', 'Bu adres başka bir masanın. Başka bir ad dene.', 409);
+    await this.db.query('UPDATE parties SET slug = ?, signup_code = ? WHERE id = ?', [slug, signupCode, partyId]);
+  }
+
+  /** Refuses when no one else fits at the table. */
+  async checkSeat(partyId: string): Promise<void> {
+    if ((await this.info(partyId)).members.length >= MAX_MEMBERS) throw this.full();
+  }
+
+  private unknown(): AccountError {
+    return new AccountError('no-party', 'Bu adreste bir masa yok. Davet linkini kontrol et.', 404);
+  }
+
+  private full(): AccountError {
+    return new AccountError('party-full', `Bu masa dolu: en çok ${MAX_MEMBERS} oyuncu olabilir.`, 409);
+  }
+
+  /** Makes the user a member of the party. Doing it again changes nothing. */
+  async seat(user: User, partyId: string): Promise<void> {
+    await this.db.query(
+      `INSERT INTO party_members (party_id, user_id, joined_at)
+       SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT) WHERE (SELECT COUNT(*) FROM party_members WHERE party_id = ?) < ?
+       ON CONFLICT (party_id, user_id) DO NOTHING`,
+      [partyId, user.id, new Date().toISOString(), partyId, MAX_MEMBERS],
+    );
+    const { members } = await this.info(partyId);
+    if (!members.some((member) => member.id === user.id)) throw this.full();
+    const table = this.tables.get(partyId);
+    if (table) (await table).hub.setMembers(members);
+  }
+
+  /* ------------------------------ characters ------------------------------ */
+
+  /** Brings a character the user keeps outside any party into one. */
+  async bringCharacter(user: User, partyId: string, characterId: string): Promise<void> {
+    const { game } = await this.tableFor(user, partyId);
+    game.checkRoom();
+    await this.settle();
+    // Taking the row and checking that it is free are one statement: two parties cannot both get the character.
+    const [row] = await this.db.query<{ data: string }>(
+      'UPDATE characters SET party_id = ? WHERE id = ? AND user_id = ? AND party_id IS NULL RETURNING data',
+      [partyId, characterId, user.id],
+    );
+    if (!row) throw new AccountError('no-character', 'Bu karakter başka bir partide ya da artık yok.', 409);
+    try {
+      game.addCharacter({ uid: characterId, ownerId: user.id, character: JSON.parse(row.data) as Character });
+    } catch (error) {
+      await this.db.query('UPDATE characters SET party_id = NULL WHERE id = ?', [characterId]);
+      throw error;
+    }
+  }
+
+  /** Deletes a character for good. One that is in a party has to leave it first. */
+  async deleteCharacter(user: User, characterId: string): Promise<void> {
+    await this.settle();
+    const deleted = await this.db.query('DELETE FROM characters WHERE id = ? AND user_id = ? AND party_id IS NULL RETURNING id', [characterId, user.id]);
+    if (deleted.length === 0) throw new AccountError('no-character', 'Bu karakter bir partide ya da artık yok. Partideyse önce partiden çıkar.', 409);
+  }
+
+  /* ------------------------------ what a user has ------------------------------ */
+
+  async home(user: User): Promise<Omit<AccountHome, 'publicUrl'>> {
+    await this.settle();
+    // The user's parties, and with `mine` every row of a table that belongs to one of them.
+    const mine = 'IN (SELECT party_id FROM party_members WHERE user_id = ?)';
+    const [parties, members, characters, narrations, fights, adventures, openTables] = await Promise.all([
+      this.db.query<{ id: string; name: string; slug: string; signup_code: string; created_at: string; last_at: string | null }>(
+        `SELECT id, name, slug, signup_code, created_at, (SELECT MAX(at) FROM party_events WHERE party_id = parties.id) AS last_at FROM parties WHERE id ${mine}`,
+        [user.id],
+      ),
+      this.db.query<{ party_id: string; user_id: string; username: string }>(
+        `SELECT party_id, user_id, username FROM party_members JOIN users ON users.id = user_id WHERE party_id ${mine} ORDER BY joined_at`,
+        [user.id],
+      ),
+      this.db.query<{ id: string; user_id: string | null; party_id: string | null; data: string }>(
+        `SELECT id, user_id, party_id, data FROM characters WHERE user_id = ? OR party_id ${mine} ORDER BY position`,
+        [user.id, user.id],
+      ),
+      this.db.query<{ party_id: string; payload: string }>(
+        `SELECT party_id, payload FROM party_events AS e WHERE party_id ${mine}
+         AND seq = (SELECT MAX(seq) FROM party_events WHERE party_id = e.party_id AND type = 'narration')`,
+        [user.id],
+      ),
+      this.db.query<{ party_id: string }>(`SELECT party_id FROM party_state WHERE key = 'encounter' AND party_id ${mine}`, [user.id]),
+      this.db.query<{ id: string; party_id: string; title: string; heroes: string; started_at: string; ended_at: string | null }>(
+        `SELECT id, party_id, title, heroes, started_at, ended_at FROM adventures WHERE party_id ${mine} ORDER BY started_at DESC`,
+        [user.id],
+      ),
+      this.areOpen
+        ? this.db.query<{ slug: string; name: string }>(
+            `SELECT slug, name FROM parties WHERE NOT id ${mine} AND (SELECT COUNT(*) FROM party_members WHERE party_id = parties.id) < ? ORDER BY created_at`,
+            [user.id, MAX_MEMBERS],
+          )
+        : [],
+    ]);
+    const partyName = new Map(parties.map((party) => [party.id, party.name]));
+    const membersOf = groupBy(members, (row) => row.party_id);
+    const charactersOf = groupBy(characters, (row) => row.party_id);
+    const summary = (data: string) => hero((JSON.parse(data) as Character).build);
+
+    return {
+      user,
+      open: this.areOpen,
+      openTables,
+      parties: parties
+        .map((party) => {
+          const narration = narrations.find((row) => row.party_id === party.id);
+          return {
+            id: party.id,
+            name: party.name,
+            slug: party.slug,
+            signupCode: party.signup_code,
+            isFounder: membersOf.get(party.id)?.[0]?.user_id === user.id,
+            members: (membersOf.get(party.id) ?? []).map((row) => row.username),
+            characters: (charactersOf.get(party.id) ?? []).map((row) => summary(row.data)),
+            adventure: adventures.find((row) => row.party_id === party.id && row.ended_at === null)?.title ?? null,
+            inCombat: fights.some((row) => row.party_id === party.id),
+            lastPlayedAt: party.last_at,
+            lastStory: narration ? excerpt((JSON.parse(narration.payload) as { text: string }).text) : null,
+            createdAt: party.created_at,
+          };
+        })
+        .sort((a, b) => (b.lastPlayedAt ?? b.createdAt).localeCompare(a.lastPlayedAt ?? a.createdAt)),
+      characters: characters
+        .filter((row) => row.user_id === user.id)
+        .map((row) => ({
+          id: row.id,
+          ...summary(row.data),
+          dead: (JSON.parse(row.data) as Character).dead,
+          party: row.party_id ? { id: row.party_id, name: partyName.get(row.party_id) ?? '' } : null,
+        })),
+      adventures: adventures.map((row) => ({
+        id: row.id,
+        title: row.title,
+        partyName: partyName.get(row.party_id) ?? '',
+        heroes: Object.values(JSON.parse(row.heroes) as Record<string, SavedHero>).map(hero),
+        startedAt: row.started_at,
+        endedAt: row.ended_at,
+      })),
+    };
+  }
+}

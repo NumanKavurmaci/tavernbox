@@ -1,0 +1,219 @@
+import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent } from '@dnd/shared';
+import { locale, t } from './i18n.ts';
+import type { D20Event, FightRoll, LandedRoll, LastingCondition, RollRequest } from './model.ts';
+
+/**
+ * D&D terms stay in English everywhere (abilities, skills, classes, conditions,
+ * DC, Advantage and so on); only the surrounding interface text is Turkish.
+ */
+
+const LOWERCASE_WORDS = new Set(['of', 'the', 'and', 'on', 'from']);
+
+/** Index words that lost their apostrophe. */
+const POSSESSIVES: Readonly<Record<string, string>> = {
+  arcanists: 'Arcanist’s',
+  commanders: 'Commander’s',
+  devils: 'Devil’s',
+  dragons: 'Dragon’s',
+  hunters: 'Hunter’s',
+  lands: 'Land’s',
+  monks: 'Monk’s',
+  natures: 'Nature’s',
+  paladins: 'Paladin’s',
+  physicians: 'Physician’s',
+  stalkers: 'Stalker’s',
+  thieves: 'Thieves’',
+  tricksters: 'Trickster’s',
+};
+
+/** Indexes that the word rules below would spell wrong. */
+const NAMES: Readonly<Record<string, string>> = {
+  'beasts-strike': 'Beast’s Strike',
+  'case-crossbow-bolt': 'Case, Crossbow Bolt',
+  'case-map-or-scroll': 'Case, Map or Scroll',
+  'dark-ones-blessing': 'Dark One’s Blessing',
+  'dark-ones-own-luck': 'Dark One’s Own Luck',
+  'fey-touched': 'Fey-Touched',
+  'pot-iron': 'Pot, Iron',
+  'shadow-touched': 'Shadow-Touched',
+  'war-gods-blessing': 'War God’s Blessing',
+};
+
+/** "sleight-of-hand" becomes "Sleight of Hand". */
+export function termName(index: string): string {
+  const known = NAMES[index];
+  if (known) return known;
+  return index
+    .split('-')
+    .map((word, position) =>
+      position > 0 && LOWERCASE_WORDS.has(word) ? word : (POSSESSIVES[word] ?? word.charAt(0).toUpperCase() + word.slice(1)),
+    )
+    .join(' ');
+}
+
+/** One of the options a feature offers, by the build field the pick goes into: a Primal Companion's "land" is a Beast of the Land. */
+export function optionName(field: string, option: string): string {
+  return field === 'companion' ? `Beast of the ${termName(option)}` : termName(option);
+}
+
+/** A limited feature as the sheet lists it; "free-cast:divine-smite" is the casting of that spell without a slot. */
+export function resourceName(key: string): string {
+  return key.startsWith('free-cast:') ? t('{length} (slot harcamadan)', { length: termName(key.slice('free-cast:'.length)) }) : termName(key);
+}
+
+/** "str" becomes "STR". */
+export function abilityName(index: string): string {
+  return index.toUpperCase();
+}
+
+const ABILITY_NAMES: Readonly<Record<string, string>> = {
+  str: 'Strength',
+  dex: 'Dexterity',
+  con: 'Constitution',
+  int: 'Intelligence',
+  wis: 'Wisdom',
+  cha: 'Charisma',
+};
+
+/** "str" becomes "Strength". */
+export function abilityFullName(index: string): string {
+  return ABILITY_NAMES[index] ?? abilityName(index);
+}
+
+/** The ability each skill normally uses, for the icon and the label beside a skill. */
+export const SKILL_ABILITY: Readonly<Record<string, string>> = RULES_SKILL_ABILITY;
+
+const MODE_LABELS: Record<D20Event['mode'], string> = {
+  normal: '',
+  advantage: 'Advantage',
+  disadvantage: 'Disadvantage',
+};
+
+export function signed(value: number): string {
+  return value < 0 ? `−${Math.abs(value)}` : `+${value}`;
+}
+
+function spacedSigned(value: number): string {
+  return value < 0 ? `− ${Math.abs(value)}` : `+ ${value}`;
+}
+
+const FIGHT_ROLLS: Readonly<Record<FightRoll['roll'], string>> = {
+  attack: 'Attack roll',
+  death: 'Death Saving Throw',
+  initiative: 'Initiative',
+};
+
+/** "Athletics (STR) check"; a fight names the skill alone, or neither. */
+const checkName = (skill: string | undefined, ability: string): string =>
+  skill ? `${termName(skill)}${ability && ` (${ability})`} check` : `${ability || 'Ability'} check`;
+
+/** What is being rolled, without the character: "Athletics (STR) check, Advantage" or "DEX saving throw". */
+export function checkSubject(event: LandedRoll): string {
+  const mode = MODE_LABELS[event.mode];
+  const subject =
+    event.type === 'fight_roll'
+      ? FIGHT_ROLLS[event.roll]
+      : event.type === 'saving_throw'
+        ? `${abilityName(event.ability)} saving throw`
+        : checkName(event.skill, abilityName(event.ability));
+  return `${subject}${mode ? `, ${mode}` : ''}`;
+}
+
+export function checkTitle(event: D20Event): string {
+  return `${event.characterName}: ${checkSubject(event)}`;
+}
+
+/** What came on top of the modifier; a reroll adds no number. */
+export const extraMath = ({ label, value }: { label: string; value: number }): string => ` ${value === 0 ? '' : `${spacedSigned(value)} `}(${label})`;
+
+export function checkMath(event: D20Event): string {
+  const dice = event.rolls.length > 1 ? `[${event.rolls.join(', ')}] ${event.natural}` : `${event.natural}`;
+  const extra = (event.extra ?? []).map((part) => extraMath(part)).join('');
+  return `${dice} ${spacedSigned(event.modifier)}${extra} = ${event.total}${event.dc > 0 ? `, DC ${event.dc}` : ''}`;
+}
+
+const CONDITION_ENDS: Readonly<Record<LastingCondition['ends'], string>> = {
+  short: t('Short ya da Long Rest ile geçer'),
+  long: t('Long Rest ile geçer'),
+  cure: t('Tedavi edilene kadar sürer'),
+};
+
+export const conditionEnds = (ends: LastingCondition['ends']): string => CONDITION_ENDS[ends];
+
+/** What a roll led to, a line for each: the damage taken, the condition that stays, the Death Saving Throws so far. */
+export function rollOutcome(event: LandedRoll): string[] {
+  // Standing up again and dying end the count.
+  if (event.type === 'fight_roll' && event.deathSaves && (event.result === 'success' || event.result === 'failure')) return [t('{successes} başarı, {failures} başarısızlık', event.deathSaves)];
+  if (event.type !== 'saving_throw' || !event.outcome) return [];
+  const { damage, condition } = event.outcome;
+  const lines: string[] = [];
+  if (damage) {
+    lines.push([`${damage.taken} ${damage.type ? `${termName(damage.type)} ` : ''}damage`, damage.resisted && 'Resistance', damage.dead ? t('öldü') : damage.down && '0 HP'].filter(Boolean).join(' · '));
+  }
+  if (condition?.applied) lines.push(`${termName(condition.id)} · ${conditionEnds(condition.ends)}`);
+  if (condition?.immune) lines.push(`${termName(condition.id)} · Immunity`);
+  return lines;
+}
+
+export function rollMath(event: DiceRollEvent): string {
+  const parts = event.result.terms.map((term, index) => {
+    const body = `[${term.rolls.join(', ')}]`;
+    if (index === 0) return term.sign < 0 ? `− ${body}` : body;
+    return `${term.sign < 0 ? '−' : '+'} ${body}`;
+  });
+  if (event.result.modifier !== 0) {
+    parts.push(parts.length === 0 ? `${event.result.modifier}` : spacedSigned(event.result.modifier));
+  }
+  return parts.join(' ');
+}
+
+export function clock(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+}
+
+/** A damage formula as people read it: without dice it is one number ("1-1" is 0), with dice the minus is a real minus sign. */
+export function plainDamage(formula: string): string {
+  const flat = /^(\d+)([+-]\d+)$/.exec(formula);
+  return flat ? String(Math.max(0, Number(flat[1]) + Number(flat[2]))) : formula.replace('-', '−');
+}
+
+/** What a roll that is still to be made is about: "DEX saving throw, Advantage". */
+export function rollSubject(request: RollRequest): string {
+  const ability = request.ability ? abilityName(request.ability) : '';
+  const mode = MODE_LABELS[request.mode];
+  const kinds = {
+    save: `${ability} saving throw`,
+    check: checkName(request.skill, ability),
+    ...FIGHT_ROLLS,
+  };
+  return `${kinds[request.roll]}${mode ? `, ${mode}` : ''}`;
+}
+
+/** What the roll is for: "Longsword → Goblin 2", or nothing where the source only repeats the subject. */
+export function rollReason({ roll, source, target }: RollRequest): string {
+  const named = source && !(roll in FIGHT_ROLLS && source === FIGHT_ROLLS[roll as FightRoll['roll']]) ? reasonName(source) : '';
+  return [named, target].filter(Boolean).join(' → ');
+}
+
+const VERDICTS: Readonly<Record<NonNullable<FightRoll['result']>, { text: string; good: boolean }>> = {
+  critical: { text: 'Critical Hit', good: true },
+  hit: { text: t('İsabet'), good: true },
+  miss: { text: t('Iska'), good: false },
+  success: { text: t('Başarılı'), good: true },
+  failure: { text: t('Başarısız'), good: false },
+  stable: { text: t('Durumu stabil'), good: true },
+  revived: { text: t('1 Hit Point ile ayağa kalktı'), good: true },
+  dead: { text: t('Öldü'), good: false },
+};
+
+/** How the roll went, in a word. Null for one that only counts. */
+export function rollVerdict(event: LandedRoll): { text: string; good: boolean } | null {
+  if (event.type === 'fight_roll') return event.result && VERDICTS[event.result];
+  return VERDICTS[event.success ? 'success' : 'failure'];
+}
+
+/** A reason the rules engine or the GM gives: an index such as "shield-bash" gets its name, a sentence stays. */
+export const reasonName = (reason: string): string => (/^[a-z0-9-]+$/.test(reason) ? termName(reason) : reason);

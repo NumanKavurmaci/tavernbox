@@ -1,0 +1,299 @@
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { classIcon } from '../components/Icon.tsx';
+import { t } from '../i18n.ts';
+import { ICON_PATHS } from '../iconPaths.ts';
+import { termName } from '../labels.ts';
+import type { GameEvent } from '@dnd/shared';
+import type { PartyMember } from '../model.ts';
+import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
+import { useWalks } from './walks.ts';
+import type { RangeFeet } from './RollPreview.tsx';
+import { pointing, type OnPoint, sideOf, type Battle, type Board, type Fighter, type Square, type Steps } from './contract.ts';
+import { monsterIcon } from './monsterIcons.ts';
+import { CELL, Terrain, outline } from './Terrain.tsx';
+
+/** The glyph of a creature: its class, or what the monster looks like. A Druid in Wild Shape looks like the Beast. */
+export function fighterIcon(fighter: Fighter, party: readonly PartyMember[]): string {
+  if (fighter.form) return monsterIcon(fighter.form.index);
+  if (fighter.kind === 'monster') return monsterIcon(fighter.ref);
+  return ICON_PATHS[classIcon(party.find((member) => member.id === fighter.ref)?.className ?? '')];
+}
+
+/** How a walk to a square runs, read back from the costs: each step came from the cheapest neighbour it can have come from. */
+function wayTo(board: Board, steps: Steps, start: Square, goal: Square): Square[] {
+  const costs = new Map(steps.map(([x, y, cost]) => [`${x},${y}`, cost]));
+  costs.set(`${start.x},${start.y}`, 0);
+  const joined = (a: Square, b: Square): boolean =>
+    board.height5[a.y]?.[a.x] === board.height5[b.y]?.[b.x] || board.ground[a.y]?.[a.x] === '/' || board.ground[b.y]?.[b.x] === '/';
+  const way = [goal];
+  let here = goal;
+  while (here.x !== start.x || here.y !== start.y) {
+    const cost = costs.get(`${here.x},${here.y}`) ?? 0;
+    let best: Square | null = null;
+    let bestCost = Infinity;
+    // Straight neighbours first, so that a tie does not zigzag.
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const next = { x: here.x + dx, y: here.y + dy };
+      const nextCost = costs.get(`${next.x},${next.y}`);
+      if (nextCost === undefined || nextCost >= bestCost || (cost - nextCost !== 5 && cost - nextCost !== 10) || !joined(here, next)) continue;
+      best = next;
+      bestCost = nextCost;
+    }
+    // The way led past someone whose square is not among the steps.
+    if (!best) return [start, ...way];
+    way.unshift(best);
+    here = best;
+  }
+  return way;
+}
+
+function Token(props: {
+  fighter: Fighter;
+  icon: string;
+  current: boolean;
+  selected: boolean;
+  target: boolean;
+  distant: boolean;
+  /** An area that is being aimed would catch it. */
+  caught: boolean;
+  /** And it is a friend, who should not be in it. */
+  endangered: boolean;
+  /** How often it is picked, where that can be more than once. */
+  times: number;
+  onPick: () => void;
+  onPoint: OnPoint;
+}) {
+  const { fighter, icon, current, selected, target, distant, caught, endangered, times, onPick, onPoint } = props;
+  const side = sideOf(fighter);
+  const middle = (side * CELL) / 2;
+  const radius = side * CELL * 0.43;
+  const ring = 2 * Math.PI * (radius - 2);
+  const ratio = fighter.hp !== undefined && fighter.hpMax ? Math.max(0, Math.min(1, fighter.hp / fighter.hpMax)) : 1;
+  const glyph = radius * 1.2;
+  const lying = fighter.conditions.includes('prone') || fighter.health === 'down';
+  const tag = fighter.conditions[0];
+  const tagText = tag ? termName(tag) + (fighter.conditions.length > 1 ? ` +${fighter.conditions.length - 1}` : '') : '';
+  const tagWidth = tagText.length * 6.6 + 14;
+  return (
+    <g
+      className={`map-token map-${fighter.side} map-${fighter.health}${current ? ' map-current' : ''}${selected ? ' map-selected' : ''}${target ? ' map-target' : ''}${distant ? ' map-distant' : ''}${caught ? ' map-caught' : ''}${endangered ? ' map-endangered' : ''}`}
+      data-id={fighter.id}
+      style={{ transform: `translate(${fighter.at.x * CELL}px, ${fighter.at.y * CELL}px)` }}
+      role="button"
+      tabIndex={0}
+      aria-label={`${fighter.name}${target ? t(', hedef seç') : ''}`}
+      onClick={onPick}
+      {...pointing(fighter.id, onPoint)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        onPick();
+      }}
+    >
+      <circle cx={middle + 3} cy={middle + 5} r={radius} className="map-shade" />
+      {(current || selected || target || caught) && <circle cx={middle} cy={middle} r={radius + 5} className="map-halo" />}
+      <circle cx={middle} cy={middle} r={radius} className="map-disc" />
+      <circle cx={middle} cy={middle} r={radius - 2} className="map-ring-track" />
+      <circle
+        cx={middle}
+        cy={middle}
+        r={radius - 2}
+        className="map-ring"
+        strokeDasharray={fighter.side === 'party' ? `${ring * ratio} ${ring}` : undefined}
+        transform={`rotate(-90 ${middle} ${middle})`}
+      />
+      <g transform={`translate(${middle - glyph / 2} ${middle - glyph / 2}) scale(${glyph / 512})`}>
+        <path d={icon} className="map-glyph" {...(lying ? { transform: 'rotate(90 256 256)' } : {})} />
+      </g>
+      <text x={middle} y={middle + radius + 13} className="map-name">
+        {fighter.name}
+      </text>
+      {times > 1 && (
+        <text x={middle + radius} y={middle - radius + 8} className="map-times">
+          ×{times}
+        </text>
+      )}
+      {endangered && (
+        <g className="map-warning" transform={`translate(${middle + radius * 0.75} ${middle - radius * 0.75})`}>
+          <path d="M0 -13L13 10H-13Z" />
+          <text y="7">!</text>
+        </g>
+      )}
+      {tag && (
+        <g lang="en">
+          <rect x={middle - tagWidth / 2} y={middle - radius - 15} width={tagWidth} height="16" rx="8" className="map-tag" />
+          <text x={middle} y={middle - radius - 3.5} className="map-tag-text">
+            {tagText}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+/**
+ * How far something carries from a creature: a circle around it. A square is
+ * within range when its middle is; a large creature reaches from each of its squares.
+ */
+function RangeRing({ at, side, feet, long = false }: { at: Square; side: number; feet: number; long?: boolean }) {
+  const radius = (feet / 5 + 0.5) * CELL;
+  const width = (side - 1) * CELL + 2 * radius;
+  return (
+    <rect
+      x={(at.x + 0.5) * CELL - radius}
+      y={(at.y + 0.5) * CELL - radius}
+      width={width}
+      height={width}
+      rx={radius}
+      className={`map-range${long ? ' map-range-far' : ''}`}
+    />
+  );
+}
+
+/** A leap through the air from one place to another, for a creature `side` squares wide. */
+function arc(from: Square, to: Square, side: number): string {
+  const [ax, ay, bx, by] = [from.x, from.y, to.x, to.y].map((value) => (value + side / 2) * CELL) as [number, number, number, number];
+  return `M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(ay, by) - Math.hypot(bx - ax, by - ay) * 0.3} ${bx} ${by}`;
+}
+
+/** Where on the map the mouse is, in squares and parts of them. */
+function pointOf(event: MouseEvent<SVGElement>): Square {
+  const box = event.currentTarget.getBoundingClientRect();
+  const { width, height } = (event.currentTarget as SVGRectElement).getBBox();
+  return { x: ((event.clientX - box.left) / box.width) * (width / CELL), y: ((event.clientY - box.top) / box.height) * (height / CELL) };
+}
+
+export function BattleMap(props: {
+  battle: Battle;
+  party: readonly PartyMember[];
+  /** Where the creature whose turn it is can walk; empty when it is not this player's turn. */
+  steps: Steps;
+  goal: Square | null;
+  onGoal: (square: Square) => void;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** Creatures the chosen attack, spell or feature can be aimed at. */
+  targets: ReadonlySet<string>;
+  picked: readonly string[];
+  range: RangeFeet | null;
+  /** Those among the targets that must be walked up to first. */
+  distant: ReadonlySet<string>;
+  /** The log, which says by which squares the creatures walked. */
+  events: readonly GameEvent[];
+  onPoint: OnPoint;
+  /** Areas on the ground: what lasts there, what just went off, what is being aimed. */
+  areas?: ReadonlyArray<{ key: string; area: AreaDrawing; mood: AreaMood }>;
+  /** Those the aimed area would catch. */
+  caught?: ReadonlySet<string> | undefined;
+  /** The friends among them it would hurt. */
+  endangered?: ReadonlySet<string> | undefined;
+  /** Squares a teleport can end on, with the one chosen. */
+  leap?: { from: Square; squares: readonly Square[]; goal: Square | null; onPick: (square: Square) => void } | null;
+  /** While an area is being aimed the whole map takes the mouse, in squares and parts of them. */
+  onAim?: ((point: Square, place: boolean) => void) | null;
+}) {
+  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, events, onPoint, areas = [], caught, endangered, leap, onAim } = props;
+  const { board, fighters, currentId } = battle;
+  const current = fighters.find((fighter) => fighter.id === currentId);
+  const side = current ? sideOf(current) : 1;
+  const [width, height] = [board.width * CELL, board.height * CELL];
+  const frame = useRef<HTMLDivElement>(null);
+  const map = useRef<SVGSVGElement>(null);
+  useWalks(map, battle, events, CELL);
+
+  const reach = useMemo(() => {
+    const squares = new Map<string, Square>();
+    for (const [x, y] of steps) for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++) squares.set(`${x + dx},${y + dy}`, { x: x + dx, y: y + dy });
+    // The creature's own space belongs to the area it can move in.
+    if (steps.length > 0 && current) for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++) squares.set(`${current.at.x + dx},${current.at.y + dy}`, { x: current.at.x + dx, y: current.at.y + dy });
+    return outline([...squares.values()], 0.12);
+  }, [steps, side, current]);
+  const leapGround = useMemo(() => outline(leap?.squares ?? [], 0.12), [leap?.squares]);
+  const goalCost = goal ? steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2] : undefined;
+  const way = goal && current && goalCost !== undefined ? wayTo(board, steps, current.at, goal) : null;
+
+  // A small screen shows part of the map: keep whoever acts in view.
+  const at = current?.at;
+  useEffect(() => {
+    const box = frame.current;
+    if (!box || !at) return;
+    const scale = box.scrollWidth / board.width;
+    box.scrollTo({ left: (at.x + 0.5) * scale - box.clientWidth / 2, top: (at.y + 0.5) * scale - box.clientHeight / 2, behavior: 'smooth' });
+  }, [at?.x, at?.y, currentId, board.width]);
+
+  return (
+    <div className="map-frame" ref={frame}>
+      <svg ref={map} className="map" viewBox={`0 0 ${width} ${height}`} style={{ aspectRatio: `${width} / ${height}`, '--map-width': `${board.width * 2.4}rem` } as CSSProperties} role="group" aria-label={t('Savaş haritası')}>
+        <Terrain board={board} />
+        {board.regions.map((region) => {
+          const levels = [2, 6, 10].map((row) => Number(board.height5[row]?.[region.x + Math.floor(region.w / 2)] ?? 0));
+          const up = Math.max(...levels) * 5;
+          return (
+            <text key={region.id} x={(region.x + region.w / 2) * CELL} y={18} className="map-region">
+              {region.name}
+              {up > 0 && ` · +${up} ft`}
+            </text>
+          );
+        })}
+        {reach && <path d={reach} className="map-reach" />}
+        {current && range?.far && range.far > range.near && <RangeRing at={current.at} side={side} feet={range.far} long />}
+        {current && range && <RangeRing at={current.at} side={side} feet={range.near} />}
+        {way && goal && (
+          <g className="map-way">
+            <path d={`M${way.map(({ x, y }) => `${(x + side / 2) * CELL} ${(y + side / 2) * CELL}`).join('L')}`} />
+            <rect x={goal.x * CELL + 4} y={goal.y * CELL + 4} width={side * CELL - 8} height={side * CELL - 8} rx="7" />
+            <text x={(goal.x + side / 2) * CELL} y={(goal.y + side / 2) * CELL + 5}>
+              {goalCost} ft
+            </text>
+          </g>
+        )}
+        {areas.map(({ key, area, mood }) => (
+          <AreaShape key={key} area={area} mood={mood} />
+        ))}
+        {steps.map(([x, y, cost]) => (
+          <rect key={`${x},${y}`} x={x * CELL} y={y * CELL} width={CELL} height={CELL} className="map-step" onClick={() => onGoal({ x, y })}>
+            <title>{cost} ft</title>
+          </rect>
+        ))}
+        {leap && <path d={leapGround} className="map-leap" />}
+        {leap?.squares.map(({ x, y }) => (
+          <rect key={`${x},${y}`} x={x * CELL} y={y * CELL} width={CELL} height={CELL} className="map-step" onClick={() => leap.onPick({ x, y })} />
+        ))}
+        {leap?.goal && (
+          <g className="map-landing">
+            <path d={arc(leap.from, leap.goal, side)} />
+            <circle cx={(leap.goal.x + side / 2) * CELL} cy={(leap.goal.y + side / 2) * CELL} r={side * CELL * 0.42} />
+          </g>
+        )}
+        {/* The fallen lie under the standing. */}
+        {[...fighters]
+          .sort((a, b) => Number(a.health !== 'dead') - Number(b.health !== 'dead'))
+          .map((fighter) => (
+            <Token
+              key={fighter.id}
+              fighter={fighter}
+              icon={fighterIcon(fighter, party)}
+              current={fighter.id === currentId}
+              selected={fighter.id === selectedId || picked.includes(fighter.id)}
+              target={targets.has(fighter.id)}
+              distant={distant.has(fighter.id)}
+              caught={caught?.has(fighter.id) === true}
+              endangered={endangered?.has(fighter.id) === true}
+              times={picked.filter((id) => id === fighter.id).length}
+              onPick={() => onSelect(fighter.id)}
+              onPoint={onPoint}
+            />
+          ))}
+        {onAim && (
+          <rect
+            width={width}
+            height={height}
+            className="map-aim"
+            onPointerMove={(event) => event.pointerType === 'mouse' && onAim(pointOf(event), false)}
+            onClick={(event) => onAim(pointOf(event), true)}
+          />
+        )}
+      </svg>
+    </div>
+  );
+}

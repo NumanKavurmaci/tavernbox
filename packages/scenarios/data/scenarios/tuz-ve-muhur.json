@@ -1,0 +1,757 @@
+{
+  "id": "tuz-ve-muhur",
+  "title": "Tuz ve Mühür",
+  "teaser": "Tuzkapı'da ışıkyağının fiyatı bir haftada üç katına çıktı ve tuz işçileri greve gitti. Meclis şafakta grevi kıracağını duyurdu. Aynı günlerde Meclis'in hazinedarı, onu tanıyanlara göre, bambaşka biri olmuş.",
+  "levels": {
+    "min": 3,
+    "max": 4
+  },
+  "estimatedMinutes": 100,
+  "tags": [
+    "şehir",
+    "entrika",
+    "soruşturma"
+  ],
+  "premise": "Meclis'in ışıkyağı deposu neredeyse boş: yıllardır sulandırılarak satılan yağ tükenmek üzere. Hazinedar Gülfem Hanım bunu hesaplardan çıkardı ve halka açıklamak istedi. Meclis Başkanı Sungur, panikten ve koltuğundan korkarak onu susturmaya karar verdi ama öldürmeye eli varmadı: Tuz Fareleri adlı wererat çetesi aracılığıyla bir doppelganger tuttu. Gerçek Gülfem bir haftadır tuz mahzenlerinde tutuluyor. Onun yerine geçen doppelganger, çetenin 'Yüzsüz' dediği yaratık, Sungur'un istediğinden fazlasını yapıyor: fiyatı üç katına çıkaran ve muhafızlara şafakta grevi zorla dağıtma emri veren imzalar onun. Niyeti kargaşa çıkarıp Meclis kasasını boşaltarak kaybolmak. Sungur ipin ucunu kaçırdığını biliyor ama itiraf edemiyor.",
+  "guidance": [
+    "Şehir kalabalık, gürültülü ve gergin: tuz tozu, martı sesi, kapalı dükkânlar, köşe başlarında muhafızlar. Her sahnede saatin şafağa doğru aktığını hissettir.",
+    "Kimse karikatür değil. İşçiler haklı ama öfkeli, muhafızlar emir kulu ama huzursuz, Başkan Sungur korkak ama cani değil.",
+    "Doppelganger zekidir: sıkışınca suçlayanın yüzüne bürünür, tanıkları birbirine düşürür. Onu yenmenin en kolay yolu gerçek Gülfem'i yanına getirmektir.",
+    "Deponun boş olduğu sırrı bu maceranın asıl ağırlığı: açıklanırsa şehir paniğe kapılır, saklanırsa yalan sürer. Kararı oyunculara bırak.",
+    "Bir ya da iki oyuncuyla doppelganger ile açık dövüşten kaçın; kâtip Arel ya da Yüzbaşı Kutalmış yanlarında durabilir."
+  ],
+  "start": {
+    "location": "tuz-meydani",
+    "opening": "'Işıkyağı fıçısı bundan böyle doksan altın. Meydan şafakta boşaltılacaktır. İmza: Hazinedar Gülfem.' Ferman, Tuzkapı meydanında devrilmiş bir tuz arabasının tahtasına çivilenmiş. Arabanın bir yanında kürekleriyle omuz omuza tuz işçileri, öbür yanında konağın merdivenlerine dizilmiş muhafızlar var; mızraklar henüz dik. Bir çocuk iki sıranın arasında yere saçılan tuzu kesesine dolduruyor. Parmakları mürekkep lekeli ince bir Elf, size bakmadan yanınızda duruyor: 'İmza onun. Yirmi yıldır o imzayı kurutan benim. Ama bu emri o vermedi.'",
+    "hooks": [
+      "Kâtip Arel, hazinedarına ne olduğunu bulana kendi birikimi olan altmış altını vadediyor.",
+      "Grev önderi Feride, şafaktan önce Meclis'i masaya oturtacak bir koz arıyor ve yabancılara güveniyor, çünkü şehirde herkes birilerine borçlu.",
+      "Grup ışıkyağı almaya geldi; ama satış durdu ve depo kapıları mühürlü.",
+      "Muhafız Yüzbaşısı Kutalmış, aldığı emirden rahatsız ve resmî olmayan yoldan birilerinin işi araştırmasını istiyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "grevciler",
+      "name": "Tuzcular Loncası",
+      "goal": "Yağ fiyatının geri çekilmesi ve köylerine fener yağı gönderebilmek.",
+      "methods": "Grev, kalabalık ve inat. Silahları kürek ve sopadan ibaret; şafakta geri çekilmeyecekler.",
+      "leverage": "Tuz olmadan şehir bir hafta dayanır. Gerçeği öğrenirlerse öfkeleri Meclis'in tamamına döner."
+    },
+    {
+      "id": "meclis",
+      "name": "Tuzkapı Meclisi ve muhafızlar",
+      "goal": "Düzenin sürmesi ve deponun boş olduğunun duyulmaması.",
+      "methods": "Ferman, mühür ve mızrak. Muhafızlar yazılı emre uyar; emrin sahte olduğu kanıtlanırsa uymaz.",
+      "leverage": "Başkan Sungur suç ortaklığı duyulmasın diye çok şey verir: fiyat indirimi, altın, köylere bedava yağ."
+    },
+    {
+      "id": "tuz-fareleri",
+      "name": "Tuz Fareleri",
+      "goal": "Para. Çete ne Meclis'i ne işçileri umursar.",
+      "methods": "Kaçırma, şantaj ve mahzenlerdeki gizli yollar. Liderleri wererat'tir.",
+      "leverage": "Doppelganger onlara da ödeme yapmadı. Daha iyi teklif verene rehineyi satarlar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "arel",
+      "name": "Kâtip Arel",
+      "role": "Hazinedarın yirmi yıllık kâtibi; bir şeylerin yanlış olduğunu ilk fark eden kişi.",
+      "appearance": "İnce, yorgun bir elf. Parmakları mürekkep lekeli, yakasında Meclis rozeti ters takılı.",
+      "voice": "Fısıltıyla ve çok hızlı konuşur, cümlelerini 'yani' diye bitirir.",
+      "line": "Çayını şekersiz içer, yani yirmi yıldır, yani bu sabah üç şeker istedi, yani anlıyor musunuz?",
+      "wants": "Gülfem Hanım'ı geri bulmak.",
+      "fears": "Deli sanılıp konaktan atılmak.",
+      "knows": [
+        "Gülfem Hanım solaktır; bir haftadır sağ eliyle imza atıyor.",
+        "Her sabah içtiği acı çaya bir haftadır dokunmuyor ve odasındaki aynanın üstünü örttürdü.",
+        "Değişmeden önceki gece depo defterleriyle sabaha kadar çalışmış, 'Bunu duymaları gerek' demişti."
+      ],
+      "faction": "meclis",
+      "location": "tuz-meydani",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "feride",
+      "name": "Feride Tuzcu",
+      "role": "Tuzcular Loncası'nın başı; grevin önderi.",
+      "appearance": "Ellilerinde, kolları tuz yanığı izleriyle dolu iri bir kadın. Sesi meydanın öbür ucundan duyulur.",
+      "voice": "Yüksek sesle, atasözleriyle konuşur. Öfkelendiğinde sesi alçalır.",
+      "line": "Aç tavuk rüyasında darı görür, tok Meclis bizi görmez! Sen kimin tarafındansın, onu de bana.",
+      "wants": "Kan dökülmeden kazanmak.",
+      "fears": "Gençlerin şafakta muhafızlara saldırması.",
+      "knows": [
+        "Tuz mahzenlerinin eski galerilerinde bir haftadır yabancılar var; işçiler oraya inmeye korkuyor.",
+        "Geçen hafta gece yarısı Meclis Konağı'nın arka kapısından çuvala sarılı biri çıkarılıp tavalara doğru götürüldü.",
+        "Yüzbaşı Kutalmış dürüst adamdır ama emre itaat eder."
+      ],
+      "faction": "grevciler",
+      "location": "tuz-meydani",
+      "statBlock": "tough"
+    },
+    {
+      "id": "kutalmis",
+      "name": "Yüzbaşı Kutalmış",
+      "role": "Şehir muhafızlarının komutanı.",
+      "appearance": "Kır bıyıklı, dimdik, zırhı pırıl pırıl. Göğüs cebinde katlanmış fermanı taşıyor ve sık sık yokluyor.",
+      "voice": "Resmî ve kısa. 'Emir böyle' der, ama gözünü kaçırarak.",
+      "line": "Emir böyle. ...Şafağa kadar vaktiniz var. Bunu söylemedim.",
+      "wants": "Kendi halkına mızrak çevirmemek için geçerli bir neden.",
+      "knows": [
+        "Şafak emri yazılı ve mühürlü geldi; Hazinedar yüzüne bakmadan verdi.",
+        "Hazinedar son bir haftada üç kez gece yarısı kasaya indi.",
+        "Emrin sahte olduğu ya da veren kişinin Gülfem olmadığı kanıtlanırsa uygulamaz."
+      ],
+      "faction": "meclis",
+      "location": "tuz-meydani",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "yuzsuz",
+      "name": "Yüzsüz",
+      "role": "Hazinedar Gülfem'in yerine geçmiş doppelganger.",
+      "appearance": "Gülfem Hanım'ın tıpatıp aynısı: gri topuz, gözlük, koyu kadife. Fazla kıpırtısız oturuyor ve göz kırpmayı unutuyor.",
+      "voice": "Gülfem'in sesi, ama fazla düzgün. Sorulara karşısındakinin duymak istediği cevabı verir.",
+      "line": "Elbette endişelisiniz. Ben de olurdum. Size tam olarak ne söylersem rahatlarsınız?",
+      "wants": "Şafaktaki kargaşada Meclis kasasını boşaltıp ortadan kaybolmak.",
+      "fears": "Gerçek Gülfem ile aynı odada görülmek.",
+      "secret": "Düşünceleri okuyabildiği için ezberlenmiş sorularla sınanamaz; ama Gülfem'in bedeninin alışkanlıklarını bilmiyor.",
+      "knows": [
+        "Deponun boş olduğunu.",
+        "Başkan Sungur'un onu tutanın kendisi olduğunu; sıkışırsa bunu koz olarak kullanır."
+      ],
+      "faction": "meclis",
+      "location": "meclis-konagi",
+      "statBlock": "doppelganger"
+    },
+    {
+      "id": "gulfem",
+      "name": "Hazinedar Gülfem",
+      "role": "Meclis'in gerçek hazinedarı; tuz mahzenlerinde tutsak.",
+      "appearance": "Altmışlarında, zayıf düşmüş, gözlüğünün bir camı kırık. Sol bileğinde zincir izi.",
+      "voice": "Kuru, kesin, rakamlarla konuşur. Bir haftalık tutsaklık esprisini köreltmemiş.",
+      "line": "Yedi gün, on dört öğün, on ikisi küflü ekmek. Hesabı ben tutarım, siz zinciri kesin.",
+      "wants": "Hesabı halka açıklamak. Yerine geçen şeyin yüzüne bakmak.",
+      "secret": "Depo defterinin gerçek kopyasını odasındaki döşeme tahtasının altına sakladı.",
+      "knows": [
+        "Depoda en çok altı haftalık yağ kaldığını.",
+        "Kaçırıldığı gece Başkan Sungur'un koridorda durup bakmadığını.",
+        "Yağın nereden geldiğini Fenerciler Loncası'nın da artık bilmediğini."
+      ],
+      "faction": "meclis",
+      "location": "tuz-mahzenleri",
+      "statBlock": "noble"
+    },
+    {
+      "id": "dislek-ana",
+      "name": "Dişlek Ana",
+      "role": "Tuz Fareleri çetesinin wererat lideri.",
+      "appearance": "Ufak tefek, kambur, sürekli bir şeyler kemiren yaşlı bir kadın. Gülünce ön dişleri fazla uzun.",
+      "voice": "Cıvıl cıvıl, torun sever gibi konuşur. Her şeyin bir fiyatı vardır ve söyler.",
+      "line": "Ay kuzum, bir deri bir kemik kalmışsın! Peynir ister misin? Beş gümüş. Yol sorarsan on.",
+      "wants": "Ödenmemiş alacağını tahsil etmek: yüz elli altın.",
+      "fears": "Gümüş. Ve çetesinin şehirden sürülmesi.",
+      "knows": [
+        "Rehineyi kimin getirdiğini ve kimin parasını ödemediğini.",
+        "Mahzenlerden Meclis Konağı'nın kasasına çıkan eski tuz kuyusunu."
+      ],
+      "faction": "tuz-fareleri",
+      "location": "tuz-mahzenleri",
+      "statBlock": "wererat-hybrid"
+    }
+  ],
+  "locations": [
+    {
+      "id": "tuz-meydani",
+      "name": "Tuz meydanı",
+      "scene": "city-square",
+      "description": "Taş döşeli geniş bir meydan; bir yanında Meclis Konağı'nın mermer merdivenleri, öbür yanında limana inen sokaklar. Ortada grevciler, merdivenlerde muhafızlar var ve iki tarafta da birbirini adıyla çağıran akrabalar. Hava tuz, ter ve yanmış yağ kokuyor. Konağın ikinci katındaki tek ışıklı pencerede bir gölge oturuyor.",
+      "gmNotes": "Buradaki herkes bir şey biliyor ama kimse resmin tamamını görmüyor. Gece ilerledikçe iki taraf da gerilir.",
+      "features": [
+        {
+          "id": "ferman",
+          "name": "Duvardaki ferman",
+          "description": "Meclis mührüyle basılmış, hazinedar imzalı emir.",
+          "hidden": "Mühür gerçek. İmza ise Gülfem'in eski imzalarına göre fazla dik ve sağa yatık: sağ elle atılmış.",
+          "check": {
+            "purpose": "Fermandaki imzayı Arel'in elindeki eski belgelerle karşılaştırmak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception"
+            ],
+            "dc": 12,
+            "onSuccess": "İmzanın başka bir elle, taklit edilerek atıldığını gösterebilirler; bu Kutalmış'ı düşündürür ama tek başına durdurmaz.",
+            "onFailure": "Fark göze çarpmaz. Arel ısrar eder ama kanıt sayılmaz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "meclis-konagi",
+          "description": "Mermer merdivenler ve muhafızların tuttuğu çift kanatlı kapı.",
+          "obstacle": "Muhafızlar davetsiz kimseyi almaz. Arel arka kapıdan sokabilir, Kutalmış izin verebilir ya da gizlice girilir."
+        },
+        {
+          "to": "tuz-mahzenleri",
+          "description": "Limanın ötesinde, tuz tavalarının altına inen yük rampası."
+        }
+      ]
+    },
+    {
+      "id": "meclis-konagi",
+      "name": "Meclis Konağı",
+      "scene": "mansion",
+      "description": "Yüksek tavanlı, halı kaplı koridorlar; meydanın uğultusu kapı kapanınca kesiliyor. Duvarlarda eski başkanların portreleri, zeminde yeni silinmiş çamur izleri var. İkinci kattaki hazinedar odasının kapısı aralık. İçeride bir lamba yanıyor ve bir kalem, hiç duraksamadan, kâğıt üstünde gidip geliyor.",
+      "gmNotes": "Yüzsüz odasında. Ziyaretçileri nazikçe karşılar ve düşüncelerini okuyarak ne bildiklerini anlamaya çalışır. Bodrumda kasa ve yağ deposuna inen kapı var.",
+      "features": [
+        {
+          "id": "hazinedar-odasi",
+          "name": "Hazinedarın odası",
+          "description": "Düzenli bir çalışma odası. Duvardaki aynanın üstüne çarşaf örtülmüş. Masanın köşesinde soğumuş, dokunulmamış bir bardak koyu çay.",
+          "hidden": "Pencere önündeki döşeme tahtası oynak: altında Gülfem'in sakladığı gerçek depo defteri var. Son satır: 'Kalan: 41 fıçı. Altı hafta.'",
+          "check": {
+            "purpose": "Odada saklanmış bir şey aramak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception"
+            ],
+            "dc": 13,
+            "onSuccess": "Defteri bulurlar.",
+            "onFailure": "Bir şey bulamazlar ve odadaki 'hazinedar' aramayı fark eder; o andan sonra kapıya iki koruma diker."
+          }
+        },
+        {
+          "id": "ayna",
+          "name": "Örtülü ayna",
+          "description": "Boy aynası, üstünde kalın bir çarşaf.",
+          "hidden": "Doppelganger aynada kendi asıl yüzünü görmekten hoşlanmıyor: çarşaf çekilirse bir an için yüzü dalgalanır. Bu, onu izleyen herkes için açık bir kanıttır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "tuz-meydani",
+          "description": "Ana kapı ya da mutfaktan çıkan arka kapı."
+        },
+        {
+          "to": "yag-deposu",
+          "description": "Bodrumdaki demir kapı ve aşağı inen merdiven.",
+          "obstacle": "Kapı üç kilitli; anahtarların biri hazinedarda, biri başkanda, biri Kutalmış'ta. Mahzenlerdeki eski tuz kuyusundan da çıkılır."
+        }
+      ]
+    },
+    {
+      "id": "tuz-mahzenleri",
+      "name": "Tuz mahzenleri",
+      "scene": "cellar",
+      "description": "Tavaların altında, tuz kayasına oyulmuş alçak galeriler. Meşale kaldırılınca duvarlar kırağı tutmuş cam gibi parlıyor, dudaklar tuzdan çatlıyor. Yerdeki tuz tozunda yüzlerce küçük pençe izi var. Işığın yetişmediği yerden kemirme sesi geliyor; durulunca o da duruyor.",
+      "gmNotes": "Tuz Fareleri burada. Gülfem en dipteki eski ambarda zincirli. Dişlek Ana pazarlığa açıktır; adamları değil. Eski tuz kuyusu buradan yağ deposuna çıkar.",
+      "features": [
+        {
+          "id": "eski-ambar",
+          "name": "Eski ambar",
+          "description": "Demir parmaklıklı bir oyuk. İçeride battaniyeye sarınmış biri duvara bir şeyler kazıyor.",
+          "hidden": "Gülfem, duvara depo hesabını kazımış: aklında tutmak için. Zincirin kilidi basit ama parmaklık paslı ve gürültülü.",
+          "check": {
+            "purpose": "Çete fark etmeden parmaklığı ve zinciri açmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "athletics"
+            ],
+            "dc": 13,
+            "onSuccess": "Gülfem sessizce çıkarılır.",
+            "onFailure": "Parmaklık gıcırdar; galerilerden cıyaklamalar yükselir ve çete yolu keser."
+          }
+        },
+        {
+          "id": "tuz-kuyusu",
+          "name": "Eski tuz kuyusu",
+          "description": "Tavana doğru yükselen dar, dik bir baca; içinde çürümüş bir makara ipi sarkıyor.",
+          "check": {
+            "purpose": "Kuyudan yukarı tırmanmak",
+            "skill": "athletics",
+            "alternatives": [
+              "acrobatics"
+            ],
+            "dc": 13,
+            "onSuccess": "Yağ deposunun arka duvarındaki ızgaraya çıkarlar.",
+            "onFailure": "İp kopar: tırmanan 2d6 Bludgeoning hasar alır ve gürültü yukarıdaki nöbetçileri uyarır. Yeniden denenebilir."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "tuz-meydani",
+          "description": "Yük rampası tavalara ve limana çıkar."
+        },
+        {
+          "to": "yag-deposu",
+          "description": "Eski tuz kuyusu deponun arkasına çıkar.",
+          "obstacle": "Tırmanmak gerekir."
+        }
+      ]
+    },
+    {
+      "id": "yag-deposu",
+      "name": "Işıkyağı deposu",
+      "scene": "cellar",
+      "description": "Konağın altında, sütunlu geniş bir mahzen; yüzlerce fıçılık raf karanlığa doğru gidiyor. Adımlar boş bir ambardaki gibi yankılanıyor. Meşale ilerledikçe raflar bir bir ortaya çıkıyor: boş, boş, boş. En dipte birkaç sıra fıçı soluk sarı bir ışık veriyor. Yandaki demir kapı Meclis kasasına açılıyor.",
+      "gmNotes": "Sır burada gözle görülür. Yüzsüz şafaktan az önce kasayı boşaltmak için buraya iner.",
+      "features": [
+        {
+          "id": "bos-raflar",
+          "name": "Boş raflar",
+          "description": "Toz içinde yüzlerce boş fıçı yuvası; her birinin altında bir köyün adı yazılı.",
+          "hidden": "Kalan kırk bir fıçının yarısının üstünde 'Meclis hanelerine ayrılmıştır' damgası var."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meclis-konagi",
+          "description": "Merdiven bodrum kapısına çıkar."
+        },
+        {
+          "to": "tuz-mahzenleri",
+          "description": "Arka duvardaki ızgaradan tuz kuyusuna inilir."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "o-gulfem-degil",
+      "text": "Hazinedar bir haftadır sağ eliyle yazıyor, çayına dokunmuyor ve aynalardan kaçınıyor.",
+      "pointsTo": "Konaktaki kişi Gülfem değil, onun kılığına girmiş bir şey.",
+      "foundAt": [
+        "arel",
+        "tuz-meydani",
+        "meclis-konagi",
+        "kutalmis"
+      ]
+    },
+    {
+      "id": "mahzendeki-rehine",
+      "text": "Bir hafta önce konaktan çuvala sarılı biri çıkarılıp tuz mahzenlerine götürüldü; orada bir çete barınıyor.",
+      "pointsTo": "Gerçek Gülfem yaşıyor ve mahzenlerde.",
+      "foundAt": [
+        "feride",
+        "tuz-mahzenleri",
+        "dislek-ana"
+      ]
+    },
+    {
+      "id": "depo-bos",
+      "text": "Meclis'in ışıkyağı deposunda altı haftalık yağ kaldı; fiyat artışının asıl nedeni açgözlülük değil, kıtlık.",
+      "pointsTo": "Gülfem bunu açıklamak istediği için ortadan kaldırıldı.",
+      "foundAt": [
+        "meclis-konagi",
+        "yag-deposu",
+        "gulfem",
+        "tuz-mahzenleri"
+      ]
+    },
+    {
+      "id": "baskanin-eli",
+      "text": "Çeteyi ve doppelganger'ı tutan Başkan Sungur; ama şafak emrini o vermedi.",
+      "pointsTo": "Sungur bir suçlu, ama aynı zamanda ipi kaçırmış bir koz: baskı altında işbirliği yapar.",
+      "foundAt": [
+        "dislek-ana",
+        "gulfem",
+        "yuzsuz"
+      ]
+    },
+    {
+      "id": "kasa-plani",
+      "text": "Hazinedar son bir haftada üç gece kasaya indi; tuz kuyusundan kasaya giden yolu çeteye sordu.",
+      "pointsTo": "Sahte hazinedar şafaktaki kargaşayı kasayı soymak için istiyor.",
+      "foundAt": [
+        "kutalmis",
+        "dislek-ana",
+        "yag-deposu"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "meydanda-gerilim",
+      "name": "Meydanda gerilim",
+      "kind": "social",
+      "location": "tuz-meydani",
+      "trigger": "Grup meydanda uzun kalırsa, bir tarafı kışkırtırsa ya da 'Şafak emri' saati ilerlerse.",
+      "situation": "Genç bir işçi muhafızlara taş atar; bir muhafız mızrağını indirir. İki sıra birbirine doğru yürümeye başlar. Feride de Kutalmış da bunu istemiyor ama ikisi de ilk geri adımı atan olamıyor.",
+      "zones": [
+        "Grevcilerin sırası",
+        "Aradaki boşluk",
+        "Konak merdivenleri"
+      ],
+      "creatures": [
+        {
+          "monster": "guard",
+          "name": "Muhafız",
+          "count": [
+            2,
+            4,
+            7,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "warrior-veteran",
+          "name": "Yüzbaşı Kutalmış",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Muhafızlar öldürmek için değil dağıtmak için vurur. Kutalmış kan dökülürse durdurmaya çalışır. Grup muhafızlara saldırırsa şehirde aranan kişi olur.",
+      "otherWays": [
+        "İki sıranın arasına girip iki önderi konuşturmak.",
+        "Kutalmış'a emrin sahte olabileceğini gösterip süre istemek.",
+        "Dikkati başka yöne çekmek: bir yangın, bir çan, bir gösteri."
+      ],
+      "checks": [
+        {
+          "purpose": "Kalabalığı ve muhafızları yatıştırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "intimidation"
+          ],
+          "dc": 14,
+          "onSuccess": "İki sıra durur. Kutalmış şafağa kadar hiçbir adım atmayacağına söz verir.",
+          "onFailure": "Arbede çıkar: birkaç yaralı, üç tutuklu. 'Şafak emri' saati bir adım ilerler."
+        }
+      ],
+      "aftermath": "Burada kimin sözü dinlenirse şafakta da onun sözü dinlenir."
+    },
+    {
+      "id": "tuz-farelerinin-ini",
+      "name": "Tuz Farelerinin ini",
+      "kind": "combat",
+      "location": "tuz-mahzenleri",
+      "trigger": "Grup galerilerin derinine indiğinde ya da rehineyi kaçırmaya çalışırken yakalandığında.",
+      "situation": "Çete yolu keser. Dişlek Ana önce konuşur: rehine satılıktır, yüz elli altına. Pazarlık bozulursa ya da grup silah çekerse galerilerden fareler boşanır.",
+      "zones": [
+        "Rampa ağzı",
+        "Tuz sütunlu galeri",
+        "Eski ambarın önü"
+      ],
+      "creatures": [
+        {
+          "monster": "wererat-hybrid",
+          "name": "Tuz Faresi",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1,
+          "notes": "Dört oyuncuda biri Dişlek Ana'dır; diğer durumlarda o dövüşe girmez."
+        },
+        {
+          "monster": "giant-rat",
+          "name": "Dev fare",
+          "count": [
+            3,
+            1,
+            4,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "swarm-of-rats",
+          "name": "Fare sürüsü",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Karanlıkta ve dar yerde dövüşürler, ışık kaynağını hedef alırlar. Wererat'ler yaralanınca galerilere kaçıp arkadan dolanır. Gümüş ya da büyü görürlerse pazarlığa dönerler.",
+      "otherWays": [
+        "Rehineyi satın almak: Dişlek Ana yüz elli ister, yüz altına ya da sağlam bir söze razı olur.",
+        "Çeteyi Yüzsüz'e karşı kışkırtmak: paraları ödenmedi ve kasa planından pay istiyorlar.",
+        "Rehineyi gizlice kaçırmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Dişlek Ana ile pazarlık etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "intimidation"
+          ],
+          "dc": 13,
+          "onSuccess": "Gülfem'i verir, üstüne kimin tuttuğunu da söyler.",
+          "onFailure": "Fiyat iki katına çıkar ve Dişlek Ana gruba bir saat süre tanır; sonra rehineyi başka yere taşıyacaktır."
+        }
+      ],
+      "aftermath": "Çete dost ayrılırsa tuz kuyusunun yolunu gösterir. Düşman ayrılırsa şafakta kasa soygununda Yüzsüz'ün yanında yer alır."
+    },
+    {
+      "id": "maske-dusuyor",
+      "name": "Maske düşüyor",
+      "kind": "social",
+      "location": "meclis-konagi",
+      "trigger": "Grup hazinedarla yüzleştiğinde.",
+      "situation": "Yüzsüz sakin kalır, düşünceleri okur ve suçlamayı tersine çevirir: 'Muhafızlar! Bu kişiler bana saldırdı.' Tanık yoksa onun sözü geçer. Köşeye sıkışırsa oradaki birinin yüzüne bürünüp kaçmaya çalışır.",
+      "zones": [
+        "Koridor",
+        "Hazinedarın odası",
+        "Arka merdiven"
+      ],
+      "creatures": [
+        {
+          "monster": "doppelganger",
+          "name": "Yüzsüz",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "spy",
+          "name": "Satın alınmış kâtip",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "tough",
+          "name": "Kiralık koruma",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "İlk fırsatta kalabalığa karışır. Dövüşte en yalnız kalanı hedef alır, sonra onun yüzüne bürünür. Canı yarıya inince teslim olmuş gibi yapıp pazarlık eder: Başkan'ın adını verir.",
+      "otherWays": [
+        "Gerçek Gülfem'i yanında getirmek: iki Gülfem yan yana durunca Kutalmış doğru olanı sol elinden tanır.",
+        "Aynanın örtüsünü çekmek ya da ona bedenin alışkanlığını gerektiren bir şey yaptırmak (sol elle imza, acı çay).",
+        "Onu şafakta kasada, suçüstü yakalamak.",
+        "Başkan Sungur'u sıkıştırıp doppelganger'ı kendi eliyle ele vermesini sağlamak."
+      ],
+      "checks": [
+        {
+          "purpose": "Tanıkların önünde onun Gülfem olmadığını göstermek",
+          "skill": "insight",
+          "alternatives": [
+            "investigation",
+            "deception"
+          ],
+          "dc": 15,
+          "onSuccess": "Yüzsüz bir an bocalar, yüzü dalgalanır. Orada bulunan herkes görür.",
+          "onFailure": "Yüzsüz kusursuz bir Gülfem gibi davranır ve grubu konaktan attırır."
+        }
+      ],
+      "aftermath": "Doppelganger tanıkların önünde açığa çıkarsa şafak emri geçersiz olur."
+    },
+    {
+      "id": "safakta-kasa",
+      "name": "Şafakta kasa",
+      "kind": "combat",
+      "location": "yag-deposu",
+      "trigger": "Şafaktan hemen önce, Yüzsüz hâlâ serbestse; ya da grup depoda pusu kurduysa.",
+      "situation": "Yüzsüz kasayı boşaltmak için iner, yanında kiralık adamlar ve altın çuvalları. Yukarıda meydan karışırken aşağıda kimsenin onu aramayacağını düşünüyor.",
+      "zones": [
+        "Merdiven dibi",
+        "Boş raflar",
+        "Kasa kapısı"
+      ],
+      "creatures": [
+        {
+          "monster": "doppelganger",
+          "name": "Yüzsüz",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "tough",
+          "name": "Kiralık koruma",
+          "count": [
+            2,
+            0,
+            1,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bandit",
+          "name": "Hamal",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Korumalar yolu tutar, Yüzsüz çuvallarla tuz kuyusuna koşar. Yakalanacağını anlarsa altını bırakıp canını kurtarır. Tek oyuncuda Yüzsüz dövüşe girmez, adamlarını bırakıp kaçar.",
+      "otherWays": [
+        "Kutalmış'ı buraya getirmek: muhafızlar çıkışları tutar.",
+        "Tuz kuyusunu önceden kapatmak ya da çeteyi oraya dikmek.",
+        "Kaçmasına izin verip yalnızca altını ve tanıkları kurtarmak."
+      ],
+      "aftermath": "Yüzsüz kaçarsa bir gün başka bir yüzle karşılarına çıkabilir. Yakalanırsa Meclis'in önünde konuşur ve Başkan'ı da yakar."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "safak-emri",
+      "name": "Şafak emri",
+      "advancesWhen": "Macera akşamüstü başlar. Grup bir yerde uzun kaldığında, Long Rest yaptığında ya da meydandaki gerilimi yatıştıramadığında bir adım.",
+      "steps": [
+        "Gün batar. Muhafızlar meydanın çıkışlarını tutar; işçiler ateş yakar ve gitmez.",
+        "Gece yarısı. Grev önderlerinden biri evinden alınıp götürülür; kalabalık öfkelenir.",
+        "Şafaktan önce. Yüzsüz kasaya iner. Muhafızlar saf tutar, Kutalmış fermanı son kez okur.",
+        "Şafak. Emir uygulanır: meydan zorla boşaltılır, kan dökülür. Kargaşada kasa boşalır ve hazinedar ortadan kaybolur."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "yuzsuz-aciga-cikti",
+      "description": "Hazinedarın yerine geçen doppelganger Tuzkapı'da herkesin önünde açığa çıktı."
+    },
+    {
+      "id": "depo-sirri-duyuldu",
+      "description": "Tuzkapı halkı ışıkyağı deposunun neredeyse boş olduğunu öğrendi."
+    },
+    {
+      "id": "depo-sirri-saklandi",
+      "description": "Grup, deponun boş olduğunu Meclis ile birlikte sakladı."
+    },
+    {
+      "id": "grev-kanla-bitti",
+      "description": "Tuz işçilerinin grevi muhafızlarca zorla dağıtıldı."
+    },
+    {
+      "id": "tuz-fareleri-dost",
+      "description": "Tuz Fareleri çetesi gruba bir iyilik borçlu."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "sahteyi-anlamak",
+      "when": "Grup hazinedarın sahte olduğunu ve gerçeğinin nerede tutulduğunu öğrendiğinde",
+      "description": "Düğümün ucu bulundu.",
+      "xp": 800
+    },
+    {
+      "id": "gulfem-kurtuldu",
+      "when": "Gerçek Gülfem mahzenlerden çıkarıldığında",
+      "description": "Arel söz verdiği parayı verir; Gülfem kendi çekmecesinden bir şey ekler.",
+      "xp": 1000,
+      "gp": 60,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "safak-atlatildi",
+      "when": "Şafak emri kan dökülmeden geçersiz kaldığında ya da grev başka bir yolla sonuçlandığında",
+      "description": "Şehir nefes alır. Tuzcular Loncası ya da Meclis, hangisi grubun yanındaysa, borcunu öder.",
+      "xp": 2000,
+      "gp": 250
+    },
+    {
+      "id": "yuzsuzun-cantasi",
+      "when": "Yüzsüz yakalandığında ya da eşyalarını bırakıp kaçtığında",
+      "description": "Çantasından başkalarının yüzleri için kullandığı birkaç eşya çıkar.",
+      "items": [
+        {
+          "index": "hat-of-disguise",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "baskanin-sus-payi",
+      "when": "Grup Başkan Sungur ile sessizce anlaştığında",
+      "description": "Sungur cömert davranır.",
+      "gp": 400,
+      "items": [
+        {
+          "index": "cloak-of-protection",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "iki-gulfem",
+      "title": "İki Gülfem",
+      "when": "Gerçek Gülfem meydana çıkarıldı ve doppelganger herkesin önünde açığa çıktı.",
+      "outcome": "Kutalmış fermanı yırtar. Gülfem merdivenlerden depo hesabını okur: şehir önce susar, sonra uğuldar. Fiyat geri çekilir, yağ karneye bağlanır ve Meclis ilk kez defterlerini açmak zorunda kalır.",
+      "sets": [
+        "yuzsuz-aciga-cikti",
+        "depo-sirri-duyuldu"
+      ],
+      "followUp": "Altı hafta sonra yağ bitecek. Şehir yeni bir kaynak bulmak için gönüllü arıyor."
+    },
+    {
+      "id": "kapali-kapilar",
+      "title": "Kapalı kapılar ardında",
+      "when": "Grup Başkan Sungur ile anlaştı: Gülfem serbest, fiyat indirildi, sır saklandı.",
+      "outcome": "Ferman 'bir yazım hatası' denerek geri alınır. Grev biter, herkes evine döner. Gülfem görevine döner ama susmaya razı olması için ona da bir şey verilmesi gerekir. Depo boşalmaya devam eder.",
+      "sets": [
+        "depo-sirri-saklandi"
+      ],
+      "followUp": "Sır, onu bilen herkesi birbirine bağlar. Altı hafta sonra ne olacak?"
+    },
+    {
+      "id": "tuzcularin-gecesi",
+      "title": "Tuzcuların gecesi",
+      "when": "Grup kanıtları Feride'ye verdi ve işçiler şafağı beklemeden konağa yürüdü.",
+      "outcome": "Muhafızların yarısı saf değiştirir. Meclis kaçar, konak işgal edilir, depo kapıları açılır. Yağ köylere eşit dağıtılır ve bir ay içinde biter. Şehri artık kimin yöneteceği belli değildir.",
+      "sets": [
+        "depo-sirri-duyuldu",
+        "yuzsuz-aciga-cikti"
+      ],
+      "followUp": "Lonca şehri yönetmeyi bilmiyor ve Meclis aileleri paralı askerlerle geri dönmeyi planlıyor."
+    },
+    {
+      "id": "kanli-safak",
+      "title": "Kanlı şafak",
+      "when": "Saat doldu.",
+      "outcome": "Meydan zorla boşaltılır. Kasa soyulur, hazinedar kaybolur ve suç grevcilerin üstüne kalır. Tuzkapı sıkıyönetimle yönetilir; gerçek Gülfem'in sesi mahzenlerden çıkmaz.",
+      "sets": [
+        "grev-kanla-bitti"
+      ],
+      "followUp": "Gülfem hâlâ kurtarılabilir ve artık şehirde gerçeği bilen tek kişi o."
+    }
+  ]
+}

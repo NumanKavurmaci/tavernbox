@@ -1,0 +1,158 @@
+{
+  "name": "Fenerler Kıyısı",
+  "pitch": "Denizden her gece soğuk bir Sis yükselir ve içinde bir şeyler yürür. Onu kıyıdan uzak tutan eski fenerler birer birer sönüyor; yakmayı bilenler azaldı, yakacak yağ ise altından pahalı.",
+  "commonKnowledge": [
+    "Üç yüz yıl önce Işıkkule Birliği kıyı boyunca on iki büyük fener dikti. Fenerlerin ışığı sıradan ateş değildir: Sis'i geri iter. Bugün on iki fenerden yalnızca beşi yanıyor.",
+    "Sis gün batımında denizden gelir, gün doğarken çekilir. İçine girenin sesi boğulur, yönü şaşar. Sis'te kaybolanların bir kısmı geri döner ama eskisi gibi dönmez; onlara Boğulmuşlar denir.",
+    "Birlik yüz yıl önce bir taht kavgasıyla dağıldı. O günden beri her kasaba kendi başının çaresine bakıyor; kral yok, ortak ordu yok.",
+    "Fenerler ışıkyağı ile yanar. Yağın nereden geldiğini yalnızca Fenerciler Loncası bilir; ticaretini ise Tuzkapı Meclisi elinde tutar ve fiyatı her yıl artırır.",
+    "Bir fenerin söndüğü köy birkaç yıl içinde boşalır. Kıyıda böyle terk edilmiş altı köy var; kimse oralarda gecelemez."
+  ],
+  "secrets": [
+    "Fenerlerin gücü merceklerinden gelir. Her mercek, Birlik'in kurucularının bir fey'den, bir elemental'dan ya da başka bir kadim varlıktan zorla ya da hileyle aldığı bir şeyin çevresine dökülmüştür. Sahipleri bunları unutmadı.",
+    "Sis bir hava olayı değil, aç ve sabırlı bir iradedir. Kıyı halkı ona ad vermez; eski kitaplar Adsız Derin der. Fenerler onu yok etmez, yalnızca uzak tutar.",
+    "Tuzkapı Meclisi ışıkyağını bilerek kıt tutuyor. Bir fener söndüğünde o köyün toprağı ve limanı yok pahasına Meclis üyelerinin eline geçiyor.",
+    "Fenerciler Loncası yağın tarifini kaybetti. Bugün satılan yağ, yüz yıllık depolardan sulandırılarak çıkarılıyor ve depolar tükenmek üzere."
+  ],
+  "tone": [
+    "Sıcak hanlar, soğuk deniz: küçük insanların büyük bir karanlığa karşı gündelik inadı.",
+    "Canavarların çoğunun bir derdi ve bir teklifi vardır. Her kavga dövüşle bitmek zorunda değil.",
+    "Eski suçların bedelini bugünün insanları ödüyor. Kimin haklı olduğu çoğu zaman nereden baktığına bağlı.",
+    "Korku var ama umutsuzluk yok: yakılan her fener gerçekten bir şeyi değiştirir."
+  ],
+  "places": [
+    {
+      "id": "tuzkapi",
+      "name": "Tuzkapı",
+      "kind": "liman kasabası",
+      "description": "Kıyının en büyük kasabası. Tuz tavaları, balık pazarı, taş surlar ve feneri hiç sönmemiş bir liman. Yedi tüccar ailesinden oluşan Meclis yönetir. Para kazanmak isteyen de, bir şey saklamak isteyen de buraya gelir."
+    },
+    {
+      "id": "martidere",
+      "name": "Martıdere",
+      "kind": "balıkçı köyü",
+      "description": "Sarp Fener'in dibine sığınmış kırk hanelik yoksul bir köy. Ağları yamalı, insanları inatçıdır. Fenerlerine kendileri bakar ve bununla övünürler."
+    },
+    {
+      "id": "yedisogut",
+      "name": "Yedisöğüt",
+      "kind": "değirmen köyü",
+      "description": "Kıyıdan yarım gün içeride, dere boyunda bir çiftçi köyü. Sis buraya kadar gelmez. Köyün sırtını dayadığı Yaşlı Koru'ya kimse balta sokmaz, en azından yakın zamana kadar sokmazdı."
+    },
+    {
+      "id": "yasli-koru",
+      "name": "Yaşlı Koru",
+      "kind": "orman",
+      "description": "Birlik'ten de eski bir söğüt ve meşe ormanı. İçinde fey'ler yaşar. Yolunu bilen için kestirme, bilmeyen için üç günlük bir daire."
+    },
+    {
+      "id": "kul-ocagi",
+      "name": "Kül Ocağı",
+      "kind": "terk edilmiş dökümhane",
+      "description": "Kırık Diş Dağları'nın eteğinde, dağın içine oyulmuş eski Birlik dökümhanesi. Fenerlerin fitilleri ve mercek kasnakları burada dökülürdü. Yüz yıldır kapısı mühürlü, bacası ise hâlâ tütüyor."
+    },
+    {
+      "id": "boguk-siglik",
+      "name": "Boğuk Sığlık",
+      "kind": "batık mezarlığı",
+      "description": "Martıdere açıklarında, sönmüş fenerler yüzünden kayalara oturan gemilerin yattığı sığlık. Gelgit çekildiğinde direkler sudan çıkar."
+    },
+    {
+      "id": "kirik-dis",
+      "name": "Kırık Diş Dağları",
+      "kind": "dağ sırası",
+      "description": "Kıyıyı iç bölgelerden ayıran sarp dağlar. Dwarf ocakları ve Goliath obaları buradadır. Geçitleri kışın kapanır."
+    }
+  ],
+  "powers": [
+    {
+      "id": "nure",
+      "name": "Nûre",
+      "title": "Şafak Nöbetçisi",
+      "domains": "Işık, şifa ve yaşam.",
+      "symbol": "Avuç içinde yanan alev",
+      "description": "Fenercilerin ve şifacıların koruyucusu. Rahipleri her şafakta bir mum yakar. Life Domain seçen bir Cleric için en uygun inanç."
+    },
+    {
+      "id": "engin-baba",
+      "name": "Engin Baba",
+      "title": "Derin Nöbetçi",
+      "domains": "Deniz, fırtına ve balıkçılar.",
+      "symbol": "Düğümlü halat",
+      "description": "Verdiği kadar alır. Denize açılan herkes sunağına bir düğüm bağlar; dönmeyenlerin düğümü çözülmez."
+    },
+    {
+      "id": "harman-ana",
+      "name": "Harman Ana",
+      "title": "Ocak Nöbetçisi",
+      "domains": "Toprak, hasat ve ev.",
+      "symbol": "Başak demeti",
+      "description": "İç köylerin tanrıçası. Şenlikleri gürültülü, rahipleri pratik insanlardır: önce karnını doyurur, sonra dua ederler."
+    },
+    {
+      "id": "mizan",
+      "name": "Mizan",
+      "title": "Yemin Nöbetçisi",
+      "domains": "Adalet, sözleşmeler ve yollar.",
+      "symbol": "İki kefeli terazi",
+      "description": "Verilen sözün ve yazılı anlaşmanın tanığı. Tüccarlar da hâkimler de ona yemin eder; hangisinin daha içten olduğu tartışılır."
+    },
+    {
+      "id": "culha",
+      "name": "Çulha",
+      "title": "Gölge Nöbetçisi",
+      "domains": "Ölüm, kader ve sırlar.",
+      "symbol": "Mekik ve iplik",
+      "description": "Herkesin ipliğini dokur ve günü gelince keser. Kötü değildir; rahipleri ölüleri uğurlar ve yürüyen ölülerden nefret eder."
+    },
+    {
+      "id": "yelkovan",
+      "name": "Yelkovan",
+      "title": "Yol Nöbetçisi",
+      "domains": "Rüzgâr, şans, gezginler ve hırsızlar.",
+      "symbol": "Rüzgârgülü",
+      "description": "Tapınağı yoktur, yol kenarı taşları vardır. Zar atan da, kaçan da, yeni bir hayata başlayan da ona bir bozukluk bırakır."
+    }
+  ],
+  "groups": [
+    {
+      "id": "fenerciler",
+      "name": "Fenerciler Loncası",
+      "description": "Fenerlere bakan ustaların loncası. Eskiden kıyının en saygın kurumuydu; bugün bir avuç yaşlı usta ve çıraktan ibaret. Sırlarını kimseyle paylaşmazlar, çünkü çoğunu kendileri de unutmuştur."
+    },
+    {
+      "id": "meclis",
+      "name": "Tuzkapı Meclisi",
+      "description": "Yedi tüccar ailesi. Işıkyağı, tuz ve kereste ticareti ellerindedir. Kanunu onlar yazar, o yüzden nadiren çiğnerler."
+    },
+    {
+      "id": "tuzdis",
+      "name": "Tuzdiş tayfaları",
+      "description": "Sönmüş fenerlerin karanlık koylarını kullanan kaçakçılar. Tek bir örgüt değil, birbirini tanıyan onlarca küçük tekne. Çoğu, Meclis vergileri yüzünden balıkçılığı bırakmış insanlardır."
+    },
+    {
+      "id": "koru-halki",
+      "name": "Koru halkı",
+      "description": "Yaşlı Koru'nun dryad'ları, satyr'leri ve adı konmamış sakinleri. İnsanlarla yazılı olmayan eski bir anlaşmaları vardır: balta girmez, karşılığında dere kurumaz."
+    }
+  ],
+  "customs": [
+    "Selam: 'Işığın bol olsun.' Karşılığı: 'Seninki de sönmesin.'",
+    "Gün batımında kapı eşiğine bir tutam tuz serpilir. İşe yaradığını gören yok, bırakmaya cesaret eden de yok.",
+    "Fenerciden para istenmez; kapısına ekmek, balık ya da odun bırakılır.",
+    "Önemli bir söz verilirken iki taraf aynı halata birer düğüm atar. Sözünü bozan için 'düğümü çözük' denir ve bu ağır bir hakarettir.",
+    "Sis'te kaybolan biri için yas tutulmaz, kapısında kırk gün fener yakılır. Kırk birinci gün ya döner ya adı anılmaz olur."
+  ],
+  "names": {
+    "human": ["Bora", "Nazende", "Sarpkan", "Ilgın", "Mirza", "Yelda", "Kutay", "Selcen", "Bozdoğan", "Cemre"],
+    "dwarf": ["Durna", "Bozkaya", "Körük", "Madenşah", "Örsgül", "Kayrak"],
+    "elf": ["Elvan", "Mirel", "Sureyn", "Ilgaz", "Nilsu", "Arel"],
+    "halfling": ["Fındık", "Kekik", "Pıtrak", "Bademcik", "Susam"],
+    "gnome": ["Zımba", "Tıkır", "Fitilcan", "Mercek"],
+    "orc": ["Korgut", "Yağız", "Bürke", "Tolga"],
+    "goliath": ["Kayahan", "Doruk", "Zirve", "Heybet"],
+    "dragonborn": ["Alazkor", "Közgen", "Sırtıpul", "Ejdercan"],
+    "tiefling": ["Zeberced", "Külrenk", "Şule", "İsli"],
+    "family": ["Demirkol", "Taşocak", "Tezayak", "Söğütgölgesi", "Yıldızgören", "Külkanat", "Ağyamar", "Tuzcu", "Fenerbakan", "Derekıyı"]
+  }
+}

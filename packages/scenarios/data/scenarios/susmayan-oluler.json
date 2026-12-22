@@ -1,0 +1,1834 @@
+{
+  "id": "susmayan-oluler",
+  "title": "Susmayan Ölüler",
+  "teaser": "Dokuz gündür kimse tam olarak ölmüyor. Nefes duruyor, kalp duruyor, konuşma durmuyor. Tuzkapı'nın soğukluğu davacı ölülerle, savaş alanı dargın askerlerle dolu. Herkes ölümün nerede kaldığını soruyor; bazıları geri gelmesin diye uğraşıyor.",
+  "levels": {
+    "min": 10,
+    "max": 12
+  },
+  "estimatedMinutes": 960,
+  "tags": [
+    "uzun",
+    "serbest",
+    "öte dünya",
+    "gizem",
+    "ahlaki seçim"
+  ],
+  "premise": "Çulha herkesin ipliğini dokur, günü gelince de keser. Dokuz gün önce Makas çalındı. Çalan, Tuzkapı'nın hekimbaşı Perihan: kızı Nilay ölmek üzereydi, tapınağın eski bir geçidinden Dokumahane'ye indi ve kesilecek ipliğin önünden Makas'ı aldı. Bilmediği ya da bilmek istemediği şey şu: on bir dakika geç kalmıştı. Nilay o gece öldü. Bugün konuşabilmesinin nedeni kurtulmuş olması değil, bütün ölüler gibi gidememesi. Kız bunu biliyor, annesine söyleyemiyor. Makas olmadan iplikler birikiyor, tezgâh düğümleniyor: dokuz gündür kıyıda bebek de doğmadı. Unutulan ölüler ise adlarını yitirip kalkıyor. Üç taraf boşluğu doldurmak istiyor. Kâtibiadil Ferman adlı şeytan, sözleşmeli ruhları teslim alamadığı için zararda; iplikleri kendi bıçağıyla kesmeyi öneriyor, ama onun kestiği iplik onun olur. Çulha'nın elçisi Sükût, on üçüncü gün bütün düğümü tek vuruşta kesmek için hazırlanıyor; düğüme dolanmış yaşayanlar da gider. Tuzkapı Meclisi'yle savaş alanındaki komutanlar ise ölülerin konuşmasından korkuyor, çünkü ölüler artık yalan söylemiyor.",
+  "guidance": [
+    "Bir kural hiç değişmez: ölen kişi yere düşer, bedeni bir daha dövüşmez, ama konuşmaya devam eder. Bu grubun düşmanları için de, düşerse grup üyeleri için de geçerlidir. Ölen bir karakterin oyuncusu konuşmayı sürdürebilir ve Makas'ın kaderine göre geri dönebilir.",
+    "Ton: kara mizah ve gerçek yas yan yana. Ölüler çoğunlukla sıkılmış, alıngan ve dürüsttür. Komikliği küçümsemeye çevirme; her birinin yarım kalmış bir cümlesi var.",
+    "Perihan'ı canavar yapma. Herhangi birinin yapacağı şeyi, elinden gelen tek kişi olarak yaptı.",
+    "Nilay'ın gerçeğini söyletmek için zorlama. İşaretler yeter: soğuk el, dokunulmamış yemek, aynaya bakmaması.",
+    "Beş bölge de açıktır. Grup öte dünyaya en başta da inebilir; oranın tehlikesini kıyıda hissettir.",
+    "Ölümün geri gelmesi bir düğmeye basmak değildir: kırk bin kişi aynı anda gider. Grup nasıl, ne zaman, kimin eliyle olacağına karar verir. Bir veda gecesi istemek, kesecek kişiyi seçmek, kuralı değiştirmek mümkündür."
+  ],
+  "start": {
+    "location": "agit-meydani",
+    "opening": "Merhum itiraz ediyor. Tabut omuzlarda, meydanın ortasında durmuş; içeriden boğuk ve öfkeli bir ses, mezar taşındaki doğum yılının yanlış yazıldığını söylüyor. Taşıyanlardan biri ağlıyor, öbürü gülmemek için dudağını ısırıyor. Bu, bugünkü dokuzuncu cenaze ve hiçbiri mezarlığa varamadı. Kaldırımda oturan yaşlı bir gassal elindeki listeyi size uzatıyor: iki yüz on dört ad. Tabutun kapağı içeriden tıklatılıyor. 'Siz, yabancılar. Tarafsız görünüyorsunuz. Beni karım mı öldürdü, bir sorun bakalım.'",
+    "hooks": [
+      "Yakın bir dostunuz sekiz gün önce öldü. Dün size mektup yazdırdı.",
+      "Çulha'nın bir rahibi rüyanızda aynı üç kelimeyi söyledi: 'Makas yerinde değil.'",
+      "Daha önce öldürdüğünüz biri sizi arıyor. Kin için değil; bir soru soracakmış.",
+      "Meclis, ölülerin susması için adı duyulmuş birilerine kişi başı beş yüz altın öneriyor."
+    ]
+  },
+  "regions": [
+    {
+      "id": "sehir",
+      "name": "Tuzkapı, cenazeler şehri",
+      "levels": {
+        "min": 10,
+        "max": 11
+      },
+      "situation": "Şehir ölüleriyle birlikte yaşamayı deniyor: miras davaları yeniden açıldı, iki evlilik bozuldu, bir cinayet çözüldü. Meclis, öldürülen üyesi Cevdet Bey konuşmadan soğukluğu yakmak istiyor. Grup gelmezse yangın çıkar ve unutulan ölüler sokağa iner.",
+      "locations": [
+        "agit-meydani",
+        "sogukluk",
+        "culha-tapinagi"
+      ]
+    },
+    {
+      "id": "kizilboyun",
+      "name": "Kızılboyun savaş alanı",
+      "levels": {
+        "min": 10,
+        "max": 11
+      },
+      "situation": "Tuzkapı ile iç bölge ordusu on gündür burada. İki taraftan dokuz yüz ölü çamurda yan yana yatıyor ve aralarında çoktan barıştılar. Geceleri yaşayanlara karşı sıradaki subayların emirlerini okuyorlar. Komutanlar ya kazanmak ya ölüleri susturmak zorunda.",
+      "locations": [
+        "olu-hat",
+        "ateskes-cadiri"
+      ]
+    },
+    {
+      "id": "sarnic",
+      "name": "Sarnıç Kule",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "situation": "Perihan kızıyla birlikte şehir dışındaki eski su kulesine kapandı. Makas burada. Kule, sevgiyle yapılmış bir hapishanedir. Grup uzaktayken Perihan Makas'ı kullanmayı öğrenir: ilk denemesinde bir bahçıvanın gölgesini keser.",
+      "locations": [
+        "sarnic-kapisi",
+        "nilayin-odasi"
+      ]
+    },
+    {
+      "id": "kancilarya",
+      "name": "Kâtibiadil'in kançılaryası",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "situation": "Mezarlığın altında, dün orada olmayan bir kapı. İçeride sıcak, düzenli, sonsuz bir yazıhane. Ölüler sıra numarası alıp bekliyor. Her imzayla Kâtibiadil Ferman'ın payı büyüyor; yeterince imza toplarsa Makas'a ihtiyacı kalmaz.",
+      "locations": [
+        "bekleme-salonu",
+        "muhur-odasi"
+      ]
+    },
+    {
+      "id": "dokumahane",
+      "name": "Dokumahane",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "situation": "Çulha'nın evi. Geçit tapınağın altından ya da ölmüş birinin elini tutarak açılır. Burada bir gün, yukarıda bir saattir. Tezgâh durmuş, düğüm büyüyor, elçi Sükût kılıcını biliyor. Tanrıça konuşmuyor; sormaya gelen olursa dinler.",
+      "locations": [
+        "ugultu-kiyisi",
+        "kayikcinin-suyu",
+        "tezgah"
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "oluler",
+      "name": "Ölüler",
+      "goal": "Yarım kalan cümlelerini bitirmek. Çoğu gitmek ister, bir kısmı asla.",
+      "methods": "Konuşurlar, durmadan. Yalan söylemezler, çünkü artık kazanacak bir şeyleri yok.",
+      "leverage": "Dinlenen ölü yatışır. Adı unutulan ölü kalkıp yürür."
+    },
+    {
+      "id": "meclis",
+      "name": "Tuzkapı Meclisi",
+      "goal": "Ölülerin mahkemede konuşmaması.",
+      "methods": "Ferman, para, sessiz yakıcılar.",
+      "leverage": "Halkın önünde söylenen bir ad onları durdurur."
+    },
+    {
+      "id": "kancilarya",
+      "name": "Kançılarya",
+      "goal": "Dokuz gündür teslim edilmeyen ruhların bedeli ve Makas'ın yerine geçmek.",
+      "methods": "Sözleşme, sabır, küçük punto. Kaba kuvvet ayıptır; icra memurları vardır.",
+      "leverage": "Kendi sözleşmelerine uymak zorundalar. Eksik imza onları bağlar."
+    },
+    {
+      "id": "dokumahane",
+      "name": "Çulha'nın evi",
+      "goal": "Tezgâhın yeniden işlemesi.",
+      "methods": "Sükût keser, Kalfa düğüm çözer, Kayıkçı geçirir. Hiçbiri özür dilemez, biri hariç.",
+      "leverage": "Makas kendi isteğiyle geri verilirse Büyük Kesim'e gerek kalmaz."
+    },
+    {
+      "id": "perihan",
+      "name": "Hekimbaşı Perihan",
+      "goal": "Kızını kaybetmemek.",
+      "methods": "Büyü, tıp, uykusuzluk. Kapısına geleni önce iyileştirir, sonra kovar.",
+      "leverage": "Nilay'ın kendi sözü. Başka hiçbir şey yetmez."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "yusuf",
+      "name": "Gassal Yusuf",
+      "role": "Şehrin ölü yıkayıcısı; dokuz gündür iki yüz on dört kişinin derdini dinliyor.",
+      "appearance": "Yetmişinde, elleri sabundan bembeyaz. Kulaklarına pamuk tıkamış ama kimseye belli etmiyor.",
+      "voice": "Kısık ve sabırlı; ölüyle de diriyle de aynı tonda konuşur.",
+      "line": "Suyu soğuk buldular, sabunu kokulu buldular. Kırk yıldır yıkarım, ilk defa şikâyet alıyorum.",
+      "wants": "Bir gün uyumak ve bir gün, sırası gelince, düzgün gitmek.",
+      "fears": "Karısının da orada, sırada olması. Kendisi henüz listeye bakamadı.",
+      "knows": [
+        "Kimse ondan önce fark etmedi: ilk konuşan ölü dokuz gece önce, on ikiyi on bir geçe geldi.",
+        "Hekimbaşı Perihan her sabah soğukluğa uğrardı, dokuz gündür gelmedi.",
+        "Ziyaretçisi kesilen ölü önce adını, sonra konuşmayı unutuyor; üçüncü gün kalkıyor."
+      ],
+      "faction": "oluler",
+      "location": "sogukluk",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "gunnur",
+      "name": "Rahibe Günnur",
+      "role": "Çulha tapınağının başrahibesi; geçidin anahtarını veren kişi.",
+      "appearance": "Uzun, ince, parmaklarının arasında hep bir iplik. Yalan söylerken iplik düğümlenir.",
+      "voice": "Duaların diliyle başlar, yorulunca sade konuşur.",
+      "line": "İplik uzun ya da kısa olmaz, iplik yeter. Böyle derdik. Böyle derdim. Çayınız soğuyor.",
+      "wants": "Yaptığını geri almak, ama bir çocuğun kapısını çalmadan.",
+      "fears": "Çulha'nın ona kızmamış olması.",
+      "secret": "Perihan'a yolu o gösterdi. Kendi oğlu da o yaşta ölmüştü.",
+      "knows": [
+        "Makas'ın çalındığını, yalnızca tanrıçanın buyruğuyla kesebileceğini, ama eline alan herkesin kesmeyi deneyebileceğini biliyor.",
+        "Dokumahane'ye inen geçit sunağın altındadır; geri dönüş için yukarıda ipin ucunu tutan biri gerekir."
+      ],
+      "faction": "dokumahane",
+      "location": "culha-tapinagi",
+      "statBlock": "priest"
+    },
+    {
+      "id": "cevdet",
+      "name": "Merhum Cevdet Bey",
+      "role": "Zehirlenerek öldürülen Meclis üyesi; tabutundan davasını yürütüyor.",
+      "appearance": "Tabutta, en iyi takımıyla. Sinirlenince kravatını düzeltmek ister, kolu kalkmaz.",
+      "voice": "Tumturaklı, alıngan, her cümleye 'müsaadenizle' ile girer.",
+      "line": "Müsaadenizle, mezar taşımda bir yaş büyük yazılmışım. Öldürülmemi anlarım, bunu anlamam.",
+      "wants": "Katilinin adının Meclis'te okunması. Ve taşın düzeltilmesi.",
+      "knows": [
+        "Karısı değil. Zehri kadehine Meclis üyesi Rükneddin Bey koydu; sebep, savaşı bitirecek oyun onda olmasıydı.",
+        "Savaşın gerçek nedeni ışıkyağı değil, Kızılboyun'un altındaki tuz damarı."
+      ],
+      "faction": "oluler",
+      "location": "agit-meydani"
+    },
+    {
+      "id": "rukneddin",
+      "name": "Rükneddin Bey",
+      "role": "Meclis üyesi; soğukluğun yakılması için imza toplayan kişi.",
+      "appearance": "Tertemiz sakal, terli ense. Bir ölünün yanından geçerken adımını hızlandırır.",
+      "voice": "Halk sağlığından, düzenden söz eder. Rakam verir, kaynak vermez.",
+      "line": "Efendim, mesele duygu değil hıfzıssıhha meselesidir. Dokuz günlük bir naaşın beyanına itibar edilmez.",
+      "wants": "Cevdet Bey'in kül olması.",
+      "fears": "Zehrin parasını ödediği eczacının da ölmüş olması. Eczacı soğuklukta, beşinci sırada.",
+      "knows": [
+        "Meclis'in Kâtibiadil ile görüştüğünü biliyor; taslağı kendisi okudu."
+      ],
+      "faction": "meclis",
+      "location": "agit-meydani",
+      "statBlock": "noble"
+    },
+    {
+      "id": "halil",
+      "name": "Onbaşı Halil",
+      "role": "Tuzkapı ordusundan bir ölü; savaş alanındaki barışın iki mimarından biri.",
+      "appearance": "Miğferi yan yatmış, göğsünden bir gelincik bitmiş. Gelinciği ezdirmiyor.",
+      "voice": "Neşeli, küfürbaz ama küfrünü yarıda keser, çünkü yanındaki sevmiyor.",
+      "line": "Satılmış'la on gündür yatıyoruz burada, bir kere kavga etmedik. Yaşarken üç dakikada birbirimizi vurduk, hay ben...",
+      "wants": "Yaşayanların eve gitmesi.",
+      "knows": [
+        "Beyaz bayrağa ateş emrini Albay Nesrin değil, Meclis mührü taşıyan bir ulak getirdi.",
+        "Geceleri alandan bir kâtip geçiyor, ölülere kâğıt imzalatıyor. İmzalayanlar sabaha yok."
+      ],
+      "faction": "oluler",
+      "location": "olu-hat"
+    },
+    {
+      "id": "satilmis",
+      "name": "Er Satılmış",
+      "role": "İç bölge ordusundan bir ölü; Halil'i vuran ve Halil'in vurduğu kişi.",
+      "appearance": "On sekizinde. Yüzünde çamur kurumuş, gözleri tertemiz.",
+      "voice": "Ağır, düşünceli. Söylemeden önce Halil'e bakar.",
+      "line": "Halil abi doğru diyor. Ama o gelincik benim tarafımdan bitti, bunu da yazın.",
+      "wants": "Annesine, korkmadığını söyletmek. Korkmuştu.",
+      "knows": [
+        "Serdar Alkan taarruzu şafağa aldı; ölülerin üstünden geçilecek.",
+        "Ölüler birlikte şarkı söylerse iki ordunun atları da yürümüyor."
+      ],
+      "faction": "oluler",
+      "location": "olu-hat"
+    },
+    {
+      "id": "nesrin",
+      "name": "Albay Nesrin",
+      "role": "Tuzkapı ordusunun komutanı; ölen askerlerinin her gece kendisine rapor verdiği kişi.",
+      "appearance": "Kısa saçlı, sol kulağı eksik. Uyumadığı için gözünü kırpmayı sayarak yapıyor.",
+      "voice": "Sakin, kesin, kendine acımasız.",
+      "line": "Dört yüz on iki kaybım var ve dört yüz on ikisi de bana 'komutanım' diyor. Ne istiyorsanız kısa tutun.",
+      "wants": "Emri geri alacak meşru bir sebep.",
+      "fears": "Askerlerinin onu bağışlaması. Bağışlıyorlar ve bu daha ağır.",
+      "knows": [
+        "Meclis'ten gelen son üç emrin mührü aynı elden: Rükneddin Bey.",
+        "Karşı komutan Serdar Alkan'ın kendi oğlu da ölü hatta yatıyor."
+      ],
+      "faction": "meclis",
+      "location": "ateskes-cadiri",
+      "statBlock": "knight"
+    },
+    {
+      "id": "alkan",
+      "name": "Serdar Alkan",
+      "role": "İç bölge ordusunun başı; ölülerin sesini duymamak için davul çaldırıyor.",
+      "appearance": "Dev gibi, zırhının üstünde çocuk eliyle bağlanmış bir nazar boncuğu.",
+      "voice": "Bağırarak, davulun üstünden. Davul susunca sesi çatlar.",
+      "line": "Çal! Daha yüksek! Ne dediğini duymadım, duymak da istemedim, sen kimsin?",
+      "wants": "Kazanırsa oğlunun boşuna ölmemiş olacağına inanmak.",
+      "fears": "Oğlunun sesini duymak.",
+      "knows": [
+        "Oğlu Toprak, ölü hattın ortasında ve babasını dokuz gündür adıyla çağırıyor.",
+        "Kâtibiadil ona bir teklif getirdi: oğlunun ruhuna karşılık bütün ölü hattın imzası."
+      ],
+      "location": "ateskes-cadiri",
+      "statBlock": "gladiator"
+    },
+    {
+      "id": "perihan",
+      "name": "Hekimbaşı Perihan",
+      "role": "Makas'ı çalan hekim ve büyücü.",
+      "appearance": "Kollarını sıvamış, saçını kalemle toplamış. Elleri kusursuz sakin; sol dizi durmadan titriyor.",
+      "voice": "Hasta yakınına konuşur gibi: açık, nazik, kapıyı gösteren.",
+      "line": "Ateşi düştü. İştahı yok ama bu normal. Üç gün daha, sonra bahçeye çıkarırım. Siz neden ayaktasınız?",
+      "wants": "Üç gün daha. Her gün, üç gün daha.",
+      "fears": "Saate bakmak. Kuledeki bütün saatleri durdurdu.",
+      "secret": "Nilay'ın nabzına dokuz gündür bakmadı.",
+      "knows": [
+        "Makas'ı bırakırsa Nilay'ın ipliğinin kesileceğini biliyor; zaten kesilme anının geçtiğini bilmiyor, sormuyor.",
+        "Kâtibiadil'in ona gönderdiği üç mektubu açmadan yaktı."
+      ],
+      "faction": "perihan",
+      "location": "sarnic-kapisi",
+      "statBlock": "archmage"
+    },
+    {
+      "id": "nilay",
+      "name": "Nilay",
+      "role": "Perihan'ın on dört yaşındaki kızı. Dokuz gece önce, on ikiyi on bir geçe öldü.",
+      "appearance": "Yatakta, saçı yeni örülmüş. Pencerede uçurtma asılı. Eli tuttuğunuz anda buz.",
+      "voice": "Alaycı ve kırılgan; büyüklerin yalanını yüzlerine vurmaz, sayar.",
+      "line": "Bugün altı kere 'daha iyi görünüyorsun' dedi. Yedincide söylerim, dedim. Yedincide ağladı, söyleyemedim.",
+      "wants": "Annesinin onu bırakabilmesi. Kendisi hazır.",
+      "fears": "Gittiği yerde sıkılmak.",
+      "knows": [
+        "Öldüğünü ilk dakikada anladı.",
+        "Annesi Makas'ı yastığının altına koyuyor; üşütüyor.",
+        "Bir kere duymak istediği şey var: 'Gidebilirsin.'"
+      ],
+      "faction": "oluler",
+      "location": "nilayin-odasi"
+    },
+    {
+      "id": "ferman",
+      "name": "Kâtibiadil Ferman",
+      "role": "Ruh sözleşmelerinin noteri olan şeytan.",
+      "appearance": "İnce çerçeveli gözlük, lekesiz kolluklar, boynuzlarına takılı mürekkep hokkası.",
+      "voice": "Bürokratın sonsuz nezaketi. Tehdit etmez, süre verir.",
+      "line": "Oturun lütfen. Acele eden taraf siz misiniz, biz mi? Biz etmeyiz. Şuraya, bir de şuraya.",
+      "wants": "Dokuz günlük gecikmeyi kapatmak ve ölümün idaresini kendi dairesine almak.",
+      "fears": "Kendi amirlerinin denetimi. Defterde kırk bin eksik var.",
+      "secret": "Sözleşmesinin geçersiz olacağı tek koşul: imza sahibi, imzadan önce okunaklı bir sesle 'anlamadım' derse.",
+      "knows": [
+        "Makas'ı kimin aldığını ilk günden beri biliyor.",
+        "Büyük Kesim'in yaşayanlardan da götüreceğini biliyor ve bunu pazarlama olarak kullanıyor."
+      ],
+      "faction": "kancilarya",
+      "location": "muhur-odasi",
+      "statBlock": "horned-devil"
+    },
+    {
+      "id": "bekir",
+      "name": "Kayıkçı Bekir",
+      "role": "Ölüleri öbür yakaya geçiren kayıkçı; dokuz gündür kayığı dolu, iskelesi kapalı.",
+      "appearance": "Yağmurluğunun içi boş, kolları var. Piposunu hiç yakmadan tüttürür.",
+      "voice": "Az konuşur, denizci atasözlerini yanlış söyler, düzeltilince memnun olur.",
+      "line": "Rüzgâr esmeyince kürek konuşur. Öyle miydi? Sen ne getirdin bana bakayım, para istemem.",
+      "wants": "Karşıya bir kez de kendisi inmek.",
+      "knows": [
+        "Ücreti bir hatıradır: anlatılır ve anlatanda soluklaşır.",
+        "Hekimi geri getirirken Makas'ı gördü. 'Sordum, çocuk dedi, sustum.'",
+        "Tezgâhta durmanın kuralı: iplere adını bilmeden dokunma."
+      ],
+      "faction": "dokumahane",
+      "location": "kayikcinin-suyu"
+    },
+    {
+      "id": "kalfa",
+      "name": "Mekik Kalfa",
+      "role": "Tezgâhın çırağı; Makas çalınırken uyuyan kişi.",
+      "appearance": "Boyu masaya yetişmiyor. Yüz yaşında, on yaşında görünüyor. Parmaklarında yüzlerce kesik ip.",
+      "voice": "Çok hızlı özür diler, sonra gereğinden dürüst olur.",
+      "line": "Bir dakika kapadım gözümü, vallahi bir dakika, burada bir dakika biraz uzun oluyor ama yine de bir dakika!",
+      "wants": "Düğümü, kimseyi kesmeden çözmek.",
+      "fears": "Ustasının sessizliği.",
+      "knows": [
+        "Düğüm tek tek çözülebilir, ama her iplik için birinin o kişiyi adıyla uğurlaması gerekir.",
+        "Nilay'ın ipliği dokuz gece önce kendiliğinden kopmuş. Hiç kesilmesi gerekmemiş.",
+        "Makas'ı tutan el değişebilir; Çulha da bir zamanlar seçilmiş."
+      ],
+      "faction": "dokumahane",
+      "location": "tezgah"
+    },
+    {
+      "id": "sukut",
+      "name": "Sükût",
+      "role": "Çulha'nın elçisi; on üçüncü gün düğümü tek vuruşta kesecek kanatlı kılıç.",
+      "appearance": "Kanatları gri, ayaklarının altında gölge yok. Konuşanın dudağına değil boğazına bakar.",
+      "voice": "Neredeyse hiç. Konuştuğunda tek cümle; cümle hep geniş zaman.",
+      "line": "Kesilen acımaz.",
+      "wants": "Acının bitmesi. Bunu merhamet sayıyor.",
+      "fears": "Yanılmak. Üç yüz yıl önce bir kez yanıldı; ondan beri tek tek bakmıyor.",
+      "knows": [
+        "Büyük Kesim'de dört yüz yaşayan da gidecek. Sayıyı sorulursa söyler."
+      ],
+      "faction": "dokumahane",
+      "location": "tezgah",
+      "statBlock": "deva"
+    }
+  ],
+  "locations": [
+    {
+      "id": "agit-meydani",
+      "name": "Ağıt meydanı",
+      "scene": "city-square",
+      "description": "Dokuz tabut yan yana, saman balyalarının üstünde. Her birinin başında bir kâtip oturmuş, ne söylenirse yazıyor. Simitçi iki kat fazla satıyor. Bir kadın, tabuttaki kocasıyla tavuk kümesinin satışını tartışıyor. Konağın balkonundan biri halka sakin olmasını söylüyor. Tabutlardan biri onu yuhalıyor.",
+      "gmNotes": "Şehir bir yandan alışıyor, bir yandan çatlıyor. Meclis gece yarısı soğukluğu yakacak. Cevdet Bey'in davası, savaşın nedenine giden en kısa yol.",
+      "features": [
+        {
+          "id": "dava",
+          "name": "Sokak mahkemesi",
+          "description": "Ters çevrilmiş bir fıçının üstünde terazi, yanında bekleyen kırk kişilik kuyruk.",
+          "hidden": "Halk kendi mahkemesini kurdu. Grup burada bir davayı karara bağlarsa şehir gece onların arkasında durur.",
+          "check": {
+            "purpose": "Merhumun davasını halkın önünde sonuca bağlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "persuasion",
+              "insight"
+            ],
+            "dc": 16,
+            "onSuccess": "Rükneddin Bey'in adı meydanda söylenir. Yakma emri o gece imzasız kalır.",
+            "onFailure": "Karar çıkmaz, iki aile birbirine girer. Rükneddin Bey kargaşayı gerekçe yapıp emri erkene alır."
+          }
+        },
+        {
+          "id": "bos-besikler",
+          "name": "Ebenin kapısı",
+          "description": "Ebe evinin önünde beş araba bekliyor. İçeride kimse bağırmıyor.",
+          "hidden": "Dokuz gündür doğum yok. Sancılar başlıyor ve duruyor. Ebe bunu kimseye söyleyemedi, ölülerin gürültüsünde duyulmuyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "sogukluk",
+          "description": "Meydanın arkasındaki mermer kapı; altından soğuk hava sızıyor."
+        },
+        {
+          "to": "culha-tapinagi",
+          "description": "Mekik biçimli kapı tokmağı olan alçak yapı."
+        },
+        {
+          "to": "olu-hat",
+          "description": "Doğu kapısından savaş alanına giden araba yolu.",
+          "obstacle": "Yarım gün. Yolda yaralı ve asker kaçağı seli var."
+        },
+        {
+          "to": "sarnic-kapisi",
+          "description": "Kuzeyde, bağların üstünde eski su kulesi."
+        },
+        {
+          "to": "bekleme-salonu",
+          "description": "Mezarlığın ortasında, dün orada olmayan bir kapı.",
+          "obstacle": "Kapıda zil var, numara veren bir makine var."
+        }
+      ]
+    },
+    {
+      "id": "sogukluk",
+      "name": "Soğukluk",
+      "scene": "crypt",
+      "description": "Mermer sıralarda iki yüz kişi yatıyor ve hepsi aynı anda konuşuyor. Ses bir hamam kubbesinde döner gibi dönüyor. Sabun ve kâfur kokusu var. En arka sırada kimse konuşmuyor; oradakilerin ayak parmaklarındaki kâğıtlarda yazı silinmiş. İçlerinden birinin eli, sıranın kenarını yavaşça tutuyor.",
+      "gmNotes": "Arka sıradakiler ziyaretçisi olmayanlar. Üçüncü gün kalkarlar. Adı söylenen yatar. Eczacı beşinci sırada; Yusuf'un karısı on birinci sırada ve Yusuf'u bekliyor, ama ona seslenmiyor.",
+      "features": [
+        {
+          "id": "silinen-kagitlar",
+          "name": "Silinen kâğıtlar",
+          "description": "Mürekkep kurudan akmış, geriye soluk çizgiler kalmış.",
+          "hidden": "Soğukluğun defteriyle karşılaştırılırsa adlar bulunabilir.",
+          "check": {
+            "purpose": "Unutulanların adlarını kalkmadan önce bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "religion",
+              "medicine"
+            ],
+            "dc": 16,
+            "onSuccess": "On iki ad okunur, on iki el gevşer. O sırada uyuyan bir şey uyanmaz.",
+            "onFailure": "Yedi ad bulunur. Beşi oturur, ayaklarını yere indirir."
+          }
+        },
+        {
+          "id": "on-ikiyi-on-bir",
+          "name": "Kayıt defteri",
+          "description": "Yusuf'un defterinde her ölünün geliş saati var.",
+          "hidden": "İlk susmayan ölünün saati on ikiyi on bir geçe. Kayıtta ad yok: 'Kız, 14. Annesi gelip geri aldı. Hekim.'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "agit-meydani",
+          "description": "Mermer kapıdan gün ışığına."
+        }
+      ]
+    },
+    {
+      "id": "culha-tapinagi",
+      "name": "Çulha tapınağı",
+      "scene": "archive",
+      "description": "Tavandan binlerce iplik sarkıyor, her birinin ucunda küçük bir taş. Her sabah birkaçı kesilir, taşı yere düşermiş; yer tertemiz. İplikler o kadar gerilmiş ki geçen rüzgâr onlardan ince bir ıslık çıkarıyor. Bir kadın sunağın basamağında oturuyor, elindeki ip düğüm düğüm.",
+      "gmNotes": "Geçit sunağın altında. Aşağı inen kişinin beline bir ip bağlanır; ucunu yukarıda tutan kişi bırakırsa dönüş zorlaşır. Günnur ucu tutmaya hazırdır, ama önce ona inanılıp inanılmayacağına karar verilmeli.",
+      "features": [
+        {
+          "id": "sunak",
+          "name": "Sunağın altı",
+          "description": "Sunak taşının altında taze sürtme izleri var; dokuz günlük.",
+          "hidden": "Geçit burada. Ölmüş birinin eli tutularak da inilebilir: Cevdet Bey hevesle kabul eder, dönüşte size borç çıkarır."
+        },
+        {
+          "id": "ip-ucu",
+          "name": "Bel ipi",
+          "description": "Duvarda yüzlerce çengel, birinde kesik bir ip.",
+          "hidden": "Perihan inerken kullanmış; geri çıkarken kesmiş, kimse izlemesin diye.",
+          "check": {
+            "purpose": "Günnur'un neyi sakladığını anlamak",
+            "skill": "insight",
+            "alternatives": [
+              "religion",
+              "persuasion"
+            ],
+            "dc": 15,
+            "onSuccess": "Rahibe oğlundan söz eder ve geçidi kendi eliyle açar.",
+            "onFailure": "İpi parmaklarının arasında koparır. Geçidi yine açar, ama ucunu tutmaya söz vermez."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "agit-meydani",
+          "description": "Tokmaklı kapıdan meydana."
+        },
+        {
+          "to": "ugultu-kiyisi",
+          "description": "Sunağın altında, basamakları iplikten bir merdiven.",
+          "obstacle": "İnen herkes yukarıda bırakacağı bir kişiyi ya da şeyi adıyla anar."
+        }
+      ]
+    },
+    {
+      "id": "olu-hat",
+      "name": "Ölü hat",
+      "scene": "mountain-pass",
+      "description": "İki siperin arasında üç yüz adım çamur. Dokuz yüz asker sırtüstü yatmış, gökyüzüne bakarak sohbet ediyor; bir uçta fıkra anlatılıyor, gülme dalga dalga öbür uca gidiyor. Karga yok. İki yandaki yaşayanlar başlarını siperden çıkarmıyor. Uzakta bir davul durmadan çalıyor.",
+      "gmNotes": "Ölüler aralarında bir meclis kurdu. İstekleri: taarruz durursa susacaklar; durmazsa iki ordunun bütün emirlerini, yerlerini ve parolalarını yüksek sesle okuyacaklar. Toprak ortada yatıyor ve babasını çağırıyor.",
+      "features": [
+        {
+          "id": "imzali-bosluklar",
+          "name": "Boş kalıplar",
+          "description": "Çamurda insan biçiminde kırk çukur var, içleri kuru ve sıcak.",
+          "hidden": "Kâtibiadil'in icra memurları imzalayanları götürmüş. Yerde bir kopya kâğıt kalmış, en altında küçük punto.",
+          "check": {
+            "purpose": "Kopya sözleşmedeki küçük puntoyu çözmek",
+            "skill": "investigation",
+            "alternatives": [
+              "arcana",
+              "persuasion"
+            ],
+            "dc": 17,
+            "onSuccess": "Koşul bulunur: imzadan önce 'anlamadım' diyen kimse bağlanamaz.",
+            "onFailure": "Kâğıt okuyanın elinde ısınır ve bir satır daha belirir: adınız."
+          }
+        },
+        {
+          "id": "toprak",
+          "name": "Toprak",
+          "description": "Nazar boncuğunun eşi bir çocuğun yakasında. Yarım saatte bir aynı kelimeyi söylüyor: 'Baba.'",
+          "hidden": "Söylemek istediği şey: 'Emri sen vermedin, ben kendim çıktım siperden.'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "agit-meydani",
+          "description": "Araba yolundan şehre."
+        },
+        {
+          "to": "ateskes-cadiri",
+          "description": "Siperlerin arasında, iki tarafın da ateş etmediği beyaz bir çadır.",
+          "obstacle": "Oraya giden yol açıktadır."
+        }
+      ]
+    },
+    {
+      "id": "ateskes-cadiri",
+      "name": "Ateşkes çadırı",
+      "scene": "mountain-gate",
+      "description": "Çadırın tam ortasından bir ip geçiyor. Bir yanda bir masa, öbür yanda bir masa; ikisinde de aynı harita, ters yönde. Kahve soğumuş. Davul sesi masadaki fincanları her vuruşta bir kıl kadar ortaya doğru kaydırıyor. İki komutan birbirinin yüzüne değil, aradaki ipe bakıyor.",
+      "gmNotes": "Şafakta taarruz var. İkisi de durmak istiyor, ikisi de ilk duran olamıyor. Meclis mühürlü emirlerin sahteliği ya da Toprak'ın sözü dengeyi değiştirir.",
+      "features": [
+        {
+          "id": "iki-harita",
+          "name": "İki harita",
+          "description": "İki haritada da aynı yer kırmızı: Kızılboyun'un altı.",
+          "hidden": "Tuz damarı. Haritaları iki orduya da satan aynı tüccar: Rükneddin Bey."
+        },
+        {
+          "id": "davul",
+          "name": "Davul",
+          "description": "Davulcunun elleri sargılı, sargı kızarmış.",
+          "hidden": "Davul susarsa Alkan oğlunu duyacak. Davulcu yorulmuş; yalnız bir bahane bekliyor.",
+          "check": {
+            "purpose": "Davulu susturup Alkan'ı dinletmek",
+            "skill": "persuasion",
+            "alternatives": [
+              "performance",
+              "intimidation"
+            ],
+            "dc": 17,
+            "onSuccess": "Sessizlikte tek bir kelime duyulur. Serdar kalkar, çadırdan çıkar, ölü hatta doğru yürür.",
+            "onFailure": "Davul daha hızlı çalar. Askerler bunu taarruz işareti sanıp siperden kalkar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "olu-hat",
+          "description": "Çadırın iki kapısı da aynı yere açılıyor."
+        }
+      ]
+    },
+    {
+      "id": "sarnic-kapisi",
+      "name": "Sarnıç Kule",
+      "scene": "ruined-tower",
+      "description": "Eski su kulesinin çevresinde bahçe gece yarısı açmış; dokuz gündür solan tek yaprak yok. Kapının üstündeki saat on ikiyi on geçeyi gösteriyor ve durmuş. Bir bahçıvan kapının önünde oturuyor, güneş arkasında, yerde gölgesi yok. Yukarıdan bir kadının ninni söylediği duyuluyor.",
+      "gmNotes": "Perihan Makas'ı bir kez denedi; bahçıvanın gölgesi kesildi. Bahçıvan yaşıyor ama hiçbir şeyi umursamıyor. Gölge, kulenin sarnıcında dolaşıyor ve geri dikilebilir.",
+      "features": [
+        {
+          "id": "golgesiz",
+          "name": "Gölgesiz bahçıvan",
+          "description": "Gülüyor, soruya cevap veriyor, sonra ne sorduğunuzu soruyor.",
+          "hidden": "Gölgesi sarnıçta. Yakalanıp topuklarına dikilirse Makas'ın neler yapabildiğini anlatır.",
+          "check": {
+            "purpose": "Kesilmiş gölgeyi yakalayıp geri dikmek",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "arcana",
+              "medicine"
+            ],
+            "dc": 17,
+            "onSuccess": "Bahçıvan birden ağlamaya başlar. Ağlayabildiğine sevinir.",
+            "onFailure": "Gölge parmakların arasından kayar ve bir gece grubun peşine takılır."
+          }
+        },
+        {
+          "id": "durmus-saatler",
+          "name": "Durmuş saatler",
+          "description": "Girişte on yedi saat, hepsi on ikiyi on geçede.",
+          "hidden": "Bir dakika sonrasını görmek istemiyor. Saatlerden biri ileri alınırsa Perihan bunu üst kattan duyar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "agit-meydani",
+          "description": "Bağların arasından şehre."
+        },
+        {
+          "to": "nilayin-odasi",
+          "description": "Dar merdiven, en üstte ışıklı bir oda.",
+          "obstacle": "Kapıyı Perihan açar ya da kimse açmaz."
+        }
+      ]
+    },
+    {
+      "id": "nilayin-odasi",
+      "name": "Nilay'ın odası",
+      "scene": "mansion",
+      "description": "Tertemiz bir oda. Yastıklar kabarık, tabaktaki çorbanın üstü zarlanmış, pencerede kırmızı bir uçurtma. Yatakta bir kız oturuyor, dizinde bir defter: sayfası çentik dolu. Annesi yorganı düzeltiyor, yeniden düzeltiyor. Yastığın altından gelen soğuk, bardaktaki suyu dondurmuş.",
+      "gmNotes": "Makas yastığın altında. Perihan burada sesini yükseltmez; tartışmak isteyeni nazikçe merdivene çıkarır; orada bir hekim değil, archmage'dir. Nilay grubun gözüne bakar: gerçeği söyleyecek mi, yoksa onlar mı söylesin?",
+      "features": [
+        {
+          "id": "centikler",
+          "name": "Çentikli defter",
+          "description": "Kız her 'iyileşiyorsun' için bir çentik atmış. Yüz altı tane.",
+          "hidden": "Son sayfada bir liste: 'Uçurtma Selim'e. Defterler Günnur teyzeye. Annem kendine.'"
+        },
+        {
+          "id": "makas",
+          "name": "Yastığın altı",
+          "description": "Yastığın altında bir şeyin keskin kenarı parlıyor.",
+          "hidden": "Çulha'nın Makası. Çalınabilir, istenebilir, verilebilir. Yalnız kendi isteğiyle verilirse Sükût kılıcını indirir.",
+          "check": {
+            "purpose": "Makas'ı Perihan fark etmeden almak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "deception"
+            ],
+            "dc": 19,
+            "onSuccess": "Makas elinizde, soğuk ve hafif. Nilay görür, susar, uçurtmaya bakar.",
+            "onFailure": "Perihan elinizi tutar. Hekimin tutuşu: nabzınızı sayar, sonra odadaki bütün ışıklar söner."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "sarnic-kapisi",
+          "description": "Merdivenden bahçeye."
+        }
+      ]
+    },
+    {
+      "id": "bekleme-salonu",
+      "name": "Bekleme salonu",
+      "scene": "archive",
+      "description": "Uçsuz bucaksız bir salon, tahta sıralar, tıkırdayan bir numara tabelası. Ölüler ellerinde kâğıtla oturuyor; ilk kez hepsi sessiz. Hava kuru ve sıcak, mürekkep kokuyor. Kırmızı kolluklu bir memur size bakmadan soruyor: 'Şahsen mi, vekâleten mi?' Tabela sizin numaranızı gösteriyor.",
+      "gmNotes": "Buradaki sessizlik huzur değil, dilekçe. İmza atan ruh bir çekmeceye konur. Koridorlar sonsuz ama mantıklıdır: her kapıda yazan neyse içeride o vardır.",
+      "features": [
+        {
+          "id": "siradakiler",
+          "name": "Sırada bekleyenler",
+          "description": "Onbaşı Halil'in bölüğünden sekiz asker yan yana oturuyor, kalemleri hazır.",
+          "hidden": "Ne imzaladıklarını bilmiyorlar. 'Anlamadım' demeleri yeter; ama memurun yanında birinin bunu onlara fısıldaması gerekir.",
+          "check": {
+            "purpose": "Sıradakileri memur fark etmeden uyarmak",
+            "skill": "deception",
+            "alternatives": [
+              "stealth",
+              "performance"
+            ],
+            "dc": 17,
+            "onSuccess": "Salondan aynı anda yüz kişi 'Anlamadım' der. Tabela durur.",
+            "onFailure": "Memur başını kaldırır, bir düğmeye basar. Uzak bir kapıda 'İcra' yazısı yanar."
+          }
+        },
+        {
+          "id": "cekmeceler",
+          "name": "Çekmeceler",
+          "description": "Duvar boyunca numaralı çekmeceler, içlerinden hafif bir uğultu geliyor.",
+          "hidden": "Kapatılmış ruhlar. Her birinin sözleşmesi kendi çekmecesinde; kâğıt yanarsa çekmece açılır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "agit-meydani",
+          "description": "Zilli kapıdan mezarlığa."
+        },
+        {
+          "to": "muhur-odasi",
+          "description": "Üstünde 'Makam' yazan çift kanatlı kapı.",
+          "obstacle": "Sıra gelmeden girmek usulsüzdür. Usulsüzlük icraya gider."
+        }
+      ]
+    },
+    {
+      "id": "muhur-odasi",
+      "name": "Mühür odası",
+      "scene": "lava-cavern",
+      "description": "Şöminede ateş yok, şöminenin arkasında bir dünya dolusu ateş var. Deri koltuklar, terleyen duvarlar, masada tek kâğıt. Gözlüklü, boynuzlu bir memur ayağa kalkıp ceketini ilikliyor. Sandalyeniz tam boyunuza göre. Kâğıdın üstünde bir ad yazıyor: henüz kurumamış, sizin el yazınızla.",
+      "gmNotes": "Ferman dövüşmeyi ayıp sayar ama yapar. Önerisi: 'Makas'ı bize getirin ya da dört yüz imza daha; ölüm yarın sabah düzenli olarak yeniden başlasın. Pay: her on kişiden biri.' Bu, bazılarına makul gelecek bir öneri.",
+      "features": [
+        {
+          "id": "eksik-defter",
+          "name": "Eksik defteri",
+          "description": "Kasada kırmızı kapaklı ince bir defter.",
+          "hidden": "Ferman'ın amirlerinden sakladığı açık: kırk bin teslim edilmemiş ruh. Bu defter doğru makama ulaşırsa kançılarya bir gecede kapanır.",
+          "check": {
+            "purpose": "Sözleşmede Ferman'ı bağlayan maddeyi bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "arcana",
+              "persuasion"
+            ],
+            "dc": 18,
+            "onSuccess": "Kendi usulü ona karşı çalışır: imzalar iade edilir ve bir soruya gerçek cevap vermek zorunda kalır.",
+            "onFailure": "Yanlış maddeyi okursunuz; Ferman onu nazikçe kabul eder. Grubun bir vaadi artık ona yapılmış sayılır."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "bekleme-salonu",
+          "description": "Kapı kibarca kendiliğinden açılıyor."
+        }
+      ]
+    },
+    {
+      "id": "ugultu-kiyisi",
+      "name": "Uğultu Kıyısı",
+      "scene": "abyss",
+      "description": "Kumsal ince ve gri; kumlar avuçta ses çıkarıyor, her tanesi birinin son sözü. Su yok; olması gereken yerde ıslak bir çizgi bekliyor. Kıyı boyunca kalabalık: biletini kaybetmiş yolcuların kalabalığı. Gökyüzünde binlerce iplik aynı yöne uzanıyor. Hepsi gergin, hepsi titriyor.",
+      "gmNotes": "Yaşayanlar burada sıcaktır; ölüler onlara ısınmak için sokulur. İsteyerek zarar vermezler. Dokuz günden eski olanlar adlarını yitirdi ve açlıklarını saklayamıyor.",
+      "features": [
+        {
+          "id": "konusan-kum",
+          "name": "Konuşan kum",
+          "description": "Bir avuç kumda bir ses: 'Ocağın altını kapatmayı unuttum.'",
+          "hidden": "Aranan bir kişinin son sözü burada bulunabilir. Nilay'ınki: 'Anne, saat kaç?'",
+          "check": {
+            "purpose": "Kumda belli bir kişinin son sözünü bulmak",
+            "skill": "perception",
+            "alternatives": [
+              "insight",
+              "religion"
+            ],
+            "dc": 17,
+            "onSuccess": "Ses avuçta kalır; sahibine ya da yakınına götürülebilir.",
+            "onFailure": "Bir saat boyunca bin veda dinlersiniz: 4d10 Psychic hasar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "culha-tapinagi",
+          "description": "Belinizdeki ip yukarı doğru gidiyor.",
+          "obstacle": "İpin ucunu tutan kalmadıysa Kayıkçı'nın borcuna girilir."
+        },
+        {
+          "to": "kayikcinin-suyu",
+          "description": "Kalabalığın bittiği yerde bir iskele ve tıklım tıklım bir kayık."
+        }
+      ]
+    },
+    {
+      "id": "kayikcinin-suyu",
+      "name": "Kayıkçının suyu",
+      "scene": "open-sea",
+      "description": "Su ayna gibi ve yansıma bir adım geriden geliyor. Kayıkta herkes ayakta. İçi boş bir yağmurluk küreklere yaslanmış, piposunu ısırıyor. Karşı yaka bir çizgi, çizginin üstünde bir dokuma tezgâhının sesi olmalıydı. Kürek suya değdiğinde halka oluşmuyor.",
+      "gmNotes": "Bekir ücret olarak bir hatıra alır: oyuncu anlatır, Kayıkçı dinler, hatıra silinmez ama solar. Karşıya yalnızca bir işi olan geçer; işi sorar.",
+      "features": [
+        {
+          "id": "gec-yansima",
+          "name": "Geç kalan yansıma",
+          "description": "Yansımanız siz durduktan sonra da bir şey yapıyor.",
+          "hidden": "Yansıma, kişinin öldüğü gün ne yaptığını gösterir. Bakan, bir ayrıntı görür. Kesin değildir; Bekir 'su bazen şaka yapar' der."
+        },
+        {
+          "id": "kayik",
+          "name": "Dolu kayık",
+          "description": "Kayığın kenarı suya değecek kadar aşağıda.",
+          "hidden": "Kayığı boşaltmak için birinin yolculara 'bugün değil' demesi gerek. Bunu en iyi, aynı yolculuğa çıkmak isteyen biri söyler."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ugultu-kiyisi",
+          "description": "Geriye, kumsala."
+        },
+        {
+          "to": "tezgah",
+          "description": "Karşı yakadaki kapı; eşiği aşınmamış.",
+          "obstacle": "Ücret ödenmeden iskele uzamaz."
+        }
+      ]
+    },
+    {
+      "id": "tezgah",
+      "name": "Tezgâh",
+      "scene": "vault",
+      "description": "Tezgâh bir dağ kadar ve duruyor. Ortasında düğüm var: ev büyüklüğünde, içinden sesler geliyor, atıyor. Bir çocuk düğümün dibinde parmaklarıyla tek bir ilmeği açmaya çalışıyor. Yanında gri kanatlı biri kılıcını biliyor; her bileyişte iplerin biri susuyor. Tezgâhın arkasında, karanlıkta, biri oturmuş bekliyor.",
+      "gmNotes": "Çulha oradadır. Konuşmaz, dinler, son kararı onaylar ya da onaylamaz. Makas'ı kim getirirse, nasıl kesileceğini söyleme hakkı onundur. Kural değiştirilebilir ama sonsuza kadar geçerli olur.",
+      "features": [
+        {
+          "id": "dugum",
+          "name": "Düğüm",
+          "description": "Yaklaşınca iplerin arasında tanıdık bir ses duyuluyor.",
+          "hidden": "Yaşayan dört yüz kişinin ipliği de düğüme girmiş: yakınlarını bırakamayanlar. Grubun birininki de orada olabilir.",
+          "check": {
+            "purpose": "Bir ipliği koparmadan düğümden çıkarmak",
+            "skill": "arcana",
+            "alternatives": [
+              "sleight-of-hand",
+              "religion"
+            ],
+            "dc": 18,
+            "onSuccess": "İplik kurtulur, yukarıda biri derin bir nefes alır.",
+            "onFailure": "Düğüm sıkışır ve içindekiler dışarı uzanır."
+          }
+        },
+        {
+          "id": "bos-sandalye",
+          "name": "Boş tabure",
+          "description": "Tezgâhın yanında, üstü örtülü alçak bir tabure.",
+          "hidden": "Makasçı'nın yeri. Üç yüz yıldır boş; işi Sükût yapıyor. Buraya biri oturursa kesim yeniden tek tek yapılır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kayikcinin-suyu",
+          "description": "Bekir kayığı yakın tutuyor."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "makas-calindi",
+      "text": "Çulha'nın Makası dokuz gece önce Dokumahane'den çalındı; o günden beri hiçbir iplik kesilmiyor.",
+      "pointsTo": "Ölüler bu yüzden gidemiyor.",
+      "foundAt": [
+        "culha-tapinagi",
+        "gunnur",
+        "bekir",
+        "ferman"
+      ]
+    },
+    {
+      "id": "hekim-aldi",
+      "text": "Soğukluk kaydında ilk susmayan ölü on dört yaşında bir kız; hekim olan annesi gelip onu geri almış.",
+      "pointsTo": "Makas'ı Hekimbaşı Perihan aldı, kızı için.",
+      "foundAt": [
+        "sogukluk",
+        "yusuf",
+        "bekir"
+      ]
+    },
+    {
+      "id": "on-bir-dakika",
+      "text": "Nilay'ın ölüm saati on ikiyi on bir geçe; kuledeki bütün saatler bir dakika öncesinde durdurulmuş.",
+      "pointsTo": "Kız Makas çalınmadan önce ölmüştü. Perihan geç kaldı ve bunu görmek istemiyor.",
+      "foundAt": [
+        "sogukluk",
+        "sarnic-kapisi",
+        "kalfa",
+        "ugultu-kiyisi"
+      ]
+    },
+    {
+      "id": "dogumlar-durdu",
+      "text": "Dokuz gündür kıyıda tek bebek doğmadı.",
+      "pointsTo": "Tezgâh yalnız ölümü değil, doğumu da durdurdu. Böyle kalamaz.",
+      "foundAt": [
+        "agit-meydani",
+        "tezgah",
+        "gunnur"
+      ]
+    },
+    {
+      "id": "anlamadim",
+      "text": "İmzadan önce 'anlamadım' diyen kişiyi Kâtibiadil'in hiçbir sözleşmesi bağlamaz.",
+      "pointsTo": "Kançılaryayı dövüşmeden boşaltmak mümkün.",
+      "foundAt": [
+        "olu-hat",
+        "bekleme-salonu",
+        "muhur-odasi"
+      ]
+    },
+    {
+      "id": "savasin-nedeni",
+      "text": "Meclis mühürlü emirler ve iki ordudaki aynı harita Rükneddin Bey'den çıkıyor; savaş tuz damarı için.",
+      "pointsTo": "Cevdet Bey savaşı bitirecekti, bu yüzden öldürüldü.",
+      "foundAt": [
+        "agit-meydani",
+        "cevdet",
+        "ateskes-cadiri",
+        "nesrin"
+      ]
+    },
+    {
+      "id": "buyuk-kesim",
+      "text": "Sükût on üçüncü gün bütün düğümü bir vuruşta kesecek; düğümde dört yüz yaşayanın ipliği de var.",
+      "pointsTo": "Beklemek de bir karar, bedeli var.",
+      "foundAt": [
+        "tezgah",
+        "sukut",
+        "ferman"
+      ]
+    },
+    {
+      "id": "bos-tabure",
+      "text": "Makasçı'nın taburesi üç yüz yıldır boş; Makas'ı tutan el değişebilir.",
+      "pointsTo": "Ölümün kuralını ve onu uygulayanı yeniden seçmek mümkün.",
+      "foundAt": [
+        "tezgah",
+        "kalfa",
+        "bekir"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "yakicilar",
+      "name": "Yakıcılar",
+      "kind": "combat",
+      "location": "sogukluk",
+      "trigger": "Gece yarısı ya da Rükneddin Bey sıkıştığında.",
+      "situation": "Meclis'in tuttuğu yakıcılar kapıları kilitliyor ve lamba yağı döküyor. İki yüz ölü bağırıyor. Kaçamazlar. Beşinci sıradaki eczacı ile Cevdet Bey özellikle hedefte.",
+      "zones": [
+        "Mermer kapı",
+        "Sıraların arası",
+        "Kubbe altı"
+      ],
+      "creatures": [
+        {
+          "monster": "mage",
+          "name": "Yakıcıbaşı",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "gladiator",
+          "name": "Meclis fedaisi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough-boss",
+          "name": "Yakıcı",
+          "count": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Önce yangını büyütür, sonra çekilip dışarıdan kapatmak isterler. Yakıcılardan biri annesinin sesini duyarsa fırlatacağı meşaleyi elinde tutar.",
+      "otherWays": [
+        "Yakıcılara ölülerin adlarını okumak; ikisi bu şehirden.",
+        "Şadırvanın borusunu patlatıp salonu suya boğmak.",
+        "Cevdet Bey'i tabutuyla meydana kaçırmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Yangını iki yüz ölünün arasında söndürmek",
+          "skill": "athletics",
+          "alternatives": [
+            "survival",
+            "arcana"
+          ],
+          "dc": 16,
+          "onSuccess": "Alev kubbede kalır ve söner.",
+          "onFailure": "Bir sıra tutuşur. Yananlar konuşmayı sürdürür; bu, herkesin aklında kalır."
+        }
+      ]
+    },
+    {
+      "id": "adsizlar",
+      "name": "Adsızlar",
+      "kind": "hazard",
+      "location": "sogukluk",
+      "trigger": "Unutulanlar kalktığında; 'Düğüm' saati üçüncü adımı geçtiyse şehrin herhangi bir yerinde.",
+      "situation": "Adını yitirenler kendilerini tanıyacak birini arıyor. Yüzleri avuçlayıp bakıyorlar. Bulamayınca öfkeleniyorlar. İki ceset birbirine dolanmış, tek adım atıyor.",
+      "zones": [
+        "Arka sıra",
+        "Kubbe altı",
+        "Merdiven"
+      ],
+      "creatures": [
+        {
+          "monster": "flesh-golem",
+          "name": "Birbirine karışanlar",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mummy",
+          "name": "Adsız",
+          "count": [
+            1,
+            1,
+            2,
+            4
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "En çok konuşana yönelirler. Adı bulunan olduğu yere oturur.",
+      "otherWays": [
+        "Defterden ad okumak: her doğru ad birini durdurur.",
+        "Onlara yeni bir ad vermek. Bazıları kabul eder.",
+        "Yusuf'u çağırmak; kimin sabununu nasıl istediğini bile hatırlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Adsız birinin kim olduğunu üstündekilerden çıkarmak",
+          "skill": "investigation",
+          "alternatives": [
+            "insight",
+            "medicine"
+          ],
+          "dc": 16,
+          "onSuccess": "Ceket cebinden bir bilet, bilette bir ad. Oturur ve teşekkür eder.",
+          "onFailure": "Avuçları yüzünüzde kalır: 3d10 Necrotic hasar; bir saat boyunca kendi adınızı söyleyemezsiniz."
+        }
+      ]
+    },
+    {
+      "id": "hukumsuz-emir",
+      "name": "Hükümsüz emir",
+      "kind": "combat",
+      "location": "olu-hat",
+      "trigger": "Şafak taarruzu başlarsa ya da grup Meclis'in ulağını yakalarsa.",
+      "situation": "Ulak, yanındaki özel birlikle ölü hattı yarıp taarruzu kendisi başlatmak istiyor. Havadan wyvern binicileri, yerden zırhlılar geliyor. İki ordu hangi yana ateş edeceğini bilmiyor.",
+      "zones": [
+        "Tuzkapı siperi",
+        "Ölü hat",
+        "İç bölge siperi"
+      ],
+      "creatures": [
+        {
+          "monster": "wyvern",
+          "name": "Meclis wyvern'i",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "knight",
+          "name": "Mühürlü birlik",
+          "count": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "warrior-veteran",
+          "name": "Paralı asker",
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Wyvern'ler alçalıp kalkar, zırhlılar ulağı korur. Ulak ölürse o da ölü hatta yatar ve ilk işi her şeyi itiraf etmek olur.",
+      "otherWays": [
+        "Emirdeki mührün sahte olduğunu iki siperin duyacağı yerde okumak.",
+        "Ölülerin şarkısını başlatmak: atlar ve wyvern'ler ürker.",
+        "İki komutanı aynı anda siperden çıkarmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Dokuz yüz ölüye aynı şarkıyı söyletmek",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "religion"
+          ],
+          "dc": 17,
+          "onSuccess": "Şarkı siperleri aşar. Yaşayanlar da mırıldanmaya başlar.",
+          "onFailure": "Yarısı bir marş, yarısı öbürünü söyler. Kavga yirmi yıl geriye gider."
+        }
+      ]
+    },
+    {
+      "id": "icra-memurlari",
+      "name": "İcra memurları",
+      "kind": "combat",
+      "location": "olu-hat",
+      "trigger": "Geceleyin, imza toplayan kâtip görüldüğünde ya da grup bir imzayı bozduğunda.",
+      "situation": "Çamurdan sıcak bir basamak çıkıyor. Kâtibin arkasında icra memurları var. Usul gereği önce ihtar okurlar; ihtarın bitmesi bir dakika sürer.",
+      "zones": [
+        "Sıcak basamak",
+        "Ölü hat",
+        "Siper kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "barbed-devil",
+          "name": "İcra memuru",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "bearded-devil",
+          "name": "Zabıt kâtibi",
+          "count": [
+            1,
+            2,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Ruhları değil itiraz edenleri hedef alırlar. İhtar yarıda kesilirse yeniden okumak zorundalar.",
+      "otherWays": [
+        "Yüksek sesle 'Anlamadım' dedirtmek.",
+        "İhtarı bölüp durmadan soru sormak.",
+        "Kâtibin mührünü çalmak: mühürsüz icra olmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "İcrayı usulden durdurmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "investigation"
+          ],
+          "dc": 17,
+          "onSuccess": "Kâtip özür diler, kâğıtlarını toplar. Kırk çukurdan birinde bir asker geri belirir.",
+          "onFailure": "Tutanak tutulur. Grubun adı Kançılarya'da bir dosyaya girer."
+        }
+      ]
+    },
+    {
+      "id": "kulenin-bekcileri",
+      "name": "Kulenin bekçileri",
+      "kind": "combat",
+      "location": "sarnic-kapisi",
+      "trigger": "Grup kuleye zorla girerse, Makas'ı çalıp kaçarken ya da saatlerden birini ilerletince.",
+      "situation": "Perihan'ın bekçileri hastaneden kalma: taşıyıcılar, dikilmiş kollar, hasta bakıcı maskesi. Kimseyi öldürmemeye ayarlanmışlar ama ayar dokuz gün önce kaymış.",
+      "zones": [
+        "Bahçe",
+        "Saatli giriş",
+        "Sarnıcın kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "shield-guardian",
+          "name": "Taşıyıcı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "flesh-golem",
+          "name": "Hasta bakıcı",
+          "count": [
+            1,
+            2,
+            3,
+            3
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Yaralıyı yakalayıp yatağa taşımaya çalışırlar. Yaralı gibi yatan birine saldırmaz, onu örterler.",
+      "otherWays": [
+        "Yaralı numarası yapmak: sizi doğrudan yukarı taşırlar.",
+        "Perihan'ın hekim önlüğünü giymek.",
+        "Bahçıvanın gölgesini dikip kulenin arka yolunu öğrenmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçilerin talimatını değiştirmek",
+          "skill": "arcana",
+          "alternatives": [
+            "medicine",
+            "sleight-of-hand"
+          ],
+          "dc": 17,
+          "onSuccess": "Taşıyıcı size çarşaf uzatır ve bekler.",
+          "onFailure": "'Hasta ajite' der. İkisi birden gelir."
+        }
+      ]
+    },
+    {
+      "id": "uc-gun-daha",
+      "name": "Üç gün daha",
+      "kind": "social",
+      "location": "nilayin-odasi",
+      "trigger": "Grup Nilay'ın odasında Makas'tan söz edince.",
+      "situation": "Perihan üç gün daha ister. Her itiraza bir tedaviyle cevap verir. Nilay defterine bir çentik atar. Dövüş çıkarsa Perihan merdivene çekilir ki oda zarar görmesin.",
+      "zones": [
+        "Oda",
+        "Merdiven",
+        "Kulenin damı"
+      ],
+      "creatures": [
+        {
+          "monster": "archmage",
+          "name": "Hekimbaşı Perihan",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "shield-guardian",
+          "name": "Taşıyıcı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Uzaklaştırır, dondurur, uyutur; öldürücü büyüyü ancak biri Nilay'a dokunursa kullanır. Bu, kaybedecek bir şeyi kalmamış bir annenin dövüşüdür. Nilay 'anne' derse durur.",
+      "otherWays": [
+        "Nilay'ın kendisinin söylemesine yer açmak.",
+        "Durmuş saati bir dakika ilerletip odaya getirmek.",
+        "Perihan'dan yalnızca nabza bakmasını istemek.",
+        "Onu Dokumahane'ye götürüp kızının ipliğini kendi gözüyle göstermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Perihan'a kızının elini tutturmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "medicine"
+          ],
+          "dc": 18,
+          "onSuccess": "Parmakları bileğe gider. Sayar. Uzun süre sayar.",
+          "onFailure": "'Muayene bitti' der. Oda kapısı artık duvardır; Makas bir gece daha onda kalır."
+        }
+      ],
+      "aftermath": "Makas gönüllü verilirse Perihan onu kendi eliyle taşımak ister."
+    },
+    {
+      "id": "makamda",
+      "name": "Makamda",
+      "kind": "social",
+      "location": "muhur-odasi",
+      "trigger": "Grup Ferman'la görüşürken.",
+      "situation": "Ferman, grubun her üyesine en çok istediği şeyi, makul bir fiyata, yazılı olarak sunar. Reddedilmeye alışıktır. Aşağılanmaya değil.",
+      "zones": [
+        "Masa",
+        "Şömine",
+        "Dosya koridoru"
+      ],
+      "creatures": [
+        {
+          "monster": "horned-devil",
+          "name": "Kâtibiadil Ferman",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Makam muhafızı",
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Gözlüğünü çıkarır, katlar, cebine koyar; dövüş ondan sonra başlar. Kaybedince dosyayı kapatır ve 'temyiz hakkım saklıdır' diyerek gider.",
+      "otherWays": [
+        "Eksik defterini amirlerine göndermekle tehdit etmek.",
+        "Onu kendi sözleşmesine imza attırmak.",
+        "Ortak düşmanı göstermek: Büyük Kesim onun alacaklarını da siler."
+      ],
+      "checks": [
+        {
+          "purpose": "Ferman'la karşılıklı bağlayıcı, temiz bir madde yazmak",
+          "skill": "investigation",
+          "alternatives": [
+            "persuasion",
+            "arcana"
+          ],
+          "dc": 19,
+          "onSuccess": "Madde kısa ve açık. Ferman okur, kaşını kaldırır, imzalar. İlk kez biri ona iş öğretti.",
+          "onFailure": "Madde temiz görünür. Üç gün sonra bir virgül yer değiştirir."
+        }
+      ]
+    },
+    {
+      "id": "isinmak-isteyenler",
+      "name": "Isınmak isteyenler",
+      "kind": "hazard",
+      "location": "ugultu-kiyisi",
+      "trigger": "Grup kumsalda durduğunda ya da yaralandığında.",
+      "situation": "Yaşayanların sıcaklığı kalabalığa yayılıyor. Önce teşekkür ederler. Sonra arkadakiler itişmeye başlar ve en eski olanlar, adı olmayanlar, öne geçer.",
+      "zones": [
+        "Kumsal",
+        "Kalabalık",
+        "İskele"
+      ],
+      "creatures": [
+        {
+          "monster": "wraith",
+          "name": "En eski",
+          "count": [
+            1,
+            1,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "specter",
+          "name": "Adını yitirmiş",
+          "count": [
+            1,
+            7,
+            9,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Sıcaklığa, yani en çok canı olana gelirler. Bir ateş yakılırsa ona dönerler, ama burada odun yok; yakılacak olan bir anıdır.",
+      "otherWays": [
+        "Bir anıyı yüksek sesle anlatıp herkesi onunla ısıtmak.",
+        "Kalabalığı sıraya sokmak: birinin öne geçip 'sıra var' demesi şaşırtıcı ölçüde işe yarar.",
+        "İskeleye kadar el ele yürümek."
+      ],
+      "checks": [
+        {
+          "purpose": "Kalabalığı incitmeden yarıp geçmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "athletics",
+            "performance"
+          ],
+          "dc": 17,
+          "onSuccess": "Yol açılır. Biri size kendi son sözünü emanet eder.",
+          "onFailure": "Eller geri çekilmez: 4d8 Necrotic hasar ve Hit Point üst sınırı Long Rest'e kadar o kadar azalır."
+        }
+      ]
+    },
+    {
+      "id": "dugumun-ici",
+      "name": "Düğümün içi",
+      "kind": "combat",
+      "location": "tezgah",
+      "trigger": "Düğüme dokunulursa ya da 'Düğüm' saati altıncı adımı geçtiyse.",
+      "situation": "Düğüm artık bir şey olmuş: kesilmeyen her ayrılığın dokuduğu, sarılan, bırakmayan bir şey. Kumaşı kanat gibi açılıyor. İçinden tanıdık bir ses 'gitme' diyor.",
+      "zones": [
+        "Tezgâhın ayağı",
+        "Gergin iplikler",
+        "Düğümün içi"
+      ],
+      "creatures": [
+        {
+          "monster": "cloaker",
+          "name": "Bırakmayan",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "phase-spider",
+          "name": "Tezgâh örümceği",
+          "count": [
+            0,
+            2,
+            4,
+            4
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Sarılır ve bırakmaz. Vurmak onu sıkar; vedalaşmak gevşetir. Örümcekler ona değil tezgâha hizmet eder; iplere zarar vermeyeni rahat bırakır.",
+      "otherWays": [
+        "Kendi kaybıyla yüksek sesle vedalaşmak: o karakteri bırakır.",
+        "Kalfa ile birlikte iplikleri adıyla çözmek.",
+        "Örümcekleri mekikle yönlendirmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Sarılan şeyin içinden kendi ipliğini tanımak",
+          "skill": "insight",
+          "alternatives": [
+            "arcana",
+            "religion"
+          ],
+          "dc": 17,
+          "onSuccess": "Düğüm bir ilmek gevşer.",
+          "onFailure": "Restrained: her turun başında 3d6 Psychic hasar, çıkmak için birinin adınızı söylemesi gerekir."
+        }
+      ]
+    },
+    {
+      "id": "buyuk-kesim-gecesi",
+      "name": "Büyük Kesim",
+      "kind": "social",
+      "location": "tezgah",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "trigger": "On üçüncü gün ya da Makas tezgâha geldiğinde.",
+      "situation": "Sükût kılıcını kaldırır. Kırk bin iplik, dört yüzü yaşayanların. 'Kesilen acımaz' der. Onu durduracak olan şey ya Makas'tır, ya bir söz, ya da güç. Karanlıkta oturan, dinler.",
+      "zones": [
+        "Tezgâhın önü",
+        "Düğüm",
+        "Boş tabure"
+      ],
+      "creatures": [
+        {
+          "monster": "deva",
+          "name": "Sükût",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "couatl",
+          "name": "Dokumahane bekçisi",
+          "count": [
+            0,
+            0,
+            2,
+            5
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Grubu düşman saymaz, engel sayar. Yaşayan birini öldürürse durur: bunu yapmaması gerekiyordu.",
+      "otherWays": [
+        "Makas'ı geri verip tek tek kesimi istemek.",
+        "Kırk bin kişiye bir gece istemek: veda gecesi.",
+        "Boş tabureye birini oturtmak: Günnur, Perihan, Nilay, Halil ya da gruptan biri.",
+        "Üç yüz yıl önceki yanlışını sormak."
+      ],
+      "checks": [
+        {
+          "purpose": "Sükût'u kılıcını indirmeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "religion",
+            "insight"
+          ],
+          "dc": 19,
+          "onSuccess": "Kılıç iner. 'Tek tek' der. Sesinde ilk kez soru var.",
+          "onFailure": "Kılıç bir karış iner ve on iplik kopar. Yukarıda on evde biri yere düşer."
+        }
+      ]
+    },
+    {
+      "id": "kizil-kesim",
+      "name": "Kızıl kesim",
+      "kind": "combat",
+      "location": "tezgah",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "trigger": "'İmzalar' saati dolduysa, Makas tezgâha varmadan.",
+      "situation": "Ferman'ın elinde artık yeterince imza var. Kançılaryanın kapısı doğrudan tezgâha açılıyor; kırmızı kolluklu memurlar kesim masası kuruyor. Bıçakları temiz, tarifeleri hazır.",
+      "zones": [
+        "Kançılarya kapısı",
+        "Tezgâhın önü",
+        "Düğüm"
+      ],
+      "creatures": [
+        {
+          "monster": "bone-devil",
+          "name": "Kesim memuru",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "İcra memuru",
+          "count": [
+            1,
+            0,
+            1,
+            3
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "İplere saldıranı değil masaya yaklaşanı durdururlar. Sükût bu dövüşte grubun yanındadır, ama ondan yardım istemek bir söz ister.",
+      "otherWays": [
+        "Çekmeceleri açtırıp imzaları toplu olarak geri çektirmek.",
+        "Eksik defterini kapıdan içeri, aşağıya atmak.",
+        "Sükût'la, tek tek kesim karşılığında anlaşmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Kançılarya kapısını tezgâhtan sökmek",
+          "skill": "arcana",
+          "alternatives": [
+            "athletics",
+            "religion"
+          ],
+          "dc": 18,
+          "onSuccess": "Kapı kendi üstüne kapanır, bir zil sesi kalır.",
+          "onFailure": "Kapı aralık kalır. Bundan sonra kıyıda her on ölümden birinde bir zil duyulacak."
+        }
+      ]
+    }
+  ],
+  "clocks": [
+    {
+      "id": "dugum",
+      "name": "Düğüm",
+      "advancesWhen": "Grup bir bölgeden öbürüne geçince ya da uzun bir dinlenme yapınca. Dokuzuncu günden on üçüncüye.",
+      "steps": [
+        "Ölüler sokağa alışıyor, sokak ölülere. İlk kez biri 'böyle daha iyi' diyor.",
+        "Ebe konuşuyor: doğum yok. Meydan ilk kez susuyor.",
+        "Unutulanlar kalkıyor. Şehirde her kapıya içeridekilerin adları yazılıyor.",
+        "Yaşayanlardan bazıları ağırlaşıyor: bırakamadıkları ölünün sesini kendi ağızlarıyla söylüyorlar.",
+        "Kesilen ekin solmuyor, kesilen et pişmiyor. Ateş var, hiçbir şey bitmiyor.",
+        "Düğüm Dokumahane'de atmaya başlıyor. Kıyıda herkes aynı kalp sesini duyuyor.",
+        "On ikinci gece. Yıldızlar yerinde ama hiçbiri batmıyor.",
+        "On üçüncü gün. Büyük Kesim."
+      ]
+    },
+    {
+      "id": "imzalar",
+      "name": "İmzalar",
+      "advancesWhen": "Kâtibiadil'e karışılmadan 'Düğüm' ilerlediğinde ya da biri onunla anlaştığında.",
+      "steps": [
+        "Ölü hatta kırk boş kalıp.",
+        "Soğuklukta bir sıra boşalıyor; Yusuf listesinden adları siliyor, eli gitmeyerek.",
+        "Meclis taslağı okuyor: 'Defin İşlerinin Devri Hakkında'.",
+        "Meydanda bir şube açılıyor. Kuyruk var.",
+        "Yeter sayı. Kançılaryanın kapısı tezgâha açılır."
+      ]
+    },
+    {
+      "id": "perihan",
+      "name": "Üç gün daha",
+      "advancesWhen": "Perihan'ın kapısına gelinip gidildiğinde ya da kule iki adım boyunca kendi hâline bırakıldığında.",
+      "steps": [
+        "Kulenin bahçesi bir gecede ormana dönüyor.",
+        "Perihan Makas'la ikinci kez deniyor: bir acıyı kesiyor. Bağcının yası gidiyor, sevgisi de.",
+        "Nilay annesine söylemeyi deniyor. Perihan o cümleyi kesiyor.",
+        "Kız konuşmayı bırakıyor. Kendi isteğiyle değil."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "perihan-biliniyor",
+      "description": "Makas'ı Perihan'ın aldığı biliniyor."
+    },
+    {
+      "id": "nilay-soyledi",
+      "description": "Nilay annesine öldüğünü söyledi."
+    },
+    {
+      "id": "makas-gonullu",
+      "description": "Perihan Makas'ı kendi isteğiyle verdi."
+    },
+    {
+      "id": "makas-alindi",
+      "description": "Makas Perihan'dan zorla ya da gizlice alındı."
+    },
+    {
+      "id": "rukneddin-aciga",
+      "description": "Rükneddin Bey'in cinayeti ve savaştaki payı ortaya çıktı."
+    },
+    {
+      "id": "ateskes",
+      "description": "Kızılboyun'da ateşkes ilan edildi."
+    },
+    {
+      "id": "kancilarya-kapandi",
+      "description": "Kâtibiadil'in kapısı kapandı."
+    },
+    {
+      "id": "ferman-anlasma",
+      "description": "Grup Ferman ile bir sözleşme yaptı."
+    },
+    {
+      "id": "veda-gecesi",
+      "description": "Ölülere bir veda gecesi verildi."
+    },
+    {
+      "id": "yeni-makasci",
+      "description": "Boş tabureye biri oturdu."
+    },
+    {
+      "id": "olumsuzluk",
+      "description": "Makas yok edildi ya da saklandı; ölüler konuşmaya devam ediyor."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "sogukluk",
+      "region": "sehir",
+      "when": "Soğukluktaki ölüler yangından kurtarıldığında ya da adsızlar yatıştırıldığında",
+      "description": "Yusuf'un verdiği temiz bir kefen: 'Lazım olmasın.'",
+      "xp": 3000,
+      "items": [
+        {
+          "index": "ring-of-warmth"
+        }
+      ]
+    },
+    {
+      "id": "merhumun-davasi",
+      "region": "sehir",
+      "when": "Cevdet Bey'in davası sonuçlandığında",
+      "description": "Merhumun kendi vasiyetiyle bıraktığı kasa. Taşındaki yıl da düzeltilir.",
+      "xp": 3000,
+      "gp": 1500
+    },
+    {
+      "id": "gecit",
+      "region": "sehir",
+      "when": "Rahibe Günnur'un sakladığı şey öğrenildiğinde",
+      "description": "Bel ipi ve ucunu tutacak bir el.",
+      "xp": 1500
+    },
+    {
+      "id": "ateskes",
+      "region": "kizilboyun",
+      "when": "Şafak taarruzu durduğunda",
+      "description": "İki ordunun da selam durduğu bir yürüyüş ve Albay'ın kendi kalkanı.",
+      "xp": 4500,
+      "items": [
+        {
+          "index": "shield-2"
+        }
+      ]
+    },
+    {
+      "id": "kirk-cukur",
+      "region": "kizilboyun",
+      "when": "İmzalatılan askerler geri alındığında",
+      "description": "Halil'in gelinciği. Solmuyor.",
+      "xp": 2500,
+      "items": [
+        {
+          "index": "periapt-of-wound-closure"
+        }
+      ]
+    },
+    {
+      "id": "kule",
+      "region": "sarnic",
+      "when": "Nilay'ın gerçeği söylendiğinde ya da Makas kuleden çıktığında",
+      "description": "Nilay'ın uçurtması ya da onun yerine geçen bir sessizlik.",
+      "xp": 5000
+    },
+    {
+      "id": "golge",
+      "region": "sarnic",
+      "when": "Bahçıvanın gölgesi geri dikildiğinde",
+      "description": "Bağlardan bir şişe ve Makas'ın nasıl tutulacağı.",
+      "xp": 1500,
+      "items": [
+        {
+          "index": "potions-of-healing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "kancilarya",
+      "region": "kancilarya",
+      "when": "Kançılarya kapandığında ya da temiz bir anlaşma yapıldığında",
+      "description": "Ferman'ın dolmakalemi. Yalan yazmaz.",
+      "xp": 5000,
+      "gp": 2000,
+      "items": [
+        {
+          "index": "mantle-of-spell-resistance"
+        }
+      ]
+    },
+    {
+      "id": "karsi-yaka",
+      "region": "dokumahane",
+      "when": "Grup yaşayan insanlar olarak karşı yakaya geçtiğinde",
+      "description": "Bekir'in hiç yakmadığı kibrit.",
+      "xp": 3000
+    },
+    {
+      "id": "kesim",
+      "when": "Ölümün nasıl geri geleceğine ya da gelmeyeceğine karar verilip bu karar uygulandığında",
+      "description": "Tezgâhtan bir iplik: kendi ipliğiniz değil, ama size uzatılmış.",
+      "xp": 9000,
+      "items": [
+        {
+          "index": "cloak-of-displacement"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "veda-gecesi",
+      "title": "Veda gecesi",
+      "when": "Makas geri verilir ve ölülere bir gece tanınırsa.",
+      "outcome": "Kıyının bütün evlerinde o gece ışık yanar. Sofralar kurulur, borçlar silinir, iki ordu aynı ateşin başında oturur. Sabaha karşı sesler birer birer kesilir. İlk bebek gün doğarken ağlar.",
+      "sets": [
+        "veda-gecesi"
+      ],
+      "followUp": "Yusuf defterini kapatır ve uyur."
+    },
+    {
+      "id": "yeni-makasci",
+      "title": "Boş tabure",
+      "when": "Biri Makasçı'nın yerine oturursa.",
+      "outcome": "Kesim yeniden tek tek, yüzüne bakılarak yapılır. Oturan kişi kıyıda bir daha görülmez; ama ölenlerin yakınları, son anda odada tanıdık birinin olduğunu söyler.",
+      "sets": [
+        "yeni-makasci"
+      ],
+      "followUp": "Çulha'ya sorulacak bir soru daha kaldı: Süresi ne kadar?"
+    },
+    {
+      "id": "buyuk-kesim",
+      "title": "Kesilen acımaz",
+      "when": "Sükût bütün düğümü keserse.",
+      "outcome": "Her şey bir nefeste biter. Meydanda dört yüz yaşayan da yere oturur. O günün adı kıyıda konmaz; takvimde bir boşluk bırakılır.",
+      "followUp": "Sükût dört yüz kapıya tek tek gider. Kimse ona kapı açmaz, o yine de gider."
+    },
+    {
+      "id": "kancilarya",
+      "title": "Tarifeye tabidir",
+      "when": "Ölümün idaresi Kâtibiadil'e geçerse.",
+      "outcome": "Ölüm yeniden başlar; düzenli, saatinde, makbuzlu. On kişiden biri başka bir kapıdan girer. Kimse hangisi olduğunu önceden bilmez, küçük puntoda yazar.",
+      "sets": [
+        "ferman-anlasma"
+      ],
+      "followUp": "Bir gün grubun birine sıra numarası gelir."
+    },
+    {
+      "id": "susmayan-dunya",
+      "title": "Kimse gitmiyor",
+      "when": "Makas yok edilir ya da geri verilmezse.",
+      "outcome": "Ölüler kalır. Çocuk doğmaz. Şehirler dedelerle dolar, sonra dedelerin dedeleriyle. İlk yıl güzeldir. Perihan kulenin saatlerini kırar.",
+      "sets": [
+        "olumsuzluk"
+      ],
+      "followUp": "Dokumahane'nin kapısı bir gün içeriden çalınır."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+# better-sqlite3 ships prebuilt binaries (including win32-x64); it is left out on
+# purpose so pnpm does not try to compile it with node-gyp.
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  - better-sqlite3
+  - protobufjs

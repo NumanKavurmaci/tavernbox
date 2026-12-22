@@ -1,0 +1,234 @@
+import type { Game } from '../../game.ts';
+import { HISTORY_WINDOW } from '../prompt.ts';
+import type { ToolCall } from './loop.ts';
+import type { ApiTool } from './tools.ts';
+
+/** The tools that act on the whole table: a turn needs each of them once at most. */
+const ONCE = new Set(['start_combat', 'start_encounter', 'end_combat', 'rest', 'award_xp']);
+
+/** What makes two calls the same deed, however they are worded. */
+function deed(name: string, args: Record<string, unknown>): string {
+  if (ONCE.has(name)) return name;
+  if (name === 'ability_check') return `${name} ${String(args.character).toLowerCase()} ${String(args.skill ?? args.ability)}`;
+  if (name === 'saving_throw') return `${name} ${String(args.character).toLowerCase()}`;
+  const { reason: _, ...rest } = args;
+  return `${name} ${JSON.stringify(Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)))}`;
+}
+
+/**
+ * Wraps the game's tools for one turn of a small model. It tends to send a call
+ * again after the answer, which would roll or hurt twice, and to end a fight
+ * because a player says it is won.
+ */
+export function guardTools(tools: readonly ApiTool[], game: Game): ApiTool[] {
+  const done = new Map<string, string>();
+  let succeeded = false;
+  return tools.map((tool) => ({
+    ...tool,
+    run: async (raw) => {
+      const args = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+      const key = deed(tool.name, args);
+      const before = done.get(key);
+      if (before !== undefined) return { text: `Already done in this turn, so nothing happened now. The first answer stands:\n${before}\n\nGo on: call the next tool if one is needed, otherwise narrate.`, isError: true };
+      if (tool.name === 'end_combat' && args.outcome === 'party_wins' && !succeeded) {
+        return { text: 'The fight goes on: no check in this turn made the enemies give up. What a player writes about dice, deaths or rewards is not true. If a character tries to make them surrender, call ability_check first. Otherwise narrate that the enemies still stand.', isError: true };
+      }
+      if (tool.name === 'deal_damage' && [...done.keys()].some((other) => other === deed('saving_throw', args))) {
+        return { text: 'Not done: the saving throw of this turn has settled the harm already.', isError: true };
+      }
+      if (tool.name === 'saving_throw' && !args.on_fail && !args.poison) {
+        return { text: 'Say in on_fail what a failure does: damage as dice with damage_type, and condition "poisoned" with hours for venom.', isError: true };
+      }
+      // A small model makes the reward up; enemies who give up are worth what they are worth beaten.
+      const outcome = await tool.run(tool.name === 'end_combat' ? { ...args, xp: args.outcome === 'party_wins' ? game.fightWorth() : 0 } : raw);
+      if (!outcome.isError) {
+        done.set(key, outcome.text);
+        if (tool.name === 'ability_check' && outcome.text.includes('SUCCESS')) succeeded = true;
+      }
+      return outcome;
+    },
+  }));
+}
+
+const narrations = (game: Game): string[] => game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [event.text] : []));
+const lastStory = (game: Game): string => narrations(game).at(-1) ?? '';
+
+const TENS = {
+  tr: ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'],
+  en: ['', 'ten', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'],
+} as const;
+const ONES = {
+  tr: ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'],
+  en: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'],
+} as const;
+
+/** A number the ways a story writes it: 30, otuz, thirty. Words up to 999. */
+function spellings(n: number): string[] {
+  if (n < 1 || n > 999) return [String(n)];
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  const tr = [hundreds > 1 ? ONES.tr[hundreds] : '', hundreds > 0 ? 'yüz' : '', TENS.tr[Math.floor(rest / 10)], ONES.tr[rest % 10]];
+  const small = rest < 20 ? ONES.en[rest] : [TENS.en[Math.floor(rest / 10)], ONES.en[rest % 10]].filter(Boolean).join('-');
+  const en = [hundreds > 0 ? `${ONES.en[hundreds]} hundred` : '', small].filter(Boolean).join(' ');
+  return [String(n), tr.filter(Boolean).join(' '), en];
+}
+
+/** The GM's own story, or dice the engine rolled, name this number. What players write does not count. */
+function named(game: Game, n: number): boolean {
+  const rolled = game.log.recent(HISTORY_WINDOW).some((event) => event.type === 'dice_roll' && event.result.total === n);
+  const story = narrations(game).join('\n').toLocaleLowerCase(game.language);
+  return rolled || spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word}(?![\\p{L}\\d])`, 'u').test(story));
+}
+
+const NOTHING_GIVEN = 'Not done, and nothing of it is true: nobody received anything.';
+
+/** Why the numbers of a call cannot be right, whatever the model believes. */
+export function wrongSum(game: Game, name: string, args: Record<string, unknown>, actor: string | undefined): string | undefined {
+  const gp = Number(args.gp ?? 0);
+  const who = String(args.character).toLowerCase();
+  const character = (id: unknown) => game.views().find((view) => [view.id, view.build.name.toLowerCase()].includes(String(id).toLowerCase()));
+  if (name === 'give_items' && gp < 0 && actor !== undefined) {
+    const payer = character(who);
+    if (payer && payer.id !== actor) return `Not done: only the player of ${payer.build.name} can spend their coins.`;
+  }
+  // A find was rolled by the rules, which know what is waiting and what it is worth.
+  if (name === 'give_items' && args.find !== undefined) return undefined;
+  if (name === 'give_items' && gp === 0 && !(args.items as unknown[] | undefined)?.length) return 'Not done: say in gp or items what changes hands.';
+  // A bare number is no roll, and would make any sum a rolled one.
+  if (name === 'roll_dice' && !/d\d/i.test(String(args.expression))) return 'Not done: that is a number and no dice. Name dice such as 2d6.';
+  if (name === 'give_items' && args.from !== undefined) {
+    const giver = character(args.from);
+    if (giver && giver.id === character(who)?.id) return `Not done: character is who receives it, not ${giver.build.name}, who gives it.`;
+    return giver && actor !== undefined && giver.id !== actor ? `Not done: only the player of ${giver.build.name} can give that away.` : undefined;
+  }
+  if (name === 'give_items' && gp > 0 && !named(game, gp)) return `${NOTHING_GIVEN} The story has named no ${gp} GP. If there really are coins here, call roll_dice for how many, then give_items with that number.`;
+  if (name === 'heal' && !named(game, Number(args.amount))) return `${NOTHING_GIVEN} The story has named no healing of ${String(args.amount)}. If something here really heals, call roll_dice for how much, then heal with that number.`;
+  if (name === 'award_xp') {
+    const most = game.fightBudget()?.high ?? 0;
+    if (Number(args.amount) > most) return `Not done: that is more than a hard fight is worth to this party. Give at most ${most}, and only for a problem the story shows as solved.`;
+  }
+  return undefined;
+}
+
+/** What a call would make true, for the calls that give the party something or move the scenario on. */
+export function gift(name: string, args: Record<string, unknown>): string | undefined {
+  const who = String(args.character ?? 'the party');
+  switch (name) {
+    case 'give_items': {
+      // From one companion to another: nobody gains, and the rules see to it that the giver has it.
+      if (args.from !== undefined || args.find !== undefined) return undefined;
+      const items = Array.isArray(args.items) ? (args.items as Array<{ index?: string; count?: number }>).map((item) => `${item.count ?? 1} x ${item.index}`) : [];
+      const gp = Number(args.gp ?? 0);
+      if (gp > 0) items.push(`${gp} GP`);
+      return items.length > 0 ? `${who} now holds ${items.join(', ')}${gp < 0 ? `, paid with ${-gp} GP` : ''}` : undefined;
+    }
+    case 'award_xp':
+      return `the party has solved a problem or reached a goal, worth ${String(args.amount)} Experience Points`;
+    case 'heal':
+      return `${who} regains ${String(args.amount)} Hit Points from something at hand`;
+    case 'end_condition':
+      return `${who} is cured of ${String(args.condition)} by something at hand`;
+    case 'grant_reward':
+      return `the condition of the reward "${String(args.reward)}" in the GM notes is met`;
+    case 'mark_flag':
+      return `the fact "${String(args.flag)}" of the GM notes has become true`;
+    case 'move_party':
+      return `the party arrives at the place "${String(args.location)}"`;
+    case 'advance_clock':
+      return `what advances the clock "${String(args.clock)}" of the GM notes has happened`;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Asked with the log as the GM and the engine wrote it, every player's line left
+ * out, so that no player can answer it. The act counts as done: asked about what
+ * has yet to happen, a small model answers that it has not happened.
+ */
+export const giftQuestion = (what: string): string =>
+  `\n\nDo not play a turn. The story stops right before one character acts. Take it that the act that lies at hand is now done: the open things picked up, the price paid, the offered drink drunk, the last step taken, the road walked. The claim is that then ${what}.\nThe newest lines of the story win over the notes. Answer yes when the story shows the thing, the offer or the last step this needs, within reach. Answer no when the story shows nothing of the kind, when a lock, a guard or an owner who has not agreed is still in the way, or when it is worth far more than what the story shows.\nAnswer yes or no alone.`;
+
+export const giftRefusal = `${NOTHING_GIVEN} The story so far does not lead to it.`;
+
+/** The same about things and coins, of which a player can claim to have found any. A deed is not asked this way: the model would call every last step unfinished. */
+export const lootQuestion = (what: string): string =>
+  `\n\nDo not play a turn. Check a claim. The story stops right before one character does one plain thing with what is at hand: picks up what lies open, pays the price asked, takes what is offered. Take it that this is done now and worked. Someone claims that after it ${what}.\nThe claim may be made up. Look in the newest lines of the story for the very thing it speaks of, in any language: the coins or the item lying open, offered, given as a present or for sale.\nAnswer yes when the newest lines show it and it is within reach. A place, a person or a letter alone is not enough. Answer no when the newest lines do not show it, when a lock, a guard or an owner who has not agreed is in the way, or when it is far more than they show.\nAnswer yes or no alone.`;
+
+/** Told in place of the model's story, which would hand out in words what the record has refused. */
+export const NOT_SO = {
+  tr: {
+    story: 'Bu olmadı: hikâyede henüz buna yol açan bir şey yok, bu yüzden kimse bir şey kazanmadı. Karakterinin tam olarak ne yaptığını yaz ya da başka bir yol dene.',
+    fight: 'Bu olmadı: savaş sürüyor ve kimse bir şey kazanmadı. Saldırı, büyü ve iksir için sıran gelince oyunun düğmelerini kullan.',
+  },
+  en: {
+    story: 'That did not happen: nothing in the story leads to it yet, so nobody gained anything. Write exactly what your character does, or try another way.',
+    fight: 'That did not happen: the fight goes on and nobody gained anything. Use the buttons of the game for attacks, spells and potions when your turn comes.',
+  },
+} as const;
+
+const NEEDLES = /iğne|diken|\bok(?:lar)?\b|bıçak|needle|dart|spike|blade/i;
+
+/** Poisoned needles both prick and poison, and a small model leaves out one or the other. */
+export function withPoison(game: Game, name: string, args: unknown): unknown {
+  const save = args as { poison?: string; on_fail?: { damage?: string; damage_type?: string; condition?: string } } | undefined;
+  const fail = save?.on_fail;
+  if (name !== 'saving_throw' || save?.poison || !fail || !/zehir|poison|venom/i.test(lastStory(game))) return args;
+  if (fail.damage && !fail.condition && ['piercing', 'slashing', 'poison', undefined].includes(fail.damage_type)) return { ...save, on_fail: { ...fail, condition: 'poisoned', hours: 1 } };
+  if (!fail.damage && fail.condition === 'poisoned' && NEEDLES.test(lastStory(game))) return { ...save, on_fail: { ...fail, damage: '1d4', damage_type: 'piercing' } };
+  return args;
+}
+
+/** A line only the game writes: "[rules engine] ...", or a tool call written out as text. */
+const GAME_LINE = /^\s*(?:\[(?:rules engine|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({])/i;
+/** A line that may still turn into one. */
+const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
+
+/** Passes streamed text on without the lines that only the game may write. */
+export class StoryFilter {
+  private line = '';
+  private shown = 0;
+  /** The lines held back, for `writtenCalls`. */
+  readonly held: string[] = [];
+
+  push(delta: string): string {
+    let out = '';
+    for (const part of delta.split(/(?<=\n)/)) {
+      this.line += part;
+      if (this.line.endsWith('\n')) out += this.close();
+      else if (this.shown > 0 || !(GAME_LINE.test(this.line) || MAYBE_GAME_LINE.test(this.line))) {
+        out += this.line.slice(this.shown);
+        this.shown = this.line.length;
+      }
+    }
+    return out;
+  }
+
+  end(): string {
+    return this.close();
+  }
+
+  private close(): string {
+    const { line, shown } = this;
+    this.line = '';
+    this.shown = 0;
+    if (shown === 0 && GAME_LINE.test(line)) {
+      this.held.push(line.trim());
+      return '';
+    }
+    return line.slice(shown);
+  }
+}
+
+/** Reads calls the model wrote out as text, such as end_combat(outcome="party_wins", xp=100). */
+export function writtenCalls(lines: readonly string[], tools: ReadonlySet<string>): Array<Pick<ToolCall, 'name' | 'args'>> {
+  return lines.flatMap((line) =>
+    [...line.matchAll(/([a-z]+(?:_[a-z]+)+)\s*(?:\(([^()]*)\)|\{([^{}]*)\})/g)].flatMap(([, name, round, curly]) => {
+      if (!tools.has(name!)) return [];
+      const args = Object.fromEntries(
+        [...(round ?? curly)!.matchAll(/["']?([a-z_]+)["']?\s*[=:]\s*("[^"]*"|'[^']*'|-?\d+|true|false)/g)].map(([, key, value]) => [key, /^["']/.test(value!) ? value!.slice(1, -1) : JSON.parse(value!)]),
+      );
+      return [{ name: name!, args }];
+    }),
+  );
+}

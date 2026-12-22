@@ -1,0 +1,36 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Anahtarlar ve ayarlar: yalnız .env.example dosyaları depoya girer.
+.env
+.env.*
+!.env.example
+*.env
+.env.example.*
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+.vercel/
+.claude/settings.local.json
+
+# Kayıtlar, hesaplar, yedekler, günlükler ve indirilen araçlar.
+data/
+!apps/**/data/
+!packages/**/data/
+*.db
+*.db-*
+
+# Eski sürümler, denemeler ve aday görseller.
+_eski*/
+_gm-token-tasarrufu/
+_yedek*
+*.eski
+.scene-candidates*/
+
+# Diyagramın tarayıcıdan kaydedilmiş kopyası (aslı docs/sistem-diyagrami.html).
+docs/system diagramhtml*

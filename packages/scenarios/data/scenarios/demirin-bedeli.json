@@ -1,0 +1,500 @@
+{
+  "id": "demirin-bedeli",
+  "title": "Demirin Bedeli",
+  "teaser": "Bozkaya Ocağı'nın dwarf'ları iki yüz yıl önce bir fire giant'tan sönmeyen bir kor ödünç aldı. Vade doldu. Dev geldi, ocağın yedi körükçüsünü rehin aldı ve dağın içinde gece gündüz bir şey dövüyor. Dağ her çekiç darbesinde titriyor.",
+  "levels": { "min": 9, "max": 10 },
+  "estimatedMinutes": 130,
+  "tags": ["dağ", "dev", "ateş", "borç"],
+  "premise": "Közhan adlı fire giant alacaklı ama asıl derdi borç değil. Dağın altındaki ateş damarı, Kırık Diş'in uyuyan yanardağının kalbi, uyanıyor. Közhan'ın ataları o kalbi bir zincirle bağlamıştı; zincirin halkaları eskidi ve yenisini dövmek için ödünç verdiği kora, Bozkaya'nın büyük örsüne ve yedi usta körükçüye ihtiyacı var. Kor ise ortada yok: Bozkaya'nın Thane'i Madenşah onu yirmi yıl önce Tuzkapı'ya, ocağın borçlarını kapatmak için gizlice sattı ve yerine sıradan bir ateş koydu. Közhan bunu ocağa girdiği gün anladı; korsuz zincir tutmuyor ve dev gururundan 'aldatıldım' diyemiyor, yalnızca daha hızlı dövüyor. Üçüncü bir taraf, ateş damarından çıkan salamander Kor Elçisi, zincirin hiç tamamlanmamasını istiyor: dağ patlarsa halkı yüzeye çıkacak. Thane grubu 'devi öldürüp körükçüleri kurtarmaları' için tutuyor ve satılmış kordan söz etmiyor.",
+  "guidance": [
+    "Sıcağı sürekli hissettir: kızaran zırh tokaları, kuruyan boğaz, uzaktan gelen çekiç sesi. Her darbede tavandan toz dökülür.",
+    "Közhan kaba, sabırsız ve gururludur ama yalancı değildir. İşini bölenle konuşmaz; işine yardım edenle konuşur. Ona 'usta' diye seslenen biriyle çıraklarına davrandığı gibi sert ama adil konuşur.",
+    "Thane Madenşah kötü bir yönetici değil, köşeye sıkışmış bir yönetici. Koru sattığını kabul etmek tahtını kaybetmek demek.",
+    "Kor Elçisi yalan söylemez ama eksik söyler: 'Dev dağı zincire vuruyor' der, zincirin neyi tuttuğunu söylemez.",
+    "Fire giant ile açık dövüş çok ağırdır ve kazanılsa bile zinciri kimse tamamlayamaz. Tek ya da iki oyuncuyla Közhan'ı konuşmaya açık oynat ve salamander baskınını küçült."
+  ],
+  "start": {
+    "location": "bozkaya-kapisi",
+    "opening": "Güm. Bozkaya Ocağı'nın büyük salonunda tavandan ince bir toz iniyor. Yüz kadar Dwarf ayakta, sessiz; duvar boyunca sıralanmış ocakların hepsi soğuk, hiçbir örs çalışmıyor. Güm. Tahtın basamağına yedi deri önlük katlanıp konmuş, her birinin üstünde bir çift eldiven. Yaşlı Thane, zırhını kuşanmış, önlüklerin yanından size iniyor. 'Yedi körükçüm,' diyor. 'Aşağıda, onun ateşinin başında, yedi gündür uykusuz. Devin başını getirin; altın isterseniz altın, demir isterseniz ağırlığınızca demir.' Toz sakalına yağıyor, silkelemiyor. Güm.",
+    "hooks": [
+      "Thane Madenşah devin başına karşılık dört bin altın ve ocağın en iyi zırhını vadediyor.",
+      "Rehin körükçülerden biri karakterlerden birinin akrabası, ustası ya da eski silah arkadaşı.",
+      "Kıyı kasabalarında yer sarsıntıları başladı; Fenerciler Loncası nedenini öğrenmek için adam gönderiyor.",
+      "Tuzkapılı bir koleksiyoncu, 'dwarf işi sönmeyen bir kor' için söylenenleri doğrulatmak istiyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "bozkaya",
+      "name": "Bozkaya Ocağı",
+      "goal": "Körükçülerin kurtulması, devin gitmesi, ocağın onurunun korunması.",
+      "methods": "Kiralık kahramanlar, kapalı kapılar, sessizlik.",
+      "leverage": "Ocağın ustaları gerçeği öğrenirse Thane'i dinlemez, zinciri tamamlamak için aşağı kendileri iner."
+    },
+    {
+      "id": "kozhan-ocagi",
+      "name": "Közhan ve çırakları",
+      "goal": "Dağın kalbini tutan zinciri yenilemek.",
+      "methods": "Rehin, zor, durmaksızın iş. Azer çırakları ona gönüllü hizmet eder.",
+      "leverage": "Közhan'ın istediği kor: nerede olduğunu öğrenirse ya da yerine geçecek bir ateş bulunursa rehineleri bırakır."
+    },
+    {
+      "id": "kor-halki",
+      "name": "Kor halkı",
+      "goal": "Zincirin kopması ve ateş damarının yüzeye çıkması.",
+      "methods": "Zincir halkalarını aşındırmak, körükçüleri kaçırtmak, kahramanları deve karşı kışkırtmak.",
+      "leverage": "Sayıları az; dağ patlamadan yüzeye çıkamazlar. Közhan'dan korkarlar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "madensah",
+      "name": "Thane Madenşah",
+      "role": "Bozkaya Ocağı'nın Thane'i.",
+      "appearance": "Sakalı kemerine değen, bir gözü döküm kazasında kararmış yaşlı bir Dwarf. Tacı sade bir demir halka.",
+      "voice": "Ağır, ölçülü. Yalan söylerken sakalını sıvazlar.",
+      "line": "Kor nişinde, her zamanki yerinde. (Sakalını sıvazlar.) Siz devle ilgilenin.",
+      "wants": "Halkını ve sırrını aynı anda kurtarmak.",
+      "fears": "Koru sattığının ocakta duyulması.",
+      "secret": "Sönmeyen Kor'u yirmi yıl önce Tuzkapılı tüccar Külrenk'e sattı. Satış senedi taht odasındaki kasada. Kor hâlâ Külrenk'in konağında, bir süs ocağında yanıyor.",
+      "knows": [
+        "Borcun gerçek olduğunu ve vadenin dolduğunu.",
+        "Devin ne dövdüğünü bilmediğini; sormadı.",
+        "Büyük örse inen eski körükçü tünelini."
+      ],
+      "faction": "bozkaya",
+      "location": "bozkaya-kapisi",
+      "statBlock": "guard-captain"
+    },
+    {
+      "id": "kozhan",
+      "name": "Közhan",
+      "role": "Alacaklı fire giant; zincir ustası.",
+      "appearance": "Kömür karası tenli, sakalı kor gibi yanan, önlüğü ejderha derisinden bir dev. Elinde bir ev kapısı büyüklüğünde bir çekiç.",
+      "voice": "Kısa, buyurgan. İşini bölmeden, omzunun üstünden konuşur. Kızınca sesi alçalır.",
+      "line": "Tut. Vur. Soğutma! ...Siz ne istiyorsunuz? Çabuk söyleyin, demir beklemez.",
+      "wants": "Zinciri dağ uyanmadan bitirmek.",
+      "fears": "Atalarının işini bitiremeyen usta olarak anılmak.",
+      "secret": "Kor'un sahte olduğunu biliyor. Küçük halkın onu kandırdığını söylemek ona ölümden ağır geliyor; bu yüzden olmayacak bir ateşle dövmeyi sürdürüyor.",
+      "knows": [
+        "Dağın kalbinin neden ve nasıl bağlandığını.",
+        "Zincirin üç halkasının eksik olduğunu ve sıradan ateşte dövülen halkanın tutmadığını.",
+        "Ateş damarından bir şeylerin çıkıp halkaları kemirdiğini."
+      ],
+      "faction": "kozhan-ocagi",
+      "location": "buyuk-ors",
+      "statBlock": "fire-giant"
+    },
+    {
+      "id": "korukcubasi",
+      "name": "Körükçübaşı Körük",
+      "role": "Rehin yedi körükçünün başı.",
+      "appearance": "Kolları ağaç gövdesi gibi, yüzü isten kapkara, gözleri uykusuzluktan kan çanağı bir Dwarf.",
+      "voice": "Boğuk, öfkeli, işinin ehli. Deve 'usta' der ve bundan utanmaz.",
+      "line": "Usta haklı, ateş zayıf. Onu sevmem, ama işi biliyor. Körüğü bırakırsam dağ konuşur, anladın mı?",
+      "wants": "Bu işin doğru dürüst bitmesi.",
+      "fears": "Zincir tutmazsa olacaklar: aşağıyı gördü.",
+      "knows": [
+        "Devin kimseye el kaldırmadığını; yalnızca çalıştırdığını.",
+        "Ocaktaki ateşin 'yanlış' olduğunu: eski körükçüler Kor'un sesinin farklı olduğunu anlatırdı.",
+        "Devin her gece aşağıya, kalbe inip zinciri yokladığını ve her seferinde daha asık suratla döndüğünü."
+      ],
+      "faction": "bozkaya",
+      "location": "buyuk-ors",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "kor-elcisi",
+      "name": "Kor Elçisi",
+      "role": "Ateş damarından çıkan salamander; kor halkının sözcüsü.",
+      "appearance": "Belinden aşağısı yılan, yukarısı kızgın demir renginde bir savaşçı. Mızrağının ucu hiç soğumaz.",
+      "voice": "Çıtırtılı, tatlı dilli. Herkese 'kardeş' der.",
+      "line": "Ah, kardeş, neden terliyorsun? Yakında herkes bizim kadar rahat edecek burada.",
+      "wants": "Zincirin kopması.",
+      "fears": "Közhan'ın çekici.",
+      "secret": "Dağ patlarsa kendi halkı yüzeye çıkar, ama Bozkaya'dan ve vadideki köylerden geriye bir şey kalmaz. Bunu biliyor ve umursamıyor.",
+      "knows": [
+        "Zincirin hangi halkalarının zayıf olduğunu.",
+        "Devin ateşinin sahte olduğunu: 'O kor burada değil kardeş, kokusunu alırdım.'",
+        "Kalbe inen lav köprüsünü."
+      ],
+      "faction": "kor-halki",
+      "location": "lav-koprusu",
+      "statBlock": "salamander"
+    },
+    {
+      "id": "tunc-parmak",
+      "name": "Tunç Parmak",
+      "role": "Közhan'ın baş çırağı; azer.",
+      "appearance": "Pirinç tenli, saçı ve sakalı alev, sesi körük gibi bir azer.",
+      "voice": "Ağırbaşlı ve gururlu. Ustası hakkında kötü söz duymaz.",
+      "line": "Ustam bin zincir dövdü, biri kopmadı. Bir daha 'canavar' de, dışarıda konuşalım.",
+      "wants": "Ustasının işinin tamamlanması.",
+      "knows": [
+        "Zincirin neyi tuttuğunu ve kopunca ne olacağını.",
+        "Ustasının sahte ateşi bildiğini ve sustuğunu.",
+        "Gerçek kor getirilirse üç halkanın bir gecede dövülebileceğini."
+      ],
+      "faction": "kozhan-ocagi",
+      "location": "korukcu-tuneli",
+      "statBlock": "azer-sentinel"
+    }
+  ],
+  "locations": [
+    {
+      "id": "bozkaya-kapisi",
+      "name": "Bozkaya'nın büyük salonu",
+      "scene": "dwarf-hall",
+      "description": "Dağın içine oyulmuş, sütunları örs biçiminde yontulmuş bir salon. Ocaklar soğuk; dwarf'lar yine de alışkanlıkla ellerini onlara doğru uzatıp geri çekiyor. Her çekiç darbesinde duvardaki kalkanlar şıngırdıyor. Uçta demir bir taht, arkasında da demir kepenkle kapatılmış bir niş var. Salondakiler o kepenge bakmıyor.",
+      "gmNotes": "Thane ve ocağın ustaları burada. Niş, Kor'un asıl yeriydi; Thane 'güvenlik için aşağı indirildi' der. Satış senedi taht odasında.",
+      "features": [
+        {
+          "id": "kapali-nis",
+          "name": "Kepenkli niş",
+          "description": "Tahtın arkasında, üstünde alev kabartması olan demir bir kepenk.",
+          "hidden": "Nişin taşı soğuk ve isi yirmi yıllık. İçinde uzun zamandır hiçbir şey yanmamış. Kepenk menteşelerindeki pas da aynı yaşta.",
+          "check": {
+            "purpose": "Nişin ne zamandır boş olduğunu anlamak",
+            "skill": "investigation",
+            "alternatives": ["perception", "history"],
+            "dc": 15,
+            "onSuccess": "Kor'un dev gelmeden çok önce, yıllar önce buradan alındığını anlarlar.",
+            "onFailure": "Thane'in açıklamasını makul bulurlar."
+          }
+        },
+        {
+          "id": "taht-kasasi",
+          "name": "Taht odasındaki kasa",
+          "description": "Thane'in özel odasında, taşa gömülü bir demir kasa.",
+          "hidden": "İçinde Tuzkapılı tüccar Külrenk ile yapılmış satış senedi var: 'Sönmeyen Kor, on iki bin altın karşılığı.'",
+          "check": {
+            "purpose": "Kasayı açmak ya da Thane'den senedi almak",
+            "skill": "sleight-of-hand",
+            "alternatives": ["persuasion", "intimidation"],
+            "dc": 16,
+            "onSuccess": "Senet ellerindedir: Kor'un nerede olduğu ve kimin sattığı artık kanıtlı.",
+            "onFailure": "Kasa açılmaz ya da Thane inkâr eder; muhafızlar grubu yakından izlemeye başlar."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "korukcu-tuneli", "description": "Salonun altından inen eski körükçü tüneli." }
+      ]
+    },
+    {
+      "id": "korukcu-tuneli",
+      "name": "Körükçü tüneli",
+      "scene": "tunnel",
+      "description": "Duvarları isten kararmış, dik inen bir tünel. Tavandaki deri borular ağır ağır şişip iniyor, zeminde raylar ve devrilmiş kömür arabaları var. Aşağı indikçe hava ısınıyor, dil demir tadı alıyor. Yolun yarısında kızıl aydınlığın önünde alev saçlı nöbetçiler duruyor.",
+      "gmNotes": "Azer çıraklar burayı tutar. Düşman değiller ama ustalarının işini bölecek kimseyi geçirmezler. Tünelden bir yan kol lav köprüsüne açılır.",
+      "features": [
+        {
+          "id": "atilmis-halkalar",
+          "name": "Atılmış zincir halkaları",
+          "description": "Tünelin kenarına yığılmış, her biri araba tekerleği büyüklüğünde çatlak demir halkalar.",
+          "hidden": "Halkalar kusursuz dövülmüş ama içleri gevrek: yeterince sıcak olmayan bir ateşte dövülmüşler. Usta işçilik, yanlış ateş.",
+          "check": {
+            "purpose": "Halkaların neden çatladığını anlamak",
+            "skill": "investigation",
+            "alternatives": ["arcana", "history"],
+            "dc": 14,
+            "onSuccess": "Devin ateşinin bu iş için yetersiz olduğunu ve bunu bilerek sürdürdüğünü anlarlar.",
+            "onFailure": "Yalnızca devin başarısız olduğunu görürler."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "bozkaya-kapisi", "description": "Tünelden yukarı, büyük salona." },
+        { "to": "buyuk-ors", "description": "Aşağıda kızıl ışığın geldiği dev kemer.", "obstacle": "Azer nöbetçiler yol vermeden geçilmez." },
+        { "to": "lav-koprusu", "description": "Yan duvarda, sıcak havanın üflediği dar bir yarık." }
+      ]
+    },
+    {
+      "id": "buyuk-ors",
+      "name": "Büyük örs",
+      "scene": "forge-hall",
+      "description": "Tavanı görünmeyen bir dökümhane. Ev büyüklüğünde bir örsün başında dev çalışıyor; her darbede kıvılcım yağıyor ve ses göğüste duyuluyor. Yedi Dwarf körüklerin kollarına asılmış. Zincirli değiller, ayakta uyuyup yine de ritmi kaçırmıyorlar. Örsten çıkan kalın bir zincir yerdeki kuyudan aşağı iniyor. Ocaktaki ateş sarı ve dumanlı.",
+      "gmNotes": "Közhan burada. Rehineler zincirli değil; kaçarlarsa ateş söner ve dev bunu ihanet sayar. Kuyu dağın kalbine iner.",
+      "features": [
+        {
+          "id": "sahte-ates",
+          "name": "Ocaktaki ateş",
+          "description": "Dev körüklerle beslenen kocaman bir kömür ateşi.",
+          "hidden": "Bu sıradan bir ateş. Sönmeyen Kor beyaz ve dumansız yanar, körük istemez. Yedi körükçünün gece gündüz çalışmasının tek nedeni, olmayan bir ateşin yerini tutmak."
+        }
+      ],
+      "exits": [
+        { "to": "korukcu-tuneli", "description": "Dev kemerden tünele." },
+        { "to": "lav-koprusu", "description": "Zincirin indiği kuyunun kenarından dolanan taş rampa." }
+      ]
+    },
+    {
+      "id": "lav-koprusu",
+      "name": "Lav köprüsü ve dağın kalbi",
+      "scene": "lava-cavern",
+      "description": "Tabanında turuncu bir göl ağır ağır kabaran bir mağara. Hava yüzü geriyor, metal tokalar ısınıyor. Doğal bir taş köprü gölün üstünden geçiyor. Ortada, lavın içinden çıkan kara bir kayaya kalın bir zincir üç kez dolanmış. Kayanın içinden, yürek atışı kadar düzenli, kör edici bir ışık vuruyor; her vuruşta zincir biraz geriliyor.",
+      "gmNotes": "Dağın kalbi burada. Zincirin üç halkası kopmak üzere. Kor Elçisi ve halkı köprünün altında pusuda; halkaları onlar kemiriyor.",
+      "features": [
+        {
+          "id": "zayif-halkalar",
+          "name": "İncelmiş halkalar",
+          "description": "Zincirin üç halkası ötekilerden ince ve kızıl.",
+          "hidden": "Halkalarda diş ve pençe izleri var: aşınma doğal değil, biri onları sıcakken kemirmiş.",
+          "check": {
+            "purpose": "Halkaların nasıl zayıfladığını anlamak",
+            "skill": "perception",
+            "alternatives": ["investigation", "nature"],
+            "dc": 14,
+            "onSuccess": "Zincirin sabote edildiğini ve bunu yapanın lavın içinde yaşadığını anlarlar.",
+            "onFailure": "Halkaların yalnızca eskidiğini düşünürler."
+          }
+        }
+      ],
+      "exits": [
+        { "to": "korukcu-tuneli", "description": "Dar yarıktan tünele." },
+        { "to": "buyuk-ors", "description": "Taş rampadan yukarı, örse." }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "zincir-dagi-tutuyor",
+      "text": "Dev bir silah değil, yanardağın kalbini bağlayan zincirin yeni halkalarını dövüyor.",
+      "pointsTo": "Devi öldürmek dağı patlatmak demek.",
+      "foundAt": ["korukcubasi", "tunc-parmak", "lav-koprusu", "kozhan"]
+    },
+    {
+      "id": "ates-sahte",
+      "text": "Ocaktaki ateş Sönmeyen Kor değil; sıradan ateşte dövülen halkalar tutmuyor.",
+      "pointsTo": "Asıl sorun borç değil, kayıp kor.",
+      "foundAt": ["korukcu-tuneli", "buyuk-ors", "korukcubasi", "kor-elcisi"]
+    },
+    {
+      "id": "kor-satildi",
+      "text": "Thane Madenşah, Kor'u yirmi yıl önce Tuzkapılı tüccar Külrenk'e sattı.",
+      "pointsTo": "Kor geri getirilebilir; ama Thane'in sırrı ortaya çıkar.",
+      "foundAt": ["bozkaya-kapisi", "madensah", "kozhan"]
+    },
+    {
+      "id": "halkalar-kemiriliyor",
+      "text": "Zincirin zayıf halkaları eskimedi, lavdan çıkan biri tarafından kemirildi.",
+      "pointsTo": "Dağın patlamasını isteyen üçüncü bir taraf var.",
+      "foundAt": ["lav-koprusu", "kozhan", "tunc-parmak"]
+    },
+    {
+      "id": "dev-susuyor",
+      "text": "Közhan aldatıldığını biliyor ama gururundan söyleyemiyor.",
+      "pointsTo": "Ona yüzünü kurtaracak bir yol sunan, onu müttefik yapar.",
+      "foundAt": ["tunc-parmak", "korukcubasi", "kor-elcisi"]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "cirak-nobeti",
+      "name": "Çırakların nöbeti",
+      "kind": "combat",
+      "location": "korukcu-tuneli",
+      "trigger": "Grup tünelden örse inmeye çalıştığında.",
+      "situation": "Azer çıraklar yolu keser: 'Usta çalışıyor.' Silah çekilmedikçe saldırmazlar ama geçirmezler de. Tunç Parmak konuşmaya açıktır; ustasına saygısızlık edenle konuşmaz.",
+      "zones": ["Tünel ağzı", "Kömür arabaları", "Dev kemer"],
+      "creatures": [
+        { "monster": "azer-sentinel", "name": "Azer çırak", "count": [2, 3, 2, 4], "zone": 1 },
+        { "monster": "fire-elemental", "name": "Ocak ateşi", "count": [0, 0, 1, 1], "zone": 2 }
+      ],
+      "tactics": "Omuz omuza durur, kızgın kalkanlarıyla iterler. Dar tünelde sayıları üstünlük sağlar. Yarısı düşerse kemere çekilip ustalarını çağırırlar.",
+      "otherWays": [
+        "Zincire yardım etmek için geldiklerini söylemek ve atılmış halkalardaki kusuru göstermek.",
+        "Tunç Parmak'a ustasının sahte ateşle dövdüğünü bildiklerini söylemek.",
+        "Yan yarıktan lav köprüsüne inip örse aşağıdan çıkmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Tunç Parmak'ı grubu ustasına götürmeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": ["insight", "history"],
+          "dc": 15,
+          "onSuccess": "Tunç Parmak grubu örse kendisi götürür ve ustasına 'işe yarar eller' diye tanıtır.",
+          "onFailure": "Çıraklar kalkan duvarını kapatır. Zorlanırsa dövüş çıkar."
+        }
+      ]
+    },
+    {
+      "id": "kopru-pususu",
+      "name": "Köprünün altındakiler",
+      "kind": "combat",
+      "location": "lav-koprusu",
+      "trigger": "Grup köprüye çıktığında ya da zincirin zayıf halkalarını incelediğinde.",
+      "situation": "Kor Elçisi önce konuşur: grubu 'dağı zincire vuran tiran'a karşı kışkırtmaya çalışır. Grup kanmazsa ya da halkalara yaklaşırsa halkı lavdan çıkar.",
+      "zones": ["Taş köprü", "Lav gölünün kıyısı", "Kalbin kayası"],
+      "creatures": [
+        { "monster": "salamander", "name": "Salamander", "count": [0, 1, 1, 2], "zone": 1 },
+        { "monster": "magmin", "name": "Magmin", "count": [4, 3, 4, 3], "zone": 0 }
+      ],
+      "tactics": "Köprüdekileri kuyruklarıyla sarıp lava çekmeye çalışırlar. Magmin'ler patlayarak ölür. Kor Elçisi düşerse ötekiler lava dalar ve bekler.",
+      "otherWays": [
+        "Kor Elçisi'ni Közhan'ın geldiğine inandırmak: hepsi kaçar.",
+        "Köprüyü hızla ve gizlice geçmek; lavın parıltısı göz alır.",
+        "Onlarla anlaşır gibi yapıp halkalardan uzak tutmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Kor Elçisi'nin neyi sakladığını sezmek",
+          "skill": "insight",
+          "alternatives": ["arcana", "nature"],
+          "dc": 15,
+          "onSuccess": "Zincir koparsa dağın patlayacağını ve bunun tam da onun istediği şey olduğunu anlarlar.",
+          "onFailure": "Elçi'nin anlattığı tutarlı görünür: dev bir zorba, zincir bir zulüm."
+        }
+      ],
+      "aftermath": "Kor halkı püskürtülürse halkalar artık kemirilmez; zincir birkaç gün daha dayanır."
+    },
+    {
+      "id": "ustanin-onunde",
+      "name": "Ustanın önünde",
+      "kind": "social",
+      "location": "buyuk-ors",
+      "trigger": "Grup büyük örse vardığında.",
+      "situation": "Közhan işini bırakmaz. Grubu bir süre izler, sonra tek soru sorar: 'Körük mü çekeceksiniz, yoksa yolumdan mı çekileceksiniz?' Rehineleri bırakması için tek yol, onlara ihtiyacı kalmaması: gerçek kor. Saldırıya uğrarsa çekici bırakmadan, öfkeyle değil bıkkınlıkla dövüşür.",
+      "zones": ["Dev kemer", "Körükler", "Örs ve kuyu"],
+      "creatures": [
+        { "monster": "fire-giant", "name": "Közhan", "count": [1, 1, 1, 1], "zone": 2, "notes": "Yalnızca saldırıya uğrarsa ya da körükçüler kaçırılırsa dövüşür." },
+        { "monster": "azer-sentinel", "name": "Azer çırak", "count": [0, 0, 0, 1], "zone": 1 }
+      ],
+      "tactics": "Önce saldıranı çekiçle kemere doğru savurur. Körükçülere zarar vermez. Canının yarısını yitirirse durur ve sorar: 'Beni öldürünce zinciri kim dövecek?'",
+      "otherWays": [
+        "Ateşin sahte olduğunu bildiğini, bunu kimseye söylemeden, yalnızca ona söylemek.",
+        "Kor'un nerede olduğunu söylemek ve getirmeyi önermek.",
+        "Körükçülerin gönüllü kalmasını sağlamak: rehine değil, yardımcı olurlarsa dev onlara usta gibi davranır.",
+        "Bir körüğün başına geçmek: iş üstünde konuşur."
+      ],
+      "checks": [
+        {
+          "purpose": "Közhan'ın gururunu incitmeden gerçeği konuşmak",
+          "skill": "persuasion",
+          "alternatives": ["insight", "history"],
+          "dc": 16,
+          "onSuccess": "Közhan çekici indirir. İlk kez durur. 'Getirin,' der. 'Üç gece. Sonra halkalar benden önce kopar.' Körükçülerin yarısını dinlenmeye yollar.",
+          "onFailure": "Közhan 'Küçük halk hep konuşur' der ve işine döner. Kanıt (senet, çatlak halka) gösterilirse deneme yinelenebilir."
+        }
+      ],
+      "aftermath": "Közhan ölürse zinciri tamamlayabilecek kimse kalmaz; saat iki adım birden ilerler."
+    },
+    {
+      "id": "uyanan-kalp",
+      "name": "Uyanan kalp",
+      "kind": "combat",
+      "location": "lav-koprusu",
+      "trigger": "Bir zincir halkası koptuğunda ya da saat üçüncü adıma geldiğinde.",
+      "situation": "Kalbin kayası çatlar; içinden ateş taşar ve biçim alır. Halkalar yeniden bağlanana ya da taşan ateş bastırılana dek her tur yenisi doğar.",
+      "zones": ["Taş köprü", "Lav gölünün kıyısı", "Kalbin kayası"],
+      "creatures": [
+        { "monster": "fire-elemental", "name": "Kalpten taşan ateş", "count": [0, 1, 1, 2], "zone": 2 },
+        { "monster": "magmin", "name": "Sıçrayan kıvılcım", "count": [4, 3, 4, 2], "zone": 1, "notes": "Kalpten kopan parçalar; ölürken patlarlar." }
+      ],
+      "tactics": "Önüne çıkan her şeyi tutuşturur ve yukarıya, tünele doğru ilerler. Amaçsızdır; yalnızca yayılır.",
+      "otherWays": [
+        "Kopan halkayı zincirle, halatla ya da büyüyle geçici olarak bağlamak.",
+        "Közhan'ı çağırmak: çekiciyle gelir ve taşan ateşi kalbe geri sürer.",
+        "Tüneli çökertip ateşi mağarada hapsetmek: iş görür, ama örse inen yolu da kapatır."
+      ],
+      "checks": [
+        {
+          "purpose": "Kopan halkayı geçici olarak bağlamak",
+          "skill": "athletics",
+          "alternatives": ["arcana", "sleight-of-hand"],
+          "dc": 16,
+          "onSuccess": "Halka tutar; yeni ateş doğmaz. Zincir bir gün daha dayanır.",
+          "onFailure": "Halka elden kaçar; bağlamayı deneyen 4d6 Fire hasar alır ve bir ateş daha doğar."
+        }
+      ]
+    }
+  ],
+  "clocks": [
+    {
+      "id": "kalbin-atisi",
+      "name": "Kalbin atışı",
+      "advancesWhen": "Her gece bir adım. Közhan yaralanır ya da işi durursa bir adım; Közhan ölürse iki adım.",
+      "steps": [
+        "Sarsıntılar sıklaşır. Büyük salonda bir sütun çatlar; körükçülerden biri bayılır.",
+        "Kemirilen halkalardan biri kızarır ve uzar. Vadideki kaynak suları kaynamaya başlar.",
+        "İlk halka kopar. Kalpten ateş taşar ve tünele doğru yürür.",
+        "Zincir çözülür. Kırık Diş'in uyuyan dişi uyanır: Bozkaya ve vadideki üç köy kül altında kalır, kıyıdan bile görülen bir ateş sütunu yükselir."
+      ]
+    }
+  ],
+  "flags": [
+    { "id": "dag-zinciri-yenilendi", "description": "Kırık Diş'in kalbini tutan zincir yenilendi; yanardağ uyuyor." },
+    { "id": "kozhan-dost", "description": "Fire giant Közhan grubu 'iş bilen küçükler' olarak anıyor." },
+    { "id": "kozhan-olduruldu", "description": "Fire giant Közhan öldürüldü." },
+    { "id": "madensah-sirri-acik", "description": "Thane Madenşah'ın Sönmeyen Kor'u sattığı Bozkaya'da biliniyor." },
+    { "id": "kirik-dis-patladi", "description": "Kırık Diş yanardağı patladı; Bozkaya Ocağı yok oldu." }
+  ],
+  "rewards": [
+    {
+      "id": "ne-dovuldugu",
+      "when": "Grup devin ne dövdüğünü ve ateşin neden yetmediğini öğrendiğinde",
+      "description": "Artık işin aslını biliyorlar.",
+      "xp": 6000
+    },
+    {
+      "id": "kor-meselesi",
+      "when": "Sönmeyen Kor örse ulaştığında ya da yerine geçecek bir çözüm bulunduğunda",
+      "description": "Körükçüler serbest. Ocağın ustaları grubun silahlarını ve zırhlarını elden geçirir.",
+      "xp": 7000,
+      "items": [{ "index": "armor-of-resistance", "count": 1 }]
+    },
+    {
+      "id": "dagin-akibeti",
+      "when": "Zincirin ve dağın akıbeti belli olduğunda",
+      "description": "Bozkaya borcunu öder: demirle ve altınla.",
+      "xp": 8000,
+      "gp": 4000
+    },
+    {
+      "id": "ustanin-isi",
+      "when": "Közhan zinciri grubun yardımıyla tamamladığında",
+      "description": "Dev, artan demirden grup için kendi eliyle bir şey döver.",
+      "items": [{ "index": "flame-tongue", "count": 1 }]
+    },
+    {
+      "id": "thanein-sozu",
+      "when": "Grup Thane'in istediğini yaptığında ya da sırrını sakladığında",
+      "description": "Thane ocağın hazinesinden en iyi zırhı çıkarır.",
+      "items": [{ "index": "dwarven-plate", "count": 1 }]
+    }
+  ],
+  "endings": [
+    {
+      "id": "uc-halka",
+      "title": "Üç halka",
+      "when": "Gerçek kor getirildi ve zincir tamamlandı.",
+      "outcome": "Üç gece boyunca dev ile dwarf'lar aynı örste çalışır. Son halka kapandığında dağ derin bir soluk verir ve susar. Közhan koru yanına almaz: 'Borç ödendi' der ve onu nişine kendi eliyle koyar.",
+      "sets": ["dag-zinciri-yenilendi", "kozhan-dost"],
+      "followUp": "Kor Tuzkapı'dan nasıl alındı? Külrenk bunu unutmayacak."
+    },
+    {
+      "id": "devin-basi",
+      "title": "Devin başı",
+      "when": "Közhan öldürüldü.",
+      "outcome": "Thane sözünü tutar ve öder. Çekiç sesi kesilir. Üç gün sonra sarsıntılar yeniden başlar ve bu kez onları durdurmayı bilen kimse yoktur.",
+      "sets": ["kozhan-olduruldu"],
+      "followUp": "Zinciri kim tamamlayacak? Közhan'ın akrabaları hem öç hem iş için gelebilir."
+    },
+    {
+      "id": "sirrin-bedeli",
+      "title": "Sırrın bedeli",
+      "when": "Kor'un satıldığı ocakta açıklandı.",
+      "outcome": "Madenşah demir halkayı başından çıkarır ve körükçülerin arasına iner. Ocak yeni bir Thane seçer. Zincirin tamamlanıp tamamlanmadığı, grubun bundan sonra ne yaptığına bağlıdır.",
+      "sets": ["madensah-sirri-acik"],
+      "followUp": "Bozkaya'nın yeni Thane'i grubu Tuzkapı'ya, koru geri almaya yollamak ister."
+    },
+    {
+      "id": "uyanan-dis",
+      "title": "Uyanan diş",
+      "when": "Saat doldu.",
+      "outcome": "Gece yarısı kıyının bütün köylerinden doğuya bakan herkes aynı şeyi görür: dağın tepesinde ikinci bir güneş. Sabah kül yağar. Kor halkı yüzeye çıkar.",
+      "sets": ["kirik-dis-patladi"],
+      "followUp": "Kül altındaki bir kıyı ve ateşten yeni komşular."
+    }
+  ]
+}

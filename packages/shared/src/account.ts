@@ -1,0 +1,145 @@
+import { z } from 'zod';
+
+/** Accounts, and what a signed-in player has: the HTTP side of the server. */
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PARTY_NAME_LENGTH = 40;
+
+const password = z.string().max(200, 'Şifre çok uzun.');
+const username = z.string().trim();
+
+export const LoginSchema = z.object({ username: username.max(100), password });
+
+/** A table's place in the web address, as in /games/numans-game. */
+export const SlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, 'Masa adresi en az 3 karakter olmalı.')
+  .max(40, 'Masa adresi en çok 40 karakter olabilir.')
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Masa adresinde yalnız a-z harfleri, rakam ve aralarda tire olabilir.');
+
+export const RegisterSchema = z.object({
+  username: username
+    .min(3, 'Kullanıcı adı en az 3 karakter olmalı.')
+    .max(24, 'Kullanıcı adı en çok 24 karakter olabilir.')
+    .regex(/^[\p{L}\p{N}._-]+$/u, 'Kullanıcı adında yalnız harf, rakam, nokta, tire ve alt çizgi olabilir.'),
+  password: password.min(MIN_PASSWORD_LENGTH, `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`),
+  /** The table the player was invited to, and its code where one is needed. */
+  game: SlugSchema.optional(),
+  code: z.string().max(100).optional(),
+});
+
+export const NewPartySchema = z.object({
+  name: z.string().trim().min(1, 'Partiye bir ad ver.').max(MAX_PARTY_NAME_LENGTH, `Parti adı en çok ${MAX_PARTY_NAME_LENGTH} karakter olabilir.`),
+});
+
+export const JoinPartySchema = z.object({ game: SlugSchema, code: z.string().trim().max(100).optional() });
+
+export const InviteSchema = z.object({
+  slug: SlugSchema,
+  signupCode: z
+    .string()
+    .trim()
+    .min(4, 'Kayıt kodu en az 4 karakter olmalı.')
+    .max(20, 'Kayıt kodu en çok 20 karakter olabilir.')
+    .regex(/^[A-Za-z0-9]+$/, 'Kayıt kodunda yalnız a-z harfleri ve rakam olabilir.'),
+});
+export type Invite = z.output<typeof InviteSchema>;
+
+export interface User {
+  id: string;
+  username: string;
+}
+
+/** The answer to registering and signing in. The token goes with every request after it. */
+export interface Session {
+  token: string;
+  user: User;
+}
+
+export interface SignupInfo {
+  /** Whether a player can register here without an invitation: on the host's own computer, or where tables are open. */
+  open: boolean;
+}
+
+/** What everyone who knows a table's address may see. */
+export interface TableDoor {
+  slug: string;
+  name: string;
+  /** Whether everyone who has the link may sit down, without a signup code. */
+  open: boolean;
+}
+
+export interface HeroSummary {
+  name: string;
+  className: string;
+  level: number;
+}
+
+export interface PartySummary {
+  id: string;
+  name: string;
+  /** Its address: /games/<slug>. */
+  slug: string;
+  /** What a friend needs to register for, or join, this table, unless tables are open. */
+  signupCode: string;
+  /** Whether the user founded the party and so may change its address and code. */
+  isFounder: boolean;
+  members: string[];
+  characters: HeroSummary[];
+  /** Title of the scenario being played. */
+  adventure: string | null;
+  inCombat: boolean;
+  lastPlayedAt: string | null;
+  /** The start of the GM's last narration. */
+  lastStory: string | null;
+  createdAt: string;
+}
+
+export interface CharacterSummary extends HeroSummary {
+  id: string;
+  dead: boolean;
+  /** The party the character is in; null while it is free to join one. */
+  party: { id: string; name: string } | null;
+}
+
+export interface AdventureSummary {
+  id: string;
+  title: string;
+  partyName: string;
+  heroes: HeroSummary[];
+  startedAt: string;
+  /** Null while it is being played. */
+  endedAt: string | null;
+}
+
+export interface AccountHome {
+  user: User;
+  /** Where friends reach this server from outside; null while the host has not opened it. */
+  publicUrl: string | null;
+  /** Whether everyone who has a link of this host may play, without a signup code. */
+  open: boolean;
+  /** Where tables are open: those with a free seat that the user is not at. */
+  openTables: Array<Omit<TableDoor, 'open'>>;
+  /** Last played first. */
+  parties: PartySummary[];
+  characters: CharacterSummary[];
+  /** Last started first. */
+  adventures: AdventureSummary[];
+}
+
+export type AccountErrorCode =
+  | 'invalid'
+  | 'auth'
+  | 'wrong-login'
+  | 'username-taken'
+  | 'wrong-code'
+  | 'signup-closed'
+  | 'slug-taken'
+  | 'not-founder'
+  | 'too-many-attempts'
+  | 'no-party'
+  | 'party-full'
+  | 'party-busy'
+  | 'no-character';

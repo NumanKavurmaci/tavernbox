@@ -1,0 +1,271 @@
+import type { ConditionSpan, HelpKind } from '@dnd/rules-engine';
+import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '@dnd/srd-data';
+
+/**
+ * Every sentence the server writes for the players, in each language the game
+ * can be played in. The rules terms stay in English in all of them, as in the
+ * rulebooks; only the words around them change. The Turkish table is the
+ * model: another language holds exactly the same entries.
+ */
+
+export { DEFAULT_LANGUAGE, LANGUAGES, type Language };
+
+/**
+ * The language of this install: GAME_LANGUAGE in .env, Turkish when it is
+ * empty. One install plays in one language; it is read when the server starts.
+ */
+export function installLanguage(env: NodeJS.ProcessEnv = process.env): Language {
+  const wanted = env.GAME_LANGUAGE?.trim().toLowerCase();
+  if (!wanted) return DEFAULT_LANGUAGE;
+  if ((LANGUAGES as readonly string[]).includes(wanted)) return wanted as Language;
+  throw new Error(`.env: GAME_LANGUAGE şunlardan biri olmalı: ${LANGUAGES.join(', ')}. Yazılan: "${env.GAME_LANGUAGE}"`);
+}
+
+/* ------------------------------ Turkish suffixes ------------------------------ */
+
+const BACK_VOWELS = 'aıouAIOU';
+const FRONT_VOWELS = 'eiöüEİÖÜ';
+const ROUNDED_VOWELS = 'ouöüOUÖÜ';
+
+/** How the last digit of a number is read, as far as suffixes care: its last vowel and whether it ends in one. */
+const DIGIT_SOUND: Readonly<Record<string, string>> = {
+  0: 'sıfır', 1: 'bir', 2: 'iki', 3: 'üç', 4: 'dört', 5: 'beş', 6: 'altı', 7: 'yedi', 8: 'sekiz', 9: 'dokuz',
+};
+
+type Case = 'dative' | 'accusative' | 'genitive';
+
+/**
+ * A name with a Turkish case suffix after an apostrophe: "Goblin 2'ye",
+ * "Lira'nın". Vowel harmony follows the spelling, which is how Turkish players
+ * write foreign names; a name ending in a number follows how the number is read.
+ */
+export function withSuffix(name: string, grammaticalCase: Case): string {
+  const last = name.trim().slice(-1);
+  const sound = DIGIT_SOUND[last] ?? name;
+  const letters = [...sound].filter((letter) => /\p{L}/u.test(letter));
+  const vowels = letters.filter((letter) => BACK_VOWELS.includes(letter) || FRONT_VOWELS.includes(letter));
+  const lastVowel = vowels[vowels.length - 1] ?? 'e';
+  const lastLetter = letters[letters.length - 1] ?? 'e';
+  const back = BACK_VOWELS.includes(lastVowel);
+  const rounded = ROUNDED_VOWELS.includes(lastVowel);
+  const endsInVowel = BACK_VOWELS.includes(lastLetter) || FRONT_VOWELS.includes(lastLetter);
+  const narrow = back ? (rounded ? 'u' : 'ı') : rounded ? 'ü' : 'i';
+  const wide = back ? 'a' : 'e';
+  const suffix =
+    grammaticalCase === 'dative'
+      ? `${endsInVowel ? 'y' : ''}${wide}`
+      : grammaticalCase === 'accusative'
+        ? `${endsInVowel ? 'y' : ''}${narrow}`
+        : `${endsInVowel ? 'n' : ''}${narrow}n`;
+  return `${name}'${suffix}`;
+}
+
+/* ------------------------------ the sentences ------------------------------ */
+
+type DeathSaveResult = 'success' | 'failure' | 'stable' | 'dead' | 'revived';
+type AttackResult = 'critical' | 'hit' | 'miss';
+
+/** What an attack roll had to beat, as it follows the roll in the log: ", AC 17, Half Cover". The terms stay English in every language. */
+const against = (armorClass: number | undefined, cover: string): string => `${armorClass === undefined ? '' : `, AC ${armorClass}`}${cover ? `, ${cover}` : ''}`;
+type SpellChange = 'all' | 'one' | undefined;
+
+const tr = {
+  someone: 'Biri',
+  and: ' ve ',
+  outcome: (success: boolean): string => (success ? 'başarılı' : 'başarısız'),
+  automatic: (success: boolean): string => `otomatik ${success ? 'başarılı' : 'başarısız'}`,
+  targets: (names: string): string => ` Hedef: ${names}.`,
+
+  /* the fight log */
+  move: (who: string, zone: string, teleport: boolean): string => `${who} "${zone}" bölgesine ${teleport ? 'ışınlanıyor' : 'geçiyor'}.`,
+  step: (who: string): string => `${who} yer değiştiriyor.`,
+  blink: (who: string): string => `${who} ışınlanıyor.`,
+  shift: (who: string, feet: number, pulled: boolean): string => `${who} ${feet} ft ${pulled ? 'çekiliyor' : 'itiliyor'}.`,
+  fall: (who: string, feet: number): string => `${who} ${feet} ft düşüyor.`,
+  engage: (who: string, target: string): string => `${who}, ${target} ile yakın dövüşe giriyor.`,
+  withdraw: (who: string, forced: boolean): string => `${who} yakın dövüşten ${forced ? 'itiliyor' : 'çekiliyor'}.`,
+  stand: (who: string): string => `${who} ayağa kalkıyor.`,
+  escape: (who: string): string => `${who} tutuştan kurtulmaya çalışıyor.`,
+  action: (who: string, action: string, bonus: boolean): string => `${who} ${action} yapıyor${bonus ? ' (Bonus Action)' : ''}.`,
+  /** `armorClass` is left out for a target whose Armor Class is not the table's to know. `cover` names the cover the target had, if any. */
+  attack: (attacker: string, target: string, attack: string, roll: string, armorClass: number | undefined, result: AttackResult, cover = ''): string =>
+    `${attacker}, ${withSuffix(target, 'dative')} ${attack} ile saldırıyor: ${roll}${against(armorClass, cover)}, ${result === 'critical' ? 'Critical Hit' : result === 'hit' ? 'isabet' : 'ıska'}.`,
+  damage: (who: string, amount: number, types: string, details: string): string => `${who}, ${amount} ${types} damage alıyor (${details}).`,
+  adjustments: { halved: 'yarıya indi', reduced: 'azaltıldı' },
+  heal: (who: string, amount: number, source: string): string => `${who}, ${amount} Hit Points kazanıyor (${source}).`,
+  condition: (who: string, condition: string, added: boolean): string => `${who} artık ${condition}${added ? '' : ' değil'}.`,
+  effect: (who: string, effect: string, added: boolean): string => `${who}: ${effect} etkisi ${added ? 'başladı' : 'bitti'}.`,
+  effectNames: {
+    'mark-free': "Hunter's Mark (yeni hedefe taşınabilir)",
+    'hex-free': 'Hex (yeni hedefe taşınabilir)',
+    'no-regeneration': 'Regeneration (bu tur yok)',
+    'no-reactions': 'Reaction yok',
+    'no-healing': 'Hit Points geri kazanamaz',
+  },
+  deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number): string => {
+    const told = { success: 'başarılı', failure: 'başarısız', stable: 'stabil hale geldi', dead: 'öldü', revived: '1 Hit Point ile kendine geldi' }[result];
+    return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} başarı, ${failures} başarısızlık).`;
+  },
+  down: (who: string): string => `${who}, 0 Hit Points: yere düştü.`,
+  death: (who: string): string => `${who} öldü.`,
+  spell: (caster: string, spell: string, slotLevel: number): string => `${caster} ${spell} büyüsünü yapıyor${slotLevel > 0 ? ` (${slotLevel}. seviye spell slot)` : ''}.`,
+  narrativeSpell: ' Kural motorunda bu büyünün mekaniği yok: ne yaptığına GM karar verir.',
+  wildMagic: (who: string, roll: number, text: string): string => `${who} için Wild Magic Surge (d100 ${roll}): ${text}`,
+  feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
+  help: (who: string, target: string, how: HelpKind, success: boolean): string =>
+    how === 'distract'
+      ? `${who} Help ile ${target} adlı düşmanın dikkatini dağıtıyor: bir müttefikin ona yapacağı ilk saldırı Advantage ile atılır.`
+      : how === 'assist'
+        ? `${who} Help ile ${target} adlı dostuna el veriyor: kurtulmak için atacağı ilk zar Advantage ile atılır.`
+        : `${who} Help ile ${target} için ilk yardıma girişti: ${success ? 'artık stabil' : 'durduramadı'}.`,
+  foretold: (roll: number): string => ` Sıradaki d20: ${roll}.`,
+  concentration: (who: string, spell: string, kept: boolean): string => `${who} ${spell} için Concentration'ı ${kept ? 'koruyor' : 'kaybediyor'}.`,
+  combatEnd: (winner: 'party' | 'enemy' | 'none', xp: number): string =>
+    winner === 'party' ? `Savaş bitti: parti kazandı${xp > 0 ? ` ve ${xp} XP kazanıyor` : ''}.` : winner === 'enemy' ? 'Savaş bitti: parti yenildi.' : 'Savaş bitti.',
+
+  /* what happens to a character outside a fight */
+  joined: (name: string, level: number, className: string): string => `${name} partiye katıldı: ${level}. seviye ${className}.`,
+  left: (name: string): string => `${name} partiden ayrıldı.`,
+  leveledUp: (name: string, level: number): string => `${name} ${level}. seviyeye ulaştı.`,
+  prepared: (name: string, spells: string): string => `${name} hazırladığı büyüleri değiştirdi: ${spells}.`,
+  choseAgain: (name: string, choices: string): string => `${name} seçimini değiştirdi: ${choices}.`,
+  crafted: (name: string, item: string): string => `${name} Fast Crafting ile bir eşya yaptı: ${item}. Bir sonraki Long Rest'e kadar dayanır.`,
+  equipped: (name: string, armorClass: number): string => `${name} ekipman değiştirdi: AC ${armorClass}.`,
+  inspired: (name: string, reason: string | undefined): string => `${name} Heroic Inspiration kazandı${reason ? `: ${reason}` : ''}.`,
+  hurt: (name: string, amount: number, reason: string, state: 'dead' | 'down' | undefined, hp: number): string =>
+    `${name} ${amount} damage aldı (${reason})${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü: baygın ama stabil' : ''}. Hit Points: ${hp}.`,
+  healed: (name: string, amount: number, reason: string, hp: number): string => `${name} ${amount} Hit Points kazandı (${reason}). Hit Points: ${hp}.`,
+  afflicted: (name: string, condition: string, reason: string | undefined, ends: ConditionSpan): string =>
+    `${name} artık ${condition}${reason ? ` (${reason})` : ''}. ${ends === 'short' ? 'Short Rest ya da Long Rest ile geçer' : ends === 'long' ? 'Long Rest ile geçer' : 'Tedavi edilene kadar sürer'}.`,
+  relieved: (name: string, condition: string, reason: string | undefined): string => `${name} artık ${condition} değil${reason ? ` (${reason})` : ''}.`,
+  conditionsGone: (conditions: string): string => `geçenler: ${conditions}`,
+  gainedXp: (name: string, amount: number, reason: string): string => `${name} ${amount} XP kazandı (${reason}).`,
+  fightReason: 'savaş',
+  raised: (name: string, level: number): string => `${withSuffix(name, 'dative')} bu senaryo için ${level}. seviyeye yetecek XP verildi: seviye atlayabilir.`,
+  received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
+  handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
+  findReason: (name: string, what: string): string => `${name} ne buluyor: ${what}`,
+  shortRest: (name: string, parts: string[], hp: number): string => `${name} Short Rest yaptı${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
+  longRest: (name: string, parts: string[], hp: number): string =>
+    `${name} Long Rest yaptı: Hit Points ${hp}, bütün spell slot ve özellikler yenilendi${parts.map((part) => `; ${part}`).join('')}.`,
+  spentHitDice: (dice: number, hp: number): string => `${dice} Hit Point Dice harcayıp ${hp} Hit Points kazandı`,
+  slotsBack: (levels: number[]): string => `geri gelen spell slot: ${levels.map((level) => `${level}. seviye`).join(', ')}`,
+  resourcesBack: (names: string): string => `geri gelenler: ${names}`,
+  memorizeSpell: 'Memorize Spell ile bir hazır büyüsünü değiştirebilir',
+  mayPrepare: (change: SpellChange): string => (change === 'all' ? 'hazır büyülerini değiştirebilir' : change === 'one' ? 'bir hazır büyüsünü değiştirebilir' : ''),
+  mayChooseAgain: (features: string): string => `${features} seçimini değiştirebilir`,
+  mayCraft: 'Fast Crafting ile bir eşya yapabilir',
+
+  /* what a player is told when a message is refused */
+  unreadable: 'Mesaj okunamadı.',
+  invalidMessage: 'Geçersiz mesaj.',
+  alreadySeated: 'Bu bağlantı zaten bir masada.',
+  gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
+  ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
+  playedByOther: 'Bu karakteri başka bir oyuncu oynuyor.',
+  diceSyntax: 'Zar ifadesi anlaşılamadı.',
+  invalidBuild: 'Karakter kurallara uymuyor.',
+  invalidDraft: 'Geçersiz karakter taslağı.',
+  gmFailed: 'GM yanıt veremedi. Sunucu günlüğüne bak; giriş, API anahtarı ya da kullanım limiti sorun olabilir.',
+  unexpected: 'Sunucuda beklenmeyen bir hata oldu.',
+};
+
+export type Phrases = typeof tr;
+
+const en: Phrases = {
+  someone: 'Someone',
+  and: ' and ',
+  outcome: (success) => (success ? 'success' : 'failure'),
+  automatic: (success) => `automatic ${success ? 'success' : 'failure'}`,
+  targets: (names) => ` Target: ${names}.`,
+
+  move: (who, zone, teleport) => `${who} ${teleport ? 'teleports' : 'moves'} to "${zone}".`,
+  step: (who) => `${who} moves.`,
+  blink: (who) => `${who} teleports.`,
+  shift: (who, feet, pulled) => `${who} is ${pulled ? 'pulled' : 'pushed'} ${feet} feet.`,
+  fall: (who, feet) => `${who} falls ${feet} feet.`,
+  engage: (who, target) => `${who} closes to melee with ${target}.`,
+  withdraw: (who, forced) => (forced ? `${who} is pushed out of melee.` : `${who} withdraws from melee.`),
+  stand: (who) => `${who} stands up.`,
+  escape: (who) => `${who} tries to break free of the grapple.`,
+  action: (who, action, bonus) => `${who} takes the ${action} action${bonus ? ' (Bonus Action)' : ''}.`,
+  attack: (attacker, target, attack, roll, armorClass, result, cover = '') =>
+    `${attacker} attacks ${target} with ${attack}: ${roll}${against(armorClass, cover)}, ${result === 'critical' ? 'Critical Hit' : result}.`,
+  damage: (who, amount, types, details) => `${who} takes ${amount} ${types} damage (${details}).`,
+  adjustments: { halved: 'halved', reduced: 'reduced' },
+  heal: (who, amount, source) => `${who} regains ${amount} Hit Points (${source}).`,
+  condition: (who, condition, added) => `${who} is ${added ? 'now' : 'no longer'} ${condition}.`,
+  effect: (who, effect, added) => `${who}: ${effect} ${added ? 'begins' : 'ends'}.`,
+  effectNames: {
+    'mark-free': "Hunter's Mark (can move to a new target)",
+    'hex-free': 'Hex (can move to a new target)',
+    'no-regeneration': 'Regeneration (none this turn)',
+    'no-reactions': 'No Reactions',
+    'no-healing': 'Cannot regain Hit Points',
+  },
+  deathSave: (who, natural, result, successes, failures) => {
+    const told = { success: 'success', failure: 'failure', stable: 'is now stable', dead: 'died', revived: 'is back up with 1 Hit Point' }[result];
+    return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} successes, ${failures} failures).`;
+  },
+  down: (who) => `${who}, 0 Hit Points: is down.`,
+  death: (who) => `${who} died.`,
+  spell: (caster, spell, slotLevel) => `${caster} casts ${spell}${slotLevel > 0 ? ` (level ${slotLevel} spell slot)` : ''}.`,
+  narrativeSpell: ' The rules engine has no mechanics for this spell: the GM decides what it does.',
+  wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
+  feature: (who, feature) => `${who} uses ${feature}.`,
+  help: (who, target, how, success) =>
+    how === 'distract'
+      ? `${who} distracts ${target} with Help: the next attack roll of an ally against it has Advantage.`
+      : how === 'assist'
+        ? `${who} lends ${target} a hand with Help: their next check to get free has Advantage.`
+        : `${who} tends to ${target} with Help: ${success ? 'stable now' : 'to no avail'}.`,
+  foretold: (roll) => ` Next d20: ${roll}.`,
+  concentration: (who, spell, kept) => `${who} ${kept ? 'keeps' : 'loses'} Concentration on ${spell}.`,
+  combatEnd: (winner, xp) =>
+    winner === 'party' ? `The fight is over: the party won${xp > 0 ? ` and gains ${xp} XP` : ''}.` : winner === 'enemy' ? 'The fight is over: the party was defeated.' : 'The fight is over.',
+
+  joined: (name, level, className) => `${name} joined the party: level ${level} ${className}.`,
+  left: (name) => `${name} left the party.`,
+  leveledUp: (name, level) => `${name} reached level ${level}.`,
+  prepared: (name, spells) => `${name} changed prepared spells: ${spells}.`,
+  choseAgain: (name, choices) => `${name} changed a choice: ${choices}.`,
+  crafted: (name, item) => `${name} made an item with Fast Crafting: ${item}. It lasts until the next Long Rest.`,
+  equipped: (name, armorClass) => `${name} changed equipment: AC ${armorClass}.`,
+  inspired: (name, reason) => `${name} gained Heroic Inspiration${reason ? `: ${reason}` : ''}.`,
+  hurt: (name, amount, reason, state, hp) =>
+    `${name} took ${amount} damage (${reason})${state === 'dead' ? ' and died' : state === 'down' ? ' and went down: unconscious but stable' : ''}. Hit Points: ${hp}.`,
+  healed: (name, amount, reason, hp) => `${name} regained ${amount} Hit Points (${reason}). Hit Points: ${hp}.`,
+  afflicted: (name, condition, reason, ends) =>
+    `${name} is now ${condition}${reason ? ` (${reason})` : ''}. ${ends === 'short' ? 'It ends with a Short Rest or a Long Rest' : ends === 'long' ? 'It ends with a Long Rest' : 'It lasts until it is cured'}.`,
+  relieved: (name, condition, reason) => `${name} is no longer ${condition}${reason ? ` (${reason})` : ''}.`,
+  conditionsGone: (conditions) => `ended: ${conditions}`,
+  gainedXp: (name, amount, reason) => `${name} gained ${amount} XP (${reason}).`,
+  fightReason: 'the fight',
+  raised: (name, level) => `${name} was given enough XP for level ${level} for this scenario and can level up.`,
+  received: (name, items) => `${name} received: ${items}.`,
+  handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
+  findReason: (name, what) => `What ${name} finds: ${what}`,
+  shortRest: (name, parts, hp) => `${name} took a Short Rest${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
+  longRest: (name, parts, hp) => `${name} took a Long Rest: Hit Points ${hp}, every spell slot and feature is back${parts.map((part) => `; ${part}`).join('')}.`,
+  spentHitDice: (dice, hp) => `spent ${dice} Hit Point Dice and regained ${hp} Hit Points`,
+  slotsBack: (levels) => `spell slots back: ${levels.map((level) => `level ${level}`).join(', ')}`,
+  resourcesBack: (names) => `back: ${names}`,
+  memorizeSpell: 'can change one prepared spell with Memorize Spell',
+  mayPrepare: (change) => (change === 'all' ? 'can change prepared spells' : change === 'one' ? 'can change one prepared spell' : ''),
+  mayChooseAgain: (features) => `can choose ${features} again`,
+  mayCraft: 'can make an item with Fast Crafting',
+
+  unreadable: 'The message could not be read.',
+  invalidMessage: 'Invalid message.',
+  alreadySeated: 'This connection already sits at a table.',
+  gmBusy: 'The GM is narrating right now; try again when it is done.',
+  ownerOnly: 'Only its owner can change this character.',
+  playedByOther: 'Another player is playing this character.',
+  diceSyntax: 'The dice expression could not be understood.',
+  invalidBuild: 'The character does not follow the rules.',
+  invalidDraft: 'Invalid character draft.',
+  gmFailed: 'The GM could not answer. Look at the server log; the sign-in, the API key or a usage limit may be the problem.',
+  unexpected: 'Something unexpected went wrong on the server.',
+};
+
+export const PHRASES: Readonly<Record<Language, Phrases>> = { tr, en };

@@ -1,0 +1,173 @@
+import type { Decisions } from '../decisions.ts';
+import type { Rng } from '../rng.ts';
+import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
+import { currentId, has, isIncapacitated, profileOf } from './core.ts';
+import { closeCost, longWayRound, reachOf, routeInSight } from './space.ts';
+import { planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
+import { RuleError, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
+
+/**
+ * A plain tactic for whoever's turn it is: get up, go for the nearest enemy,
+ * hit it with the best attack, end the turn. Monsters use it so a fight never
+ * waits for the GM; it can also play a character whose player is away.
+ */
+
+const hasRangedOption = (actor: Combatant): boolean => shotRange(actor) !== undefined;
+
+function attackCommands(actor: Combatant, target: Combatant, sameZone: boolean): CombatCommand[] {
+  // Monsters, and Druids in a Beast form.
+  if (actor.attacks) {
+    const byDamage = [...actor.attacks].sort(
+      (a, b) => averageDamage(b.damage[0]?.dice ?? '0') - averageDamage(a.damage[0]?.dice ?? '0'),
+    );
+    const single = byDamage.map((attack): CombatCommand => ({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: attack.name }));
+    return actor.multiattack?.length ? [{ type: 'multiattack', actorId: actor.id, targetId: target.id }, ...single] : single;
+  }
+  const scored = (actor.weapons ?? [])
+    .filter((w) => w.count > 0 && (sameZone ? true : w.def.ranged || w.def.properties.includes('thrown')))
+    // In melee range a bow shoots at Disadvantage, so prefer a blade there.
+    .filter((w) => !(w.def.properties.includes('two-handed') && actor.hasShield))
+    .map((w) => {
+      const profile = profileOf(actor, w.def);
+      const penalty = sameZone && w.def.ranged ? 4 : 0;
+      return { index: w.def.index, score: averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus - penalty };
+    })
+    .sort((a, b) => b.score - a.score);
+  const commands = scored.map((w): CombatCommand => ({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: w.index }));
+  if (sameZone) commands.push({ type: 'attack', actorId: actor.id, targetId: target.id, weapon: 'unarmed' });
+  return commands;
+}
+
+/** What a round of plain attacks is worth to a monster: the average damage of its Multiattack, or of its best attack, at two hits in three. */
+function attackWorth(actor: Combatant): number {
+  const average = (name: string): number => {
+    const attack = actor.attacks?.find((entry) => entry.name === name);
+    return attack ? attack.damage.reduce((total, roll) => total + averageDamage(roll.dice), 0) : 0;
+  };
+  const best = Math.max(0, ...(actor.attacks ?? []).map((attack) => average(attack.name)));
+  const routine = (actor.multiattack ?? []).reduce((total, entry) => total + entry.count * Math.max(0, ...entry.options.map(average)), 0);
+  return (Math.max(best, routine) * 2) / 3;
+}
+
+/**
+ * The special actions worth this turn's action or Bonus Action, best first.
+ * One with a Recharge or a daily limit is used as soon as it catches someone;
+ * one the monster can repeat at will has to beat its attacks. Those that are
+ * part of Multiattack are left to it.
+ */
+function specialCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bonus'): CombatCommand[] {
+  const plain = attackWorth(actor);
+  return (actor.actions ?? [])
+    .filter((action) => action.time === time && specialReady(actor, action) && !(action.multiattack && actor.multiattack?.length))
+    .map((action) => {
+      const targets = specialTargets(enc, actor, action);
+      const damage = (action.damage ?? []).reduce((total, roll) => total + averageDamage(roll.dice), 0);
+      const conditions = (action.effects ?? []).reduce((total, entry) => total + (entry.conditions?.length ?? 0), 0);
+      const scarce = action.recharge !== undefined || action.perDay !== undefined;
+      return { action, targets, worth: targets.length * (damage * 0.75 + conditions * 10) + (scarce || time === 'bonus' ? 1000 : 0) };
+    })
+    .filter((entry) => entry.targets.length > 0 && entry.worth > (time === 'bonus' ? 0 : plain))
+    .sort((a, b) => b.worth - a.worth)
+    .map((entry): CombatCommand => ({ type: 'special', actorId: actor.id, action: entry.action.name, targets: entry.targets.map((c) => c.id) }));
+}
+
+/**
+ * A spell with a count for the day is cast as soon as it has someone to be
+ * cast at, and so is one that mends a friend. One the monster casts at will
+ * goes first only when it deals damage and its area catches more than one
+ * enemy; the rest wait until its attacks reach nobody. Spells that Multiattack works in are left to it.
+ */
+function eager(actor: Combatant, plan: SpellPlan): boolean {
+  if (plan.entry.multiattack && actor.multiattack?.length) return false;
+  return plan.mends || plan.entry.perDay !== undefined || (plan.area && plan.caught > 1 && plan.entry.damages === true);
+}
+
+/** The spells worth this turn's action or Bonus Action, highest level first. With `fallback`, those kept for when nothing else works. */
+function spellCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bonus', fallback = false): CombatCommand[] {
+  return (actor.spellcasting?.spells ?? [])
+    .map((entry) => (entry.time === 'legendary' ? undefined : spellPlan(enc, actor, entry)))
+    .filter((plan): plan is SpellPlan => plan !== undefined && plan.time === time && (time === 'bonus' || eager(actor, plan) !== fallback))
+    .sort((a, b) => b.entry.level - a.entry.level)
+    .map((plan): CombatCommand => planCast(actor, plan));
+}
+
+/** Plays the current combatant's whole turn. Does nothing if the fight is over. */
+export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions): CommandResult {
+  let enc = encounter;
+  const events: CombatEvent[] = [];
+  const id = currentId(enc);
+  if (enc.over || enc.mode !== 'combat' || id === undefined) return { encounter: enc, events };
+
+  const attempt = (command: CombatCommand): boolean => {
+    try {
+      const result = applyCommand(enc, command, rng, decisions);
+      enc = result.encounter;
+      events.push(...result.events);
+      return true;
+    } catch (error) {
+      if (error instanceof RuleError) return false;
+      throw error;
+    }
+  };
+  const me = (): Combatant => enc.combatants[id]!;
+  const myTurn = (): boolean => !enc.over && currentId(enc) === id && !isIncapacitated(me());
+  const startRound = enc.round;
+  const stillThisTurn = (): boolean => myTurn() && enc.round === startRound;
+
+  if (has(me(), 'prone')) attempt({ type: 'stand', actorId: id });
+  // A creature caught in a net spends its action trying to get out of it.
+  if (escapesOf(me()).includes('net')) attempt({ type: 'escape', actorId: id, from: 'net' });
+  const special = (time: 'action' | 'bonus'): boolean =>
+    stillThisTurn() && (specialCommands(enc, me(), time).some(attempt) || spellCommands(enc, me(), time).some(attempt));
+
+  /** On a battle map: one walk a turn to a square its shots reach the target from. */
+  let repositioned = false;
+  const takeAim = (target: Combatant): boolean => {
+    const range = shotRange(me());
+    if (repositioned || !enc.board || !range) return false;
+    repositioned = true;
+    // Rather within normal range than at the edge of the long one.
+    const way = routeInSight(enc, me(), target, range.normal) ?? routeInSight(enc, me(), target, range.long);
+    const end = way?.[way.length - 1];
+    return end !== undefined && attempt({ type: 'move', actorId: id, to: { x: end.x, y: end.y } });
+  };
+
+  /** On a battle map: one walk a turn up to its mark for a breath that is ready and catches nobody from where it stands. */
+  let closed = false;
+  const closeFor = (target: Combatant): boolean => {
+    const ready = (me().actions ?? []).some((action) => action.time === 'action' && (action.recharge !== undefined || action.perDay !== undefined) && specialReady(me(), action));
+    if (closed || !enc.board || !ready || hasRangedOption(me())) return false;
+    closed = true;
+    return attempt({ type: 'move', actorId: id, toward: target.id }) && stillThisTurn() && special('action');
+  };
+
+  for (let guard = 0; guard < 12 && stillThisTurn() && (me().turn.actions > 0 || me().turn.attacksLeft > 0); guard++) {
+    const target = pickTarget(enc, me());
+    if (!target) break;
+    // A breath or a gaze that already reaches someone goes first.
+    if (me().turn.actions > 0 && special('action')) continue;
+    if (me().turn.actions > 0 && closeFor(target)) continue;
+    /** Near enough to step up to the target as part of an attack, and not only through a Wall of Fire that it can walk around in a turn more. */
+    const inStep = (): boolean => closeCost(enc, me(), target, reachOf(me())) < Infinity && !longWayRound(enc, me(), target, reachOf(me()));
+    let sameZone = inStep();
+    // Creatures without a ranged attack walk up; the others hold their ground and shoot.
+    while (!sameZone && !hasRangedOption(me()) && stillThisTurn()) {
+      if (!attempt({ type: 'move', actorId: id, toward: target.id })) break;
+      sameZone = stillThisTurn() && inStep();
+    }
+    if (!stillThisTurn()) break;
+    if (me().turn.actions > 0 && special('action')) continue;
+    if (attackCommands(me(), target, sameZone).some(attempt)) continue;
+    // Nothing between an archer and its mark, and the mark in range: it looks for the spot before it gives up the shot.
+    if (takeAim(target)) continue;
+    // Out of reach of its attacks: a spell it would otherwise not spend the turn on.
+    if (me().turn.actions > 0 && spellCommands(enc, me(), 'action', true).some(attempt)) continue;
+    // Nothing reaches: close the distance instead. Attacks still owed by Extra Attack are lost.
+    if (me().turn.actions < 1 || !attempt({ type: 'action', actorId: id, action: 'dash' })) break;
+    attempt({ type: 'move', actorId: id, toward: target.id });
+  }
+
+  if (!me().turn.bonusUsed) special('bonus');
+  if (stillThisTurn()) attempt({ type: 'end_turn', actorId: id });
+  return { encounter: enc, events };
+}

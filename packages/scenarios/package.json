@@ -1,0 +1,23 @@
+{
+  "name": "@dnd/scenarios",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./data/*.json": "./data/*.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@dnd/srd-data": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@dnd/rules-engine": "workspace:*",
+    "@types/node": "^26.6.12"
+  }
+}

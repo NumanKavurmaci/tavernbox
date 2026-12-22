@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Tavernbox sistem diyagramı</title>
+<meta name="claude:search" content="Tavernbox oyununun sistem diyagramı: arayüz, tünel, sunucu, kural motoru, yapay zeka Game Master ve veritabanı arasındaki bağlantılar. Siyah zeminde beyaz çizgili tek bir mimari şema.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;700&display=swap">
+<style>:root{color-scheme:dark}body{margin:0;background:#000}main{overflow-x:auto}svg{display:block;width:100%;min-width:1280px;max-width:2200px;height:auto;margin:auto}</style></head>
+<body><main tabindex="0" aria-label="Diyagram, yana kaydırılabilir">
+<svg style="font-variant-numeric:lining-nums" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1430" role="img" aria-label="Tavernbox: oyuncuların tarayıcısı tünelden evdeki sunucuya bağlanır, kural motoru zarları ve kuralları işletir, yapay zeka hikayeyi anlatır." font-family="'Alegreya Sans', 'Segoe UI', sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#fff"/></marker></defs>
+<rect width="1920" height="1430" fill="#000"/>
+<text x="50" y="74" font-size="48" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Tavernbox nasıl çalışır</text>
+<text x="50" y="108" font-size="21" font-weight="400" text-anchor="start" fill="#d2d2d2">Hikayeyi yapay zeka anlatır, zarları ve kuralları evdeki sunucu işletir.</text>
+<rect x="640" y="140" width="840" height="890" rx="16" fill="#000" stroke="#fff" stroke-width="3"/>
+<path d="M664 160h34v23h-34zM674 191h14M681 183v8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="712" y="182" font-size="26" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Ev sahibinin bilgisayarı</text>
+<rect x="670" y="206" width="780" height="524" rx="12" fill="#000" stroke="#fff" stroke-width="1.5"/>
+<text x="690" y="236" font-size="20" font-weight="700" text-anchor="start" fill="#fff">Oyun sunucusu</text>
+<text x="822" y="236" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Node.js ve Fastify, port 8787</text>
+<circle cx="95" cy="166" r="13" fill="none" stroke="#fff" stroke-width="2.4"/>
+<path d="M73 214v-6a22 22 0 0 1 44 0v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="165" cy="166" r="13" fill="none" stroke="#fff" stroke-width="2.4"/>
+<path d="M143 214v-6a22 22 0 0 1 44 0v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="235" cy="166" r="13" fill="none" stroke="#fff" stroke-width="2.4"/>
+<path d="M213 214v-6a22 22 0 0 1 44 0v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="305" cy="166" r="13" fill="none" stroke="#fff" stroke-width="2.4"/>
+<path d="M283 214v-6a22 22 0 0 1 44 0v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M200 222V264" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="214" y="248" font-size="18" font-weight="700" text-anchor="start" fill="#fff">1-4 oyuncu</text>
+<rect x="50" y="270" width="300" height="170" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<path d="M50 300H350" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="68" cy="285" r="4" fill="#fff"/>
+<circle cx="84" cy="285" r="4" fill="#fff"/>
+<circle cx="100" cy="285" r="4" fill="#fff"/>
+<text x="70" y="336" font-size="25" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Arayüz (front end)</text>
+<text x="70" y="364" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">React sayfası, tarayıcıda açılır.</text>
+<text x="70" y="386" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Hikaye, zarlar, savaş ve</text>
+<text x="70" y="408" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">karakter kağıdı burada görünür.</text>
+<text x="50" y="470" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Sayfayı da sunucu gönderir; oyuncu</text>
+<text x="50" y="492" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">bir şey kurmaz. Ev sahibi kendi</text>
+<text x="50" y="514" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">bilgisayarından tünelsiz oynar.</text>
+<path d="M412 262H588A18 90 0 0 1 588 442H412A18 90 0 0 1 412 262Z" fill="#000" stroke="#fff" stroke-width="2.5"/>
+<ellipse cx="412" cy="352" rx="18" ry="90" fill="#1c1c1c" stroke="#fff" stroke-width="2.5"/>
+<path d="M350 320H684" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M690 402H356" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="508" y="308" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">hamle, komut</text>
+<text x="508" y="390" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">anlatım, durum</text>
+<circle cx="378" cy="320" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="378" y="326.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">1</text>
+<text x="500" y="478" font-size="25" font-weight="700" text-anchor="middle" fill="#fff" font-family="Alegreya, Georgia, serif">Tünel</text>
+<text x="500" y="504" font-size="17" font-weight="400" text-anchor="middle" fill="#d2d2d2">Cloudflare Quick Tunnel.</text>
+<text x="500" y="526" font-size="17" font-weight="400" text-anchor="middle" fill="#d2d2d2">İnternetten eve güvenli yol;</text>
+<text x="500" y="548" font-size="17" font-weight="400" text-anchor="middle" fill="#d2d2d2">modem ayarı istemez.</text>
+<text x="500" y="570" font-size="17" font-weight="400" text-anchor="middle" fill="#d2d2d2">WebSocket ile anlık akar.</text>
+<rect x="690" y="270" width="240" height="170" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<path d="M708 308h40M714 308v18M742 308v18M720 298a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="762" y="320" font-size="25" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Masa</text>
+<text x="708" y="352" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Girişi denetler, oyuncuları</text>
+<text x="708" y="374" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">partilerine oturtur, olan</text>
+<text x="708" y="396" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">biteni herkese aynı anda</text>
+<text x="708" y="418" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">gönderir.</text>
+<rect x="1190" y="270" width="240" height="170" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<path d="M1208 296h38v26h-22l-9 8v-8h-7zM1216 305h22M1216 313h14" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1260" y="320" font-size="25" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">GM bağlantısı</text>
+<text x="1208" y="352" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Sahneyi ve son olayları</text>
+<text x="1208" y="374" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">yapay zekaya iletir, ona</text>
+<text x="1208" y="396" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">yalnızca oyunun araçlarını</text>
+<text x="1208" y="418" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">açar.</text>
+<path d="M930 320H1184" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1072" y="308" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">serbest hamle</text>
+<circle cx="962" cy="320" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="962" y="326.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">2</text>
+<path d="M1190 402H936" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1050" y="390" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">anlatım, öneriler</text>
+<circle cx="1158" cy="402" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1158" y="408.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">6</text>
+<rect x="895" y="510" width="330" height="190" rx="12" fill="#fff"/>
+<path d="M960.0 553.0 L915.0 579.0 L915.0 631.0 L960.0 657.0 L1005.0 631.0 L1005.0 579.0Z" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M960.0 575.9 L934.8 619.6 L985.2 619.6Z" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M960.0 575.9 L1005.0 579.0M960.0 575.9 L960.0 553.0M960.0 575.9 L915.0 579.0M934.8 619.6 L915.0 579.0M934.8 619.6 L915.0 631.0M934.8 619.6 L960.0 657.0M985.2 619.6 L960.0 657.0M985.2 619.6 L1005.0 631.0M985.2 619.6 L1005.0 579.0" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="960" y="613.84" font-size="20.8" font-weight="700" text-anchor="middle" fill="#000" font-family="Alegreya, Georgia, serif">20</text>
+<text x="1026" y="556" font-size="27" font-weight="700" text-anchor="start" fill="#000" font-family="Alegreya, Georgia, serif">Kural motoru</text>
+<text x="1026" y="584" font-size="18" font-weight="400" text-anchor="start" fill="#000">Zar, savaş, büyü,</text>
+<text x="1026" y="606" font-size="18" font-weight="400" text-anchor="start" fill="#000">hasar, dinlenme,</text>
+<text x="1026" y="628" font-size="18" font-weight="400" text-anchor="start" fill="#000">seviye atlama.</text>
+<text x="1026" y="656" font-size="18" font-weight="700" text-anchor="start" fill="#000">Yapay zekadan</text>
+<text x="1026" y="678" font-size="18" font-weight="700" text-anchor="start" fill="#000">bağımsız çalışır.</text>
+<path d="M735 440V650H889" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="690" y="676" font-size="18" font-weight="400" text-anchor="start" fill="#fff">savaş komutu, zar,</text>
+<text x="690" y="698" font-size="18" font-weight="400" text-anchor="start" fill="#fff">karakter seçimi</text>
+<path d="M895 560H830V446" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="842" y="484" font-size="18" font-weight="400" text-anchor="start" fill="#fff">yeni durum</text>
+<path d="M1385 440V650H1231" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1430" y="676" font-size="18" font-weight="400" text-anchor="end" fill="#fff">araç çağrısı:</text>
+<text x="1430" y="698" font-size="18" font-weight="400" text-anchor="end" fill="#fff">zar at, savaş başlat</text>
+<circle cx="1385" cy="560" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1385" y="566.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">4</text>
+<path d="M1225 560H1290V446" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1278" y="484" font-size="18" font-weight="400" text-anchor="end" fill="#fff">kesin sonuç</text>
+<circle cx="1290" cy="520" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1290" y="526.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">5</text>
+<path d="M1430 320H1564" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1524" y="308" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">istem</text>
+<circle cx="1455" cy="320" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1455" y="326.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">3</text>
+<path d="M1570 402H1436" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1524" y="390" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">yanıt</text>
+<rect x="1570" y="240" width="300" height="300" rx="14" fill="#000" stroke="#fff" stroke-width="3"/>
+<circle cx="1720" cy="300" r="38" fill="none" stroke="#fff" stroke-width="2.6"/>
+<path d="M1692 348h56l10 14h-76zM1698 330l-6 18M1742 330l6 18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1720 276l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="396" font-size="27" font-weight="700" text-anchor="middle" fill="#fff" font-family="Alegreya, Georgia, serif">Game Master (DM)</text>
+<text x="1720" y="424" font-size="18" font-weight="400" text-anchor="middle" fill="#d2d2d2">Varsayılan: Claude Sonnet 5.6,</text>
+<text x="1720" y="447" font-size="18" font-weight="400" text-anchor="middle" fill="#d2d2d2">Claude API ile çalışır.</text>
+<text x="1720" y="470" font-size="18" font-weight="400" text-anchor="middle" fill="#d2d2d2">Hikayeyi ve NPC'leri canlandırır.</text>
+<text x="1720" y="498" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">Zar atamaz; sonucu motordan</text>
+<text x="1720" y="520" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">öğrenir.</text>
+<rect x="1570" y="610" width="300" height="152" rx="14" fill="#000" stroke="#fff" stroke-width="2" stroke-dasharray="7 7"/>
+<path d="M1720 610V546" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#ar)"/>
+<text x="1720" y="640" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">Yerine seçilebilen yapay zekalar</text>
+<rect x="1588" y="656" width="128" height="38" rx="19" fill="none" stroke="#fff" stroke-width="1.6"/>
+<text x="1652" y="681" font-size="17" font-weight="400" text-anchor="middle" fill="#fff">Claude aboneliği</text>
+<rect x="1724" y="656" width="128" height="38" rx="19" fill="none" stroke="#fff" stroke-width="1.6"/>
+<text x="1788" y="681" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">ChatGPT</text>
+<rect x="1588" y="704" width="128" height="38" rx="19" fill="none" stroke="#fff" stroke-width="1.6"/>
+<text x="1652" y="729" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">Gemini</text>
+<rect x="1724" y="704" width="128" height="38" rx="19" fill="none" stroke="#fff" stroke-width="1.6"/>
+<text x="1788" y="729" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">Grok</text>
+<rect x="670" y="806" width="186" height="196" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<rect x="868" y="806" width="186" height="196" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<rect x="1066" y="806" width="186" height="196" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<rect x="1264" y="806" width="186" height="196" rx="10" fill="#000" stroke="#fff" stroke-width="2"/>
+<path d="M684 822h30v32h-30zM692 832l14 6-14 7z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="722" y="848" font-size="22" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Panel</text>
+<text x="684" y="882" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Tavernbox ile</text>
+<text x="684" y="904" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">açılır. Masayı ve tüneli</text>
+<text x="684" y="926" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">açar, davet linki verir,</text>
+<text x="684" y="948" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">yedek alır.</text>
+<text x="684" y="970" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Yalnız bu bilgisayarda.</text>
+<path d="M882 826a16 6 0 0 1 32 0v24a16 6 0 0 1-32 0zM882 826a16 6 0 0 0 32 0M882 838a16 6 0 0 0 32 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="922" y="848" font-size="22" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Veritabanı</text>
+<text x="882" y="882" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">SQLite dosyası.</text>
+<text x="882" y="904" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Hesaplar, partiler,</text>
+<text x="882" y="926" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">karakterler ve olay</text>
+<text x="882" y="948" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">günlüğü. Oyun kaldığı</text>
+<text x="882" y="970" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">yerden sürer.</text>
+<path d="M1096 828c-5-5-11-6-17-5v28c6-1 12 0 17 5c5-5 11-6 17-5v-28c-6-1-12 0-17 5zv28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1120" y="848" font-size="22" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Kural verisi</text>
+<text x="1080" y="882" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">D&amp;D 2024 kuralları:</text>
+<text x="1080" y="904" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">sınıf, tür, büyü, feat,</text>
+<text x="1080" y="926" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">eşya ve canavarlar.</text>
+<text x="1080" y="948" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Açıklamalar Türkçe.</text>
+<path d="M1284 822h24v26a6 6 0 0 1-6 6h-22a5 5 0 0 1-5-5v-3h20v3a5 5 0 0 0 5 5M1290 830h12M1290 838h12M1284 822v24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1318" y="848" font-size="22" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Senaryolar</text>
+<text x="1278" y="882" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Özgün hikayeler ve</text>
+<text x="1278" y="904" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">dünya. Sahneler, ödüller,</text>
+<text x="1278" y="926" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">ipuçları, düşmanlar.</text>
+<text x="1278" y="948" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Kararlar yolu değiştirir.</text>
+<path d="M763 806V736" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="775" y="775" font-size="18" font-weight="400" text-anchor="start" fill="#fff">başlatır</text>
+<path d="M961 800V736" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text x="973" y="775" font-size="18" font-weight="400" text-anchor="start" fill="#fff">kaydeder, yükler</text>
+<path d="M1159 806V736" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1171" y="775" font-size="18" font-weight="400" text-anchor="start" fill="#fff">okunur</text>
+<path d="M1357 806V736" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1369" y="775" font-size="18" font-weight="400" text-anchor="start" fill="#fff">okunur</text>
+<path d="M670 870H500V602" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="512" y="730" font-size="18" font-weight="400" text-anchor="start" fill="#fff">açar</text>
+<rect x="868" y="1070" width="384" height="74" rx="10" fill="#000" stroke="#fff" stroke-width="2" stroke-dasharray="7 7"/>
+<path d="M961 1002V1064" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#ar)"/>
+<path d="M884 1092a16 6 0 0 1 32 0v24a16 6 0 0 1-32 0zM884 1092a16 6 0 0 0 32 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="932" y="1101" font-size="19" font-weight="700" text-anchor="start" fill="#fff">Neon (Postgres)</text>
+<text x="932" y="1125" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Kayıtlar istenirse buluta taşınır.</text>
+<rect x="50" y="806" width="300" height="196" rx="10" fill="#000" stroke="#fff" stroke-width="2" stroke-dasharray="7 7"/>
+<path d="M68 846l16-26 16 26z" fill="#fff" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="848" font-size="25" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Vercel</text>
+<text x="68" y="880" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">Sabit adresli ortak site. Masanın</text>
+<text x="68" y="902" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">adını o anki tünel adresine</text>
+<text x="68" y="924" font-size="17" font-weight="400" text-anchor="start" fill="#d2d2d2">çevirir, oyun verisi tutmaz.</text>
+<text x="68" y="968" font-size="17" font-weight="700" text-anchor="start" fill="#fff">Kodu hazır, henüz yayında değil.</text>
+<path d="M200 806V546" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#ar)"/>
+<text x="212" y="690" font-size="18" font-weight="400" text-anchor="start" fill="#fff">sabit davet adresi</text>
+<path d="M670 960H356" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#ar)"/>
+<text x="500" y="948" font-size="18" font-weight="400" text-anchor="middle" fill="#fff">yeni adresi bildirir</text>
+<path d="M1570 836H1640" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1656" y="842" font-size="18" font-weight="400" text-anchor="start" fill="#fff">ana yol</text>
+<path d="M1570 872H1640" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#ar)"/>
+<text x="1656" y="878" font-size="18" font-weight="400" text-anchor="start" fill="#fff">isteğe bağlı</text>
+<circle cx="1605" cy="910" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1605" y="916.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">1</text>
+<text x="1656" y="916" font-size="18" font-weight="400" text-anchor="start" fill="#fff">bir hamlenin sırası (aşağıda)</text>
+<path d="M50 1190H1870" stroke="#fff" stroke-width="1.5"/>
+<text x="50" y="1234" font-size="30" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Bir hamlenin yolculuğu</text>
+<circle cx="65" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="65" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">1</text>
+<text x="92" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Oyuncu yazar</text>
+<text x="92" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">“Kapıyı dinliyorum.”</text>
+<text x="92" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">Hamle tünelden eve gelir.</text>
+<path d="M300 1282H342" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<circle cx="373" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="373" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">2</text>
+<text x="400" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Masa iletir</text>
+<text x="400" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">Hamle günlüğe yazılır,</text>
+<text x="400" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">sıra GM'e geçer.</text>
+<path d="M608 1282H650" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<circle cx="681" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="681" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">3</text>
+<text x="708" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">GM okur</text>
+<text x="708" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">Sahneyi, partiyi ve son</text>
+<text x="708" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">olayları görür.</text>
+<path d="M916 1282H958" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<circle cx="989" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="989" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">4</text>
+<text x="1016" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">GM araç çağırır</text>
+<text x="1016" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">“Perception kontrolü,</text>
+<text x="1016" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">zorluk 13.”</text>
+<path d="M1224 1282H1266" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<circle cx="1297" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1297" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">5</text>
+<text x="1324" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">Motor zar atar</text>
+<text x="1324" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">d20 + bonus hesaplanır.</text>
+<text x="1324" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">Sonuç kesindir.</text>
+<path d="M1532 1282H1574" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<circle cx="1605" cy="1282" r="15" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="1605" y="1288.5" font-size="18" font-weight="700" text-anchor="middle" fill="#000">6</text>
+<text x="1632" y="1290" font-size="23" font-weight="700" text-anchor="start" fill="#fff" font-family="Alegreya, Georgia, serif">GM anlatır</text>
+<text x="1632" y="1318" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">Metin akarak herkesin</text>
+<text x="1632" y="1341" font-size="18" font-weight="400" text-anchor="start" fill="#d2d2d2">ekranına düşer.</text>
+<text x="50" y="1398" font-size="19" font-weight="400" text-anchor="start" fill="#fff">Savaş sırasında oyuncunun komutları doğrudan kural motoruna gider. GM savaşın başını ve sonunu anlatır; düşman turlarını sunucu oynar.</text>
+</svg>
+</main></body></html>

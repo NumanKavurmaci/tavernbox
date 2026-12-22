@@ -1,0 +1,299 @@
+import { ITEM_USES, applyCombatant, autoTurn, characterView, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { findEquipment, findSrd } from '@dnd/srd-data';
+import { describe, expect, it } from 'vitest';
+import { act, arena, code, content, d20s, engaged, eventsOf, hero, hit, monster, parts, pc, saveOf, turnOf, type HeroId } from './helpers.ts';
+
+/** A sample character with these items in the pack. */
+const carrying = (id: HeroId, level: number, items: Record<string, number>): Character => {
+  const character = structuredClone(hero(id, level));
+  for (const [index, count] of Object.entries(items)) character.inventory.push({ index, count });
+  return character;
+};
+const item = (actorId: string, index: string, targetId?: string): CombatCommand => ({ type: 'item', actorId, item: index, ...(targetId ? { targetId } : {}) });
+const itemsOf = (enc: Encounter, id: string) => turnOptions(enc, id).items;
+const offered = (enc: Encounter, id: string, index: string) => itemsOf(enc, id).find((option) => option.item === index);
+const effectsOf = (enc: Encounter, id: string): string[] => enc.combatants[id]!.effects.map((state) => state.id);
+/** A fight the first character opens: the heroes and one creature in the near zone, another in the far one. */
+const field = (heroes: Character[], near = 'ogre', far = 'ogre'): Encounter =>
+  arena([...heroes.map((one) => pc(one)), monster(near, 'o1', 'near'), monster(far, 'o2', 'far')]);
+
+describe('items: the list', () => {
+  it('names only things the rule data knows, or grades of the Potion of Healing', () => {
+    for (const [index, use] of Object.entries(ITEM_USES)) {
+      const known = findEquipment(index)?.name ?? (findSrd('magic-items', index) as { name?: string } | undefined)?.name;
+      if (index.startsWith('potion-of-healing-')) continue;
+      expect(known, index).toBe(use.name);
+    }
+  });
+
+  it('shows a magic potion by its name on the character sheet', () => {
+    const view = characterView(carrying('lira', 1, { 'potion-of-speed': 1, antitoxin: 1, acid: 1 }), content);
+    const shown = (index: string) => view.inventory.find((entry) => entry.index === index);
+    expect(shown('potion-of-speed')).toMatchObject({ name: 'Potion of Speed', use: 'drink' });
+    // What can be used outside a fight says so; a flask to throw does not.
+    expect(shown('antitoxin')?.use).toBe('self');
+    expect(shown('acid')?.use).toBeUndefined();
+    expect(shown('greatsword')?.use).toBeUndefined();
+  });
+});
+
+describe('items in a fight: potions', () => {
+  it('Potion of Healing: a Bonus Action, 2d4 + 2, and one potion less', () => {
+    const enc = field([carrying('lira', 3, { 'potion-of-healing': 2 }), hero('maren', 3)]);
+    enc.combatants.lira!.hp = 5;
+    expect(offered(enc, 'lira', 'potion-of-healing')).toEqual({ item: 'potion-of-healing', name: 'Potion of Healing', count: 2, cost: 'bonus', targets: ['lira'], maxTargets: 1, range: 5, rolls: { healing: '2d4+2' } });
+    const drunk = act(enc, item('lira', 'potion-of-healing'), [3, 4]);
+    expect(eventsOf(drunk.events, 'item')[0]).toEqual({ type: 'item', combatantId: 'lira', item: 'potion-of-healing', name: 'Potion of Healing', targets: [] });
+    expect(eventsOf(drunk.events, 'heal')[0]).toMatchObject({ targetId: 'lira', amount: 9 });
+    const lira = drunk.encounter.combatants.lira!;
+    expect(lira.items).toMatchObject({ 'potion-of-healing': 1 });
+    expect(lira.turn.bonusUsed).toBe(true);
+    expect(lira.turn.actions).toBe(1);
+    // The Bonus Action is spent: nothing that costs one is offered again this turn.
+    expect(itemsOf(drunk.encounter, 'lira')).toEqual([]);
+    expect(code(() => act(drunk.encounter, item('lira', 'potion-of-healing')))).toBe('no-bonus-action');
+  });
+
+  it('is poured into a fallen friend within 5 feet, who gets up', () => {
+    const enc = field([carrying('maren', 3, { 'potion-of-healing': 1 }), hero('lira', 3)]);
+    const lira = enc.combatants.lira!;
+    Object.assign(lira, { hp: 0, conditions: [{ id: 'unconscious', source: 'dying' }, { id: 'prone', source: 'dying' }], deathSaves: { successes: 0, failures: 2 } });
+    expect(offered(enc, 'maren', 'potion-of-healing')?.targets).toEqual(['lira']);
+    const given = act(enc, item('maren', 'potion-of-healing', 'lira'), [1, 1]);
+    expect(eventsOf(given.events, 'item')[0]!.targets).toEqual(['lira']);
+    expect(given.encounter.combatants.lira).toMatchObject({ hp: 4, deathSaves: { successes: 0, failures: 0 } });
+    expect(given.encounter.combatants.lira!.conditions.map((state) => state.id)).toEqual(['prone']);
+    // The last potion is gone, and an enemy cannot be made to drink one.
+    expect(code(() => act(given.encounter, item('maren', 'potion-of-healing', 'lira')))).toBe('no-item');
+    expect(code(() => act(enc, item('maren', 'potion-of-healing', 'o1')))).toBe('invalid-target');
+    // A friend in the far zone is out of reach.
+    const apart = arena([pc(carrying('maren', 3, { 'potion-of-healing': 1 })), pc(hero('lira', 3), 'far'), monster('ogre', 'o1', 'far')]);
+    apart.combatants.lira!.hp = 1;
+    expect(offered(apart, 'maren', 'potion-of-healing')).toBeUndefined();
+    expect(code(() => act(apart, item('maren', 'potion-of-healing', 'lira')))).toBe('invalid-target');
+  });
+
+  it('heals more by grade, and all it can under Beacon of Hope', () => {
+    const enc = field([carrying('lira', 12, { 'potion-of-healing-greater': 1, 'potion-of-healing-superior': 1, 'potion-of-healing-supreme': 1 })]);
+    enc.combatants.lira!.hp = 1;
+    const amount = (index: string, faces: number[], from = enc): number => eventsOf(act(from, item('lira', index), faces).events, 'heal')[0]!.amount;
+    expect(amount('potion-of-healing-greater', [1, 2, 3, 4])).toBe(14);
+    expect(amount('potion-of-healing-superior', [1, 1, 1, 1, 1, 1, 1, 1])).toBe(16);
+    expect(amount('potion-of-healing-supreme', Array(10).fill(2))).toBe(40);
+    const hopeful = structuredClone(enc);
+    hopeful.combatants.lira!.effects.push({ id: 'beacon-of-hope' });
+    expect(amount('potion-of-healing-greater', [], hopeful)).toBe(20);
+  });
+
+  it('is not offered to those it would do nothing for', () => {
+    const enc = field([carrying('lira', 3, { 'potion-of-healing': 1, 'elixir-of-health': 1, 'potion-of-vitality': 1, 'potion-of-heroism': 1 })]);
+    expect(itemsOf(enc, 'lira').map((option) => option.item)).toEqual(['potion-of-heroism']);
+    expect(code(() => act(enc, item('lira', 'potion-of-healing')))).toBe('invalid-target');
+    const sick = structuredClone(enc);
+    sick.combatants.lira!.conditions.push({ id: 'poisoned', source: 'venom' }, { id: 'blinded', source: 'dust' });
+    expect(itemsOf(sick, 'lira').map((option) => option.item).sort()).toEqual(['elixir-of-health', 'potion-of-heroism', 'potion-of-vitality']);
+    expect(act(sick, item('lira', 'potion-of-vitality')).encounter.combatants.lira!.conditions.map((state) => state.id)).toEqual(['blinded']);
+    expect(act(sick, item('lira', 'elixir-of-health')).encounter.combatants.lira!.conditions).toEqual([]);
+  });
+
+  it('Heroism, Invulnerability, Resistance, Invisibility and Flying do what the book says', () => {
+    const enc = field([carrying('lira', 5, { 'potion-of-heroism': 1, 'potion-of-invulnerability': 1, 'potion-of-resistance': 1, 'potion-of-invisibility': 1, 'potion-of-flying': 1 })]);
+    const heroic = act(enc, item('lira', 'potion-of-heroism')).encounter;
+    expect(heroic.combatants.lira!.tempHp).toBe(10);
+    expect(effectsOf(heroic, 'lira')).toContain('bless');
+    // The ogre's club: 2d8 + 4 with every die a 4 is 12, halved by the potion.
+    const tough = act(enc, item('lira', 'potion-of-invulnerability')).encounter;
+    const struck = act(engaged(turnOf(tough, 'o1'), 'o1', 'lira'), hit('o1', 'lira', 'Greatclub'), d20s([19], 4));
+    expect(eventsOf(struck.events, 'damage')[0]).toMatchObject({ rolled: 12, amount: 6 });
+    // The d10 of the potion's table: a 3 is Fire.
+    const warded = act(enc, item('lira', 'potion-of-resistance'), [3]);
+    expect(eventsOf(warded.events, 'item')[0]!.detail).toBe('fire');
+    expect(warded.encounter.combatants.lira!.effects).toContainEqual({ id: 'energy-protection', sourceId: 'lira', damageType: 'fire' });
+    const unseen = act(enc, item('lira', 'potion-of-invisibility')).encounter;
+    expect(unseen.combatants.lira!.conditions).toContainEqual({ id: 'invisible', source: 'invisibility', sourceId: 'lira' });
+    // It ends when the drinker attacks, which it does with Advantage this once.
+    const shown = act(engaged(unseen, 'lira', 'o1'), hit('lira', 'o1', 'greatsword'), d20s([2, 2]));
+    expect(shown.encounter.combatants.lira!.conditions).toEqual([]);
+    expect(effectsOf(act(enc, item('lira', 'potion-of-flying')).encounter, 'lira')).toContain('fly');
+  });
+
+  it('Potion of Speed: Haste at once, and no lethargy when it wears off', () => {
+    const enc = field([carrying('lira', 5, { 'potion-of-speed': 1 })]);
+    const fast = act(enc, item('lira', 'potion-of-speed')).encounter;
+    expect(fast.combatants.lira!.turn.hasteAction).toBe(true);
+    expect(turnOptions(fast, 'lira').hasteAction).toBe(true);
+    const over = structuredClone(fast);
+    over.combatants.lira!.effects = over.combatants.lira!.effects.map((state) => ({ ...state, until: { at: 'start' as const, of: 'lira', turns: 1 } }));
+    const after = turnOf(act(over, { type: 'end_turn', actorId: 'lira' }, d20s([], 1)).encounter, 'lira');
+    expect(effectsOf(after, 'lira')).not.toContain('haste');
+    expect(after.combatants.lira!.conditions).toEqual([]);
+  });
+
+  it('Potion of Poison: 4d6 Poison damage and a Constitution save against being Poisoned', () => {
+    const enc = field([carrying('lira', 5, { 'potion-of-poison': 1 })]);
+    const drunk = act(enc, item('lira', 'potion-of-poison'), [1, 2, 3, 4, 2]);
+    expect(eventsOf(drunk.events, 'damage')[0]).toMatchObject({ rolled: 10, targetId: 'lira' });
+    expect(saveOf(drunk)).toMatchObject({ ability: 'con', dc: 13, success: false });
+    expect(drunk.encounter.combatants.lira!.conditions.map((state) => state.id)).toEqual(['poisoned']);
+    // Antitoxin first: the save is rolled with Advantage.
+    const careful = act(field([carrying('lira', 5, { 'potion-of-poison': 1, antitoxin: 1 })]), item('lira', 'antitoxin')).encounter;
+    expect(offered(enc, 'lira', 'antitoxin')).toBeUndefined();
+    const ready = turnOf(act(careful, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
+    expect(saveOf(act(ready, item('lira', 'potion-of-poison'), [1, 1, 1, 1, 2, 19])).roll).toMatchObject({ mode: 'advantage', advantage: ['Antitoxin'] });
+  });
+});
+
+describe('items in a fight: thrown at an enemy', () => {
+  it('Acid takes the place of one attack: a Dexterity save or 2d6 Acid damage', () => {
+    const enc = field([carrying('lira', 5, { acid: 2 })]);
+    // Lira: Dexterity 13 (+1) and Proficiency Bonus 3. The ogre in the far zone is more than 20 feet away.
+    expect(offered(enc, 'lira', 'acid')).toMatchObject({ cost: 'attack', targets: ['o1'], count: 2 });
+    const thrown = act(enc, item('lira', 'acid', 'o1'), d20s([5], 3));
+    expect(saveOf(thrown)).toMatchObject({ combatantId: 'o1', ability: 'dex', dc: 12, success: false, source: 'Acid' });
+    expect(parts(thrown)).toEqual(['Acid 2d6 acid']);
+    expect(eventsOf(thrown.events, 'damage')[0]!.amount).toBe(6);
+    // Extra Attack: the Attack action is taken and one attack of it is left.
+    expect(thrown.encounter.combatants.lira!.turn).toMatchObject({ actions: 0, attacksLeft: 1 });
+    expect(offered(thrown.encounter, 'lira', 'acid')).toMatchObject({ count: 1 });
+    const again = act(thrown.encounter, item('lira', 'acid', 'o1'), d20s([18], 3));
+    expect(eventsOf(again.events, 'damage')).toEqual([]);
+    expect(again.encounter.combatants.lira!.turn.attacksLeft).toBe(0);
+    expect(again.encounter.combatants.lira!.items).toMatchObject({ acid: 0 });
+    expect(itemsOf(again.encounter, 'lira')).toEqual([]);
+    expect(code(() => act(enc, item('lira', 'acid', 'o2')))).toBe('invalid-target');
+    expect(code(() => act(enc, item('lira', 'acid')))).toBe('invalid-target');
+  });
+
+  it("Alchemist's Fire burns until the creature spends an action on it", () => {
+    const enc = field([carrying('lira', 5, { 'alchemists-fire': 1 })]);
+    const lit = act(enc, item('lira', 'alchemists-fire', 'o1'), d20s([5], 3));
+    expect(parts(lit)).toEqual(["Alchemist's Fire 1d4 fire"]);
+    expect(effectsOf(lit.encounter, 'o1')).toContain('burning');
+    const next = act(lit.encounter, { type: 'end_turn', actorId: 'lira' }, d20s([], 2));
+    expect(eventsOf(next.events, 'damage')[0]).toMatchObject({ targetId: 'o1', source: 'Burning', amount: 2 });
+    // The ogre can roll on the ground: the fire is out and it lies Prone.
+    expect(turnOptions(next.encounter, 'o1').escapes).toEqual(['burning']);
+    const out = act(next.encounter, { type: 'escape', actorId: 'o1', from: 'burning' });
+    expect(effectsOf(out.encounter, 'o1')).not.toContain('burning');
+    expect(out.encounter.combatants.o1!.conditions.map((state) => state.id)).toEqual(['prone']);
+    expect(out.encounter.combatants.o1!.turn.actions).toBe(0);
+  });
+
+  it('Holy Water is for Fiends and Undead only', () => {
+    const enc = field([carrying('lira', 5, { 'holy-water': 1 })], 'ogre', 'ogre');
+    expect(offered(enc, 'lira', 'holy-water')).toBeUndefined();
+    expect(code(() => act(enc, item('lira', 'holy-water', 'o1')))).toBe('invalid-target');
+    const crypt = field([carrying('lira', 5, { 'holy-water': 1 })], 'skeleton');
+    const doused = act(crypt, item('lira', 'holy-water', 'o1'), d20s([2], 5));
+    expect(parts(doused)).toEqual(['Holy Water 2d8 radiant']);
+    expect(eventsOf(doused.events, 'damage')[0]!.amount).toBe(10);
+  });
+
+  it('Oil: the first Fire damage in the next minute burns for 5 more', () => {
+    const enc = field([carrying('lira', 5, { oil: 1, 'alchemists-fire': 1 })]);
+    const oiled = act(enc, item('lira', 'oil', 'o1'), d20s([2]));
+    expect(effectsOf(oiled.encounter, 'o1')).toContain('oiled');
+    const lit = act(oiled.encounter, item('lira', 'alchemists-fire', 'o1'), d20s([2], 3));
+    expect(parts(lit)).toEqual(["Alchemist's Fire 1d4 fire", 'Oil 5 fire']);
+    expect(eventsOf(lit.events, 'damage')[0]!.amount).toBe(8);
+    expect(effectsOf(lit.encounter, 'o1')).not.toContain('oiled');
+  });
+
+  it('Net: Restrained until an action and a DC 10 Strength (Athletics) check get the creature out', () => {
+    const enc = field([carrying('lira', 5, { net: 2 })]);
+    const caught = act(enc, item('lira', 'net', 'o1'), d20s([2]));
+    expect(caught.encounter.combatants.o1!.conditions).toContainEqual({ id: 'restrained', source: 'net', sourceId: 'lira', escapeDc: 10 });
+    // A second net over the same creature would be wasted.
+    expect(offered(caught.encounter, 'lira', 'net')).toBeUndefined();
+    const ogres = turnOf(caught.encounter, 'o1');
+    expect(turnOptions(ogres, 'o1').escapes).toEqual(['net']);
+    // The ogre plays its own turn: it spends the action on the net. Strength +4: a 5 is not enough, a 6 is.
+    const held = autoTurn(ogres, d20s([5]));
+    expect(eventsOf(held.events, 'check')[0]).toMatchObject({ check: 'athletics', dc: 10, success: false, reason: 'Get out of a net' });
+    expect(held.encounter.combatants.o1!.conditions.map((state) => state.id)).toEqual(['restrained']);
+    const free = act(ogres, { type: 'escape', actorId: 'o1' }, d20s([6]));
+    expect(free.encounter.combatants.o1!.conditions).toEqual([]);
+    // A Huge creature shrugs a net off, so it is not a target.
+    const giant = field([carrying('lira', 5, { net: 1 })], 'fire-giant');
+    expect(offered(giant, 'lira', 'net')).toBeUndefined();
+  });
+});
+
+describe('items in a fight: the rest of the pack', () => {
+  it('Basic Poison coats a weapon: 1d4 Poison damage on the next hit that cuts or pierces', () => {
+    const enc = engaged(field([carrying('lira', 5, { 'poison-basic': 1 })]), 'lira', 'o1');
+    expect(offered(enc, 'lira', 'poison-basic')).toEqual({ item: 'poison-basic', name: 'Poison, Basic', count: 1, cost: 'bonus' });
+    const coated = act(enc, item('lira', 'poison-basic')).encounter;
+    expect(effectsOf(coated, 'lira')).toContain('coated');
+    const cut = act(coated, hit('lira', 'o1', 'greatsword'), d20s([15], 2));
+    expect(parts(cut)).toContain('Poison 1d4 poison');
+    expect(effectsOf(cut.encounter, 'lira')).not.toContain('coated');
+    expect(parts(act(cut.encounter, hit('lira', 'o1', 'greatsword'), d20s([15], 2)))).not.toContain('Poison 1d4 poison');
+  });
+
+  it("Healer's Kit: an action makes a dying friend stable, and the kit stays", () => {
+    const enc = field([carrying('maren', 3, { 'healers-kit': 1 }), hero('lira', 3)]);
+    expect(offered(enc, 'maren', 'healers-kit')).toBeUndefined();
+    Object.assign(enc.combatants.lira!, { hp: 0, conditions: [{ id: 'unconscious', source: 'dying' }, { id: 'prone', source: 'dying' }], deathSaves: { successes: 1, failures: 2 } });
+    expect(offered(enc, 'maren', 'healers-kit')).toMatchObject({ cost: 'action', targets: ['lira'] });
+    const tended = act(enc, item('maren', 'healers-kit', 'lira')).encounter;
+    expect(tended.combatants.lira).toMatchObject({ hp: 0, stable: true, deathSaves: { successes: 0, failures: 0 } });
+    expect(tended.combatants.maren!.turn.actions).toBe(0);
+    expect(tended.combatants.maren!.items).toEqual({ 'healers-kit': 1 });
+    // Lira's turn comes and goes without a Death Saving Throw.
+    const around = act(tended, { type: 'end_turn', actorId: 'maren' }, d20s([]));
+    expect(eventsOf(around.events, 'death_save')).toEqual([]);
+  });
+
+  it('cannot be used in a Beast form, and an unknown thing is not an item', () => {
+    const enc = field([carrying('yaren', 5, { 'potion-of-heroism': 1 })]);
+    const beast = act(enc, { type: 'feature', actorId: 'yaren', feature: 'wild-shape', choice: 'wolf' }).encounter;
+    expect(itemsOf(beast, 'yaren')).toEqual([]);
+    const later = turnOf(act(beast, { type: 'end_turn', actorId: 'yaren' }).encounter, 'yaren');
+    expect(code(() => act(later, item('yaren', 'potion-of-heroism')))).toBe('wild-shape');
+    expect(code(() => act(enc, item('yaren', 'rope')))).toBe('unknown-item');
+  });
+
+  it('what was used is gone from the pack after the fight; the rest stays', () => {
+    const lira = carrying('lira', 3, { 'potion-of-healing': 2, acid: 1, rope: 1 });
+    const enc = field([lira]);
+    enc.combatants.lira!.hp = 5;
+    const used = act(act(enc, item('lira', 'potion-of-healing'), [1, 1]).encounter, item('lira', 'acid', 'o1'), d20s([20])).encounter;
+    const after = applyCombatant(lira, used.combatants.lira!);
+    const count = (index: string): number | undefined => after.inventory.find((entry) => entry.index === index)?.count;
+    expect(count('potion-of-healing')).toBe(1);
+    expect(count('acid')).toBeUndefined();
+    expect(count('rope')).toBe(1);
+    expect(after.inventory.length).toBe(lira.inventory.length - 1);
+  });
+});
+
+describe('what the screen is told about a turn', () => {
+  it('movementMax is what the turn gave: what is left and what was spent', () => {
+    const enc = field([hero('lira', 5)]);
+    expect(turnOptions(enc, 'lira')).toMatchObject({ movement: 30, movementMax: 30 });
+    const stepped = act(enc, { type: 'move', actorId: 'lira', toward: 'o1' }).encounter;
+    expect(turnOptions(stepped, 'lira')).toMatchObject({ movement: 25, movementMax: 30 });
+    const dashed = act(stepped, { type: 'action', actorId: 'lira', action: 'dash' }).encounter;
+    expect(turnOptions(dashed, 'lira')).toMatchObject({ movement: 55, movementMax: 60 });
+  });
+
+  it('every attack says what it costs', () => {
+    const enc = engaged(field([hero('lira', 5)]), 'lira', 'o1');
+    const costs = (from: Encounter, id: string): string[] => [...new Set(turnOptions(from, id).attacks.map((attack) => attack.cost))];
+    expect(costs(enc, 'lira')).toEqual(['action']);
+    const once = act(enc, hit('lira', 'o1', 'greatsword'), d20s([2])).encounter;
+    expect(costs(once, 'lira')).toEqual(['attack']);
+    // A Monk: the Attack action, and an Unarmed Strike as a Bonus Action.
+    const monk = engaged(field([hero('suna', 5)]), 'suna', 'o1');
+    const strikes = turnOptions(monk, 'suna').attacks.filter((attack) => attack.weapon === 'unarmed');
+    expect(strikes.map((attack) => [attack.bonus ?? false, attack.cost])).toEqual([[false, 'action'], [true, 'bonus']]);
+    // Two Light weapons: the extra attack is the Bonus Action, or part of the Attack action with Nick.
+    const rogue = engaged(field([hero('doran', 5)]), 'doran', 'o1');
+    const first = turnOptions(rogue, 'doran').attacks.find((attack) => !attack.extra && attack.targets.some((target) => target.how === 'melee'))!;
+    const swung = act(rogue, hit('doran', 'o1', first.weapon), d20s([2])).encounter;
+    const extra = turnOptions(swung, 'doran').attacks.filter((attack) => attack.extra);
+    expect(extra.length).toBeGreaterThan(0);
+    for (const attack of extra) expect(['bonus', 'attack']).toContain(attack.cost);
+  });
+});

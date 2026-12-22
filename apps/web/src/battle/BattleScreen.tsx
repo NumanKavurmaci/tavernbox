@@ -1,0 +1,78 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import type { CombatView } from '@dnd/shared';
+import { CombatPanel } from '../components/Combat.tsx';
+import { t } from '../i18n.ts';
+import type { GameView } from '../model.ts';
+import './battle.css';
+import { BattleCard, InitiativeList } from './BattleSides.tsx';
+import { BattleMap } from './BattleMap.tsx';
+import { lastingAreas, useBursts } from './bursts.ts';
+import { RollLines, type RollPreview } from './RollPreview.tsx';
+import type { Battle, OnPoint } from './contract.ts';
+
+/** What the mouse points at and where that is on the screen. */
+interface Pointed {
+  id: string;
+  box: DOMRect;
+}
+
+/** The dice of the chosen option against the creature pointed at, beside it. */
+function RollTip({ name, rolls, box }: { name: string; rolls: RollPreview; box: DOMRect }) {
+  // Beside a row of the turn order, above a creature on the map, and below it where there is no room above.
+  const place = box.width > 150 ? 'right' : box.top < 150 ? 'below' : 'above';
+  const x = place === 'right' ? box.right + 8 : Math.min(Math.max(box.left + box.width / 2, 120), window.innerWidth - 120);
+  const y = place === 'right' ? box.top + box.height / 2 : place === 'below' ? box.bottom + 8 : box.top - 8;
+  return (
+    <div className={`bt-tip bt-tip-${place}`} role="tooltip" style={{ left: x, top: y }}>
+      <b>{name}</b>
+      <RollLines rolls={rolls} />
+    </div>
+  );
+}
+
+/** The table during a fight: the turn order, the map with the turn's choices under it, and the story beside it. */
+export default function BattleScreen(props: { game: GameView; combat: CombatView; battle: Battle; side?: ReactNode; children: ReactNode }) {
+  const { game, combat, battle, side, children } = props;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pointed, setPointed] = useState<Pointed | null>(null);
+  // Leaving one creature must not take the note off another the mouse is on already.
+  const onPoint: OnPoint = (id, element) => setPointed((now) => (element ? { id, box: element.getBoundingClientRect() } : now?.id === id ? null : now));
+  const lasting = useMemo(() => lastingAreas(combat.areas), [combat.areas]);
+  const bursts = useBursts(game.events);
+  return (
+    <CombatPanel
+      game={game}
+      combat={combat}
+      map={(controls, turn) => {
+        // A creature that can be aimed at is a target, in the turn order as on the map; any other shows its card.
+        const seen = {
+          battle,
+          party: game.party,
+          selectedId,
+          onSelect: (id: string) => {
+            if (!controls.onTarget(id)) setSelectedId((chosen) => (chosen === id ? null : id));
+          },
+          targets: controls.targets,
+          picked: controls.picked,
+          onPoint,
+        };
+        const rolls = pointed && controls.rolls(pointed.id);
+        return (
+          <main className="layout layout-battle">
+            <InitiativeList {...seen} />
+            <section className="panel bt-main" aria-label={t('Savaş alanı')}>
+              <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} events={game.events} areas={[...lasting, ...bursts, ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
+              {turn}
+            </section>
+            <div className="bt-right">
+              <BattleCard battle={battle} party={game.party} selectedId={selectedId} onClose={() => setSelectedId(null)} />
+              {children}
+            </div>
+            {side}
+            {pointed && rolls && <RollTip name={battle.fighters.find(({ id }) => id === pointed.id)?.name ?? ''} rolls={rolls} box={pointed.box} />}
+          </main>
+        );
+      }}
+    />
+  );
+}

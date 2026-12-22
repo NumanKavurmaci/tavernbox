@@ -1,0 +1,738 @@
+/* The battle map and what stands around it. Everything else of the look comes from styles.css. */
+
+.layout.layout-battle {
+  grid-template-columns: 15rem minmax(0, 1fr) 19rem;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.layout-battle > .side {
+  display: none;
+}
+
+.layout-battle > .side.side-open {
+  display: flex;
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 30;
+  width: min(24rem, 100vw);
+  border-radius: 0;
+}
+
+.layout-battle > .side-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgb(0 0 0 / 55%);
+}
+
+.layout-battle .side-close {
+  display: inline-block;
+  margin-left: auto;
+}
+
+.topbar .side-toggle.side-toggle-battle {
+  display: inline-block;
+}
+
+.bt-main,
+.bt-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bt-main {
+  padding: 0;
+  overflow: hidden;
+}
+
+.bt-right {
+  gap: 0.75rem;
+}
+
+.bt-right > .story {
+  flex: 1;
+  min-height: 0;
+}
+
+.bt-main .combat {
+  flex: none;
+  max-height: 45%;
+  border-top: 1px solid var(--border);
+}
+
+/* The choices lie side by side, so that the map keeps the height. */
+.bt-main .turn {
+  flex-flow: row wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+/* What is chosen says itself in a line or two. */
+.bt-main .turn-target {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+}
+
+.bt-main .turn-head,
+.bt-main .turn-target,
+.bt-main .turn-last {
+  flex: 1 0 100%;
+}
+
+/* The map earns the whole width of a large screen. */
+.app:has(.layout-battle) {
+  max-width: 118rem;
+}
+
+/* ---------------------------------------------------------------- map */
+
+.map-frame {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  scrollbar-width: thin;
+  background: #0b0a0e;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  margin: auto;
+  user-select: none;
+}
+
+.map text {
+  font-family: var(--ui);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.map-terrain,
+.map-way {
+  pointer-events: none;
+}
+
+.map-shade {
+  fill: #000;
+  opacity: 0.4;
+}
+
+.map-region {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: rgb(15 14 19 / 85%);
+  stroke-width: 4px;
+}
+
+.map-reach {
+  fill: rgb(90 169 255 / 17%);
+  stroke: #8cc4ff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.map-range {
+  fill: rgb(255 176 102 / 13%);
+  stroke: #ffb066;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.map-range-far {
+  fill: rgb(255 176 102 / 5%);
+  stroke-dasharray: 8 7;
+}
+
+.map-times {
+  font-size: 17px;
+  font-weight: 700;
+  fill: #ffb066;
+  paint-order: stroke;
+  stroke: #0f0e13;
+  stroke-width: 4px;
+}
+
+.map-step {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.map-step:hover {
+  fill: rgb(140 196 255 / 28%);
+}
+
+.map-way path {
+  fill: none;
+  stroke: var(--accent-strong);
+  stroke-width: 4;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+
+.map-way rect {
+  fill: rgb(231 192 121 / 27%);
+  stroke: var(--accent-strong);
+  stroke-width: 2.5;
+}
+
+.map-way text,
+.map-name {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #fff;
+  paint-order: stroke;
+  stroke: #0f0e13;
+  stroke-width: 3.5px;
+}
+
+.map-token {
+  cursor: pointer;
+  outline: none;
+}
+
+.map-disc {
+  fill: var(--panel-raised);
+}
+
+.map-ring-track,
+.map-ring,
+.map-halo {
+  fill: none;
+  stroke-width: 4;
+}
+
+.map-ring-track {
+  stroke: #3a3745;
+}
+
+.map-ring {
+  stroke: var(--hp);
+}
+
+.map-enemy .map-ring {
+  stroke: var(--failure);
+}
+
+.map-glyph {
+  fill: var(--text);
+}
+
+.map-enemy .map-glyph {
+  fill: #f3b9b1;
+}
+
+.map-halo {
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-dasharray: 7 5;
+}
+
+.map-target .map-halo {
+  stroke: #ffb066;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+/* One's own side is marked in its own colour, so that nobody burns a friend by mistake. */
+.map-party.map-target .map-halo {
+  stroke: #7ac796;
+}
+
+/* In reach only after a walk. */
+.map-distant .map-halo {
+  stroke-dasharray: 9 6;
+}
+
+.map-current .map-halo {
+  stroke: var(--accent-strong);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+.map-token:focus-visible .map-disc {
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.map-tag {
+  fill: var(--bg);
+  stroke: rgb(255 255 255 / 33%);
+}
+
+.map-tag-text {
+  font-size: 11px;
+  fill: #fff;
+}
+
+.map-dead {
+  opacity: 0.4;
+}
+
+.map-down {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-token {
+    transition: transform 0.45s ease;
+  }
+}
+
+/* ------------------------------------------------ turn order and card */
+
+.bt-order {
+  padding: 0.75rem 0.5rem;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.bt-order h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.bt-order h2 small {
+  font: 400 0.8rem var(--ui);
+  color: var(--muted);
+}
+
+.bt-order ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+button.bt-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.45rem;
+  text-align: left;
+  font-weight: 400;
+  color: var(--text);
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+}
+
+button.bt-row:hover {
+  background: var(--panel-raised);
+}
+
+button.bt-row.bt-picked {
+  border-color: var(--border);
+  background: var(--panel-raised);
+}
+
+button.bt-row.bt-now {
+  border-color: var(--accent);
+  background: rgb(212 168 87 / 15%);
+}
+
+/* While something is being aimed, the turn order offers the same creatures as the map. */
+.bt-aiming button.bt-row:not(.bt-target) {
+  opacity: 0.4;
+}
+
+.bt-aiming button.bt-row.bt-target {
+  border-color: #ffb066;
+  opacity: 1;
+}
+
+.bt-aiming button.bt-row.bt-target:has(.bt-party) {
+  border-color: #7ac796;
+}
+
+.bt-aiming button.bt-row.bt-target:is(:hover, .bt-picked) {
+  background: rgb(255 176 102 / 18%);
+}
+
+.bt-tip {
+  position: fixed;
+  z-index: 20;
+  max-width: 15rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #ffb066;
+  border-radius: 8px;
+  background: var(--panel-raised);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 50%);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.bt-tip > b {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.bt-tip .rolls {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.bt-tip-above {
+  transform: translate(-50%, -100%);
+}
+
+.bt-tip-below {
+  transform: translate(-50%, 0);
+}
+
+.bt-tip-right {
+  transform: translate(0, -50%);
+}
+
+.bt-past {
+  opacity: 0.65;
+}
+
+.bt-out {
+  opacity: 0.45;
+}
+
+.bt-roll {
+  width: 1.3rem;
+  text-align: right;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bt-now .bt-roll {
+  color: var(--accent-strong);
+}
+
+.bt-portrait {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(var(--panel-raised) 0 60%, transparent 62%), conic-gradient(var(--hp) var(--hp-part), #3a3745 0);
+}
+
+.bt-portrait svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.bt-portrait.bt-enemy {
+  color: #f3b9b1;
+  background: var(--panel-raised);
+  box-shadow: inset 0 0 0 3px var(--failure);
+}
+
+.bt-who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.bt-who small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.bt-feet {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bt-card {
+  flex: none;
+  max-height: 45%;
+  overflow-y: auto;
+  padding: 0.8rem 0.95rem;
+}
+
+.bt-card h2 {
+  margin-bottom: 0.4rem;
+}
+
+.bt-card p {
+  margin: 0.6rem 0 0;
+}
+
+.bt-card dl {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.bt-card dl > div {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.bt-card dt {
+  font-weight: 600;
+}
+
+.bt-card dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.bt-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bt-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.bt-tags span {
+  font-size: 0.78rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+@media (max-width: 1180px) {
+  .layout.layout-battle {
+    grid-template-columns: 12.5rem minmax(0, 1fr) 16rem;
+  }
+}
+
+/* A phone: the order is a strip, the map scrolls under the finger, the story follows below. */
+@media (max-width: 860px) {
+  .layout.layout-battle {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .layout-battle > * {
+    flex: none;
+  }
+
+  .bt-order {
+    padding: 0.35rem;
+    overflow-x: auto;
+  }
+
+  .bt-order h2,
+  .bt-roll,
+  .bt-order .bt-who small,
+  .bt-feet {
+    display: none;
+  }
+
+  .bt-order ol {
+    flex-direction: row;
+  }
+
+  .bt-order li {
+    flex: 1 0 3.9rem;
+    min-width: 0;
+  }
+
+  button.bt-row {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.3rem 0.1rem;
+    text-align: center;
+  }
+
+  .bt-who b {
+    font-size: 0.7rem;
+  }
+
+  .map-frame {
+    height: 48dvh;
+    flex: none;
+  }
+
+  .map {
+    width: var(--map-width);
+    max-height: none;
+  }
+
+  .bt-main {
+    overflow: visible;
+  }
+
+  .bt-main .combat,
+  .bt-card {
+    max-height: none;
+  }
+
+  .bt-right > .story {
+    height: 60dvh;
+    flex: none;
+  }
+}
+
+/* Areas: the squares that count are filled, the shape itself is a line over them. */
+.map-area {
+  pointer-events: none;
+}
+
+.map-area-squares {
+  fill: color-mix(in srgb, var(--tone) 38%, transparent);
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-opacity: 0.75;
+}
+
+.map-area-line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 80%));
+}
+
+.map-area-aim .map-area-line {
+  stroke-dasharray: 12 7;
+}
+
+.map-area-lasting .map-area-squares {
+  fill: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+
+.map-area-lasting .map-area-line {
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+}
+
+.map-area-hatch {
+  stroke: var(--tone);
+  stroke-width: 4;
+  stroke-opacity: 0.45;
+}
+
+.map-area-far {
+  --tone: #9a94a6 !important;
+  opacity: 0.7;
+}
+
+.map-area-burst {
+  animation: map-burst 1.8s ease-out forwards;
+}
+
+@keyframes map-burst {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  60% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.map-aim {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.map-caught .map-halo {
+  stroke: #ffb066;
+  stroke-dasharray: none;
+}
+
+.map-endangered .map-halo {
+  stroke: #ff5d5d;
+}
+
+.map-warning path {
+  fill: #ff5d5d;
+  stroke: #0f0e13;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.map-warning text {
+  font-size: 17px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #0f0e13;
+}
+
+.area-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+}
+
+.area-danger {
+  color: #ff8a8a;
+}
+
+/* What is being aimed stays in sight, however long the list of choices above it is. */
+.bt-main .turn-target {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  /* Covers what would show in the padding below it. */
+  box-shadow: 0 1.5rem 0 var(--panel);
+}
+
+@media (max-width: 860px) {
+  /* The page scrolls here: the map waits at the top, since that is where one aims. */
+  .bt-main {
+    overflow: clip;
+  }
+
+  .bt-main .map-frame {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+}
+
+/* A teleport: the squares it can end on, and the leap to the one chosen. */
+.map-leap {
+  fill: rgb(196 140 255 / 20%);
+  stroke: #c48cff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.map-landing {
+  pointer-events: none;
+}
+
+.map-landing path {
+  fill: none;
+  stroke: #dcbcff;
+  stroke-width: 3.5;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+
+.map-landing circle {
+  fill: rgb(196 140 255 / 45%);
+  stroke: #dcbcff;
+  stroke-width: 3;
+}

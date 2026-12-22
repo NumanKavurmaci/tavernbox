@@ -1,0 +1,476 @@
+[
+  {
+    "index": "careful-spell",
+    "name": "Careful Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "distant-spell",
+    "name": "Distant Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "empowered-spell",
+    "name": "Empowered Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "extended-spell",
+    "name": "Extended Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "heightened-spell",
+    "name": "Heightened Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 2
+  },
+  {
+    "index": "quickened-spell",
+    "name": "Quickened Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 2
+  },
+  {
+    "index": "seeking-spell",
+    "name": "Seeking Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "subtle-spell",
+    "name": "Subtle Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "transmuted-spell",
+    "name": "Transmuted Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "twinned-spell",
+    "name": "Twinned Spell",
+    "kind": "metamagic",
+    "class": "sorcerer",
+    "cost": 1
+  },
+  {
+    "index": "agonizing-blast",
+    "name": "Agonizing Blast",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "requiresText": "a Warlock cantrip that deals damage",
+    "repeatable": true
+  },
+  {
+    "index": "armor-of-shadows",
+    "name": "Armor of Shadows",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 1,
+    "spell": "mage-armor"
+  },
+  {
+    "index": "ascendant-step",
+    "name": "Ascendant Step",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "spell": "levitate"
+  },
+  {
+    "index": "devils-sight",
+    "name": "Devil's Sight",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2
+  },
+  {
+    "index": "devouring-blade",
+    "name": "Devouring Blade",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 12,
+    "requires": [
+      "thirsting-blade"
+    ]
+  },
+  {
+    "index": "eldritch-mind",
+    "name": "Eldritch Mind",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 1
+  },
+  {
+    "index": "eldritch-smite",
+    "name": "Eldritch Smite",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "requires": [
+      "pact-of-the-blade"
+    ]
+  },
+  {
+    "index": "eldritch-spear",
+    "name": "Eldritch Spear",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "requiresText": "a Warlock cantrip that deals damage and has a range of 10+ feet",
+    "repeatable": true
+  },
+  {
+    "index": "fiendish-vigor",
+    "name": "Fiendish Vigor",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "spell": "false-life"
+  },
+  {
+    "index": "gaze-of-two-minds",
+    "name": "Gaze of Two Minds",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5
+  },
+  {
+    "index": "gift-of-the-depths",
+    "name": "Gift of the Depths",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "spell": "water-breathing"
+  },
+  {
+    "index": "gift-of-the-protectors",
+    "name": "Gift of the Protectors",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 9,
+    "requires": [
+      "pact-of-the-tome"
+    ]
+  },
+  {
+    "index": "investment-of-the-chain-master",
+    "name": "Investment of the Chain Master",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "requires": [
+      "pact-of-the-chain"
+    ]
+  },
+  {
+    "index": "lessons-of-the-first-ones",
+    "name": "Lessons of the First Ones",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "repeatable": true
+  },
+  {
+    "index": "lifedrinker",
+    "name": "Lifedrinker",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 9,
+    "requires": [
+      "pact-of-the-blade"
+    ]
+  },
+  {
+    "index": "mask-of-many-faces",
+    "name": "Mask of Many Faces",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "spell": "disguise-self"
+  },
+  {
+    "index": "master-of-myriad-forms",
+    "name": "Master of Myriad Forms",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "spell": "alter-self"
+  },
+  {
+    "index": "misty-visions",
+    "name": "Misty Visions",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "spell": "silent-image"
+  },
+  {
+    "index": "one-with-shadows",
+    "name": "One with Shadows",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "spell": "invisibility"
+  },
+  {
+    "index": "otherworldly-leap",
+    "name": "Otherworldly Leap",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "spell": "jump"
+  },
+  {
+    "index": "pact-of-the-blade",
+    "name": "Pact of the Blade",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 1
+  },
+  {
+    "index": "pact-of-the-chain",
+    "name": "Pact of the Chain",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 1,
+    "spell": "find-familiar"
+  },
+  {
+    "index": "pact-of-the-tome",
+    "name": "Pact of the Tome",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 1
+  },
+  {
+    "index": "repelling-blast",
+    "name": "Repelling Blast",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 2,
+    "requiresText": "a Warlock cantrip that deals damage via an attack roll",
+    "repeatable": true
+  },
+  {
+    "index": "thirsting-blade",
+    "name": "Thirsting Blade",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 5,
+    "requires": [
+      "pact-of-the-blade"
+    ]
+  },
+  {
+    "index": "visions-of-distant-realms",
+    "name": "Visions of Distant Realms",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 9,
+    "spell": "arcane-eye"
+  },
+  {
+    "index": "whispers-of-the-grave",
+    "name": "Whispers of the Grave",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 7,
+    "spell": "speak-with-dead"
+  },
+  {
+    "index": "witch-sight",
+    "name": "Witch Sight",
+    "kind": "eldritch-invocation",
+    "class": "warlock",
+    "minLevel": 15
+  },
+  {
+    "index": "ambush",
+    "name": "Ambush",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you make a Dexterity (Stealth) check or an Initiative roll, expend one Superiority Die and add it to the roll, unless you are Incapacitated."
+  },
+  {
+    "index": "bait-and-switch",
+    "name": "Bait and Switch",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "On your turn while within 5 feet of a creature, expend one Superiority Die and at least 5 feet of movement to swap places with it. It must be willing and not Incapacitated. The move provokes no Opportunity Attacks. Until the start of your next turn, you or the creature (your choice) gains a bonus to AC equal to the die."
+  },
+  {
+    "index": "commanders-strike",
+    "name": "Commander's Strike",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you take the Attack action on your turn, you can replace one of your attacks: choose a willing creature that can see or hear you and expend one Superiority Die. It can immediately use its Reaction to make one attack with a weapon or an Unarmed Strike, adding the die to the damage on a hit."
+  },
+  {
+    "index": "commanding-presence",
+    "name": "Commanding Presence",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you make a Charisma (Intimidation, Performance or Persuasion) check, expend one Superiority Die and add it to the roll."
+  },
+  {
+    "index": "disarming-attack",
+    "name": "Disarming Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "save": "str",
+    "description": "When you hit a creature with an attack roll, expend one Superiority Die and add it to the damage. The target makes a Strength saving throw or drops one object of your choice that it is holding, which lands in its space."
+  },
+  {
+    "index": "distracting-strike",
+    "name": "Distracting Strike",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you hit a creature with an attack roll, expend one Superiority Die and add it to the damage. The next attack roll against the target by an attacker other than you has Advantage if it is made before the start of your next turn."
+  },
+  {
+    "index": "evasive-footwork",
+    "name": "Evasive Footwork",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "bonus",
+    "description": "As a Bonus Action, expend one Superiority Die and take the Disengage action. Roll the die and add it to your AC until the start of your next turn."
+  },
+  {
+    "index": "feinting-attack",
+    "name": "Feinting Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "bonus",
+    "description": "As a Bonus Action, expend one Superiority Die to feint at a creature within 5 feet. You have Advantage on your next attack roll against it this turn, and add the die to the damage if that attack hits."
+  },
+  {
+    "index": "goading-attack",
+    "name": "Goading Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "save": "wis",
+    "description": "When you hit a creature with an attack roll, expend one Superiority Die and add it to the damage. The target makes a Wisdom saving throw or has Disadvantage on attack rolls against targets other than you until the end of your next turn."
+  },
+  {
+    "index": "lunging-attack",
+    "name": "Lunging Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "bonus",
+    "description": "As a Bonus Action, expend one Superiority Die and take the Dash action. If you move at least 5 feet in a straight line right before hitting with a melee attack as part of the Attack action this turn, add the die to that attack's damage."
+  },
+  {
+    "index": "maneuvering-attack",
+    "name": "Maneuvering Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you hit a creature with an attack roll, expend one Superiority Die and add it to the damage. Choose a willing creature that can see or hear you; it can use its Reaction to move up to half its Speed without provoking an Opportunity Attack from the target of your attack."
+  },
+  {
+    "index": "menacing-attack",
+    "name": "Menacing Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "save": "wis",
+    "description": "When you hit a creature with an attack roll, expend one Superiority Die and add it to the damage. The target makes a Wisdom saving throw or is Frightened until the end of your next turn."
+  },
+  {
+    "index": "parry",
+    "name": "Parry",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "reaction",
+    "description": "When another creature damages you with a melee attack roll, take a Reaction and expend one Superiority Die to reduce the damage by the number rolled + your Strength or Dexterity modifier (your choice)."
+  },
+  {
+    "index": "precision-attack",
+    "name": "Precision Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you miss with an attack roll, expend one Superiority Die and add it to the roll, which may turn the miss into a hit."
+  },
+  {
+    "index": "pushing-attack",
+    "name": "Pushing Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "save": "str",
+    "description": "When you hit a creature with a weapon or an Unarmed Strike, expend one Superiority Die and add it to the damage. If the target is Large or smaller, it makes a Strength saving throw or is pushed up to 15 feet straight away from you."
+  },
+  {
+    "index": "rally",
+    "name": "Rally",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "bonus",
+    "description": "As a Bonus Action, expend one Superiority Die and choose an ally within 30 feet that can see or hear you. It gains Temporary Hit Points equal to the die + half your Fighter level (round down)."
+  },
+  {
+    "index": "riposte",
+    "name": "Riposte",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "action": "reaction",
+    "description": "When a creature misses you with a melee attack roll, take a Reaction and expend one Superiority Die to make a melee attack against it with a weapon or an Unarmed Strike, adding the die to the damage on a hit."
+  },
+  {
+    "index": "sweeping-attack",
+    "name": "Sweeping Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you hit a creature with a melee attack roll using a weapon or an Unarmed Strike, expend one Superiority Die and choose another creature within 5 feet of the target and within your reach. If the original roll would hit it, it takes damage equal to the die, of the same type as the original attack."
+  },
+  {
+    "index": "tactical-assessment",
+    "name": "Tactical Assessment",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "description": "When you make an Intelligence (History or Investigation) check or a Wisdom (Insight) check, expend one Superiority Die and add it to the check."
+  },
+  {
+    "index": "trip-attack",
+    "name": "Trip Attack",
+    "kind": "maneuver",
+    "class": "fighter",
+    "subclass": "battle-master",
+    "save": "str",
+    "description": "When you hit a creature with a weapon or an Unarmed Strike, expend one Superiority Die and add it to the damage. If the target is Large or smaller, it makes a Strength saving throw or has the Prone condition."
+  }
+]

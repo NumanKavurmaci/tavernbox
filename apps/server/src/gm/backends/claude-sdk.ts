@@ -1,0 +1,112 @@
+import { query } from '@anthropic-ai/claude-agent-sdk';
+import { GmSurfaceError, foreignSurface } from '../guard.ts';
+import { promptText } from '../prompt.ts';
+import { GM_SERVER_NAME, createGmToolServer, gmToolNames } from '../tools.ts';
+import { MAX_MODEL_CALLS, type GmBackend } from './types.ts';
+
+/**
+ * Claude through the Agent SDK, on the Claude Code login of this computer.
+ *
+ * The session is locked to the game's own tools in three ways, because a Claude
+ * login otherwise brings the account's connectors (mail, drive, calendar) along:
+ * 1. `tools: []` switches Claude Code's built-in tools off and `strictMcpConfig`
+ *    loads no MCP server except the one passed here.
+ * 2. `canUseTool` refuses any call to a tool that is not a game tool.
+ * 3. The tool list the session reports at start-up is checked; if it holds
+ *    anything else the turn is aborted with a GmSurfaceError.
+ */
+export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onText }) => {
+  const parts: string[] = [];
+  let streamedText = false;
+  let sessionTools: string[] = [];
+  let sessionMcpServers: string[] = [];
+  let surfaceError: GmSurfaceError | undefined;
+  const abortController = new AbortController();
+  const toolNames = gmToolNames(game);
+  const toolSet = new Set(toolNames);
+
+  const stream = query({
+    prompt: promptText(prompt),
+    options: {
+      systemPrompt: system,
+      // Without a title the SDK makes an extra model call each turn to name the session.
+      title: 'Game Master',
+      model: settings.model,
+      effort: settings.effort,
+      // Always the login on this computer: a key in .env belongs to the claude-api provider.
+      env: { ...process.env, ANTHROPIC_API_KEY: undefined },
+      tools: [],
+      mcpServers: { [GM_SERVER_NAME]: createGmToolServer(game) },
+      allowedTools: toolNames,
+      strictMcpConfig: true,
+      canUseTool: async (toolName) =>
+        toolSet.has(toolName)
+          ? { behavior: 'allow' }
+          : { behavior: 'deny', message: `${toolName} is not a game tool. Use only the game tools.` },
+      settingSources: [],
+      abortController,
+      persistSession: false,
+      includePartialMessages: true,
+      maxTurns: MAX_MODEL_CALLS,
+    },
+  });
+
+  try {
+    for await (const message of stream) {
+      if (message.type === 'system' && message.subtype === 'init') {
+        sessionTools = [...message.tools];
+        // A server that failed or is switched off holds no tools; the rest count.
+        sessionMcpServers = message.mcp_servers
+          .filter((server) => server.status === 'connected' || server.status === 'pending')
+          .map((server) => server.name);
+        const foreign = foreignSurface(
+          { tools: sessionTools, mcpServers: sessionMcpServers },
+          toolNames,
+          GM_SERVER_NAME,
+        );
+        if (foreign.tools.length > 0 || foreign.mcpServers.length > 0) {
+          surfaceError = new GmSurfaceError(foreign);
+          abortController.abort();
+          throw surfaceError;
+        }
+      } else if (message.type === 'stream_event' && message.parent_tool_use_id === null) {
+        const event = message.event;
+        if (event.type === 'content_block_start' && event.content_block.type === 'text' && streamedText) {
+          onText('\n\n');
+        } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+          streamedText = true;
+          onText(event.delta.text);
+        }
+      } else if (message.type === 'assistant' && message.parent_tool_use_id === null) {
+        for (const block of message.message.content) {
+          if (block.type === 'text' && block.text.trim()) parts.push(block.text.trim());
+        }
+      } else if (message.type === 'result') {
+        if (message.subtype !== 'success' || message.is_error) {
+          const detail = message.subtype === 'success' ? message.result : message.subtype;
+          throw new Error(`GM turn failed: ${detail}`);
+        }
+        return {
+          text: parts.join('\n\n') || message.result,
+          durationMs: message.duration_ms,
+          ...(message.ttft_ms !== undefined ? { firstTokenMs: message.ttft_ms } : {}),
+          costUsd: message.total_cost_usd,
+          modelCalls: message.num_turns,
+          inputTokens:
+            message.usage.input_tokens +
+            message.usage.cache_read_input_tokens +
+            message.usage.cache_creation_input_tokens,
+          cacheReadTokens: message.usage.cache_read_input_tokens,
+          cacheWriteTokens: message.usage.cache_creation_input_tokens,
+          outputTokens: message.usage.output_tokens,
+          sessionTools,
+          sessionMcpServers,
+        };
+      }
+    }
+  } catch (error) {
+    // An abort surfaces as the SDK's own error; report the reason for it instead.
+    throw surfaceError ?? error;
+  }
+  throw new Error('GM turn ended without a result');
+};

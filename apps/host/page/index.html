@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0f0e13" />
+    <meta name="panel-token" content="%TOKEN%" />
+    <link rel="icon" href="/tavernbox.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/panel.css" />
+    <title>Tavernbox</title>
+  </head>
+  <body>
+    <main class="box" id="box" hidden>
+      <header class="box-head">
+        <h1><img src="/tavernbox.svg" alt="" width="34" height="34" /> Tavernbox</h1>
+        <button type="button" class="quiet" id="quit">Kutuyu kapat</button>
+      </header>
+
+      <div id="problem" class="problem" role="alert" hidden>
+        <div>
+          <strong id="problem-title"></strong>
+          <p id="problem-help"></p>
+          <details id="problem-more">
+            <summary>Teknik ayrıntı</summary>
+            <pre id="problem-detail"></pre>
+          </details>
+        </div>
+        <button type="button" class="quiet" id="problem-close">Tamam</button>
+      </div>
+
+      <section class="well board" aria-labelledby="board-title">
+        <div class="board-text">
+          <p class="lamp" id="lamp"></p>
+          <h2 id="board-title"></h2>
+          <p id="board-help"></p>
+          <div class="row">
+            <button type="button" id="main-action"></button>
+            <button type="button" class="second" id="close-table" data-do="close">Masayı kapat</button>
+          </div>
+          <div class="working" id="working" role="status" hidden>
+            <span class="die" aria-hidden="true"></span>
+            <span id="working-label"></span>
+          </div>
+        </div>
+        <ol class="steps" id="steps" aria-label="Kurulum adımları"></ol>
+      </section>
+
+      <section class="well" aria-labelledby="invite-title">
+        <h2 id="invite-title">Davetiyeler</h2>
+        <p id="invite-help"></p>
+        <ul class="tickets" id="tickets"></ul>
+        <div class="row">
+          <button type="button" id="invite" data-do="invite">Davet et</button>
+          <button type="button" class="second" id="uninvite" data-do="uninvite">Daveti kapat</button>
+        </div>
+      </section>
+
+      <section class="well" aria-labelledby="gm-title">
+        <h2 id="gm-title">Game Master</h2>
+        <p id="gm-help"></p>
+        <div class="row">
+          <button type="button" class="second" id="gm-sign-in" data-do="gmSignIn">Claude hesabını bağla</button>
+          <button type="button" class="second" data-open="gm-dialog">Değiştir</button>
+          <button type="button" class="second" id="gm-test">Dene</button>
+        </div>
+        <p class="note" id="gm-note" role="status"></p>
+      </section>
+
+      <section class="well" aria-labelledby="saves-title">
+        <h2 id="saves-title">Kayıt defteri</h2>
+        <p id="saves-help"></p>
+        <div class="row">
+          <button type="button" class="second" data-do="backup">Şimdi yedekle</button>
+          <button type="button" class="second" data-open="saves-dialog">Yedekler</button>
+          <button type="button" class="second" data-open="cloud-dialog">Yerini değiştir</button>
+        </div>
+      </section>
+
+      <section class="well" aria-labelledby="more-title">
+        <h2 id="more-title">Kutunun dibi</h2>
+        <p>Ara sıra gerekenler.</p>
+        <div class="row">
+          <button type="button" class="second" data-open="password-dialog">Şifresini unutan var</button>
+          <button type="button" class="second" data-open="site-dialog">Sabit davet adresi</button>
+          <button type="button" class="second" id="language" data-open="language-dialog">Dil / Language</button>
+          <button type="button" class="second" id="shortcut">Masaüstüne kısayol</button>
+        </div>
+        <p class="note" id="more-note" role="status"></p>
+      </section>
+    </main>
+
+    <dialog id="gm-dialog" aria-labelledby="gm-dialog-title">
+      <form method="dialog" id="gm-form">
+        <h2 id="gm-dialog-title">Oyunu kim anlatsın?</h2>
+        <p>Zarlar ve kurallar her seçimde oyunun kendisindedir. Game Master yalnızca hikâyeyi anlatır.</p>
+        <div class="choices sides" id="gm-place">
+          <label class="choice"><input type="radio" name="gm-place" value="online" /><span>Online<small>İnternetteki bir yapay zekâ anlatır.</small></span></label>
+          <label class="choice"><input type="radio" name="gm-place" value="local" /><span>Bu bilgisayarda<small>İndirdiğin bir model anlatır. Ücretsiz.</small></span></label>
+        </div>
+        <div class="choices" id="gm-choices"></div>
+        <label id="gm-url-field">
+          Sunucu adresi
+          <input id="gm-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" />
+          <small>LM Studio’nun Developer sekmesinde yazar. Oyun sürerken LM Studio açık kalmalı.</small>
+        </label>
+        <div class="field" id="gm-key-field">
+          <label for="gm-key" id="gm-key-label"></label>
+          <div class="row">
+            <input id="gm-key" type="password" autocomplete="off" spellcheck="false" />
+            <button type="button" class="second" id="gm-key-change">Değiştir</button>
+          </div>
+          <small id="gm-key-help"></small>
+        </div>
+        <div class="field">
+          <label for="gm-model">Model</label>
+          <div class="row">
+            <select id="gm-model"></select>
+            <button type="button" class="second" id="gm-find">Modelleri getir</button>
+          </div>
+          <input id="gm-model-name" type="text" autocomplete="off" spellcheck="false" aria-label="Modelin adı" placeholder="model-adi" />
+          <small id="gm-model-help" role="status"></small>
+        </div>
+        <p class="dialog-problem" role="alert" hidden></p>
+        <div class="row">
+          <button type="submit">Kaydet</button>
+          <button type="button" class="second" data-close>Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="saves-dialog" aria-labelledby="saves-dialog-title">
+      <h2 id="saves-dialog-title">Yedekler</h2>
+      <p>Masa her açılıp kapandığında bir yedek alınır; son 20 tanesi saklanır. Geri dönersen şu anki oyunun da yedeği alınır.</p>
+      <ul class="backups" id="backups"></ul>
+      <p class="dialog-problem" role="alert" hidden></p>
+      <div class="row">
+        <label class="button second">Dosyadan getir<input type="file" id="upload" accept=".db" /></label>
+        <button type="button" class="second" data-do="folder">Klasörü aç</button>
+        <button type="button" class="second" data-close>Kapat</button>
+      </div>
+    </dialog>
+
+    <dialog id="cloud-dialog" aria-labelledby="cloud-dialog-title">
+      <div id="cloud-local">
+        <h2 id="cloud-dialog-title">Kayıtları buluta taşı</h2>
+        <p>Kayıtların bu bilgisayarda güvende. Oyunu başka bir bilgisayardan da açmak istersen onları ücretsiz bir Neon hesabına taşıyabilirsin.</p>
+        <label>
+          Neon bağlantı adresi
+          <input id="cloud-url" type="password" autocomplete="off" spellcheck="false" placeholder="postgresql://…" />
+          <small>neon.com adresinde bir proje aç, “Connect” düğmesine bas ve çıkan adresi buraya yapıştır.</small>
+        </label>
+        <p id="cloud-found" class="found" hidden></p>
+        <p class="dialog-problem" role="alert" hidden></p>
+        <div class="row">
+          <button type="button" id="cloud-check">Bağlan</button>
+          <button type="button" id="cloud-move" hidden>Bu bilgisayardakileri taşı</button>
+          <button type="button" class="second" id="cloud-use" hidden>Buluttakilerle devam et</button>
+          <button type="button" class="second" data-close>Vazgeç</button>
+        </div>
+      </div>
+      <div id="cloud-away">
+        <h2>Kayıtların bulutta</h2>
+        <p>Durdukları yer: <strong id="cloud-name"></strong></p>
+        <p>Bu bilgisayara getirirsen buluttaki kopya da yerinde kalır.</p>
+        <p class="dialog-problem" role="alert" hidden></p>
+        <div class="row">
+          <button type="button" id="cloud-leave">Bu bilgisayara getir</button>
+          <button type="button" class="second" data-close>Vazgeç</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="password-dialog" aria-labelledby="password-dialog-title">
+      <h2 id="password-dialog-title">Kimin yeni şifreye ihtiyacı var?</h2>
+      <p id="password-help"></p>
+      <ul class="backups" id="players"></ul>
+      <p id="password-new" class="found" role="status" hidden></p>
+      <p class="dialog-problem" role="alert" hidden></p>
+      <div class="row"><button type="button" class="second" data-close>Kapat</button></div>
+    </dialog>
+
+    <dialog id="site-dialog" aria-labelledby="site-dialog-title">
+      <form method="dialog" id="site-form">
+        <h2 id="site-dialog-title">Sabit davet adresi</h2>
+        <p>Davet linkleri normalde her açılışta değişir. Oyunun bir web sitesi varsa linkler hep aynı kalır: site, arkadaşlarını o an açık olan masana götürür.</p>
+        <label>
+          Oyunun sitesi
+          <input id="site-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="ornek.vercel.app" />
+          <small>Boş bırakırsan linkler yeniden her açılışta değişir.</small>
+        </label>
+        <label class="check">
+          <input id="site-own" type="checkbox" />
+          <span>
+            Site yalnızca benim
+            <small>Linki olan herkes kayıt kodu olmadan katılır. Siteyi başka ev sahipleri de kullanıyorsa boş bırak; o zaman davet linki masanın kodunu taşır.</small>
+          </span>
+        </label>
+        <p class="dialog-problem" role="alert" hidden></p>
+        <div class="row">
+          <button type="submit">Kaydet</button>
+          <button type="button" class="second" data-close>Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="quit-dialog" aria-labelledby="quit-dialog-title">
+      <h2 id="quit-dialog-title">Kutuyu kapat</h2>
+      <p>Bu ekranı kapatmak sunucuyu sonlandıracaktır, onaylıyor musunuz?</p>
+      <p>Önce oyun kaydedilir ve yedeği alınır. Bağlı oyuncular oyundan düşer.</p>
+      <div class="row">
+        <button type="button" id="quit-sure">Evet, kapat</button>
+        <button type="button" class="second" data-close>Vazgeç</button>
+      </div>
+    </dialog>
+
+    <dialog id="language-dialog" aria-labelledby="language-dialog-title">
+      <form method="dialog" id="language-form">
+        <h2 id="language-dialog-title">Hangi dilde oynayalım?</h2>
+        <p>Hikâye, oyun ekranları ve bu kutu seçtiğin dilde olur. Masa açıksa kısa süreliğine kapanıp yeniden açılır.</p>
+        <div class="choices" id="language-choices"></div>
+        <p class="dialog-problem" role="alert" hidden></p>
+        <div class="row">
+          <button type="submit">Seç</button>
+          <button type="button" class="second" data-close>Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/panel.js"></script>
+  </body>
+</html>

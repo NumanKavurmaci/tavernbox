@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState } from 'react';
+import { t, tx } from '../i18n.ts';
+import type { GameView, PartyMember } from '../model.ts';
+import { sceneImage } from '../scenes.ts';
+
+/** A scenario as the server lists it: enough to choose by, nothing that spoils it. */
+interface ScenarioCard {
+  id: string;
+  title: string;
+  teaser: string;
+  levels: { min: number; max: number };
+  estimatedMinutes?: number;
+  tags?: string[];
+  /** The scene tag of the place it opens at. */
+  scene?: string;
+}
+
+interface ScenarioList {
+  scenarios: ScenarioCard[];
+  /** What everyone knows about the world, as plain text. */
+  world: string;
+}
+
+function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours > 0 ? t('{hours} saat', { hours }) : '', rest > 0 ? t('{rest} dk', { rest }) : ''].filter(Boolean).join(' ');
+}
+
+/** The adventures the table can start, lowest level first. */
+export default function Scenarios(props: {
+  serverUrl: string;
+  game: GameView;
+  /** A scenario the table already chose and whose level warning comes back up. */
+  warnAbout?: string;
+  /** The party goes up to the scenario's first level before it starts. */
+  onRaise: (scenarioId: string, level: number) => void;
+  onClose: () => void;
+}) {
+  const { serverUrl, game, warnAbout, onRaise, onClose } = props;
+  const [list, setList] = useState<ScenarioList | null>(null);
+  const [failed, setFailed] = useState(false);
+  /** The scenario whose start is waiting for a second press, because it replaces the one being played. */
+  const [confirming, setConfirming] = useState<string | null>(null);
+  /** The scenario that is too high for someone in the party. */
+  const [tooHigh, setTooHigh] = useState<string | null>(warnAbout ?? null);
+  const [onlySuiting, setOnlySuiting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(new URL('/api/scenarios', serverUrl), { signal: controller.signal })
+      .then((response) => (response.ok ? (response.json() as Promise<ScenarioList>) : Promise.reject(new Error(String(response.status)))))
+      .then(setList, () => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [serverUrl]);
+
+  const currentId = game.scenarioId;
+  const living = game.party.filter((member) => !member.dead);
+  const partyLevels = living.map((member) => member.level);
+  const lowest = Math.min(...partyLevels);
+  const suits = ({ levels }: ScenarioCard) => partyLevels.length > 0 && levels.min <= lowest && lowest <= levels.max;
+  const blocked = game.status !== 'open' || game.gmBusy || game.combat !== null;
+
+  const start = (id: string | null) => {
+    if (id !== null && currentId !== null && currentId !== id && confirming !== id) return setConfirming(id);
+    const scenario = list?.scenarios.find((entry) => entry.id === id);
+    if (scenario && lowest < scenario.levels.min) return setTooHigh(scenario.id);
+    enter(id);
+  };
+  const enter = (id: string | null) => {
+    game.startScenario?.(id);
+    onClose();
+  };
+  const warned = list?.scenarios.find((scenario) => scenario.id === tooHigh);
+  const shown = [...(list?.scenarios ?? [])]
+    .filter((scenario) => !onlySuiting || suits(scenario))
+    .sort((a, b) => a.levels.min - b.levels.min || a.levels.max - b.levels.max);
+
+  return (
+    <main className="cc">
+      <div className="cc-head">
+        <h2>{t('Senaryolar')}</h2>
+        <button type="button" className="ghost" onClick={onClose}>
+          {t('Kapat')}
+        </button>
+      </div>
+      <div className="cc-body">
+        {!list && (
+          <p className={failed ? 'notice notice-warn' : 'cc-hint'} role="status">
+            {failed ? t('Sunucudan senaryo listesi alınamadı. Sunucu çalışıyor mu?') : t('Senaryolar yükleniyor…')}
+          </p>
+        )}
+        {list && (
+          <>
+            <p className="cc-hint">{tx('Bir senaryo başlayınca GM açılış sahnesini anlatır. Karakterler senaryodan senaryoya taşınır.{partyLevels}{combat}', { partyLevels: partyLevels.length > 0 && t(' Grubun seviyesi: {min}{max}.', { min: Math.min(...partyLevels), max: Math.max(...partyLevels) > Math.min(...partyLevels) ? `-${Math.max(...partyLevels)}` : '' }), combat: game.combat !== null && t(' Savaş sürerken senaryo değiştirilemez.') })}</p>
+            {onlySuiting && (
+              <p className="scenario-filter">
+                <span>{t('Yalnızca seviyenize uygun senaryolar gösteriliyor.')}</span>
+                <button type="button" className="ghost small" onClick={() => setOnlySuiting(false)}>
+                  {t('Hepsini göster')}
+                </button>
+              </p>
+            )}
+            <div className="cc-pregens">
+              {shown.map((scenario) => {
+                  const picture = sceneImage(scenario.scene);
+                  return (
+                  <article key={scenario.id} className={`cc-pregen panel${scenario.id === currentId ? ' scenario-current' : ''}`}>
+                    {picture && <div className="scenario-picture" style={{ backgroundImage: `url("${picture}")` }} aria-hidden="true" />}
+                    <div>
+                      <h4 className="cc-name">{scenario.title}</h4>
+                      <p className="cc-sub">
+                        <span lang="en">
+                          Level {scenario.levels.min}
+                          {scenario.levels.max > scenario.levels.min ? `-${scenario.levels.max}` : ''}
+                        </span>
+                        {scenario.estimatedMinutes ? t(' · yaklaşık {estimatedMinutes}', { estimatedMinutes: duration(scenario.estimatedMinutes) }) : ''}
+                        {scenario.id === currentId ? t(' · şu an oynanıyor') : ''}
+                      </p>
+                      {suits(scenario) && <p className="scenario-fit">{t('Seviyenize uygun')}</p>}
+                    </div>
+                    <p className="cc-tagline">{scenario.teaser}</p>
+                    {scenario.tags && scenario.tags.length > 0 && <p className="cc-desc">{scenario.tags.join(' · ')}</p>}
+                    <div className="cc-pregen-actions">
+                      {scenario.id === currentId ? (
+                        <button type="button" className="ghost" disabled={blocked} onClick={() => start(null)}>
+                          {t('Senaryoyu bırak, serbest oyuna dön')}
+                        </button>
+                      ) : (
+                        <button type="button" disabled={blocked} onClick={() => start(scenario.id)}>
+                          {confirming === scenario.id ? t('Eminim, bunu başlat') : t('Bu senaryoyu başlat')}
+                        </button>
+                      )}
+                      {confirming === scenario.id && (
+                        <span className="cc-hint">{t('Şu an oynanan senaryo yarıda kalacak.')}</span>
+                      )}
+                    </div>
+                  </article>
+                  );
+                })}
+            </div>
+            <details className="scenario-world">
+              <summary>{t('Bu dünya hakkında herkesin bildikleri')}</summary>
+              <p>{list.world}</p>
+            </details>
+          </>
+        )}
+      </div>
+      {warned && (
+        <LevelWarning
+          scenario={warned}
+          low={living.filter((member) => member.level < warned.levels.min)}
+          canRaise={game.raiseParty !== undefined}
+          blocked={blocked}
+          onEnter={() => enter(warned.id)}
+          onRaise={() => {
+            game.raiseParty?.(warned.id);
+            onRaise(warned.id, warned.levels.min);
+          }}
+          onBack={() => {
+            setTooHigh(null);
+            setConfirming(null);
+            setOnlySuiting(true);
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+/** Someone's level is below the scenario's: go in anyway, level up first, or pick another one. */
+function LevelWarning(props: {
+  scenario: ScenarioCard;
+  low: readonly PartyMember[];
+  canRaise: boolean;
+  blocked: boolean;
+  onEnter: () => void;
+  onRaise: () => void;
+  onBack: () => void;
+}) {
+  const { scenario, low, canRaise, blocked, onEnter, onRaise, onBack } = props;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+  const { min, max } = scenario.levels;
+  return (
+    <dialog ref={dialogRef} className="level-warning panel" aria-labelledby="level-warning-title" onCancel={onBack}>
+      <h3 id="level-warning-title">{t('Seviyeniz bu senaryo için düşük')}</h3>
+      <p>{tx('{title} Level {min}{max} karakterler için yazıldı. Düşük kalanlar: {join}.', { title: <strong>{scenario.title}</strong>, min, max: max > min ? `-${max}` : '', join: low.map((member) => `${member.name} (Level ${member.level})`).join(', ') })}</p>
+      <div className="level-warning-options">
+        <button type="button" className="cc-card" disabled={blocked} onClick={onEnter}>
+          <strong>{t('Mevcut seviyende gir')}</strong>
+          <span className="cc-desc">{t('Karakterler olduğu gibi kalır. Dövüşler çok daha tehlikeli olur.')}</span>
+        </button>
+        {canRaise && (
+          <button type="button" className="cc-card" disabled={blocked} onClick={onRaise}>
+            <strong>{t('Önerilen seviyeye yükselt')}</strong>
+            <span className="cc-desc">{tx('Level {min} için gereken XP verilir. Seviye seçimlerini yaparsın, macera ondan sonra başlar.', { min })}</span>
+          </button>
+        )}
+        <button type="button" className="cc-card" onClick={onBack}>
+          <strong>{t('Uygun senaryolara dön')}</strong>
+          <span className="cc-desc">{t('Listede yalnızca seviyenize uygun senaryolar kalır.')}</span>
+        </button>
+      </div>
+    </dialog>
+  );
+}

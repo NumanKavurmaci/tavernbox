@@ -1,0 +1,79 @@
+import type { GameEvent } from '@dnd/shared';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import type { Battle, Square } from './contract.ts';
+
+/** One creature's way over the map, in the order things happened. A fall happens where it stands. */
+interface Walk {
+  id: string;
+  how: 'walk' | 'teleport' | 'push' | 'pull' | 'fall';
+  path: readonly Square[];
+}
+
+/** How long each takes, in steps of a walk: a shove is fast, a leap and a fall need a moment to be seen. */
+const lengthOf = ({ how, path }: Walk): number => (how === 'teleport' ? 5 : how === 'fall' ? 4 : how === 'walk' ? path.length : path.length * 0.5 + 1);
+
+const STEP_MS = 130;
+/** A round of many walkers is hurried along, so that the players do not wait for it. */
+const LONGEST_MS = 4000;
+
+const walksIn = (events: readonly GameEvent[], after: number): Walk[] =>
+  events.flatMap((event) =>
+    event.seq > after && event.type === 'combat'
+      ? event.events.flatMap((entry): Walk[] => {
+          if (entry.type === 'move' && entry.path && entry.path.length > 0) return [{ id: entry.combatantId, how: entry.how, path: entry.path }];
+          return entry.type === 'fall' ? [{ id: entry.combatantId, how: 'fall', path: [] }] : [];
+        })
+      : [],
+  );
+
+/**
+ * Walks the tokens along the squares the engine names, one creature after the
+ * other, each time the fight changes. Without a path a token just glides.
+ * `cell` is the size of a square; tokens are found by their `data-id`.
+ */
+export function useWalks(map: RefObject<SVGSVGElement | null>, battle: Battle, events: readonly GameEvent[], cell: number): void {
+  const seen = useRef(events.at(-1)?.seq ?? 0);
+  const stood = useRef(new Map<string, Square>());
+  useLayoutEffect(() => {
+    const walks = walksIn(events, seen.current);
+    seen.current = events.at(-1)?.seq ?? seen.current;
+    const from = stood.current;
+    stood.current = new Map(battle.fighters.map(({ id, at }) => [id, at]));
+    const steps = walks.reduce((sum, walk) => sum + lengthOf(walk), 0);
+    if (steps === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const place = ({ x, y }: Square, offset: number, more: Keyframe = {}): Keyframe => ({ transform: `translate(${x * cell}px, ${y * cell}px)`, offset, ...more });
+    const where = new Map(from);
+    const frames = new Map<string, Keyframe[]>();
+    let done = 0;
+    for (const walk of walks) {
+      const { id, how, path } = walk;
+      const start = from.get(id);
+      const way = frames.get(id) ?? (start ? [place(start, 0)] : []);
+      const last = way.at(-1);
+      // It stands still until its turn comes.
+      if (last) way.push({ ...last, offset: done / steps });
+      const began = done;
+      done += lengthOf(walk);
+      const at = (part: number): number => (began + (done - began) * part) / steps;
+      const here = where.get(id);
+      const end = path.at(-1) ?? here;
+      if (how === 'teleport' && here && end) {
+        // It fades where it stood and is there again elsewhere, without crossing what lies between.
+        way.push(place(here, at(0), { opacity: 1 }), place(here, at(0.45), { opacity: 0 }), place(end, at(0.55), { opacity: 0 }), place(end, at(1), { opacity: 1 }));
+      } else if (how === 'fall' && here) {
+        way.push(place(here, at(0)), place({ x: here.x, y: here.y - 0.45 }, at(0.35), { easing: 'ease-in' }), place(here, at(0.75)), place({ x: here.x, y: here.y - 0.1 }, at(0.87)), place(here, at(1)));
+      } else path.forEach((square, index) => way.push(place(square, at((index + 1) / path.length))));
+      if (end) where.set(id, end);
+      frames.set(id, way);
+    }
+    for (const { id, at } of battle.fighters) {
+      const way = frames.get(id);
+      const token = way && map.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (!token || way.length < 2) continue;
+      for (const running of token.getAnimations()) running.cancel();
+      token.animate([...way, place(at, 1)], { duration: Math.min(steps * STEP_MS, LONGEST_MS) });
+    }
+    // Only a changed fight moves anyone; its events have come before it.
+  }, [battle]);
+}

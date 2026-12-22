@@ -1,0 +1,776 @@
+import {
+  ABILITIES,
+  ABILITY_METHODS,
+  BACKGROUND_IDS,
+  BLESSED_STRIKES,
+  BRUTAL_STRIKES,
+  CLASS_IDS,
+  COMPANION_IDS,
+  CUNNING_STRIKES,
+  DAMAGE_TYPES,
+  DEFENSIVE_TACTICS,
+  DIVINE_ORDERS,
+  ELEMENTAL_ADEPT_TYPES,
+  ELEMENTAL_AFFINITIES,
+  ELEMENTAL_FURIES,
+  FEATURE_COMMANDS,
+  FIGHTING_STYLES,
+  HUNTERS_PREY,
+  INVOCATION_IDS,
+  LAND_TYPES,
+  MAGIC_INITIATE_LISTS,
+  MAX_LEVEL,
+  METAMAGIC_IDS,
+  OPEN_HAND_TECHNIQUES,
+  PLAIN_GENERAL_FEATS,
+  PLAIN_ORIGIN_FEATS,
+  TOUCHED_FEATS,
+  AUTO_REACTIONS,
+  DREADFUL_STRIKES,
+  ELEMENTAL_MOVES,
+  MANEUVER_IDS,
+  PRIMAL_ORDERS,
+  SHIELD_BASHES,
+  SIZES,
+  SKILLS,
+  SPECIES_IDS,
+  ESCAPES,
+  STANDARD_ACTIONS,
+  TACTICAL_MASTERIES,
+  UNARMED_MODES,
+  type Board,
+  type BuildIssue,
+  type Cell,
+  type CharacterBuild,
+  type CharacterSheet,
+  type CharacterView,
+  type CombatCommand,
+  type CombatEvent,
+  type ConditionId,
+  type EffectId,
+  type LastingArea,
+  type RollRequest,
+  type Side,
+  type Size,
+  type TurnOptions,
+  type Zone,
+} from '@dnd/rules-engine';
+import { z } from 'zod';
+
+/**
+ * Wire protocol between the browser and the game server, plus the events that
+ * make up the game log. Both sides validate with these schemas.
+ *
+ * What the server sends is built by the server from rules-engine values, so
+ * those parts are typed (`z.custom`) rather than re-described field by field.
+ * What a browser sends is checked in full before the server acts on it.
+ */
+
+/** Raised when a change means an old client can no longer talk to the server. */
+export const PROTOCOL_VERSION = 3;
+
+export * from './account.ts';
+
+/** Which ability each skill uses, for clients that show or roll skills. */
+export { SKILL_ABILITY } from '@dnd/rules-engine';
+
+/**
+ * Geometry of the battle map, for a client that draws ranges, areas and
+ * cover before a command is sent: the distance between two creatures, the
+ * squares an area covers as it is aimed (`shapeCells` with the `shape` of a
+ * spell option's `area`), the direction of a Cone or a Line (`aim`), who
+ * stands in them (`isIn`), the cover and the high ground between two
+ * spaces, and the squares a teleport can land on (`landings` with the
+ * `teleport` of a spell or feature option and the squares the other creatures
+ * take up; send the chosen square as `at`).
+ */
+export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBetween, feetToPoint, highGround, isIn, landings, shapeCells, shapeOrigin, squareOf } from '@dnd/rules-engine';
+
+export type {
+  Aim,
+  AreaOption,
+  AreaShape,
+  AttackOption,
+  AttackTarget,
+  Board,
+  BuildIssue,
+  Cell,
+  Cover,
+  CharacterBuild,
+  CharacterSheet,
+  CharacterView,
+  CombatCommand,
+  CombatEvent,
+  FeatureOption,
+  HelpKind,
+  HelpTarget,
+  ItemOption,
+  LastingArea,
+  Leap,
+  RollPreview,
+  SpellOption,
+  SpellSight,
+  TurnOptions,
+} from '@dnd/rules-engine';
+
+export const RollModeSchema = z.enum(['normal', 'advantage', 'disadvantage']);
+
+/**
+ * A d20 the game waits for a player to roll. `kind` "save" and "check": the
+ * die is rolled when the player says so. "inspiration": the roll in `failed`
+ * did not succeed, and the player may spend Heroic Inspiration to roll again.
+ * `bonuses` is everything added to the die. The DC is never part of it.
+ */
+export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
+  characterName: string;
+  /** Whose move or turn the roll came up in. */
+  actor?: string;
+}
+
+const DiceTermRollSchema = z.object({
+  count: z.number().int(),
+  sides: z.number().int(),
+  sign: z.union([z.literal(1), z.literal(-1)]),
+  rolls: z.array(z.number().int()),
+  subtotal: z.number().int(),
+});
+
+export const DiceRollResultSchema = z.object({
+  expression: z.string(),
+  terms: z.array(DiceTermRollSchema),
+  modifier: z.number().int(),
+  total: z.number().int(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Game log events                                                      */
+/* ------------------------------------------------------------------ */
+
+const eventBase = {
+  /** Position in the event log. */
+  seq: z.number().int(),
+  /** ISO timestamp. */
+  at: z.string(),
+};
+
+export const DiceRollEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('dice_roll'),
+  actor: z.string(),
+  reason: z.string().optional(),
+  result: DiceRollResultSchema,
+});
+
+const ExtraDiceSchema = z.array(z.object({ label: z.string(), value: z.number().int() }));
+
+const d20Fields = {
+  characterId: z.string(),
+  characterName: z.string(),
+  ability: z.string(),
+  reason: z.string().optional(),
+  mode: RollModeSchema,
+  rolls: z.array(z.number().int()),
+  natural: z.number().int(),
+  modifier: z.number().int(),
+  /** Dice and bonuses on top of the modifier, such as Tactical Mind. */
+  extra: ExtraDiceSchema.optional(),
+  /** Why the roll had Advantage or Disadvantage, in rules terms. */
+  advantage: z.array(z.string()).optional(),
+  disadvantage: z.array(z.string()).optional(),
+  total: z.number().int(),
+  dc: z.number().int(),
+  success: z.boolean(),
+};
+
+export const AbilityCheckEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('ability_check'),
+  ...d20Fields,
+  skill: z.string().optional(),
+});
+
+export const SavingThrowEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('saving_throw'),
+  ...d20Fields,
+  /** What the save was about, applied as soon as it was rolled: damage taken and a condition that stays. */
+  outcome: z
+    .object({
+      damage: z
+        .object({
+          /** The dice as rolled, before a halving success and Resistance. */
+          rolled: z.number().int(),
+          taken: z.number().int(),
+          type: z.string().optional(),
+          resisted: z.boolean(),
+          hp: z.number().int(),
+          down: z.boolean(),
+          dead: z.boolean(),
+        })
+        .optional(),
+      /** `ends`: with any rest, with a Long Rest, or only when cured. `applied` is false when the character is immune or already had it. */
+      condition: z.object({ id: z.string(), ends: z.enum(['short', 'long', 'cure']), applied: z.boolean(), immune: z.boolean() }).optional(),
+    })
+    .optional(),
+});
+
+export const PlayerActionEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('player_action'),
+  actor: z.string(),
+  /** The character the player speaks for, when they have picked one. */
+  characterId: z.string().optional(),
+  text: z.string(),
+});
+
+export const NarrationEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('narration'),
+  text: z.string(),
+});
+
+type Hidden<E, K extends PropertyKey> = E extends unknown ? Omit<E, K & keyof E> & Partial<Pick<E, K & keyof E>> : never;
+
+/**
+ * A fight event as the table may see it. An enemy's numbers stay with the
+ * server: its Hit Points after damage or healing, its Armor Class when it is
+ * attacked, and the d20 it rolled with its bonus. They are left out of the
+ * event; the party's own are all there.
+ */
+export type SeenCombatEvent = Hidden<CombatEvent, 'hp' | 'hpMax' | 'armorClass' | 'roll'>;
+
+/**
+ * What one command did in a fight, or what a spell or feature did outside one.
+ * `events` is the rules engine's record, without the enemies' numbers; `lines`
+ * says the same in the game's language with the rules terms left in English,
+ * ready to show in the log.
+ */
+export const CombatLogEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('combat'),
+  events: z.array(z.custom<SeenCombatEvent>((value) => typeof value === 'object' && value !== null)),
+  lines: z.array(z.string()),
+});
+
+/** Something that changed a character outside a fight: a rest, a level, loot, a trap. */
+export const CharacterEventSchema = z.object({
+  ...eventBase,
+  type: z.literal('character'),
+  kind: z.enum(['created', 'removed', 'level_up', 'short_rest', 'long_rest', 'damage', 'healing', 'xp', 'items', 'equip', 'spells', 'inspiration', 'condition']),
+  characterId: z.string(),
+  characterName: z.string(),
+  /** One line in Turkish with the rules terms left in English. */
+  text: z.string(),
+  /** Hit Points regained or lost, Experience Points gained: the number the kind is about. */
+  amount: z.number().int().optional(),
+});
+
+export const GameEventSchema = z.discriminatedUnion('type', [
+  DiceRollEventSchema,
+  AbilityCheckEventSchema,
+  SavingThrowEventSchema,
+  PlayerActionEventSchema,
+  NarrationEventSchema,
+  CombatLogEventSchema,
+  CharacterEventSchema,
+]);
+export type GameEvent = z.infer<typeof GameEventSchema>;
+export type DiceRollEvent = z.infer<typeof DiceRollEventSchema>;
+export type AbilityCheckEvent = z.infer<typeof AbilityCheckEventSchema>;
+export type SavingThrowEvent = z.infer<typeof SavingThrowEventSchema>;
+export type CombatLogEvent = z.infer<typeof CombatLogEventSchema>;
+export type CharacterEvent = z.infer<typeof CharacterEventSchema>;
+
+/** An event before the log assigns its position and time. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+export type NewGameEvent = DistributiveOmit<GameEvent, 'seq' | 'at'>;
+
+/* ------------------------------------------------------------------ */
+/* What a client sees of a fight                                        */
+/* ------------------------------------------------------------------ */
+
+/** How hurt a creature looks. Exact Hit Points are shown only for the party. */
+export type Health = 'healthy' | 'wounded' | 'bloodied' | 'down' | 'dead';
+
+export interface CombatantView {
+  id: string;
+  name: string;
+  side: Side;
+  kind: 'character' | 'monster';
+  /** Character id, or the SRD monster index for art and descriptions. */
+  ref: string;
+  zone: string;
+  /** Ids of the creatures this one is in melee with: on a map, those within 5 feet. */
+  engaged: string[];
+  /** On a map: the top-left square of the space the creature takes up. */
+  at?: Cell;
+  size?: Size;
+  /** Feet from the creature whose turn it is. */
+  feet?: number;
+  initiative?: number;
+  conditions: ConditionId[];
+  effects: EffectId[];
+  health: Health;
+  /** Spell the creature is concentrating on. */
+  concentration?: string;
+  /** Wild Shape: the Beast a Druid has turned into, as an SRD monster index and its name. */
+  form?: { index: string; name: string };
+  /** Party members only. */
+  hp?: number;
+  hpMax?: number;
+  tempHp?: number;
+  deathSaves?: { successes: number; failures: number };
+}
+
+export interface CombatView {
+  round: number;
+  /** Whose turn it is. */
+  currentId: string;
+  /** Initiative order. */
+  order: string[];
+  combatants: CombatantView[];
+  /** The battle map, when the fight has one: its regions are the zones. */
+  board?: Board;
+  /** Areas that stay on the battle map: Wall of Fire on its squares, Spirit Guardians around its caster. Left out when there are none. */
+  areas?: LastingArea[];
+  zones: Zone[];
+  /** Pairs of neighbouring zone ids. */
+  links: Array<[string, string]>;
+  canHide: boolean;
+  /** What the current combatant can do, when it is a party member's turn. */
+  options?: TurnOptions;
+}
+
+/** The scenario in play, as far as the players may know it. */
+export interface ScenarioView {
+  id: string;
+  title: string;
+  locationId: string;
+  locationName: string;
+  /** The kind of place, for picking a background picture: one of the scenario package's SCENE_TAGS. */
+  scene: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Character builds, as a browser sends them                            */
+/* ------------------------------------------------------------------ */
+
+const index = z.string().min(1).max(64);
+const SkillSchema = z.enum(SKILLS);
+const AbilitySchema = z.enum(ABILITIES);
+const MentalAbilitySchema = z.enum(['int', 'wis', 'cha']);
+const score = z.number().int().min(1).max(30);
+const increase = z.number().int().min(0).max(2).optional();
+
+const originFeatOptions = [
+  z.object({ id: z.literal('skilled'), skills: z.array(SkillSchema).max(3) }),
+  z.object({ id: z.literal('musician'), instruments: z.array(index).max(3) }),
+  z.object({ id: z.literal('crafter'), tools: z.array(index).max(3) }),
+  z.object({
+    id: z.literal('magic-initiate'),
+    list: z.enum(MAGIC_INITIATE_LISTS),
+    ability: MentalAbilitySchema,
+    cantrips: z.array(index).max(2),
+    spell: index,
+  }),
+  // One option per feat that asks for nothing, so that each option's id stays a literal.
+  ...PLAIN_ORIGIN_FEATS.map((id) => z.object({ id: z.literal(id) })),
+] as const;
+
+export const FeatChoiceSchema = z.discriminatedUnion('id', originFeatOptions);
+
+const abilityIncreases = z.object({ str: increase, dex: increase, con: increase, int: increase, wis: increase, cha: increase });
+
+/** A feat taken at a class level: the Ability Score Improvement, a General feat or an Origin feat. */
+export const LevelFeatSchema = z.discriminatedUnion('id', [
+  z.object({ id: z.literal('ability-score-improvement'), increases: abilityIncreases }),
+  z.object({ id: z.enum(PLAIN_GENERAL_FEATS), ability: AbilitySchema }),
+  z.object({ id: z.enum(TOUCHED_FEATS), ability: AbilitySchema, spell: index }),
+  z.object({ id: z.literal('elemental-adept'), ability: AbilitySchema, damageType: z.enum(ELEMENTAL_ADEPT_TYPES) }),
+  z.object({ id: z.literal('skill-expert'), ability: AbilitySchema, skill: SkillSchema, expertise: SkillSchema }),
+  ...originFeatOptions,
+]);
+
+const DamageTypeSchema = z.enum(DAMAGE_TYPES);
+const MetamagicSchema = z.enum(METAMAGIC_IDS);
+
+/** One Eldritch Invocation, with the choice that invocation asks for. */
+export const InvocationChoiceSchema = z.object({
+  id: z.enum(INVOCATION_IDS),
+  cantrip: index.optional(),
+  feat: FeatChoiceSchema.optional(),
+  weapon: index.optional(),
+  tome: z.object({ cantrips: z.array(index).max(3), rituals: z.array(index).max(2) }).optional(),
+});
+
+const buildShape = {
+  name: z.string().trim().max(40),
+  classId: z.enum(CLASS_IDS),
+  level: z.number().int().min(1).max(MAX_LEVEL),
+  subclassId: index.optional(),
+  speciesId: z.enum(SPECIES_IDS),
+  lineage: index.optional(),
+  size: z.enum(SIZES).optional(),
+  speciesSkill: SkillSchema.optional(),
+  speciesSpellAbility: MentalAbilitySchema.optional(),
+  backgroundId: z.enum(BACKGROUND_IDS),
+  abilityMethod: z.enum(ABILITY_METHODS),
+  baseAbilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }),
+  backgroundIncreases: abilityIncreases,
+  classSkills: z.array(SkillSchema).max(6),
+  expertise: z.array(SkillSchema).max(4).optional(),
+  scholarSkill: SkillSchema.optional(),
+  fightingStyle: z.enum(FIGHTING_STYLES).optional(),
+  additionalFightingStyle: z.enum(FIGHTING_STYLES).optional(),
+  weaponMasteries: z.array(index).max(6).optional(),
+  divineOrder: z.enum(DIVINE_ORDERS).optional(),
+  blessedStrikes: z.enum(BLESSED_STRIKES).optional(),
+  primalSkill: SkillSchema.optional(),
+  huntersPrey: z.enum(HUNTERS_PREY).optional(),
+  companion: z.enum(COMPANION_IDS).optional(),
+  defensiveTactics: z.enum(DEFENSIVE_TACTICS).optional(),
+  bonusSkills: z.array(SkillSchema).max(3).optional(),
+  bonusTools: z.array(index).max(3).optional(),
+  maneuvers: z.array(z.enum(MANEUVER_IDS)).max(9).optional(),
+  magicalDiscoveries: z.array(index).max(2).optional(),
+  primalOrder: z.enum(PRIMAL_ORDERS).optional(),
+  wildShapeForms: z.array(index).max(8).optional(),
+  elementalFury: z.enum(ELEMENTAL_FURIES).optional(),
+  landType: z.enum(LAND_TYPES).optional(),
+  metamagic: z.array(MetamagicSchema).max(6).optional(),
+  elementalAffinity: z.enum(ELEMENTAL_AFFINITIES).optional(),
+  invocations: z.array(InvocationChoiceSchema).max(10).optional(),
+  mysticArcanum: index.optional(),
+  fiendishResilience: DamageTypeSchema.optional(),
+  feats: z.array(LevelFeatSchema).max(8).optional(),
+  cantrips: z.array(index).max(8).optional(),
+  spellbook: z.array(index).max(60).optional(),
+  preparedSpells: z.array(index).max(30).optional(),
+  backgroundFeat: FeatChoiceSchema.optional(),
+  humanFeat: FeatChoiceSchema.optional(),
+  classTools: z.array(index).max(3).optional(),
+  kit: z.enum(['a', 'b', 'c']).optional(),
+  backgroundTool: index.optional(),
+  backgroundKit: z.enum(['kit', 'gold']).optional(),
+  backstory: z.string().max(600).optional(),
+};
+
+/** A finished build. The rules engine still decides whether it is legal. */
+export const CharacterBuildSchema = z.object(buildShape);
+
+/** A build in progress, for previews: only class, species and background are required. */
+export const CharacterDraftSchema = z.object(buildShape).partial().required({ classId: true, speciesId: true, backgroundId: true });
+
+/** The build fields a level-up may change. */
+export const LevelUpChoicesSchema = z
+  .object(buildShape)
+  .pick({
+    subclassId: true,
+    feats: true,
+    expertise: true,
+    scholarSkill: true,
+    fightingStyle: true,
+    additionalFightingStyle: true,
+    blessedStrikes: true,
+    primalSkill: true,
+    huntersPrey: true,
+    companion: true,
+    defensiveTactics: true,
+    bonusSkills: true,
+    bonusTools: true,
+    maneuvers: true,
+    magicalDiscoveries: true,
+    wildShapeForms: true,
+    elementalFury: true,
+    landType: true,
+    metamagic: true,
+    elementalAffinity: true,
+    invocations: true,
+    mysticArcanum: true,
+    fiendishResilience: true,
+    weaponMasteries: true,
+    cantrips: true,
+    spellbook: true,
+    preparedSpells: true,
+  })
+  .partial();
+
+/** Reply to a build preview or a rejected build. */
+export interface BuildPreview {
+  sheet: CharacterSheet;
+  issues: BuildIssue[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Combat commands, as a browser sends them                             */
+/* ------------------------------------------------------------------ */
+
+const id = z.string().min(1).max(64);
+const targets = z.array(id).max(12).optional();
+/** A point on the battle map in squares; halves are the middle of a square, and a direction may point off the map. */
+const point = z.object({ x: z.number().min(-999).max(999), y: z.number().min(-999).max(999) });
+
+export const CombatCommandSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('attack'),
+    actorId: id,
+    targetId: id,
+    weapon: z.string().min(1).max(64),
+    twoHanded: z.boolean().optional(),
+    thrown: z.boolean().optional(),
+    extra: z.boolean().optional(),
+    ancestry: z.boolean().optional(),
+    unarmed: z.enum(UNARMED_MODES).optional(),
+    mastery: z.enum(TACTICAL_MASTERIES).optional(),
+    cunning: z.array(z.enum(CUNNING_STRIKES)).max(2).optional(),
+    haste: z.boolean().optional(),
+    reckless: z.boolean().optional(),
+    brutal: z.enum(BRUTAL_STRIKES).optional(),
+    bonus: z.boolean().optional(),
+    flurry: z.boolean().optional(),
+    stunning: z.boolean().optional(),
+    harm: z.boolean().optional(),
+    push: z.boolean().optional(),
+    bash: z.enum(SHIELD_BASHES).optional(),
+    hew: z.boolean().optional(),
+    pole: z.boolean().optional(),
+    technique: z.enum(OPEN_HAND_TECHNIQUES).optional(),
+    onHit: z
+      .object({ spell: index, slotLevel: z.number().int().min(1).max(9).optional(), free: z.boolean().optional() })
+      .optional(),
+    horde: z.boolean().optional(),
+    smite: z.boolean().optional(),
+    dreadful: z.enum(DREADFUL_STRIKES).optional(),
+    sudden: z.boolean().optional(),
+    maneuver: z.enum(MANEUVER_IDS).optional(),
+    maneuverTarget: id.optional(),
+    inspired: z.boolean().optional(),
+    elemental: z.enum(ELEMENTAL_MOVES).optional(),
+  }),
+  z.object({
+    type: z.literal('cast'),
+    actorId: id,
+    spell: index,
+    slotLevel: z.number().int().min(1).max(9).optional(),
+    free: z.boolean().optional(),
+    metamagic: z.array(MetamagicSchema).max(3).optional(),
+    transmute: DamageTypeSchema.optional(),
+    targets,
+    choice: z.string().max(32).optional(),
+    divine: z.boolean().optional(),
+    // An area on a battle map: the point it is set down on and the point it runs toward (see `Aim`).
+    at: point.optional(),
+    toward: point.optional(),
+  }),
+  // To a square (`to`), or as far toward a creature as the movement goes.
+  z.object({ type: z.literal('move'), actorId: id, to: z.object({ x: z.number().int().min(0).max(999), y: z.number().int().min(0).max(999) }).optional(), toward: id.optional() }),
+  z.object({ type: z.literal('stand'), actorId: id }),
+  z.object({ type: z.literal('escape'), actorId: id, from: z.enum(ESCAPES).optional() }),
+  z.object({ type: z.literal('item'), actorId: id, item: id, targetId: id.optional() }),
+  z.object({ type: z.literal('help'), actorId: id, targetId: id }),
+  z.object({
+    type: z.literal('action'),
+    actorId: id,
+    action: z.enum(STANDARD_ACTIONS),
+    bonus: z.boolean().optional(),
+    haste: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('feature'),
+    actorId: id,
+    feature: z.enum(FEATURE_COMMANDS),
+    maneuver: z.enum(MANEUVER_IDS).optional(),
+    targets,
+    amounts: z.array(z.number().int().min(0).max(999)).max(12).optional(),
+    choice: z.string().max(32).optional(),
+    // A feature with an area on a battle map (Breath Weapon, Elemental Burst): how it is aimed.
+    at: point.optional(),
+    toward: point.optional(),
+  }),
+  z.object({ type: z.literal('end_turn'), actorId: id }),
+]);
+
+/* ------------------------------------------------------------------ */
+/* Messages                                                             */
+/* ------------------------------------------------------------------ */
+
+export const MAX_ACTION_LENGTH = 500;
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [
+  /** The first message of a connection: who the player is and which party's table to sit at. */
+  z.object({
+    type: z.literal('hello'),
+    /** The session token from signing in. */
+    token: z.string().min(1).max(100),
+    partyId: id,
+    /** The character this player speaks for. */
+    characterId: id.optional(),
+  }),
+  /** Pick the character this player speaks for, or let go of it with null. */
+  z.object({ type: z.literal('claim'), characterId: id.nullable() }),
+  z.object({
+    type: z.literal('roll'),
+    expression: z.string().min(1).max(60),
+    reason: z.string().max(80).optional(),
+  }),
+  z.object({ type: z.literal('action'), text: z.string().trim().min(1).max(MAX_ACTION_LENGTH) }),
+  /** A move in a fight, or a spell or feature used outside one. */
+  z.object({ type: z.literal('command'), command: CombatCommandSchema }),
+  /**
+   * The answer to the roll the game waits for. A saving throw or a check is
+   * rolled whatever `accept` says; for Heroic Inspiration it says whether to
+   * spend it and roll again.
+   */
+  z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
+  z.object({ type: z.literal('create_character'), build: CharacterBuildSchema }),
+  z.object({ type: z.literal('remove_character'), characterId: id }),
+  z.object({ type: z.literal('level_up'), characterId: id, choices: LevelUpChoicesSchema }),
+  /**
+   * The full new list of prepared spells. Allowed while the character's view
+   * has `spellChange`: after a Long Rest, or one spell after a Short Rest
+   * with Memorize Spell.
+   */
+  z.object({ type: z.literal('prepare_spells'), characterId: id, spells: z.array(index).max(30) }),
+  /**
+   * A build choice a rest opened again. Allowed for the fields in the
+   * character view's `restChoices`: a Circle of the Land Druid's land after a
+   * Long Rest, a Fiend Warlock's Fiendish Resilience after any rest.
+   */
+  z.object({
+    type: z.literal('rest_choice'),
+    characterId: id,
+    choices: z.object(buildShape).pick({ landType: true, fiendishResilience: true, companion: true }).partial(),
+  }),
+  /**
+   * Fast Crafting: the item a Crafter makes after a Long Rest. Allowed for
+   * the items in the character view's `crafting.options`.
+   */
+  z.object({ type: z.literal('craft'), characterId: id, item: index }),
+  z.object({
+    type: z.literal('equip'),
+    characterId: id,
+    /** Armor index to wear, or null to take armor off. */
+    armor: index.nullable().optional(),
+    shield: z.boolean().optional(),
+  }),
+  /** Start a scenario at its opening scene, or go back to free play with null. Characters are kept. */
+  z.object({ type: z.literal('start_scenario'), id: id.nullable() }),
+  /**
+   * Before a scenario above the party's level: give each living character below
+   * its lowest level the Experience Points for that level. The players level up
+   * themselves, and `start_scenario` follows when they are ready.
+   */
+  z.object({ type: z.literal('raise_party'), scenarioId: id }),
+  z.object({
+    type: z.literal('settings'),
+    characterId: id,
+    settings: z
+      .object({
+        autoOpportunityAttack: z.boolean(),
+        autoShield: z.boolean(),
+        autoTacticalMind: z.boolean(),
+        autoInspiration: z.boolean(),
+        autoIndomitable: z.boolean(),
+        autoUncannyDodge: z.boolean(),
+        autoDeflectAttacks: z.boolean(),
+        autoRetaliation: z.boolean(),
+        autoCuttingWords: z.boolean(),
+        autoDarkOnesLuck: z.boolean(),
+        autoHellishRebuke: z.boolean(),
+        /** One switch per feature the engine uses by itself; only the ones named change. */
+        reactions: z.partialRecord(z.enum(AUTO_REACTIONS), z.boolean()),
+      })
+      .partial(),
+  }),
+]);
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
+
+/** Machine-readable reasons in an error message. */
+export const ERROR_CODES = [
+  'bad-message',
+  'gm-busy',
+  'dice-syntax',
+  'rule',
+  'invalid-build',
+  'not-your-character',
+  'in-combat',
+  'unknown-character',
+  'gm-failed',
+  /** The session is over: sign in again. The server closes the connection. */
+  'auth',
+  /** The player is not a member of the party. The server closes the connection. */
+  'no-party',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** The party a table belongs to, and who of its members is connected. */
+export interface TableView {
+  id: string;
+  name: string;
+  members: Array<{ username: string; online: boolean }>;
+}
+
+const typed = <T>() => z.custom<T>((value) => typeof value === 'object' && value !== null);
+
+export const ServerMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('welcome'),
+    protocol: z.number().int(),
+    name: z.string(),
+    /** The character this connection speaks for. */
+    characterId: z.string().nullable(),
+    history: z.array(GameEventSchema),
+    gmBusy: z.boolean(),
+    party: z.array(typed<CharacterView>()),
+    /** Who speaks for which character: character id to player name. */
+    claims: z.record(z.string(), z.string()),
+    /** Whom each character belongs to: character id to username. */
+    owners: z.record(z.string(), z.string()),
+    table: typed<TableView>(),
+    combat: typed<CombatView>().nullable(),
+    /** What the GM last offered as next steps. */
+    suggestions: z.array(z.string()),
+    scenario: typed<ScenarioView>().nullable(),
+    /** The language the game is played in. */
+    language: z.enum(['tr', 'en']).optional(),
+    /** The roll the game waits for, if any, and when it is made without the player (milliseconds since 1970). */
+    roll: typed<RollRequestView>().nullable().optional(),
+    rollDeadline: z.number().optional(),
+  }),
+  /** The scenario in play or the party's place in it changed. */
+  z.object({ type: z.literal('scenario'), scenario: typed<ScenarioView>().nullable() }),
+  z.object({ type: z.literal('event'), event: GameEventSchema }),
+  /** The party after any change to a character. */
+  z.object({
+    type: z.literal('party'),
+    party: z.array(typed<CharacterView>()),
+    claims: z.record(z.string(), z.string()),
+    owners: z.record(z.string(), z.string()),
+    /** The character this connection speaks for. */
+    characterId: z.string().nullable(),
+  }),
+  /** Someone joined the party, came to the table or left it. */
+  z.object({ type: z.literal('table'), table: typed<TableView>() }),
+  /** The fight after any change; null when there is none. */
+  z.object({ type: z.literal('combat'), combat: typed<CombatView>().nullable() }),
+  /**
+   * The game waits for a player to roll, or with null no longer does. Everyone
+   * hears it; the character's player answers with "answer_roll". At `deadline`
+   * (milliseconds since 1970) the roll is made without them.
+   */
+  z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional() }),
+  /** The GM started or finished working on a turn. `turn` counts GM turns. */
+  z.object({ type: z.literal('gm_status'), busy: z.boolean(), turn: z.number().int().optional() }),
+  /** A piece of narration that is still being written. */
+  z.object({ type: z.literal('narration_delta'), text: z.string(), turn: z.number().int().optional() }),
+  /** Two to four next steps the GM offers the players. Empty clears them. */
+  z.object({ type: z.literal('suggestions'), actions: z.array(z.string()) }),
+  z.object({
+    type: z.literal('error'),
+    message: z.string(),
+    code: z.enum(ERROR_CODES).optional(),
+    /** With code "invalid-build": what is wrong with the build. */
+    issues: z.array(typed<BuildIssue>()).optional(),
+  }),
+]);
+export type ServerMessage = z.infer<typeof ServerMessageSchema>;

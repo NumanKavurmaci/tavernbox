@@ -1,0 +1,195 @@
+[
+  {
+    "index": "artisan",
+    "name": "Artisan",
+    "abilities": ["str", "dex", "int"],
+    "feat": "crafter",
+    "skills": ["investigation", "persuasion"],
+    "tool": { "category": "artisans-tools" },
+    "kit": [
+      { "category": "artisans-tools" },
+      { "item": "pouch", "count": 2 },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 32
+  },
+  {
+    "index": "charlatan",
+    "name": "Charlatan",
+    "abilities": ["dex", "con", "cha"],
+    "feat": "skilled",
+    "skills": ["deception", "sleight-of-hand"],
+    "tool": { "item": "forgery-kit" },
+    "kit": [
+      { "item": "forgery-kit" },
+      { "item": "costume" },
+      { "item": "clothes-fine" }
+    ],
+    "gp": 15
+  },
+  {
+    "index": "entertainer",
+    "name": "Entertainer",
+    "abilities": ["str", "dex", "cha"],
+    "feat": "musician",
+    "skills": ["acrobatics", "performance"],
+    "tool": { "category": "musical-instruments" },
+    "kit": [
+      { "category": "musical-instruments" },
+      { "item": "costume", "count": 2 },
+      { "item": "mirror" },
+      { "item": "perfume" },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 11
+  },
+  {
+    "index": "farmer",
+    "name": "Farmer",
+    "abilities": ["str", "con", "wis"],
+    "feat": "tough",
+    "skills": ["animal-handling", "nature"],
+    "tool": { "item": "carpenters-tools" },
+    "kit": [
+      { "item": "sickle" },
+      { "item": "carpenters-tools" },
+      { "item": "healers-kit" },
+      { "item": "pot-iron" },
+      { "item": "shovel" },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 30
+  },
+  {
+    "index": "guard",
+    "name": "Guard",
+    "abilities": ["str", "int", "wis"],
+    "feat": "alert",
+    "skills": ["athletics", "perception"],
+    "tool": { "category": "gaming-sets" },
+    "kit": [
+      { "item": "spear" },
+      { "item": "light-crossbow" },
+      { "item": "bolts", "count": 20 },
+      { "category": "gaming-sets" },
+      { "item": "lantern-hooded" },
+      { "item": "manacles" },
+      { "item": "quiver" },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 12
+  },
+  {
+    "index": "guide",
+    "name": "Guide",
+    "abilities": ["dex", "con", "wis"],
+    "feat": "magic-initiate",
+    "featNote": "Druid",
+    "skills": ["stealth", "survival"],
+    "tool": { "item": "cartographer-tools" },
+    "kit": [
+      { "item": "shortbow" },
+      { "item": "arrows", "count": 20 },
+      { "item": "cartographer-tools" },
+      { "item": "bedroll" },
+      { "item": "quiver" },
+      { "item": "tent" },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 3
+  },
+  {
+    "index": "hermit",
+    "name": "Hermit",
+    "abilities": ["con", "wis", "cha"],
+    "feat": "healer",
+    "skills": ["medicine", "religion"],
+    "tool": { "item": "herbalism-kit" },
+    "kit": [
+      { "item": "quarterstaff" },
+      { "item": "herbalism-kit" },
+      { "item": "bedroll" },
+      { "item": "book", "note": "Philosophy" },
+      { "item": "lamp" },
+      { "item": "oil", "count": 3 },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 16
+  },
+  {
+    "index": "merchant",
+    "name": "Merchant",
+    "abilities": ["con", "int", "cha"],
+    "feat": "lucky",
+    "skills": ["animal-handling", "persuasion"],
+    "tool": { "item": "navigators-tools" },
+    "kit": [
+      { "item": "navigators-tools" },
+      { "item": "pouch", "count": 2 },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 22
+  },
+  {
+    "index": "noble",
+    "name": "Noble",
+    "abilities": ["str", "int", "cha"],
+    "feat": "skilled",
+    "skills": ["history", "persuasion"],
+    "tool": { "category": "gaming-sets" },
+    "kit": [
+      { "category": "gaming-sets" },
+      { "item": "clothes-fine" },
+      { "item": "perfume" }
+    ],
+    "gp": 29
+  },
+  {
+    "index": "sailor",
+    "name": "Sailor",
+    "abilities": ["str", "dex", "wis"],
+    "feat": "tavern-brawler",
+    "skills": ["acrobatics", "perception"],
+    "tool": { "item": "navigators-tools" },
+    "kit": [
+      { "item": "dagger" },
+      { "item": "navigators-tools" },
+      { "item": "rope" },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 20
+  },
+  {
+    "index": "scribe",
+    "name": "Scribe",
+    "abilities": ["dex", "int", "wis"],
+    "feat": "skilled",
+    "skills": ["investigation", "perception"],
+    "tool": { "item": "calligraphers-supplies" },
+    "kit": [
+      { "item": "calligraphers-supplies" },
+      { "item": "clothes-fine" },
+      { "item": "lamp" },
+      { "item": "oil", "count": 3 },
+      { "item": "parchment", "count": 12 }
+    ],
+    "gp": 23
+  },
+  {
+    "index": "wayfarer",
+    "name": "Wayfarer",
+    "abilities": ["dex", "wis", "cha"],
+    "feat": "lucky",
+    "skills": ["insight", "stealth"],
+    "tool": { "item": "thieves-tools" },
+    "kit": [
+      { "item": "dagger", "count": 2 },
+      { "item": "thieves-tools" },
+      { "category": "gaming-sets" },
+      { "item": "bedroll" },
+      { "item": "pouch", "count": 2 },
+      { "item": "clothes-travelers" }
+    ],
+    "gp": 16
+  }
+]

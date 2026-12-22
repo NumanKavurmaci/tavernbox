@@ -1,0 +1,735 @@
+{
+  "id": "uyurgezerler",
+  "title": "Yedisöğüt'ün Uyurgezerleri",
+  "teaser": "Yedisöğüt'te hasat şenliği var, ama köyün yarısı her gece uykusunda kalkıp Yaşlı Koru'ya yürüyor. Sabah elleri toprak içinde uyanıyorlar ve hiçbir şey hatırlamıyorlar. Her sabah biraz daha geç uyanıyorlar.",
+  "levels": {
+    "min": 1,
+    "max": 3
+  },
+  "estimatedMinutes": 75,
+  "tags": [
+    "gizem",
+    "köy",
+    "orman",
+    "kısa"
+  ],
+  "premise": "Değirmenci Kutay, yeni su çarkına mil yapmak için Yaşlı Koru'nun kıyısındaki asırlık söğüdü kesti. Parayı ve baltacıları Tuzkapılı kereste tüccarı Selcen Hanım verdi; onun asıl niyeti, 'ilk ağaç kesilince gerisi gelir' diye koruyu tersane kerestesine çevirmek. Kesilen söğüt, dryad Salkım'ın ağacıydı. Salkım ölüyor. Son gücüyle köy kuyusuna kök saldı: kuyudan içenler geceleri uykularında koruya yürüyüp kesilen söğüdün kütüğü çevresine fidan dikiyor. Niyeti kötülük değil, hayatta kalmak; ama büyüsünü artık dizginleyemiyor. Üçüncü geceden sonra uyurgezerler uyanmayacak ve oldukları yerde kök salacak. Söğüdün öz odunu şu an değirmen çarkının mili olarak dönüyor; koruya geri dikilirse Salkım yaşar ve büyü çözülür. Kutay ne yaptığını biliyor ve korkudan susuyor. Selcen ise gruba 'ormandaki cadıyı' öldürmeleri için para önerecek.",
+  "guidance": [
+    "Bu bir suçlu bulma oyunu gibi başlar, bir karar verme oyunu olarak biter. Kimin suçlu olduğu ortaya çıktıktan sonra asıl soru şudur: bedeli kim ödeyecek?",
+    "Şenliği canlı tut: müzik, elma şırası, güreş, çocuklar. Tuhaflık bu neşenin içinden sızsın.",
+    "Salkım kötü biri değil, boğulan biri. Konuşurken cümleleri yarım kalır, sesi yaprak hışırtısına karışır. İnsanları ağaçlarından ayırt etmekte zorlanır.",
+    "Selcen Hanım kibar, mantıklı ve cömert görünür. Yalan söylemez, yalnızca eksik anlatır.",
+    "Tek oyuncuyla Salkım'a karşı dövüş kazanılacak bir seçenek değildir; çocuk Cemre ya da rahibe Başak Ana yol arkadaşı olabilir."
+  ],
+  "start": {
+    "location": "koy-meydani",
+    "opening": "Kaval neşeli çalıyor, ama halka yarım: Yedisöğüt'ün hasat şenliğinde oynayanların arasında, el tutacak kimse bulunamamış boşluklar var. Uzun masalara altmış tabak dizilmiş, otuzu dolu. Meydandaki evlerin eşiğinde, güpegündüz, insanlar oturdukları yerde uyuyor; ayakları çamurlu, tırnaklarının içi toprak. Bir çocuk, uyuyan babasının avucunu açmış, içinden toprak ayıklıyor. Önlüğü unlu bir rahibe elindeki testiyi önünüzdeki masaya koyuyor: 'Yabancısınız, demek ki kuyumuzdan içmediniz. Güzel. Bana bu gece uyanık kalacak birkaç kişi lazım.'",
+    "hooks": [
+      "Rahibe Başak Ana, uyurgezerleri bu gece izleyecek ve uyanık kalabilecek yabancılar arıyor; köy şenlik sandığından otuz altın veriyor.",
+      "Karakterlerden biri Yaşlı Koru'yu tanıyor ve korunun kıyısından gelen balta sesini yadırgıyor.",
+      "Tuzkapılı tüccar Selcen Hanım, yol üstünde gruba iş teklif etmişti: 'köyü rahatsız eden bir orman yaratığını' temizlemek için kişi başı yirmi beş altın.",
+      "Martıdere'den ya da başka bir yerden gelen grup yalnızca bir gece konaklamak istiyordu; ama han sahibi de uyurgezerlerden biri."
+    ]
+  },
+  "factions": [
+    {
+      "id": "koyluler",
+      "name": "Yedisöğüt köylüleri",
+      "goal": "Uyurgezerliğin bitmesi ve şenliğin, hasadın, değirmenin yoluna girmesi.",
+      "methods": "Dua, dedikodu ve suçlu arama. Korudan korkarlar ama ona saygı da duyarlar.",
+      "leverage": "Gerçeği öğrenirlerse çoğunluk korunun tarafını tutar; ama yeni çark köyün ununu iki katına çıkaracaktı ve bunu da unutmazlar."
+    },
+    {
+      "id": "keresteciler",
+      "name": "Selcen Hanım ve baltacıları",
+      "goal": "Dryad'ın ölmesi ve korunun kesime açılması.",
+      "methods": "Para, sözleşme ve 'köyün iyiliği' söylemi. Baltacılar ücretli adamlardır, ölmek için gelmediler.",
+      "leverage": "Selcen'in elinde Kutay'ın imzaladığı borç senedi var. Köy önünde açığa çıkarsa geri adım atar: itibarı onun sermayesidir."
+    },
+    {
+      "id": "koru-halki",
+      "name": "Salkım ve koru halkı",
+      "goal": "Kesilen söğüdün yerine yenisinin kök salması; Salkım'ın ölmemesi.",
+      "methods": "Uyku, kök ve şaşırtmaca. Koru halkı doğrudan saldırmaz, yolunu kaybettirir.",
+      "leverage": "Öz odun geri dikilirse büyü o gece çözülür. Koru, kendisine iyilik edeni unutmaz."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "basak-ana",
+      "name": "Başak Ana",
+      "role": "Harman Ana'nın köy rahibesi; grubu işe alan kişi.",
+      "appearance": "Kırklarında, kolları sıvalı, önlüğü unlu. Saçında bir başak.",
+      "voice": "Pratik ve sabırsız. Dua eder gibi değil, iş bölümü yapar gibi konuşur.",
+      "line": "Dua sonra. Sen kapıyı tut, sen fenerleri say, sen de şu ekmeği ye, ayakta duramıyorsun.",
+      "wants": "Kimse ölmeden bu işin çözülmesi.",
+      "fears": "Köyün korkup koruyu ateşe vermesi.",
+      "knows": [
+        "Uyurgezerlerin hepsi köy kuyusundan su içenler. Keçi sütü ve dere suyu içenlere bir şey olmuyor.",
+        "Uyurgezerlik dört gün önce, yeni çarkın takıldığı gün başladı.",
+        "Uyurgezerleri zorla uyandırmak işe yaramıyor: gözlerini açıyor, sonra yürümeye devam ediyorlar."
+      ],
+      "faction": "koyluler",
+      "location": "koy-meydani",
+      "statBlock": "priest-acolyte"
+    },
+    {
+      "id": "cemre",
+      "name": "Cemre",
+      "role": "Dokuz yaşında meraklı bir çocuk; uyurgezerleri izleyen tek tanık.",
+      "appearance": "Dizleri yaralı, cebi çakıl dolu. Bir keçi yavrusunu ipinden çekiştiriyor.",
+      "voice": "Her şeyi bir solukta anlatır, sonra 'ama kimseye söyleme' der.",
+      "line": "Annem gece kalktı ben de peşinden gittim keçi de geldi hepsi yürüyordu ama kimseye söyleme.",
+      "wants": "Annesinin geceleri gitmemesi.",
+      "knows": [
+        "Uyurgezerler korunun kıyısındaki büyük kütüğün çevresine fidan dikiyor ve şarkı mırıldanıyor.",
+        "Kütüğün yanında 'yapraktan saçlı bir teyze' oturuyor ve ağlıyor.",
+        "Değirmenci Kutay geceleri uyumuyor; çarkın başında oturup mile su döküyor."
+      ],
+      "faction": "koyluler",
+      "location": "koy-meydani",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "kutay",
+      "name": "Değirmenci Kutay",
+      "role": "Köyün değirmencisi; söğüdü kesen adam.",
+      "appearance": "Otuzlarında, un beyazı saçlar, uykusuzluktan kızarmış gözler. Ellerinde yeni balta nasırları.",
+      "voice": "Fazla konuşur, fazla güler, sorulmayan sorulara cevap verir.",
+      "line": "Çark mı? Çark yeni! Yani çok yeni değil. Kereste mi, onu kim sordu? Kimse sormadı, değil mi, hah hah!",
+      "wants": "Borcunu ödemek ve kimsenin ne yaptığını öğrenmemesi.",
+      "fears": "Köyün onu kovması. Selcen'in senedi işleme koyup değirmeni alması.",
+      "secret": "Söğüdü keserken ağacın çığlık attığını duydu. Mil her sabah filiz veriyor; o da her sabah filizleri kesiyor.",
+      "knows": [
+        "Söğüdün öz odunu çarkın mili oldu. Geri kalan kereste Selcen'in arabalarıyla gitti.",
+        "Selcen koruya 'ilk baltayı köylü vursun' diye onu seçti; senette bunun için ayrı bir madde var.",
+        "Mili sökmek çarkı durdurur ve hasat ununu öğütemezler."
+      ],
+      "faction": "koyluler",
+      "location": "degirmen",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "selcen",
+      "name": "Selcen Hanım",
+      "role": "Tuzkapı Meclisi'ne yakın kereste tüccarı; şenliğin onur konuğu.",
+      "appearance": "Ellilerinde, sade ama pahalı giyimli. Parmağında mühür yüzüğü, yanında hep bir kâtip.",
+      "voice": "Yumuşak ve ölçülü. Karşısındakine adıyla hitap eder, her itirazı 'haklısınız, ancak' diye karşılar.",
+      "line": "Haklısınız, ancak üç aileyi daha uykusuz bırakmayı göze alır mısınız? Kâtibim adınızı doğru yazdı mı?",
+      "wants": "Dryad'ın ölmesi ve bunun 'köyü kurtaran yabancıların' işi olarak anılması.",
+      "fears": "Adının bir skandala karışması; Meclis'teki rakipleri bunu bekliyor.",
+      "secret": "Korunun bir dryad'a ait olduğunu baştan beri biliyordu. Tuzkapı tersanesine üç yüz gövde söz verdi.",
+      "knows": [
+        "Dryad ağacı kesilince zayıflar; bu yüzden 'şimdi tam zamanı'.",
+        "Baltacıları yarın şafakta kütüğün çevresindeki fidanları sökmeye gidecek.",
+        "Kutay'ın borcu yüz yirmi altın."
+      ],
+      "faction": "keresteciler",
+      "location": "koy-meydani",
+      "statBlock": "noble"
+    },
+    {
+      "id": "kaval",
+      "name": "Kaval",
+      "role": "Şenlikte kaval çalan gezgin; aslında korudan gelmiş bir satyr.",
+      "appearance": "Geniş şapkalı, uzun pelerinli, hep gülümseyen bir çalgıcı. Şapkanın altında boynuzlar, pelerinin altında toynaklar var.",
+      "voice": "Bilmece ve şarkı sözüyle konuşur. Doğrudan soruya dolaylı ama doğru cevap verir.",
+      "line": "Üç ayaklı at su içmez, dört ayaklı insan ekmek yemez. Hangisini gördün, onu söyle.",
+      "wants": "Salkım'ın yaşaması. İnsanların ne kadar zeki olduğunu görmek.",
+      "secret": "Uyurgezerlerin mırıldandığı ezgiyi o çalıyor; ezgi olmasa yollarını kaybedip dereye düşerlerdi.",
+      "knows": [
+        "'Kalbi sökülen ağaç, kalbi dönen taşta atıyor.' Öz odunun değirmende olduğunu kastediyor.",
+        "Salkım üç gece daha dayanamaz.",
+        "Korunun kalbine giden yol, ezgiyi bilen için yüz adım, bilmeyen için bir gün."
+      ],
+      "faction": "koru-halki",
+      "location": "koy-meydani",
+      "statBlock": "satyr"
+    },
+    {
+      "id": "salkim",
+      "name": "Salkım",
+      "role": "Kesilen söğüdün dryad'ı.",
+      "appearance": "Saçları sararmış söğüt dalları, teni kurumuş kabuk olan uzun bir kadın. Kütüğün üstünde oturuyor; ayakları kütüğe karışmış.",
+      "voice": "Fısıltıyla, yarım cümlelerle konuşur. İnsanlara 'fidan' der.",
+      "line": "Fidan... uzak dur. Tutamıyorum. Köküm... onu çeviriyorlar, gece gündüz... başım dönüyor.",
+      "wants": "Kökünün toprağa dönmesi.",
+      "fears": "Balta sesi.",
+      "secret": "Büyüyü durduramıyor. Uyurgezerlerin kök salmasını istemiyor ama gücü kalmadıkça büyü kendi başına derinleşiyor.",
+      "knows": [
+        "Öz odun toprağa dönerse herkesi bırakabileceğini.",
+        "Ağacını kesen adamın kokusunu: un ve korku.",
+        "Koru ile köy arasındaki eski sözü: 'Balta girmez, dere kurumaz.' Söz bozulduğuna göre dere de kuruyacak."
+      ],
+      "faction": "koru-halki",
+      "location": "koru-kalbi",
+      "statBlock": "dryad"
+    }
+  ],
+  "locations": [
+    {
+      "id": "koy-meydani",
+      "name": "Yedisöğüt meydanı",
+      "scene": "village-square",
+      "description": "Yedi yaşlı söğüdün gölgelediği taş döşeli bir meydan. Dallara renkli bezler bağlanmış, masalarda ekmek ve ekşimeye başlamış şıra kokusu var. Ortadaki kuyunun ipi kuru: kimse kovaya dokunmuyor, kadınlar suyu omuzlarında dereden taşıyor. Kaval sustuğunda eşiklerde uyuyanların mırıltısı duyuluyor; hepsi aynı ezgiyi mırıldanıyor.",
+      "gmNotes": "Gündüz burada soruşturma ve tanışma var. Gece yarısı uyurgezerler tek tek kapılardan çıkıp koruya yürür; Kaval'ın ezgisi onlara eşlik eder.",
+      "features": [
+        {
+          "id": "kuyu",
+          "name": "Köy kuyusu",
+          "description": "Yosunlu taş bir kuyu. Suyu berrak ama hafif yeşilimsi; kovada ince, saç gibi kökler yüzüyor.",
+          "hidden": "Kuyunun dibindeki taşların arasından canlı söğüt kökleri sızmış. Su acımsı, söğüt kabuğu tadında. İçen kişi o gece uyurgezer olur (Wisdom saving throw DC 12 ile direnebilir).",
+          "check": {
+            "purpose": "Kuyu suyunda ne olduğunu anlamak",
+            "skill": "nature",
+            "alternatives": [
+              "medicine",
+              "arcana"
+            ],
+            "dc": 10,
+            "onSuccess": "Köklerin söğüde ait olduğunu, suyun uyku veren bir büyü taşıdığını ve köklerin koru yönünden geldiğini anlarlar.",
+            "onFailure": "Suyun tuhaf olduğunu görürler ama kaynağını çıkaramazlar. Başak Ana kuyudan içenlerle içmeyenlerin listesini verir."
+          }
+        },
+        {
+          "id": "senlik-masasi",
+          "name": "Onur masası",
+          "description": "Meydanın başında, Selcen Hanım'ın oturduğu örtülü masa. Kâtibi yanında defter tutuyor; köylüler sırayla gelip teşekkür ediyor.",
+          "hidden": "Kâtibin defterinde 'Yedisöğüt korusu, birinci parti: 300 gövde, teslim baharda' yazıyor. Şenliğin şırasını ve çalgıcılarını da Selcen ödemiş.",
+          "check": {
+            "purpose": "Kâtibin defterine göz atmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "deception"
+            ],
+            "dc": 13,
+            "onSuccess": "Kereste siparişini ve Kutay'ın borç kaydını okurlar.",
+            "onFailure": "Kâtip defteri kapatır. Selcen gülümseyerek 'Merak ettiğiniz bir şey varsa bana sorabilirsiniz' der ve o andan sonra grubu izletir."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "degirmen",
+          "description": "Dere boyunca aşağı inen araba yolu, beş dakikalık yürüyüş."
+        },
+        {
+          "to": "koru-kiyisi",
+          "description": "Tarlaların arasından korunun karanlık çizgisine giden patika. Çamurda onlarca çıplak ayak izi var."
+        }
+      ]
+    },
+    {
+      "id": "degirmen",
+      "name": "Kutay'ın değirmeni",
+      "scene": "watermill",
+      "description": "Derenin üstünde taş bir değirmen. Kapının önüne taze kesilmiş söğüt filizleri yığılmış; kesik yerleri hâlâ ıslak. Yeni su çarkının tahtaları daha kararmamış ve dönerken çıkardığı ses gıcırtıdan çok iç çekişe benziyor. İçeriden un, talaş ve hiç durmadan konuşan bir adamın sesi geliyor.",
+      "gmNotes": "Mil, Salkım'ın söğüdünün öz odunu. Her gece filiz verir. Sökmek iki kişi için bir saatlik iştir ve çarkı durdurur. Kutay sıkıştırılırsa çözülür.",
+      "features": [
+        {
+          "id": "mil",
+          "name": "Çarkın mili",
+          "description": "Çarkın ortasından geçen, bir adam kalınlığında açık renkli gövde. Üstünde yeni kesilmiş filiz izleri var ve dokununca ılık.",
+          "hidden": "Mil canlı. Kulak verilirse içinden yavaş, düzensiz bir kalp atışı duyulur. Budaklarından biri kapalı bir göze benziyor.",
+          "check": {
+            "purpose": "Milin neden filiz verdiğini anlamak",
+            "skill": "nature",
+            "alternatives": [
+              "arcana",
+              "perception"
+            ],
+            "dc": 12,
+            "onSuccess": "Bunun sıradan kereste değil, bir dryad ağacının öz odunu olduğunu ve hâlâ yaşadığını anlarlar. Toprağa dikilirse kök tutar.",
+            "onFailure": "Odunun yaş kesildiğini ve tuhaf biçimde canlı kaldığını görürler. Kutay 'Söğüt böyledir' diye geçiştirir, fazla hızlı."
+          }
+        },
+        {
+          "id": "sandik",
+          "name": "Kutay'ın sandığı",
+          "description": "Değirmenin içinde, un çuvallarının arkasında kilitli bir çeyiz sandığı.",
+          "hidden": "İçinde Selcen'le imzalanmış senet var: yüz yirmi altın borç, karşılığında yeni çark. Ek madde: 'Borçlu, koru sınırındaki yaşlı söğüdü kendi eliyle kesmeyi kabul eder.'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "koy-meydani",
+          "description": "Araba yolu meydana çıkar."
+        },
+        {
+          "to": "koru-kiyisi",
+          "description": "Dere boyunca yukarı, korunun kıyısına giden keçi yolu."
+        }
+      ]
+    },
+    {
+      "id": "koru-kiyisi",
+      "name": "Korunun kıyısı",
+      "scene": "forest-edge",
+      "description": "Tarla bitiyor ve Yaşlı Koru bir duvar olup yükseliyor. Tam sınırda, üç kişinin kollarıyla saramayacağı taze bir kütük var; kesik yüzünden sızan özsu parmağa yapışıyor. Çevresine halka halka yüzlerce söğüt fidanı dikilmiş. Toprakta kürek izi yok, parmak izleri var.",
+      "gmNotes": "Gece uyurgezerler burada fidan diker. Şafakta Selcen'in baltacıları fidanları sökmeye gelir. Fidanlara zarar verilirse çalılar kıpırdar. Korunun kalbine giden yol buradan başlar ama ezgi bilinmeden bulunmaz.",
+      "features": [
+        {
+          "id": "kutuk",
+          "name": "Söğüt kütüğü",
+          "description": "Kesim düzgün ve yeni. Kütüğün yanına tomruk kızaklarının izleri çıkmış.",
+          "hidden": "Kütüğün kabuğuna kızgın demirle bir damga basılmış: Selcen'in mühür yüzüğündeki işaretin aynısı. Kızak izleri Tuzkapı yoluna gidiyor.",
+          "check": {
+            "purpose": "Ağacı kimin, ne için kestiğini izlerden okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "survival"
+            ],
+            "dc": 11,
+            "onSuccess": "Damgayı bulurlar ve kesimin tek kişilik, acemi bir iş olduğunu, taşımayı ise deneyimli bir ekibin yaptığını anlarlar.",
+            "onFailure": "Yalnızca ağacın dört beş gün önce kesildiğini anlarlar; uyurgezerliğin başladığı gün."
+          }
+        },
+        {
+          "id": "koru-yolu",
+          "name": "Koruya giren patika",
+          "description": "Kütüğün arkasından ağaçların arasına dalan dar bir yol. Birkaç adım sonra üç ayrı yöne ayrılıyor, sonra yine üçe.",
+          "check": {
+            "purpose": "Ezgiyi bilmeden korunun kalbine giden yolu bulmak",
+            "skill": "survival",
+            "alternatives": [
+              "nature",
+              "perception"
+            ],
+            "dc": 14,
+            "onSuccess": "Köklerin hep aynı yöne uzandığını fark edip onları izlerler ve açıklığa çıkarlar.",
+            "onFailure": "Saatlerce dolanıp kütüğün yanına geri çıkarlar; vakit kaybederler ve 'Kök salma' saati bir adım ilerler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "koy-meydani",
+          "description": "Ayak izleriyle dolu tarla patikası."
+        },
+        {
+          "to": "degirmen",
+          "description": "Dere boyunca aşağı inen keçi yolu."
+        },
+        {
+          "to": "koru-kalbi",
+          "description": "Ağaçların arasına dalan çatallı patika.",
+          "obstacle": "Koru yolunu şaşırtır. Kaval'ın ezgisini mırıldanan ya da bir uyurgezeri izleyen doğrudan varır; diğerleri yolu bulmak zorundadır."
+        }
+      ]
+    },
+    {
+      "id": "koru-kalbi",
+      "name": "Korunun kalbi",
+      "scene": "forest-glade",
+      "description": "Yaşlı söğütlerin çember olduğu, zemini yosun kaplı bir açıklık. Adımlar ses çıkarmıyor, hava ıslak toprak kokuyor. Ortada, kökleri yerden çıkmış devrik bir gövdenin üstünde saçları sararmış uzun bir kadın oturuyor. Her soluk alışında çevresindeki çalılar da kabarıp iniyor.",
+      "gmNotes": "Salkım burada. Üçüncü geceden sonra uyurgezerler de burada, ayakları toprağa gömülmüş halde durur. Salkım konuşmaya açıktır ama balta, ateş ya da çıplak çelik görürse paniğe kapılır.",
+      "features": [
+        {
+          "id": "bos-cukur",
+          "name": "Boş çukur",
+          "description": "Açıklığın tam ortasında, taze kazılmış derin bir çukur. Uyurgezerler onu her gece biraz daha derinleştirmiş.",
+          "hidden": "Çukur öz odun için hazırlanmış. Mil buraya dikilirse bir saat içinde kök tutar, Salkım'ın saçları yeşerir ve köydeki herkes uyanır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "koru-kiyisi",
+          "description": "Çıkış yolu girişten kolaydır: koru, gideni tutmaz."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "kuyu-suyu",
+      "text": "Uyurgezerlerin hepsi köy kuyusundan içiyor ve kuyuya korudan söğüt kökleri sızmış.",
+      "pointsTo": "Büyünün kaynağı koru, daha doğrusu kesilen söğüt.",
+      "foundAt": [
+        "koy-meydani",
+        "basak-ana",
+        "cemre"
+      ]
+    },
+    {
+      "id": "kesilen-sogut",
+      "text": "Uyurgezerlik, korunun sınırındaki asırlık söğüdün kesildiği ve yeni çarkın takıldığı gün başladı.",
+      "pointsTo": "Değirmenci Kutay ağacı kesti; korunun öfkesi değil, yarası söz konusu.",
+      "foundAt": [
+        "koru-kiyisi",
+        "basak-ana",
+        "kutay",
+        "degirmen"
+      ]
+    },
+    {
+      "id": "oz-odun",
+      "text": "Söğüdün öz odunu ölmedi: değirmen çarkının mili olarak dönüyor ve her gece filiz veriyor.",
+      "pointsTo": "Mil koruya geri dikilirse dryad yaşar ve büyü çözülür.",
+      "foundAt": [
+        "degirmen",
+        "kaval",
+        "cemre",
+        "salkim"
+      ]
+    },
+    {
+      "id": "selcenin-plani",
+      "text": "Kesimin parasını Selcen Hanım verdi; Tuzkapı tersanesine bu korudan üç yüz gövde söz vermiş.",
+      "pointsTo": "Selcen 'cadıyı öldürün' derken köyü değil, kereste işini kurtarmaya çalışıyor.",
+      "foundAt": [
+        "koy-meydani",
+        "degirmen",
+        "koru-kiyisi",
+        "kutay"
+      ]
+    },
+    {
+      "id": "sure-doluyor",
+      "text": "Uyurgezerler her sabah daha geç uyanıyor ve tenlerinde kabuğa benzer lekeler çıkıyor.",
+      "pointsTo": "Birkaç gece içinde hiç uyanmayacaklar. Dryad'ı öldürmek de, iyileştirmek de büyüyü bitirir; beklemek bitirmez.",
+      "foundAt": [
+        "koy-meydani",
+        "basak-ana",
+        "kaval",
+        "salkim"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "gece-alayi",
+      "name": "Gece alayı",
+      "kind": "exploration",
+      "location": "koy-meydani",
+      "trigger": "Gece yarısı, grup uyanık bekliyorsa.",
+      "situation": "Kapılar tek tek açılır. Geceliğiyle, yalınayak otuz kadar köylü, gözleri kapalı, aynı ezgiyi mırıldanarak koruya doğru yürür. Yollarına çıkana çarpmadan dolanırlar. Meydanın köşesinde Kaval, kavalını çok alçaktan çalmaktadır.",
+      "otherWays": [
+        "Alayı sessizce izlemek: doğrudan kütüğe, oradan isteyen için korunun kalbine götürür.",
+        "Kaval'la konuşmak: ezgiyi öğretir ve bilmecesini söyler.",
+        "Bir uyurgezeri alıkoymak: bağlanırsa sabaha kadar çırpınır ve tenindeki kabuk lekeleri büyür."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir uyurgezeri kısa süreliğine uyandırıp konuşturmak",
+          "skill": "medicine",
+          "alternatives": [
+            "persuasion"
+          ],
+          "dc": 12,
+          "onSuccess": "Uyurgezer gözlerini açar ve rüyasını anlatır: 'Üşüyor. Kalbini almışlar. Kalbi dönüyor, dönüyor.' Sonra yeniden dalar.",
+          "onFailure": "Uyurgezer çığlık atarak uyanır, kimseyi tanımaz ve koşarak alaya katılır; çığlık köyü ayağa kaldırır."
+        },
+        {
+          "purpose": "Kaval'ın çaldığı ezgiyi akılda tutmak",
+          "skill": "performance",
+          "alternatives": [
+            "insight",
+            "history"
+          ],
+          "dc": 10,
+          "onSuccess": "Ezgiyi mırıldanabilirler; koru onlara yol verir.",
+          "onFailure": "Ezgi akıllarından kayar. Kaval güler ve bir bilmece karşılığında yeniden öğretmeyi önerir."
+        }
+      ],
+      "aftermath": "Alayı izleyen grup, fidan diken köylüleri ve kütüğün yanında ağlayan Salkım'ı uzaktan görür."
+    },
+    {
+      "id": "baltacilar",
+      "name": "Şafakta baltacılar",
+      "kind": "combat",
+      "location": "koru-kiyisi",
+      "trigger": "Şafakta, Selcen'in adamları fidanları sökmeye geldiğinde; ya da grup Selcen'in teklifini açıkça reddettikten sonra.",
+      "situation": "Baltacılar fidanları söküp kütüğü yakmak için gelir. Emirleri açık: engel olan olursa kenara itin. Uyurgezerlerden birkaçı hâlâ fidanların arasında, uykuda. Bir baltacı fidanlara vurduğu anda çalılar kıpırdamaya başlar.",
+      "zones": [
+        "Tarla patikası",
+        "Fidan halkası",
+        "Kütük ve koru sınırı"
+      ],
+      "creatures": [
+        {
+          "monster": "tough",
+          "name": "Baltacıbaşı",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "guard",
+          "name": "Baltacı",
+          "count": [
+            1,
+            1,
+            3,
+            5
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Önce bağırıp korkuturlar. Dövüşte fidan halkasına girmekten çekinirler. Yarısı düşünce ya da çalılar üstlerine yürüyünce kaçarlar; Selcen'e 'paramız bu kadarına yetmez' derler.",
+      "otherWays": [
+        "Selcen'in onlara tam ücreti ödemediğini ya da işin bir dryad'la ilgili olduğunu söylemek: çoğu baltasını indirir.",
+        "Köylüleri uyandırıp buraya getirmek: baltacılar kalabalığın önünde iş yapmaz.",
+        "Kenara çekilip çalıların işini görmesine izin vermek: baltacılar kaçar ama iki uyurgezer arada yaralanır."
+      ],
+      "checks": [
+        {
+          "purpose": "Baltacıları işi bırakmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "deception"
+          ],
+          "dc": 12,
+          "onSuccess": "Baltacıbaşı tükürür, 'Cadı işine balta sallamam' der ve adamlarını geri çeker.",
+          "onFailure": "Baltacıbaşı 'Kenara çekil' deyip ilk fidanı söker; çalılar kıpırdar ve işler karışır."
+        }
+      ],
+      "aftermath": "Fidanlar korunduysa Salkım grubu 'fidan bekçileri' olarak tanır ve konuşmaya hazır karşılar. Söküldüyse Salkım bir gece daha kaybeder: 'Kök salma' saati bir adım ilerler."
+    },
+    {
+      "id": "salkimla-yuzlesme",
+      "name": "Salkım'la yüzleşme",
+      "kind": "social",
+      "location": "koru-kalbi",
+      "trigger": "Grup korunun kalbine vardığında.",
+      "situation": "Salkım gelenleri fidan mı, baltacı mı diye ayırt etmeye çalışır. Kendisine kalbinin nerede olduğu söylenirse umutlanır; tehdit edilirse çalılar ve kökler ayaklanır. Ölürse büyü hemen çözülür ve bunu kendisi de bilir: 'Beni kesin, onlar uyansın. Ya da kalbimi getirin.'",
+      "zones": [
+        "Açıklığın kenarı",
+        "Boş çukurun çevresi",
+        "Devrik söğüt"
+      ],
+      "creatures": [
+        {
+          "monster": "dryad",
+          "name": "Salkım",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "awakened-shrub",
+          "name": "Kıpırdayan çalı",
+          "count": [
+            0,
+            1,
+            5,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "satyr",
+          "name": "Kaval",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0,
+          "notes": "Yalnızca grup Salkım'a saldırırsa dövüşe girer; önce vazgeçirmeye çalışır."
+        }
+      ],
+      "tactics": "Salkım öldürmek için dövüşmez: saldıranı sarmaşıkla tutar, büyüler ve uzaklaştırır. Çalılar onunla saldıranın arasına girer. Canı yarıya inerse direnmeyi bırakır.",
+      "otherWays": [
+        "Öz odunu getirip çukura dikmek: bir saat içinde kök tutar, büyü çözülür.",
+        "Öz odunu getirmeye söz vermek: Salkım bir gece daha dayanmaya çalışır ve o gece kimse kök salmaz.",
+        "Kutay'ı buraya getirmek: Salkım onu tanır. Kutay özür dilerse Salkım borcun bedelini ister: ömür boyu koru bekçiliği.",
+        "Köy ile koru arasındaki eski sözü yenilemek: bunun için köy adına konuşabilecek biri, Başak Ana ya da muhtar gerekir."
+      ],
+      "checks": [
+        {
+          "purpose": "Paniğe kapılan Salkım'ı yatıştırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "nature",
+            "animal-handling"
+          ],
+          "dc": 12,
+          "onSuccess": "Salkım sakinleşir, çalılar durur ve ne istediğini açıkça söyler.",
+          "onFailure": "Salkım konuşanı baltacı sanır; kökler ayaklarına dolanır ve yeniden denemeden önce silahların yere bırakılması gerekir."
+        },
+        {
+          "purpose": "Salkım'ın büyüyü neden kendisi çözemediğini anlamak",
+          "skill": "arcana",
+          "alternatives": [
+            "insight"
+          ],
+          "dc": 13,
+          "onSuccess": "Büyünün artık Salkım'ın iradesiyle değil, can çekişmesiyle beslendiğini anlarlar: onu ikna etmek yetmez, iyileşmesi ya da ölmesi gerekir.",
+          "onFailure": "Salkım'ın köylüleri bile bile tuttuğunu düşünürler."
+        }
+      ],
+      "aftermath": "Öz odun dikilirse açıklık bir gecede yeşerir. Salkım ölürse yedi köy söğüdünün yaprakları aynı anda sararır ve dere o yaz zayıflar."
+    },
+    {
+      "id": "meydanda-hesaplasma",
+      "name": "Meydanda hesaplaşma",
+      "kind": "social",
+      "location": "koy-meydani",
+      "trigger": "Grup öğrendiklerini köylülerin önünde açıkladığında ya da Selcen'le yüzleştiğinde.",
+      "situation": "Köy, yabancıların sözüne karşı şenliğin parasını ödeyen hanımefendinin sözünü tartar. Selcen sakin kalır ve her suçlamayı 'köyün iyiliği' ile cevaplar. Kanıt gösterilirse durum değişir.",
+      "otherWays": [
+        "Senedi ya da kâtibin defterini köylülere okumak.",
+        "Kutay'ı itirafa ikna etmek: köy onu dinler, çünkü içlerinden biridir.",
+        "Selcen'le baş başa anlaşmak: itibarı korunursa borcu siler ve koruya dokunmamayı yazılı olarak kabul eder."
+      ],
+      "checks": [
+        {
+          "purpose": "Köylüleri Selcen'in değil kendi anlattıklarına inandırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "intimidation"
+          ],
+          "dc": 14,
+          "onSuccess": "Köy grubun arkasında durur. Selcen kayıplarını sayar ve pazarlığa oturur.",
+          "onFailure": "Köy ikiye bölünür; kanıt (senet, damga ya da Kutay'ın itirafı) gösterilirse deneme tekrarlanabilir, bu kez DC 10."
+        },
+        {
+          "purpose": "Kutay'ı köyün önünde konuşmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "intimidation"
+          ],
+          "dc": 12,
+          "onSuccess": "Kutay her şeyi anlatır ve milin sökülmesine kendi eliyle yardım eder.",
+          "onFailure": "Kutay inkâr eder ve o gece mili baltayla parçalamaya kalkar; durdurulması gerekir."
+        }
+      ],
+      "aftermath": "Selcen açığa çıkarsa Yedisöğüt'ten ayrılır ama Meclis'te grubun adını anar. Açığa çıkmazsa bahar geldiğinde baltacılarıyla geri döner."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "kok-salma",
+      "name": "Kök salma",
+      "advancesWhen": "Her gece yarısı bir adım. Koruda yol kaybedilirse ya da fidanlar sökülürse bir adım daha.",
+      "steps": [
+        "Uyurgezerler öğleye doğru uyanır. Tenlerinde kabuk gibi sert lekeler, saçlarında söğüt yaprakları vardır.",
+        "Uyurgezerler akşama kadar uyanmaz; uyandıklarında ayakları toprak arar. Köyde koruyu yakma lafları başlar.",
+        "Uyurgezerler geri dönmez. Korunun kalbinde, ayakları toprağa gömülmüş halde dururlar; hâlâ kurtarılabilirler.",
+        "Uyurgezerler birer genç söğüde dönüşür ve Salkım yine de ölür. Koru sahipsiz kalır, köyün yarısı gitmiştir."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "salkim-yasiyor",
+      "description": "Dryad Salkım'ın öz odunu koruya geri dikildi; Yaşlı Koru gruba dost."
+    },
+    {
+      "id": "salkim-oldu",
+      "description": "Dryad Salkım öldürüldü; Yaşlı Koru'nun halkı grubu baltacı sayıyor."
+    },
+    {
+      "id": "selcen-aciga-cikti",
+      "description": "Selcen Hanım'ın kereste planı köy önünde açığa çıktı; Meclis'te gruba kin besliyor."
+    },
+    {
+      "id": "selcenle-anlasildi",
+      "description": "Grup Selcen Hanım'ın parasını ya da sessiz anlaşmasını kabul etti."
+    },
+    {
+      "id": "koru-sozu-yenilendi",
+      "description": "Yedisöğüt ile Yaşlı Koru arasındaki eski söz yenilendi."
+    },
+    {
+      "id": "uyurgezerler-kok-saldi",
+      "description": "Yedisöğüt'ün uyurgezerleri söğüde dönüştü."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "sirri-cozmek",
+      "when": "Grup büyünün kaynağını ve öz odunun nerede olduğunu öğrendiğinde",
+      "description": "Sır çözüldü.",
+      "xp": 900
+    },
+    {
+      "id": "uyananlar",
+      "when": "Uyurgezerler hangi yolla olursa olsun uyandığında",
+      "description": "Köy şenlik sandığından söz verdiği parayı öder; Başak Ana tapınağın ilaçlarından verir.",
+      "xp": 1800,
+      "gp": 30,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "korunun-hediyesi",
+      "when": "Salkım yaşarsa",
+      "description": "Salkım, yeşeren ilk dalından örülmüş bir hediye verir.",
+      "items": [
+        {
+          "index": "cloak-of-elvenkind",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "selcenin-parasi",
+      "when": "Grup Selcen'in işini yaparsa ya da onunla sessizce anlaşırsa",
+      "description": "Selcen sözünü tutar ve peşin öder.",
+      "gp": 100
+    }
+  ],
+  "endings": [
+    {
+      "id": "kalp-topraga-dondu",
+      "title": "Kalp toprağa döndü",
+      "when": "Öz odun değirmenden sökülüp korunun kalbine dikildi.",
+      "outcome": "Köylüler şafakta uyanır. Koru yeşerir, dere gürleşir. Değirmen ise çarksız kalır: hasat unu eski taşla, ağır ağır öğütülür ve Kutay'ın borcu ortada durur.",
+      "sets": [
+        "salkim-yasiyor"
+      ],
+      "followUp": "Kutay'ın borcunu kim ödeyecek? Selcen açığa çıkmadıysa baharda geri gelir."
+    },
+    {
+      "id": "balta-son-sozu-soyledi",
+      "title": "Balta son sözü söyledi",
+      "when": "Salkım öldürüldü.",
+      "outcome": "Herkes aynı anda uyanır ve hiçbir şey hatırlamaz. Selcen gruba cömertçe öder, şenlik sürer. Baharda baltacılar koruya girer. Yedi köy söğüdü o yaz kurur.",
+      "sets": [
+        "salkim-oldu",
+        "selcenle-anlasildi"
+      ],
+      "followUp": "Yaşlı Koru'nun geri kalan halkı bunu unutmaz; korudan geçen yollar artık gruba kapalıdır."
+    },
+    {
+      "id": "soz-yenilendi",
+      "title": "Söz yenilendi",
+      "when": "Selcen köy önünde açığa çıktı ve köy ile koru yeniden anlaştı.",
+      "outcome": "Öz odun dikilir, köy koruya balta sokmamaya yeniden yemin eder ve Kutay koru bekçisi olur. Selcen eli boş döner. Yeni çark için kereste başka yerden, daha pahalıya gelecektir; köy bunu birlikte öder.",
+      "sets": [
+        "salkim-yasiyor",
+        "selcen-aciga-cikti",
+        "koru-sozu-yenilendi"
+      ],
+      "followUp": "Selcen Hanım Tuzkapı'da grubun adını iyi anmaz. Koru halkı ise bir iyilik borçludur."
+    },
+    {
+      "id": "gec-kalindi",
+      "title": "Geç kalındı",
+      "when": "Saat doldu.",
+      "outcome": "Korunun kalbinde otuz genç söğüt durur; her birinin gövdesinde bir yüz seçilir gibidir. Salkım ölmüştür. Yedisöğüt'ün yarısı boştur ve geri kalanlar koruya bakmadan yaşar.",
+      "sets": [
+        "uyurgezerler-kok-saldi"
+      ],
+      "followUp": "Bir söğüde dönüşen insanı geri çevirmenin yolu var mı? Koru halkı bilir, ama bedelini söyler."
+    }
+  ]
+}

@@ -1,0 +1,820 @@
+import {
+  RuleError,
+  applyCommand,
+  castingAt,
+  characterCombatant,
+  combatSuperiority,
+  createCharacter,
+  engagePair,
+  footprint,
+  neighbours,
+  put,
+  currentId,
+  fixedRng,
+  levelUp,
+  monsterCombatant,
+  subclassSpells,
+  startEncounter,
+  turnOptions,
+  MAX_LEVEL,
+  type AutoReaction,
+  type Board,
+  type Character,
+  type CharacterBuild,
+  type CombatCommand,
+  type CombatEvent,
+  type Combatant,
+  type Encounter,
+  type InvocationChoice,
+  type LevelFeat,
+  type ManeuverId,
+  type Rng,
+} from '@dnd/rules-engine';
+import { srdContent } from '@dnd/srd-data';
+import { SAMPLE_BUILDS } from '../sample-party.ts';
+
+/**
+ * Helpers for the rules tests. They run the engine against the real SRD data,
+ * which is why they live in the server package: it is the one place that
+ * depends on both the engine and the data.
+ */
+export const content = srdContent();
+
+/** Dice that must not be rolled: for commands that are pure bookkeeping. */
+export const noDice: Rng = fixedRng([]);
+
+/**
+ * Test characters for the classes that are not in the starting party: a
+ * Barbarian, a Monk, a Paladin, a Ranger, a Bard, a Druid, a Sorcerer and a
+ * Warlock.
+ */
+const EXTRA_BUILDS = {
+  korg: {
+    name: 'Korg',
+    classId: 'barbarian',
+    level: 1,
+    speciesId: 'dwarf',
+    backgroundId: 'soldier',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+    backgroundIncreases: { str: 2, con: 1 },
+    classSkills: ['perception', 'survival'],
+    weaponMasteries: ['greataxe', 'handaxe'],
+    kit: 'a',
+  },
+  suna: {
+    name: 'Suna',
+    classId: 'monk',
+    level: 1,
+    speciesId: 'elf',
+    lineage: 'elven-lineage-wood-elf',
+    speciesSkill: 'perception',
+    speciesSpellAbility: 'wis',
+    backgroundId: 'criminal',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 10, dex: 15, con: 13, int: 8, wis: 14, cha: 12 },
+    backgroundIncreases: { dex: 2, con: 1 },
+    classSkills: ['acrobatics', 'insight'],
+    classTools: ['flute'],
+    kit: 'a',
+  },
+  aldric: {
+    name: 'Aldric',
+    classId: 'paladin',
+    level: 1,
+    speciesId: 'human',
+    size: 'medium',
+    speciesSkill: 'insight',
+    backgroundId: 'soldier',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 15, dex: 10, con: 13, int: 8, wis: 12, cha: 14 },
+    backgroundIncreases: { str: 2, con: 1 },
+    classSkills: ['persuasion', 'religion'],
+    weaponMasteries: ['longsword', 'javelin'],
+    preparedSpells: ['bless', 'cure-wounds'],
+    humanFeat: { id: 'alert' },
+    kit: 'a',
+  },
+  nira: {
+    name: 'Nira',
+    classId: 'ranger',
+    level: 1,
+    speciesId: 'human',
+    size: 'medium',
+    speciesSkill: 'insight',
+    backgroundId: 'criminal',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 12, dex: 15, con: 13, int: 10, wis: 14, cha: 8 },
+    backgroundIncreases: { dex: 2, con: 1 },
+    classSkills: ['perception', 'survival', 'nature'],
+    weaponMasteries: ['longbow', 'shortsword'],
+    preparedSpells: ['cure-wounds', 'ensnaring-strike'],
+    humanFeat: { id: 'skilled', skills: ['athletics', 'animal-handling', 'medicine'] },
+    kit: 'a',
+  },
+  melis: {
+    name: 'Melis',
+    classId: 'bard',
+    level: 1,
+    speciesId: 'halfling',
+    backgroundId: 'acolyte',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
+    backgroundIncreases: { cha: 2, wis: 1 },
+    classSkills: ['performance', 'persuasion', 'deception'],
+    classTools: ['lute', 'flute', 'drum'],
+    cantrips: ['vicious-mockery', 'starry-wisp'],
+    preparedSpells: ['healing-word', 'dissonant-whispers', 'hideous-laughter', 'faerie-fire'],
+    backgroundFeat: { id: 'magic-initiate', list: 'cleric', ability: 'cha', cantrips: ['sacred-flame', 'guidance'], spell: 'bless' },
+    kit: 'a',
+  },
+  yaren: {
+    name: 'Yaren',
+    classId: 'druid',
+    level: 1,
+    speciesId: 'dwarf',
+    backgroundId: 'sage',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 8, dex: 14, con: 13, int: 10, wis: 15, cha: 12 },
+    backgroundIncreases: { wis: 2, con: 1 },
+    classSkills: ['nature', 'perception'],
+    primalOrder: 'magician',
+    cantrips: ['produce-flame', 'shillelagh', 'starry-wisp'],
+    preparedSpells: ['cure-wounds', 'entangle', 'faerie-fire', 'thunderwave'],
+    backgroundFeat: { id: 'magic-initiate', list: 'wizard', ability: 'wis', cantrips: ['fire-bolt', 'light'], spell: 'magic-missile' },
+    kit: 'a',
+  },
+  kaan: {
+    name: 'Kaan',
+    classId: 'sorcerer',
+    level: 1,
+    speciesId: 'halfling',
+    backgroundId: 'acolyte',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 8, dex: 13, con: 14, int: 10, wis: 12, cha: 15 },
+    backgroundIncreases: { cha: 2, wis: 1 },
+    classSkills: ['arcana', 'persuasion'],
+    cantrips: ['fire-bolt', 'ray-of-frost', 'sorcerous-burst', 'true-strike'],
+    preparedSpells: ['magic-missile', 'burning-hands'],
+    backgroundFeat: { id: 'magic-initiate', list: 'cleric', ability: 'cha', cantrips: ['sacred-flame', 'light'], spell: 'healing-word' },
+    kit: 'a',
+  },
+  zehra: {
+    name: 'Zehra',
+    classId: 'warlock',
+    level: 1,
+    speciesId: 'dwarf',
+    backgroundId: 'criminal',
+    abilityMethod: 'standard-array',
+    baseAbilities: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
+    backgroundIncreases: { dex: 2, con: 1 },
+    classSkills: ['arcana', 'intimidation'],
+    cantrips: ['eldritch-blast', 'chill-touch'],
+    preparedSpells: ['hex', 'hellish-rebuke'],
+    invocations: [{ id: 'pact-of-the-blade', weapon: 'longsword' }],
+    kit: 'a',
+  },
+} satisfies Record<string, CharacterBuild>;
+
+export const TEST_BUILDS: Readonly<Record<keyof typeof SAMPLE_BUILDS | keyof typeof EXTRA_BUILDS, CharacterBuild>> = {
+  ...SAMPLE_BUILDS,
+  ...EXTRA_BUILDS,
+};
+
+export type SampleId = keyof typeof TEST_BUILDS;
+
+const asi = (increases: Partial<Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>>): LevelFeat => ({
+  id: 'ability-score-improvement',
+  increases,
+});
+
+/** Adds to a list as the levels go by: each entry is what one level appends. */
+function growing<T = string>(start: readonly T[], additions: Record<number, readonly T[]>): Record<number, T[]> {
+  const byLevel: Record<number, T[]> = {};
+  let current = [...start];
+  for (let level = 2; level <= MAX_LEVEL; level += 1) {
+    current = [...current, ...(additions[level] ?? [])];
+    byLevel[level] = current;
+  }
+  return byLevel;
+}
+
+const TAVI_BOOK = growing(SAMPLE_BUILDS.tavi.spellbook!, {
+  2: ['chromatic-orb', 'false-life'],
+  3: ['scorching-ray', 'shatter', 'misty-step', 'hold-person'],
+  4: ['invisibility', 'blur'],
+  5: ['fireball', 'haste', 'lightning-bolt'],
+  6: ['slow', 'hypnotic-pattern'],
+  7: ['banishment', 'greater-invisibility', 'ice-storm'],
+  8: ['dimension-door', 'wall-of-fire'],
+  9: ['hold-monster', 'cloudkill', 'cone-of-cold'],
+  10: ['stoneskin', 'fear'],
+  11: ['disintegrate', 'circle-of-death', 'chain-lightning'],
+  12: ['sunbeam', 'freezing-sphere'],
+});
+const TAVI_PREPARED = growing(['magic-missile', 'shield', 'mage-armor'], {
+  2: ['sleep', 'burning-hands'],
+  3: ['scorching-ray'],
+  4: ['misty-step'],
+  5: ['fireball', 'haste'],
+  6: ['slow'],
+  7: ['banishment'],
+  8: ['wall-of-fire'],
+  9: ['hold-monster', 'cone-of-cold'],
+  10: ['stoneskin'],
+  11: ['chain-lightning'],
+});
+// Bless and Cure Wounds become Life Domain spells at level 3, so the list starts again there.
+const MAREN_PREPARED = growing(['healing-word', 'guiding-bolt', 'bane'], {
+  3: ['spiritual-weapon', 'hold-person', 'inflict-wounds'],
+  4: ['prayer-of-healing'],
+  5: ['spirit-guardians', 'beacon-of-hope'],
+  6: ['protection-from-energy'],
+  7: ['banishment'],
+  8: ['blindness-deafness'],
+  9: ['flame-strike', 'insect-plague'],
+  10: ['raise-dead'],
+  11: ['heal'],
+});
+
+// Divine Smite, Find Steed and the Oath of Devotion spells are always prepared and are not on this list.
+const ALDRIC_PREPARED = growing(['bless', 'cure-wounds'], {
+  2: ['searing-smite'],
+  3: ['heroism'],
+  4: ['divine-favor'],
+  5: ['shining-smite'],
+  7: ['magic-weapon'],
+  9: ['lesser-restoration', 'revivify'],
+  11: ['prayer-of-healing'],
+});
+// Hunter's Mark is always prepared.
+const NIRA_PREPARED = growing(['cure-wounds', 'ensnaring-strike'], {
+  2: ['entangle'],
+  3: ['longstrider'],
+  4: ['jump'],
+  5: ['barkskin'],
+  7: ['lesser-restoration'],
+  9: ['conjure-animals', 'revivify'],
+  11: ['magic-weapon'],
+});
+
+// The College of Lore's Magical Discoveries are a list of their own; Cone of Cold at level 10 is a Magical Secret.
+const MELIS_PREPARED = growing(EXTRA_BUILDS.melis.preparedSpells, {
+  2: ['sleep'],
+  3: ['heat-metal'],
+  4: ['hold-person'],
+  5: ['hypnotic-pattern', 'slow'],
+  6: ['mass-healing-word'],
+  7: ['confusion'],
+  8: ['greater-invisibility'],
+  9: ['hold-monster', 'dominate-person'],
+  10: ['cone-of-cold'],
+  11: ['eyebite'],
+});
+// Speak with Animals and the spells of the land are always prepared.
+const YAREN_PREPARED = growing(EXTRA_BUILDS.yaren.preparedSpells, {
+  2: ['healing-word'],
+  3: ['moonbeam'],
+  4: ['flaming-sphere'],
+  5: ['call-lightning', 'conjure-animals'],
+  6: ['heat-metal'],
+  7: ['conjure-woodland-beings'],
+  8: ['wall-of-fire'],
+  9: ['conjure-elemental', 'contagion'],
+  10: ['mass-cure-wounds'],
+  11: ['sunbeam'],
+});
+const YAREN_FORMS = growing(['wolf', 'panther', 'giant-badger', 'constrictor-snake'], {
+  4: ['black-bear', 'crocodile'],
+  8: ['brown-bear', 'giant-bat'],
+});
+// The Draconic spells are always prepared.
+const KAAN_PREPARED = growing(EXTRA_BUILDS.kaan.preparedSpells, {
+  2: ['shield', 'sleep'],
+  3: ['scorching-ray', 'web'],
+  4: ['hold-person'],
+  5: ['fireball', 'haste'],
+  6: ['lightning-bolt'],
+  7: ['wall-of-fire'],
+  8: ['banishment'],
+  9: ['cone-of-cold', 'hold-monster'],
+  10: ['telekinesis'],
+  11: ['chain-lightning'],
+});
+// The Fiend spells are always prepared.
+const ZEHRA_PREPARED = growing(EXTRA_BUILDS.zehra.preparedSpells, {
+  2: ['charm-person'],
+  3: ['hold-person'],
+  4: ['misty-step'],
+  5: ['fly'],
+  6: ['vampiric-touch'],
+  7: ['banishment'],
+  8: ['blight'],
+  9: ['hold-monster'],
+  11: ['mislead'],
+});
+const ZEHRA_INVOCATIONS = growing<InvocationChoice>(EXTRA_BUILDS.zehra.invocations, {
+  2: [{ id: 'agonizing-blast', cantrip: 'eldritch-blast' }, { id: 'armor-of-shadows' }],
+  5: [{ id: 'thirsting-blade' }, { id: 'eldritch-smite' }],
+  7: [{ id: 'repelling-blast', cantrip: 'eldritch-blast' }],
+  9: [{ id: 'lifedrinker' }],
+  12: [{ id: 'devouring-blade' }],
+});
+
+function levels(choices: (level: number) => Partial<CharacterBuild>): Record<number, Partial<CharacterBuild>> {
+  return Object.fromEntries(Array.from({ length: MAX_LEVEL - 1 }, (_, index) => [index + 2, choices(index + 2)]));
+}
+
+/** Feats taken so far at a level, from the levels that grant one. */
+const featsBy = (level: number, taken: Array<[number, LevelFeat]>): { feats?: LevelFeat[] } => {
+  const feats = taken.filter(([at]) => at <= level).map(([, feat]) => feat);
+  return feats.length > 0 ? { feats } : {};
+};
+
+/** Build changes each sample character makes when it reaches a level. */
+const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> = {
+  lira: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ str: 2 })],
+      [6, { id: 'grappler', ability: 'str' }],
+      [8, asi({ con: 2 })],
+      [12, asi({ dex: 1, con: 1 })],
+    ]),
+    weaponMasteries: ['greatsword', 'javelin', 'flail', ...(level >= 4 ? ['longsword'] : []), ...(level >= 10 ? ['longbow'] : [])],
+    ...(level >= 7 ? { additionalFightingStyle: 'great-weapon-fighting' as const } : {}),
+  })),
+  doran: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ dex: 2 })],
+      [8, asi({ dex: 1, con: 1 })],
+      [10, { id: 'skilled', skills: ['athletics', 'insight', 'persuasion'] }],
+      [12, asi({ con: 2 })],
+    ]),
+    ...(level >= 6 ? { expertise: ['stealth', 'perception', 'acrobatics', 'deception'] } : {}),
+  })),
+  maren: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ wis: 2 })],
+      [8, asi({ wis: 1, con: 1 })],
+      [12, { id: 'alert' }],
+    ]),
+    cantrips: ['sacred-flame', 'guidance', 'spare-the-dying', ...(level >= 4 ? ['resistance'] : []), ...(level >= 10 ? ['mending'] : [])],
+    preparedSpells: level === 2 ? ['bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'bane'] : MAREN_PREPARED[level]!,
+    ...(level >= 7 ? { blessedStrikes: 'divine-strike' as const } : {}),
+  })),
+  tavi: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ int: 2 })],
+      [8, asi({ int: 1, con: 1 })],
+      [12, { id: 'alert' }],
+    ]),
+    scholarSkill: 'arcana',
+    cantrips: ['fire-bolt', 'ray-of-frost', 'light', ...(level >= 4 ? ['chill-touch'] : []), ...(level >= 10 ? ['poison-spray'] : [])],
+    spellbook: TAVI_BOOK[level]!,
+    preparedSpells: TAVI_PREPARED[level]!,
+  })),
+  korg: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ str: 2 })],
+      [8, asi({ str: 1, con: 1 })],
+      [12, asi({ con: 2 })],
+    ]),
+    weaponMasteries: ['greataxe', 'handaxe', ...(level >= 4 ? ['javelin'] : []), ...(level >= 10 ? ['longsword'] : [])],
+    ...(level >= 3 ? { primalSkill: 'nature' as const } : {}),
+  })),
+  suna: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ dex: 2 })],
+      [8, asi({ dex: 1, wis: 1 })],
+      [12, asi({ wis: 2 })],
+    ]),
+  })),
+  aldric: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ str: 2 })],
+      [8, asi({ str: 1, cha: 1 })],
+      [12, asi({ cha: 2 })],
+    ]),
+    fightingStyle: 'defense',
+    preparedSpells: ALDRIC_PREPARED[level]!,
+  })),
+  nira: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ dex: 2 })],
+      [8, asi({ dex: 1, wis: 1 })],
+      [12, asi({ wis: 2 })],
+    ]),
+    fightingStyle: 'archery',
+    expertise: level >= 9 ? ['stealth', 'perception', 'survival'] : ['stealth'],
+    preparedSpells: NIRA_PREPARED[level]!,
+    ...(level >= 3 ? { huntersPrey: 'colossus-slayer' as const } : {}),
+    ...(level >= 7 ? { defensiveTactics: 'escape-the-horde' as const } : {}),
+  })),
+  melis: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ cha: 2 })],
+      [8, asi({ cha: 1, dex: 1 })],
+      [12, asi({ dex: 2 })],
+    ]),
+    expertise: ['performance', 'persuasion', ...(level >= 9 ? (['deception', 'stealth'] as const) : [])],
+    cantrips: ['vicious-mockery', 'starry-wisp', ...(level >= 4 ? ['true-strike'] : []), ...(level >= 10 ? ['light'] : [])],
+    preparedSpells: MELIS_PREPARED[level]!,
+    ...(level >= 3 ? { bonusSkills: ['arcana', 'history', 'stealth'] } : {}),
+    ...(level >= 6 ? { magicalDiscoveries: ['fireball', 'spirit-guardians'] } : {}),
+  })),
+  yaren: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ wis: 2 })],
+      [8, asi({ wis: 1, con: 1 })],
+      [12, asi({ con: 2 })],
+    ]),
+    cantrips: ['produce-flame', 'shillelagh', 'starry-wisp', ...(level >= 4 ? ['poison-spray'] : []), ...(level >= 10 ? ['spare-the-dying'] : [])],
+    preparedSpells: YAREN_PREPARED[level]!,
+    wildShapeForms: YAREN_FORMS[level]!,
+    ...(level >= 3 ? { landType: 'temperate' as const } : {}),
+    ...(level >= 7 ? { elementalFury: 'primal-strike' as const } : {}),
+  })),
+  kaan: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ cha: 2 })],
+      [8, asi({ cha: 1, con: 1 })],
+      [12, asi({ con: 2 })],
+    ]),
+    cantrips: ['fire-bolt', 'ray-of-frost', 'sorcerous-burst', 'true-strike', ...(level >= 4 ? ['shocking-grasp'] : []), ...(level >= 10 ? ['acid-splash'] : [])],
+    preparedSpells: KAAN_PREPARED[level]!,
+    metamagic: ['quickened-spell', 'twinned-spell', ...(level >= 10 ? (['empowered-spell', 'heightened-spell'] as const) : [])],
+    ...(level >= 6 ? { elementalAffinity: 'fire' as const } : {}),
+  })),
+  zehra: levels((level) => ({
+    ...featsBy(level, [
+      [4, asi({ cha: 2 })],
+      [8, asi({ cha: 2 })],
+      [12, asi({ cha: 1, con: 1 })],
+    ]),
+    cantrips: ['eldritch-blast', 'chill-touch', ...(level >= 4 ? ['true-strike'] : []), ...(level >= 10 ? ['poison-spray'] : [])],
+    preparedSpells: ZEHRA_PREPARED[level]!,
+    invocations: ZEHRA_INVOCATIONS[level]!,
+    ...(level >= 10 ? { fiendishResilience: 'fire' as const } : {}),
+    ...(level >= 11 ? { mysticArcanum: 'eyebite' } : {}),
+  })),
+};
+
+/** The build fields a sample character sets on reaching a level, for tests that level up by hand. */
+export const choicesAt = (id: SampleId, level: number): Partial<CharacterBuild> => LEVEL_CHOICES[id][level] ?? {};
+
+interface Variant {
+  base: SampleId;
+  /** Another subclass, chosen at level 3. */
+  subclassId?: string;
+  without?: ReadonlyArray<keyof CharacterBuild>;
+  /** Build fields the new subclass asks for, from level 3 on. */
+  choices?: (level: number) => Partial<CharacterBuild>;
+  /** Build fields that differ from the first level on. */
+  build?: Partial<CharacterBuild>;
+  /** Feats taken, in order, in place of the base character's own at the levels that grant one. */
+  feats?: readonly LevelFeat[];
+  /** Gear added to the pack, and what is worn of it. */
+  gear?: readonly string[];
+  equipped?: Partial<Character['equipped']>;
+}
+
+/** A Battle Master's picks: three maneuvers at level 3, five at 7 and seven at 10, in this order. */
+function battleMaster(maneuvers: ManeuverId[]): (level: number) => Partial<CharacterBuild> {
+  return (level) => ({ maneuvers: maneuvers.slice(0, combatSuperiority(level).maneuvers), bonusSkills: ['history'], bonusTools: ['smiths-tools'] });
+}
+
+/** Melis without the skills of the College of Lore: her later Expertise goes to a skill she still has. */
+const withoutLore = (level: number): Partial<CharacterBuild> => (level >= 9 ? { expertise: ['performance', 'persuasion', 'deception', 'insight'] } : {});
+
+/** Wizard spells for an Eldritch Knight or an Arcane Trickster, in the order they are learned. */
+const THIRD_CASTER_SPELLS = ['shield', 'magic-missile', 'burning-hands', 'thunderwave', 'hold-person', 'misty-step', 'scorching-ray', 'mirror-image'];
+
+function thirdCaster(cantrips: string[]): (level: number) => Partial<CharacterBuild> {
+  return (level) => {
+    const casting = castingAt('fighter', level, 'eldritch-knight')!;
+    return { cantrips: cantrips.slice(0, casting.cantrips), preparedSpells: THIRD_CASTER_SPELLS.slice(0, casting.preparedSpells) };
+  };
+}
+
+/** A Wizard of another school: the spells its Savant feature asks for take the place of some Tavi learns from level 3 on. */
+const scholar = (swaps: Readonly<Record<string, string>>) => (level: number): Partial<CharacterBuild> => {
+  const swap = (list: readonly string[]): string[] => list.map((index) => swaps[index] ?? index);
+  return { spellbook: swap(TAVI_BOOK[level]!), preparedSpells: swap(TAVI_PREPARED[level]!) };
+};
+const beastMaster = (companion: NonNullable<CharacterBuild['companion']>) => (): Partial<CharacterBuild> => ({ companion });
+
+/**
+ * The same characters with another subclass, chosen at level 3. `without`
+ * names the build fields that belong to the subclass they had.
+ */
+const VARIANTS = {
+  'korg-wild-heart': { base: 'korg', subclassId: 'path-of-the-wild-heart' },
+  'korg-zealot': { base: 'korg', subclassId: 'path-of-the-zealot' },
+  'maren-light': { base: 'maren', subclassId: 'light-domain' },
+  'maren-war': { base: 'maren', subclassId: 'war-domain' },
+  'aldric-vengeance': { base: 'aldric', subclassId: 'oath-of-vengeance' },
+  'aldric-ancients': { base: 'aldric', subclassId: 'oath-of-the-ancients' },
+  'nira-gloom': { base: 'nira', subclassId: 'gloom-stalker', without: ['huntersPrey', 'defensiveTactics'] },
+  'doran-assassin': { base: 'doran', subclassId: 'assassin' },
+  'lira-battle-master': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['precision-attack', 'riposte', 'trip-attack', 'menacing-attack', 'commanders-strike', 'sweeping-attack', 'rally']) },
+  'lira-tactician': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['parry', 'feinting-attack', 'lunging-attack', 'evasive-footwork', 'bait-and-switch', 'maneuvering-attack', 'goading-attack']) },
+  'lira-eldritch': { base: 'lira', subclassId: 'eldritch-knight', without: ['additionalFightingStyle'], choices: thirdCaster(['fire-bolt', 'ray-of-frost', 'shocking-grasp']) },
+  'doran-trickster': { base: 'doran', subclassId: 'arcane-trickster', choices: thirdCaster(['fire-bolt', 'minor-illusion', 'ray-of-frost']) },
+  'melis-valor': { base: 'melis', subclassId: 'college-of-valor', without: ['bonusSkills', 'magicalDiscoveries'], choices: withoutLore },
+  'melis-glamour': { base: 'melis', subclassId: 'college-of-glamour', without: ['bonusSkills', 'magicalDiscoveries'], choices: withoutLore },
+  'suna-shadow': { base: 'suna', subclassId: 'warrior-of-shadow' },
+  'suna-elements': { base: 'suna', subclassId: 'warrior-of-the-elements' },
+  'yaren-moon': { base: 'yaren', subclassId: 'circle-of-the-moon', without: ['landType'] },
+  'yaren-sea': { base: 'yaren', subclassId: 'circle-of-the-sea', without: ['landType'] },
+  'kaan-clockwork': { base: 'kaan', subclassId: 'clockwork-sorcery', without: ['elementalAffinity'] },
+  'zehra-archfey': { base: 'zehra', subclassId: 'archfey-patron', without: ['fiendishResilience'] },
+  'zehra-old-one': { base: 'zehra', subclassId: 'great-old-one-patron', without: ['fiendishResilience'] },
+  'nira-beast': { base: 'nira', subclassId: 'beast-master', without: ['huntersPrey', 'defensiveTactics'], choices: beastMaster('land') },
+  'nira-sea': { base: 'nira', subclassId: 'beast-master', without: ['huntersPrey', 'defensiveTactics'], choices: beastMaster('sea') },
+  'nira-sky': { base: 'nira', subclassId: 'beast-master', without: ['huntersPrey', 'defensiveTactics'], choices: beastMaster('sky') },
+  'kaan-wild': { base: 'kaan', subclassId: 'wild-magic-sorcery', without: ['elementalAffinity'] },
+  'tavi-abjurer': { base: 'tavi', subclassId: 'abjurer', choices: scholar({ shatter: 'protection-from-evil-and-good', 'lightning-bolt': 'protection-from-energy', 'chain-lightning': 'globe-of-invulnerability' }) },
+  'tavi-illusionist': { base: 'tavi', subclassId: 'illusionist', choices: scholar({ shatter: 'silent-image', 'hold-person': 'mirror-image', 'lightning-bolt': 'major-image' }) },
+  'maren-trickery': { base: 'maren', subclassId: 'trickery-domain' },
+  'kaan-shadow': { base: 'kaan', subclassId: 'shadow-sorcery', without: ['elementalAffinity'] },
+  'zehra-celestial': { base: 'zehra', subclassId: 'celestial-patron', without: ['fiendishResilience'] },
+  'yaren-stars': { base: 'yaren', subclassId: 'circle-of-the-stars', without: ['landType'] },
+  'suna-mercy': { base: 'suna', subclassId: 'warrior-of-mercy' },
+  'doran-soulknife': { base: 'doran', subclassId: 'soulknife' },
+  'tavi-diviner': {
+    base: 'tavi',
+    subclassId: 'diviner',
+    choices: scholar({ shatter: 'detect-thoughts', 'hold-person': 'see-invisibility', 'lightning-bolt': 'clairvoyance', 'ice-storm': 'arcane-eye', cloudkill: 'scrying', 'circle-of-death': 'true-seeing' }),
+  },
+  // The same characters with feats in place of their Ability Score Improvements.
+  'lira-polearm': {
+    base: 'lira',
+    build: { humanFeat: { id: 'lucky' }, fightingStyle: 'interception' },
+    feats: [{ id: 'great-weapon-master', ability: 'str' }, { id: 'polearm-master', ability: 'str' }, { id: 'sentinel', ability: 'str' }, { id: 'heavy-armor-master', ability: 'con' }],
+    gear: ['glaive'],
+  },
+  'lira-brawler': {
+    base: 'lira',
+    build: { humanFeat: { id: 'tavern-brawler' }, fightingStyle: 'unarmed-fighting' },
+    feats: [{ id: 'grappler', ability: 'str' }, { id: 'resilient', ability: 'wis' }],
+  },
+  'aldric-shield': {
+    base: 'aldric',
+    build: { humanFeat: { id: 'tough' }, fightingStyle: 'dueling' },
+    feats: [{ id: 'shield-master', ability: 'str' }, { id: 'slasher', ability: 'str' }, { id: 'inspiring-leader', ability: 'cha' }],
+  },
+  'aldric-protector': {
+    base: 'aldric',
+    build: { humanFeat: { id: 'musician', instruments: ['drum', 'horn', 'lute'] }, fightingStyle: 'protection' },
+    feats: [{ id: 'war-caster', ability: 'cha' }, { id: 'mage-slayer', ability: 'str' }, { id: 'resilient', ability: 'con' }],
+  },
+  'nira-sharpshooter': {
+    base: 'nira',
+    build: { fightingStyle: 'thrown-weapon-fighting' },
+    feats: [{ id: 'sharpshooter', ability: 'dex' }, { id: 'crossbow-expert', ability: 'dex' }, { id: 'piercer', ability: 'dex' }],
+    gear: ['hand-crossbow'],
+  },
+  'doran-duelist': {
+    base: 'doran',
+    feats: [{ id: 'defensive-duelist', ability: 'dex' }, { id: 'dual-wielder', ability: 'dex' }, { id: 'speedy', ability: 'dex' }, { id: 'skill-expert', ability: 'cha', skill: 'arcana', expertise: 'arcana' }],
+    gear: ['rapier'],
+  },
+  'korg-crusher': {
+    base: 'korg',
+    feats: [{ id: 'crusher', ability: 'str' }, { id: 'tavern-brawler' }, { id: 'great-weapon-master', ability: 'str' }],
+    gear: ['maul'],
+  },
+  'maren-healer': {
+    base: 'maren',
+    feats: [{ id: 'healer' }, { id: 'war-caster', ability: 'wis' }, { id: 'heavy-armor-master', ability: 'con' }],
+    gear: ['healers-kit'],
+  },
+  'tavi-adept': {
+    base: 'tavi',
+    feats: [{ id: 'elemental-adept', ability: 'int', damageType: 'fire' }, { id: 'telekinetic', ability: 'int' }, { id: 'fey-touched', ability: 'int', spell: 'bless' }],
+  },
+  'kaan-touched': {
+    base: 'kaan',
+    feats: [{ id: 'shadow-touched', ability: 'cha', spell: 'false-life' }, { id: 'war-caster', ability: 'cha' }, { id: 'resilient', ability: 'dex' }],
+  },
+} satisfies Record<string, Variant>;
+/** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
+const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
+  druid: { cantrips: ['guidance', 'resistance', 'thorn-whip', 'druidcraft'], spells: ['entangle', 'goodberry', 'jump', 'longstrider', 'charm-person', 'detect-magic', 'animal-friendship', 'create-or-destroy-water', 'purify-food-and-drink'] },
+  warlock: { cantrips: ['chill-touch', 'poison-spray', 'minor-illusion'], spells: ['charm-person', 'comprehend-languages', 'detect-magic', 'expeditious-retreat', 'bane', 'armor-of-agathys', 'arms-of-hadar', 'witch-bolt', 'unseen-servant', 'protection-from-evil-and-good'] },
+};
+/** Level 1 and 2 Cleric spells that stand in for the ones a domain already gives. */
+const SPARE_SPELLS = ['sanctuary', 'command', 'detect-magic', 'inflict-wounds', 'protection-from-evil-and-good', 'hold-person', 'silence', 'calm-emotions', 'enhance-ability', 'warding-bond', 'augury', 'find-traps', 'locate-object', 'zone-of-truth'];
+export type VariantId = keyof typeof VARIANTS;
+export const VARIANT_IDS = Object.keys(VARIANTS) as VariantId[];
+export type HeroId = SampleId | VariantId;
+
+const isVariant = (id: HeroId): id is VariantId => Object.hasOwn(VARIANTS, id);
+
+/** The build fields a hero sets on reaching a level. */
+function choicesOf(variant: Variant, level: number): Partial<CharacterBuild> {
+  const choices: Partial<CharacterBuild> = { ...LEVEL_CHOICES[variant.base][level] };
+  for (const field of variant.without ?? []) delete choices[field];
+  if (choices.feats && variant.feats) choices.feats = choices.feats.map((own, slot) => variant.feats![slot] ?? own);
+  if (!variant.subclassId) return { ...choices, ...(level >= 3 ? variant.choices?.(level) : {}) };
+  // Spells the new subclass keeps prepared give their place to others from the class list.
+  const granted = level >= 3 ? subclassSpells(TEST_BUILDS[variant.base].classId, level, variant.subclassId) : [];
+  const spares = SPARES[TEST_BUILDS[variant.base].classId];
+  const swap = (chosen: string[], pool: string[]): string[] => {
+    const kept = chosen.filter((index) => !granted.includes(index));
+    const spare = pool.filter((index) => !kept.includes(index) && !granted.includes(index));
+    return [...kept, ...spare.slice(0, chosen.length - kept.length)];
+  };
+  if (choices.preparedSpells?.some((index) => granted.includes(index))) choices.preparedSpells = swap(choices.preparedSpells, spares?.spells ?? SPARE_SPELLS);
+  if (choices.cantrips?.some((index) => granted.includes(index))) choices.cantrips = swap(choices.cantrips, spares?.cantrips ?? []);
+  return { ...choices, ...(level >= 3 ? variant.choices?.(level) : {}), ...(level === 3 ? { subclassId: variant.subclassId } : {}) };
+}
+
+/** A sample character raised to a level, with whatever the variant changes about it. */
+function raise(id: string, variant: Variant, level: number): Character {
+  let character = createCharacter(id, { ...TEST_BUILDS[variant.base], ...variant.build }, content);
+  for (let next = 2; next <= level; next += 1) character = levelUp(character, { ...choicesOf(variant, next), ...variant.build }, content);
+  return {
+    ...character,
+    inventory: [...character.inventory, ...(variant.gear ?? []).map((index) => ({ index, count: 1 }))],
+    equipped: { ...character.equipped, ...variant.equipped },
+  };
+}
+
+/** A sample character with changes of the test's own: feats, Fighting Style, gear. */
+export const custom = (base: SampleId, level: number, changes: Omit<Variant, 'base'>): Character => raise(base, { base, ...changes }, level);
+
+export function hero(id: HeroId, level = 1): Character {
+  let character = raise(id, isVariant(id) ? VARIANTS[id] : { base: id }, level);
+  // A Diviner starts the day with two foretelling rolls, as after a Long Rest.
+  if (id === 'tavi-diviner' && level >= 3) character = { ...character, portent: [4, 17] };
+  // A Stars Druid has read its Cosmic Omen: an odd die, Woe.
+  if (id === 'yaren-stars' && level >= 6) character = { ...character, portent: [3] };
+  return character;
+}
+
+export function monster(index: string, id: string, zone: string): Combatant {
+  const def = content.monster(index);
+  if (!def) throw new Error(`No monster "${index}" in the SRD data`);
+  return monsterCombatant(def, { id, zone });
+}
+
+export const ZONES = [
+  { id: 'near', name: 'Near' },
+  { id: 'far', name: 'Far' },
+];
+
+/** Open, level ground, 20 squares by 16: "near" is its left side, "far" its right. */
+export function plain(): Board {
+  const open = Array.from({ length: 16 }, () => '.'.repeat(20));
+  return {
+    width: 20,
+    height: 16,
+    theme: 'grass',
+    ground: open,
+    height5: open.map((row) => row.replace(/./g, '0')),
+    regions: [
+      { id: 'near', name: 'Near', x: 0, y: 0, w: 9, h: 16 },
+      { id: 'far', name: 'Far', x: 9, y: 0, w: 11, h: 16 },
+    ],
+  };
+}
+
+/**
+ * Where the creatures of a test fight stand when the test does not say: the
+ * party "near" two abreast at x = 2 and 3, all within 5 feet of one another,
+ * and its enemies there in a column at x = 5, a square off: one step from a
+ * melee. Whoever is "far" stands 45 feet from that front rank, enemies at
+ * x = 12 and party members at x = 10.
+ */
+export function drawnUp(combatants: Combatant[]): Combatant[] {
+  const ranks = [[3, 6], [3, 7], [2, 6], [2, 7], [3, 5], [2, 5], [3, 8], [2, 8]] as const;
+  let abreast = 0;
+  const columns: Record<string, number> = {};
+  return combatants.map((c) => {
+    if (c.at) return c;
+    if (c.side === 'party' && c.zone === 'near') {
+      const [x, y] = ranks[abreast++]!;
+      return { ...c, at: { x, y } };
+    }
+    const x = c.side === 'party' ? 10 : c.zone === 'near' ? 5 : 12;
+    const y = columns[x] ?? 6;
+    columns[x] = y + footprint(c.size);
+    return { ...c, at: { x, y } };
+  });
+}
+
+/**
+ * Starts a fight on open ground. The first combatant listed acts first: it
+ * rolls a 20 for Initiative and everyone else rolls a 1.
+ */
+export function arena(combatants: Combatant[], options: { canHide?: boolean } = {}): Encounter {
+  const faces = combatants.map((_, index) => (index === 0 ? 20 : 1));
+  // Halfling Luck rerolls a 1, so give each of those a second face.
+  const padded = [...faces, ...combatants.map(() => 1)];
+  return startEncounter({ zones: ZONES, combatants: drawnUp(combatants), board: plain(), ...options }, fixedRng(padded)).encounter;
+}
+
+/** Sets a creature of the fight down on another square: its top left one. */
+export function stand(enc: Encounter, id: string, x: number, y: number): void {
+  put(enc, enc.combatants[id]!, { x, y });
+}
+
+/** The ids of the enemies within 5 feet of a creature: those it is in melee with. */
+export const melee = (enc: Encounter, id: string): string[] =>
+  neighbours(enc, enc.combatants[id]!)
+    .filter((c) => c.side !== enc.combatants[id]!.side)
+    .map((c) => c.id);
+
+export const pc = (character: Character, zone = 'near'): Combatant => characterCombatant(character, content, zone);
+
+/** A character fighting for the other side, for tests that need an enemy spellcaster. */
+export const foe = (character: Character, zone = 'far'): Combatant => characterCombatant(character, content, zone, 'enemy');
+
+/**
+ * Dice for tests that care about the d20s only: they come up in the given
+ * order, and every other die shows `other` (or its highest face, if that is lower).
+ */
+export function d20s(faces: readonly number[], other = 1): Rng {
+  let index = 0;
+  return {
+    die(sides) {
+      if (sides !== 20) return Math.min(other, sides);
+      const face = faces[index++];
+      if (face === undefined) throw new Error('d20s ran out of faces');
+      return face;
+    },
+  };
+}
+
+export interface Step {
+  encounter: Encounter;
+  events: CombatEvent[];
+}
+
+/** Applies a command with exactly the given dice faces, or with the given dice. */
+export function act(encounter: Encounter, command: CombatCommand, faces: readonly number[] | Rng = []): Step {
+  return applyCommand(encounter, command, 'die' in faces ? faces : fixedRng(faces));
+}
+
+/** Ends turns, without dice, until it is the given combatant's turn. */
+export function turnOf(encounter: Encounter, id: string): Encounter {
+  let enc = encounter;
+  for (let guard = 0; guard < 50 && currentId(enc) !== id; guard += 1) {
+    enc = applyCommand(enc, { type: 'end_turn', actorId: currentId(enc)! }, noDice).encounter;
+  }
+  if (currentId(enc) !== id) throw new Error(`It never became ${id}'s turn`);
+  return enc;
+}
+
+export function eventsOf<T extends CombatEvent['type']>(events: readonly CombatEvent[], type: T): Array<Extract<CombatEvent, { type: T }>> {
+  return events.filter((event): event is Extract<CombatEvent, { type: T }> => event.type === type);
+}
+
+/* ------------------------------------------------------------------ */
+/* Short hands the feature tests share                                */
+/* ------------------------------------------------------------------ */
+
+export const code = (run: () => unknown): string => {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof RuleError) return error.code;
+    throw error;
+  }
+  return 'no error';
+};
+export const ids = (list: ReadonlyArray<{ id: string }>): string[] => list.map((entry) => entry.id);
+export const parts = (step: Step, n = 0): string[] => eventsOf(step.events, 'damage')[n]!.parts.map((part) => `${part.label} ${part.dice} ${part.type}`);
+export const used = (step: Step): string[] => eventsOf(step.events, 'feature').map((event) => event.feature);
+export const use = (actorId: string, feature: Extract<CombatCommand, { type: 'feature' }>['feature'], extra: Partial<Extract<CombatCommand, { type: 'feature' }>> = {}): CombatCommand => ({
+  type: 'feature',
+  actorId,
+  feature,
+  ...extra,
+});
+export const hit = (actorId: string, targetId: string, weapon: string, extra: Partial<Extract<CombatCommand, { type: 'attack' }>> = {}): CombatCommand => ({
+  type: 'attack',
+  actorId,
+  targetId,
+  weapon,
+  ...extra,
+});
+export const featuresOf = (enc: Encounter, id: string): string[] => turnOptions(enc, id).features.map((feature) => feature.feature);
+/** A fight the hero opens, against ogres next to it and whoever else is named. */
+export const pit = (id: HeroId, level: number, others: HeroId[] = [], ogres = 2): Encounter =>
+  arena([pc(hero(id, level)), ...others.map((other) => pc(hero(other, level))), ...Array.from({ length: ogres }, (_, n) => monster('ogre', `o${n + 1}`, 'near'))]);
+export const swing = (enc: Encounter, attackerId: string, targetId: string): CombatCommand => hit(attackerId, targetId, enc.combatants[attackerId]!.attacks![0]!.name);
+export const cast = (actorId: string, spell: string, extra: Partial<Extract<CombatCommand, { type: 'cast' }>> = {}): CombatCommand => ({ type: 'cast', actorId, spell, ...extra });
+export const saveOf = (step: Step, n = 0) => eventsOf(step.events, 'save')[n]!;
+/** The same fight with two creatures already in melee. */
+export const engaged = (enc: Encounter, a: string, b: string): Encounter => {
+  const next = structuredClone(enc);
+  engagePair(next, next.combatants[a]!, next.combatants[b]!);
+  return next;
+};
+export const without = (enc: Encounter, id: string, reaction: AutoReaction): Encounter => {
+  const next = structuredClone(enc);
+  next.combatants[id]!.settings = { ...next.combatants[id]!.settings!, reactions: { [reaction]: false } };
+  return next;
+};

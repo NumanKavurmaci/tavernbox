@@ -1,0 +1,281 @@
+import type {
+  AbilityCheckEvent,
+  CharacterBuild,
+  CharacterSheet,
+  CharacterView,
+  ClientMessage,
+  CombatLogEvent,
+  CombatView,
+  GameEvent,
+  SavingThrowEvent,
+  RollRequestView,
+} from '@dnd/shared';
+
+/**
+ * What the screens draw. The connection layer (the live server or the mock table)
+ * fills this in, so a change to the wire protocol stays inside that layer.
+ *
+ * Every number here arrives already worked out by the rules engine: the web app
+ * shows modifiers, it never derives them.
+ */
+
+export type ConnectionStatus = 'connecting' | 'open' | 'closed';
+
+export interface AbilityStat {
+  /** Ability index as in the SRD data, such as "str". */
+  key: string;
+  score: number;
+  modifier: number;
+}
+
+export interface SkillStat {
+  /** Skill index as in the SRD data, such as "sleight-of-hand". */
+  key: string;
+  /** The ability the skill normally uses, such as "dex". */
+  ability: string;
+  modifier: number;
+  proficient: boolean;
+}
+
+export interface AttackStat {
+  name: string;
+  attackBonus: number;
+  /** Damage as text, such as "1d8+3". */
+  damage: string;
+  damageType: string;
+}
+
+export interface SlotStat {
+  /** Spell level of the slot. */
+  level: number;
+  left: number;
+  max: number;
+}
+
+export interface ResourceStat {
+  /** Feature index, such as "second-wind". */
+  key: string;
+  left: number;
+  max: number;
+}
+
+export interface SpellStat {
+  key: string;
+  name: string;
+  /** 0 for a cantrip. */
+  level: number;
+  concentration: boolean;
+  ritual: boolean;
+}
+
+export interface SpellcastingStat {
+  ability: string;
+  saveDc: number;
+  attackBonus: number;
+}
+
+/** What a level-up or a change of prepared spells starts from. Only a live table has it. */
+export interface CharacterProgress {
+  /** The choices the character was made with. */
+  build: CharacterBuild;
+  sheet: CharacterSheet;
+  /** The choices the next level asks for; null while the character cannot level up. */
+  levelUpFields: readonly (keyof CharacterBuild)[] | null;
+  /** The character may change prepared spells now: all of them, or one. */
+  spellChange: 'all' | 'one' | null;
+  /** Build choices the last rest opened again. */
+  restChoices: readonly (keyof RestChoices)[];
+  /** Crafter: the items one of which can be made after the last Long Rest. */
+  crafting: readonly string[];
+  /** Diviner: the d20 rolls foretold for today that are still unused. */
+  portent: readonly number[];
+}
+
+/** The choices a level-up sends. */
+export type LevelUpChoices = Extract<ClientMessage, { type: 'level_up' }>['choices'];
+
+/** Build choices a rest can open again. */
+export type RestChoices = Extract<ClientMessage, { type: 'rest_choice' }>['choices'];
+
+/** A condition that outlives the fight or trap that gave it. */
+export type LastingCondition = NonNullable<CharacterView['conditions']>[number];
+
+/** One kind of thing in the inventory. */
+export interface EquipmentItem {
+  index: string;
+  name: string;
+  count: number;
+  /** Set for armor and shields the character is trained to wear. */
+  wear: 'armor' | 'shield' | null;
+  worn: boolean;
+  /** For those: the Armor Class with the piece on. */
+  armorClass: number | null;
+  /** Set for what can be used up outside a fight: drunk or handed to a friend, or taken by its owner alone. */
+  use: 'drink' | 'self' | null;
+  /** With `use`: the characters it would do something for right now. Null during a fight. */
+  drinkers: readonly string[] | null;
+  /** For a thing found in the story: what is worth remembering about it, and its worth in GP. */
+  note: string | null;
+  gp: number | null;
+}
+
+/** Armor to put on, or null to take it off; a shield to take up or put down. */
+export type EquipChange = Omit<Extract<ClientMessage, { type: 'equip' }>, 'type' | 'characterId'>;
+
+/** Something the rules engine does for a character without asking, as the player can switch it on and off. */
+export type AutomaticId = CharacterView['automatic'][number]['id'];
+
+export interface PartyMember {
+  id: string;
+  name: string;
+  className: string;
+  species: string;
+  level: number;
+  hp: { current: number; max: number; temp: number };
+  armorClass: number;
+  /** Walking speed in feet. */
+  speed: number | null;
+  /** The player who speaks for the character, when someone has picked it. */
+  player: string | null;
+  conditions: readonly string[];
+  /** Outside a fight: what the character still carries, with where it came from and what ends it. */
+  lasting?: readonly LastingCondition[];
+  /** Dead for good, so nobody waits for this character. */
+  dead?: boolean;
+  /** The character belongs to this player, who alone may level it, equip it or take it out of the party. */
+  mine: boolean;
+  /** Whether the player the character belongs to is connected. */
+  connected: boolean;
+  /** Whether that player has sent an action for the round being collected. */
+  submitted: boolean;
+  /** The character this browser plays. */
+  isMe: boolean;
+  abilities: readonly AbilityStat[];
+  skills: readonly SkillStat[];
+  attacks: readonly AttackStat[];
+  spellcasting: SpellcastingStat | null;
+  spellSlots: readonly SlotStat[];
+  spells: readonly SpellStat[];
+  /** Limited features and how many uses are left. */
+  resources: readonly ResourceStat[];
+  /** Experience Points, and how many the next level takes when there is one. */
+  xp?: { current: number; next: number | null };
+  /** Heroic Inspiration held. */
+  heroicInspiration?: number;
+  progress?: CharacterProgress;
+  equipment?: { gp: number; items: readonly EquipmentItem[] };
+  automatic?: CharacterView['automatic'];
+}
+
+/** A move a player can send in a fight. */
+export type PlayerCommand = Extract<ClientMessage, { type: 'command' }>['command'];
+
+/** A d20 roll shown as a dice moment and in the log. */
+export type D20Event = AbilityCheckEvent | SavingThrowEvent;
+
+/** A d20 of a player's own that only the fight's report tells of: an attack, a Death Saving Throw or Initiative. */
+export interface FightRoll extends Pick<D20Event, 'characterId' | 'characterName' | 'reason' | 'mode' | 'rolls' | 'natural' | 'modifier' | 'extra' | 'total'> {
+  type: 'fight_roll';
+  roll: 'attack' | 'death' | 'initiative';
+  /** Null for Initiative, which only counts. */
+  result: 'critical' | 'hit' | 'miss' | Extract<CombatLogEvent['events'][number], { type: 'death_save' }>['result'] | null;
+  /** The Death Saving Throws made so far. */
+  deathSaves?: { successes: number; failures: number };
+}
+
+/** A d20 whose result the dice card shows. */
+export type LandedRoll = D20Event | FightRoll;
+
+/** A d20 the game waits for a player to roll, or a failed one Heroic Inspiration could roll again. */
+export type RollRequest = Omit<RollRequestView, 'kind' | 'roll'> & {
+  kind: RollRequestView['kind'] | FightRoll['roll'];
+  roll: RollRequestView['roll'] | FightRoll['roll'];
+  /** Whom an attack is aimed at, by name. */
+  target?: string;
+};
+
+/** An action the GM offers at the end of a narration. */
+export interface Suggestion {
+  id: string;
+  text: string;
+}
+
+/** Actions being collected from the party before the GM resolves them together. */
+export interface RoundStatus {
+  submitted: number;
+  total: number;
+  /** What this player sent, while it can still be changed. */
+  myAction: string | null;
+}
+
+export interface GameView {
+  status: ConnectionStatus;
+  /** False until the first successful connection, to tell "server is off" from "connection dropped". */
+  everConnected: boolean;
+  /** True for the in-browser demo table, which talks to no server. */
+  mock: boolean;
+  events: readonly GameEvent[];
+  gmBusy: boolean;
+  /** Narration the GM is still writing. */
+  draft: string;
+  error: string | null;
+  /** Something wrong that stays true until it is fixed, such as a server of another version. */
+  notice: string | null;
+  /** A check or save that was rolled just now, for the dice moment. History never sets it. */
+  liveCheck: LandedRoll | null;
+  dismissCheck(): void;
+  /** The roll the game waits for, and when the server makes it by itself (milliseconds since 1970). */
+  rollRequest?: RollRequest | null;
+  rollDeadline?: number | null;
+  /** Roll it, or spend Heroic Inspiration (`accept`) or not. */
+  answerRoll?: (characterId: string, accept: boolean) => void;
+  /** The party's name, once the server has said it. */
+  partyName: string | null;
+  /** The scenario being played. */
+  scenarioId: string | null;
+  /** Where the party is, when the server says so. */
+  scene: string | null;
+  /** A picture of that place to set the mood behind the story, when there is one. */
+  sceneImage: string | null;
+  party: readonly PartyMember[];
+  /** Pick the character this browser plays, or let go of it with null. Absent when the table assigns it. */
+  claim?: (characterId: string | null) => void;
+  /**
+   * Add a character to the party and play it. Returns false when it could not be sent; the
+   * server's answer is a new party, or an error. Absent when the table has fixed characters.
+   */
+  createCharacter?: (build: CharacterBuild) => boolean;
+  /** The party already has as many characters as the server allows. */
+  partyFull?: boolean;
+  /** Take a character out of the party; its player keeps it. The server's answer is a new party, or an error. */
+  removeCharacter?: (characterId: string) => void;
+  /** Take a character to its next level with these choices. The server's answer is a new party, or an error. */
+  levelUp?: (characterId: string, choices: LevelUpChoices) => boolean;
+  /** Replace a character's prepared spells. */
+  prepareSpells?: (characterId: string, spells: string[]) => boolean;
+  /** Change armor or shield, outside a fight. */
+  equip?: (characterId: string, change: EquipChange) => void;
+  /** Let the rules engine use something by itself, or keep it from doing so. */
+  setAutomatic?: (characterId: string, id: AutomaticId, on: boolean) => void;
+  /** Make a build choice that a rest opened again. */
+  chooseAfterRest?: (characterId: string, choices: RestChoices) => void;
+  /** Crafter: make one of the items the last Long Rest offers. */
+  craft?: (characterId: string, item: string) => void;
+  /** Give every character below a scenario's first level the Experience Points for it, without starting the scenario. */
+  raiseParty?: (scenarioId: string) => void;
+  /** Start a scenario at its opening scene, or go back to free play with null. Absent when the table cannot choose. */
+  startScenario?: (id: string | null) => void;
+  /** The fight in progress, as the server describes it. */
+  combat: CombatView | null;
+  /** Send a move in the fight. The rules engine checks it; a refusal comes back as an error. */
+  command?: (command: PlayerCommand) => void;
+  suggestions: readonly Suggestion[];
+  round: RoundStatus | null;
+  /** Returns false when the action could not be sent. */
+  act(text: string): boolean;
+  /** Take back an action that has not been resolved yet. Absent when the table does not collect rounds. */
+  retract?: () => void;
+  /** Ask the GM to go on without waiting for the others. */
+  proceed?: () => void;
+  roll(expression: string, reason?: string): void;
+}

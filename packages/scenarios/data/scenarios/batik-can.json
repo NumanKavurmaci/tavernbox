@@ -1,0 +1,723 @@
+{
+  "id": "batik-can",
+  "title": "Batık Çan",
+  "teaser": "Çanburnu açıklarındaki eski fener kulesi geçen ay denize gömüldü. O günden beri çanı her gece suyun altından çalıyor ve her çalışında denizden çıkan pullu akıncılar kasabadan birilerini canlı canlı götürüyor.",
+  "levels": {
+    "min": 4,
+    "max": 5
+  },
+  "estimatedMinutes": 110,
+  "tags": [
+    "deniz",
+    "su altı",
+    "kurtarma"
+  ],
+  "premise": "Batık kulenin merceği bir hapishane: Işıkkule Birliği üç yüz yıl önce Dalga adlı bir water elemental'ı merceğin içine bağladı ve fenerin ışığını onun çırpınışından üretti. Kule depremde batınca bağ çatladı. Çanı çalan Dalga'nın çığlığı; kurtulmak için yardım istiyor ama sesini yalnızca yanlış kulaklar duydu. Sahuagin rahibesi Derinsöz çanı tanrısının sesi sanıyor ve 'sesi doyurmak' için kasabalıları kaçırıp kulenin hava dolu çan odasında topluyor; dolunayda hepsini suya verecek. Merfolk'lar Dalga'yı akrabaları sayar ve kurtarmak ister, ama merceğin koruma büyüsü deniz halkını içeri sokmuyor: hava soluyanlara muhtaçlar. Kasabanın armatörü Reis Baturalp grubu 'merceği çıkarmak' için tutuyor; söylemediği şey, kaçırılanlardan birinin kendi oğlu olduğu ve merceği Tuzkapı'ya satıp tayfa toplayarak onu geri almayı planladığı.",
+  "guidance": [
+    "Su altını yabancı bir dünya gibi anlat: sesler boğuk, renkler yeşil ve mavi, yukarısı ile aşağısı karışır. Kule yan yatmıştır; merdivenler duvar, pencereler taban olmuştur.",
+    "Karakterlerin su altında nefes alması için Sedef'in armağanını ya da Reis'in iksirlerini baştan ver; nefes hesabı tutturma, süre baskısını saat yapsın.",
+    "Sahuagin'ler kötü niyetli değil, yanlış inançlı. Derinsöz samimidir: çan gerçekten ona konuşuyor, yalnızca ne dediğini anlamıyor.",
+    "Dalga insan gibi düşünmez. Çan vuruşlarıyla, akıntıyla ve karakterlerin zihninde beliren deniz görüntüleriyle konuşur. Üç yüz yıllık öfkesi ile kurtulma umudu arasında gidip gelir.",
+    "Bir ya da iki oyuncuyla çan odasındaki dövüşü küçült ve Sedef'i yanlarına ver; Dalga ile dövüşmek hiçbir grup için akıllıca değildir."
+  ],
+  "start": {
+    "location": "canburnu",
+    "opening": "Denizin altından bir çan vuruyor. Bir. Çanburnu'nun pencereleri tahtayla kapalı, iskelenin ağzına kalın bir zincir gerilmiş; akşam karanlığında tek ışık, armatörün deposu önündeki meşale. İki. Meşalenin altında, üstüne haritalar serilmiş bir fıçının başındaki iri adam kıpırdamadan dinliyor, dudakları sayıyor. Üç. Adam haritaları koluyla yere süpürüp fıçının arkasından bir zıpkın çekiyor. 'Üç vuruş,' diyor size. 'Geliyorlar. Kim olduğunuzu sonra konuşuruz.' İskelenin altında su köpürmeye başlıyor.",
+    "hooks": [
+      "Reis Baturalp, batık kulenin merceğini çıkarana iki bin altının yarısını vadediyor.",
+      "Kaçırılanlardan biri karakterlerden birinin akrabası ya da eski yol arkadaşı.",
+      "Bir merfolk elçisi günlerdir kıyıda 'hava soluyan yürekli birilerini' arıyor.",
+      "Grup gemi bekliyordu; ama akınlar bitmeden Çanburnu'ndan tek tekne kalkmıyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "kasaba",
+      "name": "Çanburnu kasabası",
+      "goal": "Akınların bitmesi ve kaçırılanların geri gelmesi.",
+      "methods": "Para ve tekne verirler, kendileri suya girmezler. Reis herkes adına konuşur.",
+      "leverage": "Reis'in asıl derdi oğlu. Oğlu kurtulursa mercekten vazgeçmeye ikna edilebilir."
+    },
+    {
+      "id": "sahuaginler",
+      "name": "Derinsöz'ün sürüsü",
+      "goal": "Çanın sesini 'doyurmak' ve tanrılarının lütfunu kazanmak.",
+      "methods": "Gece akınları, canlı tutsaklar, dolunayda toplu kurban.",
+      "leverage": "İnançları çana bağlı. Çan onlara 'durun' derse dururlar; çan susarsa dağılırlar."
+    },
+    {
+      "id": "gelgit-bekcileri",
+      "name": "Merfolk gelgit bekçileri",
+      "goal": "Dalga'yı merceğin içinden kurtarmak.",
+      "methods": "Yol gösterir, su altında nefes verir, köpekbalıklarını oyalarlar. Kuleye giremezler.",
+      "leverage": "Merceğin sağlam çıkarılmasına karşı çıkarlar; ama tutsakların kurtarılmasına her koşulda yardım ederler."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "baturalp",
+      "name": "Reis Baturalp",
+      "role": "Çanburnu'nun armatörü; grubu işe alan adam.",
+      "appearance": "Ellilerinde, fıçı göğüslü, sakalı tuzdan sertleşmiş. Boynunda küçük bir çocuk ayakkabısı asılı.",
+      "voice": "Emir verir gibi konuşur. Oğlundan söz açılırsa sesi kırılır ve konuyu değiştirir.",
+      "line": "Mercek yukarı, para aşağı, iş bitti. Ayakkabı mı? Bir şey değil o. Halatlara bakın siz.",
+      "wants": "Oğlu Yağız'ı geri almak.",
+      "fears": "Oğlunun öldüğünü duymak. Kasabanın onu zayıf görmesi.",
+      "secret": "Mercek umurunda değil; onu oğlunu kurtaracak adamları tutmanın parası olarak görüyor. Gruba baştan doğruyu söylemedi, çünkü 'bir çocuk için kim ölüme dalar' diye düşündü.",
+      "knows": [
+        "Kule batmadan önce çan üç yüz yıl hiç çalmadı; fenerci 'o çan çalarsa kaçın' derdi.",
+        "Akıncılar kimseyi öldürmüyor, ağla sarıp götürüyor. On bir kişi gitti.",
+        "Kulenin en üst katı, çan odası, batarken hava kabarcığı tuttu: balıkçılar oradan ışık sızdığını gördü."
+      ],
+      "faction": "kasaba",
+      "location": "canburnu",
+      "statBlock": "noble"
+    },
+    {
+      "id": "sedef",
+      "name": "Sedef",
+      "role": "Merfolk gelgit bekçilerinin elçisi.",
+      "appearance": "Gümüş pullu, saçlarına deniz kabukları örülmüş genç bir merfolk. Kayalıkta bekler; sudan çıkınca soluğu daralır.",
+      "voice": "Yavaş ve şiirli; insan dilini eski bir şarkıdan öğrenmiş gibi konuşur.",
+      "line": "Üç dalga bekledim kıyınızda. İlki kimse getirmedi, ikincisi korkan getirdi. Üçüncüsü siz misiniz?",
+      "wants": "Dalga'nın özgürlüğü.",
+      "fears": "Öfkeli bir elemental'ın kurtulunca kıyıyı yıkması.",
+      "knows": [
+        "Merceğin içinde bağlı bir su ruhu var ve çanı çalan o.",
+        "Merceğin çevresindeki koruma deniz halkını geri itiyor; kara halkını itmiyor.",
+        "Sahuagin'ler tutsakları çan odasında topluyor ve dolunayı bekliyor."
+      ],
+      "faction": "gelgit-bekcileri",
+      "location": "acik-deniz",
+      "statBlock": "merfolk-skirmisher"
+    },
+    {
+      "id": "derinsoz",
+      "name": "Derinsöz",
+      "role": "Sahuagin sürüsünün rahibesi.",
+      "appearance": "Diğerlerinden uzun, pulları solgun, boynunda kırık çan parçalarından bir kolye. Bir gözü kör.",
+      "voice": "Tıslayan, ağır bir ses. Ortak dili bozuk konuşur, her cümlesi bir dua gibi biter.",
+      "line": "Ses... büyük. Ses aç. Biz veririz, ses susmaz. Neden susmaz? Derin bilir.",
+      "wants": "Tanrısının sesini anlamak ve ona layık olmak.",
+      "fears": "Sesin tanrıya ait olmaması; sürüsünün önünde yanılmış olmak.",
+      "secret": "Çanın ne dediğinden emin değil. Kurbanlar verildikçe sesin acısı azalmadı ve bunu fark etti.",
+      "knows": [
+        "Çanın her vuruşunda mercekten soğuk bir akıntı yayıldığını.",
+        "Tutsakların sayısını ve nerede olduklarını.",
+        "Dolunayda ne yapacağını: tutsakları tek tek merceğin önünde suya vermek."
+      ],
+      "faction": "sahuaginler",
+      "location": "batik-kule",
+      "statBlock": "priest"
+    },
+    {
+      "id": "dalga",
+      "name": "Dalga",
+      "role": "Merceğin içine bağlanmış water elemental.",
+      "appearance": "Merceğin camında dönen koyu mavi bir girdap. Yaklaşınca camın iç yüzüne bir el, bir yüz, bir dalga biçiminde vurur.",
+      "voice": "Sözle konuşmaz. Çan vuruşları, akıntı ve dokunanın zihninde beliren görüntüler: açık deniz, zincir, üç yüz kış.",
+      "line": "(Sözle değil: tek uzun bir çan vuruşu ve dokunanın zihninde kıyısı olmayan bir deniz.)",
+      "wants": "Açık denize dönmek.",
+      "fears": "Yeniden bir fenere takılmak.",
+      "secret": "Serbest kalırsa ilk anda öfkesine hâkim olamayabilir. Ona kendi adıyla seslenen ve denizi hatırlatan biri onu yatıştırır.",
+      "knows": [
+        "Kendisini bağlayan fenercilerin yeminini; bağı çözmek için aynı yeminin tersten söylenmesi ya da merceğin kırılması gerekir.",
+        "Çan odasındaki tutsakların korkusunu; onlara zarar vermek istemiyor."
+      ],
+      "faction": "gelgit-bekcileri",
+      "location": "batik-kule",
+      "statBlock": "water-elemental"
+    },
+    {
+      "id": "yagiz",
+      "name": "Yağız",
+      "role": "Reis'in on altı yaşındaki oğlu; tutsakların sözcüsü.",
+      "appearance": "Babasının küçük hali. Kolu sargıda, sesi kısılmış.",
+      "voice": "Cesur görünmeye çalışır. Tutsakları sayar durur: 'On bir kişiydik, on biriz.'",
+      "line": "On bir kişiydik, on biriz. Önce çocuklar. Ben iyiyim, kolum zaten hep böyleydi.",
+      "wants": "Herkesi çıkarmak; yalnız kendisini değil.",
+      "knows": [
+        "Çan her çaldığında mercekteki girdabın tutsaklara doğru eğildiğini ama dokunmadığını.",
+        "Rahibenin geceleri merceğin önünde tek başına oturup soru sorduğunu.",
+        "Çan odasının tabanındaki kapağın sahuagin nöbetçilerinin geliş yolu olduğunu."
+      ],
+      "faction": "kasaba",
+      "location": "batik-kule",
+      "statBlock": "commoner"
+    }
+  ],
+  "locations": [
+    {
+      "id": "canburnu",
+      "name": "Çanburnu iskelesi",
+      "scene": "coastal-village",
+      "description": "Karanlık bir balıkçı kasabası. İskeleye kalın bir zincir gerilmiş, tekneler evlerin arasına kadar çekilmiş. Tahtalarda perdeli ayak izleri, kopmuş ağ parçaları ve tek bir terlik var. Açıkta, burnun ucunda, kulenin durduğu yerde su durup dururken köpürüyor.",
+      "gmNotes": "Macera bir akınla açılır. Sonrasında Reis teklifini yapar ve gruba tekne, dalış iksirleri ve bir kılavuz verir.",
+      "features": [
+        {
+          "id": "ag-tuzagi",
+          "name": "Akıncıların ağları",
+          "description": "İskelede bırakılmış, yosun lifinden örülmüş ağır ağlar.",
+          "hidden": "Ağlar öldürmek için değil, canlı taşımak için: içlerine hava dolu balık keseleri bağlanmış. Akıncılar tutsaklarını boğmamaya özen gösteriyor.",
+          "check": {
+            "purpose": "Ağların ne için yapıldığını anlamak",
+            "skill": "nature",
+            "alternatives": [
+              "survival",
+              "investigation"
+            ],
+            "dc": 12,
+            "onSuccess": "Tutsakların canlı ve hava alabilecekleri bir yere götürüldüğünü anlarlar.",
+            "onFailure": "Yalnızca ağların insan işi olmadığını görürler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "acik-deniz",
+          "description": "Reis'in teknesiyle burnun açığına yarım saat.",
+          "obstacle": "Gece denize açılmak için Reis'in teknesi ya da başka bir tekne gerekir."
+        }
+      ]
+    },
+    {
+      "id": "acik-deniz",
+      "name": "Burnun açığı",
+      "scene": "open-sea",
+      "description": "Dalgaların altında, koyu yeşil suyun dibinde soluk bir ışık yanıp sönüyor. Çan her vurduğunda teknenin tahtaları ayak altında titriyor. Yandaki kayalığın üstünde gümüş pullu biri oturmuş size bakıyor; pulları kurumaya başlamış ama suya dönmüyor.",
+      "gmNotes": "Sedef burada bekler ve su altında nefes almanın yolunu sunar. Çan buradan çok net duyulur: vuruşların sayısı her seferinde farklıdır ve bir şeye cevap verir gibidir.",
+      "features": [
+        {
+          "id": "can-sesi",
+          "name": "Çanın ritmi",
+          "description": "Suyun altından gelen vuruşlar: bazen üç, bazen yedi, bazen tek ve uzun.",
+          "hidden": "Çan rastgele çalmıyor. Suya bir şey söylenirse ya da vurulursa aynı sayıda vuruşla karşılık veriyor: biri konuşmaya çalışıyor.",
+          "check": {
+            "purpose": "Çanın ritmindeki düzeni fark etmek",
+            "skill": "perception",
+            "alternatives": [
+              "performance",
+              "insight"
+            ],
+            "dc": 12,
+            "onSuccess": "Çanın kendilerine cevap verdiğini anlarlar; basit sorulara 'bir vuruş evet, iki vuruş hayır' ile yanıt alabilirler.",
+            "onFailure": "Yalnızca çanın akıntıyla çalmadığını sezerler. Sedef sorulursa açıklar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "canburnu",
+          "description": "Tekneyle kasabaya dönüş."
+        },
+        {
+          "to": "yosun-ormani",
+          "description": "Teknenin altında, dibe doğru uzanan dev yosunların arasından dalış.",
+          "obstacle": "Su altında nefes almak gerekir: Sedef'in armağanı ya da iksir."
+        }
+      ]
+    },
+    {
+      "id": "yosun-ormani",
+      "name": "Yosun ormanı",
+      "scene": "underwater",
+      "description": "Dipten yüzeye uzanan, ağaç kalınlığında yosun sütunları. Işık yukarıda yeşil, aşağıda siyah. Akıntı her değiştiğinde bir yerlerde kemik çıngıraklar birbirine vuruyor ve sütunların arasındaki gölgeler yön değiştiriyor. Aşağıda, yan yatmış kulenin gövdesi seçiliyor.",
+      "gmNotes": "Sahuagin'lerin avlanma alanı. Köpekbalıkları onların bekçisi: kan kokusuna gelirler. Çıngıraklar uyarı düzeneğidir.",
+      "features": [
+        {
+          "id": "cingiraklar",
+          "name": "Kemik çıngıraklar",
+          "description": "Yosunların arasına gerilmiş, neredeyse görünmez iplere dizilmiş kemikler.",
+          "check": {
+            "purpose": "Çıngıraklara dokunmadan geçmek",
+            "skill": "stealth",
+            "alternatives": [
+              "acrobatics",
+              "perception"
+            ],
+            "dc": 13,
+            "onSuccess": "Kuleye fark edilmeden yaklaşırlar; çan odasındaki nöbetçiler hazırlıksız yakalanır.",
+            "onFailure": "Çıngıraklar tıkırdar. Köpekbalıkları yönelir ve kuledeki sürü alarma geçer."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "acik-deniz",
+          "description": "Yukarıda teknenin karaltısı."
+        },
+        {
+          "to": "batik-kule",
+          "description": "Kulenin kırık pencereleri ve en üstteki, içinden ışık sızan çan odası."
+        }
+      ]
+    },
+    {
+      "id": "batik-kule",
+      "name": "Batık kule ve çan odası",
+      "scene": "sunken-ruin",
+      "description": "Yan yatmış taş bir kule; merdivenler duvara dönmüş, kapılar tavanda. En üst kattaki çan odasında deniz bir hava cebi bırakmış: nemli, ağır, solundukça azalan bir hava. Bronz çanın altında, çatlak kasnaklı, insan boyunda bir mercek duruyor ve içinde koyu mavi bir girdap dönüyor. Duvar dibinde ağlara sarılı insanlar birbirine sokulmuş.",
+      "gmNotes": "Tutsaklar burada, on bir kişi. Sahuagin'ler tabandaki su kapağından girip çıkar. Mercek kırılırsa ya da bağ çözülürse Dalga serbest kalır ve oda birkaç dakika içinde suyla dolar: tutsakların önce çıkarılması ya da nefes alabilmesi gerekir.",
+      "features": [
+        {
+          "id": "mercek",
+          "name": "Çatlak mercek",
+          "description": "Bronz kasnakta saç inceliğinde bir çatlak; içinden damla damla tuzlu su sızıyor. Girdap, yaklaşana doğru dönüyor.",
+          "hidden": "Kasnağın iç yüzünde fenercilerin bağlama yemini kazılı. Tersten okunursa bağ çözülür ve mercek sağlam kalır ama boşalır. Kasnak kırılırsa bağ da mercek de yok olur.",
+          "check": {
+            "purpose": "Kasnaktaki yemini okuyup bağın nasıl çözüleceğini anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "religion",
+              "history"
+            ],
+            "dc": 14,
+            "onSuccess": "Yemini tersten söylemenin Dalga'yı yavaşça, oda dolmadan serbest bırakacağını anlarlar.",
+            "onFailure": "Tek yol olarak kasnağı kırmayı görürler: bu işe yarar ama oda anında suyla dolar."
+          }
+        },
+        {
+          "id": "tutsaklar",
+          "name": "Ağlardaki tutsaklar",
+          "description": "On bir kişi: balıkçılar, bir fırıncı, iki çocuk. Bitkinler. Küçük çocuk çanın kaçıncı vuruşta olduğunu parmaklarıyla sayıyor.",
+          "hidden": "Hiçbiri su altında nefes alamaz. Hepsini yüzeye çıkarmak için ya yeterli iksir, ya Sedef'in halkının yardımı, ya da hava dolu ağ keseleriyle iki sefer gerekir."
+        }
+      ],
+      "exits": [
+        {
+          "to": "yosun-ormani",
+          "description": "Tabandaki su kapağından ya da kırık pencereden yosun ormanına çıkış."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "tutsaklar-sag",
+      "text": "Akıncılar tutsaklarını canlı götürüyor ve hava bulunan bir yerde, kulenin çan odasında tutuyor.",
+      "pointsTo": "Bu bir kurtarma işi; zaman var ama sınırlı.",
+      "foundAt": [
+        "canburnu",
+        "baturalp",
+        "sedef",
+        "yosun-ormani"
+      ]
+    },
+    {
+      "id": "can-konusuyor",
+      "text": "Çan akıntıyla çalmıyor: biri onunla konuşmaya çalışıyor ve sorulara cevap veriyor.",
+      "pointsTo": "Kulede akıllı bir varlık var ve yardım istiyor.",
+      "foundAt": [
+        "acik-deniz",
+        "sedef",
+        "yagiz",
+        "batik-kule"
+      ]
+    },
+    {
+      "id": "mercek-hapishane",
+      "text": "Fenerin merceği içine bir su ruhu bağlanarak yapılmış; fenerin ışığı onun çırpınışıydı.",
+      "pointsTo": "Merceği sağlam çıkarmak, içindekini yeniden köle etmek demek.",
+      "foundAt": [
+        "sedef",
+        "batik-kule",
+        "dalga"
+      ]
+    },
+    {
+      "id": "rahibe-emin-degil",
+      "text": "Sahuagin rahibesi çanı tanrısının sesi sanıyor ama ne dediğini anlamıyor ve bundan kuşku duyuyor.",
+      "pointsTo": "Çan ona 'dur' derse ya da biri sesi onun için çevirirse akınlar dövüşsüz biter.",
+      "foundAt": [
+        "yagiz",
+        "derinsoz",
+        "yosun-ormani"
+      ]
+    },
+    {
+      "id": "reisin-oglu",
+      "text": "Kaçırılanlardan biri Reis'in oğlu; Reis merceği değil onu istiyor.",
+      "pointsTo": "Reis, oğlu kurtulursa mercekten vazgeçer.",
+      "foundAt": [
+        "baturalp",
+        "yagiz",
+        "canburnu"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "gece-akini",
+      "name": "Gece akını",
+      "kind": "combat",
+      "location": "canburnu",
+      "trigger": "Macera başlarken, çanın üçüncü vuruşunda.",
+      "situation": "Sahuagin'ler iskeleye tırmanır, ellerinde ağlar. Hedefleri öldürmek değil, tahta kepenkleri kırıp içerideki insanları almak. Reis'in birkaç adamı korkuyla mızrak tutuyor.",
+      "zones": [
+        "İskelenin ucu",
+        "Depo önü",
+        "Kasaba sokağı"
+      ],
+      "creatures": [
+        {
+          "monster": "sahuagin-warrior",
+          "name": "Sahuagin akıncı",
+          "count": [
+            0,
+            3,
+            3,
+            6
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "merrow",
+          "name": "Ağ taşıyan merrow",
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "İkisi dövüşçüleri oyalar, diğerleri ağla insan toplar. Yarısı düşünce ya da bir tutsak alınca suya çekilirler. Kanayan birine karşı çılgına dönerler.",
+      "otherWays": [
+        "Çanı ya da bir tekne çanını çalmak: akıncılar duraksar ve ne dediğini dinler.",
+        "Bir akıncıyı canlı yakalamak: korkutulursa tutsakların yerini ve dolunay planını anlatır.",
+        "Kepenkleri tutup insanları korumak ve akıncıları eli boş geri yollamak."
+      ],
+      "checks": [
+        {
+          "purpose": "Yakalanan bir akıncıyı konuşturmak",
+          "skill": "intimidation",
+          "alternatives": [
+            "persuasion",
+            "insight"
+          ],
+          "dc": 13,
+          "onSuccess": "Tutsakların 'sesin odasında' beklediğini ve 'ay dolunca sese verileceklerini' söyler.",
+          "onFailure": "Yalnızca 'Ses aç' der ve kendini suya atmaya çalışır."
+        }
+      ],
+      "aftermath": "Akın püskürtülürse Reis gruba açıkça güvenir. Bir kişi daha kaçırılırsa 'Dolunay kurbanı' saati bir adım ilerler."
+    },
+    {
+      "id": "kopekbaliklari",
+      "name": "Yosun ormanının bekçileri",
+      "kind": "hazard",
+      "location": "yosun-ormani",
+      "trigger": "Çıngıraklar çaldığında ya da suda kan olduğunda.",
+      "situation": "Yosunların arasından köpekbalıkları süzülür. Sahuagin'ler onları eğitmiş: çıngırak sesine gelir, kan kokusuna saldırırlar.",
+      "zones": [
+        "Yüzeye yakın sular",
+        "Yosun sütunları",
+        "Kulenin dibi"
+      ],
+      "creatures": [
+        {
+          "monster": "hunter-shark",
+          "name": "Av köpekbalığı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "reef-shark",
+          "name": "Resif köpekbalığı",
+          "count": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Yaralı olanı hedef alır, ısırıp uzaklaşırlar. Yosun sütunlarının arasına giren avı kovalamakta zorlanırlar.",
+      "otherWays": [
+        "Sedef'in halkı köpekbalıklarını oyalar; karşılığında Dalga'nın özgürlüğü için söz ister.",
+        "Kanlı bir yemi başka yöne atmak.",
+        "Yosun sütunlarına sarınıp kıpırdamadan beklemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Köpekbalıklarını yemle ya da hareketsiz kalarak atlatmak",
+          "skill": "animal-handling",
+          "alternatives": [
+            "nature",
+            "stealth"
+          ],
+          "dc": 13,
+          "onSuccess": "Köpekbalıkları uzaklaşır.",
+          "onFailure": "Biri saldırır ve dövüş başlar; kuledeki sürü kanı fark eder."
+        }
+      ]
+    },
+    {
+      "id": "can-odasi",
+      "name": "Çan odası",
+      "kind": "combat",
+      "location": "batik-kule",
+      "trigger": "Grup çan odasına girdiğinde.",
+      "situation": "Derinsöz merceğin önünde diz çökmüş, nöbetçiler tutsakların başında. Davetsiz girenleri 'sesin kurbanını çalmaya gelenler' sayarlar. Dövüş çıkarsa çan deli gibi çalmaya başlar: Dalga hem korkuyor hem uyarıyor.",
+      "zones": [
+        "Su kapağı",
+        "Tutsakların dibi",
+        "Mercek ve çan"
+      ],
+      "creatures": [
+        {
+          "monster": "priest",
+          "name": "Derinsöz",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "sahuagin-warrior",
+          "name": "Sahuagin nöbetçi",
+          "count": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "merrow",
+          "name": "Merrow",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Nöbetçiler tutsakları kalkan gibi kullanmaz ama onların yanından ayrılmaz. Derinsöz arkada kalır ve merceğe dua eder. Derinsöz düşerse ya da çan onlara karşı çalarsa sürü dağılır.",
+      "otherWays": [
+        "Çanın ne dediğini Derinsöz'e çevirmek: Dalga 'bırakın' diyor. Rahibe bunu duyarsa tutsakları kendi eliyle çözer.",
+        "Dalga'dan yardım istemek: çanı tek ve uzun vurur; sahuagin'ler secdeye kapanır.",
+        "Gizlice girip tutsakları su kapağından kaçırmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Derinsöz'ü sesin tanrısına değil bir tutsağa ait olduğuna inandırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "religion",
+            "insight"
+          ],
+          "dc": 14,
+          "onSuccess": "Derinsöz kör gözünü merceğe çevirir, uzun süre susar ve sürüsüne ağları çözdürür.",
+          "onFailure": "Derinsöz bunu küfür sayar ve saldırı emri verir. Dövüş sırasında çan onun aleyhine çalarsa deneme yinelenebilir."
+        }
+      ],
+      "aftermath": "Sahuagin'ler ikna olarak ayrılırsa bir daha Çanburnu'na akın yapmazlar. Rahibeleri öldürülürse başka bir rahiple, öç için dönerler."
+    },
+    {
+      "id": "dalganin-ofkesi",
+      "name": "Dalga'nın öfkesi",
+      "kind": "social",
+      "location": "batik-kule",
+      "trigger": "Mercek kırıldığında, bağ çözüldüğünde ya da grup merceği yerinden sökmeye kalktığında.",
+      "situation": "Üç yüz yıllık hapisten çıkan Dalga önce kimin dost kimin fenerci olduğunu ayırt edemez. Oda suyla dolar, çan parçalanır. Onu yatıştıran olursa açık denize akıp gider; olmazsa önündeki her şeyi ezer. Mercek sökülmeye çalışılırsa Dalga camın içinden bütün gücüyle direnir.",
+      "zones": [
+        "Su kapağı",
+        "Dolan oda",
+        "Kırık mercek"
+      ],
+      "creatures": [
+        {
+          "monster": "water-elemental",
+          "name": "Dalga",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "reef-shark",
+          "name": "Resif köpekbalığı",
+          "count": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "zone": 1,
+          "notes": "Odaya dolan suyla içeri sürüklenirler; Dalga yatışırsa suyla birlikte çekilirler."
+        }
+      ],
+      "tactics": "Öldürmek için değil, kurtulmak için vurur: önüne çıkanı yutar ve dışarı fırlatır. Tutsaklara dokunmaz. Açık denizi görünce durur.",
+      "otherWays": [
+        "Ona adıyla seslenmek ve açık denizi hatırlatmak.",
+        "Yemini tersten söyleyerek bağı yavaşça çözmek: öfke patlaması olmaz.",
+        "Sedef'in halkının şarkısını çan odasına taşımak: bir deniz kabuğu yeter.",
+        "Önünden çekilmek ve gitmesine izin vermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Dalga'yı yatıştırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "nature",
+            "performance"
+          ],
+          "dc": 14,
+          "onSuccess": "Dalga durur. Bir an için karşısındakinin yüzünü taklit eder, sonra pencereden açık denize dökülür.",
+          "onFailure": "Dalga konuşanı fenerci sanar ve üstüne yürür; bir tur boyunca dövüşür, sonra deneme yinelenebilir."
+        }
+      ],
+      "aftermath": "Dalga serbest kalırsa çan susar ve Çanburnu açıklarında deniz yıllarca sakin kalır. Mercek sağlam çıkarılırsa içindeki girdap donuklaşır; çan bir daha çalmaz, ama merfolk'lar bunu unutmaz."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "dolunay-kurbani",
+      "name": "Dolunay kurbanı",
+      "advancesWhen": "Her gece bir adım; dolunaya üç gece var. Bir akında kasabadan biri daha kaçırılırsa ya da kule alarma geçerse bir adım daha.",
+      "steps": [
+        "Yeni bir akın. Sahuagin'ler bu kez iskeleyi aşıp kasabanın içine girer.",
+        "Tutsaklar merceğin önüne dizilir; Derinsöz 'hazırlık' olarak birini çan odasının su kapağında bekletir.",
+        "Dolunay. Tutsaklar birer birer suya verilir. Dalga dehşetle çırpınır ve kasnak kendiliğinden kırılır.",
+        "Dalga çılgına dönmüş halde serbest kalır: Çanburnu'nu dev bir dalga vurur, iskele ve aşağı mahalle yok olur."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "dalga-ozgur",
+      "description": "Batık kulenin merceğindeki water elemental Dalga serbest bırakıldı; merfolk gelgit bekçileri gruba dost."
+    },
+    {
+      "id": "batik-mercek-cikarildi",
+      "description": "Batık kulenin merceği, içindeki elemental ile birlikte karaya çıkarıldı."
+    },
+    {
+      "id": "sahuaginle-baris",
+      "description": "Derinsöz'ün sürüsü Çanburnu'na akınları kendi isteğiyle bıraktı."
+    },
+    {
+      "id": "canburnu-tutsaklari-kurtuldu",
+      "description": "Çanburnu'ndan kaçırılanlar sağ salim geri getirildi."
+    },
+    {
+      "id": "canburnunu-dalga-vurdu",
+      "description": "Çanburnu'nun aşağı mahallesi dev dalgada yok oldu."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "dalis-hazirligi",
+      "when": "Grup dalışa hazırlanırken",
+      "description": "Reis elindeki bütün dalış iksirlerini verir.",
+      "items": [
+        {
+          "index": "potion-of-water-breathing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "kuleye-varis",
+      "when": "Grup akını atlatıp batık kuleye ulaştığında",
+      "description": "Kimsenin inmeye cesaret edemediği yere indiler.",
+      "xp": 1500
+    },
+    {
+      "id": "tutsaklar-yuzeyde",
+      "when": "Tutsaklar yüzeye çıkarıldığında",
+      "description": "Kasaba neyi varsa ortaya koyar; Reis oğlu için ayrıca öder.",
+      "xp": 2500,
+      "gp": 600
+    },
+    {
+      "id": "canin-kaderi",
+      "when": "Çanın ve merceğin akıbeti belli olduğunda",
+      "description": "Akınlar biter.",
+      "xp": 3500
+    },
+    {
+      "id": "denizin-tesekkuru",
+      "when": "Dalga serbest bırakıldığında",
+      "description": "Merfolk'lar dipten çıkardıkları eski bir silahı ve bir yüzüğü armağan eder.",
+      "items": [
+        {
+          "index": "trident-of-fish-command",
+          "count": 1
+        },
+        {
+          "index": "ring-of-swimming",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mercegin-bedeli",
+      "when": "Mercek sağlam çıkarılıp satıldığında",
+      "description": "Tuzkapı'dan gelen alıcı söz verilen parayı öder; yarısı grubun.",
+      "gp": 1000
+    }
+  ],
+  "endings": [
+    {
+      "id": "acik-deniz",
+      "title": "Açık deniz",
+      "when": "Dalga serbest bırakıldı ve tutsaklar kurtarıldı.",
+      "outcome": "Çan son kez, tek ve uzun çalar, sonra susar. Sahuagin'ler tanrısız kalır ve derine çekilir. Reis oğluna sarılır ve mercek parasını bir daha anmaz. Çanburnu'nda balık o yıl hiç olmadığı kadar bol çıkar.",
+      "sets": [
+        "dalga-ozgur",
+        "canburnu-tutsaklari-kurtuldu"
+      ],
+      "followUp": "Başka fenerlerin merceklerinde kimler var? Sedef'in halkı bunu soruyor."
+    },
+    {
+      "id": "kiymetli-yuk",
+      "title": "Kıymetli yük",
+      "when": "Mercek, içindeki Dalga ile birlikte çıkarıldı.",
+      "outcome": "Çan susar, akınlar biter. Mercek Tuzkapı'ya satılır ve bir gün yeni bir fenere takılır. Grup zengin olur. Merfolk'lar Çanburnu teknelerine yol vermeyi bırakır.",
+      "sets": [
+        "batik-mercek-cikarildi",
+        "canburnu-tutsaklari-kurtuldu"
+      ],
+      "followUp": "Merceği taşıyan gemi yolda fırtınaya tutulur: deniz yükünü geri istiyor."
+    },
+    {
+      "id": "sesin-cevirisi",
+      "title": "Sesin çevirisi",
+      "when": "Derinsöz sesin gerçekte ne dediğini öğrendi ve sürüsünü geri çekti.",
+      "outcome": "Sahuagin'ler tutsakları kendileri yüzeye taşır. Derinsöz çan odasında nöbet tutmaya devam eder, bu kez bir tutsağın bekçisi olarak değil, onu kurtaracak kişiyi beklerken. Dalga'nın kaderi grubun elindedir.",
+      "sets": [
+        "sahuaginle-baris",
+        "canburnu-tutsaklari-kurtuldu"
+      ],
+      "followUp": "Sahuagin'lerle konuşabilen bir kasaba: bu kıyıda ilk kez oluyor."
+    },
+    {
+      "id": "buyuk-dalga",
+      "title": "Büyük dalga",
+      "when": "Saat doldu.",
+      "outcome": "Dolunay gecesi çan çıldırmış gibi çalar ve susar. Ardından deniz çekilir, sonra geri gelir. Çanburnu'nun aşağı mahallesi yok olur. Dalga özgürdür ve insanlara karşı artık hiçbir merhameti kalmamıştır.",
+      "sets": [
+        "canburnunu-dalga-vurdu"
+      ],
+      "followUp": "Öfkeli bir elemental kıyı boyunca fener arıyor."
+    }
+  ]
+}

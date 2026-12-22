@@ -1,0 +1,1651 @@
+import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
+import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
+import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
+import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '../battle/aiming.ts';
+import type { AreaMood } from '../battle/AreaShape.tsx';
+import { battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
+import { featureIcon } from '../featureIcons.ts';
+import { currentLanguage, t, tx } from '../i18n.ts';
+import { signed, termName } from '../labels.ts';
+import type { IconName } from '../iconPaths.ts';
+import type { GameView, PlayerCommand } from '../model.ts';
+import { Icon } from './Icon.tsx';
+
+type Combatant = CombatView['combatants'][number];
+type AttackOption = TurnOptions['attacks'][number];
+type SpellOption = TurnOptions['spells'][number];
+type FeatureOption = TurnOptions['features'][number];
+type ItemOption = TurnOptions['items'][number];
+type Escape = NonNullable<TurnOptions['escapes']>[number];
+
+const HEALTH_LABELS: Record<Combatant['health'], string> = {
+  healthy: t('Sağlam'),
+  wounded: t('Yaralı'),
+  bloodied: 'Bloodied',
+  down: t('Yerde'),
+  dead: t('Öldü'),
+};
+
+type UnarmedMode = NonNullable<AttackOption['unarmedModes']>[number];
+type Mastery = NonNullable<AttackOption['masteries']>[number];
+type Cunning = NonNullable<TurnOptions['cunning']>['effects'][number];
+type Brutal = NonNullable<AttackOption['brutal']>[number];
+type Technique = NonNullable<AttackOption['techniques']>[number];
+type OnHit = NonNullable<AttackOption['onHit']>[number];
+type Dreadful = NonNullable<AttackOption['dreadful']>[number];
+type Maneuver = NonNullable<AttackOption['maneuvers']>[number];
+type Bash = NonNullable<AttackOption['bash']>[number];
+type ElementalMove = NonNullable<AttackOption['elemental']>[number];
+type Metamagic = NonNullable<SpellOption['metamagic']>[number];
+type SorceryOptions = NonNullable<TurnOptions['metamagic']>;
+
+/** Metamagic that joins any other; the server's limit counts only the rest. */
+const JOINING_METAMAGIC: readonly Metamagic[] = ['empowered-spell', 'seeking-spell'];
+
+type AttackExtra = 'flurry' | 'stunning' | 'smite' | 'inspired' | 'harm' | 'push';
+
+/** Extras of an attack that are simply on or off, named as the option offers them and the command takes them. */
+const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: boolean }[] = [
+  { key: 'flurry', label: 'Flurry of Blows (1 Focus)' },
+  { key: 'stunning', label: 'Stunning Strike (1 Focus)' },
+  { key: 'smite', label: 'Eldritch Smite (1 Pact slot)' },
+  { key: 'inspired', label: 'Combat Inspiration' },
+  { key: 'harm', label: 'Hand of Harm', damageOnly: true },
+  { key: 'push', label: t('İsabet ederse 5 ft it'), damageOnly: true },
+];
+
+/** The extras an attack offers; some of them ride only on a hit that deals damage, not on a grapple or a shove. */
+const extrasOf = (option: AttackOption, unarmed: UnarmedMode | null) =>
+  ATTACK_EXTRAS.filter(({ key, damageOnly }) => option[key] && !(damageOnly && unarmed !== null && unarmed !== 'damage'));
+
+/** Attacks apart from the usual ones, as the option marks them and the command takes them, with the words on their button. */
+const ATTACK_KINDS = [
+  { key: 'extra', label: t('Ek saldırı') },
+  { key: 'haste', label: 'Haste' },
+  { key: 'bonus', label: '' },
+  { key: 'horde', label: 'Horde Breaker' },
+  { key: 'sudden', label: 'Sudden Strike' },
+  { key: 'hew', label: 'Hew' },
+  { key: 'pole', label: 'Pole Strike' },
+] as const;
+const kindsOf = (option: AttackOption) => ATTACK_KINDS.filter(({ key }) => option[key]);
+
+/** What getting out of each hold is called, and what it means. */
+const HOLDS: Readonly<Record<Escape, { name: string; note: string }>> = {
+  grapple: { name: 'Escape', note: t('Grapple’dan kurtul') },
+  net: { name: 'Escape', note: t('Ağdan kurtul') },
+  burning: { name: 'Extinguish', note: t('Yere yatıp ateşi söndür') },
+};
+
+/** The shape for a price; null when it is nothing. */
+const markOf = (cost: AttackOption['cost']): TurnCost | null => (cost === 'free' ? null : cost);
+/** A flask takes the place of one attack, so without an Attack action under way it starts one. */
+const itemCost = ({ cost }: ItemOption, options: TurnOptions): TurnCost => (cost === 'attack' && options.attacksLeft === 0 ? 'action' : cost);
+
+/** Maneuvers that name a second creature: another enemy near the target, or an ally who steps away. */
+const SECOND_TARGET: Partial<Record<Maneuver, string>> = {
+  'sweeping-attack': t('İkinci düşman:'),
+  'maneuvering-attack': t('Uzaklaşacak dost:'),
+};
+
+const CHOICE_NAMES: Readonly<Record<string, string>> = {
+  revert: t('Kendi biçimine dön'),
+  slot: t('Spell slot kazan'),
+  shape: t('Wild Shape hakkı kazan'),
+  strike: t('Ek hasar'),
+  toward: t('Kendine çek'),
+  away: t('Uzağa it'),
+  focus: '1 Focus',
+  self: t('AC bonusu bana'),
+  ally: t('AC bonusu ona'),
+  swap: t('yer değiştir'),
+  refreshing: 'Refreshing Step',
+  taunting: 'Taunting Step',
+  disappearing: 'Disappearing Step',
+  dreadful: 'Dreadful Step',
+  str: 'Strength',
+  dex: 'Dexterity',
+  con: 'Constitution',
+  int: 'Intelligence',
+  wis: 'Wisdom',
+  cha: 'Charisma',
+};
+
+/** What the choice of a spell is about, where the names alone do not say it. */
+const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
+  hex: t('Eldritch Hex: hedef hangi saving throw’larda Disadvantage alsın?'),
+  'misty-step': t('Steps of the Fey: ışınlanmaya eklenen etki'),
+};
+
+/** What naming a target does, where the feature's name does not say it. */
+const TARGET_HINTS: Readonly<Record<string, string>> = {
+  'battle-medic': t('Healer’s Kit’in bir kullanımını harcar; hedef bir Hit Point Die atıp iyileşir.'),
+  portent: t('Seçtiğin yaratığın sıradaki d20’si bu zar olur.'),
+  'shadow-step': t('İstersen vardığın yerde bir Unarmed Strike için hedef seç.'),
+  'wrath-of-the-sea': t('İstersen ilk dalganın vuracağı hedefi de seç.'),
+  'starry-form': t('İstersen biçime girerken yapılacak ilk atış için hedef seç.'),
+};
+/** Features that last: once one is on, using it again spends no further use. */
+const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form']);
+/** Features that can be used without naming a target. */
+const OPTIONAL_TARGETS: ReadonlySet<string> = new Set(['shadow-step', 'wrath-of-the-sea', 'starry-form']);
+
+/** Choices that the button's name leaves out when they are the only one. */
+const UNSAID_CHOICES: ReadonlySet<string> = new Set(['heal', 'attack', 'flurry']);
+
+/** Features that ask how many dice of their pool to heal with. */
+const HEALING_DICE: Readonly<Record<string, string>> = { 'warrior-of-the-gods': 'd12', 'healing-light': 'd6' };
+
+/** A choice as the server names it: a rules term, or a spell slot to spend or to make. */
+function choiceName(choice: string, feature?: string): string {
+  const healingDie = HEALING_DICE[feature ?? ''];
+  if (healingDie) return t('{choice}{healingDie} iyileş', { choice, healingDie });
+  if (feature === 'portent') return t('Zar {choice}', { choice });
+  if (feature === 'bastion-of-law') return t('{choice} Sorcery Point · {choice}d8 koruma', { choice });
+  const [, kind, level] = /^(points-|slot-|)(\d)$/.exec(choice) ?? [];
+  if (level) return kind === 'points-' ? t('Lv {level} slot’u puana çevir', { level }) : kind === 'slot-' ? t('Lv {level} slot yap', { level }) : t('Lv {level} slot harca', { level });
+  return CHOICE_NAMES[choice] ?? termName(choice);
+}
+
+type Armed =
+  | {
+      kind: 'attack';
+      option: AttackOption;
+      twoHanded: boolean;
+      /** What an Unarmed Strike does; null for a weapon. */
+      unarmed: UnarmedMode | null;
+      /** A mastery to use instead of the weapon's own; null keeps the weapon's. */
+      mastery: Mastery | null;
+      /** Cunning Strike effects to add if the attack is a Sneak Attack. */
+      cunning: Cunning[];
+      /** Barbarian: make this the reckless first attack of the turn. */
+      reckless: boolean;
+      brutal: Brutal | null;
+      /** Which of `ATTACK_EXTRAS` are on. */
+      extras: readonly AttackExtra[];
+      technique: Technique | null;
+      /** Gloom Stalker: what a Dreadful Strike does if the attack hits. */
+      dreadful: Dreadful | null;
+      /** Battle Master: the maneuver on this attack and the second creature it names. */
+      maneuver: Maneuver | null;
+      maneuverTarget: string | null;
+      elemental: ElementalMove | null;
+      /** Shield Master: what the Shield does to a target that is hit. */
+      bash: Bash | null;
+      /** A spell to cast if the attack hits, with the slot level to spend; null slot level is the free casting. */
+      onHit: { option: OnHit; slotLevel: number | null } | null;
+    }
+  | {
+      kind: 'spell';
+      option: SpellOption;
+      slotLevel: number | null;
+      choice: string | null;
+      picked: string[];
+      metamagic: Metamagic[];
+      /** The damage type Transmuted Spell turns the spell into. */
+      transmute: SorceryOptions['transmute'][number] | null;
+    }
+  | { kind: 'feature'; option: FeatureOption; choice: string | null; picked: string[]; amount: string }
+  | { kind: 'item'; option: ItemOption }
+  | { kind: 'help'; option: { targets: readonly HelpTarget[] } };
+
+/** How many targets a spell may name at the chosen slot level; null when the rules engine sets no limit. */
+function spellTargetLimit({ option, slotLevel, metamagic }: Extract<Armed, { kind: 'spell' }>): number | null {
+  const target = option.target;
+  // An invocation's casting without a slot can work on the caster alone.
+  if (option.freeSelf && slotLevel === null) return 0;
+  if (!target) return null;
+  if (target.type === 'self') return 0;
+  if (target.type === 'area') return target.max;
+  // Twinned Spell adds a target as if the slot were a level higher.
+  const up =
+    (slotLevel !== null && option.level > 0 ? Math.max(0, slotLevel - option.level) : 0) + (metamagic.includes('twinned-spell') ? 1 : 0);
+  return target.count + (target.perSlot ?? 0) * up;
+}
+
+/** The feature an option stands for; a Battle Master's maneuvers share one feature and go by their own names. */
+const featureKey = (option: FeatureOption): string => option.maneuver ?? option.feature;
+
+/** What an option costs in the turn. Some maneuvers are paid with part of an action or of the movement. */
+const FEATURE_COSTS: Readonly<Record<string, string>> = { 'commanders-strike': t('Bir saldırı yerine'), 'bait-and-switch': t('5 ft hareket') };
+
+/** What a feature takes the place of, by the choice that says so. */
+const IN_PLACE_OF: Readonly<Record<string, string>> = { attack: t('Bir saldırı yerine'), flurry: t('Bir Flurry of Blows vuruşu yerine') };
+
+/** The words for a price that no shape says: a part of something, or nothing at all. A Primal Companion strikes for a Bonus Action or in place of an attack. */
+const priceOf = (option: FeatureOption): string =>
+  FEATURE_COSTS[featureKey(option)] ??
+  (option.cost === 'bonus' ? undefined : IN_PLACE_OF[option.choices?.[0] ?? '']) ??
+  (option.cost === 'free' ? t('Serbest') : '');
+
+const featureCost = (option: FeatureOption): TurnCost | null => {
+  if (featureKey(option) === 'bait-and-switch') return 'movement';
+  if (option.cost === 'free') return null;
+  return option.cost === 'action' && priceOf(option) ? 'attack' : option.cost;
+};
+
+/** What a feature spends once its own uses are gone and the server still offers it. */
+const WITHOUT_USES: Readonly<Record<string, string>> = {
+  'beguiling-magic': ' · 1 Bardic Inspiration',
+  'moonlight-step': t(' · Lv 2+ slot harcar'),
+  'awakened-mind': ' · 1 Pact slot',
+  'illusory-self': t(' · slot ile yenile'),
+};
+
+/** How much of a feature is left, for its button. */
+function usesOf({ feature, uses }: FeatureOption): string {
+  if (uses === undefined) return '';
+  // The ward's own Hit Points, which this option restores.
+  if (feature === 'arcane-ward') return ` · Ward ${uses} HP`;
+  if (feature === 'beasts-of-ill-omen') return t(' · 3 Sorcery Point');
+  return uses > 0 ? t(' · {uses} kaldı', { uses }) : (WITHOUT_USES[feature] ?? '');
+}
+
+/** "Goblin 1 × 2, Ogre": who is picked and how often. */
+const tally = (picked: readonly string[], nameOf: (id: string) => string): string =>
+  [...new Set(picked)]
+    .map((id) => {
+      const times = picked.filter((one) => one === id).length;
+      return times > 1 ? `${nameOf(id)} × ${times}` : nameOf(id);
+    })
+    .join(', ');
+
+function canRepeat(option: SpellOption): boolean {
+  return option.target?.type === 'creatures' && option.target.repeat === true;
+}
+
+function Token({ combatant, current, names }: { combatant: Combatant; current: boolean; names: ReadonlyMap<string, string> }) {
+  const engaged = combatant.engaged.map((id) => names.get(id) ?? id);
+  return (
+    <li className={`token token-${combatant.side}${current ? ' token-current' : ''} token-${combatant.health}`}>
+      <span className="token-name">
+        {combatant.name}
+        {combatant.form && <small lang="en"> ({combatant.form.name})</small>}
+      </span>
+      <span className="token-state">
+        {combatant.hp !== undefined && combatant.hpMax !== undefined
+          ? `HP ${combatant.hp}/${combatant.hpMax}${combatant.tempHp ? ` +${combatant.tempHp}` : ''}`
+          : HEALTH_LABELS[combatant.health]}
+      </span>
+      {(combatant.conditions.length > 0 || combatant.concentration) && (
+        <span className="token-tags" lang="en">
+          {combatant.conditions.map((condition) => (
+            <span key={condition}>{termName(condition)}</span>
+          ))}
+          {combatant.concentration && <span>Concentration: {termName(combatant.concentration)}</span>}
+        </span>
+      )}
+      {engaged.length > 0 && <span className="token-engaged">{tx('Yakın dövüşte: {join}', { join: engaged.join(', ') })}</span>}
+    </li>
+  );
+}
+
+/** A shape as the rules write it. */
+const SHAPE_NAMES: Readonly<Record<AreaOption['shape']['kind'], (shape: AreaOption['shape']) => string>> = {
+  sphere: ({ feet }) => `${feet} ft Sphere`,
+  cube: ({ feet }) => `${feet} ft Cube`,
+  cone: ({ feet }) => `${feet} ft Cone`,
+  line: ({ feet, width }) => `${feet} × ${width ?? 5} ft Line`,
+  emanation: ({ feet }) => `${feet} ft Emanation`,
+};
+
+/** The area an option fills on the map; some features let the choice made give the shape. */
+function areaOf(armed: Armed): AreaOption | null {
+  if (armed.kind === 'spell') return armed.option.area ?? null;
+  if (armed.kind === 'feature') return armed.option.areas?.[armed.choice ?? ''] ?? armed.option.area ?? null;
+  return null;
+}
+
+/** How far the chosen option carries, for the map to draw; null for what stays with its user. */
+function rangeOf(armed: Armed): RangeFeet | null {
+  if (armed.kind === 'help') return { near: 5 };
+  if (armed.kind === 'attack') {
+    const { reach = 0, range } = armed.option;
+    const near = Math.max(reach, range?.normal ?? 0);
+    return near > 0 ? { near, ...(range ? { far: range.long } : {}) } : null;
+  }
+  const area = areaOf(armed);
+  // A teleport shows its squares instead.
+  if ('teleport' in armed.option && armed.option.teleport) return null;
+  // What starts from its user is as long as its shape, which the map shows.
+  const range = area ? (area.origin === 'self' ? 0 : area.range) : armed.option.range;
+  if (!range) return null;
+  // Distant Spell doubles a range and lets a touch reach 30 feet.
+  return { near: armed.kind === 'spell' && armed.metamagic.includes('distant-spell') ? (range <= 5 ? 30 : range * 2) : range };
+}
+
+/** What the Help action does for each kind of target. */
+const HELP_NOTES: Readonly<Record<HelpTarget['how'], string>> = {
+  distract: t('Bir dostunun ona yapacağı ilk saldırı Advantage ile.'),
+  stabilize: t('DC 10 Medicine check ile stabil hale getirirsin.'),
+  assist: t('Kurtulmak için atacağı ilk check Advantage ile.'),
+};
+
+/** The dice the chosen option rolls, at one target or in general; null when the engine names none. */
+function rollsOf(armed: Armed, targetId?: string): RollPreview | null {
+  if (armed.kind === 'help') {
+    const how = armed.option.targets.find(({ id }) => id === targetId)?.how;
+    return how ? { note: HELP_NOTES[how] } : null;
+  }
+  if (armed.kind === 'spell') {
+    const rolls = armed.option.rolls?.[armed.slotLevel ?? 0];
+    const sight = armed.option.sights?.find(({ id }) => id === targetId);
+    return rolls || sight ? { ...rolls, ...sight } : null;
+  }
+  if (armed.kind !== 'attack') return armed.option.rolls ?? null;
+  const { option, unarmed, twoHanded, reckless, brutal } = armed;
+  if (unarmed !== null && unarmed !== 'damage') {
+    const { wrestleDc } = option;
+    return wrestleDc === undefined ? null : { save: { ability: 'str / dex', dc: wrestleDc } };
+  }
+  const target = option.targets.find((one) => one.id === targetId);
+  const { mode, advantage = [], disadvantage = [], cover } = target ?? {};
+  // Reckless Attack gives Advantage; a Brutal Strike gives up all there is.
+  const swinging = reckless && brutal === null;
+  const against = mode === 'disadvantage' || disadvantage.length > 0;
+  const rolled = swinging ? (against ? undefined : 'advantage') : brutal !== null && mode === 'advantage' ? undefined : mode;
+  return {
+    attack: option.attackBonus,
+    ...(rolled ? { mode: rolled } : {}),
+    advantage: brutal !== null ? [] : swinging ? [...advantage, 'Reckless Attack'] : advantage,
+    disadvantage,
+    ...(cover ? { cover } : {}),
+    damage: [{ dice: (twoHanded && option.twoHandedDamage) || option.damage, type: option.damageType }],
+  };
+}
+
+/** What the turn controls lend the map: where to walk, whom to aim at, and what a click does. */
+export interface MapControls {
+  steps: Steps;
+  goal: Square | null;
+  onGoal: (square: Square) => void;
+  targets: ReadonlySet<string>;
+  picked: readonly string[];
+  /** How far what is being aimed carries. */
+  range: RangeFeet | null;
+  /** Those among the targets that the option does not reach from here: using it walks up to them first. */
+  distant: ReadonlySet<string>;
+  /** The dice that aiming at a creature would roll. */
+  rolls: (id: string) => RollPreview | null;
+  /** Aims at a creature. Returns false when nothing is being aimed. */
+  onTarget: (id: string) => boolean;
+  /** The area being aimed: how it lies now, and whom it would hurt. */
+  area: { drawing: AimedArea['drawing']; mood: AreaMood; caught: ReadonlySet<string>; endangered: ReadonlySet<string> } | null;
+  /** A teleport that looks for its square: where it can end, and the one chosen. */
+  leap: { from: Square; squares: readonly Square[]; goal: Square | null; onPick: (square: Square) => void } | null;
+  /** Takes the mouse over the map while an area looks for its place. */
+  onAim: ((point: Square, place: boolean) => void) | null;
+}
+
+/** A turn with nothing in it, for the map while someone else acts. */
+const NO_OPTIONS = {
+  combatantId: '', canAct: false, actions: 0, bonusAction: false, reaction: false, movement: 0, movementMax: 0, attacksLeft: 0, hasteAction: false,
+  standardActions: [], canEscape: false, canStand: false, attacks: [], spells: [], features: [], items: [],
+} satisfies Partial<TurnOptions> as unknown as TurnOptions;
+
+/** The fight and what this player can do in it. `map` lays out the battle map and the turn; without one the zones are listed. */
+export function CombatPanel({ game, combat, map }: { game: GameView; combat: CombatView; map?: (controls: MapControls, turn: ReactNode) => ReactNode }) {
+  const names = new Map(combat.combatants.map((combatant) => [combatant.id, combatant.name]));
+  const byId = new Map(combat.combatants.map((combatant) => [combatant.id, combatant]));
+  const current = byId.get(combat.currentId);
+  const currentMember = current?.kind === 'character' ? game.party.find((member) => member.id === current.ref) : undefined;
+  // The server lets a player act for their own character and for one nobody has picked.
+  const mayAct = currentMember !== undefined && (currentMember.isMe || currentMember.player === null);
+  const options = combat.options && mayAct && game.command ? combat.options : null;
+
+  const waiting = (
+    <p className="combat-wait" role="status">
+      {current
+        ? currentMember?.player && !currentMember.isMe
+          ? t('Sıra {current} karakterinde ({player}).', { current: current.name, player: currentMember.player })
+          : t('Sıra {current} karakterinde.', { current: current.name })
+        : t('Sıra bekleniyor.')}
+    </p>
+  );
+  const shared = { combat, names, actorName: current?.name ?? '', disabled: game.status !== 'open' };
+
+  // On the map the controls stay in place when the turn passes on, so that the map does too.
+  if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
+
+  return (
+    <section className="combat" aria-label={t('Savaş')}>
+      <header className="combat-head">
+        <strong>{t('Savaş')}</strong>
+        <span className="combat-round">Round {combat.round}</span>
+        <ol className="initiative" aria-label={t('Initiative sırası')}>
+          {combat.order.map((id) => {
+            const combatant = byId.get(id);
+            if (!combatant) return null;
+            const out = combatant.health === 'dead' || combatant.health === 'down';
+            return (
+              <li
+                key={id}
+                className={`init init-${combatant.side}${id === combat.currentId ? ' init-current' : ''}${out ? ' init-out' : ''}`}
+                aria-current={id === combat.currentId ? 'step' : undefined}
+              >
+                {combatant.name}
+              </li>
+            );
+          })}
+        </ol>
+      </header>
+
+      <div className="zones">
+        {combat.zones.map((zone) => (
+          <div key={zone.id} className="zone">
+            <h4>{zone.name}</h4>
+            <ul>
+              {combat.combatants
+                .filter((combatant) => combatant.zone === zone.id)
+                .map((combatant) => (
+                  <Token key={combatant.id} combatant={combatant} current={combatant.id === combat.currentId} names={names} />
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {options && game.command ? (
+        <TurnControls key={`${combat.round}:${options.combatantId}`} {...shared} options={options} send={game.command} />
+      ) : (
+        waiting
+      )}
+    </section>
+  );
+}
+
+/** The name on a button of the turn, with its picture and the shape of what it costs. */
+function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost | null; children: ReactNode }) {
+  return (
+    <span className="turn-name">
+      <Icon name={icon} />
+      <span>{children}</span>
+      {cost && <CostMark cost={cost} />}
+    </span>
+  );
+}
+
+/** The small line under a feature's name; nothing when there is nothing to say. */
+function FeatureNote({ parts }: { parts: ReadonlyArray<string | null> }) {
+  const said = parts.map((part) => part?.replace(/^ · /, '')).filter(Boolean);
+  return said.length > 0 ? <small lang="en">{said.join(' · ')}</small> : null;
+}
+
+function TurnControls(props: {
+  combat: CombatView;
+  options: TurnOptions;
+  names: ReadonlyMap<string, string>;
+  actorName: string;
+  disabled: boolean;
+  send: (command: PlayerCommand) => void;
+  /** Lays out the battle map with the controls and hands it what they know. */
+  wrap?: (controls: MapControls, turn: ReactNode) => ReactNode;
+  /** Shown in place of the choices while it is not this player's turn. */
+  waiting?: ReactNode;
+}) {
+  const { combat, options, names, actorName, disabled, send, wrap, waiting } = props;
+  const actorId = options.combatantId;
+  const [armed, setArmed] = useState<Armed | null>(null);
+  const sides = new Map(combat.combatants.map((combatant) => [combatant.id, combatant.side]));
+  const nameOf = (id: string) => names.get(id) ?? id;
+
+  /** Where the area is placed, and where the mouse holds it until then. */
+  const [spot, setSpot] = useState<Aim | null>(null);
+  const [trial, setTrial] = useState<Aim | null>(null);
+
+  // Every change to the fight can change what is possible, so a half-made choice is dropped.
+  const [goal, setGoal] = useState<Square | null>(null);
+  useEffect(() => {
+    setArmed(null);
+    setGoal(null);
+  }, [options]);
+
+  // Aiming and walking take turns on the map.
+  useEffect(() => {
+    if (armed) setGoal(null);
+  }, [armed]);
+
+  // An area belongs to one option, and to one shape of it.
+  const battle = wrap ? battleOf(combat) : null;
+  const caster = battle?.fighters.find(({ id }) => id === actorId);
+  const area = armed && caster ? areaOf(armed) : null;
+  const shapeKey = area ? `${area.shape.kind}:${area.shape.feet}:${area.shape.width ?? ''}` : '';
+  useEffect(() => {
+    setSpot(area && askedOf(area.shape).length === 0 ? {} : null);
+    setTrial(null);
+  }, [armed?.option, shapeKey]);
+  const leap = battle && caster && armed && (armed.kind === 'spell' || armed.kind === 'feature') ? (armed.option.teleport ?? null) : null;
+  const leapSquares =
+    leap && battle && caster
+      ? landings(battle.board, caster.at, sideOf(caster), leap, battle.fighters.filter(({ id, health }) => id !== caster.id && health !== 'dead').flatMap(squaresOf))
+      : [];
+  /** The square is for the Cleric's illusion and not for the Cleric. */
+  const ghostly = armed?.kind === 'feature' && armed.option.feature === 'invoke-duplicity' && armed.choice !== 'swap';
+  const landing = leap ? (spot?.at ?? null) : null;
+  const placed = leap ? landing !== null : area !== null && isPlaced(area.shape, spot);
+  const shown = leap ? null : placed ? spot : (trial ?? spot);
+  const lying =
+    battle && caster && area && armed && shown
+      ? aimedArea(battle, caster, { ...area, range: rangeOf(armed)?.near ?? area.range }, shown, rollsOf(armed)?.damage?.[0]?.type)
+      : null;
+  /** Those the area would touch, by whom it works on. */
+  const caught = (lying?.caught ?? []).filter(({ side }) => area?.who === undefined || area.who === 'all' || (side === caster?.side) === (area.who === 'allies'));
+  const kind = area?.who === 'allies' || (armed !== null && rollsOf(armed)?.healing !== undefined);
+  /** Friends in the way of something that is not meant for them. */
+  const friends = kind || area?.choose !== undefined ? [] : caught.filter(({ side }) => side === caster?.side);
+  /** Those Sculpt Spells keeps from harm: the first in the fight's own order, never the caster. */
+  const shielded = new Set(
+    combat.combatants
+      .filter(({ id }) => id !== actorId && friends.some((friend) => friend.id === id))
+      .slice(0, area?.spares ?? 0)
+      .map(({ id }) => id),
+  );
+  const endangered = friends.filter(({ id }) => !shielded.has(id));
+
+  // The panel opens under the spells and features, which can be out of sight for a caster with a long list.
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Newer browsers return a promise here, which React must not get as a cleanup.
+    void panel.current?.scrollIntoView({ block: 'nearest' });
+  }, [armed?.option]);
+
+  const run = (command: PlayerCommand) => {
+    setArmed(null);
+    send(command);
+  };
+
+  const attack = (state: Extract<Armed, { kind: 'attack' }>, target: AttackOption['targets'][number]) =>
+    run({
+      type: 'attack',
+      actorId,
+      targetId: target.id,
+      weapon: state.option.weapon,
+      ...(state.twoHanded ? { twoHanded: true } : {}),
+      ...(target.how === 'ranged' ? { thrown: true } : {}),
+      ...Object.fromEntries(kindsOf(state.option).map(({ key }) => [key, true])),
+      ...(state.unarmed ? { unarmed: state.unarmed } : {}),
+      ...(state.mastery ? { mastery: state.mastery } : {}),
+      ...(state.cunning.length > 0 ? { cunning: state.cunning } : {}),
+      // A Brutal Strike needs Reckless Attack this turn; the option still offers it when it has not been declared.
+      ...(state.option.reckless && (state.reckless || state.brutal) ? { reckless: true } : {}),
+      ...(state.brutal ? { brutal: state.brutal } : {}),
+      ...Object.fromEntries(extrasOf(state.option, state.unarmed).flatMap(({ key }) => (state.extras.includes(key) ? [[key, true]] : []))),
+      ...(state.technique && (state.extras.includes('flurry') || !state.option.flurry) ? { technique: state.technique } : {}),
+      ...(state.onHit
+        ? {
+            onHit:
+              state.onHit.slotLevel === null
+                ? { spell: state.onHit.option.spell, free: true }
+                : { spell: state.onHit.option.spell, slotLevel: state.onHit.slotLevel },
+          }
+        : {}),
+      ...(state.dreadful ? { dreadful: state.dreadful } : {}),
+      ...(state.maneuver ? { maneuver: state.maneuver } : {}),
+      ...(state.maneuverTarget ? { maneuverTarget: state.maneuverTarget } : {}),
+      ...(state.elemental ? { elemental: state.elemental } : {}),
+      ...(state.bash ? { bash: state.bash } : {}),
+    });
+
+  const cast = (state: Extract<Armed, { kind: 'spell' }>, targets: string[]) =>
+    run({
+      type: 'cast',
+      actorId,
+      spell: state.option.spell,
+      ...(state.slotLevel !== null ? { slotLevel: state.slotLevel } : state.option.free && state.option.level > 0 ? { free: true } : {}),
+      ...(targets.length > 0 ? { targets } : {}),
+      ...(state.choice ? { choice: state.choice } : {}),
+      ...(placed ? spot : {}),
+      ...(state.option.divine ? { divine: true } : {}),
+      ...(state.metamagic.length > 0 ? { metamagic: state.metamagic } : {}),
+      ...(state.transmute ? { transmute: state.transmute } : {}),
+    });
+
+  /** The second creatures a maneuver can name: enemies beside one that is in reach, or the other party members standing. */
+  const secondTargets = (maneuver: Maneuver, option: AttackOption): string[] =>
+    maneuver === 'sweeping-attack'
+      ? [...new Set(Object.values(option.sweepTargets ?? {}).flat())]
+      : combat.combatants
+          .filter((one) => one.side === sides.get(actorId) && one.id !== actorId && one.health !== 'down' && one.health !== 'dead')
+          .map((one) => one.id);
+
+  const useFeature = (state: Pick<Extract<Armed, { kind: 'feature' }>, 'option' | 'choice' | 'amount'>, picked: string[]) => {
+    // Commander's Strike names the ally first, then the enemy.
+    const targets = [...(state.option.ally ? [state.option.ally] : []), ...picked];
+    run({
+      type: 'feature',
+      actorId,
+      feature: state.option.feature,
+      ...(state.option.maneuver ? { maneuver: state.option.maneuver } : {}),
+      ...(targets.length > 0 ? { targets } : {}),
+      ...(state.choice ? { choice: state.choice } : {}),
+      ...(placed ? spot : {}),
+      ...(/^\d+$/.test(state.amount) && Number(state.amount) > 0 ? { amounts: [Number(state.amount)] } : {}),
+    });
+  };
+
+  const armSpell = (option: SpellOption) => {
+    const slotLevel = option.level === 0 || option.free ? null : (option.slotLevels[0] ?? null);
+    setArmed({
+      kind: 'spell',
+      option,
+      slotLevel,
+      choice: option.choices?.[0] ?? null, picked: [],
+      // With the action spent, only Quickened Spell still gets the spell out.
+      metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
+      transmute: null,
+    });
+  };
+
+  const armFeature = (option: FeatureOption) => {
+    const start = { option, choice: option.choices?.[0] ?? null, amount: '' };
+    if (!option.targets && !option.choices && !option.area && !option.teleport) return useFeature(start, []);
+    setArmed({ kind: 'feature', picked: [], ...start });
+  };
+
+  /** What tells apart the entries of a feature the server offers once for each ally; null for the others. */
+  const placeOf = (option: FeatureOption): string | null => (option.ally ? nameOf(option.ally) : null);
+
+  /** Whether a feature that lasts is on already, so using it again spends nothing more. */
+  const runs = (option: FeatureOption): boolean =>
+    LASTING.has(option.feature) &&
+    combat.combatants.find((combatant) => combatant.id === actorId)?.effects.some((effect) => effect === option.feature) === true;
+  /** What an option does beside the others of the same feature. */
+  const roleOf = (option: FeatureOption): string => {
+    if (option.feature === 'starry-form' && runs(option)) return option.choices ? t('takımyıldızını değiştir') : t('Archer atışı');
+    if (option.feature === 'hand-of-healing' && option.choices && option.cost === 'bonus') return t('Flurry of Blows ile başla');
+    return '';
+  };
+  /** Whom the feature can be aimed at with the choice made; of the Starry Forms only the Archer shoots. */
+  const targetsOf = ({ option, choice }: Extract<Armed, { kind: 'feature' }>) =>
+    option.feature === 'starry-form' && option.choices && choice !== 'archer' ? undefined : option.targets;
+  const optionalTarget = (option: FeatureOption): boolean => OPTIONAL_TARGETS.has(option.feature) && !runs(option);
+
+  /** Whom the attack can go for with what is chosen on it so far. */
+  const attackTargets = ({ option, unarmed, brutal, maneuver, maneuverTarget, onHit }: Extract<Armed, { kind: 'attack' }>) =>
+    option.targets.filter(
+      (target) =>
+        // The server lists who is small enough to grapple or shove, who a Brutal Strike can be aimed
+        // at, and which on-hit spells need a hit in melee.
+        (unarmed === null || unarmed === 'damage' || (option.wrestleTargets ?? []).includes(target.id)) &&
+        (brutal === null || (option.brutalTargets ?? []).includes(target.id)) &&
+        (maneuver !== 'sweeping-attack' || (maneuverTarget !== null && (option.sweepTargets?.[target.id] ?? []).includes(maneuverTarget))) &&
+        (!onHit?.option.melee || target.how === 'melee'),
+    );
+
+  const steps = options.steps ?? [];
+  const walk = ({ x, y }: Square) => run({ type: 'move', actorId, to: { x, y } });
+  const useOn = (option: ItemOption, targetId?: string) => run({ type: 'item', actorId, item: option.item, ...(targetId ? { targetId } : {}) });
+  /** Whether a creature is next to the square the teleport ends on. */
+  const besideLanding = (id: string): boolean => {
+    const other = battle?.fighters.find((fighter) => fighter.id === id);
+    return other !== undefined && battle !== null && caster !== undefined && landing !== null && feetBetween(battle.board, landing, sideOf(caster), other.at, sideOf(other)) <= 5;
+  };
+  /** Everyone the chosen attack, spell, feature or item can be aimed at. */
+  const aims: readonly string[] = !armed || disabled
+    ? []
+    : area
+      ? area.choose !== undefined && placed ? caught.map(({ id }) => id) : []
+    : armed.kind === 'attack'
+      ? attackTargets(armed).map((target) => target.id)
+      : armed.kind === 'help'
+        ? armed.option.targets.map(({ id }) => id)
+      : armed.kind === 'spell'
+        ? leap || spellTargetLimit(armed) === 0 ? [] : spellTargets(armed)
+        : armed.kind === 'item'
+          ? (armed.option.targets ?? [])
+          : (targetsOf(armed) ?? []).filter((id) => !leap || besideLanding(id));
+  const range = armed && rangeOf(armed);
+  const distant = new Set(range ? combat.combatants.filter(({ id, feet }) => aims.includes(id) && (feet ?? 0) > (range.far ?? range.near)).map(({ id }) => id) : []);
+  const place = (point: Square, chosen: boolean) => {
+    if (!area || !caster || !armed) return;
+    const next = aimAt(area.shape, point, caster, placed ? null : spot);
+    if (!chosen) {
+      if (!placed && !sameAim(trial, next)) setTrial(next);
+      return;
+    }
+    if (!next || !battle || aimedArea(battle, caster, { ...area, range: range?.near ?? area.range }, next, undefined).outside) return;
+    // The first click lays it down, the second on the same spot lets it go, unless a friend stands in it.
+    if (placed && sameAim(spot, next)) {
+      if (endangered.length === 0 && armed.kind === 'spell' && (!armed.metamagic.includes('transmuted-spell') || armed.transmute !== null)) cast(armed, []);
+      if (endangered.length === 0 && armed.kind === 'feature') useFeature(armed, []);
+      return;
+    }
+    setSpot(next);
+    setTrial(null);
+    if (area.choose !== undefined && isPlaced(area.shape, next) && 'picked' in armed) {
+      const inside = aimedArea(battle, caster, area, next, undefined).caught;
+      setArmed({ ...armed, picked: inside.filter(({ side }) => (side === caster.side) === kind).slice(0, area.choose).map(({ id }) => id) });
+    }
+  };
+  const land = (square: Square) => {
+    if (!armed || (armed.kind !== 'spell' && armed.kind !== 'feature')) return;
+    // As with a walk, the first click shows it and the second does it.
+    if (landing && landing.x === square.x && landing.y === square.y) return armed.kind === 'spell' ? cast(armed, []) : useFeature(armed, armed.picked);
+    setSpot({ at: square });
+    // Whoever was picked beside another square may be out of reach from this one.
+    setArmed({ ...armed, picked: [] });
+  };
+  const controls: MapControls = {
+    leap: leap && caster && !disabled ? { from: leap.from ?? caster.at, squares: leapSquares, goal: landing, onPick: land } : null,
+    area: lying && { drawing: lying.drawing, mood: lying.outside ? 'far' : placed ? 'fixed' : 'aim', caught: new Set(caught.map(({ id }) => id)), endangered: new Set(endangered.map(({ id }) => id)) },
+    onAim: area && !disabled && askedOf(area.shape).length > 0 && !(placed && area.choose !== undefined) ? place : null,
+    steps: disabled || armed ? [] : steps,
+    goal,
+    // The first tap shows the way and its cost, the second walks it.
+    onGoal: (square) => (goal && goal.x === square.x && goal.y === square.y ? walk(square) : setGoal(square)),
+    targets: new Set(aims),
+    picked: armed && 'picked' in armed ? armed.picked : [],
+    range,
+    distant,
+    rolls: (id) => {
+      if (!armed || !aims.includes(id)) return null;
+      const rolls = rollsOf(armed, id);
+      return distant.has(id) ? { ...rolls, note: t('Önce yanına yürürsün.') } : rolls;
+    },
+    onTarget: (id) => {
+      if (!armed || !aims.includes(id)) return false;
+      if (armed.kind === 'attack') {
+        const target = attackTargets(armed).find((one) => one.id === id);
+        if (target) attack(armed, target);
+        return true;
+      }
+      if (armed.kind === 'help') {
+        run({ type: 'help', actorId, targetId: id });
+        return true;
+      }
+      if (armed.kind === 'item') {
+        useOn(armed.option, id);
+        return true;
+      }
+      const limit = area?.choose ?? (armed.kind === 'spell' ? spellTargetLimit(armed) : (armed.option.maxTargets ?? null));
+      // One target is all it takes, unless something else is still to be chosen.
+      if (limit === 1 && !area && armed.kind === 'spell') {
+        if (!armed.metamagic.includes('transmuted-spell') || armed.transmute !== null) cast(armed, [id]);
+        return true;
+      }
+      if (limit === 1 && !area && !leap && armed.kind === 'feature' && !optionalTarget(armed.option)) {
+        useFeature(armed, [id]);
+        return true;
+      }
+      const { picked } = armed;
+      const full = limit !== null && picked.length >= limit;
+      const again = armed.kind === 'spell' && canRepeat(armed.option);
+      const without = picked.filter((one) => one !== id);
+      setArmed({ ...armed, picked: picked.includes(id) && (!again || full) ? without : limit === 1 ? [id] : full ? picked : [...picked, id] });
+      return true;
+    },
+  };
+  const goalCost = goal && steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2];
+
+  const rolls = armed && rollsOf(armed);
+  /** Whether the chosen option asks for a creature at all. */
+  const aiming = armed !== null && area === null && leap === null && (armed.kind === 'spell' ? spellTargetLimit(armed) !== 0 : armed.kind !== 'feature' || targetsOf(armed) !== undefined);
+  const usable = options.attacks.filter((option) => option.targets.length > 0);
+  // A weapon with several ways to attack, such as a Monk's fists, is named once.
+  const outOfReach = options.attacks.filter(
+    (option, index, all) =>
+      option.targets.length === 0 && !option.extra && all.findIndex((other) => other.weapon === option.weapon && other.targets.length === 0) === index,
+  );
+
+
+  const turn = waiting ?? (
+    <div className="turn">
+      <div className="turn-head">
+        <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
+        <TurnPurse options={options} walk={goalCost ?? 0} />
+      </div>
+
+      {!options.canAct && <p className="hint">{t('Bu karakter şu an hamle yapamıyor.')}</p>}
+
+      {(usable.length > 0 || outOfReach.length > 0) && (
+        <div className="turn-group">
+          <h5 lang="en">Attack</h5>
+          <div className="turn-buttons">
+            {usable.map((option) => (
+              <button
+                key={[option.weapon, ...kindsOf(option).map(({ key }) => key)].join(':')}
+                type="button"
+                className={`ghost small${armed?.kind === 'attack' && armed.option === option ? ' armed' : ''}`}
+                disabled={disabled}
+                onClick={() =>
+                  armed?.option === option ? setArmed(null) : setArmed({
+                    kind: 'attack',
+                    option,
+                    twoHanded: false,
+                    unarmed: option.unarmedModes?.[0] ?? null,
+                    mastery: null,
+                    cunning: [],
+                    reckless: false,
+                    brutal: null,
+                    extras: [],
+                    technique: null,
+                    dreadful: null,
+                    maneuver: null,
+                    maneuverTarget: null,
+                    elemental: null,
+                    bash: null,
+                    onHit: null,
+                  })
+                }
+              >
+                <ButtonName icon={weaponIcon(option.weapon)} cost={markOf(option.cost)}>
+                  {option.name} {signed(option.attackBonus)}
+                </ButtonName>
+                <small lang="en">
+                  {option.damage} {termName(option.damageType)}
+                  {kindsOf(option).map(({ label }) => label && ` · ${label}`)}
+                </small>
+              </button>
+            ))}
+            {outOfReach.map((option) => (
+              <button key={option.weapon} type="button" className="ghost small" disabled title={t('Menzilde hedef yok')}>
+                <ButtonName icon={weaponIcon(option.weapon)}>{option.name}</ButtonName>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {options.spells.length > 0 && (
+        <div className="turn-group">
+          <h5 lang="en">Spells</h5>
+          <div className="turn-buttons">
+            {options.spells.map((option) => (
+              <button
+                key={`${option.spell}:${option.divine === true}:${option.again === true}`}
+                type="button"
+                className={`ghost small${armed?.kind === 'spell' && armed.option === option ? ' armed' : ''}`}
+                disabled={disabled}
+                onClick={() => (armed?.option === option ? setArmed(null) : armSpell(option))}
+              >
+                <ButtonName icon={spellIcon(option.spell)} cost={option.time}>{option.name}</ButtonName>
+                <small lang="en">
+                  {option.level === 0 ? 'Cantrip' : `Lv ${option.level}`}
+                  {option.concentration ? ' · Concentration' : ''}
+                  {option.divine ? ' · Divine Intervention' : ''}
+                </small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {options.features.length > 0 && (
+        <div className="turn-group">
+          <h5 lang="en">Features</h5>
+          <div className="turn-buttons">
+            {options.features.map((option) => (
+              <button
+                key={[featureKey(option), option.ally, option.choices, option.targets].join(':')}
+                type="button"
+                className={`ghost small${armed?.kind === 'feature' && armed.option === option ? ' armed' : ''}`}
+                disabled={disabled}
+                onClick={() => (armed?.option === option ? setArmed(null) : armFeature(option))}
+              >
+                <ButtonName icon={featureIcon(featureKey(option))} cost={featureCost(option)}>
+                  {termName(featureKey(option))}
+                  {option.choices?.length === 1 && !UNSAID_CHOICES.has(option.choices[0] ?? '') ? ` (${choiceName(option.choices[0] ?? '', option.feature)})` : ''}
+                </ButtonName>
+                <FeatureNote parts={[priceOf(option), roleOf(option) || (runs(option) ? t(' · sürüyor') : usesOf(option)), placeOf(option)]} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {options.items.length > 0 && (
+        <div className="turn-group">
+          <h5>{t('Eşyalar')}</h5>
+          <div className="turn-buttons">
+            {options.items.map((option) => (
+              <button
+                key={option.item}
+                type="button"
+                className={`ghost small${armed?.kind === 'item' && armed.option === option ? ' armed' : ''}`}
+                disabled={disabled}
+                onClick={() => (!option.targets ? useOn(option) : setArmed(armed?.option === option ? null : { kind: 'item', option }))}
+              >
+                <ButtonName icon={consumableIcon(option.item)} cost={itemCost(option, options)}>
+                  <span lang="en">{option.name}</span>
+                  {option.count > 1 && ` × ${option.count}`}
+                </ButtonName>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {armed && (
+        <div ref={panel} className="turn-target" role="group" aria-label={t('Hedef seçimi')}>
+          {armed.kind === 'help' && (
+            <>
+              <span className="entry-who">{tx('{option}: kime?', { option: <span lang="en">Help</span> })}</span>
+              {!wrap && (
+                <div className="turn-buttons">
+                  {armed.option.targets.map(({ id, how }) => (
+                    <button key={id} type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'help', actorId, targetId: id })}>
+                      {nameOf(id)}
+                      <small>{HELP_NOTES[how]}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {armed.kind === 'item' && (
+            <>
+              <span className="entry-who">{tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              {!wrap && <div className="turn-buttons">
+                {armed.option.targets?.map((id) => (
+                  <button key={id} type="button" className="ghost small" disabled={disabled} onClick={() => useOn(armed.option, id)}>
+                    {id === actorId ? t('{name} (kendin)', { name: nameOf(id) }) : nameOf(id)}
+                  </button>
+                ))}
+              </div>}
+            </>
+          )}
+          {armed.kind === 'attack' && (
+            <>
+              <span className="entry-who">{tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              {armed.option.twoHandedDamage && (
+                <label className="check-line">
+                  <input
+                    type="checkbox"
+                    checked={armed.twoHanded}
+                    onChange={(event) => setArmed({ ...armed, twoHanded: event.target.checked })}
+                  />
+                  {t('İki elle ({twoHandedDamage})', { twoHandedDamage: armed.option.twoHandedDamage })}
+                </label>
+              )}
+              {armed.option.unarmedModes && armed.option.unarmedModes.length > 1 && (
+                <ChoiceRow
+                  choices={armed.option.unarmedModes}
+                  value={armed.unarmed}
+                  onPick={(mode) => setArmed({ ...armed, unarmed: mode as UnarmedMode })}
+                />
+              )}
+              {armed.option.masteries && armed.option.masteries.length > 0 && (
+                <div className="turn-buttons" lang="en">
+                  <span className="hint">Mastery:</span>
+                  <button
+                    type="button"
+                    className={`ghost small${armed.mastery === null ? ' armed' : ''}`}
+                    aria-pressed={armed.mastery === null}
+                    onClick={() => setArmed({ ...armed, mastery: null })}
+                  >
+                    <span lang={currentLanguage()}>{t('Silahınki')}</span>
+                  </button>
+                  {armed.option.masteries.map((mastery) => (
+                    <button
+                      key={mastery}
+                      type="button"
+                      className={`ghost small${armed.mastery === mastery ? ' armed' : ''}`}
+                      aria-pressed={armed.mastery === mastery}
+                      onClick={() => setArmed({ ...armed, mastery })}
+                    >
+                      {termName(mastery)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {options.cunning && options.cunning.effects.length > 0 && (
+                <div className="turn-buttons" lang="en">
+                  <span className="hint">Cunning Strike:</span>
+                  {options.cunning.effects.map((effect) => {
+                    const picked = armed.cunning.includes(effect);
+                    return (
+                      <button
+                        key={effect}
+                        type="button"
+                        className={`ghost small${picked ? ' armed' : ''}`}
+                        aria-pressed={picked}
+                        disabled={!picked && armed.cunning.length >= (options.cunning?.limit ?? 0)}
+                        onClick={() =>
+                          setArmed({
+                            ...armed,
+                            cunning: picked ? armed.cunning.filter((other) => other !== effect) : [...armed.cunning, effect],
+                          })
+                        }
+                      >
+                        {termName(effect)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {(armed.option.reckless || extrasOf(armed.option, armed.unarmed).length > 0) && (
+                <div className="turn-buttons" lang="en">
+                  {armed.option.reckless && (
+                    <label className="check-line">
+                      <input
+                        type="checkbox"
+                        checked={armed.reckless || armed.brutal !== null}
+                        disabled={armed.brutal !== null}
+                        onChange={(event) => setArmed({ ...armed, reckless: event.target.checked })}
+                      />
+                      Reckless Attack
+                    </label>
+                  )}
+                  {extrasOf(armed.option, armed.unarmed).map(({ key, label }) => (
+                    <label key={key} className="check-line">
+                      <input
+                        type="checkbox"
+                        checked={armed.extras.includes(key)}
+                        onChange={(event) =>
+                          setArmed({ ...armed, extras: event.target.checked ? [...armed.extras, key] : armed.extras.filter((other) => other !== key) })
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+              {armed.option.brutal && armed.option.brutal.length > 0 && (
+                <OptionalRow
+                  label="Brutal Strike:"
+                  choices={armed.option.brutal}
+                  value={armed.brutal}
+                  onPick={(brutal) => setArmed({ ...armed, brutal: brutal as Brutal | null })}
+                />
+              )}
+              {armed.option.techniques && armed.option.techniques.length > 0 && (armed.extras.includes('flurry') || !armed.option.flurry) && (
+                <OptionalRow
+                  label="Open Hand Technique:"
+                  choices={armed.option.techniques}
+                  value={armed.technique}
+                  onPick={(technique) => setArmed({ ...armed, technique: technique as Technique | null })}
+                />
+              )}
+              {armed.option.dreadful && armed.option.dreadful.length > 0 && (
+                <OptionalRow
+                  label="Dreadful Strike:"
+                  choices={armed.option.dreadful}
+                  value={armed.dreadful}
+                  onPick={(dreadful) => setArmed({ ...armed, dreadful: dreadful as Dreadful | null })}
+                />
+              )}
+              {armed.option.maneuvers && armed.option.maneuvers.length > 0 && (
+                <OptionalRow
+                  label="Maneuver:"
+                  // A sweep needs a second enemy near the first; without one it is not offered.
+                  choices={armed.option.maneuvers.filter((maneuver) => maneuver !== 'sweeping-attack' || armed.option.sweepTargets)}
+                  value={armed.maneuver}
+                  onPick={(maneuver) => setArmed({ ...armed, maneuver: maneuver as Maneuver | null, maneuverTarget: null })}
+                />
+              )}
+              {armed.maneuver && SECOND_TARGET[armed.maneuver] && (
+                <OptionalRow
+                  label={SECOND_TARGET[armed.maneuver] ?? ''}
+                  choices={secondTargets(armed.maneuver, armed.option)}
+                  nameOf={nameOf}
+                  // The sweep cannot do without its second enemy; the ally is the player's to leave out.
+                  required={armed.maneuver === 'sweeping-attack'}
+                  value={armed.maneuverTarget}
+                  onPick={(maneuverTarget) => setArmed({ ...armed, maneuverTarget })}
+                />
+              )}
+              {armed.option.elemental && (
+                <OptionalRow
+                  label="Elemental Attunement:"
+                  choices={armed.option.elemental}
+                  value={armed.elemental}
+                  onPick={(elemental) => setArmed({ ...armed, elemental: elemental as ElementalMove | null })}
+                />
+              )}
+              {armed.option.bash && armed.option.bash.length > 0 && (
+                <OptionalRow
+                  label="Shield Bash:"
+                  choices={armed.option.bash}
+                  value={armed.bash}
+                  onPick={(bash) => setArmed({ ...armed, bash: bash as Bash | null })}
+                />
+              )}
+              {armed.option.onHit && armed.option.onHit.length > 0 && (
+                <div className="turn-buttons" lang="en">
+                  <span className="hint" lang={currentLanguage()}>
+                    {t('İsabet ederse (Bonus Action):')}
+                  </span>
+                  <button
+                    type="button"
+                    className={`ghost small${armed.onHit === null ? ' armed' : ''}`}
+                    aria-pressed={armed.onHit === null}
+                    onClick={() => setArmed({ ...armed, onHit: null })}
+                  >
+                    <span lang={currentLanguage()}>{t('Yok')}</span>
+                  </button>
+                  {armed.option.onHit.flatMap((spell) => [
+                    ...(spell.free
+                      ? [
+                          <button
+                            key={`${spell.spell}:free`}
+                            type="button"
+                            className={`ghost small${armed.onHit?.option === spell && armed.onHit.slotLevel === null ? ' armed' : ''}`}
+                            aria-pressed={armed.onHit?.option === spell && armed.onHit.slotLevel === null}
+                            onClick={() => setArmed({ ...armed, onHit: { option: spell, slotLevel: null } })}
+                          >
+                            {spell.name}
+                            <small lang={currentLanguage()}>{t('Slot harcamadan')}</small>
+                          </button>,
+                        ]
+                      : []),
+                    ...spell.slotLevels.map((level) => (
+                      <button
+                        key={`${spell.spell}:${level}`}
+                        type="button"
+                        className={`ghost small${armed.onHit?.option === spell && armed.onHit.slotLevel === level ? ' armed' : ''}`}
+                        aria-pressed={armed.onHit?.option === spell && armed.onHit.slotLevel === level}
+                        onClick={() => setArmed({ ...armed, onHit: { option: spell, slotLevel: level } })}
+                      >
+                        {spell.name}
+                        <small>Lv {level} slot</small>
+                      </button>
+                    )),
+                  ])}
+                </div>
+              )}
+              {!wrap && <div className="turn-buttons">
+                {attackTargets(armed).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    className="small"
+                    disabled={disabled}
+                    onClick={() => attack(armed, target)}
+                  >
+                    {nameOf(target.id)}
+                    {target.longRange && <small lang="en">Long range · Disadvantage</small>}
+                  </button>
+                ))}
+              </div>}
+            </>
+          )}
+
+          {armed.kind === 'spell' && (
+            <SpellChoice
+              state={armed}
+              sorcery={options.metamagic ?? null}
+              nameOf={nameOf}
+              onMap={wrap !== undefined}
+              area={leap ? { choose: null, placed } : area && { choose: area.choose ?? null, placed }}
+              disabled={disabled}
+              onChange={setArmed}
+              onCast={(targets) => cast(armed, targets)}
+            />
+          )}
+
+          {armed.kind === 'feature' && (
+            <>
+              <span className="entry-who" lang="en">
+                {termName(featureKey(armed.option))}
+                {placeOf(armed.option) && ` · ${placeOf(armed.option)}`}
+              </span>
+              {armed.option.choices && armed.option.choices.length > 1 && (
+                <ChoiceRow
+                  choices={armed.option.choices}
+                  feature={armed.option.feature}
+                  value={armed.choice}
+                  onPick={(choice) => setArmed({ ...armed, choice, picked: targetsOf({ ...armed, choice }) ? armed.picked : [] })}
+                />
+              )}
+              {armed.option.feature === 'invoke-duplicity' && armed.choice === 'swap' && (
+                <span className="hint">{t('Oraya ışınlanırsın; illüzyon senin yerinde kalır.')}</span>
+              )}
+              {targetsOf(armed) && !runs(armed.option) && TARGET_HINTS[armed.option.feature] && (
+                <span className="hint">{TARGET_HINTS[armed.option.feature]}</span>
+              )}
+              {armed.option.feature === 'beasts-strike' && armed.option.maxTargets === 2 && (
+                <span className="hint">{t('İki vuruş yapar. Tek hedef seçersen ikisi de ona gider.')}</span>
+              )}
+              {!wrap && targetsOf(armed) && (
+                <PickList
+                  ids={targetsOf(armed) ?? []}
+                  picked={armed.picked}
+                  nameOf={nameOf}
+                  limit={armed.option.maxTargets ?? null}
+                  repeat={false}
+                  onChange={(picked) => setArmed({ ...armed, picked })}
+                />
+              )}
+              {armed.option.feature === 'lay-on-hands' && armed.choice === 'heal' && (
+                <label className="check-line">
+                  {t('Kaç HP:')}
+                  <input
+                    type="number"
+                    className="amount"
+                    min={1}
+                    max={armed.option.uses}
+                    value={armed.amount}
+                    placeholder={t('eksiği kadar')}
+                    onChange={(event) => setArmed({ ...armed, amount: event.target.value })}
+                  />
+                  <span className="hint">{t('Havuzda {uses} HP var.', { uses: armed.option.uses ?? 0 })}</span>
+                </label>
+              )}
+              <div className="turn-buttons">
+                <button
+                  type="button"
+                  className="small"
+                  disabled={
+                    disabled ||
+                    ((area !== null || leap !== null) && !placed) ||
+                    (area === null && armed.option.maxTargets !== undefined && !optionalTarget(armed.option) && armed.picked.length === 0)
+                  }
+                  onClick={() => useFeature(armed, armed.picked)}
+                >
+                  {t('Kullan')}
+                </button>
+              </div>
+            </>
+          )}
+
+          {wrap && controls.range && (
+            <span>
+              {t('Menzil:')} <b>{controls.range.near}{controls.range.far && controls.range.far > controls.range.near && ` / ${controls.range.far}`} ft</b>
+            </span>
+          )}
+          {rolls && <RollLines rolls={rolls} />}
+          {area && (
+            <span className="area-note" role="status">
+              <b lang="en">{SHAPE_NAMES[area.shape.kind](area.shape)}</b>
+              {lying?.outside ? (
+                <span className="hint">{t('Burası menzilin dışında ya da görünmüyor.')}</span>
+              ) : !shown || (askedOf(area.shape).length === 2 && !isPlaced(area.shape, shown)) ? (
+                <span className="hint">{askedOf(area.shape).length === 2 ? t('Duvarın başlayacağı kareyi, sonra uzanacağı yönü haritadan seç.') : askedOf(area.shape)[0] === 'toward' ? t('Yönünü haritadan seç.') : t('Yerini haritadan seç.')}</span>
+              ) : (
+                <>
+                  {(caught.length === 0 || caught.length > friends.length) && (
+                    <span>
+                      {caught.length > 0
+                        ? tx('İçinde: {names}', { names: <b>{caught.filter((one) => !friends.includes(one)).map(({ name }) => name).join(', ')}</b> })
+                        : t('İçinde kimse yok.')}
+                    </span>
+                  )}
+                  {shielded.size > 0 && (
+                    <span>{tx('{feature} korur: {names}', { feature: <span lang="en">Sculpt Spells</span>, names: <b>{friends.filter(({ id }) => shielded.has(id)).map(({ name }) => name).join(', ')}</b> })}</span>
+                  )}
+                  {endangered.length > 0 && <span className="area-danger">⚠ {tx('Dostların da içinde: {names}', { names: <b>{endangered.map(({ name }) => name).join(', ')}</b> })}</span>}
+                  {area.choose !== undefined && placed && <span className="hint">{t('En çok {limit} hedef işaretle ({picked}/{limit}).', { limit: area.choose, picked: 'picked' in armed ? armed.picked.length : 0 })}</span>}
+                </>
+              )}
+              {placed && area.choose !== undefined && askedOf(area.shape).length > 0 && (
+                <button type="button" className="ghost small" onClick={() => setSpot(null)}>
+                  {t('Yerini değiştir')}
+                </button>
+              )}
+            </span>
+          )}
+          {leap && (
+            <span className="hint">
+              {leapSquares.length === 0
+                ? t('Uygun bir kare yok.')
+                : ghostly
+                  ? landing ? t('Aynı kareye bir daha tıklarsan illüzyon orada belirir.') : t('İllüzyonun duracağı kareyi haritadan seç.')
+                  : landing ? t('Aynı kareye bir daha tıklarsan ışınlanırsın.') : t('Işınlanacağın kareyi haritadan seç.')}
+            </span>
+          )}
+          {wrap && aiming && (
+            <span className="hint">
+              {aims.length > 0 ? t('Hedefi haritadan ya da hamle sırasından seç.') : t('Menzilde hedef yok.')}
+              {'picked' in armed && armed.picked.length > 0 && ` ${t('Seçilen: {names}', { names: tally(armed.picked, nameOf) })}`}
+            </span>
+          )}
+          <button type="button" className="ghost small turn-cancel" onClick={() => setArmed(null)}>
+            {t('Vazgeç')}
+          </button>
+        </div>
+      )}
+
+      <div className="turn-group">
+        <h5>{t('Hareket')}</h5>
+        <div className="turn-buttons">
+          {goal && goalCost && (
+            <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
+              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{t('Buraya yürü')}</ButtonName>
+              <small>{goalCost} ft</small>
+            </button>
+          )}
+          {wrap && steps.length > 0 && !goal && !armed && <span className="hint">{t('Gideceğin kareyi haritadan seç.')}</span>}
+          {options.canStand && (
+            <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>
+              <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
+            </button>
+          )}
+          {steps.length === 0 && !options.canStand && (
+            <span className="hint">{t('Hareket kalmadı.')}</span>
+          )}
+        </div>
+      </div>
+
+      <div className="turn-group turn-last">
+        <div className="turn-buttons" lang="en">
+          {options.standardActions.map((entry) => (
+            <button
+              key={`${entry.action}:${entry.bonus}:${entry.haste === true}`}
+              type="button"
+              className="ghost small"
+              disabled={disabled}
+              onClick={() =>
+                run({
+                  type: 'action',
+                  actorId,
+                  action: entry.action,
+                  ...(entry.bonus ? { bonus: true } : {}),
+                  ...(entry.haste ? { haste: true } : {}),
+                })
+              }
+            >
+              <ButtonName icon={ACTION_ICONS[entry.action]} cost={entry.bonus ? 'bonus' : 'action'}>{termName(entry.action)}</ButtonName>
+              {entry.haste && <small>Haste</small>}
+            </button>
+          ))}
+          {options.help && (
+            <button
+              type="button"
+              className={`ghost small${armed?.kind === 'help' ? ' armed' : ''}`}
+              disabled={disabled}
+              onClick={() => setArmed(armed?.kind === 'help' ? null : { kind: 'help', option: { targets: options.help ?? [] } })}
+            >
+              <ButtonName icon={ACTION_ICONS.help} cost="action">Help</ButtonName>
+            </button>
+          )}
+          {options.escapes?.map((hold) => (
+            <button key={hold} type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'escape', actorId, from: hold })}>
+              <ButtonName icon={HOLD_ICONS[hold]} cost="action">{HOLDS[hold].name}</ButtonName>
+              <small lang={currentLanguage()}>{HOLDS[hold].note}</small>
+            </button>
+          ))}
+        </div>
+        <button type="button" disabled={disabled} onClick={() => run({ type: 'end_turn', actorId })}>
+          {t('Turu bitir')}
+        </button>
+      </div>
+    </div>
+  );
+  return wrap
+    ? wrap(
+        controls,
+        <section className="combat" aria-label={t('Savaş')}>
+          {turn}
+        </section>,
+      )
+    : turn;
+}
+
+function ChoiceRow(props: { choices: readonly string[]; feature?: string; value: string | null; onPick: (choice: string) => void }) {
+  const { choices, feature, value, onPick } = props;
+  return (
+    <div className="turn-buttons" lang="en">
+      {choices.map((choice) => (
+        <button
+          key={choice}
+          type="button"
+          className={`ghost small${value === choice ? ' armed' : ''}`}
+          aria-pressed={value === choice}
+          onClick={() => onPick(choice)}
+        >
+          {choiceName(choice, feature)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A row where picking nothing is a choice of its own. */
+function OptionalRow(props: {
+  label: string;
+  choices: readonly string[];
+  /** Names the choices when they are creatures and not rules terms. */
+  nameOf?: (id: string) => string;
+  /** One must be picked, so "none" is not offered. */
+  required?: boolean;
+  value: string | null;
+  onPick: (choice: string | null) => void;
+}) {
+  const { label, choices, nameOf = choiceName, required, value, onPick } = props;
+  return (
+    <div className="turn-buttons" lang="en">
+      <span className="hint">{label}</span>
+      {!required && (
+        <button type="button" className={`ghost small${value === null ? ' armed' : ''}`} aria-pressed={value === null} onClick={() => onPick(null)}>
+          <span lang={currentLanguage()}>{t('Yok')}</span>
+        </button>
+      )}
+      {choices.map((choice) => (
+        <button
+          key={choice}
+          type="button"
+          className={`ghost small${value === choice ? ' armed' : ''}`}
+          aria-pressed={value === choice}
+          onClick={() => onPick(choice)}
+        >
+          {nameOf(choice)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Lets the player mark targets: a toggle each, or a counter when one creature can be named several times. */
+function PickList(props: {
+  ids: readonly string[];
+  picked: string[];
+  nameOf: (id: string) => string;
+  limit: number | null;
+  repeat: boolean;
+  onChange: (picked: string[]) => void;
+}) {
+  const { ids, picked, nameOf, limit, repeat, onChange } = props;
+  const full = limit !== null && limit > 1 && picked.length >= limit;
+  return (
+    <div className="turn-buttons">
+      {ids.map((id) => {
+        const count = picked.filter((entry) => entry === id).length;
+        // With one target, another pick replaces it.
+        const add = () => onChange(limit === 1 ? [id] : [...picked, id]);
+        const removeOne = () => {
+          const index = picked.lastIndexOf(id);
+          onChange(picked.filter((_, position) => position !== index));
+        };
+        if (repeat) {
+          return (
+            <span key={id} className="counter">
+              <button type="button" className="ghost small" disabled={count === 0} onClick={removeOne} aria-label={t('{id}: azalt', { id: nameOf(id) })}>
+                −
+              </button>
+              <span>
+                {nameOf(id)} × {count}
+              </span>
+              <button type="button" className="ghost small" disabled={full} onClick={add} aria-label={t('{id}: artır', { id: nameOf(id) })}>
+                +
+              </button>
+            </span>
+          );
+        }
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`ghost small${count > 0 ? ' armed' : ''}`}
+            aria-pressed={count > 0}
+            disabled={count === 0 && full}
+            onClick={count > 0 ? removeOne : add}
+          >
+            {nameOf(id)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Metamagic for the spell being cast, as far as the points and the server's limit go. */
+function MetamagicRow(props: {
+  state: Extract<Armed, { kind: 'spell' }>;
+  offered: readonly Metamagic[];
+  sorcery: SorceryOptions;
+  onChange: (change: Pick<Extract<Armed, { kind: 'spell' }>, 'metamagic' | 'transmute'>) => void;
+}) {
+  const { state, offered, sorcery, onChange } = props;
+  const costOf = (id: Metamagic) => sorcery.costs[id] ?? 0;
+  const spent = state.metamagic.reduce((total, id) => total + costOf(id), 0);
+  const counted = state.metamagic.filter((id) => !JOINING_METAMAGIC.includes(id)).length;
+  return (
+    <>
+      <div className="turn-buttons" lang="en">
+        <span className="hint">
+          {t('Metamagic ({points} Sorcery Point kalır):', { points: sorcery.points - spent })}
+        </span>
+        {offered.map((id) => {
+          const picked = state.metamagic.includes(id);
+          const blocked = spent + costOf(id) > sorcery.points || (!JOINING_METAMAGIC.includes(id) && counted >= sorcery.limit);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`ghost small${picked ? ' armed' : ''}`}
+              aria-pressed={picked}
+              disabled={picked ? state.option.quickenedOnly === true && id === 'quickened-spell' : blocked}
+              onClick={() =>
+                onChange({
+                  metamagic: picked ? state.metamagic.filter((other) => other !== id) : [...state.metamagic, id],
+                  transmute: id === 'transmuted-spell' ? null : state.transmute,
+                })
+              }
+            >
+              {termName(id)}
+              <small>{costOf(id)}</small>
+            </button>
+          );
+        })}
+      </div>
+      {state.metamagic.includes('transmuted-spell') && (
+        <div className="turn-buttons">
+          <span className="hint">{t('Yeni hasar türü:')}</span>
+          <ChoiceRow
+            choices={sorcery.transmute}
+            value={state.transmute}
+            onPick={(type) => onChange({ metamagic: state.metamagic, transmute: type as SorceryOptions['transmute'][number] })}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Whom a spell can be aimed at; Distant Spell reaches further. */
+const spellTargets = ({ option, metamagic }: Extract<Armed, { kind: 'spell' }>): readonly string[] =>
+  (metamagic.includes('distant-spell') && option.distantTargets) || option.targets;
+
+function SpellChoice(props: {
+  state: Extract<Armed, { kind: 'spell' }>;
+  /** Sorcery Points and what they can do; null for everyone but Sorcerers. */
+  sorcery: SorceryOptions | null;
+  nameOf: (id: string) => string;
+  /** Targets are chosen on the map and not here. */
+  onMap: boolean;
+  /** For a spell that fills an area of the map: how many of those inside may be chosen, and whether it lies somewhere yet. */
+  area: { choose: number | null; placed: boolean } | null;
+  disabled: boolean;
+  onChange: (state: Armed) => void;
+  onCast: (targets: string[]) => void;
+}) {
+  const { state, sorcery, nameOf, onMap, area, disabled, onChange, onCast } = props;
+  const { option } = state;
+  const limit = spellTargetLimit(state);
+  const single = limit === 1;
+  const self = limit === 0;
+  const targets = spellTargets(state);
+  const ready = !state.metamagic.includes('transmuted-spell') || state.transmute !== null;
+
+
+  return (
+    <>
+      <span className="entry-who" lang="en">
+        {option.name}
+      </span>
+      {option.narrative && <p className="hint">{t('Bu büyünün sonucuna GM karar verir.')}</p>}
+      {option.level > 0 && (option.slotLevels.length > 0 || option.free) && (
+        <div className="turn-buttons" lang="en">
+          {option.free && (
+            <button
+              type="button"
+              className={`ghost small${state.slotLevel === null ? ' armed' : ''}`}
+              aria-pressed={state.slotLevel === null}
+              onClick={() => onChange({ ...state, slotLevel: null, picked: [] })}
+            >
+              {t('Slot harcamadan')}
+            </button>
+          )}
+          {option.slotLevels.map((level) => (
+            <button
+              key={level}
+              type="button"
+              className={`ghost small${state.slotLevel === level ? ' armed' : ''}`}
+              aria-pressed={state.slotLevel === level}
+              onClick={() => onChange({ ...state, slotLevel: level, picked: [] })}
+            >
+              Lv {level} slot
+            </button>
+          ))}
+        </div>
+      )}
+      {option.choices && (
+        <>
+          {SPELL_CHOICE_HINTS[option.spell] && <span className="hint">{SPELL_CHOICE_HINTS[option.spell]}</span>}
+          <ChoiceRow choices={option.choices} value={state.choice} onPick={(choice) => onChange({ ...state, choice })} />
+        </>
+      )}
+      {option.metamagic && sorcery && (
+        <MetamagicRow
+          state={state}
+          offered={option.metamagic}
+          sorcery={sorcery}
+          onChange={(change) => onChange({ ...state, ...change, picked: [] })}
+        />
+      )}
+      {area ? (
+        <div className="turn-buttons">
+          <button type="button" className="small" disabled={disabled || !ready || !area.placed || (area.choose !== null && state.picked.length === 0)} onClick={() => onCast(area.choose === null ? [] : state.picked)}>
+            {t('Büyüyü yap')}
+          </button>
+        </div>
+      ) : self ? (
+        <div className="turn-buttons">
+          <button type="button" className="small" disabled={disabled || !ready} onClick={() => onCast([])}>
+            {t('Büyüyü yap')}
+          </button>
+        </div>
+      ) : single ? !onMap && (
+        <div className="turn-buttons">
+          {targets.length === 0 && <span className="hint">{t('Menzilde hedef yok.')}</span>}
+          {targets.map((id) => (
+            <button key={id} type="button" className="small" disabled={disabled || !ready} onClick={() => onCast([id])}>
+              {nameOf(id)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <p className="hint">
+            {limit === null ? t('Hedefleri işaretle.') : t('En çok {limit} hedef işaretle ({picked}/{limit}).', { limit, picked: state.picked.length })}
+          </p>
+          {!onMap && <PickList
+            ids={targets}
+            picked={state.picked}
+            nameOf={nameOf}
+            limit={limit}
+            repeat={canRepeat(option)}
+            onChange={(picked) => onChange({ ...state, picked })}
+          />}
+          <div className="turn-buttons">
+            <button type="button" className="small" disabled={disabled || !ready || (option.target?.type === 'creatures' && state.picked.length === 0)} onClick={() => onCast(state.picked)}>
+              {t('Büyüyü yap')}
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

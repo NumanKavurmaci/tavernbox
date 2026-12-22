@@ -1,0 +1,480 @@
+[
+  {
+    "index": "toll-the-dead",
+    "name": "Toll the Dead",
+    "level": 0,
+    "school": {
+      "index": "necromancy",
+      "name": "Necromancy",
+      "url": "/api/2024/magic-schools/necromancy"
+    },
+    "classes": [
+      {
+        "index": "cleric",
+        "name": "Cleric",
+        "url": "/api/2024/classes/cleric"
+      },
+      {
+        "index": "warlock",
+        "name": "Warlock",
+        "url": "/api/2024/classes/warlock"
+      },
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "60 feet",
+    "components": [
+      "V",
+      "S"
+    ],
+    "duration": "Instantaneous",
+    "concentration": false,
+    "damage": {
+      "damage_type": {
+        "index": "necrotic",
+        "name": "Necrotic",
+        "url": "/api/2024/damage-types/necrotic"
+      },
+      "damage_at_character_level": {
+        "1": "1d8",
+        "5": "2d8",
+        "11": "3d8",
+        "17": "4d8"
+      }
+    },
+    "dc": {
+      "dc_type": {
+        "index": "wis",
+        "name": "WIS",
+        "url": "/api/2024/ability-scores/wis"
+      },
+      "dc_success": "none"
+    },
+    "description": "A mournful bell sounds around one creature you can see within range; it is audible within 10 feet of the target. The target makes a Wisdom saving throw, taking 1d8 Necrotic damage on a failure, or 1d12 Necrotic damage instead if it is missing any of its Hit Points.\n  Cantrip Upgrade. The damage increases by one die when you reach levels 5 (2d8 or 2d12), 11 (3d8 or 3d12), and 17 (4d8 or 4d12)."
+  },
+  {
+    "index": "word-of-radiance",
+    "name": "Word of Radiance",
+    "level": 0,
+    "school": {
+      "index": "evocation",
+      "name": "Evocation",
+      "url": "/api/2024/magic-schools/evocation"
+    },
+    "classes": [
+      {
+        "index": "cleric",
+        "name": "Cleric",
+        "url": "/api/2024/classes/cleric"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "Self",
+    "components": [
+      "V",
+      "M"
+    ],
+    "material": "a sunburst token",
+    "duration": "Instantaneous",
+    "concentration": false,
+    "damage": {
+      "damage_type": {
+        "index": "radiant",
+        "name": "Radiant",
+        "url": "/api/2024/damage-types/radiant"
+      },
+      "damage_at_character_level": {
+        "1": "1d6",
+        "5": "2d6",
+        "11": "3d6",
+        "17": "4d6"
+      }
+    },
+    "dc": {
+      "dc_type": {
+        "index": "con",
+        "name": "CON",
+        "url": "/api/2024/ability-scores/con"
+      },
+      "dc_success": "none"
+    },
+    "area_of_effect": {
+      "type": "emanation",
+      "size": 5
+    },
+    "description": "Searing light bursts from you in a 5-foot Emanation. Each creature of your choice that you can see in the area makes a Constitution saving throw and takes 1d6 Radiant damage on a failure.\n  Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."
+  },
+  {
+    "index": "beast-sense",
+    "name": "Beast Sense",
+    "level": 2,
+    "school": {
+      "index": "divination",
+      "name": "Divination",
+      "url": "/api/2024/magic-schools/divination"
+    },
+    "classes": [
+      {
+        "index": "druid",
+        "name": "Druid",
+        "url": "/api/2024/classes/druid"
+      },
+      {
+        "index": "ranger",
+        "name": "Ranger",
+        "url": "/api/2024/classes/ranger"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": true,
+    "range": "Touch",
+    "components": [
+      "S"
+    ],
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You touch a willing Beast. For the duration you can perceive through its senses as well as your own, and you benefit from any special senses it has."
+  },
+  {
+    "index": "summon-beast",
+    "name": "Summon Beast",
+    "level": 2,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "druid",
+        "name": "Druid",
+        "url": "/api/2024/classes/druid"
+      },
+      {
+        "index": "ranger",
+        "name": "Ranger",
+        "url": "/api/2024/classes/ranger"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "90 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a feather, tuft of fur and fish tail inside a gilded acorn worth 200+ GP",
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You call forth a bestial spirit in an unoccupied space you can see within range. Choose Air, Land or Water; the choice sets details of its Bestial Spirit stat block. It is an ally to you and your allies, shares your Initiative count and takes its turn right after yours. It obeys your verbal commands (no action required by you); without any it takes the Dodge action and uses its movement to avoid danger. It disappears when it drops to 0 Hit Points or when the spell ends.",
+    "higher_level": "Use the spell slot's level for the spell's level in the stat block.\nBestial Spirit, Small Beast. AC 11 + the spell's level. HP 20 (Air) or 30 (Land and Water) + 5 for each spell level above 2. Speed 30 ft.; Climb 30 ft. (Land), Fly 60 ft. (Air), Swim 30 ft. (Water). Str 18, Dex 11, Con 16, Int 4, Wis 14, Cha 5. Darkvision 60 ft. Flyby (Air): no Opportunity Attacks when it flies out of reach. Pack Tactics (Land and Water): Advantage on attack rolls against a creature if an ally is within 5 feet of it. Water Breathing (Water): breathes only underwater. Multiattack: a number of attacks equal to half the spell's level (round down). Attack rolls use your spell attack modifier. Rend: melee, reach 5 ft., 1d8 + 4 + the spell's level Piercing damage."
+  },
+  {
+    "index": "crusaders-mantle",
+    "name": "Crusader's Mantle",
+    "level": 3,
+    "school": {
+      "index": "evocation",
+      "name": "Evocation",
+      "url": "/api/2024/magic-schools/evocation"
+    },
+    "classes": [
+      {
+        "index": "paladin",
+        "name": "Paladin",
+        "url": "/api/2024/classes/paladin"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "Self",
+    "components": [
+      "V"
+    ],
+    "duration": "up to 1 minute",
+    "concentration": true,
+    "area_of_effect": {
+      "type": "emanation",
+      "size": 30
+    },
+    "description": "A magical aura surrounds you in a 30-foot Emanation. While in it, you and your allies each deal an extra 1d4 Radiant damage when hitting with a weapon or an Unarmed Strike."
+  },
+  {
+    "index": "hunger-of-hadar",
+    "name": "Hunger of Hadar",
+    "level": 3,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "warlock",
+        "name": "Warlock",
+        "url": "/api/2024/classes/warlock"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "150 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a pickled tentacle",
+    "duration": "up to 1 minute",
+    "concentration": true,
+    "damage": {
+      "damage_type": {
+        "index": "cold",
+        "name": "Cold",
+        "url": "/api/2024/damage-types/cold"
+      },
+      "damage_at_slot_level": {
+        "3": "2d6",
+        "4": "3d6",
+        "5": "4d6",
+        "6": "5d6",
+        "7": "6d6",
+        "8": "7d6",
+        "9": "8d6"
+      }
+    },
+    "area_of_effect": {
+      "type": "sphere",
+      "size": 20
+    },
+    "description": "You open a gateway to the Far Realm in a 20-foot-radius Sphere of Darkness centred on a point within range. The area is Difficult Terrain, no light can illuminate it, whispers and slurping can be heard up to 30 feet away, and creatures fully inside have the Blinded condition. A creature that starts its turn there takes 2d6 Cold damage. A creature that ends its turn there makes a Dexterity saving throw or takes 2d6 Acid damage.",
+    "higher_level": "The Cold or the Acid damage (your choice) increases by 1d6 for each spell slot level above 3."
+  },
+  {
+    "index": "summon-fey",
+    "name": "Summon Fey",
+    "level": 3,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "druid",
+        "name": "Druid",
+        "url": "/api/2024/classes/druid"
+      },
+      {
+        "index": "ranger",
+        "name": "Ranger",
+        "url": "/api/2024/classes/ranger"
+      },
+      {
+        "index": "warlock",
+        "name": "Warlock",
+        "url": "/api/2024/classes/warlock"
+      },
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "90 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a gilded flower worth 300+ GP",
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You call forth a Fey spirit in an unoccupied space you can see within range. Choose a mood: Fuming, Mirthful or Tricksy; it sets a detail of its Fey Spirit stat block. It is an ally to you and your allies, shares your Initiative count and takes its turn right after yours. It obeys your verbal commands (no action required by you); without any it takes the Dodge action and uses its movement to avoid danger. It disappears when it drops to 0 Hit Points or when the spell ends.",
+    "higher_level": "Use the spell slot's level for the spell's level in the stat block.\nFey Spirit, Small Fey. AC 12 + the spell's level. HP 30 + 10 for each spell level above 3. Speed 30 ft., Fly 30 ft. Str 13, Dex 16, Con 14, Int 14, Wis 11, Cha 16. Immune to Charmed. Darkvision 60 ft. Multiattack: a number of attacks equal to half the spell's level (round down). Attack rolls use your spell attack modifier. Fey Blade: melee, reach 5 ft., 2d6 + 3 + the spell's level Force damage. Fey Step (Bonus Action): it teleports up to 30 feet to a space it can see, then one effect by mood. Fuming: Advantage on its next attack roll before the end of this turn. Mirthful: one creature within 10 feet of it makes a Wisdom saving throw against your spell save DC or is Charmed by you and the spirit for 1 minute or until it takes damage. Tricksy: it fills a 10-foot Cube within 5 feet of it with magical Darkness until the end of its next turn."
+  },
+  {
+    "index": "fount-of-moonlight",
+    "name": "Fount of Moonlight",
+    "level": 4,
+    "school": {
+      "index": "evocation",
+      "name": "Evocation",
+      "url": "/api/2024/magic-schools/evocation"
+    },
+    "classes": [
+      {
+        "index": "bard",
+        "name": "Bard",
+        "url": "/api/2024/classes/bard"
+      },
+      {
+        "index": "druid",
+        "name": "Druid",
+        "url": "/api/2024/classes/druid"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "Self",
+    "components": [
+      "V",
+      "S"
+    ],
+    "duration": "up to 10 minutes",
+    "concentration": true,
+    "description": "A cool light wreathes you, shedding Bright Light in a 20-foot radius and Dim Light 20 feet beyond. Until the spell ends you have Resistance to Radiant damage and your melee attacks deal an extra 2d6 Radiant damage on a hit. Right after you take damage from a creature you can see within 60 feet, you can take a Reaction to make it attempt a Constitution saving throw; on a failure it has the Blinded condition until the end of your next turn."
+  },
+  {
+    "index": "summon-aberration",
+    "name": "Summon Aberration",
+    "level": 4,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "warlock",
+        "name": "Warlock",
+        "url": "/api/2024/classes/warlock"
+      },
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "90 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a pickled tentacle and an eyeball in a platinum-inlaid vial worth 400+ GP",
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You call forth an aberrant spirit in an unoccupied space you can see within range. Choose Beholderkin, Mind Flayer or Slaad; the choice sets details of its Aberrant Spirit stat block. It is an ally to you and your allies, shares your Initiative count and takes its turn right after yours. It obeys your verbal commands (no action required by you); without any it takes the Dodge action and uses its movement to avoid danger. It disappears when it drops to 0 Hit Points or when the spell ends.",
+    "higher_level": "Use the spell slot's level for the spell's level in the stat block.\nAberrant Spirit, Medium Aberration. AC 11 + the spell's level. HP 40 + 10 for each spell level above 4. Speed 30 ft.; Fly 30 ft. and hover (Beholderkin). Str 16, Dex 10, Con 15, Int 16, Wis 10, Cha 6. Immune to Psychic damage. Darkvision 60 ft. Regeneration (Slaad): regains 5 Hit Points at the start of its turn if it has at least 1. Whispering Aura (Mind Flayer): at the start of its turn, each creature other than you within 5 feet makes a Wisdom saving throw against your spell save DC or takes 2d6 Psychic damage. Multiattack: a number of attacks equal to half the spell's level (round down). Attack rolls use your spell attack modifier. Claw (Slaad): melee, reach 5 ft., 1d10 + 3 + the spell's level Slashing damage, and the target can't regain Hit Points until the start of the spirit's next turn. Eye Ray (Beholderkin): ranged, 150 ft., 1d8 + 3 + the spell's level Psychic damage. Psychic Slam (Mind Flayer): melee, reach 5 ft., 1d8 + 3 + the spell's level Psychic damage."
+  },
+  {
+    "index": "summon-construct",
+    "name": "Summon Construct",
+    "level": 4,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "90 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a lockbox worth 400+ GP",
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You call forth the spirit of a Construct in an unoccupied space you can see within range. Choose Clay, Metal or Stone; the choice sets details of its Construct Spirit stat block. It is an ally to you and your allies, shares your Initiative count and takes its turn right after yours. It obeys your verbal commands (no action required by you); without any it takes the Dodge action and uses its movement to avoid danger. It disappears when it drops to 0 Hit Points or when the spell ends.",
+    "higher_level": "Use the spell slot's level for the spell's level in the stat block.\nConstruct Spirit, Medium Construct. AC 13 + the spell's level. HP 40 + 15 for each spell level above 4. Speed 30 ft. Str 18, Dex 10, Con 18, Int 14, Wis 11, Cha 5. Resistance to Poison damage; immune to Charmed, Exhaustion, Frightened, Paralyzed and Poisoned. Darkvision 60 ft. Heated Body (Metal): a creature that hits it with a melee attack or starts its turn grappling it takes 1d10 Fire damage. Stony Lethargy (Stone): a creature it can see that starts its turn within 10 feet makes a Wisdom saving throw against your spell save DC or can't make Opportunity Attacks and has its Speed halved until the start of its next turn. Berserk Lashing (Clay, Reaction): when a creature damages it, it makes a Slam against that creature if possible, or moves up to half its Speed toward it without provoking Opportunity Attacks. Multiattack: a number of attacks equal to half the spell's level (round down). Attack rolls use your spell attack modifier. Slam: melee, reach 5 ft., 1d8 + 4 + the spell's level Bludgeoning damage."
+  },
+  {
+    "index": "steel-wind-strike",
+    "name": "Steel Wind Strike",
+    "level": 5,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "ranger",
+        "name": "Ranger",
+        "url": "/api/2024/classes/ranger"
+      },
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "30 feet",
+    "components": [
+      "S",
+      "M"
+    ],
+    "material": "a melee weapon worth 1+ SP",
+    "duration": "Instantaneous",
+    "concentration": false,
+    "attack_type": "melee",
+    "damage": {
+      "damage_type": {
+        "index": "force",
+        "name": "Force",
+        "url": "/api/2024/damage-types/force"
+      },
+      "damage_at_slot_level": {
+        "5": "6d10"
+      }
+    },
+    "description": "You flourish the weapon used in the casting and vanish to strike like the wind. Choose up to five creatures you can see within range and make a melee spell attack against each; a hit deals 6d10 Force damage. You then teleport to an unoccupied space you can see within 5 feet of one of the targets."
+  },
+  {
+    "index": "summon-celestial",
+    "name": "Summon Celestial",
+    "level": 5,
+    "school": {
+      "index": "conjuration",
+      "name": "Conjuration",
+      "url": "/api/2024/magic-schools/conjuration"
+    },
+    "classes": [
+      {
+        "index": "cleric",
+        "name": "Cleric",
+        "url": "/api/2024/classes/cleric"
+      },
+      {
+        "index": "paladin",
+        "name": "Paladin",
+        "url": "/api/2024/classes/paladin"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "90 feet",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a reliquary worth 500+ GP",
+    "duration": "up to 1 hour",
+    "concentration": true,
+    "description": "You call forth a Celestial spirit in angelic form in an unoccupied space you can see within range. Choose Avenger or Defender; the choice sets its attack in the Celestial Spirit stat block. It is an ally to you and your allies, shares your Initiative count and takes its turn right after yours. It obeys your verbal commands (no action required by you); without any it takes the Dodge action and uses its movement to avoid danger. It disappears when it drops to 0 Hit Points or when the spell ends.",
+    "higher_level": "Use the spell slot's level for the spell's level in the stat block.\nCelestial Spirit, Large Celestial. AC 11 + the spell's level, + 2 more for a Defender. HP 40 + 10 for each spell level above 5. Speed 30 ft., Fly 40 ft. Str 16, Dex 14, Con 16, Int 10, Wis 14, Cha 16. Resistance to Radiant damage; immune to Charmed and Frightened. Darkvision 60 ft. Multiattack: a number of attacks equal to half the spell's level (round down). Attack rolls use your spell attack modifier. Radiant Bow (Avenger): ranged, 600 ft., 2d6 + 2 + the spell's level Radiant damage. Radiant Mace (Defender): melee, reach 5 ft., 1d10 + 3 + the spell's level Radiant damage, and the spirit can give 1d10 Temporary Hit Points to itself or a creature it can see within 10 feet of the target. Healing Touch (1/Day): it touches another creature, which regains 2d8 + the spell's level Hit Points."
+  }
+]
