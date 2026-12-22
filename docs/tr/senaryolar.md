@@ -1,0 +1,132 @@
+# Senaryolar (`packages/scenarios`)
+
+[English](../en/scenarios.md) · **Türkçe**
+
+Oyunun özgün içeriği: dünya çerçevesi, senaryolar ve hazır karakterler. Asıl metin Türkçedir, D&D terimleri (Stealth, DC, Long Rest, sea hag) onda da İngilizce kalır; her metnin İngilizcesi `data/en/` içindedir. Anahtarlar, kimlikler ve SRD indeksleri İngilizcedir.
+
+Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
+
+## İçindekiler
+
+| Yol | Ne var |
+| --- | --- |
+| `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
+| `data/scenarios/*.json` | On altı bağımsız senaryo, seviye 1'den 12'ye (aşağıdaki tablolar) |
+| `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü ve bölge sırasıyla ne olduğu; metin içermez |
+| `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
+| `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
+| `src/schema.ts` | Senaryo dosyasının biçimi (zod) |
+
+## Senaryolar
+
+Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olmak gerekmez ve bir senaryodaki kararlar ötekini etkilemez. Ortak olan yalnızca dünya ve karakterdir: karakter seviyesi, eşyaları ve altınıyla bir sonrakine geçer.
+
+| Dosya | Ad | Seviye | Süre |
+| --- | --- | --- | --- |
+| `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 2 saat |
+| `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 75 dk |
+| `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 90 dk |
+| `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 100 dk |
+| `batik-can` | Batık Çan | 4-5 | 110 dk |
+| `ayaz-gecidi` | Ayaz Geçidi | 5-6 | 110 dk |
+| `koru-mahkemesi` | Koru Mahkemesi | 6-7 | 2 saat |
+| `kurucularin-mahzeni` | Kurucuların Mahzeni | 7-8 | 2 saat |
+| `firtinanin-adi` | Fırtınanın Adı | 8-9 | 2 saat |
+| `demirin-bedeli` | Demirin Bedeli | 9-10 | 130 dk |
+| `boguk-sehir` | Boğuk Şehir | 10-11 | 130 dk |
+| `adsiz-derin` | Adsız Derin (final) | 11-12 | 150 dk |
+
+Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:
+
+| Dosya | Ad | Seviye | Süre | Genişlik |
+| --- | --- | --- | --- | --- |
+| `kirk-gun` | Kırk Gün | 1-5 | 18 saat | 5 bölge, 13 yer |
+| `dort-vergi` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
+| `susmayan-oluler` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
+| `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
+
+Karakterin taşınması için iki kural testle korunur:
+
+- Bir senaryonun XP ödüllerinin toplamı, o senaryonun seviye aralığındaki en pahalı seviye atlamasını karşılar. Senaryoyu bitiren karakter en az bir seviye yükselmiş çıkar. Bölgeli bir senaryonun ödülleri karakteri aralığın başından sonuna taşır. `openWorld` senaryoları bunun dışındadır: orada XP'nin çoğunu GM verir (`milestoneXp`).
+- 1'den 12'ye her seviyede oynanabilecek en az bir senaryo vardır ve 1. seviye bir karakter, hiçbir senaryoyu tekrar etmeden 12. seviyeye ulaşır.
+
+`suggestScenarios({ level, completed })` bir karakterin o seviyede oynayabileceği senaryoları verir; karakterin seviyesinde başlayan senaryo başta gelir.
+
+## Senaryo bir durumdur, senaryo metni değil
+
+Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
+
+- `premise`: gerçekte ne olup bittiği (yalnızca GM bilir).
+- `factions` ve `npcs`: kim ne istiyor, neyden korkuyor, neyi saklıyor, neye razı olur.
+- `locations`: yerler, içlerindeki şeyler, çıkışlar ve engeller. Her yerin bir `scene` etiketi vardır (`SCENE_TAGS`): arayüz arka plan görselini buna göre seçer, etiket hikâye hakkında bir şey söylemez.
+- `clues`: ipuçları. Her ipucu en az iki yerde bulunabilir; kaçan bir zar hikâyeyi durdurmaz.
+- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler.
+- `clocks`: oyuncular oyalanırsa adım adım ne olacağı.
+- `flags`: senaryo içinde gerçekleşince kaydedilecek gerçekler. Başka senaryolar bunlara bakmaz.
+- `endings`: en az üç son. Hiçbiri "doğru" son değildir.
+- `rewards`: XP, GP ve SRD eşyaları.
+
+## Bölgeler ve açık dünya
+
+- `regions`: uzun senaryoda her yer tam bir bölgeye aittir. Bölgenin kendi seviye aralığı ve durumu vardır. GM notu yalnızca grubun bulunduğu bölgeyi ayrıntılı verir, ötekileri bir cümleyle; not bu yüzden kısa bir senaryonunkinden uzun olmaz.
+- Dövüşler bulundukları bölgenin seviyelerine göre dengelenir. Farklıysa karşılaşmaya `levels` yazılır (`encounterLevels`).
+- `rewards[].region`: ödül hangi bölgeye ait. Yazılmazsa her bölgede görünür.
+- `openWorld`: GM'in yeni yer kurarken izleyeceği ilkeler, yer başına cevaplayacağı sorular (`steps`) ve seviyeye göre canavar paletleri. Yazılı yerler başlangıçtır.
+- **Kayıt** (`src/chronicle.ts`): GM'in uydurduğu yerler, kişiler, gruplar ve açık konular `ChronicleEntry` olarak tutulur, yoksa sohbet geçmişi kısalınca unutulurlar. `recordEntry` ekler ya da günceller, `findPlace` yazılı ve uydurulmuş yerleri birlikte arar, `renderChronicle` GM'e verilecek metni üretir.
+
+## Yazım kuralları
+
+Rehberin tamamı: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). Yeni metin ona göre yazılır. Sayılabilen kuralları `src/prose.test.ts`, İngilizce metinde `src/translate.test.ts` denetler. GM'in oyun sırasındaki anlatımı için olan kısa sürüm `narrationCraft(language)` (`src/narration.ts`) içindedir ve senaryosuz oyunda da kullanılır.
+
+Her karakterin `line` alanı, sesini gösteren tek bir örnek repliktir. Sır vermez; GM onu aynen okumaz, ritmini alır.
+
+## Diller
+
+Yapı (yerler, sayılar, canavarlar, XP) yalnızca Türkçe dosyada durur; İngilizce dosya düz bir `{ "yol": "metin" }` listesidir, örneğin `"npcs.zuhre.line": "..."`. Yollar şemadan çıkar: `src/translate.ts`, şemada `text` ile tanımlanmış her alanı çevrilecek sayar. Şemaya yeni bir metin alanı eklenince çeviri listesine kendiliğinden girer.
+
+- Dil bütün kurulum için tektir ve sunucuda `GAME_LANGUAGE` ile seçilir. Buradaki işlevler dili parametre olarak alır; verilmezse Türkçedir: `loadScenario(id, 'en')`, `listScenarios('en')`, `suggestScenarios({ level, language: 'en' })`, `pregens('en')`, `renderWorldPrimer({ language: 'en' })`.
+- Türkçe metni değiştirince İngilizcesini de değiştir. `src/translate.test.ts` eksik ve artık yolları, tutmayan sayıları, kalmış Türkçe harfleri ve uzun açılışları söyler; anlam değişikliğini göremez.
+- İngilizcede kişi adları Türkçe harfsiz yazılır (Zühre: Zuhre), anlam taşıyan adlar çevrilir (Martıdere: Gullbrook). Kullanılan karşılıklar dosyalarda aranarak bulunur; aynı ad her senaryoda aynı karşılığı alır.
+
+## Kullanım
+
+```ts
+import { listScenarios, suggestScenarios, loadScenario, renderGmBrief, resolveEncounter, renderWorldPrimer, PREGENS } from '@dnd/scenarios';
+
+listScenarios();                       // oyunculara gösterilecek liste, sürprizsiz
+suggestScenarios({ level: 4, completed: ['tuz-ve-muhur'] }); // bu seviyede oynanabilecekler
+const scenario = loadScenario('sonen-fener');
+
+// GM istemi için metin: genel durum + grubun bulunduğu yer
+renderGmBrief(scenario, { partySize: 3, level: 1, locationId: 'martidere' });
+renderWorldPrimer();                   // dünya çerçevesi (oyuncular için { secrets: false })
+
+// Kural motoruna verilecek yaratıklar
+resolveEncounter(scenario, 'sisten-gelenler', { partySize: 3, level: 1 });
+// { zones: [...], creatures: [{ monster: 'zombie', name: 'Boğulmuş', count: 3, zone: 1 }], rating: { xp, budget, difficulty } }
+
+PREGENS;                               // { id, tagline, playstyle, build }[]
+```
+
+`renderGmBrief` çıktısı sırları içerir; oyunculara gösterilmez. Zorluk hesabı SRD 5.2.1'in karakter başına XP bütçesini kullanır (`difficulty.ts`). Bir dövüş grup için bütçeyi aşıyorsa GM özeti bunu söyler ve dövüş dışı yolları açık tutmasını ister.
+
+## Oyuncu sayısı ve zorluk
+
+Karşılaşmalar 2, 3 ve 4 oyuncuyla birbirine yakın zorlukta olsun diye ayarlanmıştır. İki şey bunu sağlar:
+
+- **Yaratık sayıları** (`count`). XP bütçesi tek başına yetmez: tek başına duran güçlü bir yaratık turda bir kez davranır, dört karakter ise dört kez; kalabalık küçük yaratıklar da bütçenin gösterdiğinden serttir. Sayılar bu yüzden kural motorunda oynatılan dövüşlerle ayarlandı. Hedef, grubun toplam Hit Points değerinin `combat` türünde yaklaşık %35-60'ını, `hazard` türünde %25-50'sini, kaçınılması beklenen `social` dövüşlerde %45-75'ini yitirmesidir; açılış senaryosunun ilk dövüşleri daha yumuşaktır. Patronların yanına kalabalık grupta yardımcılar katılır.
+- **GM notundaki kurallar** (`partyRollAdvice`; senaryosuz oyunda da kullanılır). Bir deneme tek zardır, yardım eden Advantage verir; birlikte yapılan işte herkes atar ve yarısı başarırsa olur; başarısız zarı başka bir karakter aynı yolla yineleyemez.
+
+Tek oyunculu sayılar ayrı durur: güçlü yaratıklar tek karakter için ölümcüldür ve GM notu bunu söyler.
+
+`partyBudget(levels)` farklı seviyeli karakterlerden oluşan bir grubun XP bütçesini verir (senaryosuz oyundaki dövüşler için).
+
+## Yeni senaryo eklemek
+
+1. `data/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
+2. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
+3. `data/en/scenarios/<id>.json` içine İngilizcesini yaz.
+4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Kelimelerin listesi `src/maps.ts` içindedir.
+5. `pnpm test` çalıştır. Yükleyici bilinmeyen anahtarları, olmayan yerlere giden çıkışları, SRD'de bulunmayan canavar ve eşya indekslerini, ulaşılamayan yerleri ve tek yerde bulunan ipuçlarını bildirir. Dövüş dengesi ve XP toplamı da test edilir.
+
+Hikâyeler özgündür: yayımlanmış dünyaların yer, kişi ve olay adları kullanılmaz. Canavarların ve eşyaların tümü D&D 2024 SRD'sinden (SRD 5.2.1) gelir ve SRD indeksleriyle anılır; SRD'de olmayan bir indeks yazılırsa senaryo yüklenmez. Senaryolarda geçen her canavarın Türkçe açıklaması `@dnd/srd-data/tr/monsters.json` içindedir.

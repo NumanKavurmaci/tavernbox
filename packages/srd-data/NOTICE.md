@@ -1,65 +1,74 @@
-# SRD verisinin kaynağı
+# Source of the SRD data
 
-`data/` klasöründeki JSON dosyaları [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api)
-deposundan (`packages/5e-database/src/2024/en`, commit `4a936a9`, 19 Aralık 2026) değiştirilmeden
-kopyalandı. Depo MIT lisanslıdır.
+**English** · [Türkçe](NOTICE.tr.md)
 
-İçerik, Wizards of the Coast'un System Reference Document 5.2.1 belgesinden gelir:
+The JSON files in `data/` were copied without changes from the
+[5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api) repository
+(`packages/5e-database/src/2024/en`, commit `4a936a9`, 19 December 2026). The repository is under the
+MIT license.
+
+The content comes from the System Reference Document 5.2.1 by Wizards of the Coast:
 
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of
 > the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the
 > Creative Commons Attribution 4.0 International License, available at
 > https://creativecommons.org/licenses/by/4.0/legalcode.
 
-## Güncelleme
+## Updating
 
-Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeterli. Ardından
-`pnpm test` ile koleksiyonların hâlâ yüklendiğini doğrula.
+Clone the repository and copy the files in the same folder over `data/`. Then check with `pnpm test`
+that the collections still load.
 
-## Ek veri (`data-extra/`)
+## Extra data (`data-extra/`)
 
-5e-bits dosyalarında bulunmayan içerik bu klasörde, bu proje için yazılmış JSON dosyalarında durur;
-`data/` klasörüne dokunulmaz.
+Content that is not in the 5e-bits files is kept in this folder, in JSON files written for this
+project; `data/` is left untouched.
 
-- `class-options.json`: Sorcerer'ın Metamagic seçenekleri (10) ve Warlock'un Eldritch Invocation
-  seçenekleri (28). İçerik SRD 5.2.1'dendir; dosyada yalnızca adlar ve yapısal alanlar (bedel, en
-  düşük seviye, ön koşul, ilgili büyü) vardır, kural metni `tr/features.json` içindeki `options`
-  bölümünde Türkçe özet olarak durur. Kaynak olarak D&D Beyond'daki 2024 Sorcerer ve Warlock sınıf
-  sayfaları kullanıldı (Aralık 2026).
+- `class-options.json`: the Sorcerer's Metamagic options (10) and the Warlock's Eldritch Invocation
+  options (28). The content is from SRD 5.2.1; the file has only names and structural fields (cost,
+  minimum level, prerequisite, related spell), and the rules text is a Turkish summary in the
+  `options` section of `tr/features.json`. The 2024 Sorcerer and Warlock class pages on D&D Beyond
+  were used as the source (December 2026).
 
-  Listede ayrıca Battle Master'ın 20 maneuver'ı vardır.
-- `subclasses.json`: SRD'de olmayan 31 alt sınıf ve 1-12. seviye özellikleri (116), her zaman hazır
-  büyüleriyle. 30'u Player's Handbook 2024'ten, Shadow Sorcery *Ravenloft: The Horrors Within*
-  (2026) kitabından. `third-caster.json`: Eldritch Knight ile Arcane Trickster'ın ortak büyü tablosu.
-- `spells.json`: SRD'de olmayan 12 Player's Handbook 2024 büyüsü, `data/` dosyalarının biçiminde:
-  alt sınıfların kullandığı 10 büyü ile Toll the Dead ve Word of Radiance (SRD'nin 7 Cleric
-  cantrip'i, 10. seviye bir Thaumaturge'e yetmiyor; bu ikisi aidedd.org ile de karşılaştırıldı).
-- `feats.json`: proje için seçilen, SRD'de olmayan 33 Player's Handbook 2024 feat'i (6 Origin, 5
-  Fighting Style, 22 General). Crafter'ın Fast Crafting
-  tablosu kural motorundadır (`FAST_CRAFTING`).
-- `backgrounds.json`: SRD'de olmayan 12 Player's Handbook 2024 background'u. Kısa biçimde yazılıdır;
-  `src/raw.ts` SRD dosyalarının biçimine çevirir. Eşya ve altın toplamının 50 GP ettiği testle denetlenir.
-- `wild-magic-surge.json`: Wild Magic Surge tablosu (25 satır).
+  The list also has the Battle Master's 20 maneuvers.
+- `subclasses.json`: 31 subclasses that are not in the SRD and their features for levels 1-12 (116),
+  with their always-prepared spells. 30 are from the Player's Handbook 2024, and Shadow Sorcery is
+  from *Ravenloft: The Horrors Within* (2026). `third-caster.json`: the spell table shared by the
+  Eldritch Knight and the Arcane Trickster.
+- `spells.json`: 12 Player's Handbook 2024 spells that are not in the SRD, in the format of the files
+  in `data/`: 10 spells the subclasses use, plus Toll the Dead and Word of Radiance (the SRD's 7
+  Cleric cantrips are not enough for a level 10 Thaumaturge; these two were also compared with
+  aidedd.org).
+- `feats.json`: 33 Player's Handbook 2024 feats chosen for the project that are not in the SRD (6
+  Origin, 5 Fighting Style, 22 General). Crafter's Fast Crafting table is in the rules engine
+  (`FAST_CRAFTING`).
+- `backgrounds.json`: 12 Player's Handbook 2024 backgrounds that are not in the SRD. They are written
+  in a short form, which `src/raw.ts` turns into the format of the SRD files. A test checks that the
+  equipment and gold add up to 50 GP.
+- `wild-magic-surge.json`: the Wild Magic Surge table (25 rows).
 
-Alt sınıflar, büyüler, feat'ler, background'lar ve maneuver'lar SRD'nin parçası değildir ve CC-BY-4.0 kapsamında değildir.
-İngilizce ve Türkçe metinler kitaptan kopyalanmadı, kuralların kısa anlatımı olarak yazıldı; sayılar
-Aralık 2026'da dnd-notes-7fb.pages.dev ve (Shadow Sorcery için) dnd2024.wikidot.com sayfalarıyla
-karşılaştırıldı. Proje yalnızca ev içi oyun içindir.
+The subclasses, spells, feats, backgrounds and maneuvers are not part of the SRD and are not covered
+by CC-BY-4.0. The English and Turkish texts were not copied from the book but written as short
+descriptions of the rules; the numbers were compared in December 2026 with the pages of
+dnd-notes-7fb.pages.dev and, for Shadow Sorcery, dnd2024.wikidot.com. The project is only for playing
+at home.
 
-`src/raw.ts` bu dosyaları `data/` ile aynı görünümlerde birleştirir: `getSubclass`, `getFeature`,
-`getSpell` ve `getFeat` ikisini de bulur.
+`src/raw.ts` merges these files with `data/` in the same views: `getSubclass`, `getFeature`,
+`getSpell` and `getFeat` find both.
 
-## Türkçe açıklamalar
+## Turkish descriptions
 
-`tr/` klasöründeki dosyalar bu proje için yazıldı: kural metinlerinin Türkçe, kısaltılmış
-anlatımlarıdır. SRD 5.2.1'den gelenler aynı CC-BY-4.0 atfı kapsamındadır. Adlar ve kural terimleri (Fireball, Advantage,
-saving throw) bilerek İngilizce bırakılmıştır. Anahtarlar `data/` ve `data-extra/` dosyalarındaki `index`
-değerleridir; `pnpm test` her anahtarın veride karşılığı olduğunu denetler.
+The files in `tr/` were written for this project: they are shortened Turkish descriptions of the
+rules texts. Those that come from SRD 5.2.1 are under the same CC-BY-4.0 attribution. Names and rules
+terms (Fireball, Advantage, saving throw) are left in English on purpose. The keys are the `index`
+values in the `data/` and `data-extra/` files; `pnpm test` checks that every key has a match in the
+data.
 
-## İngilizce açıklamalar
+## English descriptions
 
-`en/` klasörü üretilir, elle değiştirilmez: `pnpm --filter @dnd/srd-data build:en`. `tr/` ile aynı
-dosyaları ve anahtarları taşır. Metin, `data/` ve `data-extra/` içindeki kural metninden gelir; orada
-bulunmayan ya da listede gösterilemeyecek kadar uzun olanlar için `data-extra/descriptions-en.json`
-içindeki 390 kısa açıklama kullanılır (bu proje için yazıldı). `pnpm test` üretilen dosyaların güncel
-olduğunu denetler. Kod, dili `ruleTexts(section, language)` ve `ruleText(section, index, language)` ile seçer.
+The `en/` folder is generated and not edited by hand: `pnpm --filter @dnd/srd-data build:en`. It has
+the same files and keys as `tr/`. The text comes from the rules text in `data/` and `data-extra/`; for
+those that are missing there or too long to show in a list, the 390 short descriptions in
+`data-extra/descriptions-en.json` are used (written for this project). `pnpm test` checks that the
+generated files are up to date. The code chooses the language with `ruleTexts(section, language)` and
+`ruleText(section, index, language)`.

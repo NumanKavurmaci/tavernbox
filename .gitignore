@@ -32,5 +32,5 @@ _yedek*
 *.eski
 .scene-candidates*/
 
-# Diyagramın tarayıcıdan kaydedilmiş kopyası (aslı docs/sistem-diyagrami.html).
+# Diyagramın tarayıcıdan kaydedilmiş kopyası (aslı docs/tr/sistem-diyagrami.html).
 docs/system diagramhtml*

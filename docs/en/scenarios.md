@@ -1,0 +1,132 @@
+# Scenarios (`packages/scenarios`)
+
+**English** · [Türkçe](../tr/senaryolar.md)
+
+The original content of the game: the world, the scenarios and the ready-made characters. The source text is Turkish, and even there D&D terms (Stealth, DC, Long Rest, sea hag) stay in English; the English of every text is in `data/en/`. Keys, identifiers and SRD indexes are in English.
+
+Paths in this document are relative to `packages/scenarios`.
+
+## Contents
+
+| Path | What is there |
+| --- | --- |
+| `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
+| `data/scenarios/*.json` | Sixteen independent scenarios, from level 1 to 12 (tables below) |
+| `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground and, in zone order, what is there; contains no text |
+| `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
+| `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
+| `src/schema.ts` | The format of a scenario file (zod) |
+
+## The scenarios
+
+Each scenario is played on its own; you do not need to finish one to play another, and decisions in one do not affect another. Only the world and the character are shared: a character moves on to the next with their level, items and gold.
+
+| File | Name | Level | Length |
+| --- | --- | --- | --- |
+| `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 2 hours |
+| `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 75 min |
+| `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 90 min |
+| `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 100 min |
+| `batik-can` | The Sunken Bell (Batık Çan) | 4-5 | 110 min |
+| `ayaz-gecidi` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 110 min |
+| `koru-mahkemesi` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 2 hours |
+| `kurucularin-mahzeni` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 2 hours |
+| `firtinanin-adi` | The Storm's Name (Fırtınanın Adı) | 8-9 | 2 hours |
+| `demirin-bedeli` | The Price of Iron (Demirin Bedeli) | 9-10 | 130 min |
+| `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 130 min |
+| `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 150 min |
+
+Long scenarios last several levels and are divided into regions; the party visits the regions in any order:
+
+| File | Name | Level | Length | Size |
+| --- | --- | --- | --- | --- |
+| `kirk-gun` | Forty Days (Kırk Gün) | 1-5 | 18 hours | 5 regions, 13 places |
+| `dort-vergi` | The Four Tributes (Dört Vergi) | 5-10 | 22 hours | 7 regions, 16 places |
+| `susmayan-oluler` | The Dead Won't Fall Silent (Susmayan Ölüler) | 10-12 | 16 hours | 5 regions, 12 places |
+| `haritasiz-deniz` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
+
+Two rules protected by tests make carrying a character over work:
+
+- The XP rewards of a scenario add up to at least the most expensive level-up in its level range. A character who finishes the scenario leaves it at least one level higher. The rewards of a scenario with regions carry characters from the start of the range to its end. `openWorld` scenarios are the exception: there the GM gives most of the XP (`milestoneXp`).
+- At every level from 1 to 12 there is at least one scenario that can be played, and a level 1 character reaches level 12 without repeating any scenario.
+
+`suggestScenarios({ level, completed })` returns the scenarios a character can play at that level; a scenario that starts at the character's level comes first.
+
+## A scenario is a situation, not a script
+
+A scenario file does not tell what will happen in order. It gives:
+
+- `premise`: what is really going on (only the GM knows).
+- `factions` and `npcs`: who wants what, what they fear, what they hide, what they would agree to.
+- `locations`: places, what is in them, exits and obstacles. Each place has a `scene` tag (`SCENE_TAGS`): the client chooses the background picture by it, and the tag says nothing about the story.
+- `clues`: clues. Each clue can be found in at least two places; a missed roll does not stop the story.
+- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts.
+- `clocks`: what happens step by step if the players delay.
+- `flags`: facts to record when they come true within the scenario. Other scenarios do not look at them.
+- `endings`: at least three endings. None of them is the "right" one.
+- `rewards`: XP, GP and SRD items.
+
+## Regions and the open world
+
+- `regions`: in a long scenario, every place belongs to exactly one region. A region has its own level range and situation. The GM's notes describe only the region the party is in in detail and the others in one sentence, so they are no longer than those of a short scenario.
+- Fights are balanced for the levels of the region they are in. If one differs, `levels` is written on the encounter (`encounterLevels`).
+- `rewards[].region`: which region the reward belongs to. If it is left out, the reward is visible in every region.
+- `openWorld`: the principles the GM follows when making a new place, the questions to answer for each place (`steps`), and monster palettes by level. The written places are the beginning.
+- **The record** (`src/chronicle.ts`): places, people, groups and open matters the GM makes up are kept as `ChronicleEntry`; otherwise they would be forgotten when the history gets shortened. `recordEntry` adds or updates, `findPlace` searches written and made-up places together, and `renderChronicle` produces the text given to the GM.
+
+## Writing rules
+
+The full guide, in Turkish: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). New text is written by it. The rules that can be counted are checked by `src/prose.test.ts`, and in the English text by `src/translate.test.ts`. The short version for the GM's narration during play is `narrationCraft(language)` (`src/narration.ts`), and it is also used in a game without a scenario.
+
+The `line` field of each character is a single sample line that shows their voice. It gives away no secrets; the GM does not read it out as it is but takes its rhythm.
+
+## Languages
+
+The structure (places, numbers, monsters, XP) is only in the Turkish file; the English file is a flat list of `{ "path": "text" }`, for example `"npcs.zuhre.line": "..."`. The paths come from the schema: `src/translate.ts` treats every field defined with `text` in the schema as one to translate. A new text field added to the schema joins the translation list by itself.
+
+- There is one language for the whole installation, chosen on the server with `GAME_LANGUAGE`. The functions here take the language as a parameter, and it is Turkish when left out: `loadScenario(id, 'en')`, `listScenarios('en')`, `suggestScenarios({ level, language: 'en' })`, `pregens('en')`, `renderWorldPrimer({ language: 'en' })`.
+- When you change a Turkish text, change its English too. `src/translate.test.ts` reports missing and leftover paths, numbers that do not match, Turkish letters left behind and openings that are too long; it cannot see a change of meaning.
+- In English, the names of people are written without Turkish letters (Zühre: Zuhre), and names that carry a meaning are translated (Martıdere: Gullbrook). To find the equivalents in use, search the files; the same name gets the same equivalent in every scenario.
+
+## Usage
+
+```ts
+import { listScenarios, suggestScenarios, loadScenario, renderGmBrief, resolveEncounter, renderWorldPrimer, PREGENS } from '@dnd/scenarios';
+
+listScenarios();                       // the list shown to the players, without spoilers
+suggestScenarios({ level: 4, completed: ['tuz-ve-muhur'] }); // what can be played at this level
+const scenario = loadScenario('sonen-fener');
+
+// Text for the GM's prompt: the general situation + the place the party is in
+renderGmBrief(scenario, { partySize: 3, level: 1, locationId: 'martidere' });
+renderWorldPrimer();                   // the world (for players: { secrets: false })
+
+// The creatures to hand to the rules engine
+resolveEncounter(scenario, 'sisten-gelenler', { partySize: 3, level: 1 });
+// { zones: [...], creatures: [{ monster: 'zombie', name: 'Boğulmuş', count: 3, zone: 1 }], rating: { xp, budget, difficulty } }
+
+PREGENS;                               // { id, tagline, playstyle, build }[]
+```
+
+The output of `renderGmBrief` contains the secrets; it is not shown to players. Difficulty uses the XP budget per character of SRD 5.2.1 (`difficulty.ts`). If a fight is over the party's budget, the GM's notes say so and ask the GM to keep the ways other than fighting open.
+
+## Number of players and difficulty
+
+Encounters are tuned so that they are about equally hard with 2, 3 and 4 players. Two things do this:
+
+- **Numbers of creatures** (`count`). The XP budget is not enough by itself: a strong creature standing alone acts once per round while four characters act four times, and a crowd of small creatures is also harder than the budget shows. So the numbers were tuned with fights played out in the rules engine. The target is for the party to lose about 35-60% of its total Hit Points in the `combat` kind, 25-50% in the `hazard` kind, and 45-75% in `social` fights, which are expected to be avoided; the first fights of the opening scenario are gentler. With a large party, helpers join the bosses.
+- **The rules in the GM's notes** (`partyRollAdvice`; also used in a game without a scenario). One attempt is one roll, and a helper gives Advantage; in something done together everyone rolls and it works if half succeed; another character cannot repeat a failed roll in the same way.
+
+The numbers for a single player stand apart: strong creatures are deadly for one character, and the GM's notes say so.
+
+`partyBudget(levels)` gives the XP budget of a party of characters with different levels (for fights in a game without a scenario).
+
+## Adding a new scenario
+
+1. Write the file `data/scenarios/<id>.json`; the `id` field must match the file name.
+2. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
+3. Write its English in `data/en/scenarios/<id>.json`.
+4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). The list of words is in `src/maps.ts`.
+5. Run `pnpm test`. The loader reports unknown keys, exits to places that do not exist, monster and item indexes that are not in the SRD, places that cannot be reached and clues found in only one place. The balance of the fights and the XP total are tested too.
+
+The stories are original: names of places, people and events from published worlds are not used. All monsters and items come from the D&D 2024 SRD (SRD 5.2.1) and are named by their SRD indexes; a scenario with an index that is not in the SRD does not load. The Turkish description of every monster in the scenarios is in `@dnd/srd-data/tr/monsters.json`.

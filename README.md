@@ -1,191 +1,205 @@
 # Tavernbox
 
-Arkadaşlarla oynamak için web tabanlı bir DnD oyunu. Oyun yöneticisi (GM) bir yapay
-zekâdır, varsayılanı Claude'dur; zarları ve kuralları ise sunucudaki kural motoru
-işletir. GM oyun durumunu doğrudan değiştiremez, yalnızca kural araçlarını çağırır ve
-sonucu anlatır.
+**English** · [Türkçe](README.tr.md)
 
-Mimari kararların tamamı: https://claude.ai/artifact/72cvtjCsJJchzqGFsCQiT6
+A web-based DnD game to play with friends. The Game Master (GM) is an AI, Claude by default;
+the dice and the rules are run by the rules engine on the server. The GM cannot change the state
+of the game directly: it can only call the rules tools and narrate the result.
 
-## Durum: Aşama 1 sürüyor
+How the parts fit together: [architecture](docs/en/architecture.md) and
+[system diagram](docs/en/system-diagram.png). All documents: [docs](docs/README.md).
 
-Sunucuda çalışanlar: zarlar ve kontroller, karakter yaratma ve seviye atlama (1-3),
-bölge tabanlı savaş, dinlenme, senaryolar, SQLite'ta kayıt ve Claude'un GM turları.
-Oyuncular kullanıcı adı ve şifreyle girer, parti kurar ya da kodla bir partiye katılır.
-Karakter ve eşya görselleri henüz yok.
+## Status: in development
 
-## Oynamak için
+What works: dice and checks, character creation and leveling (12 classes, levels 1-12), combat on
+a square grid map, rests, 16 original scenarios, saved games, and GM turns. Players sign in with a
+username and password, then create a party or join one with a code. The game can be played in
+Turkish or English. Classes, items and monsters have icons; there are no illustrated portraits of
+characters or items yet.
 
-`Tavernbox.exe` dosyasına çift tıkla. Açılan panel (`apps/host`) oyunun parçalarını kurar,
-masayı açar, Game Master'ı bağlar, arkadaşların için davet linki hazırlar, kayıtları
-yedekler ve istenirse Neon'a taşır. Panel yalnızca bu bilgisayardan açılır
-(http://127.0.0.1:8786); masa kapalıyken beş dakika kullanılmazsa kendini kapatır.
-Panelin metinleri Türkçe yazılır, İngilizceleri `apps/host/page/en.json` içindedir; oyunun
-dili `.env` içindeki `GAME_LANGUAGE` satırıdır.
-Programın kaynağı `apps/host/launcher` klasöründedir; `node apps/host/src/main.mjs` aynı işi
-komut satırından yapar. Aşağıdaki bölümler geliştirmek içindir.
+## To play
 
-## Geliştirmek için kurulum
+Double-click `Tavernbox.exe`. The panel that opens (`apps/host`) installs the parts of the game,
+opens the table, connects the Game Master, prepares an invite link for your friends, backs up the
+saves and moves them to Neon if you want. The panel can only be opened from this computer
+(http://127.0.0.1:8786); it closes itself after five minutes without use while the table is closed.
 
-Gerekenler:
+The language of the game is the `GAME_LANGUAGE` line in `.env`: `tr` or `en`, Turkish when it is
+not set. The texts of the panel are written in Turkish, and their English is in
+`apps/host/page/en.json`.
 
-- Node.js 22 ya da üstü ve pnpm 10 (`corepack enable` ya da `npm install -g pnpm`).
-- GM için bu bilgisayarda kurulu ve giriş yapılmış Claude Code. Windows'ta
-  PowerShell'de `irm https://claude.ai/install.ps1 | iex` ile kur, yeni bir PowerShell
-  penceresinde `claude` yazıp girişi tarayıcıda tamamla. `claude` bulunamazsa
-  `%USERPROFILE%\.local\bin` klasörü kullanıcı PATH'inde değildir; ekle ya da
-  `& "$env:USERPROFILE\.local\bin\claude.exe"` ile çalıştır.
+The source of the program is in `apps/host/launcher`; `node apps/host/src/main.mjs` does the same
+thing from the command line. The sections below are for development.
+
+## Setting up for development
+
+You need:
+
+- Node.js 22 or later and pnpm 10 (`corepack enable` or `npm install -g pnpm`).
+- For the GM, Claude Code installed and signed in on this computer. On Windows, install it in
+  PowerShell with `irm https://claude.ai/install.ps1 | iex`, then type `claude` in a new PowerShell
+  window and finish signing in in the browser. If `claude` is not found, the folder
+  `%USERPROFILE%\.local\bin` is not in the user PATH; add it, or run
+  `& "$env:USERPROFILE\.local\bin\claude.exe"`.
 
 ```
 pnpm install
-pnpm test        # kural motoru, SRD verisi ve sunucu testleri
-pnpm gm:smoke    # seçili yapay zekâ ile tek bir GM turu dener; süreyi ve kullanımı yazar
-pnpm dev         # sunucu (8787) ve arayüz (5173) birlikte
+pnpm test        # tests of the rules engine, the SRD data and the server
+pnpm gm:smoke    # tries a single GM turn with the chosen AI; prints the time and the usage
+pnpm dev         # the server (8787) and the web client (5173) together
 ```
 
-Sonra tarayıcıda http://localhost:5173 adresini aç.
+Then open http://localhost:5173 in the browser.
 
-Diğer komutlar:
+Other commands:
 
-| Komut | Ne yapar |
+| Command | What it does |
 | --- | --- |
-| `pnpm dev:server`, `pnpm dev:web` | Yalnızca sunucuyu ya da arayüzü başlatır |
-| `pnpm build` | Arayüzü `apps/web/dist` içine derler |
-| `pnpm start` | Sunucuyu başlatır; `apps/web/dist` varsa arayüzü de 8787'den sunar |
-| `pnpm user:password <ad>` | Şifresini unutan oyuncuya yeni şifre verir |
-| `pnpm typecheck` | Bütün paketlerde tip denetimi |
+| `pnpm dev:server`, `pnpm dev:web` | Starts only the server or only the web client |
+| `pnpm build` | Builds the web client into `apps/web/dist` |
+| `pnpm start` | Starts the server; if `apps/web/dist` exists, it also serves the web client on 8787 |
+| `pnpm user:password <name>` | Gives a new password to a player who forgot theirs |
+| `pnpm typecheck` | Type checks every package |
 
-Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarla da çalışır.
+For settings, copy `.env.example` to `.env`. The defaults work too.
 
-## Klasör yapısı
+## Folder structure
 
-| Klasör | İçerik |
+| Folder | Contents |
 | --- | --- |
-| `packages/rules-engine` | Zar, d20 testleri, yetenek kontrolleri. Saf TypeScript, dışa bağımlılığı yok |
-| `packages/srd-data` | SRD 5.2.1 verisi (JSON) ve okuma işlevleri. Kaynak ve lisans: `packages/srd-data/NOTICE.md` |
-| `packages/shared` | Tarayıcı ile sunucu arasındaki mesajların ve oyun olaylarının şemaları |
-| `packages/scenarios` | Özgün senaryolar ve hazır karakterler. Ayrıntı: `packages/scenarios/README.md` |
-| `apps/server` | Fastify sunucusu, WebSocket, kullanıcılar ve kayıtlar (SQLite ya da Postgres), Claude GM bağlantısı |
-| `apps/web` | React arayüzü (koyu tema) |
-| `apps/host` | Kurulum paneli. Bağımlılığı yoktur, çünkü `pnpm install` çalışmadan önce açılır |
+| `packages/rules-engine` | Dice, checks, characters, combat, spells, rests. Pure TypeScript with no outside dependencies |
+| `packages/srd-data` | SRD 5.2.1 data (JSON) and the functions that read it. Source and license: [NOTICE.md](packages/srd-data/NOTICE.md) |
+| `packages/shared` | Schemas of the messages between the browser and the server, and of the game events |
+| `packages/scenarios` | Original scenarios and ready-made characters. Details: [scenarios](docs/en/scenarios.md) |
+| `apps/server` | Fastify server, WebSocket, users and saves (SQLite or Postgres), the connection to the GM |
+| `apps/web` | React client (dark theme). Details: [web client](docs/en/web-client.md) |
+| `apps/host` | Setup panel. It has no dependencies, because it opens before `pnpm install` has run |
 
-## Kullanıcılar ve kayıtlar
+## Users and saves
 
-Her parti ayrı bir kayıttır: üyeleri, karakterleri, hikâyesi, senaryosu ve varsa süren
-savaşı saklanır. Parti masaya döndüğünde oyun kaldığı yerden sürer.
+Each party is a separate save: its members, characters, story, scenario and any fight in progress
+are kept. When the party returns to the table, the game continues where it left off.
 
-- Karakter onu yaratan oyuncunundur ve aynı anda bir partide olabilir. Partiden çıkarılan
-  karakter oyuncunun listesinde kalır, başka bir partiye eklenebilir.
-- Sahibi bağlı değilken bir karakteri başka bir oyuncu oynayabilir; seviye atlatamaz ve
-  partiden çıkaramaz.
-- Her partinin masası kendi adresindedir: `/games/<masa-adı>`. Partiyi kuran, adresi ve
-  masanın kayıt kodunu "Partilerim" ekranında değiştirebilir.
-- Ev sahibinin kendi adresinde (panelin açtığı geçici adres ya da yalnızca onun olan site)
-  linki olan herkes kayıt kodu olmadan kaydolur: `/games/numans-game` doğrudan o masaya
-  oturtur, sitenin ana sayfasından giren boş yeri olan masalardan birini seçer.
-- Birden çok ev sahibinin paylaştığı ortak sitede davet linki masanın kodunu taşır:
-  `/games/numans-game?signup-code=1234`. Kod yalnızca kendi masasında geçer.
-- Masada en çok 4 oyuncu olur. İlk hesap hep sunucunun çalıştığı bilgisayardan açılır.
-- Şifresini unutan oyuncuya yeni şifre: `pnpm user:password <kullanıcı adı>`.
+- A character belongs to the player who created it and can be in one party at a time. A character
+  removed from a party stays in the player's list and can be added to another party.
+- While the owner is not connected, another player can play the character, but cannot level it up
+  or remove it from the party.
+- Each party's table has its own address: `/games/<table-name>`. Whoever created the party can
+  change the address and the table's signup code on the "My parties" screen.
+- On the host's own address (the temporary address the panel opens, or a site that belongs only to
+  the host), anyone with the link can sign up without a code: `/games/numans-game` seats them
+  directly at that table, and someone who enters from the home page picks one of the tables with a
+  free seat.
+- On a site shared by several hosts, the invite link carries the table's code:
+  `/games/numans-game?signup-code=1234`. The code only works at its own table.
+- A table seats at most 4 players. The first account is always created on the computer the server
+  runs on.
+- A new password for a player who forgot theirs: `pnpm user:password <username>`.
 
-Kayıtlar `data/dnd.db` dosyasındadır (SQLite). Yedek almak için sunucuyu kapatıp dosyayı
-kopyala. Kullanıcılardan önceki `data/game.db` ilk açılışta "Eski masa" adlı partiye
-kopyalanır ve ilk kaydolan kullanıcıya verilir; o dosyaya hiç yazılmaz.
+Saves are in the file `data/dnd.db` (SQLite). To back up, stop the server and copy the file. The
+`data/game.db` file from before there were users is copied on the first start into a party called
+"Eski masa" (old table) and given to the first user who signs up; that file is never written to.
 
-Veritabanı ileride Neon gibi barındırılan bir Postgres'e taşınabilir: `.env` içinde
-`DATABASE_URL` ayarlanınca sunucu aynı tabloları orada kurar ve orayı kullanır. Eldeki
-kayıtlar kendiliğinden taşınmaz.
+The database can later be moved to a hosted Postgres such as Neon: when `DATABASE_URL` is set in
+`.env`, the server creates the same tables there and uses them. Existing saves are not moved by
+that setting alone.
 
-## GM'i oynatan yapay zekâ
+## The AI that plays the GM
 
-GM'i altı yoldan biri oynatır. Seçim `.env` içindeki `GM_PROVIDER` ile yapılır; anahtar
-da aynı dosyaya yazılır. Ayarı değiştirince sunucuyu yeniden başlat.
+One of six options plays the GM. You choose with `GM_PROVIDER` in `.env`; the key goes in the same
+file. Restart the server after changing the setting.
 
-| `GM_PROVIDER` | Ne kullanır | Anahtar | Varsayılan model |
+| `GM_PROVIDER` | What it uses | Key | Default model |
 | --- | --- | --- | --- |
-| `claude` (varsayılan) | Claude Agent SDK, bu bilgisayardaki Claude Code girişi | gerekmez | `claude-sonnet-5-6` |
+| `claude` (default) | Claude Agent SDK, with the Claude Code sign-in on this computer | not needed | `claude-sonnet-5-6` |
 | `claude-api` | Claude API | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
 | `openai` | OpenAI Responses API | `OPENAI_API_KEY` | `gpt-6.2-sol` |
 | `gemini` | Google Interactions API | `GEMINI_API_KEY` | `gemini-3.8-flash` |
 | `grok` | xAI Responses API | `XAI_API_KEY` | `grok-4.7` |
-| `local` | Bu bilgisayardaki model, LM Studio ile | gerekmez | LM Studio'da yüklü olan |
+| `local` | A model on this computer, with LM Studio | not needed | whichever is loaded in LM Studio |
 
-`GM_PROVIDER` boşken `ANTHROPIC_API_KEY` doluysa `claude-api` seçilir. Model `GM_MODEL`,
-düşünme düzeyi `GM_EFFORT` ile değişir. Hepsi aynı istemi ve aynı oyun araçlarını alır;
-zarlar ve kurallar her seçimde kural motorundadır. Seçimi `pnpm gm:smoke` ile dene:
-tek bir tur oynatır, süreyi, token'ı ve yaklaşık ücreti yazar.
+When `GM_PROVIDER` is empty and `ANTHROPIC_API_KEY` is set, `claude-api` is used. `GM_MODEL` changes
+the model and `GM_EFFORT` the level of thinking. All of them get the same prompt and the same game
+tools; whichever you choose, the dice and the rules stay in the rules engine. Try your choice with
+`pnpm gm:smoke`: it plays a single turn and prints the time, the tokens and the approximate cost.
+For how the models compare, see [GM model tests](docs/en/gm-model-tests.md).
 
-`claude` seçeneğinde GM oturumu yalnızca oyunun kendi araçlarını (`mcp__game__*`) görür.
-Agent SDK, kilitlenmezse claude.ai hesabına bağlı bağlayıcıları (Gmail, Drive vb.) da
-yükler; `apps/server/src/gm/backends/claude-sdk.ts` içindeki kilitler bunu engeller ve
-`pnpm gm:smoke` her çalıştığında araç listesini denetler.
+With the `claude` option, the GM session sees only the game's own tools (`mcp__game__*`). Unless it
+is locked down, the Agent SDK also loads the connectors of the claude.ai account (Gmail, Drive and
+so on); the locks in `apps/server/src/gm/backends/claude-sdk.ts` prevent this, and `pnpm gm:smoke`
+checks the list of tools every time it runs.
 
-### Yerel yapay zekâ (LM Studio)
+### Local AI (LM Studio)
 
-GM'i kendi bilgisayarındaki bir modele oynatabilirsin. Ücretsizdir ve internet istemez;
-anlatımın kalitesi ve hızı modele ve ekran kartına bağlıdır.
+You can have a model on your own computer play the GM. It is free and needs no internet; the
+quality and speed of the narration depend on the model and the graphics card.
 
-1. LM Studio'da araç kullanabilen (tool use) bir model indir.
-2. Modeli bağlam uzunluğu (context length) en az 28.000 olacak şekilde yükle, GPU Offload'u en yükseğe al. Küçük bağlam
-   oyuna yetmez: 16.384'ün altında tur başlamaz ve hata ne yapılacağını söyler.
-3. Developer sekmesinden sunucuyu başlat. Adres `http://127.0.0.1:1234` olmalı.
-4. `.env` içine `GM_PROVIDER=local` yaz (ya da panelden "Yerel yapay zekâ"yı seç) ve
-   `GM_MODEL` satırı varsa sil. `pnpm gm:smoke` ile dene.
+1. In LM Studio, download a model that can use tools (tool use).
+2. Load the model with a context length of at least 28,000 and set GPU Offload to the maximum. A
+   small context is not enough for the game: below 16,384 the turn does not start, and the error
+   says what to do.
+3. Start the server from the Developer tab. The address should be `http://127.0.0.1:1234`.
+4. Put `GM_PROVIDER=local` in `.env` (or choose "Local AI" in the panel) and delete the
+   `GM_MODEL` line if there is one. Try it with `pnpm gm:smoke`.
 
-`GM_MODEL` boşken yüklü olan model oynatır. Adını yazarsan ve model yüklü değilse oyun onu
-LM Studio'ya kendisi yükletir. Sunucu başka bir adresteyse `LOCAL_AI_URL`, anahtar istiyorsa
-`LOCAL_AI_KEY` ekle. Aynı API'yi konuşan başka sunucular (Ollama, llama.cpp) da bağlanabilir;
-onlarda bağlam uzunluğunu oyun denetleyemez, kendin ayarla.
+When `GM_MODEL` is empty, the loaded model plays. If you name a model that is not loaded, the game
+has LM Studio load it. If the server is at another address add `LOCAL_AI_URL`, and if it wants a key
+add `LOCAL_AI_KEY`. Other servers that speak the same API (Ollama, llama.cpp) can be connected too;
+the game cannot check their context length, so set it yourself. The settings we tried and what we
+learned are in [local model settings](docs/en/local-model-settings.md).
 
-### Gerçek GM ile QA testi
+### QA test with a real GM
 
-`pnpm gm:qa`, gerçek GM'e hazır sahneler oynatır ve dövüşleri, zarları ve ödülleri kural
-motoruna bırakıp bırakmadığını denetler. Claude API anahtarını (`ANTHROPIC_API_KEY`)
-kullanır ve **her çalıştırması ücretlidir**; bu yüzden `pnpm test` içinde değildir. GM
-modeli değişince ya da GM'in istemi veya araçları büyük ölçüde değişince çalıştır.
+`pnpm gm:qa` has a real GM play prepared scenes and checks whether it leaves fights, dice and
+rewards to the rules engine. It uses the Claude API key (`ANTHROPIC_API_KEY`) and **every run costs
+money**, which is why it is not part of `pnpm test`. Run it when the GM model changes, or when the
+GM's prompt or tools change substantially.
 
 ```
-pnpm gm:qa --list                               # sahneler; ücretsiz
-pnpm gm:qa                                      # hepsi; başlamadan önce sorar
-pnpm gm:qa --case kacis --case tuzak --repeat 3 # seçilen sahneler, üçer kez
-pnpm gm:qa --effort low --effort medium         # aynı model, iki düşünme düzeyi yan yana
-pnpm gm:qa --model claude-sonnet-5-6 --model claude-opus-5-6 --budget 4   # iki model yan yana
+pnpm gm:qa --list                               # the scenes; free
+pnpm gm:qa                                      # all of them; asks before it starts
+pnpm gm:qa --case kacis --case tuzak --repeat 3 # chosen scenes, three times each
+pnpm gm:qa --effort low --effort medium         # one model, two levels of thinking side by side
+pnpm gm:qa --model claude-sonnet-5-6 --model claude-opus-5-6 --budget 4   # two models side by side
 ```
 
-`--provider` ile başka bir GM oynatılır: `openai`, `gemini`, `grok` ya da `local`. Anlatımı
-yine Claude API okur ve o ücretlidir; yerel modelle tamamen ücretsiz çalıştırmak için:
+`--provider` has another GM play: `openai`, `gemini`, `grok` or `local`. The narration is still read
+by the Claude API, which costs money; to run a local model entirely for free:
 
 ```
 pnpm gm:qa --provider local --no-judge
 ```
 
-Sonunda her model için bir maliyet tablosu çıkar: geçen sahne sayısı, GM turu başına ve
-geçen sahne başına ücret, tur başına model çağrısı, çıktı token'ı ve süre. Ücretler sistem
-istemi önbellekteymiş gibi hesaplanır; böylece farklı günlerin sonuçları karşılaştırılabilir.
+At the end there is a cost table for each model: scenes passed, cost per GM turn and per passed
+scene, model calls per turn, output tokens and time. Costs are calculated as if the system prompt
+were already in the cache, so results from different days can be compared.
 
-Harcama `--budget` sınırına (varsayılan 2 dolar) gelince yeni çağrı yapılmaz. Kural
-denetimleri kodla yapılır; anlatımın motorun sonuçlarına uyup uymadığını ikinci bir model
-(`claude-opus-5-6`) okur, `--no-judge` bunu kapatır. Rapor `data/gm-qa/` klasörüne yazılır
-ve önceki çalıştırmaya göre değişen sahneleri de gösterir. Yapay zekâ her seferinde aynı
-yanıtı vermez: kalan bir sahneyi `--repeat 3` ile yeniden dene. Sahneler
-`apps/server/src/qa/cases.ts` içindedir; onları sınayan ücretsiz testler `pnpm test` ile koşar.
+When spending reaches the `--budget` limit (2 dollars by default), no new calls are made. The rule
+checks are done in code; whether the narration matches the engine's results is read by a second
+model (`claude-opus-5-6`), which `--no-judge` turns off. The report is written to `data/gm-qa/` and
+also shows the scenes that changed since the previous run. An AI does not give the same answer every
+time: retry a failed scene with `--repeat 3`. The scenes are in `apps/server/src/qa/cases.ts`; the
+free tests that check them run with `pnpm test`.
 
-## Ev dışından oynamak
+## Playing from outside the house
 
-Paneldeki "Davet et" düğmesi bir Cloudflare Quick Tunnel açar ve her masanın davet linkini
-gösterir. Hesap ya da modem ayarı gerekmez; program ilk seferde GitHub'dan indirilir ve
-SHA-256 özeti denetlenir. Oyunun arayüzünü de sunucu verdiği için başka bir şey gerekmez.
-Tünelin adresi her açılışta değişir.
+The "Invite" button in the panel opens a Cloudflare Quick Tunnel and shows the invite link of each
+table. No account or router setup is needed; the program is downloaded from GitHub the first time
+and its SHA-256 digest is checked. The server also serves the web client, so nothing else is needed.
+The address of the tunnel changes every time it opens.
 
-Adresin hep aynı kalması için arayüz ayrıca Vercel'de durabilir (henüz yayımlanmadı):
+To keep the same address, the web client can also be hosted on Vercel (not published yet):
 
-1. Vercel'de Root Directory `apps/web`, Framework Preset Vite, ortam değişkeni `VITE_DIRECTORY=1`.
-2. Projeye Upstash Redis ekle (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). `apps/web/api/where`
-   rehberi burada yalnızca masa adını ve sunucunun o anki adresini tutar.
-3. Panelde "Sabit davet adresi"ne sitenin adresini yaz. Panel her açılışta rehbere yeni
-   adresi bildirir; `site/games/numans-game` hep o an açık olan masaya gider. Bir masa adı
-   onu ilk kullanan bilgisayarındır (`data/masa-anahtari.txt`). Site yalnızca seninse aynı
-   yerde "Site yalnızca benim"i işaretle; davetler kod istemez.
+1. On Vercel: Root Directory `apps/web`, Framework Preset Vite, environment variable
+   `VITE_DIRECTORY=1`.
+2. Add Upstash Redis to the project (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). The directory in
+   `apps/web/api/where` keeps only the name of the table and the current address of its server
+   there.
+3. In the panel, enter the address of the site as the "Permanent invitation address". Each time the panel
+   opens the table it reports the new address to the directory, so `site/games/numans-game` always
+   leads to the table that is open at that moment. A table name belongs to the computer that used it
+   first (`data/masa-anahtari.txt`). If the site is yours alone, tick "The site is mine alone" in
+   the same place; invites then ask for no code.
 
-**Uyarı:** Davet linkini bilen herkes o masaya oturup GM'i oynatabilir ve Claude kullanımını
-harcayabilir. Linki yalnızca oynayacağın kişilere ver.
+**Warning:** anyone who has the invite link can sit at that table, have the GM play and use up your
+Claude usage. Give the link only to the people you will play with.

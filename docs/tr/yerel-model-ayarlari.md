@@ -1,5 +1,7 @@
 # Yerel model ayarları (Gemma 4 26B)
 
+[English](../en/local-model-settings.md) · **Türkçe**
+
 GM'i kendi bilgisayarında oynatan modelden iyi sonuç almak için yaptığımız ayarların kaydı. Üç bölüm var:
 LM Studio'da elle yapılanlar, `.env` ayarları ve oyunun kodunda yerel modeller için yaptıklarımız.
 Test sonuçları ve öteki modellerle karşılaştırma [gm-model-testleri.md](gm-model-testleri.md) içindedir.

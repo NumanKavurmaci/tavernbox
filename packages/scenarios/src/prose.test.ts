@@ -3,7 +3,7 @@ import { listScenarios, loadScenario } from './load.ts';
 
 /**
  * The rules of the writing guide that can be counted. Everything else in it
- * needs a reader; see "Yazım kuralları" in the README.
+ * needs a reader; see "Writing rules" in docs/en/scenarios.md.
  */
 
 const scenarios = listScenarios().map(({ id }) => loadScenario(id));

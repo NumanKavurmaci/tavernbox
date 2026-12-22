@@ -1,8 +1,8 @@
-# Yaratık ikonları
+# Creature icons
 
-monsterIcons.ts içindeki çizimler [game-icons.net](https://game-icons.net) sitesinden, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) lisansıyla alındı. Yollar değiştirilmedi.
+The drawings in `monsterIcons.ts` come from [game-icons.net](https://game-icons.net) under the [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) license. The paths were not changed.
 
-| Ad | İkon | Çizen |
+| Name | Icon | Artist |
 | --- | --- | --- |
 | goblin | goblin-head | Delapouite |
 | ogre | ogre | Delapouite |

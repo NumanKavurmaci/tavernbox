@@ -1,5 +1,7 @@
 # GM'i hangi yapay zekâ oynatsın? Test sonuçları
 
+[English](../en/gm-model-tests.md) · **Türkçe**
+
 Tavernbox'ta zarları ve kuralları oyunun kendi kural motoru yönetir. Hikâyeyi anlatan ve doğru
 anda doğru kuralı çağıran Game Master (GM) ise bir yapay zekâdır ve hangisi olacağını sen
 seçersin. Bu belge, 22 Aralık 2026'da yaptığımız testlerin sonuçlarını ve seçim için
@@ -221,8 +223,8 @@ LOCAL_AI_URL=https://inferaft.com/v1
 LOCAL_AI_KEY=anahtarın
 ```
 
-LM Studio'daki bir model için yalnız `GM_PROVIDER=local` yeter. Öteki seçenekler README'nin "GM'i
-oynatan yapay zekâ" bölümünde.
+LM Studio'daki bir model için yalnız `GM_PROVIDER=local` yeter. Öteki seçenekler
+[README](../../README.tr.md#gmi-oynatan-yapay-zekâ) içindedir.
 
 Seçtiğin modeli denemek için:
 

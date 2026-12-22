@@ -1,0 +1,121 @@
+# Mimari
+
+[English](../en/architecture.md) · **Türkçe**
+
+Kodla son karşılaştırma: 22 Aralık 2026. Aynı şeyin tek resimlik hâli:
+[sistem diyagramı](sistem-diyagrami.png).
+
+Tavernbox, ev sahibinin evindeki tek bir bilgisayarda çalışan bir TypeScript uygulamasıdır. Bir ile
+dört arası oyuncu, ev ağından ya da internet üzerinden kendi tarayıcısıyla bağlanır. Zarlar, kurallar
+ve kayıtlar sunucudadır. Hikâyeyi bir yapay zekâ anlatır, NPC'leri o oynatır ve gerekeni kural
+motorundan ister.
+
+**Ana ilke:** Yapay zekâ oyun durumunu doğrudan değiştiremez. Zar sonucu, can puanı, eşya ve seviye
+yalnızca kural motorundan geçerek değişir. GM "Lira kapıyı zorluyor, Athletics, DC 15" der; zarı motor
+atar, sonucu GM anlatır.
+
+## Paketler
+
+| Paket | İşi | Neye bağlı |
+| --- | --- | --- |
+| `packages/rules-engine` | Zar, karakterler, savaş, büyüler, dinlenme | hiçbir şeye |
+| `packages/srd-data` | JSON olarak kural verisi, Türkçe ve İngilizce açıklamaları | `rules-engine` (tipler) |
+| `packages/scenarios` | Dünya, senaryolar, hazır karakterler | `srd-data` |
+| `packages/shared` | Tarayıcı ile sunucu arasındaki mesajlar, oyun olayları | `rules-engine` |
+| `apps/server` | Masalar, hesaplar, kayıtlar, GM | yukarıdakilerin tümüne |
+| `apps/web` | Oyuncuların gördüğü arayüz | `shared`, `srd-data` |
+| `apps/host` | Ev sahibinin kurulum paneli, `Tavernbox.exe` açar | hiçbir şeye |
+
+Kural motoru veriyi kendisi okumaz; içerik ona `Content` arayüzüyle verilir. Bu yüzden yapay zekâ,
+sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
+
+## Kararlar ve nedenleri
+
+| Konu | Karar | Neden |
+| --- | --- | --- |
+| Dil | Her yerde TypeScript, Node.js 22 ya da üstü | Motor, sunucu ve arayüz aynı tipleri paylaşır |
+| Yapı | Tek sunucu süreci, pnpm monorepo | Tek komutla açılır |
+| Sunucu | Fastify ve WebSocket | Bütün ekranlar aynı anda güncellenir |
+| Arayüz | React ve Vite, yalnızca koyu tema | Evde oynanan oyunda sunucu taraflı sayfa üretimine gerek yok |
+| Kayıt | Varsayılan SQLite, `DATABASE_URL` ayarlanınca Postgres; ikisinde de çalışan düz SQL | Kayıt tek dosyadır ve barındırılan bir veritabanına taşınabilir |
+| Kurallar | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), SRD dışından bir miktar içerikle | Kaynaklar ve lisanslar: [kural verisinin kaynağı](../../packages/srd-data/NOTICE.tr.md) |
+| Kural verisi | [5e-srd-api](https://github.com/5e-bits/5e-srd-api) JSON dosyaları, projeye kopyalanarak | İnternet olmadan çalışır |
+| Zar | Sunucuda, kriptografik rastgele sayı; testlerde sabit tohum | Ne oyuncu ne yapay zekâ sonucu etkileyebilir |
+| Oyunun dili | Bütün kurulum için Türkçe ya da İngilizce (`GAME_LANGUAGE`); D&D terimleri İngilizce kalır | Bir masa tek dilde oynar |
+
+## Bir tur nasıl işler
+
+1. Oyuncu, karakterinin ne yaptığını yazar. Sunucu bunu partinin günlüğüne yazar ve bir GM turu
+   başlatır. GM meşgulken gelen yeni mesajlar kabul edilmez.
+2. GM'e görevinin kuralları, parti, partinin bulunduğu yerin senaryo notları, son olaylar ve o anki
+   durum gönderilir.
+3. GM araç çağırır: `ability_check`, `start_combat`, `give_items`, `record_world` gibi.
+4. Kural motoru isteği denetler, zarı atar, durumu değiştirir ve sonucu döner. Kurala aykırı isteği
+   reddeder. Varsayılan olarak oyuncular kendi karakterlerinin d20'lerini kendileri atar: oyun düğmeye
+   basmalarını bekler, ama sayı yine sunucudan gelir.
+5. GM sonucu anlatır ve sonraki adımları önerir. Metin bütün ekranlara akarak gelir.
+
+**Savaşta** oyuncuların komutları yapay zekâyı beklemeden doğrudan kural motoruna gider. Düşmanların
+turlarını sunucu kendi taktiğiyle oynar. GM savaşın başını ve sonunu anlatır. Dövüşler 5 feet'lik
+karelerden oluşan bir haritada geçer; siper, yükseklik ve zorlu zemin hesaba katılır.
+
+## Hikâye ve hafıza
+
+Senaryo bir durumdur, olacakların metni değildir: kim ne istiyor, hangi ipuçları var, kimse karışmazsa
+ne olur. GM'in notları yalnızca partinin bulunduğu yeri ayrıntılı anlatır. Hikâye ilerledikçe
+bayrakları, saatleri ve ödülleri oyun kaydeder. Senaryo yoksa GM kendi hikâyesini kurar.
+
+GM bütün geçmişi görmez. Ona son olaylar gider; kalıcı olması gerekenler (yeni bir yer, adı olan bir
+kişi, verilen bir söz) `record_world` ile kayda geçer. Senaryoların biçimi
+[senaryolar](senaryolar.md) belgesindedir.
+
+## GM bağlantısı
+
+Aynı istem ve aynı araçlar altı seçenekle çalışır: bu bilgisayardaki Claude aboneliği (Claude Agent
+SDK), Claude API, OpenAI, Gemini, Grok ve yerel bir model. Her birinin dosyası
+`apps/server/src/gm/backends` içindedir. Seçim `.env` içindeki tek satırdır; bkz.
+[README](../../README.tr.md#gmi-oynatan-yapay-zekâ).
+
+- GM'e yalnızca oyunun araçları verilir. Dosyalara, komut satırına ve Claude hesabının
+  bağlayıcılarına erişemez.
+- İstemin seyrek değişen bölümleri başta, değişen durum sonda durur; böylece uzun istemin çoğu
+  sağlayıcının önbelleğinden okunur.
+- Yerel modeller araç çağırmada daha zayıftır; onlara ek yönlendirme ve korumalar uygulanır, bkz.
+  [yerel model ayarları](yerel-model-ayarlari.md).
+
+## Hesaplar ve kayıtlar
+
+Her parti bir kayıttır: üyeler, karakterler, yalnızca sonuna eklenen olay günlüğü, senaryonun durumu
+ve varsa süren savaş. Oyun bellekte çalışır; her değişiklik veritabanına sırayla ve tek işlemde
+yazılır, bu yüzden yavaş bir veritabanı masayı bekletmez.
+
+Şifreler scrypt özetiyle, oturumlar token'larının SHA-256 özetiyle saklanır. Oturum çerez değil
+token'dır, çünkü arayüz ile sunucu farklı adreslerde olabilir. Oyuncular birbirinin kalan spell
+slot'larını ve sınıf puanlarını görmez: sunucu bunları göndermez.
+
+## Ev dışından bağlantı
+
+Sunucu yalnızca bu bilgisayarda dinler (`127.0.0.1:8787`). Dışarıdaki arkadaşlar için panel bir
+[Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) açar:
+hesap ve modem ayarı gerekmez, oyuncular hiçbir şey kurmaz. Adresi her açılışta değişir.
+
+- İlk hesap yalnızca sunucunun çalıştığı bilgisayardan açılır.
+- Ötekiler bir masanın davet linkiyle kaydolur. Birden çok ev sahibinin paylaştığı site masanın
+  kodunu da ister.
+- Sunucu, tarayıcı bağlantılarını yalnızca kendi sayfasından ve `WEB_ORIGINS` içindeki adreslerden
+  kabul eder.
+- Panel (`127.0.0.1:8786`) tünelden hiç açılmaz.
+
+Sabit bir adres için arayüz Vercel'de de yayımlanabilir. Kodu hazır, ama yayımlanmadı. Sunucu her
+durumda evde kalır, çünkü yapay zekâ girişi ve kayıtlar oradadır.
+
+Oynanırken ev sahibinin bilgisayarı açık kalmalıdır. Oyunda oyuncular arası sohbet yoktur; uzaktaki
+oyuncular konuşmak için ayrı bir araç kullanır.
+
+## Bilinen sınırlar
+
+- Seviyeler 12'de biter.
+- Motor bazı sınıf özelliklerini, büyüleri ve canavar yeteneklerini sadeleştirir.
+- Eylemler toplanmaz: her mesaj kendi GM turunu başlatır.
+- Yapay zekâ yine de olmamış bir şeyi anlatabilir. Oyunun durumu doğru kalır, ama metin ile ekran
+  birbirini tutmayabilir; bkz. [GM model testleri](gm-model-testleri.md).

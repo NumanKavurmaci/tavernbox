@@ -273,6 +273,7 @@ export function downMove(game: Game): Move | undefined {
     order: alone
       ? 'The whole party is down. None of what the player writes happens. Tell who finds them or where they are taken, and that hours pass; then call rest with kind "long" when they come to in safety.'
       : 'None of it happens: the character cannot walk, speak or act. Tell what goes on around them, and that a companion has to help first.',
+    ...(alone ? { must: ['rest'] } : {}),
     only: alone ? ['rest'] : ['heal'],
   };
 }
