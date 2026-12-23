@@ -181,5 +181,7 @@
   "cloaker": "A hunter that hangs in the dark and looks like a cloak. Wraps itself around a victim's head; bright light dazes it.",
   "drider": "A cursed warrior, a spider below the waist. Walks webs with ease and throws Poison Burst from afar.",
   "wyvern": "A winged, two-legged hunter with a venomous tail. Bites with its Bite, and its Sting deals heavy Poison damage. Doesn't speak and is always hungry.",
-  "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back."
+  "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back.",
+  "young-copper-dragon": "A joking young dragon of the hills. Breathes a line of Acid Breath and slows enemies with Slowing Breath. May drop a fight for a riddle or a well-told story.",
+  "chain-devil": "A torturer devil wrapped in chains. Its chains grab and bind, and Conjure Infernal Chain drags distant prey closer. Its Unnerving Gaze frightens those nearby. Resists magic."
 }

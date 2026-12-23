@@ -30,7 +30,8 @@
     "halfling": "A small, cheerful and lucky people. They reroll a 1 on a d20, are hard to frighten and can slip through the space of larger creatures.",
     "human": "A people who live everywhere and adapt to anything. They gain an extra skill proficiency, an Origin feat and Heroic Inspiration after every Long Rest.",
     "orc": "A strong, hardy people of warriors. Once, when they would drop to 0 Hit Points, they can stay at 1, and they can Dash as a Bonus Action.",
-    "tiefling": "A horned people with a trace of the lower planes in their blood. They see in the dark, know the Thaumaturgy cantrip and have Resistance to one damage type that depends on their legacy."
+    "tiefling": "A horned people with a trace of the lower planes in their blood. They see in the dark, know the Thaumaturgy cantrip and have Resistance to one damage type that depends on their legacy.",
+    "aasimar": "A people with a spark of the upper planes in their blood. They see in the dark, know the Light cantrip, heal with a touch and have Resistance to Necrotic and Radiant damage."
   },
   "lineages": {
     "draconic-ancestor-black": "The Breath Weapon deals Acid damage, and you have Resistance to Acid damage.",
@@ -411,7 +412,9 @@
     "cloaker": "A hunter that hangs in the dark and looks like a cloak. Wraps itself around a victim's head; bright light dazes it.",
     "drider": "A cursed warrior, a spider below the waist. Walks webs with ease and throws Poison Burst from afar.",
     "wyvern": "A winged, two-legged hunter with a venomous tail. Bites with its Bite, and its Sting deals heavy Poison damage. Doesn't speak and is always hungry.",
-    "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back."
+    "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back.",
+    "young-copper-dragon": "A joking young dragon of the hills. Breathes a line of Acid Breath and slows enemies with Slowing Breath. May drop a fight for a riddle or a well-told story.",
+    "chain-devil": "A torturer devil wrapped in chains. Its chains grab and bind, and Conjure Infernal Chain drags distant prey closer. Its Unnerving Gaze frightens those nearby. Resists magic."
   },
   "magic-items": {
     "ammunition-1": "You have a +1 bonus to attack rolls and damage rolls made with this piece of magic ammunition. Once it hits a target, the ammunition is no longer magical.",

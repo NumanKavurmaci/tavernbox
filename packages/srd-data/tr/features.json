@@ -314,7 +314,11 @@
     "adrenaline-rush": "Bonus Action ile Dash yapar ve Proficiency Bonus kadar Temporary Hit Points kazanırsın. Proficiency Bonus kadar kullanılır, Short ya da Long Rest ile yenilenir.",
     "relentless-endurance": "0 Hit Points'e düştüğünde ama ölmediğinde, bunun yerine 1 Hit Point'te kalabilirsin. Long Rest başına bir kez.",
     "fiendish-legacy": "Bir miras seçersin: Abyssal, Chthonic ya da Infernal. Mirasın bir hasar türüne Resistance ve bir cantrip verir; 3. ve 5. seviyelerde birer büyü öğrenirsin.",
-    "otherworldly-presence": "Thaumaturgy cantrip'ini bilirsin."
+    "otherworldly-presence": "Thaumaturgy cantrip'ini bilirsin.",
+    "celestial-resistance": "Necrotic ve Radiant hasarına Resistance'ın vardır.",
+    "healing-hands": "Magic action ile bir yaratığa dokunur, Proficiency Bonus kadar d4 atarsın; yaratık toplam kadar Hit Points kazanır. Long Rest başına bir kez.",
+    "light-bearer": "Light cantrip'ini bilirsin. Büyü yeteneğin Charisma'dır.",
+    "celestial-revelation": "3. seviyeden itibaren Bonus Action ile 1 dakikalığına dönüşürsün. Turunda bir kez, saldırı ya da büyüyle hasar verdiğin bir hedefe Proficiency Bonus kadar ek hasar verebilirsin. Long Rest başına bir kez; biçimi her seferinde seçersin. Heavenly Wings: Speed'in kadar Fly Speed kazanırsın. Inner Radiance: 10 feet çevrene ışık saçarsın, her turunun sonunda o alandaki her yaratık Proficiency Bonus kadar Radiant hasar alır. Necrotic Shroud: 10 feet içindeki müttefikin olmayan yaratıklar Charisma saving throw yapar, başaramayan sonraki turunun sonuna kadar Frightened olur. Ek hasar Necrotic Shroud'da Necrotic, ötekilerde Radiant'tır."
   },
   "options": {
     "careful-spell": "1 Sorcery Point. Saving throw isteyen bir büyü yaparken Charisma modifier'ın kadar (en az bir) yaratık seçersin. Seçtiklerin save'de kendiliğinden başarılı olur; başarıda yarım hasar veren büyüden hiç hasar almazlar.",

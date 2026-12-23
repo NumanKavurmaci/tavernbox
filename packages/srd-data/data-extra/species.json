@@ -1,0 +1,52 @@
+[
+  {
+    "index": "aasimar",
+    "name": "Aasimar",
+    "type": "Humanoid",
+    "size_options": {
+      "desc": "Choose a size when you select this species.",
+      "choose": 1,
+      "type": "size_categories",
+      "from": {
+        "option_set_type": "options_array",
+        "options": [
+          {
+            "option_type": "size",
+            "size": "Small"
+          },
+          {
+            "option_type": "size",
+            "size": "Medium"
+          }
+        ]
+      }
+    },
+    "speed": 30,
+    "traits": [
+      {
+        "index": "celestial-resistance",
+        "name": "Celestial Resistance",
+        "description": "You have Resistance to Necrotic damage and Radiant damage."
+      },
+      {
+        "index": "darkvision-60",
+        "name": "Darkvision (60 ft.)"
+      },
+      {
+        "index": "healing-hands",
+        "name": "Healing Hands",
+        "description": "As a Magic action, you touch a creature and roll a number of d4s equal to your Proficiency Bonus. The creature regains Hit Points equal to the total. You can do this once per Long Rest."
+      },
+      {
+        "index": "light-bearer",
+        "name": "Light Bearer",
+        "description": "You know the Light cantrip. Charisma is your spellcasting ability for it."
+      },
+      {
+        "index": "celestial-revelation",
+        "name": "Celestial Revelation",
+        "description": "From character level 3, you can transform as a Bonus Action. The transformation lasts for 1 minute or until you end it (no action required). Once on each of your turns while it lasts, when you deal damage to a target with an attack or a spell, you can deal extra damage to that target equal to your Proficiency Bonus. You can transform once per Long Rest, and you choose one of these forms each time:\nHeavenly Wings. Two spectral wings give you a Fly Speed equal to your Speed. The extra damage is Radiant.\nInner Radiance. You shed Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. At the end of each of your turns, each creature within 10 feet of you takes Radiant damage equal to your Proficiency Bonus. The extra damage is Radiant.\nNecrotic Shroud. When you transform, each creature within 10 feet of you that isn't your ally makes a Charisma saving throw (DC 8 plus your Charisma modifier and Proficiency Bonus) or has the Frightened condition until the end of your next turn. The extra damage is Necrotic."
+      }
+    ]
+  }
+]

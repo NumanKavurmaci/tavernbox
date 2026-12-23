@@ -437,6 +437,7 @@ export function monsterSpellcasting(
             concentration: info.concentration,
             ritual: info.ritual,
             ...(rolls.length > 0 ? { rolls } : {}),
+            ...(info.damage ? { harms: true as const } : {}),
           },
           level: Math.max(info.level, listed.level),
           ...(own !== undefined ? { perDay: own } : shared !== undefined ? { perDay: shared, pool: entry.name } : {}),

@@ -35,9 +35,10 @@ project; `data/` is left untouched.
   with their always-prepared spells. 30 are from the Player's Handbook 2024, and Shadow Sorcery is
   from *Ravenloft: The Horrors Within* (2026). `third-caster.json`: the spell table shared by the
   Eldritch Knight and the Arcane Trickster.
-- `spells.json`: 12 Player's Handbook 2024 spells that are not in the SRD, in the format of the files
-  in `data/`: 10 spells the subclasses use, plus Toll the Dead and Word of Radiance (the SRD's 7
-  Cleric cantrips are not enough for a level 10 Thaumaturge; these two were also compared with
+- `spells.json`: 50 Player's Handbook 2024 spells that are not in the SRD, in the format of the files
+  in `data/`. With them, every level 0-6 spell of the book is in the data. The descriptions are
+  summaries written for this project, not the book's text. The numbers were compared with
+  dnd2024.wikidot.com and dnd-notes-7fb.pages.dev (Toll the Dead and Word of Radiance also with
   aidedd.org).
 - `feats.json`: 33 Player's Handbook 2024 feats chosen for the project that are not in the SRD (6
   Origin, 5 Fighting Style, 22 General). Crafter's Fast Crafting table is in the rules engine
@@ -45,12 +46,14 @@ project; `data/` is left untouched.
 - `backgrounds.json`: 12 Player's Handbook 2024 backgrounds that are not in the SRD. They are written
   in a short form, which `src/raw.ts` turns into the format of the SRD files. A test checks that the
   equipment and gold add up to 50 GP.
+- `species.json`: the Player's Handbook 2024 Aasimar with its traits, in the format of the files in
+  `data/`.
 - `wild-magic-surge.json`: the Wild Magic Surge table (25 rows).
 
-The subclasses, spells, feats, backgrounds and maneuvers are not part of the SRD and are not covered
+The subclasses, spells, feats, backgrounds, maneuvers and the Aasimar are not part of the SRD and are not covered
 by CC-BY-4.0. The English and Turkish texts were not copied from the book but written as short
 descriptions of the rules; the numbers were compared in December 2026 with the pages of
-dnd-notes-7fb.pages.dev and, for Shadow Sorcery, dnd2024.wikidot.com. The project is only for playing
+dnd-notes-7fb.pages.dev and, for Shadow Sorcery, dnd2024.wikidot.com; for the Aasimar, two rules summaries on the web. The project is only for playing
 at home.
 
 `src/raw.ts` merges these files with `data/` in the same views: `getSubclass`, `getFeature`,
@@ -74,7 +77,7 @@ the curse in the rules text.
 
 The `en/` folder is generated and not edited by hand: `pnpm --filter @dnd/srd-data build:en`. It has
 the same files and keys as `tr/`. The text comes from the rules text in `data/` and `data-extra/`; for
-those that are missing there or too long to show in a list, the 435 short descriptions in
+those that are missing there or too long to show in a list, the 438 short descriptions in
 `data-extra/descriptions-en.json` are used (written for this project). `pnpm test` checks that the
 generated files are up to date. The code chooses the language with `ruleTexts(section, language)` and
 `ruleText(section, index, language)`.

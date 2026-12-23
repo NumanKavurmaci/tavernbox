@@ -95,7 +95,8 @@
     "halfling": "Ufak tefek, neşeli ve şanslı halk. d20'de 1 geldiğinde yeniden atar, korkuya kolay kapılmaz ve kendinden iri yaratıkların arasından geçebilir.",
     "human": "Her yerde yaşayan, her işe uyum sağlayan halk. Fazladan bir skill proficiency'si, bir Origin feat ve her Long Rest sonunda Heroic Inspiration kazanır.",
     "orc": "Güçlü ve dayanıklı savaşçı halk. 0 Hit Points'e düşeceği anda bir kez 1'de kalabilir, Bonus Action ile Dash yapabilir.",
-    "tiefling": "Soyunda alt düzlemlerin izi olan boynuzlu halk. Karanlıkta görür, Thaumaturgy cantrip'ini bilir ve mirasına göre bir hasar türüne karşı Resistance'ı vardır."
+    "tiefling": "Soyunda alt düzlemlerin izi olan boynuzlu halk. Karanlıkta görür, Thaumaturgy cantrip'ini bilir ve mirasına göre bir hasar türüne karşı Resistance'ı vardır.",
+    "aasimar": "Soyunda üst düzlemlerin ışığını taşıyan halk. Karanlıkta görür, Light cantrip'ini bilir, dokunarak iyileştirir ve Necrotic ile Radiant hasarına Resistance'ı vardır."
   },
   "lineages": {
     "draconic-ancestor-black": "Breath Weapon'ı Acid hasarı verir; Acid hasarına Resistance'ı vardır.",

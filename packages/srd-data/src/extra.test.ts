@@ -176,7 +176,11 @@ describe('spells beyond the SRD', () => {
     expect(getSpell('toll-the-dead')).toMatchObject({ level: 0, rangeFeet: 60, save: { ability: 'wis', onSuccess: 'none' }, damage: { byCharacterLevel: { 11: '3d8' } } });
     expect(getSpell('word-of-radiance')).toMatchObject({ save: { ability: 'con' }, area: { shape: 'emanation', size: 5 }, damage: { type: 'radiant' } });
     expect(getSpell('hunger-of-hadar').damage?.bySlotLevel?.[5]).toBe('4d6');
+    expect(getSpell('wrathful-smite')).toMatchObject({ castingTime: 'bonus', concentration: false, save: { ability: 'wis' }, damage: { type: 'necrotic', bySlotLevel: { 1: '1d6', 3: '3d6' } } });
+    expect(getSpell('witch-bolt')).toMatchObject({ attack: 'ranged', rangeFeet: 60, damage: { bySlotLevel: { 2: '3d12' } } });
+    expect(getSpell('cloud-of-daggers')).toMatchObject({ area: { shape: 'cube', size: 5 }, damage: { bySlotLevel: { 3: '6d4' } } });
+    expect(getSpell('feign-death')).toMatchObject({ castingTime: 'action', ritual: true });
     expect(srdContent().spell('summon-beast')?.name).toBe('Summon Beast');
-    expect(allSpells().filter((spell) => spell.index.startsWith('summon-'))).toHaveLength(6);
+    expect(allSpells().filter((spell) => spell.index.startsWith('summon-'))).toHaveLength(9);
   });
 });

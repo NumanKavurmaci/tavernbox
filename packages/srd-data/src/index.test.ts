@@ -26,7 +26,7 @@ describe('SRD data', () => {
     const summary = srdSummary();
     for (const collection of SRD_COLLECTIONS) expect(summary[collection]).toBeGreaterThan(0);
     expect(summary.classes).toBe(12);
-    expect(summary.species).toBe(9);
+    expect(summary.species).toBe(10);
   });
 
   it('finds entries by index', () => {

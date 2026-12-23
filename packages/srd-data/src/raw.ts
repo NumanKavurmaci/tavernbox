@@ -3,9 +3,9 @@ import { withVariants } from './magic-item-variants.ts';
 
 /**
  * Reference data for the 2024 rules: SRD 5.2.1, read from the JSON files in
- * ../data, plus the subclasses, their features, the spells, the feats and the
- * backgrounds in ../data-extra that the SRD leaves out, and the magic items that
- * come in several kinds, one entry for each. See ../NOTICE.md for where the files come from.
+ * ../data, plus the subclasses, their features, the species, the spells, the feats
+ * and the backgrounds in ../data-extra that the SRD leaves out, and the magic items
+ * that come in several kinds, one entry for each. See ../NOTICE.md for where the files come from.
  */
 const FILES = {
   'ability-scores': '5e-SRD-Ability-Scores.json',
@@ -124,12 +124,27 @@ function backgroundEntry({ index, name, abilities, feat, featNote, skills, tool,
   };
 }
 
+/**
+ * The species of ../data-extra/species.json. Its traits are written out in place;
+ * one that has no description is a trait the SRD already has.
+ */
+interface ExtraSpecies extends SrdEntry {
+  traits: (SrdRef & { description?: string })[];
+}
+
 /** The data-extra entries of a collection, in the shape the SRD files use. */
 function extraEntries(collection: SrdCollection): SrdEntry[] {
   if (collection === 'spells' || collection === 'feats') {
     return readJson<SrdEntry[]>(`data-extra/${collection}.json`);
   }
   if (collection === 'backgrounds') return readJson<ExtraBackground[]>('data-extra/backgrounds.json').map(backgroundEntry);
+  if (collection === 'species' || collection === 'traits') {
+    const species = readJson<ExtraSpecies[]>('data-extra/species.json');
+    if (collection === 'species') return species;
+    return species.flatMap(({ index, name, traits }) =>
+      traits.filter((trait) => trait.description).map((trait) => ({ ...trait, species: [{ index, name }] })),
+    );
+  }
   if (collection !== 'subclasses' && collection !== 'features' && collection !== 'levels') return [];
   return extraSubclasses().flatMap((subclass): SrdEntry[] => {
     const owner = {

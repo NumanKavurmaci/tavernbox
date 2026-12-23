@@ -184,7 +184,7 @@ describe('classes', () => {
 describe('species, backgrounds and feats', () => {
   it('builds every species', () => {
     const species = allSpeciesDefs();
-    expect(species).toHaveLength(9);
+    expect(species).toHaveLength(10);
     for (const def of species) {
       expect(def.sizes.length, def.index).toBeGreaterThan(0);
       expect(def.speed, def.index).toBeGreaterThanOrEqual(30);
@@ -194,6 +194,13 @@ describe('species, backgrounds and feats', () => {
     expect(getSpeciesDef('human').sizes).toEqual(['Small', 'Medium']);
     expect(getSpeciesDef('halfling')).toMatchObject({ sizes: ['Small'], lineages: [] });
     expect(getSpeciesDef('goliath').speed).toBe(35);
+    expect(getSpeciesDef('aasimar').traits.map((trait) => trait.name)).toEqual([
+      'Celestial Resistance',
+      'Darkvision (60 ft.)',
+      'Healing Hands',
+      'Light Bearer',
+      'Celestial Revelation',
+    ]);
     expect(getSpeciesDef('elf').lineages.map((l) => l.index)).toEqual([
       'elven-lineage-drow',
       'elven-lineage-high-elf',
@@ -285,8 +292,8 @@ describe('species, backgrounds and feats', () => {
 describe('spells', () => {
   it('converts every spell', () => {
     const spells = allSpells();
-    // 339 from the SRD and 12 from data-extra.
-    expect(spells).toHaveLength(351);
+    // 339 from the SRD and 50 from data-extra.
+    expect(spells).toHaveLength(389);
     for (const spell of spells) {
       expect(spell.level, spell.index).toBeGreaterThanOrEqual(0);
       expect(spell.level, spell.index).toBeLessThanOrEqual(9);
@@ -318,7 +325,7 @@ describe('spells', () => {
 
   it('lists a class spell list in level order', () => {
     const wizard = spellsForClass('wizard', 2);
-    expect(wizard).toHaveLength(82);
+    expect(wizard).toHaveLength(90);
     expect(wizard.map((s) => s.level)).toEqual([...wizard.map((s) => s.level)].sort());
     expect(spellsForClass('cleric', 0).map((s) => s.index)).toEqual([
       'guidance',
