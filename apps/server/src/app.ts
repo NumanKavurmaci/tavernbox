@@ -32,6 +32,7 @@ import {
   POINT_BUY_COST,
   PRIMAL_ORDERS,
   SPECIES,
+  STANDARD_LANGUAGES,
   STANDARD_ARRAY,
   SUPPORTED_SPELLS,
   XP_FOR_LEVEL,
@@ -194,6 +195,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     pointBuy: { budget: POINT_BUY_BUDGET, cost: POINT_BUY_COST },
     /** The skills a Wizard's Scholar may be picked from. */
     scholarSkills: SCHOLAR_SKILLS,
+    /** The languages a new character picks two of, beside Common. */
+    languages: STANDARD_LANGUAGES,
     /** The Wizard's rows also say how many level 1+ spells the spellbook holds at that level, a Savant feature's not counted. */
     classes: { ...CLASSES, wizard: { ...CLASSES.wizard, levels: CLASSES.wizard.levels.map((row, index) => ({ ...row, spellbook: spellbookSize(index + 1, false) })) } },
     /** Wizard subclasses: the school each Savant feature adds spellbook spells of, and how many it has added by each Wizard level (index is the level). */

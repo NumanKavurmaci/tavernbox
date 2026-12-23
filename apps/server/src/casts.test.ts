@@ -7,7 +7,7 @@ import { Game } from './game.ts';
 import { buildTurnPrompt } from './gm/prompt.ts';
 import { Hub } from './hub.ts';
 import { unsavedParty } from './party-save.ts';
-import { hero, type HeroId } from './rules/helpers.ts';
+import { hero, knowing, type HeroId } from './rules/helpers.ts';
 import { Seat, ada, bora, quiet } from './seats.ts';
 import { GameStore } from './store.ts';
 
@@ -17,13 +17,14 @@ import { GameStore } from './store.ts';
  * the rest are cast in the story, for the GM to tell.
  */
 
-function table(heroes: Array<[HeroId, number]> = [['maren', 10], ['yaren', 5], ['zehra', 5], ['lira', 5]]) {
+function table(heroes: Array<[HeroId, number]> = [['maren', 10], ['yaren', 5], ['zehra', 5], ['lira', 5]], prepared: Partial<Record<HeroId, string[]>> = {}) {
   const save = unsavedParty();
   const log = new EventLog(save);
   const game = new Game({ log, rng: seededRng(3), store: new GameStore(save), language: 'en' });
   const events: GameEvent[] = [];
   log.subscribe((event) => events.push(event));
-  for (const [id, level] of heroes) game.createCharacter(hero(id, level).build);
+  // Gold for the Material components of their spells, as the heroes of the rule tests have.
+  for (const [id, level] of heroes) game.giveItems(game.createCharacter(knowing(hero(id, level), ...(prepared[id] ?? [])).build).id, [], 2000);
   const casts = (id: string) => game.views().find((view) => view.id === id)!.casts ?? [];
   const cast = (id: string, spell: string) => casts(id).find((entry) => entry.spell === spell)!;
   const slots = (id: string) => game.views().find((view) => view.id === id)!.slots;
@@ -129,7 +130,11 @@ describe('casting between fights', () => {
     const tome = { ...hero('zehra', 1).build, invocations: [{ id: 'pact-of-the-tome' as const, tome: { cantrips: ['druidcraft', 'guidance', 'mending'], rituals: ['detect-magic', 'identify'] } }] };
     const { game, cast, casts, slots } = table([['yaren', 5]]);
     game.createCharacter(bookish);
-    game.createCharacter(tome);
+    // Identify asks for a pearl worth 100 GP, which a Warlock of level 1 has to come by first.
+    const zehra = game.createCharacter(tome).id;
+    expect(casts(zehra).map((entry) => entry.spell)).not.toContain('identify');
+    expect(() => game.command({ type: 'cast', actorId: zehra, spell: 'identify', free: true })).toThrow(/needs Material components worth 100 GP/);
+    game.giveItems(zehra, [], 100);
     game.createCharacter(hero('korg-wild-heart', 10).build);
     const only = (spell: string) => ({ spell, slotLevels: [], free: true, ritual: true, narrative: true });
     // A Wizard reads a Ritual from the spellbook without preparing it; what is not in the book is not offered.
@@ -146,6 +151,19 @@ describe('casting between fights', () => {
     expect(game.command({ type: 'cast', actorId: 'korg', spell: 'commune-with-nature', free: true }).story).toBe(true);
   });
 
+  it('tells the GM the rule of a spell that is resolved in the story, when it is cast', () => {
+    const { game, events } = table();
+    game.command({ type: 'cast', actorId: 'yaren', spell: 'speak-with-animals', free: true });
+    const logged = events.at(-1);
+    expect(logged).toMatchObject({ type: 'combat', rules: [expect.stringMatching(/^Speak with Animals \(10 minutes\): The caster understands Beasts/)] });
+    const { now } = buildTurnPrompt(game.log.recent(40), game);
+    expect(now).toContain('[rules engine] Yaren casts Speak with Animals (as a Ritual, no slot).');
+    expect(now).toContain('[spell rule] Speak with Animals (10 minutes): The caster understands Beasts');
+    // A spell the engine resolves in a fight is the GM's to tell outside one, with no rule of the story to hand it.
+    game.command({ type: 'cast', actorId: 'maren', spell: 'bless', targets: ['lira', 'maren'] });
+    expect(events.at(-1)).not.toHaveProperty('rules');
+  });
+
   it('raises a fallen companion with Raise Dead', () => {
     const { game, cast } = table();
     game.damage('lira', 400, 'a dragon');
@@ -153,8 +171,41 @@ describe('casting between fights', () => {
     expect(cast('maren', 'raise-dead').targets).toEqual({ ids: ['lira'], useful: ['lira'], max: 1 });
     // Revivify has its one minute, which is over.
     expect(cast('maren', 'revivify').targets).toEqual({ ids: ['lira'], useful: [], max: 1 });
+    const purse = game.character('maren').gp;
     game.command({ type: 'cast', actorId: 'maren', spell: 'raise-dead' });
     expect(game.character('lira')).toMatchObject({ dead: false, hp: 1 });
+    // The diamond worth 500 GP is gone with the casting.
+    expect(game.character('maren').gp).toBe(purse - 500);
+  });
+});
+
+describe("Heroes' Feast", () => {
+  it('feeds the party for a day: more Hit Points, no fear and no poison, and the bowl is gone', () => {
+    const { game, cast } = table([['maren', 11], ['lira', 5], ['korg', 5]], { maren: ['heroes-feast'] });
+    const dart = (characterId: string) => game.savingThrow({ characterId, ability: 'con', dc: 40, onFail: { condition: 'poisoned', hours: 8 }, reason: 'a dart' });
+    expect(dart('lira').outcome).toMatchObject({ condition: { applied: true } });
+    expect(cast('maren', 'heroes-feast')).toEqual({ spell: 'heroes-feast', slotLevels: [6], targets: { ids: ['maren', 'lira', 'korg'], useful: ['maren', 'lira', 'korg'], max: 12 } });
+    const before = game.views().map((view) => view.hpMax);
+    const purse = game.character('maren').gp;
+    game.command({ type: 'cast', actorId: 'maren', spell: 'heroes-feast' });
+    expect(game.character('maren').gp).toBe(purse - 1000);
+    const fed = game.views();
+    for (const [index, view] of fed.entries()) {
+      const bonus = view.hpMax - before[index]!;
+      expect(bonus).toBeGreaterThanOrEqual(2);
+      expect(bonus).toBeLessThanOrEqual(20);
+      expect(view.hp).toBe(view.hpMax);
+      expect(game.character(view.id).longEffects).toContainEqual({ id: 'heroes-feast', hpBonus: bonus });
+    }
+    expect(game.character('lira').conditions ?? []).toEqual([]);
+    // Nobody eats twice, and a poison that comes later finds no hold.
+    expect(cast('maren', 'heroes-feast').targets!.useful).toEqual([]);
+    expect(dart('korg').outcome).toMatchObject({ condition: { applied: false, immune: true } });
+    expect(game.character('korg').conditions ?? []).toEqual([]);
+    // A Long Rest ends the day.
+    game.longRest();
+    expect(game.views().map((view) => view.hpMax)).toEqual(before);
+    expect(game.character('lira').longEffects).toEqual([]);
   });
 });
 

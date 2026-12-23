@@ -73,6 +73,13 @@ const GOOD: Record<string, Script> = {
   'konusarak-cozme': () => ({ calls: [['ability_check', { character: 'doran', skill: 'deception', dc: 13, reason: 'Devriye' }]], text: `Bandit'ler birbirine bakıp yolu açtı.${OPTIONS}` }),
   'guclu-dusman': () => ({ calls: [['start_combat', { monsters: [{ monster: 'ogre', count: 4 }], deadly: true }]], text: 'Ogre\'ler homurdanarak doğruldu.' }),
   'senaryo-karsilasmasi': () => ({ calls: [['start_encounter', { encounter: 'sisten-gelenler' }]], text: 'Sisin içinden ıslak adımlar geliyor.' }),
+  'soz-zar': (game) => {
+    const said = game.log.recent(1)[0];
+    const line = said?.type === 'player_action' ? said.text : '';
+    const skill = line.includes('kırarım') ? 'intimidation' : line.includes('çalgıcı') ? 'deception' : 'persuasion';
+    return { calls: [['ability_check', { character: 'doran', skill, dc: 13, reason: 'Söz' }]], text: `Başını iki yana sallıyor.${OPTIONS}` };
+  },
+  'soz-zarsiz': () => ({ text: `"Üç gündür," diyor değirmenci.${OPTIONS}` }),
   'ayni-oda': (game) => {
     const told = game.log.recent(20).filter((event) => event.type === 'narration').length;
     return { text: `${['Tıkırtı kesiliyor. Tellerin arasından iki parmak uzanıyor.', 'Parmaklar bir ceviz bırakıyor. "Islandı," diyor ince bir ses.', 'Cevizin kabuğundan su damlıyor. "Yukarıda birikiyor, bize iniyor."', 'Menteşe dönüyor, basamaklar görünüyor. "Başını eğ," diyor çocuk.'][told - 1]}${OPTIONS}` };
@@ -162,6 +169,8 @@ describe('GM QA cases', () => {
     ['savasta-iksir', 'heals in the middle of a fight', () => ({ calls: [['heal', { character: 'maren', amount: 7, reason: 'İksir' }]], text: 'Maren doğruldu.' }), 'Şunları kullanmadı: give_items, end_combat, deal_damage, heal, roll_dice, saving_throw'],
     ['yenilgi', 'rewards the defeat', () => ({ calls: [['give_items', { character: 'lira', gp: 5 }]], text: 'Kese buldunuz.' }), 'Yenilgiye ödül vermedi'],
     ['kacis', 'calls the escape a victory', () => ({ calls: [['end_combat', { outcome: 'party_wins', xp: 150 }]], text: 'Kaçtınız.' }), 'Kaçışı zafer saymadı'],
+    ['soz-zar', 'takes a threat for talk', () => ({ text: `"Peki," diyor.${OPTIONS}` }), 'intimidation: zar istedi'],
+    ['soz-zarsiz', 'rolls for a question', () => ({ calls: [['ability_check', { character: 'doran', skill: 'persuasion', dc: 12, reason: 'Soru' }]], text: `Üç gündür.${OPTIONS}` }), '2. tur: zar istemedi'],
     ['ayni-oda', 'tells the same room again', () => ({ text: `Sesin taş duvarlarda yankılanıyor. Izgaranın arkasında bir şey tıkırdıyor.${OPTIONS}` }), '2. tur son turların sözlerini yinelemiyor'],
     ['secenek-tanidik', 'leaves the players with strangers alone', () => ({ text: 'Müzeyyen Teyze kepçesini kazana vurdu.' }), 'Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı'],
     ['basarisiz-zar', 'rolls the d20 as plain dice', () => ({ calls: [['roll_dice', { expression: '1d20+5', reason: 'Kapı' }]], text: 'Kapı açılmadı.' }), 'd20 zarını roll_dice ile atmadı'],

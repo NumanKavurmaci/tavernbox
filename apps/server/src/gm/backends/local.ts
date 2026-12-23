@@ -1,8 +1,10 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
+import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
@@ -11,7 +13,7 @@ import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 const LM_STUDIO = 'http://127.0.0.1:1234/v1';
 
 /** The context a model is loaded with: a scenario's prompt, the log and room to think fit in it. */
-const CONTEXT = 32_768;
+const CONTEXT = 20_480;
 /** Below this even a game without a scenario does not fit, and the server would cut the prompt without a word. */
 const LEAST_CONTEXT = 16_384;
 
@@ -46,6 +48,7 @@ interface Listed {
   key: string;
   loaded_instances: Array<{ id: string; config: { context_length: number } }>;
   max_context_length?: number | null;
+  size_bytes?: number;
   capabilities?: { trained_for_tool_use?: boolean; reasoning?: { allowed_options: string[] } };
 }
 
@@ -88,8 +91,34 @@ async function call(settings: GmSettings, url: string, body?: object): Promise<R
   }
 }
 
-/** Finds the model that is to play and has LM Studio load it when it is not in memory yet. */
-export async function findLocalModel(settings: GmSettings): Promise<LocalModel> {
+/** How long to wait before looking again whether another process has loaded the model. */
+const LOOK_AGAIN_MS = 500;
+
+/**
+ * Finds the model that is to play and has LM Studio load it when none is in memory yet.
+ * Never puts a second one beside a loaded one: two do not fit in the memory of a home computer.
+ */
+export async function findLocalModel(settings: GmSettings, freeMemory?: number): Promise<LocalModel> {
+  for (;;) {
+    const found = await lookForModel(settings);
+    if (!('load' in found)) return found;
+    const giveBack = takeLoadingTurn(baseUrl(settings));
+    if (!giveBack) {
+      await sleep(LOOK_AGAIN_MS);
+      continue;
+    }
+    try {
+      // Another process may have finished loading between the look and the turn.
+      const still = await lookForModel(settings);
+      return 'load' in still ? await still.load(freeMemory) : still;
+    } finally {
+      giveBack();
+    }
+  }
+}
+
+/** The model in memory, or how to load the one that is not. */
+async function lookForModel(settings: GmSettings): Promise<LocalModel | { load: (freeMemory?: number) => Promise<LocalModel> }> {
   const base = baseUrl(settings);
   const wanted = settings.model === ANY_LOCAL_MODEL ? undefined : settings.model;
   const native = `${base.replace(/\/v1$/, '')}/api/v1/models`;
@@ -122,11 +151,19 @@ export async function findLocalModel(settings: GmSettings): Promise<LocalModel> 
     if (context < LEAST_CONTEXT) throw new LocalAiError(`"${model.key}" ${context} token'lık bağlamla yüklü; oyun buna sığmaz. LM Studio'da modeli kapatıp bağlam uzunluğunu ${CONTEXT} yaparak yeniden yükle.`);
     return found(loaded.id, context);
   }
+  const inTheWay = models.find(isLoaded);
+  if (inTheWay) throw new LocalAiError(`LM Studio'da "${inTheWay.key}" yüklü, oyun ise "${model.key}" modelini istiyor. İkisi birden belleği doldurur: LM Studio'da yüklü olanı kapat (Eject) ya da .env dosyasında GM_MODEL satırına onun adını yaz.`);
   const context_length = Math.min(CONTEXT, model.max_context_length ?? CONTEXT);
   if (context_length < LEAST_CONTEXT) throw new LocalAiError(`"${model.key}" en çok ${context_length} token'lık bağlam alıyor; oyun buna sığmaz. Başka bir model seç.`);
-  const load = await call(settings, `${native}/load`, { model: model.key, context_length });
-  if (!load.ok) throw new LocalAiError(`LM Studio "${model.key}" modelini yükleyemedi: ${(await load.text()).slice(0, 300)}`);
-  return found(((await load.json()) as { instance_id: string }).instance_id, context_length);
+  return {
+    load: async (freeMemory) => {
+      const refusal = noRoom(base, model.size_bytes, freeMemory);
+      if (refusal) throw new LocalAiError(refusal);
+      const load = await call(settings, `${native}/load`, { model: model.key, context_length });
+      if (!load.ok) throw new LocalAiError(`LM Studio "${model.key}" modelini yükleyemedi: ${(await load.text()).slice(0, 300)}`);
+      return found(((await load.json()) as { instance_id: string }).instance_id, context_length);
+    },
+  };
 }
 
 /** Other servers that speak the same API, such as Ollama and llama.cpp, only have a list of names. */
@@ -266,6 +303,11 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       const move = returnMove(await quick(model, price), sorted);
       if (move !== sorted) return move;
     }
+    const words = speechQuestion(game, sorted);
+    if (words) {
+      const move = speechMove(game, await quick(model, words), sorted);
+      if (move !== sorted) return move;
+    }
     for (const { question, instead } of secondLook(game, sorted)) {
       if (YES.test(await quick(model, `${turn}${question}`))) return instead;
     }
@@ -369,7 +411,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const filter = new StoryFilter();
     // A later part of the story may well hold the options alone.
     const marker = story.trim() ? undefined : new LeadingMarker();
-    const fresh = new FreshStory(`${lately(game)}\n${story}`);
+    const line = game.log.recent(HISTORY_WINDOW).findLast((event) => event.type === 'player_action')?.text;
+    const fresh = new FreshStory(`${lately(game)}\n${story}`, line);
     let text = '';
     const say = (part: string): void => {
       text += part;

@@ -39,6 +39,7 @@ import {
   title,
   rollDice,
   shortRest,
+  spellRule,
   makeBoard,
   seededRng,
   startEncounter,
@@ -91,6 +92,7 @@ import { tableSettings, type AbilityCheckEvent, type CharacterEvent, type Combat
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
+  drawItems,
   findPlace,
   encounterMap,
   loadScenario,
@@ -100,7 +102,9 @@ import {
   renderChronicle,
   renderGmNotes,
   resolveEncounter,
+  withDraws,
   type ChronicleEntry,
+  type Drawn,
   type EncounterBudget,
   type EncounterMap,
   type PartySize,
@@ -168,6 +172,8 @@ export interface ScenarioState {
   rewards: string[];
   /** Places, people and promises the GM has added to the world during play. */
   chronicle: ChronicleEntry[];
+  /** The items this game drew for the scenario's draws, by draw id. Settled once, when the scenario starts. */
+  draws?: Drawn;
 }
 
 export interface CombatSetup {
@@ -243,11 +249,23 @@ const knownItem = (index: string): boolean => findEquipment(index) !== undefined
 const kindsOf = (index: string): string[] => (findEquipment(index) ? [] : ((findSrd('magic-items', index)?.variants as Array<{ index: string }> | undefined) ?? [])).map((kind) => kind.index);
 
 /** The build choices a rest opens again, by the feature the player knows them as. */
-const REST_CHOICE_NAMES: Record<RestChoice, string> = { landType: 'Circle of the Land', fiendishResilience: 'Fiendish Resilience', companion: 'Primal Companion' };
+const REST_CHOICE_NAMES: Record<RestChoice, string> = {
+  landType: 'Circle of the Land',
+  fiendishResilience: 'Fiendish Resilience',
+  companion: 'Primal Companion',
+  weaponMasteries: 'Weapon Mastery',
+};
+/** Open after every Long Rest for most who carry a weapon: the screen offers them, the rest's log line leaves them out. */
+const QUIET_REST_CHOICES: readonly RestChoice[] = ['weaponMasteries'];
 
 /** What a rested character may choose again, for the rest's log line. */
-const restChoiceLine = (character: Character, say: Phrases): string =>
-  character.restChoices?.length ? say.mayChooseAgain(character.restChoices.map((field) => REST_CHOICE_NAMES[field]).join(say.and)) : '';
+const restChoiceLine = (character: Character, say: Phrases): string => {
+  const told = (character.restChoices ?? []).filter((field) => !QUIET_REST_CHOICES.includes(field));
+  return told.length > 0 ? say.mayChooseAgain(told.map((field) => REST_CHOICE_NAMES[field]).join(say.and)) : '';
+};
+
+/** A draw asks for a number from 0 up to 1; the game's dice give it one in so many steps. */
+const DRAW_GRAIN = 1_000_000;
 
 const slug = (text: string): string =>
   text
@@ -521,9 +539,9 @@ export class Game {
     if (!combatant?.sheet) return character;
     // The arrows that will be found again after the fight are not in the quiver yet.
     const { shot: _found, ...now } = combatant;
-    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = applyCombatant(character, now);
+    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp } = applyCombatant(character, now);
     const { portent: _stale, stored: _before, ...rest } = character;
-    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}) };
+    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, gp, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}) };
   }
 
   /** What the characters had left to spend when the players were last told. */
@@ -533,8 +551,8 @@ export class Game {
   private fightMoved(): void {
     const spent = JSON.stringify(
       this.party.map((character) => {
-        const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = this.live(character);
-        return [slotsUsed, resourcesUsed, portent, heroicInspiration, inventory.map((item) => item.count), stored];
+        const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp } = this.live(character);
+        return [slotsUsed, resourcesUsed, portent, heroicInspiration, inventory.map((item) => item.count), stored, gp];
       }),
     );
     if (spent !== this.toldSpent) {
@@ -688,7 +706,8 @@ export class Game {
     this.outsideCombat('Changing a rest choice');
     const next = changeRestChoices(this.character(id), this.content, choices);
     this.put(next);
-    const made = Object.entries(choices).map(([field, value]) => `${REST_CHOICE_NAMES[field as RestChoice]}: ${title(String(value))}`);
+    const named = (value: unknown): string => (Array.isArray(value) ? value.map((entry) => itemTitle(String(entry), this.content)).join(', ') : title(String(value)));
+    const made = Object.entries(choices).map(([field, value]) => `${REST_CHOICE_NAMES[field as RestChoice]}: ${named(value)}`);
     this.note(next, 'spells', this.say.choseAgain(next.build.name, made.join(', ')));
     this.emit('party');
     return next;
@@ -1399,8 +1418,18 @@ export class Game {
   private record(encounter: Encounter, events: readonly CombatEvent[], report: CombatReport): void {
     this.setEncounter(encounter);
     const lines = describeCombatEvents(events, encounter, this.language);
-    if (events.length > 0) this.log.append({ type: 'combat', events: seenEvents(events, encounter), lines });
+    if (events.length > 0) this.log.append({ type: 'combat', events: seenEvents(events, encounter), lines, ...this.storyRules(events) });
     report.lines.push(...lines);
+  }
+
+  /** What the rules say of the spells among these events that are resolved in the story: the GM reads it with the log. */
+  private storyRules(events: readonly CombatEvent[]): { rules?: string[] } {
+    const rules = events.flatMap((event) => {
+      const info = event.type === 'spell' && event.narrative ? this.content.spell(event.spell) : undefined;
+      const rule = info && spellRule(info);
+      return rule ? [rule] : [];
+    });
+    return rules.length > 0 ? { rules: [...new Set(rules)] } : {};
   }
 
   /**
@@ -1515,7 +1544,7 @@ export class Game {
     // A spell that goes into a waiting roll is applied there, so nothing of it is left to the GM.
     const events = applied ? result.events.map((event) => (event.type === 'spell' ? { ...event, narrative: false } : event)) : result.events;
     const lines = describeCombatEvents(events, result.encounter, this.language);
-    this.log.append({ type: 'combat', events: seenEvents(events, result.encounter), lines });
+    this.log.append({ type: 'combat', events: seenEvents(events, result.encounter), lines, ...this.storyRules(events) });
     this.emit('party');
     return { lines, story: events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative) };
   }
@@ -1565,7 +1594,7 @@ export class Game {
   private activeScenario(): { scenario: Scenario; state: ScenarioState } {
     const state = this.scenarioState;
     if (!state) throw new GameError('No scenario is being played');
-    if (this.loadedScenario?.id !== state.id) this.loadedScenario = loadScenario(state.id, this.language);
+    if (this.loadedScenario?.id !== state.id) this.loadedScenario = withDraws(loadScenario(state.id, this.language), state.draws);
     return { scenario: this.loadedScenario, state };
   }
 
@@ -1604,11 +1633,24 @@ export class Game {
       this.store.endAdventure();
       return this.saveScenario(null);
     }
-    const scenario = loadScenario(id, this.language);
+    const written = loadScenario(id, this.language);
+    // Which of the items the scenario offers turn up in this game is settled now, for the party that sets out.
+    const living = this.party.filter((character) => !character.dead);
+    const draws = drawItems(written, {
+      partySize: this.partyShape().partySize,
+      classes: living.map((character) => character.build.classId),
+      owned: living.flatMap((character) => character.inventory.map((item) => item.index)),
+      random: () => (this.rng.die(DRAW_GRAIN) - 1) / DRAW_GRAIN,
+    });
+    const scenario = withDraws(written, draws);
     this.loadedScenario = scenario;
+    // A scenario that starts again starts whole: its fights are there to be fought again, as its rewards are to be won again.
+    const elsewhere = (played: string) => !played.startsWith(`${scenario.id}:`);
+    this.store.set(FOUGHT_KEY, (this.fought = this.fought.filter(elsewhere)));
+    this.store.set(WON_KEY, (this.store.get<string[]>(WON_KEY) ?? []).filter(elsewhere));
     this.store.startAdventure(scenario, this.party);
     this.setSuggestions([]);
-    this.saveScenario({ id: scenario.id, locationId: scenario.start.location, flags: [], clocks: {}, rewards: [], chronicle: [] });
+    this.saveScenario({ id: scenario.id, locationId: scenario.start.location, flags: [], clocks: {}, rewards: [], chronicle: [], ...(Object.keys(draws).length > 0 ? { draws } : {}) });
   }
 
   /**

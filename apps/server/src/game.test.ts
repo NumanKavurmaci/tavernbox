@@ -293,6 +293,13 @@ describe('scenarios', () => {
     game.startScenario('uyurgezerler');
     expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [] });
     expect(game.encountersFought).toEqual([]);
+    // The scenario that was left starts whole when it is started again: the fight that was won is there to be fought.
+    game.startScenario('sonen-fener');
+    expect(game.encountersFought).toEqual([]);
+    expect(game.scenarioProgress()).not.toMatch(/already fought/);
+    expect(game.startScenarioEncounter('sisten-gelenler').lines[0]).toMatch(/Boğulmuş 1/);
+    game.endCombat('none');
+    game.startScenario('uyurgezerler');
     expect(game.character('lira').xp).toBe(100 + reward);
     // Each scenario stands on its own: only the characters carry over.
     expect(game.scenarioBrief()).not.toMatch(/Sarp Fener yeniden yanıyor/);
@@ -342,6 +349,19 @@ describe('scenarios', () => {
     for (const character of game.party) character.dead = false;
     expect(game.markFlag('fener-yandi')).toMatch(/Reward koyun-odulu given/);
     expect(game.scenario!.rewards).toEqual(['koyun-odulu']);
+  });
+
+  it('draws the items of a scenario that has more of them than one game shows', () => {
+    const { game } = table(seededRng(8));
+    game.startScenario('tingirin-yuku');
+    const drawn = game.scenario!.draws!.bulunanlar!;
+    const offered = loadScenario('tingirin-yuku').draws!.find((draw) => draw.id === 'bulunanlar')!.from.map((item) => item.index);
+    expect(drawn.length).toBeGreaterThanOrEqual(2);
+    expect(drawn.length).toBeLessThan(offered.length);
+    expect(offered).toEqual(expect.arrayContaining(drawn));
+    // The GM is told of what was drawn and of nothing else.
+    const brief = game.scenarioBrief()!;
+    for (const index of offered) expect(brief.includes(index)).toBe(drawn.includes(index));
   });
 
   it('keeps what the GM adds to the world, and lets the party go to a place it made', () => {
@@ -585,6 +605,12 @@ describe('the GM side', () => {
       });
     const starts = [101, 102, 110].map((first) => condenseHistory(history(first))[0]!.seq);
     expect(new Set(starts)).toEqual(new Set([128]));
+  });
+
+  it('tells the GM what each character is trained with and speaks', () => {
+    const { game } = table(seededRng(8));
+    // Doran, a Rogue: his tools for a check made with them, and Thieves' Cant beside Common and the two languages of a Halfling.
+    expect(buildSystemPrompt(game)).toMatch(/Proficient skills: [^\n]+\. Tools: thieves-tools\. Languages: Common, Halfling, Gnomish, Thieves' Cant\./);
   });
 
   it('exposes the game through tools that report refusals instead of throwing', async () => {

@@ -1,6 +1,6 @@
 import { CELL_FEET, COVER_NAMES, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
 import type { SeenCombatEvent } from '@dnd/shared';
-import { ruleText, wildMagicSurge } from '@dnd/srd-data';
+import { findSpell, ruleText, wildMagicSurge } from '@dnd/srd-data';
 import { DEFAULT_LANGUAGE, PHRASES, type Language } from './phrases.ts';
 
 export { withSuffix } from './phrases.ts';
@@ -58,6 +58,11 @@ const title = (text: string): string =>
 /** Effects whose index does not read as the name players know. */
 const EFFECT_NAMES: Readonly<Record<string, string>> = {
   reckless: 'Reckless Attack',
+  'poison-ward': 'Protection from Poison',
+  enlarged: 'Enlarge',
+  reduced: 'Reduce',
+  'heroes-feast': "Heroes' Feast",
+  'crusaders-mantle': "Crusader's Mantle",
   hamstrung: 'Hamstring Blow',
   staggered: 'Stunning Strike',
   guarded: 'Multiattack Defense',
@@ -238,6 +243,11 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
           lines.push(say.wildMagic(name(event.combatantId), event.roll, ruleText('wild-magic-surge', row.index, language) ?? row.description));
           break;
         }
+        // The ward does this, not the creature it is on.
+        if (event.feature === 'sanctuary') {
+          lines.push(say.sanctuary(name(event.combatantId), name(event.targets[0])));
+          break;
+        }
         const foretold = event.feature === 'portent' && event.roll !== undefined ? say.foretold(event.roll) : '';
         lines.push(`${say.feature(name(event.combatantId), FEATURE_NAMES[event.feature] ?? title(event.feature))}${at(event.targets)}${foretold}`);
         break;
@@ -249,7 +259,7 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         lines.push(say.help(name(event.combatantId), name(event.targetId), event.how, event.success === true));
         break;
       case 'concentration':
-        lines.push(say.concentration(name(event.combatantId), title(event.spell), event.kept));
+        lines.push(say.concentration(name(event.combatantId), findSpell(event.spell)?.name ?? title(event.spell), event.kept));
         break;
       case 'combat_end':
         lines.push(say.combatEnd(event.winner, event.xp));

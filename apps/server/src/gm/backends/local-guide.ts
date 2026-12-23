@@ -348,6 +348,48 @@ export function secondLook(game: Game, move: Move | undefined): readonly SecondL
   return [];
 }
 
+/** What words may win from a listener who could refuse, by the number the model answers with. */
+const PRESSURE = [
+  { skill: 'persuasion', what: 'talks somebody into something they could refuse', dc: '10 for one who half wants it, 15 for one who has a reason not to, 20 for one with much to lose' },
+  { skill: 'intimidation', what: 'threatens somebody to get their way', dc: '10 for one who is afraid already, 15 for one who can defend themselves, 20 for one who is not easily frightened' },
+  { skill: 'deception', what: 'tells somebody a lie that is to be believed', dc: '10 for one who wants to believe it, 15 for one who is careful, 20 for one who knows better' },
+] as const;
+
+/**
+ * What a line said aloud is meant to do. Sorted among all other moves, a threat
+ * or a plea that names no skill passes for talk, which cannot fail, and a mere
+ * call into the dark for persuasion: the players of the first real game could
+ * not tell when their words would be rolled for.
+ */
+export function speechQuestion(game: Game, sorted: Move | undefined): string | undefined {
+  const last = game.log.recent(1)[0];
+  if (last?.type !== 'player_action' || game.inCombat) return undefined;
+  if (sorted && !(sorted.must?.[0] === 'ability_check' || sorted.what.startsWith('does something that cannot fail'))) return undefined;
+  const told = game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [event.text] : [])).at(-1) ?? '';
+  return `The game master told: "${told}"\nA player answered: "${playersWords(last.text)}"\n\nWhat does the player's line do?
+1. tries to win somebody over who could refuse: asks for a favour, a secret or a way through, calms a frightened one, offers a bargain, wants them to come, leave, help or give something up
+2. threatens or frightens somebody, or orders them with a danger named
+3. tells somebody a lie, bluffs or pretends to be what they are not
+4. plain talk: greets, calls out, asks who is there or what happened, answers, tells of themselves, agrees, thanks
+5. no words to anybody: does, looks, searches, goes, or speaks only to a companion of the party
+Answer with the number alone.`;
+}
+
+/** The turn by the answer to that: a check for what may be refused, none for plain talk. */
+export function speechMove(game: Game, answer: string, sorted: Move | undefined): Move | undefined {
+  const chosen = Number(/^\D*([1-5])/.exec(answer)?.[1]);
+  const pressure = PRESSURE[chosen - 1];
+  if (pressure) {
+    return {
+      what: pressure.what,
+      order: `Words like these can fail, whether or not the player names a skill. Call ability_check now, once, for the character who speaks, with skill ${pressure.skill} and a DC: ${pressure.dc}. When the notes of a scenario hold a fact or a reward for its success, call mark_flag or grant_reward after it. Tell how the listener takes it only after the answer.`,
+      must: ['ability_check'],
+      sets: { tool: 'ability_check', args: { skill: pressure.skill } },
+    };
+  }
+  return chosen === 4 ? moveOf(movesNow(game), 'does something that cannot fail') : sorted;
+}
+
 /** How far back the price of a return may have been named. */
 const PRICE_TOLD = 4;
 

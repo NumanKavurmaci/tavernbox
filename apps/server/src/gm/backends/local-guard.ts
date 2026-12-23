@@ -220,11 +220,11 @@ export function withPoison(game: Game, name: string, args: unknown): unknown {
 }
 
 /** A line only the game writes: "[rules engine] ...", or a tool call written out as text. */
-const GAME_LINE = /^\s*(?:\[(?:rules engine|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({]|`*(?:rest|heal)\s*[({])/i;
+const GAME_LINE = /^\s*(?:\[(?:rules engine|spell rule|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({]|`*(?:rest|heal)\s*[({])/i;
 /** A line that may still turn into one. */
 const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
 /** The same between other words: "[rest: Short Rest]". */
-const GAME_NOTE = /\[(?:rules engine|gm|party|check|save|roll|player|rest|heal|[a-z]+(?:_[a-z]+)+)\b[^\]\n]*\]? ?/gi;
+const GAME_NOTE = /\[(?:rules engine|spell rule|gm|party|check|save|roll|player|rest|heal|[a-z]+(?:_[a-z]+)+)\b[^\]\n]*\]? ?/gi;
 
 /**
  * Takes the options' marker off the very start of a story. Gemma 4 opens with
@@ -328,11 +328,31 @@ export function unsaid(text: string, told: string): string {
 /** The beginnings of the words that carry a sentence: Turkish puts the rest behind them. */
 const stems = (text: string): string[] => (text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5));
 
-const SENTENCE_END = /[.!?…]["”']?\s+|\n+/g;
-const sentencesOf = (text: string): string[] => text.split(/(?<=[.!?…]["”']?)\s+|\n+/).filter((part) => part.trim());
+/** Not before a small letter: `"Kim var orada?" diye sordu` is one sentence. */
+const SENTENCE_END = /[.!?…]["”']?\s+(?!\s|\p{Ll})|\n+/gu;
+
+/** Where the sentences end. One that speaks lasts until its quotation closes, or the line does. */
+function* sentenceEnds(text: string): Generator<number> {
+  let at = 0;
+  for (const match of text.matchAll(SENTENCE_END)) {
+    const end = match.index + match[0].length;
+    const open = (text.slice(at, end).match(/["“”]/g)?.length ?? 0) % 2 === 1;
+    if (open && !match[0].includes('\n')) continue;
+    yield end;
+    at = end;
+  }
+}
+
+function sentencesOf(text: string): string[] {
+  const ends = [...sentenceEnds(text), text.length];
+  return ends.map((end, index) => text.slice(ends[index - 1] ?? 0, end).trim()).filter(Boolean);
+}
 
 /** How much of a sentence an earlier one has to hold already for it to count as said. */
 const SAME = 0.75;
+
+/** The words alone, with a space on both sides of each. */
+const spoken = (text: string): string => ` ${(text.toLowerCase().match(/\p{L}+/gu) ?? []).join(' ')} `;
 
 /**
  * Passes a story on sentence by sentence and leaves out what the players have
@@ -345,8 +365,11 @@ export class FreshStory {
   private dropped = '';
   private kept = false;
   private options = false;
+  private readonly line: string;
 
-  constructor(told: string) {
+  /** `line` is what the player has just written: a story that quotes it back tells nothing. */
+  constructor(told: string, line = '') {
+    this.line = spoken(line);
     this.read = sentencesOf(told).map((sentence) => new Set(stems(sentence)));
   }
 
@@ -355,8 +378,7 @@ export class FreshStory {
     this.pending += delta;
     let out = '';
     let at = 0;
-    for (const match of this.pending.matchAll(SENTENCE_END)) {
-      const end = match.index + match[0].length;
+    for (const end of sentenceEnds(this.pending)) {
       // More white space may follow, and then belongs to this sentence.
       if (end === this.pending.length) break;
       out += this.pass(this.pending.slice(at, end));
@@ -380,9 +402,13 @@ export class FreshStory {
 
   private pass(sentence: string): string {
     const words = new Set(stems(sentence));
-    // Half of a speech stays: without it the other half would lose its quotation mark.
+    // A quotation that never closes stays: what follows it would lose its beginning.
     const whole = (sentence.match(/["“”]/g)?.length ?? 0) % 2 === 0;
-    const known = whole && words.size >= 4 && this.read.some((earlier) => [...words].filter((word) => earlier.has(word)).length / words.size >= SAME);
+    const quoted = [...sentence.matchAll(/["“]([^"“”]+)["”]/g)].map(([, words]) => spoken(words!));
+    // With more than who said it, the sentence also tells what the words brought about.
+    const more = stems(sentence.replace(/["“][^"“”]+["”]/g, ' ')).length > 3;
+    const back = !more && quoted.length > 0 && quoted.every((words) => words.trim().includes(' ') && this.line.includes(words));
+    const known = back || (whole && words.size >= 4 && this.read.some((earlier) => [...words].filter((word) => earlier.has(word)).length / words.size >= SAME));
     if (known) {
       this.dropped += sentence;
       return /\n/.exec(sentence) && this.kept ? '\n' : '';

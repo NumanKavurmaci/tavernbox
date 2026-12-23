@@ -29,6 +29,8 @@ let sorted = '?';
 let sortedOnce: string[] = [];
 /** What the model says when it is asked whether the story leads to a gift. */
 let agrees = 'no';
+/** What the model says a line does to its listener: 5 is no words at all. */
+let speech = '5';
 /** What the model says a deed is to a reward: 1 completes it, 2 only comes near it. */
 let near = '1';
 /** When set, the only sentence that is agreed to. */
@@ -44,14 +46,19 @@ beforeAll(async () => {
     const path = request.url ?? '';
     seen.push({ path, auth: request.headers.authorization, body: raw ? JSON.parse(raw) : undefined });
     const json = (body: Json, status = 200) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-    if (path === '/api/v1/models/load') return json({ type: 'llm', instance_id: 'gemma:2', status: 'loaded' });
+    if (path === '/api/v1/models/load') {
+      const { model, context_length } = seen.at(-1)!.body!;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      models!.find(({ key }) => key === model)!.loaded_instances = [{ id: 'gemma:2', config: { context_length } }];
+      return json({ type: 'llm', instance_id: 'gemma:2', status: 'loaded' });
+    }
     if (path === '/api/v1/models') return models ? json({ models }) : json({ error: 'not found' }, 404);
     if (path === '/v1/models') return json({ data: [{ id: 'llama' }] });
     if (seen.at(-1)!.body!.tool_choice === 'required') {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What is the deed to it/.test(seen.at(-1)!.body!.messages[1].content) ? near : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What is the deed to it/.test(seen.at(-1)!.body!.messages[1].content) ? near : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -68,6 +75,7 @@ beforeEach(() => {
   agrees = 'no';
   agreesTo = '';
   near = '1';
+  speech = '5';
   filled = {};
   models = [gemma(32_000)];
 });
@@ -491,6 +499,26 @@ describe('a model on this computer', () => {
     expect(all.push(before) + all.end()).toBe(before);
   });
 
+  it('leaves out a speech said before together with who says it', () => {
+    const before = 'Bir ses geliyor. "Su gelmiyor, çünkü her yer çok ıslak! Gidin buradan!" diyor ses.';
+    const now = '"Su gelmiyor, çünkü her yer çok ıslak! Gidin buradan!" diyor ses. Kapı aralanıyor. "Durun! Kimsiniz siz?" diye soruyor sonra.';
+    for (const size of [1, 7, now.length]) {
+      const filter = new FreshStory(before);
+      let shown = '';
+      for (let i = 0; i < now.length; i += size) shown += filter.push(now.slice(i, i + size));
+      expect(shown + filter.end()).toBe('Kapı aralanıyor. "Durun! Kimsiniz siz?" diye soruyor sonra.');
+    }
+  });
+
+  it("leaves out the player's own words when the story says them back", () => {
+    const filter = new FreshStory('', 'Sesleniyorum: "Kim var orada?"');
+    const shown = filter.push('Bir hışırtı kesiliyor. "Kim var orada?" diye sordu Lira. "Kim mi var? Biz varız!" diyor bir ses.');
+    expect(shown + filter.end()).toBe('Bir hışırtı kesiliyor. "Kim mi var? Biz varız!" diyor bir ses.');
+    const deed = '"Kim var orada?" sözü üzerine kapı ağır ağır açılıyor.';
+    const told = new FreshStory('', 'Sesleniyorum: "Kim var orada?"');
+    expect(told.push(deed) + told.end()).toBe(deed);
+  });
+
   it('names the phrases the last stories wore out, but not what people say', () => {
     const game = inScenario('Sesleniyorum.', 'Ses taş duvarlarda dağılıyor. "Suyu getirecek misiniz?"');
     expect(wornPhrases(game)).toEqual([]);
@@ -499,6 +527,23 @@ describe('a model on this computer', () => {
     game.log.append({ type: 'narration', text: 'Bakır tasın kenarı parlıyor.' });
     game.log.append({ type: 'narration', text: 'Bakır tasın kenarında bir el duruyor.' });
     expect(wornPhrases(game)).toEqual(['taş duvarlarda', 'bakır tasın', 'tasın kenarı']);
+  });
+
+  it('rolls for a threat that names no skill, and not for a call into the dark', async () => {
+    const threat = inScenario('Burayı terk et, yoksa seni öldürürler.', 'Karanlıkta küçük bir el görünüyor.');
+    sortedOnce = [numberOf(threat, 'does something that cannot fail')];
+    speech = '2';
+    filled = { character: 'lira', skill: 'persuasion', dc: 12, reason: 'Gözdağı' };
+    answers = [STORY, STORY];
+    await runGmTurn(threat, () => {}, settings);
+    expect(threat.log.recent(9).find((event) => event.type === 'ability_check')).toMatchObject({ skill: 'intimidation' });
+
+    const call = inScenario('Karanlığa sesleniyorum: "Kim var orada?"', 'Karanlıkta bir şey tıkırdıyor.');
+    sortedOnce = [numberOf(call, 'tries something that could fail'), '0', '0'];
+    speech = '4';
+    answers = [STORY];
+    await runGmTurn(call, () => {}, settings);
+    expect(call.log.recent(9).some((event) => event.type === 'ability_check')).toBe(false);
   });
 
   it('offers nobody the players have not heard of', async () => {
@@ -753,12 +798,33 @@ describe('a model on this computer', () => {
 
 describe('finding the local model', () => {
   const other = { ...gemma(), key: 'qwen/qwen-3' };
+  const GB = 2 ** 30;
 
   it('takes the loaded one, or loads the one asked for with room for the game', async () => {
     models = [other, gemma(40_000), { type: 'embedding', key: 'nomic', loaded_instances: [{ id: 'nomic' }] }];
     expect((await findLocalModel(settings)).id).toBe('google/gemma-4-26b-a4b');
-    expect((await findLocalModel({ ...settings, model: 'qwen/qwen-3', apiKey: 'gizli' })).id).toBe('gemma:2');
-    expect(seen.at(-1)).toMatchObject({ path: '/api/v1/models/load', auth: 'Bearer gizli', body: { model: 'qwen/qwen-3', context_length: 32_768 } });
+    models = [{ ...other, size_bytes: 15 * GB }, gemma()];
+    expect((await findLocalModel({ ...settings, model: 'qwen/qwen-3', apiKey: 'gizli' }, 20 * GB)).id).toBe('gemma:2');
+    expect(seen.at(-1)).toMatchObject({ path: '/api/v1/models/load', auth: 'Bearer gizli', body: { model: 'qwen/qwen-3', context_length: 20_480 } });
+  });
+
+  const loads = () => seen.filter(({ path }) => path === '/api/v1/models/load').length;
+
+  it('loads one copy for all who ask in the same moment', async () => {
+    models = [gemma(undefined, { size_bytes: 15 * GB })];
+    const found = await Promise.all([1, 2, 3].map(() => findLocalModel(settings, 20 * GB)));
+    expect(found.map(({ id }) => id)).toEqual(['gemma:2', 'gemma:2', 'gemma:2']);
+    expect(loads()).toBe(1);
+  });
+
+  it('loads nothing without room in memory, or beside another model', async () => {
+    models = [gemma(undefined, { size_bytes: 15 * GB })];
+    await expect(findLocalModel(settings, 17 * GB)).rejects.toThrow(/17,0 GB boş, 18,0 GB gerekiyor/);
+    models = [gemma()];
+    await expect(findLocalModel(settings, 30 * GB)).rejects.toThrow(/elle yükle/);
+    models = [gemma(32_000), { ...other, size_bytes: GB }];
+    await expect(findLocalModel({ ...settings, model: 'qwen/qwen-3' }, 30 * GB)).rejects.toThrow(/gemma.*yüklü.*Eject/);
+    expect(loads()).toBe(0);
   });
 
   it('says what to do when no model can play', async () => {
@@ -769,7 +835,7 @@ describe('finding the local model', () => {
     expect(await refusal([])).toMatch(/indirilmiş/);
     expect(await refusal([gemma(), other])).toMatch(/yüklü bir model yok.*gemma.*qwen/);
     expect(await refusal([gemma(32_000)], { model: 'yok' })).toMatch(/"yok" adlı/);
-    expect(await refusal([gemma(4096)])).toMatch(/4096.*32768/);
+    expect(await refusal([gemma(4096)])).toMatch(/4096.*20480/);
     expect(await refusal([gemma(32_000, { capabilities: { trained_for_tool_use: false } })])).toMatch(/araç kullanamıyor/);
     expect(await refusal([], { baseUrl: 'http://127.0.0.1:1/v1' })).toMatch(/ulaşılamadı/);
   });

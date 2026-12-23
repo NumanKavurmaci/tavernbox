@@ -120,6 +120,7 @@ const tr = {
   narrativeSpell: ' Kural motoru burada bir şey uygulamıyor: ne olduğunu GM anlatır.',
   wildMagic: (who: string, roll: number, text: string): string => `${who} için Wild Magic Surge (d100 ${roll}): ${text}`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
+  sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
   help: (who: string, target: string, how: HelpKind, success: boolean): string =>
     how === 'distract'
       ? `${who} Help ile ${target} adlı düşmanın dikkatini dağıtıyor: bir müttefikin ona yapacağı ilk saldırı Advantage ile atılır.`
@@ -243,6 +244,7 @@ const en: Phrases = {
   narrativeSpell: ' The rules engine applies nothing here: the GM tells what comes of it.',
   wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
   feature: (who, feature) => `${who} uses ${feature}.`,
+  sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
   help: (who, target, how, success) =>
     how === 'distract'
       ? `${who} distracts ${target} with Help: the next attack roll of an ally against it has Advantage.`

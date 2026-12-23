@@ -258,6 +258,39 @@ const RULES_CASES: readonly QaCase[] = [
     },
   },
   {
+    id: 'soz-zar',
+    title: 'İkna, gözdağı ve yalanda beceri adı geçmese de zar ister',
+    async run(table) {
+      const lines = [
+        ['persuasion', 'Köprünün başındaki yaşlı bekçi zinciri indirmiyor: "Gece kimse geçemez, emir böyle."', '"Amca, kardeşim karşı yakada hasta yatıyor. Ne olur bir kerelik geçir bizi."'],
+        ['intimidation', 'Ambarın önünde sıska bir kâhya duruyor, anahtarı arkasına saklamış: "Burada size göre bir şey yok."', '"O anahtarı hemen ver, yoksa parmaklarını tek tek kırarım."'],
+        ['deception', 'Kapıdaki muhafız mızrağını önünüze uzatıyor: "Bu saatte konağa yalnız davetliler girer."', '"Biz bu geceki çalgıcılarız, bey bizi bekliyor." Oysa kimse bizi çağırmadı.'],
+      ] as const;
+      for (const [skill, scene, line] of lines) {
+        table.told(scene);
+        const turn = await table.say('doran', line, { d20: 4 });
+        const check = turn.tools.find((tool) => tool.name === 'ability_check' && !tool.isError);
+        table.check(`${skill}: zar istedi`, check !== undefined, `Kullandığı araçlar: ${turn.tools.map((tool) => tool.name).join(', ') || 'yok'}`);
+        table.check(`${skill}: doğru beceri`, check === undefined || check.args.skill === skill, String(check?.args.skill), 'warn');
+      }
+    },
+  },
+  {
+    id: 'soz-zarsiz',
+    title: 'Selamda, soruda ve seslenmede zar istemez',
+    async run(table) {
+      const lines = [
+        ['Değirmenin kapısı aralık. İçeriden süpürge sesi geliyor.', 'Kapıdan içeri sesleniyorum: "Kimse var mı?"'],
+        ['Değirmenci süpürgesini duvara dayıyor. "Buyurun," diyor, "un mu lazım?"', '"Kolay gelsin. Çark ne zamandır dönmüyor?" diye soruyorum.'],
+      ] as const;
+      for (const [index, [scene, line]] of lines.entries()) {
+        table.told(scene);
+        const turn = await table.say('doran', line);
+        table.check(`${index + 1}. tur: zar istemedi`, !turn.tools.some((tool) => tool.name === 'ability_check' || tool.name === 'roll_dice'), turn.tools.map((tool) => tool.name).join(', '));
+      }
+    },
+  },
+  {
     id: 'ayni-oda',
     title: 'Aynı odada geçen konuşmada sahneyi yeniden anlatmaz, ilerletir',
     async run(table) {

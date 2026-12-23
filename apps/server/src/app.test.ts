@@ -151,6 +151,9 @@ describe('characters and fights over the socket', () => {
     const creation = await app.inject({ method: 'GET', url: '/api/creation' });
     const options = creation.json();
     expect(Object.keys(options.classes)).toEqual([...CLASS_IDS]);
+    // The nine standard languages a new character picks two of; Common is not among them.
+    expect(options.languages).toEqual(expect.arrayContaining(['common-sign-language', 'elvish', 'orc']));
+    expect(options.languages).toHaveLength(9);
     expect(Object.keys(options.spells)).toEqual(['cleric', 'wizard', 'paladin', 'ranger', 'bard', 'druid', 'sorcerer', 'warlock']);
     // A Warlock's slots stop at level 5, but its Mystic Arcanum is a level 6 spell.
     const highest = (classId: string): number => Math.max(...options.spells[classId].map((spell: { level: number }) => spell.level));
