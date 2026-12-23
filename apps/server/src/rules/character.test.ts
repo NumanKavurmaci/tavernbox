@@ -190,7 +190,7 @@ describe('what the character panel is told', () => {
     const inventory = characterView(tavi, content).inventory;
     const item = (index: string) => inventory.find((entry) => entry.index === index)!;
     expect(item('spellbook').name).toBe('Spellbook');
-    expect(item('dagger')).toEqual({ index: 'dagger', count: 2, name: 'Dagger' });
+    expect(item('dagger')).toEqual({ index: 'dagger', key: 'dagger', count: 2, name: 'Dagger' });
     // A Wizard has no armor training: the armor is described, and there is nothing to wear.
     expect(item('chain-mail').armor).toMatchObject({ category: 'heavy', baseAc: 16 });
     expect(item('chain-mail').wear).toBeUndefined();

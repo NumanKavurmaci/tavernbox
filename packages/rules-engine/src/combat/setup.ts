@@ -4,9 +4,11 @@ import {
   feltConditions,
   relieve,
   armorClass,
-  deriveSheet,
+  characterModifiers,
+  sheetOf,
   hitPointMaximum,
   remainingResources,
+  usesMax,
   remainingSlots,
   walkingSpeed,
   type Character,
@@ -16,8 +18,10 @@ import {
   type LongEffect,
   PSYCHIC_BLADE,
 } from '../character.ts';
-import { spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type SpellDice } from '../content.ts';
+import { armorOf, carriedWeapons } from '../gear.ts';
+import { lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
+import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
 import type { Decisions } from '../decisions.ts';
 import { rollDice } from '../dice.ts';
 import { itemUse } from '../items.ts';
@@ -28,17 +32,16 @@ import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
 import { LEGENDARY_ACTIONS, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
 import { itemFits, itemTargets } from './items.ts';
+import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { specialKey } from './monsters.ts';
 import { SUPPORTED_SPELLS } from './spells.ts';
 import type { BeastForm, Combatant, CommandResult, Encounter, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
 export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
-  const sheet = deriveSheet(character.build, content);
-  const weapons = character.inventory.flatMap((item) => {
-    const def = content.weapon(item.index);
-    return def && item.count > 0 ? [{ def, count: item.count }] : [];
-  });
+  const sheet = sheetOf(character, content);
+  const mods = characterModifiers(character, content);
+  const weapons = carriedWeapons(character, content);
   // A pact weapon is conjured when it is needed, carried or not.
   const pact = sheet.pactWeapon ? content.weapon(sheet.pactWeapon) : undefined;
   if (pact && !weapons.some((carried) => carried.def.index === pact.index)) weapons.push({ def: pact, count: 1 });
@@ -62,17 +65,18 @@ export function characterCombatant(character: Character, content: Content, zone:
     saveBonuses: { ...sheet.savingThrows },
     ac: armorClass(sheet, character.equipped, content),
     armored: character.equipped.armor !== undefined,
-    heavyArmor: character.equipped.armor !== undefined && content.armor(character.equipped.armor)?.category === 'heavy',
+    heavyArmor: character.equipped.armor !== undefined && armorOf(character.equipped.armor, content)?.category === 'heavy',
     hitDice: Math.max(0, sheet.level - character.hitDiceSpent),
     hp: Math.max(0, character.hp),
     hpMax: hitPointMaximum(sheet, character.longEffects),
     tempHp: character.tempHp,
-    speed: walkingSpeed(sheet, character.equipped, content),
+    speed: walkingSpeed(sheet, character.equipped, content, mods),
     initiativeBonus: sheet.initiativeBonus,
     resistances: [...sheet.resistances],
     vulnerabilities: [],
-    immunities: [],
+    immunities: [...(sheet.immunities ?? [])],
     conditionImmunities: [...sheet.conditionImmunities],
+    ...(sheet.swims ? { swims: true } : {}),
     zone,
     conditions: [
       ...(down ? [{ id: 'unconscious' as const, source: 'dying' }, { id: 'prone' as const, source: 'dying' }] : []),
@@ -100,11 +104,13 @@ export function characterCombatant(character: Character, content: Content, zone:
     // A character saved before Heroic Inspiration was counted has true or false here.
     heroicInspiration: Number(character.heroicInspiration),
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
+    ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
     gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     ...(sheet.features.includes('divine-intervention') ? { divineSpells: divineSpells(sheet, content) } : {}),
-    ...(sheet.spells.length > 0 ? { spellDice: diceOf(sheet, content) } : {}),
+    ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
+    ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
   combatant.turn = freshTurn(combatant);
   return combatant;
@@ -114,7 +120,7 @@ export function characterCombatant(character: Character, content: Content, zone:
 /** What the rule data says the character's spells roll. */
 function diceOf(sheet: CharacterSheet, content: Content): Record<string, SpellDice> {
   return Object.fromEntries(
-    sheet.spells.flatMap((known): Array<[string, SpellDice]> => {
+    [...sheet.spells, ...(sheet.gearSpells ?? [])].flatMap((known): Array<[string, SpellDice]> => {
       const dice = spellDice(content.spell(known.index));
       return dice ? [[known.index, dice]] : [];
     }),
@@ -137,6 +143,7 @@ function divineSpells(sheet: CharacterSheet, content: Content): KnownSpell[] {
         castingTime: info.castingTime,
         concentration: info.concentration,
         ritual: info.ritual,
+        ...(lastsLong(info.duration) ? { lasts: true as const } : {}),
       },
     ];
   });
@@ -254,6 +261,8 @@ export interface EncounterSetup {
   combatants: Combatant[];
   /** Whether there is cover to take the Hide action behind. */
   canHide?: boolean;
+  /** The table plays without the high ground rule (see `Encounter.levelGround`). */
+  levelGround?: boolean;
   /** A surprised side rolls Initiative with Disadvantage. */
   surprised?: Side;
   /**
@@ -324,6 +333,7 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     zones: setup.zones.map((zone) => ({ ...zone })),
     links,
     canHide: setup.canHide ?? false,
+    ...(setup.levelGround ? { levelGround: true as const } : {}),
     round: 1,
     order: [],
     turnIndex: 0,
@@ -339,6 +349,8 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
   return enc;
 }
 
+const INITIATIVE: D20Kind = { on: 'initiative' };
+
 /** Class features that give Advantage on Initiative. */
 const INITIATIVE_EDGES = ['remarkable-athlete', 'feral-instinct'] as const;
 
@@ -347,13 +359,24 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
   const enc = buildEncounter(setup, 'combat');
   const ctx: Ctx = { enc, rng, events: [], ...(decisions ? { decisions } : {}) };
   const rolls = Object.values(enc.combatants).map((c) => {
-    const advantage = INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title);
-    const disadvantage = setup.surprised === c.side ? ['Surprised'] : [];
+    const edges = edgesFor(c.mods, INITIATIVE);
+    const outside = partsFor(c.mods, INITIATIVE);
+    const advantage = [...INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title), ...edges.advantage];
+    const disadvantage = [...(setup.surprised === c.side ? ['Surprised'] : []), ...edges.disadvantage];
     const dex = abilityModifier(c.abilities.dex);
-    const parts = [{ label: ABILITY_NAMES.dex, value: dex }, { label: 'Other', value: c.initiativeBonus - dex }].filter((part) => part.value !== 0);
+    // What a sheet adds to Initiative, by the name the player knows it by; whatever is left has none.
+    const alert = c.sheet?.feats.includes('alert') ? c.sheet.proficiencyBonus : 0;
+    const ambusher = c.sheet?.features.includes('dread-ambusher') ? Math.max(0, abilityModifier(c.abilities.wis)) : 0;
+    const parts = [
+      { label: ABILITY_NAMES.dex, value: dex },
+      { label: 'Alert', value: alert },
+      { label: 'Dread Ambusher', value: ambusher },
+      { label: 'Other', value: c.initiativeBonus - dex - alert - ambusher },
+      ...outside,
+    ].filter((part) => part.value !== 0);
     playersRoll(ctx, c, testOf(c, { roll: 'initiative', ability: 'dex', source: 'Initiative' }, parts, advantage, disadvantage));
     const roll = rollD20(combineRollModes(advantage.length > 0, disadvantage.length > 0), rng, { rerollOnes: c.sheet?.traits.includes('luck') });
-    return { c, natural: roll.natural, total: roll.natural + c.initiativeBonus };
+    return { c, natural: roll.natural, total: roll.natural + c.initiativeBonus + totalOf(outside) };
   });
   // Ties: higher Dexterity first, then the party, then a stable order by id.
   rolls.sort(
@@ -400,20 +423,37 @@ export function freeEncounter(combatants: Combatant[]): Encounter {
 }
 
 /**
- * Outside a fight: fills in, for every item of the view that can be used there,
- * whom it would do something for right now. A Potion of Healing is no use to
- * someone unhurt, and a character at 0 Hit Points uses nothing.
+ * Outside a fight: fills in what each character can use there. For every item
+ * that can be used, whom it would do something for right now: a Potion of
+ * Healing is no use to someone unhurt, and a character at 0 Hit Points uses
+ * nothing. And the spells the character can cast, each with how.
  */
-export function withItemTakers(view: CharacterView, party: readonly Character[], content: Content): CharacterView {
-  if (!view.inventory.some((item) => item.use)) return view;
-  const present = party.filter((character) => !character.dead);
-  const free = freeEncounter(present.map((character) => characterCombatant(character, content, 'here')));
-  const user = free.combatants[view.id];
-  const takers = (index: string): string[] => {
-    if (!user || user.hp <= 0) return [];
-    return itemTargets(free, user, index)?.map((c) => c.id) ?? (itemFits(user, index) ? [user.id] : []);
-  };
-  return { ...view, inventory: view.inventory.map((item) => (item.use ? { ...item, drinkers: takers(item.index) } : item)) };
+export function withUsesOutside(views: readonly CharacterView[], party: readonly Character[], content: Content): CharacterView[] {
+  const free = partyAtRest(party, content);
+  return views.map((view) => {
+    const user = free.combatants[view.id];
+    const takers = (index: string): string[] => {
+      if (!user || user.hp <= 0) return [];
+      return itemTargets(free, user, index)?.map((c) => c.id) ?? (itemFits(user, index) ? [user.id] : []);
+    };
+    const casts = outsideCasts(free, view.id);
+    const itemCasts = outsideCasts(free, view.id, 'items');
+    const itemPowers = user && user.hp > 0 ? powerOptions(free, user, { action: true, bonus: true }) : [];
+    const storing = user && user.hp > 0 ? storeOptions(free, user) : [];
+    return {
+      ...view,
+      inventory: view.inventory.map((item) => (item.use ? { ...item, drinkers: takers(item.index) } : item)),
+      ...(casts.length > 0 ? { casts } : {}),
+      ...(itemCasts.length > 0 ? { itemCasts } : {}),
+      ...(itemPowers.length > 0 ? { itemPowers } : {}),
+      ...(storing.length > 0 ? { storing } : {}),
+    };
+  });
+}
+
+/** The whole party in an encounter without turns: the fallen too, for the spells that are for them. */
+export function partyAtRest(party: readonly Character[], content: Content): Encounter {
+  return freeEncounter(party.map((character) => characterCombatant(character, content, 'here')));
 }
 
 /** Writes what a fight changed back to the character record. Returns a new character. */
@@ -443,7 +483,7 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     tempHp: combatant.tempHp,
     slotsUsed,
     resourcesUsed: Object.fromEntries(
-      Object.entries(sheet.resourcesMax).map(([id, max]) => [id, max - (combatant.resources?.[id] ?? max)]),
+      Object.entries(usesMax(sheet)).map(([id, max]) => [id, max - (combatant.resources?.[id] ?? max)]),
     ),
     deathSaves: { ...combatant.deathSaves },
     dead: combatant.dead,
@@ -460,6 +500,10 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
   // What was drunk or thrown is gone from the pack.
   const left = combatant.items;
   if (left) next.inventory = next.inventory.map((item) => (item.index in left ? { ...item, count: Math.min(item.count, left[item.index]!) } : item)).filter((item) => item.count > 0 || !(item.index in left));
+  // The spells that wait in the character's items: what was cast into them, less what was cast out.
+  const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));
+  if (Object.keys(stored).length > 0) next.stored = stored;
+  else delete next.stored;
   // Portent dice used in the fight are gone.
   if (combatant.portent?.length) next.portent = [...combatant.portent];
   else delete next.portent;

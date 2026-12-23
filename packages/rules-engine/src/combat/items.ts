@@ -1,5 +1,7 @@
-import type { ConditionId, DamageType } from '../content.ts';
-import { ITEM_USES, itemUse, type UsableItem } from '../items.ts';
+import { storedSpell, type GearSpell, type KnownSpell } from '../character.ts';
+import type { ConditionId, DamageType, ItemBoon, MonsterAction, StoredSpell } from '../content.ts';
+import { roomIn, type GearPower, type SpellStore } from '../gear.ts';
+import { ITEM_USES, TOLD_ITEMS, itemUse, type ToldItem, type UsableItem } from '../items.ts';
 import {
   addCondition,
   addEffect,
@@ -16,10 +18,18 @@ import {
   rollSave,
   sizeRank,
   steady,
+  mayHarm,
+  present,
+  effect,
+  has,
+  payPower,
+  powerPaid,
+  reveal,
   type Ctx,
 } from './core.ts';
-import { clearTo, distanceFeet, within } from './space.ts';
-import type { Combatant, Encounter, RollPreview } from './types.ts';
+import { specialReach, useSpecial } from './monsters.ts';
+import { clearTo, distanceFeet, flying, within } from './space.ts';
+import { RuleError, type Aim, type CombatEvent, type Combatant, type Encounter, type RollPreview } from './types.ts';
 
 /**
  * What the items of ../items.ts do when a creature uses one in a fight. The
@@ -77,7 +87,11 @@ const ends = (...ids: ConditionId[]): ItemEffect => ({
 /** The table of a Potion of Resistance, in the order of its d10. */
 const RESISTANCE_TABLE: readonly DamageType[] = ['acid', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'];
 
+/** Nothing the rules play: the story tells what it does. */
+const TOLD: ItemEffect = { use: () => undefined };
+
 const EFFECTS: Record<UsableItem, ItemEffect> = {
+  ...(Object.fromEntries(TOLD_ITEMS.map((index) => [index, TOLD])) as Record<ToldItem, ItemEffect>),
   'potion-of-healing': healing('2d4+2'),
   'potion-of-healing-greater': healing('4d4+4'),
   'potion-of-healing-superior': healing('8d4+8'),
@@ -151,8 +165,8 @@ export function itemTargets(enc: Encounter, user: Combatant, index: string): Com
   const use = itemUse(index);
   if (!use || use.aim === 'self') return undefined;
   const fits = EFFECTS[index as UsableItem].fits ?? (() => true);
-  const here = (c: Combatant): boolean => !c.dead && !c.effects.some((e) => e.id === 'banished') && fits(c);
-  if (use.aim === 'throw') return all(enc).filter((c) => c.id !== user.id && hostile(user, c) && here(c) && distanceFeet(enc, user, c) <= (use.feet ?? 0) && clearTo(enc, user, c));
+  const here = (c: Combatant): boolean => present(c) && fits(c);
+  if (use.aim === 'throw') return all(enc).filter((c) => hostile(user, c) && mayHarm(enc, user, c) === undefined && fits(c) && distanceFeet(enc, user, c) <= (use.feet ?? 0) && clearTo(enc, user, c));
   const friends = all(enc).filter((c) => c.id !== user.id && !hostile(user, c) && here(c) && within(enc, c, user, 5));
   if (use.aim === 'tend') return friends.filter((c) => c.hp === 0 && !c.stable && c.kind === 'character');
   return [...(here(user) ? [user] : []), ...friends];
@@ -169,3 +183,122 @@ export function applyItem(ctx: Ctx, user: Combatant, target: Combatant, index: U
   return EFFECTS[index].use(ctx, user, target, ITEM_USES[index].name) ?? undefined;
 }
 
+/* ------------------------------ the powers of magic items ------------------------------ */
+
+/** The powers the creature's magic items give its turn; the Reactions they take by themselves are not among them. */
+export const powersOf = (c: Combatant): GearPower[] => (c.form ? [] : (c.sheet?.gearPowers ?? []).filter((power) => power.time !== 'reaction'));
+
+/** What a power does to others, as the special action of whoever uses the item. */
+export const powerAction = (power: GearPower): MonsterAction | undefined => power.action && { ...power.action, name: power.title, time: 'action' };
+
+/** The highest level, up to this one, of which the creature has a spell slot expended. */
+function spentSlot(c: Combatant, upTo: number): number | undefined {
+  const most = c.sheet?.spellcasting?.slotsMax ?? [];
+  for (let level = Math.min(upTo, most.length); level >= 1; level -= 1) if ((c.slots?.[level - 1] ?? 0) < most[level - 1]!) return level;
+  return undefined;
+}
+
+/** Whether what a power does to its user would be anything new. */
+const boonFits = (c: Combatant, boon: ItemBoon): boolean =>
+  (boon.fly !== undefined && !flying(c)) ||
+  (boon.swift === true && !effect(c, 'boots-of-speed')) ||
+  (boon.invisible === true && !has(c, 'invisible')) ||
+  (boon.slot !== undefined && spentSlot(c, boon.slot) !== undefined) ||
+  (boon.heal !== undefined && c.hp < c.hpMax) ||
+  boon.told === true;
+
+function grantBoon(ctx: Ctx, user: Combatant, boon: ItemBoon, power: GearPower): string | undefined {
+  if (boon.fly !== undefined) addEffect(ctx, user, { id: 'fly', sourceId: user.id, value: boon.fly });
+  if (boon.swift) addEffect(ctx, user, { id: 'boots-of-speed', sourceId: user.id });
+  // Not the spell's kind: it stays through an attack.
+  if (boon.invisible) addCondition(ctx, user, { id: 'invisible', source: power.item, sourceId: user.id });
+  if (boon.heal !== undefined) heal(ctx, user, rollHealing(ctx, user, boon.heal, power.item), { source: power.item, sourceId: user.id });
+  const level = boon.slot === undefined ? undefined : spentSlot(user, boon.slot);
+  if (level === undefined) return undefined;
+  user.slots![level - 1]! += 1;
+  return `level ${level} spell slot`;
+}
+
+/** Everyone the power could be used on from here; undefined for one that works on its user alone. */
+export function powerTargets(enc: Encounter, user: Combatant, power: GearPower): Combatant[] | undefined {
+  const action = powerAction(power);
+  return action && specialReach(enc, user, action);
+}
+
+/** Whether using the power now would do anything: someone is in its reach, or its user has something to gain. */
+export const powerFits = (enc: Encounter, user: Combatant, power: GearPower): boolean =>
+  (powerTargets(enc, user, power)?.length ?? 0) > 0 || (power.self !== undefined && boonFits(user, power.self));
+
+/** The dice a power rolls and the save against it. */
+export function powerRolls(power: GearPower): RollPreview | undefined {
+  const { save, damage, onSuccess } = power.action ?? {};
+  if (!save && !damage?.length) return undefined;
+  return {
+    ...(save ? { save: { ...save, ...(onSuccess === 'half' ? { half: true } : {}) } } : {}),
+    ...(damage?.length ? { damage: damage.map(({ dice, type }) => ({ dice, type })) } : {}),
+  };
+}
+
+/**
+ * Uses a power of a magic item: takes its charges or its use of the day, and
+ * does what it does. The caller has paid the action it takes.
+ */
+export function usePower(ctx: Ctx, user: Combatant, power: GearPower, ids: readonly string[], aim: Aim): void {
+  if (!powerPaid(user, power)) throw new RuleError('no-charges', `${power.item} has nothing left for that today`);
+  if (!powerFits(ctx.enc, user, power)) throw new RuleError('invalid-target', `${power.title} would do nothing right now`);
+  payPower(user, power);
+  const action = powerAction(power);
+  if (action) {
+    // What is turned on an enemy gives its user away.
+    reveal(ctx, user);
+    useSpecial(ctx, user, action, ids, aim);
+  }
+  if (!power.self) return;
+  const event: Extract<CombatEvent, { type: 'item' }> = { type: 'item', combatantId: user.id, item: power.from, name: power.title, targets: [] };
+  if (!action) ctx.events.push(event);
+  const detail = grantBoon(ctx, user, power.self, power);
+  if (detail) event.detail = detail;
+  // What the story tells is the GM's to tell anywhere. On the road nothing else of a boon is kept but a slot or Hit Points that came back.
+  if (power.self.told || (!detail && power.self.heal === undefined && ctx.enc.mode !== 'combat')) event.narrative = true;
+}
+
+/* ------------------------------ spells that wait in an item ------------------------------ */
+
+/** An item that holds spells, where a caster can reach it. */
+export interface StoreInReach {
+  holder: Combatant;
+  key: string;
+  store: SpellStore;
+  /** The levels of spells it still has room for. */
+  room: number;
+}
+
+/**
+ * The items that hold spells a caster can touch as it casts: its own, and
+ * those of the characters next to it. Whoever carries one can have a spell
+ * cast into it; only the one it works for casts what waits there.
+ */
+export function storesInReach(enc: Encounter, actor: Combatant): StoreInReach[] {
+  return Object.values(enc.combatants).flatMap((holder) => {
+    if (!present(holder) || (holder.id !== actor.id && !within(enc, actor, holder, 5))) return [];
+    return Object.entries(holder.sheet?.gearStores ?? {}).map(([key, store]) => ({ holder, key, store, room: roomIn(store, holder.stored?.[key]) }));
+  });
+}
+
+/** A spell is cast into the item: it waits there, and the one the item works for has it to cast. */
+export function keepSpell(into: StoreInReach, kept: StoredSpell, known: KnownSpell, caster: Combatant): void {
+  const { holder, key, store } = into;
+  ((holder.stored ??= {})[key] ??= []).push(kept);
+  if (!store.works || !holder.sheet) return;
+  holder.sheet = { ...holder.sheet, gearSpells: [...(holder.sheet.gearSpells ?? []), storedSpell(known, kept, key, store.item)] };
+  const dice = caster.spellDice?.[known.index];
+  if (dice) (holder.spellDice ??= {})[known.index] ??= dice;
+}
+
+/** A spell that waited in an item has been cast: it is no longer there. */
+export function takeStored(actor: Combatant, lent: GearSpell): void {
+  const kept = actor.stored?.[lent.from] ?? [];
+  const at = kept.findIndex((spell) => spell.spell === lent.index && spell.level === lent.castLevel && spell.dc === lent.fixed?.dc && spell.attack === lent.fixed?.attack);
+  if (at >= 0) kept.splice(at, 1);
+  if (actor.sheet) actor.sheet = { ...actor.sheet, gearSpells: (actor.sheet.gearSpells ?? []).filter((spell) => spell !== lent) };
+}

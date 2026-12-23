@@ -4,7 +4,9 @@ import {
   afflict,
   cannotAct,
   conditionsThat,
-  deriveSheet,
+  characterModifiers,
+  settleAttunement,
+  sheetOf,
   fastCraftingOptions,
   hitPointMaximum,
   relieve,
@@ -19,6 +21,8 @@ import {
 } from './character.ts';
 import { CLASSES, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
+import { armorOf, isGearUse, itemTitle, regainCharges } from './gear.ts';
+import { edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
 import { rollDice } from './dice.ts';
 import { askToReroll, askToRoll, type Decisions, type RollAsked } from './decisions.ts';
@@ -53,6 +57,10 @@ export interface RestResult {
   resourcesRecovered: Record<string, number>;
   /** Conditions the rest ended, such as Poisoned from a poison that works for an hour. */
   conditionsEnded: ConditionId[];
+  /** The magic items the character became attuned to over the rest, by name. */
+  attuned?: string[];
+  /** After a Long Rest: the charges the dawn gave back, by the name of the item. */
+  recharged?: Record<string, number>;
   /** After a Long Rest: the saves the turning day asked for, from a poison that lingers or one that waited for midnight. */
   lingering?: LingeringSave[];
 }
@@ -107,7 +115,7 @@ function slotRecoveryOf(character: Character, sheet: CharacterSheet): (typeof SL
 
 /** The slots worth recovering on this Short Rest: the highest expended ones the budget covers. Empty without such a feature. */
 export function suggestSlotRecovery(character: Character, content: Content): number[] {
-  const sheet = deriveSheet(character.build, content);
+  const sheet = sheetOf(character, content);
   if (!slotRecoveryOf(character, sheet)) return [];
   const levels: number[] = [];
   let budget = arcaneRecoveryBudget(sheet.level);
@@ -158,7 +166,7 @@ export function sharedRestBenefits(party: readonly Character[], content: Content
   };
   for (const giver of party) {
     if (giver.dead) continue;
-    const sheet = deriveSheet(giver.build, content);
+    const sheet = sheetOf(giver, content);
     const others = party.filter((c) => c.id !== giver.id && !c.dead);
     if (sheet.features.includes('celestial-resilience')) {
       for (const other of others.slice(0, 5)) tempHp(other, Math.floor(sheet.level / 2) + Math.max(0, sheet.abilityModifiers.cha));
@@ -212,7 +220,7 @@ export function changeRestChoices(character: Character, content: Content, choice
  */
 export function fastCraft(character: Character, content: Content, item: string): Character {
   if (!character.crafting?.open) throw new RestError('no-crafting', 'Fast Crafting makes one item after a Long Rest');
-  const options = fastCraftingOptions(character, deriveSheet(character.build, content));
+  const options = fastCraftingOptions(character, sheetOf(character, content));
   if (!options.includes(item)) {
     throw new RestError('bad-crafting', options.length > 0 ? `The character's tools make: ${options.join(', ')}` : "The character carries none of the Artisan's Tools it is trained with");
   }
@@ -266,9 +274,10 @@ export function changePreparedSpells(character: Character, content: Content, spe
  */
 export function shortRest(character: Character, content: Content, rng: Rng, choices: ShortRestChoices = {}): RestResult {
   if (character.dead) throw new RestError('dead', 'A dead character cannot rest');
-  const sheet = deriveSheet(character.build, content);
+  const sheet = sheetOf(character, content);
   const next = structuredClone(character);
   wake(next);
+  const attuned = settleAttunement(next).map((key) => itemTitle(key, content));
   const hpMax = hitPointMaximum(sheet, next.longEffects);
 
   const wanted = choices.hitDice ?? 0;
@@ -279,12 +288,17 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   }
   const hitDiceRolls: number[] = [];
   const hpBefore = next.hp;
+  const mods = characterModifiers(character, content);
+  // A Periapt of Wound Closure doubles what a Hit Point Die restores.
+  const boost = traitOf(mods, 'healing-boost') ? 2 : 1;
   for (let spent = 0; spent < wanted && next.hp < hpMax; spent += 1) {
-    const roll = Math.max(1, rng.die(sheet.hitDie) + sheet.abilityModifiers.con);
+    const roll = Math.max(1, rng.die(sheet.hitDie) + sheet.abilityModifiers.con) * boost;
     hitDiceRolls.push(roll);
     next.hitDiceSpent += 1;
     next.hp = Math.min(hpMax, next.hp + roll);
   }
+  // What mends its wearer by the hour does so through the rest: a Ring of Regeneration.
+  for (const mend of mods.mends ?? []) next.hp = Math.min(hpMax, next.hp + rollDice(mend.dice, rng).total);
 
   const resourcesRecovered: Record<string, number> = {};
   for (const [id, amount] of Object.entries(shortRestRecovery(sheet))) {
@@ -340,7 +354,7 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   openRestChoices(next, sheet, 'short');
   celestialResilience(next, sheet);
 
-  return { character: next, hitDiceRolls, hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short']) };
+  return { character: next, hitDiceRolls, hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short']), ...(attuned.length > 0 ? { attuned } : {}) };
 }
 
 /**
@@ -352,18 +366,21 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
  */
 export function longRest(character: Character, content: Content, rng: Rng = cryptoRng(), rules: TableRules = DEFAULT_TABLE_RULES): RestResult {
   if (character.dead) throw new RestError('dead', 'A dead character cannot rest');
-  const sheet = deriveSheet(character.build, content);
+  const sheet = sheetOf(character, content);
   const next = structuredClone(character);
   wake(next);
+  const attuned = settleAttunement(next).map((key) => itemTitle(key, content));
   const hpBefore = next.hp;
   const slotsRecovered = next.slotsUsed.flatMap((used, index) => Array.from({ length: Math.max(0, used) }, () => index + 1));
-  const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([, used]) => used > 0));
+  const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([id, used]) => used > 0 && !isGearUse(id)));
   next.longEffects = [];
   next.tempHp = 0;
   next.hp = sheet.hpMax;
   next.hitDiceSpent = 0;
   next.slotsUsed = [];
-  next.resourcesUsed = {};
+  // Dawn comes with the rest: a magic item regains the charges its dice give, not all of them.
+  const charges = regainCharges(next, next.resourcesUsed, content, rng);
+  next.resourcesUsed = charges.spent;
   if (sheet.traits.includes('resourceful')) next.heroicInspiration = inspiredOnce(next, rules)?.heroicInspiration ?? next.heroicInspiration;
   // Portent, Cosmic Omen: dice for the day; unused ones are lost.
   const kept = DAY_DICE.find(([feature]) => sheet.features.includes(feature));
@@ -378,7 +395,17 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   const hpRegained = next.hp - hpBefore;
   const conditionsEnded = sleepOff(next, ['short', 'long']);
   const lingering = dayTurns(next, sheet, rng);
-  return { character: next, hitDiceRolls: [], hpRegained, slotsRecovered, resourcesRecovered, conditionsEnded, ...(lingering.length > 0 ? { lingering } : {}) };
+  return {
+    character: next,
+    hitDiceRolls: [],
+    hpRegained,
+    slotsRecovered,
+    resourcesRecovered,
+    conditionsEnded,
+    ...(attuned.length > 0 ? { attuned } : {}),
+    ...(Object.keys(charges.back).length > 0 ? { recharged: charges.back } : {}),
+    ...(lingering.length > 0 ? { lingering } : {}),
+  };
 }
 
 /**
@@ -513,17 +540,20 @@ export function characterCheck(character: Character, content: Content, input: Sh
   const ability = input.ability ?? (input.skill ? SKILL_ABILITY[input.skill] : undefined);
   if (!ability || !ABILITIES.includes(ability)) throw new Error('An ability check needs an ability or a skill');
   assertDc(input.dc);
-  const sheet = deriveSheet(character.build, content);
+  const sheet = sheetOf(character, content);
   const helpless = cannotAct(character);
   if (helpless) throw new RestError('helpless', `${character.build.name} is ${helpless} and cannot attempt anything`);
   const next = structuredClone(character);
-  const modifier = checkModifier(sheet, ability, input.skill);
+  const kind: D20Kind = { on: 'check', ability, ...(input.skill ? { skill: input.skill } : {}) };
+  const outside = characterModifiers(character, content);
+  const given = partsFor(outside, kind);
+  const own = checkModifier(sheet, ability, input.skill);
+  const modifier = own + totalOf(given);
 
-  const advantage: string[] = [];
-  const disadvantage: string[] = [];
+  const { advantage, disadvantage } = edgesFor(outside, kind);
   gmMode(input.mode, advantage, disadvantage);
   if (input.skill === 'athletics' && sheet.features.includes('remarkable-athlete')) advantage.push('Remarkable Athlete');
-  const armor = next.equipped.armor ? content.armor(next.equipped.armor) : undefined;
+  const armor = next.equipped.armor ? armorOf(next.equipped.armor, content) : undefined;
   if (input.skill === 'stealth' && armor?.stealthDisadvantage) disadvantage.push(armor.name);
   // Poisoned: Disadvantage on ability checks. Saving throws are not touched.
   disadvantage.push(...conditionsThat(next, (rule) => rule.hampers).map(title));
@@ -539,7 +569,8 @@ export function characterCheck(character: Character, content: Content, input: Sh
     source: input.source ?? '',
     bonuses: [
       { label: ABILITY_NAMES[ability], value: sheet.abilityModifiers[ability] },
-      { label: input.skill && sheet.skillExpertise.includes(input.skill) ? 'Expertise' : 'Proficiency', value: modifier - sheet.abilityModifiers[ability] },
+      { label: input.skill && sheet.skillExpertise.includes(input.skill) ? 'Expertise' : 'Proficiency', value: own - sheet.abilityModifiers[ability] },
+      ...given,
     ].filter((bonus) => bonus.value !== 0),
     mode,
     advantage,
@@ -732,18 +763,25 @@ function saveEdges(character: Character, sheet: CharacterSheet, ability: Ability
 export function lieInWait(character: Character, content: Content, save: { ability: Ability; dc: number; onFail: SaveConsequence; source: string }): { character: Character; taken: boolean } {
   const next = structuredClone(character);
   const { damage } = save.onFail;
-  const taken = afflict(next, deriveSheet(next.build, content), { id: 'poisoned', source: save.source, ends: 'cure', latent: { ability: save.ability, dc: save.dc, ...(damage ? { damage } : {}) } });
+  const taken = afflict(next, sheetOf(next, content), { id: 'poisoned', source: save.source, ends: 'cure', latent: { ability: save.ability, dc: save.dc, ...(damage ? { damage } : {}) } });
   return { character: next, taken };
 }
 
 /** A saving throw from the character sheet, outside combat (a trap, a poison, a hazard). */
 export function characterSave(character: Character, content: Content, input: SheetSaveInput, rng: Rng, decisions?: Decisions): SheetSaveResult {
   assertDc(input.dc);
-  const sheet = deriveSheet(character.build, content);
+  const sheet = sheetOf(character, content);
   const against = [...(input.against ?? []), ...(input.onFail?.condition ? [input.onFail.condition] : [])];
   const { advantage, disadvantage } = saveEdges(character, sheet, input.ability, against, input.mode);
+  const kind: D20Kind = { on: 'save', ability: input.ability, against };
+  const outside = characterModifiers(character, content);
+  const edges = edgesFor(outside, kind);
+  advantage.push(...edges.advantage);
+  disadvantage.push(...edges.disadvantage);
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
-  const modifier = sheet.savingThrows[input.ability];
+  const given = partsFor(outside, kind);
+  const own = sheet.savingThrows[input.ability];
+  const modifier = own + totalOf(given);
   const options = { rerollOnes: sheet.traits.includes('luck') };
   const next = structuredClone(character);
   const again = (): boolean => rollD20(mode, rng, options).natural + modifier >= input.dc;
@@ -762,7 +800,8 @@ export function characterSave(character: Character, content: Content, input: She
     source: input.source ?? '',
     bonuses: [
       { label: ABILITY_NAMES[input.ability], value: sheet.abilityModifiers[input.ability] },
-      { label: 'Proficiency', value: modifier - sheet.abilityModifiers[input.ability] },
+      { label: 'Proficiency', value: own - sheet.abilityModifiers[input.ability] },
+      ...given,
     ].filter((bonus) => bonus.value !== 0),
     mode,
     advantage,
@@ -798,7 +837,7 @@ export function hurt(character: Character, content: Content, amount: number): { 
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Damage must be a whole number of 0 or more');
   const next = structuredClone(character);
   if (next.dead) return { character: next, taken: 0, down: false };
-  return { character: next, taken: amount, down: wound(next, deriveSheet(next.build, content), amount) };
+  return { character: next, taken: amount, down: wound(next, sheetOf(next, content), amount) };
 }
 
 /** Takes the Hit Points from the character itself. Damage ends what ends when the creature takes damage. Returns whether it went down. */
@@ -814,12 +853,18 @@ function wound(next: Character, sheet: CharacterSheet, amount: number): boolean 
   return wasUp && next.hp === 0;
 }
 
+/** A dead character comes back as Raise Dead leaves one: alive, with 1 Hit Point and nothing that ailed it. */
+export function raiseDead(character: Character): Character {
+  const { conditions: _gone, ...rest } = structuredClone(character);
+  return { ...rest, dead: false, hp: 1, tempHp: 0, deathSaves: { successes: 0, failures: 0 } };
+}
+
 /** Healing outside combat, such as a potion. Returns the Hit Points actually regained. */
 export function mend(character: Character, content: Content, amount: number): { character: Character; healed: number } {
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Healing must be a whole number of 0 or more');
   const next = structuredClone(character);
   if (next.dead) return { character: next, healed: 0 };
-  const hpMax = hitPointMaximum(deriveSheet(next.build, content), next.longEffects);
+  const hpMax = hitPointMaximum(sheetOf(next, content), next.longEffects);
   const before = next.hp;
   next.hp = Math.min(hpMax, next.hp + amount);
   if (next.hp > 0) next.deathSaves = { successes: 0, failures: 0 };

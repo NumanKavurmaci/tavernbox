@@ -22,13 +22,22 @@ export interface ItemUse {
   feet?: number;
   /** Using it does not use it up: the ten uses of a Healer's Kit are not counted. */
   kept?: true;
+  /** What it does is told in the story: the rules take the item and the action, and the GM says what comes of it. */
+  told?: true;
 }
 
 /** Drinking a potion, or giving it to someone within 5 feet, is a Bonus Action. */
 const potion = (name: string): ItemUse => ({ name, cost: 'bonus', aim: 'drink' });
 const thrown = (name: string, feet = 20): ItemUse => ({ name, cost: 'attack', aim: 'throw', feet });
+/** A potion whose effect the rules do not play. */
+const toldPotion = (name: string): ItemUse => ({ ...potion(name), told: true });
+/** A thing its user sets off with a Magic or Utilize action, for the story to tell of. */
+const toldUse = (name: string): ItemUse => ({ name, cost: 'action', aim: 'self', told: true });
+/** The potions that give a giant's Strength for an hour. */
+const giants = <K extends string>(...kinds: K[]): Record<`potion-of-giant-strength-${K}`, ItemUse> =>
+  Object.fromEntries(kinds.map((kind) => [`potion-of-giant-strength-${kind}`, toldPotion(`Potion of ${kind.charAt(0).toUpperCase()}${kind.slice(1)} Giant Strength`)])) as Record<`potion-of-giant-strength-${K}`, ItemUse>;
 
-export const ITEM_USES = {
+const PLAYED_USES = {
   'potion-of-healing': potion('Potion of Healing'),
   'potion-of-healing-greater': potion('Potion of Healing (Greater)'),
   'potion-of-healing-superior': potion('Potion of Healing (Superior)'),
@@ -51,6 +60,32 @@ export const ITEM_USES = {
   net: thrown('Net', 15),
   'healers-kit': { name: "Healer's Kit", cost: 'action', aim: 'tend', kept: true },
 } as const satisfies Record<string, ItemUse>;
+
+/** What the rules do not play: drunk or set off, it is gone, and the GM tells what it does. */
+const TOLD_USES = {
+  'potion-of-animal-friendship': toldPotion('Potion of Animal Friendship'),
+  'potion-of-clairvoyance': toldPotion('Potion of Clairvoyance'),
+  'potion-of-climbing': toldPotion('Potion of Climbing'),
+  'potion-of-diminution': toldPotion('Potion of Diminution'),
+  'potion-of-gaseous-form': toldPotion('Potion of Gaseous Form'),
+  'potion-of-growth': toldPotion('Potion of Growth'),
+  'potion-of-longevity': toldPotion('Potion of Longevity'),
+  'potion-of-mind-reading': toldPotion('Potion of Mind Reading'),
+  'potion-of-water-breathing': toldPotion('Potion of Water Breathing'),
+  'philter-of-love': toldPotion('Philter of Love'),
+  ...giants('hill', 'frost', 'stone', 'fire', 'cloud', 'storm'),
+  'bead-of-force': toldUse('Bead of Force'),
+  'bead-of-nourishment': toldUse('Bead of Nourishment'),
+  'dust-of-disappearance': toldUse('Dust of Disappearance'),
+  'dust-of-dryness': toldUse('Dust of Dryness'),
+  'dust-of-sneezing-and-choking': toldUse('Dust of Sneezing and Choking'),
+} as const satisfies Record<string, ItemUse>;
+
+export type ToldItem = keyof typeof TOLD_USES;
+/** The items the rules use up and leave to the story. */
+export const TOLD_ITEMS = Object.keys(TOLD_USES) as ToldItem[];
+
+export const ITEM_USES = { ...PLAYED_USES, ...TOLD_USES };
 
 export type UsableItem = keyof typeof ITEM_USES;
 

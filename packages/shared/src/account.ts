@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TableSettingsView } from './index.ts';
 
 /** Accounts, and what a signed-in player has: the HTTP side of the server. */
 
@@ -33,6 +34,9 @@ export const RegisterSchema = z.object({
 export const NewPartySchema = z.object({
   name: z.string().trim().min(1, 'Partiye bir ad ver.').max(MAX_PARTY_NAME_LENGTH, `Parti adı en çok ${MAX_PARTY_NAME_LENGTH} karakter olabilir.`),
 });
+
+/** Bringing a stored character to a party; `replaces` is the user's dead character there whose place it takes. */
+export const BringCharacterSchema = z.object({ replaces: z.string().min(1).max(100).optional() });
 
 export const JoinPartySchema = z.object({ game: SlugSchema, code: z.string().trim().max(100).optional() });
 
@@ -84,8 +88,10 @@ export interface PartySummary {
   slug: string;
   /** What a friend needs to register for, or join, this table, unless tables are open. */
   signupCode: string;
-  /** Whether the user founded the party and so may change its address and code. */
+  /** Whether the user founded the party and so may change its address, its code and its settings. */
   isFounder: boolean;
+  /** How the table plays: the settings in force, and those waiting for a fight to end. */
+  settings: TableSettingsView;
   members: string[];
   characters: HeroSummary[];
   /** Title of the scenario being played. */

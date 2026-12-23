@@ -1,8 +1,9 @@
 import type { Ability, AbilityScores } from '../abilities.ts';
 import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell, LastingCondition } from '../character.ts';
 import type { ManeuverId, MetamagicId } from '../classes.ts';
-import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Size, SpellDice, WeaponDef } from '../content.ts';
+import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
 import type { RollMode } from '../d20.ts';
+import type { Modifiers } from '../modifiers.ts';
 import type { Board, Cell, Cover } from './grid.ts';
 
 /**
@@ -182,6 +183,10 @@ export const EFFECT_IDS = [
   'oiled',
   'coated',
   'invulnerable',
+  /** A Cloak of Displacement after its wearer took damage: no Disadvantage for its attackers until its next turn. */
+  'displacement-down',
+  /** Boots of Speed, clicked: Speed doubled, and Opportunity Attacks against the wearer have Disadvantage. */
+  'boots-of-speed',
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
 
@@ -336,6 +341,11 @@ export interface Combatant {
   vulnerabilities: DamageType[];
   immunities: DamageType[];
   conditionImmunities: ConditionId[];
+  /**
+   * What reaches the creature's rolls, Armor Class and Speed from outside its
+   * sheet: gear, lasting states (modifiers.ts). Absent when there is nothing.
+   */
+  mods?: Modifiers;
   /** The region of the map under the creature. Read and changed through space.ts only. */
   zone: string;
   /** In a fight: the top-left square of the creature's space. Read and changed through space.ts only. */
@@ -368,6 +378,8 @@ export interface Combatant {
   dormant?: LastingCondition[];
   /** Dice from the last Long Rest: the Portent rolls a Diviner still holds, a Stars Druid's Cosmic Omen. */
   portent?: number[];
+  /** The spells that wait in the character's magic items, by the key of the bag entry. */
+  stored?: Record<string, StoredSpell[]>;
   /** The creature has started a turn in this fight (Assassinate looks for those that have not). */
   acted?: boolean;
   /** Indexes of what the character carries besides weapons, for features that need a tool. */
@@ -472,6 +484,8 @@ export interface Encounter {
   board?: Board;
   /** Whether the scene has enough cover to take the Hide action. */
   canHide: boolean;
+  /** The table plays without the high ground rule: standing above or below a target does nothing to a ranged attack. */
+  levelGround?: true;
   round: number;
   /** Combatant ids in initiative order. */
   order: string[];
@@ -670,6 +684,8 @@ export type CombatCommand =
       horde?: boolean;
       /** Warlock, Eldritch Smite: spend a Pact Magic slot if the pact weapon hits. */
       smite?: boolean;
+      /** A magic weapon with charges to spend on a hit (`AttackOption.charges`): so many are taken if the attack hits. */
+      charges?: number;
       /** Gloom Stalker, Dreadful Strike: spend a use if the weapon hits; from level 11 it can carry Stalker's Flurry. */
       dreadful?: DreadfulStrike;
       /** Gloom Stalker, Sudden Strike: the attack a Dreadful Strike opened, at another creature next to its target. */
@@ -693,10 +709,18 @@ export type CombatCommand =
       type: 'cast';
       actorId: string;
       spell: string;
-      /** Slot level to spend; the lowest that fits when left out. */
+      /** Slot level to spend; the lowest that fits when left out. With `from`: the level to cast at, for an item that takes more charges for a higher one. */
       slotLevel?: number;
       /** Cast without a slot: the free casting of a feat, species or feature, or an invocation's at-will casting. */
       free?: boolean;
+      /** Cast from a magic item: the key of its bag entry. The item's charges pay, never a slot. */
+      from?: string;
+      /**
+       * Cast into an item that holds spells (Ring of Spell Storing): the key of
+       * its bag entry, and who carries it when that is not the caster. The slot
+       * is spent and the spell does nothing but wait there.
+       */
+      into?: { key: string; holder?: string };
       /** Sorcerer: Metamagic options to use on the spell; two at most, and two only as the rules allow. */
       metamagic?: MetamagicId[];
       /** With Transmuted Spell: the new damage type. */
@@ -725,8 +749,12 @@ export type CombatCommand =
   | { type: 'stand'; actorId: string }
   /** Use an action to get out of what holds the creature: a grapple, a net, the flames of Alchemist's Fire. The first it is in when `from` is left out. */
   | { type: 'escape'; actorId: string; from?: Escape }
-  /** Use an item from the pack. `targetId` is who drinks it or whom it is thrown at; the user itself when left out. */
-  | { type: 'item'; actorId: string; item: string; targetId?: string }
+  /**
+   * Use an item from the pack. `targetId` is who drinks it or whom it is thrown at; the user itself when left out.
+   * A power of a magic item (`TurnOptions.powers`): `item` is the key of its bag entry and `power` the power's id,
+   * which an item with one power does not need; `targets` are the creatures it is used on, and `at`, `toward` aim its area on a battle map.
+   */
+  | { type: 'item'; actorId: string; item: string; targetId?: string; power?: string; targets?: string[]; at?: Cell; toward?: Cell }
   /** The Help action. What it does follows from the target: see `helpTargets`. */
   | { type: 'help'; actorId: string; targetId: string }
   | {
@@ -880,6 +908,12 @@ export type CombatEvent =
       name: string;
       /** 0 for cantrips and free castings. */
       slotLevel: number;
+      /** Cast as a Ritual: ten minutes longer, no slot. */
+      ritual?: true;
+      /** Cast from a magic item: its name, the level it was cast at and the charges that took. */
+      item?: { name: string; level: number; charges: number };
+      /** Cast into an item that holds spells: its name and who carries it. The spell waits there. */
+      into?: { name: string; holder: string };
       targets: string[];
       /** On a battle map: the squares an area spell covered, for the screen to show. */
       area?: Cell[];
@@ -899,7 +933,8 @@ export type CombatEvent =
       roll?: number;
     }
   /** An item was used. `detail` is what the item itself decided: the damage type of a Potion of Resistance. */
-  | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string }
+  /** `narrative`: outside a fight, where the engine keeps nothing of what the item did (wings, a hood pulled up): the Game Master tells what comes of it. */
+  | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string; narrative?: true }
   /** The Help action. `success` is the Wisdom (Medicine) check of 'stabilize', whose event comes just before. */
   | { type: 'help'; combatantId: string; targetId: string; how: HelpKind; success?: boolean }
   | { type: 'concentration'; combatantId: string; spell: string; kept: boolean }

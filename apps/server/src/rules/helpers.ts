@@ -1,6 +1,8 @@
 import {
   RuleError,
+  addItems,
   applyCommand,
+  attune,
   castingAt,
   characterCombatant,
   combatSuperiority,
@@ -11,11 +13,13 @@ import {
   put,
   currentId,
   fixedRng,
+  itemKey,
   levelUp,
   monsterCombatant,
   subclassSpells,
   startEncounter,
   turnOptions,
+  wear,
   MAX_LEVEL,
   type AutoReaction,
   type Board,
@@ -25,6 +29,7 @@ import {
   type CombatEvent,
   type Combatant,
   type Encounter,
+  type InventoryItem,
   type InvocationChoice,
   type LevelFeat,
   type ManeuverId,
@@ -476,6 +481,10 @@ interface Variant {
   /** Gear added to the pack, and what is worn of it. */
   gear?: readonly string[];
   equipped?: Partial<Character['equipped']>;
+  /** Magic items that work for the character: worn where they are worn, bound where they bind. */
+  magic?: readonly InventoryItem[];
+  /** The spells that wait in those of them that hold spells. */
+  stored?: Character['stored'];
 }
 
 /** A Battle Master's picks: three maneuvers at level 3, five at 7 and seven at 10, in this order. */
@@ -597,6 +606,46 @@ const VARIANTS = {
     base: 'kaan',
     feats: [{ id: 'shadow-touched', ability: 'cha', spell: 'false-life' }, { id: 'war-caster', ability: 'cha' }, { id: 'resilient', ability: 'dex' }],
   },
+  // Characters with magic items: a weapon that burns and a staff with charges, wands and a ring that holds spells, things that are used by hand.
+  'lira-armed': {
+    base: 'lira',
+    magic: [
+      { index: 'flame-tongue', base: 'greatsword', count: 1 },
+      { index: 'staff-of-striking', count: 1 },
+      { index: 'cloak-of-displacement', count: 1 },
+      { index: 'armor-1', base: 'chain-mail', count: 1 },
+      { index: 'javelin-of-lightning', count: 1 },
+      { index: 'horn-of-blasting', count: 1 },
+    ],
+  },
+  'tavi-wands': {
+    base: 'tavi',
+    magic: [
+      { index: 'wand-of-fireballs', count: 1 },
+      { index: 'wand-of-paralysis', count: 1 },
+      { index: 'ring-of-spell-storing', count: 1 },
+      { index: 'wand-of-magic-missiles', count: 1 },
+      { index: 'necklace-of-fireballs', count: 1 },
+      { index: 'gem-of-brightness', count: 1 },
+    ],
+    // A Cleric put these in the ring.
+    stored: {
+      'ring-of-spell-storing': [
+        { spell: 'hold-person', level: 2, ability: 'wis', mod: 3, dc: 14, attack: 6 },
+        { spell: 'cure-wounds', level: 1, ability: 'wis', mod: 3, dc: 14, attack: 6 },
+      ],
+    },
+  },
+  'doran-ringed': {
+    base: 'doran',
+    magic: [
+      { index: 'ring-of-evasion', count: 1 },
+      { index: 'winged-boots', count: 1 },
+      { index: 'ring-of-invisibility', count: 1 },
+      { index: 'weapon-1', base: 'shortsword', count: 1 },
+      { index: 'pipes-of-haunting', count: 1 },
+    ],
+  },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
@@ -634,11 +683,25 @@ function choicesOf(variant: Variant, level: number): Partial<CharacterBuild> {
 function raise(id: string, variant: Variant, level: number): Character {
   let character = createCharacter(id, { ...TEST_BUILDS[variant.base], ...variant.build }, content);
   for (let next = 2; next <= level; next += 1) character = levelUp(character, { ...choicesOf(variant, next), ...variant.build }, content);
-  return {
+  const raised: Character = {
     ...character,
     inventory: [...character.inventory, ...(variant.gear ?? []).map((index) => ({ index, count: 1 }))],
     equipped: { ...character.equipped, ...variant.equipped },
+    ...(variant.stored ? { stored: structuredClone(variant.stored) } : {}),
   };
+  return withMagic(raised, variant.magic ?? []);
+}
+
+/** The character with these magic items working: worn where they are worn, bound where they bind. */
+export function withMagic(character: Character, items: readonly InventoryItem[]): Character {
+  addItems(character.inventory, items);
+  for (const item of items) {
+    const def = content.magicItem!(item.index)!;
+    const key = itemKey(item);
+    if (!['held', 'none', 'weapon'].includes(def.slot)) wear(character, key, true, content);
+    if (def.attunement) attune(character, key, true, content);
+  }
+  return character;
 }
 
 /** A sample character with changes of the test's own: feats, Fighting Style, gear. */

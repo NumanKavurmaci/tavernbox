@@ -22,6 +22,7 @@ import {
   type Step,
 } from './grid.ts';
 import { INCAPACITATING, type Aim, type Combatant, type Encounter, type Hazard } from './types.ts';
+import { traitOf } from '../modifiers.ts';
 
 /**
  * Where creatures stand. Every question the rules ask about position goes
@@ -129,9 +130,9 @@ export const coverOf = (enc: Encounter, attacker: Combatant, target: Combatant):
 /** A clear path: the target is not behind Total Cover. Creatures never block one. */
 export const clearTo = (enc: Encounter, attacker: Combatant, target: Combatant): boolean => coverOf(enc, attacker, target) !== 'total';
 
-/** What standing 10 feet or more above or below its target does to a ranged attack. Zones are flat. */
+/** What standing 10 feet or more above or below its target does to a ranged attack. Nothing at a table that plays without the rule. */
 export const heightEdge = (enc: Encounter, attacker: Combatant, target: Combatant): 'advantage' | 'disadvantage' | null =>
-  enc.board && attacker.at && target.at ? highGround(enc.board, attacker.at, side(attacker), target.at, side(target)) : null;
+  enc.board && !enc.levelGround && attacker.at && target.at ? highGround(enc.board, attacker.at, side(attacker), target.at, side(target)) : null;
 
 /* ------------------------------- areas ------------------------------- */
 
@@ -243,6 +244,9 @@ const perils = (enc: Encounter, mover: Combatant): Cell[] =>
 /** In the air by its own wings or by the Fly spell: ground, water and drops are nothing to it. */
 export const flying = (c: Combatant): boolean => c.flies === true || c.effects.some((state) => state.id === 'fly');
 
+/** Freedom of Movement, cast on the creature or worn by it: nothing holds it or slows it, and Difficult Terrain costs it nothing extra. */
+export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(c.mods, 'free-moving') !== undefined;
+
 function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[] = [], shut: readonly Cell[] = []): MoveRules {
   const { width } = enc.board!;
   const taken = new Map<number, Passage>();
@@ -255,7 +259,7 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
   return {
     taken: (x, y) => (x < 0 || x >= width ? undefined : taken.get(y * width + x)),
     ...(flying(mover) ? { fly: true } : {}),
-    ...(mover.swims ? { sure: true } : {}),
+    ...(mover.swims || freeMoving(mover) ? { sure: true } : {}),
   };
 }
 

@@ -70,6 +70,7 @@ import { z } from 'zod';
 export const PROTOCOL_VERSION = 3;
 
 export * from './account.ts';
+import { NewPartySchema } from './account.ts';
 
 /** Which ability each skill uses, for clients that show or roll skills. */
 export { SKILL_ABILITY } from '@dnd/rules-engine';
@@ -512,6 +513,8 @@ export interface BuildPreview {
 /* ------------------------------------------------------------------ */
 
 const id = z.string().min(1).max(64);
+/** A thing in a bag: its index, or for a magic item made from a plain piece both ("weapon-1:longsword"). */
+const itemKey = z.string().min(1).max(130);
 const targets = z.array(id).max(12).optional();
 /** A point on the battle map in squares; halves are the middle of a square, and a direction may point off the map. */
 const point = z.object({ x: z.number().min(-999).max(999), y: z.number().min(-999).max(999) });
@@ -546,6 +549,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
       .optional(),
     horde: z.boolean().optional(),
     smite: z.boolean().optional(),
+    // Charges of a magic weapon to spend if the attack hits.
+    charges: z.number().int().min(1).max(9).optional(),
     dreadful: z.enum(DREADFUL_STRIKES).optional(),
     sudden: z.boolean().optional(),
     maneuver: z.enum(MANEUVER_IDS).optional(),
@@ -559,6 +564,10 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     spell: index,
     slotLevel: z.number().int().min(1).max(9).optional(),
     free: z.boolean().optional(),
+    // Cast from a magic item: the key of its bag entry.
+    from: itemKey.optional(),
+    // Cast into an item that holds spells: the key of its bag entry, and who carries it when that is not the caster.
+    into: z.object({ key: itemKey, holder: id.optional() }).optional(),
     metamagic: z.array(MetamagicSchema).max(3).optional(),
     transmute: DamageTypeSchema.optional(),
     targets,
@@ -572,7 +581,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), actorId: id, to: z.object({ x: z.number().int().min(0).max(999), y: z.number().int().min(0).max(999) }).optional(), toward: id.optional() }),
   z.object({ type: z.literal('stand'), actorId: id }),
   z.object({ type: z.literal('escape'), actorId: id, from: z.enum(ESCAPES).optional() }),
-  z.object({ type: z.literal('item'), actorId: id, item: id, targetId: id.optional() }),
+  // `power`, `targets`, `at` and `toward` are for a power of a magic item, whose `item` is the key of its bag entry.
+  z.object({ type: z.literal('item'), actorId: id, item: itemKey, targetId: id.optional(), power: id.optional(), targets, at: point.optional(), toward: point.optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
   z.object({
     type: z.literal('action'),
@@ -612,6 +622,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     /** The character this player speaks for. */
     characterId: id.optional(),
   }),
+  /** Asks whether the server still hears this connection. It answers "pong" to this connection alone, also while the GM works. */
+  z.object({ type: z.literal('ping') }),
   /** Pick the character this player speaks for, or let go of it with null. */
   z.object({ type: z.literal('claim'), characterId: id.nullable() }),
   z.object({
@@ -619,7 +631,18 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     expression: z.string().min(1).max(60),
     reason: z.string().max(80).optional(),
   }),
-  z.object({ type: z.literal('action'), text: z.string().trim().min(1).max(MAX_ACTION_LENGTH) }),
+  /**
+   * What a character does, in the player's words. `cast`: a spell those words
+   * speak of, cast by the character the connection plays before the GM reads
+   * them. If the rules refuse the casting, nothing of the message is taken.
+   */
+  z.object({
+    type: z.literal('action'),
+    text: z.string().trim().min(1).max(MAX_ACTION_LENGTH),
+    cast: z
+      .object({ spell: index, slotLevel: z.number().int().min(1).max(9).optional(), free: z.boolean().optional(), from: itemKey.optional(), targets, choice: z.string().max(32).optional() })
+      .optional(),
+  }),
   /** A move in a fight, or a spell or feature used outside one. */
   z.object({ type: z.literal('command'), command: CombatCommandSchema }),
   /**
@@ -628,7 +651,12 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * spend it and roll again.
    */
   z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
-  z.object({ type: z.literal('create_character'), build: CharacterBuildSchema }),
+  /**
+   * `replaces` is a dead character the sender may play: it leaves the party and the new one takes its place and
+   * its Experience Points, so the player levels it up to where the dead one stood. Refused unless the table's
+   * `fallen` setting lets a new character in, or nobody in the party is left alive.
+   */
+  z.object({ type: z.literal('create_character'), build: CharacterBuildSchema, replaces: id.optional() }),
   z.object({ type: z.literal('remove_character'), characterId: id }),
   z.object({ type: z.literal('level_up'), characterId: id, choices: LevelUpChoicesSchema }),
   /**
@@ -655,10 +683,19 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('equip'),
     characterId: id,
-    /** Armor index to wear, or null to take armor off. */
-    armor: index.nullable().optional(),
+    /** Armor to wear, by its `key` in the bag, or null to take armor off. */
+    armor: itemKey.nullable().optional(),
     shield: z.boolean().optional(),
+    /** Anything that is worn, by its `key` in the bag: armor, a shield, or a magic item whose view says `worn`. With `on`: put it on (true) or take it off (false). */
+    item: itemKey.optional(),
+    on: z.boolean().optional(),
   }),
+  /**
+   * Bind the character to a magic item that asks for Attunement, or end the
+   * bond. At a table that plays Attunement by the book the bond forms over
+   * the next Short Rest. Not in a fight.
+   */
+  z.object({ type: z.literal('attune'), characterId: id, item: itemKey, on: z.boolean() }),
   /** Start a scenario at its opening scene, or go back to free play with null. Characters are kept. */
   z.object({ type: z.literal('start_scenario'), id: id.nullable() }),
   /**
@@ -713,8 +750,18 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 export interface TableView {
   id: string;
   name: string;
-  members: Array<{ username: string; online: boolean }>;
+  /** The username of the one who set the table up and may change its settings. */
+  founder: string;
+  /** `away`: the connection dropped, and the place is kept for a while; such a member still counts as online. */
+  members: Array<{ username: string; online: boolean; away?: true }>;
 }
+
+/**
+ * The reason a browser closes its connection with (code 1000) when its player
+ * leaves the table on purpose. Any other closing is a dropped connection: the
+ * player keeps the place and the character for a few minutes.
+ */
+export const LEFT_TABLE = 'left';
 
 /* ------------------------------ table settings ------------------------------ */
 
@@ -725,6 +772,11 @@ export interface TableView {
 export const TableSettingsSchema = z.object({
   /** A lost fight: 'rescue' leaves the fallen Stable for someone to find; 'deadly' has them roll their Death Saving Throws to the end. */
   defeat: z.enum(['rescue', 'deadly']),
+  /**
+   * How the player of a dead character plays on: with a new character that takes its place, by waiting for a way
+   * the story offers to raise it at a price, or by choosing between the two.
+   */
+  fallen: z.enum(['new-character', 'quest', 'both']),
   /** How the GM tells the story. */
   tone: z.enum(['family', 'normal', 'dark']),
   /** Heroic Inspiration one character can hold at a time. */
@@ -739,12 +791,15 @@ export const TableSettingsSchema = z.object({
   highGround: z.boolean(),
   /** How often the party may search for things between two rests. */
   finds: z.enum(['few', 'normal', 'many']),
+  /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
+  attunement: z.enum(['short-rest', 'anytime']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
 /** The game as it is played when nobody chose otherwise. */
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   defeat: 'rescue',
+  fallen: 'both',
   tone: 'normal',
   heroicInspirationLimit: 1,
   playerRolls: 'all',
@@ -752,6 +807,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   abilityMethods: [...ABILITY_METHODS],
   highGround: true,
   finds: 'normal',
+  attunement: 'short-rest',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -764,6 +820,7 @@ export function tableSettings(saved: unknown): TableSettings {
   };
   return {
     defeat: read('defeat'),
+    fallen: read('fallen'),
     tone: read('tone'),
     heroicInspirationLimit: read('heroicInspirationLimit'),
     playerRolls: read('playerRolls'),
@@ -771,8 +828,12 @@ export function tableSettings(saved: unknown): TableSettings {
     abilityMethods: read('abilityMethods'),
     highGround: read('highGround'),
     finds: read('finds'),
+    attunement: read('attunement'),
   };
 }
+
+/** What founding a table takes: its name, and its settings where the founder chose any. */
+export const NewTableSchema = NewPartySchema.extend({ settings: TableSettingsSchema.optional() });
 
 /** The settings in force, and those that take their place when the fight going on ends. */
 export interface TableSettingsView {
@@ -785,7 +846,7 @@ export interface TableSettingsView {
  * to spend. At the table the players say such things to each other; the game
  * does not show them. What a class gives at most stays on the sheet for all.
  */
-export const OWN_EYES_ONLY = ['slots', 'resources', 'portent'] as const;
+export const OWN_EYES_ONLY = ['slots', 'resources', 'portent', 'casts', 'itemCasts', 'itemPowers', 'charges', 'stored', 'storing'] as const;
 type OwnEyesOnly = (typeof OWN_EYES_ONLY)[number];
 
 /** A character as a connection is sent it: with what it has left only when that connection may play it. */
@@ -845,6 +906,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** The character this connection speaks for. */
     characterId: z.string().nullable(),
   }),
+  /** The answer to "ping". */
+  z.object({ type: z.literal('pong') }),
   /** Someone joined the party, came to the table or left it. */
   z.object({ type: z.literal('table'), table: typed<TableView>() }),
   /** The fight after any change; null when there is none. */

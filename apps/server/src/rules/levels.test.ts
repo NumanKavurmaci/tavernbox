@@ -626,6 +626,8 @@ describe('whole fights at higher levels', () => {
               weapon: attack.weapon,
               ...kind,
               ...(options.cunning && options.cunning.effects.length > 0 ? { cunning: [pick(options.cunning.effects)] } : {}),
+              // A magic weapon that spends charges on a hit: some of the time, as many as it takes.
+              ...(attack.charges && coin() ? { charges: 1 + (rng.die(attack.charges.most) % attack.charges.most) } : {}),
               ...(attack.dreadful && coin() ? { dreadful: pick(attack.dreadful) } : {}),
               ...(attack.smite && coin() ? { smite: true } : {}),
               ...(maneuver ? { maneuver } : {}),
@@ -664,7 +666,8 @@ describe('whole fights at higher levels', () => {
           );
           return open.length > 0 ? { at: pick(open) } : undefined;
         };
-        for (const spell of options.spells) {
+        // What a magic item casts is cast like any other spell, and names the item.
+        for (const spell of [...options.spells, ...(options.itemSpells ?? [])]) {
           if (spell.narrative) continue;
           const hostile = spell.targets.filter((target) => encounter.combatants[target]!.side === 'enemy');
           const friendly = spell.targets.filter((target) => encounter.combatants[target]!.side === 'party');
@@ -694,7 +697,9 @@ describe('whole fights at higher levels', () => {
             type: 'cast',
             actorId: id,
             spell: spell.spell,
-            ...(spell.divine ? { divine: true } : spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.free ? { free: true } : {}),
+            ...(spell.from
+              ? { from: spell.from.key, ...(spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.from.stored ? { slotLevel: spell.from.level } : {}) }
+              : spell.divine ? { divine: true } : spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.free ? { free: true } : {}),
             ...(spell.target?.type !== 'self' ? { targets } : {}),
             ...aim,
             ...(spell.choices ? { choice: pick(spell.choices) } : {}),
@@ -702,6 +707,18 @@ describe('whole fights at higher levels', () => {
             ...(metamagic.length > 0 ? { metamagic } : {}),
             ...(metamagic.includes('transmuted-spell') ? { transmute: pick(options.metamagic!.transmute) } : {}),
           });
+        }
+        // What else a magic item does: on its user, on those it picks, or over an area it aims.
+        for (const power of options.powers ?? []) {
+          const targets = power.area ? undefined : power.targets ? [pick(power.targets)] : undefined;
+          commands.push({ type: 'item', actorId: id, item: power.item, power: power.power, ...(targets ? { targets } : {}), ...(power.area ? aimAt(power.area, power.targets?.[0]) : {}) });
+        }
+        // A spell of its own cast into an item that holds spells, with a slot the item has room for.
+        for (const store of options.storing ?? []) {
+          const fitting = options.spells.filter((spell) => spell.level >= 1 && !spell.again && !spell.quickenedOnly && spell.slotLevels.some((level) => store.levels.includes(level)));
+          if (fitting.length === 0) continue;
+          const spell = pick(fitting);
+          commands.push({ type: 'cast', actorId: id, spell: spell.spell, slotLevel: pick(spell.slotLevels.filter((level) => store.levels.includes(level))), into: { key: store.key, holder: store.holder } });
         }
         for (const feature of options.features) {
           // The dice are asked in this order: the targets, then the choice.
@@ -774,6 +791,8 @@ describe('whole fights at higher levels', () => {
     ['doran-duelist', 'korg-crusher', 'kaan-touched', 'maren-healer'],
     ['lira-brawler', 'aldric-protector', 'melis', 'yaren'],
   ];
+  // The party with magic items. It is kept apart so that the stat blocks below keep the parties they had.
+  const GEARED: readonly HeroId[] = ['lira-armed', 'tavi-wands', 'doran-ringed', 'maren'];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>
@@ -795,7 +814,7 @@ describe('whole fights at higher levels', () => {
   }
 
   it('plays to the end with random legal choices: every offered option is accepted, and everyone keeps a square of its own', () => {
-    for (const members of PARTIES) {
+    for (const members of [...PARTIES, GEARED]) {
       for (const [level, enemies] of LINEUPS) {
         for (const seed of SEEDS) {
           const { encounter, refused } = runFight(seed * 31 + level, level, enemies, members);
@@ -803,7 +822,7 @@ describe('whole fights at higher levels', () => {
         }
       }
     }
-  }, 60_000 + SEEDS.length * PARTIES.length * 3000);
+  }, 60_000 + SEEDS.length * (PARTIES.length + 1) * 3000);
 
   // MONSTER_SAMPLE=1 plays every one of them; one in three keeps the everyday run short.
   it('plays stat blocks that do more than attack', () => {
@@ -816,6 +835,10 @@ describe('whole fights at higher levels', () => {
       const members = PARTIES[position % PARTIES.length]!;
       const { encounter, refused } = runFight(17 + position, level, [entry.index, entry.index], members);
       endedWell(`${entry.index} against ${members.join(', ')} at level ${level}`, encounter, refused);
+      // One in three of those meets the magic items too.
+      if (position % (sample * 3) !== 0) return;
+      const geared = runFight(17 + position, level, [entry.index, entry.index], GEARED);
+      endedWell(`${entry.index} against ${GEARED.join(', ')} at level ${level}`, geared.encounter, geared.refused);
     });
   }, 400_000);
 });

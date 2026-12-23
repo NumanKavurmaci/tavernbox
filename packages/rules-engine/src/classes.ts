@@ -337,6 +337,8 @@ export const FEATURE_IDS = [
   'fiendish-resilience',
   // Path of the Wild Heart, Path of the Zealot
   'rage-of-the-wilds',
+  'animal-speaker',
+  'nature-speaker',
   'divine-fury',
   'warrior-of-the-gods',
   'fanatical-focus',
@@ -437,6 +439,8 @@ export interface InventoryItem {
   /** SRD equipment index; "found-" and a number for a thing of the story's own. */
   index: string;
   count: number;
+  /** A magic item made from a plain piece of someone's choosing, such as a Weapon +1: the index of that piece ("longsword"). */
+  base?: string;
   /** A thing the rule data does not know, found in the story: its name, what it is worth and anything worth remembering about it. */
   name?: string;
   gp?: number;
@@ -1097,8 +1101,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'path-of-the-wild-heart',
         name: 'Path of the Wild Heart',
         srdPrefix: 'wild-heart',
-        features: { 3: ['rage-of-the-wilds'] },
-        passive: { 3: ['animal-speaker'], 6: ['aspect-of-the-wilds'], 10: ['nature-speaker'] },
+        features: { 3: ['rage-of-the-wilds', 'animal-speaker'], 10: ['nature-speaker'] },
+        passive: { 6: ['aspect-of-the-wilds'] },
       },
       {
         id: 'path-of-the-zealot',

@@ -39,6 +39,9 @@ import {
   startConcentration,
   untilEndOfNextTurn,
   untilStartOfNextTurn,
+  mayHarm,
+  isSorcery,
+  ownSpell,
   type AttackOutcome,
   type Ctx,
   type SaveOptions,
@@ -157,6 +160,14 @@ export interface SpellMechanics {
   /** A limit on who the spell can target beyond range and side; `cast` still refuses the rest. */
   fits?(target: Combatant): boolean;
   /**
+   * The spell does what its rules say when no fight is on too, and this says
+   * for whom it would do something then: the hurt for one that heals, whoever
+   * does not have it yet for one that lasts the day. A spell without it is
+   * cast in the story outside a fight: the slot is spent and the GM tells
+   * what comes of it.
+   */
+  outside?(target: Combatant): boolean;
+  /**
    * The spell is cast with a Bonus Action the moment an attack hits, so it
    * rides on the attack command instead of being cast on its own. `cast` then
    * runs after the attack's damage, with the creature hit as its one target.
@@ -171,6 +182,18 @@ export interface SpellMechanics {
 }
 
 /* ------------------------------ helpers ------------------------------ */
+
+/** For whom a spell does something when no fight is on (see `SpellMechanics.outside`). */
+const anyone = (): boolean => true;
+const hurt = (target: Combatant): boolean => target.hp < target.hpMax;
+const suffering =
+  (ids: readonly string[]) =>
+  (target: Combatant): boolean =>
+    target.conditions.some((state) => ids.includes(state.id));
+const without =
+  (id: EffectId) =>
+  (target: Combatant): boolean =>
+    !target.effects.some((effect) => effect.id === id);
 
 /** Cantrip damage grows at character levels 5, 11 and 17. */
 function cantripDice(caster: Combatant, sides: number): string {
@@ -199,11 +222,6 @@ function spellAttack(c: CastContext, target: Combatant, how: { melee: true } | {
     ...(c.meta?.seeking ? { seek: () => payPoint(c, 'seeking-spell') } : {}),
   });
 }
-
-/** A spell of the character's own class, not of its species or a feat. */
-const ownSpell = (spell: KnownSpell): boolean => spell.source === 'class' || spell.source === 'subclass';
-/** A Sorcerer spell cast by a Sorcerer. */
-export const isSorcery = (caster: Combatant, spell: KnownSpell): boolean => caster.sheet?.classId === 'sorcerer' && ownSpell(spell);
 
 /** An invocation bound to this cantrip: Agonizing Blast, Eldritch Spear, Repelling Blast. */
 const bound = (caster: Combatant, id: 'agonizing-blast' | 'eldritch-spear' | 'repelling-blast', spell: string): boolean =>
@@ -609,6 +627,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 15 },
     fits: (target) => target.hp === 0 && !target.dead && !target.stable,
+    outside: anyone,
     cast(c) {
       const target = c.targets[0]!;
       if (target.hp > 0 || target.dead) throw new RuleError('invalid-target', `${target.name} is not dying`);
@@ -642,11 +661,13 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'cure-wounds': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    outside: hurt,
     cast: (c) => healing(c, c.targets[0]!, dice(2 * c.castLevel, 8)),
   },
   'healing-word': {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    outside: hurt,
     cast: (c) => healing(c, c.targets[0]!, dice(2 * c.castLevel, 4)),
   },
   'guiding-bolt': {
@@ -705,6 +726,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
     fits: (target) => !target.armored,
+    outside: without('mage-armor'),
     cast(c) {
       const target = c.targets[0]!;
       if (target.armored) throw new RuleError('invalid-target', `${target.name} is wearing armor`);
@@ -743,6 +765,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'false-life': {
     time: 'action',
     target: { type: 'self' },
+    outside: anyone,
     cast(c) {
       // Fiendish Vigor, the at-will casting, always gives the most the dice can.
       const vigor = !c.usedSlot && hasInvocation(c.caster, 'fiendish-vigor');
@@ -999,6 +1022,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   aid: {
     time: 'action',
     target: { type: 'creatures', count: 3, who: 'any', range: 30 },
+    outside: anyone,
     cast(c) {
       const bonus = 5 * (c.castLevel - 1);
       for (const target of c.targets) {
@@ -1015,6 +1039,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
     choices: RESTORABLE,
+    outside: suffering(RESTORABLE),
     cast(c) {
       const target = c.targets[0]!;
       const wanted = RESTORABLE.find((id) => id === c.choice) ?? RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
@@ -1024,6 +1049,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'prayer-of-healing': {
     time: 'minutes',
     target: { type: 'creatures', count: 5, who: 'any', range: 30 },
+    outside: hurt,
     cast(c) {
       for (const target of c.targets) {
         const rolled = rollDamage(c.ctx, { dice: dice(2 + c.up, 8), type: 'radiant', label: c.spell.name }).total;
@@ -1110,6 +1136,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'mass-healing-word': {
     time: 'bonus',
     target: { type: 'creatures', count: 6, who: 'any', range: 60 },
+    outside: hurt,
     cast(c) {
       for (const target of c.targets) healing(c, target, dice(2 + c.up, 4));
     },
@@ -1117,6 +1144,8 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   revivify: {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch', dead: true },
+    // Its minute is over by the time a fight is: outside one it is offered for nobody, and no slot goes on a story it cannot have.
+    outside: () => false,
     cast(c) {
       if (c.ctx.enc.mode !== 'combat') {
         throw new RuleError('too-late', 'Revivify works only within a minute of the death; outside a fight that moment has passed');
@@ -1285,6 +1314,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'death-ward': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    outside: without('death-ward'),
     cast: (c) => addEffect(c.ctx, c.targets[0]!, { id: 'death-ward', sourceId: c.caster.id }),
   },
   'aura-of-life': {
@@ -1356,6 +1386,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'mass-cure-wounds': {
     time: 'action',
     target: { type: 'creatures', count: 6, who: 'any', range: 60 },
+    outside: hurt,
     cast(c) {
       for (const target of c.targets) healing(c, target, dice(5 + c.up, 8));
     },
@@ -1372,6 +1403,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
     choices: GREATLY_RESTORABLE,
+    outside: suffering(GREATLY_RESTORABLE),
     cast(c) {
       const target = c.targets[0]!;
       const wanted = GREATLY_RESTORABLE.find((id) => id === c.choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
@@ -1382,6 +1414,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'minutes',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch', dead: true },
     fits: (target) => target.creatureType !== 'undead',
+    outside: anyone,
     cast(c) {
       const target = c.targets[0]!;
       if (target.creatureType === 'undead') throw new RuleError('invalid-target', 'Raise Dead does not work on a creature that was Undead');
@@ -1437,6 +1470,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   heal: {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    outside: (target) => hurt(target) || suffering(['blinded', 'deafened', 'poisoned'])(target),
     cast(c) {
       const target = c.targets[0]!;
       heal(c.ctx, target, 70 + 10 * c.up, { source: c.spell.name, sourceId: c.caster.id });
@@ -1574,7 +1608,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     },
   },
   'hellish-rebuke': {
-    // Cast as a Reaction by the engine when the character takes damage (core.ts).
+    // Cast as a Reaction by the engine when the character takes damage (`REACTION_SPELLS` in core.ts).
     time: 'reaction',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
     cast: () => undefined,
@@ -2187,16 +2221,6 @@ export function spiritualWeaponAttack(
   applyDamage(ctx, target, [part], { source: 'Spiritual Weapon', sourceId: caster.id, ...(outcome.critical ? { critical: true } : {}) });
 }
 
-/** Spell attack bonus and save DC for one known spell of a caster. */
-export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number; attackBonus: number; abilityModifier: number } {
-  const abilityModifier = mod(caster, spell.ability);
-  // A monster's numbers are printed in its stat block.
-  if (caster.spellcasting) return { dc: caster.spellcasting.dc, attackBonus: caster.spellcasting.attackBonus, abilityModifier };
-  // Innate Sorcery raises the save DC of Sorcerer spells by 1.
-  const innate = effect(caster, 'innate-sorcery') && isSorcery(caster, spell) ? 1 : 0;
-  return { dc: 8 + caster.proficiencyBonus + abilityModifier + innate, attackBonus: caster.proficiencyBonus + abilityModifier, abilityModifier };
-}
-
 /** The targets of a spell as this caster casts it: the repeated action, more beams, a longer range. */
 export function targetSpec(caster: Combatant, spell: KnownSpell, mechanics: SpellMechanics, options: { again?: boolean; distant?: boolean } = {}): SpellTarget {
   const spec = options.again ? (mechanics.againTarget ?? mechanics.target) : mechanics.target;
@@ -2356,6 +2380,9 @@ export function resolveTargets(
     if (!target) throw new RuleError('unknown-combatant', `There is no combatant "${id}" in this encounter`);
     if (target.dead !== raising) throw new RuleError('invalid-target', raising ? `${target.name} is not dead` : `${target.name} is dead`);
     if (target.effects.some((e) => e.id === 'banished')) throw new RuleError('invalid-target', `${target.name} is banished and out of reach`);
+    // What is aimed at an enemy is meant to harm it; an area asks nobody.
+    const barred = spec.type !== 'area' && !raising && hostile(caster, target) ? mayHarm(ctx.enc, caster, target) : undefined;
+    if (barred) throw new RuleError('invalid-target', barred);
     return target;
   });
   if (targets.length === 0) throw new RuleError('no-target', `${spellName} needs a target`);
@@ -2393,3 +2420,7 @@ export function resolveTargets(
   }
   return targets;
 }
+
+/** A spell a caster can put into an item that holds spells: one of its own, of level 1 or higher, that is cast on its own turn. The room in the item says how high. */
+export const storable = (known: KnownSpell): boolean =>
+  known.level >= 1 && !known.ritualOnly && !('from' in known) && (SPELLS[known.index]?.time ?? known.castingTime) !== 'reaction' && !SPELLS[known.index]?.onHit && !SPELLS[known.index]?.weapon;

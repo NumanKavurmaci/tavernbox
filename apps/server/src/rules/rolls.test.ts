@@ -2,6 +2,9 @@ import {
   DEFAULT_TABLE_RULES,
   RollExchange,
   applyCommand,
+  armorClassOf,
+  combine,
+  effectiveSpeed,
   startEncounter,
   autoTurn,
   characterCheck,
@@ -13,6 +16,7 @@ import {
   type Decisions,
   type Encounter,
   type ExchangeOutcome,
+  type Modifiers,
   type Rng,
   type RollRequest,
 } from '@dnd/rules-engine';
@@ -202,6 +206,79 @@ describe('the other d20s of a character', () => {
     const enc = turnOf(arena([lira(), monster('ogre', 'o', 'far')], { canHide: true }), 'lira');
     const hidden = fight(enc, { type: 'action', actorId: 'lira', action: 'hide' }, d20s([18]), [true]);
     expect(hidden.asked).toMatchObject([{ kind: 'check', roll: 'check', skill: 'stealth', source: 'Hide' }]);
+  });
+});
+
+describe('what reaches a creature from outside its sheet', () => {
+  const cloak = { label: 'Cloak of Protection', value: 1 };
+  const weary = { label: 'Exhaustion', value: -2 };
+  const wearing = (mods: Modifiers, combatant = maren()) => ({ ...combatant, mods });
+
+  it('goes on the Armor Class, the Speed and every roll it is about, by its own name', () => {
+    const bare = maren();
+    const worn = wearing({ ac: [cloak], saves: [cloak], d20: [weary], speed: [{ label: 'Exhaustion', value: -10 }], attack: [{ label: 'Blessed Mace', value: 1 }] });
+    expect(armorClassOf(worn)).toBe(armorClassOf(bare) + 1);
+    expect(effectiveSpeed(worn)).toBe(effectiveSpeed(bare) - 10);
+
+    // A save: the cloak and the weariness are on the table before the die, and in the total.
+    const breathed = fight(structuredClone(dragon(worn)), breath('maren'), d20s([9]), [true]);
+    expect(breathed.asked[0]!.bonuses).toEqual([{ label: 'Dexterity', value: -1 }, weary, cloak]);
+    expect(eventsOf(breathed.value.events, 'save')[0]!.roll).toMatchObject({ natural: 9, total: 7, extra: [weary, cloak] });
+
+    // An attack roll: what is for attacks and what is for every d20, not what is for saves.
+    const enc = turnOf(arena([worn, monster('ogre', 'o', 'near')]), 'maren');
+    const swung = fight(enc, hit('maren', 'o', 'mace'), d20s([10]), [true]);
+    const own = swung.asked[0]!.bonuses[0]!;
+    expect(swung.asked[0]!.bonuses).toEqual([own, weary, { label: 'Blessed Mace', value: 1 }]);
+    expect(eventsOf(swung.value.events, 'attack')[0]!.roll.total).toBe(10 + own.value! - 1);
+  });
+
+  it('gives Advantage and Disadvantage to the rolls an edge names, and to no others', () => {
+    const mantle = wearing({
+      edges: [
+        { label: 'Mantle of Spell Resistance', mode: 'advantage', on: 'save', magic: true },
+        { label: 'Cloak of Displacement', mode: 'disadvantage', on: 'attacked' },
+        { label: 'Boots of Elvenkind', mode: 'advantage', on: 'check', skill: 'stealth' },
+        { label: 'Weapon of Warning', mode: 'advantage', on: 'initiative' },
+      ],
+    });
+    // A dragon's breath is no spell; Hold Person is.
+    const breathed = fight(structuredClone(dragon(mantle)), breath('maren'), d20s([9]), [true]);
+    expect(breathed.asked[0]).toMatchObject({ mode: 'normal', advantage: [] });
+    const held = fight(structuredClone(arena([monster('cultist-fanatic', 'm', 'near'), mantle])), cast('m', 'hold-person', { targets: ['maren'] }), d20s([9, 12]), [true]);
+    expect(held.asked[0]).toMatchObject({ mode: 'advantage', advantage: ['Mantle of Spell Resistance'] });
+    // Whoever attacks the wearer has Disadvantage; the wearer's own attacks do not.
+    const struck = applyCommand(turnOf(arena([mantle, monster('ogre', 'o', 'near')]), 'o'), hit('o', 'maren', 'Greatclub'), d20s([15, 4]));
+    expect(eventsOf(struck.events, 'attack')[0]!.roll).toMatchObject({ mode: 'disadvantage', natural: 4, disadvantage: ['Cloak of Displacement'] });
+    const swung = applyCommand(turnOf(arena([mantle, monster('ogre', 'o', 'near')]), 'maren'), hit('maren', 'o', 'mace'), d20s([15]));
+    expect(eventsOf(swung.events, 'attack')[0]!.roll).toMatchObject({ mode: 'normal', disadvantage: [] });
+    // A check of the skill it names, and Initiative.
+    const hiding = turnOf(arena([wearing(mantle.mods, lira()), monster('ogre', 'o', 'far')], { canHide: true }), 'lira');
+    const hidden = fight(hiding, { type: 'action', actorId: 'lira', action: 'hide' }, d20s([3, 18]), [true]);
+    expect(hidden.asked[0]).toMatchObject({ skill: 'stealth', mode: 'advantage', advantage: ['Boots of Elvenkind'] });
+    const setup = { zones: ZONES, combatants: drawnUp([monster('ogre', 'o', 'far'), mantle]), board: plain() };
+    const start = played((rng, decisions) => startEncounter(setup, rng, decisions), d20s([10, 3, 17]), [true]);
+    expect(start.asked[0]).toMatchObject({ kind: 'initiative', characterId: 'maren', mode: 'advantage', advantage: ['Weapon of Warning'] });
+  });
+
+  it('adds Initiative what is for ability checks, and sums sources without doubling a name', () => {
+    const lucky: Modifiers = { checks: [{ label: 'Stone of Good Luck', value: 1 }], saves: [{ label: 'Stone of Good Luck', value: 1 }] };
+    const setup = { zones: ZONES, combatants: drawnUp([monster('ogre', 'o', 'far'), wearing(lucky)]), board: plain() };
+    const start = played((rng, decisions) => startEncounter(setup, rng, decisions), d20s([10, 12]), [true]);
+    const maren5 = start.value.encounter.combatants.maren!;
+    expect(start.asked[0]!.bonuses).toContainEqual({ label: 'Stone of Good Luck', value: 1 });
+    expect(start.value.encounter.initiative.maren).toBe(12 + maren5.initiativeBonus + 1);
+
+    expect(combine([])).toEqual({});
+    expect(combine([lucky, { saves: [cloak], ac: [cloak] }, { ac: [cloak, { label: 'Shield +1', value: 1 }], saveOf: { dex: [weary] } }, { saveOf: { dex: [{ label: 'Exhaustion', value: -4 }] } }])).toEqual({
+      checks: [{ label: 'Stone of Good Luck', value: 1 }],
+      saves: [{ label: 'Stone of Good Luck', value: 1 }, cloak],
+      // Two of one name: the stronger counts, once.
+      ac: [cloak, { label: 'Shield +1', value: 1 }],
+      saveOf: { dex: [{ label: 'Exhaustion', value: -4 }] },
+    });
+    // A character brings nothing of the kind yet: the fights of today are the fights of yesterday.
+    expect(pc(hero('maren', 5))).not.toHaveProperty('mods');
   });
 });
 

@@ -73,8 +73,12 @@ import {
   type PrimalOrder,
   type WeaponTraining,
 } from './classes.ts';
-import type { ArmorDef, ConditionId, Content, DamageType, Size, WeaponDef } from './content.ts';
+import type { PowerOption, StoreOption } from './combat/options.ts';
+import type { RollPreview } from './combat/types.ts';
+import { lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type StoredSpell, type WeaponDef } from './content.ts';
+import { ATTUNEMENT_LIMIT, WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
+import { changedScores, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
 import { title } from './names.ts';
 import {
   BACKGROUNDS,
@@ -263,12 +267,14 @@ export interface KnownSpell {
   level: number;
   /** Ability used for this spell's attack rolls and save DC. */
   ability: Ability;
-  source: 'class' | 'subclass' | 'species' | 'feat';
+  source: 'class' | 'subclass' | 'species' | 'feat' | 'item';
   /** Magic school index: "evocation". */
   school: string;
   castingTime: 'action' | 'bonus' | 'reaction' | 'minutes';
   concentration: boolean;
   ritual: boolean;
+  /** The spell lasts ten minutes or more (see `lastsLong`). */
+  lasts?: true;
   /** The d20 rolls the spell asks for: a spell attack roll, saving throws of its targets. */
   rolls?: Array<'attack' | 'save'>;
   /** Resource that allows one casting without a spell slot. */
@@ -280,6 +286,66 @@ export interface KnownSpell {
    * anyone or only on itself (Warlock invocations). Send `free: true`.
    */
   atWill?: 'self' | 'any';
+  /**
+   * The character has the spell only as a Ritual: ten minutes longer, no slot,
+   * at the spell's own level and never in a fight (Ritual Adept for a spellbook
+   * spell that is not prepared, Pact of the Tome, Animal Speaker).
+   */
+  ritualOnly?: true;
+  /**
+   * A save DC or a spell attack bonus that is not the caster's own: the one
+   * the magic item it is cast from has. `mod`: the spellcasting ability
+   * modifier of the one who cast a spell into the item.
+   */
+  fixed?: { dc?: number; attack?: number; mod?: number };
+}
+
+/**
+ * A spell a magic item casts for the character. It is paid with the item's
+ * charges or its castings for the day, never with a spell slot; the `cast`
+ * command names the item in `from`.
+ */
+export interface GearSpell extends KnownSpell {
+  /** The bag key of the item. */
+  from: string;
+  /** What the item is called. */
+  item: string;
+  /** The resource that counts what the item has left; a casting without one is free. */
+  pool?: string;
+  /** What one casting at `castLevel` takes from `pool`. */
+  cost: number;
+  /** The level the item casts the spell at, and how many levels higher more charges take it, one each. */
+  castLevel: number;
+  higher: number;
+  /** It works on the bearer alone. */
+  self?: true;
+  /** It was cast into the item and waits there: casting it takes it out. */
+  stored?: true;
+}
+
+/** A spell that waits in a magic item, as the one the item works for casts it: at the level of the slot that put it there, with the numbers of its first caster. */
+export function storedSpell(known: KnownSpell, kept: StoredSpell, from: string, item: string): GearSpell {
+  const { index, name, level, school, castingTime, concentration, ritual, lasts, rolls } = known;
+  return {
+    index,
+    name,
+    level,
+    ability: kept.ability,
+    source: 'item',
+    school,
+    castingTime,
+    concentration,
+    ritual,
+    ...(lasts ? { lasts } : {}),
+    ...(rolls ? { rolls } : {}),
+    fixed: { dc: kept.dc, attack: kept.attack, mod: kept.mod },
+    from,
+    item,
+    cost: 0,
+    castLevel: kept.level,
+    higher: 0,
+    stored: true,
+  };
 }
 
 export interface SpellcastingSheet {
@@ -337,6 +403,12 @@ export interface CharacterSheet {
   darkvision: number;
   initiativeBonus: number;
   resistances: DamageType[];
+  /** Damage the character takes none of (a magic item). */
+  immunities?: DamageType[];
+  /** A Swim Speed (a magic item): water does not slow the character. */
+  swims?: true;
+  /** Weapons the character is proficient with one by one, beside its training (a magic item): "longbow". */
+  weaponProficiencies?: string[];
   conditionSaveAdvantage: ConditionId[];
   abilitySaveAdvantage: Ability[];
   sneakAttackDice: number;
@@ -380,6 +452,14 @@ export interface CharacterSheet {
   spellbook: string[];
   /** Uses of each limited feature at full rest. */
   resourcesMax: Record<string, number>;
+  /** The most charges and castings a day of the magic items in the bag, by the resource that counts them. Dawn brings them back, not a rest as such. */
+  gearUses?: Record<string, number>;
+  /** The spells the character's magic items cast for it. */
+  gearSpells?: GearSpell[];
+  /** What else the character's magic items do when it uses them. */
+  gearPowers?: GearPower[];
+  /** The items in the bag that hold spells cast into them, by the key of the bag entry. */
+  gearStores?: Record<string, SpellStore>;
 }
 
 /** How each resource comes back on a Short Rest. Everything returns on a Long Rest. */
@@ -528,6 +608,12 @@ export function maxSpellLevel(classId: ClassId, level: number, subclassId?: stri
   return highest;
 }
 
+/** Features that give spells cast only as Rituals, and the ability that casts them. */
+const RITUAL_FEATURES: Partial<Record<FeatureId, { ability: Ability; spells: readonly string[] }>> = {
+  'animal-speaker': { ability: 'wis', spells: ['beast-sense', 'speak-with-animals'] },
+  'nature-speaker': { ability: 'wis', spells: ['commune-with-nature'] },
+};
+
 /** Wizard levels at which Evocation Savant adds spells to the spellbook, and how many. */
 const SAVANT_GAINS: ReadonlyArray<readonly [number, number]> = [
   [3, 2],
@@ -558,14 +644,38 @@ export function spellbookSize(level: number, withSavant = true): number {
  * creation screen can show the sheet filling in while the player is choosing;
  * `validateBuild` says what is still missing or wrong.
  */
-export function deriveSheet(build: CharacterBuild, content: Content): CharacterSheet {
+/** A spell of the rule data as a character has it: what the data says of it, with the ability it is cast with. */
+function spellAs(index: string, ability: Ability, source: KnownSpell['source'], content: Content): KnownSpell {
+  const info = content.spell(index);
+  const rolls = [...(info?.attack ? (['attack'] as const) : []), ...(info?.save ? (['save'] as const) : [])];
+  return {
+    index,
+    name: info?.name ?? index,
+    level: info?.level ?? 0,
+    ability,
+    source,
+    school: info?.school ?? '',
+    castingTime: info?.castingTime ?? 'action',
+    concentration: info?.concentration ?? false,
+    ritual: info?.ritual ?? false,
+    ...(lastsLong(info?.duration) ? { lasts: true as const } : {}),
+    ...(rolls.length > 0 ? { rolls } : {}),
+  };
+}
+
+/**
+ * The sheet a build makes. `gear`: what reaches the character from outside
+ * and changes the sheet itself (an ability score, a Resistance); `sheetOf`
+ * passes what the character's magic items give.
+ */
+export function deriveSheet(build: CharacterBuild, content: Content, gear: Modifiers = {}, lent: Partial<Lent> = {}): CharacterSheet {
   const cls = CLASSES[build.classId];
   const species = SPECIES[build.speciesId];
   const lineage = findLineage(build.speciesId, build.lineage);
   const level = clampLevel(build.level);
   const row = classLevel(build.classId, level);
   const subclass = level >= SUBCLASS_LEVEL ? subclassOf(build.classId, build.subclassId) : undefined;
-  const abilities = finalAbilities(build);
+  const abilities = changedScores(finalAbilities(build), gear.scores);
   const mods = Object.fromEntries(ABILITIES.map((a) => [a, abilityModifier(abilities[a])])) as AbilityScores;
   const pb = proficiencyBonus(level);
   const features = featuresAtLevel(build.classId, level, build.subclassId);
@@ -639,32 +749,25 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
     ability: Ability,
     source: KnownSpell['source'],
     freeCast?: string,
-    extra: { atWill?: 'self' | 'any'; ritualOnly?: boolean } = {},
+    extra: { atWill?: 'self' | 'any'; ritualOnly?: true } = {},
   ) => {
     const known = spells.find((spell) => spell.index === index);
     if (known) {
       // A spell the character already has gains the ways to cast it without a slot.
       if (freeCast && !known.freeCast) known.freeCast = freeCast;
-      if (extra.atWill && !extra.ritualOnly && !known.atWill) known.atWill = extra.atWill;
+      if (extra.atWill && !known.atWill) known.atWill = extra.atWill;
       return;
     }
-    const info = content.spell(index);
-    const rolls = [...(info?.attack ? (['attack'] as const) : []), ...(info?.save ? (['save'] as const) : [])];
     spells.push({
-      index,
-      name: info?.name ?? index,
-      level: info?.level ?? 0,
-      ability,
-      source,
-      school: info?.school ?? '',
-      castingTime: extra.ritualOnly ? 'minutes' : (info?.castingTime ?? 'action'),
-      concentration: info?.concentration ?? false,
-      ritual: info?.ritual ?? false,
-      ...(rolls.length > 0 ? { rolls } : {}),
+      ...spellAs(index, ability, source, content),
+      ...(extra.ritualOnly ? { castingTime: 'minutes' as const } : {}),
       ...(freeCast ? { freeCast } : {}),
       ...(extra.atWill ? { atWill: extra.atWill } : {}),
+      ...(extra.ritualOnly ? { ritualOnly: true as const } : {}),
     });
   };
+  /** A spell the character casts only as a Ritual. One the character has some other way stays as it is. */
+  const addRitual = (index: string, ability: Ability, source: KnownSpell['source']) => addSpell(index, ability, source, undefined, { ritualOnly: true });
 
   let spellcasting: SpellcastingSheet | undefined;
   const casting = castingAt(build.classId, level, build.subclassId);
@@ -722,7 +825,7 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
       }
       if (entry.id === 'pact-of-the-tome') {
         for (const index of (entry.tome?.cantrips ?? []).slice(0, 3)) addSpell(index, ability, 'class');
-        for (const index of (entry.tome?.rituals ?? []).slice(0, 2)) addSpell(index, ability, 'class', undefined, { atWill: 'any', ritualOnly: true });
+        for (const index of (entry.tome?.rituals ?? []).slice(0, 2)) addRitual(index, ability, 'class');
       }
     }
   }
@@ -746,7 +849,37 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
     addSpell(def.magic.spell, feat.ability, 'feat', `free-cast:${def.magic.spell}`);
     if ('spell' in feat && feat.spell) addSpell(feat.spell, feat.ability, 'feat', `free-cast:${feat.spell}`);
   }
+  // Rituals come last, so that a spell the character also has prepared, or from a feat, is cast the usual way too.
+  // Ritual Adept: a Ritual spell in the spellbook needs no preparing.
+  if (spellcasting && features.includes('ritual-adept')) {
+    for (const index of build.spellbook ?? []) if (content.spell(index)?.ritual) addRitual(index, spellcasting.ability, 'class');
+  }
+  for (const [feature, grant] of Object.entries(RITUAL_FEATURES)) {
+    if (features.includes(feature as FeatureId)) for (const index of grant.spells) addRitual(index, grant.ability, 'subclass');
+  }
 
+  // What the character's magic items cast for it, with its own spellcasting ability (Intelligence for one who casts no spells of its own).
+  const gearSpells = (lent.casts ?? []).flatMap((cast): GearSpell[] => {
+    if (!content.spell(cast.spell)) return [];
+    const known = spellAs(cast.spell, spellcasting?.ability ?? 'int', 'item', content);
+    const fixed = { ...(cast.dc !== undefined ? { dc: cast.dc } : {}), ...(cast.attack !== undefined ? { attack: cast.attack } : {}) };
+    return [
+      {
+        ...known,
+        ...(Object.keys(fixed).length > 0 ? { fixed } : {}),
+        from: cast.from,
+        item: cast.item,
+        ...(cast.pool ? { pool: cast.pool } : {}),
+        cost: cast.charges ?? (cast.daily !== undefined ? 1 : 0),
+        castLevel: cast.level ?? known.level,
+        higher: cast.upTo !== undefined ? cast.upTo - (cast.charges ?? 0) : 0,
+        ...(cast.self ? { self: true as const } : {}),
+      },
+    ];
+  });
+  for (const { from, item, spell } of lent.kept ?? []) {
+    if (content.spell(spell.spell)) gearSpells.push(storedSpell(spellAs(spell.spell, spell.ability, 'item', content), spell, from, item));
+  }
   const resourcesMax: Record<string, number> = {};
   if (features.includes('second-wind')) resourcesMax['second-wind'] = row.secondWindUses ?? 2;
   if (features.includes('action-surge')) resourcesMax['action-surge'] = 1;
@@ -810,6 +943,7 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
     ...(features.includes('fiendish-resilience') && build.fiendishResilience ? [build.fiendishResilience] : []),
     ...(features.includes('thought-shield') ? (['psychic'] as const) : []),
     ...(features.includes('radiant-soul') ? (['radiant'] as const) : []),
+    ...(gear.resistances ?? []),
   ]);
 
   return {
@@ -859,10 +993,17 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
     speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0),
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
-    darkvision: lineage?.darkvision ?? species.darkvision,
+    darkvision: (lineage?.darkvision ?? species.darkvision) + totalOf(gear.darkvision),
     // Dread Ambusher adds the Wisdom modifier.
     initiativeBonus: mods.dex + (featIds.includes('alert') ? pb : 0) + (features.includes('dread-ambusher') ? Math.max(0, mods.wis) : 0),
     resistances,
+    ...(gear.immunities?.length ? { immunities: [...gear.immunities] } : {}),
+    ...(gear.swims ? { swims: true as const } : {}),
+    ...(Object.keys(lent.uses ?? {}).length > 0 ? { gearUses: { ...lent.uses } } : {}),
+    ...(gearSpells.length > 0 ? { gearSpells } : {}),
+    ...(lent.powers?.length ? { gearPowers: lent.powers } : {}),
+    ...(Object.keys(lent.stores ?? {}).length > 0 ? { gearStores: { ...lent.stores } } : {}),
+    ...(gear.weapons?.some((boon) => boon.proficient) ? { weaponProficiencies: unique(gear.weapons.flatMap((boon) => (boon.proficient ? boon.kinds : []))) } : {}),
     conditionSaveAdvantage: [...(species.conditionSaveAdvantage ?? [])],
     abilitySaveAdvantage: [...(species.abilitySaveAdvantage ?? [])],
     sneakAttackDice: row.sneakAttackDice ?? 0,
@@ -885,7 +1026,11 @@ export function deriveSheet(build: CharacterBuild, content: Content): CharacterS
     invocations,
     ...(blade?.weapon ? { pactWeapon: blade.weapon } : {}),
     pactAttacks: blade ? (has('devouring-blade') ? 3 : has('thirsting-blade') ? 2 : 0) : 0,
-    conditionImmunities: [...(features.includes('natures-ward') ? (['poisoned'] as const) : []), ...(features.includes('beguiling-defenses') ? (['charmed'] as const) : [])],
+    conditionImmunities: unique<ConditionId>([
+      ...(features.includes('natures-ward') ? (['poisoned'] as const) : []),
+      ...(features.includes('beguiling-defenses') ? (['charmed'] as const) : []),
+      ...(gear.conditionImmunities ?? []),
+    ]),
     ...(spellcasting ? { spellcasting } : {}),
     spells,
     spellbook: build.classId === 'wizard' ? [...(build.spellbook ?? [])] : [],
@@ -1775,7 +1920,18 @@ export interface Character {
   resourcesUsed: Record<string, number>;
   inventory: InventoryItem[];
   gp: number;
-  equipped: { armor?: string; shield: boolean };
+  /**
+   * What the character has on: the key of its armor, whether it carries a
+   * shield, and the keys of the magic items it wears (a magic shield among
+   * them).
+   */
+  equipped: { armor?: string; shield: boolean; worn?: string[] };
+  /** The keys of the magic items the character is attuned to, three at most. */
+  attuned?: string[];
+  /** Bonds that are still forming: the next Short Rest or Long Rest completes them. */
+  attuning?: string[];
+  /** The spells that wait in the character's magic items, by the key of the bag entry (Ring of Spell Storing). */
+  stored?: Record<string, StoredSpell[]>;
   deathSaves: { successes: number; failures: number };
   dead: boolean;
   /** Heroic Inspiration the character holds; the table's rules cap it (`TableRules`). */
@@ -1804,7 +1960,7 @@ export interface Character {
 
 export function addItems(inventory: InventoryItem[], items: readonly InventoryItem[]): void {
   for (const item of items) {
-    const existing = inventory.find((entry) => entry.index === item.index);
+    const existing = inventory.find((entry) => itemKey(entry) === itemKey(item));
     if (existing) existing.count += item.count;
     else inventory.push({ ...item });
   }
@@ -1823,7 +1979,7 @@ export function armorClass(
   content: Content,
   longEffects: readonly LongEffect[] = [],
 ): number {
-  const armor = equipped.armor ? content.armor(equipped.armor) : undefined;
+  const armor = equipped.armor ? armorOf(equipped.armor, content) : undefined;
   const mageArmor = longEffects.some((effect) => effect.id === 'mage-armor');
   const mods = sheet.abilityModifiers;
   let ac = armorAc(armor, mods.dex, mageArmor);
@@ -1839,10 +1995,10 @@ export function armorClass(
   return ac;
 }
 
-/** Speed after armor: Heavy armor slows a character below its Strength requirement by 10 feet. */
-export function walkingSpeed(sheet: CharacterSheet, equipped: Character['equipped'], content: Content): number {
-  const armor = equipped.armor ? content.armor(equipped.armor) : undefined;
-  const tooHeavy = armor !== undefined && armor.strMinimum > sheet.abilities.str;
+/** Speed after armor: Heavy armor slows a character below its Strength requirement by 10 feet, unless something it wears (`mods`) strides on. */
+export function walkingSpeed(sheet: CharacterSheet, equipped: Character['equipped'], content: Content, mods?: Modifiers): number {
+  const armor = equipped.armor ? armorOf(equipped.armor, content) : undefined;
+  const tooHeavy = armor !== undefined && armor.strMinimum > sheet.abilities.str && !traitOf(mods, 'striding');
   const unarmored = armor === undefined && !equipped.shield ? sheet.unarmoredMovement : 0;
   return Math.max(0, sheet.speed + unarmored - (tooHeavy ? 10 : 0));
 }
@@ -1857,7 +2013,7 @@ function autoEquip(sheet: CharacterSheet, inventory: readonly InventoryItem[], c
   let best: ArmorDef | undefined;
   let hasShield = false;
   for (const item of inventory) {
-    const armor = content.armor(item.index);
+    const armor = armorOf(item, content);
     if (!armor) continue;
     if (armor.category === 'shield') hasShield = sheet.armorTraining.includes('shield');
     else if (
@@ -1868,6 +2024,29 @@ function autoEquip(sheet: CharacterSheet, inventory: readonly InventoryItem[], c
     }
   }
   return { ...(best ? { armor: best.index } : {}), shield: hasShield };
+}
+
+/**
+ * What reaches a character's numbers from outside its build, summed up
+ * (modifiers.ts). Each source adds its part here and nowhere else: gear that
+ * is worn, lasting states that wear the character down.
+ */
+export function characterModifiers(character: Character, content: Content): Modifiers {
+  return gearModifiers(character, content);
+}
+
+/**
+ * The sheet of a character as it stands: what its build gives, with what it
+ * wears and suffers. Whoever has the character asks here; `deriveSheet` is for
+ * a build that is nobody's yet (creation, validation, a level-up being tried).
+ */
+export function sheetOf(character: Character, content: Content): CharacterSheet {
+  return deriveSheet(character.build, content, gearModifiers(character, content), gearLent(character, content));
+}
+
+/** After a change of what the character wears or is bound to: Hit Points above a maximum that fell are gone. */
+function fitHitPoints(character: Character, content: Content): void {
+  character.hp = Math.min(character.hp, hitPointMaximum(sheetOf(character, content), character.longEffects));
 }
 
 /** Creates a ready-to-play character from a valid build. Throws BuildError otherwise. */
@@ -1932,33 +2111,192 @@ export class CharacterError extends Error {
   }
 }
 
-/** Wears armor or a shield from the inventory, or takes it off. Changes the character in place. */
-export function equip(
-  character: Character,
-  change: { armor?: string | null; shield?: boolean },
-  content: Content,
-): void {
-  const sheet = deriveSheet(character.build, content);
-  const owns = (index: string) => character.inventory.some((item) => item.index === index && item.count > 0);
+/**
+ * Puts on a thing from the bag, or takes it off: armor, a shield, or a magic
+ * item that is worn. The one door for everything a character has on. Changes
+ * the character in place.
+ */
+export function wear(character: Character, key: string, on: boolean, content: Content): void {
+  putOn(character, key, on, content);
+  fitHitPoints(character, content);
+}
+
+function putOn(character: Character, key: string, on: boolean, content: Content): void {
+  const { equipped } = character;
+  const name = itemTitle(key, content);
+  if (on && !character.inventory.some((item) => itemKey(item) === key && item.count > 0)) throw new CharacterError('not-owned', `${name} is not in the inventory`);
+  const armor = armorOf(key, content);
+  const magic = content.magicItem?.(itemRef(key).index);
+  const worn = (equipped.worn ?? []).filter((other) => other !== key);
+  const slotOf = (other: string): MagicSlot | undefined => content.magicItem?.(itemRef(other).index)?.slot;
+  const keep = (keys: string[]): void => {
+    if (keys.length > 0) equipped.worn = keys;
+    else delete equipped.worn;
+  };
+  if (armor) {
+    const training = armor.category === 'shield' ? 'shields' : `${armor.category} armor`;
+    if (on && !trainedFor(sheetOf(character, content).armorTraining, key, armor, content)) throw new CharacterError('no-training', `${character.build.name} has no training with ${training}`);
+    if (armor.category === 'shield') {
+      // One shield at a time: the plain one, or the magic one that is named among what is worn.
+      const others = worn.filter((other) => slotOf(other) !== 'shield');
+      if (on) keep(magic ? [...others, key] : others);
+      else if (magicShield(character, content) === (magic ? key : undefined)) keep(others);
+      else return;
+      equipped.shield = on;
+    } else if (on) equipped.armor = key;
+    else if (equipped.armor === key) delete equipped.armor;
+    return;
+  }
+  const room = magic ? WORN_ROOM[magic.slot] : undefined;
+  if (!magic || !room) throw new CharacterError('not-worn', `${name} is not something to put on`);
+  if (on) {
+    const there = inTheWay(character, key, content);
+    if (there.length > 0) throw new CharacterError('no-room', `${character.build.name} already wears ${there.map((other) => itemTitle(other, content)).join(' and ')}: take ${room > 1 ? 'one' : 'it'} off first`);
+    worn.push(key);
+  }
+  keep(worn);
+}
+
+/** Wears armor or a shield from the inventory, or takes it off: the message players have always sent. */
+export function equip(character: Character, change: { armor?: string | null; shield?: boolean }, content: Content): void {
   if (change.armor === null) delete character.equipped.armor;
   else if (change.armor !== undefined) {
-    const armor = content.armor(change.armor);
-    if (!armor || armor.category === 'shield') throw new CharacterError('not-armor', `"${change.armor}" is not armor`);
-    if (!owns(armor.index)) throw new CharacterError('not-owned', `${armor.name} is not in the inventory`);
-    if (!sheet.armorTraining.includes(armor.category)) {
-      throw new CharacterError('no-training', `${sheet.className} has no training with ${armor.category} armor`);
-    }
-    character.equipped.armor = armor.index;
+    if (armorOf(change.armor, content)?.category === 'shield' || !armorOf(change.armor, content)) throw new CharacterError('not-armor', `"${change.armor}" is not armor`);
+    wear(character, change.armor, true, content);
   }
-  if (change.shield !== undefined) {
-    if (change.shield) {
-      if (!owns('shield')) throw new CharacterError('not-owned', 'There is no shield in the inventory');
-      if (!sheet.armorTraining.includes('shield')) {
-        throw new CharacterError('no-training', `${sheet.className} has no training with shields`);
-      }
-    }
-    character.equipped.shield = change.shield;
+  if (change.shield === true) wear(character, 'shield', true, content);
+  else if (change.shield === false) wear(character, magicShield(character, content) ?? 'shield', false, content);
+}
+
+/** Why the item will not bind to the character, when it binds only to some; the bond with the item it names in `orWith` opens it to anybody. */
+function bondBar(character: Character, sheet: CharacterSheet, need: NonNullable<MagicItemDef['attunement']>, content: Content): { code: string; whom: string } | undefined {
+  if (need === true) return undefined;
+  if (need.orWith !== undefined && character.attuned?.some((key) => itemRef(key).index === need.orWith)) return undefined;
+  const orWith = need.orWith ? `, or to someone attuned to a ${content.itemName?.(need.orWith) ?? title(need.orWith)}` : '';
+  if (need.classes && !need.classes.includes(sheet.classId)) return { code: 'wrong-class', whom: `a ${need.classes.map(title).join(' or a ')}${orWith}` };
+  if (need.species && !need.species.includes(sheet.speciesId)) return { code: 'wrong-species', whom: `a ${need.species.map(title).join(' or a ')}${orWith}` };
+  if (need.caster && !sheet.spellcasting) return { code: 'no-spellcasting', whom: `someone who casts spells${orWith}` };
+  return undefined;
+}
+
+/**
+ * Binds the character to a magic item that asks for Attunement, or ends the
+ * bond. With `when` "rest" the bond forms over the next Short Rest, as the
+ * rulebook has it; ending one takes no time here.
+ */
+export function attune(character: Character, key: string, on: boolean, content: Content, when: 'now' | 'rest' = 'now'): void {
+  const others = (keys: string[] | undefined): string[] => (keys ?? []).filter((other) => other !== key);
+  const set = (field: 'attuned' | 'attuning', keys: string[]): void => {
+    if (keys.length > 0) character[field] = keys;
+    else delete character[field];
+  };
+  const attuned = others(character.attuned);
+  const attuning = others(character.attuning);
+  if (on) {
+    const name = itemTitle(key, content);
+    const index = itemRef(key).index;
+    const need = content.magicItem?.(index)?.attunement;
+    if (!character.inventory.some((item) => itemKey(item) === key && item.count > 0)) throw new CharacterError('not-owned', `${name} is not in the inventory`);
+    if (!need) throw new CharacterError('no-attunement', `${name} needs no Attunement`);
+    const barred = bondBar(character, sheetOf(character, content), need, content);
+    if (barred) throw new CharacterError(barred.code, `${name} binds only to ${barred.whom}`);
+    if ([...attuned, ...attuning].some((other) => itemRef(other).index === index)) throw new CharacterError('same-item', `${character.build.name} is already attuned to another ${content.itemName?.(index) ?? index}`);
+    if (attuned.length + attuning.length >= ATTUNEMENT_LIMIT) throw new CharacterError('attunement-full', `${character.build.name} is attuned to ${ATTUNEMENT_LIMIT} magic items already: end one bond first`);
+    // A bond that stands is not made again.
+    if (character.attuned?.includes(key)) return;
+    (when === 'rest' ? attuning : attuned).push(key);
   }
+  set('attuned', attuned);
+  set('attuning', attuning);
+  fitHitPoints(character, content);
+}
+
+/** After things left the bag: what is gone is neither worn nor bound any longer, what it had spent is forgotten, and the numbers follow. */
+export function settleGear(character: Character, content: Content): void {
+  dropUnowned(character, content);
+  for (const id of Object.keys(character.resourcesUsed)) {
+    const key = gearUseKey(id);
+    if (key !== undefined && !character.inventory.some((item) => item.count > 0 && itemKey(item) === key)) delete character.resourcesUsed[id];
+  }
+  for (const key of Object.keys(character.stored ?? {})) {
+    if (!character.inventory.some((item) => item.count > 0 && itemKey(item) === key)) delete character.stored![key];
+  }
+  if (character.stored && Object.keys(character.stored).length === 0) delete character.stored;
+  fitHitPoints(character, content);
+}
+
+/**
+ * The charges a magic item has spent go with it to its new owner, and so do
+ * the spells that wait in it. For an item that has left the giver's bag
+ * altogether, before `settleGear` forgets what it had spent.
+ */
+export function passUses(giver: Character, taker: Character, key: string): void {
+  if (giver.inventory.some((item) => item.count > 0 && itemKey(item) === key)) return;
+  for (const [id, used] of Object.entries(giver.resourcesUsed)) {
+    if (gearUseKey(id) !== key) continue;
+    taker.resourcesUsed[id] = (taker.resourcesUsed[id] ?? 0) + used;
+    delete giver.resourcesUsed[id];
+  }
+  const kept = giver.stored?.[key];
+  if (kept?.length) (taker.stored ??= {})[key] = [...(taker.stored[key] ?? []), ...kept];
+  delete giver.stored?.[key];
+}
+
+/** An item that holds spells, as its owner's screen shows it. */
+export interface StoredView {
+  name: string;
+  max: number;
+  room: number;
+  spells: Array<{ spell: string; name: string; level: number }>;
+}
+
+export function storedView(store: SpellStore, kept: readonly StoredSpell[] | undefined, content: Content): StoredView {
+  return {
+    name: store.item,
+    max: store.max,
+    room: roomIn(store, kept),
+    spells: (kept ?? []).map((spell) => ({ spell: spell.spell, name: content.spell(spell.spell)?.name ?? title(spell.spell), level: spell.level })),
+  };
+}
+
+/** A rest completes the bonds that were forming, and says with which items. */
+export function settleAttunement(character: Character): string[] {
+  const formed = character.attuning ?? [];
+  if (formed.length > 0) character.attuned = [...(character.attuned ?? []), ...formed];
+  delete character.attuning;
+  return formed;
+}
+
+/**
+ * A thing as it goes into this character's bag. A magic item that can be made
+ * from several plain pieces has to say which: where the giver does not, it is
+ * the kind of weapon the character fights with, or of armor it wears.
+ *
+ * `orElse`: for a gift that must not fail (a reward that is written down), the
+ * companions whose kit decides where the character's own does not; where
+ * nobody's does, the item is the first piece it can be made from.
+ */
+export function asCarried<T extends Pick<InventoryItem, 'index' | 'base'>>(character: Character, item: T, content: Content, orElse?: { companions: readonly Character[] }): T {
+  const bases = content.magicItem?.(item.index)?.bases;
+  const { base: _given, ...bare } = item;
+  if (!bases || bases.length === 1) {
+    if (item.base !== undefined && item.base !== bases?.[0]) throw new CharacterError('no-base', `"${item.index}" is not made from another piece: leave "base" out`);
+    return bare as T;
+  }
+  const name = content.itemName?.(item.index) ?? item.index;
+  if (item.base !== undefined) {
+    if (!bases.includes(item.base)) throw new CharacterError('bad-base', `${name} cannot be made from "${item.base}": choose one of ${bases.join(', ')}`);
+    return item;
+  }
+  // What someone wears comes before what is only in the bag.
+  const kinds = [character, ...(orElse?.companions ?? [])].flatMap((owner) =>
+    [...(owner.equipped.armor ? [armorOf(owner.equipped.armor, content)] : []), ...owner.inventory.map((carried) => weaponOf(carried, content) ?? armorOf(carried, content))].flatMap((piece) =>
+      piece ? [piece.base ?? piece.index] : [],
+    ),
+  );
+  const base = kinds.find((kind) => bases.includes(kind)) ?? (orElse ? bases[0] : undefined);
+  if (!base) throw new CharacterError('needs-base', `${name} is made from a plain piece: say which in "base" (${bases.slice(0, 6).join(', ')}${bases.length > 6 ? ', ...' : ''})`);
+  return { ...item, base };
 }
 
 export function canLevelUp(character: Character): boolean {
@@ -1989,8 +2327,8 @@ export function levelUp(character: Character, choices: Partial<CharacterBuild>, 
     issues.push({ field: 'spellbook', code: 'spellbook-kept', message: 'The spellbook keeps every spell it already holds' });
   }
   if (issues.length > 0) throw new BuildError(issues);
-  const before = deriveSheet(character.build, content);
-  const after = deriveSheet(build, content);
+  const before = sheetOf(character, content);
+  const after = sheetOf({ ...character, build }, content);
   return {
     ...structuredClone(character),
     build: structuredClone(build),
@@ -2054,8 +2392,10 @@ export function levelUpChoices(build: CharacterBuild): Array<keyof CharacterBuil
 /* ------------------------------------------------------------------ */
 
 export interface WeaponAttack {
-  /** Weapon index, or "unarmed". */
+  /** The weapon's index (for a magic weapon its key in the bag: "weapon-1:longsword"), or "unarmed". */
   weapon: string;
+  /** A magic weapon: the plain weapon it is made from, for its picture. */
+  made?: string;
   name: string;
   ability: Ability;
   attackBonus: number;
@@ -2142,11 +2482,11 @@ export function weaponAttack(
   if (weapon.properties.includes('finesse') && mods.dex > mods.str) ability = 'dex';
   if (martialArts && isMonkWeapon(weapon)) ability = nimble;
   // Pact of the Blade: proficiency with the bonded weapon, and Charisma in place of Strength or Dexterity.
-  const pact = sheet.pactWeapon === weapon.index;
+  const pact = sheet.pactWeapon === weaponKind(weapon);
   if (pact && mods.cha > mods[ability]) ability = 'cha';
-  const shillelagh = options.shillelagh === true && !weapon.ranged && SHILLELAGH_WEAPONS.includes(weapon.index);
+  const shillelagh = options.shillelagh === true && !weapon.ranged && SHILLELAGH_WEAPONS.includes(weaponKind(weapon));
   if (shillelagh && sheet.spellcasting && mods[sheet.spellcasting.ability] > mods[ability]) ability = sheet.spellcasting.ability;
-  const proficient = pact || isProficientWithWeapon(sheet.weaponTraining, weapon);
+  const proficient = pact || isProficientWithWeapon(sheet.weaponTraining, weapon) || (sheet.weaponProficiencies?.includes(weaponKind(weapon)) ?? false);
   const archery = sheet.fightingStyles.includes('archery') && weapon.ranged ? 2 : 0;
   const twoHanded = options.twoHanded === true && weapon.versatileDice !== undefined;
   let damageDice = twoHanded ? weapon.versatileDice! : weapon.damageDice;
@@ -2156,14 +2496,15 @@ export function weaponAttack(
   if (shillelagh) damageDice = `1d${sheet.level >= 11 ? 12 : sheet.level >= 5 ? 10 : 8}`;
   return {
     weapon: weapon.index,
+    ...(weapon.base ? { made: weapon.base } : {}),
     name: weapon.name,
     ability,
-    attackBonus: mods[ability] + (proficient ? pb : 0) + archery,
+    attackBonus: mods[ability] + (proficient ? pb : 0) + archery + (weapon.magic?.bonus ?? 0),
     damageDice,
     damageModifier: mods[ability],
     damageType: weapon.damageType,
     proficient,
-    mastery: weapon.mastery !== undefined && sheet.weaponMasteries.includes(weapon.index),
+    mastery: weapon.mastery !== undefined && sheet.weaponMasteries.includes(weaponKind(weapon)),
   };
 }
 
@@ -2192,6 +2533,8 @@ export interface CharacterView {
   inventory: InventoryView[];
   gp: number;
   equipped: Character['equipped'];
+  /** The keys of the magic items the character is attuned to, those whose bond the next rest completes, and how many bonds one character can hold. */
+  attunement: { attuned: string[]; forming: string[]; limit: number };
   xp: number;
   /** Experience Points needed for the next level, when there is one. */
   xpForNextLevel?: number;
@@ -2200,6 +2543,18 @@ export interface CharacterView {
   dead: boolean;
   heroicInspiration: number;
   portent?: number[];
+  /** Outside a fight: the spells the character can cast, each with how. Filled in by `withUsesOutside`. */
+  casts?: OutsideCast[];
+  /** Outside a fight: the spells the character's magic items can cast, each with the item in `from`. Filled in by `withUsesOutside`. */
+  itemCasts?: OutsideCast[];
+  /** Outside a fight: what else the character's magic items can do for it now (a Pearl of Power). Filled in by `withUsesOutside`. */
+  itemPowers?: PowerOption[];
+  /** The charges of the magic items in the bag that hold some, by the key of the bag entry. */
+  charges?: Record<string, { left: number; max: number }>;
+  /** The magic items in the bag that hold spells cast into them, by the key of the bag entry: the levels they hold in all, the room that is left, and the spells that wait there. */
+  stored?: Record<string, StoredView>;
+  /** Where the character could cast a spell of its own to have it wait: its items and those of its friends that have room. Filled in by `withUsesOutside`; in a fight the turn's options have the list. */
+  storing?: StoreOption[];
   longEffects: LongEffect[];
   /**
    * Outside a fight: the conditions the character feels, each with what ends
@@ -2224,39 +2579,177 @@ export function remainingSlots(sheet: CharacterSheet, slotsUsed: readonly number
 
 export function remainingResources(sheet: CharacterSheet, used: Readonly<Record<string, number>>): Record<string, number> {
   return Object.fromEntries(
-    Object.entries(sheet.resourcesMax).map(([id, max]) => [id, Math.max(0, max - (used[id] ?? 0))]),
+    Object.entries(usesMax(sheet)).map(([id, max]) => [id, Math.max(0, max - (used[id] ?? 0))]),
   );
 }
 
-export interface InventoryView extends InventoryItem {
+/** Everything the character counts down: the uses of its features and what its magic items hold. */
+export const usesMax = (sheet: CharacterSheet): Readonly<Record<string, number>> => (sheet.gearUses ? { ...sheet.resourcesMax, ...sheet.gearUses } : sheet.resourcesMax);
+
+/**
+ * A spell as its caster can use it when no fight is on. The rules engine
+ * applies a few of them out there: healing, what ends a condition, what lasts
+ * the day. The rest are cast in the story: the slot is spent and the GM tells
+ * what comes of it.
+ */
+export interface OutsideCast {
+  spell: string;
+  /** Slot levels that can pay for it right now; empty for a cantrip. */
+  slotLevels: number[];
+  /** It can be cast without a slot right now: a cantrip, a Ritual, a free casting, an invocation. Send `free: true`. */
+  free?: true;
+  /**
+   * The casting without a slot is a Ritual: ten minutes longer, at the spell's
+   * own level, on whom the spell likes. With no `slotLevels` it is the only way
+   * the character casts it.
+   */
+  ritual?: true;
+  /** The casting without a slot works on the caster alone (an invocation); with a slot the spell goes to whom it likes. */
+  freeSelf?: true;
+  /** The rules engine applies nothing: the GM tells what comes of it. */
+  narrative?: true;
+  /** Made for a fight: it deals damage or is over within a minute, and the engine applies nothing of it outside one. It can still be cast in the story. */
+  fightOnly?: true;
+  /**
+   * For a spell the engine applies: whom it can be cast on (`ids`), whom of
+   * them it would do something for right now (`useful`), and how many it
+   * takes: `max`, and `perSlot` more for each slot level above its own.
+   */
+  targets?: { ids: string[]; useful: string[]; max: number; perSlot?: number };
+  choices?: readonly string[];
+  /** What a casting rolls, by the slot level spent; 0 for a casting without a slot. */
+  rolls?: Record<number, RollPreview>;
+  /** Cast from a magic item: send `from` with the cast, and one of `slotLevels` as the level where the item gives a choice of them. */
+  from?: ItemSource;
+}
+
+/** The magic item a spell is cast from. */
+export interface ItemSource {
+  /** The key of its bag entry: what the `cast` command takes as `from`. */
+  key: string;
   name: string;
+  /** The level the item casts the spell at, where it gives no choice. */
+  level: number;
+  /** For an item with charges: those it has left, and what the casting takes at its lowest level; each level higher takes one more. */
+  charges?: { left: number; cost: number };
+  /** The spell was cast into the item and waits there: casting it takes it out. A command names `level` as its `slotLevel`, which tells two castings of one spell apart. */
+  stored?: true;
+  /** For a casting the item gives so many times between two dawns: those left today. */
+  daily?: { left: number };
+}
+
+/** A magic item in a bag, for whoever shows it. */
+export interface MagicItemView {
+  rarity?: string;
+  slot: MagicSlot;
+  /** The plain weapon or armor it is made from, for its picture: "longsword". */
+  made?: string;
+  /**
+   * The item asks for Attunement: the character is 'attuned' to it, the bond
+   * is 'forming' until the next rest, the item is 'open' to the character, or
+   * it is 'barred' because it does not bind to someone like this character.
+   */
+  attunement?: 'attuned' | 'forming' | 'open' | 'barred';
+  /** The item is worn (a ring, a cloak): `on` says whether it is, and the `equip` message with `item` changes that. */
+  worn?: true;
+  /** The magic works for the character right now. */
+  active: boolean;
+  /** What makes it magic is told in the story: the rules apply none of it. `summary` has what they do apply, if anything. */
+  narrative?: true;
+  /** What it gives while it works, in the rulebook's words: "Armor Class +1". Empty when the rules engine applies nothing of it and the GM tells what it does. */
+  summary: string[];
+}
+
+export interface InventoryView extends InventoryItem {
+  /** What names the item in the `equip` and `attune` messages: its index, or for a magic item made from a plain piece both ("weapon-1:longsword"). */
+  key: string;
+  name: string;
+  /** With `wear`, and for a magic item that is worn: whether the character has it on. */
+  on?: boolean;
+  /** For a magic item that is worn and has no room: the keys of the worn items that have to come off first. Absent when it can go on. */
+  inTheWay?: string[];
+  magic?: MagicItemView;
   /** Armor and shields only. */
   armor?: Omit<ArmorDef, 'index' | 'name'>;
   /** Set when the character has the training to put the piece on. */
   wear?: 'armor' | 'shield';
   /** Set for an item that can be used outside a fight too: 'drink' is taken by the character or given to a companion, 'self' is for the character alone. */
   use?: 'drink' | 'self';
-  /** With `use`, outside a fight: the party members the item would do something for right now, the character among them. Filled in by `withItemTakers`. */
+  /** With `use`, outside a fight: the party members the item would do something for right now, the character among them. Filled in by `withUsesOutside`. */
   drinkers?: string[];
   /** With `wear`: the Armor Class the character has with the piece on. */
   armorClass?: number;
 }
 
+/** The Armor Class the character has with what it wears, magic included. */
+const wornArmorClass = (character: Character, sheet: CharacterSheet, content: Content): number =>
+  armorClass(sheet, character.equipped, content, character.longEffects) + totalOf(characterModifiers(character, content).ac);
+
+/** The character as it would be with the thing on, for the numbers a bag shows beside a piece. */
+function wearing(character: Character, key: string, content: Content): Character {
+  const dressed = structuredClone(character);
+  putOn(dressed, key, true, content);
+  return dressed;
+}
+
+function magicView(character: Character, sheet: CharacterSheet, key: string, def: MagicItemDef, active: boolean, made: string | undefined, content: Content): MagicItemView {
+  const need = def.attunement;
+  const fits = need === undefined || bondBar(character, sheet, need, content) === undefined;
+  const bond = character.attuned?.includes(key) ? 'attuned' : character.attuning?.includes(key) ? 'forming' : fits ? 'open' : 'barred';
+  return {
+    ...(def.rarity ? { rarity: def.rarity } : {}),
+    slot: def.slot,
+    ...(made ? { made } : {}),
+    ...(need ? { attunement: bond } : {}),
+    ...(WORN_ROOM[def.slot] ? { worn: true } : {}),
+    active,
+    ...(def.narrative ? { narrative: true as const } : {}),
+    summary: gearSummary(def),
+  };
+}
+
 function inventoryView(character: Character, sheet: CharacterSheet, content: Content): InventoryView[] {
+  const active = new Set(activeGear(character, content).map((gear) => gear.key));
+  const shield = magicShield(character, content);
   return character.inventory.map((item) => {
-    const armor = content.armor(item.index);
-    const view: InventoryView = { ...item, name: item.name ?? content.itemName?.(item.index) ?? content.weapon(item.index)?.name ?? armor?.name ?? itemUse(item.index)?.name ?? item.index };
+    const key = itemKey(item);
+    const armor = armorOf(item, content);
+    const weapon = weaponOf(item, content);
+    const magic = content.magicItem?.(item.index);
+    const view: InventoryView = { ...item, key, name: item.name ?? itemTitle(item, content) };
     const aim = itemUse(item.index)?.aim;
     if (aim === 'drink' || aim === 'self') view.use = aim;
+    if (magic) {
+      view.magic = magicView(character, sheet, key, magic, active.has(key), (weapon ?? armor)?.base, content);
+      if (view.magic.worn) view.on = character.equipped.worn?.includes(key) ?? false;
+      const blocking = inTheWay(character, key, content);
+      if (blocking.length > 0) view.inTheWay = blocking;
+    }
     if (!armor) return view;
-    const { index: _index, name: _name, ...details } = armor;
+    const { index: _index, name: _name, base: _base, ...details } = armor;
     view.armor = details;
-    if (!sheet.armorTraining.includes(armor.category)) return view;
+    if (!trainedFor(sheet.armorTraining, key, armor, content)) return view;
     view.wear = armor.category === 'shield' ? 'shield' : 'armor';
-    const worn = view.wear === 'shield' ? { ...character.equipped, shield: true } : { ...character.equipped, armor: armor.index };
-    view.armorClass = armorClass(sheet, worn, content, character.longEffects);
+    view.on = view.wear === 'armor' ? character.equipped.armor === key : character.equipped.shield && shield === (magic ? key : undefined);
+    view.armorClass = wornArmorClass(wearing(character, key, content), sheet, content);
     return view;
   });
+}
+
+/** The sheet as a player reads it: the numbers of its saves, skills and Initiative with what the character's gear adds to each. */
+function shownSheet(sheet: CharacterSheet, mods: Modifiers): CharacterSheet {
+  if (Object.keys(mods).length === 0) return sheet;
+  const more = (test: Parameters<typeof partsFor>[1]): number => totalOf(partsFor(mods, test));
+  return {
+    ...sheet,
+    savingThrows: Object.fromEntries(ABILITIES.map((ability) => [ability, sheet.savingThrows[ability] + more({ on: 'save', ability })])) as AbilityScores,
+    skills: Object.fromEntries(SKILLS.map((skill) => [skill, sheet.skills[skill] + more({ on: 'check', ability: SKILL_ABILITY[skill], skill })])) as Record<Skill, number>,
+    passivePerception: sheet.passivePerception + more({ on: 'check', ability: 'wis', skill: 'perception' }),
+    initiativeBonus: sheet.initiativeBonus + more({ on: 'initiative' }),
+    ...(sheet.spellcasting
+      ? { spellcasting: { ...sheet.spellcasting, saveDc: sheet.spellcasting.saveDc + totalOf(mods.spellDc), attackBonus: sheet.spellcasting.attackBonus + more({ on: 'attack', spell: true }) } }
+      : {}),
+  };
 }
 
 /**
@@ -2264,26 +2757,25 @@ function inventoryView(character: Character, sheet: CharacterSheet, content: Con
  * `party` is everyone at the table; without it the character stands alone.
  */
 export function characterView(character: Character, content: Content, party: readonly Character[] = []): CharacterView {
-  const sheet = deriveSheet(character.build, content);
-  const attacks: WeaponAttack[] = [];
+  const sheet = sheetOf(character, content);
+  const mods = characterModifiers(character, content);
   const unarmored = character.equipped.armor === undefined && !character.equipped.shield;
-  for (const item of character.inventory) {
-    const weapon = content.weapon(item.index);
-    if (weapon && item.count > 0) attacks.push(weaponAttack(sheet, weapon, { unarmored }));
-  }
+  const attacks: WeaponAttack[] = carriedWeapons(character, content).map((carried) => weaponAttack(sheet, carried.def, { unarmored }));
   // The pact weapon is conjured, so it is at hand even when it is not in the inventory.
   const pact = sheet.pactWeapon ? content.weapon(sheet.pactWeapon) : undefined;
   if (pact && !attacks.some((attack) => attack.weapon === pact.index)) attacks.push(weaponAttack(sheet, pact, { unarmored }));
   attacks.push(weaponAttack(sheet, UNARMED, { unarmored }));
   const next = XP_FOR_LEVEL[sheet.level + 1];
   const felt = feltConditions(character);
+  const stored = Object.entries(sheet.gearStores ?? {}).map(([key, store]) => [key, storedView(store, character.stored?.[key], content)] as const);
+  const charges = Object.entries(sheet.gearUses ?? {}).flatMap(([id, max]) => (isGearCharge(id) ? [[gearUseKey(id)!, { left: Math.max(0, max - (character.resourcesUsed[id] ?? 0)), max }] as const] : []));
   return {
     id: character.id,
     build: structuredClone(character.build),
     ...(canLevelUp(character) ? { levelUpFields: levelUpChoices(character.build) } : {}),
-    sheet,
-    armorClass: armorClass(sheet, character.equipped, content, character.longEffects),
-    speed: walkingSpeed(sheet, character.equipped, content),
+    sheet: shownSheet(sheet, mods),
+    armorClass: armorClass(sheet, character.equipped, content, character.longEffects) + totalOf(mods.ac),
+    speed: Math.max(0, walkingSpeed(sheet, character.equipped, content, mods) + totalOf(mods.speed)),
     hp: character.hp,
     hpMax: hitPointMaximum(sheet, character.longEffects),
     tempHp: character.tempHp,
@@ -2294,6 +2786,7 @@ export function characterView(character: Character, content: Content, party: rea
     inventory: inventoryView(character, sheet, content),
     gp: character.gp,
     equipped: { ...character.equipped },
+    attunement: { attuned: [...(character.attuned ?? [])], forming: [...(character.attuning ?? [])], limit: ATTUNEMENT_LIMIT },
     xp: character.xp,
     ...(next !== undefined ? { xpForNextLevel: next } : {}),
     canLevelUp: canLevelUp(character),
@@ -2301,13 +2794,15 @@ export function characterView(character: Character, content: Content, party: rea
     dead: character.dead,
     heroicInspiration: Number(character.heroicInspiration),
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
+    ...(charges.length > 0 ? { charges: Object.fromEntries(charges) } : {}),
+    ...(stored.length > 0 ? { stored: Object.fromEntries(stored) } : {}),
     longEffects: character.longEffects.map((effect) => ({ ...effect })),
     ...(felt.length > 0 ? { conditions: felt.map(({ id, source, ends, rides, wakes, slows }) => ({ id, source, ends, ...(rides ? { rides } : {}), ...(wakes ? { wakes } : {}), ...(slows ? { slows } : {}) })) } : {}),
     settings: { ...character.settings },
     automatic: automatics(
       sheet,
       character.settings,
-      party.map((member) => (member.id === character.id ? sheet : deriveSheet(member.build, content))).concat(party.some((member) => member.id === character.id) ? [] : [sheet]),
+      party.map((member) => (member.id === character.id ? sheet : sheetOf(member, content))).concat(party.some((member) => member.id === character.id) ? [] : [sheet]),
     ),
     ...(character.spellChange ? { spellChange: character.spellChange } : {}),
     ...(character.restChoices?.length ? { restChoices: [...character.restChoices] } : {}),

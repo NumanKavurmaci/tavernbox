@@ -1,6 +1,6 @@
 import type { Ability } from '../abilities.ts';
 import { spanOf } from '../character.ts';
-import type { ConditionId, DamageRoll, LegendaryAction, MonsterAction, MonsterAttack, MonsterDuration, MonsterEffect, MonsterMark, MonsterSpell } from '../content.ts';
+import type { ConditionId, DamageRoll, LegendaryAction, MonsterAction, MonsterAttack, MonsterCondition, MonsterDuration, MonsterEffect, MonsterMark, MonsterSpell } from '../content.ts';
 import {
   LEGENDARY_ACTIONS,
   addCondition,
@@ -10,6 +10,7 @@ import {
   burst,
   closeIn,
   effect,
+  grantTempHp,
   grappledBy,
   has,
   heal,
@@ -17,7 +18,9 @@ import {
   innateReady,
   isActive,
   isIncapacitated,
+  fits,
   kill,
+  legendaryResistance,
   resource,
   rollDamage,
   rollSave,
@@ -27,10 +30,12 @@ import {
   untilEndOfNextTurn,
   untilEndOfTurn,
   untilStartOfNextTurn,
+  mayHarm,
+  present,
   type Ctx,
 } from './core.ts';
 import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, inGrip, neighbours, placeOf, rangeFeet, within } from './space.ts';
-import { SPELLS, aimArea, areaWorth, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells.ts';
+import { SPELLS, aimArea, areaReach, areaWorth, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells.ts';
 import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry } from './types.ts';
 
 /**
@@ -55,10 +60,6 @@ function expiry(ctx: Ctx, actor: Combatant, target: Combatant, until: MonsterDur
   }
 }
 
-/** Size and creature type limits; an elf counts as its own type for what spares elves. */
-const fits = (target: Combatant, limits: { maxSize?: MonsterEffect['maxSize']; notTypes?: readonly string[] }): boolean =>
-  (limits.maxSize === undefined || sizeRank(target.size) <= sizeRank(limits.maxSize)) &&
-  !limits.notTypes?.some((type) => type === target.creatureType || type === target.sheet?.speciesId);
 
 /** The effects the engine already has for each handicap; `edge` is Vex by another name. */
 const MARK_EFFECTS: Record<MonsterMark, EffectId> = {
@@ -102,24 +103,10 @@ function missedBy(ctx: Ctx, target: Combatant): number {
 export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatant, effects: readonly MonsterEffect[], from: EffectOrigin): void {
   for (const entry of effects) {
     if (!isActive(target) || !fits(target, entry) || (entry.charge && !actor.turn.traveled)) continue;
-    const against = (entry.conditions ?? []).map((condition) => condition.id);
-    if (entry.save && rollSave(ctx, target, entry.save.ability, entry.save.dc, { source: from.name, against })) continue;
+    if (entry.hpAtMost !== undefined && target.hp > entry.hpAtMost) continue;
     const repeat = entry.save ?? from.save;
-    if (entry.damage?.length) {
-      const parts = entry.damage.map((roll) => rollDamage(ctx, { dice: roll.dice, type: roll.type, label: from.name }));
-      applyDamage(ctx, target, parts, { source: from.name, sourceId: actor.id });
-    }
-    if (entry.drain && from.dealt > 0) {
-      target.hpMax = Math.max(0, target.hpMax - from.dealt);
-      target.hp = Math.min(target.hp, target.hpMax);
-      if (target.hpMax === 0) kill(ctx, target);
-    }
-    if (!isActive(target)) continue;
-    if (entry.move === 'push') shove(ctx, target, actor, entry.distance ?? PUSH_FEET);
-    if (entry.move === 'pull') pull(ctx, actor, target, entry.distance);
-    for (const condition of entry.conditions ?? []) {
-      // "Failure by 5 or More": measured on the save this creature just failed.
-      if (condition.by !== undefined && missedBy(ctx, target) < condition.by) continue;
+    /** Gives one condition of the effect; false when the creature cannot have it. */
+    const give = (condition: MonsterCondition): boolean => {
       const grapple = condition.id === 'grappled' && condition.escapeDc !== undefined;
       const state: ConditionState = {
         id: condition.id,
@@ -135,15 +122,43 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
         ...(condition.endsOnDamage ? { endsOnDamage: true } : {}),
         ...(condition.rides ? { rides: condition.rides } : {}),
       };
-      // The conditions of one effect hang together ("while Poisoned, it is Paralyzed"): immunity to one stops the rest.
-      if (!addCondition(ctx, target, state)) break;
+      if (!addCondition(ctx, target, state)) return false;
       if (grapple) pull(ctx, actor, target, undefined, true);
+      return true;
+    };
+    const against = (entry.conditions ?? []).map((condition) => condition.id);
+    if (entry.save && rollSave(ctx, target, entry.save.ability, entry.save.dc, { source: from.name, against })) {
+      for (const condition of entry.saved ?? []) give(condition);
+      continue;
+    }
+    if (entry.damage?.length) {
+      const parts = entry.damage.map((roll) => rollDamage(ctx, { dice: roll.dice, type: roll.type, label: from.name }));
+      const taken = applyDamage(ctx, target, parts, { source: from.name, sourceId: actor.id });
+      if (entry.leech) grantTempHp(ctx, actor, taken, from.name);
+    }
+    if (entry.drain && from.dealt > 0) {
+      target.hpMax = Math.max(0, target.hpMax - from.dealt);
+      target.hp = Math.min(target.hp, target.hpMax);
+      if (target.hpMax === 0) kill(ctx, target);
+    }
+    if (entry.slays && !target.dead) {
+      // Legendary Resistance turns aside a death that came without a save to spend it on.
+      if (entry.save || !legendaryResistance(ctx, target)) kill(ctx, target);
+    }
+    if (!isActive(target)) continue;
+    if (entry.move === 'push') shove(ctx, target, actor, entry.distance ?? PUSH_FEET);
+    if (entry.move === 'pull') pull(ctx, actor, target, entry.distance);
+    for (const condition of entry.conditions ?? []) {
+      // "Failure by 5 or More": measured on the save this creature just failed.
+      if (condition.by !== undefined && missedBy(ctx, target) < condition.by) continue;
+      // The conditions of one effect hang together ("while Poisoned, it is Paralyzed"): immunity to one stops the rest.
+      if (!give(condition)) break;
     }
     for (const mark of entry.marks ?? []) {
       addEffect(ctx, target, {
         id: MARK_EFFECTS[mark.id],
         sourceId: actor.id,
-        until: mark.id === 'edge' ? untilEndOfTurn(actor) : expiry(ctx, actor, target, mark.until ?? 'target-turn-end'),
+        ...(mark.repeat && repeat ? { save: repeat } : { until: mark.id === 'edge' ? untilEndOfTurn(actor) : expiry(ctx, actor, target, mark.until ?? 'target-turn-end') }),
         ...(mark.id === 'burning' ? { damage: { dice: '1d4', type: 'fire' as const } } : {}),
       });
     }
@@ -188,7 +203,9 @@ const aimedFrom = (action: MonsterAction): boolean => action.target.range === 's
 function canCatch(enc: Encounter, actor: Combatant, target: Combatant, action: MonsterAction): boolean {
   const { needs } = action.target;
   return (
-    hostile(actor, target) && isActive(target) && !effect(target, 'banished') && fits(target, action.target) &&
+    hostile(actor, target) && isActive(target) && present(target) && fits(target, action.target) &&
+    // An area catches whoever stands in it; what is aimed at one creature has to be allowed to.
+    (action.target.shape !== undefined || action.target.range === 'self' || mayHarm(enc, actor, target) === undefined) &&
     // Nothing reaches behind Total Cover. What the monster has to touch, it walks up to first.
     (action.target.adjacent || !aimedFrom(action) || clearTo(enc, actor, target)) &&
     (needs !== 'grappled' || grappledBy(enc, actor).includes(target)) &&
@@ -197,8 +214,10 @@ function canCatch(enc: Encounter, actor: Combatant, target: Combatant, action: M
 }
 
 /** The area of a special action as it is laid on a battle map; undefined without a map, and for an action without a shape. */
-const boardArea = (enc: Encounter, actor: Combatant, action: MonsterAction): AreaSpec | undefined =>
-  enc.board && actor.at && action.target.shape ? { type: 'area', max: action.target.max, range: action.target.range, shape: action.target.shape } : undefined;
+export const boardArea = (enc: Encounter, actor: Combatant, action: MonsterAction): AreaSpec | undefined =>
+  enc.board && actor.at && action.target.shape
+    ? { type: 'area', max: action.target.max, range: action.target.range, shape: action.target.shape, ...(action.target.spares ? { spares: true } : {}) }
+    : undefined;
 
 /**
  * Whether an area that starts from the monster ('self') or lands within `range` feet can cover the creature.
@@ -228,14 +247,25 @@ export function specialTargets(enc: Encounter, actor: Combatant, action: Monster
 }
 
 /**
+ * Everyone the action could be used on from where its user stands, one way
+ * of aiming it or another: what a player is offered to choose from.
+ */
+export function specialReach(enc: Encounter, actor: Combatant, action: MonsterAction): Combatant[] {
+  const spec = boardArea(enc, actor, action);
+  const caught = spec ? areaReach(enc, actor, spec) : all(enc).filter((c) => inArea(enc, actor, c, action.target.range));
+  return caught.filter((c) => canCatch(enc, actor, c, action));
+}
+
+/**
  * Uses a special action on the creatures named: checks them, steps up to
  * those the monster has to touch, and resolves it. On a battle map an action
- * with a shape is aimed to catch them, and works on whoever else stands in it.
+ * with a shape is aimed to catch them, or laid along `aim`, and works on
+ * whoever else stands in it.
  */
-export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[]): void {
+export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[], aim: Aim = {}): void {
   const { max, range, adjacent } = action.target;
   const spec = boardArea(ctx.enc, actor, action);
-  const laid = spec ? resolveArea(ctx, actor, action.name, spec, ids, {}) : undefined;
+  const laid = spec ? resolveArea(ctx, actor, action.name, spec, ids, aim) : undefined;
   const named = laid ? ids.map((id) => ctx.enc.combatants[id]!) : resolveTargets(ctx, actor, action.name, { type: 'area', max, range }, ids, 0);
   for (const target of named) {
     if (!canCatch(ctx.enc, actor, target, action)) throw new RuleError('invalid-target', `${action.name} does nothing to ${target.name}`);
@@ -342,7 +372,7 @@ export function spellPlan(enc: Encounter, actor: Combatant, entry: MonsterSpell)
   }
   if (spec.type === 'creatures' && (spec.who === 'ally' || (spec.who === 'any' && !harms))) return undefined;
   const foes = all(enc).filter(
-    (c) => hostile(actor, c) && isActive(c) && !effect(c, 'banished') && reaches(c) && (mechanics.fits?.(c) ?? true) && (!again || (mechanics.againFits?.(c, actor) ?? true)),
+    (c) => hostile(actor, c) && isActive(c) && present(c) && (spec.type === 'area' || mayHarm(enc, actor, c) === undefined) && reaches(c) && (mechanics.fits?.(c) ?? true) && (!again || (mechanics.againFits?.(c, actor) ?? true)),
   );
   if (spec.type === 'self') {
     // On itself: an aura once enemies stand in it, or a ward the stat block lets it raise with a Bonus Action a few times a day.

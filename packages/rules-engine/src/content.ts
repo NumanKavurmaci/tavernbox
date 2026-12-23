@@ -1,5 +1,7 @@
 import type { Ability, AbilityScores, Skill } from './abilities.ts';
 import type { KnownSpell } from './character.ts';
+import type { ClassId } from './classes.ts';
+import type { Bonuses } from './modifiers.ts';
 
 /**
  * Reference data the rules engine reads but does not own: weapons, armor,
@@ -86,7 +88,53 @@ export interface WeaponDef {
   mastery?: WeaponMastery;
   /** Range of a Ranged weapon, or throwing range of a Thrown weapon. */
   range?: RangeBand;
+  /** A magic weapon: the index of the plain weapon it is made from. Its own `index` then names the magic item (see `weaponOf`). */
+  base?: string;
+  /** What the magic of a magic weapon adds, once it works for its wielder. */
+  magic?: WeaponMagic;
 }
+
+/**
+ * What a magic weapon does on a hit besides its bonus. It reads like the
+ * effect of a monster's attack, with the tests only a weapon has.
+ */
+export interface WeaponRider extends MonsterEffect {
+  /** Only on a hit made at range: a hammer that was thrown. */
+  ranged?: boolean;
+  /** Only when the d20 of the attack shows a 20. */
+  natural20?: boolean;
+  /** Dice the hit itself deals on top, so a Critical Hit doubles them; of the weapon's own damage type when `type` is left out. */
+  extra?: { dice: string; type?: DamageType };
+  /**
+   * The wielder pays for it with charges of the weapon, named with the attack
+   * and taken on a hit: `each` for one measure of the rider, whose `extra`
+   * dice come once per measure, and no more than `most` charges on one hit
+   * (Staff of Striking: 1 each, 3 at most).
+   */
+  paid?: { each: number; most: number };
+  /** It works while the weapon has a charge left, and takes one when it slays (Nine Lives Stealer). */
+  spends?: true;
+}
+
+/** The magic of a magic weapon. */
+export interface WeaponMagic {
+  /** Bonus to attack rolls and damage rolls made with it. */
+  bonus?: number;
+  /** Against creatures of these types the bonus is this one instead (Mace of Smiting). */
+  versus?: { types: readonly string[]; bonus: number };
+  /** The damage types it deals in place of the plain weapon's own; of several, each hit deals the one that hurts most. */
+  deals?: readonly DamageType[];
+  /** Resistance to these damage types does not lessen its damage (Vorpal Sword). */
+  pierces?: readonly DamageType[];
+  /** Properties the plain weapon lacks: a Longsword with Finesse, a Warhammer that is thrown. */
+  properties?: readonly WeaponProperty[];
+  /** The range that comes with a Thrown property it adds. */
+  range?: RangeBand;
+  riders?: readonly WeaponRider[];
+}
+
+/** What kind of weapon it is, magic or not: "longsword". Rules about a kind of weapon ask this, never `index`. */
+export const weaponKind = (weapon: Pick<WeaponDef, 'index' | 'base'>): string => weapon.base ?? weapon.index;
 
 export interface ArmorDef {
   index: string;
@@ -100,6 +148,136 @@ export interface ArmorDef {
   maxDexBonus?: number;
   strMinimum: number;
   stealthDisadvantage: boolean;
+  /** Magic armor: the index of the plain armor it is made from (see `armorOf`). */
+  base?: string;
+}
+
+/** A spell a magic item casts for whoever has it: at the spell's own casting time, without a slot. */
+export interface ItemCast {
+  spell: string;
+  /** Charges of the item one casting takes. Without it the casting takes none: it is free, or counted by `daily`. */
+  charges?: number;
+  /** The charges one casting can take in all: each one over `charges` casts the spell a level higher (Wand of Fireballs: 3). */
+  upTo?: number;
+  /** Castings from one dawn to the next, for an item that counts those instead of charges (Circlet of Blasting: 1). */
+  daily?: number;
+  /** The level it is cast at, when that is higher than the spell's own (Robe of Stars: Magic Missile at level 5). */
+  level?: number;
+  /** The item's own save DC and spell attack bonus; the caster's where the item names none. */
+  dc?: number;
+  attack?: number;
+  /** It works on its bearer alone (Ring of Jumping). */
+  self?: true;
+}
+
+/**
+ * A spell that waits in a magic item: `level` is the slot it was cast into
+ * the item with, and the numbers are those of the one who cast it there.
+ */
+export interface StoredSpell {
+  spell: string;
+  level: number;
+  ability: Ability;
+  /** The caster's modifier of that ability, save DC and spell attack bonus. */
+  mod: number;
+  dc: number;
+  attack: number;
+}
+
+/** Where a magic item sits on its owner. Each place holds one item; hands hold two rings. */
+export type MagicSlot = 'weapon' | 'armor' | 'shield' | 'ring' | 'cloak' | 'boots' | 'head' | 'hands' | 'neck' | 'waist' | 'body' | 'held' | 'none';
+
+/**
+ * What the rules engine knows about one magic item. The table is rule data
+ * (`MAGIC_ITEMS`); the engine reads an entry and never asks for an item by
+ * name.
+ */
+/** What a magic item does to whoever uses it. */
+export interface ItemBoon {
+  /** A Fly Speed of so many feet, for the rest of the fight. */
+  fly?: number;
+  /** Speed is doubled, and Opportunity Attacks against the creature have Disadvantage (Boots of Speed). */
+  swift?: true;
+  /** The Invisible condition, which an attack or a spell of its own does not end. */
+  invisible?: true;
+  /** One expended spell slot of this level or lower comes back: the highest there is (Pearl of Power). */
+  slot?: number;
+  /** Hit Points back: the dice (Periapt of Health). */
+  heal?: string;
+  /** What it does is told in the story: the rules take what the use costs, and the GM says what comes of it (Wand of Secrets). */
+  told?: true;
+}
+
+/**
+ * Something a magic item does when its holder uses it, other than casting a
+ * spell: an effect of its own. It is paid like a casting from the item, with
+ * charges or by the day, or with nothing.
+ */
+export interface ItemPower {
+  /** What a command names it by: "paralyze". */
+  id: string;
+  /** "Paralyzing ray"; an item with one power is used under its own name. */
+  name: string;
+  /**
+   * An action or Bonus Action of the user's turn; or a Reaction the item
+   * takes by itself, `when` a Dexterity save of its wearer has failed, to
+   * make it a success (Ring of Evasion).
+   */
+  time: 'action' | 'bonus' | 'reaction';
+  when?: 'dex-save-failed';
+  charges?: number;
+  daily?: number;
+  /** What it does to others, in the shape of a monster's special action: whom it reaches, the save against it, the damage and what else befalls those who fail. */
+  action?: Pick<MonsterAction, 'save' | 'target' | 'damage' | 'onSuccess' | 'effects'>;
+  /** What it does to its user. */
+  self?: ItemBoon;
+}
+
+export interface MagicItemDef {
+  index: string;
+  slot: MagicSlot;
+  /**
+   * The plain weapons or pieces of armor it can be made from. With one, the
+   * item is always that ("trident"); with several, each one in a bag says
+   * which it is in its own `base`. Without the list the item is a thing of
+   * its own: a cloak, a ring, a wand.
+   */
+  bases?: readonly string[];
+  /** "uncommon", "very-rare": for whoever shows the item. */
+  rarity?: string;
+  /**
+   * The item does nothing for a creature that is not attuned to it. Some bind
+   * only to certain classes, only to someone who casts spells, or only to
+   * certain species; `orWith` names another item whose bond opens this one
+   * to anybody (a Belt of Dwarvenkind for a Dwarven Thrower).
+   */
+  attunement?: true | { classes?: readonly ClassId[]; caster?: true; species?: readonly string[]; orWith?: string };
+  /** What it gives all the time to the creature that wears it (or, for a thing that is not worn, carries it) and is attuned to it if it has to be. */
+  mods?: Bonuses;
+  /** A magic weapon: its bonus, and what else it does when it hits. */
+  weapon?: WeaponMagic;
+  /** The charges it holds, and the dice of those that come back at dawn; all of them come back when no dice are given. */
+  charges?: { max: number; regain?: string };
+  /** The spells cast from it. */
+  casts?: readonly ItemCast[];
+  /** What else its holder does with it. */
+  powers?: readonly ItemPower[];
+  /**
+   * What makes the item magic is told in the story: the rules apply none of
+   * it, and the GM plays it from the item's own text. A weapon or a shield
+   * with this is still the piece it is made from.
+   */
+  narrative?: true;
+  /** It holds spells that are cast into it, this many levels of them at a time, until the one it works for casts them (Ring of Spell Storing: 5). */
+  stores?: number;
+  /**
+   * Magic armor that is unlike the plain piece it is made from: `light` has
+   * no Strength requirement and no Disadvantage on Stealth (Mithral),
+   * `trained` is worn without the training for it (Elven Chain).
+   */
+  armor?: { light?: true; trained?: true };
+  /** It works only while its wearer has neither armor nor a Shield on (Bracers of Defense). */
+  bare?: true;
 }
 
 export interface DamageRoll {
@@ -151,16 +329,26 @@ export interface MonsterEffect {
   charge?: boolean;
   /** Creature types it does nothing to: "undead". */
   notTypes?: readonly string[];
+  /** Only creatures of these types: "giant". */
+  types?: readonly string[];
+  /** Only a creature that has this many Hit Points or fewer when the effect comes to it. */
+  hpAtMost?: number;
   /** A saving throw that avoids all of it. A special action has its own save and leaves this out. */
   save?: { ability: Ability; dc: number };
   damage?: readonly DamageRoll[];
+  /** Whoever dealt `damage` gains what the creature took of it as Temporary Hit Points. */
+  leech?: boolean;
+  /** The creature dies. One that has Legendary Resistance left and made no save against this spends a use and lives. */
+  slays?: boolean;
   conditions?: readonly MonsterCondition[];
+  /** What a creature that made the save has instead. */
+  saved?: readonly MonsterCondition[];
   /** Push the creature out of melee, or pull it into melee with the monster. */
   move?: 'push' | 'pull';
   /** Feet of the push or the pull on a battle map. A pull without it brings the creature all the way. */
   distance?: number;
-  /** Without `until`, a mark lasts to the end of the creature's next turn. */
-  marks?: ReadonlyArray<{ id: MonsterMark; until?: MonsterDuration }>;
+  /** Without `until`, a mark lasts to the end of the creature's next turn; with `repeat`, until the creature makes the save at the end of one of its turns. */
+  marks?: ReadonlyArray<{ id: MonsterMark; until?: MonsterDuration; repeat?: boolean }>;
   /** The creature's Hit Point maximum drops by the damage it just took from the attack or action. */
   drain?: boolean;
 }
@@ -224,6 +412,8 @@ export interface MonsterAction {
     notTypes?: readonly string[];
     /** The area's shape: on a battle map it is laid as the monster aims it and catches whoever stands in it, and `max` no longer counts. */
     shape?: AreaShape;
+    /** "Each creature of its choice": the area leaves the user's own side alone. */
+    spares?: boolean;
   };
   damage?: readonly DamageRoll[];
   /** A creature that fails the save with this many Hit Points or fewer drops to 0 instead of taking the damage. */
@@ -324,6 +514,8 @@ export interface SpellInfo {
   castingTime: 'action' | 'bonus' | 'reaction' | 'minutes';
   ritual: boolean;
   concentration: boolean;
+  /** As the rules word it: "Instantaneous", "up to 1 minute", "8 hours". */
+  duration?: string;
   /** Set when the spell makes a spell attack roll. */
   attack?: 'melee' | 'ranged';
   /** Set when the spell's targets make a saving throw. `onSuccess` says what a success does to the damage. */
@@ -339,6 +531,15 @@ export interface SpellInfo {
   };
   /** Healing dice by slot level. "MOD" stands for the spellcasting ability modifier. */
   healing?: Record<number, string>;
+}
+
+const SPAN_MINUTES = { round: 0.1, minute: 1, hour: 60, day: 1440 } as const;
+
+/** A spell its rules give ten minutes or more: one for the road as much as for a fight. One without an end is among them. */
+export function lastsLong(duration: string | undefined): boolean {
+  if (!duration || /instantaneous/i.test(duration)) return false;
+  const span = /(\d+) (round|minute|hour|day)/i.exec(duration);
+  return !span || Number(span[1]) * SPAN_MINUTES[span[2]!.toLowerCase() as keyof typeof SPAN_MINUTES] >= 10;
 }
 
 /** The dice the rule data gives a spell: what a roll preview of it is made from. */
@@ -457,6 +658,8 @@ export interface Content {
   itemName?(index: string): string | undefined;
   /** A poison by its index or its English name. */
   poison?(name: string): PoisonDef | undefined;
+  /** What a magic item does, where the engine knows it. */
+  magicItem?(index: string): MagicItemDef | undefined;
 }
 
 /** A `Content` over plain lists, for tests and for adapters that load everything up front. */
@@ -465,6 +668,7 @@ export function createContent(data: {
   armor?: readonly ArmorDef[];
   monsters?: readonly MonsterDef[];
   spells?: readonly SpellInfo[];
+  magicItems?: readonly MagicItemDef[];
 }): Content {
   const byIndex = <T extends { index: string }>(items: readonly T[] | undefined) =>
     new Map((items ?? []).map((item) => [item.index, item]));
@@ -472,10 +676,12 @@ export function createContent(data: {
   const armor = byIndex(data.armor);
   const monsters = byIndex(data.monsters);
   const spells = byIndex(data.spells);
+  const magicItems = byIndex(data.magicItems);
   return {
     weapon: (index) => weapons.get(index),
     armor: (index) => armor.get(index),
     monster: (index) => monsters.get(index),
     spell: (index) => spells.get(index),
+    magicItem: (index) => magicItems.get(index),
   };
 }

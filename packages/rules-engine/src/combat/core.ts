@@ -1,11 +1,13 @@
-import { ABILITY_NAMES, abilityModifier, isSkill, type Ability } from '../abilities.ts';
-import { PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, conditionsLeft, weaponAttack, type AutoReaction, type WeaponAttack } from '../character.ts';
+import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
+import { PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, conditionsLeft, weaponAttack, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
+import { chargesOf, type GearPower } from '../gear.ts';
 import type { FeatureId, FightingStyle, InvocationId, ManeuverId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
-import { SIZES, type ConditionId, type DamageType, type MonsterSpell, type RangeBand, type Size, type WeaponDef } from '../content.ts';
+import { SIZES, weaponKind, type ConditionId, type DamageType, type MonsterSpell, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from '../d20.ts';
 import { askToReroll, askToRoll, type Decisions, type RollAsked, type RollBonus } from '../decisions.ts';
 import { parseDice } from '../dice.ts';
+import { edgesFor, partsFor, totalOf, traitOf, type D20Kind, type Named } from '../modifiers.ts';
 import type { SpeciesTrait } from '../origins.ts';
 import type { Rng } from '../rng.ts';
 import {
@@ -26,7 +28,8 @@ import {
   type StandardAction,
 } from './types.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
-import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, heightEdge, inGrip, neighbours, shiftOf, squareBeside, within } from './space.ts';
+import { concealedFrom, sees } from './sight.ts';
+import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, freeMoving, heightEdge, inGrip, neighbours, shiftOf, squareBeside, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -163,6 +166,34 @@ export function spellSaveDc(c: Combatant): number {
   return 8 + c.proficiencyBonus + mod(c, ability) + (effect(c, 'innate-sorcery') ? 1 : 0);
 }
 
+/** A spell of the character's own class, not of its species or a feat. */
+export const ownSpell = (spell: KnownSpell): boolean => spell.source === 'class' || spell.source === 'subclass';
+/** A Sorcerer spell cast by a Sorcerer. */
+export const isSorcery = (caster: Combatant, spell: KnownSpell): boolean => caster.sheet?.classId === 'sorcerer' && ownSpell(spell);
+
+/** Spell attack bonus and save DC for one known spell of a caster. */
+export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number; attackBonus: number; abilityModifier: number } {
+  // A spell that waited in an item keeps the modifier of the one who cast it there.
+  const abilityModifier = spell.fixed?.mod ?? mod(caster, spell.ability);
+  // A monster's numbers are printed in its stat block.
+  if (caster.spellcasting) return { dc: caster.spellcasting.dc, attackBonus: caster.spellcasting.attackBonus, abilityModifier };
+  // Innate Sorcery raises the save DC of Sorcerer spells by 1.
+  const innate = effect(caster, 'innate-sorcery') && isSorcery(caster, spell) ? 1 : 0;
+  // What a magic item adds to the attack rolls of spells is added where the roll is made, under the item's name.
+  // A magic item that has a DC or an attack bonus of its own casts with those.
+  return {
+    dc: spell.fixed?.dc ?? 8 + caster.proficiencyBonus + abilityModifier + innate + totalOf(caster.mods?.spellDc),
+    attackBonus: spell.fixed?.attack ?? caster.proficiencyBonus + abilityModifier,
+    abilityModifier,
+  };
+}
+
+/** The levels a magic item can cast its spell at with what it has left: its own, and one higher for each charge more. */
+export function itemLevels(actor: Combatant, lent: GearSpell): number[] {
+  const left = lent.pool ? resource(actor, lent.pool) : Infinity;
+  return Array.from({ length: lent.higher + 1 }, (_, step) => lent.castLevel + step).filter((level) => lent.cost + level - lent.castLevel <= left);
+}
+
 /** The resource that counts a monster's daily castings of a spell. */
 export const innateKey = (entry: MonsterSpell): string => `spell:${entry.pool ?? entry.spell.index}`;
 
@@ -255,6 +286,24 @@ export function limitTo(c: Combatant, kind: 'move' | 'action' | 'bonus'): void {
 
 /** Alive and above 0 Hit Points. */
 export const isActive = (c: Combatant): boolean => !c.dead && c.hp > 0;
+/** In the fight and on this plane: whom an area can catch and a hand can reach. A banished creature is nowhere to be found. */
+export const present = (c: Combatant): boolean => !c.dead && effect(c, 'banished') === undefined;
+
+/**
+ * Why the actor may not aim an attack or another harmful thing at the target;
+ * nothing when it may. Every rule of that kind is a line here, and whoever
+ * aims asks here: a command, a list of choices, a creature nobody plays. An
+ * area asks nobody: it catches whoever is `present` in it.
+ */
+export function mayHarm(_enc: Encounter, actor: Combatant, target: Combatant): string | undefined {
+  if (target.dead) return `${target.name} is dead`;
+  if (target.id === actor.id) return 'A creature cannot attack itself';
+  if (!present(target)) return `${target.name} is banished and out of reach`;
+  return undefined;
+}
+
+/** An enemy that still stands and that the actor may aim at: what the choices of whom to strike are made of. */
+export const foeOf = (enc: Encounter, actor: Combatant, c: Combatant): boolean => hostile(actor, c) && isActive(c) && mayHarm(enc, actor, c) === undefined;
 /** Bloodied: at half its Hit Points or fewer. */
 export const bloodied = (c: Combatant): boolean => c.hp * 2 <= c.hpMax;
 
@@ -275,11 +324,12 @@ const SPEED_ZERO: readonly ConditionId[] = ['grappled', 'restrained', 'paralyzed
 
 export function effectiveSpeed(c: Combatant): number {
   if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted')) return 0;
-  const free = effect(c, 'freedom-of-movement') !== undefined;
+  const free = freeMoving(c);
   // The Fly spell gives 60 feet; a Potion of Flying, the drinker's own Speed.
-  let speed = Math.max(c.speed, effect(c, 'fly')?.value ?? (effect(c, 'fly') ? 60 : 0)) + (effect(c, 'longstrider') ? 10 : 0);
+  let speed = Math.max(c.speed, effect(c, 'fly')?.value ?? (effect(c, 'fly') ? 60 : 0)) + (effect(c, 'longstrider') ? 10 : 0) + totalOf(c.mods?.speed);
   speed = Math.max(0, speed - (effect(c, 'slowed') && !free ? 10 : 0) - (effect(c, 'hamstrung') ? 15 : 0) - (effect(c, 'hobbled') ? 10 : 0));
   if (effect(c, 'haste')) speed *= 2;
+  if (effect(c, 'boots-of-speed')) speed *= 2;
   if (effect(c, 'slow') && !free) speed = Math.floor(speed / 2);
   if (effect(c, 'staggered')) speed = Math.floor(speed / 2);
   if (c.conditions.some((state) => state.slows)) speed = Math.floor(speed / 2);
@@ -400,13 +450,32 @@ function restoreBalance(ctx: Ctx, roller: Combatant, mode: RollMode): RollMode {
 /** A character with a player to roll for it and to choose for it. */
 const playerRolls = (ctx: Ctx, roller: Combatant): boolean => ctx.decisions !== undefined && roller.kind === 'character' && roller.side === 'party';
 
-/** What a d20 Test of this creature adds to the die: the flat modifier by where it comes from, then the dice. */
-function rollBonuses(roller: Combatant, parts: ReadonlyArray<{ label: string; value: number }>): RollBonus[] {
+const ATTACK: D20Kind = { on: 'attack' };
+const SPELL_ATTACK: D20Kind = { on: 'attack', spell: true };
+/** The attack roll as what the two creatures wear and suffer tell one from another. */
+const attackKind = (spec: Pick<AttackSpec, 'spell'>): D20Kind => (spec.spell ? SPELL_ATTACK : ATTACK);
+/** What the creature's gear and lasting states add to an attack roll, for a number that is shown before the roll. */
+export const attackExtra = (c: Combatant, spec: Pick<AttackSpec, 'spell'> = {}): number => totalOf(partsFor(c.mods, attackKind(spec)));
+/** Bless and Bane are about attack rolls and saving throws. */
+const blessed = (test: D20Kind): boolean => test.on === 'attack' || test.on === 'save';
+
+/**
+ * What a d20 Test of this creature adds to the die, as its player sees it:
+ * the flat modifier by where it comes from, what the creature's gear and
+ * lasting states add (`Combatant.mods`), then the dice. `extras` is the same
+ * list as it is rolled.
+ */
+function rollBonuses(roller: Combatant, test: D20Kind, parts: readonly Named[]): RollBonus[] {
   return [
-    ...parts.filter((part) => part.value !== 0).map((part) => ({ ...part })),
-    ...(effect(roller, 'bless') ? [{ label: 'Bless', dice: '+1d4' }] : []),
-    ...(effect(roller, 'bane') ? [{ label: 'Bane', dice: '-1d4' }] : []),
+    ...[...parts, ...partsFor(roller.mods, test)].filter((part) => part.value !== 0).map((part) => ({ ...part })),
+    ...(blessed(test) && effect(roller, 'bless') ? [{ label: 'Bless', dice: '+1d4' }] : []),
+    ...(blessed(test) && effect(roller, 'bane') ? [{ label: 'Bane', dice: '-1d4' }] : []),
   ];
+}
+
+/** What goes on the die besides the creature's own modifier: the dice of Bless and Bane, rolled now, and `Combatant.mods`. */
+function extras(ctx: Ctx, roller: Combatant, test: D20Kind): Named[] {
+  return [...(blessed(test) ? blessAndBane(ctx, roller) : []), ...partsFor(roller.mods, test)];
 }
 
 /** A d20 Test a creature is about to make, as its player sees it: what it is, everything added to the die, and why it has Advantage or Disadvantage. */
@@ -488,6 +557,28 @@ export function oncePerTurn(c: Combatant, id: string): boolean {
 
 export const canReactNow = (c: Combatant): boolean => !c.reactionUsed && !isIncapacitated(c) && !effect(c, 'no-reactions') && !effect(c, 'slow') && !effect(c, 'confused');
 
+/** The item has the charges, or the use of the day, that the power takes. */
+export const powerPaid = (c: Combatant, power: GearPower): boolean => !power.pool || resource(c, power.pool) >= power.cost;
+
+/** Takes what one use of the power costs from the item. */
+export function payPower(c: Combatant, power: GearPower): void {
+  if (power.pool) (c.resources ??= {})[power.pool] = resource(c, power.pool) - power.cost;
+}
+
+/**
+ * A Reaction one of the creature's magic items takes by itself at this
+ * moment: paid for, and said. Undefined when it has none it can take now.
+ */
+export function gearReaction(ctx: Ctx, c: Combatant, when: NonNullable<GearPower['when']>): GearPower | undefined {
+  if (c.form || !canReactNow(c)) return undefined;
+  const power = c.sheet?.gearPowers?.find((entry) => entry.time === 'reaction' && entry.when === when && powerPaid(c, entry));
+  if (!power) return undefined;
+  c.reactionUsed = true;
+  payPower(c, power);
+  ctx.events.push({ type: 'feature', combatantId: c.id, feature: power.title, targets: [] });
+  return power;
+}
+
 /** Bless and Bane dice, rolled for an attack roll or saving throw. */
 function blessAndBane(ctx: Ctx, roller: Combatant): Array<{ label: string; value: number }> {
   const extra: Array<{ label: string; value: number }> = [];
@@ -524,7 +615,7 @@ function inAura(enc: Encounter, c: Combatant, feature: FeatureId): Combatant | u
 
 /** Features and spells that make a creature immune to a condition for now. */
 function shrugsOff(ctx: Ctx, target: Combatant, id: ConditionId): boolean {
-  if ((id === 'paralyzed' || id === 'restrained') && effect(target, 'freedom-of-movement')) return true;
+  if ((id === 'paralyzed' || id === 'restrained') && freeMoving(target)) return true;
   if (id === 'charmed') return (raging(target) && hasFeature(target, 'mindless-rage')) || inAura(ctx.enc, target, 'aura-of-devotion') !== undefined;
   if (id === 'frightened') {
     return (
@@ -679,15 +770,26 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
     ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: true, automatic: true, source: options.source });
     success = true;
   }
+  // A Ring of Evasion: a Reaction and a charge make a failed Dexterity save a success.
+  if (!success && ability === 'dex' && gearReaction(ctx, target, 'dex-save-failed')) {
+    ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: true, automatic: true, source: options.source });
+    success = true;
+  }
   // Legendary Resistance: a failed save succeeds instead, a few times a day.
-  if (!success && resource(target, 'legendary-resistance') > 0 && options.source !== 'concentration') {
-    target.resources!['legendary-resistance']! -= 1;
-    ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'Legendary Resistance', targets: [] });
+  if (!success && options.source !== 'concentration' && legendaryResistance(ctx, target)) {
     ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: true, automatic: true, source: options.source });
     success = true;
   }
   ctx.lastSave = { id: target.id, ability, success };
   return success;
+}
+
+/** Spends a use of Legendary Resistance; false when the creature has none left. */
+export function legendaryResistance(ctx: Ctx, target: Combatant): boolean {
+  if (resource(target, 'legendary-resistance') <= 0) return false;
+  target.resources!['legendary-resistance']! -= 1;
+  ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'Legendary Resistance', targets: [] });
+  return true;
 }
 
 function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options: SaveOptions): boolean {
@@ -699,8 +801,8 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
     ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: false, automatic: true, source: options.source });
     return false;
   }
-  const advantage: string[] = [];
-  const disadvantage: string[] = [];
+  const kind: D20Kind = { on: 'save', ability, magic: ctx.casting !== undefined && options.source !== 'concentration', ...(options.against ? { against: options.against } : {}) };
+  const { advantage, disadvantage } = edgesFor(target.mods, kind);
   if (ability === 'dex' && effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) {
     advantage.push('Dodge');
   }
@@ -754,7 +856,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   const added = [...(paladin ? [{ label: 'Aura of Protection', value: Math.max(1, mod(paladin, 'cha')) }] : []), ...sheltered(cover)];
   // The save is its player's to roll: everything it adds is on the table before the die is.
   const trained = target.sheet?.savingThrowProficiencies.includes(ability) ? target.proficiencyBonus : 0;
-  const bonuses = rollBonuses(target, [
+  const bonuses = rollBonuses(target, kind, [
     { label: ABILITY_NAMES[ability], value: mod(target, ability) },
     { label: 'Proficiency', value: trained },
     { label: 'Other', value: target.saveBonuses[ability] - mod(target, ability) - trained },
@@ -767,7 +869,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   const steady = options.source === 'concentration' && effect(target, 'starry-form')?.choice === 'dragon';
   const rolled = (roll: D20Roll): D20Roll => (steady && roll.natural < 10 ? { ...roll, natural: 10 } : roll);
   const attempt = (bonus: number): D20Detail =>
-    detail(rolled(d20(ctx, target, mode)), flat + bonus, [...blessAndBane(ctx, target), ...added], advantage, disadvantage);
+    detail(rolled(d20(ctx, target, mode)), flat + bonus, [...extras(ctx, target, kind), ...added], advantage, disadvantage);
   const report = (result: D20Detail): boolean => {
     const success = result.total >= dc;
     ctx.events.push({ type: 'save', combatantId: target.id, ability, roll: result, dc, success, source: options.source });
@@ -784,7 +886,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   }
   if (inspire(ctx, target, last, test) && report(attempt(0))) return true;
   if (countercharm(ctx, target, options.against)) {
-    const again = detail(d20(ctx, target, combineRollModes(true, disadvantage.length > 0)), flat, [...blessAndBane(ctx, target), ...added], [...advantage, 'Countercharm'], disadvantage);
+    const again = detail(d20(ctx, target, combineRollModes(true, disadvantage.length > 0)), flat, [...extras(ctx, target, kind), ...added], [...advantage, 'Countercharm'], disadvantage);
     if (report(again)) return true;
   }
   // Fanatical Focus: once per Rage, a failed save is rolled again with the Rage Damage added.
@@ -860,20 +962,22 @@ export function steady(c: Combatant): void {
 export function rollCheck(
   ctx: Ctx,
   roller: Combatant,
-  check: { name: string; modifier: number; dc: number; reason: string; proficient?: boolean; advantage?: string },
+  check: { name: Skill; modifier: number; dc: number; reason: string; proficient?: boolean; advantage?: string },
 ): boolean {
-  const disadvantage = has(roller, 'poisoned') ? ['Poisoned'] : has(roller, 'frightened') ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : [];
-  const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller)];
+  const kind: D20Kind = { on: 'check', ability: SKILL_ABILITY[check.name], skill: check.name };
+  const edges = edgesFor(roller.mods, kind);
+  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : has(roller, 'frightened') ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...edges.disadvantage];
+  const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
   spendNextRollEdges(ctx, roller);
   if (ESCAPE_SKILLS.includes(check.name) && effect(roller, 'assisted')) {
     advantage.push('Help');
     removeEffects(ctx, roller, (e) => e.id === 'assisted');
   }
-  playersRoll(ctx, roller, testOf(roller, { roll: 'check', ...(isSkill(check.name) ? { skill: check.name } : {}), source: check.reason }, check.modifier === 0 ? [] : [{ label: 'Modifier', value: check.modifier }], advantage, disadvantage));
+  playersRoll(ctx, roller, testOf(roller, { roll: 'check', skill: check.name, source: check.reason }, rollBonuses(roller, kind, [{ label: 'Modifier', value: check.modifier }]), advantage, disadvantage));
   const roll = d20(ctx, roller, combineRollModes(advantage.length > 0, disadvantage.length > 0));
   // Reliable Talent: with proficiency, a d20 of 9 or lower counts as a 10.
   if (check.proficient && hasFeature(roller, 'reliable-talent') && roll.natural < 10) roll.natural = 10;
-  let result = detail(roll, check.modifier, [], advantage, disadvantage);
+  let result = detail(roll, check.modifier, extras(ctx, roller, kind), advantage, disadvantage);
   const die = result.total < check.dc ? luckyDie(ctx, roller, check.dc - result.total) : undefined;
   if (die) result = withDie(result, die);
   const success = result.total >= check.dc;
@@ -923,6 +1027,8 @@ export interface AttackOutcome {
   disadvantage: boolean;
   /** The attack roll with everything added. */
   total: number;
+  /** What the d20 showed. */
+  natural: number;
 }
 
 /** Armor Class with spells that raise it. */
@@ -934,6 +1040,7 @@ export function armorClassOf(target: Combatant): number {
   if (effect(target, 'haste')) ac += 2;
   if (effect(target, 'surge-shield')) ac += 2;
   if (effect(target, 'slow')) ac -= 2;
+  ac += totalOf(target.mods?.ac);
   // Barkskin: the Armor Class is never below 17.
   if (effect(target, 'barkskin')) ac = Math.max(ac, 17);
   // Evasive Footwork and Bait and Switch add the Superiority Die that was rolled.
@@ -995,10 +1102,45 @@ const SPOILERS: ReadonlyArray<{ feature: FeatureId; label: string; pool: string;
 export const secondBlade = (c: Combatant, def: WeaponDef | undefined): boolean =>
   def?.index === PSYCHIC_BLADE.index && c.turn.lightWeapon === PSYCHIC_BLADE.index;
 
+/** Size and creature type limits; an elf counts as its own type for what spares or seeks elves. */
+export function fits(target: Combatant, limits: { maxSize?: Size; notTypes?: readonly string[]; types?: readonly string[] }): boolean {
+  const isA = (type: string): boolean => type === target.creatureType || type === target.sheet?.speciesId;
+  return (limits.maxSize === undefined || sizeRank(target.size) <= sizeRank(limits.maxSize)) && !limits.notTypes?.some(isA) && (limits.types?.some(isA) ?? true);
+}
+
+/** What a magic weapon's bonus is worth more against this creature: a Mace of Smiting against a Construct. */
+export function bonusAgainst(def: WeaponDef | undefined, target: Combatant): number {
+  const versus = def?.magic?.versus;
+  return versus && fits(target, versus) ? versus.bonus - (def.magic?.bonus ?? 0) : 0;
+}
+
+/**
+ * The riders of a magic weapon that go with this hit. Their dice are rolled
+ * with the hit; what else they do comes after its damage (`applyMonsterEffects`).
+ */
+export const ridersOf = (def: WeaponDef | undefined, target: Combatant, hit: { melee: boolean; natural: number }): readonly WeaponRider[] =>
+  (def?.magic?.riders ?? []).filter((rider) => (!rider.ranged || !hit.melee) && (!rider.natural20 || hit.natural === 20) && fits(target, rider));
+
+/**
+ * What the wielder can pay for on a hit with this magic weapon: the charges
+ * it has `left`, the `most` one hit can take of them, and what each measure
+ * adds. Undefined for a weapon that takes no charges this way, or has none.
+ */
+export function weaponCharges(c: Combatant, def: WeaponDef | undefined): { left: number; most: number; each: number; extra?: WeaponRider['extra'] } | undefined {
+  const rider = def?.magic?.riders?.find((entry) => entry.paid);
+  if (!def || !rider?.paid) return undefined;
+  const left = resource(c, chargesOf(def.index));
+  const most = Math.min(rider.paid.most, left - (left % rider.paid.each));
+  return most < rider.paid.each ? undefined : { left, most, each: rider.paid.each, ...(rider.extra ? { extra: rider.extra } : {}) };
+}
+
 /** Flat damage the character's Fighting Styles and feats add to a hit with a weapon. */
 export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how: { melee: boolean; twoHanded: boolean; extra: boolean; attackAction: boolean }): number {
   if (!def) return 0;
-  let bonus = 0;
+  // A magic weapon's bonus is in every damage roll made with it.
+  let bonus = def.magic?.bonus ?? 0;
+  // Bracers of Archery and their like: more damage with weapons of some kinds.
+  for (const boon of c.mods?.weapons ?? []) if (boon.damage && boon.kinds.includes(weaponKind(def))) bonus += boon.damage;
   // Dueling: a Melee weapon in one hand and no other weapon in the fight this turn.
   if (!def.ranged && !how.twoHanded && !def.properties.includes('two-handed') && !how.extra && !c.turn.lightExtraUsed && hasStyle(c, 'dueling')) bonus += 2;
   if (def.properties.includes('thrown') && !how.melee && hasStyle(c, 'thrown-weapon-fighting')) bonus += 2;
@@ -1009,11 +1151,11 @@ export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how:
 
 /** Weapons Polearm Master works with: a Quarterstaff, a Spear, or a weapon that is both Heavy and Reach. */
 export const isPolearm = (def: WeaponDef): boolean =>
-  def.index === 'quarterstaff' || def.index === 'spear' || (def.properties.includes('heavy') && def.properties.includes('reach'));
+  ['quarterstaff', 'spear'].includes(weaponKind(def)) || (def.properties.includes('heavy') && def.properties.includes('reach'));
 
 /** The extra attack of the Light property keeps the ability modifier on its damage. */
 export const offhandKeepsModifier = (c: Combatant, def: WeaponDef | undefined): boolean =>
-  secondBlade(c, def) || hasStyle(c, 'two-weapon-fighting') || (def !== undefined && def.index.includes('crossbow') && hasFeat(c, 'crossbow-expert'));
+  secondBlade(c, def) || hasStyle(c, 'two-weapon-fighting') || (def !== undefined && weaponKind(def).includes('crossbow') && hasFeat(c, 'crossbow-expert'));
 
 /** A weapon the extra attack of the Light property can be made with: a Light one, or for a Dual Wielder any Melee weapon that is not Two-Handed. */
 export const offhandFits = (c: Combatant, def: WeaponDef): boolean =>
@@ -1170,21 +1312,102 @@ function protection(ctx: Ctx, attacker: Combatant, target: Combatant): boolean {
   return true;
 }
 
-/** The Shield spell, cast as a Reaction when it would turn this hit into a miss. */
-function tryShield(ctx: Ctx, target: Combatant, total: number): boolean {
-  const innate = innateSpell(target, 'shield', 'reaction');
-  if (!innate && !target.sheet?.spells.some((spell) => spell.index === 'shield')) return false;
-  if (target.settings?.autoShield === false || target.reactionUsed || isIncapacitated(target)) return false;
-  if (effect(target, 'shield') || !canReactNow(target) || castingBlocked(target)) return false;
-  if (total >= armorClassOf(target) + 5) return false;
-  const slot = innate ? 0 : lowestSlot(target, 1);
-  if (slot === undefined || (innate && !innateReady(target, innate))) return false;
-  if (innate) spendInnate(target, innate);
-  else target.slots![slot - 1]! -= 1;
-  target.reactionUsed = true;
-  ctx.events.push({ type: 'spell', casterId: target.id, spell: 'shield', name: 'Shield', slotLevel: slot, targets: [target.id], narrative: false });
-  addEffect(ctx, target, { id: 'shield', sourceId: target.id, until: untilStartOfNextTurn(target) });
-  return true;
+/** A moment a spell can answer as a Reaction. */
+export type ReactionMoment =
+  /** An attack roll of `by` hits the creature; `total` is the roll with cover taken off. The spell that answers turns the hit into a miss. */
+  | { when: 'hit'; by: Combatant; total: number }
+  /** The creature has just taken this much damage from `by`. */
+  | { when: 'damaged'; by: Combatant; amount: number };
+
+type ReactionWhen = ReactionMoment['when'];
+type MomentOf<W extends ReactionWhen> = Extract<ReactionMoment, { when: W }>;
+
+/** The casting a Reaction spell works with: the level it is cast at and the caster's save DC for it. */
+export interface ReactionCast {
+  name: string;
+  level: number;
+  dc: number;
+}
+
+/** What one spell does when the engine casts it as a Reaction. Everything such spells share is in `reactWithSpell`. */
+export interface ReactionSpell<W extends ReactionWhen = ReactionWhen> {
+  when: W;
+  /** The switch among the character's automatics. Shield and Hellish Rebuke keep the names old saves know; a later spell is a key of `reactions`. */
+  setting: 'autoShield' | 'autoHellishRebuke' | AutoReaction;
+  /** Whom the spell is cast at. */
+  targets(reactor: Combatant, moment: MomentOf<W>): Combatant[];
+  /** The spell can answer this moment, and doing so is worth a casting. */
+  worth(ctx: Ctx, reactor: Combatant, moment: MomentOf<W>): boolean;
+  resolve(ctx: Ctx, reactor: Combatant, moment: MomentOf<W>, cast: ReactionCast): void;
+}
+
+/** Ties an entry to its moment: `reactWithSpell` hands a spell only the moment named in its `when`. */
+const answers = <W extends ReactionWhen>(spell: ReactionSpell<W>): ReactionSpell => spell as unknown as ReactionSpell;
+
+/**
+ * The spells the engine casts as a Reaction, by spell index. A new one
+ * (Absorb Elements, Feather Fall, Counterspell) is an entry here, a moment
+ * above where none fits, and one call where that moment happens.
+ */
+export const REACTION_SPELLS: Record<string, ReactionSpell> = {
+  // +5 Armor Class until the caster's next turn: cast when that turns the hit into a miss.
+  shield: answers<'hit'>({
+    when: 'hit',
+    setting: 'autoShield',
+    targets: (reactor) => [reactor],
+    worth: (_ctx, reactor, { total }) => !effect(reactor, 'shield') && total < armorClassOf(reactor) + 5,
+    resolve: (ctx, reactor) => addEffect(ctx, reactor, { id: 'shield', sourceId: reactor.id, until: untilStartOfNextTurn(reactor) }),
+  }),
+  // Burns the creature within 60 feet that just dealt the damage: 2d10 Fire and 1d10 more for each slot level above 1, half on a Dexterity save.
+  'hellish-rebuke': answers<'damaged'>({
+    when: 'damaged',
+    setting: 'autoHellishRebuke',
+    targets: (_reactor, { by }) => [by],
+    worth: (ctx, reactor, { by, amount }) =>
+      isAlive(reactor) && hostile(by, reactor) && mayHarm(ctx.enc, reactor, by) === undefined && distanceFeet(ctx.enc, reactor, by) <= 60 &&
+      // A scratch is not worth a slot.
+      (amount >= 5 || reactor.hp * 2 <= reactor.hpMax),
+    resolve(ctx, reactor, { by }, cast) {
+      const saved = rollSave(ctx, by, 'dex', cast.dc, { source: 'hellish-rebuke' });
+      const nimble = evades(by, 'dex');
+      if (saved && nimble) return;
+      const part = rollDamage(ctx, { dice: `${1 + cast.level}d10`, type: 'fire', label: cast.name });
+      applyDamage(ctx, by, [part], { source: cast.name, sourceId: reactor.id, halved: saved || nimble });
+    },
+  }),
+};
+
+/** The character lets the engine cast the spell; a monster always does. */
+const letsCast = (c: Combatant, setting: ReactionSpell['setting']): boolean =>
+  setting === 'autoShield' || setting === 'autoHellishRebuke' ? c.settings?.[setting] !== false : autoOn(c, setting);
+
+/**
+ * Casts the creature's Reaction spell that answers this moment, if it has one
+ * worth casting, and says whether it did. What every such spell needs is
+ * checked and paid here: the creature has the spell and lets the engine cast
+ * it, it can take a Reaction and cast spells, and it has a casting to pay
+ * with: a monster's casting of the day, a casting without a slot, or the
+ * lowest slot that fits.
+ */
+export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMoment): boolean {
+  if (!canReactNow(reactor)) return false;
+  for (const [index, spell] of Object.entries(REACTION_SPELLS)) {
+    if (spell.when !== moment.when) continue;
+    const innate = innateSpell(reactor, index, 'reaction');
+    const known = innate?.spell ?? reactor.sheet?.spells.find((entry) => entry.index === index);
+    if (!known || !letsCast(reactor, spell.setting) || castingBlocked(reactor, known) || !spell.worth(ctx, reactor, moment)) continue;
+    const free = !innate && known.freeCast !== undefined && resource(reactor, known.freeCast) > 0;
+    const slot = innate || free ? undefined : lowestSlot(reactor, Math.max(1, known.level));
+    if (innate ? !innateReady(reactor, innate) : !free && slot === undefined) continue;
+    if (innate) spendInnate(reactor, innate);
+    else if (free) reactor.resources![known.freeCast!]! -= 1;
+    else reactor.slots![slot! - 1]! -= 1;
+    reactor.reactionUsed = true;
+    ctx.events.push({ type: 'spell', casterId: reactor.id, spell: index, name: known.name, slotLevel: slot ?? 0, targets: spell.targets(reactor, moment).map((c) => c.id), narrative: false });
+    spell.resolve(ctx, reactor, moment, { name: known.name, level: innate?.level ?? slot ?? known.level, dc: spellNumbers(reactor, known).dc });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -1195,7 +1418,7 @@ export function attackModes(
   enc: Encounter,
   attacker: Combatant,
   target: Combatant,
-  spec: Pick<AttackSpec, 'melee' | 'range' | 'weapon' | 'ability' | 'brutal' | 'sorcery'>,
+  spec: Pick<AttackSpec, 'melee' | 'range' | 'weapon' | 'ability' | 'brutal' | 'sorcery' | 'spell'>,
   opportunity = false,
 ): { advantage: string[]; disadvantage: string[] } {
   const advantage: string[] = [];
@@ -1207,7 +1430,7 @@ export function attackModes(
     // Sharpshooter and Crossbow Expert: a Ranged weapon shoots as well at long range or with an enemy next to it.
     const ranged = spec.weapon?.ranged === true;
     const sharp = ranged && hasFeat(attacker, 'sharpshooter');
-    const crossbow = ranged && spec.weapon!.index.includes('crossbow') && hasFeat(attacker, 'crossbow-expert');
+    const crossbow = ranged && weaponKind(spec.weapon!).includes('crossbow') && hasFeat(attacker, 'crossbow-expert');
     if (spec.range && feet > spec.range.normal && !sharp) disadvantage.push('long range');
     if (threats(enc, attacker).length > 0 && !sharp && !crossbow) disadvantage.push('enemy within 5 feet');
     // A house rule of this table: shooting from 10 feet or more above the target is easier, from below harder.
@@ -1221,7 +1444,7 @@ export function attackModes(
   if (has(target, 'restrained')) advantage.push('target Restrained');
   if (target.conditions.some((s) => AUTO_FAIL.includes(s.id))) advantage.push('target helpless');
   if (has(target, 'prone')) (nextTo ? advantage : disadvantage).push('target Prone');
-  if (has(attacker, 'invisible') && !effect(attacker, 'faerie-fire') && !effect(attacker, 'lit')) advantage.push('unseen attacker');
+  if (concealedFrom(enc, target, attacker)) advantage.push('unseen attacker');
   if (effect(target, 'faerie-fire')) advantage.push('Faerie Fire');
   if (effect(target, 'marked')) advantage.push('Guiding Bolt');
   if (target.effects.some((e) => e.id === 'vexed' && e.sourceId === attacker.id)) advantage.push('Vex');
@@ -1236,6 +1459,7 @@ export function attackModes(
   if (effect(target, 'crusher')) advantage.push('Crusher');
   if (effect(attacker, 'slasher')) disadvantage.push('Slasher');
   if (opportunity && hasFeat(target, 'speedy')) disadvantage.push('Speedy');
+  if (opportunity && effect(target, 'boots-of-speed')) disadvantage.push('Boots of Speed');
   // Protection: a friend's Shield stays between the creature and its attackers while the friend is next to it.
   const shielding = effect(target, 'protected');
   const guard = shielding?.sourceId ? enc.combatants[shielding.sourceId] : undefined;
@@ -1280,7 +1504,7 @@ export function attackModes(
   if (has(attacker, 'prone')) disadvantage.push('Prone');
   if (has(attacker, 'restrained')) disadvantage.push('Restrained');
   if (effect(attacker, 'sapped')) disadvantage.push('Sap');
-  if (has(target, 'invisible') && !effect(target, 'faerie-fire') && !effect(target, 'lit')) disadvantage.push('unseen target');
+  if (concealedFrom(enc, attacker, target)) disadvantage.push('unseen target');
   if (effect(target, 'blur')) disadvantage.push('Blur');
   if (effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) disadvantage.push('Dodge');
   // Monster traits.
@@ -1291,6 +1515,14 @@ export function attackModes(
   if (traits?.bloodFrenzy && target.hp < target.hpMax) advantage.push('Blood Frenzy');
   if (traits?.bloodiedFrenzy && bloodied(attacker)) advantage.push('Bloodied Frenzy');
   if (target.passives?.blurredForm && !isIncapacitated(target)) disadvantage.push('Blurred Form');
+  // A Cloak of Displacement shows its wearer a step aside, until something lands; standing still gives the trick away.
+  const displaced = traitOf(target.mods, 'displacement');
+  if (displaced && !effect(target, 'displacement-down') && effectiveSpeed(target) > 0) disadvantage.push(displaced);
+  // What the two wear and suffer.
+  for (const edges of [edgesFor(attacker.mods, attackKind(spec)), edgesFor(target.mods, { on: 'attacked', spell: spec.spell === true })]) {
+    advantage.push(...edges.advantage);
+    disadvantage.push(...edges.disadvantage);
+  }
   return { advantage, disadvantage };
 }
 
@@ -1335,10 +1567,10 @@ export function rollAttack(
   if (disadvantage.length === 0 && protection(ctx, attacker, target)) disadvantage.push('Protection');
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
   // The attack roll is its player's to make: the weapon, the target and what is added are on the table first.
-  const test = testOf(attacker, { roll: 'attack', source: spec.name, target: target.name }, rollBonuses(attacker, [{ label: 'Attack bonus', value: spec.bonus }]), advantage, disadvantage);
+  const test = testOf(attacker, { roll: 'attack', source: spec.name, target: target.name }, rollBonuses(attacker, attackKind(spec), [{ label: 'Attack bonus', value: spec.bonus }]), advantage, disadvantage);
   playersRoll(ctx, attacker, test);
   let roll = d20(ctx, attacker, mode);
-  let result = detail(roll, spec.bonus, blessAndBane(ctx, attacker), advantage, disadvantage);
+  let result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
   // Defensive Duelist: the Armor Class a parry already under way gives against melee attacks.
   const ac = (): number => armorClassOf(target) + shelter + (spec.melee ? (effect(target, 'parrying')?.value ?? 0) : 0);
   // An attack that would miss: a Bardic Inspiration die, then a reroll from Heroic Inspiration or Seeking Spell.
@@ -1350,7 +1582,7 @@ export function rollAttack(
     const again = d20(ctx, attacker, 'normal');
     roll = { mode: 'disadvantage', rolls: [roll.natural, again.natural], natural: Math.min(roll.natural, again.natural) };
     disadvantage.push('Lucky');
-    result = detail(roll, spec.bonus, blessAndBane(ctx, attacker), advantage, disadvantage);
+    result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
   }
   if (!wouldHit() && roll.natural !== 1) {
     const die = luckyDie(ctx, attacker, ac() - result.total, true);
@@ -1358,7 +1590,7 @@ export function rollAttack(
   }
   if (!wouldHit() && (inspire(ctx, attacker, result, test) || spec.seek?.())) {
     roll = d20(ctx, attacker, mode);
-    result = detail(roll, spec.bonus, blessAndBane(ctx, attacker), advantage, disadvantage);
+    result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
   }
 
   if (!wouldHit() && roll.natural !== 1) {
@@ -1415,7 +1647,7 @@ export function rollAttack(
     hit = false;
     if (parry.riposte) (ctx.retaliations ??= []).push({ by: target.id, against: attacker.id, parried: true });
   }
-  if (hit && roll.natural !== 20 && tryShield(ctx, target, result.total - shelter)) {
+  if (hit && roll.natural !== 20 && reactWithSpell(ctx, target, { when: 'hit', by: attacker, total: result.total - shelter })) {
     hit = false;
     critical = false;
   }
@@ -1440,6 +1672,8 @@ export function rollAttack(
     }
   }
   if (hit && helpless) critical = true;
+  // Adamantine Armor: a Critical Hit against its wearer is a normal hit.
+  if (target.mods?.critProof?.length) critical = false;
 
   ctx.events.push({
     type: 'attack',
@@ -1480,7 +1714,7 @@ export function rollAttack(
   ) {
     (ctx.retaliations ??= []).push({ by: target.id, against: attacker.id, riposte: true });
   }
-  return { hit, critical: hit && critical, advantage: roll.mode === 'advantage', disadvantage: roll.mode === 'disadvantage', total: result.total };
+  return { hit, critical: hit && critical, advantage: roll.mode === 'advantage', disadvantage: roll.mode === 'disadvantage', total: result.total, natural: roll.natural };
 }
 
 /* ------------------------------ damage and healing ------------------------------ */
@@ -1615,6 +1849,12 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   let absorbed = 0;
   for (const [type, value] of byType) {
     let dealt = value;
+    // A Ring of Warmth takes its dice off Cold damage before anything halves it.
+    for (const soak of target.mods?.soaks ?? []) {
+      if (dealt === 0 || !soak.types.includes(type)) continue;
+      dealt = Math.max(0, dealt - rollDamage(ctx, { dice: soak.dice, type, label: soak.label }).total);
+      adjustments.add('reduced');
+    }
     if (armor > 0 && WEAPON_TYPES.includes(type)) {
       const off = Math.min(armor, dealt);
       dealt -= off;
@@ -1713,7 +1953,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   if (
     options.attackRoll && amount > 0 && canReact && !target.reactionUsed && hasFeature(target, 'uncanny-dodge') &&
     target.settings?.autoUncannyDodge !== false && (amount >= 8 || amount >= target.hp) &&
-    !(source && has(source, 'invisible'))
+    !(source && !sees(ctx.enc, target, source))
   ) {
     target.reactionUsed = true;
     amount = Math.floor(amount / 2);
@@ -1753,6 +1993,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     }
   }
 
+  if (amount > 0 && traitOf(target.mods, 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
   const tempHpLost = Math.min(target.tempHp, amount);
   target.tempHp -= tempHpLost;
   let toHp = amount - tempHpLost;
@@ -1837,7 +2078,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     }
   }
 
-  if (source) hellishRebuke(ctx, target, source, amount);
+  if (source) reactWithSpell(ctx, target, { when: 'damaged', by: source, amount });
 
   // Storm's Thunder: a Reaction that answers damage from a creature within 60 feet.
   if (
@@ -1863,28 +2104,6 @@ function darkBlessing(ctx: Ctx, fallen: Combatant, by: Combatant): void {
     if (warlock.id !== by.id && !within(ctx.enc, warlock, fallen, 10)) continue;
     grantTempHp(ctx, warlock, Math.max(1, mod(warlock, 'cha') + warlock.level), "Dark One's Blessing");
   }
-}
-
-/** Hellish Rebuke: a Reaction that burns the creature that just dealt damage. */
-function hellishRebuke(ctx: Ctx, target: Combatant, source: Combatant, amount: number): void {
-  const known = target.sheet?.spells.find((spell) => spell.index === 'hellish-rebuke');
-  if (!known || source.dead || !hostile(source, target) || !isAlive(target) || !canReactNow(target) || castingBlocked(target)) return;
-  if (target.settings?.autoHellishRebuke === false || distanceFeet(ctx.enc, target, source) > 60 || effect(source, 'banished')) return;
-  // A scratch is not worth a slot.
-  if (amount < 5 && target.hp * 2 > target.hpMax) return;
-  const free = known.freeCast !== undefined && resource(target, known.freeCast) > 0;
-  const slot = free ? undefined : lowestSlot(target, 1);
-  if (!free && slot === undefined) return;
-  if (free) target.resources![known.freeCast!]! -= 1;
-  else target.slots![slot! - 1]! -= 1;
-  target.reactionUsed = true;
-  ctx.events.push({ type: 'spell', casterId: target.id, spell: known.index, name: known.name, slotLevel: slot ?? 0, targets: [source.id], narrative: false });
-  const dc = 8 + target.proficiencyBonus + mod(target, known.ability);
-  const saved = rollSave(ctx, source, 'dex', dc, { source: known.index });
-  const nimble = evades(source, 'dex');
-  if (saved && nimble) return;
-  const part = rollDamage(ctx, { dice: `${1 + (slot ?? 1)}d10`, type: 'fire', label: known.name });
-  applyDamage(ctx, source, [part], { source: known.name, sourceId: target.id, halved: saved || nimble });
 }
 
 /**
@@ -1993,7 +2212,8 @@ export function fall(ctx: Ctx, c: Combatant, feet: number): void {
   if (c.dead || flying(c)) return;
   ctx.events.push({ type: 'fall', combatantId: c.id, feet });
   const dice = Math.min(FALL_DICE, Math.floor(feet / FALL_STEP));
-  if (dice === 0) return;
+  // A Ring of Feather Falling sets its wearer down on its feet.
+  if (dice === 0 || traitOf(c.mods, 'feather-fall')) return;
   const part = rollDamage(ctx, { dice: `${dice}d6`, type: 'bludgeoning', label: 'Fall' });
   if (hasFeature(c, 'slow-fall') && canReactNow(c)) {
     c.reactionUsed = true;

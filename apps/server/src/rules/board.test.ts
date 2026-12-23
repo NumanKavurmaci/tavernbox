@@ -396,6 +396,14 @@ describe('high ground on a board', () => {
     expect(up.roll).toMatchObject({ mode: 'disadvantage', natural: 4, disadvantage: ['low ground'] });
   });
 
+  it('is left out at a table that plays without it', () => {
+    const enc: Encounter = { ...field([on(pc(hero('doran', 5)), 9, 6), on(monster('goblin-warrior', 'g1', 'near'), 3, 6)], hill()), levelGround: true };
+    expect(turnOptions(enc, 'doran').attacks.find((attack) => attack.weapon === 'shortbow')!.targets[0]).not.toHaveProperty('mode');
+    expect(eventsOf(act(enc, hit('doran', 'g1', 'shortbow'), d20s([4, 15], 1)).events, 'attack')[0]!.roll).toMatchObject({ mode: 'normal', natural: 4 });
+    const goblin = turnOf(enc, 'g1');
+    expect(turnOptions(goblin, 'g1').attacks.find((attack) => attack.weapon === 'Shortbow')!.targets.find((entry) => entry.id === 'doran')).not.toHaveProperty('mode');
+  });
+
   it('does nothing for a melee attack or on level ground', () => {
     const level = field([on(pc(hero('doran', 5)), 2, 6), on(monster('goblin-warrior', 'g1', 'near'), 6, 6)]);
     expect(turnOptions(level, 'doran').attacks.find((attack) => attack.weapon === 'shortbow')!.targets[0]).not.toHaveProperty('mode');
