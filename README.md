@@ -186,7 +186,14 @@ free tests that check them run with `pnpm test`.
 The "Invite" button in the panel opens a Cloudflare Quick Tunnel and shows the invite link of each
 table. No account or router setup is needed; the program is downloaded from GitHub the first time
 and its SHA-256 digest is checked. The server also serves the web client, so nothing else is needed.
-The address of the tunnel changes every time it opens.
+The address of the tunnel changes every time it opens. Cloudflare sometimes takes minutes, rarely up
+to half an hour, to publish a new one; the panel gives out the link only once it was seen to work
+from outside. What happened is logged in `data/gunluk/tunel.log`.
+
+To play without that wait and always at the same address, "Use a lasting link (Tailscale)" in the
+panel uses [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). Only the host installs
+Tailscale, signs in with a free account and allows Funnel once on the page that opens; friends
+install nothing. Funnel runs only while the invitation is open.
 
 To keep the same address, the web client can also be hosted on Vercel (not published yet):
 

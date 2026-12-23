@@ -5,6 +5,7 @@ import { EnvFile } from './env-file.mjs';
 import { GameServer } from './game-server.mjs';
 import { GameMaster } from './gm.mjs';
 import { DEFAULT, OFFERED, chosenLanguage } from './language.mjs';
+import { Funnel } from './funnel.mjs';
 import { Problem } from './problem.mjs';
 import { Project } from './project.mjs';
 import { Saves, isCloud } from './saves.mjs';
@@ -29,23 +30,37 @@ export function inviteLink(base, { slug, signupCode }, needsCode) {
  * `state()` and calls `actions` by name.
  */
 export class Host {
-  constructor(root) {
+  constructor(root, { tunnel, funnel } = {}) {
     this.project = new Project(root);
     this.env = new EnvFile(this.project.path('.env'));
     this.saves = new Saves(this.project, this.env);
     this.gm = new GameMaster(this.project, this.env);
     this.site = new Site(this.project, this.env);
     this.server = new GameServer(this.project, (problem) => this.lost(problem));
-    this.tunnel = new Tunnel(this.project, () => {
+    const broken = () => {
+      this.reachable = null;
       this.server.tell(null);
       this.fail(new Problem('Davet bağlantısı koptu', 'Yeniden “Davet et”e bas. Sabit site adresin yoksa arkadaşlarına yeni linki gönder.'));
+    };
+    /** The ways out: a new address from Cloudflare each time, or the lasting one of the host's Tailscale account. */
+    this.quick = new Tunnel(this.project, broken, tunnel);
+    this.lasting = new Funnel(this.project, broken, {
+      onConsent: (url) => {
+        this.step('Açılan sayfada Funnel’a izin ver');
+        open(url);
+      },
+      ...funnel,
     });
+    this.tunnel = this.usesTailscale() ? this.lasting : this.quick;
     /** What is being done now, in words; null when idle. */
     this.task = null;
     this.problem = null;
     /** Who and what is in the saved games, as last seen. */
     this.info = null;
+    /** Whether the link was seen to work from the outside; null until that is known. */
     this.reachable = null;
+    /** Whether Cloudflare takes unusually long to make the link's name. */
+    this.slow = false;
     this.published = '';
     this.lookedAt = 0;
     this.looking = false;
@@ -53,6 +68,10 @@ export class Host {
 
   get port() {
     return Number(this.env.values().PORT || 8787);
+  }
+
+  usesTailscale() {
+    return this.env.values().INVITE_WAY === 'tailscale';
   }
 
   state() {
@@ -70,10 +89,16 @@ export class Host {
       invite: {
         open: base !== null,
         reachable: this.reachable,
-        fixed: this.site.url() !== undefined,
+        slow: this.slow,
+        fixed: this.site.url() !== undefined || this.usesTailscale(),
+        tailscale: this.usesTailscale(),
         site: this.site.url() ?? '',
         own: this.site.isOwn(),
-        tables: (this.info?.parties ?? []).map((party) => ({ name: party.name, link: base && inviteLink(base, party, this.site.needsCode()) })),
+        tables: (this.info?.parties ?? []).map((party) => ({
+          name: party.name,
+          // Opened before it exists, the address stays unknown to that computer for up to half an hour.
+          link: base && this.reachable !== null ? inviteLink(base, party, this.site.needsCode()) : null,
+        })),
       },
       saves: {
         cloud: isCloud(target) ? new URL(target).hostname : null,
@@ -120,7 +145,7 @@ export class Host {
     this.looking = true;
     try {
       this.info = await this.saves.info();
-      if (this.tunnel.url) await this.publish();
+      if (this.reachable) await this.publish();
     } catch (error) {
       if (force || error instanceof Problem) this.fail(error instanceof Problem ? error : new Problem('Kayıtlar okunamadı', 'Kayıtların bulutta duruyorsa internet bağlantını kontrol et.', error.message));
     } finally {
@@ -137,6 +162,14 @@ export class Host {
     if (now === this.published) return;
     this.published = now;
     for (const slug of slugs) await this.site.publish(slug, this.tunnel.url);
+  }
+
+  /** The link was seen to work, or not to. Only one that worked is handed on to the game and the shared site. */
+  async reached(url, works) {
+    this.reachable = works;
+    if (!works) return;
+    this.server.tell(url);
+    await this.publish().catch((error) => this.fail(error));
   }
 
   async prepare() {
@@ -160,7 +193,7 @@ export class Host {
     await this.saves.backup('otomatik').catch((error) => (warning = error));
     this.step('Masa açılıyor');
     await this.server.start(this.port);
-    if (this.tunnel.url) this.server.tell(this.tunnel.url);
+    if (this.reachable) this.server.tell(this.tunnel.url);
     await this.look(true);
     if (warning) this.fail(warning);
   }
@@ -212,19 +245,30 @@ export class Host {
       await this.look(true);
       if (!this.info?.users.length) throw new Problem('Önce kendi hesabını aç', '“Oyuna gir” ile oyunu aç ve ilk sen kaydol. Sonra arkadaşlarını çağırabilirsin.');
       if (!this.info.parties.length) throw new Problem('Önce bir parti kur', 'Arkadaşlarını bir masaya davet edersin. “Oyuna gir” ile oyunu aç ve ilk partini kur.');
-      if (!this.tunnel.hasProgram()) {
+      if (!this.usesTailscale() && !this.quick.hasProgram()) {
         this.step('Davet aracı indiriliyor');
-        await this.tunnel.download();
+        await this.quick.download();
       }
+      this.tunnel.stop();
+      this.tunnel = this.usesTailscale() ? this.lasting : this.quick;
       this.step('Kapı dışarıya açılıyor');
       this.reachable = null;
+      this.slow = false;
       const url = await this.tunnel.start(this.port);
-      this.server.tell(url);
       this.published = '';
-      await this.publish();
-      void this.tunnel.answers().then((answers) => {
-        if (this.tunnel.url === url) this.reachable = answers;
-      });
+      void this.tunnel.watch((works) => void this.reached(url, works), () => (this.slow = true));
+    },
+
+    /** From now on invites with the host's own lasting address. */
+    tailscale: async () => {
+      this.step('Tailscale’e bakılıyor');
+      await this.lasting.check();
+      this.env.change({ INVITE_WAY: 'tailscale' });
+      if (this.quick.url) await this.actions.invite();
+    },
+    cloudflare: async () => {
+      this.env.change({ INVITE_WAY: null });
+      if (this.lasting.url) await this.actions.invite();
     },
 
     uninvite: () => {

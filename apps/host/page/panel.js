@@ -214,34 +214,52 @@ function draw() {
   for (const button of document.querySelectorAll('button:not([data-close]):not(#problem-close), #upload')) button.disabled = busy || button.dataset.off === 'yes';
 }
 
+/** Copies what this element says. Where the browser refuses, the text stays marked, ready for Ctrl+C. */
+async function copyFrom(node) {
+  try {
+    await navigator.clipboard.writeText(node.textContent);
+    return true;
+  } catch {
+    getSelection().selectAllChildren(node);
+    return document.execCommand('copy');
+  }
+}
+
 function drawInvite() {
   const { invite } = state;
   show('uninvite', invite.open);
   show('invite', !invite.open);
+  show('tailscale', !invite.tailscale && !invite.site);
+  show('cloudflare', invite.tailscale);
   text(
     'invite-help',
     t(
       !invite.open
         ? 'Arkadaşların evlerinden katılsın. Her masanın kendi linki olur.'
-        : invite.reachable === null
-          ? 'Link hazırlanıyor. Çalıştığını görünce kopyalama düğmesi açılır; bir iki dakika sürebilir.'
-          : invite.reachable === false
-            ? 'Linkin dışarıdan çalıştığını göremedim. Birazdan yeniden dene ya da daveti kapatıp aç.'
-            : invite.fixed
-              ? 'Linki gönder, tıklayan masana gelir. Bu link hep aynı kalır.'
-              : 'Linki gönder, tıklayan masana gelir. Daveti kapatıp açarsan link değişir.',
+        : invite.reachable === null && invite.slow
+          ? invite.tailscale
+            ? 'Tailscale adresini hazırlıyor. İlk seferde on dakika sürebilir. Hazır olunca kopyalama düğmesi açılır.'
+            : 'Cloudflare bu linki hâlâ yayımlamadı. Bazen yarım saati bulabiliyor. Daveti kapatma: yenisi beklemeyi baştan başlatır. Hazır olunca kopyalama düğmesi açılır. Beklemek istemezsen sabit linke geç.'
+          : invite.reachable === null
+            ? 'Link hazırlanıyor. Çalıştığını görünce kopyalama düğmesi açılır; bir iki dakika sürebilir.'
+            : invite.reachable === false
+              ? 'Linkin dışarıdan çalıştığını göremedim. Birazdan yeniden dene ya da daveti kapatıp aç.'
+              : invite.fixed
+                ? 'Linki gönder, tıklayan masana gelir. Bu link hep aynı kalır.'
+                : 'Linki gönder, tıklayan masana gelir. Daveti kapatıp açarsan link değişir.',
     ),
   );
   list('tickets', invite.open ? invite.tables.map((table) => ({ ...table, early: invite.reachable === null })) : [], (table) => {
-    const copy = element('button', { type: 'button', textContent: t('Linki kopyala') });
+    const label = table.early ? 'Link hazırlanıyor' : 'Linki kopyala';
+    const link = element('span', { textContent: table.link });
+    const copy = element('button', { type: 'button', textContent: t(label) });
     // Opened too early, a friend's computer would remember for a while that the address does not exist.
     if (table.early) copy.dataset.off = 'yes';
     copy.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(table.link);
-      copy.textContent = t('Kopyalandı');
-      setTimeout(() => (copy.textContent = t('Linki kopyala')), 2000);
+      copy.textContent = t((await copyFrom(link)) ? 'Kopyalandı' : 'Ctrl+C’ye bas');
+      setTimeout(() => (copy.textContent = t(label)), 4000);
     });
-    return element('li', {}, element('div', {}, element('strong', { textContent: table.name }), element('span', { textContent: table.link })), copy);
+    return element('li', {}, element('div', {}, element('strong', { textContent: table.name }), link), copy);
   });
 }
 

@@ -8,7 +8,7 @@ const words = JSON.parse(read('../page/en.json')) as Record<string, string>;
 const env = (GAME_LANGUAGE?: string) => ({ values: () => ({ GAME_LANGUAGE }) });
 
 /** Seen by nobody who uses the panel, the same in every language, or shown next to its translation. */
-const LEFT_AS_IS = new Set(['Türkçe', 'Hangi dilde oynayalım?', 'Yalnız bu bilgisayardan açılır.', 'Dil / Language', 'Online', 'Model', 'Which language shall we play in?', 'Tavernbox', 'Game Master', 'Registered tunnel connection']);
+const LEFT_AS_IS = new Set(['Türkçe', 'Hangi dilde oynayalım?', 'Yalnız bu bilgisayardan açılır.', 'Dil / Language', 'Online', 'Model', 'Which language shall we play in?', 'Tavernbox', 'Game Master', 'Registered tunnel connection', 'Available on the internet']);
 
 /** What the code says to people: the literals with Turkish letters or that begin like a sentence, and those handed to something that shows them. */
 function textsOfCode(code: string) {

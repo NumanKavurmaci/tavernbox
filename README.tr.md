@@ -181,7 +181,14 @@ yanıtı vermez: kalan bir sahneyi `--repeat 3` ile yeniden dene. Sahneler
 Paneldeki "Davet et" düğmesi bir Cloudflare Quick Tunnel açar ve her masanın davet linkini
 gösterir. Hesap ya da modem ayarı gerekmez; program ilk seferde GitHub'dan indirilir ve
 SHA-256 özeti denetlenir. Oyunun arayüzünü de sunucu verdiği için başka bir şey gerekmez.
-Tünelin adresi her açılışta değişir.
+Tünelin adresi her açılışta değişir. Cloudflare yeni adresi bazen dakikalarca, seyrek olarak yarım
+saate kadar yayımlamaz; panel linki ancak dışarıdan çalıştığını görünce verir. Olanların kaydı
+`data/gunluk/tunel.log` dosyasındadır.
+
+Beklemeden ve hep aynı adresle oynamak için paneldeki "Sabit linke geç (Tailscale)" düğmesi
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel) kullanır. Yalnız ev sahibi Tailscale'i kurup
+ücretsiz bir hesapla giriş yapar ve açılan sayfada Funnel'a bir kez izin verir; arkadaşları bir şey
+kurmaz. Funnel yalnız davet açıkken çalışır.
 
 Adresin hep aynı kalması için arayüz ayrıca Vercel'de durabilir (henüz yayımlanmadı):
 
