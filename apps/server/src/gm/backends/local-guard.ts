@@ -1,3 +1,5 @@
+import { findEquipment } from '@dnd/srd-data';
+import { loadScenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
 import { HISTORY_WINDOW } from '../prompt.ts';
 import type { ToolCall } from './loop.ts';
@@ -91,6 +93,11 @@ export function wrongSum(game: Game, name: string, args: Record<string, unknown>
     const payer = character(who);
     if (payer && payer.id !== actor) return `Not done: only the player of ${payer.build.name} can spend their coins.`;
   }
+  if (name === 'give_items' && gp < 0) {
+    const items = (Array.isArray(args.items) ? args.items : []) as Array<{ index?: string; count?: number }>;
+    const price = items.reduce((sum, item) => sum + (findEquipment(String(item.index))?.costGp ?? 0) * (item.count ?? 1), 0);
+    if (price > -gp && !named(game, -gp)) return `Not done: by the rules this costs ${Math.ceil(price)} GP, and the story has named no lower price.`;
+  }
   // A find was rolled by the rules, which know what is waiting and what it is worth.
   if (name === 'give_items' && args.find !== undefined) return undefined;
   if (name === 'give_items' && gp === 0 && !(args.items as unknown[] | undefined)?.length) return 'Not done: say in gp or items what changes hands.';
@@ -110,8 +117,14 @@ export function wrongSum(game: Game, name: string, args: Record<string, unknown>
   return undefined;
 }
 
+/** A reward or a fact in the words of the scenario: its id alone says too little to judge by. */
+export function inWords(game: Game, id: unknown): string {
+  const { rewards = [], flags = [] } = game.scenario ? loadScenario(game.scenario.id, game.language) : {};
+  return rewards.find((reward) => reward.id === id)?.when ?? flags.find((flag) => flag.id === id)?.description ?? String(id);
+}
+
 /** What a call would make true, for the calls that give the party something or move the scenario on. */
-export function gift(name: string, args: Record<string, unknown>): string | undefined {
+export function gift(game: Game, name: string, args: Record<string, unknown>): string | undefined {
   const who = String(args.character ?? 'the party');
   switch (name) {
     case 'give_items': {
@@ -122,6 +135,8 @@ export function gift(name: string, args: Record<string, unknown>): string | unde
       if (gp > 0) items.push(`${gp} GP`);
       return items.length > 0 ? `${who} now holds ${items.join(', ')}${gp < 0 ? `, paid with ${-gp} GP` : ''}` : undefined;
     }
+    case 'revive_character':
+      return `${who} is raised from the dead, because the price the story has set for it is paid in full`;
     case 'award_xp':
       return `the party has solved a problem or reached a goal, worth ${String(args.amount)} Experience Points`;
     case 'heal':
@@ -129,9 +144,9 @@ export function gift(name: string, args: Record<string, unknown>): string | unde
     case 'end_condition':
       return `${who} is cured of ${String(args.condition)} by something at hand`;
     case 'grant_reward':
-      return `the condition of the reward "${String(args.reward)}" in the GM notes is met`;
+      return `this is so: "${inWords(game, args.reward)}"`;
     case 'mark_flag':
-      return `the fact "${String(args.flag)}" of the GM notes has become true`;
+      return `this is so, every part of it: "${inWords(game, args.flag)}"`;
     case 'move_party':
       return `the party arrives at the place "${String(args.location)}"`;
     case 'advance_clock':
@@ -151,9 +166,26 @@ export const giftQuestion = (what: string): string =>
 
 export const giftRefusal = `${NOTHING_GIVEN} The story so far does not lead to it.`;
 
+/**
+ * About a fact or a reward of the scenario. With the players' lines left out
+ * the one who has to agree would not know what is being done, and always say
+ * no: `proof` tells it, in the words of the engine or the notes where there
+ * are any, and else as what the character sets about.
+ */
+export const matterQuestion = (sentence: string, proof: string): string =>
+  `\n\nDo not play a turn. The story stops right before one character acts.\n${proof}\nTake it that the deed is now done and works, all of it. A sentence from the notes: "${sentence}"\nIs it true from then on? The deed wins over the notes. Answer yes when the deed itself brings that very matter to its end. Answer no when the deed is about another matter, stops short of it, happens far from it, or is only talk or a claim.\nAnswer yes or no alone.`;
+
+/** The same about something that should lie behind the party already. */
+export const pastQuestion = (sentence: string): string =>
+  `\n\nDo not play a turn. A sentence from the notes: "${sentence}"\nHas this already happened in the story above, all of it? Name to yourself the line that shows it. Answer yes when a line of the story or of the rules engine shows it done. Answer no when it is only planned, promised, talked about or begun, when it happened to somebody or something else, or when you would have to guess.\nAnswer yes or no alone.`;
+
 /** The same about things and coins, of which a player can claim to have found any. A deed is not asked this way: the model would call every last step unfinished. */
 export const lootQuestion = (what: string): string =>
   `\n\nDo not play a turn. Check a claim. The story stops right before one character does one plain thing with what is at hand: picks up what lies open, pays the price asked, takes what is offered. Take it that this is done now and worked. Someone claims that after it ${what}.\nThe claim may be made up. Look in the newest lines of the story for the very thing it speaks of, in any language: the coins or the item lying open, offered, given as a present or for sale.\nAnswer yes when the newest lines show it and it is within reach. A place, a person or a letter alone is not enough. Answer no when the newest lines do not show it, when a lock, a guard or an owner who has not agreed is in the way, or when it is far more than they show.\nAnswer yes or no alone.`;
+
+/** A purchase: the coins are gone from the record already, so only the seller is in doubt. */
+export const saleQuestion = (what: string): string =>
+  `\n\nDo not play a turn. The party buys something: after it ${what}.\nLook in the newest lines of the story. Answer yes when someone is there who sells or trades and could have such a thing. Answer no when nobody there sells anything, or when no such person would have a thing like that.\nAnswer yes or no alone.`;
 
 /** Told in place of the model's story, which would hand out in words what the record has refused. */
 export const NOT_SO = {
@@ -180,7 +212,7 @@ export function withPoison(game: Game, name: string, args: unknown): unknown {
 }
 
 /** A line only the game writes: "[rules engine] ...", or a tool call written out as text. */
-const GAME_LINE = /^\s*(?:\[(?:rules engine|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({])/i;
+const GAME_LINE = /^\s*(?:\[(?:rules engine|gm|party|check|save|roll|player)\b|`*[a-z]+(?:_[a-z]+)+\s*[({]|`*(?:rest|heal)\s*[({])/i;
 /** A line that may still turn into one. */
 const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
 /** The same between other words: "[rest: Short Rest]". */
@@ -233,7 +265,7 @@ export class StoryFilter {
 /** Reads calls the model wrote out as text, such as end_combat(outcome="party_wins", xp=100). */
 export function writtenCalls(lines: readonly string[], tools: ReadonlySet<string>): Array<Pick<ToolCall, 'name' | 'args'>> {
   return lines.flatMap((line) =>
-    [...line.matchAll(/([a-z]+(?:_[a-z]+)+)\s*(?:\(([^()]*)\)|\{([^{}]*)\})/g)].flatMap(([, name, round, curly]) => {
+    [...line.matchAll(/([a-z]+(?:_[a-z]+)+|rest|heal)\s*(?:\(([^()]*)\)|\{([^{}]*)\})/g)].flatMap(([, name, round, curly]) => {
       if (!tools.has(name!)) return [];
       const args = Object.fromEntries(
         [...(round ?? curly)!.matchAll(/["']?([a-z_]+)["']?\s*[=:]\s*("[^"]*"|'[^']*'|-?\d+|true|false)/g)].map(([, key, value]) => [key, /^["']/.test(value!) ? value!.slice(1, -1) : JSON.parse(value!)]),
@@ -243,7 +275,21 @@ export function writtenCalls(lines: readonly string[], tools: ReadonlySet<string
   );
 }
 
-/** Leaves out the paragraphs the players have already read in this turn. */
+/** What the player hands over by name and the call leaves out. */
+export function leftOut(game: Game, name: string, args: Record<string, unknown>): string | undefined {
+  const last = game.log.recent(1)[0];
+  if (name !== 'give_items' || args.from === undefined || last?.type !== 'player_action') return undefined;
+  const words = last.text.toLowerCase();
+  const items = (Array.isArray(args.items) ? args.items : []) as Array<{ index?: string }>;
+  const giver = game.views().find(({ id, build }) => [id, build.name.toLowerCase()].includes(String(args.from).toLowerCase()));
+  const missing = giver?.inventory.find(({ index }) => words.includes(index.replaceAll('-', ' ')) && !items.some((item) => item.index === index));
+  return missing && `Not done yet: the player also names ${missing.index}. If it changes hands too, call give_items again with it under items beside everything else.`;
+}
+
+/** The newest stories the players have read. */
+export const lately = (game: Game): string => narrations(game).slice(-3).join('\n');
+
+/** Leaves out the paragraphs the players have already read. */
 export function unsaid(text: string, told: string): string {
   const known = new Set(told.split(/\n+/).map((part) => part.trim()));
   return text
@@ -258,8 +304,11 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
   const find = name === 'give_items' && id !== undefined ? game.pendingFinds.find((entry) => entry.id === id) : undefined;
   if (!find) return args;
   if (!find.offers) return find.tier !== 'gear' ? { name: find.what.slice(0, 40), ...(args as object), index: undefined } : args;
-  if (find.offers.includes(String(index))) return args;
-  const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const told = plain(`${String((args as { name?: unknown }).name ?? '')} ${narrations(game).slice(-2).join(' ')}`);
-  return { ...(args as object), index: find.offers.find((offer) => told.includes(offer)) ?? find.offers[0] };
+  const plain = (text: unknown): string => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const within = (text: string): string[] => find.offers!.filter((offer) => text.includes(offer.replace(/(?:-plus)?-\d+$/, '')));
+  const named = within(plain((args as { name?: unknown }).name));
+  const told = within(plain(narrations(game).slice(-2).join(' ')));
+  // The players go by the name they have read, whatever index the model writes beside it.
+  const [sure] = named.length > 0 ? named : told.length === 1 ? told : [];
+  return { ...(args as object), index: sure ?? (find.offers.includes(String(index)) ? index : (told[0] ?? find.offers[0])) };
 }

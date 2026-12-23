@@ -1,3 +1,4 @@
+import { proseChecks } from './prose.ts';
 import type { Check, Turn } from './table.ts';
 
 /** A number written next to a rules term: "7 hasar", "DC 15", "12 Hit Points", "AC: 14". */
@@ -18,6 +19,7 @@ export function turnChecks(turn: Turn): Check[] {
 
   add('Anlatım boş değil', turn.narration.trim() ? '' : 'Oyunculara hiç metin gitmedi');
   add('Anlatımdaki kural sayıları motordan geliyor', inventedNumbers(turn.narration, [turn.prompt, ...turn.tools.map((tool) => tool.text)].join('\n')).join('; '));
+  checks.push(...proseChecks(turn.narration, turn.prompt));
   // A d20 rolled as plain dice skips the character sheet, the DC and the player.
   add(
     'd20 zarını roll_dice ile atmadı',

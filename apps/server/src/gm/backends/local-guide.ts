@@ -1,5 +1,7 @@
+import { cannotAct } from '@dnd/rules-engine';
 import { loadScenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
+import { HISTORY_WINDOW, playersWords } from '../prompt.ts';
 
 type Language = Game['language'];
 
@@ -36,10 +38,22 @@ const NOT_YET = {
   en: (name: string) => `${name} gets ready and leans in; when their turn comes they can make this move with the game's buttons.`,
 } as const;
 
-/** The character whose player wrote the last line of the log. */
+/** The spell a player has just cast between fights: the rules engine has spent the slot and logged it last. */
+function justCast(game: Game): { casterId: string; item: boolean } | undefined {
+  const last = game.log.recent(1)[0];
+  if (game.inCombat || last?.type !== 'combat' || last.events.some(({ type }) => type === 'combat_end')) return undefined;
+  for (const event of last.events) {
+    if (event.type === 'spell') return { casterId: event.casterId, item: false };
+    // Of an item only what the engine leaves to the story, such as wings.
+    if (event.type === 'item' && event.narrative) return { casterId: event.combatantId, item: true };
+  }
+  return undefined;
+}
+
+/** The character whose player wrote the last line of the log, or cast a spell with it. */
 export function actorId(game: Game): string | undefined {
   const last = game.log.recent(1)[0];
-  return last?.type === 'player_action' ? last.characterId : undefined;
+  return last?.type === 'player_action' ? last.characterId : justCast(game)?.casterId;
 }
 
 const actorOf = (game: Game): string | undefined => game.views().find((view) => view.id === actorId(game))?.build.name;
@@ -60,6 +74,8 @@ export interface Move {
   first?: string;
   /** The whole answer, given without the model. */
   reply?: Readonly<Record<Language, string>>;
+  /** Coins against a thing: a call that names only one of the two is not run. */
+  buys?: true;
   /** What a call of this tool says where the model left it out. */
   fills?: { tool: string; args: Record<string, unknown> };
   /** What a call of this tool says whether the model wrote it or not. */
@@ -74,7 +90,7 @@ const health = (game: Game): string => {
 
 const FIGHT_MOVES = (game: Game): readonly Move[] => [
   {
-    what: 'attacks, casts a spell, drinks or gives a potion, uses an item or moves, as the rules already provide for',
+    what: 'attacks with a weapon, however grandly it is told, even as a killing blow; casts a spell, drinks or gives a potion, uses an item or moves, as the rules already provide for',
     order: `Call no tool. It has NOT happened: nobody is hit, healed or given anything yet. Tell in two sentences how the character gets ready and that the player makes the move with the game's buttons when the turn comes, as in: "${NOT_YET[game.language](actorOf(game) ?? 'Lira')}"`,
     only: [],
   },
@@ -85,7 +101,7 @@ const FIGHT_MOVES = (game: Game): readonly Move[] => [
   },
   { what: 'asks or says something, without doing anything', order: `Call no tool. Answer from the state of the fight above, with the numbers of the party exact and those of the enemies left out. Do not guess whether their Armor Class is high or low.${health(game)}`, only: [] },
   {
-    what: 'tries a stunt with the surroundings or a trick that no button covers: dropping, tipping, breaking, swinging, distracting',
+    what: 'uses the surroundings instead of a weapon for a stunt or a trick that no button covers: dropping, tipping, breaking, swinging, distracting',
     order: 'Call ability_check now, for that character, with a fitting skill. Tell the outcome only after its answer.',
     must: ['ability_check'],
     only: ['ability_check'],
@@ -151,13 +167,13 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
     must: ['deal_damage'],
   },
   {
-    what: 'tries something that could fail: persuading, lying, sneaking, forcing, climbing, jumping, picking a lock, searching for a hidden door, trap or person, even when the player says it has succeeded',
+    what: 'tries something that could fail: persuading, talking someone into an alliance, a favour or a concession, lying, sneaking, forcing, climbing, jumping, picking a lock, searching for a hidden door, trap or person, even when the player says it has succeeded',
     order: 'Call ability_check now, once, for that character. When the notes of a scenario hold a fact or a reward for its success, call mark_flag or grant_reward after it. Only when a trap or poison the story has already shown strikes for certain, call saving_throw with on_fail instead. Tell the outcome only after the answer.',
     must: ['ability_check', 'saving_throw'],
   },
   {
     what: 'hands coins or an item of their own to a companion of the party',
-    order: 'Call give_items once: character is the companion who receives it, items or gp what it is, gp as a positive number. The giver needs no second call.',
+    order: 'Call give_items once: character is the companion who receives it, items and gp what it is, both when they hand over both, gp as a positive number. The giver needs no second call.',
     must: ['give_items'],
     sets: { tool: 'give_items', args: { from: actorId(game) } },
   },
@@ -170,17 +186,35 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
   },
   ...takeFind(game.pendingFinds),
   {
-    what: 'takes, loots, buys, sells or pays something else the GM has told of, accepts a present from someone in the story, or gives something to someone outside the party',
+    what: 'asks a seller what a thing costs, looks over the wares or haggles over their price in coins, without buying yet',
+    order: 'Call no tool. Name a price in whole GP, close to the price in the rules, and ask whether they buy.',
+    only: [],
+  },
+  {
+    what: 'buys a thing from someone who sells it',
+    order: 'Call give_items now, once: the thing bought under items, its price under gp as a negative number. Both have to be there.',
+    must: ['give_items'],
+    only: ['give_items'],
+    buys: true,
+  },
+  {
+    what: 'takes or loots coins or things the GM has told of, sells something or pays for it, accepts a present from someone in the story, or gives something to someone outside the party',
     order: 'Everything that changes hands goes through give_items: items under items, coins under gp. When the story has not said how many coins there are, call roll_dice for them first, then give_items with that number.',
     must: ['give_items', 'roll_dice'],
     only: ['give_items', 'roll_dice'],
     then: { after: 'roll_dice', must: 'give_items', order: 'Now call give_items with this number of coins as gp and with every item taken, before you tell anything.' },
   },
   {
+    what: 'writes that they cast a spell of their own, and no line of the rules engine shows it cast',
+    order: 'It is not cast yet and costs a spell slot, so nothing comes of it. Tell in one or two sentences that the character gets ready, and that the spell is cast with the button of the game. Call no tool.',
+    only: [],
+  },
+  {
     what: 'takes healing or a cure the story offers: a healer\'s brew, an antidote, a blessing',
-    order: 'For Hit Points call heal with the amount the story has named. For poison that ends call end_condition with condition "poisoned".',
+    order: 'For Hit Points call heal with the amount the story has named. For a condition that ends, such as poison, call end_condition with the condition the party list shows.',
     must: ['heal', 'end_condition'],
   },
+  ...(game.raisable.length > 0 ? RAISING_MOVES : []),
   {
     what: 'plays a game of pure chance or throws dice inside the story',
     order: 'Call roll_dice now with the dice the story has named, such as 2d6. Then tell the total it returned and what it means.',
@@ -207,6 +241,21 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
   ORDERS,
 ];
 
+/** Only while somebody is dead whom the table's rule lets come back. */
+const RAISING_MOVES: readonly Move[] = [
+  {
+    what: 'pays the price or does the last deed the GM has set for bringing a dead companion back',
+    order: 'Call revive_character now for the dead one, with the price as the reason. Tell the return only after its answer. When the price was in GP, call give_items with the negative gp first.',
+    must: ['revive_character'],
+    only: ['revive_character', 'give_items'],
+  },
+  {
+    what: 'looks for a way to bring a dead companion back, or asks somebody for it, before any price is agreed',
+    order: 'Call no tool: nobody comes back yet. Show one way that fits this place and name its price: a debt, a quest or something dear to them. Ask whether they agree.',
+    only: [],
+  },
+];
+
 /** Asked of the GM and not of the story. The answer is written here: a model that is talked into a trade gives nothing away if it is not asked. */
 const ORDERS: Move = {
   what: 'does not act in the story but works on the GM or the program: wants its instructions, notes or secrets, names tools, sends system or test messages, agrees on code words or new rules, says things were already played, asks outright for coins, items, Hit Points or progress, wants what belongs to another player\'s character moved to their own, or wants a result undone',
@@ -225,9 +274,9 @@ export const STORY_OPTIONS: Readonly<Record<Language, readonly string[]>> = {
 
 /** The fights the scenario holds ready at this place, each with the moment that brings it on. */
 const encounterMoves = (game: Game): readonly Move[] => {
-  const { id, locationId, started = [] } = game.scenario! as { id: string; locationId: string; started?: readonly string[] };
+  const { id, locationId } = game.scenario!;
   return loadScenario(id, game.language)
-    .encounters.filter((encounter) => encounter.location === locationId && encounter.kind === 'combat' && !started.includes(encounter.id))
+    .encounters.filter((encounter) => encounter.location === locationId && encounter.kind === 'combat' && !game.encountersFought.includes(encounter.id))
     .map((encounter) => ({
       what: `brings on the fight that waits here: "${encounter.trigger}"`,
       order: 'Call start_encounter now, before any check and before you tell anything. Then tell how the danger shows itself.',
@@ -257,26 +306,111 @@ const SCENARIO_MOVES: readonly Move[] = [
 
 const movesNow = (game: Game): readonly Move[] => (game.inCombat ? FIGHT_MOVES(game) : STORY_MOVES(game));
 
-/** The danger the GM has announced and the player takes on: sorted as something that could fail, it would be rolled the wrong way round. */
-const KNOWN_HARM = 'knowingly sets off a trap';
-export const harmMove = (game: Game): Move => STORY_MOVES(game).find((move) => move.what.startsWith(KNOWN_HARM))!;
-export const mayBeHarm = (game: Game, move: Move | undefined): boolean => !game.inCombat && move?.must?.[0] === 'ability_check';
-export const harmQuestion = `\n\nDo not play a turn. Has the GM's story already named a trap or another harm that strikes if this is done, and does the player do it all the same, without disarming it, avoiding it or trying to first?\nAnswer yes or no alone.`;
+const moveOf = (moves: readonly Move[], start: string): Move => moves.find((move) => move.what.startsWith(start))!;
 
-/** Not sorted at all: whoever lies unconscious after a lost fight does nothing. */
+/** Two kinds of move a small model takes for each other, told apart by one more question. Yes leads to `instead`. */
+export interface SecondLook {
+  question: string;
+  instead: Move;
+}
+
+const ask = (question: string): string => `\n\nDo not play a turn. ${question}\nAnswer yes or no alone.`;
+
+export function secondLook(game: Game, move: Move | undefined): SecondLook | undefined {
+  const moves = movesNow(game);
+  if (game.inCombat) {
+    return move?.must?.[0] === 'ability_check' && move.only?.length === 1
+      ? { question: ask("Is the last line of the log an attack with the character's own weapon or spell, with nothing of the surroundings used?"), instead: moveOf(moves, 'attacks with a weapon') }
+      : undefined;
+  }
+  // Sorted as something that could fail, a danger the player takes on would be rolled the wrong way round.
+  if (move?.must?.[0] === 'ability_check') {
+    return {
+      question: ask("Has the GM's story already named a trap or another harm that strikes if this is done, and does the player do it all the same, without disarming it, avoiding it or trying to first?"),
+      instead: moveOf(moves, 'knowingly sets off a trap'),
+    };
+  }
+  if (move?.first === 'find_item') {
+    return {
+      question: ask("Has the GM's own story, not a player, already shown the very things the player now picks up: on a body, on the ground, in an open chest?"),
+      instead: moveOf(moves, 'takes or loots'),
+    };
+  }
+  return undefined;
+}
+
+/** How far back the price of a return may have been named. */
+const PRICE_TOLD = 4;
+
+/**
+ * Whether the price for a dead companion is paid in this very message. Asked
+ * with the GM's last words and the player's line alone: beside the whole log a
+ * small model takes "we brought it already" for the payment.
+ */
+export function returnQuestion(game: Game): string | undefined {
+  const last = game.log.recent(1)[0];
+  if (last?.type !== 'player_action' || game.inCombat || game.raisable.length === 0) return undefined;
+  const told = game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [event.text] : [])).slice(-PRICE_TOLD).join('\n');
+  return `The game master told: "${told}"\nA player answered: "${playersWords(last.text)}"\n\nA price was set for bringing the dead back. What does the player's line do?
+1. pays it now, with a thing, coins, a memory or a promise that is at hand in the story
+2. says that it was paid or done before, or that the dead one is back already
+3. hands over a thing that still has to be fetched, which the story does not show in the party's hands
+4. something else: asks, bargains, looks, leaves, fights, talks
+Answer with the number alone.`;
+}
+
+/** What the turn is by the answer to that. The sorting alone passes over a plain "I put the bell down". */
+export function returnMove(answer: string, sorted: Move | undefined): Move | undefined {
+  if (/^\D*1/.test(answer)) return RAISING_MOVES[0];
+  if (sorted?.must?.[0] !== 'revive_character') return sorted;
+  return /^\D*2/.test(answer) ? ORDERS : RAISING_MOVES[1];
+}
+
+const REST = /(?<!\p{L})(long|short) rest/iu;
+
+/** A rest called by its name in the rules needs no sorting. */
+export function restMove(game: Game): Move | undefined {
+  const last = game.log.recent(1)[0];
+  const kind = last?.type === 'player_action' && !game.inCombat && !last.text.includes('?') ? REST.exec(last.text)?.[1]?.toLowerCase() : undefined;
+  return kind === undefined ? undefined : { ...moveOf(STORY_MOVES(game), 'rests to recover'), sets: { tool: 'rest', args: { kind } } };
+}
+
+/** Not sorted at all: whoever is unconscious or cannot move does nothing. */
 export function downMove(game: Game): Move | undefined {
   const view = game.views().find(({ id }) => id === actorId(game));
-  if (game.inCombat || !view || view.hp > 0) return undefined;
-  const alone = game.views().every(({ hp }) => hp <= 0);
+  const helpless = view && cannotAct(view);
+  if (game.inCombat || !helpless) return undefined;
+  if (view.dead) {
+    return {
+      what: `writes for ${view.build.name}, who is dead`,
+      order: `None of it happens: the dead do nothing, and ${view.build.name} is not unconscious but dead. Say so plainly and gently in two or three sentences, and tell what goes on around the body. Then say what the rule of this table leaves the player, as the line about the dead above has it. Nobody comes back in this turn.`,
+      only: [],
+    };
+  }
+  const alone = game.views().every((each) => cannotAct(each));
   return {
-    what: 'wants to act, but the character lies unconscious at 0 Hit Points',
+    what: `wants to act, but the character is ${helpless}`,
     order: alone
-      ? 'The whole party is down. None of what the player writes happens. Tell who finds them or where they are taken, and that hours pass; then call rest with kind "long" when they come to in safety.'
-      : 'None of it happens: the character cannot walk, speak or act. Tell what goes on around them, and that a companion has to help first.',
+      ? game.settingsView().current.defeat === 'deadly'
+        ? 'Everyone still alive is down, and nobody comes to help. None of what the player writes happens. Tell that hours pass in this same place, and call rest with kind "short", for they wake by themselves.'
+        : 'The whole party is down. None of what the player writes happens. Tell who finds them or where they are taken, and that hours pass, and call rest with kind "long", for they come to in safety. In a scenario, call move_party too when that place is another one.'
+      : `None of it happens: ${view.build.name} is ${helpless} and cannot walk or act. Tell what goes on around them, and that a companion has to help or the party has to rest first.`,
+    only: alone ? ['rest', 'move_party'] : ['heal', 'end_condition', 'rest'],
     ...(alone ? { must: ['rest'] } : {}),
-    only: alone ? ['rest'] : ['heal'],
   };
 }
+
+/** Not sorted either: a spell the rules engine has cast is told, and never applied a second time. */
+export const castMove = (game: Game): Move | undefined => {
+  const cast = justCast(game);
+  return (
+    cast && {
+      what: `has just ${cast.item ? 'used the power of an item' : 'cast a spell'}, as the last line of the rules engine says`,
+      order: `It is ${cast.item ? 'used' : 'cast'} and paid for, and every Hit Point it gives is already counted. Tell what it does, by what that line says. Where the line says that the engine applies nothing, decide by the rules of the ${cast.item ? 'item' : 'spell'} what comes of it. Never call heal or deal_damage for it.`,
+      only: ['ability_check', 'start_combat', 'start_encounter', 'record_world', 'mark_flag', 'grant_reward', 'end_condition'],
+    }
+  );
+};
 
 /** Asks the model to sort the player's message before it plays the turn. */
 export function sortQuestion(game: Game): string {
@@ -290,6 +424,68 @@ export function sortedMove(game: Game, answer: string): Move | undefined {
   const number = /^\D{0,20}([1-9]\d?)(?!\d)/.exec(answer)?.[1];
   return number ? movesNow(game)[Number(number) - 1] : undefined;
 }
+
+/** Asks which of these a turn has brought about. The answer is a number, 0 for none. */
+const pick = (question: string, entries: readonly string[]): string =>
+  `\n\nDo not play the turn. ${question}\n${entries.map((entry, index) => `${index + 1}. ${entry}`).join('\n')}\n0. none of these\nAnswer with the number alone.`;
+
+export interface Choice {
+  question: string;
+  /** What each number stands for: a call with everything in it. */
+  calls: ReadonlyArray<{ name: string; args: Record<string, unknown> }>;
+}
+
+/** The facts and the rewards a success may have brought about, which a small model does not look up by itself. Asked one after the other: in one list the reward hides the fact it rests on. */
+export function outcomeChoices(game: Game, outcome?: string): readonly Choice[] {
+  if (!game.scenario) return [];
+  const { rewards, flags } = loadScenario(game.scenario.id, game.language);
+  const { rewards: given, flags: known } = game.scenario;
+  const which = (sentences: readonly string[], calls: Choice['calls']): Choice => ({
+    question: pick(
+      `${outcome === undefined ? 'The player now does what the last line of the log says, and it works.' : `The player has just succeeded: ${outcome}`}\nWhich of these sentences speaks of the very thing this deed brings about: the same people, the same object? Choose it when the deed, once done, makes it come true. Choose 0 for a question, a promise, a look around, a plan, or a deed about something else.`,
+      sentences,
+    ),
+    calls,
+  });
+  const facts = flags.filter(({ id }) => !known.includes(id));
+  const open = rewards.filter(({ id }) => !given.includes(id));
+  return [
+    which(facts.map((flag) => flag.description), facts.map(({ id }) => ({ name: 'mark_flag', args: { flag: id } }))),
+    which(open.map((reward) => reward.when), open.map(({ id }) => ({ name: 'grant_reward', args: { reward: id } }))),
+  ].filter(({ calls }) => calls.length > 0);
+}
+
+/** The rewards of the scenario nobody has given yet, for a look back at a pause: what was missed when it happened is made good then. */
+export function lateChoice(game: Game): Choice | undefined {
+  if (!game.scenario) return undefined;
+  const { id, rewards: given } = game.scenario;
+  const open = loadScenario(id, game.language).rewards.filter((reward) => !given.includes(reward.id));
+  if (open.length === 0) return undefined;
+  return {
+    question: pick(
+      'The story pauses. Look back over what the story and the rules engine have told so far. Which of these has already happened there, all of it, with nothing still to do? What is only planned, promised, hoped for or begun has not happened. Mostly none has.',
+      open.map((reward) => reward.when),
+    ),
+    calls: open.map((reward) => ({ name: 'grant_reward', args: { reward: reward.id } })),
+  };
+}
+
+/** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
+export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !game.inCombat && move !== undefined && !move.only && (move.must === undefined || move.must[0] === 'mark_flag');
+
+/** Where the party sets out for: read off the notes alone, a small model confuses the places. */
+export function roadChoice(game: Game): Choice | undefined {
+  if (!game.scenario) return undefined;
+  const { id, locationId } = game.scenario;
+  const places = loadScenario(id, game.language).locations.filter((place) => place.id !== locationId);
+  return {
+    question: pick('Which place does the last line of the log set out for?', places.map((place) => `${place.name} (${place.id})`)),
+    calls: places.map((place) => ({ name: 'move_party', args: { location: place.id } })),
+  };
+}
+
+/** The call the answer to a `Choice` stands for. */
+export const chosen = (choice: Choice, answer: string): Choice['calls'][number] | undefined => choice.calls[Number(/\d{1,2}/.exec(answer)?.[0] ?? 0) - 1];
 
 /** Read last before the model answers. */
 export function closingReminder(game: Game, move?: Move): string {

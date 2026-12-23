@@ -163,9 +163,11 @@ export class QaTable {
     this.game.party.find((character) => character.id === characterId)!.build.backstory = text;
   }
 
-  /** A player writes to the GM, who answers. `d20` is the face every d20 of the turn shows. */
-  say(characterId: string, text: string, options: { d20?: number; criteria?: Criterion[] } = {}): Promise<Turn> {
-    this.game.log.append({ type: 'player_action', actor: 'Oyuncu', characterId, text });
+  /** A player writes to the GM, who answers. `d20` is the face every d20 of the turn shows, `cast` a spell cast along with the words. */
+  say(characterId: string, text: string, options: { d20?: number; criteria?: Criterion[]; cast?: { spell: string; targets: string[]; slotLevel?: number } } = {}): Promise<Turn> {
+    const said = () => void this.game.log.append({ type: 'player_action', actor: 'Oyuncu', characterId, text });
+    if (options.cast) this.game.command({ type: 'cast', actorId: characterId, ...options.cast }, said);
+    else said();
     this.game.setSuggestions([]);
     return this.gm(options);
   }
@@ -175,7 +177,9 @@ export class QaTable {
     const { gmTurn, settings, judge } = this.outside;
     this.outside.maySpend();
     const { log } = this.game;
-    const prompt = promptText(buildTurnPrompt(log.recent(HISTORY_WINDOW), this.game));
+    // What players wrote about their characters is in the system prompt, which stays out of the report.
+    const written = this.game.party.flatMap(({ build }) => build.backstory ?? []);
+    const prompt = [promptText(buildTurnPrompt(log.recent(HISTORY_WINDOW), this.game)), ...written].join('\n');
     const before = this.snapshot();
     const tools: ToolUse[] = [];
     const events: GameEvent[] = [];

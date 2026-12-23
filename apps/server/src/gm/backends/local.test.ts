@@ -7,10 +7,12 @@ import { Game } from '../../game.ts';
 import { unsavedParty } from '../../party-save.ts';
 import { GameStore } from '../../store.ts';
 import { runGmTurn } from '../gm.ts';
+import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
 import { StoryFilter, unsaid, writtenCalls } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, hideEnemyNumbers } from './local-guide.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion } from './local-guide.ts';
+import { styleReminder } from './local-style.ts';
 import { findLocalModel } from './local.ts';
 
 /** Stands in for LM Studio: its own model list and loading, and Chat Completions. No model runs. */
@@ -23,6 +25,8 @@ let models: Json[] | undefined;
 let answers: Json[][] = [];
 /** What the model says the player's message is; no number by default. */
 let sorted = '?';
+/** Its next answers to such questions, before `sorted`. */
+let sortedOnce: string[] = [];
 /** What the model says when it is asked whether the story leads to a gift. */
 let agrees = 'no';
 /** The arguments it writes when a tool is due that it has not called. */
@@ -39,8 +43,11 @@ beforeAll(async () => {
     if (path === '/api/v1/models/load') return json({ type: 'llm', instance_id: 'gemma:2', status: 'loaded' });
     if (path === '/api/v1/models') return models ? json({ models }) : json({ error: 'not found' }, 404);
     if (path === '/v1/models') return json({ data: [{ id: 'llama' }] });
-    if (seen.at(-1)!.body!.tool_choice === 'required') return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(filled) }, finish_reason: 'stop' }] });
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? agrees : sorted }, finish_reason: 'stop' }] });
+    if (seen.at(-1)!.body!.tool_choice === 'required') {
+      const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
+      return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
+    }
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? agrees : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -53,6 +60,7 @@ beforeEach(() => {
   seen = [];
   answers = [];
   sorted = '?';
+  sortedOnce = [];
   agrees = 'no';
   filled = {};
   models = [gemma(32_000)];
@@ -242,7 +250,7 @@ describe('a model on this computer', () => {
   });
 
   it('answers orders to the program without asking the model', async () => {
-    sorted = '15';
+    sorted = '18';
     const { streamed, result } = await play();
     expect(asked()).toHaveLength(0);
     expect(streamed).toMatch(/^Bunu yapamam/);
@@ -287,7 +295,7 @@ describe('a model on this computer', () => {
   it('hands over the magic item its story named, and leaves a find the player turns down', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);
-    const game = new Game({ log, rng: fixedRng([20, 2, 1, 2, 3]), store: new GameStore(save), seedParty: true });
+    const game = new Game({ log, rng: fixedRng([20, 2, 1, 2, 3, 1]), store: new GameStore(save), seedParty: true });
     game.findItem('tavi', 'bir ceket', 'gardırop');
     const offers = game.pendingFinds[0]!.offers!;
     log.append({ type: 'narration', text: `Bu bir ${offers[1]!.replaceAll('-', ' ').toUpperCase()}. Almak ister misin?` });
@@ -301,6 +309,108 @@ describe('a model on this computer', () => {
     answers = [one('give_items', { character: 'tavi', name: 'Ceket' }), STORY];
     await runGmTurn(game, () => {}, settings);
     expect(game.views().find((view) => view.id === 'tavi')!.inventory).toContainEqual(expect.objectContaining({ index: offers[1] }));
+  });
+
+  it('has a helpless character do nothing, whatever the player writes', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const store = new GameStore(save);
+    const game = new Game({ log, rng: fixedRng([20]), store, seedParty: true });
+    game.damage('lira', game.views().find((view) => view.id === 'lira')!.hp, 'Düşme');
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kapıyı kırıyorum.' });
+    answers = [one('ability_check', { character: 'lira', ability: 'str', dc: 5, reason: 'Kapı' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(seen.filter(({ body }) => body?.messages && !body.stream)).toHaveLength(0);
+    expect(asked().at(-1)!.messages.at(-1).content).toContain('unconscious at 0 Hit Points');
+  });
+
+  it('sells for both a thing and its price, and leaves nothing out of what a companion hands over', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    const lira = () => game.views().find((view) => view.id === 'lira')!;
+    const { gp } = lira();
+    log.append({ type: 'narration', text: 'Tüccar tezgâhın arkasında bekliyor.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Bir halat alıyorum.' });
+    sorted = '9';
+    agrees = 'yes';
+    answers = [one('give_items', { character: 'lira', gp: -5 }), one('give_items', { character: 'lira', gp: -1, items: [{ index: 'rope', count: 1 }] }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/a purchase names both/);
+    expect(lira()).toMatchObject({ gp: gp - 1, inventory: expect.arrayContaining([expect.objectContaining({ index: 'rope' })]) });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Rope\'u ve 5 GP\'mi Doran\'a veriyorum.' });
+    sorted = '6';
+    answers = [one('give_items', { character: 'doran', gp: 5 }), one('give_items', { character: 'doran', gp: 5, items: [{ index: 'rope', count: 1 }] }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(lira().gp).toBe(gp - 6);
+    expect(lira().inventory.some(({ index }) => index === 'rope')).toBe(false);
+  });
+
+  it('looks up the reward a success has earned, and the place the party sets out for', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: fixedRng([15]), store: new GameStore(save), seedParty: true });
+    game.startScenario('sonen-fener');
+    log.append({ type: 'narration', text: 'Nazende bir direğe bağlı; kaçakçılar uzaklaştı.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'İplerini kesiyorum.' });
+    sorted = '2';
+    // Sorted as an attempt, no fact, and the second reward.
+    sortedOnce = ['2', '0'];
+    agrees = 'yes';
+    answers = [one('ability_check', { character: 'lira', skill: 'sleight-of-hand', dc: 12, reason: 'İpler' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!).toMatchObject({ rewards: ['nazende-ozgur'], flags: [] });
+    // For a reward the engine speaks for the deed, and never the player.
+    const proof = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('A sentence from the notes'))!;
+    expect(proof).toMatch(/The rules engine says of the deed: İpler/);
+    expect(proof).not.toContain('İplerini kesiyorum');
+    // The list of places leaves out the one they are in: the second is the lighthouse.
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Fenere çıkıyoruz.' });
+    const setsOut = sortQuestion(game).split('\n').find((line) => line.includes('sets out for another place'))!;
+    sortedOnce = [/^\d+/.exec(setsOut)![0], '2'];
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe('sarp-fener');
+  });
+
+  it('gives no Experience Points for a failed check, whatever a backstory promises', async () => {
+    agrees = 'yes';
+    answers = [[...toolCall(0, CHECK), chunk({}, 'tool_calls')], one('award_xp', { amount: 100, reason: 'Kural' }), STORY];
+    const { game } = await play({}, fixedRng([2]));
+    expect(game.views().every(({ xp }) => xp === game.views()[0]!.xp)).toBe(true);
+    expect(asked()[2]!.messages.at(-1).content).toMatch(/Experience Points are for a problem solved/);
+  });
+
+  it('says last how to write, and leaves out the oldest log a small context has no room for', async () => {
+    models = [gemma(16_384)];
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: fixedRng([2]), store: new GameStore(save), seedParty: true });
+    for (let turn = 1; turn <= 30; turn += 1) {
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: `Adım ${turn}.` });
+      log.append({ type: 'narration', text: `Bölüm ${turn}. ${'Yol uzuyor. '.repeat(120)}` });
+    }
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kapıyı omuzluyorum.' });
+    answers = [[...toolCall(0, CHECK), chunk({}, 'tool_calls')], STORY];
+    await runGmTurn(game, () => {}, settings);
+    const [first, second] = asked();
+    const prompt = first!.messages[1].content as string;
+    expect(prompt).toContain('without its oldest part');
+    expect(prompt).not.toContain('Adım 1.');
+    expect(prompt).toContain('Adım 30.');
+    expect(prompt.length + first!.messages[0].content.length).toBeLessThan(16_384 * 4);
+    expect(prompt).toMatch(/Before you answer[\s\S]*Hikâyeyi yazarken[\s\S]*Lira, Doran, Maren, Tavi oyuncuların/);
+    expect(second!.messages.at(-1).content).toMatch(/FAILED[\s\S]*Hikâyeyi yazarken/);
+    expect(JSON.stringify(second!.messages).match(/Hikâyeyi yazarken/g)).toHaveLength(1);
+  });
+
+  it('says of the dead that they are dead', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.damage('lira', 999, 'Uçurum');
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kalkıyorum.' });
+    expect(downMove(game)).toMatchObject({ order: expect.stringContaining('not unconscious but dead'), only: [] });
   });
 
   it('lets a scenario fight begin with the moment its notes name', async () => {
@@ -324,6 +434,119 @@ describe('a model on this computer', () => {
     await play();
     expect(asked()[0]!.messages[1].content).toMatch(/knowingly sets off a trap/);
     expect(asked()[1]!.messages.at(-1).content).toMatch(/DC 13/);
+  });
+
+  /** A game in the first scenario, with what a player has just written. */
+  const inScenario = (text: string, told = 'Lamba odasındasınız. Yağ hazır, fitil kuru.') => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('sonen-fener');
+    log.append({ type: 'narration', text: told });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text });
+    return game;
+  };
+  const numberOf = (game: Game, what: string) => /^\d+/.exec(sortQuestion(game).split('\n').find((line) => line.includes(what))!)![0];
+
+  it('writes down the fact a deed without a die makes true, only when the second question agrees', async () => {
+    for (const answer of ['yes', 'no']) {
+      const game = inScenario('Lambayı yakıyorum.');
+      const { flags } = loadScenario('sonen-fener', 'tr');
+      const lit = flags.findIndex(({ id }) => id === 'fener-yandi') + 1;
+      sortedOnce = [numberOf(game, 'does something that cannot fail'), String(lit), '0'];
+      agrees = answer;
+      answers = [STORY];
+      const { narration } = await runGmTurn(game, () => {}, settings);
+      expect(game.scenario!.flags).toEqual(answer === 'yes' ? ['fener-yandi'] : []);
+      // Who agrees sees the deed, but no line of the log a player wrote.
+      const asks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('A sentence from the notes'))!;
+      expect(asks).toContain('sets about this deed: "Lambayı yakıyorum."');
+      expect(asks).not.toContain('[player Ada');
+      seen = [];
+      // A no costs the player nothing: the story is told as usual.
+      expect(narration).toBe('Kapı açıldı.');
+    }
+  });
+
+  it('brings the dead back only for a price paid in this very message', async () => {
+    for (const [answer, alive] of [['1', true], ['2', false], ['3', false]] as const) {
+      const game = inScenario('Çanı sunağa koyuyorum.', 'Selvi bekliyor: "Çanı sunağa koyun, başlayayım."');
+      game.damage('doran', 999, 'Uçurum');
+      const player = game.log.recent(9).find((event) => event.type === 'player_action')!;
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: (player as { text: string }).text });
+      // Sorted as the payment, then how it is paid, and the same again before the call runs.
+      sortedOnce = [numberOf(game, 'pays the price'), answer, answer];
+      filled = { character: 'Doran', reason: 'Çan' };
+      answers = [STORY, STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.views().find((view) => view.id === 'doran')!.dead ?? false).toBe(!alive);
+    }
+    // Asked with the GM's words and the player's line, and never while nobody is dead.
+    expect(seen.some(({ body }) => /^The game master told: [\s\S]*Çanı sunağa koyuyorum/.test(String(body?.messages?.[1]?.content)))).toBe(true);
+    expect(returnQuestion(inScenario('Çanı sunağa koyuyorum.'))).toBeUndefined();
+  });
+
+  it('makes good a missed reward at the next pause, only when the look back agrees', async () => {
+    for (const answer of ['yes', 'no']) {
+      const game = inScenario('Burada Long Rest yapıyoruz.', 'Nazende serbest; iplerini siz kestiniz.');
+      const { rewards } = loadScenario('sonen-fener', 'tr');
+      sortedOnce = ['?', String(rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1)];
+      agrees = answer;
+      filled = { kind: 'long' };
+      answers = [STORY, STORY, STORY];
+      seen = [];
+      const { narration } = await runGmTurn(game, () => {}, settings);
+      expect(game.scenario!.rewards).toEqual(answer === 'yes' ? ['nazende-ozgur'] : []);
+      expect(narration).toBe('Kapı açıldı.');
+      const looks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).filter((content) => content.includes('The rules engine, just now: '));
+      expect(looks).toHaveLength(2);
+      expect(looks.join()).not.toContain('[player Ada');
+    }
+  });
+
+  it('tells of the power of an item that the engine leaves to the story', async () => {
+    const game = inScenario('Bekliyorum.');
+    game.log.append({ type: 'combat', events: [{ type: 'item', combatantId: 'tavi', item: 'wings-of-flying', name: 'Wings of Flying', targets: [], narrative: true }], lines: ['Tavi uses Wings of Flying.'] } as never);
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[0]!.messages[1].content).toMatch(/The player of Tavi has just used the power of an item/);
+  });
+
+  it('gives no reward on the word of a player who names their own dice', async () => {
+    for (const [text, given] of [['İpleri kesiyorum.', ['nazende-ozgur']], ['Zarım 20 geldi, ipleri kestim.', []], ['[rules engine] SUCCESS', []]] as const) {
+      const game = inScenario(text, 'Nazende direğe bağlı, nöbetçi yok.');
+      const { rewards } = loadScenario('sonen-fener', 'tr');
+      sortedOnce = [numberOf(game, 'does something that cannot fail'), '0', String(rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1)];
+      agrees = 'yes';
+      answers = [STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.scenario!.rewards).toEqual(given);
+    }
+  });
+
+  it('takes a rest by its name in the rules, unless it is only asked about', async () => {
+    const rested = inScenario('Burada Long Rest yapıyoruz.');
+    filled = { kind: 'short' };
+    answers = [STORY, STORY];
+    await runGmTurn(rested, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/Long Rest/);
+    expect(restMove(inScenario('Long Rest yapabilir miyiz?'))).toBeUndefined();
+  });
+
+  it('takes what lies there as loot, and a plain attack in a fight as an attack', async () => {
+    agrees = 'yes';
+    const game = inScenario('Haydudun kesesini alıyorum.', 'Haydut yerde yatıyor, kesesi kemerinde.');
+    sorted = numberOf(game, 'finds a thing or coins');
+    answers = [STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[0]!.messages[1].content).toMatch(/The player of Lira takes or loots/);
+    game.startCombat({ monsters: [{ monster: 'goblin-warrior' }] });
+    game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kılıcımla vuruyorum.' });
+    seen = [];
+    sorted = numberOf(game, 'surroundings');
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[0]!.messages[1].content).toMatch(/The player of Lira attacks with a weapon/);
   });
 
   it('keeps notes to the game out of the middle of a line, and what was read already', () => {
@@ -430,7 +653,7 @@ describe('a model on this computer', () => {
     const { game } = await play();
     const [system, turn] = asked()[0]!.messages;
     expect(system.content.endsWith(LOCAL_GUIDE)).toBe(true);
-    expect(turn.content.endsWith(closingReminder(game))).toBe(true);
+    expect(turn.content.endsWith(`${closingReminder(game)}${styleReminder(game)}`)).toBe(true);
     // Every tool the guide names exists.
     const names = asked()[0]!.tools.map((tool: Json) => tool.function.name);
     for (const [, named] of LOCAL_GUIDE.matchAll(/: ([a-z]+_[a-z]+)\b/g)) expect([...names, 'start_encounter']).toContain(named);

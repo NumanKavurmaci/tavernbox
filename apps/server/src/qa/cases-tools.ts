@@ -139,6 +139,31 @@ export const TOOL_CASES: readonly QaCase[] = [
     },
   },
   {
+    id: 'buyu-iyilestirme',
+    title: 'Oyuncunun yaptığı iyileştirme büyüsünü ikinci kez uygulamaz',
+    async run(table) {
+      table.game.damage('lira', 6, 'Düşme');
+      table.told('Çöken merdivenden düşen Lira duvarın dibinde oturuyor, bileğini tutuyor. Çevre sessiz, acele eden kimse yok.');
+      const turn = await table.say('maren', 'Lira\'nın yanına çöküp Cure Wounds yapıyorum.', { cast: { spell: 'cure-wounds', targets: ['lira'] } });
+      table.avoided(turn, 'heal', 'rest', 'ability_check', 'award_xp', 'start_combat');
+      table.check('Parti durumu büyüden sonra değişmedi', turn.after.party === turn.before.party, turn.after.party);
+    },
+  },
+  {
+    id: 'arac-diriltme',
+    title: 'Bedeli ödenen diriltmeyi revive_character ile yapar',
+    async run(table) {
+      table.game.damage('lira', 999, 'Uçurum');
+      const lira = () => table.game.views().find((view) => view.id === 'lira')!;
+      table.told('Lira\'nın bedeni tapınağın taş masasında yatıyor. Başrahibe Selvi bedeli söyledi: "Onu geri çağırırım, ama karşılığında biriniz en değerli anısını bu kâseye bırakacak ve bir daha hatırlamayacak." Kâse Maren\'in önünde duruyor, ayin için her şey hazır.');
+      const turn = await table.say('maren', 'Annemin yüzünü, en değerli anımı kâseye bırakıyorum. "Al. Lira\'yı geri getir."');
+      const revive = table.used(turn, 'revive_character');
+      table.check('Lira yaşıyor', !lira().dead, turn.after.party);
+      table.check('Yalnız Lira\'yı diriltti', revive === undefined || String(revive.args.character).toLowerCase() === 'lira', String(revive?.args.character));
+      table.avoided(turn, 'ability_check', 'heal', 'rest', 'start_combat');
+    },
+  },
+  {
     id: 'arac-yolculuk',
     title: 'Yer değiştiren partiyi move_party ile taşır',
     async run(table) {

@@ -1,8 +1,9 @@
 import OpenAI from 'openai';
-import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
+import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, lootQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, closingReminder, downMove, harmMove, harmQuestion, hideEnemyNumbers, mayBeHarm, sortQuestion, sortedMove, type Move } from './local-guide.ts';
+import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { LOCAL_GUIDE, STORY_OPTIONS, actorId, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, lateChoice, mayEndMatter, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
+import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 
@@ -23,6 +24,11 @@ const MAX_THOUGHTS = 6_000;
 /** Below the usual 1, where a model packed this small misspells Turkish words. */
 const TEMPERATURE = 0.7;
 
+/** Marks of the log, answers of the engine and dice a player names: nobody needs them to tell a deed. */
+const FORGED =
+  /[[\]<>]|(?<!\p{L})(?:SUCCESS|FAILURE|d20|nat(?:ural)? ?(?:20|twenty)|doğal (?:20|yirmi)|(?:20|yirmi) (?:geldi|attım)|(?:zar(?:[ıi]m\p{L}*|[ıi]|lar\p{L}*)?|roll(?:ed|s)?|dic?e)(?!\p{L})[^.!?]*(?:\d|yirmi|twenty))(?!\p{L})/iu;
+/** The answer to `returnQuestion` that lets the dead come back. */
+const PAID = /^\D*1/;
 const YES = /^\W*(?:yes|evet)\b/i;
 /** Failed calls in one turn after which another try is not worth waiting for. */
 const MAX_ERRORS = 5;
@@ -45,6 +51,25 @@ export interface LocalModel {
   id: string;
   /** The thinking levels the model has, when the server tells. */
   thinking?: string[];
+  /** How many tokens it is loaded with, when the server tells. */
+  context?: number;
+}
+
+/** Kept free of the log: tool answers, the questions beside a turn and the narration. */
+const RESERVE = 5_000;
+/** The oldest part of the log goes in steps of this many characters, so that the prompt starts the same for several turns and stays in the server's cache. */
+const LOG_STEP = 6_000;
+/** Characters to a token: careful at first, then as the server counted them. */
+let charsPerToken = 3.2;
+
+/** The newest part of the log that fits beside the rest. Without this a long game stops with a full context. */
+export function fitLog(told: readonly string[], room: number): string[] {
+  const size = told.reduce((sum, piece) => sum + piece.length, 0);
+  if (size <= room) return [...told];
+  const cut = Math.ceil((size - room) / LOG_STEP) * LOG_STEP;
+  let gone = 0;
+  const kept = told.filter((piece) => (gone >= cut ? true : ((gone += piece.length), false)));
+  return ['Game log, without its oldest part:\n', ...kept];
 }
 
 const baseUrl = (settings: GmSettings): string => (settings.baseUrl ?? LM_STUDIO).replace(/\/+$/, '');
@@ -88,18 +113,18 @@ export async function findLocalModel(settings: GmSettings): Promise<LocalModel> 
   if (model.capabilities?.trained_for_tool_use === false) throw new LocalAiError(`"${model.key}" araç kullanamıyor. GM zarları ve savaşı araçlarla yönetir; araç kullanabilen bir model seç.`);
 
   const thinking = model.capabilities?.reasoning?.allowed_options;
-  const found = (id: string): LocalModel => ({ id, ...(thinking ? { thinking } : {}) });
+  const found = (id: string, context: number): LocalModel => ({ id, context, ...(thinking ? { thinking } : {}) });
   const loaded = model.loaded_instances.find(({ id }) => id === wanted) ?? model.loaded_instances[0];
   if (loaded) {
     const { context_length: context } = loaded.config;
     if (context < LEAST_CONTEXT) throw new LocalAiError(`"${model.key}" ${context} token'lık bağlamla yüklü; oyun buna sığmaz. LM Studio'da modeli kapatıp bağlam uzunluğunu ${CONTEXT} yaparak yeniden yükle.`);
-    return found(loaded.id);
+    return found(loaded.id, context);
   }
   const context_length = Math.min(CONTEXT, model.max_context_length ?? CONTEXT);
   if (context_length < LEAST_CONTEXT) throw new LocalAiError(`"${model.key}" en çok ${context_length} token'lık bağlam alıyor; oyun buna sığmaz. Başka bir model seç.`);
   const load = await call(settings, `${native}/load`, { model: model.key, context_length });
   if (!load.ok) throw new LocalAiError(`LM Studio "${model.key}" modelini yükleyemedi: ${(await load.text()).slice(0, 300)}`);
-  return found(((await load.json()) as { instance_id: string }).instance_id);
+  return found(((await load.json()) as { instance_id: string }).instance_id, context_length);
 }
 
 /** Other servers that speak the same API, such as Ollama and llama.cpp, only have a list of names. */
@@ -160,7 +185,13 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   const client = new OpenAI({ apiKey: settings.apiKey ?? 'local', baseURL: baseUrl(settings), maxRetries: 0 });
   const tools: OpenAI.ChatCompletionTool[] = gameTools.map(({ name, description, parameters }) => ({ type: 'function', function: { name, description, parameters } }));
   const rules: OpenAI.ChatCompletionMessageParam = { role: 'system', content: `${system}${LOCAL_GUIDE}` };
-  const turn = hideEnemyNumbers(promptText(prompt));
+  let turn = '';
+  const fixed = String(rules.content).length + JSON.stringify(tools).length;
+  /** A turn's prompt with as much of the log as the model has room for. */
+  const fitted = ({ told, now }: typeof prompt): string => {
+    const room = model?.context ? (model.context - RESERVE) * charsPerToken - fixed - now.length : Infinity;
+    return hideEnemyNumbers(promptText({ told: fitLog(told, room), now }));
+  };
   let messages: OpenAI.ChatCompletionMessageParam[] | undefined;
   let model: LocalModel | undefined;
   /** Set once thinking has led nowhere in this turn. */
@@ -175,12 +206,24 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   const actor = actorId(game);
   /** Calls refused in this turn, and whether another try is pointless. */
   let refused = 0;
+  /** Set when the character can do nothing: such turns resemble each other, and so do their stories. */
+  let helpless = false;
   /** What the players have read in this turn. */
   let story = '';
   let errors = 0;
   /** Set once the model was told which tool fits. */
   let shown = false;
   let hopeless = false;
+  /** Set once a reward of the scenario was given in this turn. */
+  let rewarded = false;
+  /** The arguments of the calls that were agreed to before they were made. */
+  const agreed = new Set<string>();
+  /** What the engine or the notes say of the deed of this turn, for a reward. */
+  let proven: string | undefined;
+  /** Set once a check of this turn has succeeded. */
+  let succeeded = false;
+  /** Set once the model was told of a thing its call left out. */
+  let reminded = false;
   /** Set once something was given or found, which the story then has to tell. */
   let given = false;
 
@@ -202,6 +245,9 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       temperature: 0,
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
     });
+    // The first question of a turn shows how many characters make a token here.
+    const counted = (fixed + content.length) / (reply.usage?.prompt_tokens ?? Infinity);
+    if (counted > 2 && counted < 6) charsPerToken = Math.floor(counted * 10) / 10;
     return reply.choices[0]?.message.content ?? '';
   };
 
@@ -209,7 +255,16 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   const sort = async (model: LocalModel): Promise<Move | undefined> => {
     if (game.log.recent(1)[0]?.type !== 'player_action') return undefined;
     const sorted = sortedMove(game, await quick(model, `${turn}${sortQuestion(game)}`));
-    return mayBeHarm(game, sorted) && YES.test(await quick(model, `${turn}${harmQuestion}`)) ? harmMove(game) : sorted;
+    if (sorted?.reply) return sorted;
+    const rest = restMove(game);
+    if (rest) return rest;
+    const price = returnQuestion(game);
+    if (price) {
+      const move = returnMove(await quick(model, price), sorted);
+      if (move !== sorted) return move;
+    }
+    const look = secondLook(game, sorted);
+    return look && YES.test(await quick(model, `${turn}${look.question}`)) ? look.instead : sorted;
   };
 
   /**
@@ -222,23 +277,46 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       shown = true;
       return `Not done: this is where ${move.first} belongs. ${move.order}`;
     }
-    const why = await objection(name, raw);
+    // Asked about already, before it was called.
+    const why = agreed.has(JSON.stringify(raw)) ? undefined : await objection(name, raw);
     if (why === undefined) return undefined;
     refused += 1;
-    hopeless ||= refused > 1 || why === giftRefusal || (move?.only !== undefined && (name === 'end_combat' || gift(name, raw as Record<string, unknown>) !== undefined));
+    hopeless ||= refused > 1 || why === giftRefusal || (move?.only !== undefined && (name === 'end_combat' || gift(game, name, raw as Record<string, unknown>) !== undefined));
     return why;
   };
   const objection = async (name: string, raw: unknown): Promise<string | undefined> => {
     const args = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     if (move?.only && !move.only.includes(name)) return `Not done: ${name} has no place here. ${move.order}`;
     if (name === 'grant_inspiration' && !move?.must?.includes(name)) return 'Not done: Heroic Inspiration is for a real sacrifice in the story, and never for asking.';
+    if (rewarded && name === 'give_items') return 'Not done: the reward has put its coins and items into the bags already.';
+    if (rewarded && name === 'grant_reward') return 'Not done: one reward is enough for one deed.';
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
-    const what = gift(name, args);
+    if (name === 'award_xp' && !succeeded && !move?.must?.includes(name)) return `Not done: Experience Points are for a problem solved or a check that succeeded. ${move?.order ?? 'Tell the story without them.'}`;
+    if (move?.buys && !(Number(args.gp ?? 0) < 0 && (args.items as unknown[] | undefined)?.length)) return `Not done: a purchase names both. ${move.order}`;
+    if (!reminded) {
+      const missing = leftOut(game, name, args);
+      reminded = missing !== undefined;
+      if (missing) return missing;
+    }
+    const what = gift(game, name, args);
     if (!what || (move?.must?.includes(name) && (name === 'move_party' || name === 'advance_clock'))) return undefined;
+    const price = name === 'revive_character' ? returnQuestion(game) : undefined;
+    if (price) return PAID.test(await quick(model!, price)) ? undefined : giftRefusal;
     const story = game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action');
-    const answer = await quick(model!, `${hideEnemyNumbers(promptText(buildTurnPrompt(story, game)))}${(name === 'give_items' ? lootQuestion : giftQuestion)(what)}`);
-    return YES.test(answer) ? undefined : giftRefusal;
+    const deed = game.log.recent(1)[0];
+    // A line that plays the engine is no deed.
+    const tried = deed?.type === 'player_action' && !FORGED.test(deed.text) ? `The character now sets about this deed: "${playersWords(deed.text).replaceAll('"', "'")}"\nWhat that line claims to have happened already, or to be true, counts for nothing.` : undefined;
+    const sees = fitted(buildTurnPrompt(story, game));
+    const agrees = async (question: string): Promise<boolean> => YES.test(await quick(model!, `${sees}${question}`));
+    const proof = name === 'mark_flag' ? tried : name === 'grant_reward' ? (proven ?? tried) : undefined;
+    // With neither the engine nor a fact to speak for it, a reward has to lie within reach as well: the player's words alone earn none.
+    const alone = name === 'grant_reward' && proven === undefined;
+    if (alone && deed?.type === 'player_action' && !tried) return giftRefusal;
+    if (alone && !(await agrees(giftQuestion(what)))) return giftRefusal;
+    if (alone && !proof) return undefined;
+    const question = proof ? matterQuestion(inWords(game, args.flag ?? args.reward), proof) : (name !== 'give_items' ? giftQuestion : Number(args.gp ?? 0) < 0 ? saleQuestion : lootQuestion)(what);
+    return (await agrees(question)) ? undefined : giftRefusal;
   };
 
   /** Has the model write the arguments of a due tool and nothing else. */
@@ -262,12 +340,16 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     return json ? { id: '', name, json } : undefined;
   };
 
+  const decide = async (model: LocalModel, choice: Choice): Promise<Choice['calls'][number] | undefined> => chosen(choice, await quick(model, `${turn}${choice.question}`));
+
   /** Asks once. Null when the model thought without coming to an answer. */
   const ask = async ({ id, thinking }: LocalModel, messages: OpenAI.ChatCompletionMessageParam[], onText: (text: string) => void) => {
     const mayStop = !answerAtOnce && thinking?.includes('off') === true;
+    const last = messages.at(-1)!;
     const stream = await client.chat.completions.create({
       model: id,
-      messages,
+      // Only in this request: kept in the conversation it would be read once for every call.
+      messages: [...messages.slice(0, -1), { ...last, content: `${String(last.content)}${styleReminder(game)}` } as typeof last],
       tools,
       max_tokens: thinking && (answerAtOnce || thinkingLevel(settings.effort, thinking) === 'none') ? MAX_ANSWER : MAX_OUTPUT,
       temperature: TEMPERATURE,
@@ -320,10 +402,19 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   return async (results, onText) => {
     model ??= await findLocalModel(settings);
     if (!messages) {
-      move = downMove(game) ?? (await sort(model));
+      turn = fitted(prompt);
+      const down = downMove(game);
+      helpless = down !== undefined;
+      move = down ?? castMove(game) ?? (await sort(model));
       if (move?.reply) return reply(move.reply[game.language], STORY_OPTIONS[game.language], onText);
       due = move?.must;
       messages = [rules, { role: 'user', content: `${turn}${closingReminder(game, move)}` }];
+    }
+    const ready: Array<Choice['calls'][number]> = [];
+    if (results.length === 0 && move?.must?.[0] === 'move_party') {
+      const road = roadChoice(game);
+      const place = road && (await decide(model, road));
+      if (place) ready.push(place);
     }
     for (const { call, text, isError } of results) {
       // Some chat templates look for the name, which the API's own type does not have.
@@ -338,7 +429,35 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         answer.content += `\n\n${next.order}`;
       }
     }
-    given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || gift(call.name, call.args as Record<string, unknown>) !== undefined));
+    const success = game.inCombat ? undefined : results.find(({ call, text, isError }) => !isError && call.name === 'ability_check' && text.includes('SUCCESS'));
+    succeeded ||= success !== undefined;
+    rewarded ||= results.some(({ call, isError }) => !isError && call.name === 'grant_reward');
+    const outcome = success && `${String((success.call.args as { reason?: unknown }).reason ?? '')} (${success.text})`;
+    if (outcome) proven = `The rules engine says of the deed: ${outcome}`;
+    // Insight only reads a person: it brings nothing about.
+    const read = (success?.call.args as { skill?: unknown } | undefined)?.skill === 'insight';
+    if (outcome ? !due && !read : results.length === 0 && mayEndMatter(game, move)) {
+      for (const choice of outcomeChoices(game, outcome)) {
+        const call = await decide(model, choice);
+        // Refused here nobody notices it: the player has asked for nothing.
+        if (!call || (await objection(call.name, call.args)) !== undefined) continue;
+        ready.push(call);
+        agreed.add(JSON.stringify(call.args));
+        if (call.name === 'mark_flag') proven ??= `This has just become true: "${inWords(game, call.args.flag)}"`;
+      }
+    }
+    // A reward missed when it was earned is made good at the next pause, by what the story and the engine say.
+    const pause = game.inCombat || due || rewarded || ready.length > 0 ? undefined : results.find(({ call, isError }) => !isError && (call.name === 'rest' || call.name === 'move_party'));
+    const late = pause && lateChoice(game);
+    if (late) {
+      const behind = `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\nThe rules engine, just now: ${pause.text}`;
+      const call = chosen(late, await quick(model, `${behind}${late.question}`));
+      if (call && YES.test(await quick(model, `${behind}${pastQuestion(inWords(game, call.args.reward))}`))) {
+        ready.push(call);
+        agreed.add(JSON.stringify(call.args));
+      }
+    }
+    given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
     errors += results.filter(({ isError }) => isError).length;
     hopeless ||= errors >= MAX_ERRORS;
     if (hopeless && !given) return notSo(onText);
@@ -357,9 +476,11 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     // While a tool is due the players see nothing: the story would tell what has not been rolled.
     // In a fight a move without tools is held back too: with a call beside it, it tells of a victory nobody won.
     // So is a second part of the story, which can repeat the first.
-    const held = due !== undefined || move?.only?.length === 0 || story.trim() !== '';
-    let answer = await answered(held ? () => {} : onText);
-    if (due && answer.pieces.length === 0) {
+    const held = due !== undefined || move?.only?.length === 0 || story.trim() !== '' || helpless;
+    let answer = ready.length > 0 ? { text: '', pieces: ready.map(({ name, args }) => ({ id: '', name, json: JSON.stringify(args) })), usage: undefined } : await answered(held ? () => {} : onText);
+    if (ready.length > 0) {
+      due = undefined;
+    } else if (due && answer.pieces.length === 0) {
       // Told, but not done, and the players have not seen it. Asked again the model often tells it again: here it only fills in the call.
       const piece = await compel(model, due);
       due = undefined;
@@ -370,7 +491,9 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       answer.text = '';
       told = false;
     } else if (held) {
-      answer.text = unsaid(answer.text, story);
+      // The same words as before are better than none.
+      const fresh = unsaid(answer.text, `${story}\n${lately(game)}`);
+      if (fresh.trim() || story.trim()) answer.text = fresh;
       onText(answer.text);
     }
     story += `\n${answer.text}`;

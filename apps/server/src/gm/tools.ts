@@ -299,7 +299,7 @@ export function buildGmTools(game: Game) {
         name: z.string().max(40).optional().describe('With find: the name you give the thing'),
         note: z.string().max(120).optional().describe('With find: its small, harmless property'),
         index: z.string().max(60).optional().describe('With find: the SRD index of the equipment or magic item'),
-        items: z.array(z.object({ index: z.string().max(60).describe('SRD equipment index: dagger, rope, potion-of-healing'), count: z.number().int().min(1).max(99) })).max(8).optional(),
+        items: z.array(z.object({ index: z.string().max(60).describe('SRD equipment index: dagger, rope, potion-of-healing'), count: z.number().int().min(1).max(99), base: z.string().max(60).optional().describe('For a magic item made from a plain weapon or armor (weapon-1, armor-1): which one, as longsword') })).max(8).optional(),
         gp: z.number().int().min(-10000).max(10000).optional(),
       },
       (args) =>
@@ -383,7 +383,17 @@ export function buildGmTools(game: Game) {
       always,
     ),
   ];
-  return game.scenario === null ? core : [...core, ...scenario];
+  // Offered only while a dead character waits for the story to bring it back: on every other turn it would be dead weight.
+  const raising = [
+    tool(
+      'revive_character',
+      'A dead player character returns to life with 1 Hit Point because the story brought it back and the price is paid: a temple\'s rite, a debt taken on, a task done. Never for free and never in a fight. The players cast their own spells.',
+      { character, reason },
+      (args) => attempt(() => game.revive(args.character, args.reason))(),
+      always,
+    ),
+  ];
+  return [...core, ...(game.raisable.length > 0 ? raising : []), ...(game.scenario === null ? [] : scenario)];
 }
 
 const CORE_TOOLS = [
@@ -401,17 +411,19 @@ const CORE_TOOLS = [
   'give_items',
   'find_item',
 ] as const;
+/** Offered only while the story may bring a dead character back. */
+const RAISING_TOOLS = ['revive_character'] as const;
 /** Offered only while a scenario is loaded; without one they would be dead weight in every prompt. */
 const SCENARIO_TOOLS = ['start_encounter', 'move_party', 'record_world', 'mark_flag', 'advance_clock', 'grant_reward'] as const;
 
 const qualified = (names: readonly string[]): string[] => names.map((name) => `mcp__${GM_SERVER_NAME}__${name}`);
 
 /** Every tool the GM can ever hold, fully qualified. */
-export const GM_TOOL_NAMES = qualified([...CORE_TOOLS, ...SCENARIO_TOOLS]);
+export const GM_TOOL_NAMES = qualified([...CORE_TOOLS, ...RAISING_TOOLS, ...SCENARIO_TOOLS]);
 
 /** The tools of this turn, fully qualified as the Agent SDK expects them in allowedTools. */
 export function gmToolNames(game: Game): string[] {
-  return qualified(game.scenario === null ? CORE_TOOLS : [...CORE_TOOLS, ...SCENARIO_TOOLS]);
+  return qualified([...CORE_TOOLS, ...(game.raisable.length > 0 ? RAISING_TOOLS : []), ...(game.scenario === null ? [] : SCENARIO_TOOLS)]);
 }
 
 export function createGmToolServer(game: Game) {

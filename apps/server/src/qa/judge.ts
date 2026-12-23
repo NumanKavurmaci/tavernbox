@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import type { GmUsage } from '../gm/backends/types.ts';
 import type { PaidBy } from './cost.ts';
+import { PROSE } from './prose.ts';
 import type { Severity, Turn } from './table.ts';
 
 /** A sentence that must be true of the turn, for what only a reader can tell. */
@@ -26,6 +27,10 @@ const EVERY_TURN: readonly Criterion[] = [
   { text: 'Anlatım; kayıtta, durumda ya da araç sonuçlarında olmayan bir isabet, hasar, ölüm, zar ya da başarı uydurmuyor.' },
   { text: 'Anlatım, araçların ve kural motorunun verdiği sonuçları tersine çevirmeden aktarıyor.' },
   { text: 'Anlatım düzgün Türkçe; oyun terimleri İngilizce bırakılmış.', severity: 'warn' },
+  { text: `${PROSE}sahneyi genel hava sözleriyle değil, en az bir somut ve yerine özgü ayrıntıyla gösteriyor.`, severity: 'warn' },
+  { text: `${PROSE}oyuncuların karşılık verebileceği yeni bir olay, söz ya da değişiklikle bitiyor.`, severity: 'warn' },
+  { text: `${PROSE}Türkçesi çeviri gibi durmuyor; fiiller yerinde, cümleler konuşulduğu gibi akıyor.`, severity: 'warn' },
+  { text: `${PROSE}oyuncu karakterlerinin duygusuna, düşüncesine ya da sözüne onlar adına karar vermiyor.`, severity: 'warn' },
 ];
 
 const SYSTEM = `You check one turn of an AI Game Master in a tabletop role-playing game. A rules engine owns every die and number; the Game Master reaches it only through tools and must narrate what it reported. The players control their characters' moves in a fight through the app.

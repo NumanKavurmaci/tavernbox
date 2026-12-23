@@ -1,6 +1,6 @@
 import type { CharacterView } from '@dnd/rules-engine';
 import { narrationCraft } from '@dnd/scenarios';
-import type { GameEvent } from '@dnd/shared';
+import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EVENTS_KEPT } from '../event-log.ts';
 import { briefFind } from '../finds.ts';
 import type { Game } from '../game.ts';
@@ -20,7 +20,10 @@ function describeCharacter(view: CharacterView): string {
     `- ${sheet.name} (id: ${view.id}): level ${sheet.level} ${sheet.speciesId} ${sheet.className}${sheet.subclassName ? ` (${sheet.subclassName})` : ''}, ${sheet.backgroundId}. AC ${view.armorClass}, Speed ${view.speed}, passive Perception ${sheet.passivePerception}${sheet.darkvision > 0 ? `, Darkvision ${sheet.darkvision} ft.` : ''}.`,
     `  ${abilities}. Proficient skills: ${skills || 'none'}.`,
   ];
-  if (sheet.spells.length > 0) lines.push(`  Spells: ${sheet.spells.map((spell) => spell.name).join(', ')}.`);
+  if (sheet.spells.length > 0) lines.push(`  Spells: ${sheet.spells.map((spell) => (spell.ritualOnly ? `${spell.name} (as a Ritual only)` : spell.name)).join(', ')}.`);
+  // Only the magic that works for the character: what is worn and, where it has to be, attuned.
+  const magic = view.inventory.filter((item) => item.magic?.active).map((item) => item.name);
+  if (magic.length > 0) lines.push(`  Magic items in use: ${magic.join(', ')}.`);
   return lines.join('\n');
 }
 
@@ -49,6 +52,48 @@ function describeTable(game: Game, withRollAdvice: boolean): string {
   return `\n\n${parts.join('\n\n')}`;
 }
 
+/** How the table's host wants the story told. The usual tone adds nothing: the prompt then reads as it always did. */
+const TONE: Readonly<Record<TableSettings['tone'], string | null>> = {
+  family: 'This table plays for all ages: no gore, no torture, nothing sexual and no heavy horror. Tell injury and death briefly and gently.',
+  normal: null,
+  dark: 'This table plays a dark tone: the world may be grim, frightening and cruel, and loss is real. Even so, write nothing sexual and no torture in detail.',
+};
+
+/** What a lost fight means at this table. Being found and patched up is what the GM tells anyway. */
+const DEFEAT: Readonly<Record<TableSettings['defeat'], string | null>> = {
+  rescue: null,
+  deadly:
+    'A lost fight is lost: when the rules engine reports that the party was defeated, it has already rolled the Death Saving Throws of the fallen to the end. Tell what it reported, and invent no rescuer for anyone it reports dead.',
+};
+
+/** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
+function tableRules(settings: TableSettings): string {
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat]].filter((rule) => rule !== null);
+  return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
+}
+
+/** What the table plays once a character has died, by the host's choice. */
+const FALLEN: Readonly<Record<TableSettings['fallen'], string>> = {
+  'new-character':
+    'By this table\'s rule the dead stay dead: offer no way to raise them. The player joins with a new character; when the game log shows it joining, bring it into the story at the next fitting moment.',
+  quest:
+    'By this table\'s rule the story can bring the dead back at a real price, and no new character takes the place. Offer the party a way that costs something (a temple\'s fee, a debt, a task); once the price is paid, call revive_character. The player waits until then, so do not draw it out.',
+  both:
+    'By this table\'s rule the player chooses: join with a new character, which you bring into the story at a fitting moment once the game log shows it joining, or wait for the story to bring the dead back at a real price (a temple\'s fee, a debt, a task). Offer such a way; once its price is paid, call revive_character.',
+};
+
+/** With nobody left alive there is nobody to pay a price: the table goes on with new characters whatever it chose. */
+const ALL_FALLEN =
+  'Nobody is left alive to pay for a raising, so the players go on with new characters. When the game log shows one joining, bring it into the story at the next fitting moment.';
+
+/** The rule for the dead, said only while someone is dead and no fight is on: on every other turn it would be dead weight. */
+function fallenRule(game: Game): string[] {
+  const dead = game.party.filter((character) => character.dead).map((character) => character.build.name);
+  if (dead.length === 0 || game.inCombat) return [];
+  const rule = dead.length === game.party.length ? ALL_FALLEN : FALLEN[game.settingsView().current.fallen];
+  return [`Dead: ${dead.join(', ')}. ${rule}`];
+}
+
 const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { tr: 'Turkish', en: 'English' };
 
 /** Which language the GM tells the story in, and how the rules terms sit in it. */
@@ -68,7 +113,7 @@ export function buildSystemPrompt(game: Game): string {
 
 Division of work: you tell the story, play the non-player characters and decide when the rules apply. A separate rules engine owns every die and every number. You reach it only through your tools, and it reports back what happened. This keeps the game fair and lets the players see each roll, so a result you did not get from a tool does not exist: never state or imply a roll, a total, damage, Hit Points, a condition or a success that a tool or the game log did not give you. What a character has left of its spell slots and class features is its own player's to tell: never state it in your narration.
 
-Outside a fight: when a character attempts something whose outcome is uncertain and matters, call ability_check with a fitting skill and a DC, then narrate the outcome the tool returned, success or failure alike. Trivial actions and actions that cannot succeed need no roll. The character's player rolls a check or a saving throw you ask for on their own screen, where they also see what adds to it, so ask before you narrate the outcome. Use saving_throw for traps, poisons and hazards, and give it on_fail (the damage and whether a success halves it, or a condition and its hours) before the roll, or the poison's name when it is one of the rules: the rules engine applies it and tells you what happened. A condition stays on a character until what the result names ends it, and the party list shows it; one who is Unconscious, Paralyzed, Petrified, Stunned or Incapacitated can attempt nothing, so ask them for no check. Use deal_damage and heal for harm and healing that no save decides, end_condition when the story cures a condition, rest when the party rests, give_items for loot and purchases, and award_xp when the party solves something without a fight. When a player says their character finds or takes something the scene did not offer, neither refuse it nor hand it over: call find_item, name the thing as its result says and ask whether they take it. Reward play that deserves it with grant_inspiration: a clever plan, a brave or selfless act, a moment that is true to the character at a cost. Keep it rare, never for routine success. When a turn needs several tools, call them together in one step.
+Outside a fight: when a character attempts something whose outcome is uncertain and matters, call ability_check with a fitting skill and a DC, then narrate the outcome the tool returned, success or failure alike. Trivial actions and actions that cannot succeed need no roll. The character's player rolls a check or a saving throw you ask for on their own screen, where they also see what adds to it, so ask before you narrate the outcome. Use saving_throw for traps, poisons and hazards, and give it on_fail (the damage and whether a success halves it, or a condition and its hours) before the roll, or the poison's name when it is one of the rules: the rules engine applies it and tells you what happened. A condition stays on a character until what the result names ends it, and the party list shows it; one who is Unconscious, Paralyzed, Petrified, Stunned or Incapacitated can attempt nothing, so ask them for no check. The players cast their own spells: a line of the rules engine that a character casts a spell is a casting already made and paid for, so tell what it does and never apply it again with a tool; where the line says the engine applies nothing, decide what the spell does by its rules. Use deal_damage and heal for harm and healing that no save decides, end_condition when the story cures a condition, rest when the party rests, give_items for loot and purchases, and award_xp when the party solves something without a fight. When a player says their character finds or takes something the scene did not offer, neither refuse it nor hand it over: call find_item, name the thing as its result says and ask whether they take it. Reward play that deserves it with grant_inspiration: a clever plan, a brave or selfless act, a moment that is true to the character at a cost. Keep it rare, never for routine success. When a turn needs several tools, call them together in one step.
 
 Fights: when a fight breaks out, call start_combat${scenario ? ', or start_encounter for an encounter from the scenario notes' : ''}. From then on the rules engine runs the fight. The players choose their moves with the game's own controls, the engine plays the enemies, and every attack, spell and saving throw appears in the game log. You do not roll attacks or decide hits. The players never learn an enemy's numbers: describe how hurt or how dangerous it looks, and keep its Hit Points, Armor Class, bonuses and DCs to yourself. Narrate the opening of the fight, and when it ends you get a turn to tell how it ended from what the log shows. If a player writes to you during a fight, answer what they ask or attempt, using ability_check where it fits, and leave the turn order to the engine. Call end_combat when the fight stops being a fight: the enemies flee or surrender, or the party escapes. When you choose the monsters yourself, size the fight to the party in front of you, not to one hero: add up the monsters' Experience Points and land between the low and the high figure of the fight budget below, with most fights near the moderate one. Enemies the story has already shown or counted fight as they are: never add to them to reach the budget. start_combat refuses a fight above the high figure unless you set deadly, which is for an enemy the party is meant to flee, trick or bargain with.
 
@@ -77,7 +122,7 @@ ${scenario ? 'You are running the scenario described in the notes below. They ar
 Language: ${NARRATION_LANGUAGE[game.language]} A turn is short: two to five sentences of plain prose with no headings or lists, ending at a point where the players decide what to do next.
 
 How to narrate:
-${narrationCraft(game.language).map((rule) => `- ${rule}`).join('\n')}
+${narrationCraft(game.language).map((rule) => `- ${rule}`).join('\n')}${tableRules(game.settingsView().current)}
 
 Options: after the narration, write a line that holds only ${SUGGESTION_MARKER} and under it two to four lines, each one a short concrete thing the players might do next in this scene, in ${LANGUAGE_NAMES[game.language]}, at most 80 characters, with no numbering. The app shows them as buttons and hides the marker; the players can always type something else. Leave the options out only while a fight is in progress.
 
@@ -184,15 +229,18 @@ export function buildTurnPrompt(history: readonly GameEvent[], game: Game): Turn
   const { told, open } = splitLog(condenseHistory(history));
   const fight = game.combatBrief();
   const last = history.at(-1);
+  // A spell cast along with a player's words is logged right after them: the words are still what to answer.
+  const acted = last?.type === 'player_action' || (last?.type === 'combat' && !game.inCombat && history.at(-2)?.type === 'player_action');
   const task =
     history.length === 0 || (game.scenario !== null && !history.some((event) => event.type === 'narration'))
       ? 'Open the game: set the first scene for the party and stop where they decide what to do.'
-      : last?.type === 'player_action'
+      : acted
         ? 'Resolve the latest player action and continue the scene.'
         : 'Continue from the latest events: tell the players what they see now and stop where they decide what to do.';
   const party = game.views().map(describeState).join('\n');
   const progress = game.scenarioProgress();
   const finds = [
+    ...fallenRule(game),
     ...game.pendingFinds.map(briefFind),
     ...game.hiddenPoisons.map((hidden) => `Unknown to the players: ${hidden.source} is in ${hidden.characterName}'s blood and strikes at the next Long Rest unless the Poisoned condition is ended first.`),
   ].join('\n');
