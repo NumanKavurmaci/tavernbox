@@ -53,6 +53,7 @@ export function accountApi(serverUrl: string, token: string) {
     saveSettings: (partyId: string, settings: TableSettings) => call(`/api/parties/${partyId}/settings`, { body: settings }),
     joinParty: (game: string, code?: string) => call<{ partyId: string }>('/api/parties/join', { body: { game, code } }),
     setInvite: (partyId: string, invite: Invite) => call(`/api/parties/${partyId}/invite`, { body: invite }),
+    deleteParty: (partyId: string) => call(`/api/parties/${partyId}`, { method: 'DELETE' }),
     bringCharacter: (partyId: string, characterId: string) => call(`/api/parties/${partyId}/characters/${characterId}`, { method: 'POST' }),
     deleteCharacter: (characterId: string) => call(`/api/characters/${characterId}`, { method: 'DELETE' }),
   };

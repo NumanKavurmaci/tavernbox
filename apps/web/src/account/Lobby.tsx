@@ -117,6 +117,7 @@ export function Lobby(props: {
                   busy={busy}
                   onPlay={() => onPlay(party.slug)}
                   onInvite={(invite) => run(() => api.setInvite(party.id, invite).then(load))}
+                  onDelete={() => run(() => api.deleteParty(party.id).then(load))}
                   onSettings={(settings) => api.saveSettings(party.id, settings).then(load).then(() => null, wentWrong)}
                 />
               ))}
@@ -244,14 +245,16 @@ function PartyCard(props: {
   busy: boolean;
   onPlay: () => void;
   onInvite: (invite: Invite) => Promise<void>;
+  onDelete: () => Promise<void>;
   onSettings: (settings: TableSettings) => Promise<string | null>;
 }) {
-  const { party, base, open, busy, onPlay, onInvite, onSettings } = props;
+  const { party, base, open, busy, onPlay, onInvite, onDelete, onSettings } = props;
   const [copied, setCopied] = useState(false);
   /** The link itself, for a browser that does not let the page copy it. */
   const [shownLink, setShownLink] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [settling, setSettling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const copy = (link: string) => {
     void copyText(link).then((done) => {
       if (!done) return setShownLink(link);
@@ -293,12 +296,33 @@ function PartyCard(props: {
           <button type="button" className="ghost" onClick={() => setSettling(true)}>
             {t('Ayarlar')}
           </button>
+          {party.isFounder && !deleting && (
+            <button type="button" className="ghost" onClick={() => setDeleting(true)}>
+              {t('Masayı sil')}
+            </button>
+          )}
         </div>
       </div>
       {shownLink && (
         <p className="hint">
           <code className="lobby-link">{shownLink}</code>
         </p>
+      )}
+      {deleting && (
+        <div className="lobby-delete" role="group" aria-label={t('Masayı sil')}>
+          <p>
+            <strong>{t('“{name}” kalıcı olarak silinsin mi?', { name: party.name })}</strong>
+          </p>
+          <p className="hint">{t('Hikâyesi ve macera kaydı bütün oyuncular için silinir, geri alınamaz. Karakterler sahiplerinde kalır.')}</p>
+          <div className="lobby-row-actions">
+            <button type="button" className="small lobby-delete-yes" disabled={busy} onClick={() => void onDelete().then(() => setDeleting(false))}>
+              {t('Evet, sil')}
+            </button>
+            <button type="button" className="ghost small" autoFocus onClick={() => setDeleting(false)}>
+              {t('Vazgeç')}
+            </button>
+          </div>
+        </div>
       )}
       {settling && (
         <TableSettingsDialog
