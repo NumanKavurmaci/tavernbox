@@ -1,0 +1,35 @@
+import { abilityFullName, reasonName } from '../labels.ts';
+import type { LandedRoll, RollRequest } from '../model.ts';
+
+/** One thing added to the die, in the order it is added. */
+export interface Part {
+  label: string;
+  value: number;
+  /** The sides of the die behind it, when it was rolled as well. */
+  sides?: number;
+}
+
+/** What the last question listed as bonuses. The result says only what they come to. */
+let listed: Pick<RollRequest, 'characterId' | 'roll' | 'bonuses'> | null = null;
+export const rememberBonuses = (request: RollRequest): void => {
+  listed = request;
+};
+
+const KINDS: Readonly<Record<string, RollRequest['roll']>> = { ability_check: 'check', saving_throw: 'save' };
+const oneDie = /^[+-]?1?d(\d+)$/;
+
+/** What comes on top of the d20: each bonus by its name where the question named them, and the dice of others. */
+export function partsOf(roll: LandedRoll): Part[] {
+  const kind = roll.type === 'fight_roll' ? roll.roll : KINDS[roll.type];
+  const bonuses = listed && listed.characterId === roll.characterId && listed.roll === kind ? listed.bonuses : [];
+  const fixed = bonuses.flatMap(({ label, value }) => (value ? [{ label: reasonName(label), value }] : []));
+  const named = fixed.length > 0 && fixed.reduce((sum, { value }) => sum + value, 0) === roll.modifier;
+  const ability = 'ability' in roll && roll.ability ? abilityFullName(roll.ability) : 'Bonus';
+  return [
+    ...(named ? fixed : roll.modifier !== 0 ? [{ label: ability, value: roll.modifier }] : []),
+    ...(roll.extra ?? []).filter(({ value }) => value !== 0).map(({ label, value }): Part => {
+      const sides = Number(oneDie.exec(bonuses.find((bonus) => bonus.label === label)?.dice ?? '')?.[1]);
+      return { label: reasonName(label), value, ...(sides && Math.abs(value) <= sides ? { sides } : {}) };
+    }),
+  ];
+}

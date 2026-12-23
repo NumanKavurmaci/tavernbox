@@ -1,0 +1,150 @@
+.dice3d {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+/* The throw comes in from outside the place the die ends on, over whatever lies there. */
+.dice3d canvas {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  pointer-events: none;
+}
+
+.dice-row {
+  min-height: 8.4rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The sum grows while the bonuses rise into it. */
+.tally {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.tally-sum {
+  position: relative;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally-sum b {
+  display: inline-block;
+}
+
+.tally-sum i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  color: var(--accent-strong);
+  font-size: 1.5rem;
+  font-style: normal;
+  opacity: 0;
+}
+
+.tally-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.tally-part {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-items: center;
+  column-gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  opacity: 0.45;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+
+.tally-part small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.tally-part strong {
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally-die {
+  width: 40px;
+  height: 43px;
+}
+
+.tally-die + strong {
+  grid-column: 2;
+}
+
+.tally-in {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tally-sum i {
+    animation: tally-rise 0.5s ease-out;
+  }
+
+  .tally-bump {
+    animation: tally-bump 0.4s ease-out;
+  }
+}
+
+@keyframes tally-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 3.2rem);
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.7);
+  }
+}
+
+@keyframes tally-bump {
+  35% {
+    color: var(--accent-strong);
+    transform: scale(1.3);
+  }
+}
+
+/* The dice tab: what was thrown last lies on a small table. */
+.dice-tray {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 9.5rem;
+  margin-bottom: 0.8rem;
+  padding: 0.6rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 50% 35%, #2b2540, #17141f 75%);
+}
+
+.dice-tray-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}

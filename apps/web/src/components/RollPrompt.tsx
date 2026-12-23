@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Dice3D } from '../dice/Dice3D.tsx';
+import { rememberBonuses } from '../dice/tally.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { t, tx } from '../i18n.ts';
 import { plainDamage, reasonName, rollReason, rollSubject, signed } from '../labels.ts';
 import type { GameView, RollRequest } from '../model.ts';
+import { ownRoll } from '../useHeldResult.ts';
 import { DiceMoment } from './DiceMoment.tsx';
 import { Icon } from './Icon.tsx';
+
+const READY = [{ sides: 20, value: 20 }];
+const READY_TWICE = [...READY, { sides: 20, value: 13 }];
 
 /** The server's clock may run ahead of this one; no roll waits longer than this. */
 const LONGEST_WAIT_S = 120;
@@ -26,16 +32,13 @@ function useSecondsLeft(deadline: number | null): number | null {
  * spend Heroic Inspiration on one that failed; the others see whom they wait for.
  */
 export function RollPrompt({ game }: { game: GameView }) {
-  const { liveCheck, party } = game;
-  const roller = liveCheck && party.find((member) => member.id === liveCheck.characterId);
   // The table shows the dice of the character this player speaks for; those of their other ones land here.
-  const spare = roller?.mine && !roller.isMe && party.some((member) => member.isMe) ? liveCheck : null;
   // The die that just landed is looked at before the next question.
-  const landing = spare !== null || roller?.isMe === true;
+  const landing = ownRoll(game);
   return (
     <>
-      <Question game={game} waiting={landing} />
-      <DiceMoment check={spare} onDone={game.dismissCheck} />
+      <Question game={game} waiting={landing !== null} />
+      <DiceMoment check={landing?.spare ? landing.roll : null} {...(game.tellResult ? { onTold: game.tellResult } : {})} onDone={game.dismissCheck} />
     </>
   );
 }
@@ -62,11 +65,14 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
   const closed = answered === request || game.status !== 'open';
   const answer = (accept: boolean) => {
     setAnswered(request);
+    rememberBonuses(request);
     answerRoll?.(request.characterId, accept);
   };
   // Whose move forced a save says something; nobody forces a Death Saving Throw or an attack of one's own.
   const forcedBy = request.roll === 'save' || request.roll === 'check' ? request.actor : undefined;
   const reason = [forcedBy, rollReason(request)].filter(Boolean).join(' · ');
+  // Where there are reasons for both, they cancel out and one die is rolled.
+  const contest = request.advantage.length > 0 === request.disadvantage.length > 0 ? null : request.advantage.length > 0 ? 'advantage' : 'disadvantage';
   const reasons = [
     ...request.advantage.map((reason) => ({ mode: 'Advantage', reason })),
     ...request.disadvantage.map((reason) => ({ mode: 'Disadvantage', reason })),
@@ -80,9 +86,7 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
         {reason && <span className="dice-reason">{reason}</span>}
         {again && request.failed && (
           <p className="roll-failed">
-            <span className="d20 d20-dropped" aria-hidden="true">
-              {request.failed.natural}
-            </span>
+            <Dice3D dice={[{ sides: 20, value: request.failed.natural }]} radius={26} mode="still" />
             <span>
               {request.roll === 'attack'
                 ? tx('Toplam {total}: ıska.', { total: <strong>{request.failed.total}</strong> })
@@ -91,7 +95,7 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
           </p>
         )}
         {(request.bonuses.length > 0 || reasons.length > 0) && (
-          <ul className="roll-parts" lang="en">
+          <ul className="roll-parts">
             {request.bonuses.map((bonus, index) => (
               <li key={index}>
                 <span>{reasonName(bonus.label)}</span>
@@ -118,9 +122,7 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
           </div>
         ) : (
           <button type="button" className="roll-button" disabled={closed} onClick={() => answer(true)} autoFocus>
-            <span className="d20" aria-hidden="true">
-              d20
-            </span>
+            <Dice3D dice={contest ? READY_TWICE : READY} radius={26} mode="turning" contest={contest} />
             {t('Zar at')}
           </button>
         )}
