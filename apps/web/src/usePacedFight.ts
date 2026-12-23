@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useRef } from 'react';
 import type { CombatView, GameEvent } from '@dnd/shared';
 import { beatsOf, before, type Beat } from './battle/replay.ts';
+import { taleOf } from './battle/voices.ts';
+import { foughtAt } from './logLines.ts';
 import type { FightOver, GameView } from './model.ts';
 import { isFast } from './pace.ts';
 import { ownRoll } from './useHeldResult.ts';
@@ -71,7 +73,11 @@ export function usePacedFight(game: GameView): GameView {
       fresh = from < 0 ? [] : game.events.slice(from);
       start = before(fresh, game.combat);
     }
-    now.beats = start && fresh.length > 0 ? beatsOf(fresh, start) : [];
+    now.beats = [];
+    if (start && fresh.length > 0) {
+      const known = foughtAt(game.events, start);
+      now.beats = beatsOf(fresh, start, taleOf(game.events, (id) => known.get(id), game.settings?.current.voices ?? 'speech'));
+    }
     now.index = 0;
     now.seen = newest;
     // The log can tell of the end a moment before the fight itself is gone.

@@ -785,5 +785,11 @@
   "Az bulunanlar": "Hard to come by",
   "Bu adla bir şey yok.": "Nothing by that name.",
   "Eşyalarını sat": "Sell your things",
-  "{left} tane kaldı": "{left} left"
+  "{left} tane kaldı": "{left} left",
+  "Yaratık sesleri": "Creature voices",
+  "Konuşma ve sesler": "Speech and sounds",
+  "Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.": "In a fight, enemies that can speak taunt you; the others growl and roar. The words show in the log and on the map.",
+  "Yalnız sesler": "Sounds only",
+  "Düşmanlar konuşmaz; yalnız kükreme, inleme ve ölüm çığlığı duyulur.": "Enemies do not talk; you only hear roars, groans and death cries.",
+  "Düşmanlar savaşta ses çıkarmaz. Ölümleri akışta yine anlatılır.": "Enemies stay quiet in a fight. The log still tells how they die."
 }

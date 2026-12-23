@@ -1,0 +1,77 @@
+.look-card {
+  position: fixed;
+  z-index: 20;
+  width: min(18rem, calc(100vw - 16px));
+  padding: 0.65rem 0.8rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 50%);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  pointer-events: none;
+  /* A mouse on its way elsewhere opens nothing. */
+  animation: look-in 0.12s 0.18s both;
+}
+
+.look-enemy {
+  border-top: 3px solid var(--foe, #e2766c);
+}
+
+.look-party {
+  border-top: 3px solid var(--friend, #6aa9f0);
+}
+
+@keyframes look-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.look-card header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.look-card header svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.look-card header small {
+  color: var(--muted);
+}
+
+.look-card p {
+  margin: 0.4rem 0 0;
+}
+
+.look-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.8rem;
+  margin: 0.5rem 0 0;
+}
+
+.look-card dl > div {
+  display: contents;
+}
+
+.look-card dt {
+  color: var(--muted);
+}
+
+.look-card dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Holding a finger on a creature opens its card, not the browser's own menu. */
+.map-token,
+.bt-row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

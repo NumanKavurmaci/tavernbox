@@ -9,6 +9,7 @@ import { useZoom } from './useZoom.ts';
 import type { Beat, Mark } from './replay.ts';
 import { Dark, type Gloom } from './Dark.tsx';
 import { Shatter } from './Shatter.tsx';
+import { Speech } from './Speech.tsx';
 import { Strikes } from './Strikes.tsx';
 import { useWalks } from './walks.ts';
 import { neighbours, wayTo } from './way.ts';
@@ -334,6 +335,7 @@ export function BattleMap(props: {
         {lingering.map((one, index) => (
           <Marks key={one.key} beat={one} fighters={fighters} party={party} newer={lingering.slice(index + 1)} />
         ))}
+        <Speech beat={beat} fighters={fighters} width={width} />
         {onAim && (
           <rect
             width={width}

@@ -27,7 +27,7 @@ const MOST = 3;
 
 /** Who does what to whom right now and how it goes, in a line over the map. The log says the same, so a screen reader skips it. */
 export function Caption({ beat }: { beat: Beat }) {
-  const { walk, strike, cast, burst, marks, act, combat } = beat;
+  const { walk, strike, cast, burst, marks, act, cries, combat } = beat;
   const nameOf = (id: string) => combat.combatants.find((one) => one.id === id);
   const who = (id: string) => {
     const one = nameOf(id);
@@ -40,6 +40,7 @@ export function Caption({ beat }: { beat: Beat }) {
 
   let line: ReactNode;
   if (walk) line = <>{who(walk.id)} {HOW[walk.how]()}</>;
+  else if (!act && !strike && marks.length === 0 && cries?.[0]) line = <>{who(cries[0].by)} “{cries[0].text}”</>;
   else if (!act && !strike && marks.length === 0) line = tx('Sıra: {name}', { name: who(combat.currentId) });
   else
     line = (

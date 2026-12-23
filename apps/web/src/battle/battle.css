@@ -1029,3 +1029,57 @@ button.bt-row.bt-now {
 .bt-unseen .bt-portrait {
   opacity: 0.45;
 }
+
+/* ------------------------------------------------------------ what enemies shout */
+
+.map-shouts {
+  pointer-events: none;
+}
+
+.map-speech {
+  animation: map-speech 3.4s ease-out var(--late, 0ms) both;
+}
+
+.map-speech rect,
+.map-speech path {
+  fill: #f6f1e4;
+  stroke: #14121a;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.map-speech text {
+  fill: #1c1822;
+  font-size: 16px;
+  font-weight: 750;
+  text-anchor: middle;
+}
+
+@keyframes map-speech {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  6% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-speech {
+    animation: none;
+  }
+}

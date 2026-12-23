@@ -1225,6 +1225,15 @@ button.armed:hover:not(:disabled) {
   --line: var(--accent);
 }
 
+.line-cry {
+  --line: var(--enemy);
+}
+
+.entry.fight-lines .line-cry {
+  color: var(--text);
+  font-style: italic;
+}
+
 /* The moments that turn a fight. */
 .entry.fight-lines .line-critical,
 .entry.fight-lines .line-fall {

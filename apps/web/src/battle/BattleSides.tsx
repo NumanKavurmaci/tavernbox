@@ -59,6 +59,7 @@ export function InitiativeList(props: {
                 className={`bt-row${index === turn ? ' bt-now' : index < turn ? ' bt-past' : ''}${out ? ' bt-out' : ''}${fighter.unseen ? ' bt-unseen' : ''}${fighter.id === selectedId || picked.includes(fighter.id) ? ' bt-picked' : ''}${targets.has(fighter.id) ? ' bt-target' : ''}`}
                 aria-label={targets.has(fighter.id) ? `${fighter.name}${t(', hedef seç')}` : undefined}
                 onClick={() => onSelect(fighter.id)}
+                data-fighter={fighter.id}
                 {...pointing(fighter.id, onPoint)}
               >
                 {fighter.initiative !== undefined && <span className="bt-roll">{fighter.initiative}</span>}
@@ -77,7 +78,7 @@ export function InitiativeList(props: {
   );
 }
 
-const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' };
+export const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' };
 
 /** What the ground of this map does, in the order a player meets it. */
 function groundNotes(board: Board, light: Battle['light']): Array<[name: string, text: string]> {

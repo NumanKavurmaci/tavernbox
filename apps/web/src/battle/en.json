@@ -255,5 +255,11 @@
   "Karanlık": "Darkness",
   "Darkness: Darkvision’ı ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Disadvantage ile atılır.": "Without Darkvision or a light, a creature in Darkness cannot be seen. Attacks against what you cannot see have Disadvantage.",
   "Loş ışık": "Dim Light",
-  "Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.": "Everyone can be seen, but finding who hides is harder."
+  "Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.": "Everyone can be seen, but finding who hides is harder.",
+  "Uzunluğu": "Length",
+  "Genişliği": "Width",
+  "Boyu": "Height",
+  "Ağırlığı": "Weight",
+  "yaklaşık {amount}": "about {amount}",
+  "yok gibi": "next to nothing"
 }

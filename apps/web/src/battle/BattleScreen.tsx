@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CombatView } from '@dnd/shared';
 import { CombatPanel } from '../components/Combat.tsx';
 import { t } from '../i18n.ts';
@@ -10,6 +10,7 @@ import { Caption } from './Caption.tsx';
 import { FightEnd } from './FightEnd.tsx';
 import { burstOf, lastingAreas, useLingering } from './bursts.ts';
 import { RollLines, type RollPreview } from './RollPreview.tsx';
+import { LookCard, useHeldCreature } from './looks/LookCard.tsx';
 import type { Battle, OnPoint } from './contract.ts';
 
 /** What the mouse points at and where that is on the screen. */
@@ -39,6 +40,8 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
   const [pointed, setPointed] = useState<Pointed | null>(null);
   // Leaving one creature must not take the note off another the mouse is on already.
   const onPoint: OnPoint = (id, element) => setPointed((now) => (element ? { id, box: element.getBoundingClientRect() } : now?.id === id ? null : now));
+  const screen = useRef<HTMLElement>(null);
+  const held = useHeldCreature(screen);
   const lasting = useMemo(() => lastingAreas(combat.areas), [combat.areas]);
   const lingering = useLingering(game.beat);
   return (
@@ -59,8 +62,10 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
           onPoint,
         };
         const rolls = pointed && controls.rolls(pointed.id);
+        const looked = held ?? (rolls ? null : pointed);
+        const creature = looked && battle.listed.find(({ id, unseen }) => id === looked.id && !unseen);
         return (
-          <main className="layout layout-battle">
+          <main className="layout layout-battle" ref={screen}>
             <InitiativeList {...seen} />
             <section className="panel bt-main" aria-label={t('Savaş alanı')}>
               {game.beat && <Caption beat={game.beat} />}
@@ -74,6 +79,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
             </div>
             {side}
             {pointed && rolls && <RollTip name={battle.listed.find(({ id }) => id === pointed.id)?.name ?? ''} rolls={rolls} box={pointed.box} />}
+            {looked && creature && <LookCard key={looked.id} fighter={creature} party={game.party} box={looked.box} />}
           </main>
         );
       }}

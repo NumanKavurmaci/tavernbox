@@ -40,6 +40,11 @@ const holds = (limit: number) => t('Bir karakter aynı anda en çok {limit} tane
 const searches = (tries: number) => t('Parti iki dinlenme arasında {tries} kez eşya arayabilir.', { tries });
 
 const MORE: readonly Choice[] = [
+  choice('voices', t('Yaratık sesleri'), [
+    { value: 'speech', name: t('Konuşma ve sesler'), text: t('Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.') },
+    { value: 'sounds', name: t('Yalnız sesler'), text: t('Düşmanlar konuşmaz; yalnız kükreme, inleme ve ölüm çığlığı duyulur.') },
+    { value: 'off', name: t('Kapalı'), text: t('Düşmanlar savaşta ses çıkarmaz. Ölümleri akışta yine anlatılır.') },
+  ]),
   choice('playerRolls', t('Oyuncuların attığı zarlar'), [
     { value: 'all', name: t('Hepsi'), text: t('Saldırı, save, check, Initiative ve Death Saving Throw zarlarını oyuncu atar.') },
     { value: 'saves-and-checks', name: t('Save ve check'), text: t('Saldırı, Initiative ve Death Saving Throw zarlarını sunucu atar.') },

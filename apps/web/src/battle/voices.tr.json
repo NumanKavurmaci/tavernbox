@@ -1,0 +1,340 @@
+{
+  "voices": {
+    "goblin": {
+      "cry": ["GARRR!", "Hihihi!", "GRAAAH!", "Yii-ha-ha!"],
+      "hurt": ["Ciyaak!", "Uff!", "Auuu!"],
+      "death": ["Aaarrgghh!", "Gaaaahk…", "Iiyyaaargh!"],
+      "words": {
+        "start": ["Kesin şunları!", "Hepsi bizim! Hepsi!", "Bakın, akşam yemeği yürüyerek geldi!"],
+        "attack": ["Parlak şeylerini ver!", "Bacaklarına, bacaklarına!", "Kıpırdama da vurayım!", "Çizmeler benim!", "Bunu şefe anlatacağım!"],
+        "hurt": ["O acıttı!", "Hile yaptın! Hile!", "Önce ötekine vursana!", "Kulağım! Yine kulağım!"],
+        "triumph": ["Düştü! Düştü!", "Gördünüz mü? Ben yaptım!", "Ceplerine ilk ben bakarım!"],
+        "death": ["Şefe… söyleyin… aaargh!", "Ama ben… kazanıyordum…", "Aaarrgghh! Haksızlık!"]
+      }
+    },
+    "kobold": {
+      "cry": ["Yip! Yip!", "Raaak!", "Yip-yip-yip!"],
+      "hurt": ["Yiiik!", "Yip!"],
+      "death": ["Yiiiaaargh!", "Yip… yip…"],
+      "words": {
+        "start": ["Ejderha adına!", "Hep birlikte! Hep birlikte!", "Yuvayı koruyun!"],
+        "attack": ["Arkadan! Arkadan vur!", "Biz küçüğüz ama çoğuz!", "Tuzağa basacaktın!", "Ejderha bunu görecek!"],
+        "hurt": ["Çok büyükler!", "Yardım! Yardım!", "Kuyruğuma basma!"],
+        "triumph": ["Büyük olan düştü!", "Ejderha memnun olacak!"],
+        "death": ["Ejderha… beni… yiiik!", "Tuzak… kurmalıydık…"]
+      }
+    },
+    "outlaw": {
+      "cry": ["Hah!", "Hadi bakalım!", "Yaaah!"],
+      "hurt": ["Ahh!", "Kahretsin!", "Ugh!"],
+      "death": ["Aaaargh!", "Aghh…", "Hayır… hayır!"],
+      "words": {
+        "start": ["Keseler yere, eller havaya!", "Yanlış yola saptınız.", "Tanık bırakmayın!"],
+        "attack": ["Kişisel değil, iş bu.", "Kesen ağır görünüyor, hafifleteyim.", "Bunu kimse duymayacak.", "Arkana baksaydın keşke.", "Uslu dur, çabuk biter."],
+        "hurt": ["Bunun bedelini ödersin!", "Bana bu kadarını ödemediler!", "Şanslı vuruş!", "İyi vuruyor bu!"],
+        "triumph": ["Biri gitti.", "Üstünü arayın!", "Payım arttı."],
+        "death": ["Payımı… anneme…", "Aaargh! Bu iş… değmezdi…", "Son bir… işti…"]
+      }
+    },
+    "soldier": {
+      "cry": ["Haaaa!", "Hücum!", "Hrraah!"],
+      "hurt": ["Hngh!", "Ahh!", "Tch!"],
+      "death": ["Aaaargh!", "Hhaagh…", "Ghh…"],
+      "words": {
+        "start": ["Safları sıkı tutun!", "Silah başına!", "Emir belli: kimse geçmeyecek!"],
+        "attack": ["Kalkanını indirme de görelim!", "Yerini koru!", "Teslim ol!", "Bir adım daha at da gör.", "Kanatlardan sıkıştırın!"],
+        "hurt": ["Hâlâ ayaktayım!", "Zırh tuttu… çoğunu.", "Saf bozulmasın!", "Daha beterini gördüm!"],
+        "triumph": ["Biri düştü, ilerleyin!", "Direnme demiştim.", "Sıradaki!"],
+        "death": ["Nöbetim… bitti…", "Saflar… dağılmasın…", "Aaargh! Geri… çekilin…"]
+      }
+    },
+    "cultist": {
+      "cry": ["Iä! Iä!", "Yaaaah!", "Hhhhaa!"],
+      "hurt": ["Ahhh!", "Evet… evet!"],
+      "death": ["Aaaaargh!", "Hhhh… sonunda…"],
+      "words": {
+        "start": ["Kehanet bugünü söylemişti!", "Kurbanlar kendi ayağıyla geldi!", "Uyanış başlıyor!"],
+        "attack": ["O sizi görüyor!", "Karanlık adını biliyor!", "Diz çök ve dinle!", "Bu bir onur, neden kaçıyorsun?"],
+        "hurt": ["Acı da bir duadır!", "Beni durdurman bir şeyi değiştirmez!", "Yazılmıştı bu da!"],
+        "triumph": ["Kabul edildi!", "Bir adım daha yaklaştı!"],
+        "death": ["O… geliyor…", "Ben yalnızca… ilk kapıydım…", "Aaargh! Efendim!"]
+      }
+    },
+    "caster": {
+      "cry": ["Hah!", "Tsss!", "Yeter!"],
+      "hurt": ["Ahh!", "Nn!"],
+      "death": ["Aaaah!", "Hhh…"],
+      "words": {
+        "start": ["Keşke konuşarak çözseydik.", "Beni işimin ortasında buldunuz.", "Sizi uyarmıştım."],
+        "attack": ["Bunu yıllarca çalıştım.", "Geri dur!", "Basit bir numara, ama yeter.", "Dikkatli bak, bir kez göstereceğim."],
+        "hurt": ["Odaklan… odaklan…", "Cübbem!", "Beni konuşturmuyorsunuz ki!"],
+        "triumph": ["Uyarmıştım.", "Beklediğim gibi."],
+        "death": ["Daha… yazacaklarım vardı…", "Hesap… yanlıştı…"]
+      }
+    },
+    "brute": {
+      "cry": ["GRRAAAH!", "HRROOOAR!", "RAAAAGH!"],
+      "hurt": ["HRRNGH!", "GRRR!", "Hugh!"],
+      "death": ["GRAAAAaaa…", "HRRooogh…", "AAAARRGH!"],
+      "words": {
+        "start": ["ET GELDİ!", "KÜÇÜKLER! EZ!", "GÜRÜLTÜ KESİLECEK!"],
+        "attack": ["DUR! EZECEĞİM!", "SEN SES ÇIKAR, KIRILINCA!", "KÜÇÜK KAFA, BÜYÜK SOPA!", "KAÇMA! YORULUYORUM!"],
+        "hurt": ["O NEYDİ? SİNEK Mİ?", "ŞİMDİ KIZDIM!", "KİM VURDU?!"],
+        "triumph": ["DÜZ OLDU!", "BU BENİM ÖĞLENİM!", "BİR TANE DAHA VER!"],
+        "death": ["YER… NEDEN… YAKIN…", "AAARGH! KARNIM… AÇ…", "UYKU… GELDİ…"]
+      }
+    },
+    "dragon": {
+      "cry": ["RRROOOAAAR!", "GRRAAAWR!", "Hsssrrraah!"],
+      "hurt": ["RRRGH!", "Hrrssss!"],
+      "death": ["RRROOOaaaah…", "Hrrraaaaagh…"],
+      "words": {
+        "start": ["Hazineme bunun için mi yürüdünüz?", "Uykumu böldünüz.", "Diz çökmek için geç kaldınız."],
+        "attack": ["Kül olmayı seçtiniz.", "Senin gibi yüzlercesi geldi.", "Adını söyle, kemiğine yazarım."],
+        "hurt": ["Pulumu çizdin. Çizdin!", "Demek dişin var.", "Bunu yüzyıllarca hatırlayacağım."],
+        "triumph": ["Bir isim daha unutuldu.", "Koleksiyonuma eklendin."],
+        "death": ["Ben… sonsuzdum…", "Hazinem… dokunmayın…"]
+      }
+    },
+    "grave": {
+      "cry": ["Hhhhaaaa…", "Kkkhhh!", "Hrrrrhh!"],
+      "hurt": ["Kkhh!", "Hhss!"],
+      "death": ["Hhaaaaaaa…", "Kkhhhaaargh…"],
+      "words": {
+        "start": ["Sıcak… ne kadar sıcaksınız…", "Mezarıma davetsiz geldiniz.", "Yaşayanların sesi… çok gürültülü."],
+        "attack": ["Kalbini duyabiliyorum.", "Yakında bizden olacaksın.", "Soğuğa alışırsın.", "Toprak seni bekliyor."],
+        "hurt": ["Ben bir kez öldüm zaten.", "Acı mı? Unutmuşum.", "Bunu hatırlıyorum…"],
+        "triumph": ["Kalk… bize katıl…", "Bir kalp sustu."],
+        "death": ["Sonunda… sessizlik…", "Yine mi… toprak…"]
+      }
+    },
+    "ghost": {
+      "cry": ["Huuuuuu…", "Vuuuuşşş!", "Aaaaiiiieee!"],
+      "hurt": ["Iiiiii!", "Hhuuu!"],
+      "death": ["Huuuuaaaaa…", "Iiiieeeee…"],
+      "words": {
+        "start": ["Gidin… gidin buradan…", "Neden uyandırdınız?"],
+        "attack": ["Nefesini bana ver…", "Seni de unutacaklar…", "Üşüyorsun, değil mi?"],
+        "hurt": ["Bana dokunamazsın…", "Işık… çek onu…"],
+        "triumph": ["Artık yalnız değilim…"],
+        "death": ["Kapı… açık…", "Eve… dönüyorum…"]
+      }
+    },
+    "zombie": {
+      "cry": ["Uuuuhhh…", "Hrrrnnn…", "Mmmrrgh…"],
+      "hurt": ["Uhh.", "Hnn."],
+      "death": ["Uuuuhhhhh…", "Hrrr…nnn…"]
+    },
+    "bones": {
+      "cry": ["Tak tak tak!", "Kırt… kırt…", "Çatır!"],
+      "hurt": ["Çıt!", "Tık… tak."],
+      "death": ["Takır tukur…", "Çatırrrt!"]
+    },
+    "fiend": {
+      "cry": ["Hahahahaha!", "SKRAAAH!", "Hhhraaagh!"],
+      "hurt": ["Hssss!", "Rraagh!"],
+      "death": ["SKRAAAAaaagh!", "Hraaaaaaa…"],
+      "words": {
+        "start": ["Taze ruhlar! Ne incelik.", "Bir anlaşma yapalım mı? Hayır mı?", "Korkunun kokusunu özlemişim."],
+        "attack": ["Çığlık at, lütfen.", "Ruhunun fiyatı düşüyor.", "Aşağıda yerin hazır."],
+        "hurt": ["Güzel! Bir daha!", "Bunu kontrata ekleyeceğim.", "Ölümlü elinden mi? Ayıp."],
+        "triumph": ["İmza yerine geçer.", "Bir ruh daha, ucuza."],
+        "death": ["Yine… görüşeceğiz…", "Aşağıda… adını vereceğim…"]
+      }
+    },
+    "hag": {
+      "cry": ["Hii-hi-hi-hi!", "Kıkıkıkı!"],
+      "hurt": ["Iiiik!", "Tüh!"],
+      "death": ["Iiiiyaaaah!", "Kkh… hii…"],
+      "words": {
+        "start": ["Gelin canlarım, kazan kaynadı.", "Aa, misafir! Hem de etli."],
+        "attack": ["Bir tutam saç, bir tutam korku…", "Gel nineye.", "Şu gözler çorbaya yakışır."],
+        "hurt": ["Yaşlıya el kaldırılır mı?", "Bunu rüyanda ödersin!"],
+        "triumph": ["Kazana! Kazana!", "Tam kıvamında."],
+        "death": ["Lanetim… sende kalsın…", "Kazanın altını… kapatın…"]
+      }
+    },
+    "fey": {
+      "cry": ["Hey-ho!", "Lalala!", "Hah-ha!"],
+      "hurt": ["Ay!", "Off!"],
+      "death": ["Aaah…", "Ahh, hayır…"],
+      "words": {
+        "start": ["Oyun başlasın!", "Ormanın kurallarını bilmiyorsunuz!"],
+        "attack": ["Yakala bakalım!", "Ayağın köke takıldı mı?", "Dans et!"],
+        "hurt": ["Hiç zarif değildi!", "Kaba!"],
+        "triumph": ["Ben kazandım, sen yattın!", "Kim ebe şimdi?"],
+        "death": ["Şarkı… bitti mi?", "Yapraklar… ne güzel…"]
+      }
+    },
+    "celestial": {
+      "cry": ["Yeter!", "Haaah!"],
+      "hurt": ["Hngh!", "Ah!"],
+      "death": ["Aaaah…", "Hhh…"],
+      "words": {
+        "start": ["Geri dönün, son kez söylüyorum.", "Sınavınız başladı."],
+        "attack": ["Bunu siz seçtiniz.", "Yükünü bırak.", "Hüküm verildi."],
+        "hurt": ["Kararlısınız. Not ettim.", "Işık eğilmez."],
+        "triumph": ["Huzurla uyu.", "Keşke dinleseydin."],
+        "death": ["Görevim… tamam…", "Yıldızlar… çağırıyor…"]
+      }
+    },
+    "plant": {
+      "cry": ["Hışırrr!", "Gıııırç!", "Çatırrr!"],
+      "hurt": ["Çıtırt!", "Gırç!"],
+      "death": ["Gııııırrrç…", "Hışşşş…"],
+      "words": {
+        "start": ["Köklerime… basıyorsunuz…", "Balta… kokusu… alıyorum…"],
+        "attack": ["Toprağa… karış…", "Yavaş… ama kesin…"],
+        "hurt": ["Dalım!", "Kabuk… iyileşir…"],
+        "triumph": ["İyi… gübre…"],
+        "death": ["Tohumlarım… kalır…", "Ne kadar… halka… saydınız…"]
+      }
+    },
+    "elemental": {
+      "cry": ["VUUUUŞŞŞ!", "GUUUUMM!", "FŞŞŞŞ!"],
+      "hurt": ["Fısss!", "Çatt!"],
+      "death": ["Fuuuuşşşş…", "Guuuummm…"],
+      "words": {
+        "start": ["Buraya çağrıldım. Siz çağrılmadınız."],
+        "attack": ["Rüzgârı göremezsin.", "Nerede olduğumu sanıyorsun?"],
+        "hurt": ["Tesadüf!"],
+        "triumph": ["Emir yarıya indi."],
+        "death": ["Bağ… çözüldü… sonunda…"]
+      }
+    },
+    "construct": {
+      "cry": ["GÜMM. GÜMM.", "GICIRRR!", "KLANK!"],
+      "hurt": ["Tınn!", "Kırrk!"],
+      "death": ["Gıcırrr… klank.", "Krrrk… tak."],
+      "words": {
+        "start": ["GEÇİŞ. YASAK."],
+        "attack": ["EMİR. UYGULANIYOR.", "DAVETSİZ. EZİLECEK."],
+        "hurt": ["HASAR. ÖNEMSİZ."],
+        "triumph": ["BİR. TAMAMLANDI."],
+        "death": ["EMİR… YARIM…"]
+      }
+    },
+    "monster": {
+      "cry": ["Hrrraaagh!", "Ssskraaa!", "Grrraaa!"],
+      "hurt": ["Hrrgh!", "Skrrr!"],
+      "death": ["Hraaaaaargh!", "Ssskraaaa…"],
+      "words": {
+        "start": ["Kokunuzu çoktan aldım.", "Avlanma vakti."],
+        "attack": ["Kaç, daha eğlenceli olur.", "Bana bak. Bana iyi bak.", "Burası benim avlağım."],
+        "hurt": ["Dişli çıktın!", "Bunu ödeteceğim!"],
+        "triumph": ["Av bitti.", "Kolay lokma."],
+        "death": ["Av… ben miydim…", "Bu… olamaz…"]
+      }
+    },
+    "wolf": {
+      "cry": ["Grrrrr!", "HAV! HAV!", "Auuuuuu!"],
+      "hurt": ["Kaii!", "Iyk!"],
+      "death": ["Auuuuuu…", "Kaiii… iyy…"]
+    },
+    "cat": {
+      "cry": ["ROAAAR!", "Hhhhssss!", "Mrrraaaw!"],
+      "hurt": ["Mraaw!", "Hssst!"],
+      "death": ["Mrraaaaaw…", "Rrraaaa…"]
+    },
+    "beast": {
+      "cry": ["GROOOAR!", "HRROOM!", "Hrrrmff!"],
+      "hurt": ["Hrrnk!", "Grrumf!"],
+      "death": ["Grrooooo…", "Hrrrmmm…"]
+    },
+    "hoof": {
+      "cry": ["İhihihiii!", "Pufff!", "Hrrrpf!"],
+      "hurt": ["İhiii!", "Pfff!"],
+      "death": ["İhihiiii…", "Hrrrpfff…"]
+    },
+    "bird": {
+      "cry": ["KRAAAK!", "Skriii!", "Gaak! Gaak!"],
+      "hurt": ["Kriik!", "Gak!"],
+      "death": ["Kraaaaak…", "Skriiii…"]
+    },
+    "squeak": {
+      "cry": ["Cik! Cik!", "Ciyk-ciyk!", "Skriiik!"],
+      "hurt": ["Ciyk!", "Viyk!"],
+      "death": ["Ciiiiyk…", "Viiiyyk!"]
+    },
+    "crawler": {
+      "cry": ["Tık-tık-tık!", "Ssskkk!", "Kırt-kırt!"],
+      "hurt": ["Skiii!", "Çıtt!"],
+      "death": ["Skiiiiiii…", "Tık… tık… tı…"]
+    },
+    "snake": {
+      "cry": ["TSSSSS!", "Hsssss!", "Ssssaaa!"],
+      "hurt": ["Hsst!", "Tssk!"],
+      "death": ["Hsssssss…", "Tsss… ss…"]
+    },
+    "frog": {
+      "cry": ["VRAAAK!", "Vrak! Vrak!", "Guuurk!"],
+      "hurt": ["Vıyk!", "Gurk!"],
+      "death": ["Vraaaaak…", "Guurrk…"]
+    },
+    "fish": {
+      "cry": ["ŞLAP!", "Blub-blub!", "Foşşş!"],
+      "hurt": ["Blup!", "Şlup!"],
+      "death": ["Blub… blub…", "Blurrrp…"]
+    },
+    "ooze": {
+      "cry": ["Şlorp!", "Bluuurp!", "Fokur fokur…"],
+      "hurt": ["Blop!", "Şlık!"],
+      "death": ["Blooorrp…", "Fışşş… blop."]
+    }
+  },
+  "kills": {
+    "slashing": [
+      "{who}, {with} ile geniş bir yay çizdi ve biçip geçti.",
+      "{who} bir adımda araya girdi, {with} gerisini halletti.",
+      "{who} açığı gördü ve {with} ile boydan boya kesti.",
+      "{who}, {with} ile son kesiği attı."
+    ],
+    "slashing-far": ["{who} nişan aldı, {with} dönerek havayı yardı ve hedefini buldu.", "{who}, {with} ile uzaktan son kesiği attı."],
+    "piercing": [
+      "{who}, {with} ile savunmanın arasından geçip sapladı.",
+      "{who} bir an bekledi, sonra {with} ile dosdoğru deldi.",
+      "{who} öne atıldı ve {with} ile işi bitirdi.",
+      "{who}, {with} ile en zayıf yeri buldu."
+    ],
+    "piercing-far": [
+      "{who} nefesini tutup {with} ile attı; atış vızıldayarak yerini buldu.",
+      "{who} uzaktan nişan aldı ve {with} ile ıskalamadı.",
+      "{who}, {with} ile son atışı tam yerine gönderdi."
+    ],
+    "bludgeoning": [
+      "{who}, {with} ile öyle bir vurdu ki yer titredi.",
+      "{who} bütün ağırlığını verdi ve {with} ile ezip geçti.",
+      "{who}, {with} ile tok bir ses çıkardı; ikinci vuruşa gerek kalmadı."
+    ],
+    "bludgeoning-far": ["{who}, {with} ile uzaktan attı; tok bir ses duyuldu.", "{who}, {with} ile tam isabet kaydetti."],
+    "acid": ["{who}, {with} ile asidi üstüne boşalttı; cızırtı uzun sürmedi.", "{who} asidin işini bitirmesini izledi: {with} yetmişti."],
+    "cold": ["{who}, {with} ile havayı dondurdu.", "{who} ayazı salıverdi, {with} iliklere işledi."],
+    "fire": ["{who}, {with} ile ortalığı aleve verdi.", "{who} ateşi salıverdi, {with} geriye duman bıraktı.", "{who}, {with} ile yakıp geçti."],
+    "force": ["{who}, {with} ile görünmez bir darbe indirdi.", "{who} saf büyüyü saldı, {with} hedefini şaşırmadı."],
+    "lightning": ["{who}, {with} ile yıldırımı üstüne indirdi.", "Bir an her yer bembeyaz kesildi: {who}, {with} ile çarptı."],
+    "necrotic": ["{who}, {with} ile yaşamın son kırıntısını çekip aldı.", "{who} karanlığa uzandı, {with} soldurup geçti."],
+    "poison": ["{who} zehre güvendi, {with} yavaş yavaş işini gördü.", "{who}, {with} ile zehri salıverdi; gerisi zaman meselesiydi."],
+    "psychic": ["{who}, {with} ile zihninin içine uzandı ve ışığı söndürdü.", "{who} tek bir düşünceyle bitirdi: {with}."],
+    "radiant": ["{who}, {with} ile göz kamaştıran bir ışık indirdi.", "{who} ışığı çağırdı, {with} gölge bırakmadı."],
+    "thunder": ["{who}, {with} ile gök gürültüsünü salıverdi.", "Kulakları sağır eden bir patlama: {who}, {with} ile son sözü söyledi."],
+    "other": ["{who}, {with} ile son sözü söyledi.", "{who}, {with} ile işi bitirdi."],
+    "fall": ["Düşüş kısa sürdü, zemin sertti.", "Aşağısı göründüğünden uzaktı."]
+  },
+  "ends": {
+    "flesh": [
+      "{foe} olduğu yere yığıldı ve bir daha kalkmadı.",
+      "{foe} cansız yere serildi.",
+      "{foe} son bir kez doğrulmaya çalıştı, sonra kıpırdamaz oldu.",
+      "{foe} için her şey burada bitti.",
+      "{foe} yere düştüğünde çoktan ölmüştü.",
+      "{foe} devrildi ve sustu."
+    ],
+    "bones": ["{foe} bir kemik yığınına dönüştü.", "{foe} dağıldı, kemikleri dört bir yana saçıldı.", "{foe} parçalandı; bu kez toparlanmadı."],
+    "ghost": ["{foe} sis gibi dağıldı, geriye yalnız soğuğu kaldı.", "{foe} solup yok oldu.", "{foe} bir iç çekiş gibi dağılıp gitti."],
+    "construct": ["{foe} durdu, sonra parça parça döküldü.", "{foe} paramparça oldu, içindeki büyü söndü.", "{foe} gürültüyle devrildi ve bir daha kıpırdamadı."],
+    "ooze": ["{foe} titredi, yayıldı ve bir su birikintisine dönüştü.", "{foe} şeklini yitirip yere aktı."],
+    "plant": ["{foe} çatırdayarak devrildi.", "{foe} kurudu ve yere yığıldı."],
+    "elemental": ["{foe} onu bir arada tutan şeyi yitirdi ve dağıldı.", "{foe} geldiği yere, havaya ve toza karıştı."],
+    "swarm": ["{foe} dağıldı; sağ kalan birkaçı deliklere kaçtı.", "{foe} seyreldi, seyreldi ve yok oldu."]
+  }
+}

@@ -1,6 +1,7 @@
 import { feetBetween, type CombatLogEvent, type CombatView, type GameEvent } from '@dnd/shared';
 import { termName } from '../labels.ts';
 import { sideOf, type Square } from './contract.ts';
+import type { Cry, Tale } from './voices.ts';
 import { farBetween } from './way.ts';
 
 /**
@@ -45,6 +46,8 @@ export interface Beat {
   fallen?: string[];
   /** The squares of an area that went off, with the kind of damage it did. */
   burst?: { cells: readonly Square[]; damage?: string };
+  /** What enemies shout meanwhile. */
+  cries?: Cry[];
 }
 
 /** Milliseconds: for a square of a walk, and for what there is to read. */
@@ -52,6 +55,8 @@ const STEP_MS = 260;
 const TURN_MS = 900;
 const HIT_MS = 1900;
 const MISS_MS = 1500;
+/** A shout by itself, when nothing else happens. */
+const CRY_MS = 1700;
 const BURST_MS = 2400;
 /** When what was thrown or shot arrives, and when a blow lands, after the beat has begun; as in strikes.css. */
 export const ARRIVES_MS = 380;
@@ -115,9 +120,9 @@ function measured(combat: CombatView): CombatView {
   return { ...combat, combatants: combat.combatants.map((one) => (one.at ? { ...one, feet: feetBetween(board, from, sideOf(current), one.at, sideOf(one)) } : one)) };
 }
 
-type Part = Pick<Beat, 'walk' | 'fallen' | 'act' | 'strike' | 'cast' | 'burst'> & { marks: Mark[]; turn?: boolean };
+type Part = Pick<Beat, 'walk' | 'fallen' | 'act' | 'strike' | 'cast' | 'burst' | 'cries'> & { marks: Mark[]; turn?: boolean };
 
-const lasts = ({ walk, strike, cast, burst, marks, fallen, turn }: Part): number =>
+const lasts = ({ walk, strike, cast, burst, marks, fallen, cries, turn }: Part): number =>
   walk
     ? Math.max(600, Math.min(3200, lengthOf(walk) * STEP_MS))
     : burst
@@ -128,12 +133,14 @@ const lasts = ({ walk, strike, cast, burst, marks, fallen, turn }: Part): number
           ? HIT_MS
         : strike || cast
           ? MISS_MS
-          : turn
-            ? TURN_MS
-            : 0;
+          : cries
+            ? CRY_MS
+            : turn
+              ? TURN_MS
+              : 0;
 
 /** The beats of what has happened since `start`; empty when none of it can be seen on the map. */
-export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[] {
+export function beatsOf(events: readonly GameEvent[], start: CombatView, tale?: Tale): Beat[] {
   const beats: Beat[] = [];
   let combat = start;
   for (const event of events) {
@@ -158,7 +165,7 @@ export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[]
     let critical = false;
     /** The spells that were cast: their attacks carry their names. */
     const spells = new Set<string>();
-    for (const entry of event.events) {
+    for (const [index, entry] of event.events.entries()) {
       const way = (entry.type === 'move' && entry.path && entry.path.length > 0) || entry.type === 'fall';
       // A spell that attacks is seen in its attacks.
       if (entry.type === 'attack' && part.cast?.from === entry.attackerId && part.marks.length === 0) delete part.cast;
@@ -189,6 +196,8 @@ export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[]
       else if (entry.type === 'move' && way) {
         part.walk = { id: entry.combatantId, how: entry.how, path: entry.path ?? [], ...standing(entry.combatantId) };
       } else if (entry.type === 'fall') part.walk = { id: entry.combatantId, how: 'fall', path: [], ...standing(entry.combatantId) };
+      const cry = tale?.get(event.seq)?.cries.get(index);
+      if (cry) part.cries = [...(part.cries ?? []), cry];
       combat = after(combat, entry);
       // What follows a walk is not part of it.
       if (way) close();
@@ -200,7 +209,7 @@ export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[]
   }
   // A turn in which nothing can be seen passes without a stop. What an enemy does may come a moment after its turn has begun.
   const told = beats.filter((beat, index) => {
-    if (beat.walk || beat.strike || beat.cast || beat.burst || beat.fallen || beat.marks.length > 0) return true;
+    if (beat.walk || beat.strike || beat.cast || beat.burst || beat.fallen || beat.cries || beat.marks.length > 0) return true;
     const { currentId, combatants } = beat.combat;
     const next = beats[index + 1];
     return next ? next.combat.currentId === currentId : combatants.some(({ id, side }) => id === currentId && side === 'enemy');

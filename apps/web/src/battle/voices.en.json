@@ -1,0 +1,340 @@
+{
+  "voices": {
+    "goblin": {
+      "cry": ["GARRR!", "Hee-hee-hee!", "GRAAAH!", "Yah-ha-ha!"],
+      "hurt": ["Yeeowch!", "Oof!", "Owww!"],
+      "death": ["Aaarrgghh!", "Gaaaahk…", "Eeyaaargh!"],
+      "words": {
+        "start": ["Get 'em!", "All ours! All of it!", "Look, supper walked right in!"],
+        "attack": ["Gimme the shiny bits!", "The legs, go for the legs!", "Hold still so I can hit you!", "I call the boots!", "Wait till I tell the boss!"],
+        "hurt": ["That hurt!", "You cheated! Cheater!", "Hit the other one first!", "My ear! My ear again!"],
+        "triumph": ["Down! It's down!", "See that? I did that!", "I get first pick of the pockets!"],
+        "death": ["Tell the boss… aaargh!", "But I was… winning…", "Aaarrgghh! Not fair!"]
+      }
+    },
+    "kobold": {
+      "cry": ["Yip! Yip!", "Raaak!", "Yip-yip-yip!"],
+      "hurt": ["Yeeek!", "Yip!"],
+      "death": ["Yeeeaaargh!", "Yip… yip…"],
+      "words": {
+        "start": ["For the dragon!", "All together! All together!", "Guard the den!"],
+        "attack": ["From behind! Hit from behind!", "We are small, but we are many!", "You missed our trap!", "The dragon will see this!"],
+        "hurt": ["They're too big!", "Help! Help!", "Get off my tail!"],
+        "triumph": ["The big one fell!", "The dragon will be pleased!"],
+        "death": ["Dragon… take me… yeeek!", "Should have… set a trap…"]
+      }
+    },
+    "outlaw": {
+      "cry": ["Hah!", "Come on, then!", "Yaaah!"],
+      "hurt": ["Agh!", "Damn it!", "Ugh!"],
+      "death": ["Aaaargh!", "Aghh…", "No… no!"],
+      "words": {
+        "start": ["Purses down, hands up!", "You took the wrong road.", "Leave no witnesses!"],
+        "attack": ["Nothing personal. Just business.", "That purse looks heavy. Allow me.", "Nobody will hear a thing.", "Should have looked behind you.", "Stay still and it's quick."],
+        "hurt": ["You'll pay for that!", "They don't pay me enough!", "Lucky hit!", "This one can fight!"],
+        "triumph": ["One down.", "Search the pockets!", "Bigger share for me."],
+        "death": ["My share… to my mother…", "Aaargh! Not… worth it…", "It was… one last job…"]
+      }
+    },
+    "soldier": {
+      "cry": ["Haaaa!", "Charge!", "Hrraah!"],
+      "hurt": ["Hngh!", "Agh!", "Tch!"],
+      "death": ["Aaaargh!", "Hhaagh…", "Ghh…"],
+      "words": {
+        "start": ["Hold the line!", "To arms!", "Orders are clear: no one passes!"],
+        "attack": ["Keep that shield up. Try.", "Stand your ground!", "Yield!", "One more step. I dare you.", "Press the flanks!"],
+        "hurt": ["Still standing!", "The armor held… mostly.", "Keep the line!", "I've had worse!"],
+        "triumph": ["One down, advance!", "I told you to yield.", "Next!"],
+        "death": ["My watch… is over…", "Hold… the line…", "Aaargh! Fall… back…"]
+      }
+    },
+    "cultist": {
+      "cry": ["Iä! Iä!", "Yaaaah!", "Hhhhaa!"],
+      "hurt": ["Ahhh!", "Yes… yes!"],
+      "death": ["Aaaaargh!", "Hhhh… at last…"],
+      "words": {
+        "start": ["The prophecy named this day!", "The offerings walked in by themselves!", "The awakening begins!"],
+        "attack": ["It sees you!", "The dark knows your name!", "Kneel and listen!", "It's an honor. Why run?"],
+        "hurt": ["Pain is a prayer too!", "Stopping me changes nothing!", "This, too, was written!"],
+        "triumph": ["Accepted!", "One step closer!"],
+        "death": ["It… is coming…", "I was only… the first gate…", "Aaargh! Master!"]
+      }
+    },
+    "caster": {
+      "cry": ["Hah!", "Tsss!", "Enough!"],
+      "hurt": ["Agh!", "Nn!"],
+      "death": ["Aaaah!", "Hhh…"],
+      "words": {
+        "start": ["We could have talked about this.", "You caught me in the middle of my work.", "I did warn you."],
+        "attack": ["I studied years for this.", "Stay back!", "A simple trick, but it will do.", "Watch closely. I show it once."],
+        "hurt": ["Focus… focus…", "My robe!", "Let me finish a sentence!"],
+        "triumph": ["I did warn you.", "Just as expected."],
+        "death": ["I had… more to write…", "The sums… were wrong…"]
+      }
+    },
+    "brute": {
+      "cry": ["GRRAAAH!", "HRROOOAR!", "RAAAAGH!"],
+      "hurt": ["HRRNGH!", "GRRR!", "Hugh!"],
+      "death": ["GRAAAAaaa…", "HRRooogh…", "AAAARRGH!"],
+      "words": {
+        "start": ["MEAT IS HERE!", "LITTLE ONES! SMASH!", "NOISE STOPS NOW!"],
+        "attack": ["STAND STILL! ME SMASH!", "YOU MAKE NOISE WHEN YOU BREAK!", "SMALL HEAD, BIG CLUB!", "NO RUN! ME GET TIRED!"],
+        "hurt": ["WHAT THAT? A FLY?", "NOW ME ANGRY!", "WHO HIT ME?!"],
+        "triumph": ["FLAT NOW!", "THIS ONE IS LUNCH!", "GIVE ANOTHER!"],
+        "death": ["WHY… GROUND… SO CLOSE…", "AAARGH! STILL… HUNGRY…", "SLEEPY… NOW…"]
+      }
+    },
+    "dragon": {
+      "cry": ["RRROOOAAAR!", "GRRAAAWR!", "Hsssrrraah!"],
+      "hurt": ["RRRGH!", "Hrrssss!"],
+      "death": ["RRROOOaaaah…", "Hrrraaaaagh…"],
+      "words": {
+        "start": ["You walked all this way for my hoard?", "You woke me.", "It is too late to kneel."],
+        "attack": ["You chose to be ash.", "Hundreds like you have come.", "Name yourself. I'll carve it on your bones."],
+        "hurt": ["You scratched a scale. A scale!", "So you do have teeth.", "I will remember this for centuries."],
+        "triumph": ["One more name forgotten.", "A fine piece for my collection."],
+        "death": ["I was… forever…", "My hoard… do not touch…"]
+      }
+    },
+    "grave": {
+      "cry": ["Hhhhaaaa…", "Kkkhhh!", "Hrrrrhh!"],
+      "hurt": ["Kkhh!", "Hhss!"],
+      "death": ["Hhaaaaaaa…", "Kkhhhaaargh…"],
+      "words": {
+        "start": ["Warm… you are so warm…", "You come to my grave uninvited.", "The living… are so loud."],
+        "attack": ["I can hear your heart.", "Soon you will be one of us.", "You get used to the cold.", "The earth is waiting for you."],
+        "hurt": ["I have died once already.", "Pain? I had forgotten.", "I remember this…"],
+        "triumph": ["Rise… join us…", "One heart falls silent."],
+        "death": ["Silence… at last…", "The earth… again…"]
+      }
+    },
+    "ghost": {
+      "cry": ["Whooooo…", "Whoooosh!", "Aaaaiiiieee!"],
+      "hurt": ["Eeeeee!", "Hhooo!"],
+      "death": ["Whoooaaaaa…", "Eeeieeeee…"],
+      "words": {
+        "start": ["Leave… leave this place…", "Why did you wake me?"],
+        "attack": ["Give me your breath…", "They will forget you too…", "You are cold, aren't you?"],
+        "hurt": ["You cannot touch me…", "The light… take it away…"],
+        "triumph": ["I am no longer alone…"],
+        "death": ["The door… is open…", "I am… going home…"]
+      }
+    },
+    "zombie": {
+      "cry": ["Uuuuhhh…", "Hrrrnnn…", "Mmmrrgh…"],
+      "hurt": ["Uhh.", "Hnn."],
+      "death": ["Uuuuhhhhh…", "Hrrr…nnn…"]
+    },
+    "bones": {
+      "cry": ["Clack clack clack!", "Creak… creak…", "Crack!"],
+      "hurt": ["Snap!", "Click… clack."],
+      "death": ["Clatter clatter…", "Craaaack!"]
+    },
+    "fiend": {
+      "cry": ["Hahahahaha!", "SKRAAAH!", "Hhhraaagh!"],
+      "hurt": ["Hssss!", "Rraagh!"],
+      "death": ["SKRAAAAaaagh!", "Hraaaaaaa…"],
+      "words": {
+        "start": ["Fresh souls! How thoughtful.", "Shall we make a deal? No?", "I have missed the smell of fear."],
+        "attack": ["Scream, please.", "The price of your soul is dropping.", "Your place below is ready."],
+        "hurt": ["Lovely! Again!", "I'll add that to the contract.", "By a mortal's hand? How rude."],
+        "triumph": ["That counts as a signature.", "One more soul, and cheap."],
+        "death": ["We shall… meet again…", "Below… I will give them your name…"]
+      }
+    },
+    "hag": {
+      "cry": ["Hee-hee-hee-hee!", "Kekekeke!"],
+      "hurt": ["Eeeek!", "Pah!"],
+      "death": ["Eeeeyaaaah!", "Kkh… hee…"],
+      "words": {
+        "start": ["Come, dearies, the pot is boiling.", "Oh, guests! Plump ones, too."],
+        "attack": ["A pinch of hair, a pinch of fear…", "Come to granny.", "Those eyes would suit my soup."],
+        "hurt": ["Raising a hand to an old lady?", "You'll pay for that in your dreams!"],
+        "triumph": ["Into the pot! Into the pot!", "Done to a turn."],
+        "death": ["Keep… my curse…", "Someone… mind the pot…"]
+      }
+    },
+    "fey": {
+      "cry": ["Hey-ho!", "La-la-la!", "Hah-ha!"],
+      "hurt": ["Ow!", "Oof!"],
+      "death": ["Aaah…", "Oh, no…"],
+      "words": {
+        "start": ["Let the game begin!", "You don't know the forest's rules!"],
+        "attack": ["Catch me if you can!", "Did a root trip you?", "Dance!"],
+        "hurt": ["That was not graceful at all!", "Rude!"],
+        "triumph": ["I win, you nap!", "Who's it now?"],
+        "death": ["Is the song… over?", "The leaves… how lovely…"]
+      }
+    },
+    "celestial": {
+      "cry": ["Enough!", "Haaah!"],
+      "hurt": ["Hngh!", "Ah!"],
+      "death": ["Aaaah…", "Hhh…"],
+      "words": {
+        "start": ["Turn back. I will not ask again.", "Your trial has begun."],
+        "attack": ["You chose this.", "Lay down your burden.", "Judgment is given."],
+        "hurt": ["You are resolute. Noted.", "The light does not bend."],
+        "triumph": ["Rest in peace.", "If only you had listened."],
+        "death": ["My task… is done…", "The stars… are calling…"]
+      }
+    },
+    "plant": {
+      "cry": ["Rustle!", "Creeeeak!", "Craaack!"],
+      "hurt": ["Snap!", "Creak!"],
+      "death": ["Creeeeeeak…", "Hushhhh…"],
+      "words": {
+        "start": ["You stand… on my roots…", "I smell… an axe…"],
+        "attack": ["Return… to the soil…", "Slow… but certain…"],
+        "hurt": ["My branch!", "Bark… mends…"],
+        "triumph": ["Good… compost…"],
+        "death": ["My seeds… remain…", "How many… rings… did you count…"]
+      }
+    },
+    "elemental": {
+      "cry": ["WHOOOOSH!", "BOOOOOM!", "FSSSSH!"],
+      "hurt": ["Hisss!", "Crack!"],
+      "death": ["Fwoooosh…", "Boooommm…"],
+      "words": {
+        "start": ["I was summoned here. You were not."],
+        "attack": ["You cannot see the wind.", "Where do you think I am?"],
+        "hurt": ["Pure chance!"],
+        "triumph": ["The order is half done."],
+        "death": ["The bond… is broken… at last…"]
+      }
+    },
+    "construct": {
+      "cry": ["THUD. THUD.", "CREEEAK!", "CLANK!"],
+      "hurt": ["Clang!", "Crrrk!"],
+      "death": ["Creeeak… clank.", "Crrrk… clack."],
+      "words": {
+        "start": ["NO. ENTRY."],
+        "attack": ["ORDER. IN PROGRESS.", "INTRUDER. CRUSH."],
+        "hurt": ["DAMAGE. MINOR."],
+        "triumph": ["ONE. COMPLETE."],
+        "death": ["ORDER… UNFINISHED…"]
+      }
+    },
+    "monster": {
+      "cry": ["Hrrraaagh!", "Ssskraaa!", "Grrraaa!"],
+      "hurt": ["Hrrgh!", "Skrrr!"],
+      "death": ["Hraaaaaargh!", "Ssskraaaa…"],
+      "words": {
+        "start": ["I smelled you long ago.", "Time to hunt."],
+        "attack": ["Run. It's more fun that way.", "Look at me. Look closely.", "These are my hunting grounds."],
+        "hurt": ["This one bites back!", "I'll make you pay!"],
+        "triumph": ["The hunt is over.", "Easy prey."],
+        "death": ["Was I… the prey…", "This… cannot be…"]
+      }
+    },
+    "wolf": {
+      "cry": ["Grrrrr!", "WOOF! WOOF!", "Awoooooo!"],
+      "hurt": ["Yelp!", "Yipe!"],
+      "death": ["Awoooooo…", "Yiiipe… whine…"]
+    },
+    "cat": {
+      "cry": ["ROAAAR!", "Hhhhssss!", "Mrrraaow!"],
+      "hurt": ["Mraow!", "Hssst!"],
+      "death": ["Mrraaaaow…", "Rrraaaa…"]
+    },
+    "beast": {
+      "cry": ["GROOOAR!", "HRROOM!", "Hrrrmff!"],
+      "hurt": ["Hrrnk!", "Grrumf!"],
+      "death": ["Grrooooo…", "Hrrrmmm…"]
+    },
+    "hoof": {
+      "cry": ["Neeeeigh!", "Snort!", "Hrrrpf!"],
+      "hurt": ["Neigh!", "Pfff!"],
+      "death": ["Neeeeigh…", "Hrrrpfff…"]
+    },
+    "bird": {
+      "cry": ["KRAAAK!", "Screee!", "Caw! Caw!"],
+      "hurt": ["Kreek!", "Caw!"],
+      "death": ["Kraaaaak…", "Screeee…"]
+    },
+    "squeak": {
+      "cry": ["Squeak! Squeak!", "Chitter-chitter!", "Skreeek!"],
+      "hurt": ["Squeak!", "Eek!"],
+      "death": ["Squeeeeak…", "Eeeeek!"]
+    },
+    "crawler": {
+      "cry": ["Click-click-click!", "Ssskkk!", "Skitter-skitter!"],
+      "hurt": ["Skree!", "Crack!"],
+      "death": ["Skreeeeee…", "Click… click… cli…"]
+    },
+    "snake": {
+      "cry": ["TSSSSS!", "Hsssss!", "Ssssaaa!"],
+      "hurt": ["Hsst!", "Tssk!"],
+      "death": ["Hsssssss…", "Tsss… ss…"]
+    },
+    "frog": {
+      "cry": ["CROAAAK!", "Ribbit! Ribbit!", "Guuurk!"],
+      "hurt": ["Croak!", "Gurk!"],
+      "death": ["Croaaaaak…", "Guurrk…"]
+    },
+    "fish": {
+      "cry": ["SPLASH!", "Blub-blub!", "Whoosh!"],
+      "hurt": ["Blup!", "Splup!"],
+      "death": ["Blub… blub…", "Blurrrp…"]
+    },
+    "ooze": {
+      "cry": ["Schlorp!", "Bluuurp!", "Bubble bubble…"],
+      "hurt": ["Blop!", "Squelch!"],
+      "death": ["Blooorrp…", "Fsssh… blop."]
+    }
+  },
+  "kills": {
+    "slashing": [
+      "{who} swung {with} in a wide arc and cut straight through.",
+      "{who} stepped in, and {with} did the rest.",
+      "{who} saw the opening and slashed from end to end with {with}.",
+      "{who} made the last cut with {with}."
+    ],
+    "slashing-far": ["{who} took aim, and {with} spun through the air to its mark.", "{who} made the last cut from afar with {with}."],
+    "piercing": [
+      "{who} slipped past the guard and drove {with} home.",
+      "{who} waited a heartbeat, then struck straight through with {with}.",
+      "{who} lunged and finished it with {with}.",
+      "{who} found the weakest spot with {with}."
+    ],
+    "piercing-far": [
+      "{who} held a breath and let fly with {with}; the shot whistled to its mark.",
+      "{who} took aim from afar and did not miss with {with}.",
+      "{who} sent the last shot of {with} exactly where it belonged."
+    ],
+    "bludgeoning": [
+      "{who} struck so hard with {with} that the ground shook.",
+      "{who} put full weight behind {with} and crushed all resistance.",
+      "{who} landed {with} with a dull thud; no second blow was needed."
+    ],
+    "bludgeoning-far": ["{who} let fly from afar with {with}; it landed with a dull thud.", "{who} scored a perfect hit with {with}."],
+    "acid": ["{who} let the acid of {with} pour down; the hissing did not last long.", "{who} watched the acid finish its work: {with} was enough."],
+    "cold": ["{who} froze the very air with {with}.", "{who} let the frost loose, and {with} bit to the marrow."],
+    "fire": ["{who} set everything ablaze with {with}.", "{who} let the fire loose, and {with} left only smoke.", "{who} burned a path with {with}."],
+    "force": ["{who} dealt an unseen blow with {with}.", "{who} let raw magic loose, and {with} did not stray."],
+    "lightning": ["{who} called down lightning with {with}.", "For a moment everything went white: {who} struck with {with}."],
+    "necrotic": ["{who} drew out the last scrap of life with {with}.", "{who} reached into the dark, and {with} withered all it touched."],
+    "poison": ["{who} trusted the poison, and {with} slowly did its work.", "{who} let the poison of {with} loose; the rest was a matter of time."],
+    "psychic": ["{who} reached into the mind with {with} and put out the light.", "{who} ended it with a single thought: {with}."],
+    "radiant": ["{who} brought down a blinding light with {with}.", "{who} called the light, and {with} left no shadow."],
+    "thunder": ["{who} let the thunder loose with {with}.", "A deafening blast: {who} had the last word with {with}."],
+    "other": ["{who} had the last word with {with}.", "{who} finished it with {with}."],
+    "fall": ["The fall was short, and the ground was hard.", "It was farther down than it looked."]
+  },
+  "ends": {
+    "flesh": [
+      "{foe} crumpled on the spot and did not rise again.",
+      "{foe} fell lifeless to the ground.",
+      "{foe} tried to rise one last time, then lay still.",
+      "For {foe}, it all ended here.",
+      "{foe} was dead before reaching the ground.",
+      "{foe} toppled over and fell silent for good."
+    ],
+    "bones": ["{foe} became a heap of bones.", "{foe} fell apart, bones scattering in every direction.", "{foe} broke to pieces, and this time stayed that way."],
+    "ghost": ["{foe} scattered like mist and left only the cold behind.", "{foe} faded into nothing.", "{foe} was gone like a sigh."],
+    "construct": ["{foe} stopped, then came down piece by piece.", "{foe} shattered, and the magic inside went out.", "{foe} toppled with a crash and never moved again."],
+    "ooze": ["{foe} quivered, spread and turned into a puddle.", "{foe} lost its shape and ran over the ground."],
+    "plant": ["{foe} came down with a long crack.", "{foe} withered and collapsed."],
+    "elemental": ["{foe} lost whatever held it together and came apart.", "{foe} went back to where it came from: air and dust."],
+    "swarm": ["{foe} scattered; the few survivors fled into the cracks.", "{foe} grew thinner and thinner, and was gone."]
+  }
+}
