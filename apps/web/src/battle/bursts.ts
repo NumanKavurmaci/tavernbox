@@ -28,7 +28,7 @@ const LINGER_MS = 2200;
 export function useLingering(beat: Beat | undefined): Beat[] {
   const [beats, setBeats] = useState<Beat[]>([]);
   useEffect(() => {
-    if (!beat || (!beat.burst && beat.marks.length === 0 && !beat.strike)) return;
+    if (!beat || (!beat.burst && beat.marks.length === 0 && !beat.fallen && !beat.strike && !beat.cast)) return;
     setBeats((now) => [...now.filter(({ key }) => key !== beat.key), beat]);
     // Not cleared with the beat: it outlasts it.
     setTimeout(() => setBeats((now) => now.filter((one) => one !== beat)), LINGER_MS);

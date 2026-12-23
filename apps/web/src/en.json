@@ -754,5 +754,10 @@
   "Envanter {gp}": "Inventory {gp}",
   "Zırh ve kalkan": "Armor and shield",
   "Kullanılabilenler": "Ready to use",
-  "Çantadakiler": "In the pack"
+  "Çantadakiler": "In the pack",
+  "{who} aldı": "{who} got",
+  "ve {count} eşya daha": "and {count} more",
+  "Ses efektleri": "Sound effects",
+  "Kısık": "Quiet",
+  "Atmak için zara bas": "Press the die to roll"
 }

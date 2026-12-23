@@ -2,10 +2,10 @@ import { Fragment } from 'react';
 import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
 import { signed, termName } from '../labels.ts';
-import type { PartyMember, UnarmoredFeature } from '../model.ts';
+import type { PartyMember } from '../model.ts';
 import { Icon } from './Icon.tsx';
 
-function stateText({ on, blockedBy = [] }: UnarmoredFeature): string {
+function stateText({ on, blockedBy = [] }: NonNullable<PartyMember['unarmored']>[number]): string {
   if (on) return t('açık');
   if (blockedBy.length > 1) return t('kapalı: zırh giyiyor ve Shield taşıyorsun');
   if (blockedBy.length === 0) return t('kullanılmıyor: şu anki AC daha yüksek');

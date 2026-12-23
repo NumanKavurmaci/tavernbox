@@ -6,6 +6,7 @@ import type { GameView } from '../model.ts';
 import './battle.css';
 import { BattleCard, InitiativeList } from './BattleSides.tsx';
 import { BattleMap } from './BattleMap.tsx';
+import { Caption } from './Caption.tsx';
 import { FightEnd } from './FightEnd.tsx';
 import { burstOf, lastingAreas, useLingering } from './bursts.ts';
 import { RollLines, type RollPreview } from './RollPreview.tsx';
@@ -62,6 +63,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
           <main className="layout layout-battle">
             <InitiativeList {...seen} />
             <section className="panel bt-main" aria-label={t('Savaş alanı')}>
+              {game.beat && <Caption beat={game.beat} />}
               <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} beat={game.beat} lingering={lingering} areas={[...lasting, ...lingering.flatMap(burstOf), ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
               {turn}
               {game.fightOver && <FightEnd over={game.fightOver} />}

@@ -1,17 +1,19 @@
 import { useSyncExternalStore } from 'react';
 
-/** How this browser shows the game. It belongs to the device and not to the player: a phone and a desk want different letters. */
+/** How this browser shows the game, and how loud. It belongs to the device and not to the player: a phone and a desk want different letters. */
 export interface Look {
   theme: 'night' | 'day' | 'device';
   /** Every letter of the screens, in percent. */
   text: 90 | 100 | 115 | 130;
   /** The story alone, on top of that. */
   story: 100 | 115 | 130 | 150;
+  /** How loud the small sounds are, in percent. */
+  sound: 0 | 40 | 100;
 }
 
 const KEY = 'dnd.look';
-const USUAL: Look = { theme: 'night', text: 100, story: 100 };
-const VALUES: { readonly [K in keyof Look]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150] };
+const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100 };
+const VALUES: { readonly [K in keyof Look]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], sound: [0, 40, 100] };
 /** The colour of the browser's own bar around the page. */
 const BAR = { night: '#0f0e13', day: '#ece3d0' };
 
@@ -22,7 +24,7 @@ function read(): Look {
   try {
     const saved = JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<Look>;
     const known = <K extends keyof Look>(key: K): Look[K] => VALUES[key].find((value) => value === saved[key]) ?? USUAL[key];
-    return { theme: known('theme'), text: known('text'), story: known('story') };
+    return { theme: known('theme'), text: known('text'), story: known('story'), sound: known('sound') };
   } catch {
     return USUAL;
   }
@@ -61,6 +63,8 @@ export function changeLook(change: Partial<Look>): void {
   }
   for (const listener of listeners) listener();
 }
+
+export const currentLook = (): Look => look;
 
 export const useLook = (): Look =>
   useSyncExternalStore(

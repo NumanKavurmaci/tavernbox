@@ -315,6 +315,77 @@ label {
   color: var(--warn-text);
 }
 
+/* What someone has just got: in sight for a moment, over whatever is open. */
+.loot {
+  position: fixed;
+  top: 3.8rem;
+  left: 50%;
+  z-index: 39;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 1.2rem);
+  translate: -50%;
+  pointer-events: none;
+}
+
+.loot-card {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 13rem;
+  max-width: 100%;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-weight: 400;
+  text-align: start;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+  pointer-events: auto;
+}
+
+.loot-mine {
+  border-color: var(--accent);
+}
+
+.loot-who {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.loot-who strong {
+  color: var(--text);
+}
+
+.loot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.loot-row .icon {
+  color: var(--accent-strong);
+}
+
+.loot-magic {
+  color: var(--accent-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loot-card {
+    animation: loot-card 0.35s ease-out backwards;
+  }
+}
+
+@keyframes loot-card {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8rem) scale(0.96);
+  }
+}
+
 .notice {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.9rem;
@@ -1063,6 +1134,109 @@ button.armed:hover:not(:disabled) {
 
 .entry.rules p {
   margin: 0.15rem 0;
+}
+
+/* The fight, line by line: a mark and a colour for what a line tells, under the name of whose turn it is. */
+.fight-lines {
+  border-left: 0;
+  padding: 0;
+}
+
+.entry.fight-lines p {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  border-left: 3px solid var(--line, var(--border));
+  padding: 0.22rem 0.5rem;
+}
+
+.fight-lines p > span {
+  grid-column: 2;
+}
+
+.fight-lines p > .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  color: var(--line);
+}
+
+.fight-lines .line-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.7rem 0 0.25rem;
+  font: 600 0.95rem var(--ui);
+  text-shadow: 0 1px 3px var(--halo);
+}
+
+.fight-lines .line-turn::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.entry.fight-lines .line-round {
+  display: block;
+  margin: 0.9rem 0 0;
+  border: 0;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.line-hit,
+.line-damage {
+  --line: var(--pool);
+}
+
+.line-critical {
+  --line: var(--accent-strong);
+}
+
+.line-fall,
+.line-failure {
+  --line: var(--failure);
+}
+
+.line-heal,
+.line-success {
+  --line: var(--success);
+}
+
+.line-magic {
+  --line: var(--cost-bonus);
+}
+
+.line-condition {
+  --line: var(--cost-reaction);
+}
+
+.line-miss,
+.line-quiet {
+  --line: var(--muted);
+}
+
+.line-start,
+.line-end {
+  --line: var(--accent);
+}
+
+/* The moments that turn a fight. */
+.entry.fight-lines .line-critical,
+.entry.fight-lines .line-fall {
+  border-radius: 0 0.4rem 0.4rem 0;
+  background: color-mix(in srgb, var(--line) 16%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.entry.fight-lines .line-miss,
+.entry.fight-lines .line-quiet {
+  color: var(--muted);
 }
 
 /* Words of the story by what they are about. A name has the colour of its ring on the map. */
@@ -2086,6 +2260,7 @@ button.item-name:hover:not(:disabled) {
   place-items: center;
   padding: 1rem;
   pointer-events: none;
+  transition: background-color 0.3s;
 }
 
 button.dice-card {
@@ -2110,11 +2285,11 @@ button.dice-card {
   }
 }
 
-button.dice-card-success {
+.dice-card-success {
   border-color: var(--success);
 }
 
-button.dice-card-failure {
+.dice-card-failure {
   border-color: var(--failure);
 }
 
@@ -2173,7 +2348,7 @@ button.dice-card-failure {
 /* A roll the game waits for */
 
 .roll-prompt {
-  background: rgb(0 0 0 / 45%);
+  background-color: rgb(0 0 0 / 45%);
   pointer-events: auto;
 }
 
@@ -2226,15 +2401,42 @@ section.dice-card {
   text-align: left;
 }
 
-button.roll-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
+/* The die itself is what is pressed: to throw it, to see the end at once, to close the card. */
+button.dice-row {
   align-self: stretch;
-  margin-top: 0.9rem;
-  padding: 0.5rem 1rem;
+  flex-direction: column;
+  gap: 0;
+  margin: 0.25rem 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 12px;
+}
+
+@media (hover: hover) {
+  button.dice-row:hover:not(:disabled) {
+    background: none;
+  }
+
+  button.roll-button:hover .roll-hint {
+    text-decoration: underline;
+  }
+}
+
+/* As high as the sum that comes in its place. */
+.roll-hint {
+  display: grid;
+  align-content: center;
+  min-height: 2.9rem;
+  color: var(--accent-strong);
   font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.dice-landing {
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .roll-answers {
@@ -2251,11 +2453,12 @@ button.roll-button {
   gap: 0.5rem;
 }
 
+.roll-later {
+  visibility: hidden;
+}
+
 .roll-failed {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.5rem 0 0;
+  margin: 0;
 }
 
 .roll-left {
@@ -3781,7 +3984,8 @@ button.scene-button {
     animation: pulse 1.6s ease-in-out infinite;
   }
 
-  .dice-card {
+  /* An answer comes onto the card of its question, which is there already. */
+  .dice-card:not(.dice-asked) {
     animation: rise 0.18s ease-out;
   }
 
@@ -3947,7 +4151,7 @@ button.scene-button {
 
 /* The die beside its sum where the height does not hold both, one under the other. */
 @media (max-height: 520px) {
-  button.dice-card {
+  .dice-card:not(.fight-opening) {
     display: grid;
     grid-template-columns: auto auto;
     gap: 0.15rem 1.5rem;
@@ -3956,16 +4160,28 @@ button.scene-button {
     padding: 0.8rem 1.5rem;
   }
 
-  button.dice-card > :not(.dice-row, .tally, .dice-math) {
+  .dice-card > :not(.dice-row, .tally, .tally-parts, .dice-math) {
     grid-column: 1 / -1;
   }
 
-  button.dice-card > .dice-row {
+  .dice-card > .dice-row {
     grid-row: span 2;
     margin: 0;
   }
 
   section.dice-card {
     padding-block: 0.8rem;
+  }
+}
+
+/* A phone on its side has no room under the die: what there is to answer stays in sight. */
+@media (max-height: 520px) {
+  .roll-prompt .roll-answers {
+    position: sticky;
+    bottom: 0;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 0.4rem;
+    padding: 0.4rem 0;
+    background: var(--panel);
   }
 }

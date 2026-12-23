@@ -278,6 +278,11 @@
   opacity: 0.4;
 }
 
+/* It has broken to pieces; see Shatter.tsx. */
+.map-enemy.map-dead {
+  display: none;
+}
+
 .map-down {
   opacity: 0.75;
 }
@@ -326,16 +331,6 @@
   font-size: 44px;
 }
 
-.map-shot {
-  stroke: #ffe2a8;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 0.25 1.5;
-  stroke-dashoffset: 0.25;
-  opacity: 0;
-  animation: map-shot 0.45s ease-in both;
-}
-
 @keyframes map-mark {
   0%,
   11% {
@@ -359,18 +354,6 @@
   }
 }
 
-@keyframes map-shot {
-  0% {
-    opacity: 1;
-    stroke-dashoffset: 0.25;
-  }
-
-  100% {
-    opacity: 1;
-    stroke-dashoffset: -1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* The ring goes down as the number appears. */
   .map-ring {
@@ -381,10 +364,6 @@
 @media (prefers-reduced-motion: reduce) {
   .map-mark {
     animation: none;
-  }
-
-  .map-shot {
-    display: none;
   }
 }
 

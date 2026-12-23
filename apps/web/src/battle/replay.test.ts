@@ -41,6 +41,19 @@ describe('a round, one thing after the other', () => {
     expect(beatsOf([log(1, turn, { type: 'turn_end', combatantId: 'ogre' }, { ...turn, combatantId: 'lira' })], start)).toEqual([]);
   });
 
+  it('stops where an enemy’s turn begins, though what it does is not known yet', () => {
+    expect(beatsOf([log(1, { type: 'turn_end', combatantId: 'lira' }, turn)], start).map(({ combat }) => combat.currentId)).toEqual(['ogre']);
+    expect(beatsOf([log(1, { ...turn, combatantId: 'lira' })], start)).toEqual([]);
+  });
+
+  it('says who does what, also when a feature comes in between', () => {
+    const [blow] = beatsOf([log(1, swing(true), { type: 'feature', combatantId: 'lira', feature: 'Uncanny Dodge' }, hurt)], start);
+    expect(blow).toMatchObject({ act: { by: 'ogre', what: 'Greatclub' }, strike: { damage: 'bludgeoning' }, marks: [{ id: 'lira', amount: 12 }] });
+    const beats = beatsOf([log(1, { type: 'spell', casterId: 'ogre', name: 'Fireball', targets: ['lira'], area: [{ x: 0, y: 0 }] }, { type: 'feature', combatantId: 'lira', feature: 'Indomitable' }, hurt)], start);
+    expect(beats).toHaveLength(1);
+    expect(beats[0]).toMatchObject({ act: { by: 'ogre', what: 'Fireball' }, burst: { damage: 'bludgeoning' } });
+  });
+
   it('never tells an enemy’s Hit Points', () => {
     const [beat] = beatsOf([log(1, { ...hurt, targetId: 'ogre', hp: undefined, hpMax: undefined }, { type: 'death', combatantId: 'ogre' })], start);
     const ogre = beat!.combat.combatants[1]!;
@@ -51,7 +64,7 @@ describe('a round, one thing after the other', () => {
 
   it('hurries a long round along', () => {
     const beats = beatsOf(Array.from({ length: 30 }, (_, seq) => log(seq, swing(true), hurt)), start);
-    expect(Math.round(beats.reduce((sum, { ms }) => sum + ms, 0))).toBe(14000);
+    expect(Math.round(beats.reduce((sum, { ms }) => sum + ms, 0))).toBe(26000);
   });
 
   it('goes back to where a fight stood that began with the enemies', () => {
@@ -59,5 +72,20 @@ describe('a round, one thing after the other', () => {
     const first = before([log(1, turn, walk, swing(true), hurt)], now);
     expect(first.combatants).toMatchObject([{ hp: 20 }, { at: { x: 4, y: 0 } }]);
     expect(first.options).toBeUndefined();
+  });
+});
+
+describe('how it was done', () => {
+  const cast = (more: object = {}) => ({ type: 'spell', casterId: 'lira', spell: 'x', name: 'Fire Bolt', slotLevel: 0, targets: ['ogre'], narrative: false, ...more });
+  const burnt = { type: 'damage', targetId: 'ogre', source: 'Fire Bolt', parts: [{ type: 'fire' }], amount: 6, tempHpLost: 0 };
+
+  it('shows a spell that attacks once, in the colour of its damage', () => {
+    const beats = beatsOf([log(1, cast(), { ...swing(true), attackerId: 'lira', targetId: 'ogre', attack: 'Fire Bolt', kind: 'ranged' }, burnt)], start);
+    expect(beats.map(({ strike, cast: spell }) => [strike, spell])).toEqual([[{ from: 'lira', to: 'ogre', kind: 'ranged', hit: true, magic: true, damage: 'fire' }, undefined]]);
+  });
+
+  it('tells a weapon from a spell, and a spell that needs no attack', () => {
+    expect(beatsOf([log(1, swing(true), hurt)], start)[0]?.strike).toMatchObject({ magic: false, damage: 'bludgeoning' });
+    expect(beatsOf([log(1, cast(), burnt)], start).map(({ cast: spell }) => spell)).toEqual([{ from: 'lira', to: ['ogre'], damage: 'fire' }]);
   });
 });

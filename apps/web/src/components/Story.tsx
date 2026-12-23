@@ -1,8 +1,9 @@
-import { MAX_ACTION_LENGTH, type GameEvent } from '@dnd/shared';
+import { MAX_ACTION_LENGTH, type CombatLogEvent, type GameEvent } from '@dnd/shared';
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { namedAt, readerOf, type Reader } from '../keywords.ts';
+import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
 import { checkMath, checkTitle } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
@@ -162,6 +163,7 @@ export function Story(props: {
   const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
   const scrollRef = useStoryEnd(game);
   const reader = useReader(game);
+  const fighters = useFighters(game);
   const entries = game.events.filter((event) => event.type !== 'dice_roll');
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
   // Until someone acts or the GM speaks, the panel says what to do next instead of standing empty.
@@ -179,6 +181,7 @@ export function Story(props: {
       />
       {/* Read out once the GM has finished, not word by word. */}
       <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
+        <Fighters value={fighters}>
         <Words value={reader}>
           {gathered(entries).map((run) => {
             const entry = ({ event, before }: Told) => (
@@ -199,6 +202,7 @@ export function Story(props: {
             </article>
           )}
         </Words>
+        </Fighters>
         {quiet && firstCharacter && (
           <div className="next-step">
             <h2>{t('Masa boş')}</h2>
@@ -232,6 +236,7 @@ export function Story(props: {
 }
 
 const Words = createContext<Reader>((text) => [{ text }]);
+const Fighters = createContext<ReadonlyMap<string, Someone>>(new Map());
 
 /** A text with its names, spells, damage and the like in their colours. `rules`: a line of the rules rather than someone's story. */
 const Worded = memo(function Worded({ text, rules = false }: { text: string; rules?: boolean }) {
@@ -253,6 +258,15 @@ function useReader(game: GameView): Reader {
   const known = [...named].join('|');
   // `known` says all that is in `named`.
   return useMemo(() => readerOf(named), [known]);
+}
+
+/** Everyone the log can speak of, also when their fight is over. */
+function useFighters({ events, combat }: GameView): ReadonlyMap<string, Someone> {
+  return useMemo(() => {
+    const known = foughtAt(events);
+    for (const { id, name, side } of combat?.combatants ?? []) known.set(id, { name, side });
+    return known;
+  }, [events, combat]);
 }
 
 function Paragraphs({ text }: { text: string }) {
@@ -307,14 +321,11 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
       );
     case 'combat': {
       const short = castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
-      const lines = short === null ? event.lines : [short];
-      return lines.length === 0 ? null : (
+      return short === null ? <FightLines event={event} /> : (
         <article className="entry rules" lang="en">
-          {lines.map((line, index) => (
-            <p key={index}>
-              <Worded text={line} rules />
-            </p>
-          ))}
+          <p>
+            <Worded text={short} rules />
+          </p>
         </article>
       );
     }
@@ -329,6 +340,34 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
     case 'dice_roll':
       return null;
   }
+}
+
+/** A piece of the fight: each line with the mark of what it tells, under whose turn it is. */
+function FightLines({ event }: { event: CombatLogEvent }) {
+  const known = useContext(Fighters);
+  const lines = logLines(event, (id) => known.get(id));
+  if (lines.length === 0) return null;
+  return (
+    <article className="entry rules fight-lines" lang="en">
+      {lines.map((line, index) => {
+        if ('turn' in line)
+          return (
+            <h3 key={index} className={`line-turn word-${line.turn.side === 'party' ? 'friend' : 'foe'}`}>
+              {line.turn.name}
+            </h3>
+          );
+        const icon = line.kind && LINE_ICONS[line.kind];
+        return (
+          <p key={index} className={`line-${line.kind ?? 'quiet'}`}>
+            {icon && <Icon name={icon} />}
+            <span>
+              <Worded text={line.text} rules />
+            </span>
+          </p>
+        );
+      })}
+    </article>
+  );
 }
 
 /** Asks which character this player speaks for, while they have none. */

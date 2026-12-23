@@ -7,6 +7,8 @@ import type { PartyMember } from '../model.ts';
 import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
 import { useZoom } from './useZoom.ts';
 import type { Beat, Mark } from './replay.ts';
+import { Shatter } from './Shatter.tsx';
+import { Strikes } from './Strikes.tsx';
 import { useWalks } from './walks.ts';
 import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
@@ -28,7 +30,7 @@ const placeOf = ({ at }: Fighter) => ({ transform: `translate(${at.x * CELL}px, 
 function NameTag({ fighter }: { fighter: Fighter }) {
   const middle = (sideOf(fighter) * CELL) / 2;
   return (
-    <g className={`map-token map-${fighter.health}`} data-id={fighter.id} style={{ ...placeOf(fighter), pointerEvents: 'none' }} aria-hidden="true">
+    <g className={`map-token map-${fighter.side} map-${fighter.health}`} data-id={fighter.id} style={{ ...placeOf(fighter), pointerEvents: 'none' }} aria-hidden="true">
       <text x={middle} y={middle + discRadius(sideOf(fighter)) + 13} className="map-name">
         {fighter.name}
       </text>
@@ -125,16 +127,19 @@ const MARK_TEXT: Readonly<Record<Mark['kind'], (amount: number) => string>> = {
 };
 
 /** What a strike or a spell did, over those it was done to; the log says the same in words. */
-function Marks({ beat, fighters, newer }: { beat: Beat; fighters: readonly Fighter[]; newer: readonly Beat[] }) {
-  const { strike, marks } = beat;
+function Marks({ beat, fighters, party, newer }: { beat: Beat; fighters: readonly Fighter[]; party: readonly PartyMember[]; newer: readonly Beat[] }) {
+  const { marks } = beat;
   const middleOf = (id: string) => {
     const fighter = fighters.find((one) => one.id === id);
     return fighter && { x: fighter.at.x * CELL + (sideOf(fighter) * CELL) / 2, y: fighter.at.y * CELL + (sideOf(fighter) * CELL) / 2, radius: discRadius(sideOf(fighter)) };
   };
-  const [from, to] = strike?.kind === 'ranged' ? [middleOf(strike.from), middleOf(strike.to)] : [];
   return (
     <g className="map-marks" aria-hidden="true">
-      {from && to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="map-shot" pathLength={1} />}
+      <Strikes beat={beat} spotOf={middleOf} />
+      {beat.fallen?.map((id) => {
+        const [fighter, spot] = [fighters.find((one) => one.id === id), middleOf(id)];
+        return fighter?.side === 'enemy' && spot && <Shatter key={id} spot={spot} icon={fighterIcon(fighter, party)} late={beat.marks.length > 0} />;
+      })}
       {marks.map((mark) => {
         // What came after takes the place of what fades.
         const at = newer.some(({ marks: later }) => later.some(({ id }) => id === mark.id)) ? undefined : middleOf(mark.id);
@@ -308,7 +313,7 @@ export function BattleMap(props: {
               key={fighter.id}
               fighter={fighter}
               icon={fighterIcon(fighter, party)}
-              current={fighter.id === currentId}
+              current={fighter.id === (beat?.act?.by ?? currentId)}
               selected={fighter.id === selectedId || picked.includes(fighter.id)}
               target={targets.has(fighter.id)}
               distant={distant.has(fighter.id)}
@@ -323,7 +328,7 @@ export function BattleMap(props: {
           <NameTag key={fighter.id} fighter={fighter} />
         ))}
         {lingering.map((one, index) => (
-          <Marks key={one.key} beat={one} fighters={fighters} newer={lingering.slice(index + 1)} />
+          <Marks key={one.key} beat={one} fighters={fighters} party={party} newer={lingering.slice(index + 1)} />
         ))}
         {onAim && (
           <rect

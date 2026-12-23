@@ -1,0 +1,52 @@
+import { useEffect } from 'react';
+import { t, tx } from '../i18n.ts';
+import { itemIcon, magicIcon } from '../itemIcons.ts';
+import type { GameView } from '../model.ts';
+import { playSound } from '../sound.ts';
+import { useLoot, type Loot } from '../useLoot.ts';
+import { Icon } from './Icon.tsx';
+
+/** Time to read a name, and a little more for each thing. */
+const lasts = ({ items }: Loot): number => Math.min(10000, 4500 + items.length * 800);
+/** A longer list goes on in the bag. */
+const ROWS = 5;
+
+/** Says for a moment what someone got. How a fight ended is read first. */
+export function LootCards({ game }: { game: GameView }) {
+  const { loot, dismiss } = useLoot(game);
+  const waits = Boolean(game.fightOver || game.fightOpening || game.liveCheck);
+  return (
+    <div className="loot" role="status">
+      {!waits && loot.map((one) => <LootCard key={one.key} loot={one} onDone={dismiss} />)}
+    </div>
+  );
+}
+
+function LootCard({ loot, onDone }: { loot: Loot; onDone: (key: string) => void }) {
+  const { key, who, mine, gp, items } = loot;
+  useEffect(() => {
+    playSound('loot');
+    const timer = setTimeout(() => onDone(key), lasts(loot));
+    return () => clearTimeout(timer);
+  }, [key]);
+  const hidden = items.length - ROWS;
+  return (
+    <button type="button" className={`loot-card${mine ? ' loot-mine' : ''}`} onClick={() => onDone(key)} title={t('Kapat')}>
+      <span className="loot-who">{tx('{who} aldı', { who: <strong>{who}</strong> })}</span>
+      {gp > 0 && (
+        <span className="loot-row">
+          <Icon name="two-coins" />
+          {gp} GP
+        </span>
+      )}
+      {items.slice(0, ROWS).map((item) => (
+        <span key={item.key} className={`loot-row${item.magic ? ' loot-magic' : ''}`}>
+          <Icon name={item.magic ? magicIcon(item.index, item.magic) : itemIcon(item.index)} />
+          {item.count > 1 && `${item.count} × `}
+          {item.name}
+        </span>
+      ))}
+      {hidden > 0 && <span className="loot-row">{t('ve {count} eşya daha', { count: hidden })}</span>}
+    </button>
+  );
+}

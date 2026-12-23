@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { signed } from '../labels.ts';
 import { Dice3D, stillness, THROW_MS } from './Dice3D.tsx';
-import type { Part } from './tally.ts';
+import type { askedParts, Part } from './tally.ts';
 
 const BEFORE_MS = 260;
 const EACH_MS = 520;
@@ -54,6 +54,25 @@ export function Tally({ base, parts, counted, total, landed }: { base: number; p
           ))}
         </span>
       )}
+    </span>
+  );
+}
+
+/** The same places before the throw: what will be added, waiting beside the die. */
+export function AskedParts({ parts }: { parts: ReturnType<typeof askedParts> }) {
+  return (
+    <span className="tally-parts">
+      {parts.map(({ label, text, sides }, index) => (
+        <span key={index} className="tally-part tally-asked">
+          {sides ? (
+            <span className="tally-die">
+              <Dice3D dice={[{ sides, value: sides }]} radius={17} mode="still" tone="gold" />
+            </span>
+          ) : null}
+          <strong>{text}</strong>
+          <small>{label}</small>
+        </span>
+      ))}
     </span>
   );
 }

@@ -181,7 +181,7 @@
   "Yazmak istemezsen mikrofon düğmesine bas ve söyle. Söylediklerin kutuya yazılır, göndermeden önce düzeltebilirsin.": "Don’t feel like typing? Press the microphone button and say it. Your words go into the box, and you can fix them before you send.",
   "Zar isteyen kart": "The card that asks for a roll",
   "Zarın sonucu: 14 artı 3, toplam 17, başarılı": "The result of the roll: 14 plus 3, total 17, success",
-  "Yaptığın şeyin sonucu belli değilse ekranına bir zar kartı gelir. {roll} düğmesine bas, oyun karakterinin bonuslarını kendisi ekler.": "When the outcome of what you do is uncertain, a dice card appears. Press {roll}, and the game adds your character’s bonuses for you.",
+  "Yaptığın şeyin sonucu belli değilse ekranına bir zar kartı gelir. Zarın üstüne bas, oyun karakterinin bonuslarını kendisi ekler.": "When the outcome of what you do is uncertain, a dice card appears. Press the die and the game adds your character's bonuses for you.",
   "Toplam, hedef sayıya (DC) ulaşırsa başarırsın. Buradaki örnekte zar 14 geldi, bonuslarla 17 oldu. Hedef 12 olduğu için iş tamam.": "If the total reaches the target number (DC), you succeed. In this example the die shows 14 and the bonuses make it 17. The target was 12, so it worked.",
   "Başarısız olmak oyunu bitirmez. Hikâye başka bir yöne döner, çoğu zaman da daha eğlenceli olur.": "Failing doesn’t end the game. The story takes another turn, and often a more entertaining one.",
   "Savaşta sıranı oyna": "Take your turn in a fight",

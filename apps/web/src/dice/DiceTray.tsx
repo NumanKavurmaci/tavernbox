@@ -3,6 +3,7 @@ import type { GameEvent } from '@dnd/shared';
 import { t } from '../i18n.ts';
 import { Dice3D, THROW_MS, stillness, type Die } from './Dice3D.tsx';
 import { schedule, Tally, useCounted } from './Tally.tsx';
+import { playSound } from '../sound.ts';
 import type { Part } from './tally.ts';
 
 type Rolled = Extract<GameEvent, { type: 'dice_roll' }>;
@@ -33,7 +34,9 @@ function Thrown({ roll, old }: { roll: Rolled; old: boolean }) {
   const [landed, setLanded] = useState(old || stillness());
   const [done, setDone] = useState(old || stillness());
   useEffect(() => {
-    if (old || stillness()) return;
+    if (old) return;
+    playSound('dice');
+    if (stillness()) return;
     const timers = [setTimeout(() => setLanded(true), THROW_MS + 150), setTimeout(() => setDone(true), THROW_MS + 150 + schedule(parts).at(-1)!)];
     return () => timers.forEach(clearTimeout);
   }, [old, parts]);

@@ -206,20 +206,7 @@ export type ItemChange = Omit<Extract<ClientMessage, { type: 'attune' }>, 'type'
 /** Something the rules engine does for a character without asking, as the player can switch it on and off. */
 export type AutomaticId = CharacterView['automatic'][number]['id'];
 
-/** A feature that asks for no armor. Off without a `blockedBy`: another way to work out the Armor Class gives more. */
-export interface UnarmoredFeature {
-  feature: string;
-  on: boolean;
-  blockedBy?: ReadonlyArray<'armor' | 'shield'>;
-}
-
-/** What the Armor Class is made of, as the server sends it; not there from a server that does not. */
-export interface ArmorClassSource {
-  armorClassFrom?: { feature?: string; parts: ReadonlyArray<{ label: string; value: number }> };
-  unarmored?: readonly UnarmoredFeature[];
-}
-
-export interface PartyMember extends ArmorClassSource {
+export interface PartyMember {
   id: string;
   name: string;
   className: string;
@@ -227,6 +214,9 @@ export interface PartyMember extends ArmorClassSource {
   level: number;
   hp: { current: number; max: number; temp: number };
   armorClass: number;
+  /** What the Armor Class is made of, and the features that ask for no armor: on, or what turns them off. */
+  armorClassFrom?: CharacterView['armorClassFrom'];
+  unarmored?: NonNullable<CharacterView['unarmored']>;
   /** Walking speed in feet. */
   speed: number | null;
   /** The player who speaks for the character, when someone has picked it. */

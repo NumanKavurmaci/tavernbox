@@ -3,11 +3,11 @@ import { t, tx } from '../i18n.ts';
 import { optionOf, type CastDraft } from '../casting.ts';
 import type { ConnectionStatus, GameView } from '../model.ts';
 import { battleOf } from '../battle/contract.ts';
-import { ownRoll } from '../useHeldResult.ts';
+import { useSounds } from '../useSounds.ts';
 import { AppearanceDialog, SettingsTabs, type SettingsTab } from './Appearance.tsx';
-import { DiceMoment } from './DiceMoment.tsx';
 import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
+import { LootCards } from './LootCards.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Story } from './Story.tsx';
@@ -58,6 +58,7 @@ export function Play(props: {
   const [choosingScenario, setChoosingScenario] = useState(false);
   const stopChoosingScenario = useCallback(() => setChoosingScenario(false), []);
   const canChooseScenario = game.startScenario !== undefined && serverUrl !== undefined;
+  useSounds(game);
   const typed = useRef('');
   const [cast, setCast] = useState<CastDraft | null>(null);
   const drafted = useMemo(() => ({ cast, setCast }), [cast]);
@@ -135,8 +136,6 @@ export function Play(props: {
   const hasParty = game.party.length > 0;
   const unreachable = !game.everConnected && game.status === 'closed';
   const dropped = game.everConnected && game.status !== 'open';
-  // Other characters' checks pass by as a line in the story; only this player's own roll takes the stage.
-  const own = ownRoll(game);
 
   const chooseScenario = () => {
     setCreating(null);
@@ -222,6 +221,7 @@ export function Play(props: {
           {game.notice}
         </p>
       )}
+      <LootCards game={game} />
       {game.error && (
         <p className="toast" role="alert">
           {game.error}
@@ -322,7 +322,6 @@ export function Play(props: {
           </button>
         </div>
       )}
-      <DiceMoment check={own && !own.spare ? own.roll : null} {...(game.tellResult ? { onTold: game.tellResult } : {})} onDone={game.dismissCheck} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { feetBetween, type CombatLogEvent, type CombatView, type GameEvent } from '@dnd/shared';
+import { termName } from '../labels.ts';
 import { sideOf, type Square } from './contract.ts';
 import { farBetween } from './way.ts';
 
@@ -33,20 +34,32 @@ export interface Beat {
   /** The last event of the log that has been told by now. */
   told: number;
   walk?: Walk;
-  strike?: { from: string; to: string; kind: 'melee' | 'ranged' };
+  /** Who does it, and what it is called: a weapon, a spell, a feature, an item. */
+  act?: { by: string; what: string };
+  /** `magic`: it is a spell's attack. `damage` is known only of one that hit. */
+  strike?: { from: string; to: string; kind: 'melee' | 'ranged'; hit: boolean; magic: boolean; damage?: string };
+  /** A spell without an attack or an area: who cast it, on whom, and what it deals. */
+  cast?: { from: string; to: readonly string[]; damage?: string };
   marks: Mark[];
+  /** Who dies of it. */
+  fallen?: string[];
   /** The squares of an area that went off, with the kind of damage it did. */
   burst?: { cells: readonly Square[]; damage?: string };
 }
 
 /** Milliseconds: for a square of a walk, and for what there is to read. */
-const STEP_MS = 230;
-const TURN_MS = 500;
-const HIT_MS = 1300;
-const MISS_MS = 1000;
-const BURST_MS = 1900;
+const STEP_MS = 260;
+const TURN_MS = 900;
+const HIT_MS = 1900;
+const MISS_MS = 1500;
+const BURST_MS = 2400;
+/** When what was thrown or shot arrives, and when a blow lands, after the beat has begun; as in strikes.css. */
+export const ARRIVES_MS = 380;
+export const LANDS_MS = 200;
+/** When one who dies of it falls to pieces; as in Shatter's styles. */
+export const BREAKS_MS = 750;
 /** A round of many creatures is hurried along, so that the players do not wait for it. */
-const LONGEST_MS = 14000;
+const LONGEST_MS = 26000;
 
 /** The squares a walk crosses; a leap over a gap crosses several at once. */
 export const walked = (path: readonly Square[]): number => path.reduce((sum, square, index) => sum + (index ? Math.max(1, farBetween(path[index - 1]!, square)) : 1), 0);
@@ -98,16 +111,18 @@ function measured(combat: CombatView): CombatView {
   return { ...combat, combatants: combat.combatants.map((one) => (one.at ? { ...one, feet: feetBetween(board, from, sideOf(current), one.at, sideOf(one)) } : one)) };
 }
 
-type Part = Pick<Beat, 'walk' | 'strike' | 'burst'> & { marks: Mark[]; turn?: boolean };
+type Part = Pick<Beat, 'walk' | 'fallen' | 'act' | 'strike' | 'cast' | 'burst'> & { marks: Mark[]; turn?: boolean };
 
-const lasts = ({ walk, strike, burst, marks, turn }: Part): number =>
+const lasts = ({ walk, strike, cast, burst, marks, fallen, turn }: Part): number =>
   walk
-    ? Math.max(500, Math.min(2800, lengthOf(walk) * STEP_MS))
+    ? Math.max(600, Math.min(3200, lengthOf(walk) * STEP_MS))
     : burst
       ? BURST_MS
       : marks.length > 0
         ? marks.every(({ kind }) => kind === 'miss') ? MISS_MS : HIT_MS
-        : strike
+        : fallen
+          ? HIT_MS
+        : strike || cast
           ? MISS_MS
           : turn
             ? TURN_MS
@@ -137,21 +152,35 @@ export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[]
       return at ? { from: at } : {};
     };
     let critical = false;
+    /** The spells that were cast: their attacks carry their names. */
+    const spells = new Set<string>();
     for (const entry of event.events) {
       const way = (entry.type === 'move' && entry.path && entry.path.length > 0) || entry.type === 'fall';
+      // A spell that attacks is seen in its attacks.
+      if (entry.type === 'attack' && part.cast?.from === entry.attackerId && part.marks.length === 0) delete part.cast;
+      // One who gets through a spell with a feature, or takes the edge off a hit, does not begin something new.
+      const amid = entry.type === 'feature' && !entry.area?.length && Boolean(part.burst || part.cast || (part.strike && (entry.combatantId !== part.strike.from || (part.strike.hit && part.marks.length === 0))));
+      if (amid) continue;
       if (way || entry.type === 'turn_start' || entry.type === 'attack' || entry.type === 'spell' || entry.type === 'feature' || entry.type === 'item') close();
       if (entry.type === 'turn_start') part.turn = true;
       else if (entry.type === 'attack') {
-        part.strike = { from: entry.attackerId, to: entry.targetId, kind: entry.kind };
+        part.strike = { from: entry.attackerId, to: entry.targetId, kind: entry.kind, hit: entry.hit, magic: spells.has(entry.attack) };
+        part.act = { by: entry.attackerId, what: termName(entry.attack) };
         critical = entry.critical;
         if (!entry.hit) mark(entry.targetId, 'miss', 0);
       } else if (entry.type === 'spell' || entry.type === 'feature') {
         critical = false;
+        if (entry.type === 'spell') spells.add(entry.name);
+        part.act = entry.type === 'spell' ? { by: entry.casterId, what: entry.name } : { by: entry.combatantId, what: termName(entry.feature) };
         if (entry.area?.length) part.burst = { cells: entry.area };
-      } else if (entry.type === 'damage') {
+        else if (entry.type === 'spell' && entry.targets.length > 0) part.cast = { from: entry.casterId, to: entry.targets };
+      } else if (entry.type === 'item') part.act = { by: entry.combatantId, what: entry.name };
+      else if (entry.type === 'damage') {
         mark(entry.targetId, 'damage', entry.amount, critical && part.strike?.to === entry.targetId);
-        if (part.burst && !part.burst.damage && entry.parts[0]) part.burst.damage = entry.parts[0].type;
-      } else if (entry.type === 'heal') mark(entry.targetId, 'heal', entry.amount);
+        const shown = part.burst ?? part.strike ?? part.cast;
+        if (shown && !shown.damage && entry.parts[0]) shown.damage = entry.parts[0].type;
+      } else if (entry.type === 'death') part.fallen = [...(part.fallen ?? []), entry.combatantId];
+      else if (entry.type === 'heal' && entry.amount > 0) mark(entry.targetId, 'heal', entry.amount);
       else if (entry.type === 'temp_hp') mark(entry.targetId, 'temp', entry.tempHp);
       else if (entry.type === 'move' && way) {
         part.walk = { id: entry.combatantId, how: entry.how, path: entry.path ?? [], ...standing(entry.combatantId) };
@@ -165,8 +194,13 @@ export function beatsOf(events: readonly GameEvent[], start: CombatView): Beat[]
     const last = beats.at(-1);
     if (last && last.key.startsWith(`${event.seq}:`)) last.told = event.seq;
   }
-  // A turn in which nothing can be seen passes without a stop.
-  const told = beats.filter((beat, index) => beat.walk || beat.strike || beat.burst || beat.marks.length > 0 || (index + 1 < beats.length && beats[index + 1]!.combat.currentId === beat.combat.currentId));
+  // A turn in which nothing can be seen passes without a stop. What an enemy does may come a moment after its turn has begun.
+  const told = beats.filter((beat, index) => {
+    if (beat.walk || beat.strike || beat.cast || beat.burst || beat.fallen || beat.marks.length > 0) return true;
+    const { currentId, combatants } = beat.combat;
+    const next = beats[index + 1];
+    return next ? next.combat.currentId === currentId : combatants.some(({ id, side }) => id === currentId && side === 'enemy');
+  });
   const whole = told.reduce((sum, { ms }) => sum + ms, 0);
   return whole > LONGEST_MS ? told.map((beat) => ({ ...beat, ms: (beat.ms * LONGEST_MS) / whole })) : told;
 }

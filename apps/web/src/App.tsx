@@ -140,5 +140,11 @@ function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: s
 const MOCK_NAME = t('Oyuncu');
 
 function MockGame() {
-  return <Play game={useHeldResult(useMockGame(MOCK_NAME))} name={MOCK_NAME} serverLabel={t('yok (deneme kipi)')} />;
+  const game = useHeldResult(useMockGame(MOCK_NAME));
+  return (
+    <>
+      <Play game={game} name={MOCK_NAME} serverLabel={t('yok (deneme kipi)')} />
+      <RollPrompt game={game} />
+    </>
+  );
 }

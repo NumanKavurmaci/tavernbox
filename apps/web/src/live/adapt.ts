@@ -1,14 +1,8 @@
 import type { CombatLogEvent, CombatView, SeenCharacter, TableView } from '@dnd/shared';
 import { SKILL_ABILITY, exhaustionName, plainDamage, rollReason, termName } from '../labels.ts';
-import type { ArmorClassSource, CastOption, LandedRoll, PartyMember, RollRequest, SpellItem, SpellStat } from '../model.ts';
+import type { CastOption, LandedRoll, PartyMember, RollRequest, SpellItem, SpellStat } from '../model.ts';
 
 const ABILITY_ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
-
-/** What the Armor Class is made of, from a server that says so. */
-function armorClassSource(view: SeenCharacter): ArmorClassSource {
-  const { armorClassFrom, unarmored } = view as SeenCharacter & ArmorClassSource;
-  return { ...(armorClassFrom ? { armorClassFrom } : {}), ...(unarmored ? { unarmored } : {}) };
-}
 
 function damageText(dice: string, modifier: number): string {
   return modifier === 0 ? dice : plainDamage(`${dice}${modifier > 0 ? '+' : '-'}${Math.abs(modifier)}`);
@@ -104,7 +98,8 @@ export function toPartyMembers(
         temp: combatant?.tempHp ?? view.tempHp,
       },
       armorClass: view.armorClass,
-      ...armorClassSource(view),
+      armorClassFrom: view.armorClassFrom,
+      unarmored: view.unarmored ?? [],
       speed: view.speed,
       // A connected player's characters are theirs alone, also the ones they do not speak for right now.
       player: claims[view.id] ?? (!mine && online ? owner : null),

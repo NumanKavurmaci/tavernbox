@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { changeLook, useLook, type Look } from '../appearance.ts';
 import { t } from '../i18n.ts';
+import { playSound } from '../sound.ts';
 import { Chips } from './choices.tsx';
 
 interface Row<K extends keyof Look = keyof Look> {
@@ -28,6 +29,11 @@ const ROWS: readonly Row[] = [
     { value: 130, name: t('Çok büyük') },
     { value: 150, name: t('En büyük') },
   ]),
+  row('sound', t('Ses efektleri'), [
+    { value: 0, name: t('Kapalı') },
+    { value: 40, name: t('Kısık') },
+    { value: 100, name: t('Normal') },
+  ]),
 ];
 
 /** How the game looks on this device. A press shows at once, so there is nothing to save. */
@@ -49,7 +55,11 @@ export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose:
                 options={options.map(({ value, name }) => ({ id: String(value), name }))}
                 value={[String(look[key])]}
                 max={1}
-                onChange={([id]) => id !== undefined && changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value })}
+                onChange={([id]) => {
+                  if (id === undefined) return;
+                  changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value });
+                  if (key === 'sound') playSound('loot');
+                }}
               />
             </section>
           ))}

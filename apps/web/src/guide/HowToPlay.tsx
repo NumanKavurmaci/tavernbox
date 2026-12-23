@@ -101,7 +101,7 @@ export function HowToPlay() {
           </div>
         }
       >
-        <p>{tx('Yaptığın şeyin sonucu belli değilse ekranına bir zar kartı gelir. {roll} düğmesine bas, oyun karakterinin bonuslarını kendisi ekler.', { roll: <b>{t('Zar at')}</b> })}</p>
+        <p>{t('Yaptığın şeyin sonucu belli değilse ekranına bir zar kartı gelir. Zarın üstüne bas, oyun karakterinin bonuslarını kendisi ekler.')}</p>
         <p>{t('Toplam, hedef sayıya (DC) ulaşırsa başarırsın. Buradaki örnekte zar 14 geldi, bonuslarla 17 oldu. Hedef 12 olduğu için iş tamam.')}</p>
         <Tip>{t('Başarısız olmak oyunu bitirmez. Hikâye başka bir yöne döner, çoğu zaman da daha eğlenceli olur.')}</Tip>
       </Step>

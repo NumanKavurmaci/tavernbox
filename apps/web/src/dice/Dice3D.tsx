@@ -58,6 +58,8 @@ interface Dice3DProps {
   dramatic?: boolean;
   /** Set for the dice of a roll with Advantage or Disadvantage. */
   contest?: Contest | null;
+  /** The die lay there waiting and is thrown up from its place, instead of rolling in from the side. */
+  tossed?: boolean;
 }
 
 /**
@@ -65,7 +67,7 @@ interface Dice3DProps {
  * the throw is worked out backwards from the way they come to lie. The canvas says nothing to a
  * screen reader; whoever shows it puts the result in words.
  */
-export function Dice3D({ dice, radius = 52, spill = 0, mode, tone = 'gem', dramatic = false, contest = null }: Dice3DProps) {
+export function Dice3D({ dice, radius = 52, spill = 0, mode, tone = 'gem', dramatic = false, contest = null, tossed = false }: Dice3DProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const place = radius * 2.35;
   const width = dice.length * place;
@@ -128,6 +130,13 @@ export function Dice3D({ dice, radius = 52, spill = 0, mode, tone = 'gem', drama
           };
         }
         const own = calm ? 1 : Math.min(1, Math.max(0, time - index * LATER_MS) / THROW_MS);
+        if (tossed) {
+          const spin = (1 - own) ** 1.6;
+          // One high throw and two small bounces, always over its own place.
+          const [hop, high] = own < 0.55 ? [own / 0.55, 2.3] : own < 0.82 ? [(own - 0.55) / 0.27, 0.6] : [(own - 0.82) / 0.18, 0.15];
+          const turn = both(about([0.8, 0.5, 0.25], spin * (13 + chance(seed + 3) * 4)), both(about([0, 0, 1], spin * 2.5), rest));
+          return { die, at: [home[0], home[1]] as [number, number], up: calm ? 0 : 4 * hop * (1 - hop) * high, turn, shown: 1 };
+        }
         // Fast out of the hand, then friction: what is left of the way shrinks to nothing.
         const left = (1 - own) ** 1.9;
         const from = Math.max(spill + place * (index + 1), radius * 6);
@@ -186,7 +195,7 @@ export function Dice3D({ dice, radius = 52, spill = 0, mode, tone = 'gem', drama
     };
     draw(start);
     return () => cancelAnimationFrame(frame);
-  }, [asked, mode, radius, spill, tone, dramatic, contest, width, height, place]);
+  }, [asked, mode, radius, spill, tone, dramatic, contest, tossed, width, height, place]);
 
   return (
     <span className="dice3d" style={{ width, height }} aria-hidden="true">

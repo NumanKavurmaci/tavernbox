@@ -1,4 +1,4 @@
-import { abilityFullName, reasonName } from '../labels.ts';
+import { abilityFullName, plainDamage, reasonName, signed } from '../labels.ts';
 import type { LandedRoll, RollRequest } from '../model.ts';
 
 /** One thing added to the die, in the order it is added. */
@@ -9,14 +9,25 @@ export interface Part {
   sides?: number;
 }
 
+const oneDie = /^[+-]?1?d(\d+)$/;
+
 /** What the last question listed as bonuses. The result says only what they come to. */
 let listed: Pick<RollRequest, 'characterId' | 'roll' | 'bonuses'> | null = null;
 export const rememberBonuses = (request: RollRequest): void => {
   listed = request;
 };
 
+/** What will be added to the die, as the question lists it: numbers first, then the dice of others, like the result does. */
+export function askedParts({ bonuses }: RollRequest): Array<{ label: string; text: string; sides?: number }> {
+  const fixed = bonuses.flatMap(({ label, value }) => (value ? [{ label: reasonName(label), text: signed(value) }] : []));
+  const dice = bonuses.flatMap(({ label, dice: rolled }) => {
+    const sides = Number(oneDie.exec(rolled ?? '')?.[1]);
+    return rolled ? [{ label: reasonName(label), text: plainDamage(rolled), ...(sides ? { sides } : {}) }] : [];
+  });
+  return [...fixed, ...dice];
+}
+
 const KINDS: Readonly<Record<string, RollRequest['roll']>> = { ability_check: 'check', saving_throw: 'save' };
-const oneDie = /^[+-]?1?d(\d+)$/;
 
 /** What comes on top of the d20: each bonus by its name where the question named them, and the dice of others. */
 export function partsOf(roll: LandedRoll): Part[] {

@@ -8,7 +8,7 @@ const OWN: Readonly<Record<string, string>> = {
   dash: t('Bu tur hızın kadar daha yürüyebilirsin.'),
   disengage: t('Bu tur düşmanların yanından ayrılman Opportunity Attack’a yol açmaz.'),
   dodge: t('Sıradaki turuna kadar sana yapılan saldırılar Disadvantage ile atılır, sen de Dexterity save’lerini Advantage ile atarsın.'),
-  hide: t('DC 15 Dexterity (Stealth) check atarsın. Başarırsan görünmez sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca ya da bulununca biter.'),
+  hide: t('Düşmanlara karşı Three-Quarters ya da Total Cover arkasında ya da karanlıkta olmalısın. DC 15 Dexterity (Stealth) check atarsın. Başarırsan Invisible sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca, bulununca ya da açıkta kalınca biter.'),
   search: t('Saklanan düşmanları ararsın: Wisdom (Perception) check atarsın. Toplamın bir düşmanın saklanırken attığı Stealth toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.'),
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
   grapple: t('Seni tutan yaratıktan kurtulmayı denersin.'),

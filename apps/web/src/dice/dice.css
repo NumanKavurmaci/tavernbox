@@ -89,6 +89,10 @@
   grid-column: 2;
 }
 
+.tally-asked {
+  opacity: 1;
+}
+
 .tally-in {
   border-color: var(--accent);
   opacity: 1;
