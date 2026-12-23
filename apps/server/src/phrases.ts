@@ -125,6 +125,7 @@ const tr = {
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
   sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
   noticed: (by: string, hider: string): string => `${by}, ${hider} adlı yaratığı fark etti: saklanamadı.`,
+  lamp: (who: string, light: string, lit: boolean): string => (lit ? `${who} ${light} yakıyor.` : `${who} ${light} ışığını söndürüyor.`),
   countered: (by: string, caster: string): string => `${by} Counterspell ile ${caster} adlı yaratığın büyüsünü bozdu: büyü boşa gitti (spell slot harcanmaz).`,
   help: (who: string, target: string, how: HelpKind, success: boolean): string =>
     how === 'distract'
@@ -172,6 +173,8 @@ const tr = {
   raised: (name: string, level: number): string => `${withSuffix(name, 'dative')} bu senaryo için ${level}. seviyeye yetecek XP verildi: seviye atlayabilir.`,
   received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
   handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
+  bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${gp} GP ödeyip şunu satın aldı: ${items}.`,
+  sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${gp} GP karşılığında şunu sattı: ${items}.`,
   findReason: (name: string, what: string): string => `${name} ne buluyor: ${what}`,
   shortRest: (name: string, parts: string[], hp: number): string => `${name} Short Rest yaptı${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
   longRest: (name: string, parts: string[], hp: number): string =>
@@ -254,6 +257,7 @@ const en: Phrases = {
   feature: (who, feature) => `${who} uses ${feature}.`,
   sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
   noticed: (by, hider) => `${by} notices ${hider}, who fails to hide.`,
+  lamp: (who, light, lit) => (lit ? `${who} lights a ${light}.` : `${who} puts out the ${light}.`),
   countered: (by, caster) => `${by}'s Counterspell undoes the spell of ${caster}: it comes to nothing (no spell slot is spent).`,
   help: (who, target, how, success) =>
     how === 'distract'
@@ -299,6 +303,8 @@ const en: Phrases = {
   raised: (name, level) => `${name} was given enough XP for level ${level} for this scenario and can level up.`,
   received: (name, items) => `${name} received: ${items}.`,
   handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
+  bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${gp} GP: ${items}.`,
+  sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${gp} GP: ${items}.`,
   findReason: (name, what) => `What ${name} finds: ${what}`,
   shortRest: (name, parts, hp) => `${name} took a Short Rest${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
   longRest: (name, parts, hp) => `${name} took a Long Rest: Hit Points ${hp}, every spell slot and feature is back${parts.map((part) => `; ${part}`).join('')}.`,

@@ -2,7 +2,7 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { ABILITIES, CONDITIONS, DAMAGE_TYPES, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
 import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
 import { allPoisons, findPoison } from '@dnd/srd-data';
-import type { AbilityCheckEvent, DiceRollEvent, SavingThrowEvent } from '@dnd/shared';
+import { SHOP_KINDS, SHOP_PRICES, type AbilityCheckEvent, type DiceRollEvent, type SavingThrowEvent } from '@dnd/shared';
 import { z } from 'zod';
 import { GameError, type CombatReport, type Game } from '../game.ts';
 
@@ -105,6 +105,17 @@ const dc = z.number().int().min(5).max(30).describe('DC: 5 very easy, 10 easy, 1
 const reason = z.string().max(80).describe('What it is for, shown to the players');
 const side = z.enum(['party', 'enemy']).optional().describe('Side caught off guard');
 const always = { alwaysLoad: true } as const;
+/** One thing that changes hands at a seller's counter. */
+const traded = z.object({
+  index: z.string().max(130).describe('The ware or the pack entry by its index or its English name: dagger, potion-of-healing, weapon-1:longsword'),
+  count: z.number().int().min(1).max(99).optional().describe('1 without it; for a ware sold in bundles, how many bundles'),
+  base: z.string().max(60).optional().describe('For a magic item made from a plain weapon or armor, when the index does not say it: which one, as longsword'),
+});
+const asTraded = (item: z.infer<typeof traded>): { index: string; count?: number; base?: string } => ({
+  index: item.index,
+  ...(item.count !== undefined ? { count: item.count } : {}),
+  ...(item.base !== undefined ? { base: item.base } : {}),
+});
 /** The poisons of the rules, by name. */
 const POISONS = allPoisons()
   .map((poison) => poison.name)
@@ -305,7 +316,7 @@ export function buildGmTools(game: Game) {
     ),
     tool(
       'give_items',
-      'A player character receives equipment or coins: loot, a purchase, a gift. Use a negative gp to spend coins. When another player character hands them over, name that character in "from": they leave its pack. To hand over what find_item found, give only "find" with name, note or index as find_item said.',
+      'A player character receives equipment or coins: loot, a gift, a payment. Use a negative gp for coins spent on what is no seller\'s ware: a room, a toll, a bribe, a ransom, or a thing the GM notes put up at a price of their own. Other goods are bought and sold through show_wares and trade, which know the prices. When another player character hands them over, name that character in "from": they leave its pack. To hand over what find_item found, give only "find" with name, note or index as find_item said.',
       {
         character,
         from: character.optional().describe('The player character who hands it over'),
@@ -333,6 +344,32 @@ export function buildGmTools(game: Game) {
         place: z.string().max(40).describe('Where, as a short name: "wardrobe", "riverbank"'),
       },
       (args) => attempt(() => game.findItem(args.character, args.what, args.place))(),
+      always,
+    ),
+    tool(
+      'show_wares',
+      'A seller lays out wares. Call it when a player asks what someone sells or what a thing costs, wants to buy or sell, or looks over a shop or a stall, and only where the story has someone who trades. The rules engine stocks the seller for this party\'s level and sets every price; the players see the list on their screens and buy and sell there themselves. The result tells you what stands out. Name no ware and no price it did not list.',
+      {
+        seller: z.string().min(1).max(40).describe('The seller\'s name in the story; the same name brings the same wares back'),
+        kind: z.enum(SHOP_KINDS).optional().describe('Required for a new seller. general: gear, tools, simple weapons. smith: weapons and armor. alchemist: potions, poisons, flasks. magic: magic items and what casters need. temple: healing and holy things. peddler: a handful of everything'),
+        prices: z.enum(SHOP_PRICES).optional().describe('fair without it. low once the party has earned a better price (a Persuasion check that succeeded, a favour done), high where goods are scarce or the seller is wary'),
+        closed: z.boolean().optional().describe('True when the party leaves the seller or the seller stops trading'),
+      },
+      (args) =>
+        attempt(() =>
+          game.showWares(args.seller, { ...(args.kind ? { kind: args.kind } : {}), ...(args.prices ? { prices: args.prices } : {}), ...(args.closed ? { closed: true } : {}) }),
+        )(),
+      always,
+    ),
+    tool(
+      'trade',
+      'A player buys or sells in words instead of on the screen, at the seller whose wares show_wares has laid out. The rules engine takes the listed price for what is bought and pays half the rulebook\'s price for what is sold, so give no price; it refuses what the seller does not have or the character cannot pay.',
+      {
+        character,
+        buys: z.array(traded).max(6).optional().describe('What the character buys from the seller'),
+        sells: z.array(traded).max(6).optional().describe('What the character sells out of its pack'),
+      },
+      (args) => attempt(() => game.trade(args.character, (args.buys ?? []).map(asTraded), (args.sells ?? []).map(asTraded)))(),
       always,
     ),
   ];
@@ -424,6 +461,8 @@ const CORE_TOOLS = [
   'award_xp',
   'give_items',
   'find_item',
+  'show_wares',
+  'trade',
 ] as const;
 /** Offered only while the story may bring a dead character back. */
 const RAISING_TOOLS = ['revive_character'] as const;

@@ -88,7 +88,7 @@ import {
   rollHelp,
   withUsesOutside,
 } from '@dnd/rules-engine';
-import { tableSettings, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type RollRequestView, type SavingThrowEvent, type ScenarioView, type TableSettings, type TableSettingsView } from '@dnd/shared';
+import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type RollRequestView, type SavingThrowEvent, type ScenarioView, type TableSettings, type TableSettingsView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -118,6 +118,7 @@ import { FIND_GEAR_GP, FIND_LIMITS, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FIND
 import { PHRASES, installLanguage, type Language, type Phrases } from './phrases.ts';
 import type { SavedCharacter } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
+import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, type Shop, type Shops } from './shop.ts';
 import type { GameStore } from './store.ts';
 
 /** A request the game refuses. `code` is stable; the message is for the GM and for logs. */
@@ -131,7 +132,7 @@ export class GameError extends Error {
   }
 }
 
-export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings';
+export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop';
 
 interface CheckInput {
   characterId: string;
@@ -238,6 +239,7 @@ const ROLLS_PLAYED: Readonly<Record<TableSettings['playerRolls'], readonly Playe
 const SEEDED_KEY = 'seeded';
 const SCENARIO_KEY = 'scenario';
 const FINDS_KEY = 'finds';
+const SHOPS_KEY = 'shops';
 const FOUGHT_KEY = 'fought';
 /** The scenario encounters the party won, and the one being fought right now. */
 const WON_KEY = 'won';
@@ -266,6 +268,17 @@ const restChoiceLine = (character: Character, say: Phrases): string => {
 
 /** A draw asks for a number from 0 up to 1; the game's dice give it one in so many steps. */
 const DRAW_GRAIN = 1_000_000;
+
+/**
+ * Whether these words name the thing, and how: by its key, which names one
+ * thing alone, by its index, or by what it is called ("Chain Mail").
+ */
+function saidOf(words: string, thing: { key: string; index: string; name: string }): 'key' | 'index' | 'name' | undefined {
+  const said = words.trim().toLowerCase();
+  if (said === thing.key) return 'key';
+  if (itemIndex(said) === thing.index || itemIndex(said.replace(/\s+/g, '-')) === thing.index) return 'index';
+  return said === thing.name.toLowerCase() ? 'name' : undefined;
+}
 
 const slug = (text: string): string =>
   text
@@ -303,6 +316,8 @@ export class Game {
   private readonly say: Phrases;
   private owed: OwedRoll | null = null;
   private finds: Finds = structuredClone(NO_FINDS);
+  /** The sellers the party has met, and the one whose wares are laid out. */
+  private shops: Shops = structuredClone(NO_SHOPS);
   /** The scenario encounters that were started, as "scenario:encounter". */
   private fought: string[] = [];
   /** A fight whose Initiative is still being rolled, and what waits for it to begin. */
@@ -330,10 +345,13 @@ export class Game {
     this.encounter = this.store.get<Encounter>(ENCOUNTER_KEY) ?? null;
     this.nextSuggestions = this.store.get<string[]>(SUGGESTIONS_KEY) ?? [];
     this.finds = this.store.get<Finds>(FINDS_KEY) ?? structuredClone(NO_FINDS);
+    this.shops = this.store.get<Shops>(SHOPS_KEY) ?? structuredClone(NO_SHOPS);
     this.fought = this.store.get<string[]>(FOUGHT_KEY) ?? [];
-    // Each telling of the GM's is a turn a find has waited through.
+    // Each telling of the GM's is a turn a find has waited through, and a seller has stood there unasked.
     this.log.subscribe((event) => {
-      if (event.type === 'narration') this.ageFinds();
+      if (event.type !== 'narration') return;
+      this.ageFinds();
+      this.ageShop();
     });
     // A game saved before the chronicle existed has none.
     const saved = this.store.get<Omit<ScenarioState, 'chronicle'> & Partial<ScenarioState>>(SCENARIO_KEY);
@@ -395,6 +413,8 @@ export class Game {
 
   private emit(change: GameChange): void {
     for (const listener of this.listeners) listener(change);
+    // What a seller pays for follows what the characters carry and have on.
+    if (change === 'party' && this.shops.open !== null) this.emit('shop');
   }
 
   /* ------------------------------ rolls the players make ------------------------------ */
@@ -1074,6 +1094,176 @@ export class Game {
     return text;
   }
 
+  /* ------------------------------ sellers ------------------------------ */
+
+  private keepShops(shops: Shops): void {
+    this.shops = shops;
+    this.store.set(SHOPS_KEY, shops);
+    this.emit('shop');
+  }
+
+  /** The seller whose wares are laid out. */
+  private get openShop(): Shop | undefined {
+    return this.shops.known.find((shop) => shop.id === this.shops.open);
+  }
+
+  /** The wares the players see, and what the seller pays for theirs; null while no seller shows any. */
+  shopView(): ShopView | null {
+    const shop = this.openShop;
+    return shop && !this.inCombat ? shopView(shop, this.party, this.content) : null;
+  }
+
+  /** One line for the GM while a seller's wares are laid out. */
+  shopBrief(): string | undefined {
+    const shop = this.openShop;
+    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content)) : undefined;
+  }
+
+  /** The party has walked away, rests or fights: the wares are put away. The seller keeps them for the next time. */
+  private leaveShop(): void {
+    if (this.shops.open !== null) this.keepShops({ ...this.shops, open: null, idle: 0 });
+  }
+
+  /** A shop nobody trades in closes by itself after a few GM turns, should the GM not say that the party left. */
+  private ageShop(): void {
+    if (this.shops.open === null) return;
+    const idle = this.shops.idle + 1;
+    if (idle >= SHOP_WAITS) this.leaveShop();
+    else {
+      this.shops = { ...this.shops, idle };
+      this.store.set(SHOPS_KEY, this.shops);
+    }
+  }
+
+  /**
+   * A seller lays out wares. The GM names the seller and what kind of seller
+   * it is; the plain wares follow from the kind, and the special ones are
+   * drawn for the party's level the first time and stay with the seller.
+   * Asking again for a seller the party knows shows the same wares, at
+   * another price where `prices` says so. `closed` puts them away.
+   */
+  showWares(seller: string, options: { kind?: ShopKind; prices?: ShopPrices; closed?: boolean } = {}): string {
+    const name = seller.trim();
+    if (!name) throw new GameError('A seller needs a name');
+    const known = this.shops.known.find((shop) => sellerKey(shop.seller) === sellerKey(name));
+    if (options.closed) {
+      if (known && this.shops.open === known.id) this.leaveShop();
+      return `${known?.seller ?? name} has put the wares away: nothing is bought or sold until show_wares lays them out again.`;
+    }
+    this.outsideCombat('Trading');
+    if (this.party.length === 0) throw new GameError('There is nobody to trade with the seller yet');
+    const kind = options.kind ?? known?.kind;
+    if (!kind) throw new GameError(`${name} is a new seller: say in kind what kind of seller it is`);
+    const tier = partyTier(this.party);
+    // A seller the party has outgrown, or one who took up another trade, has new special wares.
+    const stocked = known && known.kind === kind && known.tier === tier;
+    const shop: Shop = {
+      id: known?.id ?? `s${this.shops.next}`,
+      seller: known?.seller ?? name,
+      kind,
+      prices: options.prices ?? known?.prices ?? 'fair',
+      tier,
+      special: stocked ? known.special : drawSpecial(kind, tier, this.party, this.content, this.rng),
+      ...(kind === 'peddler' ? { carried: stocked && known.carried ? known.carried : drawCarried(this.rng) } : {}),
+    };
+    const others = this.shops.known.filter((other) => other.id !== shop.id);
+    this.keepShops({ next: this.shops.next + (known ? 0 : 1), open: shop.id, idle: 0, known: [...others, shop].slice(-SHOPS_KEPT) });
+    const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${character.gp} GP`);
+    return describeShop(shop, waresOf(shop, this.content), purses.join(', ') || 'nobody is alive to pay');
+  }
+
+  /** The open shop and the character who trades there, or why there is no trading now. */
+  private atCounter(characterId: string, what: string): { shop: Shop; character: Character } {
+    this.outsideCombat('Trading');
+    const shop = this.openShop;
+    if (!shop) throw new GameError('No seller has wares laid out: nothing is bought or sold until show_wares names a seller');
+    const character = structuredClone(this.character(characterId));
+    this.mayAct(character, what);
+    return { shop, character };
+  }
+
+  /** A trade is done: the seller's stock and the party's bags are told anew, and the shop stays open a while longer. */
+  private traded(shop: Shop, character: Character, text: string): string {
+    this.put(character);
+    this.shops = { ...this.shops, idle: 0, known: this.shops.known.map((other) => (other.id === shop.id ? shop : other)) };
+    this.store.set(SHOPS_KEY, this.shops);
+    this.note(character, 'items', text);
+    // The table hears of the bags and, with them, of the counter.
+    this.emit('party');
+    return text;
+  }
+
+  /**
+   * A character buys from the seller whose wares are laid out, at the listed
+   * price. `ware` is the ware's key; a magic item made from a plain piece may
+   * be named by its index alone when the seller has only one such.
+   */
+  buy(characterId: string, ware: string, count = 1): string {
+    const { shop, character } = this.atCounter(characterId, 'buy anything');
+    const alike = waresOf(shop, this.content).filter((entry) => saidOf(ware, entry));
+    const wanted = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
+    if (!wanted) throw new GameError(`${shop.seller} does not sell "${ware}"${alike.length > 1 ? `: say which, ${alike.map((entry) => entry.key).join(' or ')}` : ''}`);
+    if (!Number.isInteger(count) || count < 1) throw new GameError('Buy one or more');
+    if (wanted.left !== undefined && wanted.left < count) throw new GameError(`${shop.seller} has only ${wanted.left} x ${wanted.name}`);
+    const cost = wanted.price * count;
+    if (character.gp < cost) throw new GameError(`${character.build.name} has only ${character.gp} GP: ${count} x ${wanted.name} costs ${cost} GP`);
+    addItems(character.inventory, [{ index: wanted.index, count: count * (wanted.bundle ?? 1), ...(wanted.base ? { base: wanted.base } : {}) }]);
+    character.gp -= cost;
+    const special = shop.special.map((piece) => (itemKey(piece) === wanted.key ? { ...piece, left: piece.left - count } : piece));
+    const pieces = `${count * (wanted.bundle ?? 1)} x ${wanted.name}`;
+    return this.traded({ ...shop, special }, character, this.say.bought(character.build.name, shop.seller, pieces, cost));
+  }
+
+  /**
+   * A character sells something it carries to the seller whose wares are laid
+   * out, for half the rulebook's price. What it has on, is attuned to or made
+   * for a day is not sold while it is the last one.
+   */
+  sell(characterId: string, item: string, count = 1): string {
+    const { shop, character } = this.atCounter(characterId, 'sell anything');
+    const titled = (entry: InventoryItem): string => entry.name ?? itemTitle(entry, this.content);
+    const said = (entry: InventoryItem) => saidOf(item, { key: itemKey(entry), index: entry.index, name: titled(entry) });
+    const alike = character.inventory.filter((entry) => entry.count > 0 && said(entry));
+    const held = alike.find((entry) => said(entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
+    if (!held) throw new GameError(`${character.build.name} has no "${item}"${alike.length > 1 ? `: say which, ${alike.map(itemKey).join(' or ')}` : ''}`);
+    const key = itemKey(held);
+    const name = titled(held);
+    if (!Number.isInteger(count) || count < 1) throw new GameError('Sell one or more');
+    if (held.count < count) throw new GameError(`${character.build.name} has only ${held.count} x ${name}`);
+    const kept = held.count === count ? keptFromSale(character, key, this.content) : undefined;
+    if (kept) throw new GameError(`${character.build.name} ${kept === 'worn' ? `has ${name} on: it comes off first` : kept === 'attuned' ? `is attuned to ${name}: the bond ends first` : `made ${name} to last a day: nobody buys it`}`);
+    const each = paidFor(held, this.content);
+    if (each <= 0) throw new GameError(`${shop.seller} pays nothing for ${name}: it is worth too little`);
+    held.count -= count;
+    character.inventory = character.inventory.filter((entry) => entry.count > 0);
+    character.gp += each * count;
+    // What is no longer in the bag keeps no charges and no stored spells.
+    settleGear(character, this.content);
+    return this.traded(shop, character, this.say.sold(character.build.name, shop.seller, `${count} x ${name}`, each * count));
+  }
+
+  /** What a player bought or sold in words, through the GM: every piece goes over the same counter. */
+  trade(characterId: string, buys: ReadonlyArray<{ index: string; count?: number; base?: string }>, sells: ReadonlyArray<{ index: string; count?: number; base?: string }>): string {
+    if (buys.length === 0 && sells.length === 0) throw new GameError('Nothing to trade: name what is bought or what is sold');
+    const key = (item: { index: string; base?: string }): string => (item.base ? `${item.index}:${item.base}` : item.index);
+    // Each piece is a deal of its own: one the seller turns down does not undo the others.
+    let done = 0;
+    const deal = (run: () => string): string => {
+      try {
+        const line = run();
+        done += 1;
+        return line;
+      } catch (error) {
+        if (!(error instanceof GameError)) throw error;
+        return `Not done: ${error.message}`;
+      }
+    };
+    // What is sold pays for what is bought.
+    const lines = [...sells.map((item) => deal(() => this.sell(characterId, key(item), item.count ?? 1))), ...buys.map((item) => deal(() => this.buy(characterId, key(item), item.count ?? 1)))];
+    if (done === 0) throw new GameError(lines.map((line) => line.replace(/^Not done: /, '')).join('\n'));
+    return `${lines.join('\n')}\n${this.character(characterId).build.name} now has ${this.character(characterId).gp} GP.`;
+  }
+
   /* ------------------------------ what the players find ------------------------------ */
 
   /** A character at 0 Hit Points, or held by a condition that takes its actions, does nothing of its own between fights. */
@@ -1218,6 +1408,7 @@ export class Game {
    */
   shortRest(): string[] {
     this.outsideCombat('A Short Rest');
+    this.leaveShop();
     this.keepFinds({ ...this.finds, rolls: 0 });
     const lines: string[] = [];
     for (const character of this.party.filter((c) => !c.dead)) {
@@ -1260,6 +1451,7 @@ export class Game {
 
   longRest(): string[] {
     this.outsideCombat('A Long Rest');
+    this.leaveShop();
     // A new day: what was left lying is gone, and every place may be searched again.
     this.keepFinds({ ...NO_FINDS, next: this.finds.next });
     const lines: string[] = [];
@@ -1392,6 +1584,8 @@ export class Game {
       starting.done();
     };
     this.starting = starting;
+    // Nobody trades once weapons are out.
+    this.leaveShop();
     try {
       this.exchange(
         (rng, decisions) => startEncounter(fight, rng, decisions),
@@ -1629,6 +1823,8 @@ export class Game {
    */
   startScenario(id: string | null): void {
     this.outsideCombat('Changing the scenario');
+    // Another story has other sellers.
+    if (this.shops.open !== null || this.shops.known.length > 0) this.keepShops({ ...NO_SHOPS, next: this.shops.next });
     if (id === null) {
       this.store.endAdventure();
       return this.saveScenario(null);
@@ -1685,6 +1881,7 @@ export class Game {
     const place = this.place(locationId);
     if (this.party.length > 0 && this.party.every((character) => cannotAct(character))) throw new GameError('Nobody in the party can walk: heal someone, end what holds them or let the party rest first');
     this.saveScenario({ ...this.activeScenario().state, locationId: place.id });
+    this.leaveShop();
     return `The party is now at ${place.name} (${place.id}).${this.giveWhatFollows()}`;
   }
 

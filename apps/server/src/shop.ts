@@ -1,0 +1,356 @@
+import { asCarried, itemKey, itemTitle, itemUse, gearSummary, magicShield, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
+import type { ShopKind, ShopPrices, ShopView, WareGroup, WareView } from '@dnd/shared';
+import { allEquipment, findEquipment, loadSrd, type EquipmentDef } from '@dnd/srd-data';
+
+/**
+ * Sellers and what they have. The GM says who sells and what kind of seller
+ * it is; everything else is decided here: what lies on the counter, which
+ * special pieces a party of this level is offered, and what each thing costs.
+ * The prices are the rulebook's, so nobody has to make one up.
+ */
+
+/** A special piece a seller has only so many of. */
+export interface Special {
+  index: string;
+  base?: string;
+  left: number;
+}
+
+/** A seller the party has met. Its plain wares follow from its kind; the special ones were drawn once and stay. */
+export interface Shop {
+  id: string;
+  seller: string;
+  kind: ShopKind;
+  prices: ShopPrices;
+  /** The tier of play the special wares were drawn for: a party that outgrows it finds new ones. */
+  tier: number;
+  special: Special[];
+  /** A peddler carries only a handful of plain things: these. */
+  carried?: string[];
+}
+
+export interface Shops {
+  /** The number of the next seller. */
+  next: number;
+  /** The id of the seller whose wares are laid out. */
+  open: string | null;
+  /** GM turns told since the wares were laid out or last traded in. */
+  idle: number;
+  known: Shop[];
+}
+
+export const NO_SHOPS: Shops = { next: 1, open: null, idle: 0, known: [] };
+
+/** How many sellers the game remembers; the one met longest ago is forgotten first. */
+export const SHOPS_KEPT = 20;
+/** A shop nobody trades in closes after this many GM turns, should the GM forget to say that the party left. */
+export const SHOP_WAITS = 4;
+
+/** Two names are the same seller whatever the letter case, the accents and the spacing. */
+export const sellerKey = (name: string): string =>
+  name
+    .trim()
+    .toLocaleLowerCase('tr')
+    // "MIRZA" and "Mirza": Turkish has two letters i, and players type either.
+    .replace(/ı/g, 'i')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+
+/* ------------------------------ what things are worth ------------------------------ */
+
+/** "Magic Item Rarities and Values" of the rules, in GP. */
+export const RARITY_GP: Readonly<Record<string, number>> = { common: 100, uncommon: 400, rare: 4000, 'very-rare': 40000, legendary: 200000 };
+
+/** The stronger Potions of Healing, which the rule data lists in one entry and the engine carries under indexes of its own. */
+const HEALING_RARITY: Readonly<Record<string, string>> = {
+  'potion-of-healing-greater': 'uncommon',
+  'potion-of-healing-superior': 'rare',
+  'potion-of-healing-supreme': 'very-rare',
+};
+
+/** The shelf of the rule data each magic item lies on: "potions", "weapons", "rings". */
+let shelves: Map<string, string> | undefined;
+const shelfOf = (index: string): string | undefined => {
+  shelves ??= new Map(loadSrd('magic-items').map((entry) => [entry.index, String((entry.equipment_category as { index?: string } | undefined)?.index ?? '')]));
+  return shelves.get(index);
+};
+
+/** Used up when used: the rules halve the value of such an item. */
+const consumable = (index: string): boolean =>
+  index in HEALING_RARITY || shelfOf(index) === 'potions' || /^(?:ammunition|bead|candle|dust|elemental-gem|feather-token|marvelous-pigments|sovereign-glue|universal-solvent)-?/.test(index);
+
+const rarityOf = (index: string, content: Content): string | undefined => HEALING_RARITY[index] ?? content.magicItem?.(index)?.rarity;
+
+/**
+ * What one piece is worth by the rules, in GP: the price of the equipment
+ * list; for a magic item the value of its rarity, half of it for one that is
+ * used up, and the price of the plain piece it is made from on top; for a
+ * thing of the story's own what the dice said when it was found. Nothing for
+ * what has no price, such as an Artifact.
+ */
+export function worthOf(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, content: Content): number | undefined {
+  if (item.gp !== undefined) return item.gp;
+  const gear = findEquipment(item.index);
+  if (gear) return gear.costGp / (gear.bundleSize ?? 1);
+  const value = RARITY_GP[rarityOf(item.index, content) ?? ''];
+  if (value === undefined) return undefined;
+  const bases = content.magicItem?.(item.index)?.bases;
+  const made = item.base ?? (bases?.length === 1 ? bases[0] : undefined);
+  return (consumable(item.index) ? value / 2 : value) + (made ? (findEquipment(made)?.costGp ?? 0) : 0);
+}
+
+const FACTOR: Readonly<Record<ShopPrices, number>> = { low: 0.8, fair: 1, high: 1.25 };
+
+/** The price a seller asks for one purchase: whole GP, and never nothing. */
+export const askedFor = (worth: number, bundle: number, prices: ShopPrices): number => Math.max(1, Math.round(worth * bundle * FACTOR[prices]));
+
+/**
+ * What a seller pays for one piece: half its price, as the rules have it for
+ * equipment; the full worth of a thing of the story's own, which is a
+ * valuable like a gem. Rounded down, so the cheapest things fetch nothing.
+ */
+export function paidFor(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, content: Content): number {
+  const worth = worthOf(item, content);
+  if (worth === undefined) return 0;
+  return Math.floor(item.gp !== undefined ? worth : worth / 2);
+}
+
+/** Why a character cannot sell its last piece of a thing: it has it on, is bound to it, or made it to last a day. */
+export function keptFromSale(character: Character, key: string, content: Content): string | undefined {
+  if (character.equipped.armor === key || character.equipped.worn?.includes(key)) return 'worn';
+  if (key === 'shield' && character.equipped.shield && magicShield(character, content) === undefined) return 'worn';
+  if (character.attuned?.includes(key) || character.attuning?.includes(key)) return 'attuned';
+  if (character.crafting?.item === key) return 'crafted';
+  return undefined;
+}
+
+/* ------------------------------ what a seller has ------------------------------ */
+
+/** Not on any counter: firearms, and Spell Scrolls, which the game cannot read yet. */
+const NOT_SOLD = new Set(['musket', 'pistol', 'bullets-firearm', 'spell-scroll-cantrip', 'spell-scroll-level-1']);
+
+const among = (...indexes: string[]) => (gear: EquipmentDef): boolean => indexes.includes(gear.index);
+const shelved = (...categories: string[]) => (gear: EquipmentDef): boolean => categories.some((category) => gear.categories.includes(category));
+const either = (...tests: Array<(gear: EquipmentDef) => boolean>) => (gear: EquipmentDef): boolean => tests.some((test) => test(gear));
+
+const GENERAL = (gear: EquipmentDef): boolean =>
+  gear.kind === 'pack' || gear.kind === 'ammunition' || (gear.kind === 'gear' && gear.index !== 'poison-basic') || (gear.kind === 'tool' && gear.index !== 'poisoners-kit') || gear.categories.includes('simple-weapons');
+
+/** The plain wares of each kind of seller, out of the equipment list of the rules. */
+const PLAIN: Readonly<Record<ShopKind, (gear: EquipmentDef) => boolean>> = {
+  general: GENERAL,
+  smith: either((gear) => gear.kind === 'weapon' || gear.kind === 'armor' || gear.kind === 'ammunition', among('smiths-tools', 'quiver', 'case-crossbow-bolt')),
+  alchemist: among('acid', 'alchemists-fire', 'antitoxin', 'healers-kit', 'potion-of-healing', 'poison-basic', 'oil', 'perfume', 'vial', 'flask', 'bottle-glass', 'component-pouch', 'alchemists-supplies', 'herbalism-kit', 'poisoners-kit', 'brewers-supplies'),
+  magic: either(shelved('arcane-foci', 'druidic-foci'), among('component-pouch', 'spellbook', 'ink', 'ink-pen', 'paper', 'parchment', 'book', 'case-map-or-scroll', 'candle', 'potion-of-healing')),
+  temple: either(shelved('holy-symbols'), among('holy-water', 'healers-kit', 'potion-of-healing', 'antitoxin', 'candle', 'robe', 'priests-pack')),
+  peddler: (gear) => GENERAL(gear) && gear.costGp <= PEDDLER_GP,
+};
+
+/** The dearest plain thing a peddler carries, and how many kinds of them. */
+const PEDDLER_GP = 50;
+const PEDDLER_WARES = 12;
+
+type Draw = Readonly<Partial<Record<'common' | 'uncommon' | 'rare' | 'very-rare', number>>>;
+
+/**
+ * The special wares of each kind of seller: the shelves of the rule data they
+ * come from, how many of each rarity a party is offered in each tier of play
+ * (levels 1-4, 5-10, 11 and up), and how many of the stronger Potions of
+ * Healing stand beside them. Legendary items are never for sale.
+ */
+const SPECIAL: Readonly<Record<ShopKind, { shelves: readonly string[]; draws: readonly [Draw, Draw, Draw]; healing: readonly [number, number, number] }>> = {
+  general: { shelves: [], draws: [{}, {}, {}], healing: [0, 0, 0] },
+  smith: { shelves: ['weapons', 'armor'], draws: [{ uncommon: 1 }, { uncommon: 2, rare: 1 }, { uncommon: 2, rare: 2, 'very-rare': 1 }], healing: [0, 0, 0] },
+  alchemist: { shelves: ['potions'], draws: [{ common: 1, uncommon: 2 }, { uncommon: 3, rare: 2 }, { uncommon: 2, rare: 3, 'very-rare': 1 }], healing: [1, 2, 3] },
+  magic: { shelves: ['wondrous-items', 'rings', 'wands', 'staffs'], draws: [{ common: 1, uncommon: 3 }, { uncommon: 4, rare: 2 }, { uncommon: 3, rare: 3, 'very-rare': 1 }], healing: [0, 1, 1] },
+  temple: { shelves: [], draws: [{}, {}, {}], healing: [1, 2, 3] },
+  peddler: { shelves: ['potions', 'wondrous-items', 'rings', 'weapons'], draws: [{ uncommon: 1 }, { uncommon: 1, rare: 1 }, { rare: 2 }], healing: [1, 1, 1] },
+};
+
+/** The stronger Potions of Healing a seller has by the tier it is stocked for: so many kinds, and how many flasks of each. */
+const HEALING_STOCK: ReadonlyArray<readonly [string, number]> = [
+  ['potion-of-healing-greater', 3],
+  ['potion-of-healing-superior', 2],
+  ['potion-of-healing-supreme', 1],
+];
+
+/** Never drawn: what harms its buyer without saying so, and magic ammunition, which is sold by the piece at the price of a potion. */
+const NOT_DRAWN = /^(?:ammunition-|armor-of-vulnerability|bag-of-devouring|berserker-axe|demon-armor|potion-of-poison|shield-of-missile-attraction)/;
+
+/** The tier of play a party of this level is in: 1 for levels 1-4, 2 for 5-10, 3 from 11 on. */
+export const tierOf = (level: number): number => (level >= 11 ? 3 : level >= 5 ? 2 : 1);
+
+/** The tier the living party plays in, by its average level. */
+export function partyTier(party: readonly Character[]): number {
+  const living = party.filter((character) => !character.dead);
+  const levels = (living.length > 0 ? living : party).map((character) => character.build.level);
+  return tierOf(levels.length > 0 ? Math.floor(levels.reduce((sum, level) => sum + level, 0) / levels.length) : 1);
+}
+
+/** One of `count` things, by the game's dice. */
+const drawn = (rng: Rng, count: number): number => (count > 1 ? rng.die(count) - 1 : 0);
+
+/** So many of the list, in no order, without taking one twice. */
+function some<T>(rng: Rng, list: readonly T[], count: number): T[] {
+  const left = [...list];
+  const taken: T[] = [];
+  while (taken.length < count && left.length > 0) taken.push(...left.splice(drawn(rng, left.length), 1));
+  return taken;
+}
+
+/**
+ * The magic items of a rarity on the given shelves, family by family: an item
+ * that comes in several kinds (a Ring of Resistance for each damage type) is
+ * one thing to draw among the others, and its kind is drawn after it.
+ */
+function families(rarity: string, shelves: readonly string[], content: Content): string[][] {
+  return loadSrd('magic-items')
+    .filter((entry) => entry.variant !== true)
+    .map((entry) =>
+      [entry.index, ...((entry.variants as Array<{ index: string }> | undefined) ?? []).map((kind) => kind.index)].filter(
+        (index) => content.magicItem?.(index)?.rarity === rarity && shelves.includes(shelfOf(index) ?? '') && !NOT_DRAWN.test(index),
+      ),
+    )
+    .filter((family) => family.length > 0);
+}
+
+/** The special wares a seller of this kind offers a party in this tier. Magic arms and armor are of a kind someone in the party uses. */
+export function drawSpecial(kind: ShopKind, tier: number, party: readonly Character[], content: Content, rng: Rng): Special[] {
+  const { shelves, draws, healing } = SPECIAL[kind];
+  const special: Special[] = HEALING_STOCK.slice(0, healing[tier - 1]).map(([index, left]) => ({ index, left }));
+  const living = party.filter((character) => !character.dead);
+  for (const [rarity, count] of Object.entries(draws[tier - 1]!)) {
+    for (const family of some(rng, families(rarity, shelves, content), count)) {
+      const index = family[drawn(rng, family.length)]!;
+      // A buyer is found for it sooner when someone fights in the piece it is made from.
+      const piece = living.length > 0 ? asCarried(living[drawn(rng, living.length)]!, { index }, content, { companions: living }) : asCarried(BLANK, { index }, content, { companions: [] });
+      if (special.some((other) => itemKey(other) === itemKey(piece))) continue;
+      special.push({ ...piece, left: consumable(index) ? 2 : 1 });
+    }
+  }
+  return special;
+}
+
+/** Nobody: where there is no party to fit a piece to, it is made from the first plain piece it can be. */
+const BLANK = { inventory: [], equipped: { shield: false } } as unknown as Character;
+
+/** The handful of plain things a peddler has along. */
+export const drawCarried = (rng: Rng): string[] =>
+  some(
+    rng,
+    allEquipment().filter((gear) => PLAIN.peddler(gear) && !NOT_SOLD.has(gear.index) && gear.index !== 'potion-of-healing'),
+    PEDDLER_WARES,
+  ).map((gear) => gear.index);
+
+const PLAIN_GROUP: Readonly<Record<EquipmentDef['kind'], WareGroup>> = { weapon: 'weapon', armor: 'armor', tool: 'tool', pack: 'pack', ammunition: 'ammunition', gear: 'gear' };
+const GROUP_ORDER: readonly WareGroup[] = ['magic', 'potion', 'weapon', 'armor', 'ammunition', 'gear', 'tool', 'pack'];
+const title = (rarity: string): string => rarity.replace(/(^|-)(\w)/g, (_all, gap: string, letter: string) => `${gap ? ' ' : ''}${letter.toUpperCase()}`);
+
+function plainWare(gear: EquipmentDef, prices: ShopPrices): WareView {
+  const bundle = gear.bundleSize ?? 1;
+  return {
+    key: gear.index,
+    index: gear.index,
+    name: gear.name,
+    group: itemUse(gear.index)?.aim === 'drink' ? 'potion' : PLAIN_GROUP[gear.kind],
+    price: askedFor(gear.costGp / bundle, bundle, prices),
+    ...(bundle > 1 ? { bundle } : {}),
+  };
+}
+
+function specialWare(piece: Special, prices: ShopPrices, content: Content): WareView | undefined {
+  const worth = worthOf(piece, content);
+  if (worth === undefined || piece.left <= 0) return undefined;
+  const def = content.magicItem?.(piece.index);
+  return {
+    key: itemKey(piece),
+    index: piece.index,
+    ...(piece.base ? { base: piece.base } : {}),
+    name: itemTitle(piece, content),
+    group: shelfOf(piece.index) === 'potions' || piece.index in HEALING_RARITY ? 'potion' : 'magic',
+    price: askedFor(worth, 1, prices),
+    left: piece.left,
+    magic: { rarity: rarityOf(piece.index, content) ?? 'common', attunement: def?.attunement !== undefined, summary: def ? gearSummary(def) : [] },
+  };
+}
+
+/** Everything the seller has, the special pieces first, each shelf by price. */
+export function waresOf(shop: Shop, content: Content): WareView[] {
+  const sold = shop.kind === 'peddler' ? (gear: EquipmentDef) => gear.index === 'potion-of-healing' || (shop.carried ?? []).includes(gear.index) : PLAIN[shop.kind];
+  const plain = allEquipment()
+    .filter((gear) => sold(gear) && !NOT_SOLD.has(gear.index))
+    .map((gear) => plainWare(gear, shop.prices));
+  const special = shop.special.flatMap((piece) => specialWare(piece, shop.prices, content) ?? []);
+  return [...special, ...plain].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.price - b.price || a.name.localeCompare(b.name));
+}
+
+/** What the seller would pay each character for one piece of each thing it carries and can part with. */
+export function offersFor(party: readonly Character[], content: Content): ShopView['offers'] {
+  const offers: ShopView['offers'] = {};
+  for (const character of party) {
+    if (character.dead) continue;
+    const mine: Record<string, number> = {};
+    for (const item of character.inventory) {
+      const key = itemKey(item);
+      const paid = paidFor(item, content);
+      if (item.count > 0 && paid > 0 && !(item.count === 1 && keptFromSale(character, key, content))) mine[key] = paid;
+    }
+    offers[character.id] = mine;
+  }
+  return offers;
+}
+
+export const shopView = (shop: Shop, party: readonly Character[], content: Content): ShopView => ({
+  id: shop.id,
+  seller: shop.seller,
+  kind: shop.kind,
+  prices: shop.prices,
+  wares: waresOf(shop, content),
+  offers: offersFor(party, content),
+});
+
+/* ------------------------------ what the GM is told ------------------------------ */
+
+const SHELF_NAMES: Readonly<Record<WareGroup, string>> = { magic: 'magic items', potion: 'potions', weapon: 'weapons', armor: 'armor and shields', ammunition: 'ammunition', gear: 'adventuring gear', tool: 'tools', pack: 'packs' };
+const HOW_DEAR: Readonly<Record<ShopPrices, string>> = { low: 'a fifth below the rulebook\'s prices', fair: 'at the rulebook\'s prices', high: 'a quarter above the rulebook\'s prices' };
+
+const priced = (ware: WareView): string => `${ware.name}${ware.bundle ? ` (${ware.bundle})` : ''} ${ware.price} GP`;
+
+/** A few plain wares that show the range of the counter: the cheapest, the dearest and some between. */
+function examples(plain: readonly WareView[], count: number): WareView[] {
+  const byPrice = [...plain].sort((a, b) => a.price - b.price);
+  if (byPrice.length <= count) return byPrice;
+  return Array.from({ length: count }, (_unused, step) => byPrice[Math.round((step * (byPrice.length - 1)) / (count - 1))]!);
+}
+
+/** The special wares in one line, for the GM. */
+export const specialLine = (wares: readonly WareView[]): string =>
+  wares
+    .filter((ware) => ware.left !== undefined)
+    .map((ware) => `${priced(ware)}${ware.magic ? ` (${title(ware.magic.rarity)}${ware.magic.attunement ? ', Attunement' : ''})` : ''}${(ware.left ?? 1) > 1 ? `, ${ware.left} left` : ''}`)
+    .join('; ');
+
+/** What the GM is told when a seller lays out wares: enough to tell of them, not the whole list. */
+export function describeShop(shop: Shop, wares: readonly WareView[], purses: string): string {
+  const plain = wares.filter((ware) => ware.left === undefined);
+  const shelves = GROUP_ORDER.flatMap((group) => {
+    const count = plain.filter((ware) => ware.group === group).length;
+    return count > 0 ? [`${count} ${SHELF_NAMES[group]}`] : [];
+  });
+  const special = specialLine(wares);
+  return [
+    `Shop ${shop.id}: ${shop.seller} (${shop.kind}), selling ${HOW_DEAR[shop.prices]}. The players now see every ware and its price on their screens, and they buy and sell there themselves: the rules engine moves the coins and the items.`,
+    plain.length > 0 ? `Plain wares, as many as anyone wants: ${shelves.join(', ')}. For example: ${examples(plain, 5).map(priced).join(', ')}.` : 'No plain wares.',
+    special ? `Special wares, while they last: ${special}.` : 'No special wares: nothing magic is for sale here.',
+    `For what the party sells, ${shop.seller} pays half the rulebook's price.`,
+    `The party's coins: ${purses}.`,
+    `Tell how ${shop.seller} shows the wares, and name the special ones with exactly these prices. Name no ware and no price that is not listed here; what a plain ware costs, the players read on their screens. When a player buys or sells in words instead, call trade.`,
+  ].join('\n');
+}
+
+/** One line for the GM about the shop that is open. */
+export const briefShop = (shop: Shop, wares: readonly WareView[]): string => {
+  const special = specialLine(wares);
+  return `Shop ${shop.id} is open: the players buy from and sell to ${shop.seller} (${shop.kind}) on their screens, and trade does it for one who says so in words.${special ? ` Special wares: ${special}.` : ''} Once the party has left ${shop.seller}, call show_wares with that seller and closed true.`;
+};

@@ -71,7 +71,9 @@ import { z } from 'zod';
 export const PROTOCOL_VERSION = 3;
 
 export * from './account.ts';
+export * from './shop.ts';
 import { NewPartySchema } from './account.ts';
+import type { ShopView } from './shop.ts';
 
 /** Which ability each skill uses, for clients that show or roll skills. */
 export { SKILL_ABILITY } from '@dnd/rules-engine';
@@ -717,6 +719,17 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * the next Short Rest. Not in a fight.
    */
   z.object({ type: z.literal('attune'), characterId: id, item: itemKey, on: z.boolean() }),
+  /**
+   * Buy from the seller whose wares are laid out ("shop"): `item` is the
+   * ware's `key`, `count` how many purchases (one without it). The rules take
+   * the listed price. Not in a fight.
+   */
+  z.object({ type: z.literal('buy'), characterId: id, item: itemKey, count: z.number().int().min(1).max(99).optional() }),
+  /**
+   * Sell to that seller: `item` is the `key` of the bag entry, `count` how
+   * many pieces (one without it). The rules pay what the shop's `offers` say.
+   */
+  z.object({ type: z.literal('sell'), characterId: id, item: itemKey, count: z.number().int().min(1).max(999).optional() }),
   /** Start a scenario at its opening scene, or go back to free play with null. Characters are kept. */
   z.object({ type: z.literal('start_scenario'), id: id.nullable() }),
   /**
@@ -816,6 +829,8 @@ export const TableSettingsSchema = z.object({
   attunement: z.enum(['short-rest', 'anytime']),
   /** Ammunition: 'tracked' counts every arrow and bolt and gives half of them back after a fight, as the rulebook does; 'free' never runs out. */
   ammunition: z.enum(['tracked', 'free']),
+  /** How fast the screens play: 'standard' gives every animation and sound its time; 'fast' cuts them short, for testing and for those who like a quick game. */
+  gameSpeed: z.enum(['standard', 'fast']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -832,6 +847,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   finds: 'normal',
   attunement: 'short-rest',
   ammunition: 'tracked',
+  gameSpeed: 'standard',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -854,6 +870,7 @@ export function tableSettings(saved: unknown): TableSettings {
     finds: read('finds'),
     attunement: read('attunement'),
     ammunition: read('ammunition'),
+    gameSpeed: read('gameSpeed'),
   };
 }
 
@@ -920,6 +937,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     rollHelp: typed<RollHelp[]>().optional(),
     /** What the table decided for itself. */
     settings: typed<TableSettingsView>().optional(),
+    /** The seller whose wares are laid out, if any. */
+    shop: typed<ShopView>().nullable().optional(),
   }),
   /** The scenario in play or the party's place in it changed. */
   z.object({ type: z.literal('scenario'), scenario: typed<ScenarioView>().nullable() }),
@@ -947,6 +966,11 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
    * before it is made ("help_roll"); there only while there are any.
    */
   z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional(), help: typed<RollHelp[]>().optional() }),
+  /**
+   * A seller laid out wares, something about them changed (a purchase, a
+   * sale, a new price), or with null the party has left the seller.
+   */
+  z.object({ type: z.literal('shop'), shop: typed<ShopView>().nullable() }),
   /** The table's settings changed, or a change waits for the fight to end. */
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */

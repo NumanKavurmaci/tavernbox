@@ -70,6 +70,7 @@ export class Hub {
     game.log.subscribe((event) => this.broadcast({ type: 'event', event }));
     game.subscribe((change) => {
       if (change === 'party') this.broadcastParty();
+      if (change === 'shop') this.broadcastShop();
       if (change === 'combat') this.broadcastCombat();
       if (change === 'suggestions') this.broadcast({ type: 'suggestions', actions: this.game.suggestions });
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView() });
@@ -197,6 +198,11 @@ export class Hub {
     if (this.game.combatView()?.options) this.broadcastCombat();
   }
 
+  /** The seller's wares, and what the seller pays for what the characters carry. */
+  private broadcastShop(): void {
+    this.broadcast({ type: 'shop', shop: this.game.shopView() });
+  }
+
   private broadcastCombat(): void {
     for (const [socket, player] of this.sockets) this.send(socket, { type: 'combat', combat: this.combatFor(player) });
   }
@@ -321,6 +327,7 @@ export class Hub {
       scenario: this.game.scenarioView(),
       language: this.game.language,
       settings: this.game.settingsView(),
+      shop: this.game.shopView(),
       roll: this.game.rollRequest(),
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
@@ -417,6 +424,14 @@ export class Hub {
       case 'attune':
         this.own(player, message.characterId);
         return this.game.attune(message.characterId, message.item, message.on);
+      case 'buy':
+        this.own(player, message.characterId);
+        this.game.buy(message.characterId, message.item, message.count ?? 1);
+        return;
+      case 'sell':
+        this.own(player, message.characterId);
+        this.game.sell(message.characterId, message.item, message.count ?? 1);
+        return;
       case 'start_scenario':
         if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         this.game.startScenario(message.id);

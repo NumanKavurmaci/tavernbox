@@ -98,6 +98,20 @@ describe('the settings of a table', () => {
     expect(await reopened()).toEqual({ current: set({ tone: 'dark', finds: 'few' }), pending: null });
   });
 
+  it('play at standard speed until the founder chooses the fast one, a table from before the choice included', async () => {
+    expect(DEFAULT_TABLE_SETTINGS.gameSpeed).toBe('standard');
+    // A table saved before the setting existed keeps what it chose and plays at standard speed.
+    const { gameSpeed: _unsaved, ...old } = set({ tone: 'dark' });
+    const opened = new PartySave({ query: async () => [], batch: async () => {}, close: async () => {} } as never, 'p1', { characters: [], state: { settings: old }, events: [], adventure: null });
+    expect(table({ save: opened }).game.settingsView()).toEqual({ current: set({ tone: 'dark', gameSpeed: 'standard' }), pending: null });
+    expect(tableSettings({ gameSpeed: 'ludicrous' }).gameSpeed).toBe('standard');
+    const { save, reopened } = remembering();
+    const { game, changes } = table({ save });
+    expect(game.changeSettings(set({ gameSpeed: 'fast' }))).toEqual({ current: set({ gameSpeed: 'fast' }), pending: null });
+    expect(changes).toEqual(['settings']);
+    expect((await reopened()).current.gameSpeed).toBe('fast');
+  });
+
   it('wait for the end of a fight when they are changed during one, Initiative included', async () => {
     const { save, reopened, stored } = remembering();
     const { game, changes } = table({ save, heroes: [['doran', 3], ['maren', 3]] });
@@ -380,6 +394,8 @@ describe('the table and its settings', () => {
     for (const seat of [seats.ada, seats.bora]) {
       expect(seat.last('welcome')).toMatchObject({ table: { founder: 'ada' }, settings: { current: { tone: 'dark' }, pending: null } });
     }
+    game.changeSettings(set({ gameSpeed: 'fast' }));
+    expect(seats.bora.last('settings')).toEqual({ type: 'settings', current: set({ gameSpeed: 'fast' }), pending: null });
     game.changeSettings(set({ finds: 'many' }));
     expect(seats.bora.last('settings')).toEqual({ type: 'settings', current: set({ finds: 'many' }), pending: null });
     game.startCombat(goblins);
