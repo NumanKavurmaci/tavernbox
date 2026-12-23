@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildEnglishFiles, plainText } from './english.ts';
-import { TEXT_SECTIONS, ruleText, ruleTexts } from './index.ts';
+import { TEXT_SECTIONS, findMagicItem, loadSrd, ruleText, ruleTexts } from './index.ts';
 import { readJson } from './json.ts';
 
 describe('English descriptions', () => {
@@ -28,6 +28,15 @@ describe('English descriptions', () => {
   it('are picked by language', () => {
     expect(ruleText('conditions', 'prone', 'en')).not.toBe(ruleText('conditions', 'prone'));
     expect(ruleText('conditions', 'prone')).toBe(ruleText('conditions', 'prone', 'tr'));
+  });
+
+  it('keep a curse from the player who reads about the item', () => {
+    const cursed = loadSrd('magic-items').filter((entry) => findMagicItem(entry.index) && /\bCurse\. /.test(JSON.stringify(entry.desc)));
+    expect(cursed.length).toBeGreaterThan(3);
+    for (const { index } of cursed) {
+      expect(ruleText('magic-items', index, 'en'), index).not.toMatch(/curse/i);
+      expect(ruleText('magic-items', index, 'tr'), index).not.toMatch(/lanet|curse/i);
+    }
   });
 
   it('turn tables into plain lines', () => {

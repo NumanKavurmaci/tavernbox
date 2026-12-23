@@ -1,9 +1,11 @@
 import { lazyJson, readJson } from './json.ts';
+import { withVariants } from './magic-item-variants.ts';
 
 /**
  * Reference data for the 2024 rules: SRD 5.2.1, read from the JSON files in
  * ../data, plus the subclasses, their features, the spells, the feats and the
- * backgrounds in ../data-extra that the SRD leaves out. See ../NOTICE.md for where the files come from.
+ * backgrounds in ../data-extra that the SRD leaves out, and the magic items that
+ * come in several kinds, one entry for each. See ../NOTICE.md for where the files come from.
  */
 const FILES = {
   'ability-scores': '5e-SRD-Ability-Scores.json',
@@ -164,7 +166,8 @@ const byIndex = new Map<SrdCollection, Map<string, SrdEntry>>();
 export function loadSrd(collection: SrdCollection): SrdEntry[] {
   let entries = cache.get(collection);
   if (!entries) {
-    entries = [...readJson<SrdEntry[]>(`data/${FILES[collection]}`), ...extraEntries(collection)];
+    const read = readJson<SrdEntry[]>(`data/${FILES[collection]}`);
+    entries = collection === 'magic-items' ? withVariants(read) : [...read, ...extraEntries(collection)];
     cache.set(collection, entries);
   }
   return entries;

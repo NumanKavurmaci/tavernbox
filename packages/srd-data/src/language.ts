@@ -16,8 +16,9 @@ export const DEFAULT_LANGUAGE: Language = 'tr';
  * all twelve classes and their 43 subclasses up to level 12, every species and
  * background, every feat except the Epic Boons, every spell of level 0 to 6,
  * the class options and the Wild Magic Surge table in data-extra, the items
- * starting equipment can hold, and the monsters the scenarios use. Anything
- * not covered falls back to the English rules text.
+ * starting equipment can hold, every magic item, and the monsters the scenarios
+ * use. Anything not covered falls back to the English rules text. The text of a
+ * cursed item keeps the curse from the player; the GM reads it in the rules text.
  */
 export const TEXT_FILES = {
   'core.json': [
@@ -39,7 +40,7 @@ export const TEXT_FILES = {
 } as const;
 
 /** Sections with a file of their own, named after the section. */
-export const OWN_FILE_SECTIONS = ['spells', 'monsters', 'equipment'] as const;
+export const OWN_FILE_SECTIONS = ['spells', 'monsters', 'equipment', 'magic-items'] as const;
 
 export type TextSection = (typeof TEXT_FILES)[keyof typeof TEXT_FILES][number] | (typeof OWN_FILE_SECTIONS)[number];
 export const TEXT_SECTIONS: TextSection[] = [...Object.values(TEXT_FILES).flat(), ...OWN_FILE_SECTIONS];

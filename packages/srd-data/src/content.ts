@@ -1,5 +1,6 @@
 import type { Content } from '@dnd/rules-engine';
 import { findArmor, findEquipment, findWeapon } from './equipment.ts';
+import { findMagicItem } from './magic-items.ts';
 import { findMonster } from './monsters.ts';
 import { findPoison } from './poisons.ts';
 import { findSrd } from './raw.ts';
@@ -17,5 +18,6 @@ export function srdContent(): Content {
     spell: findSpell,
     itemName: (index) => findEquipment(index)?.name ?? findSrd('magic-items', index)?.name,
     poison: findPoison,
+    magicItem: findMagicItem,
   };
 }

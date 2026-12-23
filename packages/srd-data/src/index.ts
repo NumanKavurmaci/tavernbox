@@ -7,6 +7,7 @@ export * from './backgrounds.ts';
 export * from './spells.ts';
 export * from './options.ts';
 export * from './monsters.ts';
+export * from './magic-items.ts';
 export * from './poisons.ts';
 export * from './content.ts';
 export * from './stage1.ts';

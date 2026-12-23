@@ -19,7 +19,7 @@
   "goblin-boss": "Goblin çetesinin zorba lideri. Turda iki kez saldırır ve kendisine gelen darbeyi yanındaki goblinin üzerine yönlendirir.",
   "hobgoblin-warrior": "Disiplinli, zırhlı savaşçı. Pack Tactics sayesinde yanında bir dostu varken attack roll'ları Advantage'lıdır.",
   "bugbear-warrior": "İri, kıllı ve sinsi pusucu. Uzun kollarıyla 10 feet'ten yakalar, Grappled yaptığı avını sürükler.",
-  "kobold-warrior": "Ejderlere tapan küçük sürüngen. Güneş ışığında zorlanır; Pack Tactics ile kalabalık hâlde tehlikelidir ve tuzak kurmayı sever.",
+  "kobold-warrior": "Kendini ejderlerin akrabası sayan küçük sürüngen. Güneş ışığında zorlanır; Pack Tactics ile kalabalık hâlde tehlikelidir ve tuzak kurmayı sever.",
   "gnoll-warrior": "Sırtlan başlı vahşi yağmacı. Bir düşmanı devirdiğinde Rampage ile bir sonrakine atılır.",
   "skeleton": "Büyüyle ayağa kaldırılmış kemik yığını. Emirleri sorgusuz uygular. Bludgeoning hasarına Vulnerability'si, Poison hasarına Immunity'si vardır.",
   "zombie": "Yavaş ve akılsız yürüyen ceset. Undead Fortitude sayesinde öldürücü darbeden sonra bile ayakta kalabilir.",
@@ -180,5 +180,6 @@
   "minotaur-of-baphomet": "İblis efendisine adanmış boğa başlı savaşçı. Abyssal Glaive taşır, koşarak boynuzladığını yere serer.",
   "cloaker": "Karanlıkta asılı duran, pelerine benzeyen avcı. Kurbanının başına sarılır; parlak ışıkta sersemler.",
   "drider": "Belden aşağısı örümcek olan lanetli savaşçı. Ağda rahatça yürür, uzaktan Poison Burst atar.",
-  "wyvern": "İki ayaklı, zehir kuyruklu kanatlı avcı. Bite ile ısırır, Sting ağır Poison hasar verir. Konuşmaz, aç gezer."
+  "wyvern": "İki ayaklı, zehir kuyruklu kanatlı avcı. Bite ile ısırır, Sting ağır Poison hasar verir. Konuşmaz, aç gezer.",
+  "jackal": "Sürüyle dolaşan ürkek, küçük bir çakal. Tek başına zayıftır; karşılık görünce kaçar."
 }

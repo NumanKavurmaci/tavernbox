@@ -19,7 +19,7 @@
   "goblin-boss": "The bullying leader of a goblin gang. Attacks twice per turn and redirects blows onto the goblin beside it.",
   "hobgoblin-warrior": "A disciplined, armored warrior. With Pack Tactics it has Advantage on attack rolls while an ally is close.",
   "bugbear-warrior": "A big, hairy, stealthy ambusher. Its long arms grab from 10 feet away, and it drags off prey it has Grappled.",
-  "kobold-warrior": "A small reptile that worships dragons. Struggles in sunlight, is dangerous in numbers with Pack Tactics and loves to set traps.",
+  "kobold-warrior": "A small reptile that counts itself kin to dragons. Struggles in sunlight, is dangerous in numbers with Pack Tactics and loves to set traps.",
   "gnoll-warrior": "A savage raider with a hyena's head. When it brings down one foe, Rampage carries it to the next.",
   "skeleton": "A heap of bones raised by magic. Obeys without question. It has Vulnerability to Bludgeoning damage and Immunity to Poison damage.",
   "zombie": "A slow, mindless walking corpse. Undead Fortitude can keep it on its feet even after a killing blow.",
@@ -180,5 +180,6 @@
   "minotaur-of-baphomet": "A bull-headed warrior sworn to a demon lord. Carries an Abyssal Glaive and knocks down whatever it gores in a charge.",
   "cloaker": "A hunter that hangs in the dark and looks like a cloak. Wraps itself around a victim's head; bright light dazes it.",
   "drider": "A cursed warrior, a spider below the waist. Walks webs with ease and throws Poison Burst from afar.",
-  "wyvern": "A winged, two-legged hunter with a venomous tail. Bites with its Bite, and its Sting deals heavy Poison damage. Doesn't speak and is always hungry."
+  "wyvern": "A winged, two-legged hunter with a venomous tail. Bites with its Bite, and its Sting deals heavy Poison damage. Doesn't speak and is always hungry.",
+  "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back."
 }

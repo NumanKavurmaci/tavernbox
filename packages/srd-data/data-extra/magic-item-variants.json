@@ -1,0 +1,542 @@
+{
+  "kinds": {
+    "damage": {
+      "acid": {
+        "damage": "Acid",
+        "gemstone": "pearl"
+      },
+      "cold": {
+        "damage": "Cold",
+        "gemstone": "tourmaline"
+      },
+      "fire": {
+        "damage": "Fire",
+        "gemstone": "garnet"
+      },
+      "force": {
+        "damage": "Force",
+        "gemstone": "sapphire"
+      },
+      "lightning": {
+        "damage": "Lightning",
+        "gemstone": "citrine"
+      },
+      "necrotic": {
+        "damage": "Necrotic",
+        "gemstone": "piece of jet"
+      },
+      "poison": {
+        "damage": "Poison",
+        "gemstone": "amethyst"
+      },
+      "psychic": {
+        "damage": "Psychic",
+        "gemstone": "piece of jade"
+      },
+      "radiant": {
+        "damage": "Radiant",
+        "gemstone": "topaz"
+      },
+      "thunder": {
+        "damage": "Thunder",
+        "gemstone": "spinel"
+      }
+    },
+    "giant": {
+      "hill": {
+        "giant": "Hill",
+        "strength": 21
+      },
+      "frost": {
+        "giant": "Frost",
+        "strength": 23
+      },
+      "stone": {
+        "giant": "Stone",
+        "strength": 23
+      },
+      "fire": {
+        "giant": "Fire",
+        "strength": 25
+      },
+      "cloud": {
+        "giant": "Cloud",
+        "strength": 27
+      },
+      "storm": {
+        "giant": "Storm",
+        "strength": 29
+      }
+    }
+  },
+  "families": {
+    "belt-of-giant-strength": {
+      "name": "Belt of {giant} Giant Strength",
+      "kinds": "giant",
+      "rarity": {
+        "hill": "Rare",
+        "frost": "Very Rare",
+        "stone": "Very Rare",
+        "fire": "Very Rare",
+        "cloud": "Legendary",
+        "storm": "Legendary"
+      },
+      "text": [
+        "While wearing this belt, your Strength is {strength}. The item has no effect on you if your Strength without the belt is {strength} or higher."
+      ]
+    },
+    "potion-of-giant-strength": {
+      "name": "Potion of {giant} Giant Strength",
+      "kinds": "giant",
+      "rarity": {
+        "hill": "Uncommon",
+        "frost": "Rare",
+        "stone": "Rare",
+        "fire": "Rare",
+        "cloud": "Very Rare",
+        "storm": "Legendary"
+      },
+      "text": [
+        "When you drink this potion, your Strength is {strength} for 1 hour. The potion has no effect on you if your Strength is {strength} or higher.",
+        "This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail."
+      ]
+    },
+    "armor-of-resistance": {
+      "name": "Armor of {damage} Resistance",
+      "kinds": "damage",
+      "text": [
+        "You have Resistance to {damage} damage while you wear this armor."
+      ]
+    },
+    "ring-of-resistance": {
+      "name": "Ring of {damage} Resistance",
+      "kinds": "damage",
+      "text": [
+        "You have Resistance to {damage} damage while wearing this ring. The gemstone in the ring is a {gemstone}."
+      ]
+    },
+    "dragon-scale-mail": {
+      "name": "{dragon} Dragon Scale Mail",
+      "kinds": {
+        "black": {
+          "dragon": "Black",
+          "damage": "Acid"
+        },
+        "blue": {
+          "dragon": "Blue",
+          "damage": "Lightning"
+        },
+        "brass": {
+          "dragon": "Brass",
+          "damage": "Fire"
+        },
+        "bronze": {
+          "dragon": "Bronze",
+          "damage": "Lightning"
+        },
+        "copper": {
+          "dragon": "Copper",
+          "damage": "Acid"
+        },
+        "gold": {
+          "dragon": "Gold",
+          "damage": "Fire"
+        },
+        "green": {
+          "dragon": "Green",
+          "damage": "Poison"
+        },
+        "red": {
+          "dragon": "Red",
+          "damage": "Fire"
+        },
+        "silver": {
+          "dragon": "Silver",
+          "damage": "Cold"
+        },
+        "white": {
+          "dragon": "White",
+          "damage": "Cold"
+        }
+      },
+      "text": [
+        "This armor is made of the scales of a {dragon} Dragon. While wearing it, you gain a +1 bonus to Armor Class, you have Advantage on saving throws against the breath weapons of Dragons, and you have Resistance to {damage} damage.",
+        "Additionally, you can focus your senses as a Magic action to discern the distance and direction to the closest {dragon} Dragon within 30 miles of yourself. This action can't be used again until the next dawn."
+      ]
+    },
+    "armor-of-vulnerability": {
+      "name": "Armor of Vulnerability ({damage})",
+      "kinds": {
+        "bludgeoning": {
+          "damage": "Bludgeoning",
+          "others": "Piercing and Slashing"
+        },
+        "piercing": {
+          "damage": "Piercing",
+          "others": "Bludgeoning and Slashing"
+        },
+        "slashing": {
+          "damage": "Slashing",
+          "others": "Bludgeoning and Piercing"
+        }
+      },
+      "text": [
+        "While wearing this armor, you have Resistance to {damage} damage.",
+        "Curse. This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to {others} damage."
+      ]
+    },
+    "ioun-stone": {
+      "name": "Ioun Stone of {kind}",
+      "text": [
+        "Take a Magic action to toss this {look} into the air, and it orbits your head and confers its benefit on you while doing so. You can have up to three Ioun Stones orbiting your head at the same time, and you can take a Utilize action to seize and stow any number of them. If your Attunement to the stone ends, it falls.",
+        "{benefit}"
+      ],
+      "kinds": {
+        "absorption": {
+          "kind": "Absorption",
+          "look": "pale lavender ellipsoid",
+          "benefit": "While the stone orbits your head, you can take a Reaction to cancel a spell of level 4 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic."
+        },
+        "agility": {
+          "kind": "Agility",
+          "look": "deep-red sphere",
+          "benefit": "Your Dexterity increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "awareness": {
+          "kind": "Awareness",
+          "look": "dark-blue rhomboid",
+          "benefit": "While the stone orbits your head, you have Advantage on Initiative rolls and Wisdom (Perception) checks."
+        },
+        "fortitude": {
+          "kind": "Fortitude",
+          "look": "pink rhomboid",
+          "benefit": "Your Constitution increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "greater-absorption": {
+          "kind": "Greater Absorption",
+          "look": "marbled lavender and green ellipsoid",
+          "benefit": "While the stone orbits your head, you can take a Reaction to cancel a spell of level 8 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic."
+        },
+        "insight": {
+          "kind": "Insight",
+          "look": "incandescent blue sphere",
+          "benefit": "Your Wisdom increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "intellect": {
+          "kind": "Intellect",
+          "look": "marbled scarlet and blue sphere",
+          "benefit": "Your Intelligence increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "leadership": {
+          "kind": "Leadership",
+          "look": "marbled pink and green sphere",
+          "benefit": "Your Charisma increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "mastery": {
+          "kind": "Mastery",
+          "look": "pale green prism",
+          "benefit": "Your Proficiency Bonus increases by 1 while the stone orbits your head."
+        },
+        "protection": {
+          "kind": "Protection",
+          "look": "dusty-rose prism",
+          "benefit": "You gain a +1 bonus to Armor Class while the stone orbits your head."
+        },
+        "regeneration": {
+          "kind": "Regeneration",
+          "look": "pearly white spindle",
+          "benefit": "You regain 15 Hit Points at the end of each hour the stone orbits your head if you have at least 1 Hit Point."
+        },
+        "reserve": {
+          "kind": "Reserve",
+          "look": "vibrant purple prism",
+          "benefit": "The stone stores up to 4 levels of spells at a time; when found, it contains 1d4 levels of stored spells chosen by the GM. Any creature can cast a spell of level 1 through 4 into it by touching it as the spell is cast. While the stone orbits your head, you can cast any spell stored in it, with the slot level, spell save DC, spell attack bonus, and spellcasting ability of the original caster. The spell is then no longer stored in it."
+        },
+        "strength": {
+          "kind": "Strength",
+          "look": "pale blue rhomboid",
+          "benefit": "Your Strength increases by 2, to a maximum of 20, while the stone orbits your head."
+        },
+        "sustenance": {
+          "kind": "Sustenance",
+          "look": "clear spindle",
+          "benefit": "You don't need to eat or drink while the stone orbits your head."
+        }
+      },
+      "rarity": {
+        "absorption": "Very Rare",
+        "agility": "Very Rare",
+        "awareness": "Rare",
+        "fortitude": "Very Rare",
+        "greater-absorption": "Legendary",
+        "insight": "Very Rare",
+        "intellect": "Very Rare",
+        "leadership": "Very Rare",
+        "mastery": "Legendary",
+        "protection": "Rare",
+        "regeneration": "Legendary",
+        "reserve": "Rare",
+        "strength": "Very Rare",
+        "sustenance": "Rare"
+      }
+    },
+    "ring-of-elemental-command": {
+      "name": "Ring of Elemental Command ({plane})",
+      "text": [
+        "While wearing this ring, you have Advantage on attack rolls against Elementals and they have Disadvantage on attack rolls against you. As a Magic action, you can try to compel an Elemental you see within 60 feet of yourself: it makes a DC 18 Wisdom saving throw, and on a failed save it has the Charmed condition until the start of your next turn, and you determine what it does with its move and action on its next turn.",
+        "{focus}",
+        "The ring has 5 charges and regains 1d4 + 1 expended charges daily at dawn. You can expend them to cast these spells from it (save DC 18): {spells}."
+      ],
+      "kinds": {
+        "air": {
+          "plane": "Air",
+          "focus": "The ring is linked to the Elemental Plane of Air. You know Auran, you have Resistance to Lightning damage, and you have a Fly Speed equal to your Speed and can hover.",
+          "spells": "Chain Lightning (3 charges), Feather Fall (0 charges), Gust of Wind (2 charges), Wind Wall (1 charge)"
+        },
+        "earth": {
+          "plane": "Earth",
+          "focus": "The ring is linked to the Elemental Plane of Earth. You know Terran, and you have Resistance to Acid damage. Terrain composed of rubble, rocks, or dirt isn't Difficult Terrain for you, and you can move through solid earth or rock as if it were Difficult Terrain without disturbing it. If you end your turn there, you are shunted out to the nearest unoccupied space you last occupied.",
+          "spells": "Earthquake (5 charges), Stone Shape (2 charges), Stoneskin (3 charges), Wall of Stone (3 charges)"
+        },
+        "fire": {
+          "plane": "Fire",
+          "focus": "The ring is linked to the Elemental Plane of Fire. You know Ignan, and you have Immunity to Fire damage.",
+          "spells": "Burning Hands (1 charge), Fireball (2 charges), Fire Storm (4 charges), Wall of Fire (3 charges)"
+        },
+        "water": {
+          "plane": "Water",
+          "focus": "The ring is linked to the Elemental Plane of Water. You know Aquan, you gain a Swim Speed of 60 feet, and you can breathe underwater.",
+          "spells": "Create or Destroy Water (1 charge), Ice Storm (2 charges), Tsunami (5 charges), Wall of Ice (3 charges), Water Walk (2 charges)"
+        }
+      }
+    },
+    "elemental-gem": {
+      "name": "Elemental Gem ({gem})",
+      "kinds": {
+        "air": {
+          "gem": "Blue Sapphire",
+          "elemental": "an Air Elemental"
+        },
+        "earth": {
+          "gem": "Yellow Diamond",
+          "elemental": "an Earth Elemental"
+        },
+        "fire": {
+          "gem": "Red Corundum",
+          "elemental": "a Fire Elemental"
+        },
+        "water": {
+          "gem": "Emerald",
+          "elemental": "a Water Elemental"
+        }
+      },
+      "text": [
+        "When you take a Utilize action to break this gem, {elemental} is summoned, and the gem ceases to be magical. The elemental appears in an unoccupied space as close to the broken gem as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. It disappears after 1 hour, when it dies, or when you dismiss it as a Bonus Action."
+      ]
+    },
+    "carpet-of-flying": {
+      "name": "Carpet of Flying ({size})",
+      "kinds": {
+        "3x5": {
+          "size": "3 ft. × 5 ft.",
+          "capacity": 200,
+          "most": 400,
+          "speed": 80
+        },
+        "4x6": {
+          "size": "4 ft. × 6 ft.",
+          "capacity": 400,
+          "most": 800,
+          "speed": 60
+        },
+        "5x7": {
+          "size": "5 ft. × 7 ft.",
+          "capacity": 600,
+          "most": 1200,
+          "speed": 40
+        },
+        "6x9": {
+          "size": "6 ft. × 9 ft.",
+          "capacity": 800,
+          "most": 1600,
+          "speed": 30
+        }
+      },
+      "text": [
+        "You can make this carpet hover and fly by taking a Magic action and using the carpet's command word. It moves according to your directions if you are within 30 feet of it.",
+        "It has a Fly Speed of {speed} feet and carries {capacity} pounds. It can carry up to {most} pounds, but its Fly Speed is halved if it carries more than {capacity}."
+      ]
+    },
+    "bag-of-tricks": {
+      "name": "{color} Bag of Tricks",
+      "kinds": {
+        "gray": {
+          "color": "Gray",
+          "creatures": "1 Weasel, 2 Giant Rat, 3 Badger, 4 Boar, 5 Panther, 6 Giant Badger, 7 Dire Wolf, 8 Giant Elk"
+        },
+        "rust": {
+          "color": "Rust",
+          "creatures": "1 Rat, 2 Owl, 3 Mastiff, 4 Goat, 5 Giant Goat, 6 Giant Boar, 7 Lion, 8 Brown Bear"
+        },
+        "tan": {
+          "color": "Tan",
+          "creatures": "1 Jackal, 2 Ape, 3 Baboon, 4 Axe Beak, 5 Black Bear, 6 Giant Weasel, 7 Giant Hyena, 8 Tiger"
+        }
+      },
+      "text": [
+        "This bag appears empty, but reaching inside reveals a small, fuzzy object. You can take a Magic action to pull the object from the bag and throw it up to 20 feet. When it lands, it transforms into a creature you determine by rolling 1d8: {creatures}. The creature vanishes at the next dawn or when it is reduced to 0 Hit Points.",
+        "The creature is Friendly to you and your allies, and it acts immediately after you on your Initiative count. You can take a Bonus Action to command how it moves and what action it takes on its next turn; without orders, it acts as its nature suggests. Once three fuzzy objects have been pulled from the bag, the bag can't be used again until the next dawn."
+      ]
+    },
+    "feather-token": {
+      "name": "Feather Token ({kind})",
+      "text": [
+        "This object looks like a feather and can be used once. You can take a Magic action to {use}"
+      ],
+      "rarity": {
+        "anchor": "Uncommon",
+        "bird": "Rare",
+        "fan": "Uncommon",
+        "swan-boat": "Rare",
+        "tree": "Uncommon",
+        "whip": "Rare"
+      },
+      "kinds": {
+        "anchor": {
+          "kind": "Anchor",
+          "use": "touch the token to a boat or ship. For the next 24 hours, the vessel can't be moved by any means. Touching the token to the vessel again ends the effect. When the effect ends, the token disappears."
+        },
+        "bird": {
+          "kind": "Bird",
+          "use": "toss the token 5 feet into the air. The token disappears and an enormous, multicolored bird takes its place. The bird has the statistics of a Roc, but it can't attack. It obeys your simple commands and can carry up to 500 pounds while flying at its maximum speed (16 miles per hour for a maximum of 144 miles per day, with a 1-hour rest for every 3 hours of flying) or 1,000 pounds at half that speed. It disappears after flying its maximum distance for a day, if it drops to 0 Hit Points, or when you dismiss it as a Magic action."
+        },
+        "fan": {
+          "kind": "Fan",
+          "use": "toss the token up to 10 feet in the air if you are on a boat or ship. The token disappears, and a giant flapping fan takes its place. It creates a strong wind that can fill the sails of one ship, increasing its speed by 5 miles per hour for 8 hours. You can dismiss the fan as a Magic action."
+        },
+        "swan-boat": {
+          "kind": "Swan Boat",
+          "use": "touch the token to a body of water at least 60 feet in diameter. The token disappears, and a 50-foot-long, 20-foot-wide boat shaped like a swan takes its place. It is self-propelled and moves across water at a speed of 6 miles per hour. You can take a Magic action while on the boat to command it to move or to turn up to 90 degrees. The boat disappears after 24 hours or when you dismiss it as a Magic action."
+        },
+        "tree": {
+          "kind": "Tree",
+          "use": "touch the token to an unoccupied space on the ground outdoors. The token disappears, and in its place a nonmagical oak tree springs into existence. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius."
+        },
+        "whip": {
+          "kind": "Whip",
+          "use": "throw the token to a point within 10 feet of yourself. The token disappears, and a floating whip takes its place. You can then take a Bonus Action to make a melee spell attack against a creature within 10 feet of the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 Force damage. As a Bonus Action, you can direct the whip to fly up to 20 feet and repeat the attack. The whip disappears after 1 hour, when you take a Magic action to dismiss it, or when you die or have the Incapacitated condition."
+        }
+      }
+    },
+    "figurine-of-wondrous-power": {
+      "name": "Figurine of Wondrous Power ({kind})",
+      "text": [
+        "If you take a Magic action to throw this {what} to a point on the ground within 60 feet of yourself, it becomes {creature}. It keeps this form for {duration}. {extra}",
+        "The creature is Friendly to you and your allies, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. It reverts to a figurine early if it drops to 0 Hit Points or if you take a Magic action while touching it. The figurine then can't be used again until {rest} have passed."
+      ],
+      "rarity": {
+        "bronze-griffon": "Rare",
+        "ebony-fly": "Rare",
+        "golden-lion": "Rare",
+        "goat-of-terror": "Rare",
+        "goat-of-traveling": "Rare",
+        "goat-of-travail": "Rare",
+        "marble-elephant": "Rare",
+        "obsidian-steed": "Very Rare",
+        "onyx-dog": "Rare",
+        "serpentine-owl": "Rare",
+        "silver-raven": "Uncommon"
+      },
+      "kinds": {
+        "bronze-griffon": {
+          "kind": "Bronze Griffon",
+          "what": "bronze statuette of a griffon rampant",
+          "creature": "a Griffon",
+          "duration": "up to 6 hours",
+          "rest": "5 days",
+          "extra": ""
+        },
+        "ebony-fly": {
+          "kind": "Ebony Fly",
+          "what": "ebony statuette of a horsefly",
+          "creature": "a Giant Fly (Large Beast, AC 11, HP 19, Speed 30 ft., Fly 60 ft.) that can be ridden as a mount",
+          "duration": "up to 12 hours",
+          "rest": "2 days",
+          "extra": ""
+        },
+        "golden-lion": {
+          "kind": "Golden Lion",
+          "what": "gold statuette of a lion (one of a pair)",
+          "creature": "a Lion",
+          "duration": "up to 1 hour",
+          "rest": "7 days",
+          "extra": ""
+        },
+        "goat-of-terror": {
+          "kind": "Ivory Goat of Terror",
+          "what": "ivory statuette of a goat (one of a set of three)",
+          "creature": "a Giant Goat that can't attack",
+          "duration": "up to 3 hours",
+          "rest": "15 days",
+          "extra": "As a Magic action, you can harmlessly remove one of its horns and use it as a weapon: one horn becomes a +1 Lance, and the other becomes a +2 Longsword. The horns return when the goat reverts. While you ride the goat, any Hostile creature that starts its turn within a 30-foot Emanation originating from the goat must succeed on a DC 15 Wisdom saving throw or have the Frightened condition for 1 minute; it repeats the save at the end of each of its turns, and once it succeeds, it is immune for 24 hours."
+        },
+        "goat-of-traveling": {
+          "kind": "Ivory Goat of Traveling",
+          "what": "ivory statuette of a goat (one of a set of three)",
+          "creature": "a Large goat with the statistics of a Riding Horse",
+          "duration": "as long as it has charges",
+          "rest": "7 days",
+          "extra": "It has 24 charges, and each hour or portion thereof it spends in goat form costs 1 charge. While it has charges, you can use it as often as you wish; only when it runs out must it rest, after which it regains all of them."
+        },
+        "goat-of-travail": {
+          "kind": "Ivory Goat of Travail",
+          "what": "ivory statuette of a goat (one of a set of three)",
+          "creature": "a Giant Goat",
+          "duration": "up to 3 hours",
+          "rest": "30 days",
+          "extra": ""
+        },
+        "marble-elephant": {
+          "kind": "Marble Elephant",
+          "what": "marble statuette of a trumpeting elephant",
+          "creature": "an Elephant",
+          "duration": "up to 24 hours",
+          "rest": "7 days",
+          "extra": ""
+        },
+        "obsidian-steed": {
+          "kind": "Obsidian Steed",
+          "what": "polished obsidian horse",
+          "creature": "a Nightmare that fights only to defend itself",
+          "duration": "up to 24 hours",
+          "rest": "5 days",
+          "extra": "Each time you use it, there is a 10 percent chance that it ignores your orders, including a command to revert. If you mount the nightmare while it is ignoring your orders, you and the nightmare are instantly transported to a random location on the plane of Hades, where it reverts to figurine form."
+        },
+        "onyx-dog": {
+          "kind": "Onyx Dog",
+          "what": "onyx statuette of a dog",
+          "creature": "a Mastiff that has an Intelligence of 8, can speak Common, and has Blindsight with a range of 60 feet",
+          "duration": "up to 6 hours",
+          "rest": "7 days",
+          "extra": ""
+        },
+        "serpentine-owl": {
+          "kind": "Serpentine Owl",
+          "what": "serpentine statuette of an owl",
+          "creature": "a Giant Owl that can communicate telepathically with you at any range on the same plane of existence",
+          "duration": "up to 8 hours",
+          "rest": "2 days",
+          "extra": ""
+        },
+        "silver-raven": {
+          "kind": "Silver Raven",
+          "what": "silver statuette of a raven",
+          "creature": "a Raven on which you can cast Animal Messenger",
+          "duration": "up to 12 hours",
+          "rest": "2 days",
+          "extra": ""
+        }
+      }
+    }
+  }
+}

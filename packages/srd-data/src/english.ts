@@ -29,6 +29,7 @@ export const TEXT_SOURCE: Partial<Record<TextSection, SrdCollection>> = {
   spells: 'spells',
   monsters: 'monsters',
   equipment: 'equipment',
+  'magic-items': 'magic-items',
 };
 
 const written = lazyJson<Partial<Record<TextSection, Texts>>>('data-extra/descriptions-en.json');
@@ -36,7 +37,7 @@ const written = lazyJson<Partial<Record<TextSection, Texts>>>('data-extra/descri
 /** Rules text as plain lines: no Markdown emphasis, indents or table borders. */
 export function plainText(text: string): string {
   return text
-    .replaceAll('**', '')
+    .replace(/_?\*+_?/g, '')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '' && !/^[|\s:-]*-{3}[|\s:-]*$/.test(line))
@@ -54,6 +55,8 @@ function rulesText(section: TextSection, index: string): string | undefined {
   const collection = TEXT_SOURCE[section];
   const entry = collection && findSrd(collection, index);
   if (!entry) return undefined;
+  // A magic item's text comes in paragraphs, below its type line and, in a variant, its rarity ("Rare (+2)").
+  if (Array.isArray(entry.desc)) return entry.desc.slice(1).filter((line) => !/^[A-Z][A-Za-z ]+ \(\+\d\)$/.test(line)).join('\n');
   const lines = [entry.description, entry.higher_level].filter((part) => typeof part === 'string' && part !== '');
   return lines.length > 0 ? lines.join('\n') : undefined;
 }

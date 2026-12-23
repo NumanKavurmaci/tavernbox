@@ -12,6 +12,7 @@ import {
   featsOfType,
   featuresUpToLevel,
   findClassOption,
+  findMagicItem,
   findSrd,
   loadSrd,
   spellsForClass,
@@ -81,6 +82,12 @@ describe('Turkish descriptions', () => {
     }
     expect(items.size).toBeGreaterThan(90);
     expect([...items].filter((index) => !trDescription('equipment', index))).toEqual([]);
+  });
+
+  it('covers every magic item', () => {
+    const items = loadSrd('magic-items').filter((entry) => findMagicItem(entry.index));
+    expect(items.length).toBeGreaterThan(260);
+    expect(Object.keys(trDescriptions('magic-items')).sort()).toEqual(items.map((entry) => entry.index).sort());
   });
 
   it('covers all twelve classes and all their subclasses up to level 12', () => {
