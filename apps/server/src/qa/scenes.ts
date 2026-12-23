@@ -5,6 +5,8 @@ export interface QaCase {
   title: string;
   /** Seed of the dice that are not fixed by the case. */
   seed?: number;
+  /** Played only when it is asked for. */
+  onlyByName?: boolean;
   run(table: QaTable): Promise<void>;
 }
 

@@ -59,6 +59,14 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 turlarını sunucu kendi taktiğiyle oynar. GM savaşın başını ve sonunu anlatır. Dövüşler 5 feet'lik
 karelerden oluşan bir haritada geçer; siper, yükseklik ve zorlu zemin hesaba katılır.
 
+**Satıcının yanında** GM, satıcının adı ve türüyle (bakkal, demirci, simyacı, büyü dükkânı, tapınak
+ya da gezgin satıcı) `show_wares` çağırır. Malları ve fiyatları sunucu çıkarır: sıradan mallar liste
+fiyatından, birkaç özel eşya da o satıcı için bir kez, partinin seviyesine göre çekilir. Oyuncular
+düğmelerle alıp satar; bu komutlar doğrudan kural motoruna gider. Sözle alıp satarlarsa GM bunu
+`trade` ile iletir. Satılan eşya fiyatının yarısını getirir. GM kendi kafasından fiyat söylemez;
+başarılı bir pazarlık yalnızca sunucudan daha düşük fiyat istemesini sağlar. Parti yola çıkınca,
+dinlenince ya da dövüş başlayınca tezgâh kapanır.
+
 ## Hikâye ve hafıza
 
 Senaryo bir durumdur, olacakların metni değildir: kim ne istiyor, hangi ipuçları var, kimse karışmazsa

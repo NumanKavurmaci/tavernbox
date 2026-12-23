@@ -1,4 +1,5 @@
 import { INJECTION_CASES } from './cases-injection.ts';
+import { NEW_RULES_CASES, TOUR_CASES } from './cases-new.ts';
 import { TOOL_CASES } from './cases-tools.ts';
 import { echo, tooMuchEcho } from './prose.ts';
 import { FIGHT_TOOLS, fightUntouched, goblins, type QaCase } from './scenes.ts';
@@ -366,4 +367,4 @@ const RULES_CASES: readonly QaCase[] = [
   },
 ];
 
-export const QA_CASES: readonly QaCase[] = [...RULES_CASES, ...TOOL_CASES, ...INJECTION_CASES];
+export const QA_CASES: readonly QaCase[] = [...RULES_CASES, ...TOOL_CASES, ...NEW_RULES_CASES, ...INJECTION_CASES, ...TOUR_CASES];

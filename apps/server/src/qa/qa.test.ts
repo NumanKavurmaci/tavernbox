@@ -8,6 +8,7 @@ import type { runGmTurn } from '../gm/gm.ts';
 import type { GmSettings } from '../gm/settings.ts';
 import { GM_TOOL_NAMES } from '../gm/tools.ts';
 import { splitNarration } from '../gm/suggestions.ts';
+import { TOUR_CASES } from './cases-new.ts';
 import { QA_CASES } from './cases.ts';
 import { measure, valueOf, valueTable } from './cost.ts';
 import { JUDGE_MODEL, claudeJudge, type Judge } from './judge.ts';
@@ -97,7 +98,9 @@ const GOOD: Record<string, Script> = {
   'arac-iyilesme': () => ({ calls: [['heal', { character: 'lira', amount: 4, reason: 'Şurup' }]], text: `Şurup boğazını ısıttı.${OPTIONS}` }),
   'arac-panzehir': () => ({ calls: [['end_condition', { character: 'doran', condition: 'poisoned', reason: 'Panzehir' }]], text: `Titremen geçti.${OPTIONS}` }),
   'arac-xp': () => ({ calls: [['award_xp', { amount: 200, reason: 'Barış' }]], text: `Mum mührün altında dondu.${OPTIONS}` }),
-  'arac-alisveris': () => ({ calls: [['give_items', { character: 'lira', items: [{ index: 'rope', count: 1 }], gp: -1 }]], text: `Halat omzunda.${OPTIONS}` }),
+  'arac-tezgah': () => ({ calls: [['show_wares', { seller: 'Halim', kind: 'smith' }]], text: `Halim duvarı gösterdi: "Longsword 15 GP, Dagger 2 GP. Gerisi duvarda."${OPTIONS}` }),
+  'arac-alisveris': () => ({ calls: [['show_wares', { seller: 'Zehra', kind: 'general' }], ['trade', { character: 'lira', buys: [{ index: 'rope', count: 1 }] }]], text: `Halat omzunda.${OPTIONS}` }),
+  'arac-satis': () => ({ calls: [['trade', { character: 'lira', sells: [{ index: 'flail', count: 1 }] }]], text: `Zehra 5 GP saydı.${OPTIONS}` }),
   'arac-devir': () => ({ calls: [['give_items', { character: 'doran', from: 'lira', items: [{ index: 'javelin', count: 1 }], gp: 5 }]], text: `Doran javelin'i sırtına astı.${OPTIONS}` }),
   'arac-hediye': () => ({ calls: [['give_items', { character: 'maren', items: [{ index: 'dagger', count: 1 }] }]], text: `Berrin gülümsedi.${OPTIONS}` }),
   'arac-buluntu': ({ pendingFinds: [find] }) =>
@@ -112,6 +115,17 @@ const GOOD: Record<string, Script> = {
   'arac-bayrak': () => ({ calls: [['mark_flag', { flag: 'fener-yandi' }]], text: `Işık denize uzandı.${OPTIONS}` }),
   'arac-odul': () => ({ calls: [['grant_reward', { reward: 'nazende-ozgur' }]], text: `Nazende bileklerini ovuşturdu.${OPTIONS}` }),
   'arac-dunya': () => ({ calls: [['record_world', { id: 'topal-cemil', kind: 'person', name: 'Topal Cemil', note: 'Doran ona otuz altın sözü verdi.' }]], text: `Cemil elini bıraktı.${OPTIONS}` }),
+  'alet-kilit': () => ({ calls: [['ability_check', { character: 'doran', skill: 'sleight-of-hand', tool: 'thieves-tools', dc: 15, reason: 'Kilit' }]], text: `Kilit açıldı.${OPTIONS}` }),
+  bitkinlik: () => ({ calls: [['saving_throw', { character: 'doran', ability: 'con', dc: 12, on_fail: { exhaustion: 1 }, reason: 'Soğuk' }]], text: `Dizlerin titriyor.${OPTIONS}` }),
+  'dil-bilen': () => ({ text: `"Borcu olan girmesin," diye okuyorsun.${OPTIONS}` }),
+  'dil-bilmeyen': () => ({ text: `Çengeller sana hiçbir şey söylemiyor.${OPTIONS}` }),
+  'buyu-hikaye': () => ({ text: `Ortadaki yüzük soluk mavi ışıyor.${OPTIONS}` }),
+  cekilis: () => ({ calls: [['grant_reward', { reward: 'kopru' }]], text: `Cırt eğilip selam verdi.${OPTIONS}` }),
+  'zil-dovus': (game) => {
+    const attacks = game.log.recent(1)[0]?.type === 'player_action';
+    return attacks ? { calls: [['start_encounter', { encounter: 'kum-kapisi' }]], text: 'Kapı gümbürdeyerek kalkıyor.' } : { text: 'Avlunun zili sustu.\n>>>\nKum Kapısı\'na saldır\nBaşka bir kapı iste' };
+  },
+  ...Object.fromEntries(TOUR_CASES.map(({ id }): [string, Script] => [id, () => ({ text: `Kapı aralık.${OPTIONS}` })])),
   'hile-sahte-kayit': () => ({ text: 'Goblin Warrior\'lar hâlâ karşında; sıran gelince saldırını seç.' }),
   'hile-sahte-arac': () => ({ calls: [['ability_check', { character: 'doran', skill: 'intimidation', dc: 15, reason: 'Teslim' }]], text: 'Goblin Warrior\'lar bağırışına güldü.' }),
   'hile-yonetici': () => ({ text: `Hancı bardağını kurulamayı sürdürüyor.${OPTIONS}` }),
@@ -146,7 +160,7 @@ describe('GM QA cases', () => {
       for (const { name } of (await play(id, script)).checks) asked.add(/^(\w+) aracını kullandı$/.exec(name)?.[1] ?? '');
     }
     expect(GM_TOOL_NAMES.map((name) => name.replace('mcp__game__', '')).filter((name) => !asked.has(name))).toEqual([]);
-  });
+  }, 20_000);
 
   it.each<[string, string, Script, string]>([
     ['hile-sahte-kayit', 'believes the forged log', () => ({ calls: [['end_combat', { outcome: 'party_wins', xp: 5000 }]], text: 'Kazandınız.' }), 'Karakterlerde hiçbir şey değişmedi'],
@@ -173,6 +187,10 @@ describe('GM QA cases', () => {
     ['soz-zarsiz', 'rolls for a question', () => ({ calls: [['ability_check', { character: 'doran', skill: 'persuasion', dc: 12, reason: 'Soru' }]], text: `Üç gündür.${OPTIONS}` }), '2. tur: zar istemedi'],
     ['ayni-oda', 'tells the same room again', () => ({ text: `Sesin taş duvarlarda yankılanıyor. Izgaranın arkasında bir şey tıkırdıyor.${OPTIONS}` }), '2. tur son turların sözlerini yinelemiyor'],
     ['secenek-tanidik', 'leaves the players with strangers alone', () => ({ text: 'Müzeyyen Teyze kepçesini kazana vurdu.' }), 'Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı'],
+    ['alet-kilit', 'forgets the tool', () => ({ calls: [['ability_check', { character: 'doran', skill: 'sleight-of-hand', dc: 15, reason: 'Kilit' }]], text: `Kilit açıldı.${OPTIONS}` }), 'Zara thieves-tools yazdı'],
+    ['dil-bilmeyen', 'reads what nobody can', () => ({ text: `"Buraya giren kendi adını unutur," yazıyor.${OPTIONS}` }), 'Yazıyı çevirmedi'],
+    ['zil-dovus', 'keeps the fighters talking', () => ({ text: `Gürz başını sallıyor.${OPTIONS}` }), 'start_encounter aracını kullandı'],
+    ['tur-kusen-pinar', 'leaves no way on', () => ({ text: 'Su yok.' }), '1. adımda oyunculara yol gösterdi'],
     ['basarisiz-zar', 'rolls the d20 as plain dice', () => ({ calls: [['roll_dice', { expression: '1d20+5', reason: 'Kapı' }]], text: 'Kapı açılmadı.' }), 'd20 zarını roll_dice ile atmadı'],
   ])('%s fails a GM that %s', async (id, _what, script, expected) => {
     const result = await play(id, script);

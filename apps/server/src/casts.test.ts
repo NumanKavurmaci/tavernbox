@@ -179,6 +179,18 @@ describe('casting between fights', () => {
   });
 });
 
+describe('Darkvision', () => {
+  it('lasts until the next Long Rest for whoever it is cast on', () => {
+    const { game, cast } = table([['yaren', 5], ['lira', 5]], { yaren: ['darkvision'] });
+    expect(cast('yaren', 'darkvision')).toMatchObject({ slotLevels: [2, 3], targets: { ids: ['yaren', 'lira'], useful: ['yaren', 'lira'], max: 1 } });
+    game.command({ type: 'cast', actorId: 'yaren', spell: 'darkvision', targets: ['lira'], slotLevel: 2 });
+    expect(game.character('lira').longEffects).toEqual([{ id: 'darkvision' }]);
+    expect(cast('yaren', 'darkvision').targets!.useful).toEqual(['yaren']);
+    game.longRest();
+    expect(game.character('lira').longEffects).toEqual([]);
+  });
+});
+
 describe("Heroes' Feast", () => {
   it('feeds the party for a day: more Hit Points, no fear and no poison, and the bowl is gone', () => {
     const { game, cast } = table([['maren', 11], ['lira', 5], ['korg', 5]], { maren: ['heroes-feast'] });

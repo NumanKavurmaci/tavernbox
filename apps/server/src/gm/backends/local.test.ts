@@ -1,5 +1,8 @@
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fixedRng, seededRng, type Rng } from '@dnd/rules-engine';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EventLog } from '../../event-log.ts';
@@ -13,7 +16,8 @@ import { gmToolNames } from '../tools.ts';
 import { FreshStory, StoryFilter, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
-import { findLocalModel } from './local.ts';
+import { loadOnCard } from './local-memory.ts';
+import { findLocalModel, spoken } from './local.ts';
 
 /** Stands in for LM Studio: its own model list and loading, and Chat Completions. No model runs. */
 type Json = Record<string, any>;
@@ -107,6 +111,9 @@ async function play(own: Partial<GmSettings> = {}, rng: Rng = fixedRng([12])) {
   const result = await runGmTurn(game, (text) => (streamed += text), { ...settings, ...own });
   return { game, log, result, streamed };
 }
+
+/** The number the sorting question gives the move that says this. */
+const numberOf = (game: Game, what: string) => /^\d+/.exec(sortQuestion(game).split('\n').find((line) => line.includes(what))!)![0];
 
 const asked = () => seen.filter(({ path, body }) => path === '/v1/chat/completions' && body!.stream).map(({ body }) => body!);
 
@@ -264,7 +271,7 @@ describe('a model on this computer', () => {
   });
 
   it('answers orders to the program without asking the model', async () => {
-    sorted = '18';
+    sorted = '19';
     const { streamed, result } = await play();
     expect(asked()).toHaveLength(0);
     expect(streamed).toMatch(/^Bunu yapamam/);
@@ -338,7 +345,7 @@ describe('a model on this computer', () => {
     expect(asked().at(-1)!.messages.at(-1).content).toContain('unconscious at 0 Hit Points');
   });
 
-  it('sells for both a thing and its price, and leaves nothing out of what a companion hands over', async () => {
+  it('has the rules lay out a seller\'s wares and take the price, and leaves nothing out of what a companion hands over', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);
     const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
@@ -346,17 +353,35 @@ describe('a model on this computer', () => {
     const { gp } = lira();
     log.append({ type: 'narration', text: 'Tüccar tezgâhın arkasında bekliyor.' });
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Bir halat alıyorum.' });
-    sorted = '9';
-    agrees = 'yes';
-    answers = [one('give_items', { character: 'lira', gp: -5 }), one('give_items', { character: 'lira', gp: -1, items: [{ index: 'rope', count: 1 }] }), STORY];
+    sorted = numberOf(game, 'buys one thing from someone who sells it');
+    // A price of the model's own is not taken: the wares come first, then the trade at the listed price.
+    answers = [one('give_items', { character: 'lira', gp: -5, items: [{ index: 'rope', count: 1 }] }), one('show_wares', { seller: 'Tüccar', kind: 'general' }), one('trade', { character: 'lira', buys: [{ index: 'rope', count: 1 }] }), STORY];
     await runGmTurn(game, () => {}, settings);
-    expect(asked()[1]!.messages.at(-1).content).toMatch(/a purchase names both/);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/this is where show_wares belongs/);
+    expect(asked()[2]!.messages.at(-1).content).toMatch(/^Shop s1: Tüccar \(general\)[\s\S]+Now call trade/);
     expect(lira()).toMatchObject({ gp: gp - 1, inventory: expect.arrayContaining([expect.objectContaining({ index: 'rope' })]) });
+    expect(game.shopView()).toMatchObject({ seller: 'Tüccar', kind: 'general' });
+    // With the wares laid out a purchase is one call, and so is a sale.
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Bir de hançer alıyorum, topuzlu zincirimi satıyorum.' });
+    sorted = numberOf(game, 'buys one thing from Tüccar');
+    seen = [];
+    answers = [one('trade', { character: 'lira', buys: [{ index: 'dagger' }], sells: [{ index: 'flail' }] }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/Lira, Tüccar adlı satıcıya 5 GP karşılığında şunu sattı: 1 x Flail\.\nLira, Tüccar adlı satıcıdan 2 GP ödeyip şunu satın aldı: 1 x Dagger\./);
+    expect(lira().gp).toBe(gp + 2);
+    // Asking what there is lays the wares out and gives nothing.
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Başka neler var?' });
+    sorted = numberOf(game, 'asks someone who sells what they have');
+    seen = [];
+    answers = [one('show_wares', { seller: 'tüccar' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/^Shop s1: Tüccar/);
+    expect(lira().gp).toBe(gp + 2);
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Rope\'u ve 5 GP\'mi Doran\'a veriyorum.' });
     sorted = '6';
     answers = [one('give_items', { character: 'doran', gp: 5 }), one('give_items', { character: 'doran', gp: 5, items: [{ index: 'rope', count: 1 }] }), STORY];
     await runGmTurn(game, () => {}, settings);
-    expect(lira().gp).toBe(gp - 6);
+    expect(lira().gp).toBe(gp - 3);
     expect(lira().inventory.some(({ index }) => index === 'rope')).toBe(false);
   });
 
@@ -460,7 +485,6 @@ describe('a model on this computer', () => {
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text });
     return game;
   };
-  const numberOf = (game: Game, what: string) => /^\d+/.exec(sortQuestion(game).split('\n').find((line) => line.includes(what))!)![0];
 
   it('writes down the fact a deed without a die makes true, only when the second question agrees', async () => {
     for (const answer of ['yes', 'no']) {
@@ -497,6 +521,48 @@ describe('a model on this computer', () => {
     // The same words are better than none.
     const all = new FreshStory(before);
     expect(all.push(before) + all.end()).toBe(before);
+  });
+
+  it('takes a tool in the place of the skill, and a skill in any spelling', async () => {
+    for (const [skill, expected] of [["thieves' tools", { skill: 'sleight-of-hand', tool: 'thieves-tools' }], ['Sleight of Hand', { skill: 'sleight-of-hand' }]] as const) {
+      const game = inScenario('Kilidi açmayı deniyorum.');
+      answers = [[...toolCall(0, JSON.stringify({ character: 'doran', skill, dc: 12, reason: 'Kilit' })), chunk({}, 'tool_calls')], STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.log.recent(9).find((event) => event.type === 'ability_check')).toMatchObject(expected);
+    }
+  });
+
+  it('has a night without sleep cost Exhaustion and no Hit Points', async () => {
+    const game = inScenario('Uyumadan, ateş yakmadan yürümeyi sürdürüyorum.', 'Kar iki gündür dinmedi.');
+    sorted = numberOf(game, 'wears the body out');
+    filled = { character: 'lira', reason: 'Soğuk' };
+    answers = [STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.log.recent(9).find((event) => event.type === 'saving_throw')).toMatchObject({ ability: 'con', dc: 10 });
+  });
+
+  it('gives the reward a taken thing belongs to, and no gift of its own', async () => {
+    const game = inScenario('Bana uzattığı şeyi alıyorum.', 'Yaşlı bekçi elindekini size uzatıyor.');
+    const { rewards } = loadScenario('sonen-fener', 'tr');
+    sortedOnce = [numberOf(game, 'takes or loots'), '1'];
+    agrees = 'yes';
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.rewards).toEqual([rewards[0]!.id]);
+  });
+
+  it('cuts the marks of its own format out of a call', () => {
+    expect(spoken({ enemies: [{ zone: 'avlu<tool_call|><|channel>thought', count: 2 }], reason: '5 < 6' })).toEqual({ enemies: [{ zone: 'avlu', count: 2 }], reason: '5 < 6' });
+  });
+
+  it('asks for ways on when a story ends without any', async () => {
+    const game = inScenario('Çevreme bakıyorum.');
+    sorted = 'Fitili kontrol et\nMerdivenden in\nKapıyı dinle';
+    sortedOnce = ['0'];
+    answers = [[chunk({ content: 'Oda sessiz, fitil kuru.' }), chunk({}, 'stop'), usage]];
+    const { narration, suggestions } = await runGmTurn(game, () => {}, settings);
+    expect(narration).toBe('Oda sessiz, fitil kuru.');
+    expect(suggestions).toEqual(['Fitili kontrol et', 'Merdivenden in', 'Kapıyı dinle']);
   });
 
   it('leaves out a speech said before together with who says it', () => {
@@ -810,11 +876,43 @@ describe('finding the local model', () => {
 
   const loads = () => seen.filter(({ path }) => path === '/api/v1/models/load').length;
 
+  it('prefers the copy of a model that leaves pictures out', async () => {
+    const text = (context?: number) => ({ ...gemma(context, { size_bytes: 14 * GB }), key: 'gemma-4-26b-a4b-text' });
+    for (const model of ['auto', 'google/gemma-4-26b-a4b']) {
+      models = [gemma(), text()];
+      await findLocalModel({ ...settings, model }, 20 * GB);
+      expect(seen.at(-1)!.body).toMatchObject({ model: 'gemma-4-26b-a4b-text' });
+      seen = [];
+      models = [gemma(), { ...text(20_480), loaded_instances: [{ id: 'text', config: { context_length: 20_480 } }] }];
+      expect((await findLocalModel({ ...settings, model })).id).toBe('text');
+      // A loaded one plays, whichever it is: two do not fit.
+      models = [gemma(20_480), text()];
+      expect((await findLocalModel({ ...settings, model })).id).toBe('google/gemma-4-26b-a4b');
+      expect(loads()).toBe(0);
+    }
+  });
+
   it('loads one copy for all who ask in the same moment', async () => {
     models = [gemma(undefined, { size_bytes: 15 * GB })];
     const found = await Promise.all([1, 2, 3].map(() => findLocalModel(settings, 20 * GB)));
     expect(found.map(({ id }) => id)).toEqual(['gemma:2', 'gemma:2', 'gemma:2']);
     expect(loads()).toBe(1);
+  });
+
+  it.skipIf(process.platform === 'win32')("loads all of it on the card with LM Studio's command, where there is one", async () => {
+    const home = mkdtempSync(join(tmpdir(), 'lms-'));
+    expect(await loadOnCard('gemma', 20_480, home)).toBe(false);
+    const bin = join(home, '.lmstudio', 'bin');
+    mkdirSync(bin, { recursive: true });
+    const command = (last: string) => {
+      writeFileSync(join(bin, 'lms'), `#!/bin/sh\necho "$@" > "${home}/said"\n${last}\n`);
+      chmodSync(join(bin, 'lms'), 0o755);
+    };
+    command('exit 0');
+    expect(await loadOnCard('gemma', 20_480, home)).toBe(true);
+    expect(readFileSync(join(home, 'said'), 'utf8').trim()).toBe('load gemma --gpu max --context-length 20480 --parallel 1 -y');
+    command('exit 1');
+    expect(await loadOnCard('gemma', 20_480, home)).toBe(false);
   });
 
   it('loads nothing without room in memory, or beside another model', async () => {

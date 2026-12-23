@@ -11,6 +11,7 @@
  *   pnpm gm:qa --model claude-sonnet-5-6 --model claude-opus-5-6 --budget 4
  *   pnpm gm:qa --effort low --effort medium
  *   pnpm gm:qa --provider local --no-judge      (a model on this computer; free)
+ *   pnpm gm:qa --tours                           (the opening of every scenario, instead of the scenes)
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
       budget: { type: 'string', default: '2' },
       'no-judge': { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
+      tours: { type: 'boolean', default: false },
     },
   });
   if (values.list) {
@@ -83,7 +85,7 @@ async function main(): Promise<void> {
   const judgeKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!values['no-judge'] && !judgeKey) throw new Error('Anlatımı Claude API okur ve ANTHROPIC_API_KEY ister. Okumadan çalıştırmak için --no-judge ekle.');
   const free = provider === 'local' && values['no-judge'];
-  const chosen = QA_CASES.filter(({ id }) => values.case.length === 0 || values.case.includes(id));
+  const chosen = QA_CASES.filter(({ id, onlyByName }) => values.case.includes(id) || (onlyByName ? values.tours : values.case.length === 0 && !values.tours));
   const cases = chosen.flatMap((entry) => Array.from({ length: repeat }, () => entry));
 
   mkdirSync(REPORTS, { recursive: true });
@@ -99,31 +101,39 @@ async function main(): Promise<void> {
   for (const settings of gms) {
     if (gms.length > 1) console.log(`\n=== ${settings.model}, efor ${settings.effort} ===`);
     const before = budget.spentUsd;
-    const results = await runCases(cases, {
+    const report: Report = {
+      at: new Date().toISOString(),
+      model: settings.model,
+      effort: settings.effort,
+      judge: judge ? JUDGE_MODEL : null,
+      costUsd: 0,
+      results: [],
+    };
+    const file = `${REPORTS}${report.at.slice(0, 19).replace(/:/g, '-')}-${report.model.replace(/[^\w.-]+/g, '-')}-${report.effort}`;
+    // Written after every scene: a run that is stopped keeps what it has played.
+    const save = (changed: string[] = []) => {
+      report.costUsd = budget.spentUsd - before;
+      writeFileSync(`${file}.json`, JSON.stringify(report, null, 2));
+      writeFileSync(`${file}.md`, markdown(report, changed));
+    };
+    await runCases(cases, {
       gmTurn: runGmTurn,
       settings,
       judge,
       budget,
-      onResult: ({ id, outcome, checks, costUsd, error }) => {
+      onResult: (result) => {
+        report.results.push(result);
+        save();
+        const { id, outcome, checks, costUsd, error } = result;
         console.log(`\n${OUTCOMES[outcome].padEnd(8)} ${id} ($${costUsd.toFixed(3)})${error ? `: ${error}` : ''}`);
         for (const check of checks.filter((entry) => !entry.ok)) {
           console.log(`  ${check.severity === 'warn' ? 'uyarı' : 'HATA '} ${check.name}${check.detail ? `: ${check.detail}` : ''}`);
         }
       },
     });
-    const report: Report = {
-      at: new Date().toISOString(),
-      model: settings.model,
-      effort: settings.effort,
-      judge: judge ? JUDGE_MODEL : null,
-      costUsd: budget.spentUsd - before,
-      results,
-    };
     reports.push(report);
     const changed = earlier ? changes(report, earlier) : [];
-    const file = `${REPORTS}${report.at.slice(0, 19).replace(/:/g, '-')}-${report.model.replace(/[^\w.-]+/g, '-')}-${report.effort}`;
-    writeFileSync(`${file}.json`, JSON.stringify(report, null, 2));
-    writeFileSync(`${file}.md`, markdown(report, changed));
+    save(changed);
     console.log(`\nRapor: ${file}.md`);
     for (const line of changed) console.log(`  Değişti: ${line}`);
   }

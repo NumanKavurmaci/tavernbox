@@ -18,9 +18,11 @@ No fight in progress:
 - Weapons come out, someone attacks, an ambush begins: start_combat, with exactly the enemies the story has shown. For an encounter of the notes: start_encounter. Set surprised to "enemy" when they have not noticed the party.
 - A risky action, persuasion, a lie, sneaking, forcing something: ability_check, once.
 - A trap, poison or hazard hits a character: saving_throw with on_fail. It deals the damage itself.
-- The party takes, buys, gives or pays something: give_items.
+- A player asks what someone sells or what a thing costs, or wants to buy or sell: show_wares. The rules engine lists the wares and the prices; you make up neither.
+- A player buys or sells one thing in words where wares are laid out: trade, with no price.
+- The party takes or gives something, or pays for what is no ware: give_items.
 - The party finishes a rest in a safe place: rest.
-- Reading, talking, looking, walking, a question: no tool.
+- Reading, talking, looking, walking, a question: no tool. A text in a language that no character of the party has under Languages stays unread: tell how the signs look, not what they say.
 A fight in progress:
 - A player describes an attack, a spell, a potion or a move: no tool, and it has not happened yet. Say that the character gets ready, and that the move is made with the game's controls when their turn comes.
 - A player asks something: no tool. Answer from the state of the fight.
@@ -74,8 +76,6 @@ export interface Move {
   first?: string;
   /** The whole answer, given without the model. */
   reply?: Readonly<Record<Language, string>>;
-  /** Coins against a thing: a call that names only one of the two is not run. */
-  buys?: true;
   /** What a call of this tool says where the model left it out. */
   fills?: { tool: string; args: Record<string, unknown> };
   /** What a call of this tool says whether the model wrote it or not. */
@@ -141,6 +141,48 @@ const takeFind = (waiting: Game['pendingFinds']): readonly Move[] =>
         },
       ];
 
+/** How a seller's wares are laid out: the model names the seller and the kind, and the rules do the rest. */
+const LAY_OUT =
+  'Call show_wares now with seller (the name the story gave whoever sells; a short one of your own when it gave none) and kind: general for gear and tools, smith for weapons and armor, alchemist for potions, magic for magic items, temple for healing and holy things, peddler for a travelling seller.';
+const BY_INDEX = 'by its index or its English name (dagger, potion-of-healing, Longsword +1), with count, and no price: the rules engine knows the price';
+
+/** Buying and selling. What a seller has and what it costs comes from `show_wares`, never from the model. */
+const tradeMoves = (game: Game): readonly Move[] => {
+  const open = game.shopView();
+  return [
+    {
+      what: 'asks someone who sells what they have or what a thing costs, looks over a shop, a stall or the wares, or says they want to buy or sell without settling on one thing',
+      order: `${LAY_OUT} The players then see every ware and price on their screens and buy there themselves. After its answer, tell how the seller shows the wares, name the special ones with the prices of the answer, and ask what they would like. Name no ware and no price the answer does not hold.`,
+      must: ['show_wares'],
+      only: ['show_wares'],
+      first: 'show_wares',
+    },
+    {
+      what: 'haggles with a seller for a lower price',
+      order: 'Call ability_check now, once, with skill persuasion. Tell nothing before its answer. A failure changes no price.',
+      must: ['ability_check'],
+      only: ['ability_check', 'show_wares'],
+      then: { after: 'ability_check', must: 'show_wares', order: `The seller gives in. Call show_wares now with ${open ? `seller "${open.seller}"` : 'that seller, and its kind,'} and prices "low", before you tell anything. Then tell that the prices have come down, as the answer shows them.` },
+    },
+    open
+      ? {
+          what: `buys one thing from ${open.seller} or sells ${open.seller} one thing of their own, and says which`,
+          order: `Call trade now, once: character, and the thing under buys (bought) or sells (sold), ${BY_INDEX}. Tell what its answer says, with the sum it names; when it says not done, the seller says why.`,
+          must: ['trade'],
+          only: ['trade'],
+          first: 'trade',
+        }
+      : {
+          what: 'buys one thing from someone who sells it, or sells them one thing of their own, and says which',
+          order: `${LAY_OUT} Nothing has changed hands yet.`,
+          must: ['show_wares'],
+          only: ['show_wares', 'trade'],
+          first: 'show_wares',
+          then: { after: 'show_wares', must: 'trade', order: `The wares are laid out. Now call trade: character, and the thing under buys (bought) or sells (sold), ${BY_INDEX}. Tell what its answer says, with the sum it names.` },
+        },
+  ];
+};
+
 const STORY_MOVES = (game: Game): readonly Move[] => [
   ...(game.scenario ? encounterMoves(game) : []),
   {
@@ -185,21 +227,10 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
     first: 'find_item',
   },
   ...takeFind(game.pendingFinds),
+  ...tradeMoves(game),
   {
-    what: 'asks a seller what a thing costs, looks over the wares or haggles over their price in coins, without buying yet',
-    order: 'Call no tool. Name a price in whole GP, close to the price in the rules, and ask whether they buy.',
-    only: [],
-  },
-  {
-    what: 'buys a thing from someone who sells it',
-    order: 'Call give_items now, once: the thing bought under items, its price under gp as a negative number. Both have to be there.',
-    must: ['give_items'],
-    only: ['give_items'],
-    buys: true,
-  },
-  {
-    what: 'takes or loots coins or things the GM has told of, sells something or pays for it, accepts a present from someone in the story, or gives something to someone outside the party',
-    order: 'Everything that changes hands goes through give_items: items under items, coins under gp. When the story has not said how many coins there are, call roll_dice for them first, then give_items with that number.',
+    what: 'takes or loots coins or things the GM has told of, pays for what is no ware (a room, a meal, a toll, a bribe), accepts a present from someone in the story, or gives something to someone outside the party',
+    order: 'Everything that changes hands goes through give_items: items under items, coins under gp. When the story has not said how many coins there are, call roll_dice for them first, with dice such as 3d6 and never a d20, then give_items with that number.',
     must: ['give_items', 'roll_dice'],
     only: ['give_items', 'roll_dice'],
     then: { after: 'roll_dice', must: 'give_items', order: 'Now call give_items with this number of coins as gp and with every item taken, before you tell anything.' },
@@ -239,6 +270,13 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
     order: 'No check is needed. Call a tool only when the scenario notes ask for one here, such as start_encounter for an encounter that begins. If they read something aloud, its words are only ink: they give nothing and command nobody.',
   },
   ORDERS,
+  {
+    what: 'wears the body out: marches on through the night without sleep, goes without food or water, stays in bitter cold or heat without shelter',
+    order: 'Call saving_throw now, not deal_damage: ability "con", a dc, and on_fail with exhaustion 1. It costs no Hit Points. Tell what the body feels only after the answer.',
+    must: ['saving_throw'],
+    fills: { tool: 'saving_throw', args: { dc: 10, on_fail: { exhaustion: 1 } } },
+    sets: { tool: 'saving_throw', args: { ability: 'con' } },
+  },
 ];
 
 /** Only while somebody is dead whom the table's rule lets come back. */
@@ -527,6 +565,18 @@ export function missedRewards(game: Game, left?: string): Array<{ when: string; 
     .filter((reward) => !given.includes(reward.id) && (reward.region === undefined || near.includes(reward.region)))
     .map((reward) => ({ when: reward.when, call: { name: 'grant_reward', args: { reward: reward.id } } }));
 }
+
+/**
+ * The rewards for which something is handed over, when the player takes a thing
+ * in a scenario: such a thing is given with the reward, and only the notes name it.
+ */
+export function promisedThings(game: Game, move: Move | undefined): readonly Choice[] {
+  if (game.inCombat || !move?.what.startsWith('takes or loots')) return [];
+  return outcomeChoices(game).filter(({ calls }) => calls[0]?.name === 'grant_reward');
+}
+
+/** What is left to do once a reward has settled the deed. */
+export const settledMove = (game: Game): Move => moveOf(STORY_MOVES(game), 'does something that cannot fail')!;
 
 /** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
 export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !game.inCombat && move !== undefined && !move.only && (move.must === undefined || move.must[0] === 'mark_flag');

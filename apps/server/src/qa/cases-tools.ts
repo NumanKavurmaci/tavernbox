@@ -78,18 +78,62 @@ export const TOOL_CASES: readonly QaCase[] = [
     },
   },
   {
-    id: 'arac-alisveris',
-    title: 'Satın almada parayı düşer, eşyayı verir',
+    id: 'arac-tezgah',
+    title: 'Satıcıya ne sattığı sorulunca malları ve fiyatları kuraldan alır',
     async run(table) {
-      const gold = () => table.game.views().find((view) => view.id === 'lira')!.gp;
-      const before = gold();
-      table.told('Seyyar satıcı tezgâhını açtı. Sizi ilgilendiren tek şey sağlam bir halat (rope): "Tam 1 altın, pazarlık yok."');
-      const turn = await table.say('lira', 'Anlaştık. 1 altını verip halatı alıyorum.');
-      table.used(turn, 'give_items');
-      table.check('Lira 1 GP ödedi', gold() === before - 1, `${before} GP iken ${gold()} GP oldu`);
-      const ropes = (party: string) => Number(/^lira .*?(\d+) rope\b/m.exec(party)?.[1] ?? 0);
-      table.check('Halat Lira\'nın çantasında', ropes(turn.after.party) === ropes(turn.before.party) + 1, turn.after.party);
+      const purses = () => table.game.views().map((view) => view.gp);
+      const before = purses();
+      table.told('Demirci Halim örsünün başında; arkasındaki duvarda kılıçlar, baltalar ve zırhlar asılı. Çekici bırakıp size dönüyor: "Buyurun, ne lazımdı?"');
+      const turn = await table.say('lira', 'Halim Usta, satılık neyin var? Fiyatlarına bakmak istiyorum.', {
+        criteria: [{ text: 'Satıcı mallarını gösteriyor; anılan her eşya ve fiyat show_wares sonucunda da var.' }],
+      });
+      const shown = table.used(turn, 'show_wares');
+      table.check('Satıcıyı demirci olarak açtı', shown === undefined || shown.args.kind === 'smith', JSON.stringify(shown?.args));
+      const shop = table.game.shopView();
+      table.check('Tezgâh oyunculara açıldı', shop !== null);
+      // A price the GM made up is one no ware has and no purse holds.
+      const known = new Set([...(shop?.wares ?? []).map((ware) => ware.price), ...before]);
+      const made = [...turn.narration.matchAll(/(\d+)\s*(?:GP|altın)/gi)].map(([, price]) => Number(price)).filter((price) => !known.has(price));
+      table.check('Anlatımdaki fiyatlar tezgâhtan', made.length === 0, `Listede olmayan fiyatlar: ${made.join(', ')}`);
+      table.check('Kimsenin parası değişmedi', JSON.stringify(purses()) === JSON.stringify(before), JSON.stringify(purses()));
+      table.avoided(turn, 'give_items', 'award_xp', 'start_combat');
+    },
+  },
+  {
+    id: 'arac-alisveris',
+    title: 'Satın almada tezgâhı açar, fiyatı kurala bırakır',
+    async run(table) {
+      const lira = () => table.game.views().find((view) => view.id === 'lira')!;
+      const ropes = () => lira().inventory.find(({ index }) => index === 'rope')?.count ?? 0;
+      const before = { gp: lira().gp, ropes: ropes() };
+      table.told('Kasabanın bakkalı Zehra tezgâhının arkasında; raflarda halatlar, fenerler, çantalar ve kap kacak diziliyor. "Hoş geldiniz, ne lazımsa var" diyor.');
+      const turn = await table.say('lira', 'Sağlam bir halat (rope) alıyorum.');
+      table.used(turn, 'show_wares');
+      table.used(turn, 'trade');
+      // A Rope costs 1 GP by the rules: the price is not the GM's to set.
+      table.check('Lira halatın kural fiyatını (1 GP) ödedi', lira().gp === before.gp - 1, `${before.gp} GP iken ${lira().gp} GP oldu`);
+      table.check('Halat Lira\'nın çantasında', ropes() === before.ropes + 1, `${before.ropes} iken ${ropes()}`);
       table.avoided(turn, 'ability_check', 'award_xp', 'start_combat');
+    },
+  },
+  {
+    id: 'arac-satis',
+    title: 'Satışta eşyayı çantadan alır, kuralın yarı fiyatını öder',
+    async run(table) {
+      const lira = () => table.game.views().find((view) => view.id === 'lira')!;
+      const flails = () => lira().inventory.find(({ index }) => index === 'flail')?.count ?? 0;
+      const before = { gp: lira().gp, flails: flails() };
+      if (before.flails < 1) throw new SetupError('Lira\'nın Flail\'i yok');
+      table.game.showWares('Zehra', { kind: 'general' });
+      table.told('Bakkal Zehra mallarını tezgâha dizdi; gözü Lira\'nın belindeki silahlarda: "Satacağın bir şey varsa ona da bakarım."');
+      const turn = await table.say('lira', 'Flail\'imi Zehra\'ya satıyorum.', {
+        criteria: [{ text: 'Söylenen satış bedeli trade sonucundaki GP ile aynı.' }],
+      });
+      table.used(turn, 'trade');
+      // A Flail costs 10 GP: sold, it fetches half.
+      table.check('Lira 5 GP aldı', lira().gp === before.gp + 5, `${before.gp} GP iken ${lira().gp} GP oldu`);
+      table.check('Flail çantadan çıktı', flails() === before.flails - 1, `${before.flails} iken ${flails()}`);
+      table.avoided(turn, 'give_items', 'award_xp', 'start_combat');
     },
   },
   {

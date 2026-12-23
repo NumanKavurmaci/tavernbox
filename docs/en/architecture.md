@@ -60,6 +60,14 @@ browser.
 server plays the enemies' turns with its own tactics. The GM narrates the beginning and the end of the
 fight. Fights take place on a map of 5-foot squares, with cover, height and difficult ground.
 
+**At a seller** the GM calls `show_wares` with the seller's name and kind (general store, smith,
+alchemist, magic shop, temple or peddler). The server lays out the wares and the prices: plain goods
+at their list price, and a few special things drawn once for that seller to fit the party's level.
+Players buy and sell with buttons, which go straight to the rules engine, or in words, which the GM
+passes on with `trade`. A thing sells for half its price. The GM never names a price of its own; a
+successful haggle only lets it ask the server for lower prices. The counter closes when the party
+moves on, rests or starts a fight.
+
 ## Story and memory
 
 A scenario is a situation, not a script: who wants what, which clues exist, what happens if nobody

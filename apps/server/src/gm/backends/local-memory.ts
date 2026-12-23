@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, openSync, rmSync, statSync } from 'node:fs';
-import { freemem, tmpdir } from 'node:os';
+import { closeSync, existsSync, openSync, rmSync, statSync } from 'node:fs';
+import { freemem, homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 
 /** Main memory that has to stay free once a model is loaded: a computer that runs out of it stands still. */
 const KEPT_FREE = 3 * 2 ** 30;
@@ -39,4 +41,20 @@ export function takeLoadingTurn(url: string): (() => void) | undefined {
     throw error;
   }
   return () => rmSync(file, { force: true });
+}
+
+const LMS = process.platform === 'win32' ? 'lms.exe' : 'lms';
+
+/**
+ * Loads a model with LM Studio's own command, all of it on the graphics card.
+ * Its web API cannot be told that, and then wrote at a third of the speed.
+ * Says whether it worked: without the command, or on a card too small, the API has to do.
+ */
+export async function loadOnCard(model: string, context: number, home: string = homedir()): Promise<boolean> {
+  const command = join(home, '.lmstudio', 'bin', LMS);
+  if (!existsSync(command)) return false;
+  return promisify(execFile)(command, ['load', model, '--gpu', 'max', '--context-length', String(context), '--parallel', '1', '-y'], { timeout: LONGEST_LOAD_MS / 2, windowsHide: true }).then(
+    () => true,
+    () => false,
+  );
 }

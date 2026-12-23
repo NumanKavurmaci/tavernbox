@@ -1,12 +1,14 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { SKILLS, TOOLS } from '@dnd/rules-engine';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
-import { noRoom, takeLoadingTurn } from './local-memory.ts';
+import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, promisedThings, restMove, returnMove, returnQuestion, roadChoice, secondLook, settledMove, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
-import { SUGGESTION_MARKER } from '../suggestions.ts';
+import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
+import { onlyWhatWasTold } from '../told-only.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 
 /** Where LM Studio's server listens unless told otherwise. */
@@ -34,6 +36,8 @@ const PAID = /^\D*1/;
 /** The engine has given a reward by itself, with a fact or an arrival. */
 const CAME_ALONG = / Reward \S+ given: /;
 const YES = /^\W*(?:yes|evet)\b/i;
+/** Options with which the players have a choice. */
+const FEWEST_OPTIONS = 2;
 /** Failed calls in one turn after which another try is not worth waiting for. */
 const MAX_ERRORS = 5;
 
@@ -91,6 +95,9 @@ async function call(settings: GmSettings, url: string, body?: object): Promise<R
   }
 }
 
+/** What a copy of a model without its part for pictures is called: see docs/en/local-model-settings.md. */
+const textOnly = (key: string): string => `${key.split('/').at(-1)}-text`;
+
 /** How long to wait before looking again whether another process has loaded the model. */
 const LOOK_AGAIN_MS = 500;
 
@@ -130,9 +137,12 @@ async function lookForModel(settings: GmSettings): Promise<LocalModel | { load: 
   const models = listed.filter((model) => model.type === 'llm');
   const names = models.map((model) => model.key).join(', ');
   const isLoaded = (model: Listed) => model.loaded_instances.length > 0;
+  // Reading pictures takes a gigabyte of the card, which the game has no use for.
+  const plain = (model: Listed | undefined) => (model && !isLoaded(model) ? models.find(({ key }) => key === textOnly(model.key)) : undefined) ?? model;
+  const choice = [...new Set(models.map(plain))];
   const model = wanted
-    ? models.find(({ key, loaded_instances }) => key === wanted || loaded_instances.some(({ id }) => id === wanted))
-    : (models.find(isLoaded) ?? (models.length === 1 ? models[0] : undefined));
+    ? plain(models.find(({ key, loaded_instances }) => key === wanted || loaded_instances.some(({ id }) => id === wanted)))
+    : (models.find(isLoaded) ?? (choice.length === 1 ? choice[0] : undefined));
   if (!model) {
     if (models.length === 0) throw new LocalAiError("LM Studio'da indirilmiş bir dil modeli yok.");
     throw new LocalAiError(
@@ -159,6 +169,10 @@ async function lookForModel(settings: GmSettings): Promise<LocalModel | { load: 
     load: async (freeMemory) => {
       const refusal = noRoom(base, model.size_bytes, freeMemory);
       if (refusal) throw new LocalAiError(refusal);
+      if (base === LM_STUDIO && (await loadOnCard(model.key, context_length))) {
+        const now = await lookForModel(settings);
+        if (!('load' in now)) return now;
+      }
       const load = await call(settings, `${native}/load`, { model: model.key, context_length });
       if (!load.ok) throw new LocalAiError(`LM Studio "${model.key}" modelini yükleyemedi: ${(await load.text()).slice(0, 300)}`);
       return found(((await load.json()) as { instance_id: string }).instance_id, context_length);
@@ -178,6 +192,23 @@ async function findElsewhere(settings: GmSettings, wanted: string | undefined): 
 /** The tools refuse a longer reason, and the model sends the same one again. */
 const MAX_REASON = 80;
 
+/** A small model writes the name of a skill its own way, or puts the tool in its place. */
+function skilled(args: { skill?: unknown; tool?: unknown }): object {
+  if (typeof args.skill !== 'string') return {};
+  const name = args.skill.toLowerCase().match(/[a-z]+/g)?.join('-') ?? '';
+  if ((SKILLS as readonly string[]).includes(name)) return { skill: name };
+  if (!TOOLS.includes(name)) return {};
+  return { tool: args.tool ?? name, skill: name === 'thieves-tools' ? 'sleight-of-hand' : undefined };
+}
+
+/** The arguments without the marks of Gemma's own format, such as `<|channel>`, which now and then slip into a string: what follows one is not meant. */
+export function spoken(value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(/<(\|\w+\|?|\w+\|)>[^]*$/, '').trimEnd();
+  if (Array.isArray(value)) return value.map(spoken);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, spoken(entry)]));
+}
+
 /** The arguments with what the kind of move settles, and a reason that fits. */
 function tidied(name: string, args: unknown, move: Move | undefined, finds: boolean): unknown {
   if (typeof args !== 'object' || args === null) return args;
@@ -192,6 +223,7 @@ function tidied(name: string, args: unknown, move: Move | undefined, finds: bool
     ...(isFind ? found : args),
     // Nothing waits: the model takes a thing of the story for a find.
     ...(name === 'give_items' && !finds ? { find: undefined, name: undefined, note: undefined, index: undefined } : {}),
+    ...(name === 'ability_check' ? skilled(args) : {}),
     ...Object.fromEntries(ids.map(([key, value]) => [key, (value as string).replaceAll('_', '-')])),
     ...(handed && !isFind && typeof gp === 'number' ? { gp: Math.abs(gp) } : {}),
     ...(typeof reason === 'string' && reason.length > MAX_REASON ? { reason: `${reason.slice(0, MAX_REASON - 1).trimEnd()}…` } : {}),
@@ -342,7 +374,6 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
     if (name === 'award_xp' && !succeeded && !move?.must?.includes(name)) return `Not done: Experience Points are for a problem solved or a check that succeeded. ${move?.order ?? 'Tell the story without them.'}`;
-    if (move?.buys && !(Number(args.gp ?? 0) < 0 && (args.items as unknown[] | undefined)?.length)) return `Not done: a purchase names both. ${move.order}`;
     if (!reminded) {
       const missing = leftOut(game, name, args);
       reminded = missing !== undefined;
@@ -391,6 +422,31 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   };
 
   const decide = async (model: LocalModel, choice: Choice): Promise<Choice['calls'][number] | undefined> => chosen(choice, await quick(model, `${turn}${choice.question}`));
+
+  /** The story with at least two ways on: some turns end without, and options about strangers are dropped. */
+  const withOptions = async ({ id, thinking }: LocalModel, text: string, earlier: string): Promise<string> => {
+    const { narration, suggestions } = splitNarration(text);
+    const known = onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions });
+    if (known.length >= FEWEST_OPTIONS) return text;
+    const strange = suggestions.filter((option) => !known.includes(option));
+    const reply = await client.chat.completions.create({
+      model: id,
+      messages: [
+        ...messages!,
+        { role: 'assistant', content: narration },
+        {
+          role: 'user',
+          content: `Write three short things the players might do next in this scene, in ${game.language === 'tr' ? 'Turkish' : 'English'}, one on each line, at most 80 characters, nothing else. Name only people and places from what you have just told.${strange.length > 0 ? ` The players do not know of these yet: ${strange.join(' | ')}` : ''}`,
+        },
+      ],
+      tools,
+      max_tokens: 150,
+      temperature: 0,
+      ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
+    });
+    const more = splitNarration(`${SUGGESTION_MARKER}\n${reply.choices[0]?.message.content ?? ''}`).suggestions.filter((option) => !known.includes(option));
+    return `${narration}\n${SUGGESTION_MARKER}\n${[...known, ...onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions: more })].slice(0, 3).join('\n')}`;
+  };
 
   /** Asks once. Null when the model thought without coming to an answer. */
   const ask = async ({ id, thinking }: LocalModel, messages: OpenAI.ChatCompletionMessageParam[], onText: (text: string) => void) => {
@@ -503,6 +559,20 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         if (bringsReward(game, call.args.flag)) break;
       }
     }
+    for (const choice of results.length === 0 ? promisedThings(game, move) : []) {
+      const call = await decide(model, choice);
+      if (!call) continue;
+      const before = move;
+      // The reward is no gift of the GM's own, which is all this move allows.
+      move = settledMove(game);
+      if ((await objection(call.name, call.args)) !== undefined) {
+        move = before;
+        continue;
+      }
+      due = undefined;
+      ready.push(call);
+      agreed.add(JSON.stringify(call.args));
+    }
     // A reward missed when it was earned is made good at the next pause, by what the story and the engine say.
     const pause = game.inCombat || due || rewarded || ready.length > 0 ? undefined : results.find(({ call, isError }) => !isError && (call.name === 'rest' || call.name === 'move_party'));
     const missed = pause ? missedRewards(game, startedAt) : [];
@@ -514,7 +584,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         agreed.add(JSON.stringify(call.args));
       }
     }
-    given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
+    given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || call.name === 'show_wares' || call.name === 'trade' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
     errors += results.filter(({ isError }) => isError).length;
     hopeless ||= errors >= MAX_ERRORS;
     if (hopeless && !given) return notSo(onText);
@@ -553,13 +623,16 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       if (fresh.trim() || story.trim()) answer.text = fresh;
       onText(answer.text);
     }
+    const earlier = story;
     story += `\n${answer.text}`;
-    const { text, pieces, usage } = answer;
+    const { pieces, usage } = answer;
+    let { text } = answer;
+    if (pieces.length === 0 && text.trim() && !game.inCombat && !splitNarration(earlier).suggestions.length) text = await withOptions(model, text, earlier);
 
     // Gemma 4 can send one call twice in the same answer, which would deal its damage twice.
     const once = new Map(pieces.filter(Boolean).map((piece) => [`${piece.name} ${piece.json}`, piece]));
     const calls: ToolCall[] = [...once.values()].map(({ id, name, json }, index) => {
-      const args = withPoison(game, name, withOffer(game, name, tidied(name, parseArgs(json), move, game.pendingFinds.length > 0)));
+      const args = withPoison(game, name, withOffer(game, name, tidied(name, spoken(parseArgs(json)), move, game.pendingFinds.length > 0)));
       return { id: id || `call_${said.length}_${index}`, name, args, refuse: () => refusal(name, args) };
     });
     if (calls.length > 0) {

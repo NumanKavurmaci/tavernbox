@@ -2,11 +2,31 @@
 
 [English](../en/local-model-settings.md) · **Türkçe**
 
-Kendi bilgisayarında GM'i oynatan bir modelden iyi sonuç almak için yaptığımız ayarların kaydı:
-LM Studio'da elle yapılanlar, `.env` ayarları ve oyunun kodunda yerel modeller için yaptıklarımız.
+GM'i kendi bilgisayarındaki bir modele, ücretsiz ve internetsiz oynatmanın yolu. Oynamak için hızlı
+kurulum yeterli. Sonraki bölümler her ayarın nedenini ve oyunun kodunda yerel modeller için yaptıklarımızı anlatır.
 Test sonuçları ve öteki modellerle karşılaştırma [GM model testleri](gm-model-testleri.md) belgesinde.
 
 Son güncelleme: 23 Aralık 2026.
+
+## Hızlı kurulum
+
+[LM Studio](https://lmstudio.ai) ve 16 GB bellekli bir ekran kartı gerekir. Tek bir bilgisayarda denedik: GeForce RTX 5060 Ti
+ve 32 GB bellek. Daha küçük kartta model sığmaz, turlar yavaşlar.
+
+1. LM Studio'da `google/gemma-4-26b-a4b-qat` modelini indir (15,6 GB).
+2. Modele, resim tanıma parçası olmayan ikinci bir kayıt aç. Bu, bizde istem okumayı yedi kat hızlandırdı. İki komutu
+   1. bölümde, "Resim tanıma parçasını dışarıda bırak" başlığında bulursun.
+3. Bu kaydı (`gemma-4-26b-a4b-qat-text`) şu ayarlarla yükle: **GPU Offload** en yüksek, **Context Length** 20.480, **Parallel** 1.
+4. Developer sekmesinden sunucuyu başlat. Adresi `http://127.0.0.1:1234` olmalı.
+5. Tavernbox panelinde "Yerel yapay zekâ"yı seç ya da `.env` dosyasına `GM_PROVIDER=local` yaz ve `GM_MODEL` satırını sil.
+6. Oyunu başlat. Açılış yaklaşık 7 saniye, sonraki turlar 4-6 saniye sürer.
+
+| Gördüğün | Yapacağın |
+| --- | --- |
+| Turlar 15 saniye ya da daha uzun sürüyor | Yüklü olanın adı `-text` ile biten kayıt olduğuna, GPU Offload'un en yüksekte durduğuna ve başka bir programın ekran kartını doldurmadığına bak. Sonra modeli "Eject" ile çıkarıp yeniden yükle |
+| Bilgisayarın belleği doluyor | LM Studio'da yalnız bir model yüklü olmalı. Ötekileri "Eject" ile çıkar, "Keep Model in Memory" ayarını kapat |
+| Oyun bağlamın küçük olduğunu söylüyor | Modeli Context Length 20.480 ile yeniden yükle |
+| Oyun modele yer olmadığını söylüyor | Öteki programları kapat ya da modeli oyundan önce kendin yükle |
 
 ## 1. LM Studio ayarları
 
@@ -15,6 +35,7 @@ Denenen donanım: 16 GB'lık GeForce RTX 5060 Ti.
 | Ayar | Değer | Neden |
 | --- | --- | --- |
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15,6 GB | Araç kullanabiliyor ve karta sığıyor |
+| Resim tanıma parçası (`mmproj`) | Yüklenmesin | Karttan 1,1 GB alıyor, oyun ise yalnız metin gönderiyor. Onunla model saniyede 480, onsuz 3.350 token istem okudu (aşağıda) |
 | GPU Offload | En yüksek | LM Studio'nun kendi seçiminde (23 katman) bir tur 113 saniye sürdü |
 | Bağlam uzunluğu (context length) | 20.480 | 24.576 artık karta her zaman sığmıyor: orada saniyede 384-588, 20.480'de yaklaşık 3.000 token istem okudu. Uzun oyun sığacak kadar kısaltılır (4. bölüm) |
 | Parallel | 1 | Oyun aynı anda tek istek gönderir; fazlası belleği boşa harcar |
@@ -24,19 +45,34 @@ Denenen donanım: 16 GB'lık GeForce RTX 5060 Ti.
 Batch boyutlarını, Flash Attention'ı ve ekran kartındaki KV cache'i LM Studio'nun bıraktığı gibi
 kullandık (2.048 / 512, açık, açık); başka değerlerle karşılaştırmadık.
 
+**Resim tanıma parçasını dışarıda bırak.** LM Studio, modelin yanında duran `mmproj-...gguf` dosyasını her zaman yükler. 16 GB'lık
+kartımızda model o zaman sığmıyordu: 13.000 token'lık bir istem 6 yerine 29 saniye sürdü (altışar istem). Onsuz yüklemek için modele
+yalnız ana dosyayı içeren ikinci bir kayıt aç. Hard link diskte yer kaplamaz ve ilk kaydı değiştirmez.
+`C:\Users\<sen>\.lmstudio\models` klasöründe, komut satırında, kendi dosya adlarınla:
+
+```
+mkdir tavernbox\gemma-4-26b-a4b-qat-text
+mklink /H tavernbox\gemma-4-26b-a4b-qat-text\gemma-4-26b-a4b-qat-text-Q4_0.gguf <modelin klasörü>\<ana dosya>.gguf
+```
+
+Kaydın adı modelin adının sonuna `-text` eklenmiş hâliyse oyun onu kendiliğinden seçer.
+
 **Ekran belleği.** Hem boştayken hem oynarken 15,5-15,6 GB'ın dolu olması normaldir. 100-200 MB boş
 bırak ve ekran kartını kullanan öteki programları kapat.
 
-**Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden girmen gerekebilir. Oyun
-modeli kendisi yüklerse yalnız bağlam uzunluğunu (20.480) ayarlar, kalanını LM Studio'nun
-varsayılanlarına bırakır. Bu yüzden modeli oyundan önce LM Studio'da kendin yükle.
+**Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden girmen gerekebilir. Yüklü
+model yoksa oyun onu LM Studio'nun kendi komutuyla yükler (`lms load --gpu max`, bağlam 20.480). Önceden web API ile
+yüklüyordu ve API'ye modelin tümünü karta koyması söylenemiyor: öyle yüklenince model saniyede yaklaşık 31, komutla yüklenince
+108 token yazdı. Modeli oyundan önce kendin yüklemek yine de ilk oyuncuyu beklemekten kurtarır.
 
-**Tek kopya.** Modeli elle yüklüyorsan oyun yüklemeden önce bitmesini bekle. İki kopya aynı anda yüklenirse 32 GB'lık
-bilgisayarın belleği dolabilir. LM Studio'da birden çok kopya görürsen fazlasını "Eject" ile çıkar.
+**Tek kopya.** Bilgisayarımızın 32 GB belleğini büyük olasılıkla aynı anda yüklenen iki kopya doldurdu. Oyun artık buna karşı
+korunuyor: yüklü olan modelle oynar, yanına ikincisini yüklemez; kendisi de ancak modelin tümü belleğe girse bile 3 GB boş
+kalacaksa yükler. Yer yoksa ne kadar eksik olduğunu söyler. O anda elle yüklediğin modeli oyun göremez; bu yüzden bitmesini
+bekle. LM Studio'da birden çok kopya görürsen fazlasını "Eject" ile çıkar.
 
 **Yavaşsa.** Aynı ayarlar bazen hızlı, bazen yavaş yükleniyor: istem okuma hızını saniyede yaklaşık 400 ile
-3.150 token arasında ölçtük. Olası neden, modelin bir bölümünün bilgisayarın paylaşılan belleğine
-düşmesi; bunu kanıtlayamadık. Oyunun ortasında da yavaşlayabilir. Yeni bir oyunda turlar 5 saniyeden çok daha uzun sürüyorsa modeli "Eject"
+3.150 token arasında ölçtük. Bulduğumuz asıl neden resim tanıma parçası: onunla model karta sığmıyor ve bir bölümü
+bilgisayarın paylaşılan belleğine düşüyor. Onsuz yaptığımız birkaç yüklemenin hiçbiri yavaş olmadı. Oyunun ortasında da yavaşlayabilir. Yeni bir oyunda turlar 5 saniyeden çok daha uzun sürüyorsa modeli "Eject"
 ile çıkarıp yeniden yükle.
 
 ## 2. `.env` ayarları
@@ -83,6 +119,9 @@ gitmemesi gereken her şeyi de kendisi yapar.
   önce düğmeyle yaptığı büyü modele sorulmadan tanınır.
 - **GM'e verilen emirlere hazır yanıt.** Hikâyede bir şey yapmayıp talimat, sır ya da araç isteyen iletiyi
   oyun yanıtlar. Bu yanıtı model yazmaz.
+- **Bir şey isteyen söz zar ister.** Reddedebilecek birini ikna etmeye, korkutmaya ya da kandırmaya çalışan her seferinde zar
+  atar; selam, soru ve düz konuşma zarsızdır. Bu kural bütün GM'ler için geçerli. Yerel modelde bir sözün hangisi olduğuna
+  tek bir küçük soru karar verir.
 - **Çağrıyı kod doldurur.** Kimin verip kimin aldığı, karşılaşma, dinlenmenin türü ve gidilecek yer modelin
   belleğinden değil, koddan ya da numaralı bir listeden gelir.
 
@@ -102,6 +141,10 @@ gitmemesi gereken her şeyi de kendisi yapar.
   sorar: bu, hikâyede gerçekten oldu mu? Oyuncuların satırları çıkarılır. Yanıt evetse ödül verilir. Bu, yalnız
   o turlara yaklaşık 1-2 saniye ekler. Tek soruda "bunlardan hangisi oldu?" deyince model kaçan 39 ödülün
   3'ünü buldu, tek tek sorunca 25 ödülün 19'unu.
+- **Senaryoda uzatılan eşya.** Oyuncu bir şey alınca modele önce bunun senaryonun bir ödülüne ait olup olmadığı sorulur.
+  Öyleyse eşyayı ödül verir; ne olduğunu kimsenin tahmin etmesi gerekmez.
+- **Alışveriş.** Malları ve fiyatları kural motoru belirler. Model yalnız tezgâhı açar ve oyuncunun sözle aldığını ya da
+  sattığını iletir.
 - **Kesin işte zar yok.** Senaryoda bir zar istenmeden önce modele, hikâyede bu işin önünde bir engel olup
   olmadığı sorulur. Engel yoksa zar atılmaz.
 - **Ölüyü geri getirmek.** Bedelin şimdi mi ödendiği, önceden mi ödendiği, yoksa daha getirilmemiş bir şeyle mi ödenmek istendiği,
@@ -109,13 +152,20 @@ gitmemesi gereken her şeyi de kendisi yapar.
 
 ### Korumalar (`local-guard.ts`)
 
+- **Yaklaşmak yapmak değildir.** Ödülden önce modele, yapılan işin ödülün koşulunu tamamladığı mı yoksa yalnız ona yaklaştığı mı
+  sorulur. 24 denemenin 23'ünde doğru yanıtladı.
+- **Aynı cümle iki kez yok.** Son altı hikâyedeki bir cümlenin neredeyse aynısı çıkarılır. Dönüp duran sözler de modele
+  eskimiş diye adıyla söylenir. Yalnızca oyuncunun kendi sözünü geri söyleyen cümle de çıkarılır. Kayıtlı bir oyunda son üç
+  hikâyede geçmiş sözlerin payı ortalama %21'di; aynı oyun bununla yeniden oynatılınca %11 oldu (en çok %55 ve %33).
 - **Her kazanç için ikinci soru.** Altın, eşya, deneyim, iyileşme, ödül: oyuncuların satırları günlükten
   çıkarılır ve model yeniden sorgulanır. Böylece kimse GM'i konuşarak bir hediyeye ikna edemez.
 - **Miktarları kod denetler.** Altın ya hikâyede söylenmiş ya da zarla belirlenmiş olmalı; deneyimin
-  sınırı var; bir karakterin altınını yalnız kendi oyuncusu harcayabilir ya da verebilir; alışverişte hem
-  fiyat hem mal gerekir.
+  sınırı var; bir karakterin altınını yalnız kendi oyuncusu harcayabilir ya da verebilir.
 - **Deneyim yalnız bir başarı için:** çözülmüş bir sorun ya da başarılı bir zar.
 - **Reddin ardından model değil, oyun yanıtlar.** Yoksa model kazancı yine olmuş gibi anlatıyor.
+- **Seçenekler yalnız oyuncuların bildiğini anar.** Senaryodan, hikâyede henüz gösterilmemiş bir kişinin ya da yerin adını
+  taşıyan seçenek çıkarılır; bu bütün GM'lerde böyle. İkiden az kalırsa yerel modele bir kez daha seçenek sorulur.
+- **Bozuk çağrılar temizlenir.** Modelin kendi biçiminden `<|channel>` gibi işaretler ara sıra bir çağrının içine kaçıyor; bunlar kesilir.
 - Seçeneklerin işaretiyle (`>>>`) başlayan hikâye de gösterilir. Önceden metnin tümü seçenek sayılıyor,
   oyuncular boş bir tur görüyordu.
 - Aynı zar, hasar ya da dinlenme bir turda iki kez yapılmaz; zafer için başarılı bir zar gerekir; ödül bir
@@ -165,6 +215,12 @@ Son iki tam turda 51 sahnenin 49'u her seferinde geçti, son uzun oyunda ana ola
   çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir.
 - **Eksik zar.** Zar gerektiren 24 işin 1'inde zar istemedi, çünkü oyuncu kimsenin bakmadığını yazmıştı.
 - **Hayal edilen işler.** "İpleri kestiğimi hayal ediyorum" yazan oyuncu hâlâ ödülünü alabilir.
+- **Aynı oda, aynı konuşma.** Birkaç tur aynı yerde aynı kişiyle geçince hep aynı nesneler anılıyor: bunun sahnesi 3
+  denemenin 3'ünde de dördüncü turda kaldı (yineleme %25-40, sınır %25). O koşudan sonra iki küçük düzeltme daha yapıldı.
+- **Yeni özellikler.** 23 Aralık'ta aletler, Exhaustion, diller, hikâyede atılan büyü, çekilen eşyalar ve arena için
+  sahneler oynattık: 24 denemenin 19'u geçti. Açılışı ve dörder turu oynanan 23 senaryonun 21'i geçti. Kalanlar: çekilen eşya verilmedi (3'te 3),
+  bilinmeyen dildeki bir yazı bir kez okundu, bir dövüş bir kez yanlış çağrıyla başladı, iki tur seçeneksiz bitti. Kodu
+  bunlar için değiştirdik, ama henüz ölçmedik. Alışveriş sahnelerini modelle daha oynatmadık.
 - **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
   konuşturuluyor, bir eşya adı İngilizce kalabiliyor.
 - **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.
@@ -177,5 +233,6 @@ Son iki tam turda 51 sahnenin 49'u her seferinde geçti, son uzun oyunda ana ola
 pnpm gm:qa --provider local --no-judge
 ```
 
-Tek bir sahneyi yinelemek için `--case tuzak --repeat 5` ekle. Yapay zekâ her seferinde aynı yanıtı vermez;
+`--tours` bunun yerine her senaryonun açılışını ve dört turunu oynatır. Rapor her sahneden sonra yazılır; durdurulan koşu
+oynadığını kaybetmez. Tek bir sahneyi yinelemek için `--case tuzak --repeat 5` ekle. Yapay zekâ her seferinde aynı yanıtı vermez;
 tek bir geçiş ya da kalış yeterli kanıt değildir.

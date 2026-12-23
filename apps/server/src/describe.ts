@@ -265,6 +265,10 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         break;
       }
       case 'item':
+        if (event.lit !== undefined) {
+          lines.push(say.lamp(name(event.combatantId), event.name, event.lit));
+          break;
+        }
         lines.push(`${say.feature(name(event.combatantId), event.name)}${at(event.targets)}${event.detail ? ` (${title(event.detail)})` : ''}`);
         break;
       case 'help':

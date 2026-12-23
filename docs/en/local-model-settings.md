@@ -2,12 +2,32 @@
 
 **English** · [Türkçe](../tr/yerel-model-ayarlari.md)
 
-A record of the settings we made to get good results from a model that plays the GM on your own
-computer: what is set by hand in LM Studio, the `.env` settings, and what we did for local models in
-the game's code. Test results and a comparison with other models are in
+How to have a model on your own computer play the GM, free and without internet. To play, the quick
+start is enough. The sections after it explain each setting, and what we did for local models in the
+game's code. Test results and a comparison with other models are in
 [GM model tests](gm-model-tests.md).
 
 Last updated: 23 December 2026.
+
+## Quick start
+
+You need [LM Studio](https://lmstudio.ai) and a graphics card with 16 GB of memory. We tried it on one computer, with a
+GeForce RTX 5060 Ti and 32 GB of main memory; on a smaller card the model does not fit and turns get slow.
+
+1. In LM Studio, download `google/gemma-4-26b-a4b-qat` (15.6 GB).
+2. Give the model a second entry without its part for pictures. This made reading seven times as fast for us. The two
+   commands are in section 1, under "Leave the part for pictures out".
+3. Load that entry (`gemma-4-26b-a4b-qat-text`) with **GPU Offload** at maximum, **Context Length** 20,480 and **Parallel** 1.
+4. Start the server in the Developer tab. Its address should be `http://127.0.0.1:1234`.
+5. In Tavernbox's panel choose "Local AI", or write `GM_PROVIDER=local` in `.env` and delete the line `GM_MODEL`.
+6. Start a game. The opening takes about 7 seconds, a turn after it 4-6.
+
+| What you see | What to do |
+| --- | --- |
+| Turns take 15 seconds or more | Check that the entry ending in `-text` is the one loaded, that GPU Offload is at maximum, and that no other program fills the graphics card. Then "Eject" the model and load it again |
+| The computer's memory fills up | LM Studio must show one loaded model only. Remove the others with "Eject", and turn "Keep Model in Memory" off |
+| The game says the context is too small | Load the model again with Context Length 20,480 |
+| The game says there is no room for the model | Close other programs, or load the model yourself before the game |
 
 ## 1. LM Studio settings
 
@@ -16,6 +36,7 @@ Hardware tried: a 16 GB GeForce RTX 5060 Ti.
 | Setting | Value | Reason |
 | --- | --- | --- |
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15.6 GB | It can use tools and fits on the card |
+| Part for pictures (`mmproj`) | Left out | It takes 1.1 GB of the card and the game sends text only. With it the model read 480 tokens of prompt per second, without it 3,350 (see below) |
 | GPU Offload | Maximum | With LM Studio's own choice (23 layers), a turn took 113 seconds |
 | Context length | 20,480 | At 24,576 it no longer always fits on the card: we measured 384-588 tokens of prompt read per second, against about 3,000 at 20,480. A long game is cut to fit (section 4) |
 | Parallel | 1 | The game sends one request at a time; more wastes memory |
@@ -25,19 +46,36 @@ Hardware tried: a 16 GB GeForce RTX 5060 Ti.
 We left the batch sizes, Flash Attention and the KV cache on the graphics card as LM Studio had them
 (2,048 / 512, on, on) and did not compare other values.
 
+**Leave the part for pictures out.** LM Studio loads the file `mmproj-...gguf` whenever it lies beside the model. On our 16 GB
+card the model then no longer fitted: a prompt of 13,000 tokens took 29 seconds instead of 6 (six prompts each). To load without it, give the
+model a second entry that holds the main file alone. A hard link takes no extra space on the disk and leaves the first entry as it is.
+In `C:\Users\<you>\.lmstudio\models`, in a command prompt, with the names of your own files:
+
+```
+mkdir tavernbox\gemma-4-26b-a4b-qat-text
+mklink /H tavernbox\gemma-4-26b-a4b-qat-text\gemma-4-26b-a4b-qat-text-Q4_0.gguf <folder of the model>\<main file>.gguf
+```
+
+If an entry is called like the model with `-text` at its end, the game picks it by itself.
+
 **Video memory.** It is normal for 15.5-15.6 GB to be in use both when idle and while playing. Leave
 100-200 MB free and close other programs that use the graphics card.
 
 **These settings may not last.** When you remove the model with "Eject", you may need to enter the
-values again. If the game loads the model itself, it sets only the context length (20,480) and leaves
-the rest to LM Studio's defaults. So load the model yourself in LM Studio before the game.
+values again. If no model is loaded, the
+game loads one with LM Studio's own command (`lms load --gpu max`, context 20,480). It used to load through the web API, which
+cannot be told to put everything on the card: after such a load the model wrote about 31 tokens per second, and after a load
+with the command 108. Loading it yourself before the game still saves the first player the wait.
 
-**One copy only.** When you load the model by hand, wait until it is done before the game asks for it. Two copies loading at
-once can fill the memory of a computer with 32 GB. If LM Studio shows more than one copy, remove the others with "Eject".
+**One copy only.** Two copies loaded at the same moment most likely filled the 32 GB of our computer's memory. The game now
+guards against that: it plays with the model that is loaded, never loads a second one beside it, and loads one itself only
+when 3 GB of memory would still be free with all of the model in it. Otherwise it says how much is missing. The game cannot see
+a model you are loading by hand at that moment, so wait until it is done. If LM Studio shows more than one copy, remove the
+others with "Eject".
 
 **If it is slow.** The same settings sometimes load fast and sometimes slow: we measured between about
-400 and 3,150 tokens of prompt read per second. The likely reason is that a part of the model lands in
-the shared memory of the computer, but we could not prove it. It can also become slow in the middle of a game. If turns take much longer than about
+400 and 3,150 tokens of prompt read per second. The main cause we found is the part for pictures: with it the model does not fit on the card, and a
+part of it lands in the shared memory of the computer. Without it none of our few loads so far was slow. It can also become slow in the middle of a game. If turns take much longer than about
 5 seconds in a new game, remove the model with "Eject" and load it again.
 
 ## 2. `.env` settings
@@ -84,6 +122,9 @@ does by itself whatever must not go wrong.
   and a spell the player has just cast by button are recognised without the model.
 - **Orders to the GM get a fixed answer.** A message that wants instructions, secrets or tools, not
   something in the story, is answered by the game. The model does not write that answer.
+- **Words that want something need a die.** Whoever tries to win over, threaten or deceive somebody who could refuse makes a
+  check every time; a greeting, a question or plain talk needs none. This rule holds for every GM. For a local model one small
+  question decides which of these a line is.
 - **The code fills in the call.** Who gives and who receives, the encounter, the kind of rest and the
   place the party goes to come from the code or from a numbered list, not from the model's memory.
 
@@ -104,6 +145,10 @@ does by itself whatever must not go wrong.
   by itself: has this already happened in the story? The players' lines are left out. A yes gives the
   reward. This adds about 1-2 seconds, only to those turns. Asked "which of these has happened?" in one question, the model
   found 3 of 39 missed rewards; asked one by one, 19 of 25.
+- **A thing handed over in a scenario.** When a player takes something, the model is first asked whether it belongs to a
+  reward of the scenario. Then the reward gives it, and nobody has to guess what the thing was.
+- **Buying and selling.** The rules engine names the wares and the prices. The model only opens the counter and passes on
+  what a player buys or sells in words.
 - **No die for a certain deed.** In a scenario, before a check is asked for, the model is asked whether
   anything in the story hinders the deed. If nothing does, no die is rolled.
 - **Bringing back the dead.** Whether the price is paid now, was paid before, or is made with something still to be fetched is asked
@@ -111,12 +156,21 @@ does by itself whatever must not go wrong.
 
 ### Guards (`local-guard.ts`)
 
+- **Near is not done.** Before a reward the model is asked whether the deed completes what the reward is for, or only comes
+  near it. In 24 trials 23 were right.
+- **No sentence twice.** A sentence that is almost the same as one in the last six stories is left out. Phrases that keep
+  coming back are named to the model as worn out. A sentence that only says the player's own words back is dropped too.
+  Share of phrases already used in the last three stories, in one recorded game: 21% on average before, 11% when the same
+  game was replayed with this (at most 55% and 33%).
 - **A second question for every gain.** Coins, items, experience, healing, rewards: the model is asked
   again with the players' lines taken out of the log. So nobody can talk the GM into a gift.
 - **Sums are checked by code.** Coins must have been named by the story or rolled; experience is limited;
-  only a character's own player can spend or give away its coins; a purchase needs a price and a thing.
+  only a character's own player can spend or give away its coins.
 - **Experience only for something achieved:** a solved problem or a successful check.
 - **After a refusal the game answers, not the model.** Otherwise the model tells the gain all the same.
+- **Options name only what the players know.** An option with a person or place from the scenario that the story has not
+  shown yet is dropped, with every GM. If fewer than two are left, a local model is asked once more for some.
+- **Broken calls are cleaned.** Marks of the model's own format, such as `<|channel>`, now and then slip into a call. They are cut out.
 - A story that opens with the marker of the options (`>>>`) is still shown. Before, all of it counted as
   options and the players saw an empty turn.
 - The same roll, damage or rest is not done twice in a turn; victory needs a successful roll; a reward
@@ -167,6 +221,13 @@ What remains:
   2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost.
 - **Too few dice.** In 1 of 24 deeds that needed a die it asked for none, because the player wrote that nobody was looking.
 - **Imagined deeds.** "I imagine cutting the ropes" can still earn the reward for cutting them.
+- **One room, one talk.** When several turns stay with the same person in the same place, the same things keep being named:
+  the scene for it failed 3 of 3 times on its fourth turn (25-40% repeated, the limit is 25%). Two smaller fixes came after that run.
+- **New features.** On 23 December we played scenes for tools, Exhaustion, languages, spells in the story, drawn items and the
+  arena: 19 of 24 plays passed. Of the 23 scenarios, played for an opening and four turns each, 21 passed. What failed: a drawn item was not
+  handed over (3 of 3), a text in an unknown language was read once, a fight began with a wrong call once, and two turns had
+  no options. We have changed the code for these, but not yet measured it. The scenes for buying and selling have not been
+  played with the model yet.
 - **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
   speaks, and an item name may stay in English.
 - **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.
@@ -179,5 +240,6 @@ Run the free test first, then update the value and the date in this file:
 pnpm gm:qa --provider local --no-judge
 ```
 
-To repeat a single scene, add `--case tuzak --repeat 5`. An AI does not give the same answer every time;
+`--tours` instead plays the opening and four turns of every scenario. The report is written after every scene, so a run that
+is stopped keeps what it has played. To repeat a single scene, add `--case tuzak --repeat 5`. An AI does not give the same answer every time;
 a single pass or failure is not enough evidence.
