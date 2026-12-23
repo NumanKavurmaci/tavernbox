@@ -435,7 +435,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       for (const target of c.targets) trip(c, target, 'dex');
-      hazard(c, 'dex', '', 'cold', 'all', true, { causes: 'prone', atStart: true, rough: true });
+      hazard(c, 'dex', '', 'cold', 'all', true, { causes: 'prone', atStart: true, rough: true, veil: 'fog' });
     },
   },
   // A wind that blows whoever fails a Strength save 15 feet down the line, at the casting and at the end of each turn spent in it.
@@ -456,7 +456,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       // Creatures choke at the start of their own turns, not when the cloud appears.
       concentrate(c);
-      hazard(c, 'con', '', 'poison', 'all', true, { causes: 'nausea', atStart: true });
+      hazard(c, 'con', '', 'poison', 'all', true, { causes: 'nausea', atStart: true, veil: 'fog' });
     },
   },
   'bestow-curse': {

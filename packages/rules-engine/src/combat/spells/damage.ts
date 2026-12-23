@@ -506,13 +506,13 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       hazard(c, 'str', '3d6', 'bludgeoning', 'all', true, { causes: 'restrained', grinds: true, rough: true });
     },
   },
-  // Cold of the void at the start of a turn in it, and acid on a failed Dexterity save at the end. Its darkness comes with stage 5.
+  // Cold of the void at the start of a turn in it, and acid on a failed Dexterity save at the end, in a Darkness no light gets into.
   'hunger-of-hadar': {
     time: 'action',
     target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
     cast(c) {
       concentrate(c);
-      hazard(c, 'dex', dice(2 + c.up, 6), 'acid', 'all', true, { chill: { dice: dice(2 + c.up, 6), type: transmuted(c, 'cold') }, rough: true });
+      hazard(c, 'dex', dice(2 + c.up, 6), 'acid', 'all', true, { chill: { dice: dice(2 + c.up, 6), type: transmuted(c, 'cold') }, rough: true, veil: 'darkness' });
     },
   },
   // A guardian that burns the enemies who come within 10 feet of it or start a turn there, until it has dealt 60 damage.

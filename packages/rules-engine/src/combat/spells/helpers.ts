@@ -4,10 +4,10 @@ import type { KnownSpell } from '../../character.ts';
 import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
-import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
 import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells } from '../space.ts';
-import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard } from '../types.ts';
+import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** For whom a spell does something when no fight is on (see `SpellMechanics.outside`). */
@@ -264,6 +264,21 @@ export function hazard(
       ...more,
     },
   ];
+}
+
+/** Fog, the Darkness of a spell or Silence on the squares the spell was aimed at, and nothing else (`Hazard.veil`). */
+export const veil = (c: CastContext, kind: Veil): void => hazard(c, 'con', '', 'force', 'all', true, { veil: kind });
+
+/**
+ * The spell's light: in the hand of `bearer`, or where the spell was aimed.
+ * The light of an earlier casting of the same spell by the same caster goes
+ * out. Outside a fight nobody asks where light falls.
+ */
+export function shine(c: CastContext, glow: Pick<LightSource, 'bright' | 'dim'>, bearer?: Combatant): void {
+  const enc = c.ctx.enc;
+  quench(enc, (light) => light.casterId === c.caster.id && light.source === c.spell.index);
+  if (!bearer && !c.at) return;
+  enc.lights = [...(enc.lights ?? []), { source: c.spell.index, name: c.spell.name, ...glow, ...(bearer ? { carriedBy: bearer.id } : { at: c.at! }), casterId: c.caster.id, castLevel: c.castLevel }];
 }
 
 /**

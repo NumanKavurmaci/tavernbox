@@ -52,7 +52,7 @@ import { canHideAt, inShadow, isHidden, sought } from './sight.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
 import { ILL_OMEN_COST, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, orderedWeapon, wrestleDc } from './commands.ts';
-import { itemFits, itemRolls, itemTargets, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
+import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea } from './monsters.ts';
 import { LEAPS, SPELLS, areaReach, inSightFor, sculpted, spellChoices, metamagicFits, metamagicLimit, storable, targetSpec, type SpellTarget } from './spells/index.ts';
 import {
@@ -173,6 +173,8 @@ export interface ItemOption {
   /** Whom it can be used on, the user among them where that makes sense; send one as `targetId`. Left out when the user simply takes it. */
   targets?: string[];
   maxTargets?: 1;
+  /** A Torch or a Lamp: whether it burns now. Using it lights it or puts it out. */
+  lit?: boolean;
 }
 
 export interface AttackOption {
@@ -429,7 +431,7 @@ export interface StoreOption {
  * has the time for now; every one of them when no fight is on.
  */
 export function storeOptions(enc: Encounter, actor: Combatant, can: (known: KnownSpell) => boolean = () => true): StoreOption[] {
-  const levels = [...new Set((actor.sheet?.spells ?? []).filter((known) => storable(known) && !castingBlocked(actor, known) && can(known)).flatMap((known) => payable(actor, known)))].sort((a, b) => a - b);
+  const levels = [...new Set((actor.sheet?.spells ?? []).filter((known) => storable(known) && !castingBlocked(enc, actor, known) && can(known)).flatMap((known) => payable(actor, known)))].sort((a, b) => a - b);
   if (levels.length === 0) return [];
   return storesInReach(enc, actor).flatMap((entry): StoreOption[] => {
     const fit = levels.filter((level) => level <= entry.room);
@@ -581,7 +583,7 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
     const lent = lentBy(actor, known);
     const mechanics = SPELLS[known.index];
     // What answers a blow or rides on one has no moment outside a fight.
-    if (castingBlocked(actor, known) || (mechanics?.time ?? known.castingTime) === 'reaction' || mechanics?.onHit || mechanics?.weapon) continue;
+    if (castingBlocked(enc, actor, known) || (mechanics?.time ?? known.castingTime) === 'reaction' || mechanics?.onHit || mechanics?.weapon) continue;
     // An item that has nothing left casts nothing.
     if (lent && lent.levels.length === 0) continue;
     const slotLevels = lent ? lent.choice : payable(actor, known);
@@ -827,7 +829,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   const attacks: Array<Omit<AttackOption, 'cost'> & { cost?: AttackCost }> = [];
   // Creatures a carried weapon reaches, for True Strike.
   const armed = new Set<string>();
-  const silenced = castingBlocked(actor) !== undefined;
+  const silenced = castingBlocked(enc, actor) !== undefined;
   // Monsters, and Druids in a Beast form.
   if (actor.attacks) {
     if (canAttack) {
@@ -1049,7 +1051,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   // What a magic item casts is listed apart (`itemSpells`): its charges pay, and nothing of the caster's own changes it.
   const itemSpells: SpellOption[] = [];
   for (const known of [...(actor.sheet?.spells ?? []), ...onceEach(actor.sheet?.gearSpells ?? [])]) {
-    if (castingBlocked(actor, known)) continue;
+    if (castingBlocked(enc, actor, known)) continue;
     const lent = lentBy(actor, known);
     const mechanics = SPELLS[known.index];
     const again = mechanics?.again !== undefined && effect(actor, mechanics.again) !== undefined;
@@ -1495,6 +1497,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         const range = use.aim === 'throw' ? use.feet : targets ? 5 : undefined;
         return [{ item, name: use.name, count, cost: use.cost, ...(targets ? { targets, maxTargets: 1 as const } : {}), ...(range ? { range } : {}), ...(rolls ? { rolls } : {}) }];
       });
+  // The light in the pack, to light or to put out.
+  if (actor.lamp && lampAtHand(enc, actor) && pays[LAMP_COST]) items.push({ item: actor.lamp.item, name: actor.lamp.name, count: 1, cost: LAMP_COST, lit: litLamp(enc, actor) !== undefined });
   const powers = powerOptions(enc, actor, pays);
   const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
 

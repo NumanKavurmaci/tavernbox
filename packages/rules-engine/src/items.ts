@@ -96,3 +96,50 @@ const STANDS_FOR: Record<string, UsableItem> = { 'potions-of-healing': 'potion-o
 
 /** The index an item is carried under. */
 export const itemIndex = (index: string): string => STANDS_FOR[index] ?? index;
+
+/* ------------------------------ lights ------------------------------ */
+
+/** A light a creature carries: Bright Light within `bright` feet of it and Dim Light for `dim` feet beyond. */
+export interface Glow {
+  name: string;
+  bright: number;
+  dim: number;
+}
+
+/** A light source in a character's pack: `item` is what the pack holds it as. */
+export interface Lamp extends Glow {
+  item: string;
+}
+
+const TORCH: Glow = { name: 'Torch', bright: 20, dim: 20 };
+const LAMP: Glow = { name: 'Lamp', bright: 15, dim: 30 };
+const HOODED_LANTERN: Glow = { name: 'Hooded Lantern', bright: 30, dim: 30 };
+/** Its light is a Cone; whoever carries it turns it where it is needed, so it counts all around. */
+const BULLSEYE_LANTERN: Glow = { name: 'Bullseye Lantern', bright: 60, dim: 60 };
+
+/**
+ * What sheds light when it is lit, and how far. A pack stands for the best
+ * light packed in it. Nothing burns down: a fight is over long before a Torch
+ * is, and nobody counts the Oil of a Lamp.
+ */
+export const LIGHT_SOURCES: Readonly<Record<string, Glow>> = {
+  candle: { name: 'Candle', bright: 5, dim: 5 },
+  torch: TORCH,
+  lamp: LAMP,
+  'lantern-hooded': HOODED_LANTERN,
+  'lantern-bullseye': BULLSEYE_LANTERN,
+  'burglars-pack': HOODED_LANTERN,
+  'diplomat-pack': LAMP,
+  'dungeoneer-pack': TORCH,
+  'entertainers-pack': BULLSEYE_LANTERN,
+  'explorers-pack': TORCH,
+  'priests-pack': LAMP,
+  'scholars-pack': LAMP,
+};
+
+/** The light among these things that reaches farthest. */
+export function bestLight(items: readonly string[]): Lamp | undefined {
+  return items
+    .flatMap((item): Lamp[] => (LIGHT_SOURCES[item] ? [{ item, ...LIGHT_SOURCES[item]! }] : []))
+    .sort((a, b) => b.bright + b.dim - (a.bright + a.dim) || b.bright - a.bright)[0];
+}

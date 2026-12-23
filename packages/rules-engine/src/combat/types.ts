@@ -3,8 +3,9 @@ import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell, Last
 import type { ManeuverId, MetamagicId } from '../classes.ts';
 import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Senses, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
 import type { RollMode } from '../d20.ts';
+import type { Lamp } from '../items.ts';
 import type { Modifiers } from '../modifiers.ts';
-import type { Board, Cell, Cover } from './grid.ts';
+import type { Board, Cell, Cover, Point } from './grid.ts';
 
 /**
  * Combat state. An encounter is plain JSON: it can be stored, sent to a
@@ -229,6 +230,11 @@ export const EFFECT_IDS = [
   'displacement-down',
   /** Boots of Speed, clicked: Speed doubled, and Opportunity Attacks against the wearer have Disadvantage. */
   'boots-of-speed',
+  // Spells that sharpen the eye (`sight.ts`) and one that muffles the step.
+  'darkvision',
+  'see-invisibility',
+  'true-seeing',
+  'pass-without-trace',
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
 
@@ -484,6 +490,8 @@ export interface Combatant {
   shapes?: Shape[];
   /** Its special senses and how far each reaches, in feet (`sight.ts`). */
   senses?: Senses;
+  /** The best light a character has in the pack: what it can light and put out in a fight (`LIGHT_SOURCES`). */
+  lamp?: Lamp;
 
   // Monsters
   attacks?: MonsterAttack[];
@@ -582,6 +590,34 @@ export interface Hazard {
   atStart?: boolean;
   /** Lasts until this moment without Concentration (Grease). */
   until?: Expiry;
+  /**
+   * What its squares do to the senses, whatever else it does (`sight.ts`):
+   * 'fog' is a Heavily Obscured place no eye gets through, 'darkness' the
+   * Darkness of a spell, which Darkvision and plain light do nothing about,
+   * and in 'silence' nothing sounds: no spell is spoken there, and Thunder
+   * damage does not reach in. One that does nothing else has neither dice nor
+   * `causes`, and leaves whoever stands in it alone.
+   */
+  veil?: Veil;
+}
+
+export const VEILS = ['fog', 'darkness', 'silence'] as const;
+export type Veil = (typeof VEILS)[number];
+
+/** A light in a place that is dim or dark: Bright Light within `bright` feet of it, and Dim Light for `dim` feet beyond. */
+export interface LightSource {
+  /** The spell's index, or the item's. */
+  source: string;
+  name: string;
+  bright: number;
+  dim: number;
+  /** The creature that carries it: the light is where that one stands. */
+  carriedBy?: string;
+  /** The point it was set down at, when nobody carries it. */
+  at?: Point;
+  /** A spell's light: who cast it, and the slot level it was cast at (see `SpellOrigin`). It ends with that caster's Concentration on the spell, where the spell asks for one. */
+  casterId?: string;
+  castLevel?: number;
 }
 
 /** An area that stays on the battle map, as the screen draws it: a hazard on its squares, or an emanation around its creature where that stands now. */
@@ -598,6 +634,8 @@ export interface LastingArea {
   damageType?: DamageType;
   /** A wall a spell raised on these squares, and of what kind (`Barrier`). */
   wall?: Barrier['kind'];
+  /** What the area does to the senses (`Hazard.veil`). */
+  veil?: Veil;
 }
 
 export interface Encounter {
@@ -621,6 +659,8 @@ export interface Encounter {
   noHiding?: true;
   /** The light of the place where it is not Bright Light (`sight.ts`). */
   light?: Exclude<Light, 'bright'>;
+  /** The lights that burn in it: what its creatures carry lit, and what spells set down (`lightAt`). The list is replaced, never changed in place. */
+  lights?: LightSource[];
   /** The table plays without the high ground rule: standing above or below a target does nothing to a ranged attack. */
   levelGround?: true;
   round: number;
@@ -1085,7 +1125,7 @@ export type CombatEvent =
     }
   /** An item was used. `detail` is what the item itself decided: the damage type of a Potion of Resistance. */
   /** `narrative`: outside a fight, where the engine keeps nothing of what the item did (wings, a hood pulled up): the Game Master tells what comes of it. */
-  | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string; narrative?: true }
+  | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string; narrative?: true; /** A Torch or a Lamp: it was lit, or put out. */ lit?: boolean }
   /** The Help action. `success` is the Wisdom (Medicine) check of 'stabilize', whose event comes just before. */
   | { type: 'help'; combatantId: string; targetId: string; how: HelpKind; success?: boolean }
   | { type: 'concentration'; combatantId: string; spell: string; kept: boolean }

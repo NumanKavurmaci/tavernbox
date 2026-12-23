@@ -1,7 +1,7 @@
 import { abilityModifier } from '../abilities.ts';
 import type { ConditionId, Sense } from '../content.ts';
-import { coverOf, distanceFeet, elsewhere } from './space.ts';
-import { INCAPACITATING, type Combatant, type EffectId, type Encounter, type Light } from './types.ts';
+import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, veilsOn } from './space.ts';
+import { INCAPACITATING, type Combatant, type EffectId, type Encounter, type Hazard, type Light } from './types.ts';
 
 /**
  * Who sees whom, and where there is shadow. Every rule that asks "can A see
@@ -12,9 +12,14 @@ import { INCAPACITATING, type Combatant, type EffectId, type Encounter, type Lig
  * As it stands: a creature is out of sight when it is Invisible (one that
  * hides has the same condition, for its enemies) or Heavily Obscured, and
  * nothing outlines it.
- * A place has one light (`Encounter.light`): Darkness obscures heavily, Dim
- * Light lightly, and Darkvision makes each one step better as far as it
- * reaches. Blindsight and Truesight make out whatever is within their reach.
+ * A place has one light (`Encounter.light`), and where that is not Bright
+ * Light the lights that burn in it (`Encounter.lights`) push it back as far
+ * as they shine. Darkness obscures heavily, Dim Light lightly, and Darkvision
+ * makes each one step better as far as it reaches. Fog and the Darkness of a
+ * spell (`Hazard.veil`) hide whoever stands in them, and hide everything from
+ * whoever stands in them: the light of the place and Darkvision do nothing
+ * about either. Blindsight makes out whatever is within its reach; Truesight
+ * does the same for all but fog.
  * A Blinded viewer sees nothing, and nobody sees through Total Cover. A
  * creature hides where no enemy has it in plain sight (`canHideAt`), and stays
  * hidden until it gives itself away, is found, or stands in plain sight.
@@ -26,29 +31,69 @@ const under = (c: Combatant, id: EffectId): boolean => c.effects.some((state) =>
 /** Faerie Fire, or a light fixed on the creature, shows where it is whether it is Invisible or not. */
 const outlined = (c: Combatant): boolean => under(c, 'faerie-fire') || under(c, 'lit');
 
-/** Invisible to this viewer. A creature that hides, hides from its enemies: its own side knows where it went. */
-const unseenBy = (viewer: Combatant, target: Combatant): boolean =>
-  target.conditions.some((state) => state.id === 'invisible' && !(state.source === 'hidden' && viewer.side === target.side));
+/** The senses a spell lends for as long as its effect lasts: Darkvision, True Seeing. */
+const LENT_SENSES: Partial<Record<EffectId, Partial<Record<Sense, number>>>> = {
+  darkvision: { darkvision: 150 },
+  'true-seeing': { truesight: 120 },
+};
 
-/** The light where a creature stands. */
-export const lightAt = (enc: Encounter, _c: Combatant): Light => enc.light ?? 'bright';
+/** How far one of the creature's special senses reaches, in feet: its own, or what a spell lends it. */
+export const senseFeet = (c: Combatant, sense: Sense): number =>
+  Math.max(c.senses?.[sense] ?? 0, ...c.effects.map((state) => LENT_SENSES[state.id]?.[sense] ?? 0));
 
 /** One of the viewer's special senses reaches the target. */
 const reaches = (enc: Encounter, viewer: Combatant, target: Combatant, sense: Sense): boolean => {
-  const feet = viewer.senses?.[sense];
-  return feet !== undefined && distanceFeet(enc, viewer, target) <= feet;
+  const feet = senseFeet(viewer, sense);
+  return feet > 0 && distanceFeet(enc, viewer, target) <= feet;
 };
 
-/** Blindsight and Truesight make out what is within their reach, Invisible or in the dark. */
-const perceives = (enc: Encounter, viewer: Combatant, target: Combatant): boolean => reaches(enc, viewer, target, 'blindsight') || reaches(enc, viewer, target, 'truesight');
+/** Made Invisible by a spell or a potion, and not for this viewer: See Invisibility and Truesight see such a creature as if it were not. */
+const invisibleTo = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
+  target.conditions.some((state) => state.id === 'invisible' && state.source !== 'hidden') && !under(viewer, 'see-invisibility') && !reaches(enc, viewer, target, 'truesight');
+
+/** Hiding from this viewer. A creature that hides, hides from its enemies: its own side knows where it went. */
+const hidingFrom = (viewer: Combatant, target: Combatant): boolean => viewer.side !== target.side && isHidden(target);
+
+/**
+ * The light where a creature stands: that of the place, or better where a
+ * light that burns in the fight reaches it.
+ */
+export function lightAt(enc: Encounter, c: Combatant): Light {
+  let light: Light = enc.light ?? 'bright';
+  if (light === 'bright') return light;
+  for (const source of enc.lights ?? []) {
+    const feet = lightFeet(enc, c, source);
+    if (source.bright > 0 && feet <= source.bright) return 'bright';
+    if (feet <= source.bright + source.dim) light = 'dim';
+  }
+  return light;
+}
+
+/** This viewer sees in the Darkness a spell made: with Truesight, or because the Darkness is its own Shadow Arts. */
+const seesIn = (enc: Encounter, viewer: Combatant, target: Combatant, darkness: Hazard): boolean =>
+  reaches(enc, viewer, target, 'truesight') || (darkness.casterId === viewer.id && viewer.sheet?.features.includes('shadow-arts') === true);
+
+/**
+ * The fog or the spell-made Darkness that lies between two creatures: either
+ * of them stands in it. No light and no Darkvision gets through.
+ */
+function veilBetween(enc: Encounter, viewer: Combatant, target: Combatant): 'fog' | 'darkness' | undefined {
+  for (const hazard of enc.hazards ?? []) {
+    if ((hazard.veil !== 'fog' && hazard.veil !== 'darkness') || !(inHazard(target, hazard) || inHazard(viewer, hazard))) continue;
+    if (hazard.veil === 'fog' || !seesIn(enc, viewer, target, hazard)) return hazard.veil;
+  }
+  return undefined;
+}
 
 export type Obscurity = 'none' | 'lightly' | 'heavily';
 const OBSCURED: Record<Light, Obscurity> = { bright: 'none', dim: 'lightly', dark: 'heavily' };
 /** What Darkvision makes of the light within its reach: Darkness as Dim Light, Dim Light as Bright Light. */
 const BY_DARKVISION: Record<Light, Light> = { bright: 'bright', dim: 'bright', dark: 'dim' };
 
-/** How hard the place where the target stands is to see into, for this viewer. */
+/** How hard the place where the target stands is to see into, for this viewer's eyes. Blindsight is not asked here. */
 export function obscuredAt(enc: Encounter, viewer: Combatant, target: Combatant): Obscurity {
+  if (veilBetween(enc, viewer, target)) return 'heavily';
+  if (reaches(enc, viewer, target, 'truesight')) return 'none';
   const light = lightAt(enc, target);
   return OBSCURED[reaches(enc, viewer, target, 'darkvision') ? BY_DARKVISION[light] : light];
 }
@@ -60,8 +105,11 @@ export function obscuredAt(enc: Encounter, viewer: Combatant, target: Combatant)
  * target; a viewer's own blindness is the Blinded condition's rule.
  */
 export function concealedFrom(enc: Encounter, viewer: Combatant, target: Combatant): boolean {
-  if (outlined(target) || perceives(enc, viewer, target)) return false;
-  return unseenBy(viewer, target) || obscuredAt(enc, viewer, target) === 'heavily';
+  if (reaches(enc, viewer, target, 'blindsight')) return false;
+  // What outlines a creature shows through neither fog nor a spell's Darkness.
+  const murk = obscuredAt(enc, viewer, target) === 'heavily';
+  if (outlined(target)) return murk && veilBetween(enc, viewer, target) !== undefined;
+  return murk || hidingFrom(viewer, target) || invisibleTo(enc, viewer, target);
 }
 
 /** Whether the viewer sees the target: "a creature you can see". */
@@ -112,10 +160,11 @@ export const sought = (enc: Encounter, c: Combatant): Combatant[] => Object.valu
 function inPlainSight(enc: Encounter, viewer: Combatant, c: Combatant): boolean {
   const cover = coverOf(enc, viewer, c, 'sight');
   if (cover === 'total') return false;
-  if (perceives(enc, viewer, c) || reaches(enc, viewer, c, 'tremorsense')) return true;
+  if (reaches(enc, viewer, c, 'blindsight') || reaches(enc, viewer, c, 'tremorsense')) return true;
   if (cover === 'three-quarters' || has(viewer, 'blinded')) return false;
-  if (outlined(c)) return true;
-  return !c.conditions.some((state) => state.id === 'invisible' && state.source !== 'hidden') && obscuredAt(enc, viewer, c) !== 'heavily';
+  const murk = obscuredAt(enc, viewer, c) === 'heavily';
+  if (outlined(c)) return !(murk && veilBetween(enc, viewer, c) !== undefined);
+  return !murk && !invisibleTo(enc, viewer, c);
 }
 
 /**
@@ -129,7 +178,7 @@ export function passivePerception(enc: Encounter, viewer: Combatant, target: Com
 }
 
 /** The viewer has to peer into a Lightly Obscured place to make the target out, and no sense of its own spares it that. */
-export const dimTo = (enc: Encounter, viewer: Combatant, target: Combatant): boolean => !perceives(enc, viewer, target) && obscuredAt(enc, viewer, target) === 'lightly';
+export const dimTo = (enc: Encounter, viewer: Combatant, target: Combatant): boolean => !reaches(enc, viewer, target, 'blindsight') && obscuredAt(enc, viewer, target) === 'lightly';
 
 /**
  * The creature can try to hide where it stands: Heavily Obscured, or behind
@@ -146,11 +195,19 @@ export function canHideAt(enc: Encounter, c: Combatant): boolean {
 /** The enemy whose Passive Perception a Stealth total does not reach: it has noticed the creature that tried to hide. */
 export const noticedBy = (enc: Encounter, c: Combatant, stealth: number): Combatant | undefined => watchers(enc, c).find((foe) => passivePerception(enc, foe, c) > stealth);
 
+/** What Pass without Trace adds to a Dexterity (Stealth) check. */
+export const PASS_WITHOUT_TRACE = 10;
+const TRACELESS_FEET = 30;
+
+/** The creature is within 30 feet of a friend who holds Pass without Trace, or holds it itself. */
+export const veiledSteps = (enc: Encounter, c: Combatant): boolean =>
+  Object.values(enc.combatants).some((friend) => friend.side === c.side && !friend.dead && !elsewhere(friend) && under(friend, 'pass-without-trace') && distanceFeet(enc, friend, c) <= TRACELESS_FEET);
+
 /**
  * The creature stands in Dim Light or Darkness: where there is cover to hide
- * behind there is shadow too, the Darkness a creature holds up is around it,
- * and between fights nobody asks.
+ * behind there is shadow too, the Darkness of a spell is as good as any, and
+ * between fights nobody asks.
  */
 export function inShadow(enc: Encounter, c: Combatant): boolean {
-  return enc.mode !== 'combat' || enc.canHide || lightAt(enc, c) !== 'bright' || c.concentration === 'darkness';
+  return enc.mode !== 'combat' || enc.canHide || lightAt(enc, c) !== 'bright' || veilsOn(enc, c, 'darkness').length > 0;
 }

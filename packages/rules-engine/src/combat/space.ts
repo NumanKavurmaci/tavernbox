@@ -23,7 +23,7 @@ import {
   type Point,
   type Step,
 } from './grid.ts';
-import { INCAPACITATING, type Aim, type Barrier, type Combatant, type Encounter, type Hazard } from './types.ts';
+import { INCAPACITATING, type Aim, type Barrier, type Combatant, type Encounter, type Hazard, type LightSource, type Veil } from './types.ts';
 import { traitOf } from '../modifiers.ts';
 import { modsOf } from './bonuses.ts';
 
@@ -223,6 +223,36 @@ export const inEmanation = (enc: Encounter, from: Combatant, c: Combatant, feet:
 /** Whether a creature is in a lasting area: on one of its squares, or in its region when the area has no shape. */
 export const inHazard = (c: Combatant, hazard: Hazard): boolean => standsOn(c, hazard.cells);
 
+/** The lasting areas of this kind of veil that lie over where a creature stands. */
+export const veilsOn = (enc: Encounter, c: Combatant, veil: Veil): Hazard[] => (enc.hazards ?? []).filter((hazard) => hazard.veil === veil && inHazard(c, hazard));
+
+/** Nothing sounds where the creature stands (Silence). */
+export const inSilence = (enc: Encounter, c: Combatant): boolean => veilsOn(enc, c, 'silence').length > 0;
+
+/**
+ * Where a light is: on its bearer's square, or where it was set down. Nowhere
+ * while its bearer is out of the world.
+ */
+export function lightPlace(enc: Encounter, light: LightSource): Point | undefined {
+  if (light.carriedBy === undefined) return light.at;
+  const bearer = enc.combatants[light.carriedBy];
+  return bearer && !elsewhere(bearer) ? bearer.at : undefined;
+}
+
+/** The light shines on one of these squares. */
+export function shinesOn(enc: Encounter, light: LightSource, cells: readonly Cell[]): boolean {
+  const from = lightPlace(enc, light);
+  return from !== undefined && mapOf(enc) !== undefined && cells.some((cell) => feetToPoint(mapOf(enc)!, cell, 1, from, light.bright + light.dim) <= light.bright + light.dim);
+}
+
+/** How far the creature is from a light, in feet; Infinity when a wall stands between them or the light is nowhere. */
+export function lightFeet(enc: Encounter, c: Combatant, light: LightSource): number {
+  const from = lightPlace(enc, light);
+  if (!from || !c.at || !mapOf(enc)) return Infinity;
+  if (light.carriedBy === c.id) return 0;
+  return coverFrom(enc, from, c) === 'total' ? Infinity : pointFeet(enc, c, from);
+}
+
 /** Everyone who stands on one of these squares, the dead and the banished left out. */
 export const standingOn = (enc: Encounter, cells: readonly Cell[]): Combatant[] =>
   Object.values(enc.combatants).filter((c) => present(c) && isIn(cells, c.at!, side(c)));
@@ -333,12 +363,14 @@ function passageBy(mover: Combatant, other: Combatant): Passage {
   return helpless(other) || sizes >= 2 ? 'slow' : 'stop';
 }
 
+/** The lasting area does something to whoever stands in it: damage, or what a failed save brings. Fog, darkness and silence alone do not. */
+export const acts = (hazard: Hazard): boolean => hazard.dice !== '' || hazard.causes !== undefined;
+
 /** The squares of the lasting areas that would act on a creature that walks into them: a Wall of Fire, a Web that is not its own side's to pass. */
 const perils = (enc: Encounter, mover: Combatant): Cell[] =>
   (enc.hazards ?? []).flatMap((hazard) => {
     const caster = enc.combatants[hazard.casterId];
-    const acts = caster !== undefined && (hazard.who === 'all' || caster.side !== mover.side) && (hazard.dice !== '' || hazard.causes !== undefined);
-    return acts ? (hazard.cells ?? []) : [];
+    return caster !== undefined && (hazard.who === 'all' || caster.side !== mover.side) && acts(hazard) ? (hazard.cells ?? []) : [];
   });
 
 /**

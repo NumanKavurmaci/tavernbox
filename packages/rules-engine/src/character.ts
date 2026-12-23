@@ -291,6 +291,8 @@ export interface KnownSpell {
   components?: SpellCost;
   /** The spell deals damage (see `dealsDamage`): Sanctuary keeps it from the creature it wards. */
   harms?: true;
+  /** It has no Verbal component, or comes from an item: it can be cast where nothing sounds (Silence). */
+  unspoken?: true;
   /** Resource that allows one casting without a spell slot. */
   freeCast?: string;
   /** The casting `freeCast` pays for needs no Concentration and lasts a minute (War God's Blessing). */
@@ -680,6 +682,7 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
     ...(rolls.length > 0 ? { rolls } : {}),
     ...(components ? { components } : {}),
     ...(dealsDamage(info) ? { harms: true as const } : {}),
+    ...(source === 'item' || (info?.components && !info.components.includes('V')) ? { unspoken: true as const } : {}),
   };
 }
 
@@ -1706,7 +1709,9 @@ export type LongEffect =
   /** A Bardic Inspiration die of `die` sides, kept for the next failed roll. */
   | { id: 'inspired'; die: number }
   /** Antitoxin: Advantage on saving throws against the Poisoned condition, until the next rest. */
-  | { id: 'antitoxin' };
+  | { id: 'antitoxin' }
+  /** The Darkvision spell: eight hours of seeing in the dark, 150 feet far (`sight.ts`). */
+  | { id: 'darkvision' };
 
 /**
  * How long a condition stays on a character between fights. The game keeps no

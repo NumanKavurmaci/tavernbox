@@ -674,6 +674,11 @@ const VARIANTS = {
   'kaan-undoer': { base: 'kaan', prepared: [[5, 'counterspell'], [5, 'dispel-magic'], [5, 'gaseous-form'], [7, 'polymorph'], [9, 'wall-of-stone'], [11, 'globe-of-invulnerability']] },
   'zehra-undoer': { base: 'zehra', prepared: [[5, 'counterspell'], [5, 'dispel-magic'], [5, 'gaseous-form']] },
   'yaren-undoer': { base: 'yaren', prepared: [[5, 'dispel-magic'], [5, 'wind-wall'], [7, 'polymorph'], [9, 'wall-of-stone']] },
+  // Stage 5: lights, and what hides a place from the eye and the ear.
+  'tavi-lamplighter': { base: 'tavi', prepared: [[1, 'fog-cloud'], [3, 'darkness'], [3, 'darkvision'], [3, 'see-invisibility']], cantrips: ['light', 'dancing-lights'] },
+  'maren-dawn': { base: 'maren', prepared: [[3, 'silence'], [5, 'daylight'], [11, 'true-seeing']], cantrips: ['light'] },
+  'yaren-mist': { base: 'yaren', prepared: [[1, 'fog-cloud'], [3, 'pass-without-trace'], [3, 'darkvision'], [5, 'daylight']] },
+  'zehra-dusk': { base: 'zehra', prepared: [[3, 'darkness']] },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {

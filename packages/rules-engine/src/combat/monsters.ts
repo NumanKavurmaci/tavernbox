@@ -33,6 +33,7 @@ import {
   mayHarm,
   present,
   type Ctx,
+  castingBlocked,
 } from './core.ts';
 import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, inGrip, neighbours, placeOf, rangeFeet, within } from './space.ts';
 import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
@@ -308,6 +309,8 @@ export function runSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ta
 
 /** Spells a monster casts on a wounded friend instead of at an enemy. */
 const MENDING: readonly string[] = ['cure-wounds', 'healing-word', 'mass-cure-wounds', 'mass-healing-word', 'heal'];
+/** Spells that do nothing but shed light: a monster has better things to do with its turn. */
+const LIGHTS: readonly string[] = ['dancing-lights', 'daylight'];
 
 /** One of a monster's spells, aimed. */
 export interface SpellPlan {
@@ -330,7 +333,7 @@ export interface SpellPlan {
  */
 export function spellPlan(enc: Encounter, actor: Combatant, entry: MonsterSpell): SpellPlan | undefined {
   const mechanics = SPELLS[entry.spell.index];
-  if (!mechanics || entry.time === 'reaction' || mechanics.weapon || mechanics.onHit || mechanics.leap || !innateReady(actor, entry)) return undefined;
+  if (!mechanics || entry.time === 'reaction' || mechanics.weapon || mechanics.onHit || mechanics.leap || !innateReady(actor, entry) || LIGHTS.includes(entry.spell.index) || castingBlocked(enc, actor, entry.spell)) return undefined;
   // A Legendary Action stands in for the casting time.
   const own = entry.time === 'legendary' ? 'action' : entry.time;
   // A spell already at work has an action of its own: a Spiritual Weapon strikes again.

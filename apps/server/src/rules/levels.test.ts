@@ -805,7 +805,9 @@ describe('whole fights at higher levels', () => {
   const STRUCK: readonly HeroId[] = ['aldric-smiter', 'nira-volley', 'zehra-frost', 'tavi-static'];
   // The party that undoes spells, changes forms and raises walls, of wave 3.
   const UNDOING: readonly HeroId[] = ['tavi-undoer', 'kaan-undoer', 'zehra-undoer', 'yaren-undoer'];
-  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING];
+  // The party of stage 5: lights, fog, the Darkness of a spell and Silence.
+  const VEILED: readonly HeroId[] = ['tavi-lamplighter', 'maren-dawn', 'yaren-mist', 'zehra-dusk'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING, VEILED];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>
@@ -839,7 +841,7 @@ describe('whole fights at higher levels', () => {
 
   it('plays to the end in Dim Light and in Darkness, where half the party sees nothing', () => {
     for (const light of ['dim', 'dark'] as const) {
-      for (const members of [PARTIES[0]!, PARTIES[1]!, UNDOING]) {
+      for (const members of [PARTIES[0]!, PARTIES[1]!, UNDOING, VEILED]) {
         for (const [level, enemies] of LINEUPS) {
           const { encounter, refused } = runFight(7 * 31 + level, level, enemies, members, light);
           endedWell(`${members.join(', ')} at level ${level}, in ${light} light`, encounter, refused);

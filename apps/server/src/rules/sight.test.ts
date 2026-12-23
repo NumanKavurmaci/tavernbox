@@ -58,7 +58,7 @@ describe('sight', () => {
     const dim = arena([lira(), ogre()], { canHide: true });
     const actor = who(open, 'lira');
     expect([canHideAt(open, actor), canHideAt(dim, actor)]).toEqual([false, true]);
-    expect([inShadow(open, actor), inShadow(dim, actor), inShadow(open, { ...actor, concentration: 'darkness' })]).toEqual([false, true, true]);
+    expect([inShadow(open, actor), inShadow(dim, actor)]).toEqual([false, true]);
     expect(inShadow({ ...open, mode: 'free' }, actor), 'between fights nobody asks').toBe(true);
     expect([isHidden(invisible(actor)), isHidden({ ...actor, conditions: [{ id: 'invisible', source: 'hidden' }] })]).toEqual([false, true]);
     expect(() => act(turnOf(open, 'lira'), { type: 'action', actorId: 'lira', action: 'hide' })).toThrow(/in plain sight of an enemy/);

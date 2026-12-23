@@ -542,6 +542,8 @@ export interface SpellInfo {
   healing?: Record<number, string>;
   /** The Material component as the rules word it, when the spell has one: "a diamond worth 300+ GP, which the spell consumes". */
   material?: string;
+  /** Its components: Verbal, Somatic, Material. Where the data does not say, the spell is taken to be spoken. */
+  components?: readonly ('V' | 'S' | 'M')[];
 }
 
 /**

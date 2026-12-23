@@ -129,7 +129,7 @@ import {
 import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
-import { applyItem, itemFits, itemTargets, keepSpell, powersOf, storesInReach, takeStored, usePower, type StoreInReach } from './items.ts';
+import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeStored, usePower, type StoreInReach } from './items.ts';
 import type { Cell, Step } from './grid.ts';
 import { squareOf, type Leap } from './areas.ts';
 import {
@@ -168,8 +168,9 @@ import {
   untangle,
   weaponReach,
   within,
+  acts,
 } from './space.ts';
-import { HIDE_DC, canHideAt, dimTo, inShadow, isHidden, noticedBy, sees, sought, stealthOf } from './sight.ts';
+import { HIDE_DC, PASS_WITHOUT_TRACE, canHideAt, dimTo, inShadow, isHidden, noticedBy, sees, sought, stealthOf, veiledSteps } from './sight.ts';
 import {
   JOINING_METAMAGIC,
   METAMAGIC_ON_USE,
@@ -452,7 +453,7 @@ function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: Weap
   const known = actor.sheet?.spells.find((spell) => spell.index === wanted.spell);
   const mechanics = known ? SPELLS[known.index] : undefined;
   if (!known || !mechanics?.onHit) throw new RuleError('unknown-spell', `${actor.name} has no spell "${wanted.spell}" that is cast on a hit`);
-  const silenced = castingBlocked(actor);
+  const silenced = castingBlocked(ctx.enc, actor, known);
   if (silenced) throw silenced;
   const { melee: close, ranged } = mechanics.onHit;
   if (close ? !melee : ranged ? !weapon?.ranged : !weapon) {
@@ -1716,6 +1717,12 @@ function useItem(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type:
     usePower(ctx, actor, power, cmd.targets ?? (cmd.targetId ? [cmd.targetId] : []), { ...(cmd.at ? { at: cmd.at } : {}), ...(cmd.toward ? { toward: cmd.toward } : {}) });
     return;
   }
+  // A Torch or a Lamp: lit, or put out.
+  if (actor.lamp?.item === cmd.item && lampAtHand(ctx.enc, actor)) {
+    spendItemCost(ctx, actor, LAMP_COST);
+    ctx.events.push({ type: 'item', combatantId: actor.id, item: cmd.item, name: actor.lamp.name, targets: [], lit: toggleLamp(ctx.enc, actor) });
+    return;
+  }
   const use = itemUse(cmd.item);
   if (!use) throw new RuleError('unknown-item', `"${cmd.item}" is not something to use in a fight`);
   const left = actor.items?.[cmd.item] ?? 0;
@@ -1766,7 +1773,7 @@ export function lastingAreas(enc: Encounter): LastingArea[] {
   const hazards = (enc.hazards ?? []).flatMap((hazard): LastingArea[] => {
     const caster = enc.combatants[hazard.casterId];
     if (!caster || hazard.cells.length === 0) return [];
-    return [{ source: hazard.spell, name: hazard.name, ...from(caster), cells: hazard.cells, who: hazard.who, ...(hazard.dice ? { damageType: hazard.type } : {}) }];
+    return [{ source: hazard.spell, name: hazard.name, ...from(caster), cells: hazard.cells, who: hazard.who, ...(hazard.dice ? { damageType: hazard.type } : {}), ...(hazard.veil ? { veil: hazard.veil } : {}) }];
   });
   const auras = all(enc).filter((c) => isActive(c) && c.at && present(c)).flatMap((c): LastingArea[] => [
     ...EMANATIONS.filter((aura) => effect(c, aura.id)).map((aura) => ({ source: aura.id, name: aura.name, ...from(c), cells: around(c, aura.feet), who: 'enemies' as const, damageType: aura.type })),
@@ -1835,7 +1842,7 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
   if (!isActive(c) || !present(c)) return;
   const harms = (hazard: Hazard): Combatant | undefined => {
     const caster = ctx.enc.combatants[hazard.casterId];
-    return caster && inHazard(c, hazard) && !c.dead && (hazard.who === 'all' || hostile(caster, c)) && !shielded(ctx.enc, caster, c, hazard.castLevel) ? caster : undefined;
+    return caster && acts(hazard) && inHazard(c, hazard) && !c.dead && (hazard.who === 'all' || hostile(caster, c)) && !shielded(ctx.enc, caster, c, hazard.castLevel) ? caster : undefined;
   };
   /** Damage of a hazard that asks for no save. */
   const hurt = (hazard: Hazard, caster: Combatant, dice: string, type: DamageType): void => {
@@ -2246,7 +2253,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const mechanics = SPELLS[known.index];
   // Divine Intervention asks for no Material components.
   const priced = divine ? undefined : known.components;
-  const silenced = castingBlocked(actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}) });
+  // Subtle Spell casts without the words; whether the Sorcerer can pay for it is checked with the rest of the Metamagic.
+  const unspoken = known.unspoken || cmd.metamagic?.includes('subtle-spell');
+  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}) });
   if (silenced) throw silenced;
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
@@ -2763,7 +2772,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'wild-companion': {
       // Find Familiar from a use of Wild Shape; what the familiar does is for the GM to say.
       need(hasFeature(actor, 'wild-companion'));
-      const blocked = castingBlocked(actor);
+      const blocked = castingBlocked(ctx.enc, actor);
       if (blocked) throw blocked;
       spendAction(ctx, actor);
       spendResource(actor, 'wild-shape', 'Wild Shape');
@@ -3212,7 +3221,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       need(hasFeature(actor, 'mantle-of-majesty'));
       const known = sheet.spells.find((spell) => spell.index === 'command');
       const mechanics = SPELLS['command'];
-      const silenced = castingBlocked(actor);
+      const silenced = castingBlocked(ctx.enc, actor);
       if (silenced) throw silenced;
       if (!known || !mechanics) throw new RuleError('unknown-spell', `${actor.name} does not have Command prepared`);
       const words = spellChoices(mechanics, actor);
@@ -3959,6 +3968,8 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
         // Primal Knowledge: a raging Barbarian can sneak on Strength.
         if (raging(actor) && hasFeature(actor, 'primal-knowledge')) modifier = Math.max(modifier, modifier - mod(actor, 'dex') + mod(actor, 'str'));
         const proficient = actor.sheet?.skillProficiencies.includes('stealth') ?? false;
+        // Pass without Trace: +10 to the check within 30 feet of whoever holds the spell.
+        if (veiledSteps(enc, actor)) modifier += PASS_WITHOUT_TRACE;
         const { success, total } = checkRoll(ctx, actor, { name: 'stealth', modifier, dc: HIDE_DC, reason: 'Hide', proficient });
         // The total is what a search has to reach; an enemy whose Passive Perception is above it has noticed already.
         const keen = success ? noticedBy(enc, actor, total) : undefined;

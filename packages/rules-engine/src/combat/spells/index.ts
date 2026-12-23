@@ -12,6 +12,7 @@ import { WARD_SPELLS } from './wards.ts';
 import { HEALING_SPELLS } from './healing.ts';
 import { SUMMON_SPELLS } from './summons.ts';
 import { UTILITY_MOVES } from './utility.ts';
+import { LIGHT_SPELLS } from './light.ts';
 import { UTILITY_SPELLS } from './story.ts';
 
 export * from './types.ts';
@@ -32,7 +33,7 @@ function gathered(...books: ReadonlyArray<Readonly<Record<string, SpellMechanics
 }
 
 /** Every spell the engine resolves itself, by SRD index. */
-export const SPELLS: Readonly<Record<string, SpellMechanics>> = gathered(DAMAGE_SPELLS, CONTROL_SPELLS, WARD_SPELLS, HEALING_SPELLS, SUMMON_SPELLS, UTILITY_MOVES);
+export const SPELLS: Readonly<Record<string, SpellMechanics>> = gathered(DAMAGE_SPELLS, CONTROL_SPELLS, WARD_SPELLS, HEALING_SPELLS, SUMMON_SPELLS, UTILITY_MOVES, LIGHT_SPELLS);
 
 // A spell is resolved by the engine or in the story, never both.
 for (const index of Object.keys(UTILITY_SPELLS)) {

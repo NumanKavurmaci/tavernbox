@@ -34,11 +34,13 @@ import {
   type Expiry,
   type SpellOrigin,
   type StandardAction,
+  type LightSource,
+  type Hazard,
 } from './types.ts';
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, sees } from './sight.ts';
-import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, elsewhere, flying, freeMoving, heightEdge, inGrip, neighbours, settle, shiftOf, squareBeside, standsOn, within } from './space.ts';
+import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, elsewhere, flying, freeMoving, heightEdge, inGrip, inSilence, neighbours, settle, shiftOf, squareBeside, standsOn, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -232,9 +234,11 @@ export function spendInnate(c: Combatant, entry: MonsterSpell): void {
   if (entry.perDay !== undefined) spendResource(c, innateKey(entry), entry.pool ?? entry.spell.name);
 }
 
-/** Why the creature cannot cast spells right now, or this spell, if it cannot. */
-export function castingBlocked(c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components'>): RuleError | undefined {
+/** Why the creature cannot cast spells right now, or this spell, if it cannot. Without a spell named, the question is about one that is spoken. */
+export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'>): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
+  // Silence: a spell with a Verbal component cannot be cast from inside it.
+  if (!spell?.unspoken && inSilence(enc, c)) return new RuleError('silenced', `${c.name} stands in Silence, where no spell with a Verbal component can be cast`);
   // A Moon Druid casts the spells of its circle in Beast form.
   if (c.form && !(!c.form.spell && spell?.source === 'subclass' && hasFeature(c, 'circle-forms'))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
@@ -867,12 +871,42 @@ function lower(enc: Encounter, match: (barrier: Barrier) => boolean): void {
   else delete enc.barriers;
 }
 
+/** Puts out the lights that match. The list is replaced, as the list of walls is. */
+export function quench(enc: Encounter, match: (light: LightSource) => boolean): void {
+  if (!enc.lights?.some(match)) return;
+  const left = enc.lights.filter((light) => !match(light));
+  if (left.length > 0) enc.lights = left;
+  else delete enc.lights;
+}
+
+/** One spell undoes what another laid: the area or the light is gone, and whoever held the spell for nothing else lets go of it. */
+function undone(ctx: Ctx, casterId: string | undefined, spell: string): void {
+  const caster = casterId === undefined ? undefined : ctx.enc.combatants[casterId];
+  if (caster?.concentration === spell && !holdsOn(ctx.enc, caster)) breakConcentration(ctx, caster);
+}
+
+/** Ends the lasting areas that match (Daylight over a Darkness). */
+export function clearHazards(ctx: Ctx, match: (hazard: Hazard) => boolean): void {
+  const gone = (ctx.enc.hazards ?? []).filter(match);
+  if (gone.length === 0) return;
+  ctx.enc.hazards = ctx.enc.hazards!.filter((hazard) => !gone.includes(hazard));
+  for (const hazard of gone) undone(ctx, hazard.casterId, hazard.spell);
+}
+
+/** Ends the lights of spells that match (Darkness over a Light). */
+export function clearLights(ctx: Ctx, match: (light: LightSource) => boolean): void {
+  const gone = (ctx.enc.lights ?? []).filter((light) => light.casterId !== undefined && match(light));
+  quench(ctx.enc, (light) => gone.includes(light));
+  for (const light of gone) undone(ctx, light.casterId, light.source);
+}
+
 export function breakConcentration(ctx: Ctx, caster: Combatant): void {
   if (!caster.concentration) return;
   const spell = caster.concentration;
   delete caster.concentration;
   if (ctx.enc.hazards) ctx.enc.hazards = ctx.enc.hazards.filter((hazard) => !(hazard.casterId === caster.id && hazard.spell === spell));
   lower(ctx.enc, (barrier) => barrier.casterId === caster.id && barrier.spell === spell);
+  quench(ctx.enc, (light) => light.casterId === caster.id && light.source === spell);
   for (const other of all(ctx.enc)) {
     removeConditions(ctx, other, (s) => s.concentrationOf === caster.id);
     removeEffects(ctx, other, (e) => e.concentrationOf === caster.id);
@@ -1638,6 +1672,8 @@ export function dispel(ctx: Ctx, by: Combatant, target: Combatant, level: number
   };
   for (const state of [...target.conditions, ...target.effects]) if (state.origin) note(state.origin, state.sourceId ?? target.id);
   for (const laid of [...(ctx.enc.hazards ?? []), ...(ctx.enc.barriers ?? []).filter((barrier) => !barrier.firm)]) if (laid.casterId === target.id) note({ spell: laid.spell, level: laid.castLevel }, target.id);
+  // The lights of its spells, wherever they shine.
+  for (const light of ctx.enc.lights ?? []) if (light.casterId === target.id) note({ spell: light.source, level: light.castLevel ?? 0 }, target.id);
   const ended: string[] = [];
   for (const { spell, level: laid, casterId } of found.values()) {
     if (laid > level && !rollCheck(ctx, by, { name: check.ability, modifier: check.modifier, dc: 10 + laid, reason: 'dispel-magic' })) continue;
@@ -1647,6 +1683,7 @@ export function dispel(ctx: Ctx, by: Combatant, target: Combatant, level: number
     removeEffects(ctx, target, its);
     if (casterId === target.id && ctx.enc.hazards) ctx.enc.hazards = ctx.enc.hazards.filter((hazard) => !(hazard.casterId === target.id && hazard.spell === spell));
     if (casterId === target.id) lower(ctx.enc, (barrier) => barrier.casterId === target.id && barrier.spell === spell);
+    if (casterId === target.id) quench(ctx.enc, (light) => light.casterId === target.id && light.source === spell);
     // With nothing left for it to hold, the spell is over for the one who concentrates on it.
     const caster = ctx.enc.combatants[casterId];
     if (caster?.concentration === spell && (caster.id === target.id || !holdsOn(ctx.enc, caster))) breakConcentration(ctx, caster);
@@ -1667,7 +1704,8 @@ export function endOn(ctx: Ctx, target: Combatant, match: (state: EffectState) =
 /** The spell a creature concentrates on still has something to hold: a state on someone, or an area. */
 export const holdsOn = (enc: Encounter, caster: Combatant): boolean =>
   all(enc).some((c) => [...c.conditions, ...c.effects].some((state) => state.concentrationOf === caster.id)) ||
-  [...(enc.hazards ?? []), ...(enc.barriers ?? [])].some((laid) => laid.casterId === caster.id && laid.spell === caster.concentration);
+  [...(enc.hazards ?? []), ...(enc.barriers ?? [])].some((laid) => laid.casterId === caster.id && laid.spell === caster.concentration) ||
+  (enc.lights ?? []).some((light) => light.casterId === caster.id && light.source === caster.concentration);
 
 /** Counterspell: the enemies that witness this casting may undo it. True when one of them did. */
 export function countered(ctx: Ctx, caster: Combatant, spell: KnownSpell, level: number): boolean {
@@ -1693,7 +1731,7 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     if (spell.when !== moment.when) continue;
     const innate = innateSpell(reactor, index, 'reaction');
     const known = innate?.spell ?? reactor.sheet?.spells.find((entry) => entry.index === index);
-    if (!known || !letsCast(reactor, spell.setting) || castingBlocked(reactor, known) || !spell.worth(ctx, reactor, moment)) continue;
+    if (!known || !letsCast(reactor, spell.setting) || castingBlocked(ctx.enc, reactor, known) || !spell.worth(ctx, reactor, moment)) continue;
     // A Globe of Invulnerability between the two: the spell would do nothing.
     if (spell.targets(reactor, moment).some((target) => shielded(ctx.enc, reactor, target, Math.max(1, known.level)))) continue;
     const free = !innate && known.freeCast !== undefined && resource(reactor, known.freeCast) > 0;
@@ -2235,7 +2273,8 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
       absorbed += dealt;
       dealt = 0;
       adjustments.add('immunity');
-    } else if (target.immunities.includes(type)) {
+    } else if (target.immunities.includes(type) || (type === 'thunder' && inSilence(ctx.enc, target))) {
+      // Thunder damage does not reach into Silence.
       dealt = 0;
       adjustments.add('immunity');
     } else {

@@ -24,7 +24,7 @@ import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
 import type { Decisions } from '../decisions.ts';
 import { rollDice } from '../dice.ts';
-import { itemUse } from '../items.ts';
+import { bestLight, itemUse } from '../items.ts';
 import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
 import { beginTurn, freshTurn } from './commands.ts';
@@ -32,7 +32,8 @@ import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
 import { modsOf } from './bonuses.ts';
 import { LEGENDARY_ACTIONS, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
-import { itemFits, itemTargets } from './items.ts';
+import { carriedLight, itemFits, itemTargets } from './items.ts';
+import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { specialKey } from './monsters.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
@@ -52,6 +53,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     return def ? [beastForm(def)] : [];
   });
   const down = character.hp <= 0 && !character.dead;
+  const lamp = bestLight(character.inventory.filter((item) => item.count > 0).map((item) => item.index));
   const combatant: Combatant = {
     id: character.id,
     name: sheet.name,
@@ -117,6 +119,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(forms.length > 0 ? { forms } : {}),
     ...([...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => known.index === 'polymorph') ? { shapes: shapesOf(content) } : {}),
     ...(sheet.darkvision > 0 ? { senses: { darkvision: sheet.darkvision } } : {}),
+    ...(lamp ? { lamp } : {}),
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
   combatant.turn = freshTurn(combatant);
@@ -366,6 +369,8 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
   }
   const links: Array<[string, string]> =
     setup.links ?? setup.zones.slice(1).map((zone, index) => [setup.zones[index]!.id, zone.id]);
+  // Whoever cannot see in the dark came here with a light: it burns when the fight starts.
+  const lights = mode === 'combat' && setup.light === 'dark' ? Object.values(combatants).flatMap((c) => (c.lamp && !c.dead && senseFeet(c, 'darkvision') === 0 ? [carriedLight(c, c.lamp)] : [])) : [];
   const enc: Encounter = {
     mode,
     zones: setup.zones.map((zone) => ({ ...zone })),
@@ -373,6 +378,7 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     canHide: setup.canHide ?? false,
     ...(setup.canHide === false ? { noHiding: true as const } : {}),
     ...(setup.light && setup.light !== 'bright' ? { light: setup.light } : {}),
+    ...(lights.length > 0 ? { lights } : {}),
     ...(setup.levelGround ? { levelGround: true as const } : {}),
     round: 1,
     order: [],
@@ -512,6 +518,8 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     if (effect.id === 'inspired') longEffects.push({ id: 'inspired', die: effect.value ?? 6 });
     // Antitoxin works for an hour.
     if (effect.id === 'antitoxin') longEffects.push({ id: 'antitoxin' });
+    // The Darkvision spell lasts 8 hours and needs no Concentration.
+    if (effect.id === 'darkvision') longEffects.push({ id: 'darkvision' });
   }
   const slotsMax = sheet.spellcasting?.slotsMax ?? [];
   const slotsUsed = slotsMax.map((max, index) => max - (combatant.slots?.[index] ?? max));

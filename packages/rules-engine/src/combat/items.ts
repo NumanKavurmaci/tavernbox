@@ -1,7 +1,7 @@
 import { storedSpell, type GearSpell, type KnownSpell } from '../character.ts';
 import type { ConditionId, DamageType, ItemBoon, MonsterAction, StoredSpell } from '../content.ts';
 import { roomIn, type GearPower, type SpellStore } from '../gear.ts';
-import { ITEM_USES, TOLD_ITEMS, itemUse, type ToldItem, type UsableItem } from '../items.ts';
+import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
 import {
   addCondition,
   addEffect,
@@ -25,11 +25,12 @@ import {
   payPower,
   powerPaid,
   reveal,
+  quench,
   type Ctx,
 } from './core.ts';
 import { specialReach, useSpecial } from './monsters.ts';
 import { clearTo, distanceFeet, flying, within } from './space.ts';
-import { RuleError, type Aim, type CombatEvent, type Combatant, type Encounter, type RollPreview } from './types.ts';
+import { RuleError, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
 
 /**
  * What the items of ../items.ts do when a creature uses one in a fight. The
@@ -182,6 +183,28 @@ export const itemRolls = (user: Combatant, index: string): RollPreview | undefin
 /** What the item does. The caller has checked the target, paid the cost and taken the item out of the pack. */
 export function applyItem(ctx: Ctx, user: Combatant, target: Combatant, index: UsableItem): string | undefined {
   return EFFECTS[index].use(ctx, user, target, ITEM_USES[index].name) ?? undefined;
+}
+
+/* ------------------------------ lights ------------------------------ */
+
+/** The light of a lit Torch or Lamp in its bearer's hand. */
+export const carriedLight = (bearer: Combatant, lamp: Lamp): LightSource => ({ source: lamp.item, name: lamp.name, bright: lamp.bright, dim: lamp.dim, carriedBy: bearer.id });
+
+/** A light in the pack is something to use: the fight is in a place that is not in Bright Light, and the creature has its own hands. */
+export const lampAtHand = (enc: Encounter, c: Combatant): boolean => c.lamp !== undefined && !c.form && enc.mode === 'combat' && enc.light !== undefined;
+
+/** The light the creature carries lit from its own pack. */
+export const litLamp = (enc: Encounter, c: Combatant): LightSource | undefined => (enc.lights ?? []).find((light) => light.carriedBy === c.id && light.source === c.lamp?.item);
+
+/** What lighting or putting out a light costs: a Bonus Action, as the Tinderbox has it. */
+export const LAMP_COST: ItemCost = 'bonus';
+
+/** Lights the creature's Torch or Lamp, or puts it out. Returns whether it burns now. */
+export function toggleLamp(enc: Encounter, c: Combatant): boolean {
+  const burning = litLamp(enc, c);
+  if (burning) quench(enc, (light) => light === burning);
+  else enc.lights = [...(enc.lights ?? []), carriedLight(c, c.lamp!)];
+  return !burning;
 }
 
 /* ------------------------------ the powers of magic items ------------------------------ */

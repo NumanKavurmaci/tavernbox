@@ -313,6 +313,42 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       addEffect(c.ctx, c.targets[0]!, { id: 'energy-protection', sourceId: c.caster.id, concentrationOf: c.caster.id, damageType: type });
     },
   },
+  // Eight hours of Darkvision, 150 feet far (`sight.ts` reads the effect).
+  darkvision: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    fits: without('darkvision'),
+    outside: without('darkvision'),
+    cast(c) {
+      addEffect(c.ctx, c.targets[0]!, { id: 'darkvision', sourceId: c.caster.id });
+    },
+  },
+  // An hour of seeing whoever a spell made Invisible.
+  'see-invisibility': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      addEffect(c.ctx, c.caster, { id: 'see-invisibility', sourceId: c.caster.id });
+    },
+  },
+  // An hour of Truesight, 120 feet far.
+  'true-seeing': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    fits: without('true-seeing'),
+    cast(c) {
+      addEffect(c.ctx, c.targets[0]!, { id: 'true-seeing', sourceId: c.caster.id });
+    },
+  },
+  // +10 to the Dexterity (Stealth) checks of the caster and of its friends within 30 feet of it (`veiledSteps`).
+  'pass-without-trace': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      concentrate(c);
+      addEffect(c.ctx, c.caster, { id: 'pass-without-trace', sourceId: c.caster.id, concentrationOf: c.caster.id });
+    },
+  },
   'greater-invisibility': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
