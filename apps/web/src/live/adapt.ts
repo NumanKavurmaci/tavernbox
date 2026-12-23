@@ -1,5 +1,5 @@
 import type { CombatLogEvent, CombatView, SeenCharacter, TableView } from '@dnd/shared';
-import { plainDamage, rollReason, SKILL_ABILITY, termName } from '../labels.ts';
+import { SKILL_ABILITY, exhaustionName, plainDamage, rollReason, termName } from '../labels.ts';
 import type { CastOption, LandedRoll, PartyMember, RollRequest, SpellItem, SpellStat } from '../model.ts';
 
 const ABILITY_ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
@@ -101,8 +101,9 @@ export function toPartyMembers(
       speed: view.speed,
       // A connected player's characters are theirs alone, also the ones they do not speak for right now.
       player: claims[view.id] ?? (!mine && online ? owner : null),
-      conditions: (combatant?.conditions ?? view.conditions?.map(({ id }) => id) ?? []).map(termName),
+      conditions: [...(combatant?.conditions ?? view.conditions?.map(({ id }) => id) ?? []).map(termName), ...(view.exhaustion ? [exhaustionName(view.exhaustion)] : [])],
       lasting: view.conditions ?? [],
+      ...(view.exhaustion ? { exhaustion: view.exhaustion } : {}),
       dead: view.dead,
       mine,
       // A player whose line dropped keeps the place for a while.

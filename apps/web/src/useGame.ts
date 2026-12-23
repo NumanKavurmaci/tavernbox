@@ -17,7 +17,7 @@ import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, ConnectionStatus, GameView, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollRequest, SpellCast } from './model.ts';
+import type { AutomaticId, ConnectionStatus, GameView, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
@@ -80,7 +80,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [liveCheck, setLiveCheck] = useState<LandedRoll | null>(null);
-  const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null } | null>(null);
+  const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null; help: RollHelp[] } | null>(null);
   /** Whose roll this player just made: a fight reports it only among its own events. */
   const rolledRef = useRef<RollRequest | null>(null);
   const [table, setTable] = useState<Table>(EMPTY_TABLE);
@@ -142,7 +142,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setCombat(message.combat);
             setSuggestions(message.suggestions);
             setScenario(message.scenario);
-            setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null } : null);
+            setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
                 ? null
@@ -187,7 +187,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setScenario(message.scenario);
             return;
           case 'roll_request':
-            setPendingRoll(message.request ? { request: message.request, deadline: message.deadline ?? null } : null);
+            setPendingRoll(message.request ? { request: message.request, deadline: message.deadline ?? null, help: message.help ?? [] } : null);
             return;
           case 'suggestions':
             setSuggestions(message.actions);
@@ -302,6 +302,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send, pendingRoll],
   );
+  const helpRoll = useCallback(
+    ({ casterId, spell }: RollHelp) => {
+      send({ type: 'help_roll', characterId: casterId, spell });
+    },
+    [send],
+  );
   const claim = useCallback(
     (characterId: string | null) => {
       send({ type: 'claim', characterId });
@@ -409,6 +415,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     rollRequest: pendingRoll?.request ?? null,
     rollDeadline: pendingRoll?.deadline ?? null,
     answerRoll,
+    rollHelp: pendingRoll?.help ?? [],
+    helpRoll,
     partyName: room?.name ?? null,
     ...(settings ? { settings } : {}),
     ...(settings && room?.founder === username ? { saveSettings } : {}),

@@ -677,5 +677,7 @@
   "Yarım kalan karakterler": "Unfinished characters",
   "Silinsin mi?": "Delete it?",
   "Sakla ve çık": "Save and exit",
-  "Bağlantısı koptu, dönmesi bekleniyor.": "They lost the connection; the table is waiting for them."
+  "Bağlantısı koptu, dönmesi bekleniyor.": "They lost the connection; the table is waiting for them.",
+  "{spell} ile yardım et": "Help with {spell}",
+  "Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür. Long Rest bir seviye siler.": "Each level takes 2 off D20 Tests and 5 ft. off Speed; the 6th kills. A Long Rest removes one level."
 }

@@ -76,6 +76,8 @@ describe('the first plan for a spell', () => {
     const restore: CastOption = { ...cure, choices: ['blinded', 'poisoned', 'deafened'] };
     const ill = [{ ...party[0]!, lasting: [{ id: 'poisoned' }, { id: 'prone' }] } as unknown as PartyMember];
     expect(choicesOf(restore, { pay: 1, targets: ['lira'] }, ill)).toEqual(['poisoned']);
+    const tired = [{ ...party[0]!, exhaustion: 2 }];
+    expect(choicesOf({ ...cure, choices: ['exhaustion', 'charmed', 'petrified'] }, { pay: 1, targets: ['lira'] }, tired)).toEqual(['exhaustion']);
   });
 });
 

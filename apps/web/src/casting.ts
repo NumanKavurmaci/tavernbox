@@ -71,7 +71,7 @@ export function payWith(option: CastOption, plan: CastPlan, pay: Payment): CastP
 
 /** The conditions the spell can end for those it is cast on. */
 export function choicesOf({ choices }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
-  const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(({ lasting }) => (lasting ?? []).map(({ id }) => id as string)) : [];
+  const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(({ lasting, exhaustion }) => [...(lasting ?? []).map(({ id }) => id as string), ...(exhaustion ? ['exhaustion'] : [])]) : [];
   return choices.filter((choice) => suffered.includes(choice));
 }
 

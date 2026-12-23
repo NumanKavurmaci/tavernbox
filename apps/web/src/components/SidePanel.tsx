@@ -2,7 +2,7 @@ import type { GameEvent } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { DiceTray } from '../dice/DiceTray.tsx';
 import { t } from '../i18n.ts';
-import { abilityName, checkMath, checkTitle, clock, conditionNote, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
+import { abilityName, checkMath, checkTitle, clock, conditionNote, exhaustionName, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { AutomaticId, GameView, ItemChange, PartyMember, RestChoices as Choices, SpellCast } from '../model.ts';
 import { featureIcon } from '../featureIcons.ts';
@@ -224,11 +224,20 @@ function CharacterSheet(props: {
           </div>
         )}
       </dl>
-      {member.lasting && member.lasting.length > 0 && (
+      {((member.lasting?.length ?? 0) > 0 || member.exhaustion) && (
         <>
           <h3 lang="en">Conditions</h3>
           <ul className="skills">
-            {member.lasting.map((condition) => (
+            {member.exhaustion && (
+              <li>
+                <Icon name={conditionIcon([])} className="icon-condition" />
+                <span className="skill-name">
+                  {exhaustionName(member.exhaustion)}
+                  <small className="item-note">{t('Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür. Long Rest bir seviye siler.')}</small>
+                </span>
+              </li>
+            )}
+            {member.lasting?.map((condition) => (
               <li key={condition.id}>
                 <Icon name={conditionIcon([termName(condition.id)])} className="icon-condition" />
                 <span className="skill-name">

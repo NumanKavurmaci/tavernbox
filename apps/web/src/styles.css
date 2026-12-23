@@ -2086,23 +2086,51 @@ button.roll-button {
   color: var(--muted);
 }
 
-p.roll-wait {
+div.roll-wait {
   position: fixed;
   top: 4.25rem;
   left: 50%;
   z-index: 25;
   translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   width: max-content;
   max-width: calc(100vw - 2rem);
   margin: 0;
   padding: 0.5rem 0.9rem;
   background: var(--panel-raised);
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: 1.4rem;
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+}
+
+.roll-wait p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.roll-help {
+  display: grid;
+  gap: 0.4rem;
+  align-self: stretch;
+  margin-top: 0.6rem;
+}
+
+.roll-help button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  text-align: left;
+}
+
+.roll-help span {
+  display: grid;
+  flex: 1;
+}
+
+.roll-help small {
+  color: var(--muted);
 }
 
 .roll-wait .icon {

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { spellIcon } from '../battle/actionIcons.ts';
+import { castPrice } from '../casting.ts';
 import { Dice3D } from '../dice/Dice3D.tsx';
 import { rememberBonuses } from '../dice/tally.ts';
 import { featureIcon } from '../featureIcons.ts';
@@ -43,6 +45,42 @@ export function RollPrompt({ game }: { game: GameView }) {
   );
 }
 
+/** One press casts a spell that adds a die to the roll the game waits for; the server then asks for that roll anew. */
+function HelpButtons({ game }: { game: GameView }) {
+  const { rollHelp = [], helpRoll } = game;
+  const [asked, setAsked] = useState<GameView['rollHelp'] | null>(null);
+  if (!helpRoll || rollHelp.length === 0) return null;
+  // A refused spell brings an error and no new roll.
+  const closed = (asked === rollHelp && !game.error) || game.status !== 'open';
+  return (
+    <div className="roll-help">
+      {rollHelp.map((help) => {
+        const caster = game.party.find((member) => member.id === help.casterId);
+        const price = castPrice({}, help.slotLevels.length > 0 ? Math.min(...help.slotLevels) : null);
+        return (
+          <button
+            key={`${help.casterId}:${help.spell}`}
+            type="button"
+            className="ghost small"
+            disabled={closed}
+            onClick={() => {
+              setAsked(rollHelp);
+              helpRoll(help);
+            }}
+          >
+            <Icon name={spellIcon(help.spell)} />
+            <span>
+              <strong>{t('{spell} ile yardım et', { spell: help.name })}</strong>
+              <small>{[caster && !caster.isMe && caster.name, price].filter(Boolean).join(' · ')}</small>
+            </span>
+            <strong>{plainDamage(help.dice)}</strong>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
   const { rollRequest: request = null, answerRoll } = game;
   const left = useSecondsLeft(request ? (game.rollDeadline ?? null) : null);
@@ -53,10 +91,13 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
   const mine = answerRoll !== undefined && game.party.some((member) => member.id === request.characterId && (member.mine || member.isMe));
   if (!mine) {
     return (
-      <p className="roll-wait" role="status">
-        <Icon name="dice" />
-        <span>{tx('{characterName} zar atıyor: {request}', { characterName: <strong>{request.characterName}</strong>, request: rollSubject(request) })}</span>
-      </p>
+      <div className="roll-wait">
+        <p role="status">
+          <Icon name="dice" />
+          <span>{tx('{characterName} zar atıyor: {request}', { characterName: <strong>{request.characterName}</strong>, request: rollSubject(request) })}</span>
+        </p>
+        <HelpButtons game={game} />
+      </div>
     );
   }
   if (waiting) return null;
@@ -110,6 +151,7 @@ function Question({ game, waiting }: { game: GameView; waiting: boolean }) {
             ))}
           </ul>
         )}
+        <HelpButtons game={game} />
         {again ? (
           <div className="roll-answers">
             <button type="button" disabled={closed} onClick={() => answer(true)} autoFocus>

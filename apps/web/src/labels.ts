@@ -167,12 +167,14 @@ export function conditionNote({ source, ends, rides, wakes, slows }: LastingCond
     .join(' · ');
 }
 
+export const exhaustionName = (level: number): string => `Exhaustion ${level}`;
+
 /** What a roll led to, a line for each: the damage taken, the condition that stays, the Death Saving Throws so far. */
 export function rollOutcome(event: LandedRoll): string[] {
   // Standing up again and dying end the count.
   if (event.type === 'fight_roll' && event.deathSaves && (event.result === 'success' || event.result === 'failure')) return [t('{successes} başarı, {failures} başarısızlık', event.deathSaves)];
   if (event.type !== 'saving_throw' || !event.outcome) return [];
-  const { damage, condition, also = [], played } = event.outcome;
+  const { damage, condition, also = [], played, exhaustion } = event.outcome;
   const lines: string[] = [];
   if (damage) {
     lines.push([`${damage.taken} ${damage.type ? `${termName(damage.type)} ` : ''}damage`, damage.resisted && 'Resistance', damage.dead ? t('öldü') : damage.down && '0 HP'].filter(Boolean).join(' · '));
@@ -182,6 +184,7 @@ export function rollOutcome(event: LandedRoll): string[] {
     lines.push(`${names} · ${condition.hours === undefined ? conditionEnds(condition.ends) : t('{hours} saat', { hours: condition.hours })}`);
   }
   if (condition?.immune) lines.push(`${termName(condition.id)} · Immunity`);
+  if (exhaustion) lines.push([exhaustionName(exhaustion.level), exhaustion.dead && t('öldü')].filter(Boolean).join(' · '));
   // Someone already down plays no rounds.
   if (played && played.rounds > 0) {
     lines.push(

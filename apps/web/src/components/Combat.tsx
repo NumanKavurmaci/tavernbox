@@ -732,7 +732,9 @@ function TurnControls(props: {
       kind: 'spell',
       option,
       slotLevel,
-      choice: option.choices?.[0] ?? null, picked: [],
+      // Greater Restoration ends what weighs most on its target unless the player says otherwise.
+      choice: option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
+      picked: [],
       // With the action spent, only Quickened Spell still gets the spell out.
       metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
       transmute: null,

@@ -10,6 +10,7 @@ import type {
   SavingThrowEvent,
   RollPreview,
   RollRequestView,
+  ServerMessage,
   TableSettings,
   TableSettingsView,
   TurnOptions,
@@ -219,6 +220,8 @@ export interface PartyMember {
   conditions: readonly string[];
   /** Outside a fight: what the character still carries, with where it came from and what ends it. */
   lasting?: readonly LastingCondition[];
+  /** The level, 1 to 6; what it takes away is already in the numbers. */
+  exhaustion?: number;
   /** Dead for good, so nobody waits for this character. */
   dead?: boolean;
   /** The character belongs to this player, who alone may level it, equip it or take it out of the party. */
@@ -277,6 +280,9 @@ export interface FightRoll extends Pick<D20Event, 'characterId' | 'characterName
 /** A d20 whose result the dice card shows. */
 export type LandedRoll = D20Event | FightRoll;
 
+/** A spell that would help the roll the game waits for, and who can cast it. */
+export type RollHelp = NonNullable<Extract<ServerMessage, { type: 'roll_request' }>['help']>[number];
+
 /** A d20 the game waits for a player to roll, or a failed one Heroic Inspiration could roll again. */
 export type RollRequest = Omit<RollRequestView, 'kind' | 'roll'> & {
   kind: RollRequestView['kind'] | FightRoll['roll'];
@@ -324,6 +330,9 @@ export interface GameView {
   rollDeadline?: number | null;
   /** Roll it, or spend Heroic Inspiration (`accept`) or not. */
   answerRoll?: (characterId: string, accept: boolean) => void;
+  /** Spells of this player's own characters that would help the roll the game waits for. */
+  rollHelp?: readonly RollHelp[];
+  helpRoll?: (help: RollHelp) => void;
   /** The party's name, once the server has said it. */
   partyName: string | null;
   /** The scenario being played. */
