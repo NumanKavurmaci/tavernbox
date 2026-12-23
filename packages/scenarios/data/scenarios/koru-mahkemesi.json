@@ -4,6 +4,7 @@
   "teaser": "Yaşlı Koru'ya balta giren on iki oduncu ve onları geri getirmeye giden muhtarın kızı kayboldu. Ertesi sabah köy meydanındaki söğüdün gövdesinde yapraklardan bir yazı belirdi: sanıklar gün batımında yargılanacak ve savunacak biri varsa gelsin.",
   "levels": { "min": 6, "max": 7 },
   "estimatedMinutes": 120,
+  "kinds": ["intrigue", "mystery", "drama"],
   "tags": ["fey", "mahkeme", "orman"],
   "premise": "Oduncular gerçekten Koru'nun içinde ağaç kesti, ama bile bile değil: Koru'nun sınırını gösteren yedi sınır taşı gece vakti yerinden oynatılmıştı. Taşları oynatan, Koru'nun bataklık ucunda yaşayan üç green hag, kendilerine verdikleri adla Üç Hala. Koru'nun eski töresine göre anlaşmayı çiğneyenin 'gölgesi' davacıya kalır ve davayı Halalar açtı: on üç insan gölgesi, yüz yıldır bekledikleri bir büyünün son malzemesi. Yargıç, Koru'nun en yaşlı treant'ı Kökbaba; adildir ama yalnızca önüne getirilen delile bakar ve kesilen kütükler ortadadır. Bir de kimsenin söylemediği şey var: taşları oynatma fikrini Halalara, kereste için Tuzkapı'ya borçlanan muhtar Tolga'ın kâhyası verdi; karşılığında 'yalnızca birkaç ağaçlık yer' istemişti. Muhtarın kızı Nazlı mahkemede kendi isteğiyle duruyor: oduncuları tek başına bırakmadı.",
   "guidance": [

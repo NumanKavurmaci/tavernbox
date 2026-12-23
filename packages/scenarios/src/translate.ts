@@ -17,10 +17,10 @@ export const text = z.string().trim().min(1);
 
 type Visit = (path: string, original: string) => string;
 
-/** List entries are named by their id, so adding one does not shift the paths of the others. */
-function segment(entry: unknown, index: number): string {
-  const { id, to } = (entry ?? {}) as { id?: unknown; to?: unknown };
-  return typeof id === 'string' ? id : typeof to === 'string' ? to : String(index);
+/** List entries are named by their id, or by what they point to, so adding one does not shift the paths of the others. */
+function segment(entry: unknown, position: number): string {
+  const { id, to, index } = (entry ?? {}) as Record<string, unknown>;
+  return String([id, to, index].find((name) => typeof name === 'string') ?? position);
 }
 
 /** A copy of the value with every piece of prose replaced by what `visit` returns for it. */

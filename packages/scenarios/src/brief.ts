@@ -1,7 +1,7 @@
 import { formatChallenge, getMonster, type Language } from '@dnd/srd-data';
 import { chroniclePlace, type ChronicleEntry } from './chronicle.ts';
-import { XP_BUDGET_PER_CHARACTER, creatureCount, milestoneXp, rateEncounter, type EncounterRating } from './difficulty.ts';
-import type { Encounter, Location, Npc, OpenWorld, PartySize, Region, Scenario, SkillCheck } from './schema.ts';
+import { XP_BUDGET_PER_CHARACTER, creatureCount, creaturesAt, milestoneXp, rateEncounter, type EncounterRating } from './difficulty.ts';
+import type { Encounter, Location, Npc, OpenWorld, PartySize, Region, Reward, Scenario, SkillCheck } from './schema.ts';
 import { renderWorldPrimer } from './world.ts';
 
 /**
@@ -86,8 +86,10 @@ const partyLevel = (scenario: Scenario, encounter: Encounter, options: BriefOpti
 /** The creatures of an encounter for this party: what the server hands to the rules engine. */
 export function resolveEncounter(scenario: Scenario, encounterId: string, options: BriefOptions): ResolvedEncounter {
   const encounter = getEncounter(scenario, encounterId);
+  const level = partyLevel(scenario, encounter, options);
+  const groups = creaturesAt(encounter.creatures, level);
   const creatures: ResolvedCreatures[] = [];
-  for (const group of encounter.creatures) {
+  for (const group of groups) {
     const count = creatureCount(group, options.partySize);
     if (count === 0) continue;
     creatures.push({
@@ -98,7 +100,6 @@ export function resolveEncounter(scenario: Scenario, encounterId: string, option
       ...(group.notes ? { notes: group.notes } : {}),
     });
   }
-  const level = partyLevel(scenario, encounter, options);
   return {
     id: encounter.id,
     name: encounter.name,
@@ -106,7 +107,7 @@ export function resolveEncounter(scenario: Scenario, encounterId: string, option
     zones: [...(encounter.zones ?? [])],
     creatures,
     ...(creatures.length > 0 && XP_BUDGET_PER_CHARACTER[level]
-      ? { rating: rateEncounter(encounter.creatures, options.partySize, level) }
+      ? { rating: rateEncounter(groups, options.partySize, level) }
       : {}),
   };
 }
@@ -219,6 +220,8 @@ function renderOpenWorld(world: OpenWorld, level: number): string {
   ].join('\n\n');
 }
 
+const itemName = (item: Reward['items'][number]): string => `${item.count} x ${item.index}${item.base ? ` (${item.base})` : ''}`;
+
 /**
  * The whole situation at a glance: the truth, the sides, the people, the map,
  * the clocks and the ways it can end. Meant to stay in the GM's prompt. In a
@@ -283,6 +286,13 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
       )}`,
     );
   }
+  if (scenario.draws.length > 0) {
+    parts.push(
+      `Magic items of this game. Elsewhere in these notes they are called by what they are to the story; use these and no others, and build scenes on what they can do:\n${bullet(
+        scenario.draws.map((draw) => `${draw.name} (${draw.id}):\n${draw.from.map((item) => `  - ${itemName(item)}. ${item.note}`).join('\n')}`),
+      )}`,
+    );
+  }
   for (const clock of scenario.clocks) {
     parts.push(
       `Clock "${clock.name}" (${clock.id}). Advances when: ${clock.advancesWhen}\n${clock.steps.map((step, index) => `  ${index + 1}. ${step}`).join('\n')}`,
@@ -299,7 +309,7 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
           const gains = [
             reward.xp ? `${reward.xp} XP each` : '',
             reward.gp ? `${reward.gp} GP` : '',
-            ...reward.items.map((item) => `${item.count} x ${item.index}${item.base ? ` (${item.base})` : ''}`),
+            ...reward.items.map(itemName),
           ].filter(Boolean);
           const { flags = [], location } = reward.follows ?? {};
           const causes = [...flags, ...(location ? [`arriving at ${location}`] : [])];

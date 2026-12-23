@@ -4,6 +4,7 @@
   "teaser": "Kırk gündür aynı fırtına kıyının aynı burnunu dövüyor ve kırk günde on bir gemi aynı kayalara oturdu. Balıkçılar fırtınanın gözünde, bulutların içinde ışıklı pencereler gördüklerine yemin ediyor.",
   "levels": { "min": 8, "max": 9 },
   "estimatedMinutes": 120,
+  "kinds": ["adventure", "mystery", "action"],
   "tags": ["gökyüzü", "dev", "bahis"],
   "premise": "Fırtına bir hava olayı değil, bir tutsak. Adı Yeldeğirmeni olan kadim bir hava ruhu, cloud giant Boranhan'ın bulut konağındaki bronz bir kafese adıyla bağlanmış durumda; Boranhan onu bir bahiste, kıyının son fırtına okuyucusu Poyraz Nine'den kazandı. Boranhan zalim değil, sıkılmış bir koleksiyoncu: fırtınayı kıyıya salıp gemileri kayalara oturtuyor, çünkü batıkların yüklerini 'toplamak' ve aşağıdaki küçük insanların telaşını seyretmek hoşuna gidiyor. Aşağıda işin başka bir yüzü var: Karaburun'un enkaz toplayıcıları, başlarında Kazazede Reis, fırtına sayesinde zenginleşti ve artık gemileri kayalara çekmek için sahte fener yakıyor. Fırtınanın bitmesini en az isteyen onlar. Poyraz Nine ise bahsi bile bile kaybetti: Boranhan torununu rehin tutuyordu. Torun çoktan serbest; Nine'nin utancı sürüyor. Fırtınanın gerçek adını yalnızca o biliyor ve ad söylenirse kafes açılıyor.",
   "guidance": [

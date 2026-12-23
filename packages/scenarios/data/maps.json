@@ -48,6 +48,13 @@
     "devin-bahsi": {"theme": "city", "zones": [["hall", "clutter"], ["hall", "clutter"], ["hall", "high"]]},
     "kafesteki-firtina": {"theme": "city", "zones": [["high"], ["pillars"], ["chasm"]]}
   },
+  "gecikme-bedeli": {
+    "kurucaya-baskin": {"theme": "city", "zones": [["sand", "slow"], ["clutter"], ["clutter"]]},
+    "koprubasinda-gece": {"theme": "stone", "zones": [["pillars"], ["clutter"], ["bridge"]]},
+    "goldeki-isiklar": {"theme": "swamp", "zones": [["wood", "bridge"], ["water"], ["water", "slow"]]},
+    "raflarin-arasinda": {"theme": "stone", "zones": [["hall", "clutter"], ["hall", "pillars"], ["hall"]]},
+    "son-bilmece": {"theme": "stone", "zones": [["hall", "clutter"], ["hall", "pillars"], ["hall", "high"]]}
+  },
   "haritasiz-deniz": {
     "beyazdan-cikanlar": {"theme": "sand", "zones": [["city", "clutter"], ["wood", "water"], ["wood", "bridge"]]},
     "kapi-olmayan-kapi": {"theme": "stone", "zones": [["hall"], ["hall", "slow"], ["hall"]]},
@@ -99,6 +106,19 @@
     "nohutun-nobeti": {"theme": "stone", "zones": [["hall", "clutter"], ["hall"]]},
     "kiyidaki-ayi": {"theme": "grass", "zones": [["trees"], ["water"], ["clutter"]]}
   },
+  "on-ucuncu-parca": {
+    "kaide-bekcileri": {"theme": "stone", "zones": [["hall"], ["hall", "pillars"], ["hall", "clutter"]]},
+    "gece-hirsizlari": {"theme": "stone", "zones": [["hall", "high"], ["hall", "clutter"], ["hall", "slow"]]},
+    "tahirin-hesabi": {"theme": "stone", "zones": [["wood", "bridge"], ["high", "slow"], ["wood", "clutter"]]},
+    "on-ikiye-yedi-kala": {"theme": "stone", "zones": [["hall"], ["hall", "pillars"], ["hall", "clutter"]]}
+  },
+  "son-sefer": {
+    "handa-ricaciler": {"theme": "wood", "zones": [["snow", "slow"], ["hall"], ["hall", "clutter"]]},
+    "sayilanlar": {"theme": "snow", "zones": [["trees"], ["slow"], ["clutter"]]},
+    "kimi-unuttun": {"theme": "stone", "zones": [["hall"], ["hall", "clutter"], ["hall", "high"]]},
+    "gecitteki-masa": {"theme": "snow", "zones": [["clutter"], ["clutter", "slow"], ["stone", "high"]]},
+    "ustanin-ocagi": {"theme": "stone", "zones": [["hall", "high"], ["hall", "lava"], ["hall", "clutter"]]}
+  },
   "sonen-fener": {
     "sisten-gelenler": {"theme": "stone", "zones": [["high"], ["clutter"], ["chasm"]]},
     "fener-nobetcileri": {"theme": "grass", "zones": [["clutter"], ["stone", "hall", "clutter"], ["stone", "hall", "high"]]},
@@ -119,6 +139,12 @@
     "buyuk-kesim-gecesi": {"theme": "stone", "zones": [["hall", "clutter"], ["slow"], ["hall"]]},
     "kizil-kesim": {"theme": "stone", "zones": [["hall"], ["hall", "clutter"], ["slow"]]}
   },
+  "tingirin-yuku": {
+    "kopru-pususu": {"theme": "stone", "zones": [["sand", "slow"], ["pillars"], ["clutter"]]},
+    "damdaki-koyunlar": {"theme": "grass", "zones": [["slow"], ["clutter"], ["high"]]},
+    "altinci-sandik": {"theme": "wood", "zones": [["hall"], ["hall", "clutter"], ["hall", "clutter"]]},
+    "safakta-tahsilat": {"theme": "city", "zones": [[], ["clutter"], ["grass", "trees"]]}
+  },
   "tuz-ve-muhur": {
     "meydanda-gerilim": {"theme": "city", "zones": [["clutter"], [], ["high"]]},
     "tuz-farelerinin-ini": {"theme": "stone", "zones": [["hall"], ["pillars"], ["hall", "clutter"]]},
@@ -128,5 +154,14 @@
   "uyurgezerler": {
     "baltacilar": {"theme": "grass", "zones": [["slow"], ["trees"], ["trees", "clutter"]]},
     "salkimla-yuzlesme": {"theme": "grass", "zones": [["trees"], ["chasm"], ["trees", "clutter"]]}
+  },
+  "zil-calinca": {
+    "kum-kapisi": {"theme": "sand", "zones": [[], ["clutter"], ["stone"]]},
+    "yay-kapisi": {"theme": "sand", "zones": [["clutter"], ["slow"], ["stone", "high"]]},
+    "su-kapisi": {"theme": "swamp", "zones": [["stone"], ["water", "slow"], ["trees"]]},
+    "ucurum-kapisi": {"theme": "snow", "zones": [["clutter"], ["chasm"], ["stone", "high"]]},
+    "buyu-kapisi": {"theme": "stone", "zones": [["hall"], ["hall", "pillars"], ["hall", "high"]]},
+    "dev-kapisi": {"theme": "sand", "zones": [[], ["pillars"], ["stone", "clutter"]]},
+    "yedinci-kapi": {"theme": "stone", "zones": [["hall"], ["hall", "clutter"], ["hall", "high"]]}
   }
 }

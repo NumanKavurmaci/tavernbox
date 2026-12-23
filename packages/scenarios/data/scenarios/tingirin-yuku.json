@@ -1,0 +1,918 @@
+{
+  "id": "tingirin-yuku",
+  "title": "Tıngır'ın Yükü",
+  "teaser": "Gezgin satıcı Tıngır'ın arabası gece Kavakdibi yokuşunda devrildi ve içindeki büyülü mallar köye saçıldı. Bulan bulduğunu sakladı, kimse kullanmayı bilmiyor. Köyde yarın düğün var ve ortalık şimdiden karıştı.",
+  "levels": {
+    "min": 1,
+    "max": 2
+  },
+  "estimatedMinutes": 130,
+  "kinds": ["comedy", "family", "beginner", "adventure"],
+  "tags": [
+    "başlangıç",
+    "komedi",
+    "köy",
+    "eşya avı"
+  ],
+  "premise": "Tıngır yirmi yıldır tek başına gezdiğini söyler. Yalan: yanında Lokma vardı. Lokma sandık kılığında yaşayan bir mimic; Tıngır onu yavruyken bir harabede buldu, malları onun ağzında taşıdı, geceleri ona masal anlattı. Tıngır borca girdi: alacaklısı Kılçık'a yüz elli altın yerine 'kendi kendini koruyan sandığı' vermeye söz verdi. Lokma bunu duydu, dingil pimini yedi, araba devrilince kaçtı. Şimdi Kavakdibi'nde, gelin Sevinç'in çeyiz sandıklarının arasında altıncı sandık olarak duruyor. Saçılan büyülü eşyaları köylüler buldu; dere altındaki goblinler de bir tanesini kaptı. Kılçık yarın şafakta malını almaya geliyor. Tıngır gruba eşyaları toplatıyor ama sandığın ne olduğunu ve onu sattığını söylemiyor.",
+  "guidance": [
+    "Bu hafif bir macera. Her eşya küçük bir felaket ve küçük bir şaka demek: önce sonucunu göster (havada duran çamaşır, susmayan horoz), nedenini oyuncular bulsun.",
+    "Her oyuncu bulunan eşyalardan birini kendine seçip taşıyabilir: onu give_items ile ver, sonunda da onda kalır. Seçilmeyenler Tıngır'ın yanına döner; onları çantaya yazma, sahnede anlat. Birinin gücü ötekinin yarattığı derdi çözsün; oyuncu yeni bir kullanım bulursa çalışmasına izin ver.",
+    "Köylüler hırsız değil. Bulduklarını ya güzel sandılar ya işe yarar sandılar. Geri vermeleri için zor kullanmak gerekmez, ama hepsinin bir isteği vardır.",
+    "Lokma'yı erken ele verme. İzleri bırak: diş izli dingil, kapağı hiç açılmayan sandık, eksilen çörekler.",
+    "Tıngır sevimli ve suçludur. Onu ne temize çıkar ne ezdir; grubun ne yapacağına oyuncular karar versin.",
+    "Yeni oyuncular için: her sahnede en az iki belirgin seçenek göster, kuralı gerektiği anda tek cümleyle anlat."
+  ],
+  "start": {
+    "location": "yokus",
+    "opening": "Tekerlek rüzgârda dönüyor. Araba dün geceden beri yokuşun dibinde yan yatmış, boyalı tahtalarında 'Tıngır: Her Derde Bir Şey' yazıyor. Çimenlerin üstünde boş kutular, saman ve ezilmiş bir şemsiye var. Altından ince bir ses geliyor: 'Eşek iyi mi? Önce eşeğe bakın.' Eşek iyi; on adım ötede birinin şapkasını yiyor. Aşağıda, köyün üstünde, ay ışığında bir sıra çamaşır havada kımıldamadan asılı duruyor. İpi yok. Köyden bir çığlık, ardından uzun bir kahkaha yükseliyor.",
+    "hooks": [
+      "Tıngır, mallarını şafaktan önce toplayana elli altın ve kişi başı bir hatıra vaat ediyor.",
+      "Karakterlerden biri yarınki düğünün davetlisi ya da gelinin eski arkadaşı.",
+      "Grup gece yolculuğu yapıyordu ve devrik araba yolu kapatmış.",
+      "Karakterlerden biri geçen yıl Tıngır'dan bir şey almış ve paranın üstünü alamamış."
+    ]
+  },
+  "factions": [
+    {
+      "id": "kavakdibi",
+      "name": "Kavakdibi köylüleri",
+      "goal": "Düğünün yarın olması gerektiği gibi yapılması.",
+      "methods": "Bulduklarını saklarlar, sonra saklayamayıp anlatırlar. Herkes komşusunun ne bulduğunu bilir, kendisininkini inkâr eder.",
+      "leverage": "Düğüne bir yardımı dokunana kapılarını açarlar."
+    },
+    {
+      "id": "kopru-goblinleri",
+      "name": "Köprü altı goblinleri",
+      "goal": "Köprüden geçen herkesten bir şey almak ve ciddiye alınmak.",
+      "methods": "Pusu, gürültü, abartılı tehditler. Patronları Cırt yeni oyuncağını herkese göstermek istiyor.",
+      "leverage": "Düğün yemeğinden pay ya da hiç kullanılmamış bir unvan için pazarlığa oturur."
+    },
+    {
+      "id": "alacaklilar",
+      "name": "Kılçık ve adamları",
+      "goal": "Borcun ya da sandığın alınması.",
+      "methods": "Senet, sabır ve kapıda bekleyen iki iri adam. Kılçık bağırmaz, hesap okur.",
+      "leverage": "Senet öderse yırtılır. Kılçık söz verilen malın yerine geçecek değerde bir eşyayı da kabul eder."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "tingir",
+      "name": "Tıngır",
+      "role": "Arabası devrilen gezgin satıcı; işi veren kişi.",
+      "appearance": "Altmışında, cepleri her yerinden sarkan bir yelek, tek kolu askıda. Konuşurken boş kutuları sallayıp kulağına tutuyor.",
+      "voice": "Her cümleyi satış gibi kurar, sonunu getiremez. Sandık lafı açılınca eşekten söz eder.",
+      "line": "Bu kutu mu? Boş. Ama ne boşluk! Böyle boşluğu başka yerde üç altına vermezler, size iki.",
+      "wants": "Mallarının toplanması. Lokma'nın dönmesi; bunu yüzü kızararak söyler.",
+      "fears": "Kılçık'ın şafakta gelmesi. Lokma'nın onu affetmemesi.",
+      "secret": "Sandık canlıydı ve onu sattı. Üç gecedir uyuyamıyor.",
+      "knows": [
+        "Saçılan eşyaların listesini: ne işe yaradıklarını bilir, kimde olduklarını bilmez.",
+        "Kendi büyük sandığının da kayıp olduğunu. 'Sıradan sandık' der, fazla hızlı.",
+        "Kılçık adında birinin şafakta geleceğini."
+      ],
+      "location": "yokus",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "sevinc",
+      "name": "Sevinç",
+      "role": "Yarın evlenecek gelin; imece evinin bütün hazırlığı onda.",
+      "appearance": "Yirmilerinde, kolları una bulanmış, saçında unuttuğu üç toka. Eline geçeni katlıyor.",
+      "voice": "Listeleyerek konuşur. Paniklediğinde sesi alçalır.",
+      "line": "Bir: sandalyeler. İki: çorba. Üç: neden beş sandığım vardı, şimdi altı? Dört: oturmayın, orası ıslak.",
+      "wants": "Düğünün yarına yetişmesi.",
+      "fears": "Damadın ailesinin bu köyü 'garip' bulması.",
+      "secret": "Sandıklardan biri bütün gün horladı. Kimseye söylemedi, çünkü öğle uykusundan kalkınca kırık tabaklarını onarılmış buldu.",
+      "knows": [
+        "Altıncı sandık bu sabah ortaya çıktı.",
+        "Kimin ne bulduğunu: köyde sır kalmaz.",
+        "Goblinler köprüde şimdiden iki davetliden ayakkabı almış."
+      ],
+      "faction": "kavakdibi",
+      "location": "imece-evi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "zulkuf",
+      "name": "Muhtar Zülküf",
+      "role": "Kavakdibi muhtarı; eşyaların köyde kalmasını isteyen kişi.",
+      "appearance": "Kısa, geniş, bıyıklarını sürekli buran biri. Anahtar halkası belinden sarkıyor.",
+      "voice": "Her şeyi köy adına söyler, sonra kendi adına düzeltir.",
+      "line": "Köyümüz bunu buldu. Köyümüz, yani ben. Yani önce ben gördüm, sonra köyümüz.",
+      "wants": "Köyde bir tane, tek bir tane olağanüstü şey kalması.",
+      "fears": "Gençlerin büyük kasabalara gitmesi.",
+      "knows": [
+        "Goblinlerin köprünün altına geçen ay yerleştiğini.",
+        "Rüzgârlı sırttaki çobanın iki gündür inmediğini.",
+        "Köyün kasasında elli altın olduğunu; düğün için ayrıldığını söylemez."
+      ],
+      "faction": "kavakdibi",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "cirt",
+      "name": "Cırt",
+      "role": "Köprü altı goblinlerinin patronu.",
+      "appearance": "Kulağına kaşık asmış, tahta kutuların üstünde duran bir goblin. Kendi boyunu eliyle ölçüp duruyor.",
+      "voice": "Kendinden üçüncü kişi olarak söz eder, her cümleye unvan ekler.",
+      "line": "Cırt, Köprülerin Efendisi, konuşuyor! Sen, geçenlerin en uzunu, öde! Kaşık olur.",
+      "wants": "Saygı. Bir kez olsun bir yere davet edilmek.",
+      "fears": "Kendi goblinlerinin ona gülmesi.",
+      "knows": [
+        "Arabanın devrildiğini gördü: sandığın kendi ayaklarıyla köye koştuğunu yeminle anlatır.",
+        "Dingilde diş izleri olduğunu."
+      ],
+      "faction": "kopru-goblinleri",
+      "location": "kuru-kopru",
+      "statBlock": "goblin-boss"
+    },
+    {
+      "id": "lokma",
+      "name": "Lokma",
+      "role": "Altıncı sandık. Bir mimic.",
+      "appearance": "Köşeleri pirinçli meşe bir sandık. Kapağının altında, ışık vurunca, ıslak bir parıltı geçiyor.",
+      "voice": "Az kelimeyle, ağır ağır konuşur. Tıngır'ın satış laflarını taklit eder.",
+      "line": "Lokma sandık. Sandık konuşmaz. Çörek var mı?",
+      "wants": "Birinin onu satmadan taşıması.",
+      "fears": "Yeniden boş bir harabede tek başına kalmak.",
+      "secret": "Dingil pimini o yedi. Arabanın devrileceğini bilmiyordu, eşeğin korkmasına üzüldü.",
+      "knows": [
+        "Tıngır'ın onu yüz elli altına sattığını; konuşmayı kapağının aralığından duydu.",
+        "Tıngır'ın en değerli malını hâlâ içinde sakladığını."
+      ],
+      "location": "imece-evi",
+      "statBlock": "mimic"
+    },
+    {
+      "id": "kilcik",
+      "name": "Tahsildar Kılçık",
+      "role": "Şafakta borcunu almaya gelen alacaklı.",
+      "appearance": "Uzun, ince, siyah eldivenli. Şemsiyesini baston diye kullanıyor, hiç açmıyor.",
+      "voice": "Kısa cümlelerle, tarih ve rakam söyleyerek konuşur. Kaba değildir.",
+      "line": "Yüz elli altın. Üçüncü erteleme. Dördüncüsü yok. Günaydın.",
+      "wants": "Defterini kapatmak.",
+      "fears": "Patronlarının onun defterini kontrol etmesi.",
+      "secret": "Sandığın canlı olduğunu biliyor. Onu alacak kasabın ne yapacağını sormadı.",
+      "knows": [
+        "Tıngır'ın senedi kendi isteğiyle imzaladığını.",
+        "Sandığı bir koleksiyoncunun değil, kasa yapan bir ustanın istediğini: içini oyup kilit yapacak."
+      ],
+      "faction": "alacaklilar",
+      "statBlock": "spy"
+    }
+  ],
+  "locations": [
+    {
+      "id": "yokus",
+      "name": "Devrik araba",
+      "scene": "forest-edge",
+      "description": "Yokuşun dibinde boyalı bir araba, tekerlekleri havada. Çimenler samanla kaplı; her adımda boş bir kutu çıtırdıyor. Köye inen patikada üç çeşit ayak izi var: çıplak, nalınlı ve çok küçük. Eşek şapkayı bitirmiş, şimdi ikinci eldivene geçiyor.",
+      "gmNotes": "Tıngır burada bekler, kolu yüzünden arabadan ayrılamaz. Eşyaların ne yaptığını anlatır: GM notlarındaki eşya listesini onun ağzından ver, kimde olduklarını verme.",
+      "features": [
+        {
+          "id": "dingil",
+          "name": "Kırık dingil",
+          "description": "Dingilin ucundaki demir pim yok. Tahtada yarım ay biçiminde derin çentikler var.",
+          "hidden": "Bunlar diş izi. Isıran şeyin ağzı bir sandık kapağı genişliğinde.",
+          "check": {
+            "purpose": "Dingilin neden koptuğunu anlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "survival",
+              "nature"
+            ],
+            "dc": 11,
+            "onSuccess": "Pimin kopmadığını, ısırılıp yutulduğunu anlarlar. Arabadan köye giden dört kısa, köşeli ayak izi bulurlar.",
+            "onFailure": "Dingilin kırıldığını görürler. Eşek o sırada bir kutunun altından köşeli ayak izini açığa çıkarır."
+          }
+        },
+        {
+          "id": "defter",
+          "name": "Mal defteri",
+          "description": "Çamura düşmüş ciltli bir defter. Kurdelesi son yazılı sayfada duruyor.",
+          "hidden": "Malların hepsi yazılı. Son sayfada üstü üç kez çizilmiş bir satır var: 'Büyük sandık, Kılçık'a, 150.' Kenarına küçük bir sandık resmi çizilmiş; resmin gözleri var."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Köye inen patika."
+        },
+        {
+          "to": "sirt",
+          "description": "Yamaç boyunca yukarı, rüzgârlı sırta giden keçi yolu."
+        },
+        {
+          "to": "kuru-kopru",
+          "description": "Dere yatağına inen taşlık yol."
+        }
+      ]
+    },
+    {
+      "id": "meydan",
+      "name": "Kavakdibi meydanı",
+      "scene": "village-square",
+      "description": "Kavağın altında on iki uzun masa, üstünde bembeyaz örtüler. Fener ışığında köyün yarısı ayakta; herkes elini arkasında tutuyor. Tepede, çatıların arasında, kimsenin bakmamaya çalıştığı bir şey oluyor. Taze ekmek kokusunun içinde ıslak saman kokusu var.",
+      "gmNotes": "Buradaki dertler çekilen eşyalara göre değişir: 'bulunanlar' listesindeki her eşyanın notu kimde olduğunu, ne yaptığını ve nasıl alınacağını söyler. Hepsini aynı anda açma; biri görünsün, ötekiler duyulsun.",
+      "features": [
+        {
+          "id": "davet-listesi",
+          "name": "Düğün listesi",
+          "description": "Kavağa çivilenmiş uzun bir kâğıt: kim ne getirecek, kim nerede oturacak.",
+          "hidden": "Kenarına sonradan yazılmış notlar var. Kimin 'bu gece bir şey bulduğu' tek tek işaretlenmiş; en altta 'goblinler: DAVETLİ DEĞİL' yazısının üstü bir kez çizilip yeniden yazılmış."
+        },
+        {
+          "id": "kavak",
+          "name": "Yaşlı kavak",
+          "description": "Gövdesinde çiftlerin adları kazılı. En üstteki kazıntı taze.",
+          "check": {
+            "purpose": "Köylülerden kimin ne sakladığını çıkarmak",
+            "skill": "insight",
+            "alternatives": [
+              "persuasion",
+              "perception"
+            ],
+            "dc": 10,
+            "onSuccess": "Kimin elinin titrediğini, kimin yukarı bakmadığını görür; sıradaki iki eşyanın kimde olduğunu öğrenirler.",
+            "onFailure": "Biri suçlanınca bütün köy bir ağızdan konuşur. Gürültüden bir eşyanın yeri çıkar, ama Şafak saati bir adım ilerler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yokus",
+          "description": "Yokuş yukarı, devrik arabaya."
+        },
+        {
+          "to": "imece-evi",
+          "description": "Meydanın öbür ucunda, bütün pencereleri yanan ev."
+        },
+        {
+          "to": "kuru-kopru",
+          "description": "Köyün çıkışındaki köprü."
+        },
+        {
+          "to": "sirt",
+          "description": "Tarlaların arasından sırta çıkan yol."
+        }
+      ]
+    },
+    {
+      "id": "imece-evi",
+      "name": "İmece evi",
+      "scene": "mountain-inn",
+      "description": "Ocakta üç kazan kaynıyor. Duvar boyunca kurdeleli çeyiz sandıkları dizilmiş; birinin önünde yarım bir çörek duruyor. İki kadın aynı örtüyü iki ucundan katlıyor, ikisi de öbürüne bakmıyor. Tavandan düzenli aralıklarla un dökülüyor.",
+      "gmNotes": "Sandıklar beş olmalı, altı tane var. Kurdelesiz olanı Lokma. Ona dokunana yapışır ama ısırmaz. Yiyecek bırakılırsa kimse bakmazken yer.",
+      "features": [
+        {
+          "id": "sandiklar",
+          "name": "Çeyiz sandıkları",
+          "description": "Altı meşe sandık yan yana. Beşinin kapağında kırmızı kurdele var, altıncının kapağı sıkı sıkı kapalı.",
+          "hidden": "Altıncı sandık ılık. Kulak dayanırsa ağır bir soluk duyulur. Altında yutulmuş bir dingil piminin tıkırtısı var.",
+          "check": {
+            "purpose": "Altıncı sandığın ne olduğunu anlamak",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "arcana"
+            ],
+            "dc": 12,
+            "onSuccess": "Kilit deliğinin göz kırptığını görürler. Lokma görüldüğünü anlar, kaçmaz; bekler.",
+            "onFailure": "Sandığı açmaya çalışan elini kurtaramaz. Sandık alçak sesle \"Kapalıyız\" der."
+          }
+        },
+        {
+          "id": "tamir-rafi",
+          "name": "Tamir edilmiş tabaklar",
+          "description": "Rafta kırıkları reçineyle yapıştırılmış on tabak. Reçine hâlâ yaş.",
+          "hidden": "Yapıştıran Lokma. Mimic salgısı çok iyi tutkaldır; bunu köye teşekkür olsun diye yaptı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Kapıdan meydana."
+        }
+      ]
+    },
+    {
+      "id": "kuru-kopru",
+      "name": "Kuru köprü",
+      "scene": "tunnel",
+      "description": "İki kemerli taş bir köprü; altından su değil, tartışma sesi geçiyor. Kemerin ağzına ayakkabılar dizilmiş, hepsi tek. İçeride bir mangal yanıyor. Tahta kutuların üstünde kısa bir gölge, kollarını açmış, kendi alkışını bekliyor.",
+      "gmNotes": "Goblinlerin elindeki eşya 'goblin ganimeti' çekilişindedir ve Cırt onu göstermeye can atar. Eşyanın notu dövüşü ya da pazarlığı nasıl değiştirdiğini söyler.",
+      "features": [
+        {
+          "id": "ayakkabilar",
+          "name": "Tek ayakkabılar",
+          "description": "On yedi ayakkabı, her biri bir çiftin yarısı.",
+          "hidden": "Goblinler çiftin tekini geri vermek için saklar: 'Yarısını alan soyguncudur, ikisini alan hırsız.'"
+        },
+        {
+          "id": "arka-kemer",
+          "name": "İkinci kemer",
+          "description": "Köprünün öbür kemeri dikenle kapanmış. Dikenlerin arasından mangal ışığı sızıyor.",
+          "check": {
+            "purpose": "Goblinlerin arkasına sessizce dolanmak",
+            "skill": "stealth",
+            "alternatives": [
+              "survival"
+            ],
+            "dc": 11,
+            "onSuccess": "Dikenlerin arasından girip konuşulanları duyarlar: Cırt düğüne neden çağrılmadıklarını soruyor.",
+            "onFailure": "Bir ayakkabı yığını devrilir. Goblinler saldırmaz, önce kimin daha çok korktuğunu tartışır."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Yukarı, köye."
+        },
+        {
+          "to": "yokus",
+          "description": "Dere yatağından geriye."
+        }
+      ]
+    },
+    {
+      "id": "sirt",
+      "name": "Rüzgârlı sırt",
+      "scene": "cliff-path",
+      "description": "Rüzgâr otları yere yatırıyor. Sırtın ucunda taştan bir çoban kulübesi, kapısı içeriden sürgülü. Koyunlar ağılda değil, damın üstünde; on bir tanesi, omuz omuza. Aşağıdaki karanlıkta bir şey bir daire çiziyor.",
+      "gmNotes": "Çoban kulübede, korkudan çıkmıyor. Bulunan eşyalardan biri buraya düşmüş olabilir. Kurtlar iki gecedir kulübenin çevresinde.",
+      "features": [
+        {
+          "id": "coban",
+          "name": "Sürgülü kapı",
+          "description": "İçeriden bir ses, kapının arkasına neler dayadığını tek tek sayıyor.",
+          "hidden": "Çoban arabanın devrildiğini tepeden görmüş: 'Sandık indi. Ayakları vardı. Silkindi, köye gitti.' Kimse inanmaz diye söylemekten çekinir."
+        },
+        {
+          "id": "dam",
+          "name": "Damdaki koyunlar",
+          "description": "Koyunlar aşağı inmiyor; en öndeki arada bir melemeyi deniyor.",
+          "hidden": "Dama kendileri çıkmadı: çoban onları tek tek taşımış. İnmeleri için kurtların gitmesi gerekiyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "yokus",
+          "description": "Keçi yolundan devrik arabaya."
+        },
+        {
+          "to": "meydan",
+          "description": "Tarlalardan köye."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "dis-izi",
+      "text": "Arabanın dingil pimi kopmamış, ısırılmış.",
+      "pointsTo": "Kaza değil: arabada canlı ve büyük bir şey vardı.",
+      "foundAt": [
+        "yokus",
+        "cirt"
+      ]
+    },
+    {
+      "id": "yuruyen-sandik",
+      "text": "Devrilen arabadan dört ayaklı bir sandık çıkıp köye gitmiş.",
+      "pointsTo": "Tıngır'ın kayıp sandığı canlı ve köyde saklanıyor.",
+      "foundAt": [
+        "sirt",
+        "cirt",
+        "yokus"
+      ]
+    },
+    {
+      "id": "alti-sandik",
+      "text": "Gelinin beş çeyiz sandığı vardı, şimdi altı tane.",
+      "pointsTo": "Sandık çeyizlerin arasında duruyor.",
+      "foundAt": [
+        "imece-evi",
+        "sevinc"
+      ]
+    },
+    {
+      "id": "satis-kaydi",
+      "text": "Tıngır büyük sandığını yüz elli altınlık borcuna karşılık Kılçık'a vermiş.",
+      "pointsTo": "Lokma satıldığı için kaçtı.",
+      "foundAt": [
+        "yokus",
+        "kilcik",
+        "lokma"
+      ]
+    },
+    {
+      "id": "kasa-ustasi",
+      "text": "Kılçık sandığı, içini oyup kasa yapacak bir ustaya götürecek.",
+      "pointsTo": "Şafakta verilecek karar bir eşya değil, bir can hakkında.",
+      "foundAt": [
+        "kilcik",
+        "tingir"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kopru-pususu",
+      "name": "Köprülerin Efendisi",
+      "kind": "combat",
+      "location": "kuru-kopru",
+      "trigger": "Grup köprüden geçince ya da kemerin altına girince.",
+      "situation": "Cırt geçiş ücreti ister: herkesten bir ayakkabı ve alkış. Elindeki büyülü eşyayı gösterip onunla övünür. Alay edilirse goblinler utançtan saldırır.",
+      "zones": [
+        "Dere yatağı",
+        "Kemerin altı",
+        "Ayakkabı yığını"
+      ],
+      "creatures": [
+        {
+          "monster": "goblin-boss",
+          "name": "Cırt",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "goblin-warrior",
+          "name": "Goblin bekçi",
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "goblin-minion",
+          "name": "Goblin çırak",
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Çıraklar bağırıp taş atar, bekçiler arkadan dolanır. Cırt kutuların üstünden inmez. Yarısı düşünce ya da Cırt'ın kaşığı kırılınca teslim olurlar.",
+      "otherWays": [
+        "Cırt'a düğün daveti vermek: eşyayı 'hediye' diye kendi eliyle getirir ve söz verdiği gibi davranır.",
+        "Ayakkabı ve alkış vermek: geçiş serbest olur, eşya onlarda kalır ama yerini öğrenirler.",
+        "Cırt'a daha uzun bir unvan bulmak: goblinler oylar, unvan kabul edilirse eşya karşılığı verilir.",
+        "Büyülü bir eşyayla gösteri yapmak: goblinler dizilip bir daha ister."
+      ],
+      "checks": [
+        {
+          "purpose": "Cırt'ı davet ya da unvanla kazanmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "deception"
+          ],
+          "dc": 11,
+          "onSuccess": "Cırt oturur, sonra ayağa kalkar, sonra eğilir. Eşyayı uzatır.",
+          "onFailure": "Cırt bunun alay olduğunu sanır. Bir şans daha verir ama bu kez iki ayakkabı ister."
+        }
+      ],
+      "aftermath": "Goblinler düğüne davet edilirse gelirler ve tek ayakkabıları geri getirirler. Dövüşte dağıtılırlarsa şafakta Kılçık'a yol gösterirler."
+    },
+    {
+      "id": "damdaki-koyunlar",
+      "name": "Damdaki koyunlar",
+      "kind": "combat",
+      "location": "sirt",
+      "trigger": "Grup sırta çıktığında.",
+      "situation": "Kurtlar kulübenin çevresinde, koyunlar damda, çoban içeride. Sürünün en yaşlısı topal ve en son o çekilir. Kurtlar aç, kızgın değil.",
+      "zones": [
+        "Keçi yolu",
+        "Ağılın çevresi",
+        "Kulübenin arkası"
+      ],
+      "creatures": [
+        {
+          "monster": "wolf",
+          "name": "Kurt",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Tek kalanı çevirirler, ateşten uzak dururlar. İki tanesi yaralanınca ya da büyük bir ses duyunca sırtın arkasına çekilirler.",
+      "otherWays": [
+        "Yiyecek bırakıp onları aşağı dereye çekmek.",
+        "Işık, duman ya da gürültü yapmak: bulunan eşyaların çoğu bunu yapabilir.",
+        "Koyunları köprü tarafından köye indirmek: kurtlar kalabalığa yaklaşmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Kurtları dövüşmeden uzaklaştırmak",
+          "skill": "animal-handling",
+          "alternatives": [
+            "nature",
+            "intimidation"
+          ],
+          "dc": 12,
+          "onSuccess": "Topal kurt başını eğer, ötekiler onu izler.",
+          "onFailure": "Kurtlar geri çekilmez, daireyi daraltır. Damdaki bir koyun kayar ve birinin kucağına düşer."
+        }
+      ],
+      "aftermath": "Çoban kapıyı açar, ne gördüğünü anlatır ve düğüne yetişir."
+    },
+    {
+      "id": "altinci-sandik",
+      "name": "Altıncı sandık",
+      "kind": "social",
+      "location": "imece-evi",
+      "trigger": "Lokma fark edildiğinde ya da biri onu zorla açmaya kalktığında.",
+      "situation": "Lokma köşeye sıkışır. Isırmak istemez ama satılmak da istemez. Sevinç, kırılan tabaklarını onaranın o olduğunu o anda anlar. Mutfaktan gelen herkes kepçesiyle kapıda durur.",
+      "zones": [
+        "Kapı ağzı",
+        "Ocak başı",
+        "Sandıkların arası"
+      ],
+      "creatures": [
+        {
+          "monster": "mimic",
+          "name": "Lokma",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2,
+          "notes": "Öldürmek için dövüşmez. Canı yarıya inince kapağını kapatır ve kımıldamaz."
+        }
+      ],
+      "tactics": "Yapışır, sandıkları araya iter, kapıya doğru sürünür. Kimseyi yutmaz; yuttuğu tek şey silahlar olur ve onları sonra geri verir.",
+      "otherWays": [
+        "Çörek uzatmak: konuşmaya başlar.",
+        "Satış kaydını bildiklerini söylemek: neden kaçtığını anlatır.",
+        "Tıngır'ı buraya getirmek: ikisi de önce eşeği sorar.",
+        "Sevinç'in ona kurdele bağlamasına izin vermek: Lokma saklanmayı bırakır."
+      ],
+      "checks": [
+        {
+          "purpose": "Lokma'ya güven vermek",
+          "skill": "persuasion",
+          "alternatives": [
+            "animal-handling",
+            "insight"
+          ],
+          "dc": 12,
+          "onSuccess": "Kapağını aralar. İçinden Tıngır'ın yıllardır kayıp sandığı bir masal kitabı çıkar.",
+          "onFailure": "Kapağını kapatır, konuşanın elbisesini de içeride bırakır. Yeniden denemeden önce birinin yanına oturması gerekir."
+        }
+      ],
+      "aftermath": "Lokma güvenirse şafakta grubun yanında olur ve içinde sakladığı en iyi malı onlara verir."
+    },
+    {
+      "id": "safakta-tahsilat",
+      "name": "Şafakta tahsilat",
+      "kind": "social",
+      "location": "meydan",
+      "trigger": "Şafak saati dolduğunda ya da eşyalar toplanıp araba kaldırıldığında.",
+      "situation": "Kılçık senedi masaya koyar. Üç yol biliyor: yüz elli altın, aynı değerde bir eşya ya da sandık. Köylüler örtülerin arkasından dinler. Tıngır Lokma'ya bakamaz.",
+      "zones": [
+        "Yol ağzı",
+        "Masaların arası",
+        "Kavağın altı"
+      ],
+      "creatures": [
+        {
+          "monster": "spy",
+          "name": "Kılçık",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "tough",
+          "name": "Kılçık'ın adamı",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Adamlar sandığı kapıp gitmek ister, dövüşmek istemez. Kılçık zarar ettiğini gördüğü anda durur: 'Bunun masrafı borcu geçti.'",
+      "otherWays": [
+        "Borcu ödemek: toplanan paradan, köyün kasasından ya da bir büyülü eşyayla.",
+        "Senetteki malı sorgulamak: Lokma kendi adına konuşursa 'mal' olmadığı ortaya çıkar ve Kılçık defterine ne yazacağını bilemez.",
+        "Kasa ustasının ne yapacağını Kılçık'a sormak: cevabı kendi ağzından duyunca bir kez duraksar.",
+        "Tıngır'ın borcu çalışarak ödemesine kefil olmak: Kılçık bir düğüm attırır ve gider."
+      ],
+      "checks": [
+        {
+          "purpose": "Kılçık'a başka bir çözümü kabul ettirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "insight"
+          ],
+          "dc": 13,
+          "onSuccess": "Kılçık şemsiyesini ilk kez açar. \"Defterde yer var\" der.",
+          "onFailure": "Kılçık kabul eder ama faiz yazar: elli altın daha ya da gruptan birinin imzası."
+        }
+      ],
+      "aftermath": "Güneş doğar. Ne olursa olsun düğün başlar; masalarda bir kişilik boş yer vardır."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "safak",
+      "name": "Şafak",
+      "advancesWhen": "Grup bir eşyanın peşinde uzun oyalandığında, bir pazarlık bozulduğunda ya da dinlendiğinde.",
+      "steps": [
+        "Ay kavağın arkasına geçer. Köyde bir eşya daha elden kaçar ve derdi büyür.",
+        "Horozlar öter. Goblinler masalara yaklaşmaya başlar.",
+        "Ufuk ağarır. Yokuşun başında siyah bir şemsiye görünür.",
+        "Kılçık meydana iner ve senedi masaya koyar."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "lokma-bulundu",
+      "description": "Lokma'nın canlı bir sandık olduğu ve köyde saklandığı biliniyor."
+    },
+    {
+      "id": "goblinler-davetli",
+      "description": "Cırt ve goblinleri düğüne davet edildi."
+    },
+    {
+      "id": "coban-kurtuldu",
+      "description": "Sırttaki çoban ve koyunları güvende."
+    },
+    {
+      "id": "borc-kapandi",
+      "description": "Tıngır'ın senedi yırtıldı."
+    },
+    {
+      "id": "lokma-ozgur",
+      "description": "Lokma kendi seçtiği yerde, kimsenin malı olmadan yaşıyor."
+    },
+    {
+      "id": "lokma-goturuldu",
+      "description": "Kılçık Lokma'yı götürdü."
+    }
+  ],
+  "draws": [
+    {
+      "id": "bulunanlar",
+      "name": "Köylülerin bulduğu eşyalar",
+      "count": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "from": [
+        {
+          "index": "broom-of-flying",
+          "note": "Meydanda. Bir çocuk süpürgeye binmiş, damın iki karış üstünde duruyor, inmeyi bilmiyor; annesi aşağıda çarşaf geriyor. Süpürge 'aşağı' denince iner ama kimse denemedi. Çocuk karşılığında bir tur daha ister."
+        },
+        {
+          "index": "eversmoking-bottle",
+          "note": "İmece evinde. Peynir ustası şişeyi sirke sanıp açmış; ev dumanla dolu, içeride altı kişi el yordamıyla dolma sarıyor. Tıpası bir tencereye düşmüş. Şişe kapanınca çorbanın kaynayıp kaynamadığını kimse bilmez. Duman kurtları kaçırır, pusu bozar."
+        },
+        {
+          "index": "decanter-of-endless-water",
+          "note": "Meydanda. Yaşlı bir kadın sürahiyle çiçeklerini sulamak istemiş, su durmuyor. Masaların altından küçük bir dere geçiyor, ördekler memnun. Kadın 'dur' demenin ayıp olacağını düşünüyor. Kuru köprünün altına boşaltılırsa goblinler kutularıyla birlikte dışarı çıkar."
+        },
+        {
+          "index": "bag-of-tricks-gray",
+          "note": "Meydanda. Çocuklar torbadan tüylü toplar çekip atıyor; meydanda şimdi bir porsuk, bir geyik ve kimsenin yaklaşmadığı bir yaban domuzu var. Çocuklar torbayı sakladıkları yeri ancak hayvanlardan birine ad verilirse söyler."
+        },
+        {
+          "index": "pipes-of-haunting",
+          "note": "İmece evinin arkasında. Düğün çalgıcısı yeni kavalını denemiş; dört yardımcı ağlayarak ambara kilitlenmiş. Çalgıcı 'eleştiriye açığım' diyor ama ağzı titriyor. Yerine çalacak bir şey verilirse kavalı bırakır. Kurtlara ve goblinlere karşı da çalınabilir."
+        },
+        {
+          "index": "helm-of-telepathy",
+          "note": "Muhtar Zülküf'te. Miğferi süs sanıp takmış, sabahtan beri herkesin içinden geçeni duyuyor ve kilere kapanmış. 'Bıyığım hakkında düşünmeyin' diye sesleniyor. İçinden gerçekten iyi bir şey geçiren birine kapıyı açar. Miğferle Lokma'nın düşündükleri de duyulur."
+        },
+        {
+          "index": "immovable-rod",
+          "note": "Meydanda. Biri demir çubuğu çamaşır ipi niyetine havaya asıp ucundaki düğmeye basmış; bütün köyün çamaşırı evlerin üstünde duruyor. Düğmeye basılırsa çamaşırlarla birlikte iner. Sahibi, yeni yıkanmış çarşaflar toplanmadan bastırmaz. Kapı, araba ya da köprü ağzı kilitlemeye yarar."
+        },
+        {
+          "index": "gem-of-brightness",
+          "note": "Meydandaki kümeste. Horoz taşı yutmaya çalışmış, kursağında ışıldıyor; tavuklar sabah oldu sanıyor, kimse uyuyamıyor. Horoz gıdıklanınca çıkarır. Horozun sahibi, düğün sabahı doğru vakitte ötmesi için söz ister."
+        },
+        {
+          "index": "boots-of-striding-and-springing",
+          "note": "Meydandan sırta giden yolda. Postacı çizmeleri giymiş, her adımda dam boyu sıçrıyor ve duramıyor; elindeki davetiyeler bütün tarlaya saçılmış. Tutulursa ya da çizmeleri çekilirse kurtulur. İki davetiye goblinlerin köprüsüne düşmüş."
+        },
+        {
+          "index": "robe-of-useful-items",
+          "note": "İmece evinde. Terzi, kaftanın 'çirkin yamalarını' sökmeye başlamış. Oturma odasında artık bir kayık, bir merdiven ve çok şaşkın bir katır var. Kalan yamaları kurtarmak için önce katırın kapıdan çıkması gerekiyor."
+        },
+        {
+          "index": "sending-stones",
+          "note": "Meydanda. Üç yıldır küs iki komşu birer taş bulmuş ve kendi vicdanlarının konuştuğunu sanıyor; geceden beri yavaş yavaş barışıyorlar. Taşlar alınırsa konuşma yarım kalır. İkisi yan yana getirilirse taşları kendileri verir."
+        }
+      ]
+    },
+    {
+      "id": "goblin-ganimeti",
+      "name": "Goblinlerin elindeki eşya",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "rope-of-climbing",
+          "note": "Cırt ipe 'kalk' diyor, ip kalkıyor; bütün gösterisi bu. Dövüşte ipi kemere tırmanmak için kullanır. İp kimin sözünü yüksek sesle duyarsa ona uyar."
+        },
+        {
+          "index": "lantern-of-revealing",
+          "note": "Fener mangalın üstünde asılı. Gizlenen ya da görünmez kimse yaklaşamaz, ama goblinler fenerin ışığında kendi gölgelerinden de ürküyor. Fener ışığında Lokma'nın dişleri görünür."
+        },
+        {
+          "index": "ring-of-jumping",
+          "note": "Cırt yüzüğü kulağına takmış, başını kemere vurup duruyor ve bunu saygı sanıyor. Parmağa takılması gerektiğini söyleyene bir şans verir, sonra çatıya sıçrar."
+        },
+        {
+          "index": "gloves-of-thievery",
+          "note": "Eldivenler görünmediği için Cırt kayıp olduklarını sanıyor; ellerinde ama bulamıyor. Bu arada misafirlerin cebinden çıkanlara o da şaşırıyor. Eldivenleri 'bulan' kahraman olur."
+        },
+        {
+          "index": "slippers-of-spider-climbing",
+          "note": "Cırt kemerin tavanında baş aşağı duruyor. Herkesin yukarı bakmasını istiyordu, oldu. İnince başı döner. Dövüşte tavandan inmez; terliklerden biri düşerse o da düşer."
+        },
+        {
+          "index": "wand-of-secrets",
+          "note": "Değnek gizli kapı bulunca titriyor; goblinler onu 'korkunç silah' sanıyor, çünkü köprünün altında eski bir gümrük odası var ve değnek hiç susmuyor. Odanın içinde yüz yıllık bir düğün şarkısı defteri duruyor."
+        }
+      ]
+    },
+    {
+      "id": "lokmanin-armagani",
+      "name": "Lokma'nın içinde sakladığı en iyi mal",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "sentinel-shield",
+          "note": "Üstünde açık bir göz kabartması. Lokma onu kapağının iç yüzüne dayamış; karanlıkta yalnız kalmamak için."
+        },
+        {
+          "index": "weapon-1",
+          "note": "Bir zamanlar bir çocuğun değneğe sarıp ejderha avladığı silah. Tıngır satmaya kıyamamış, Lokma da biliyordu."
+        },
+        {
+          "index": "brooch-of-shielding",
+          "note": "Tıngır'ın annesinin broşu. Lokma onu yutmadı, dilinin altında tuttu."
+        },
+        {
+          "index": "eyes-of-the-eagle",
+          "note": "Gözlük camları. Lokma takmayı denedi, kilit deliğine bir tanesi sığdı."
+        },
+        {
+          "index": "periapt-of-health",
+          "note": "İnce zincirli bir taş. Eşek hastalandığında boynuna bunu takmışlardı."
+        },
+        {
+          "index": "wand-of-web",
+          "note": "Lokma'nın kendi yapışkanıyla karıştırdığı bir değnek. 'Kardeşim sandım' der."
+        },
+        {
+          "index": "gloves-of-swimming-and-climbing",
+          "note": "Harabeden çıktıkları gün Tıngır'ın elindeki eldivenler. Lokma'yı kuyudan onlarla çıkarmıştı."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "esyalar",
+      "when": "Köylülerdeki eşyaların hepsi bulunduğunda",
+      "description": "Tıngır sözünü tutar: parayı sayar, herkesin seçtiği eşya kendisinde kalır. Köy de bir sepet çörek ekler.",
+      "xp": 200,
+      "gp": 50
+    },
+    {
+      "id": "kopru",
+      "when": "Goblinlerin elindeki eşya alındığında",
+      "description": "Cırt'ın gösterisi biter, köprü açılır. Eşya grupta kalabilir: Tıngır onu \"kayıp\" yazmış.",
+      "xp": 100,
+      "draws": [
+        "goblin-ganimeti"
+      ]
+    },
+    {
+      "id": "sirt",
+      "when": "Sırttaki çoban ve koyunları güvene kavuştuğunda",
+      "follows": {
+        "flags": [
+          "coban-kurtuldu"
+        ]
+      },
+      "description": "Çobanın yün heybesinden iki küçük şişe çıkar.",
+      "xp": 100,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "lokmanin-guveni",
+      "when": "Lokma gruba güvenip kapağını açtığında",
+      "description": "Yirmi yıldır sakladığı şeyi uzatır. \"Hediye. Satılık değil.\"",
+      "xp": 150,
+      "draws": [
+        "lokmanin-armagani"
+      ]
+    },
+    {
+      "id": "safak-hesabi",
+      "when": "Borç ve Lokma için şafakta bir sonuca varıldığında",
+      "follows": {
+        "flags": [
+          "borc-kapandi",
+          "lokma-goturuldu"
+        ]
+      },
+      "description": "Masalara oturulur. Bu sabahı köyde yıllarca anlatacaklar.",
+      "xp": 250
+    }
+  ],
+  "endings": [
+    {
+      "id": "kurdeleli-sandik",
+      "title": "Kurdeleli sandık",
+      "when": "Lokma kendi isteğiyle köyde kaldı.",
+      "outcome": "Sevinç sandığa kurdele bağlar. Kavakdibi'nin kasasını artık kimse kilitlemez; kapağı kendisi kapanır. Muhtar her gelene \"köyümüzün sandığı\" der, sandık düzeltir: \"Lokma.\"",
+      "sets": [
+        "lokma-ozgur"
+      ],
+      "followUp": "Kasa ustası bir gün merak edip kendi gelir."
+    },
+    {
+      "id": "iki-kisilik-araba",
+      "title": "İki kişilik araba",
+      "when": "Lokma ile Tıngır barıştı ve borç kapandı.",
+      "outcome": "Araba kaldırılır. Tabelaya ikinci bir ad yazılır, harfleri eğri: Tıngır ve Lokma. Eşek en öne geçer. Yokuşta bu kez arabayı üçü birden tutar.",
+      "sets": [
+        "borc-kapandi",
+        "lokma-ozgur"
+      ],
+      "followUp": "Yolda sattıkları ilk eşya, satmamaları gereken bir şey çıkar."
+    },
+    {
+      "id": "defter-kapandi",
+      "title": "Defter kapandı",
+      "when": "Kılçık sandığı götürdü.",
+      "outcome": "Kılçık senedi yırtar ve sayfayı düzgünce katlar. Sandık yokuşun başına kadar hiç ses çıkarmaz. Tıngır düğünde kimseye bir şey satmaya çalışmaz. Bir tabak boş kalır, yanında yarım çörek.",
+      "sets": [
+        "lokma-goturuldu",
+        "borc-kapandi"
+      ],
+      "followUp": "Kasa ustasının dükkânından bir hafta sonra bir haber gelir: dükkân içeriden kilitlenmiş."
+    },
+    {
+      "id": "yola-cikan-sandik",
+      "title": "Yola çıkan sandık",
+      "when": "Lokma grupla gitmeyi seçti ya da tek başına yola çıktı.",
+      "outcome": "Sabah altıncı sandığın yerinde temiz bir dikdörtgen kalır. Üstüne bir teşekkür bırakılmıştır: onarılmış son tabak. Yolun ilk dönemecinde dört köşeli bir gölge birini bekler.",
+      "sets": [
+        "lokma-ozgur"
+      ],
+      "followUp": "Lokma dünyada başka sandıkların da olup olmadığını merak eder."
+    }
+  ]
+}

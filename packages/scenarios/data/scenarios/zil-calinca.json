@@ -1,0 +1,2335 @@
+{
+  "id": "zil-calinca",
+  "title": "Zil Çalınca",
+  "teaser": "Bir dağın tepesinde eski bir talim avlusu: altı kapı, bir zil ve kumdan kalkan rakipler. Zil çalınca kapı açılır, dövüş başlar. Hangi seviyede gelirseniz gelin karşınıza dişinize göre biri çıkar. Hemen dövüşmek isteyenler için.",
+  "levels": {
+    "min": 1,
+    "max": 12
+  },
+  "estimatedMinutes": 90,
+  "kinds": [
+    "combat",
+    "action",
+    "beginner"
+  ],
+  "tags": [
+    "dövüş",
+    "arena",
+    "kısa oturum",
+    "her seviye"
+  ],
+  "standalone": true,
+  "premise": "Zilhane, yolculuğa çıkacak dövüşçüler dışarıda ölmesin diye kuruldu. Avludaki kum, burada dövüşmüş herkesin ve her yaratığın hareketini saklar; zil çalınca birini ayağa kaldırır. Kum yenilince dağılır, ama her kalkışta biraz daha hatırlar. En çok hatırlayan, yirmi yıl önce son kapının ardında ölen çırak Göktuğ'un kopyasıdır. Usta Gürz bunu biliyor; sorulmadıkça anlatmıyor, zili de susturmuyor.",
+  "guidance": [
+    "Bu senaryo dövüşmek için var. Açılışı kısa anlat ve ilk mesajını dövüşe çıkan seçeneklerle bitir: açılan kapıya saldırmak, bir engelin arkasında yer tutup beklemek, başka bir kapı istemek.",
+    "Oyuncu saldırdığını, ilerlediğini, yerini aldığını ya da hazır olduğunu söylediği an start_encounter çağır. Araya zar, soru ya da konuşma koyma. Kapı adı verilmediyse Kum Kapısı'nı aç (kum-kapisi).",
+    "Kapıların rakipleri grubun seviyesine göre kendiliğinden değişir. Hangi kapı seçilirse seçilsin yalnızca o kapının karşılaşmasını başlat; yaratık ekleme, çıkarma.",
+    "Dövüş bitince iki üç cümlede sonucu anlat, sonra hemen sıradakini öner: bir başka kapı, revakta dinlenmek, Sipariş Tahtası'na bir istek yazmak. Seçeneklerden en az ikisi yeni bir dövüş olsun.",
+    "Dinlenmek serbesttir ve kesilmez. Oyuncu isterse rest çağır: kısa mola Short Rest, revakta bir kum saati uyumak Long Rest sayılır. Sıradaki kapı onları bekler.",
+    "Oyuncu belirli bir rakip ya da arazi isterse Sipariş Tahtası'nı kullan: start_combat ile o yaratığı, grubun bütçesine sığacak sayıda çıkar. Bütçeyi aşan bir isteği Gürz bir kez uyararak kabul eder; o zaman deadly kullan.",
+    "Yenilgi utanç değildir. Kum, düşeni kapının dışına bırakır; Safran yaraları sarar ve grup yeniden dener. Ölen olursa ve masa kuralları izin veriyorsa Safran onu revakta geri getirir, bedeli zilhaneye bir gün hizmettir.",
+    "Hikâye arkada durur. Göktuğ'un sırrını yalnızca oyuncular sorarsa ya da kapılar bittikçe aç; dövüşmek isteyeni konuşmayla oyalama."
+  ],
+  "start": {
+    "location": "avlu",
+    "opening": "Zil bir kez vuruyor, avludaki kum titriyor. Karşı duvarda altı demir kapı var; ortadaki yukarı kalkıyor. Eşiğin ardında kum yerden yükselip omuz, kol, silah oluyor, sonra gözlerini açıyor. \"Isınma yok,\" diyor duvarın üstünden kır saçlı bir kadın. \"Beğenmediyseniz başka kapı seçin. Beğendiyseniz ilk vuruş sizin.\" Çocuk yaşta bir zilci tokmağı ikinci kez kaldırıyor. Kumdan rakipler eşiği geçiyor ve üzerinize doğru yürümeye başlıyor.",
+    "hooks": [
+      "Yeni bir silahı ya da büyüyü gerçek bir tehlikeden önce denemek istiyor.",
+      "Zilhanenin duvarına adını yazdırana iyi bir iş verileceğini duydu.",
+      "Eski bir yenilginin hesabını kapatmak istiyor; aynı rakip burada yeniden ayağa kalkabilir.",
+      "Yol arkadaşlarıyla birlikte dövüşmeyi öğrenmek için geldi."
+    ]
+  },
+  "openWorld": {
+    "premise": "Altı kapıdan sonra dövüş bitmez. Zilhanenin Sipariş Tahtası'na yazılan her rakip ve her arazi kumdan kurulur: karlı bir geçit, yanan bir köprü, batık bir gemi. Oyuncular ne denemek isterse avlu ona dönüşür.",
+    "principles": [
+      "Önce isteği karşıla, sonra süsle. Oyuncu rakibi söylediyse o çıkar; söylemediyse aşağıdaki listeden son dövüşe benzemeyen bir şey seç.",
+      "Arazi önemliyse yeri record_world ile sahne etiketi vererek kaydet, grubu oraya taşı, dövüşü orada başlat. Önemli değilse avluda kal; bu daha hızlıdır.",
+      "Art arda gelen iki dövüş farklı bir beceri istesin: kalabalıktan sonra tek güçlü rakip, okçulardan sonra dar bir geçit, büyücülerden sonra sudan çıkan bir şey.",
+      "Dövüşe tek cümlelik bir hedef eklemek serbesttir: çanı koru, köprüyü geç, bayrağı al, üç tur dayan. Hedef tutunca dövüşü end_combat ile bitir.",
+      "Kumdan kurulan her şey dövüş bitince dağılır. Grup avluya döner ve yeni seçenekler görür."
+    ],
+    "steps": [
+      {
+        "question": "Bu dövüş neyi denetiyor?",
+        "examples": [
+          "Alan büyüleri: sık duran, zayıf bir kalabalık",
+          "Hareket: uçan ya da ata binmiş kadar hızlı rakipler",
+          "Dayanıklılık: az sayıda, ağır vuran rakip",
+          "Destek: durum etkisi bırakan, iyileştirme gerektiren rakipler"
+        ]
+      },
+      {
+        "question": "Kum hangi araziyi kuruyor?",
+        "examples": [
+          "Çatlayan buz ve bir mağara ağzı",
+          "Lav üstünde taş bir köprü",
+          "Sisli bir orman açıklığı",
+          "Batık bir geminin güvertesi"
+        ]
+      },
+      {
+        "question": "Seyirciler ne istiyor?",
+        "examples": [
+          "Zilci çırak en temiz vuruşu deftere yazacak",
+          "Gürz grubun hangi alışkanlığını kırmak istediğini söylüyor",
+          "Safran, kimse yere düşmezse akşam yemeği sözü veriyor"
+        ]
+      }
+    ],
+    "palettes": [
+      {
+        "name": "Sürü",
+        "levels": {
+          "min": 1,
+          "max": 4
+        },
+        "monsters": [
+          "wolf",
+          "giant-rat",
+          "stirge",
+          "skeleton",
+          "zombie",
+          "kobold-warrior",
+          "sahuagin-warrior",
+          "gnoll-warrior"
+        ]
+      },
+      {
+        "name": "Ağır vuranlar",
+        "levels": {
+          "min": 1,
+          "max": 5
+        },
+        "monsters": [
+          "ape",
+          "dire-wolf",
+          "ogre",
+          "bugbear-warrior",
+          "minotaur-of-baphomet",
+          "ankheg",
+          "owlbear"
+        ]
+      },
+      {
+        "name": "Tuhaf huylular",
+        "levels": {
+          "min": 1,
+          "max": 6
+        },
+        "monsters": [
+          "gray-ooze",
+          "rust-monster",
+          "darkmantle",
+          "ghoul",
+          "giant-spider",
+          "ettercap",
+          "gelatinous-cube",
+          "phase-spider",
+          "will-o-wisp"
+        ]
+      },
+      {
+        "name": "Silahlı takım",
+        "levels": {
+          "min": 4,
+          "max": 9
+        },
+        "monsters": [
+          "berserker",
+          "bandit-captain",
+          "knight",
+          "warrior-veteran",
+          "mage",
+          "gladiator",
+          "priest"
+        ]
+      },
+      {
+        "name": "Dört element",
+        "levels": {
+          "min": 5,
+          "max": 10
+        },
+        "monsters": [
+          "air-elemental",
+          "fire-elemental",
+          "water-elemental",
+          "salamander",
+          "azer-sentinel",
+          "magmin"
+        ]
+      },
+      {
+        "name": "Karanlıktan gelenler",
+        "levels": {
+          "min": 5,
+          "max": 10
+        },
+        "monsters": [
+          "wight",
+          "ghost",
+          "wraith",
+          "vampire-spawn",
+          "night-hag",
+          "invisible-stalker",
+          "drider"
+        ]
+      },
+      {
+        "name": "Kocaman şeyler",
+        "levels": {
+          "min": 6,
+          "max": 12
+        },
+        "monsters": [
+          "bulette",
+          "troll",
+          "hydra",
+          "stone-giant",
+          "frost-giant",
+          "fire-giant",
+          "tyrannosaurus-rex",
+          "stone-golem"
+        ]
+      },
+      {
+        "name": "Efsaneler",
+        "levels": {
+          "min": 8,
+          "max": 12
+        },
+        "monsters": [
+          "chimera",
+          "wyvern",
+          "young-white-dragon",
+          "young-copper-dragon",
+          "young-green-dragon",
+          "young-bronze-dragon",
+          "bone-devil",
+          "horned-devil",
+          "djinni",
+          "roc"
+        ]
+      }
+    ]
+  },
+  "factions": [
+    {
+      "id": "ustalar",
+      "name": "Zilhane",
+      "goal": "Dövüşçüleri dışarıdaki tehlikeden önce hazırlamak ve kapıları açık tutmak.",
+      "methods": "Ders, sakatlanmadan yenilme fırsatı, duvara yazılan adlar.",
+      "leverage": "Zil onların elinde; çalmazsa kum kalkmaz."
+    },
+    {
+      "id": "kum",
+      "name": "Kum",
+      "goal": "Hatırladıklarını tamamlamak: yarım kalan dövüşü bitirmek ve bir daha kaldırılmamak.",
+      "methods": "Aynı hamleyi her seferinde biraz daha iyi yapar, yenilince kendi ayak izine döner.",
+      "leverage": "Son kapının ardındaki kopya artık zil çalmadan da ayağa kalkabiliyor."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "gurz",
+      "name": "Gürz",
+      "role": "Zilhanenin ustası, altmışlarında bir kadın; dersleri duvarın üstünden verir.",
+      "appearance": "Kısa kır saç, kırılıp yanlış kaynamış bir burun, belinde ucu kopuk bir talim kılıcı.",
+      "voice": "Kısa cümle kurar, bağırmaz; her kelimeyi tartıp öyle söyler.",
+      "line": "Kalkanını indirdin. Kum görmedi, ben gördüm. Bir daha.",
+      "wants": "Kapısından çıkan kimsenin dışarıda ilk dövüşünde ölmemesini.",
+      "fears": "Son kapının ardındakinin onu tanımasından.",
+      "secret": "Göktuğ onun çırağıydı. Hazır olmadığını bile bile son kapıyı açtı; yirmi yıldır o kapının anahtarını taşıyor.",
+      "knows": [
+        "Kumdan rakipler acı duymaz, kan dökmez, ama verdikleri yara gerçektir.",
+        "Altı kapıyı geçen, içerideki odayı görmeyi isteyebilir. Şimdiye kadar isteyen beş kişi oldu."
+      ],
+      "faction": "ustalar",
+      "location": "avlu"
+    },
+    {
+      "id": "cingirak",
+      "name": "Çıngırak",
+      "role": "Zilci çırak, on yedi yaşında bir oğlan; dövüşleri deftere yazar.",
+      "appearance": "Parmakları mürekkepli, kulaklarında yün tıkaç, boyundan büyük bir tokmak taşıyor.",
+      "voice": "Hızlı ve heyecanlı konuşur, her dövüşe bir ad takar.",
+      "line": "Bunu deftere 'İki Adım Geç Kalan Balta' diye yazıyorum, itirazı olan?",
+      "wants": "Defterine kimsenin inanmayacağı bir dövüş yazmak.",
+      "fears": "Zilin bir gün ona sormadan çalmasından.",
+      "secret": "Geceleri zil kendi kendine titriyor. Gürz'e söylemedi.",
+      "knows": [
+        "Zili tutunca titreme duruyor; vurunca hepsi birden kalkıyor.",
+        "Her kopya bir öncekinden iyi dövüşüyor. Defterde yazılı."
+      ],
+      "faction": "ustalar",
+      "location": "avlu"
+    },
+    {
+      "id": "safran",
+      "name": "Safran",
+      "role": "Revakta yara saran ve silahlığa bakan iri, kel bir adam.",
+      "appearance": "Kolları dirseğe kadar sargı bezi dolu, önlüğü merhem lekeli.",
+      "voice": "Yavaş ve tatlı konuşur, yaraya bakarken yemek tarifi verir.",
+      "line": "Kıpırdama. Soğanı önce kavuracaksın, sonra tuz. Bak, dikiş bitti bile.",
+      "wants": "Kimsenin iki kez aynı yerden yaralanmamasını.",
+      "fears": "Merhemin yetmeyeceği bir günden.",
+      "secret": "Göktuğ öldüğü gün son kapıyı dışarıdan o kapattı ve sesini duydu.",
+      "knows": [
+        "Dolaptaki şişeler dövüşenler içindir, saklamanın anlamı yok.",
+        "Göktuğ yenildiği için değil, geri dönüp arkadaşını almak istediği için öldü."
+      ],
+      "faction": "ustalar",
+      "location": "revak"
+    }
+  ],
+  "locations": [
+    {
+      "id": "avlu",
+      "name": "Zil Avlusu",
+      "scene": "city-square",
+      "description": "Dağın tepesinde, yüksek duvarlı, kum döşeli geniş bir avlu. Karşı duvarda altı demir kapı sıralanıyor, her birinin üstünde kabartma bir levha var. Köşedeki kulede adam boyunda bir zil asılı.",
+      "gmNotes": "Oyun burada başlar ve altı kapının dövüşü burada durur. Oyuncular kapıyı adıyla, levhasındaki resimle ya da istedikleri dövüş türüyle seçebilir.",
+      "features": [
+        {
+          "id": "levhalar",
+          "name": "Kapı levhaları",
+          "description": "Altı kabartma: iç içe kalkanlar (Kum Kapısı), gerilmiş bir yay (Yay Kapısı), dalga (Su Kapısı), kanat (Uçurum Kapısı), göz (Büyü Kapısı), tek bir ayak izi (Dev Kapısı)."
+        },
+        {
+          "id": "siparis-tahtasi",
+          "name": "Sipariş Tahtası",
+          "description": "Tebeşirle yazılmış istekler: 'iki ogre, köprü üstünde', 'kar olsun'. Altında temiz bir satır ve tebeşir duruyor."
+        },
+        {
+          "id": "kum",
+          "name": "Avlunun kumu",
+          "description": "İnce, açık renkli kum, her dövüşten sonra kendi kendine düzleniyor.",
+          "hidden": "Bir yerde düzlenmiyor: son kapıya doğru giden tek sıra ayak izi, silinse de geri geliyor.",
+          "check": {
+            "purpose": "Ayak izini okumak",
+            "skill": "perception",
+            "alternatives": [
+              "survival",
+              "investigation"
+            ],
+            "dc": 12,
+            "onSuccess": "İzler dışarı değil içeri gidiyor ve bir noktada dönüp geri gelmek istemiş.",
+            "onFailure": "İz silinip geri geliyor, ama yönü anlaşılmıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "revak",
+          "description": "Doğu duvarındaki kemerlerin altından gölgeli revağa geçiliyor."
+        },
+        {
+          "to": "ic-oda",
+          "description": "Kulenin dibinde dar bir demir kapı. Üstünde levha yok.",
+          "obstacle": "Anahtar Gürz'de. Üç kapıyı geçen isterse verir; kilit açmak da mümkün (Sleight of Hand, DC 15)."
+        }
+      ]
+    },
+    {
+      "id": "revak",
+      "name": "Revak",
+      "scene": "mountain-inn",
+      "description": "Kemerlerin altında uzun bir sedir, kaynayan bir kazan, merhem dolabı ve silah askıları. Duvardaki kum saati ters çevrilince avlunun sesi kesiliyor.",
+      "gmNotes": "Dinlenme yeri. Kum saatinin süresi içeride bir gece eder; Long Rest burada her zaman yapılabilir.",
+      "features": [
+        {
+          "id": "kum-saati",
+          "name": "Duvardaki kum saati",
+          "description": "Ters çevrilince revağa gece iniyor, kum bitince sabah oluyor. Dışarıda yalnızca birkaç dakika geçiyor."
+        },
+        {
+          "id": "silahlik",
+          "name": "Emanet silahlık",
+          "description": "Eski öğrencilerden kalan eşya askıda duruyor. Safran, üç kapıyı geçene buradan pay veriyor."
+        },
+        {
+          "id": "adlar",
+          "name": "Adlar duvarı",
+          "description": "Altı kapıyı geçenlerin adları taşa kazınmış.",
+          "hidden": "En alttaki ad yarım: 'Göktu'. Kazıyan kişi son harfe gelince durmuş.",
+          "check": {
+            "purpose": "Yarım adı fark etmek",
+            "skill": "investigation",
+            "alternatives": [
+              "perception"
+            ],
+            "dc": 11,
+            "onSuccess": "Adın altında başka bir el, 'geri döndü' yazmış.",
+            "onFailure": "Ad okunuyor, altındaki satır kazınmış."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "avlu",
+          "description": "Kemerlerin arasından avluya çıkılıyor."
+        }
+      ]
+    },
+    {
+      "id": "ic-oda",
+      "name": "Kurucunun Odası",
+      "scene": "vault",
+      "description": "Kulenin altında yuvarlak, penceresiz bir oda. Ortada boyundan büyük bir kum saati, arkasında alçak bir kürsü ve levhasız yedinci kapı var. Zilin ipi tavandaki delikten aşağı iniyor.",
+      "gmNotes": "Son dövüşün yeri. Kum burada zil çalmadan da kıpırdar.",
+      "features": [
+        {
+          "id": "defter",
+          "name": "Kurucunun defteri",
+          "description": "Kapıların nasıl kurulduğunu anlatan, kenarları yanmış bir defter.",
+          "hidden": "Son sayfa bir uyarı: zil kırılırsa kum bir daha kalkmaz, kaldırdıkları da dinlenir.",
+          "check": {
+            "purpose": "Defteri çözmek",
+            "skill": "arcana",
+            "alternatives": [
+              "history"
+            ],
+            "dc": 13,
+            "onSuccess": "Zili susturmanın iki yolu da anlaşılıyor: çanı kırmak ya da son dövüşü bitirmek.",
+            "onFailure": "Uyarı okunuyor, ama nedeni anlaşılmıyor."
+          }
+        },
+        {
+          "id": "yarim-kilic",
+          "name": "Kırık kılıç ucu",
+          "description": "Kürsünün üstünde bir bez parçasına sarılmış. Gürz'ün belindeki talim kılıcına uyuyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "avlu",
+          "description": "Dar kapıdan avluya dönülüyor."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "hatirliyor",
+      "text": "Kumdan rakipler her kalkışta önceki dövüşü biraz daha hatırlıyor.",
+      "pointsTo": "Kopyalar yalnızca birer araç değil; yarım kalan bir şeyi bitirmek istiyorlar.",
+      "foundAt": [
+        "avlu",
+        "cingirak"
+      ]
+    },
+    {
+      "id": "yarim-ad",
+      "text": "Göktuğ adında bir çırak altı kapıyı geçmiş, yedincide geri dönmüş.",
+      "pointsTo": "Son kapının ardındaki rakip onun kopyası.",
+      "foundAt": [
+        "revak",
+        "safran",
+        "ic-oda"
+      ]
+    },
+    {
+      "id": "zilin-gucu",
+      "text": "Kumu kaldıran şey zilin sesi. Zil susarsa kalkanlar da dinlenir.",
+      "pointsTo": "Son dövüşü kazanmadan da Göktuğ'u bırakmanın bir yolu var.",
+      "foundAt": [
+        "cingirak",
+        "ic-oda"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kum-kapisi",
+      "name": "Kum Kapısı: Kalabalık",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular saldırınca, ilerleyince, yerini alınca ya da hazır olduğunu söyleyince; başka bir kapı adı vermedikleri her durumda bu dövüş başlar.",
+      "situation": "İlk ve en düz dövüş: göğüs göğüse, sayıca kalabalık bir takım. Gürz kimin kimi koruduğuna bakıyor.",
+      "zones": [
+        "Avlunun ortası",
+        "Kırık talim mankenleri",
+        "Açık kapı"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "goblin-warrior",
+          "count": [
+            1,
+            2,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "goblin-minion",
+          "count": [
+            0,
+            1,
+            3,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "hobgoblin-warrior",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "bugbear-warrior",
+          "count": [
+            0,
+            2,
+            2,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "berserker",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "bandit-captain",
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "warrior-veteran",
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "tough-boss",
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "knight",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "gladiator",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "hill-giant",
+          "count": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "frost-giant",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Öndekiler doğruca en yakına yürür, arkadakiler yandan dolanır. Sonuncusu kalınca geri çekilmez; kum son taneye kadar dövüşür.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşikte rakibin duruşunu taklit eden (Performance ya da Athletics, DC 13) kumun onu kendinden saymasını sağlar; kum dağılır, kapı geçilmiş olur."
+      ],
+      "aftermath": "Kum düzleşir, kapı iner. Çıngırak dövüşe bir ad takar. İlk kapıysa ilk-kapi bayrağını işaretle ve sıradaki kapıyı sor."
+    },
+    {
+      "id": "yay-kapisi",
+      "name": "Yay Kapısı: Yüksekten Atanlar",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Yay Kapısı'nı, yay levhasını ya da okçularla dövüşmeyi seçince.",
+      "situation": "Avlunun kumu bir yamaca dönüşür. Rakipler yukarıdan atıyor; grubun siperden sipere ilerlemesi gerekiyor.",
+      "zones": [
+        "Çukur",
+        "Gevşek yamaç",
+        "Yıkık sur"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "kobold-warrior",
+          "count": [
+            2,
+            3,
+            5,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "scout",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "spy",
+          "count": [
+            1,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "scout",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "scout",
+          "count": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "manticore",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "manticore",
+          "count": [
+            1,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "barbed-devil",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "guard-captain",
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "pirate-captain",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "guard-captain",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "stone-giant",
+          "count": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "assassin",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Yukarıdakiler yerinden ayrılmaz ve en açıkta duranı vurur. Aşağıdakiler grubu siperden çıkarmaya çalışır.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Yamacı görünmeden tırmanan grup (Stealth, DC 13, yarısı başarırsa) surdaki yayların kirişini keser; atacak bir şeyi kalmayan kum dağılır."
+      ],
+      "aftermath": "Yamaç çöker, oklar kuma karışır. Gürz siperi en iyi kullananı adıyla söyler."
+    },
+    {
+      "id": "su-kapisi",
+      "name": "Su Kapısı: Bataktan Çıkanlar",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Su Kapısı'nı, dalga levhasını ya da suda dövüşmeyi seçince.",
+      "situation": "Kapıdan su boşalır, avlunun yarısı sazlı bir bataklık olur. Rakipler tutup suya çekmek istiyor.",
+      "zones": [
+        "Taş kıyı",
+        "Sığ su",
+        "Sazlık"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "giant-frog",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "crocodile",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "giant-toad",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "merrow",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "giant-toad",
+          "count": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "chuul",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "merrow",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "chuul",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "water-elemental",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "merrow",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "shambling-mound",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "hydra",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "otyugh",
+          "count": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "hydra",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Birini yakalayan bırakmaz ve suya doğru geri çekilir. Kıyıda kalanlara ancak sudakiler bitince saldırırlar.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Kapının altındaki savak kapatılırsa (Athletics, DC 14) su çekilir; susuz kalan kum tutunamaz ve dağılır."
+      ],
+      "aftermath": "Su kapıya geri akar, sazlar kurur. Safran ıslananlara havlu atar."
+    },
+    {
+      "id": "ucurum-kapisi",
+      "name": "Uçurum Kapısı: Kanatlılar",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Uçurum Kapısı'nı, kanat levhasını ya da uçan rakipleri seçince.",
+      "situation": "Avlunun ortası çöker, iki yaka arasında derin bir yarık açılır. Kanatlılar karşı kayalıktan havalanıyor.",
+      "zones": [
+        "Karlı set",
+        "Yarık",
+        "Karşı kayalık"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "stirge",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "giant-bat",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "hippogriff",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "harpy",
+          "count": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "griffon",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "gargoyle",
+          "count": [
+            1,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "air-elemental",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "gargoyle",
+          "count": [
+            1,
+            3,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "wyvern",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "gargoyle",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "wyvern",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "young-white-dragon",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "gargoyle",
+          "count": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "wyvern",
+          "count": [
+            0,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "roc",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Dalıp vurur, yeniden yükselirler. Yarığın kenarında duranı öncelikle seçerler.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Karşı kayalıktaki yuvaya dokunmadan geçileceği gösterilirse (Animal Handling, DC 14) kanatlılar iner ve kuma döner."
+      ],
+      "aftermath": "Yarık dolar, kar erir. Çıngırak düşmeyenlerin sayısını sorar ve deftere yazar."
+    },
+    {
+      "id": "buyu-kapisi",
+      "name": "Büyü Kapısı: Büyücüler",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Büyü Kapısı'nı, göz levhasını ya da büyücülerle dövüşmeyi seçince.",
+      "situation": "Kumdan sütunlu bir salon yükselir. Arkadaki kürsüden büyü geliyor, öndekiler yolu kesiyor.",
+      "zones": [
+        "Eşik",
+        "Sütunlar",
+        "Kürsü"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "animated-flying-sword",
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "priest-acolyte",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "specter",
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "cultist-fanatic",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "cultist-fanatic",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "druid",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "priest",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "cultist-fanatic",
+          "count": [
+            2,
+            4,
+            3,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "green-hag",
+          "count": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "mage",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "cultist-fanatic",
+          "count": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "night-hag",
+          "count": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "mage",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "night-hag",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "spirit-naga",
+          "count": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "archmage",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Büyücüler sütunların arkasından atar, yakına gelenden uzaklaşır. Öndekiler onlara giden yolu kapatır.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Kürsüdeki göz kabartması örtülürse (sütunların arasından ulaşıp Sleight of Hand, DC 14) kumdan büyücüler kimseyi göremez ve dağılır."
+      ],
+      "aftermath": "Salon çöker, havada yanık kokusu kalır. Gürz büyüyü kimin bozduğunu ya da bozabileceğini sorar."
+    },
+    {
+      "id": "dev-kapisi",
+      "name": "Dev Kapısı: Ağır Rakip",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Dev Kapısı'nı, ayak izi levhasını ya da tek ve güçlü bir rakibi seçince.",
+      "situation": "Kapı sonuna kadar kalkar, yine de dar gelir. Az sayıda ama çok ağır vuran rakip.",
+      "zones": [
+        "Geniş meydan",
+        "Devrik direkler",
+        "Kapı ağzı"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "boar",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "black-bear",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "brown-bear",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "dire-wolf",
+          "count": [
+            1,
+            0,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "owlbear",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "ankheg",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "giant-scorpion",
+          "count": [
+            0,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "triceratops",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "minotaur-of-baphomet",
+          "count": [
+            1,
+            3,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "tyrannosaurus-rex",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "bulette",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "flesh-golem",
+          "count": [
+            0,
+            2,
+            3,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "stone-golem",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "bulette",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "young-green-dragon",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "young-bronze-dragon",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "En çok canını yakana döner ve onu bırakmaz. Direklerin arasına sıkışanı ezmeye çalışır.",
+      "otherWays": [
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Direklerin tuttuğu zincir çözülürse (Athletics ya da Sleight of Hand, DC 14) kapı rakibin üstüne iner ve kum dağılır."
+      ],
+      "aftermath": "Yer son bir kez sarsılır. Çıngırak deftere tek kelime yazar: 'Vay.'"
+    },
+    {
+      "id": "yedinci-kapi",
+      "name": "Yedinci Kapı: Göktuğ",
+      "kind": "combat",
+      "location": "ic-oda",
+      "trigger": "Oyuncular yedinci kapıyı açınca, Göktuğ'a saldırınca ya da onun dövüş davetini kabul edince.",
+      "situation": "Göktuğ'un kopyası kürsüde, yanında birlikte girdiği arkadaşlarının kopyaları var. Yarım kalan dövüşü bitirmek istiyor; kazanmak ona yetmez, karşısındakinin kaçmamasını ister.",
+      "zones": [
+        "Eşik",
+        "Dev kum saati",
+        "Kürsü"
+      ],
+      "creatures": [
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "guard",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "tough",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "monster": "warrior-infantry",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            0,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "tough",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "berserker",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "monster": "scout",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            2,
+            3,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "berserker",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "warrior-veteran",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "monster": "berserker",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "berserker",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "warrior-infantry",
+          "name": "Kumdan Çırak",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "guard-captain",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "monster": "warrior-veteran",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            2,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "berserker",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "warrior-infantry",
+          "name": "Kumdan Çırak",
+          "count": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "gladiator",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "monster": "knight",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "guard-captain",
+          "name": "Göktuğ",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "gladiator",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "assassin",
+          "name": "Göktuğ",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "monster": "gladiator",
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Göktuğ önce en güçlü görünene gider. Çırakları düşen arkadaşının yanından ayrılmaz; o düşünce ötekiler silahını indirir.",
+      "otherWays": [
+        "Gürz içeri çağrılıp Göktuğ'la konuşursa (Persuasion, DC 14; kırık kılıç ucu gösterilirse Advantage) Göktuğ kılıcını ona verir ve dağılır.",
+        "Zilin çanı kırılırsa ya da ipi kesilirse Göktuğ ve arkadaşları bir an durur, teşekkür eder ve kum olur.",
+        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur."
+      ],
+      "aftermath": "Göktuğ yenilirse gülümser ve bu kez geri dönmez. goktug-dinlendi bayrağını işaretle. Zile ne olacağına oyuncular karar verir."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "hatirlayan-kum",
+      "name": "Hatırlayan kum",
+      "advancesWhen": "Bir kapı geçilince ilerler. Hikâyeyle ilgilenmeyen grupta yalnızca arka plan olarak kalır.",
+      "steps": [
+        "Dağılan bir rakip kuma karışmadan önce selam verir.",
+        "Avluda, son kapıya giden ayak izi belirir ve silinmez.",
+        "Zil kimse vurmadan bir kez çalar. Çıngırak tokmağını gösterir: elinde.",
+        "İçerideki odadan yumruk sesi gelir. Gürz anahtarı avucunda sıkar.",
+        "Yedinci kapı aralanır. Göktuğ oyunculardan birine adıyla seslenir ve dövüşe davet eder."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "ilk-kapi",
+      "description": "Grup altı kapıdan birini ilk kez geçti."
+    },
+    {
+      "id": "uc-kapi",
+      "description": "Grup üç farklı kapıyı geçti."
+    },
+    {
+      "id": "alti-kapi",
+      "description": "Grup altı kapının hepsini geçti."
+    },
+    {
+      "id": "goktug-dinlendi",
+      "description": "Göktuğ'un kopyası yenildi ya da ikna edildi ve bir daha kalkmadı."
+    },
+    {
+      "id": "zil-sustu",
+      "description": "Zil kırıldı ya da bir daha çalmayacak biçimde susturuldu."
+    }
+  ],
+  "draws": [
+    {
+      "id": "emanet-pay",
+      "name": "Emanet silahlıktaki pay",
+      "count": [
+        2,
+        2,
+        3,
+        4
+      ],
+      "from": [
+        {
+          "index": "weapon-1",
+          "note": "Eski bir öğrencinin silahı; sapında diş izleri var. Safran, sahibinin sinirlenince sapını ısırdığını söyler."
+        },
+        {
+          "index": "shield-1",
+          "note": "Üstünde altı kapının da çentiği olan bir kalkan. Yedinci çentik için yer bırakılmış."
+        },
+        {
+          "index": "bracers-of-archery",
+          "note": "Yay Kapısı'nı tek başına geçen birinden kalma. Uçurum Kapısı'nda da işe yarar."
+        },
+        {
+          "index": "ring-of-the-ram",
+          "note": "Uçurum kenarında çok eğlenceli olduğu, Safran'ın uyarı notundan anlaşılıyor."
+        },
+        {
+          "index": "wand-of-magic-missiles",
+          "note": "Çıngırak'ın gizlice denediği değnek. Duvardaki üç delik ondan."
+        },
+        {
+          "index": "javelin-of-lightning",
+          "note": "Dev Kapısı için saklanmış. Üstünde 'bir kez, iyi seç' yazıyor."
+        },
+        {
+          "index": "gauntlets-of-ogre-power",
+          "note": "Kum Kapısı'nda kolu kırılan bir ogre kopyasından esinlenip yapılmış."
+        },
+        {
+          "index": "cloak-of-displacement",
+          "note": "Yay Kapısı'nın okçuları bu pelerini hiç sevmez."
+        },
+        {
+          "index": "boots-of-speed",
+          "note": "Gürz'ün gençliğinden. Giyeni avluda iki tur koşturmadan vermez."
+        },
+        {
+          "index": "flame-tongue",
+          "base": "longsword",
+          "note": "Su Kapısı'nda buhar çıkarır. Komut kelimesi kınına kazınmış."
+        },
+        {
+          "index": "ring-of-evasion",
+          "note": "Büyü Kapısı'ndan çıkan birinin bıraktığı yüzük; kenarı biraz erimiş."
+        },
+        {
+          "index": "necklace-of-fireballs",
+          "note": "Boncukların yanında bir not: 'arkadaşların yanındayken değil'."
+        },
+        {
+          "index": "staff-of-striking",
+          "note": "Talim sopası sanılıp yıllarca mankenlere vurulmuş."
+        },
+        {
+          "index": "pearl-of-power",
+          "note": "Dövüş arası bir büyü daha isteyenler için kum saatinin içinden çıkarılmış."
+        },
+        {
+          "index": "winged-boots",
+          "note": "Uçurum Kapısı'na iki kez düşen birinin üçüncü denemesinden kalma."
+        },
+        {
+          "index": "frost-brand",
+          "base": "longsword",
+          "note": "Büyü Kapısı'nın ateşini iki kez söndürmüş bir kılıç. Kınından çıkınca avlu biraz serinler."
+        },
+        {
+          "index": "wand-of-web",
+          "note": "Kalabalık kapılar için. Çıngırak bir keresinde kendini zile yapıştırmış."
+        },
+        {
+          "index": "periapt-of-wound-closure",
+          "note": "Safran'ın kendi boynundan çıkardığı kolye. Dikiş dikmekten yorulmuş."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "merhem-dolabi",
+      "when": "Grup ilk kapısını geçince",
+      "follows": {
+        "flags": [
+          "ilk-kapi"
+        ]
+      },
+      "description": "Safran merhem dolabını açar ve şişeleri sayar: \"Bunlar bakmak için değil, içmek için.\"",
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "emanet-esya",
+      "when": "Grup üç farklı kapıyı geçince",
+      "follows": {
+        "flags": [
+          "uc-kapi"
+        ]
+      },
+      "description": "Safran emanet silahlıktan pay verir. Askıdaki her eşya, onu bırakan kişinin bir hikâyesiyle gelir.",
+      "draws": [
+        "emanet-pay"
+      ]
+    },
+    {
+      "id": "duvardaki-ad",
+      "when": "Grup altı kapının hepsini geçince",
+      "follows": {
+        "flags": [
+          "alti-kapi"
+        ]
+      },
+      "description": "Adları revaktaki duvara kazınır. Çıngırak o günkü bahis kesesini uzatır; kaybeden kendisidir.",
+      "gp": 250,
+      "items": [
+        {
+          "index": "elixir-of-health"
+        }
+      ]
+    },
+    {
+      "id": "ustanin-kilici",
+      "when": "Göktuğ dinlenince",
+      "follows": {
+        "flags": [
+          "goktug-dinlendi"
+        ]
+      },
+      "description": "Gürz iki parçayı birleştirip kılıcı onlara verir. Yirmi yıldır ilk kez belinde bir şey taşımıyor.",
+      "items": [
+        {
+          "index": "weapon-2",
+          "base": "longsword"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "adlar-duvarda",
+      "title": "Adları Duvarda",
+      "when": "Grup altı kapıyı geçip son kapıya dokunmadan ayrılırsa.",
+      "outcome": "Adları duvara kazınır, zil arkalarından bir kez çalar. Yolda karşılaştıkları ilk gerçek tehlike, onlara tanıdık gelir.",
+      "followUp": "Aynı karakterlerle seviyelerine uyan herhangi bir senaryoya geçilebilir."
+    },
+    {
+      "id": "yarim-dovus-biter",
+      "title": "Yarım Dövüş Biter",
+      "when": "Göktuğ yenilir ya da Gürz'le barışırsa ve zil kalırsa.",
+      "outcome": "Ayak izi avludan silinir. Gürz yedinci kapıya bir levha astırır: iki kişi, biri ötekini kaldırıyor. Zilhane derslere devam eder.",
+      "sets": [
+        "goktug-dinlendi"
+      ],
+      "followUp": "Gürz, dışarıda gerçekten öğrencilerine ihtiyaç duyan birini anlatır."
+    },
+    {
+      "id": "zil-susar",
+      "title": "Zil Susar",
+      "when": "Grup zili kırarsa ya da susturursa.",
+      "outcome": "Kum son kez düzleşir ve öyle kalır. Çıngırak tokmağı bırakır, Gürz avluya ağaç diker. Bundan sonra dersler tahta kılıçla yapılır.",
+      "sets": [
+        "zil-sustu",
+        "goktug-dinlendi"
+      ],
+      "followUp": "Kumda saklanan bir dövüş daha vardı; onu hatırlayan biri zilin hesabını sormaya gelir."
+    },
+    {
+      "id": "yarin-yine",
+      "title": "Yarın Yine",
+      "when": "Grup istediği kadar dövüşüp ayrılırsa ya da yenilip dinlenmeye çekilirse.",
+      "outcome": "Kapılar iner, kazan kaynar. Çıngırak defterde onlara bir sayfa ayırır ve sayfanın yarısını boş bırakır.",
+      "followUp": "Zilhane hep aynı yerde; kaldıkları kapıdan devam edebilirler."
+    }
+  ]
+}

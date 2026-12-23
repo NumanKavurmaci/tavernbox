@@ -1,0 +1,909 @@
+{
+  "id": "on-ucuncu-parca",
+  "title": "On Üçüncü Parça",
+  "teaser": "Uçurumdaki Yankı Konağı'nda bu gece otuz yıl önce ortadan kaybolan yedi kahramanın eşyaları satılıyor. Konakta altın geçmez: teklifler doğru hikâyelerle verilir ve duvarlar yalanı yankılamaz. Listede on iki parça var. Bir de üstü örtülü on üçüncü.",
+  "levels": {
+    "min": 7,
+    "max": 8
+  },
+  "estimatedMinutes": 170,
+  "kinds": ["mystery", "intrigue"],
+  "tags": [
+    "müzayede",
+    "gizem",
+    "eşya avı",
+    "konak"
+  ],
+  "premise": "Yedi Kandil otuz yıl önce bir cehennem kapısını kapattı. Kapıdan son geçen zincirli bir şeytan, yedincileri Reyhan'ın içine yerleşti. Onu öldürmek Reyhan'ı da öldürecekti. Reyhan kendini on iki hücreli bir aynaya kapattırdı ve anahtar sözü tek bir kişiye verdi: altıncı Kandil Nevzat'a. Halk yedisinin birden kaybolduğunu sanıyor. Bu gece aynanın kendisi on üçüncü parça olarak satılacak. Reyhan'ın o zaman dört yaşında olan kızı Ferhunde aynayı açtırmak için geldi. Saatçi kılığındaki Nevzat aynayı alıp denize gömmek istiyor. Koleksiyoncu Tahir Efendi bir oni; aynadaki şeytanla anlaştı, boş on bir hücreyi yeni kahramanlarla dolduracak. Gruba davetiyeyi o yolladı.",
+  "guidance": [
+    "Konağın kuralı: içinde söylenen söz, söyleyen ona inanıyorsa yankılanır. Yalan yankısız düşer. Oyuncular bunu sorgu aracı olarak kullanabilir; kaçan kişi soru sorar, yarım söyler ya da susar. Saatçi Raif yalnız soru sorar. Tahir hep doğru söyler ama eksik söyler.",
+    "Teklif birimi yankıdır. Bir parça hakkında kanıtlanmış doğru bir hikâye bir yankı kazandırır; kanıt eşyanın kendisinde, arşivde ya da birinin ağzında bulunur. Sıradan bir parça iki yankı eder, on üçüncü parça beş. Bir hikâye iki kez satılmaz.",
+    "Vitrindeki parçalar bu oyunun çekilişinden gelir. Her notun içinde eşyanın sahibi, o geceye dair tanıklığı ve konakta işe yarayacağı yer var. Satın alınan eşya gerçekten verilir ve gecenin geri kalanında kullanılır.",
+    "Grup oyuncu sayısından çok parça alamaz: Bülbül kürsüde bunu baştan söyler.",
+    "Ferhunde de Raif de haklı. Birinin annesi, ötekinin verdiği söz var. Ayna açılırsa, kapalı kalırsa ya da kırılırsa ne olacağını oyuncular önceden öğrenebilmeli.",
+    "Reyhan aynada yaşlanmadı. Kızı bugün ondan büyük. Bu anı acele etmeden oyna."
+  ],
+  "start": {
+    "location": "avlu",
+    "opening": "Kapıcı davetiyeyi almıyor, kulağına tutuyor. Kâğıttan sizin sesiniz geliyor: yıllar önce bir handa anlattığınız, unuttuğunuz bir hikâye. Kapıcı dinliyor, başını sallıyor ve kapıyı açıyor. İçeride mumlar uçurumun rüzgârına rağmen dümdüz yanıyor. Kürsüdeki ince kadın 'İyi akşamlar' diyor, salon ona dört köşeden aynı şeyi söylüyor. Ön sırada gülümseyen bir adam 'Ben de çok memnun oldum' diyor. Duvarlar susuyor.",
+    "hooks": [
+      "Davetiye imzasız geldi, ama arkasında karakterlerden birinin adı ve en ünlü işi yazıyor.",
+      "Ferhunde, annesinden kalan tek ipucu olan bu müzayede için yanına güvenilir birilerini arıyor; harita satışından biriktirdiği her şeyi ortaya koyuyor.",
+      "Karakterlerden biri Yedi Kandil hikâyeleriyle büyüdü ya da onlardan birinin öğrencisiydi.",
+      "Fenerciler Loncası, satılacak parçalardan birinin tehlikeli olduğundan şüphelenip grubu gözlemci yolladı."
+    ]
+  },
+  "factions": [
+    {
+      "id": "konak",
+      "name": "Yankı Konağı",
+      "goal": "Kaybolmuş hikâyelerin doğru biçimde kaydedilmesi.",
+      "methods": "Satışı kurala göre yürütür. Yalanla kazanılmış parçayı geri alır, kapılarını kimin için açacağını kendi seçer.",
+      "leverage": "Unutulmuş bir gerçeği getirene arşivi açar."
+    },
+    {
+      "id": "koleksiyon",
+      "name": "Tahir Efendi'nin koleksiyonu",
+      "goal": "On üçüncü parça ve onun boş hücreleri.",
+      "methods": "Önce hikâye satın alır, sonra tanıkları susturur, en son çalar. Adamları konuk ve uşak kılığında dolaşıyor.",
+      "leverage": "Yalnızca pazarlık eder. Borcuna sadıktır, çünkü borcunu hep kendisi yazar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "bulbul",
+      "name": "Bülbül",
+      "role": "Yankı Konağı'nın müzayedecisi.",
+      "appearance": "Uzun boylu, siyah elbiseli; bileğinde küçük bir gümüş tokmak asılı. Konuşmadan önce salonun susmasını bekliyor.",
+      "voice": "Her sözcüğü ölçerek söyler, yankı bitmeden devam etmez.",
+      "line": "Bir yankı, iki yankı. Yalan söyleyenin sesi burada yalnız kalır. Üçüncü kez sormam, satarım.",
+      "wants": "Bu gece satılan her parçanın hikâyesinin tam olması.",
+      "fears": "On üçüncü parçayı kimin bıraktığını bilmemesi.",
+      "secret": "Ayna konağa bırakıldığından beri duvarlar geceleri bir kadının sesini tekrarlıyor.",
+      "knows": [
+        "Kuralları ve hangi parçanın kaç yankı ettiğini.",
+        "Aynanın üç ay önce kapıya bırakıldığını, notunda yalnızca '13' yazdığını.",
+        "Arşivin gece yarısına kadar açık olduğunu."
+      ],
+      "faction": "konak",
+      "location": "salon",
+      "statBlock": "noble"
+    },
+    {
+      "id": "ferhunde",
+      "name": "Ferhunde",
+      "role": "Reyhan'ın kızı; annesini arayan harita ustası.",
+      "appearance": "Otuz dördünde, kısa saçlı, parmakları mürekkepli. Boynunda yarım bir madalyon.",
+      "voice": "Doğrudan sorar, cevabı beklerken gözünü kırpmaz.",
+      "line": "Annem dört yaşımdayken bir işe gitti. Dönünce saçımı örecekti. Otuz yıldır uzatıyorum.",
+      "wants": "Annesini görmek, neden dönmediğini kendi ağzından duymak.",
+      "fears": "Annesinin gitmeyi istemiş olması.",
+      "knows": [
+        "Annesinin son mektubunu ezbere bilir: 'Beni bulursan önce Nevzat'a sor.'",
+        "Madalyonun öteki yarısının aynanın çerçevesinde olduğunu tahmin eder."
+      ],
+      "location": "salon",
+      "statBlock": "scout"
+    },
+    {
+      "id": "raif",
+      "name": "Saatçi Raif",
+      "role": "Konağın saatlerini kuran yaşlı usta.",
+      "appearance": "Yetmişine yakın, sol eli titriyor, sağ eli hiç titremiyor. Yakasında sönük bir kandil iğnesi izi var.",
+      "voice": "Yalnızca soru sorar. Cevap vermek zorunda kalınca susar ve saate bakar.",
+      "line": "Bir kapı otuz yıldır kapalıysa, onu kapatan haklı olamaz mı? Çayınız soğumuyor mu?",
+      "wants": "Aynanın denizin dibine inmesi. Reyhan'a verdiği sözü tutmak.",
+      "fears": "Ferhunde'nin yüzüne bakıp ona gerçeği söylemek.",
+      "secret": "Gerçek adı Nevzat, altıncı Kandil. Aynayı o kapattı ve anahtar sözü yalnız o biliyor.",
+      "knows": [
+        "Her parçanın sahibini, nasıl öldüğünü; soruların arasına gizler.",
+        "Tahir'in elini sıkan üç kişinin ertesi yıl ortadan kaybolduğunu.",
+        "Anahtar sözü; ancak Reyhan'ın kendisi isterse söyler."
+      ],
+      "location": "arsiv",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "tahir",
+      "name": "Tahir Efendi",
+      "role": "Salonun en zengin koleksiyoncusu; bir oni.",
+      "appearance": "Kusursuz bir ceket, eldivenli büyük eller. Yemeğe dokunmuyor, yalnızca kokluyor.",
+      "voice": "Hep doğru söyler, hep bir parçasını atlar. İltifatları sayı verir gibi yapar.",
+      "line": "Sizi yedi yıldır izliyorum. En çok üçüncü işinizi sevdim. Sağ kalanı azdı, değil mi?",
+      "wants": "Aynanın on bir boş hücresini kahramanlarla doldurmak.",
+      "fears": "Birinin ona 'Aynadakiyle neyin var?' diye doğrudan sorması.",
+      "secret": "Davetiyeyi gruba o yolladı. Koleksiyonunun yeni parçaları onlar.",
+      "knows": [
+        "Yedi Kandil'in son işinin bir kapıyı kapatmak olduğunu; kapının nereye açıldığını atlar.",
+        "On üçüncü parçanın içinde birinin bulunduğunu, sıkıştırılırsa."
+      ],
+      "faction": "koleksiyon",
+      "location": "salon",
+      "statBlock": "oni"
+    },
+    {
+      "id": "reyhan",
+      "name": "Reyhan",
+      "role": "Yedinci Kandil; otuz yıldır aynanın içinde.",
+      "appearance": "Yirmi altısında, örgüsü yarım kalmış. Gözlerinden biri ara sıra başka bir yere bakıyor.",
+      "voice": "Acele konuşur. Cümlenin ortasında susup içindekinin dinleyip dinlemediğini yoklar.",
+      "line": "Kaç gün oldu? Kızıma akşama dönerim demiştim. Dur, söyleme. Yüzünden okudum.",
+      "wants": "Kızının iyi olduğunu bilmek. Şeytanın bir daha dışarı çıkmaması.",
+      "fears": "Şeytanın kendi sesiyle kızına seslenmesi.",
+      "secret": "Şeytan yıllardır uyuyor taklidi yapıyor. Reyhan onu yenebileceğini düşünüyor ama kimseye bunu istemeyi yediremiyor.",
+      "knows": [
+        "O gece ne olduğunu, yedisinin adını ve aynayı neden kendisinin istediğini.",
+        "Şeytanın zincirlerinin dışarı çıktığı ilk anlarda en zayıf olduğunu."
+      ],
+      "location": "sergi",
+      "statBlock": "knight"
+    }
+  ],
+  "locations": [
+    {
+      "id": "avlu",
+      "name": "Uçurum avlusu",
+      "scene": "cliff-path",
+      "description": "Taş avlu uçurumun üstüne çıkıntı yapıyor. Aşağıda deniz vuruyor, sesi bir soluk sonra duvarlardan geri geliyor. Üç araba sıralı duruyor; en büyüğünün pencereleri içeriden boyalı. Kapının üstünde yedi kandil oyması var, altısı sönük, birinin fitili is tutmuş.",
+      "gmNotes": "Boyalı pencereli araba Tahir'in. İçinde on bir tane isim etiketi bağlanmış boş ip var; üstlerinde grubun adları da yazıyor.",
+      "features": [
+        {
+          "id": "boyali-araba",
+          "name": "Boyalı pencereli araba",
+          "description": "Kapısında kilit yok, ama atlar ondan uzağa bağlanmış.",
+          "check": {
+            "purpose": "Arabanın içine bakmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "On bir etiketli ipi ve bir koleksiyon defterini bulurlar. Defterde \"içi boş on bir hücre\" notu var.",
+            "onFailure": "Etiketlerden biri ellerinde kalır. Arabacı onları görür ve Tahir'e haber gider: gülümseyerek selam verir."
+          }
+        },
+        {
+          "id": "yedi-kandil",
+          "name": "Yedi kandil oyması",
+          "description": "Yedi küçük taş kandil. Yedincisine yakın zamanda biri yağ koymuş.",
+          "hidden": "Yağı Raif her akşam koyuyor. Eğer sorulursa 'Işık kimin için yanar?' diye karşılık verir."
+        }
+      ],
+      "exits": [
+        {
+          "to": "salon",
+          "description": "Büyük kapıdan salona."
+        },
+        {
+          "to": "iskele",
+          "description": "Uçuruma oyulmuş merdivenden aşağı."
+        }
+      ]
+    },
+    {
+      "id": "salon",
+      "name": "Yankı salonu",
+      "scene": "mansion",
+      "description": "Kubbeli salonda kırk sandalye, yarısı dolu. Kürsünün arkasında uzun bir camekân, her parçanın önünde küçük bir numara. Konuklar fısıldamıyor; fısıltılar da geri geliyor. Tavandaki saat her çeyrekte ötmek yerine bir cümle söylüyor.",
+      "gmNotes": "Salonda söylenen doğru söz yankılanır. İlk satış turu saat dokuzda, ikincisi on birde, on üçüncü parça gece yarısında.",
+      "features": [
+        {
+          "id": "konuk-defteri",
+          "name": "Konuk defteri",
+          "description": "Kalın bir defter, her konuğun yanında geçerli bir hikâye.",
+          "hidden": "Tahir Efendi'nin hikâyesi doğru ama yüz on yıl önce olmuş. Kimse tarihe dikkat etmemiş."
+        },
+        {
+          "id": "salon-yankisi",
+          "name": "Duvarların yankısı",
+          "description": "Köşelerden birinden gecikmiş bir ses geliyor, bu akşam söylenmemiş bir söz.",
+          "check": {
+            "purpose": "Duvarlarda kalan eski sesi ayırt etmek",
+            "skill": "perception",
+            "alternatives": [
+              "performance",
+              "arcana"
+            ],
+            "dc": 15,
+            "onSuccess": "Bir kadının sesi: \"Kapat, Nevzat. Ben istedim.\" Camekândan değil, on üçüncü örtünün altından geliyor.",
+            "onFailure": "Ses gelir ama başkaları da duyar. Tahir sandalyesinde ilk kez öne eğilir."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "avlu",
+          "description": "Büyük kapıdan dışarı."
+        },
+        {
+          "to": "sergi",
+          "description": "Kürsünün arkasındaki demir kapıdan."
+        },
+        {
+          "to": "arsiv",
+          "description": "Dar merdivenden mahzene."
+        }
+      ]
+    },
+    {
+      "id": "sergi",
+      "name": "Sergi odası",
+      "scene": "vault",
+      "description": "Penceresiz yuvarlak oda. Parçalar kaideler üstünde, her birinin yanında eski sahibinin bir portresi. Portrelerin altındaki tabelalarda yalnızca doğum yılları yazıyor. Ortada, siyah örtünün altında, insan boyunda düz bir şey. Örtünün eteği hava kıpırdamadan sallanıyor.",
+      "gmNotes": "Vitrindeki parçalar 'vitrin' çekilişidir. Konuklar Bülbül'den izin alıp parçaları birer birer inceleyebilir. Örtünün altındaki mirror-of-life-trapping. Ona bakan herkes yansımasını görürse aynanın gücüne açık olur; Bülbül örtüyü bu yüzden kaldırmaz.",
+      "features": [
+        {
+          "id": "ortulu-ayna",
+          "name": "Örtülü parça",
+          "description": "Örtünün altından çerçevenin bir köşesi görünüyor; içine yarım bir madalyon gömülmüş.",
+          "check": {
+            "purpose": "Örtünün altındakiyle güvenle konuşmak",
+            "skill": "arcana",
+            "alternatives": [
+              "insight",
+              "religion"
+            ],
+            "dc": 16,
+            "onSuccess": "Yan durup çerçeveye dokunurlar. İçeriden genç bir kadın \"Kim var orada?\" der ve adını söyler.",
+            "onFailure": "Aynada önce başka bir şey kıpırdar: zincir sesi. Ardından kadın aceleyle \"Bakma\" der ve örtü kendi kendine kapanır."
+          }
+        },
+        {
+          "id": "portreler",
+          "name": "Yedi portre",
+          "description": "Yedinci portrenin yüzü kazınmış, altındaki tabela yeni sökülmüş.",
+          "hidden": "Altıncı portredeki genç adamın sağ eli, saatçinin bugün hiç titremeyen eli gibi, aynı yerinden yara izli."
+        },
+        {
+          "id": "kaideler",
+          "name": "Bekçi kaideleri",
+          "description": "Kaidelerin dibindeki zırhların ayak izleri yerde aşınmış.",
+          "hidden": "Zırhlar geceleri nöbet tutar. Satılmamış parçaya izinsiz dokunana yürürler."
+        }
+      ],
+      "exits": [
+        {
+          "to": "salon",
+          "description": "Demir kapıdan salona."
+        }
+      ]
+    },
+    {
+      "id": "arsiv",
+      "name": "Mahzen arşivi",
+      "scene": "archive",
+      "description": "Şişe rafları kâğıt rulolarla dolu. Her rulonun ucunda balmumu, bazıları konuşur gibi titriyor. Köşede bir tezgâh, üstünde otuz ayrı saat; hepsi aynı dakikada durmuş. Yaşlı bir adam içlerinden birini kurmadan önce uzun uzun dinliyor.",
+      "gmNotes": "Buradaki kayıtlar parçaların hikâyelerini kanıtlamaya yarar. Her ruloyu açmak zaman alır; Tokmak saati ilerler.",
+      "features": [
+        {
+          "id": "son-gorev",
+          "name": "Son görevin tutanağı",
+          "description": "Mührü iki kez kırılmış bir rulo.",
+          "hidden": "Yedi imzayla başlayan bir anlaşma: 'Kapıyı kapatacağız.' Sonunda altı imza var. Yedincinin yerinde başka bir elle 'kendi isteğiyle' yazıyor.",
+          "check": {
+            "purpose": "Bir parçanın hikâyesini belgeyle kanıtlamak",
+            "skill": "history",
+            "alternatives": [
+              "investigation",
+              "religion"
+            ],
+            "dc": 14,
+            "onSuccess": "Doğru ruloyu bulurlar. O parça için bir yankı hak ederler.",
+            "onFailure": "Ruloyu bulurlar ama okurken yarım saat geçer; Tokmak saati bir adım ilerler."
+          }
+        },
+        {
+          "id": "durmus-saatler",
+          "name": "Durmuş saatler",
+          "description": "Saatlerin hepsi on ikiye yedi kala durmuş.",
+          "hidden": "Aynanın kapatıldığı an. Raif onları her gece kurar, sabaha hepsi yine aynı dakikaya döner."
+        }
+      ],
+      "exits": [
+        {
+          "to": "salon",
+          "description": "Dar merdivenden yukarı."
+        },
+        {
+          "to": "iskele",
+          "description": "Şarap fıçılarının arkasındaki kaçakçı geçidinden."
+        }
+      ]
+    },
+    {
+      "id": "iskele",
+      "name": "Kayalık iskele",
+      "scene": "sea-cave",
+      "description": "Uçurumun dibinde, denizin oyduğu bir oda. Tahta bir iskele, ucunda ağır, siyah bir tekne. Halatlarda yosun yok, yakın zamanda bağlanmış. Dalga çekildikçe duvardaki eski demir halkalar ortaya çıkıyor; birinde kopmuş bir zincir sallanıyor.",
+      "gmNotes": "Tahir'in teknesi. Aynayı buradan kaçıracak. Yankı buraya kadar inmez: burada herkes yalan söyleyebilir.",
+      "features": [
+        {
+          "id": "siyah-tekne",
+          "name": "Siyah tekne",
+          "description": "Ambarında insan boyunda, içi keçe kaplı on iki bölmeli bir sandık.",
+          "hidden": "Ayna için yapılmış. Kapağın içinde Tahir'in el yazısıyla bir anlaşma: 'On bir can, bir özgürlük.' Karşı tarafın imzası yanık bir zincir izi."
+        },
+        {
+          "id": "kopuk-zincir",
+          "name": "Kopuk zincir",
+          "description": "Halkadaki demir soğuk olması gerekirken ılık.",
+          "hidden": "Otuz yıl önce kapanan kapının eşiği buradaydı.",
+          "check": {
+            "purpose": "Eski kapıdan kalan gücü bastırmak",
+            "skill": "religion",
+            "alternatives": [
+              "arcana",
+              "athletics"
+            ],
+            "dc": 16,
+            "onSuccess": "Zinciri suya indirip bağlarlar. Şeytan dışarı çıkarsa burada güçsüz başlar.",
+            "onFailure": "Zincir bir kez kendi kendine gerilir. Yukarıda, örtünün altında, biri güler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "avlu",
+          "description": "Uçurum merdiveninden yukarı."
+        },
+        {
+          "to": "arsiv",
+          "description": "Kaçakçı geçidinden mahzene."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "altinci-kandil",
+      "text": "Saatçinin elindeki yara izi altıncı portredekinin aynısı.",
+      "pointsTo": "Raif, Nevzat'ın kendisi ve aynanın sözünü biliyor.",
+      "foundAt": [
+        "sergi",
+        "arsiv",
+        "raif"
+      ]
+    },
+    {
+      "id": "kendi-istegiyle",
+      "text": "Reyhan aynaya kendi isteğiyle girdi.",
+      "pointsTo": "Kimse ona ihanet etmedi; açmak onun kararını bozmak demek.",
+      "foundAt": [
+        "arsiv",
+        "salon",
+        "reyhan"
+      ]
+    },
+    {
+      "id": "icindeki",
+      "text": "Aynadaki kadının içinde zincirli bir şeytan var.",
+      "pointsTo": "Ayna açılırsa yalnız Reyhan çıkmaz.",
+      "foundAt": [
+        "sergi",
+        "reyhan",
+        "iskele"
+      ]
+    },
+    {
+      "id": "on-bir-hucre",
+      "text": "Tahir'in arabasında ve teknesinde on bir boş yer hazır; etiketlerde grubun adları yazılı.",
+      "pointsTo": "Tahir aynayı doldurmak istiyor, davetiyeyi o yolladı.",
+      "foundAt": [
+        "avlu",
+        "iskele"
+      ]
+    },
+    {
+      "id": "yuz-on-yil",
+      "text": "Tahir'in konuk defterindeki doğru hikâyesi yüz on yıl önce olmuş.",
+      "pointsTo": "Tahir insan değil.",
+      "foundAt": [
+        "salon",
+        "bulbul"
+      ]
+    },
+    {
+      "id": "zayif-an",
+      "text": "Şeytan aynadan çıktığı ilk anlarda zincirlerine henüz hâkim değil.",
+      "pointsTo": "Hazırlıklı bir açılış Reyhan'ı kurtarabilir.",
+      "foundAt": [
+        "reyhan",
+        "raif",
+        "arsiv"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kaide-bekcileri",
+      "name": "Kaide bekçileri",
+      "kind": "hazard",
+      "location": "sergi",
+      "trigger": "Satılmamış bir parçaya izinsiz dokunulduğunda ya da Tahir'in adamları birini suçlu gösterdiğinde.",
+      "situation": "Zırhlar kaidelerin dibinden doğrulur. Kapı kendiliğinden kilitlenir. Bülbül dışarıdan sakin bir sesle kuralı okur: parçayı bırakan bırakılır. Örtülü şey ortada duruyor ve kimsenin ona çarpmaması gerekiyor.",
+      "zones": [
+        "Kapı",
+        "Kaidelerin arası",
+        "Örtülü parça"
+      ],
+      "creatures": [
+        {
+          "monster": "gargoyle",
+          "name": "Taş kapıcı",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "animated-armor",
+          "name": "Kaide zırhı",
+          "count": [
+            0,
+            3,
+            5,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Örtülü parçadan uzak dururlar. Elinde parça olana yürürler, parça yerine konunca o anda dururlar. Kapıyı kapalı tutarlar, kimseyi öldürmek için yaratılmadılar.",
+      "otherWays": [
+        "Parçayı yerine koymak ve özür dilemek: özür yankılanırsa kapı açılır.",
+        "O parçanın doğru hikâyesini yüksek sesle anlatmak.",
+        "Parçayı asıl alan kişiyi göstermek: zırhlar ona döner."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçileri doğru sözle durdurmak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "history"
+          ],
+          "dc": 15,
+          "onSuccess": "Söz dört duvardan geri gelir. Zırhlar kılıçlarını indirir.",
+          "onFailure": "Sözün yalnızca yarısı yankılanır. Zırhların yarısı durur."
+        }
+      ],
+      "aftermath": "Oda sakinleşir. Bülbül suçsuz çıkanlara bir yankı ‘özür payı' yazar."
+    },
+    {
+      "id": "gece-hirsizlari",
+      "name": "Gece hırsızları",
+      "kind": "combat",
+      "location": "arsiv",
+      "trigger": "İkinci satış turundan sonra ya da grup iki yankıdan fazla kazandığında.",
+      "situation": "Bir uşak Raif'i sırtından tutmuş, öteki rulolardan son görevin tutanağını arıyor. Uşaklardan birinin yüzü yanlış: gözleri biraz önce salonda gördüğünüz bir konuğun gözleri. Bir mum devrilmek üzere.",
+      "zones": [
+        "Merdiven",
+        "Rulo rafları",
+        "Kaçakçı geçidi"
+      ],
+      "creatures": [
+        {
+          "monster": "doppelganger",
+          "name": "Yüzü değişen uşak",
+          "count": [
+            1,
+            2,
+            4,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "spy",
+          "name": "Tahir'in uşağı",
+          "count": [
+            0,
+            3,
+            3,
+            7
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kılık değiştirenler gruptan birinin yüzünü alır ve kargaşa çıkarır. Uşaklar tutanağı geçide taşır. Yangın çıkarsa Raif saatlerini değil Ferhunde'nin mektubunu kurtarır.",
+      "otherWays": [
+        "Doğru bir soru sormak: salona açılan kapı açıksa yalan söyleyen yankısız kalır ve belli olur.",
+        "Tutanağın bir kopyasını vermek.",
+        "Işığı söndürüp Raif'i karanlıkta çıkarmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Taklit edilen arkadaşı ayırt etmek",
+          "skill": "insight",
+          "alternatives": [
+            "perception",
+            "investigation"
+          ],
+          "dc": 15,
+          "onSuccess": "Sahte olan yanlış elini kullanır. Hepsi bir anda görür.",
+          "onFailure": "Bir an yanlış kişiye bakarlar; tutanak geçide ulaşır."
+        }
+      ],
+      "aftermath": "Raif grubun önünde ilk kez soru olmayan bir cümle kurar: 'Adım Nevzat.' Mahzen yankılanır."
+    },
+    {
+      "id": "tahirin-hesabi",
+      "name": "Tahir'in hesabı",
+      "kind": "social",
+      "location": "iskele",
+      "trigger": "Tahir satışı kaybettiğinde, oni olduğu anlaşıldığında ya da aynayı kaçırdığında.",
+      "situation": "Tahir eldivenlerini çıkarır; elleri mavi ve pençeli. Aynayı kaçırmanın yolunu kurmuş, ama önce koleksiyonunu tamamlamak istiyor. Teklifi açık: gruptan bir gönüllü karşılığında ötekiler gider.",
+      "zones": [
+        "İskele",
+        "Kayalık",
+        "Tekne"
+      ],
+      "creatures": [
+        {
+          "monster": "oni",
+          "name": "Tahir",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 2,
+          "notes": "Dördüncü oyuncuyla gelen ikinci oni ortağıdır; dümendeydi."
+        },
+        {
+          "monster": "gargoyle",
+          "name": "Teknenin burun heykeli",
+          "count": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Görünmez olur, uçar, en ünlü bulduğunu tekneye taşımaya çalışır. Elindeki kozu ilk zor anda kullanır. Tekne yanarsa ya da ayna denize sarkarsa her şeyi bırakıp aynaya koşar. Canı yarıya inince pazarlık açar.",
+      "otherWays": [
+        "Şeytanla yaptığı anlaşmadaki açığı göstermek: on bir canın kendisini de sayacağı yazıyor.",
+        "Aynayı ona çevirmek: kendi yansımasını görür.",
+        "Etiketleri denize atmak: oni kendi kuralına bağlıdır, etiketsiz parça alamaz.",
+        "Konağın yankısını iskeleye taşımak: Bülbül kapıyı açarsa Tahir kaçar."
+      ],
+      "checks": [
+        {
+          "purpose": "Tahir'in anlaşmasını bozmak",
+          "skill": "deception",
+          "alternatives": [
+            "persuasion",
+            "arcana",
+            "insight"
+          ],
+          "dc": 16,
+          "onSuccess": "Anlaşmayı bir kez daha okur ve sayıyı yapar. \"Dürüst olmak gerekirse\" diye başlar, bitiremez.",
+          "onFailure": "Güler. \"Bunu ben yazdım\" der. Ama tekneye bir adım daha yakın durur."
+        }
+      ],
+      "aftermath": "Tahir yenilirse koleksiyon defteri açılır: kaybolan on dokuz kişinin adı ve bugün nerede oldukları."
+    },
+    {
+      "id": "on-ikiye-yedi-kala",
+      "name": "On ikiye yedi kala",
+      "kind": "social",
+      "location": "sergi",
+      "trigger": "Ayna açıldığında ya da kırıldığında.",
+      "situation": "Örtü düşer. Reyhan dizlerinin üstüne iner, kendi ellerine bakar ve kızının yüzünü görür. Sonra gözlerinden biri başka yere döner. Zincirler önce gölgesinden çıkar.",
+      "zones": [
+        "Kapı",
+        "Kaidelerin arası",
+        "Aynanın önü"
+      ],
+      "creatures": [
+        {
+          "monster": "chain-devil",
+          "name": "Zincirli",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2,
+          "notes": "İlk turunda zincirleri henüz Reyhan'a bağlıdır; hazırlık yapıldıysa ilk turu boşa gider."
+        },
+        {
+          "monster": "bearded-devil",
+          "name": "Eşikten sızan",
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Reyhan'ı kalkan gibi kullanır, zincirleriyle birini aynaya doğru çeker. Kızının sesiyle konuşur. Aynanın sözü söylenirse, önünde duruyorsa, geri çekilir.",
+      "otherWays": [
+        "Sözü bilen birinin aynayı yalnızca şeytana karşı kullanması: önce Reyhan'ın gözlerini kapatması gerekir.",
+        "Reyhan'ın adını yedi kez, onu tanıyanların ağzından söylemek: şeytanın tuttuğu yer gevşer.",
+        "Vitrinden alınmış parçalarla yedi yeri doldurmak: Kandillerin eşyaları bir arada kapıyı hatırlar.",
+        "Aynayı hiç açmamak: Reyhan'la konuşup örtüyü geri çekmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Reyhan'ı şeytandan ayırmak",
+          "skill": "religion",
+          "alternatives": [
+            "persuasion",
+            "performance",
+            "arcana"
+          ],
+          "dc": 16,
+          "onSuccess": "Reyhan nefes alır; ağzından ilk kez yalnız kendi sesi çıkar.",
+          "onFailure": "İkisi birlikte bağırır. Zincirlerden biri Ferhunde'nin bileğine dolanır."
+        }
+      ],
+      "aftermath": "Durmuş saatler yürümeye başlar. Konak söylenen son cümleyi sabaha kadar tekrar eder."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "tokmak",
+      "name": "Tokmak",
+      "advancesWhen": "Arşivde uzun okunduğunda, bir satış turu bittiğinde ya da kavga konağı böldüğünde.",
+      "steps": [
+        "Birinci tur: iki parça satılır. Tahir gruba bir kadeh yollar.",
+        "İkinci tur: Tahir tanıkların hikâyelerini satın alır, uşaklar mahzene iner.",
+        "Salon boşalır. Örtülü parça kürsüye taşınır; Ferhunde ile Raif aynı anda elini kaldırır.",
+        "Gece yarısı: on üçüncü parça satılır ya da çalınır."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "raif-konustu",
+      "description": "Raif'in altıncı Kandil Nevzat olduğu ortaya çıktı."
+    },
+    {
+      "id": "reyhan-konustu",
+      "description": "Grup aynadaki Reyhan'la konuştu."
+    },
+    {
+      "id": "tahir-aciga-cikti",
+      "description": "Tahir'in oni olduğu ve davetiyeyi yolladığı biliniyor."
+    },
+    {
+      "id": "tahir-yenildi",
+      "description": "Tahir'in koleksiyonu dağıldı."
+    },
+    {
+      "id": "ayna-bizde",
+      "description": "On üçüncü parça grubun ya da güvendiği birinin elinde."
+    },
+    {
+      "id": "reyhan-ozgur",
+      "description": "Reyhan şeytandan ayrıldı ve yaşıyor."
+    },
+    {
+      "id": "reyhan-kaldi",
+      "description": "Reyhan aynada kalmayı kendisi seçti."
+    },
+    {
+      "id": "gece-bitti",
+      "description": "Aynanın kaderi belli oldu."
+    }
+  ],
+  "draws": [
+    {
+      "id": "vitrin",
+      "name": "Vitrindeki parçalar",
+      "count": [
+        4,
+        4,
+        5,
+        6
+      ],
+      "from": [
+        {
+          "index": "cape-of-the-mountebank",
+          "note": "Üçüncü Kandil Sakıp'ın pelerini. Ceplerinde hâlâ duman kokusu var. O gece kapıdan son çıkan oydu; astarına 'Beş çıktık, geri döndüm, altı olduk' işlemiş. Kilitlenen sergi odasından ya da tekneden bir adımda çıkarır."
+        },
+        {
+          "index": "carpet-of-flying-3x5",
+          "note": "Yedisinin tek kişilik kaçış yolu. Bir köşesi yanık: o gece üstünde kimse yoktu, çocuk oyuncakları yüklüydü, Ferhunde'ye gönderilmişti. Uçurumdan iskeleye merdivensiz iner."
+        },
+        {
+          "index": "cube-of-force",
+          "note": "Birinci Kandil Müberra kapının önünde küpü açıp diğerlerine zaman kazandırdı. Bir yüzünde kan değil mürekkep lekesi var: içeride beklerken vasiyetini yazmış, vasiyet arşivde. Ayna açılırken Ferhunde'yi korur."
+        },
+        {
+          "index": "dimensional-shackles",
+          "note": "Reyhan'ın kendi isteğiyle taktığı prangalar; içi yumuşak bezle kaplanmış, birisi canı yanmasın istemiş. Bezi Nevzat dikmiş. Şeytan dışarı çıkınca bileğine geçirilirse kaçacak yeri kalmaz."
+        },
+        {
+          "index": "figurine-of-wondrous-power-golden-lion",
+          "note": "İkinci Kandil Vedia'nın aslanları. Heykelin tasmasında yedi çentik var, yedincisi yarım. Aslan uyandığında aynaya gider ve örtünün önüne yatar, oradakini tanır."
+        },
+        {
+          "index": "gem-of-seeing",
+          "note": "Dördüncü Kandil Rasim bu taşla Reyhan'a bakıp içindekini ilk gören oldu ve üç gün kimseye söylemedi; itirafı taşın kutusunda. Taşla salona bakan Tahir'i olduğu gibi görür."
+        },
+        {
+          "index": "horn-of-valhalla-2",
+          "note": "Beşinci Kandil Gülsüm'ün borusu. O gece üç kez çalındı, iki kez cevap geldi. Boruyu Nevzat'ın yanında çalan, gelen savaşçılardan birinin onu adıyla selamladığını görür."
+        },
+        {
+          "index": "marvelous-pigments",
+          "note": "Portreleri yapan boyalar: Vedia hem savaşır hem resim yaparmış. Yedinci portrenin yüzünü kendisi kazımış, 'unuttuğum gün yeniden çizerim' diye not düşmüş. Boyayla çizilen bir kapı bir kez açılır."
+        },
+        {
+          "index": "portable-hole",
+          "note": "Sakıp'ın 'kileri'. İçinde otuz yıllık bir erzak listesi, yedi battaniye ve hiç açılmamış bir doğum günü paketi var; üstünde Ferhunde'nin adı yazıyor. Aynayı kimse görmeden taşımanın bir yolu."
+        },
+        {
+          "index": "ring-of-evasion",
+          "note": "Rasim'in yüzüğü. İç yüzünde bir borç yazılı: 'Bir kez senin yerine atladım.' Kime olduğu yazmıyor; Raif yüzüğü görünce saatini düşürür. Zincirlerin savurduğu her şeyden bir kez kurtarır."
+        },
+        {
+          "index": "rod-of-rulership",
+          "note": "Müberra bu asayla o gece iki köyü tek sözle boşalttı ve bir daha kullanmadı: 'Teşekkür ettiler, bunu istemedikleri için.' Tahir'in uşaklarını ona karşı çevirebilir."
+        },
+        {
+          "index": "wand-of-binding",
+          "note": "Nevzat'ın değneği. Şeytanı yirmi soluk boyunca o tuttu; aynanın sözünü söylemeye yetecek kadar. Etiketinde sahibinin adı boş. Aynı yirmi soluk yeniden kazanılabilir."
+        },
+        {
+          "index": "animated-shield",
+          "note": "Gülsüm'ün kalkanı. Havalandığında kendi sahibinin değil, solundakinin önüne geçiyor; o gece solunda Reyhan duruyormuş. Kalkanın yüzündeki zincir izi şeytanın ilk vuruşunun kanıtı."
+        }
+      ]
+    },
+    {
+      "id": "koleksiyoncunun-kozu",
+      "name": "Tahir'in cebindeki koz",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "amulet-of-proof-against-detection-and-location",
+          "note": "Tahir'i büyüyle arayan hiçbir şey bulamaz. Muska boynunda sıcak durur; konağın yankısı bile adımlarını tekrarlamaz. Onu ele veren, büyüye değil göze takılan şeylerdir."
+        },
+        {
+          "index": "medallion-of-thoughts",
+          "note": "Sohbet ederken madalyona dokunur ve cevabı sorudan önce bilir. Kahramanlardan biri aklından bir şey sayarsa Tahir'in dudakları da sayar."
+        },
+        {
+          "index": "ring-of-x-ray-vision",
+          "note": "Tahir duvara bakar ve arkasındakini anlatır; sergi odasında örtünün altını da görüyor. Uzun kullanınca elleri titrer, o anlarda masaya tutunur."
+        },
+        {
+          "index": "iron-bands",
+          "note": "Cebindeki küçük demir küreyi avucunda çevirir. En ünlü bulduğu kişiye atıp onu ‘zarar vermeden paketler'. Küre salonda düşürülürse çıkardığı ses yankılanmaz."
+        },
+        {
+          "index": "wand-of-fear",
+          "note": "Bastonunun içindeki değnek. İskelede bir kez savurur, uşakları bile kaçar. Kaçanların hangi yöne gideceğini önceden hesaplamıştır."
+        },
+        {
+          "index": "deck-of-illusions",
+          "note": "Salonda kendisiyle poker oynar görünür. Kartlardan birini havaya atınca arabasında sandığınız adam karşınıza çıkar. İskelede aynı anda üç yerde durur."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-tokmak",
+      "when": "Grup ilk parçasını doğru hikâyeyle satın aldığında",
+      "description": "Tokmak iner, salon hikâyeyi bir ağızdan tekrarlar. Parça artık onların.",
+      "xp": 2500
+    },
+    {
+      "id": "saatcinin-sozu",
+      "when": "Raif gerçek adını söylediğinde",
+      "follows": {
+        "flags": [
+          "raif-konustu"
+        ]
+      },
+      "description": "Nevzat otuz yıldır taktığı saati çözer. Kapağının içinde yedi isim, bir de küçük kese vardır.",
+      "xp": 2500,
+      "gp": 500
+    },
+    {
+      "id": "aynadaki-ses",
+      "when": "Grup Reyhan'la konuştuğunda",
+      "follows": {
+        "flags": [
+          "reyhan-konustu"
+        ]
+      },
+      "description": "Reyhan kendi gecesini anlatır. Salon ilk kez hikâyenin tamamını yankılar.",
+      "xp": 2000
+    },
+    {
+      "id": "koleksiyon-dagildi",
+      "when": "Tahir yenildiğinde ya da kaçırıldığında",
+      "follows": {
+        "flags": [
+          "tahir-yenildi"
+        ]
+      },
+      "description": "Teknede kaybolmuş insanların eşyaları ve Tahir'in kendi kozu kalır.",
+      "xp": 3500,
+      "gp": 1500,
+      "draws": [
+        "koleksiyoncunun-kozu"
+      ]
+    },
+    {
+      "id": "hikayenin-sonu",
+      "when": "Aynanın kaderi belli olduğunda",
+      "follows": {
+        "flags": [
+          "gece-bitti"
+        ]
+      },
+      "description": "Bülbül kürsüye çıkar, yedi adı okur ve kitabı kapatır. Konak gruba kendi kasasından pay verir.",
+      "xp": 4000,
+      "gp": 1500,
+      "items": [
+        {
+          "index": "elixir-of-health"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "yarim-orgu",
+      "title": "Yarım örgü",
+      "when": "Ayna açıldı, şeytan yenildi, Reyhan yaşıyor.",
+      "outcome": "Kız otuz dört yaşında, annesi yirmi altı. Salonun ortasındaki sandalyeye biri oturur, öteki arkasına geçer. Örgü uzun sürer. Saatler ilk kez farklı dakikaları gösterir. Nevzat sonunda bir soruya cevap verir.",
+      "sets": [
+        "reyhan-ozgur",
+        "gece-bitti"
+      ],
+      "followUp": "Reyhan otuz yıl sonraki dünyada ilk iş olarak kapının eşiğini görmek ister."
+    },
+    {
+      "id": "denizin-dibi",
+      "title": "Denizin dibi",
+      "when": "Reyhan aynada kalmayı seçti ve ayna saklandı.",
+      "outcome": "Ferhunde örtüyü kendi elleriyle çeker. Önce uzun uzun konuşmuşlardır; duvarlar o konuşmayı tekrarlamaz, saygıdan. Tekne sabah açılır. Yedi kandilden biri artık her akşam yakılır.",
+      "sets": [
+        "reyhan-kaldi",
+        "gece-bitti"
+      ],
+      "followUp": "Şeytan uyuyor taklidini bırakır ve Reyhan'a ilk kez doğru bir teklif yapar."
+    },
+    {
+      "id": "tamamlanan-koleksiyon",
+      "title": "Tamamlanan koleksiyon",
+      "when": "Tahir aynayı aldı.",
+      "outcome": "Siyah tekne açıkta küçülür. Konağın duvarları o gece son sözü bir türlü bırakmaz. Bir hafta sonra yeni bir davetiye gelir: aynı kâğıt, aynı ses, yeni bir numara.",
+      "sets": [
+        "gece-bitti"
+      ],
+      "followUp": "Tahir'in on bir etiketinden biri hâlâ gruptan birinin cebinde."
+    },
+    {
+      "id": "kirik-cam",
+      "title": "Kırık cam",
+      "when": "Ayna kırıldı.",
+      "outcome": "On iki hücrenin on ikisi birden açılır. On biri boştur; içlerinden otuz yıllık bir akşam havası çıkar. Reyhan'dan geriye ne kaldıysa kızının kucağındadır. Konak o geceden sonra sesleri bir soluk daha uzun tutar.",
+      "sets": [
+        "gece-bitti"
+      ],
+      "followUp": "Cam parçalarından birinde yansıması olmayan bir oda görünür."
+    }
+  ]
+}

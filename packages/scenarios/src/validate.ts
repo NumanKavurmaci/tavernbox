@@ -1,5 +1,5 @@
 import { findEquipment, findMagicItem, findMonster, findSrd } from '@dnd/srd-data';
-import type { Scenario } from './schema.ts';
+import type { Reward, Scenario } from './schema.ts';
 
 export interface ScenarioIssue {
   /** Where in the scenario the problem is, such as "encounters.ambush.creatures[0]". */
@@ -35,6 +35,7 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
     encounters: scenario.encounters,
     clocks: scenario.clocks,
     flags: scenario.flags,
+    draws: scenario.draws,
     rewards: scenario.rewards,
     endings: scenario.endings,
   };
@@ -123,8 +124,28 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
         issue(`${path}.creatures[${index}].zone`, `zone ${group.zone} does not exist; the encounter has ${encounter.zones?.length ?? 0} zones`);
       }
       if (group.count.every((count) => count === 0)) issue(`${path}.creatures[${index}].count`, 'never takes part');
+      if (group.levels && group.levels.min > group.levels.max) issue(`${path}.creatures[${index}].levels`, 'min is above max');
     });
+    const { min, max } = encounter.levels ?? scenario.regions.find((region) => region.locations.includes(encounter.location))?.levels ?? scenario.levels;
+    for (let level = min; encounter.creatures.length > 0 && level <= max; level++) {
+      const meets = encounter.creatures.some(({ levels }) => !levels || (levels.min <= level && level <= levels.max));
+      if (!meets) issue(`${path}.creatures`, `nobody to meet at level ${level}`);
+    }
   }
+
+  const checkItem = (path: string, item: Reward['items'][number]) => {
+    const magic = findMagicItem(item.index);
+    if (!findEquipment(item.index) && !magic) {
+      const kinds = (findSrd('magic-items', item.index)?.variants as { index: string }[] | undefined)?.map((kind) => kind.index);
+      const problem = kinds ? `comes in several kinds; name one of ${kinds.join(', ')}` : 'is neither SRD equipment nor an SRD magic item';
+      issue(path, `"${item.index}" ${problem}`);
+    }
+    if (item.base) {
+      const bases = magic?.bases ?? [];
+      if (bases.length < 2) issue(`${path}.base`, `"${item.index}" leaves no choice of what it is made from`);
+      else if (!bases.includes(item.base)) issue(`${path}.base`, `"${item.index}" cannot be made from "${item.base}"`);
+    }
+  };
 
   for (const reward of scenario.rewards) {
     if (reward.region && !scenario.regions.some((region) => region.id === reward.region)) {
@@ -136,18 +157,17 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
     const arrival = reward.follows?.location;
     if (arrival && !locations.has(arrival)) issue(`rewards.${reward.id}.follows`, `"${arrival}" is not a location`);
     if (arrival === scenario.start.location) issue(`rewards.${reward.id}.follows`, `the party starts at "${arrival}", so it never arrives there`);
-    reward.items.forEach((item, index) => {
-      if (!findEquipment(item.index) && !findMagicItem(item.index)) {
-        const kinds = (findSrd('magic-items', item.index)?.variants as { index: string }[] | undefined)?.map((kind) => kind.index);
-        const problem = kinds ? `comes in several kinds; name one of ${kinds.join(', ')}` : 'is neither SRD equipment nor an SRD magic item';
-        issue(`rewards.${reward.id}.items[${index}]`, `"${item.index}" ${problem}`);
-      }
-      if (item.base) {
-        const bases = findMagicItem(item.index)?.bases ?? [];
-        if (bases.length < 2) issue(`rewards.${reward.id}.items[${index}].base`, `"${item.index}" leaves no choice of what it is made from`);
-        else if (!bases.includes(item.base)) issue(`rewards.${reward.id}.items[${index}].base`, `"${item.index}" cannot be made from "${item.base}"`);
-      }
-    });
+    reward.items.forEach((item, index) => checkItem(`rewards.${reward.id}.items[${index}]`, item));
+    for (const draw of reward.draws) {
+      if (!scenario.draws.some(({ id }) => id === draw)) issue(`rewards.${reward.id}.draws`, `"${draw}" is not a draw`);
+    }
+  }
+
+  for (const draw of scenario.draws) {
+    const path = `draws.${draw.id}`;
+    draw.from.forEach((item, index) => checkItem(`${path}.from[${index}]`, item));
+    for (const index of duplicates(draw.from.map((item) => item.index))) issue(`${path}.from`, `"${index}" is listed more than once`);
+    if (Math.max(...draw.count) >= draw.from.length) issue(`${path}.count`, 'takes everything there is, so no two games would differ');
   }
 
   for (const ending of scenario.endings) {

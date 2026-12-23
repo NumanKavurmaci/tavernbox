@@ -66,14 +66,15 @@ export const ScenarioSummarySchema = ScenarioSchema.pick({
   teaser: true,
   levels: true,
   estimatedMinutes: true,
+  kinds: true,
   tags: true,
 });
 export type ScenarioSummary = z.infer<typeof ScenarioSummarySchema>;
 
 export function listScenarios(language: Language = DEFAULT_LANGUAGE): ScenarioSummary[] {
   return scenarioIds().map((id) => {
-    const { title, teaser, levels, estimatedMinutes, tags } = loadScenario(id, language);
-    return { id, title, teaser, levels, estimatedMinutes, tags };
+    const { title, teaser, levels, estimatedMinutes, kinds, tags } = loadScenario(id, language);
+    return { id, title, teaser, levels, estimatedMinutes, kinds, tags };
   });
 }
 

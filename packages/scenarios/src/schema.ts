@@ -150,6 +150,8 @@ export const ClueSchema = z.strictObject({
 export const CreatureGroupSchema = z.strictObject({
   /** SRD monster index. */
   monster: id,
+  /** The party levels that meet this group; every level when left out. Lets one encounter suit any party. */
+  levels: levels.optional(),
   /** In-story name for these creatures, when it differs from the stat block. */
   name: text.optional(),
   /** How many take part, by party size. */
@@ -199,6 +201,27 @@ export const FlagSchema = z.strictObject({
   description: text,
 });
 
+/**
+ * SRD equipment or a magic item by index. `base` is the plain weapon or armor a
+ * magic item such as `weapon-1` is made from; without it the item is of the
+ * kind that the character who takes it already uses.
+ */
+const ItemSchema = z.strictObject({ index: id, count: z.int().min(1).default(1), base: id.optional() });
+
+/**
+ * A part of the story that holds other items in every game. The game settles
+ * which when the scenario starts (draws.ts), and the GM never sees the rest.
+ */
+export const DrawSchema = z.strictObject({
+  id,
+  /** What the items are in the story, such as "what lies in the display case". */
+  name: text,
+  /** How many of them turn up. */
+  count: perPartySize,
+  /** The items it can hold. `note` says what this one means here: whose it was, what it changes, which way through it opens. */
+  from: z.array(ItemSchema.extend({ note: text })).min(2),
+});
+
 export const RewardSchema = z.strictObject({
   id,
   when: text,
@@ -217,12 +240,9 @@ export const RewardSchema = z.strictObject({
   gp: z.int().min(0).optional(),
   /** The region this belongs to; the GM sees it only while the party is there. */
   region: id.optional(),
-  /**
-   * SRD equipment or magic item indexes. `base` is the plain weapon or armor a
-   * magic item such as `weapon-1` is made from; without it the item is of the
-   * kind that the character who takes it already uses.
-   */
-  items: z.array(z.strictObject({ index: id, count: z.int().min(1).default(1), base: id.optional() })).default([]),
+  items: z.array(ItemSchema).default([]),
+  /** Draws whose items belong to it as well. A draw no reward names is the GM's to hand out. */
+  draws: z.array(id).default([]),
 });
 
 export const EndingSchema = z.strictObject({
@@ -267,6 +287,27 @@ export const OpenWorldSchema = z.strictObject({
   palettes: z.array(z.strictObject({ name: text, levels, monsters: z.array(id).min(2) })).min(1),
 });
 
+/**
+ * What kind of evening a scenario offers. Players see and filter by these, so
+ * none may give away what the teaser does not. The list is closed: the UI
+ * names each one in every language. Add one there before using it.
+ */
+export const SCENARIO_KINDS = [
+  'combat',
+  'action',
+  'adventure',
+  'mystery',
+  'horror',
+  'family',
+  'intrigue',
+  'exploration',
+  'comedy',
+  'drama',
+  'open-world',
+  'beginner',
+] as const;
+export type ScenarioKind = (typeof SCENARIO_KINDS)[number];
+
 export const ScenarioSchema = z.strictObject({
   id,
   title: text,
@@ -274,6 +315,8 @@ export const ScenarioSchema = z.strictObject({
   teaser: text,
   levels,
   estimatedMinutes: z.int().min(15),
+  /** What it is most of all comes first. */
+  kinds: z.array(z.enum(SCENARIO_KINDS)).max(4).default([]),
   tags: z.array(text).default([]),
   /** True when the story brings its own setting: the GM's notes then leave the shared world out. */
   standalone: z.boolean().default(false),
@@ -297,6 +340,7 @@ export const ScenarioSchema = z.strictObject({
   encounters: z.array(EncounterSchema).default([]),
   clocks: z.array(ClockSchema).default([]),
   flags: z.array(FlagSchema).default([]),
+  draws: z.array(DrawSchema).default([]),
   rewards: z.array(RewardSchema).default([]),
   endings: z.array(EndingSchema).min(2),
 });
@@ -313,6 +357,7 @@ export type EncounterKind = (typeof ENCOUNTER_KINDS)[number];
 export type Encounter = z.infer<typeof EncounterSchema>;
 export type Clock = z.infer<typeof ClockSchema>;
 export type Flag = z.infer<typeof FlagSchema>;
+export type Draw = z.infer<typeof DrawSchema>;
 export type Reward = z.infer<typeof RewardSchema>;
 export type Ending = z.infer<typeof EndingSchema>;
 export type Region = z.infer<typeof RegionSchema>;

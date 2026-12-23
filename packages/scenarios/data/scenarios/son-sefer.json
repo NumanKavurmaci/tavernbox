@@ -1,0 +1,1034 @@
+{
+  "id": "son-sefer",
+  "title": "Son Sefer",
+  "teaser": "Konuşan bir silah, sizi kendisini yok etmeniz için tutuyor. Üç yüz yıldır hiç kaybetmedi ve artık durmak istiyor. Onu dövülmüş olduğu ocağa götürmeniz gerek. Peşinizde, onsuz şehrini kaybedecek bir komutan ve ordusu var. İkisi de haklı olabilir.",
+  "levels": {
+    "min": 9,
+    "max": 10
+  },
+  "estimatedMinutes": 180,
+  "kinds": ["action", "drama", "adventure"],
+  "tags": [
+    "konuşan silah",
+    "kovalamaca",
+    "zor seçim",
+    "savaş"
+  ],
+  "premise": "Dilsiz, üç yüz yıl önce Hacer Usta'nın bir zorba için dövdüğü silah. Zorba ustaya 'kaybetmeyen bir silah' ısmarladı; Hacer onu yaparken kendi ölümünü malzeme olarak kullandı. Bu yüzden silah var oldukça Hacer ölmüyor, silah yok olduğu an Hacer de ölecek. Silahın bir bedeli daha var: onunla bir can alan, sevdiği birinin adını unutur. Dilsiz iki yüz on bir can saydı ve hepsini hatırlıyor. Durmak istiyor. Ustasının hâlâ yaşadığını ve bu seferin onu öldüreceğini biliyor; gruba bunu ancak yarı yolda söyleyecek. Hacer ise ocakta, sel felaketinden kurtardığı dokuz yaşındaki İnci'yi büyütüyor ve yaşamak istiyor. Peşlerindeki komutan Gökbörü zorba değil: Karasur şehri kuşatma altında ve silah oraya ulaşmazsa üç hafta dayanamaz. Gökbörü silahı bir kez taşıdı ve kimi unuttuğunu bilmiyor.",
+  "guidance": [
+    "Silah bu oyunun çekilişinden gelir; grup onu gerçekten taşır ve kullanır. Kişiliği, konuşması ve istediği son eşyanın notunda yazılı. Onu bir yol arkadaşı gibi oynat: bazen haksız, bazen komik, çoğu zaman yorgun.",
+    "Bedel: silahla bir canı alan kişi sevdiği birinin adını unutur. Oyuncuya kimi olduğunu sor, sonra o adı sahnede bir daha söyletme. Adı duyunca yabancı gelir. Silah çözülürse ya da susarsa adlar geri döner.",
+    "Öldürmeden bitirilen dövüş bedel istemez. Dilsiz bunu her seferinde fark eder ve teşekkür eder.",
+    "Eski sahiplerin eşyaları da çekilişten gelir. Her birinin notunda, sahibinin silahı neden bıraktığı yazılı.",
+    "Gökbörü'yü kötü adam yapma. Her karşılaşmada bir adım yaklaşsın, her seferinde bir şey teklif etsin. Karasur'un kaderi sonda gerçek bir sonuç olsun.",
+    "Üçüncü yol var ama hazır verilmez: ses ile çelik ayrılabilir. Hacer'in ölümü silahtan çıkarılırsa ne silah yok olur ne Hacer o an ölür; usta sıradan bir insan gibi yaşlanmaya başlar. Oyuncular buna kendileri ulaşsın."
+  ],
+  "start": {
+    "location": "han",
+    "opening": "Masadaki silah 'Oturun' diyor. Handa kimse şaşırmıyor; herkes çoktan kaçmış. Ocakta et yanıyor, bir sandalye hâlâ yavaşça sallanıyor. 'Üç yüz yıldır taşınıyorum' diyor silah. 'Bu kez yolu ben seçeceğim. Beni dövüldüğüm ocağa götürün ve bitirin. Ücretiniz, benden önce gelenlerin mezarında duruyor.' Dışarıda atlar duruyor, birinin zırhı şıngırdıyor. Silah sesini alçaltıyor. 'Bunlar benim için geldi. Öldürmeden halledebilir miyiz? Rica ediyorum.'",
+    "hooks": [
+      "Silah gruba adlarıyla seslendi: onları önceki sahibinden dinlemiş ve seçmiş.",
+      "Han sahibi, bir haftadır gitmeyen konuğunu alıp götürecek birilerine bütün kasasını vaat etti.",
+      "Karakterlerden biri silahın son sahibini tanıyordu ve onun ölüm haberinin peşinden geldi.",
+      "Karasur'dan bir dostları yazdı: şehri kurtaracak bir silahın bu handa olduğunu söylüyor."
+    ]
+  },
+  "factions": [
+    {
+      "id": "karasur",
+      "name": "Karasur ordusu",
+      "goal": "Silahı alıp kuşatılmış şehirlerine yetiştirmek.",
+      "methods": "Önce haberci, sonra keşif kolu, sonra bütün ordu. Rehin almaz, köy yakmaz, geri çekilmez.",
+      "leverage": "Şehre gerçek bir yardım bulana yol verirler. Yarısı silahtan korkuyor."
+    },
+    {
+      "id": "sahipler",
+      "name": "Eski sahipler",
+      "goal": "Aldıkları canların sayılması bitince uyumak.",
+      "methods": "Mezarlarında nöbet tutar, silahı taşıyanı sınarlar. Unuttukları adları sorarlar.",
+      "leverage": "Bir adı geri getirene kapılarını açarlar."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "dilsiz",
+      "name": "Dilsiz",
+      "role": "Üç yüz yıllık konuşan silah; grubu tutan işveren.",
+      "appearance": "Çeliğinde ince çizgiler var, iki yüz on bir tane. Konuşurken üstündeki ışık yavaşça titriyor.",
+      "voice": "Sakin, kuru bir ses. Sayıları tam söyler, övgüyü duymazdan gelir.",
+      "line": "İki yüz on bir. Hepsinin adını bilirim. Siz birini öğrenir öğrenmez unutuyorsunuz, imrenirim.",
+      "wants": "Bir daha kimseyi saymamak.",
+      "fears": "Ustasının onu görünce sevinmesi.",
+      "secret": "Yok olursa Hacer'in de öleceğini biliyor ve bunu söylemeyi erteliyor.",
+      "knows": [
+        "Ocağın yolunu ve üç durağı: savaş alanı, mezar, geçit.",
+        "Her sahibini ve onlara neye mal olduğunu.",
+        "Gökbörü'nün kimi unuttuğunu; sorulursa söyler, ama önce 'Emin misiniz?' der."
+      ],
+      "location": "han"
+    },
+    {
+      "id": "gokboru",
+      "name": "Gökbörü",
+      "role": "Karasur'un komutanı; silahın peşindeki kişi.",
+      "appearance": "Geniş omuzlu, kır saçlı. Zırhının içinde bir çocuk eldiveni taşıyor, neden taşıdığını bilmiyor.",
+      "voice": "Az konuşur, emir gibi başlayıp rica gibi bitirir.",
+      "line": "Üç haftalık ekmek, dokuz yüz kişi, iki sur. Bana bir silah değil, bir sabah daha lazım.",
+      "wants": "Karasur'un kışı görmesi.",
+      "fears": "Şehri kurtarıp kimin için kurtardığını hatırlamamak.",
+      "secret": "Silahı bir kez taşıdı ve kızı Mavi'nin adını unuttu. Kızı surların içinde bekliyor.",
+      "knows": [
+        "Kuşatanların frost giant'lar olduğunu ve buzla birlikte ilerlediklerini.",
+        "Silahı taşırsa ne olacağını bildiğini. 'Bir ad daha verecek yerim var' der."
+      ],
+      "faction": "karasur",
+      "location": "gecit",
+      "statBlock": "gladiator"
+    },
+    {
+      "id": "hacer",
+      "name": "Hacer Usta",
+      "role": "Dilsiz'i döven usta; üç yüz yıldır ölmüyor.",
+      "appearance": "Küçük, kamburu çıkmış. Kolları yanık izleriyle dolu ama elleri genç bir elin kıvraklığında.",
+      "voice": "İşinden söz ederek konuşur; önemli olanı çekiç sesinin arasında söyler.",
+      "line": "Üç yüz yaşında olunca her şeyden bıkılmıyor. Çorbadan bıkılmıyor mesela. Çocuk sesinden de.",
+      "wants": "İnci'nin büyüdüğünü görmek.",
+      "fears": "Yaptığı silahın ona ne söyleyeceği.",
+      "secret": "Silahı kendi ölümüyle dövdü. O gün ölmek istiyordu; bugün istemiyor.",
+      "knows": [
+        "Silahın nasıl çözüleceğini: aynı ocak, aynı su, aynı çekiç.",
+        "Ses ile çeliğin ayrı ayrı dövüldüğünü; bunu ancak doğru soru sorulursa düşünür."
+      ],
+      "location": "ocak",
+      "statBlock": "azer-sentinel"
+    },
+    {
+      "id": "inci",
+      "name": "İnci",
+      "role": "Hacer'in yanında büyüyen dokuz yaşındaki çırak.",
+      "appearance": "İki numara büyük deri önlük, burnunda is. Cebinden yarım kalmış oyuncaklar sarkıyor.",
+      "voice": "Soru sorar, cevabı beğenmezse aynı soruyu başka biçimde sorar.",
+      "line": "Bu silah mı konuşuyor? Neden kimse ona şarkı sormamış? Bir tane biliyor musun, silah?",
+      "wants": "Kendi yaptığı ilk çana doğru sesi verdirmek.",
+      "fears": "Ustasının bir sabah kalkmaması.",
+      "knows": [
+        "Çanının sesi çıkmıyor: 'İçine bir şey koymak lazımmış, ustam ne olduğunu söylemiyor.'",
+        "Ustanın geceleri eski bir örsün yanında oturduğunu."
+      ],
+      "location": "ocak",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "cafer",
+      "name": "Cafer",
+      "role": "Dağ hanının sahibi.",
+      "appearance": "Masanın altında, başında bir tencere, elinde bir kepçe.",
+      "voice": "Fısıldayarak konuşur, sonra heyecanlanıp bağırır, sonra özür diler.",
+      "line": "Bir haftadır yatağına ısıtılmış taş koyduruyor. Üşümüyormuş. 'Usulen' diyor. Alın götürün!",
+      "wants": "Hanının yeniden dolması.",
+      "fears": "Silahın fikrini değiştirip kalması.",
+      "knows": [
+        "Silahı bırakan yolcunun yaşlı bir savaşçı olduğunu, çıkarken kendi adını sorduğunu.",
+        "Üç gün önce bir haberci kuşunun silahı görüp döndüğünü."
+      ],
+      "location": "han",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "timur",
+      "name": "Alp Timur",
+      "role": "Mezardaki eski sahiplerin sözcüsü; dördüncü sahip.",
+      "appearance": "Pas tutmuş zırhının içinde soluk bir ışık. Miğferini kucağında taşıyor.",
+      "voice": "Eski zaman nezaketiyle konuşur, adların yerinde kısa bir boşluk bırakır.",
+      "line": "Bir karım vardı, adı... Buraya her geleni bununla karşılarım. Affedin, cümlenin sonu bende yok.",
+      "wants": "Karısının adını bir kez duymak.",
+      "fears": "Silahın yeni birine verilmesi.",
+      "knows": [
+        "Bütün sahiplerin silahı neden bıraktığını.",
+        "Silah susarsa unutulan adların döneceğini.",
+        "Hacer'in hâlâ yaşadığını: mezara her kış taze odun bırakan biri var."
+      ],
+      "faction": "sahipler",
+      "location": "mezar",
+      "statBlock": "wight"
+    }
+  ],
+  "locations": [
+    {
+      "id": "han",
+      "name": "Kepenk Hanı",
+      "scene": "mountain-inn",
+      "description": "Yirmi masalı bir han, on dokuzu alelacele terk edilmiş. Yirminci masada silah tek başına yatıyor; önünde bir bardak su ve temiz bir peçete var. Pencerelerden karlı yol görünüyor. Kapının altından atların buharı giriyor.",
+      "gmNotes": "Cafer masanın altında. Silahın önüne her akşam su koyuyor, çünkü silah bunu kibarlık sayıyor.",
+      "features": [
+        {
+          "id": "son-konuk",
+          "name": "Son konuğun odası",
+          "description": "Yatak bozulmamış. Aynaya kömürle bir yazı yazılmış.",
+          "hidden": "'Adım: ______. Karımın adı: ______.' İki boşluk da defalarca silinip yeniden denenmiş."
+        },
+        {
+          "id": "kepenkler",
+          "name": "Demir kepenkler",
+          "description": "Han çığ ve haydut için yapılmış kepenklerle dolu; zincirleri tavana çıkıyor.",
+          "check": {
+            "purpose": "Hanı pusuya karşı hazırlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "athletics",
+              "survival"
+            ],
+            "dc": 15,
+            "onSuccess": "Kepenkler tek hamlede iner. Dışarıdakiler ikiye bölünür.",
+            "onFailure": "Kepenklerin biri takılır, gürültüsü herkese yerlerini söyler. Cafer masanın altından alkışlar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "savas-alani",
+          "description": "Kuzeye, eski savaş yoluna."
+        }
+      ]
+    },
+    {
+      "id": "savas-alani",
+      "name": "Sayılanlar Ovası",
+      "scene": "forest-edge",
+      "description": "Ormanın bittiği yerde dümdüz beyaz bir ova. Kar her yere eşit yağmış, ama yüz elliden çok yerde tutmamış; insan boyunda koyu lekeler. Aralarında tek ayak izi yok. Silah buraya gelince konuşmayı kesiyor.",
+      "gmNotes": "Silahın çoğu canı burada, tek bir günde alındı. Lekeler silahın taşıyıcısı yaklaşınca adım adım doğrulur.",
+      "features": [
+        {
+          "id": "lekeler",
+          "name": "Kar tutmayan lekeler",
+          "description": "Her lekenin yanında ince bir çizgi var, silahın üstündeki çizgilerin aynısı.",
+          "hidden": "Dilsiz her birinin adını bilir. Adlar tek tek okunursa lekelere kar yağmaya başlar.",
+          "check": {
+            "purpose": "Adların okunuşunu bozmadan sürdürmek",
+            "skill": "performance",
+            "alternatives": [
+              "religion",
+              "history"
+            ],
+            "dc": 15,
+            "onSuccess": "Ova bir saat boyunca yalnızca ad duyar. Sonunda kar her yere yağar.",
+            "onFailure": "Biri yanlış söylenir. O leke doğrulur ve adını bekler."
+          }
+        },
+        {
+          "id": "kirik-sancak",
+          "name": "Kırık sancak",
+          "description": "Karasur'un eski sancağı, direği toprağa saplı.",
+          "hidden": "Gökbörü'nün şehri bu ovada kurtulmuş. Silahı o gün taşıyan, ertesi sabah ordusundan kimseyi tanımamış."
+        }
+      ],
+      "exits": [
+        {
+          "to": "han",
+          "description": "Güneye, hana."
+        },
+        {
+          "to": "mezar",
+          "description": "Batıya, taş sıralarının arasından."
+        },
+        {
+          "to": "gecit",
+          "description": "Kuzeye, dağın ağzına."
+        }
+      ]
+    },
+    {
+      "id": "mezar",
+      "name": "Sahiplerin mezarı",
+      "scene": "crypt",
+      "description": "Yarısı toprağa gömülü uzun bir oda. Dokuz taş yatağın sekizi dolu, sonuncusu temizlenmiş, boş bekliyor. Her yatağın başında bir ad yeri var, hepsi kazınmış. Kapının iç yanında taze kesilmiş odun yığılı.",
+      "gmNotes": "Ücret burada: 'eski sahiplerin eşyaları' çekilişi yatakların dibinde durur. Odunu her kış Hacer getirir. Ölüler silahı değil, onu taşıyanı sınar: 'Kimi unuttun?'",
+      "features": [
+        {
+          "id": "ad-yerleri",
+          "name": "Kazınmış adlar",
+          "description": "Taşlar tırnakla kazınmış, içeriden.",
+          "check": {
+            "purpose": "Kazınmış bir adı geri okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "religion"
+            ],
+            "dc": 16,
+            "onSuccess": "Alp Timur'un karısının adını okurlar: Selma. Oda ilk kez ısınır.",
+            "onFailure": "Harflerin yarısı çıkar. Alp Timur yarısını bile dinlemek için oturur."
+          }
+        },
+        {
+          "id": "bos-yatak",
+          "name": "Dokuzuncu yatak",
+          "description": "Temiz, süpürülmüş. Üstüne katlanmış bir battaniye konmuş.",
+          "hidden": "Hacer kendisi için hazırlamış. Yastığın altında çocuk işi, sesi çıkmayan küçük bir çan var."
+        }
+      ],
+      "exits": [
+        {
+          "to": "savas-alani",
+          "description": "Doğuya, ovaya."
+        },
+        {
+          "to": "gecit",
+          "description": "Arka kapıdan dağ yoluna."
+        }
+      ]
+    },
+    {
+      "id": "gecit",
+      "name": "Karasur geçidi",
+      "scene": "mountain-pass",
+      "description": "İki dağın arasında bir boğaz; dibinde yüzlerce çadır, hiçbirinde ateş yok. Askerler ayakta uyuyor. Yolun ortasına bir masa ile iki sandalye konmuş. Uzakta, ufkun altında, bir şehrin üstünde mavi bir ışık yanıp sönüyor.",
+      "gmNotes": "Mavi ışık frost giant'ların buz makinesi. Gökbörü masada bekliyor; hangi sandalyenin kime ait olduğunu söylemez.",
+      "features": [
+        {
+          "id": "harita-masasi",
+          "name": "Kuşatma haritası",
+          "description": "Masada Karasur'un haritası. Bir evin üstüne defalarca parmak basılmış.",
+          "hidden": "Gökbörü o evin neden önemli olduğunu bilmiyor. Kızının evi."
+        },
+        {
+          "id": "mavi-isik",
+          "name": "Şehrin üstündeki ışık",
+          "description": "Her yanışında rüzgâr bir an duruyor.",
+          "check": {
+            "purpose": "Karasur için silahsız bir kurtuluş bulmak",
+            "skill": "arcana",
+            "alternatives": [
+              "survival",
+              "history",
+              "nature"
+            ],
+            "dc": 17,
+            "onSuccess": "Işığın bir tek buz yatağından beslendiğini görürler. Yatağın üstündeki kar bir gecede indirilebilir: ordu bunu silahsız yapar.",
+            "onFailure": "Zayıf yeri bulurlar ama zaman az: Karasur dayanır, dış mahalleler dayanmaz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "savas-alani",
+          "description": "Geriye, ovaya."
+        },
+        {
+          "to": "mezar",
+          "description": "Yamaçtan mezara."
+        },
+        {
+          "to": "ocak",
+          "description": "Boğazın üstündeki dar merdivenden."
+        }
+      ]
+    },
+    {
+      "id": "ocak",
+      "name": "İlk ocak",
+      "scene": "forge-hall",
+      "description": "Dağın içinde alçak bir dökümhane. Ateş üç yüz yıldır aynı ateş; rengi neredeyse beyaz. Duvarda çocuk boyuna göre ikinci bir alet takımı asılı. Mercimek çorbası kokuyor. Örsün başındaki küçük kişi dönmeden 'Geç kaldın' diyor.",
+      "gmNotes": "Hacer silaha söylüyor. İnci kapının arkasında dinliyor. Silahı çözmek için aynı ateş, aynı su ve Hacer'in çekici gerek; başka çekiç işe yaramaz.",
+      "features": [
+        {
+          "id": "eski-ors",
+          "name": "Eski örs",
+          "description": "Üstü örtülü. Yan yüzünde iki ayrı dövme izi var, biri çok daha ince.",
+          "check": {
+            "purpose": "Silahın nasıl yapıldığını çözmek",
+            "skill": "arcana",
+            "alternatives": [
+              "history",
+              "investigation"
+            ],
+            "dc": 17,
+            "onSuccess": "İki iz: biri çeliğin, biri sesin. Ayrı dövülmüş, sonra birleştirilmişler. Ayrılabilirler.",
+            "onFailure": "İzlerden yalnız birini seçerler. İnci \"Öteki neyin izi?\" diye sorar."
+          }
+        },
+        {
+          "id": "sessiz-can",
+          "name": "İnci'nin çanı",
+          "description": "Ceviz büyüklüğünde, güzel dövülmüş, sallanınca ses vermeyen bir çan.",
+          "hidden": "Bir ses bekliyor. Dilsiz'in sesi bu çana sığar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "gecit",
+          "description": "Merdivenden aşağı."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "unutulan-adlar",
+      "text": "Silahla can alan, sevdiği birinin adını unutur.",
+      "pointsTo": "Silahın gücü ödünç; Gökbörü bir şey kaybettiğini bilmiyor.",
+      "foundAt": [
+        "han",
+        "mezar",
+        "savas-alani"
+      ]
+    },
+    {
+      "id": "mavi",
+      "text": "Gökbörü'nün unuttuğu ad kızı Mavi'nin adı.",
+      "pointsTo": "Komutanı durduracak şey kılıç değil, bir ad.",
+      "foundAt": [
+        "gecit",
+        "dilsiz"
+      ]
+    },
+    {
+      "id": "usta-yasiyor",
+      "text": "Mezara her kış taze odun bırakan biri var: silahı döven usta.",
+      "pointsTo": "Hacer üç yüz yıldır yaşıyor ve bunun sebebi silah.",
+      "foundAt": [
+        "mezar",
+        "timur"
+      ]
+    },
+    {
+      "id": "ortak-olum",
+      "text": "Silah yok olursa Hacer o anda ölecek.",
+      "pointsTo": "Seferin bedelini başkası ödeyecek.",
+      "foundAt": [
+        "dilsiz",
+        "hacer",
+        "ocak"
+      ]
+    },
+    {
+      "id": "iki-iz",
+      "text": "Ses ile çelik ayrı ayrı dövülmüş.",
+      "pointsTo": "Silah yok edilmeden susturulabilir.",
+      "foundAt": [
+        "ocak",
+        "hacer"
+      ]
+    },
+    {
+      "id": "buz-yatagi",
+      "text": "Kuşatmayı besleyen buz makinesi tek bir buz yatağına bağlı.",
+      "pointsTo": "Karasur silahsız da kurtulabilir.",
+      "foundAt": [
+        "gecit",
+        "gokboru"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "handa-ricaciler",
+      "name": "Handa ricacılar",
+      "kind": "combat",
+      "location": "han",
+      "trigger": "Başlangıç sahnesinden hemen sonra.",
+      "situation": "Karasur keşif kolu kapıyı üç kez çalar, sonra kırar. Komutanları özür dileyerek silahını çeker. Dilsiz kimsenin ölmemesini rica ediyor; bir yandan da kimin nerede durduğunu sayıyor.",
+      "zones": [
+        "Kar altındaki yol",
+        "Kapı ağzı",
+        "Masaların arası"
+      ],
+      "creatures": [
+        {
+          "monster": "warrior-veteran",
+          "name": "Keşif eri",
+          "count": [
+            1,
+            3,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Kolun büyücüsü",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Silaha uzanırlar, taşıyanı yere yatırmaya çalışırlar. Yaralılarını dışarı çekerler. Yarısı düşünce işaret atıp geri çekilir, ovada beklerler.",
+      "otherWays": [
+        "Silahı konuşturmak: keşif kolunun yarısı onun sesini ilk kez duyuyor ve donup kalıyor.",
+        "Kepenkleri indirip arka kapıdan çıkmak.",
+        "Haberciyle Gökbörü'ye bir buluşma sözü göndermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Kolun komutanını konuşmaya razı etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "insight"
+          ],
+          "dc": 16,
+          "onSuccess": "Kılıcını kınına sokar. \"Geçitte bir masa kuracak\" der.",
+          "onFailure": "Dinler, ama emri vardır. İlk hamleyi en yavaş o yapar."
+        }
+      ],
+      "aftermath": "Kimse ölmediyse Dilsiz uzun süre susar, sonra teşekkür eder: 'Bunu çizmeme gerek kalmadı.'"
+    },
+    {
+      "id": "sayilanlar",
+      "name": "Sayılanlar",
+      "kind": "hazard",
+      "location": "savas-alani",
+      "trigger": "Silahı taşıyan lekelerin arasına girdiğinde.",
+      "situation": "Lekeler doğrulur; yüzleri yok, her biri bir ad bekliyor. Silahı taşıyana yürürler ama öfkeyle değil. Dokundukları kişi bir an kendi adını söyleyemez. Dilsiz en yakındakini adıyla selamlar ve o kar olur.",
+      "zones": [
+        "Ormanın kıyısı",
+        "Lekelerin arası",
+        "Kırık sancak"
+      ],
+      "creatures": [
+        {
+          "monster": "wraith",
+          "name": "Adını bekleyen",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "specter",
+          "name": "Sayılan",
+          "count": [
+            4,
+            4,
+            6,
+            7
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Silahı taşıyanın çevresinde toplanırlar. Adını duyan o anda dağılır. Dilsiz her tur bir ad söyler; taşıyanın onu duyurması için durması gerekir.",
+      "otherWays": [
+        "Adları okumak: Dilsiz söyler, grup tekrar eder.",
+        "Silahı sancağın dibine bırakıp çekilmek; hepsi onun çevresine oturur.",
+        "Bir karakterin silahla unuttuğu adı onlara sorması: içlerinden biri onu saklamıştır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir sayılana adını geri vermek",
+          "skill": "religion",
+          "alternatives": [
+            "performance",
+            "insight"
+          ],
+          "dc": 16,
+          "onSuccess": "Adı duyan durur, yüzü bir an geri gelir ve kar olur.",
+          "onFailure": "Ad yanlış söylenir. Ötekiler de aynı soruyu sormaya başlar."
+        }
+      ],
+      "aftermath": "Kar yağar. Silahın üstündeki çizgilerden bir sıra silinmiştir."
+    },
+    {
+      "id": "kimi-unuttun",
+      "name": "Kimi unuttun?",
+      "kind": "combat",
+      "location": "mezar",
+      "trigger": "Yatakların dibindeki eşyalara dokunulduğunda ya da silah mezara sokulduğunda.",
+      "situation": "Yataklardan doğrulurlar. Eski silah arkadaşları gibi, sırayla selam verirler. Soruları tek: 'Kimi unuttun?' Cevabı olmayanın silahı taşımaya hakkı olduğuna inanmazlar.",
+      "zones": [
+        "Giriş",
+        "Yatakların arası",
+        "Boş yatak"
+      ],
+      "creatures": [
+        {
+          "monster": "wight",
+          "name": "Eski sahip",
+          "count": [
+            1,
+            4,
+            6,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "wraith",
+          "name": "Adı kazınmış sahip",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Tören gibi dövüşürler, düşene vurmazlar. En çok silahı taşıyana yönelirler. Alp Timur karısının adını duyduğu anda miğferini takar ve hepsini durdurur.",
+      "otherWays": [
+        "Soruya dürüst cevap vermek: kimseyi unutmadıysa bunu söylemek de cevaptır.",
+        "Alp Timur'a karısının adını okumak.",
+        "Silahı boş yatağa yatırıp başında beklemek: gece yarısı sahipler yol verir."
+      ],
+      "checks": [
+        {
+          "purpose": "Sahiplerin huzurunda dürüst kalmak",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "religion"
+          ],
+          "dc": 16,
+          "onSuccess": "Sıra açılır. Biri kendi eşyasını uzatır: \"Bende artık ağırlık yapıyor.\"",
+          "onFailure": "Cevap eksik bulunur. İçlerinden biri taşıyana sessizce kılıcını doğrultur."
+        }
+      ],
+      "aftermath": "Eşyaların sahipleri tek tek neden bıraktıklarını anlatır, sonra yataklarına döner."
+    },
+    {
+      "id": "gecitteki-masa",
+      "name": "Geçitteki masa",
+      "kind": "social",
+      "location": "gecit",
+      "trigger": "Grup geçide vardığında ya da Kovalayan saati dolduğunda.",
+      "situation": "Gökbörü masada, elleri görünür yerde. Arkasında dokuz yüz kişi var ama masaya yalnız üç kişi yaklaşıyor. Teklifi basit: silahı bir haftalığına ödünç istiyor, geri getireceğine kendi adıyla yemin ediyor.",
+      "zones": [
+        "Masa",
+        "Çadırların önü",
+        "Dar merdiven"
+      ],
+      "creatures": [
+        {
+          "monster": "gladiator",
+          "name": "Gökbörü",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "knight",
+          "name": "Karasur şövalyesi",
+          "count": [
+            0,
+            1,
+            2,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "griffon",
+          "name": "Sur griffonu",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Ordu karışmaz; Gökbörü yemin ettirmiştir. Şövalyeler merdiveni keser, griffonlar silahı kapıp götürmeye çalışır. Gökbörü yere düşen kimseye vurmaz. Kızının adını duyarsa dövüş o cümlede biter.",
+      "otherWays": [
+        "Mavi'nin adını söylemek ve eldiveni göstermek.",
+        "Buz yatağının planını masaya koymak: ordu silahsız yürüyebilir.",
+        "Silahın kendisine sordurmak: 'Bana kimi vereceksin?'",
+        "Süre pazarlığı yapmak: grup önce ocağa, sonra Karasur'a gider."
+      ],
+      "checks": [
+        {
+          "purpose": "Gökbörü'yü silahsız bir yola inandırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "history"
+          ],
+          "dc": 17,
+          "onSuccess": "Haritayı ters çevirir ve yeniden çizmeye başlar. Şövalyeler çadırları söker.",
+          "onFailure": "Bir gece verir. Şafakta masa hâlâ orada olacak, ama sandalyeler olmayacak."
+        }
+      ],
+      "aftermath": "Karasur'un kaderi burada şekillenir. Ordu nereye yürürse sonda oradan haber gelir."
+    },
+    {
+      "id": "ustanin-ocagi",
+      "name": "Ustanın ocağı",
+      "kind": "social",
+      "location": "ocak",
+      "trigger": "Grup silahı Hacer'e rağmen çözmeye kalktığında ya da Hacer ocağı kapatmaya karar verdiğinde.",
+      "situation": "Hacer çekicini bırakmaz. Ateş onu üç yüz yıldır tanıyor ve onun yerine doğrulur. İnci örsün arkasına saklanmıştır. Dilsiz ilk kez bağırır: 'Durun, bu kez saymayacağım.'",
+      "zones": [
+        "Merdiven ağzı",
+        "Ocağın çevresi",
+        "Eski örs"
+      ],
+      "creatures": [
+        {
+          "monster": "fire-elemental",
+          "name": "İlk ateş",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "azer-sentinel",
+          "name": "Körük bekçisi",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "salamander",
+          "name": "Su verme havuzundaki",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Örsü ve İnci'yi korurlar. Hacer dövüşmez, 'yeter' derse hepsi durur. İnci tehlikeye girerse ateş kendini geri çeker.",
+      "otherWays": [
+        "Hacer'e ne istediğini sormak; bugüne kadar kimse sormadı.",
+        "İki dövme izini göstermek ve sesi çana aktarmayı önermek.",
+        "İnci'nin silahla konuşmasına izin vermek.",
+        "Dilsiz'i susmaya razı etmek: ustasının yanında, kullanılmadan kalabilir."
+      ],
+      "checks": [
+        {
+          "purpose": "Ustayla silahını konuşturmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance"
+          ],
+          "dc": 17,
+          "onSuccess": "Hacer taburesini çeker. \"Üç yüz yıl oldu, bir çorba iç\" der silaha. Silah içemediğini söyler. Güler.",
+          "onFailure": "Hacer çekici kaldırır, vuramaz. Ateş onun yerine bir adım atar."
+        }
+      ],
+      "aftermath": "Hangi karar verildiyse çekici Hacer'in tutması gerekir. Vuruş sayısını silah kendisi sayar."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "kovalayan",
+      "name": "Kovalayan",
+      "advancesWhen": "Uzun dinlenmede, iz bırakıldığında ya da bir Karasur askeri öldürüldüğünde.",
+      "steps": [
+        "Ufukta fenerler görünür: atlı bir sıra, acele etmiyor.",
+        "Bir haberci beyaz bayrakla gelir ve Gökbörü'nün mektubunu bırakır.",
+        "Ordu yolu keser. Karasur'un üstündeki mavi ışık büyür.",
+        "Masa kurulur: Gökbörü grubun önündedir."
+      ]
+    },
+    {
+      "id": "unutus",
+      "name": "Unutuş",
+      "advancesWhen": "Silahla her can alındığında.",
+      "steps": [
+        "Taşıyan, sevdiği birinin adını söyleyemez.",
+        "Yolda karşılaşılan bir tanıdık, taşıyana yabancı gelir.",
+        "Taşıyan bir arkadaşına yanlış adla seslenir.",
+        "Silah susar ve taşıyanın kendi adını onun yerine söyler."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "anlasma",
+      "description": "Grup Dilsiz'i ocağa götürmeyi kabul etti ve silahı aldı."
+    },
+    {
+      "id": "sayilanlar-uyudu",
+      "description": "Ovadaki ölüler adlarını duyup dağıldı."
+    },
+    {
+      "id": "sahipler-izin-verdi",
+      "description": "Eski sahipler eşyalarını gruba bıraktı."
+    },
+    {
+      "id": "ortak-olum-ogrenildi",
+      "description": "Silah yok olursa Hacer'in de öleceği biliniyor."
+    },
+    {
+      "id": "mavi-hatirlandi",
+      "description": "Gökbörü kızının adını duydu."
+    },
+    {
+      "id": "karasur-kurtuldu",
+      "description": "Karasur kuşatmadan kurtuldu."
+    },
+    {
+      "id": "silah-cozuldu",
+      "description": "Dilsiz ocakta yok edildi."
+    },
+    {
+      "id": "ses-ayrildi",
+      "description": "Dilsiz'in sesi çelikten ayrıldı; silah sustu."
+    },
+    {
+      "id": "silah-karasurda",
+      "description": "Silah Gökbörü'ye verildi."
+    },
+    {
+      "id": "sefer-bitti",
+      "description": "Silahın kaderi belli oldu."
+    }
+  ],
+  "draws": [
+    {
+      "id": "silah",
+      "name": "Dilsiz'in kendisi",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "sun-blade",
+          "note": "Yalnız bir kabza. Uyandığında ışık olur ve biraz utanır. Sabahları neşeli, geceleri sessiz. İlk aldığı can bir gece bekçisiydi; o zamandan beri karanlıkta ışığını kısar. İstediği son: bir şafakta sönmek."
+        },
+        {
+          "index": "frost-brand",
+          "note": "Soğuk, alaycı, lafını esirgemez. Ateş görünce rahatlar, bunu itiraf etmez. İlk aldığı can onu ısınmak için ocağa tutan bir hırsızdı. İstediği son: üç yüz yıl sonra ilk kez terlemek."
+        },
+        {
+          "index": "dancing-sword",
+          "note": "Yerinde duramaz, cümlelerini ortasında değiştirir, dövüşte taşıyanın elinden çıkıp kendi yolunu çizer. İlk aldığı can dans hocasıydı, kazaydı. İstediği son: müziği olan bir yerde durmak."
+        },
+        {
+          "index": "oathbow",
+          "note": "Yayın teli konuşur; az söz söyler, her sözü yemindir. Kimin adını düşman diye duyarsa unutmaz. İlk aldığı can, sahibinin sonradan affettiği biriydi. İstediği son: bozulmuş tek yemininin silinmesi."
+        },
+        {
+          "index": "scimitar-of-speed",
+          "note": "Çok hızlı konuşur, cevabı beklemez, sonra özür diler. Bir işi iki kez yapar. İlk aldığı can, teslim olmak için ağzını açan biriydi; o cümleyi üç yüz yıldır tamamlamaya çalışıyor. İstediği son: yavaş olsun."
+        },
+        {
+          "index": "staff-of-striking",
+          "note": "Yaşlı bir öğretmen gibi konuşur, yanlış duruşu düzeltir. Kılıç sanılmaktan alınır. İlk aldığı can kendi öğrencisiydi. İstediği son: kırılmadan önce birinin ona yaslanıp dinlenmesi."
+        },
+        {
+          "index": "sword-of-sharpness",
+          "note": "Kısa cümleler. Her sözü keser atar. Kimsenin gözüne bakmadan doğruyu söyler. İlk aldığı can bir terziydi, onun makasını hâlâ rüyasında görür. İstediği son: köreltilmek, eritilmeden önce bir kez ekmek kesmek."
+        },
+        {
+          "index": "nine-lives-stealer",
+          "note": "Fısıldar. İçinde aldığı son canların sesi de var, bazen onlar cevap verir. İlk aldığı can bir ikizdi; öteki ikiz hâlâ sorar. İstediği son: içindekiler çıkana kadar kimsenin konuşmaması."
+        }
+      ]
+    },
+    {
+      "id": "eski-sahipler",
+      "name": "Eski sahiplerin eşyaları",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "belt-of-giant-strength-stone",
+          "note": "İkinci sahibin kemeri. Silahı bıraktığı gün o kadar güçlüydü ki oğlunu kucaklamaya korkuyordu. Oğlunun adını değil, korkuyu hatırlıyor."
+        },
+        {
+          "index": "cloak-of-arachnida",
+          "note": "Üçüncü sahibin pelerini. Bir uçurumda ağa asılı üç gün düşündü ve silahı ağın ucuna bağlayıp yürüdü gitti. Silah üç yıl orada sallandı."
+        },
+        {
+          "index": "armor-2",
+          "note": "Altıncı sahibin zırhı. Göğsünde tek çizik yok, çünkü hiç kaybetmedi. 'Kimin için giydiğimi unuttuğum gün çıkardım' der."
+        },
+        {
+          "index": "ring-of-telekinesis",
+          "note": "Beşinci sahibin yüzüğü. Silaha dokunmamak için onu uzaktan taşımaya çalıştı. Bedel mesafe tanımıyormuş; denediğiyle kaldı."
+        },
+        {
+          "index": "robe-of-scintillating-colors",
+          "note": "Yedinci sahibin kaftanı. Düşmanlarını kör edip kaçırırdı, on bir yıl kimseyi öldürmedi. Silah en çok onu özler."
+        },
+        {
+          "index": "helm-of-teleportation",
+          "note": "Sekizinci sahibin miğferi. Evine dönmek için aldı. Eve vardı, kapıyı açanı tanımadı."
+        },
+        {
+          "index": "crystal-ball",
+          "note": "Birinci sahibin küresi: zorbanın kendisi. Unuttuğu herkesi içinde görür, kim olduklarını sorardı. Mezarda bir tek o konuşmaz."
+        },
+        {
+          "index": "cloak-of-displacement",
+          "note": "Alp Timur'un pelerini. Karısı dikmiş. Kumaş hep biraz yandadır; o da öyle, der."
+        }
+      ]
+    },
+    {
+      "id": "komutanin-hazirligi",
+      "name": "Gökbörü'nün getirdiği koz",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "iron-bands",
+          "note": "Silahı taşıyanı incitmeden durdurmak için getirtti. Masanın üstünde, açıkta durur: 'Bunu saklarsam konuşmamızın anlamı kalmaz.'"
+        },
+        {
+          "index": "horn-of-blasting",
+          "note": "Karasur'un sur borusu. Üç kez çalınırsa geçidin üstündeki kar iner. Gökbörü iki kez çaldırdı, üçüncüyü bekletiyor. Buz yatağını da bu boru kırabilir."
+        },
+        {
+          "index": "wand-of-paralysis",
+          "note": "Şehrin hekiminden aldı, ameliyat için kullanılırmış. Gökbörü yardımcısına vermiş; yardımcının eli titriyor."
+        },
+        {
+          "index": "efreeti-bottle",
+          "note": "Mühürlü bir şişe. Karasur'un son çaresi. Gökbörü içinden ne çıkacağını bilmiyor ve açmak zorunda kalmamayı umuyor. Ateşi buz makinesine karşı da kullanılabilir."
+        },
+        {
+          "index": "carpet-of-flying-5x7",
+          "note": "Şehirden silah için çıkardıkları tek yol. Silahı alırsa bir gecede surlara varır; ocağa gidecek gruba da aynı hızda yol verir."
+        },
+        {
+          "index": "staff-of-fire",
+          "note": "Kuşatmayı bugüne kadar geciktiren asa. Taşıyan büyücü dün gece uyuyakaldı; Gökbörü asayı onun üstüne battaniye örterek aldı."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "dilsizle-anlasma",
+      "when": "Grup silahı alıp yola çıkmayı kabul ettiğinde",
+      "follows": {
+        "flags": [
+          "anlasma"
+        ]
+      },
+      "description": "Dilsiz kendini taşıtır. İlk dersi nasıl tutulacağı, ikincisi ne zaman tutulmayacağıdır.",
+      "xp": 2000,
+      "draws": [
+        "silah"
+      ]
+    },
+    {
+      "id": "ova",
+      "when": "Ovadaki ölüler huzura kavuştuğunda",
+      "follows": {
+        "flags": [
+          "sayilanlar-uyudu"
+        ]
+      },
+      "description": "Karın altından ovada kalmış ordu kasası çıkar. Dilsiz ilk kez bir şarkı mırıldanır.",
+      "xp": 4000,
+      "gp": 1500
+    },
+    {
+      "id": "sahiplerin-ucreti",
+      "when": "Eski sahipler gruba izin verdiğinde",
+      "follows": {
+        "flags": [
+          "sahipler-izin-verdi"
+        ]
+      },
+      "description": "Söz verilen ücret. Her eşyayı sahibi kendi eliyle uzatır.",
+      "xp": 4500,
+      "draws": [
+        "eski-sahipler"
+      ]
+    },
+    {
+      "id": "masadan-kalkmak",
+      "when": "Gökbörü'yle barış ya da zafer sağlandığında",
+      "description": "Komutan getirdiği kozu masada bırakır: \"Bende durursa kullanırım.\"",
+      "xp": 5000,
+      "draws": [
+        "komutanin-hazirligi"
+      ]
+    },
+    {
+      "id": "son-vurus",
+      "when": "Silahın kaderi belli olduğunda",
+      "follows": {
+        "flags": [
+          "sefer-bitti"
+        ]
+      },
+      "description": "Unutulan adlar dönüyorsa hepsi aynı anda döner. Hacer örsün altındaki üç yüz yıllık ücretini çıkarır: hiç harcamamış.",
+      "xp": 6500,
+      "gp": 5000
+    }
+  ],
+  "endings": [
+    {
+      "id": "sayim-bitti",
+      "title": "Sayım bitti",
+      "when": "Silah çözüldü, Hacer de öldü.",
+      "outcome": "Bir sonraki çizgiyi kimse çizmez. Ateş önce beyaz, sonra turuncu, sonra sıradan bir ateş olur. Hacer taburesinde uyuyor gibi oturur, çorbası yarımdır. İnci çekici alır; ağır gelir, bırakmaz. Dağların her yerinde insanlar birden bir ad hatırlar.",
+      "sets": [
+        "silah-cozuldu",
+        "sefer-bitti"
+      ],
+      "followUp": "İnci bir gün kapıda belirir: ilk siparişini alacak kadar büyümüştür."
+    },
+    {
+      "id": "konusan-can",
+      "title": "Konuşan çan",
+      "when": "Ses çelikten ayrıldı; Dilsiz çana geçti, silah sustu.",
+      "outcome": "Çan ilk kez çalar ve kendi sesine şaşırır. Silah elde yalnızca iyi dövülmüş bir silahtır artık. Hacer ertesi sabah belinin ağrısıyla uyanır ve buna çok sevinir. İnci çana üç şarkı öğretir, çan dördüncüsünü uydurur.",
+      "sets": [
+        "ses-ayrildi",
+        "sefer-bitti"
+      ],
+      "followUp": "Çan geceleri bazen bir ad söyler; içlerinden biri hâlâ yaşayan birinin adıdır."
+    },
+    {
+      "id": "karasurun-sabahi",
+      "title": "Karasur'un sabahı",
+      "when": "Silah Gökbörü'ye verildi.",
+      "outcome": "Şehrin üstündeki mavi ışık söner. Surlarda bağırırlar, çanlar çalar. Kapıda bir kız babasına koşar; komutan ona nazikçe kimin kızı olduğunu sorar. Dilsiz o gece yüz kırk yeni ad öğrenir.",
+      "sets": [
+        "silah-karasurda",
+        "sefer-bitti"
+      ],
+      "followUp": "Bir yıl sonra hanın masasında yine bir silah yatıyordur."
+    },
+    {
+      "id": "susan-silah",
+      "title": "Susan silah",
+      "when": "Silah grupta ya da ocakta, kullanılmadan kaldı.",
+      "outcome": "Dilsiz çekicin altına yatmaz, bir çiviye asılır. Hacer işine döner. Her akşam biri önüne bir bardak su koyar. Çizgilerin sayısı değişmez; bu da bir çeşit sondur, der silah.",
+      "sets": [
+        "sefer-bitti"
+      ],
+      "followUp": "Çividen, bir gece, bir şarkının ilk iki sözü duyulur."
+    }
+  ]
+}

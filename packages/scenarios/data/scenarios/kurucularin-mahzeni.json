@@ -4,6 +4,7 @@
   "teaser": "Fenerciler Loncası'nın başustası vâris göstermeden öldü. İki aday da aynı şeyi söylüyor: kimin haklı olduğu, üç yüz yıldır kimsenin inmediği Kurucular Mahzeni'ndeki ilk beratta yazıyor. Mahzenin kapısı yarın gece, yüz yılda bir olduğu gibi, kendiliğinden açılacak.",
   "levels": { "min": 7, "max": 8 },
   "estimatedMinutes": 120,
+  "kinds": ["exploration", "intrigue", "horror"],
   "tags": ["zindan", "ölümsüzler", "entrika"],
   "premise": "Berat iki adayın da istediği şeyi söylemiyor. Lonca'yı altı değil yedi usta kurdu. Yedincisi, Fitilci Sureyn, fenerlerin ışığının nasıl elde edildiğine karşı çıktığı için öbür altısı tarafından mahzene diri diri kapatıldı ve adı her kayıttan kazındı. Berat, başustalığın 'yedi ocağın soyundan, mahzenin kabul ettiğine' geçeceğini yazar; altı kurucu ise yeminleri gereği mahzeni wight olarak bekler ve yedinciden söz edeni susturur. Sureyn bir wraith olarak en dipte, kendi mühürlü hücresinde durur ve tek bir şey ister: adının yüksek sesle okunması. Adaylardan Kâhya Tolunay bunların bir kısmını eski bir defterden biliyor; berat ortaya çıkarsa Lonca'nın saygınlığının ve kendi iddiasının biteceğini düşünüyor ve grubun peşine beratı yok etmesi için bir kiralık katil taktı. Öbür aday Usta Örsgül hiçbir şey bilmiyor; yalnızca doğrusunu istiyor ve doğrunun kendisinden yana olduğuna inanıyor. Sureyn'in soyundan gelen tek kişi ise Lonca avlusunda fitil satan çırak Fitilcan; kendisi de bilmiyor.",
   "guidance": [

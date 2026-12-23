@@ -4,6 +4,7 @@
   "teaser": "Yüz yılda bir gelen Büyük Cezir üç gün sürecek. Deniz çekildiğinde Boğuk Sığlık'ın altından, haritalarda olmayan bir şehrin kuleleri çıkacak. Kıyının bütün define avcıları, Meclis'in kurtarma filosu ve denizin kendi bekçileri o üç günü bekliyor.",
   "levels": { "min": 10, "max": 11 },
   "estimatedMinutes": 130,
+  "kinds": ["exploration", "adventure", "action"],
   "tags": ["keşif", "yarış", "su altı", "harabe"],
   "premise": "Şehrin adı Serenköy'dü ve bir felaketle batmadı: kendi halkı batırdı. Ortasındaki Gelgit Çarkı, denizi istediği gibi çekip salabilen dev bir düzenek; Serenköylüler onu, kıyıya yürüyen bir donanmayı boğmak için son kez çevirdi ve şehirleriyle birlikte dibe indiler. Çark hâlâ çalışır durumda ve Büyük Cezir aslında onun yüz yılda bir kendi kendine 'soluk alması'. Tuzkapı Meclisi bunu eski bir haritadan biliyor: Amiral Tuğrul'ın kurtarma filosunun gerçek görevi hazine değil, Çark'ın anahtarı olan Gelgit Tacı'nı ele geçirmek. Tacı takan, kıyının bütün limanlarında suyu yükseltip alçaltabilir: hangi kasabanın gemisinin yüzeceğine Meclis karar verir. Tacı, kasa dairesinde Serenköy'ün son bekçisi, spirit naga Saklayan korur ve onu 'çarkı durduracak olana' vermeye yeminlidir. Şehrin kapısında ise sığlığın efendisi, dragon turtle Kabuklu Ada yatar: herkesten geçiş haracı alır ve en çok ödeyenin rakiplerini batırır. Su üç gün sonra geri gelir; Çark durdurulmazsa yüz yıl sonra yeniden, durdurulursa bir daha asla.",
   "guidance": [

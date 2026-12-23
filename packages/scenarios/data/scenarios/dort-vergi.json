@@ -7,6 +7,7 @@
     "max": 10
   },
   "estimatedMinutes": 1320,
+  "kinds": ["intrigue", "adventure", "drama"],
   "tags": [
     "uzun",
     "serbest",

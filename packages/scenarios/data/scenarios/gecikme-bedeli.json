@@ -1,0 +1,1069 @@
+{
+  "id": "gecikme-bedeli",
+  "title": "Gecikme Bedeli",
+  "teaser": "Dağdaki mağarada bir ejderha, hazinesini kitap gibi ödünç verir: kart, damga, son iade tarihi. Üç emanet yıllardır geri gelmedi. Raf görevlisi size birer kart uzatıyor, seçtiğiniz eşyayla yola çıkıyorsunuz. Üç kapı çalınacak ve her kapının arkasında haklı bir bahane var.",
+  "levels": {
+    "min": 4,
+    "max": 5
+  },
+  "estimatedMinutes": 160,
+  "kinds": ["adventure", "drama"],
+  "tags": [
+    "eşya avı",
+    "ejderha",
+    "zor seçim",
+    "yolculuk"
+  ],
+  "premise": "Copper dragon Bakraç altın istiflemeyi sıkıcı bulduğu için hazinesini ödünç vermeye başladı. Rafların bir sırrı var: ödünç verilen her büyülü eşya gücünü Bakraç'ın canından alır. Zamanında dönen eşya bu canı geri getirir, dönmeyen azar azar içer. Üç emanet yıllardır dışarıda ve Bakraç bakır pasına dönüşüyor; kuruluş yıldönümünde, üç gün sonra, tamamen taşlaşacak. Bunu yalnız raf görevlisi Fiş biliyor. Bakraç Fiş'e söylemeyi yasakladı, çünkü emanetleri tutanların suçluluk duymasını istemiyor. Emanetler gittikleri yerde bir köyü, bir köprüyü ve bir yası ayakta tutuyor. Eski üye Cevahir ise rafları herkese açmak için mağarayı basmaya hazırlanıyor; kartsız çıkan her eşyanın ejderhayı daha çabuk öldürdüğünü bilmiyor.",
+  "guidance": [
+    "Grup raftan aldığı eşyaları macera boyunca gerçekten taşır ve kullanır. Onları kullanınca Bakraç'a ne olduğunu küçük bir işaretle göster: çantadaki kartın damgası yeşerir.",
+    "Üç emanet ve sahipleri bu oyunun çekilişinden gelir. Eşyanın notu, o yerde neyi ayakta tuttuğunu söyler; sahneyi o eşyanın çevresine kur.",
+    "Dört çözüm var: geri almak, devretmek (bağı ödünç alan üstlenir, her yıl bedeninin bir parçası bakıra döner), kartı yırtmak (bağ kopar, eşya hurda olur), Bakraç'ın ölmesine izin vermek (bütün eşyalar serbest kalır). Hiçbiri bedelsiz değil. Oyuncular bağı bölüştürmek gibi başka bir yol bulursa çalışsın.",
+    "Üç yere istedikleri sırayla giderler. Her yolculuk bir gün alır ve Vade saatini ilerletir.",
+    "Emanetleri tutanlar yalan söylediğinde yalanlarını sevdikleri için söyler. Zorla alınan eşya alınır; bıraktığı boşluğu göster.",
+    "Bakraç şaka yapar. Hastalığı ağırlaştıkça şakaların sonunu unutur."
+  ],
+  "start": {
+    "location": "raflar",
+    "opening": "Damga iniyor, masanın üstündeki kartlar zıplıyor. Damgayı tutan kobold dört yastığın üstünde oturuyor; gözlüğü burnunun ucunda, önünde üç sarı kâğıt var. Arkasında raflar mağaranın karanlığına uzanıyor: kılıçlar, şişeler, halılar, her birinin boynunda bir etiket. Yukarıda, rafların üstünde yatan büyük şey soluk alıyor. Bir pul kopup düşüyor ve masada çınlıyor. Bakır rengi değil, yeşil. Kobold pulu hemen çekmeceye süpürüyor. 'Üç gecikme' diyor. 'Önce kart dolduralım.'",
+    "hooks": [
+      "Raf görevlisi Fiş, geciken üç emaneti getirene sekiz yüz altın ve süresiz bir üye kartı vaat ediyor.",
+      "Karakterlerden biri yıllar önce raflardan bir şey ödünç aldı ve zamanında geri getirdi; adı güvenilirler listesinde.",
+      "Grup kendine gereken bir büyülü eşya için mağaraya geldi, sırada önce bu iş var.",
+      "Yoldaki bir handa, mağaranın yakında basılacağını duydular ve haber vermeye geldiler."
+    ]
+  },
+  "factions": [
+    {
+      "id": "raflar-idaresi",
+      "name": "Raflar",
+      "goal": "Eşyaların dolaşması ve geri dönmesi.",
+      "methods": "Kartlar, damgalar, kibar hatırlatma mektupları. Kobold görevliler yıllardır kimseye el kaldırmadı.",
+      "leverage": "Kart dolduran herkese kapıyı açarlar. Kurala uyana kuralın açığını da gösterirler."
+    },
+    {
+      "id": "kartsizlar",
+      "name": "Kartsızlar",
+      "goal": "Rafların herkese açılması, sıranın ve kartın kalkması.",
+      "methods": "Yolda pusu kurar, emanetlerin yerini öğrenir, mağarayı içeriden bilen Cevahir'i izlerler.",
+      "leverage": "Çoğu kartı reddedilmiş insanlar. Bakraç'ın ölmekte olduğunu öğrenenlerin bir kısmı durur."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "bakrac",
+      "name": "Bakraç",
+      "role": "Hazinesini ödünç veren genç copper dragon; ölüyor.",
+      "appearance": "Kanatlarının ucu yeşil, sol gözü pas tutmuş. Gülünce göğsünden bozuk para sesi geliyor.",
+      "voice": "Her söze bir bilmeceyle başlar. Yorulunca cevabını kendisi söyler ve özür diler.",
+      "line": "Bir şey verdikçe benim olur, tuttukça kaybolur. Nedir? Ben de bilmiyorum, sonunu unuttum.",
+      "wants": "Eşyalarının birilerinin işine yaradığını duymak.",
+      "fears": "Emanetleri tutanların onun yüzünden suçluluk duyması.",
+      "secret": "Kartları yırtıp kurtulabilirdi. Üç yerin başına gelecekleri tahmin ettiği için yırtmadı.",
+      "knows": [
+        "Üç emaneti kime, neden verdiğini; her birini gülümseyerek anlatır.",
+        "Hastalığını 'mevsimlik dökülme' diye geçiştirir.",
+        "Cevahir'in eskiden en iyi üyesi olduğunu."
+      ],
+      "faction": "raflar-idaresi",
+      "location": "raflar",
+      "statBlock": "young-copper-dragon"
+    },
+    {
+      "id": "fis",
+      "name": "Fiş",
+      "role": "Rafların kobold görevlisi; işi veren kişi.",
+      "appearance": "Mürekkep lekeli parmaklar, kulağının arkasında üç kalem. Cebinden ucu yeşil bir pul görünüyor.",
+      "voice": "Kural numarası vererek konuşur. Korktuğunda numaraları karıştırır.",
+      "line": "Madde on iki: raflarda koşulmaz. Madde on üç: ağlanmaz. O maddeyi dün ben yazdım.",
+      "wants": "Bakraç'ın yaşaması; gerekirse üç emanetin hurda olması pahasına.",
+      "fears": "Yemin ettiği sırrı ağzından kaçırmak.",
+      "secret": "Üç kartı yırtmaya karar verdi, iki gece üst üste eline aldı. Yırtamadı.",
+      "knows": [
+        "Üç kartın adresini: Kuruçay, Köprübaşı ve göldeki ev.",
+        "Bağın devredilebileceğini; devir defterinin en alt rafta tozlandığını.",
+        "Sırrı sorulursa susar, ama çekmeceyi açık bırakır."
+      ],
+      "faction": "raflar-idaresi",
+      "location": "raflar",
+      "statBlock": "kobold-warrior"
+    },
+    {
+      "id": "sakine",
+      "name": "Sakine",
+      "role": "Kuruçay köyünün sözü dinlenen büyüğü.",
+      "appearance": "Yetmişinde, sırtı dik, avuçları nasırlı. Kapının önünde oturup her geleni sayıyor.",
+      "voice": "Önce yedirir, sonra konuşur. Yalan söyleyeceği zaman dua eder gibi yere bakar.",
+      "line": "Emanet mi? Buyurun, ekmek sıcak. Önce yiyin. Aç insana doğru söylenmez, yalan da söylenmez.",
+      "wants": "Köyün bir kış daha dayanması.",
+      "fears": "Çocuklarının köyü bırakıp gitmesi.",
+      "secret": "Üç hatırlatma mektubunu da aldı, hepsini sobada yaktı.",
+      "knows": [
+        "Emanetin köyde ne işe yaradığını; saklamaz, gösterir.",
+        "Vadide atlı yabancıların dolaştığını."
+      ],
+      "location": "kurucay",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "toygar",
+      "name": "Toygar",
+      "role": "Köprübaşı karakolunu on iki kişiyle tutan komutan.",
+      "appearance": "Kır saçlı, sol omzu düşük. Konuşurken gözü hep köprünün karşı ucunda.",
+      "voice": "Rapor verir gibi konuşur: kaç kişi, kaç gün, kaç ok. Rica etmeyi bilmez.",
+      "line": "On iki kişiyiz. Karşıda kırk var. Emaneti alırsanız kırk bir sayın, çünkü ben de giderim.",
+      "wants": "Köprünün tutulması, askerlerinin sağ kalması.",
+      "fears": "Silahsız kaldığı gün on iki kişiyi eve gönderememek.",
+      "secret": "İki yıldır yardım istemiyor, çünkü yardım isterse karakolun kapatılacağını biliyor.",
+      "knows": [
+        "Kartsızların köprüyü mağaraya giden kestirme yol olduğu için istediğini.",
+        "Baskının yıldönümü gecesi olacağını; yakaladığı bir habercinin üstünden çıktı."
+      ],
+      "location": "koprubasi",
+      "statBlock": "guard-captain"
+    },
+    {
+      "id": "rukiye",
+      "name": "Rukiye",
+      "role": "Göl kıyısındaki evde yalnız yaşayan dokumacı.",
+      "appearance": "Uzun gri saç, dizinde yarım bir hırka. Masada iki tabak var, biri hep temiz.",
+      "voice": "Yarım cümleler kurar, öteki yarısını birinin söylemesini bekler.",
+      "line": "Vehbi de çayı böyle... Oturmaz mısınız? O köşeye değil. O köşe dolu.",
+      "wants": "Eşi Vehbi'yle bir akşam daha.",
+      "fears": "Evde yalnızca kendi sesini duymak.",
+      "secret": "Vehbi, emaneti geri vermeye giderken göldeki ışıklara kapıldı. Kayık, içinde emanetle, kendi kendine eve döndü.",
+      "knows": [
+        "Vehbi'nin iki kış önce kayıkla mağaraya gitmek üzere yola çıktığını.",
+        "Gölün üstündeki ışıkların o geceden beri her akşam geldiğini."
+      ],
+      "location": "gol-evi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "cevahir",
+      "name": "Cevahir",
+      "role": "Kartsızların başı, rafların eski üyesi.",
+      "appearance": "Ceketinde sökülmüş bir üye rozetinin izi. Eldiveninin tekini hiç çıkarmıyor.",
+      "voice": "Herkese adıyla hitap eder, sorduğu soruyu sonuna kadar dinler.",
+      "line": "Yedi yıl her şeyi gününde getirdim. Sekizincide kızım hastaydı, sıra beklememi söylediler.",
+      "wants": "Rafların kapısız olması. Kimsenin sıra beklerken birini kaybetmemesi.",
+      "fears": "Haklı olduğu hâlde kötü biri olarak anılmak.",
+      "secret": "Sağ eli bilekten parmak ucuna bakır. Bir kez, bilmeden, bağı üstüne almış; ne olduğunu hâlâ anlamadı.",
+      "knows": [
+        "Mağaranın arka girişini.",
+        "Elinin neden bakıra döndüğünü bilmediğini; soran olursa eldiveni çıkarır."
+      ],
+      "faction": "kartsizlar",
+      "statBlock": "bandit-captain"
+    }
+  ],
+  "locations": [
+    {
+      "id": "raflar",
+      "name": "Emanet Rafları",
+      "scene": "archive",
+      "description": "Mağara üç kat yüksekliğinde raflarla dolu. Merdivenler raylar üstünde gıcırdayarak geziyor, küçük koboldlar etiketleri tozluyor. En üst rafta kıvrılmış ejderha her soluğunda kâğıtları kıpırdatıyor. Yerde süpürülmüş yeşil bir toz çizgisi var; süpürge hâlâ yanında.",
+      "gmNotes": "Grubun kart doldurup aldığı eşyalar 'raftan alınanlar' çekilişidir. Fiş her birini tek cümlelik uyarısıyla verir. Rafın arkasındaki dar yarık Cevahir'in bildiği arka giriştir.",
+      "features": [
+        {
+          "id": "cekmece",
+          "name": "Fiş'in çekmecesi",
+          "description": "Kapanmayan bir çekmece. İçinden yeşil bir parıltı sızıyor.",
+          "hidden": "İçinde yüzlerce yeşil pul, her birine tarih yazılmış. Tarihler sıklaşıyor; son hafta her gün için bir avuç pul var.",
+          "check": {
+            "purpose": "Pulların neyi gösterdiğini anlamak",
+            "skill": "medicine",
+            "alternatives": [
+              "nature",
+              "investigation"
+            ],
+            "dc": 13,
+            "onSuccess": "Dökülmenin üç kartın gecikmesiyle başladığını ve üç gün içinde kalbe ulaşacağını hesaplarlar.",
+            "onFailure": "Fiş çekmeceyi kapatırken parmağını sıkıştırır ve \"Üç gün\" diye ağzından kaçırır."
+          }
+        },
+        {
+          "id": "devir-defteri",
+          "name": "Devir defteri",
+          "description": "En alt rafta, tozun altında kalın bir defter. Sırtında iki el sıkışıyor.",
+          "hidden": "Bağın nasıl devredileceğini anlatır: iki imza, bir damla kan, bir cümle. Son sayfadaki eski imzalardan birinin yanında 'hepimiz' yazıyor; bir zamanlar bir köy bağı bölüşmüş."
+        },
+        {
+          "id": "arka-yarik",
+          "name": "Arka yarık",
+          "description": "Son rafın arkasından soğuk hava geliyor. Taşta yeni çizme izi var.",
+          "check": {
+            "purpose": "Arka girişi hazırlamak ya da gizlemek",
+            "skill": "survival",
+            "alternatives": [
+              "stealth",
+              "sleight-of-hand"
+            ],
+            "dc": 14,
+            "onSuccess": "Yarığı içeriden daraltır ya da ses çıkaracak bir düzen kurarlar. Baskında ilk hamle onların olur.",
+            "onFailure": "Yarık tutulur ama raylı merdivenlerden biri devrilir. Bakraç uyanır ve gülmeye çalışırken öksürür."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kavsak",
+          "description": "Mağaranın ağzından dağ yoluna."
+        }
+      ]
+    },
+    {
+      "id": "kavsak",
+      "name": "Dağ kavşağı",
+      "scene": "mountain-pass",
+      "description": "Üç yolun birleştiği taşlık bir düzlük. Yol taşının üstüne üç ok kazılmış: köy, köprü, göl. Birinin altına kömürle küçük bir kart resmi çizilmiş, üstüne çarpı atılmış. Rüzgâr vadiden at teri kokusu getiriyor.",
+      "gmNotes": "Çarpılı kart Kartsızların işaretidir. Cevahir burada tek başına, silahsız konuşmaya gelebilir; grubu önce ikna etmek ister.",
+      "features": [
+        {
+          "id": "yol-tasi",
+          "name": "Yol taşı",
+          "description": "Kömür çizgileri taze, altındaki toprakta birçok nal izi var.",
+          "hidden": "İzler önce göle, sonra köye gitmiş. Köprü yönünde hiç iz yok: oradan geçemiyorlar."
+        },
+        {
+          "id": "eski-ilan",
+          "name": "Yırtık ilan",
+          "description": "Taşa yapıştırılmış, yağmurdan solmuş bir kâğıt.",
+          "hidden": "'Raflar herkesindir. Yıldönümü gecesi kapıyı açıyoruz.' Altındaki el yazısı düzgün ve sabırlı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "raflar",
+          "description": "Yukarı, mağaraya."
+        },
+        {
+          "to": "kurucay",
+          "description": "Batıya, kuru dere boyunca."
+        },
+        {
+          "to": "koprubasi",
+          "description": "Güneye, taş köprüye."
+        },
+        {
+          "to": "gol-evi",
+          "description": "Doğuya, sisli çukura."
+        }
+      ]
+    },
+    {
+      "id": "kurucay",
+      "name": "Kuruçay",
+      "scene": "village-square",
+      "description": "Dere yatağında yıllardır su yok, ama köyün bahçeleri yeşil. Çocuklar meydanda bir şeyin çevresinde halka olmuş, yabancıları görünce halka kapanıyor. Fırından ekmek kokusu geliyor. Kapıların hepsinde aynı küçük oyma var: açık bir el.",
+      "gmNotes": "Köyün emaneti 'köyün emaneti' çekilişidir ve meydanın ortasında, herkesin gözü önündedir. Köy onu geri vermeyi hiç oylamadı; kimse konuyu açmaya cesaret edemedi.",
+      "features": [
+        {
+          "id": "halka",
+          "name": "Çocukların halkası",
+          "description": "Çocuklar el ele tutuşmuş, en küçüğü ayak uçlarında arkaya bakıyor.",
+          "hidden": "Emaneti koruyorlar. En küçüğü sorulursa söyler: 'Büyükler mektupları yaktı.'"
+        },
+        {
+          "id": "dere-yatagi",
+          "name": "Kuru dere",
+          "description": "Yatağın taşları beyaz. Yukarıda bir yerde su sesi duyulur gibi oluyor, sonra kesiliyor.",
+          "hidden": "Dere üç yıl önce heyelanla başka yamaca dönmüş.",
+          "check": {
+            "purpose": "Köye emanetsiz yaşayacak bir yol bulmak",
+            "skill": "nature",
+            "alternatives": [
+              "survival",
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "Heyelanı bulurlar. İki günlük kazıyla suyun yarısı döner; köy emanetsiz de zor ama ayakta kalır.",
+            "onFailure": "Bir geçit açılır, su çamurlu ve az gelir. Köy kışı çıkarır, ama yarısı göç eder."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kavsak",
+          "description": "Dere boyunca kavşağa."
+        }
+      ]
+    },
+    {
+      "id": "koprubasi",
+      "name": "Köprübaşı karakolu",
+      "scene": "mountain-gate",
+      "description": "Uçurumun üstünde tek kemerli bir köprü, bu ucunda iki kuleli bir kapı. Kulelerdeki miğferlerin yarısının altında kimse yok; sırığa geçirilmişler. Korkuluklarda ok izleri var. Karşı yamaçta gündüz vakti yanan kırk ayrı ocak sayılıyor.",
+      "gmNotes": "Toygar'ın emaneti 'komutanın silahı' çekilişidir. On iki kişi oldukları sır; miğferli sırıklar bunun için.",
+      "features": [
+        {
+          "id": "sirikli-migferler",
+          "name": "Sırıklı miğferler",
+          "description": "Rüzgârda aynı anda aynı yöne dönüyorlar.",
+          "hidden": "Karşı taraf bu numarayı yutmuş. Sırıklar birkaç kişiyle oynatılırsa bir gece daha yutar."
+        },
+        {
+          "id": "karsi-ocaklar",
+          "name": "Karşıdaki ocaklar",
+          "description": "Kırk ateş, ama dumanların çoğu ince.",
+          "check": {
+            "purpose": "Karşı kampın gerçek gücünü saymak",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "history"
+            ],
+            "dc": 14,
+            "onSuccess": "Ateşlerin yarısının başında kimse yok. Kartsızlar da kalabalık numarası yapıyor.",
+            "onFailure": "Ateş başındakiler karşıdan el sallar. Bir ok kuleye saplanır, ucunda bir ilan var."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kavsak",
+          "description": "Yokuştan kavşağa."
+        }
+      ]
+    },
+    {
+      "id": "gol-evi",
+      "name": "Göldeki ev",
+      "scene": "swamp-hut",
+      "description": "Kazıklar üstünde ahşap bir ev; altında su kıpırtısız. İskelede tek kürekli bir kayık bağlı. İçeriden dokuma tezgâhının vuruşu geliyor, düzenli, sonra bir kez aksıyor. Gölün ortasında, gün ışığında bile, üç solgun ışık asılı duruyor.",
+      "gmNotes": "Rukiye'nin emaneti 'evdeki emanet' çekilişidir; Vehbi'yle bağını o kurar. Göldeki ışıklar bu bağdan besleniyor: emanet evde kaldıkça her gece biraz daha yaklaşıyorlar.",
+      "features": [
+        {
+          "id": "iki-tabak",
+          "name": "İki tabak",
+          "description": "Sofrada iki tabak, iki kaşık, tek sandalye çekilmiş.",
+          "hidden": "Temiz tabağın altında Vehbi'nin üye kartı duruyor. Arkasına yazmış: 'Bugün geri veriyorum.' Tarih, kaybolduğu gün."
+        },
+        {
+          "id": "kayik",
+          "name": "Tek kürekli kayık",
+          "description": "Öteki kürek gölün ortasında, dik duruyor.",
+          "hidden": "Küreğin dibinde Vehbi'nin sudan çıkmamış çantası var. İçindekiler Rukiye'nin bilmediği bir şeyi kanıtlar: Vehbi onu bırakıp gitmiyordu, akşama dönecekti."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kavsak",
+          "description": "Sisin içinden kavşağa."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yesil-pullar",
+      "text": "Dökülen yeşil pullar üç kartın gecikmesiyle başlamış ve hızlanıyor.",
+      "pointsTo": "Geciken emanetler ejderhayı öldürüyor.",
+      "foundAt": [
+        "raflar",
+        "fis"
+      ]
+    },
+    {
+      "id": "uc-gun",
+      "text": "Hastalık üç gün sonra, kuruluş yıldönümünde kalbe ulaşacak.",
+      "pointsTo": "Vade gerçek bir ölüm tarihi.",
+      "foundAt": [
+        "raflar",
+        "koprubasi",
+        "fis"
+      ]
+    },
+    {
+      "id": "devir",
+      "text": "Bağ iki imza ve bir cümleyle devredilebilir; bedelini yeni sahibi bedeniyle öder, bağ bölüşülebilir.",
+      "pointsTo": "Emanetler yerlerinde kalırken Bakraç kurtulabilir.",
+      "foundAt": [
+        "raflar",
+        "cevahir"
+      ]
+    },
+    {
+      "id": "bakir-el",
+      "text": "Cevahir'in sağ eli bakıra dönmüş.",
+      "pointsTo": "Bağı bir kez üstlenmiş biri var ve hâlâ yaşıyor; kartsız eşyanın kimden beslendiğini öğrenirse baskın durabilir.",
+      "foundAt": [
+        "cevahir",
+        "kavsak"
+      ]
+    },
+    {
+      "id": "baskin-gecesi",
+      "text": "Kartsızlar rafları yıldönümü gecesi basacak.",
+      "pointsTo": "En zayıf olduğu gece Bakraç'ın kapısı açılacak.",
+      "foundAt": [
+        "kavsak",
+        "koprubasi",
+        "toygar"
+      ]
+    },
+    {
+      "id": "vehbinin-karti",
+      "text": "Vehbi, emaneti geri vermek üzere yola çıkmıştı ve akşama dönecekti.",
+      "pointsTo": "Rukiye'nin tuttuğu şey Vehbi'nin istediği son iş.",
+      "foundAt": [
+        "gol-evi",
+        "rukiye"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kurucaya-baskin",
+      "name": "Kuruçay'a baskın",
+      "kind": "combat",
+      "location": "kurucay",
+      "trigger": "Grup köyde emaneti konuşurken ya da köyden ayrılmak üzereyken.",
+      "situation": "Kartsızların atlıları emaneti almak için meydana iner. Köylülere dokunmak istemezler ama biri fenerini fırına düşürür. Emanet meydanın ortasında duruyor ve iki taraf da ona koşuyor.",
+      "zones": [
+        "Dere yatağı",
+        "Meydan",
+        "Fırının önü"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Atlıların çavuşu",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "Kartsız okçu",
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "tough",
+          "name": "Kartsız",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Bir ikisi emaneti kapıp kaçmayı dener, okçular dere yatağından korur. Yangın büyürse yarısı silahını bırakıp kova taşır. Çavuş düşünce çekilirler.",
+      "otherWays": [
+        "Yangını göstermek: Kartsızlar köy yakmaya gelmedi, dururlar.",
+        "Emaneti kullanıp kalabalığı ayırmak.",
+        "Bakraç'ın hastalığını anlatmak: kanıt olarak bir yeşil pul yeter."
+      ],
+      "checks": [
+        {
+          "purpose": "Baskını söze çevirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "deception"
+          ],
+          "dc": 14,
+          "onSuccess": "Çavuş atından iner, pulu eline alır. Cevahir'e götüreceğine söz verir.",
+          "onFailure": "Çavuş dinler ama arkadaki biri okunu bırakır. Dövüş başlar, çavuş geç kalır."
+        }
+      ],
+      "aftermath": "Emanet köyde kalırsa Sakine mektupları yaktığını itiraf eder ve ne yapılacağını köye sorar."
+    },
+    {
+      "id": "koprubasinda-gece",
+      "name": "Köprübaşı'nda gece",
+      "kind": "social",
+      "location": "koprubasi",
+      "trigger": "Grup Toygar'dan emaneti istediğinde.",
+      "situation": "Toygar silahı önce saklar, sonra masaya koyar ama elini üstünden çekmez. On iki asker sessizce kapıya dizilir. Karşı yamaçta ateşler birer birer sönüyor: ya uyudular ya yürüyorlar.",
+      "zones": [
+        "Kapı",
+        "Avlu",
+        "Köprünün üstü"
+      ],
+      "creatures": [
+        {
+          "monster": "guard-captain",
+          "name": "Toygar",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "warrior-infantry",
+          "name": "Karakol eri",
+          "count": [
+            1,
+            1,
+            4,
+            9
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Askerler grubu köprüden dışarı itmeye çalışır, öldürmez. Toygar emanetle dövüşür ve onun gücünü kullanır. Canı yarıya inince silahı yere bırakır, erlerini çeker.",
+      "otherWays": [
+        "Karşı kampın da boş ateş yaktığını göstermek: Toygar silahsız da dayanabileceğini görür.",
+        "Cevahir'i köprünün ortasında konuşmaya getirmek.",
+        "Bağı Toygar'a devretmek: 'Zaten bir kolum aşağıda' der ve imzalar.",
+        "Askerlerin evine dönmesini sağlayacak bir ateşkes kurmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Toygar'ı emanetten ayırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "history"
+          ],
+          "dc": 15,
+          "onSuccess": "Elini silahtan çeker. Avucunda iki yılın izi var.",
+          "onFailure": "Bir şart koyar: bu geceyi köprüde onunla geçirecekler."
+        }
+      ],
+      "aftermath": "Köprü tutulursa Kartsızlar arka yarığa yönelir. Düşerse mağaranın ön kapısına dayanırlar."
+    },
+    {
+      "id": "goldeki-isiklar",
+      "name": "Göldeki ışıklar",
+      "kind": "hazard",
+      "location": "gol-evi",
+      "trigger": "Emanet evden çıkarıldığında ya da grup göle açıldığında.",
+      "situation": "Işıklar emanetin peşinden gelir. Biri Vehbi'nin feneri gibi sallanır, biri adını bilenlerin adını söyler. Rukiye iskelenin ucuna yürür ve durmaz.",
+      "zones": [
+        "İskele",
+        "Sığ su",
+        "Gölün ortası"
+      ],
+      "creatures": [
+        {
+          "monster": "will-o-wisp",
+          "name": "Göl ışığı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "specter",
+          "name": "Feneri taşıyan gölge",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Görünmez olup en yaralıya yaklaşırlar. Gün doğunca ya da Vehbi'nin çantası sudan çıkınca dağılırlar. Rukiye'yi suya çekmeye çalışırlar.",
+      "otherWays": [
+        "Vehbi'nin çantasını sudan çıkarmak: ışıkların tuttuğu şey odur.",
+        "Rukiye'nin Vehbi'ye son sözünü söylemesini sağlamak.",
+        "Emaneti bir geceliğine evde bırakıp gün doğumunu beklemek; Vade ilerler."
+      ],
+      "checks": [
+        {
+          "purpose": "Rukiye'yi iskelede durdurmak",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "performance"
+          ],
+          "dc": 14,
+          "onSuccess": "Rukiye durur, yarım cümlesini kendi tamamlar.",
+          "onFailure": "Suya bir adım girer. Işıklardan biri ona dokunur; çekip çıkarmak için birinin göle girmesi gerekir."
+        }
+      ],
+      "aftermath": "Işıklar gidince göl ilk kez dalgalanır. Rukiye ikinci tabağı kaldırır ya da bir hafta daha bırakır; karar onundur."
+    },
+    {
+      "id": "raflarin-arasinda",
+      "name": "Rafların arasında",
+      "kind": "combat",
+      "location": "raflar",
+      "trigger": "Yıldönümü gecesi ya da Vade saatinin dördüncü adımında.",
+      "situation": "Kartsızlar arka yarıktan girer. Kartsız çekilen her eşyayla Bakraç'tan bir avuç pul dökülür. Raylı merdivenler kayar, kilitli rafların bekçi silahları uyanır.",
+      "zones": [
+        "Fiş'in masası",
+        "Raylı merdivenler",
+        "Arka yarık"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Cevahir",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2,
+          "notes": "Üçten az oyuncuda Cevahir dövüşmez, seslenir."
+        },
+        {
+          "monster": "spy",
+          "name": "Raf hırsızı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "animated-flying-sword",
+          "name": "Kartsız dokunulmuş kılıç",
+          "count": [
+            2,
+            3,
+            3,
+            4
+          ],
+          "zone": 1,
+          "notes": "Elinde kartsız eşya olan herkese saldırır; bunu fark eden onları yönlendirebilir."
+        }
+      ],
+      "tactics": "Hırsızlar eşya kapar, dövüşü uzatmaz. Cevahir gruba değil raflara yürür. Bakraç'ın pullarını görürse durur.",
+      "otherWays": [
+        "Cevahir'e eldivenini çıkarttırmak ve elini Bakraç'ın yanına koydurmak.",
+        "Hırsızlara kart doldurtmak: imza atan eşyayı ejderhayı yakmadan taşır.",
+        "Merdivenleri kaydırıp yarığı kapatmak, sonra konuşmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Cevahir'e neyi öldürdüğünü göstermek",
+          "skill": "persuasion",
+          "alternatives": [
+            "medicine",
+            "insight"
+          ],
+          "dc": 15,
+          "onSuccess": "Eldiveni masaya bırakır. \"Sıra beklememi söyleyen sendin\" der Bakraç'a. İlk kez cevap alır.",
+          "onFailure": "Cevahir duyar ama adamları duymaz. Üç eşya daha raftan çıkar."
+        }
+      ],
+      "aftermath": "Baskın dağılırsa Fiş yerdeki kartları toplar, birinin üstüne Cevahir'in adını yazar ve damgalamadan önce bekler."
+    },
+    {
+      "id": "son-bilmece",
+      "name": "Son bilmece",
+      "kind": "social",
+      "location": "raflar",
+      "trigger": "Bakraç'ın pası kalbine yaklaştığında ve üç kart çözülmemişse.",
+      "situation": "Bakraç kimseyi tanımaz. Rafları hırsızlardan koruduğunu sanıyor, eski bir bilmeceyi tekrarlıyor ve yanlış cevaba asit üflüyor. Fiş ve koboldlar merdivenlerle önüne geçmeye çalışır.",
+      "zones": [
+        "Fiş'in masası",
+        "Rafların arası",
+        "Ejderhanın rafı"
+      ],
+      "creatures": [
+        {
+          "monster": "young-copper-dragon",
+          "name": "Bakraç",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2,
+          "notes": "Çok hasta: her tur kendi canından da bir parça döker. Canı yarıya inince yatışır."
+        },
+        {
+          "monster": "kobold-warrior",
+          "name": "Yolunu şaşırmış raf görevlisi",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1,
+          "notes": "Bakraç'ı korumaya çalışır, gruptan çok ondan korkar."
+        }
+      ],
+      "tactics": "Uçar, asidini boş rafa üfler, sonra kimseye. Birinin verdiği cevap onu güldürürse bir tur durur.",
+      "otherWays": [
+        "Bilmeceye onun anlattığı üç emanetten birini cevap vermek.",
+        "Kalan kartları o anda devretmek ya da yırtmak.",
+        "Raftan alınan eşyaları geri koymak: her biri bir solukluk açıklık getirir."
+      ],
+      "checks": [
+        {
+          "purpose": "Bakraç'ın bilmecesini cevaplamak",
+          "skill": "performance",
+          "alternatives": [
+            "insight",
+            "history",
+            "arcana"
+          ],
+          "dc": 15,
+          "onSuccess": "Güler. Göğsündeki bozuk paralar yerine oturur ve gruptan birini adıyla çağırır.",
+          "onFailure": "Yanlış cevap. Gülmeye çalışır, öksürüğü bir rafı eritir."
+        }
+      ],
+      "aftermath": "Hangi kart çözüldüyse o kadar pul yerine gelir. Üçü de çözülmediyse Bakraç'ın bir yanı bakır kalır."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "vade",
+      "name": "Vade",
+      "advancesWhen": "Her yolculuk gününde, uzun dinlenmede ya da Kartsızlar bir emanet ele geçirdiğinde.",
+      "steps": [
+        "Raflarda bir sıra pul dökülür; gruptaki kartların damgası yeşerir.",
+        "Bakraç bir üyenin adını unutur. Kartsızlar köprünün karşısına yığılır.",
+        "Bakraç'ın sol kanadı açılmaz olur. Fiş üç kartı masaya dizer, eli makasta.",
+        "Yıldönümü gecesi: arka yarıktan ayak sesleri gelir.",
+        "Pas kalbe ulaşır; Bakraç bakır bir heykel olur."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "kart-imzalandi",
+      "description": "Grup kart doldurdu ve raftan eşya aldı."
+    },
+    {
+      "id": "sir-ogrenildi",
+      "description": "Geciken emanetlerin Bakraç'ı öldürdüğü biliniyor."
+    },
+    {
+      "id": "koy-cozuldu",
+      "description": "Kuruçay'ın kartı kapandı: iade, devir ya da yırtma."
+    },
+    {
+      "id": "kopru-cozuldu",
+      "description": "Köprübaşı'nın kartı kapandı."
+    },
+    {
+      "id": "gol-cozuldu",
+      "description": "Göldeki evin kartı kapandı."
+    },
+    {
+      "id": "cevahir-durdu",
+      "description": "Cevahir baskından vazgeçti."
+    },
+    {
+      "id": "bakrac-yasiyor",
+      "description": "Bakraç yıldönümünü sağ geçirdi."
+    },
+    {
+      "id": "bakrac-oldu",
+      "description": "Bakraç bakıra döndü."
+    }
+  ],
+  "draws": [
+    {
+      "id": "raftan-alinanlar",
+      "name": "Grubun raftan aldığı eşyalar",
+      "count": [
+        2,
+        3,
+        3,
+        4
+      ],
+      "from": [
+        {
+          "index": "rope-of-entanglement",
+          "note": "Fiş'in uyarısı: 'Sarılmayı sever. Kendinizi işaret ederek komut vermeyin.' Etikette önceki üyenin notu var: kayınbiraderimi üç saat çözemedik."
+        },
+        {
+          "index": "dust-of-disappearance",
+          "note": "Fiş'in uyarısı: 'Hapşırmadan önce kutuyu kapatın.' Rafta boş görünen yerin aslında dolu olduğu ortaya çıkar. Kartsızların karşı yamacına görünmeden bakmaya yarar."
+        },
+        {
+          "index": "iron-bands",
+          "note": "Fiş'in uyarısı: 'Atmadan önce kime attığınıza iki kez bakın.' Bir zamanlar Bakraç'ın kendisi bu toptan çıkamayıp iki gün gülmüş. Öldürmeden durdurmanın en temiz yolu."
+        },
+        {
+          "index": "horn-of-blasting",
+          "note": "Fiş'in uyarısı: 'Mağarada çalınmaz, madde bir.' Heyelanla kapanmış dereyi açabilir. Her çalışta patlama ihtimali olduğunu küçük harflerle söyler."
+        },
+        {
+          "index": "cape-of-the-mountebank",
+          "note": "Fiş'in uyarısı: 'Arkanızda duman bırakır, vedasını siz edin.' Cevahir'in yedi yıl boyunca en sevdiği emanetti; üstlerinde görürse tanır ve konuşmayı uzatır."
+        },
+        {
+          "index": "wand-of-binding",
+          "note": "Fiş'in uyarısı: 'Tutar, incitmez.' Etikette tek kelime var: teşekkürler. Yazan, sarhoş kardeşini uçurumdan bununla çevirmiş."
+        },
+        {
+          "index": "necklace-of-fireballs",
+          "note": "Fiş'in uyarısı: 'Raflar kâğıt dolu. Anladınız siz.' Boncuklarından ikisi eksik; önceki üyenin kartında özür dilekçesi ve bir ambar resmi var."
+        },
+        {
+          "index": "potion-of-gaseous-form",
+          "note": "Fiş'in uyarısı: 'İadesi olmaz, ama şişeyi geri isterim.' Arka yarıktan ya da karakolun kapısından geçirebilir. Fiş kartın iade satırına 'boş şişe' yazar."
+        },
+        {
+          "index": "figurine-of-wondrous-power-ebony-fly",
+          "note": "Fiş'in uyarısı: 'Biner, bağlamayın, ısırmaz.' Dev bir sinek olup yolculuğun birini yarım güne indirir. Köy çocukları ona hemen bir ad takar."
+        },
+        {
+          "index": "chime-of-opening",
+          "note": "Fiş'in uyarısı: 'Kapı dışında şeyleri de açar.' Çalındığında yakında kilitli duran her şey tıklar; Rukiye'nin sandığı da, Toygar'ın mühimmat odası da."
+        }
+      ]
+    },
+    {
+      "id": "koyun-emaneti",
+      "name": "Kuruçay'daki emanet",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "decanter-of-endless-water",
+          "note": "Meydandaki havuzun kenarına bağlı. Bütün bahçeler, hayvanlar ve fırın onun suyuyla yaşıyor; çocuklar sırayla başında nöbet tutuyor. Alınırsa köyün üç günlük suyu kalır. Kuru dereyi açmak bu yüzden önemli."
+        },
+        {
+          "index": "staff-of-healing",
+          "note": "Köyün hekimi her gece bir evin kapısını onunla çalıyor: dere çekildiğinden beri kuyudan hastalık çıkıyor. Alınırsa dört yatak boş kalmaz, dolu da kalmaz. Temiz su gelirse asaya gerek kalmaz."
+        },
+        {
+          "index": "folding-boat",
+          "note": "Heyelandan sonra vadinin altı derin bir çamur gölü oldu; pazara giden tek yol bu kayık. Köylü her sabah kutudan kayığı açıp ekmek ve peynir taşıyor. Alınırsa köy kışa parasız girer."
+        },
+        {
+          "index": "instant-fortress",
+          "note": "Meydanda küçük bir metal kule. Çocuklar içinde uyuyor, çünkü Kartsızların atlıları iki kez gece geçti. Kapısı yalnız emaneti alanın sözünü dinliyor. Kule kapanırsa köyün kapanacak kapısı kalmaz."
+        },
+        {
+          "index": "figurine-of-wondrous-power-marble-elephant",
+          "note": "Meydandaki halkanın ortasında mermer bir fil heykeli duruyor. Uyandığı günlerde tarlayı sürüyor, uzak kuyudan su çekiyor. Çocuklar her uyanışına bir doğum günü yapıyor. O gidince yük Sakine'nin yaşındakilere kalır."
+        },
+        {
+          "index": "portable-hole",
+          "note": "Fırının tabanına serili kara bir bez: köyün bütün tahılı içinde. Atlılar iki kez aradı, bulamadı. Kaldırılırsa tahıl açıkta kalır. İçine giren biri duvarda çocukların tebeşirle çizdiği bir deniz görür."
+        }
+      ]
+    },
+    {
+      "id": "kaptanin-silahi",
+      "name": "Toygar'ın elindeki emanet",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "sword-of-wounding",
+          "note": "Açtığı yara kapanmıyor; karşı taraf iki yıldır bu yüzden köprüye çıkmıyor. Toygar geceleri karşı yamaçtaki yaralılara sargı bezi yolluyor ve bunu rapora yazmıyor."
+        },
+        {
+          "index": "mace-of-terror",
+          "note": "Kaldırdığında karşısındakiler kaçıyor. Köprüde iki yıldır kimse ölmedi. Yalnız, kendi askerleri de Toygar'la göz göze gelemiyor artık."
+        },
+        {
+          "index": "sun-blade",
+          "note": "Gece nöbetinde yakıyor; ışığı görenler kulelerde yüz kişi olduğunu sanıyor. Işığın altında uyumaya alışmış on iki asker var. Göldeki ışıklar bu parlaklıktan kaçar."
+        },
+        {
+          "index": "berserker-axe",
+          "note": "Toygar baltayı bırakamıyor: masaya koyuyor, eli geri gidiyor. Bunu kimseye söylemedi. Bakraç kartın arkasına yazmıştı: 'Bunu alma demiştim.' Geri vermek istiyor, önce lanetin çözülmesi gerek."
+        },
+        {
+          "index": "dragon-slayer",
+          "note": "Ejderha öldürmek için yapılmış kılıç. Bakraç onu 'evden uzak dursun' diye vermiş ve bunu şaka gibi anlatmış. Rafa dönerse Bakraç'ın yanında duracak; Cevahir'in eline geçerse baskının anlamı değişir."
+        },
+        {
+          "index": "ring-of-the-ram",
+          "note": "Yüzükten çıkan koç başı köprüyü boydan boya süpürüyor. Korkulukların yarısı bu yüzden yok. Toygar her kullanışında aşağıya düşen var mı diye bakıyor."
+        }
+      ]
+    },
+    {
+      "id": "evdeki-emanet",
+      "name": "Rukiye'nin elindeki emanet",
+      "count": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "from": [
+        {
+          "index": "ring-of-mind-shielding",
+          "note": "Vehbi yüzük parmağındayken öldü ve ruhu içinde kaldı; yüzük kayığın dibinden çıktı. Rukiye'yle konuşuyor, gölün dibini anlatmıyor. Vehbi gitmek istiyor ama bunu söylemeye çekiniyor; yüzüğü takan onu duyar."
+        },
+        {
+          "index": "figurine-of-wondrous-power-onyx-dog",
+          "note": "Taş köpek uyandığında Vehbi'nin dönüş saatinde kapıya koşuyor ve konuşuyor: Vehbi'nin son sözlerini ezbere biliyor. Rukiye hepsini dinlemedi. Köpek gölün altındaki çantanın yerini gösterebilir."
+        },
+        {
+          "index": "cube-of-force",
+          "note": "Rukiye her akşam küpü masaya koyup evi kapatıyor: içeri ne rüzgâr giriyor ne ışıklar. Vehbi'nin son nefesi de içeride kaldı diye düşünüyor. Küp evden çıkınca pencere iki yıldan sonra ilk kez açılır."
+        },
+        {
+          "index": "gem-of-seeing",
+          "note": "Taştan bakınca gölün üstünde Vehbi'yi görüyor. Gördüğü gerçekten o, ama sırtı dönük ve bir şeyi işaret ediyor: batan çantasını. Rukiye işaret ettiği yere hiç bakmadı."
+        },
+        {
+          "index": "hat-of-disguise",
+          "note": "Akşamları şapkayı takıp aynada Vehbi oluyor, onun sesiyle iyi geceler diyor. Biri kapıyı Vehbi'nin yüzüyle açarsa grup önce onunla tanışır. Şapkayı çıkardığı an evin en sessiz anıdır."
+        },
+        {
+          "index": "medallion-of-thoughts",
+          "note": "Madalyonla gölden gelen bir düşünceyi dinliyor: kendi adı, tekrar tekrar. Işıklar Vehbi'nin son düşüncesini tutmuş ve onunla Rukiye'yi suya çağırıyor. Düşüncenin sonu kesik; tamamı çantadaki mektupta."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "uye-karti",
+      "when": "Grup kart doldurup imzaladığında",
+      "follows": {
+        "flags": [
+          "kart-imzalandi"
+        ]
+      },
+      "description": "Fiş eşyaları birer birer uzatır, uyarılarını okur. Kartların arkasında iade tarihi boş bırakılmıştır.",
+      "xp": 300,
+      "draws": [
+        "raftan-alinanlar"
+      ]
+    },
+    {
+      "id": "koy-karti",
+      "when": "Kuruçay'ın kartı kapandığında",
+      "follows": {
+        "flags": [
+          "koy-cozuldu"
+        ]
+      },
+      "description": "Sakine yolluk verir. Köyün altını yok, saklanmış iki şişesi var.",
+      "xp": 1500,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "kopru-karti",
+      "when": "Köprübaşı'nın kartı kapandığında",
+      "follows": {
+        "flags": [
+          "kopru-cozuldu"
+        ]
+      },
+      "description": "Toygar karakolun boş duran sandığını açtırır.",
+      "xp": 1500,
+      "gp": 150,
+      "items": [
+        {
+          "index": "potion-of-heroism"
+        }
+      ]
+    },
+    {
+      "id": "gol-karti",
+      "when": "Göldeki evin kartı kapandığında",
+      "follows": {
+        "flags": [
+          "gol-cozuldu"
+        ]
+      },
+      "description": "Rukiye tezgâhtaki hırkayı bitirir ve en çok üşüyene verir. Vehbi'nin çantasından çıkan eşyayı da uzatır.",
+      "xp": 1500,
+      "items": [
+        {
+          "index": "pearl-of-power"
+        }
+      ]
+    },
+    {
+      "id": "raflarin-gecesi",
+      "when": "Raflara yapılan baskın bittiğinde",
+      "description": "Yerde kalan altınları Fiş \"gecikme bedeli\" diye sayar ve gruba verir.",
+      "xp": 1500,
+      "gp": 200
+    },
+    {
+      "id": "omur-boyu-emanet",
+      "when": "Bakraç'ın kaderi belli olduğunda",
+      "follows": {
+        "flags": [
+          "bakrac-yasiyor",
+          "bakrac-oldu"
+        ]
+      },
+      "description": "Bakraç yaşıyorsa kartlara \"ömür boyu\" yazdırır ve rafa dönmüş bir emanet varsa onu da gruba ödünç verir (give_items ile sen ver). Bakraç öldüyse Fiş kartları damgalamadan geri verir; eşyalar artık kimsenin değildir. Söz verilen altın iki durumda da çekmeceden çıkar.",
+      "xp": 1800,
+      "gp": 800
+    }
+  ],
+  "endings": [
+    {
+      "id": "raflar-doldu",
+      "title": "Raflar doldu",
+      "when": "Üç emanet geri geldi ve Bakraç iyileşti.",
+      "outcome": "Boş üç yer dolar, etiketler bağlanır. Bakraç kanadını açar, mağaranın tozu dışarı uçar. Aşağıdaki vadide bir köy, bir köprü ve bir ev o akşam erken karanlığa girer. Fiş yeni kartlara üç adres yazar: hatır sorma listesi.",
+      "sets": [
+        "bakrac-yasiyor"
+      ],
+      "followUp": "Köprünün karşısındaki kırk ateşten biri hâlâ yanıyor."
+    },
+    {
+      "id": "hepimizin-emaneti",
+      "title": "Hepimizin emaneti",
+      "when": "Bağlar devredildi; emanetler yerinde kaldı.",
+      "outcome": "Kuruçay'da her elin bir tırnağı bakır parıltısıyla döner. Köprüde Toygar sol eliyle selam vermeyi öğrenir. Raflarda bir defter açık durur, sayfası imzayla doludur. Bakraç adları tek tek okur ve hiçbirini unutmaz.",
+      "sets": [
+        "bakrac-yasiyor",
+        "sir-ogrenildi"
+      ],
+      "followUp": "Bakır parmaklı bir çocuk, dokunduğu paraların kimden geldiğini bilmeye başlar."
+    },
+    {
+      "id": "yirtik-kartlar",
+      "title": "Yırtık kartlar",
+      "when": "Kartlar yırtıldı, emanetler hurdaya döndü.",
+      "outcome": "Üç kâğıt ikiye ayrılır. Üç yerde aynı anda bir şey söner. Bakraç yaşar ve bir daha uzun süre kimseye bir şey ödünç vermez. Fiş her sabah boş kartları yine de masaya dizer.",
+      "sets": [
+        "bakrac-yasiyor"
+      ],
+      "followUp": "Hurdaya dönen emanetlerden biri gece kendi kendine kıpırdar."
+    },
+    {
+      "id": "bakir-heykel",
+      "title": "Bakır heykel",
+      "when": "Bakraç yıldönümünde bakıra döndü.",
+      "outcome": "En üst rafta, gülerken donmuş bakır bir ejderha. Eşyaların etiketleri birer birer düşer; artık kimseden beslenmiyorlar. Cevahir kapıyı açar, içeri girenler alçak sesle konuşur. Fiş gelenlere kart uzatmaya devam eder.",
+      "sets": [
+        "bakrac-oldu"
+      ],
+      "followUp": "Heykelin göğsünden, kulak dayayana, hâlâ bozuk para sesi gelir."
+    }
+  ]
+}

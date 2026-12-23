@@ -7,6 +7,7 @@
     "max": 3
   },
   "estimatedMinutes": 75,
+  "kinds": ["mystery", "horror"],
   "tags": [
     "gizem",
     "köy",

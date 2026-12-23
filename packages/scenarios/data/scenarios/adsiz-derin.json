@@ -4,6 +4,7 @@
   "teaser": "Sonliman'da Sis dokuz gündür kalkmıyor. Fenerin yağı tükenmek üzere. Dün gece Boğulmuşlar denizden sıra halinde çıktı, kimseye dokunmadı ve surların dibinde hep bir ağızdan tek bir cümle söyledi: adı olanlar aşağıya, konuşmaya çağrılıyor.",
   "levels": { "min": 11, "max": 12 },
   "estimatedMinutes": 150,
+  "kinds": ["adventure", "intrigue", "drama"],
   "tags": ["final", "Sis", "pazarlık", "derinlik"],
   "premise": "Sis'in ardındaki irade, Boğuk Sığlık'ın ötesindeki çukurda yatan kadim bir aboleth; kıyı halkının Adsız Derin dediği şey. Sis onun soluğu, Boğulmuşlar onun kölesi. Asıl sır ise fenerlerde: ışıkyağı bir bitkiden ya da madenden değil, Derin'in kendi bedeninden elde edilir. Işıkkule Birliği'nin kurucuları üç yüz yıl önce onu çukurunda yaraladı, zincirledi ve yarasından sızan özü fıçılara doldurdu; bu yüzden fener ışığı onu geri iter: yanan şey kendi etidir. Zincirler yüz yıl önce koptu, hasat durdu, Lonca tarifi 'unuttu' çünkü geriye yalnızca tükenen depolar kaldı. Derin hiçbir şeyi unutmaz. Şimdi yağ biterken son fenerleri tek tek söndürüyor ve adı duyulmuş kahramanları çağırıyor: onlara kıyının bütün Boğulmuşlarını geri vermeyi, karşılığında fenerlerin söndürülmesini önerecek. Teklifin yarısı doğru: Boğulmuşları gerçekten bırakabilir. Öbür yarısı yalan: fenerler sönünce bütün kıyı onun olur. Sonliman'ın başfenercisi Usta Selvi hasat yerini eski bir haritadan buldu ve tam tersini istiyor: Derin'i yeniden yaralayıp depoları üç yüz yıl daha doldurmak.",
   "guidance": [

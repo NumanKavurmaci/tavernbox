@@ -4,6 +4,7 @@
   "teaser": "Bozkaya Ocağı'nın dwarf'ları iki yüz yıl önce bir fire giant'tan sönmeyen bir kor ödünç aldı. Vade doldu. Dev geldi, ocağın yedi körükçüsünü rehin aldı ve dağın içinde gece gündüz bir şey dövüyor. Dağ her çekiç darbesinde titriyor.",
   "levels": { "min": 9, "max": 10 },
   "estimatedMinutes": 130,
+  "kinds": ["adventure", "action", "drama"],
   "tags": ["dağ", "dev", "ateş", "borç"],
   "premise": "Közhan adlı fire giant alacaklı ama asıl derdi borç değil. Dağın altındaki ateş damarı, Kırık Diş'in uyuyan yanardağının kalbi, uyanıyor. Közhan'ın ataları o kalbi bir zincirle bağlamıştı; zincirin halkaları eskidi ve yenisini dövmek için ödünç verdiği kora, Bozkaya'nın büyük örsüne ve yedi usta körükçüye ihtiyacı var. Kor ise ortada yok: Bozkaya'nın Thane'i Madenşah onu yirmi yıl önce Tuzkapı'ya, ocağın borçlarını kapatmak için gizlice sattı ve yerine sıradan bir ateş koydu. Közhan bunu ocağa girdiği gün anladı; korsuz zincir tutmuyor ve dev gururundan 'aldatıldım' diyemiyor, yalnızca daha hızlı dövüyor. Üçüncü bir taraf, ateş damarından çıkan salamander Kor Elçisi, zincirin hiç tamamlanmamasını istiyor: dağ patlarsa halkı yüzeye çıkacak. Thane grubu 'devi öldürüp körükçüleri kurtarmaları' için tutuyor ve satılmış kordan söz etmiyor.",
   "guidance": [

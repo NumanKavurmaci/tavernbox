@@ -4,6 +4,7 @@
   "teaser": "Yaz ortasında Kırık Diş'in tek kervan geçidine kar yağdı ve bir daha durmadı. Geçit hanında kırk kişi mahsur, odun bitiyor. Yukarıdaki eski gözcü kulesinin tepesinde ise beyaz kanatlı bir şey kendine yuva yaptı.",
   "levels": { "min": 5, "max": 6 },
   "estimatedMinutes": 110,
+  "kinds": ["adventure", "action", "drama"],
   "tags": ["dağ", "ejderha", "pazarlık"],
   "premise": "Kışı getiren ejderha değil, Goliath'ların Buzyele obası. Oba, geçidin altındaki buz mağarasında atalarını saklar. Tuzkapılı maden şirketi Derinkazı, geçidin dibinde gümüş bulunca mağaranın tavanını barutla çökertmeye başladı. Obanın yaşlısı Zirve Ana bunu durdurmak için geçidi ısıtan eski Birlik ateşini, Ayaz Ocağı'nı söndürdü ve kuzeyden kovulmuş genç bir white dragon'ı, Kırağı'yı, gümüş vaadiyle kuleye çağırdı. Hesabı tutmadı: Kırağı söz verilen gümüşü şirketin kasasında görüyor, obayı hizmetkârı sayıyor ve artık kimseyi dinlemiyor. Derinkazı'nın ustabaşısı Bürke grubu 'ejderha avı' için tutuyor; mağaradaki patlatmalardan ve obayla bozduğu anlaşmadan hiç söz etmiyor. Handa mahsur kalanların ise ne gümüşle ne atalarla ilgisi var: yalnızca üşüyorlar.",
   "guidance": [

@@ -45,6 +45,13 @@ export interface EncounterRating {
   difficulty: Difficulty;
 }
 
+/** The groups of an encounter that a party of this level meets. A party outside the levels it is built for meets those of the nearest one. */
+export function creaturesAt(creatures: readonly CreatureGroup[], level: number): CreatureGroup[] {
+  const distance = ({ levels }: CreatureGroup) => (levels ? Math.max(levels.min - level, level - levels.max, 0) : 0);
+  const nearest = Math.min(...creatures.filter(({ levels }) => levels).map(distance));
+  return creatures.filter((group) => !group.levels || distance(group) === nearest);
+}
+
 /** How many creatures of a group take part for a party of this size. */
 export function creatureCount(group: CreatureGroup, partySize: PartySize): number {
   return group.count[partySize - 1] ?? 0;
