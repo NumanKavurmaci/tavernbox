@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { SUPPORTED_SPELLS } from '@dnd/rules-engine';
+import { SUPPORTED_SPELLS, implementedFeatures } from '@dnd/rules-engine';
 import { ruleTexts } from '@dnd/srd-data';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
@@ -19,12 +19,65 @@ async function start(webDistPath?: string) {
 }
 
 describe('the guide', () => {
-  it('lists every spell that has a text, to anyone', async () => {
-    const response = await (await start()).inject({ method: 'GET', url: '/api/guide/spells' });
+  interface Row {
+    level: number;
+    features: { index: string }[];
+  }
+  interface Listed {
+    index: string;
+    supported: boolean;
+  }
+  interface GuideAnswer {
+    spells: Listed[];
+    items: Listed[];
+    classes: { levels: Row[]; subclasses: { features: Row[]; spells: Record<string, string[]> }[] }[];
+    species: { id: string; traits: { index: string }[]; lineages: { id: string }[] }[];
+    backgrounds: { id: string; feat: string }[];
+    feats: { index: string }[];
+    monsters: Record<string, unknown>[];
+  }
+  const guide = async () => {
+    const response = await (await start()).inject({ method: 'GET', url: '/api/guide' });
     expect(response.statusCode).toBe(200);
-    const spells = response.json() as { index: string; supported: boolean }[];
-    expect(spells.map(({ index }) => index).sort()).toEqual(Object.keys(ruleTexts('spells', 'tr')).sort());
+    return response.json() as GuideAnswer;
+  };
+  const texts = (section: Parameters<typeof ruleTexts>[0]) => Object.keys(ruleTexts(section, 'tr'));
+  const without = (section: Parameters<typeof ruleTexts>[0], indexes: string[]) => indexes.filter((index) => !texts(section).includes(index));
+
+  it('lists every spell that has a text, to anyone', async () => {
+    const { spells } = await guide();
+    expect(spells.map(({ index }) => index).sort()).toEqual(texts('spells').sort());
     expect(spells.filter(({ supported }) => supported).map(({ index }) => index).sort()).toEqual([...SUPPORTED_SPELLS].sort());
+  });
+
+  it('tells everything the engine gives a class and its subclasses, and has a text for each', async () => {
+    const { classes } = await guide();
+    const rows = classes.flatMap((cls) => [...cls.levels, ...cls.subclasses.flatMap((subclass) => subclass.features)]);
+    const shown = rows.flatMap(({ level, features }) => features.map(({ index }) => `${level} ${index}`));
+    expect(implementedFeatures().map(({ level, srdIndex }) => `${level} ${srdIndex}`).filter((feature) => !shown.includes(feature))).toEqual([]);
+    expect(without('features', rows.flatMap(({ features }) => features.map(({ index }) => index)))).toEqual([]);
+    expect(without('spells', classes.flatMap((cls) => cls.subclasses.flatMap((subclass) => Object.values(subclass.spells).flat())))).toEqual([]);
+  });
+
+  it('lists every item once, each with a text or the numbers of a weapon or armor', async () => {
+    const { items } = await guide();
+    const indexes = items.map(({ index }) => index);
+    expect(new Set(indexes).size).toBe(indexes.length);
+    expect(texts('magic-items').filter((index) => !indexes.includes(index))).toEqual([]);
+    const plain = (items as (Listed & { weapon?: unknown; armor?: unknown })[]).filter(({ weapon, armor }) => !weapon && !armor).map(({ index }) => index);
+    expect(without('equipment', without('magic-items', plain))).toEqual([]);
+  });
+
+  it('has a text for every species, background, feat and monster, and keeps the numbers of monsters to itself', async () => {
+    const { species, backgrounds, feats, monsters } = await guide();
+    expect(species.map(({ id }) => id).sort()).toEqual(texts('species').sort());
+    expect(without('traits', species.flatMap(({ traits }) => traits.map(({ index }) => index)))).toEqual([]);
+    expect(without('lineages', species.flatMap(({ lineages }) => lineages.map(({ id }) => id)))).toEqual([]);
+    expect(backgrounds.map(({ id }) => id).sort()).toEqual(texts('backgrounds').sort());
+    expect(feats.map(({ index }) => index).sort()).toEqual(texts('feats').sort());
+    expect(without('feats', backgrounds.map(({ feat }) => feat))).toEqual([]);
+    expect(monsters.map(({ index }) => index).sort()).toEqual(texts('monsters').sort());
+    expect(new Set(monsters.flatMap(Object.keys))).toEqual(new Set(['index', 'name', 'size', 'type']));
   });
 
   it('opens the page at every address under /guide', async () => {

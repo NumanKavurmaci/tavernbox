@@ -1,31 +1,16 @@
-import { useEffect, useState } from 'react';
-import { currentLanguage, t } from '../i18n.ts';
+import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { GuideSpell } from './api.ts';
+import { Facts, type Fact } from './Facts.tsx';
 import { guideHref } from './route.ts';
 import { SpellArt } from './SpellArt.tsx';
 import { powerRows } from './spells.ts';
+import { useTexts } from './texts.ts';
 import { areaText, castingTimeText, componentsText, durationText, levelName, rangeText, rollText } from './words.ts';
 
-/** The rule texts are a large file, so they come with the first spell somebody opens. */
-const loadTexts = async (): Promise<Readonly<Record<string, string>>> =>
-  (await (currentLanguage() === 'en' ? import('@dnd/srd-data/en/spells.json') : import('@dnd/srd-data/tr/spells.json'))).default;
-
-function useSpellText(index: string): string | null {
-  const [text, setText] = useState<string | null>(null);
-  useEffect(() => {
-    let current = true;
-    void loadTexts().then((texts) => current && setText(texts[index] ?? ''));
-    return () => {
-      current = false;
-    };
-  }, [index]);
-  return text;
-}
-
 export function SpellPage({ spell }: { spell: GuideSpell }) {
-  const text = useSpellText(spell.index);
-  const facts: [string, string | null | undefined | false][] = [
+  const texts = useTexts('spells');
+  const facts: Fact[] = [
     [t('Yapma süresi'), castingTimeText(spell.castingTime)],
     [t('Menzil'), rangeText(spell.range)],
     [t('Alan'), spell.area && areaText(spell.area)],
@@ -56,18 +41,8 @@ export function SpellPage({ spell }: { spell: GuideSpell }) {
           </ul>
         </div>
       </header>
-      <dl className="guide-facts">
-        {facts.map(
-          ([name, value]) =>
-            value && (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
-      <p className="guide-text">{text ?? t('Yükleniyor…')}</p>
+      <Facts facts={facts} />
+      <p className="guide-text">{texts ? texts[spell.index] : t('Yükleniyor…')}</p>
       <Power spell={spell} />
       <p className="notice">
         {spell.supported

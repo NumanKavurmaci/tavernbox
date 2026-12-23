@@ -1,6 +1,6 @@
 import { currentLanguage, t } from '../i18n.ts';
 import { termName } from '../labels.ts';
-import type { GuideSpell } from './api.ts';
+import type { GuideItem, GuideKit, GuideSpell } from './api.ts';
 
 export const levelName = (level: number): string => (level === 0 ? 'Cantrip' : t('{level}. seviye', { level }));
 
@@ -57,3 +57,35 @@ export function rollText({ attack, save }: Pick<GuideSpell, 'attack' | 'save'>):
   if (!save) return null;
   return [`${ABILITIES[save.ability] ?? save.ability} Saving Throw`, ON_SUCCESS[save.onSuccess]].filter(Boolean).join(', ');
 }
+
+const TRAINING: Readonly<Record<string, string>> = {
+  light: 'Light',
+  medium: 'Medium',
+  heavy: 'Heavy',
+  shield: 'Shield',
+  simple: 'Simple',
+  martial: 'Martial',
+  'martial-finesse-or-light': t('Finesse ya da Light olan Martial'),
+  'martial-light': t('Light olan Martial'),
+};
+
+/** A kind of armor or weapon a class is trained with. */
+export const trainingText = (training: string): string => TRAINING[training] ?? training;
+
+export const priceText = (gp: number): string => (gp >= 1 || gp === 0 ? `${gp} GP` : gp >= 0.1 ? `${Math.round(gp * 10)} SP` : `${Math.round(gp * 100)} CP`);
+
+export function armorClassText({ category, baseAc, dexBonus, maxDexBonus }: NonNullable<GuideItem['armor']>): string {
+  if (category === 'shield') return `AC +${baseAc}`;
+  const most = maxDexBonus ? t(' (en çok {maxDexBonus})', { maxDexBonus }) : '';
+  return `AC ${baseAc}${dexBonus ? ` + DEX${most}` : ''}`;
+}
+
+export function attunementText(attunement: NonNullable<GuideItem['attunement']>): string {
+  const who = attunement === true ? [] : [...(attunement.classes ?? []), ...(attunement.species ?? [])].map(termName);
+  if (attunement !== true && attunement.caster) who.push(t('büyü yapabilenler'));
+  return who.length > 0 ? t('Gerekir, yalnız: {who}', { who: who.join(', ') }) : t('Gerekir');
+}
+
+export const sizeText = (size: string): string => termName(size.toLowerCase());
+
+export const kitText = ({ items, gp }: GuideKit): string => [...items.map(({ name, count }) => (count > 1 ? `${count} × ${name}` : name)), gp > 0 && `${gp} GP`].filter(Boolean).join(', ');

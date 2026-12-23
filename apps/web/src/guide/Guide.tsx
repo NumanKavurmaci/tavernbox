@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
-import { guideSpells, type GuideSpell } from './api.ts';
+import { guideData, type GuideData } from './api.ts';
+import { ClassList, ClassPage } from './ClassPage.tsx';
 import { Credits } from './Credits.tsx';
 import { Home } from './Home.tsx';
+import { HowToPlay } from './HowToPlay.tsx';
+import { ItemList } from './ItemList.tsx';
+import { ItemPage } from './ItemPage.tsx';
+import { MonsterList } from './MonsterList.tsx';
+import { BackgroundList, FeatList, SpeciesList, SpeciesPage } from './Origins.tsx';
 import { guideHref, useGuidePlace, type GuidePlace } from './route.ts';
+import { Rules } from './Rules.tsx';
+import { SECTIONS } from './sections.ts';
 import { SpellList } from './SpellList.tsx';
 import { SpellPage } from './SpellPage.tsx';
+import { SubclassPage } from './SubclassPage.tsx';
 import './guide.css';
 
 /** The guide to what the game holds, at /guide. It needs the server but no account. */
 export function Guide() {
   const scroller = useRef<HTMLDivElement>(null);
   const { place, filter, onClick } = useGuidePlace(scroller);
-  const { spells, failed, retry } = useSpells();
+  const { data, failed, retry } = useData();
   const [section] = place.parts;
   return (
     <div className="guide" ref={scroller} onClick={onClick}>
@@ -21,17 +30,19 @@ export function Guide() {
           {t('Tavernbox Rehberi')}
         </a>
         <nav aria-label={t('Rehber bölümleri')}>
-          <a href={guideHref(['spells'])} aria-current={section === 'spells' ? 'page' : undefined}>
-            Spells
-          </a>
+          {SECTIONS.map(({ id, title }) => (
+            <a key={id} href={guideHref([id])} aria-current={section === id ? 'page' : undefined}>
+              {title}
+            </a>
+          ))}
         </nav>
         <a className="guide-game" href={gameHref()}>
           {t('Oyuna git')}
         </a>
       </header>
       <main>
-        {spells ? (
-          <Page place={place} spells={spells} filter={filter} />
+        {data ? (
+          <Page place={place} data={data} filter={filter} />
         ) : failed ? (
           <div className="notice notice-warn guide-problem" role="alert">
             <p>{t('Rehber yüklenemedi. Oyunun sunucusu kapalı olabilir.')}</p>
@@ -56,32 +67,56 @@ function gameHref(): string {
   return server ? `/?${new URLSearchParams({ server }).toString()}` : '/';
 }
 
-function useSpells() {
-  const [spells, setSpells] = useState<GuideSpell[] | null>(null);
+function useData() {
+  const [data, setData] = useState<GuideData | null>(null);
   const [failed, setFailed] = useState(false);
   const load = () => {
     setFailed(false);
-    guideSpells().then(setSpells, () => setFailed(true));
+    guideData().then(setData, () => setFailed(true));
   };
   useEffect(load, []);
-  return { spells, failed, retry: load };
+  return { data, failed, retry: load };
 }
 
-function Page({ place, spells, filter }: { place: GuidePlace; spells: readonly GuideSpell[]; filter: (href: string) => void }) {
-  const [section, index, ...rest] = place.parts;
-  const spell = section === 'spells' && spells.find((entry) => entry.index === index);
-  const [title, page]: [string, ReactNode] =
-    rest.length > 0
-      ? [t('Sayfa yok'), <Missing key="missing" />]
-      : !section
-        ? [t('Rehber'), <Home key="home" spells={spells} />]
-        : section === 'credits' && !index
-          ? [t('Görsellerin kaynakları'), <Credits key="credits" spells={spells} />]
-          : section === 'spells' && !index
-            ? ['Spells', <SpellList key="spells" spells={spells} search={place.search} filter={filter} />]
-            : spell
-              ? [spell.name, <SpellPage key={spell.index} spell={spell} />]
-              : [t('Sayfa yok'), <Missing key="missing" />];
+/** The title and the content of an address, or null when the guide has no such page. */
+function pageAt({ parts, search }: GuidePlace, data: GuideData, filter: (href: string) => void): [string, ReactNode] | null {
+  const { spells, classes, items, species, backgrounds, feats, monsters } = data;
+  const [section, index, part, ...rest] = parts;
+  if (rest.length > 0) return null;
+  if (!section) return [t('Rehber'), <Home key="home" {...data} />];
+  if (section === 'credits' && !index) return [t('Görsellerin kaynakları'), <Credits key="credits" {...data} />];
+  if (section === 'how-to-play' && !index) return [t('Nasıl oynanır'), <HowToPlay key="how-to-play" />];
+  if (section === 'spells' && !part) {
+    if (!index) return ['Spells', <SpellList key="spells" spells={spells} search={search} filter={filter} />];
+    const spell = spells.find((entry) => entry.index === index);
+    return spell ? [spell.name, <SpellPage key={index} spell={spell} />] : null;
+  }
+  if (section === 'items' && !part) {
+    if (!index) return ['Items', <ItemList key="items" items={items} search={search} filter={filter} />];
+    const item = items.find((entry) => entry.index === index);
+    return item ? [item.name, <ItemPage key={index} item={item} spells={spells} />] : null;
+  }
+  if (section === 'species' && !part) {
+    if (!index) return ['Species', <SpeciesList key="species" species={species} />];
+    const own = species.find(({ id }) => id === index);
+    return own ? [own.name, <SpeciesPage key={index} species={own} />] : null;
+  }
+  if (section === 'backgrounds' && !part) return ['Backgrounds', <BackgroundList key="backgrounds" backgrounds={backgrounds} feats={feats} open={index} />];
+  if (section === 'feats' && !part) return ['Feats', <FeatList key="feats" feats={feats} open={index} />];
+  if (section === 'monsters' && !part) return ['Monsters', <MonsterList key="monsters" monsters={monsters} search={search} filter={filter} open={index} />];
+  if (section === 'rules' && !index) return [t('Kurallar'), <Rules key="rules" />];
+  if (section === 'classes') {
+    if (!index) return ['Classes', <ClassList key="classes" classes={classes} />];
+    const cls = classes.find(({ id }) => id === index);
+    if (!cls || !part) return cls ? [cls.name, <ClassPage key={index} cls={cls} spells={spells} />] : null;
+    const subclass = cls.subclasses.find(({ id }) => id === part);
+    return subclass ? [subclass.name, <SubclassPage key={part} cls={cls} subclass={subclass} spells={spells} />] : null;
+  }
+  return null;
+}
+
+function Page({ place, data, filter }: { place: GuidePlace; data: GuideData; filter: (href: string) => void }) {
+  const [title, page] = pageAt(place, data, filter) ?? [t('Sayfa yok'), <Missing key="missing" />];
   useEffect(() => {
     document.title = `${title} · Tavernbox`;
   }, [title]);

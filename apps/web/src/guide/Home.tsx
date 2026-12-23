@@ -1,19 +1,48 @@
 import { useState } from 'react';
+import { classIcon, Icon } from '../components/Icon.tsx';
+import { featureIcon } from '../featureIcons.ts';
+import type { IconName } from '../iconPaths.ts';
 import { t } from '../i18n.ts';
+import { originIcon } from '../originIcons.ts';
 import { sceneImage } from '../scenes.ts';
-import type { GuideSpell } from './api.ts';
+import { subclassIcon } from '../subclassIcons.ts';
+import type { GuideData } from './api.ts';
+import { EmblemCard } from './EmblemCard.tsx';
+import { ItemCard } from './ItemList.tsx';
 import { guideHref } from './route.ts';
-import { SpellArt } from './SpellArt.tsx';
+import { SECTIONS } from './sections.ts';
 import { SpellCard } from './SpellCard.tsx';
 import { nameHas } from './spells.ts';
 
 const SHOWN = 12;
-/** Spells of different schools, for the picture on the card of the section. */
-const SAMPLE = ['fireball', 'shield', 'animate-dead', 'misty-step', 'polymorph'];
 
-export function Home({ spells }: { spells: readonly GuideSpell[] }) {
+/** The pictures on the card of each section. */
+const SAMPLES: Readonly<Record<string, readonly IconName[]>> = {
+  'how-to-play': ['rolling-dices', 'open-book', 'adventurer', 'sword-array', 'crown'],
+  classes: ['fighter', 'wizard', 'cleric', 'rogue', 'druid'],
+  species: ['dragon-head', 'dwarf-face', 'woman-elf-face', 'orc-head', 'imp'],
+  backgrounds: ['prayer', 'robber', 'farmer', 'anchor', 'crown'],
+  feats: ['bullseye', 'swordman', 'muscle-up', 'healing', 'magic-swirl'],
+  spells: ['fireball', 'magic-shield', 'crystal-ball', 'flame-spin', 'candle-flame'],
+  items: ['sword-array', 'round-shield', 'ring', 'cloak', 'gem-pendant'],
+  monsters: ['wolf-head', 'spider-face', 'giant', 'horned-skull', 'raise-skeleton'],
+  rules: ['rolling-dices', 'open-book', 'poison-bottle', 'night-sleep', 'skills'],
+};
+
+/** What a search finds besides spells and items, which have cards of their own. */
+const others = ({ classes, species, backgrounds, feats, monsters }: GuideData) => [
+  ...classes.flatMap(({ id, name, subclasses }) => [
+    { id, name, icon: classIcon(name), path: ['classes', id], kind: 'Class' },
+    ...subclasses.map((subclass) => ({ id: subclass.id, name: subclass.name, icon: subclassIcon(subclass.id), path: ['classes', id, subclass.id], kind: `${name} subclass` })),
+  ]),
+  ...species.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['species', id], kind: 'Species' })),
+  ...backgrounds.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['backgrounds', id], kind: 'Background' })),
+  ...feats.map(({ index, name }) => ({ id: index, name, icon: featureIcon(index), path: ['feats', index], kind: 'Feat' })),
+  ...monsters.map(({ index, name }) => ({ id: index, name, icon: 'raise-skeleton' as const, path: ['monsters', index], kind: 'Monster' })),
+];
+
+export function Home(data: GuideData) {
   const [typed, setTyped] = useState('');
-  const found = typed.trim() ? spells.filter((spell) => nameHas(spell.name, typed)) : null;
   const picture = sceneImage('archive');
   return (
     <>
@@ -21,39 +50,57 @@ export function Home({ spells }: { spells: readonly GuideSpell[] }) {
         <div className="guide-hero-card">
           <h1>{t('Oyunda neler var?')}</h1>
           <p>{t('Tavernbox masasında kullanabileceğin her şey, ne işe yaradığıyla birlikte burada.')}</p>
+          <a className="guide-start" href={guideHref(['how-to-play'])}>
+            {t('İlk kez mi oynuyorsun? Buradan başla')}
+          </a>
           <input type="search" value={typed} placeholder={t('Rehberde ara: Fireball, Shield…')} aria-label={t('Rehberde ara')} onChange={(event) => setTyped(event.target.value)} />
         </div>
       </section>
-      {found ? (
-        <section aria-live="polite">
-          <h2>{found.length > 0 ? t('{n} sonuç', { n: found.length }) : t('“{typed}” bulunamadı', { typed: typed.trim() })}</h2>
-          <div className="guide-cards">
-            {found.slice(0, SHOWN).map((spell) => (
-              <SpellCard key={spell.index} spell={spell} />
-            ))}
-          </div>
-          {found.length > SHOWN && (
-            <p>
-              <a href={guideHref(['spells'], { q: typed.trim() })}>{t('Hepsini göster')}</a>
-            </p>
-          )}
-        </section>
+      {typed.trim() ? (
+        <Results data={data} typed={typed.trim()} />
       ) : (
-        <section>
-          <a className="guide-section" href={guideHref(['spells'])}>
-            <span className="guide-section-art">
-              {spells
-                .filter(({ index }) => SAMPLE.includes(index))
-                .map((spell) => (
-                  <SpellArt key={spell.index} spell={spell} />
+        <section className="guide-sections">
+          {SECTIONS.map(({ id, title, about }) => (
+            <a key={id} className="guide-section" href={guideHref([id])}>
+              <span className="guide-section-art">
+                {SAMPLES[id]?.map((icon) => (
+                  <span key={icon} className="guide-feature-art">
+                    <Icon name={icon} />
+                  </span>
                 ))}
-            </span>
-            <strong>Spells</strong>
-            <span>{t('{n} büyü. Class, seviye ve school’a göre süz, her birinin ne yaptığını oku.', { n: spells.length })}</span>
-          </a>
-          <p className="hint">{t('Class’lar, eşyalar ve diğer bölümler hazırlanıyor.')}</p>
+              </span>
+              <strong>{title}</strong>
+              <span>{about(data)}</span>
+            </a>
+          ))}
         </section>
       )}
     </>
+  );
+}
+
+function Results({ data, typed }: { data: GuideData; typed: string }) {
+  const named = ({ name }: { name: string }) => nameHas(name, typed);
+  const spells = data.spells.filter(named);
+  const items = data.items.filter(named);
+  const rest = others(data).filter(named);
+  const count = spells.length + items.length + rest.length;
+  return (
+    <section aria-live="polite">
+      <h2>{count > 0 ? t('{n} sonuç', { n: count }) : t('“{typed}” bulunamadı', { typed })}</h2>
+      <div className="guide-cards">
+        {rest.slice(0, SHOWN).map(({ path, name, icon, kind, id }) => (
+          <EmblemCard key={path.join('/')} href={guideHref(path)} painted={id} icon={icon} name={name} text={kind} />
+        ))}
+        {spells.slice(0, SHOWN).map((spell) => (
+          <SpellCard key={`spell ${spell.index}`} spell={spell} />
+        ))}
+        {items.slice(0, SHOWN).map((item) => (
+          <ItemCard key={`item ${item.index}`} item={item} />
+        ))}
+      </div>
+      {spells.length > SHOWN && <a href={guideHref(['spells'], { q: typed })}>{t('Bulunan bütün büyüler')}</a>}
+      {items.length > SHOWN && <a href={guideHref(['items'], { q: typed })}>{t('Bulunan bütün eşyalar')}</a>}
+    </section>
   );
 }

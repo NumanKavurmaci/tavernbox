@@ -45,6 +45,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+.guide-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
 .guide-head a {
   padding: 0.35rem 0;
   color: var(--text);
@@ -106,8 +112,8 @@
 .guide-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 0.5rem;
-  max-width: 32rem;
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -349,7 +355,526 @@
   color: var(--muted);
 }
 
+/* Items: the colours of the rarities are the ones players know from other games. */
+
+.guide {
+  --rarity-common: var(--muted);
+  --rarity-uncommon: #5dbb63;
+  --rarity-rare: #5aa9ff;
+  --rarity-very-rare: #b083f0;
+  --rarity-legendary: #f0a03c;
+  --rarity-artifact: #ea6a4b;
+}
+
+.spell-art { --school: var(--muted); }
+.spell-art[data-rarity='uncommon'] { --school: var(--rarity-uncommon); }
+.spell-art[data-rarity='rare'] { --school: var(--rarity-rare); }
+.spell-art[data-rarity='very-rare'] { --school: var(--rarity-very-rare); }
+.spell-art[data-rarity='legendary'] { --school: var(--rarity-legendary); }
+.spell-art[data-rarity='artifact'] { --school: var(--rarity-artifact); }
+
+/* Entries that are read in their list */
+
+.guide-read {
+  align-items: flex-start;
+  contain-intrinsic-size: auto 9rem;
+}
+
+.guide-read[aria-current] {
+  border-color: var(--accent);
+}
+
+.guide-read .guide-card-text {
+  gap: 0.3rem;
+}
+
+.guide-read p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.guide-read .guide-emblem {
+  width: 4rem;
+  height: 4rem;
+}
+
+.guide-small-facts {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.guide-small-facts dt {
+  display: inline;
+  color: var(--muted);
+}
+
+.guide-small-facts dt::after {
+  content: ': ';
+}
+
+.guide-small-facts dd {
+  display: inline;
+}
+
+.guide-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+  gap: 1rem 2rem;
+}
+
+.guide-rules dt {
+  font-weight: 600;
+}
+
+.guide-rules dt small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.guide-rules dd {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.guide-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Classes */
+
+.guide-entry-wide {
+  max-width: none;
+}
+
+.guide-entry > section,
+.guide-level {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.guide :is(h3, h4) {
+  margin: 0;
+}
+
+/* English names: capitals made from them in a Turkish page would get a dotted I. */
+.guide-read h3 {
+  color: var(--text);
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.guide-cards-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+}
+
+.guide-emblem-card {
+  align-items: flex-start;
+}
+
+.guide-emblem-card img {
+  flex: none;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.guide-emblem,
+.guide-feature-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 28%, var(--panel)), color-mix(in srgb, var(--accent) 6%, var(--panel)));
+  color: var(--accent-strong);
+}
+
+.guide-emblem {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.guide-feature-art {
+  width: 3rem;
+  height: 3rem;
+}
+
+:is(.guide-emblem, .guide-feature-art) .icon {
+  width: 70%;
+  height: 70%;
+}
+
+.guide-banner {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.guide-entry > .guide-banner {
+  gap: 0;
+}
+
+.guide-banner figure {
+  position: relative;
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.guide-banner img {
+  display: block;
+  width: 100%;
+  height: clamp(14rem, 42vh, 26rem);
+  object-fit: cover;
+}
+
+.guide-banner figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 0.2rem 0.6rem;
+  border-top-left-radius: 8px;
+  background: var(--panel);
+  font-size: 0.75rem;
+}
+
+.guide-banner figcaption a {
+  color: var(--muted);
+}
+
+.guide-entry > .guide-banner > .guide-banner-text {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+.guide-banner-text > div {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 48rem;
+}
+
+.guide-features {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-features li {
+  display: flex;
+  gap: 1rem;
+}
+
+.guide-features li p {
+  margin-top: 0.25rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.guide-level h3 {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.guide-level h4 {
+  font-size: 1.05rem;
+}
+
+.guide-table {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-table :is(th, td) {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.guide-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.guide-table thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.guide-kits {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.25rem;
+}
+
+.guide main > .guide-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.guide-section-art img {
+  width: 100%;
+  height: 4rem;
+  min-width: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* How to play */
+
+.guide-start {
+  align-self: start;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.howto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.75rem;
+  line-height: 1.6;
+}
+
+.guide .howto h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.howto-intro {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+  font-size: 1.1rem;
+}
+
+.howto :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.howto-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.howto-pillars li {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.howto-pillars .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--accent);
+}
+
+.howto-pillars strong {
+  font-family: var(--prose);
+  font-size: 1.2rem;
+  color: var(--accent-strong);
+}
+
+.howto-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+}
+
+.howto-step.howto-wide,
+.howto-step:not(:has(figure)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.howto-text {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+}
+
+.howto-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent-strong);
+  font-size: 1.05rem;
+}
+
+.howto-tip {
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.howto-tip b {
+  color: var(--text);
+}
+
+.howto-says {
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--prose);
+  font-size: 1.1rem;
+}
+
+.howto-shot {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  margin: 0;
+}
+
+.howto-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.howto-on-phone {
+  display: none;
+}
+
+.howto-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.howto-pair .howto-shot {
+  flex: 0 1 auto;
+}
+
+/* The same number stands on the picture and before its text. */
+.howto-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 2px solid #14110a;
+  border-radius: 50%;
+  background: #f2c14e;
+  color: #14110a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.howto-shot > .howto-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 60%);
+}
+
+.howto-marks {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.howto-marks li {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.howto-marks .cost {
+  vertical-align: -0.1em;
+}
+
+.howto-moves {
+  counter-reset: move;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.howto-moves li {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.howto-moves li::before {
+  counter-increment: move;
+  content: counter(move) '.';
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.howto-list {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 44rem;
+}
+
+.howto-list li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+.howto-list li::before {
+  content: '';
+  position: absolute;
+  top: 0.65em;
+  left: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.howto-end {
+  display: grid;
+  gap: 0.9rem;
+}
+
 @media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
+  .guide-head nav {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
   .guide-hero {
     padding: 1rem;
   }
@@ -365,5 +890,25 @@
 
   .guide :is(input, select) {
     font-size: 16px;
+  }
+
+  .howto {
+    gap: 2.25rem;
+  }
+
+  .howto-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .howto-pair {
+    flex-direction: column;
+  }
+
+  .howto-on-wide {
+    display: none;
+  }
+
+  .howto-on-phone {
+    display: block;
   }
 }

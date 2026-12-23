@@ -1,10 +1,14 @@
 import texts from '@dnd/srd-data/tr/spells.json';
 import { describe, expect, it } from 'vitest';
-import type { GuideSpell } from './api.ts';
+import type { GuideItem, GuideSpell } from './api.ts';
 import { iconCredits, iconPath } from './art.ts';
+import { filterItems, readItemFilter, writeItemFilter } from './items.ts';
+import { featureKey } from './Features.tsx';
+import { painting, PAINTED } from './paintings.ts';
 import { guideParts, isGuide } from './route.ts';
+import { SHOTS, shot } from './shots.ts';
 import { filterSpells, powerRows, readFilter, writeFilter } from './spells.ts';
-import { castingTimeText, durationText, rangeText } from './words.ts';
+import { armorClassText, attunementText, castingTimeText, durationText, priceText, rangeText } from './words.ts';
 
 const spell = (own: Partial<GuideSpell>): GuideSpell => ({
   index: 'x', name: 'X', level: 1, school: 'evocation', classes: [], castingTime: 'Action', range: 'Self', components: ['V'], duration: 'Instantaneous', concentration: false, ritual: false, supported: true, ...own,
@@ -16,6 +20,24 @@ describe('pictures', () => {
     const indexes = Object.keys(texts);
     expect(indexes.filter((index) => !iconPath('spells', index))).toEqual([]);
     expect(new Set(indexes.map((index) => iconPath('spells', index))).size).toBe(indexes.length);
+  });
+
+  it('finds the icon of a feature by its name', () => {
+    expect(featureKey("Hunter's Prey")).toBe('hunters-prey');
+    expect(featureKey('Channel Divinity')).toBe('channel-divinity');
+  });
+
+  it('has the file of every painting it credits', () => {
+    expect(PAINTED.filter((id) => !painting(id))).toEqual([]);
+  });
+
+  it('shows the same pictures of the game in both languages', () => {
+    const { tr = {}, en = {} } = SHOTS;
+    expect(Object.keys(en)).toEqual(Object.keys(tr));
+    expect(['tr', 'en'].flatMap((language) => Object.keys(tr).filter((name) => !shot(name, language)))).toEqual([]);
+    // The five things the text explains have to be on the picture too.
+    const marked = ['table', 'table-phone', 'battle', 'battle-phone'];
+    expect([tr, en].flatMap((shots) => marked.map((name) => shots[name]?.marks?.length))).toEqual(Array(8).fill(5));
   });
 
   it('names the artist of every icon', () => {
@@ -57,6 +79,30 @@ describe('spells', () => {
     expect(powerRows(spell({ level: 5, damage: { bySlotLevel: { 5: '8d6', 6: '9d6', 7: '10d6' } } })).map(({ level }) => level)).toEqual([5, 6]);
     expect(powerRows(spell({ level: 0, damage: { byCharacterLevel: { 1: '1d10', 5: '2d10', 11: '3d10', 17: '4d10' } } })).map(({ level }) => level)).toEqual([1, 5, 11]);
     expect(powerRows(spell({ damage: { bySlotLevel: { 1: '1d6' } } }))).toEqual([]);
+  });
+});
+
+describe('items', () => {
+  const item = (own: Partial<GuideItem>): GuideItem => ({ index: 'x', name: 'X', kind: 'gear', magic: false, supported: true, ...own });
+  const list = [item({ name: 'Rope' }), item({ name: 'Ring of Warmth', kind: 'ring', magic: true, rarity: 'uncommon' }), item({ name: 'Wand of Wonder', kind: 'wand', magic: true, rarity: 'rare', supported: false })];
+  const found = (search: string) => filterItems(list, readItemFilter(new URLSearchParams(search))).map(({ name }) => name);
+
+  it('filters by kind, rarity and engine', () => {
+    expect(found('magic=plain')).toEqual(['Rope']);
+    expect(found('magic=magic')).toEqual(['Ring of Warmth', 'Wand of Wonder']);
+    expect(found('magic=rare')).toEqual(['Wand of Wonder']);
+    expect(found('kind=ring&q=warm')).toEqual(['Ring of Warmth']);
+    expect(found('engine=1')).toEqual(['Rope', 'Ring of Warmth']);
+    expect(writeItemFilter(readItemFilter(new URLSearchParams('q=a&magic=rare')))).toEqual({ q: 'a', magic: 'rare' });
+  });
+
+  it('writes prices, armor and attunement', () => {
+    expect([25, 0.5, 0.05].map(priceText)).toEqual(['25 GP', '5 SP', '5 CP']);
+    const armor = { category: 'medium', baseAc: 15, dexBonus: true, maxDexBonus: 2, strMinimum: 0, stealthDisadvantage: true };
+    expect(armorClassText(armor)).toBe('AC 15 + DEX (en çok 2)');
+    expect(armorClassText({ ...armor, category: 'shield', baseAc: 2 })).toBe('AC +2');
+    expect(attunementText(true)).toBe('Gerekir');
+    expect(attunementText({ classes: ['druid', 'wizard'] })).toBe('Gerekir, yalnız: Druid, Wizard');
   });
 });
 

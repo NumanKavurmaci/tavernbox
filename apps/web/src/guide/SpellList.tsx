@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo } from 'react';
 import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { GuideSpell } from './api.ts';
+import { Pick, Toggle } from './Pick.tsx';
 import { guideHref } from './route.ts';
 import { SpellCard } from './SpellCard.tsx';
 import { filterSpells, readFilter, writeFilter, type SpellFilter } from './spells.ts';
@@ -55,26 +56,5 @@ export function SpellList({ spells, search, filter: show }: { spells: readonly G
         );
       })}
     </>
-  );
-}
-
-function Pick({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (value: string) => void }) {
-  return (
-    <select value={value} aria-label={label} onChange={(event) => onChange(event.target.value)}>
-      <option value="">{t('{label}: hepsi', { label })}</option>
-      {options.map(([id, name]) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" className="ghost small guide-toggle" aria-pressed={on} onClick={() => onChange(!on)}>
-      {label}
-    </button>
   );
 }
