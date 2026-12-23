@@ -9,7 +9,7 @@
 // and it continues where it stopped. A tag whose searches failed is tried again too.
 //
 // With --guide in front (node scripts/fetch-scenes.mjs --guide search cleric) it does the
-// same for the classes and subclasses of the guide, into src/guide/paintings/.
+// same for the classes, subclasses and species of the guide, into src/guide/paintings/.
 //
 // Only public-domain and CC0 files are considered. `picks.json` maps a scene tag
 // to a Commons file title: { "lighthouse": "File:Some painting.jpg" }.
@@ -26,7 +26,7 @@ const CANDIDATE_DIR = GUIDE ? '.scene-candidates-guide' : '.scene-candidates';
 const OUTPUT_DIR = GUIDE ? path.join('src', 'guide', 'paintings') : path.join('src', 'assets', 'scenes');
 const PREVIEW_WIDTH = 480;
 const FINAL_WIDTH = 1280;
-const PER_TAG = 10;
+const PER_TAG = GUIDE ? 8 : 10;
 /** Commons limits anonymous clients, so the script goes slowly and stops when it is told to. */
 const SEARCH_PAUSE_MS = 9000;
 const DOWNLOAD_PAUSE_MS = 3000;
@@ -75,13 +75,72 @@ const SCENES = {
   abyss: ['John Martin Bridge over Chaos', 'inferno Dante painting', 'chasm painting', 'Hölle Gemälde'],
 };
 
-/** The same for the guide, by class or subclass id. */
+/** The same for the guide, by class, subclass or species id. */
 const GUIDE_ENTRIES = {
+  barbarian: ['cat:Paintings of Vikings', 'Germanic warriors battle painting', 'Viking warrior painting', 'Barbaren Gemälde'],
+  'path-of-the-berserker': ['Viking raid painting', 'Walküre Wikinger Gemälde', 'ancient battle warriors painting'],
+  'path-of-the-wild-heart': ['eagle mountains painting', 'hunter wolves winter painting', 'cat:Paintings of bears'],
+  'path-of-the-zealot': ['Thor giants painting', 'Valkyries painting', 'Ragnarok painting'],
+  bard: ['cat:Paintings of lute players', 'minstrel painting', 'troubadour painting', 'The Bard painting'],
+  'college-of-glamour': ['Titania fairies painting', 'fairy dance painting', 'elves dancing painting'],
+  'college-of-lore': ['storyteller painting', 'concert musicians Baroque painting', 'poet reading painting'],
+  'college-of-valor': ['trumpeter horse painting', 'Ossian painting', 'military musicians painting'],
   cleric: ['cat:Paintings of bishops', 'bishop saint painting', 'Saint Ambrose Theodosius painting', 'priest blessing painting'],
   'life-domain': ['cat:Paintings of the Good Samaritan', 'Good Samaritan painting', 'healing the sick painting', 'Elizabeth of Hungary painting'],
-  'trickery-domain': ['cat:Paintings of masquerades', 'fortune teller painting', 'cardsharps painting', 'masquerade painting'],
   'light-domain': ['Aurora Apollo painting', 'cat:Paintings of Apollo', 'Helios chariot painting', 'angel light painting'],
+  'trickery-domain': ['cat:Paintings of masquerades', 'fortune teller painting', 'cardsharps painting', 'masquerade painting'],
   'war-domain': ['cat:Paintings of the Crusades', 'crusaders painting', 'knights battle painting', 'Saint George dragon painting'],
+  druid: ['cat:Paintings of druids', 'druids painting', 'druid oak mistletoe painting', 'Stonehenge painting'],
+  'circle-of-the-land': ['Stonehenge painting', 'old oak tree painting', 'dolmen painting'],
+  'circle-of-the-moon': ['moonlight forest painting', 'stag moonlight painting', 'cat:Paintings of wolves'],
+  'circle-of-the-sea': ['wave sea painting Aivazovsky', 'Neptune sea painting', 'stormy sea rocks painting'],
+  'circle-of-the-stars': ['starry night sky painting', 'comet night painting', 'astronomer stars painting'],
+  fighter: ['cat:Paintings of knights', 'knight armour painting', 'knights tournament painting', 'Ritter Gemälde'],
+  'battle-master': ['general commanding battle painting', 'siege painting commander', 'cat:Paintings of sieges'],
+  champion: ['cat:Paintings of gladiators', 'gladiators arena painting', 'jousting painting'],
+  'eldritch-knight': ['knight vision painting', 'knight enchanted painting', 'Lohengrin Parsifal painting'],
+  monk: ['cat:Paintings of monks', 'monk meditation painting', 'Buddhist monk painting', 'hermit monk mountain painting'],
+  'warrior-of-mercy': ['monks caring sick painting', 'plague hospital painting', 'monk healing painting'],
+  'warrior-of-shadow': ['night moonlight monk painting', 'ukiyo-e ninja', 'samurai night triptych'],
+  'warrior-of-the-elements': ['volcano waterfall painting', 'dragon storm Japanese painting', 'waterfall mountain painting Japanese'],
+  'warrior-of-the-open-hand': ['cat:Paintings of wrestling', 'wrestlers painting', 'sumo wrestlers triptych'],
+  paladin: ['Joan of Arc painting', 'knight prayer vigil painting', 'Saint George dragon painting', 'Sir Galahad painting'],
+  'oath-of-devotion': ['knight vow altar painting', 'accolade knighting painting', 'Holy Grail knights painting'],
+  'oath-of-the-ancients': ['knight forest painting', 'Saint Hubert stag painting', 'knight fairies painting'],
+  'oath-of-vengeance': ['Saint Michael devil painting', 'justice vengeance pursuing crime painting', 'horsemen apocalypse painting'],
+  ranger: ['cat:Paintings of hunters', 'Robin Hood painting', 'hunter forest painting', 'archer forest painting'],
+  'beast-master': ['hunter dogs forest painting', 'falconer painting', 'Diana hunting dogs painting'],
+  'gloom-stalker': ['hunter night forest painting', 'poacher moonlight painting', 'dark forest night painting'],
+  hunter: ['boar hunt painting', 'bear hunt painting', 'cat:Paintings of hunting'],
+  rogue: ['cat:Paintings of bandits', 'bandits painting', 'robbers cave painting', 'smugglers painting'],
+  'arcane-trickster': ['conjurer painting', 'conjuror trick painting', 'juggler magician painting'],
+  assassin: ['assassination painting', 'dagger night murder painting', 'conspirators painting'],
+  soulknife: ['duel night painting', 'duel masquerade painting', 'sleepwalker painting'],
+  thief: ['pickpocket painting', 'thief stealing painting', 'treasure cave robbers painting'],
+  sorcerer: ['sorceress painting', 'Circe painting', 'Medea painting', 'enchantress painting'],
+  'clockwork-sorcery': ['orrery painting', 'clockmaker painting', 'alchemist clock painting'],
+  'draconic-sorcery': ['cat:Paintings of dragons', 'dragon painting', 'Perseus Andromeda dragon painting'],
+  'shadow-sorcery': ['ghost night painting', 'witches night painting', 'nightmare painting Fuseli'],
+  'wild-magic-sorcery': ['witches sabbath painting', 'magic circle painting', 'chaos creation painting'],
+  warlock: ['Faust Mephistopheles painting', 'Faust study painting', 'witches sabbath painting', 'pact with the devil painting'],
+  'archfey-patron': ['Oberon Titania painting', 'cat:Paintings of fairies', 'Erlkönig Gemälde'],
+  'celestial-patron': ['angel appearing painting', 'cat:Paintings of angels', 'heaven angels light painting'],
+  'fiend-patron': ['Pandemonium painting', 'temptation Saint Anthony painting', 'Dante Virgil hell painting'],
+  'great-old-one-patron': ['sea monster painting', 'kraken giant octopus', 'leviathan painting', 'abyss chaos painting'],
+  wizard: ['cat:Paintings of alchemists', 'alchemist painting', 'Merlin painting', 'astrologer painting'],
+  abjurer: ['magic circle painting', 'alchemist laboratory painting', 'scholar study candle painting'],
+  diviner: ['crystal ball painting', 'astrologer painting', 'oracle painting', 'fortune teller painting'],
+  evoker: ['volcano eruption night painting', 'lightning storm painting', 'Moses fire painting'],
+  illusionist: ['magic lantern painting', 'phantasmagoria', 'dream vision painting'],
+  dragonborn: ['dragon painting', 'Chinese dragon scroll painting', 'dragon clouds painting'],
+  dwarf: ['Zwerge Gemälde', 'Nibelungen Alberich painting', 'gnomes dwarfs painting', 'mine forge workers painting'],
+  elf: ['Elfen Gemälde', 'elves painting', 'elf king painting', 'fairies forest painting'],
+  gnome: ['Gnomen Gemälde', 'Heinrich Schlitt', 'gnome painting forest', 'Kobold Gemälde'],
+  goliath: ['giant painting', 'Polyphemus painting', 'The Colossus painting', 'Riesen Gemälde'],
+  halfling: ['peasant feast painting', 'village kitchen painting', 'harvest meal painting', 'farmhouse interior family painting'],
+  human: ['travellers road painting', 'medieval market town painting', 'pilgrims painting', 'caravan travellers painting'],
+  orc: ['Orco Ariosto painting', 'ogre painting', 'troll painting Kittelsen', 'savage warriors battle painting'],
+  tiefling: ['Mephistopheles painting', 'fallen angel painting', 'Lucifer painting', 'devil painting'],
 };
 
 const QUERIES = GUIDE ? GUIDE_ENTRIES : SCENES;

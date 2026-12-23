@@ -1,6 +1,6 @@
 import { t, tx } from '../i18n.ts';
 import type { GuideData } from './api.ts';
-import { iconCredits } from './art.ts';
+import { GAME_ARTISTS, iconCredits } from './art.ts';
 import { PAINTED, painting } from './paintings.ts';
 import { guideHref } from './route.ts';
 
@@ -10,15 +10,17 @@ const out = (href: string, text: string) => (
   </a>
 );
 
-export function Credits({ spells }: GuideData) {
-  const names = new Map(spells.map(({ index, name }) => [index, name]));
+export function Credits({ spells, items, monsters }: GuideData) {
+  const names = Object.fromEntries(
+    Object.entries({ spells, items, monsters }).map(([section, entries]) => [section, new Map(entries.map(({ index, name }) => [index, name]))]),
+  );
   return (
     <article className="guide-entry">
       <h1>{t('Görsellerin kaynakları')}</h1>
       {PAINTED.length > 0 && (
         <section>
           <h2>{t('Tablolar')}</h2>
-          <p>{t('Class ve subclass sayfalarındaki tablolar kamu malıdır, Wikimedia Commons’tan alındı.')}</p>
+          <p>{t('Class, subclass ve species sayfalarındaki tablolar kamu malıdır, Wikimedia Commons’tan alındı.')}</p>
           <ul className="guide-credits">
             {PAINTED.map((id) => {
               const picture = painting(id);
@@ -40,13 +42,14 @@ export function Credits({ spells }: GuideData) {
           licence: out('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'),
         })}
       </p>
-      {iconCredits('spells').map(({ artist, folder, icons }) => (
+      <p>{t('Oyunun ekranlarında da kullanılan ikonları çizenler: {names}.', { names: GAME_ARTISTS.join(', ') })}</p>
+      {iconCredits().map(({ artist, folder, icons }) => (
         <section key={folder}>
           <h3>{artist}</h3>
           <ul className="guide-credits">
-            {icons.map(({ icon, index }) => (
-              <li key={index}>
-                {out(`https://github.com/game-icons/icons/blob/master/${folder}/${icon}.svg`, icon)} <a href={guideHref(['spells', index])}>{names.get(index)}</a>
+            {icons.map(({ icon, section, index }) => (
+              <li key={icon}>
+                {out(`https://github.com/game-icons/icons/blob/master/${folder}/${icon}.svg`, icon)} <a href={guideHref([section, index])}>{names[section]?.get(index)}</a>
               </li>
             ))}
           </ul>

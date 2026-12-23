@@ -1,7 +1,13 @@
+import equipment from '@dnd/srd-data/tr/equipment.json';
+import magicItems from '@dnd/srd-data/tr/magic-items.json';
+import monsters from '@dnd/srd-data/tr/monsters.json';
 import texts from '@dnd/srd-data/tr/spells.json';
 import { describe, expect, it } from 'vitest';
 import type { GuideItem, GuideSpell } from './api.ts';
-import { iconCredits, iconPath } from './art.ts';
+import battleIcons from '../battle/monsterIcons.ts?raw';
+import gameIcons from '../iconPaths.ts?raw';
+import { itemIcon } from '../itemIcons.ts';
+import { GAME_ARTISTS, iconCredits, iconPath } from './art.ts';
 import { filterItems, readItemFilter, writeItemFilter } from './items.ts';
 import { featureKey } from './Features.tsx';
 import { painting, PAINTED } from './paintings.ts';
@@ -40,12 +46,23 @@ describe('pictures', () => {
     expect([tr, en].flatMap((shots) => marked.map((name) => shots[name]?.marks?.length))).toEqual(Array(8).fill(5));
   });
 
-  it('names the artist of every icon', () => {
-    const credits = iconCredits('spells');
-    expect(credits.filter(({ artist, folder }) => artist === folder)).toEqual([]);
-    expect(credits.flatMap(({ icons }) => icons.map(({ index }) => index)).sort()).toEqual(Object.keys(texts).sort());
+  it('has a fitting one for every item and creature', () => {
+    // A sack stands for whatever has no picture.
+    const items = Object.keys({ ...equipment, ...magicItems });
+    expect(items.filter((index) => !iconPath('items', index) && itemIcon(index) === 'swap-bag')).toEqual([]);
+    expect(Object.keys(monsters).filter((index) => !iconPath('monsters', index))).toEqual([]);
   });
-});
+
+  it('names the artist of every icon', () => {
+    const credits = iconCredits();
+    expect(credits.filter(({ artist, folder }) => artist === folder)).toEqual([]);
+    expect(new Set(credits.flatMap(({ icons }) => icons.map(({ section }) => section)))).toEqual(new Set(['spells', 'items', 'monsters']));
+    // The guide borrows some of the game's own icons; whoever drew one of those is named as well.
+    const known = new Set(GAME_ARTISTS.map((name) => name.toLowerCase()));
+    const drawn = [...`${gameIcons}${battleIcons}`.matchAll(/\/\*\* [a-z0-9-]+, by ([^*]+?) \*\//g)].map((match) => match[1] ?? '');
+    expect(drawn.length).toBeGreaterThan(100);
+    expect([...new Set(drawn)].filter((name) => !known.has(name.toLowerCase()))).toEqual([]);
+  });});
 
 describe('addresses', () => {
   it('tells the guide from the game', () => {

@@ -1,8 +1,9 @@
-import { monsterIcon } from '../battle/monsterIcons.ts';
 import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { GuideMonster } from './api.ts';
+import { monsterPicture } from './art.ts';
 import { Entries, Entry } from './Entries.tsx';
+import { EntryIcon } from './EntryIcon.tsx';
 import { Pick } from './Pick.tsx';
 import { guideHref } from './route.ts';
 import { nameHas } from './spells.ts';
@@ -41,9 +42,7 @@ export function MonsterList({ monsters, search, filter, open }: { monsters: read
             open={open}
             art={
               <span className="guide-emblem">
-                <svg className="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-                  <path d={monsterIcon(monster.index)} fill="currentColor" />
-                </svg>
+                <EntryIcon path={monsterPicture(monster.index)} />
               </span>
             }
             name={monster.name}

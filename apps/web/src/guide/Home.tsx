@@ -7,6 +7,7 @@ import { originIcon } from '../originIcons.ts';
 import { sceneImage } from '../scenes.ts';
 import { subclassIcon } from '../subclassIcons.ts';
 import type { GuideData } from './api.ts';
+import { monsterPicture } from './art.ts';
 import { EmblemCard } from './EmblemCard.tsx';
 import { ItemCard } from './ItemList.tsx';
 import { guideHref } from './route.ts';
@@ -30,7 +31,16 @@ const SAMPLES: Readonly<Record<string, readonly IconName[]>> = {
 };
 
 /** What a search finds besides spells and items, which have cards of their own. */
-const others = ({ classes, species, backgrounds, feats, monsters }: GuideData) => [
+interface Other {
+  id: string;
+  name: string;
+  icon: IconName;
+  drawing?: string;
+  path: string[];
+  kind: string;
+}
+
+const others = ({ classes, species, backgrounds, feats, monsters }: GuideData): Other[] => [
   ...classes.flatMap(({ id, name, subclasses }) => [
     { id, name, icon: classIcon(name), path: ['classes', id], kind: 'Class' },
     ...subclasses.map((subclass) => ({ id: subclass.id, name: subclass.name, icon: subclassIcon(subclass.id), path: ['classes', id, subclass.id], kind: `${name} subclass` })),
@@ -38,7 +48,7 @@ const others = ({ classes, species, backgrounds, feats, monsters }: GuideData) =
   ...species.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['species', id], kind: 'Species' })),
   ...backgrounds.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['backgrounds', id], kind: 'Background' })),
   ...feats.map(({ index, name }) => ({ id: index, name, icon: featureIcon(index), path: ['feats', index], kind: 'Feat' })),
-  ...monsters.map(({ index, name }) => ({ id: index, name, icon: 'raise-skeleton' as const, path: ['monsters', index], kind: 'Monster' })),
+  ...monsters.map(({ index, name }) => ({ id: index, name, icon: 'raise-skeleton' as const, drawing: monsterPicture(index), path: ['monsters', index], kind: 'Monster' })),
 ];
 
 export function Home(data: GuideData) {
@@ -89,8 +99,8 @@ function Results({ data, typed }: { data: GuideData; typed: string }) {
     <section aria-live="polite">
       <h2>{count > 0 ? t('{n} sonuç', { n: count }) : t('“{typed}” bulunamadı', { typed })}</h2>
       <div className="guide-cards">
-        {rest.slice(0, SHOWN).map(({ path, name, icon, kind, id }) => (
-          <EmblemCard key={path.join('/')} href={guideHref(path)} painted={id} icon={icon} name={name} text={kind} />
+        {rest.slice(0, SHOWN).map(({ path, name, icon, drawing, kind, id }) => (
+          <EmblemCard key={path.join('/')} href={guideHref(path)} painted={id} icon={icon} drawing={drawing} name={name} text={kind} />
         ))}
         {spells.slice(0, SHOWN).map((spell) => (
           <SpellCard key={`spell ${spell.index}`} spell={spell} />
