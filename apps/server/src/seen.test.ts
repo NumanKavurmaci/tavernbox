@@ -1,4 +1,5 @@
 import { seededRng } from '@dnd/rules-engine';
+import { OWN_EYES_ONLY } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
@@ -43,7 +44,9 @@ describe('what the others at the table are shown of a character', () => {
     expect(others).not.toHaveProperty('portent');
     // Hit Points, the sheet with what the class gives at most, and the pack are for everyone.
     expect(others).toMatchObject({ hp: expect.any(Number), hpMax: expect.any(Number), sheet: { spellcasting: { slotsMax: expect.any(Array) } }, inventory: expect.any(Array) });
-    expect(Object.keys(others).sort()).toEqual(Object.keys(seen(seats.bora, maren)).filter((key) => !['slots', 'resources', 'portent'].includes(key)).sort());
+    expect(Object.keys(others).sort()).toEqual(Object.keys(seen(seats.bora, maren)).filter((key) => !(OWN_EYES_ONLY as readonly string[]).includes(key)).sort());
+    expect(others).not.toHaveProperty('casts');
+    expect(seen(seats.bora, maren)).toHaveProperty('casts');
     // And the other way round.
     expect(seen(seats.ada, lira)).toHaveProperty('resources');
     expect(seen(seats.bora, lira)).not.toHaveProperty('resources');

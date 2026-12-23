@@ -41,8 +41,8 @@ export interface Finds {
 
 export const NO_FINDS: Finds = { next: 1, rolls: 0, searched: [], waiting: [] };
 
-/** Find rolls a party gets between two rests. */
-export const FIND_LIMIT = 3;
+/** Find rolls a party gets between two rests, by how the table set its finds. */
+export const FIND_LIMITS = { few: 1, normal: 3, many: 6 } as const;
 /** The dearest SRD equipment a find can be. */
 export const FIND_GEAR_GP = 25;
 /** What the die for the worth of a find is: an ordinary thing, and a Common curiosity. */

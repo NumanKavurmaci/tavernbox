@@ -1,12 +1,18 @@
 import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
-import { ClientMessageSchema, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
+import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
 import { runGmTurn, type GmTurnResult } from './gm/gm.ts';
 import { PHRASES, type Phrases } from './phrases.ts';
 
 const HISTORY_ON_JOIN = 100;
+/** How long a player whose connection dropped keeps the place and the character. */
+const HOLD_SEAT_MS = 5 * 60_000;
+/** How often every connection is asked whether it is still there. */
+const HEARTBEAT_MS = 30_000;
+/** How long a connection has to answer that question before it is taken for dead. */
+const ANSWER_WITHIN_MS = 5_000;
 
 interface Logger {
   info(details: object, message: string): void;
@@ -17,6 +23,13 @@ interface Player {
   user: User;
   /** The character this connection speaks for. */
   characterId: string | null;
+  /** When the connection was asked whether it is still there, while it has not answered. */
+  asked?: number;
+}
+
+/** The place of a player whose connection dropped, kept until they are back or the time is up. */
+interface HeldSeat extends Player {
+  timer: ReturnType<typeof setTimeout>;
 }
 
 /** The party a table belongs to. */
@@ -29,6 +42,9 @@ export interface PartyInfo {
 /** The browsers connected to one party's table, and the one GM turn that may run there at a time. */
 export class Hub {
   private readonly sockets = new Map<WebSocket, Player>();
+  /** By user id: the places of those whose connection dropped. They count as at the table. */
+  private readonly held = new Map<string, HeldSeat>();
+  private heartbeat: ReturnType<typeof setInterval> | undefined;
   private gmBusy = false;
   private gmTurns = 0;
   /** Something happened while the GM was busy that it should narrate next. */
@@ -44,8 +60,9 @@ export class Hub {
     private party: PartyInfo,
     private readonly logger: Logger,
     private readonly gmTurn: typeof runGmTurn = runGmTurn,
-    /** How long a player has to roll before the game rolls for them. */
-    private readonly rollTimeoutMs = 120_000,
+    /** How long a player has to roll before the game rolls for them, where a test sets it: the table's settings say it otherwise. */
+    private readonly rollTimeoutMs?: number,
+    private readonly holdSeatMs = HOLD_SEAT_MS,
   ) {
     this.say = PHRASES[game.language];
     game.log.subscribe((event) => this.broadcast({ type: 'event', event }));
@@ -55,6 +72,7 @@ export class Hub {
       if (change === 'suggestions') this.broadcast({ type: 'suggestions', actions: this.game.suggestions });
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView() });
       if (change === 'roll') this.announceRoll();
+      if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
     });
     // A roll waits for a player only while someone who may make it is at the table.
     game.attended = (characterId) => this.isOnline(game.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
@@ -64,9 +82,12 @@ export class Hub {
   private announceRoll(): void {
     clearTimeout(this.rollTimer);
     const request = this.game.rollRequest();
-    this.rollDeadline = request ? Date.now() + this.rollTimeoutMs : undefined;
-    if (request) {
-      this.rollTimer = setTimeout(() => this.settleRoll(), this.rollTimeoutMs);
+    // A table that set no time waits for as long as the roll's player is at it.
+    const seconds = this.game.settingsView().current.rollTimeoutSeconds;
+    const wait = this.rollTimeoutMs ?? (seconds === null ? null : seconds * 1000);
+    this.rollDeadline = request && wait !== null ? Date.now() + wait : undefined;
+    if (request && wait !== null) {
+      this.rollTimer = setTimeout(() => this.settleRoll(), wait);
       this.rollTimer.unref();
     }
     this.broadcast({ type: 'roll_request', request, ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}) });
@@ -86,10 +107,16 @@ export class Hub {
     if (report?.over) this.requestGm();
   }
 
+  /** Everyone at the table: each connection, and each place kept for a connection that dropped. */
+  private *seats(): Iterable<Player> {
+    yield* this.sockets.values();
+    yield* this.held.values();
+  }
+
   /** Character id to the name of the player who speaks for it. */
   private claims(): Record<string, string> {
     const claims: Record<string, string> = {};
-    for (const player of this.sockets.values()) {
+    for (const player of this.seats()) {
       if (player.characterId) claims[player.characterId] = player.user.username;
     }
     return claims;
@@ -106,13 +133,19 @@ export class Hub {
     );
   }
 
-  private isOnline(userId: string): boolean {
+  private connected(userId: string): boolean {
     return [...this.sockets.values()].some((player) => player.user.id === userId);
+  }
+
+  /** At the table: connected, or with a place kept after the connection dropped. */
+  private isOnline(userId: string): boolean {
+    return this.held.has(userId) || this.connected(userId);
   }
 
   private tableView(): TableView {
     const { id, name, members } = this.party;
-    return { id, name, members: members.map((member) => ({ username: member.username, online: this.isOnline(member.id) })) };
+    const seen = (member: User) => ({ username: member.username, online: this.isOnline(member.id), ...(this.held.has(member.id) ? { away: true as const } : {}) });
+    return { id, name, founder: members[0]?.username ?? '', members: members.map(seen) };
   }
 
   /** Someone joined the party. */
@@ -124,7 +157,7 @@ export class Hub {
   private broadcastParty(): void {
     // A removed character frees whoever had picked it.
     const known = new Set(this.game.party.map((character) => character.id));
-    for (const player of this.sockets.values()) {
+    for (const player of this.seats()) {
       if (player.characterId && !known.has(player.characterId)) player.characterId = null;
     }
     const claims = this.claims();
@@ -152,22 +185,44 @@ export class Hub {
 
   /** Whether another user speaks for the character. The same user in a second tab does not count. */
   private claimedByOther(user: User, characterId: string): boolean {
-    return [...this.sockets.values()].some((player) => player.user.id !== user.id && player.characterId === characterId);
+    return [...this.seats()].some((player) => player.user.id !== user.id && player.characterId === characterId);
   }
 
   /** Seats a signed-in member of the party. */
   connect(socket: WebSocket, user: User, characterId?: string): void {
     if (socket.readyState !== socket.OPEN) return;
     const player: Player = { user, characterId: null };
-    const arrived = !this.isOnline(user.id);
+    // Back after a dropped connection: the place was kept, with the character played from it.
+    const kept = this.held.get(user.id);
+    if (kept) {
+      clearTimeout(kept.timer);
+      this.held.delete(user.id);
+    }
+    const arrived = kept !== undefined || !this.isOnline(user.id);
+    // A connection of theirs that died without saying so would sit beside the new one: it is asked, and goes if it does not answer.
+    for (const [other, earlier] of this.sockets) {
+      if (earlier.user.id === user.id) this.ask(other, earlier, true);
+    }
     this.sockets.set(socket, player);
-    this.welcome(socket, player, characterId, arrived);
-    socket.on('close', () => {
+    this.heartbeat ??= setInterval(() => this.askAll(), HEARTBEAT_MS).unref();
+    this.welcome(socket, player, characterId ?? kept?.characterId ?? undefined, arrived);
+    socket.on('pong', () => delete player.asked);
+    socket.on('close', (code?: number, reason?: Buffer) => {
       this.sockets.delete(socket);
-      const owed = this.game.rollRequest();
-      if (owed && !this.game.attended(owed.characterId)) this.settleRoll();
-      if (player.characterId) this.broadcastParty();
-      if (!this.isOnline(user.id)) this.broadcast({ type: 'table', table: this.tableView() });
+      if (this.sockets.size === 0) {
+        clearInterval(this.heartbeat);
+        this.heartbeat = undefined;
+      }
+      // Only who says they leave is gone at once. A phone that slept or a network that failed keeps the place.
+      const left = code === 1000 && String(reason ?? '') === LEFT_TABLE;
+      if (left || this.holdSeatMs <= 0 || this.connected(user.id)) return this.vacated(player);
+      const timer = setTimeout(() => {
+        this.held.delete(user.id);
+        this.vacated(player);
+      }, this.holdSeatMs);
+      timer.unref();
+      this.held.set(user.id, { user, characterId: player.characterId, timer });
+      this.broadcast({ type: 'table', table: this.tableView() });
     });
     socket.on('message', (data) => {
       let parsed;
@@ -185,10 +240,33 @@ export class Hub {
     });
   }
 
+  /** A player is gone from the table: nothing waits for them any more, and others may play what was theirs. */
+  private vacated(player: Player): void {
+    const owed = this.game.rollRequest();
+    if (owed && !this.game.attended(owed.characterId)) this.settleRoll();
+    if (player.characterId) this.broadcastParty();
+    if (!this.isOnline(player.user.id)) this.broadcast({ type: 'table', table: this.tableView() });
+  }
+
+  /** Asks a connection whether it is still there. One that was asked long enough ago and did not answer is closed; `wait` looks again by itself. */
+  private ask(socket: WebSocket, player: Player, wait = false): void {
+    if (socket.readyState !== socket.OPEN) return;
+    if (player.asked !== undefined && Date.now() - player.asked >= ANSWER_WITHIN_MS) return socket.terminate();
+    if (player.asked === undefined) {
+      player.asked = Date.now();
+      socket.ping();
+    }
+    if (wait) setTimeout(() => this.sockets.has(socket) && player.asked !== undefined && socket.terminate(), ANSWER_WITHIN_MS).unref();
+  }
+
+  private askAll(): void {
+    for (const [socket, player] of this.sockets) this.ask(socket, player);
+  }
+
   private welcome(socket: WebSocket, player: Player, characterId: string | undefined, arrived: boolean): void {
     const { user } = player;
     // Whoever stood in for this player's characters gives them back.
-    for (const other of this.sockets.values()) {
+    for (const other of this.seats()) {
       if (other.user.id !== user.id && other.characterId && this.game.ownerOf(other.characterId) === user.id) other.characterId = null;
     }
     // The player goes on with the character this browser played last, or else with one of their own.
@@ -210,6 +288,7 @@ export class Hub {
       suggestions: this.game.suggestions,
       scenario: this.game.scenarioView(),
       language: this.game.language,
+      settings: this.game.settingsView(),
       roll: this.game.rollRequest(),
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
     });
@@ -221,6 +300,8 @@ export class Hub {
     switch (message.type) {
       case 'hello':
         return this.fail(socket, 'bad-message', this.say.alreadySeated);
+      case 'ping':
+        return this.send(socket, { type: 'pong' });
       case 'claim':
         if (message.characterId === null) player.characterId = null;
         else this.claim(player, message.characterId);
@@ -228,29 +309,38 @@ export class Hub {
       case 'roll':
         this.game.rollDice(player.user.username, message.expression, message.reason);
         return;
-      case 'action':
+      case 'action': {
         if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
-        this.game.log.append({
-          type: 'player_action',
-          actor: player.user.username,
-          ...(player.characterId ? { characterId: player.characterId } : {}),
-          text: message.text,
-        });
+        const say = (): void => {
+          this.game.log.append({
+            type: 'player_action',
+            actor: player.user.username,
+            ...(player.characterId ? { characterId: player.characterId } : {}),
+            text: message.text,
+          });
+        };
+        // A spell the words speak of is cast first: what the rules refuse is not said either.
+        if (!message.cast) say();
+        else if (!player.characterId) throw new OwnershipError(this.say.pickCharacter);
+        else this.game.command({ type: 'cast', actorId: player.characterId, ...message.cast } as CombatCommand, say);
         this.game.setSuggestions([]);
         void this.runGm();
         return;
+      }
       case 'command': {
         if (!this.mayPlay(player.user, message.command.actorId)) throw new OwnershipError();
         const report = this.game.command(message.command as CombatCommand);
-        // The fight just ended: the GM tells how, without waiting to be asked.
-        if (report.over) this.requestGm();
+        // The fight just ended, or a spell was cast that only the story can answer: the GM tells, without waiting to be asked.
+        if (report.over || report.story) this.requestGm();
         return;
       }
       case 'answer_roll':
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
         return this.afterRoll(this.game.answerRoll(message.characterId, message.accept));
       case 'create_character': {
-        const character = this.game.createCharacter(message.build, player.user.id);
+        // A new character is made the way the table allows.
+        this.game.checkAbilityMethod(message.build);
+        const character = this.game.createCharacter(message.build, player.user.id, message.replaces);
         if (!player.characterId) {
           player.characterId = character.id;
           this.broadcastParty();
@@ -280,12 +370,17 @@ export class Hub {
         return;
       case 'equip': {
         this.own(player, message.characterId);
-        const { armor, shield } = message;
+        const { armor, shield, item, on } = message;
         return this.game.equip(message.characterId, {
           ...(armor !== undefined ? { armor } : {}),
           ...(shield !== undefined ? { shield } : {}),
+          ...(item !== undefined ? { item } : {}),
+          ...(on !== undefined ? { on } : {}),
         });
       }
+      case 'attune':
+        this.own(player, message.characterId);
+        return this.game.attune(message.characterId, message.item, message.on);
       case 'start_scenario':
         if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         this.game.startScenario(message.id);

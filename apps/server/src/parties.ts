@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { CLASSES, cryptoRng, type Character, type Rng } from '@dnd/rules-engine';
-import type { AccountHome, HeroSummary, Invite, TableDoor, User } from '@dnd/shared';
+import { tableSettings, type AccountHome, type HeroSummary, type Invite, type TableDoor, type TableSettings, type TableSettingsView, type User } from '@dnd/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { AccountError, FailureLimit } from './accounts.ts';
 import type { Database } from './db.ts';
 import { EventLog } from './event-log.ts';
-import { Game } from './game.ts';
+import { Game, PENDING_SETTINGS_KEY, SETTINGS_KEY } from './game.ts';
 import type { runGmTurn } from './gm/gm.ts';
 import { Hub } from './hub.ts';
 import { freeSlug, newSignupCode, signupCodeKey, slugOf } from './invites.ts';
@@ -133,7 +133,7 @@ export class Parties {
 
   /* ------------------------------ membership ------------------------------ */
 
-  async create(user: User, name: string): Promise<{ partyId: string; slug: string }> {
+  async create(user: User, name: string, settings?: TableSettings): Promise<{ partyId: string; slug: string }> {
     const partyId = randomUUID();
     const now = new Date().toISOString();
     const wanted = slugOf(name);
@@ -142,6 +142,8 @@ export class Parties {
     await this.db.batch([
       { sql: 'INSERT INTO parties (id, name, slug, signup_code, created_at) VALUES (?, ?, ?, ?, ?)', params: [partyId, name, slug, newSignupCode(), now] },
       { sql: 'INSERT INTO party_members (party_id, user_id, joined_at) VALUES (?, ?, ?)', params: [partyId, user.id, now] },
+      // How the table plays is part of its saved game: a table founded without settings plays by the defaults.
+      ...(settings ? [{ sql: 'INSERT INTO party_state (party_id, key, value) VALUES (?, ?, ?)', params: [partyId, SETTINGS_KEY, JSON.stringify(settings)] }] : []),
     ]);
     return { partyId, slug };
   }
@@ -178,6 +180,13 @@ export class Parties {
     await this.db.query('UPDATE parties SET slug = ?, signup_code = ? WHERE id = ?', [slug, signupCode, partyId]);
   }
 
+  /** Changes how a table plays. Only the player who founded the party may; a fight going on is played out under the settings it began with. */
+  async setSettings(user: User, partyId: string, settings: TableSettings): Promise<TableSettingsView> {
+    const { members } = await this.info(partyId);
+    if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Masa ayarlarını yalnızca partiyi kuran değiştirebilir.', 403);
+    return (await this.tableFor(user, partyId)).game.changeSettings(settings);
+  }
+
   /** Refuses when no one else fits at the table. */
   async checkSeat(partyId: string): Promise<void> {
     if ((await this.info(partyId)).members.length >= MAX_MEMBERS) throw this.full();
@@ -207,10 +216,10 @@ export class Parties {
 
   /* ------------------------------ characters ------------------------------ */
 
-  /** Brings a character the user keeps outside any party into one. */
-  async bringCharacter(user: User, partyId: string, characterId: string): Promise<void> {
+  /** Brings a character the user keeps outside any party into one; with `replaces`, into the place of the user's dead character there. */
+  async bringCharacter(user: User, partyId: string, characterId: string, replaces?: string): Promise<void> {
     const { game } = await this.tableFor(user, partyId);
-    game.checkRoom();
+    game.checkRoom(user.id, replaces);
     await this.settle();
     // Taking the row and checking that it is free are one statement: two parties cannot both get the character.
     const [row] = await this.db.query<{ data: string }>(
@@ -219,7 +228,7 @@ export class Parties {
     );
     if (!row) throw new AccountError('no-character', 'Bu karakter başka bir partide ya da artık yok.', 409);
     try {
-      game.addCharacter({ uid: characterId, ownerId: user.id, character: JSON.parse(row.data) as Character });
+      game.addCharacter({ uid: characterId, ownerId: user.id, character: JSON.parse(row.data) as Character }, replaces);
     } catch (error) {
       await this.db.query('UPDATE characters SET party_id = NULL WHERE id = ?', [characterId]);
       throw error;
@@ -239,7 +248,7 @@ export class Parties {
     await this.settle();
     // The user's parties, and with `mine` every row of a table that belongs to one of them.
     const mine = 'IN (SELECT party_id FROM party_members WHERE user_id = ?)';
-    const [parties, members, characters, narrations, fights, adventures, openTables] = await Promise.all([
+    const [parties, members, characters, narrations, fights, adventures, openTables, settings] = await Promise.all([
       this.db.query<{ id: string; name: string; slug: string; signup_code: string; created_at: string; last_at: string | null }>(
         `SELECT id, name, slug, signup_code, created_at, (SELECT MAX(at) FROM party_events WHERE party_id = parties.id) AS last_at FROM parties WHERE id ${mine}`,
         [user.id],
@@ -268,7 +277,16 @@ export class Parties {
             [user.id, MAX_MEMBERS],
           )
         : [],
+      this.db.query<{ party_id: string; key: string; value: string }>(
+        `SELECT party_id, key, value FROM party_state WHERE key IN (?, ?) AND party_id ${mine}`,
+        [SETTINGS_KEY, PENDING_SETTINGS_KEY, user.id],
+      ),
     ]);
+    // A table from before the settings existed has none saved and plays by the defaults.
+    const saved = (partyId: string, key: string): unknown => {
+      const row = settings.find((entry) => entry.party_id === partyId && entry.key === key);
+      return row ? JSON.parse(row.value) : undefined;
+    };
     const partyName = new Map(parties.map((party) => [party.id, party.name]));
     const membersOf = groupBy(members, (row) => row.party_id);
     const charactersOf = groupBy(characters, (row) => row.party_id);
@@ -287,6 +305,10 @@ export class Parties {
             slug: party.slug,
             signupCode: party.signup_code,
             isFounder: membersOf.get(party.id)?.[0]?.user_id === user.id,
+            settings: {
+              current: tableSettings(saved(party.id, SETTINGS_KEY)),
+              pending: saved(party.id, PENDING_SETTINGS_KEY) === undefined ? null : tableSettings(saved(party.id, PENDING_SETTINGS_KEY)),
+            },
             members: (membersOf.get(party.id) ?? []).map((row) => row.username),
             characters: (charactersOf.get(party.id) ?? []).map((row) => summary(row.data)),
             adventure: adventures.find((row) => row.party_id === party.id && row.ended_at === null)?.title ?? null,

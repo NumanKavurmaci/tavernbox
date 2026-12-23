@@ -3,7 +3,9 @@ import {
   RollExchange,
   RuleError,
   applyCombatant,
+  PLAYER_ROLLS,
   applyCommand,
+  bleedOut,
   autoTurn,
   MAX_LEVEL,
   XP_FOR_LEVEL,
@@ -18,10 +20,9 @@ import {
   characterView,
   createCharacter,
   currentId,
-  deriveSheet,
+  sheetOf,
   endEncounter,
   equip,
-  freeEncounter,
   hitPointMaximum,
   cannotAct,
   hurt,
@@ -30,6 +31,7 @@ import {
   levelUp,
   longRest,
   mend,
+  raiseDead,
   monsterCombatant,
   relieve,
   title,
@@ -41,6 +43,8 @@ import {
   themeOfScene,
   suggestSlotRecovery,
   addItems,
+  asCarried,
+  attune,
   type Ability,
   type Character,
   type InventoryItem,
@@ -60,6 +64,7 @@ import {
   type RestChoice,
   type Rng,
   type RollMode,
+  type PlayerRoll,
   type RollRequest,
   type SaveConsequence,
   type SheetCheckResult,
@@ -68,10 +73,16 @@ import {
   type Skill,
   type TableRules,
   itemIndex,
+  itemKey,
+  itemTitle,
   itemUse,
-  withItemTakers,
+  passUses,
+  settleGear,
+  wear,
+  partyAtRest,
+  withUsesOutside,
 } from '@dnd/rules-engine';
-import type { AbilityCheckEvent, CharacterEvent, CombatView, DiceRollEvent, RollRequestView, SavingThrowEvent, ScenarioView } from '@dnd/shared';
+import { tableSettings, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type RollRequestView, type SavingThrowEvent, type ScenarioView, type TableSettings, type TableSettingsView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -82,8 +93,7 @@ import {
   partyRollAdvice,
   recordEntry,
   renderChronicle,
-  renderGmBrief,
-  renderWorldPrimer,
+  renderGmNotes,
   resolveEncounter,
   type ChronicleEntry,
   type EncounterBudget,
@@ -95,7 +105,7 @@ import { allMonsters, findEquipment, findMonster, findSrd, loadSrd, srdContent }
 import { combatView } from './combat-view.ts';
 import { describeCombatEvents, seenEvents } from './describe.ts';
 import type { EventLog } from './event-log.ts';
-import { FIND_GEAR_GP, FIND_LIMIT, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
+import { FIND_GEAR_GP, FIND_LIMITS, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
 import { PHRASES, installLanguage, type Language, type Phrases } from './phrases.ts';
 import type { SavedCharacter } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
@@ -112,7 +122,7 @@ export class GameError extends Error {
   }
 }
 
-export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll';
+export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings';
 
 interface CheckInput {
   characterId: string;
@@ -176,6 +186,8 @@ export interface CombatReport {
   lines: string[];
   /** Set when the fight ended. */
   over?: { winner: Side | 'none'; xp: number };
+  /** Outside a fight: a spell was cast that the rules engine applies nothing for, and the GM tells what comes of it. */
+  story?: true;
 }
 
 /** Engine work that stopped for a player, and how it goes on. */
@@ -192,13 +204,26 @@ const MAX_MONSTERS = 12;
 const MAX_PARTY = 4;
 const ENCOUNTER_KEY = 'encounter';
 const SUGGESTIONS_KEY = 'suggestions';
+/** Where a party's saved state keeps how its table plays. */
+export const SETTINGS_KEY = 'settings';
+/** Settings changed during a fight: they count once it is over. */
+export const PENDING_SETTINGS_KEY = 'settings-pending';
+/** `tableSettings` lays the fields out in one order, so the text of two settings tells whether they are the same. */
+const sameSettings = (a: TableSettings, b: TableSettings): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** The d20s the players roll themselves, by what the table chose. */
+const ROLLS_PLAYED: Readonly<Record<TableSettings['playerRolls'], readonly PlayerRoll[]>> = { all: PLAYER_ROLLS, 'saves-and-checks': ['save', 'check'], none: [] };
 const SEEDED_KEY = 'seeded';
 const SCENARIO_KEY = 'scenario';
 const FINDS_KEY = 'finds';
 const FOUGHT_KEY = 'fought';
+/** The scenario encounters the party won, and the one being fought right now. */
+const WON_KEY = 'won';
+const FIGHTING_KEY = 'fighting';
 
 /** Whether the rule data, or the engine's own list of usable items, knows this index. */
 const knownItem = (index: string): boolean => findEquipment(index) !== undefined || findSrd('magic-items', index) !== undefined || itemUse(index) !== undefined;
+/** The kinds of a magic item that is no item itself but a family of them ("Ring of Resistance" for one ring to each damage type). */
+const kindsOf = (index: string): string[] => (findEquipment(index) ? [] : ((findSrd('magic-items', index)?.variants as Array<{ index: string }> | undefined) ?? [])).map((kind) => kind.index);
 
 /** The build choices a rest opens again, by the feature the player knows them as. */
 const REST_CHOICE_NAMES: Record<RestChoice, string> = { landType: 'Circle of the Land', fiendishResilience: 'Fiendish Resilience', companion: 'Primal Companion' };
@@ -233,7 +258,11 @@ export class Game {
   private scenarioState: ScenarioState | null;
   private loadedScenario: Scenario | undefined;
   private readonly listeners = new Set<(change: GameChange) => void>();
-  private readonly rules: TableRules;
+  /** What the table decided for itself, and what it decided during a fight for the time after it. */
+  private settings: TableSettings;
+  private pendingSettings: TableSettings | null;
+  /** Rules fixed whatever the table chose: for tests and tools. */
+  private readonly fixedRules: Partial<TableRules>;
   /** The language the game is played in: the log, the scenarios and the GM's prose. */
   readonly language: Language;
   private readonly say: Phrases;
@@ -256,7 +285,10 @@ export class Game {
     this.rng = options.rng;
     this.store = options.store;
     this.content = options.content ?? srdContent();
-    this.rules = { ...DEFAULT_TABLE_RULES, ...options.rules };
+    this.fixedRules = options.rules ?? {};
+    this.settings = tableSettings(this.store.get(SETTINGS_KEY));
+    const pending = this.store.get(PENDING_SETTINGS_KEY);
+    this.pendingSettings = pending ? tableSettings(pending) : null;
     this.language = options.language ?? installLanguage();
     this.say = PHRASES[this.language];
     for (const character of this.store.loadCharacters()) this.characters.set(character.id, character);
@@ -278,6 +310,45 @@ export class Game {
     }
     // A fight saved while an enemy's turn waited for a player's roll goes on from that turn.
     this.advance({ lines: [] });
+    this.settleSettings();
+  }
+
+  /* ------------------------------ the table's settings ------------------------------ */
+
+  /** The engine's rules as the table set them. */
+  private get rules(): TableRules {
+    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], ...this.fixedRules };
+  }
+
+  settingsView(): TableSettingsView {
+    return { current: structuredClone(this.settings), pending: this.pendingSettings ? structuredClone(this.pendingSettings) : null };
+  }
+
+  /** The table's founder changes its settings. A fight is played out under those it began with. */
+  changeSettings(wanted: TableSettings): TableSettingsView {
+    const next = tableSettings(wanted);
+    if (this.inCombat) this.pendingSettings = sameSettings(next, this.settings) ? null : next;
+    else {
+      this.settings = next;
+      this.pendingSettings = null;
+      this.store.set(SETTINGS_KEY, next);
+    }
+    this.store.set(PENDING_SETTINGS_KEY, this.pendingSettings);
+    this.emit('settings');
+    return this.settingsView();
+  }
+
+  /** With no fight on, what was decided during the last one counts. */
+  private settleSettings(): void {
+    if (this.inCombat || !this.pendingSettings) return;
+    this.changeSettings(this.pendingSettings);
+  }
+
+  /** A new character is made the way the table allows; one that exists already is taken as it is. */
+  checkAbilityMethod(build: CharacterBuild): void {
+    if (!this.settings.abilityMethods.includes(build.abilityMethod)) {
+      throw new GameError(`This table does not use the "${build.abilityMethod}" way of setting ability scores`);
+    }
   }
 
   /* ------------------------------ plumbing ------------------------------ */
@@ -327,7 +398,7 @@ export class Game {
       if (outcome.done) return done(outcome.value);
       asked = true;
       // What the fight looks like while it waits.
-      if (options.report && this.encounter) this.emit('combat');
+      if (options.report && this.encounter) this.fightMoved();
       this.owed = { exchange, request: outcome.request, resume, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}) };
       this.emit('roll');
     };
@@ -416,10 +487,42 @@ export class Game {
     return [...this.characters.values()];
   }
 
+  /**
+   * A character with what it has left to spend right now. The record is
+   * written when a fight ends; while one is on, what was spent in it is on
+   * the combatant: spell slots, class resources and charges, Portent dice,
+   * Heroic Inspiration, and what was drunk or thrown from the pack.
+   */
+  private live(character: Character): Character {
+    const combatant = this.encounter?.combatants[character.id];
+    if (!combatant?.sheet) return character;
+    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = applyCombatant(character, combatant);
+    const { portent: _stale, stored: _before, ...rest } = character;
+    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}) };
+  }
+
+  /** What the characters had left to spend when the players were last told. */
+  private toldSpent = '';
+
+  /** The fight moved on: the players are shown it, and what their characters have left when that changed. */
+  private fightMoved(): void {
+    const spent = JSON.stringify(
+      this.party.map((character) => {
+        const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = this.live(character);
+        return [slotsUsed, resourcesUsed, portent, heroicInspiration, inventory.map((item) => item.count), stored];
+      }),
+    );
+    if (spent !== this.toldSpent) {
+      this.toldSpent = spent;
+      this.emit('party');
+    }
+    this.emit('combat');
+  }
+
   views(): CharacterView[] {
-    const views = this.party.map((character) => characterView(character, this.content, this.party));
-    // Outside a fight the sheet says whom each potion would help; in one, the turn's own options do.
-    return this.encounter ? views : views.map((view) => withItemTakers(view, this.party, this.content));
+    const views = this.party.map((character) => characterView(this.live(character), this.content, this.party));
+    // Outside a fight the sheet says whom each potion would help and what each spell takes; in one, the turn's own options do.
+    return this.inCombat ? views : withUsesOutside(views, this.party, this.content);
   }
 
   character(idOrName: string): Character {
@@ -436,10 +539,49 @@ export class Game {
     return this.store.ownerOf(characterId);
   }
 
-  /** Throws when the party has no room for another character right now. */
-  checkRoom(): void {
+  /**
+   * Throws when the party has no room for another character right now. A character that `replaces` a dead one needs
+   * no free seat: it takes that one's, and the dead character is what comes back.
+   */
+  checkRoom(ownerId: string | null = null, replaces?: string): Character | null {
     this.outsideCombat('Adding a character');
+    if (replaces !== undefined) return this.fallen(replaces, ownerId);
     if (this.characters.size >= MAX_PARTY) throw new GameError(`The party is full: ${MAX_PARTY} characters at most`);
+    return null;
+  }
+
+  /** Whether a new character may take a dead one's place: the table plays it so, or nobody is left alive to bring anyone back. */
+  get deadGiveWay(): boolean {
+    return this.settings.fallen !== 'quest' || this.party.every((character) => character.dead);
+  }
+
+  /** The dead characters the story may still bring back, at a price the GM sets. */
+  get raisable(): Character[] {
+    return this.settings.fallen === 'new-character' ? [] : this.party.filter((character) => character.dead);
+  }
+
+  /** The dead character a new one of this player is to take the place of. Throws when the place is not free to take. */
+  private fallen(id: string, ownerId: string | null): Character {
+    const fallen = this.character(id);
+    const owner = this.ownerOf(id);
+    if (owner !== null && owner !== ownerId) throw new GameError(`${fallen.build.name} belongs to another player`);
+    if (!fallen.dead) throw new GameError(`${fallen.build.name} is alive: only a dead character gives up its place`);
+    if (!this.deadGiveWay) throw new GameError(`At this table ${fallen.build.name} waits for the story to bring it back: no new character takes its place`);
+    return fallen;
+  }
+
+  /** A character sits down: in a free seat, or in that of the dead one it replaces, which leaves and whose Experience Points it then has at least. */
+  private seated<Joining extends Character>(joining: Joining, fallen: Character | null): Joining {
+    if (!fallen) return joining;
+    this.leave(fallen, this.say.gaveWay(fallen.build.name));
+    return { ...joining, xp: Math.max(joining.xp, fallen.xp) };
+  }
+
+  /** The party, and its owner's keeping, see a character go. */
+  private leave(character: Character, told: string): void {
+    this.characters.delete(character.id);
+    this.store.releaseCharacter(character.id);
+    this.note(character, 'removed', told);
   }
 
   private freeId(name: string): string {
@@ -449,26 +591,29 @@ export class Game {
     return id;
   }
 
-  /** Brings a stored character of a player into the party, as it was when it last left one. */
-  addCharacter(saved: SavedCharacter): Character {
-    this.checkRoom();
-    const character = { ...saved.character, id: this.freeId(saved.character.build.name) };
+  /** Brings a stored character of a player into the party, as it was when it last left one. `replaces` is as in `createCharacter`. */
+  addCharacter(saved: SavedCharacter, replaces?: string): Character {
+    const fallen = this.checkRoom(saved.ownerId, replaces);
+    const character = this.seated({ ...saved.character, id: this.freeId(saved.character.build.name) }, fallen);
     this.store.register(character.id, saved);
     this.put(character);
-    const sheet = deriveSheet(character.build, this.content);
+    const sheet = sheetOf(character, this.content);
     this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
     this.emit('party');
     return character;
   }
 
-  /** Throws BuildError when the build breaks the rules. */
-  createCharacter(build: CharacterBuild, ownerId: string | null = null): Character {
-    this.checkRoom();
+  /**
+   * Throws BuildError when the build breaks the rules. With `replaces` the new character takes the place of a dead
+   * one, which leaves the party, and its Experience Points: the player levels it up to where the dead one stood.
+   */
+  createCharacter(build: CharacterBuild, ownerId: string | null = null, replaces?: string): Character {
+    const fallen = this.checkRoom(ownerId, replaces);
     const id = this.freeId(build.name);
-    const character = createCharacter(id, build, this.content);
+    const character = this.seated(createCharacter(id, build, this.content), fallen);
     this.store.register(id, { ownerId });
     this.put(character);
-    const sheet = deriveSheet(character.build, this.content);
+    const sheet = sheetOf(character, this.content);
     this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
     this.emit('party');
     return character;
@@ -478,9 +623,7 @@ export class Game {
   removeCharacter(id: string): void {
     this.outsideCombat('Removing a character');
     const character = this.character(id);
-    this.characters.delete(character.id);
-    this.store.releaseCharacter(character.id);
-    this.note(character, 'removed', this.say.left(character.build.name));
+    this.leave(character, this.say.left(character.build.name));
     this.emit('party');
   }
 
@@ -491,7 +634,7 @@ export class Game {
     if (!canLevelUp(character)) throw new GameError(`${character.build.name} does not have the Experience Points for the next level`);
     const next = levelUp(character, choices, this.content);
     this.put(next);
-    const sheet = deriveSheet(next.build, this.content);
+    const sheet = sheetOf(next, this.content);
     this.note(next, 'level_up', this.say.leveledUp(sheet.name, sheet.level), sheet.level);
     this.emit('party');
     return next;
@@ -536,10 +679,12 @@ export class Game {
     return next;
   }
 
-  equip(id: string, change: { armor?: string | null; shield?: boolean }): void {
+  /** Puts on or takes off what a character wears: armor and a shield the old way, or anything worn by its key in the bag. */
+  equip(id: string, change: { armor?: string | null; shield?: boolean; item?: string; on?: boolean }): void {
     this.outsideCombat('Changing armor');
     const character = structuredClone(this.character(id));
     equip(character, change, this.content);
+    if (change.item !== undefined) wear(character, change.item, change.on !== false, this.content);
     this.put(character);
     const view = characterView(character, this.content, this.party);
     this.note(character, 'equip', this.say.equipped(character.build.name, view.armorClass));
@@ -759,6 +904,25 @@ export class Game {
     return text;
   }
 
+  /**
+   * The story brings a dead character back, once the price the GM set is paid: alive with 1 Hit Point, as Raise Dead
+   * leaves one. Spells the players cast themselves are not asked about here.
+   */
+  revive(id: string, reason: string): string {
+    this.outsideCombat('Raising the dead');
+    const character = this.character(id);
+    if (!character.dead) throw new GameError(`${character.build.name} is not dead`);
+    if (this.settings.fallen === 'new-character') {
+      throw new GameError(`At this table the dead stay dead: the player of ${character.build.name} joins with a new character. Only a spell the players cast themselves raises anyone`);
+    }
+    const next = raiseDead(character);
+    this.put(next);
+    const text = this.say.revived(character.build.name, reason);
+    this.note(next, 'healing', text, next.hp);
+    this.emit('party');
+    return text;
+  }
+
   /** Splits Experience Points evenly among the living characters. */
   awardXp(total: number, reason: string): string {
     const living = this.party.filter((character) => !character.dead);
@@ -775,17 +939,42 @@ export class Game {
     return `Each of ${living.length} characters earns ${each} XP.${ready.length > 0 ? ` Ready to level up: ${ready.join(', ')}.` : ''}`;
   }
 
-  giveItems(id: string, items: Array<{ index: string; count: number }>, gp = 0, from?: string): string {
+  /**
+   * Binds a character to a magic item, or ends the bond. By the book the
+   * bond forms over the next Short Rest; a table can have it at once.
+   */
+  attune(id: string, item: string, on: boolean): void {
+    this.outsideCombat('Attunement');
+    const character = structuredClone(this.character(id));
+    attune(character, item, on, this.content, this.settings.attunement === 'anytime' ? 'now' : 'rest');
+    this.put(character);
+    const name = itemTitle(item, this.content);
+    const say = !on ? this.say.unattuned : character.attuned?.includes(item) ? this.say.attuned : this.say.attuning;
+    this.note(character, 'equip', say(character.build.name, name));
+    this.emit('party');
+  }
+
+  /** So many of a thing, by the name its players know it by: "2 x Potion of Healing". */
+  private counted(item: { index: string; count: number; base?: string }): string {
+    return `${item.count} x ${itemTitle(item, this.content)}`;
+  }
+
+  giveItems(id: string, items: Array<{ index: string; count: number; base?: string }>, gp = 0, from?: string): string {
     const character = structuredClone(this.character(id));
     if (items.length === 0 && gp === 0) throw new GameError('Nothing to give: name at least one item, or an amount of GP');
     for (const item of items) {
       if (!knownItem(item.index)) throw new GameError(`"${item.index}" is neither SRD equipment nor an SRD magic item`);
+      const kinds = kindsOf(item.index);
+      if (kinds.length > 0) throw new GameError(`"${item.index}" comes in several kinds: give one of ${kinds.join(', ')}`);
     }
     // "Potions of Healing" in the rule data is the plain Potion of Healing in a pack.
     items = items.map((item) => ({ ...item, index: itemIndex(item.index) }));
     // Coins that are spent have to be there.
     if (character.gp + gp < 0) throw new GameError(`${character.build.name} has only ${character.gp} GP`);
-    const giver = from === undefined ? undefined : this.handOver(character, structuredClone(this.character(from)), items, gp);
+    const giver = from === undefined ? undefined : structuredClone(this.character(from));
+    // A magic item made from a plain piece is that piece: the one the giver holds, or the kind the taker fights in.
+    items = items.map((item) => (giver ? this.heldBy(giver, item) : asCarried(character, item, this.content)));
+    if (giver) this.handOver(character, giver, items, gp);
     addItems(character.inventory, items);
     character.gp += gp;
     if (giver) this.put(giver);
@@ -796,7 +985,7 @@ export class Game {
       for (const item of items) if (itemUse(item.index)) (fighting.items ??= {})[item.index] = (fighting.items[item.index] ?? 0) + item.count;
       this.setEncounter(this.encounter);
     }
-    const parts = [...items.map((item) => `${item.count} x ${item.index}`), ...(gp !== 0 ? [`${gp} GP`] : [])];
+    const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])];
     const text = giver ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', ')) : this.say.received(character.build.name, parts.join(', '));
     this.note(character, 'items', text);
     this.emit('party');
@@ -841,7 +1030,7 @@ export class Game {
     const spot = placeKey(place);
     if (!spot || !what.trim()) throw new GameError('A find needs what the character finds and the place');
     if (this.finds.searched.includes(spot)) throw new GameError(`"${place}" has already been searched: nothing more is found there before the party's next Long Rest`);
-    if (this.finds.rolls >= FIND_LIMIT) throw new GameError('The party has found enough for now: nothing more turns up before its next rest');
+    if (this.finds.rolls >= FIND_LIMITS[this.settings.finds]) throw new GameError('The party has found enough for now: nothing more turns up before its next rest');
     const reason = this.say.findReason(character.build.name, what);
     const d20 = this.rollDice('GM', '1d20', reason).result.total;
     let rolled = `d20 ${d20}`;
@@ -865,12 +1054,14 @@ export class Game {
 
   /** A few magic items of the rules of one rarity, drawn at random. */
   private magicItems(rarity: 'uncommon' | 'rare'): string[] {
+    // An item that comes in several kinds is one find among the others: the family is drawn first, then its kind.
     const pool = loadSrd('magic-items')
-      .filter((entry) => (entry.rarity as { name?: string } | undefined)?.name?.toLowerCase() === rarity)
-      .map((entry) => entry.index);
-    const drawn: string[] = [];
+      .filter((entry) => entry.variant !== true)
+      .map((entry) => [entry.index, ...kindsOf(entry.index)].filter((index) => this.content.magicItem?.(index)?.rarity === rarity))
+      .filter((family) => family.length > 0);
+    const drawn: string[][] = [];
     while (drawn.length < FIND_OFFERS && pool.length > 0) drawn.push(...pool.splice(this.rng.die(pool.length) - 1, 1));
-    return drawn;
+    return drawn.map((family) => (family.length > 1 ? family[this.rng.die(family.length) - 1]! : family[0]!));
   }
 
   /**
@@ -885,7 +1076,8 @@ export class Game {
     let items: InventoryItem[];
     if (find.offers) {
       if (!as.index || !find.offers.includes(as.index)) throw new GameError(`Find ${find.id} is one of: ${find.offers.join(', ')}. Name it in index`);
-      items = [{ index: as.index, count: 1 }];
+      // Magic armor or a magic weapon that is found is of a kind someone in the party uses.
+      items = [asCarried(this.character(characterId), { index: as.index, count: 1 }, this.content, { companions: this.party.filter((member) => !member.dead) })];
     } else if (as.index !== undefined) {
       const gear = findEquipment(itemIndex(as.index));
       if (find.tier !== 'gear') throw new GameError(`Find ${find.id} is not a piece of SRD equipment: give it a name instead of an index`);
@@ -902,7 +1094,7 @@ export class Game {
     addItems(character.inventory, items);
     this.put(character);
     this.keepFinds({ ...this.finds, waiting: this.finds.waiting.filter((entry) => entry !== find) });
-    const text = this.say.received(character.build.name, items.map((item) => (item.name ? `${item.name} (${item.gp} GP)` : `1 x ${item.index}`)).join(', '));
+    const text = this.say.received(character.build.name, items.map((item) => (item.name ? `${item.name} (${item.gp} GP)` : this.counted(item))).join(', '));
     this.note(character, 'items', text);
     this.emit('party');
     return text;
@@ -912,22 +1104,28 @@ export class Game {
    * Takes what one character hands to another out of the giver's pack and
    * purse. Everything has to be there, or nothing changes hands.
    */
-  private handOver(taker: Character, giver: Character, items: ReadonlyArray<{ index: string; count: number }>, gp: number): Character {
+  /** The entry of the giver's pack an item names: a magic item made from a plain piece may be named without the piece when the giver holds only one such. */
+  private heldBy<T extends { index: string; base?: string }>(giver: Character, item: T): T {
+    const alike = giver.inventory.filter((entry) => entry.index === item.index && entry.count > 0);
+    return item.base === undefined && alike.length === 1 && alike[0]!.base ? { ...item, base: alike[0]!.base } : item;
+  }
+
+  private handOver(taker: Character, giver: Character, items: ReadonlyArray<{ index: string; count: number; base?: string }>, gp: number): Character {
     if (giver.id === taker.id) throw new GameError(`${giver.build.name} cannot hand something to themselves`);
     if (this.encounter) throw new GameError('Items and coins change hands between fights; in a fight a character uses its own items');
     if (gp < 0) throw new GameError('With "from", gp is what the giver hands over: give a positive amount');
     if (giver.gp < gp) throw new GameError(`${giver.build.name} has only ${giver.gp} GP`);
     for (const item of items) {
-      const held = giver.inventory.find((entry) => entry.index === item.index);
-      if (!held || held.count < item.count) throw new GameError(`${giver.build.name} has ${held && held.count > 0 ? `only ${held.count} x` : 'no'} ${item.index}`);
+      const held = giver.inventory.find((entry) => itemKey(entry) === itemKey(item));
+      if (!held || held.count < item.count) throw new GameError(`${giver.build.name} has ${held && held.count > 0 ? `only ${held.count} x` : 'no'} ${itemKey(item)}`);
       held.count -= item.count;
     }
     giver.inventory = giver.inventory.filter((entry) => entry.count > 0);
     giver.gp -= gp;
-    // What is no longer in the pack is no longer worn.
-    const has = (index: string): boolean => giver.inventory.some((entry) => entry.index === index);
-    if (giver.equipped.armor && !has(giver.equipped.armor)) delete giver.equipped.armor;
-    if (giver.equipped.shield && !has('shield')) giver.equipped.shield = false;
+    // A wand keeps the charges it has spent when it changes hands.
+    for (const item of items) passUses(giver, taker, itemKey(item));
+    // What is no longer in the pack is no longer worn, and the bond with it is gone.
+    settleGear(giver, this.content);
     return giver;
   }
 
@@ -941,7 +1139,7 @@ export class Game {
     this.keepFinds({ ...this.finds, rolls: 0 });
     const lines: string[] = [];
     for (const character of this.party.filter((c) => !c.dead)) {
-      const sheet = deriveSheet(character.build, this.content);
+      const sheet = sheetOf(character, this.content);
       const missing = hitPointMaximum(sheet, character.longEffects) - Math.max(1, character.hp);
       const average = sheet.hitDie / 2 + 0.5 + sheet.abilityModifiers.con;
       const hitDice = Math.min(sheet.level - character.hitDiceSpent, Math.max(0, Math.round(missing / Math.max(1, average))));
@@ -961,6 +1159,7 @@ export class Game {
             rest.character.spellChange === 'one' ? this.say.memorizeSpell : '',
             restChoiceLine(rest.character, this.say),
             rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
+            rest.attuned ? this.say.attunedTo(rest.attuned.join(', ')) : '',
           ].filter(Boolean),
           rest.character.hp,
         );
@@ -990,6 +1189,8 @@ export class Game {
         restChoiceLine(rest.character, this.say),
         rest.character.crafting?.open ? this.say.mayCraft : '',
         rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
+        rest.attuned ? this.say.attunedTo(rest.attuned.join(', ')) : '',
+        rest.recharged ? this.say.recharged(Object.entries(rest.recharged).map(([item, back]) => `${item} +${back}`).join(', ')) : '',
       ].filter(Boolean);
       const text = this.say.longRest(character.build.name, changes, rest.character.hp);
       this.note(rest.character, 'long_rest', text, rest.hpRegained);
@@ -1098,7 +1299,7 @@ export class Game {
       { zones: zones.map((zone, index) => ({ ...zone, ...setup.map?.zones[index] })), theme: setup.map?.theme ?? themeOfScene(this.scenarioView()?.scene) },
       seededRng(seedOf(setup.map?.seed ?? names.join('|'))),
     );
-    const fight = { zones, combatants, board, ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;
@@ -1148,7 +1349,7 @@ export class Game {
     if (!enc) return;
     if (enc.over) return this.finish(report);
     const current = enc.combatants[currentId(enc) ?? ''];
-    if (guard >= 200 || !current || current.side === 'party') return this.emit('combat');
+    if (guard >= 200 || !current || current.side === 'party') return this.fightMoved();
     this.exchange(
       (rng, decisions) => autoTurn(enc, rng, decisions),
       (turn) => {
@@ -1159,10 +1360,30 @@ export class Game {
     );
   }
 
-  /** Writes the fight back to the characters, shares out Experience Points and clears the fight. */
-  private finish(report: CombatReport): void {
+  /**
+   * A fight that is over is closed. At a table that plays defeat to the end, a lost one first has the fallen roll
+   * their Death Saving Throws out, with nobody left to help them: each roll is its player's, like any other, unless
+   * `unattended` says the fight was ended over their heads.
+   */
+  private finish(report: CombatReport, unattended = false): void {
     const enc = this.encounter;
     if (!enc?.over) return;
+    if (enc.over.winner !== 'enemy' || this.settings.defeat !== 'deadly') return this.close(report);
+    this.exchange(
+      (rng, decisions) => bleedOut(enc, rng, decisions),
+      (last) => {
+        this.record(last.encounter, last.events, report);
+        this.close(report);
+      },
+      { report, unattended },
+    );
+  }
+
+  /** Writes the fight back to the characters, shares out Experience Points and clears the fight. */
+  private close(report: CombatReport): void {
+    const enc = this.encounter;
+    const over = enc?.over;
+    if (!enc || !over) return;
     const survivors: Character[] = [];
     for (const character of this.party) {
       const combatant = enc.combatants[character.id];
@@ -1171,10 +1392,14 @@ export class Game {
       this.put(next);
       if (!next.dead) survivors.push(next);
     }
-    report.over = { ...enc.over };
+    report.over = { ...over };
     this.setEncounter(null);
-    if (enc.over.winner === 'party' && enc.over.xp > 0 && survivors.length > 0) {
-      report.lines.push(this.awardXp(enc.over.xp, this.say.fightReason));
+    this.settleSettings();
+    const played = this.store.get<string>(FIGHTING_KEY);
+    if (played && over.winner === 'party') this.store.set(WON_KEY, [...(this.store.get<string[]>(WON_KEY) ?? []), played]);
+    this.store.set(FIGHTING_KEY, null);
+    if (over.winner === 'party' && over.xp > 0 && survivors.length > 0) {
+      report.lines.push(this.awardXp(over.xp, this.say.fightReason));
     }
     this.emit('party');
     this.emit('combat');
@@ -1185,8 +1410,10 @@ export class Game {
    * features and items make sense, and they resolve at once. Throws RuleError when
    * the rules do not allow it.
    */
-  command(command: CombatCommand): CombatReport {
+  command(command: CombatCommand, said?: () => void): CombatReport {
     const report: CombatReport = { lines: [] };
+    // Words that come with a casting belong to the story between fights.
+    if (said) this.outsideCombat('Casting a spell along with what you say');
     if (this.encounter) {
       const actor = this.encounter.combatants[command.actorId];
       if (!actor || actor.side !== 'party') throw new RuleError('not-your-character', 'Players command only their own characters');
@@ -1205,17 +1432,38 @@ export class Game {
     if (command.type !== 'cast' && command.type !== 'feature' && command.type !== 'item') {
       throw new RuleError('not-in-combat', 'There is no fight going on: describe what your character does instead');
     }
+    // While Initiative is rolled nobody acts yet.
+    this.outsideCombat('Acting');
     const actor = this.character(command.actorId);
     if (actor.dead || actor.hp <= 0) throw new RuleError('incapacitated', `${actor.build.name} cannot act right now`);
-    const present = this.party.filter((character) => !character.dead);
-    const free = freeEncounter(present.map((character) => characterCombatant(character, this.content, 'here')));
-    const result = applyCommand(free, command, this.rng);
-    for (const character of present) this.put(applyCombatant(character, result.encounter.combatants[character.id]!));
+    const result = applyCommand(partyAtRest(this.party, this.content), this.aimed(command), this.rng);
+    // The rules allowed it: now the words it came with are said, and then what it did.
+    said?.();
+    for (const character of this.party) this.put(applyCombatant(character, result.encounter.combatants[character.id]!));
     const lines = describeCombatEvents(result.events, result.encounter, this.language);
     this.log.append({ type: 'combat', events: seenEvents(result.events, result.encounter), lines });
     report.lines.push(...lines);
+    if (result.events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative)) report.story = true;
     this.emit('party');
     return report;
+  }
+
+  /**
+   * Outside a fight, a spell the rules engine applies that came without
+   * targets goes to those it would do something for, when they are no more
+   * than it takes: the one wounded friend, not a question.
+   */
+  private aimed(command: CombatCommand): CombatCommand {
+    // A spell cast into an item is for nobody.
+    if (command.type !== 'cast' || command.targets?.length || command.into) return command;
+    const view = this.views().find((entry) => entry.id === command.actorId);
+    const cast = (command.from === undefined ? view?.casts : view?.itemCasts?.filter((entry) => entry.from?.key === command.from))?.find((entry) => entry.spell === command.spell);
+    if (!cast?.targets) return command;
+    const { useful, max } = cast.targets;
+    if (useful.length === 0 || useful.length > max) {
+      throw new RuleError('no-target', useful.length === 0 ? `Nobody here needs ${title(command.spell)} right now` : `Choose who ${title(command.spell)} is for`);
+    }
+    return { ...command, targets: useful };
   }
 
   /** The GM ends a fight early: the enemies flee or surrender, or the party escapes. */
@@ -1230,7 +1478,8 @@ export class Game {
     const ended = endEncounter(this.encounter, winner);
     if (ended.encounter.over && xp > 0) ended.encounter.over.xp = xp;
     this.record(ended.encounter, ended.events, report);
-    this.finish(report);
+    // The GM closes the fight in one step: nobody is asked to roll for what follows.
+    this.finish(report, true);
     return report;
   }
 
@@ -1322,7 +1571,7 @@ export class Game {
     const place = this.place(locationId);
     if (this.party.length > 0 && this.party.every((character) => cannotAct(character))) throw new GameError('Nobody in the party can walk: heal someone, end what holds them or let the party rest first');
     this.saveScenario({ ...this.activeScenario().state, locationId: place.id });
-    return `The party is now at ${place.name} (${place.id}).`;
+    return `The party is now at ${place.name} (${place.id}).${this.giveWhatFollows()}`;
   }
 
   /**
@@ -1347,7 +1596,30 @@ export class Game {
     const flag = scenario.flags.find((entry) => entry.id === flagId);
     if (!flag) throw new GameError(`"${flagId}" is not a flag of this scenario. Known: ${scenario.flags.map((entry) => entry.id).join(', ')}`);
     if (!state.flags.includes(flag.id)) this.saveScenario({ ...state, flags: [...state.flags, flag.id] });
-    return `Recorded: ${flag.description}`;
+    // A flag recorded before is looked at again: what it should have brought and did not is given now.
+    return `Recorded: ${flag.description}${this.giveWhatFollows()}`;
+  }
+
+  /**
+   * Gives the rewards the scenario ties to a flag that is recorded or to the
+   * place the party is at, so that none is lost because nobody asked for it,
+   * and says what was given for the GM to tell. One that cannot be given now,
+   * with nobody standing to take it, waits for the next flag or arrival.
+   */
+  private giveWhatFollows(): string {
+    const { scenario, state } = this.activeScenario();
+    const due = scenario.rewards.filter(
+      ({ id, follows }) => !state.rewards.includes(id) && follows !== undefined && (follows.flags?.some((flag) => state.flags.includes(flag)) || follows.location === state.locationId),
+    );
+    let told = '';
+    for (const reward of due) {
+      try {
+        told += ` Reward ${reward.id} given: ${this.grantReward(reward.id)}`;
+      } catch (error) {
+        if (!(error instanceof GameError)) throw error;
+      }
+    }
+    return told;
   }
 
   advanceClock(clockId: string, steps = 1): string {
@@ -1366,7 +1638,8 @@ export class Game {
     const { scenario, state } = this.activeScenario();
     const reward = scenario.rewards.find((entry) => entry.id === rewardId);
     if (!reward) throw new GameError(`"${rewardId}" is not a reward of this scenario. Known: ${scenario.rewards.map((entry) => entry.id).join(', ')}`);
-    if (state.rewards.includes(reward.id)) throw new GameError(`The reward "${reward.id}" was already given`);
+    // Not an error: it may have come by itself with a flag or an arrival, and asking twice harms nothing.
+    if (state.rewards.includes(reward.id)) return `The reward "${reward.id}" was already given: nothing is handed out twice.`;
     const living = this.party.filter((character) => !character.dead);
     if (living.length === 0) throw new GameError('There is nobody left to reward');
     const lines: string[] = [];
@@ -1374,8 +1647,10 @@ export class Game {
     // Checked before anything is handed out, so that a reward is never given by halves.
     const unknown = reward.items.find((item) => !knownItem(item.index));
     if (unknown) throw new GameError(`The reward "${reward.id}" holds "${unknown.index}", which is neither SRD equipment nor an SRD magic item`);
+    // A magic weapon or armor whose make the scenario leaves open is the kind someone in the party uses.
+    const items = reward.items.map((item) => asCarried(keeper, item, this.content, { companions: living }));
     if (reward.xp) lines.push(this.awardXp(reward.xp * living.length, reward.description));
-    if (reward.items.length > 0 || reward.gp) lines.push(this.giveItems(keeper.id, reward.items, reward.gp ?? 0));
+    if (items.length > 0 || reward.gp) lines.push(this.giveItems(keeper.id, items, reward.gp ?? 0));
     this.saveScenario({ ...this.scenarioState!, rewards: [...state.rewards, reward.id] });
     return lines.join(' ') || `Reward "${reward.id}" recorded.`;
   }
@@ -1383,6 +1658,11 @@ export class Game {
   /** Starts one of the scenario's encounters with the creature counts for this party. */
   startScenarioEncounter(encounterId: string, options: { surprised?: Side; canHide?: boolean } = {}): CombatReport {
     const { scenario } = this.activeScenario();
+    const played = `${scenario.id}:${encounterId}`;
+    // A fight the party fled or lost can come again; one it won is over.
+    if (this.store.get<string[]>(WON_KEY)?.includes(played)) {
+      throw new GameError(`The party already won "${encounterId}": those enemies are beaten. For enemies that come back, or a new danger in the same place, use start_combat`);
+    }
     const resolved = resolveEncounter(scenario, encounterId, this.partyShape());
     if (resolved.creatures.length === 0) throw new GameError(`"${encounterId}" has no creatures to fight; run it as a scene`);
     const map = encounterMap(scenario, encounterId);
@@ -1398,7 +1678,7 @@ export class Game {
       partyZone: 0,
       ...options,
     });
-    const played = `${scenario.id}:${encounterId}`;
+    this.store.set(FIGHTING_KEY, played);
     if (!this.fought.includes(played)) this.store.set(FOUGHT_KEY, (this.fought = [...this.fought, played]));
     return report;
   }
@@ -1417,7 +1697,7 @@ export class Game {
   scenarioBrief(): string | undefined {
     if (!this.scenarioState) return undefined;
     const { scenario, state } = this.activeScenario();
-    return [renderWorldPrimer({ secrets: true, language: this.language }), renderGmBrief(scenario, { ...this.partyShape(), locationId: state.locationId, chronicle: state.chronicle })].join('\n\n');
+    return renderGmNotes(scenario, { ...this.partyShape(), locationId: state.locationId, chronicle: state.chronicle, language: this.language });
   }
 
   /** Where the scenario stands: flags, rewards, clocks and what the GM has added to the world. Sent with every turn, apart from the notes. */

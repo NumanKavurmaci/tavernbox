@@ -1,4 +1,4 @@
-import { PLAYER_ROLLS, RuleError, seededRng, type CombatCommand, type PlayerRoll, type Rng } from '@dnd/rules-engine';
+import { PLAYER_ROLLS, RuleError, seededRng, type PlayerRoll, type Rng } from '@dnd/rules-engine';
 import type { GameEvent, RollRequestView } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { buildGmTools } from './gm/tools.ts';
 import { Hub } from './hub.ts';
 import { unsavedParty } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
-import { Seat, ada, bora, quiet } from './seats.ts';
+import { Seat, ada, bora, fight, move, quiet } from './seats.ts';
 import { GameStore } from './store.ts';
 
 /**
@@ -28,38 +28,6 @@ function table(rng: Rng = seededRng(1), options: { save?: ReturnType<typeof unsa
   const events: GameEvent[] = [];
   log.subscribe((event) => events.push(event));
   return { game, events, save };
-}
-
-/** The party's next move from the options the server offers. */
-function move(game: Game): CombatCommand {
-  const view = game.combatView()!;
-  const options = view.options!;
-  const actorId = view.currentId;
-  const attack = options.actions > 0 ? options.attacks.find((entry) => !entry.extra && entry.targets.length > 0) : undefined;
-  if (attack) return { type: 'attack', actorId, targetId: attack.targets[0]!.id, weapon: attack.weapon };
-  return { type: 'end_turn', actorId };
-}
-
-/** Plays a fight to its end, making every roll the game asks for. Returns what it asked. */
-function fight(game: Game, answer: (request: RollRequestView) => boolean = () => true): RollRequestView[] {
-  const asked: RollRequestView[] = [];
-  for (let steps = 0; game.inCombat && steps < 600; steps += 1) {
-    const request = game.rollRequest();
-    if (request) {
-      asked.push(request);
-      game.answerRoll(request.characterId, answer(request));
-      continue;
-    }
-    const command = move(game);
-    try {
-      game.command(command);
-    } catch (error) {
-      if (!(error instanceof RuleError)) throw error;
-      game.command({ type: 'end_turn', actorId: command.actorId });
-    }
-  }
-  expect(game.inCombat, 'the fight ends').toBe(false);
-  return asked;
 }
 
 /** A fight with giant spiders, whose webs force a save, played until the game waits for a roll. */
@@ -234,7 +202,7 @@ describe('a roll the GM asks for', () => {
 /* ------------------------------ the table ------------------------------ */
 
 /** Two players at a table, each with one character, in a fight that waits for a roll. */
-function seated(rollTimeoutMs?: number) {
+function seated(rollTimeoutMs?: number, holdSeatMs?: number) {
   for (let seed = 1; seed < 40; seed += 1) {
     const save = unsavedParty();
     const game = new Game({ log: new EventLog(save), rng: seededRng(seed), store: new GameStore(save), rules: { playerRolls: SAVES_ONLY } });
@@ -243,7 +211,7 @@ function seated(rollTimeoutMs?: number) {
       narrated.push(Date.now());
       return { narration: 'Bitti.', suggestions: [], durationMs: 0, costUsd: 0 } as never;
     };
-    const hub = new Hub(game, { id: 'p1', name: 'Masa', members: [ada, bora] }, quiet, gm, rollTimeoutMs);
+    const hub = new Hub(game, { id: 'p1', name: 'Masa', members: [ada, bora] }, quiet, gm, rollTimeoutMs, holdSeatMs);
     const lira = game.createCharacter(SAMPLE_BUILDS.lira, ada.id).id;
     const maren = game.createCharacter(SAMPLE_BUILDS.maren, bora.id).id;
     const seats = { ada: new Seat(), bora: new Seat() };
@@ -290,6 +258,24 @@ describe('the table while a roll waits', () => {
     owner.leave();
     const after = game.rollRequest();
     expect(after === null || after.characterId !== request.characterId).toBe(true);
+  });
+
+  it('keeps the roll for a player whose connection dropped: they make it when they are back, and the game makes it when their place is given up', async () => {
+    const back = seated();
+    back.owner.drop();
+    expect(back.game.rollRequest()).toEqual(back.request);
+    const again = new Seat();
+    back.hub.connect(again as unknown as WebSocket, back.game.ownerOf(back.request.characterId) === ada.id ? ada : bora);
+    expect(again.last('welcome')).toMatchObject({ characterId: back.request.characterId, roll: { characterId: back.request.characterId } });
+    again.say({ type: 'answer_roll', characterId: back.request.characterId, accept: true });
+    expect(again.last('error')).toBeUndefined();
+
+    const gone = seated(undefined, 20);
+    gone.owner.drop();
+    expect(gone.game.rollRequest()).toEqual(gone.request);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const after = gone.game.rollRequest();
+    expect(after === null || after.characterId !== gone.request.characterId).toBe(true);
   });
 
   it('rolls for a player who takes too long', async () => {

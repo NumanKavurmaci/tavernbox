@@ -37,11 +37,8 @@ import {
   XP_FOR_LEVEL,
   classLevel,
   cryptoRng,
-  MYSTIC_ARCANUM_LEVEL,
   deriveSheet,
-  featuresAtLevel,
   implementedFeatures,
-  maxSpellLevel,
   validateBuild,
   wildShapeProblem,
   type CharacterBuild,
@@ -57,6 +54,7 @@ import { Accounts } from './accounts.ts';
 import { openDatabase } from './db.ts';
 import { gateway } from './gateway.ts';
 import type { runGmTurn } from './gm/gm.ts';
+import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
 import { Parties } from './parties.ts';
 import { PHRASES, installLanguage, type Language } from './phrases.ts';
@@ -122,6 +120,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(websocket, { options: { maxPayload: 16 * 1024 } });
 
   accountRoutes(app, accounts, parties, options.publicUrl);
+  guideRoutes(app);
 
   // The language is part of the answer so that the sign-in screen can speak it before anyone signs in.
   app.get('/health', async () => ({ ok: true, language }));
@@ -129,9 +128,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Everything a character creation screen offers. The rules live in the engine's
   // tables; spells and weapons come from the SRD data.
-  // A Warlock's list goes one level past its slots, for the Mystic Arcanum.
-  const highestSpell = (classId: ClassId): number =>
-    Math.max(maxSpellLevel(classId, MAX_LEVEL), featuresAtLevel(classId, MAX_LEVEL).includes('mystic-arcanum') ? MYSTIC_ARCANUM_LEVEL : 0);
   const spellOptions = (classId: ClassId) => spellsForClass(classId, highestSpell(classId)).map(spellOption);
   const spellOption = (spell: SrdSpell) => ({
       index: spell.index,
@@ -309,6 +305,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     await app.register(fastifyStatic, { root: options.webDistPath });
     // Every table has an address of its own; the page reads it and shows that table.
     app.get('/games/:slug', async (_request, reply) => reply.sendFile('index.html'));
+    for (const url of ['/guide', '/guide/*']) app.get(url, async (_request, reply) => reply.sendFile('index.html'));
   }
 
   return app;

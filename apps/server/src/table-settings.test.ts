@@ -1,0 +1,498 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { seededRng, type Encounter, type Rng } from '@dnd/rules-engine';
+import { DEFAULT_TABLE_SETTINGS, tableSettings, type AccountHome, type GameEvent, type TableSettings, type TableSettingsView } from '@dnd/shared';
+import type { WebSocket } from 'ws';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.ts';
+import { EventLog } from './event-log.ts';
+import { Game, type GameChange } from './game.ts';
+import { buildSystemPrompt, buildTurnPrompt } from './gm/prompt.ts';
+import { buildGmTools, gmToolNames } from './gm/tools.ts';
+import { Hub } from './hub.ts';
+import { PartySave, unsavedParty } from './party-save.ts';
+import { hero, type HeroId } from './rules/helpers.ts';
+import { SAMPLE_BUILDS } from './sample-party.ts';
+import { Seat, ada, bora, fight, move, quiet } from './seats.ts';
+import { GameStore } from './store.ts';
+import { joinParty, newParty, newPlayer } from './test-client.ts';
+
+/**
+ * How a table plays is its founder's to choose. The choices are saved with
+ * the party, count from the end of a fight when they are made during one,
+ * and a table that never chose plays as the game always did.
+ */
+
+const set = (changes: Partial<TableSettings>): TableSettings => ({ ...DEFAULT_TABLE_SETTINGS, ...changes });
+
+function table(options: { rng?: Rng; save?: ReturnType<typeof unsavedParty>; heroes?: Array<[HeroId, number]>; settings?: Partial<TableSettings> } = {}) {
+  const save = options.save ?? unsavedParty();
+  const log = new EventLog(save);
+  const game = new Game({ log, rng: options.rng ?? seededRng(2), store: new GameStore(save), language: 'en' });
+  game.attended = () => true;
+  const events: GameEvent[] = [];
+  log.subscribe((event) => events.push(event));
+  const changes: GameChange[] = [];
+  game.subscribe((change) => changes.push(change));
+  if (options.settings) game.changeSettings(set(options.settings));
+  for (const [id, level] of options.heroes ?? []) game.createCharacter(hero(id, level).build);
+  const lines = () => events.flatMap((event) => (event.type === 'combat' ? event.lines : event.type === 'character' ? [event.text] : []));
+  return { game, events, changes, save, lines };
+}
+
+/** A save that keeps how the table plays, the way the database does, to open the game from again. */
+function remembering() {
+  const state: Record<string, unknown> = {};
+  const db = {
+    query: async () => [],
+    batch: async (statements: ReadonlyArray<{ sql: string; params?: readonly unknown[] }>) => {
+      for (const { sql, params = [] } of statements) {
+        const key = String(params[1]);
+        if (!key.startsWith('settings')) continue;
+        if (sql.startsWith('INSERT INTO party_state')) state[key] = JSON.parse(String(params[2]));
+        if (sql.startsWith('DELETE FROM party_state')) delete state[key];
+      }
+    },
+    close: async () => {},
+  };
+  const open = () => new PartySave(db as never, 'p1', { characters: [], state: structuredClone(state), events: [], adventure: null });
+  const save = open();
+  /** The settings a game opened now would have. */
+  const reopened = async (): Promise<TableSettingsView> => {
+    await save.flush();
+    return table({ save: open() }).game.settingsView();
+  };
+  /** What is saved right now. */
+  const stored = async (): Promise<Record<string, unknown>> => {
+    await save.flush();
+    return structuredClone(state);
+  };
+  return { save, reopened, stored };
+}
+
+const goblins = { monsters: [{ monster: 'goblin-warrior', count: 2 }] };
+/** A fight whose Initiative is rolled. */
+function begun(game: Game): void {
+  game.startCombat(goblins);
+  while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+}
+const fighting = (game: Game): Encounter => (game as unknown as { encounter: Encounter }).encounter;
+
+describe('the settings of a table', () => {
+  it('are the game as it always was until the founder chooses otherwise', () => {
+    const { game } = table();
+    expect(game.settingsView()).toEqual({ current: DEFAULT_TABLE_SETTINGS, pending: null });
+    // A table saved before a setting existed, or with something unreadable in one, plays that one by the default.
+    expect(tableSettings({ defeat: 'deadly', finds: 'heaps', highGround: 'yes' })).toEqual(set({ defeat: 'deadly' }));
+    expect(tableSettings(undefined)).toEqual(DEFAULT_TABLE_SETTINGS);
+    expect(tableSettings({ abilityMethods: [] }).abilityMethods).toEqual(DEFAULT_TABLE_SETTINGS.abilityMethods);
+  });
+
+  it('count at once between fights, are told to the table and are saved with the party', async () => {
+    const { save, reopened } = remembering();
+    const { game, changes } = table({ save });
+    expect(game.changeSettings(set({ tone: 'dark', finds: 'few' }))).toEqual({ current: set({ tone: 'dark', finds: 'few' }), pending: null });
+    expect(changes).toEqual(['settings']);
+    expect(await reopened()).toEqual({ current: set({ tone: 'dark', finds: 'few' }), pending: null });
+  });
+
+  it('wait for the end of a fight when they are changed during one, Initiative included', async () => {
+    const { save, reopened, stored } = remembering();
+    const { game, changes } = table({ save, heroes: [['doran', 3], ['maren', 3]] });
+    game.startCombat(goblins);
+    // Initiative is being rolled: the fight is on.
+    expect(game.rollRequest()?.kind).toBe('initiative');
+    const deadly = set({ defeat: 'deadly', highGround: false });
+    expect(game.changeSettings(deadly)).toEqual({ current: DEFAULT_TABLE_SETTINGS, pending: deadly });
+    while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+    // Choosing again replaces what waits; choosing what is in force already leaves nothing waiting.
+    expect(game.changeSettings(set({ tone: 'family' })).pending).toEqual(set({ tone: 'family' }));
+    expect(game.changeSettings(DEFAULT_TABLE_SETTINGS)).toEqual({ current: DEFAULT_TABLE_SETTINGS, pending: null });
+    game.changeSettings(deadly);
+    // What waits is saved: the table can be closed and opened in the middle of the fight.
+    expect(await stored()).toEqual({ 'settings-pending': deadly });
+    changes.length = 0;
+    game.endCombat('none');
+    expect(game.settingsView()).toEqual({ current: deadly, pending: null });
+    expect(changes).toContain('settings');
+    expect(await reopened()).toEqual({ current: deadly, pending: null });
+  });
+});
+
+describe('what the settings change in play', () => {
+  it('leaves high ground out of a fight at a table that plays without it', () => {
+    const { game } = table({ heroes: [['doran', 3]] });
+    begun(game);
+    expect(fighting(game)).not.toHaveProperty('levelGround');
+    game.endCombat('none');
+    game.changeSettings(set({ highGround: false }));
+    begun(game);
+    expect(fighting(game).levelGround).toBe(true);
+  });
+
+  it('lets the party search as often as the table chose', () => {
+    const searches = (finds: TableSettings['finds']): number => {
+      const { game } = table({ heroes: [['doran', 3]], settings: { finds } });
+      for (let n = 0; n < 10; n += 1) {
+        try {
+          game.findItem('doran', 'a coin', `room ${n}`);
+        } catch (error) {
+          expect(String(error)).toMatch(/found enough for now/);
+          return n;
+        }
+      }
+      return 10;
+    };
+    expect([searches('few'), searches('normal'), searches('many')]).toEqual([1, 3, 6]);
+  });
+
+  it('holds as much Heroic Inspiration as the table allows', () => {
+    const { game } = table({ heroes: [['doran', 3]], settings: { heroicInspirationLimit: 2 } });
+    game.grantInspiration('doran');
+    game.grantInspiration('doran');
+    expect(() => game.grantInspiration('doran')).toThrow(/2 at most/);
+  });
+
+  it('leaves to the players the d20s the table chose', () => {
+    const asked = (playerRolls: TableSettings['playerRolls']): string[] => {
+      const { game } = table({ rng: seededRng(4), heroes: [['doran', 3], ['maren', 3]], settings: { playerRolls } });
+      game.startCombat({ monsters: [{ monster: 'giant-spider', count: 2 }] });
+      return [...new Set(fight(game).map((request) => request.roll))].sort();
+    };
+    expect(asked('none')).toEqual([]);
+    const some = asked('saves-and-checks');
+    expect(some.length).toBeGreaterThan(0);
+    expect(some.filter((roll) => roll !== 'save' && roll !== 'check')).toEqual([]);
+    expect(asked('all')).toEqual(expect.arrayContaining(['attack', 'initiative']));
+  });
+
+  it('makes a new character the way the table allows, and takes an old one as it is', () => {
+    const { game } = table({ settings: { abilityMethods: ['point-buy'] } });
+    const rolled = { ...SAMPLE_BUILDS.lira, abilityMethod: 'rolled' as const };
+    expect(() => game.checkAbilityMethod(rolled)).toThrow(/does not use the "rolled" way/);
+    expect(() => game.checkAbilityMethod({ ...rolled, abilityMethod: 'point-buy' })).not.toThrow();
+  });
+});
+
+describe('a lost fight', () => {
+  /** One level 1 character against an ogre, fought until it is over. */
+  const lost = (defeat: TableSettings['defeat'], seed: number) => {
+    const made = table({ rng: seededRng(seed), heroes: [['doran', 1], ['lira', 1]], settings: { defeat, playerRolls: 'none' } });
+    made.game.startCombat({ monsters: [{ monster: 'ogre', count: 2 }] });
+    fight(made.game);
+    const told = made.lines();
+    return { ...made, after: told.slice(told.findIndex((line) => /the party was defeated/.test(line)) + 1) };
+  };
+  const SEEDS = [1, 2, 3, 4, 5, 6];
+
+  it('leaves the fallen for someone to find at a table that plays rescue', () => {
+    for (const seed of SEEDS) {
+      const { game, after } = lost('rescue', seed);
+      // Nothing more is rolled once the fight is lost.
+      expect(after, `seed ${seed}`).toEqual([]);
+      expect(game.party.some((character) => character.hp === 0), `seed ${seed}`).toBe(true);
+    }
+  });
+
+  it('has the fallen roll their Death Saving Throws to the end at a table that plays it deadly', () => {
+    const ends = new Set<string>();
+    for (const seed of SEEDS) {
+      const { game, events, after } = lost('deadly', seed);
+      const saves = events.flatMap((event) => (event.type === 'combat' ? event.events : [])).filter((event) => event.type === 'death_save');
+      for (const character of game.party) {
+        const last = saves.findLast((event) => event.combatantId === character.id)?.result;
+        // Dead, steady, or on its feet again: nobody is left between life and death.
+        const end = character.dead ? 'dead' : character.hp > 0 ? 'up' : 'stable';
+        if (end === 'stable') expect(last, `seed ${seed}, ${character.id}`).toBe('stable');
+        if (last) expect(['dead', 'stable', 'revived'], `seed ${seed}, ${character.id}`).toContain(last);
+        ends.add(end);
+      }
+      // The rolls are told with the defeat.
+      expect(after.some((line) => /Death Saving Throw|died/.test(line)), `seed ${seed}`).toBe(true);
+    }
+    expect([...ends]).toEqual(expect.arrayContaining(['dead', 'stable']));
+    expect(buildSystemPrompt(lost('deadly', 1).game)).toMatch(/A lost fight is lost: .* invent no rescuer/);
+  });
+
+  it('leaves those rolls to their players, and is not over until they are made', () => {
+    let rolledAfter = 0;
+    for (const seed of SEEDS) {
+      const { game, lines } = table({ rng: seededRng(seed), heroes: [['doran', 1], ['lira', 1]], settings: { defeat: 'deadly' } });
+      game.startCombat({ monsters: [{ monster: 'ogre', count: 2 }] });
+      fight(game, (request) => {
+        if (!lines().some((line) => /the party was defeated/.test(line))) return true;
+        // The fight is lost and waits for the roll: nothing else goes on, and a change of the settings still waits.
+        expect(request.roll, `seed ${seed}`).toBe('death');
+        expect(game.inCombat).toBe(true);
+        expect(game.changeSettings(set({ defeat: 'deadly', tone: 'dark' })).pending).not.toBeNull();
+        rolledAfter += 1;
+        return true;
+      });
+      expect(game.inCombat).toBe(false);
+      if (game.settingsView().current.tone === 'dark') expect(game.settingsView().pending).toBeNull();
+    }
+    expect(rolledAfter).toBeGreaterThan(0);
+
+    // A fight the GM ends over the players' heads asks nobody.
+    const { game } = table({ rng: seededRng(4), heroes: [['doran', 1]], settings: { defeat: 'deadly' } });
+    begun(game);
+    fighting(game).combatants['doran']!.hp = 0;
+    expect(game.endCombat('enemy').over).toMatchObject({ winner: 'enemy' });
+    expect(game.rollRequest()).toBeNull();
+    expect(game.inCombat).toBe(false);
+    const doran = game.character('doran');
+    expect(doran.dead || doran.hp > 0 || doran.deathSaves.successes === 0).toBe(true);
+  });
+});
+
+describe('the tone of a table', () => {
+  it('adds nothing to the GM\'s instructions unless the founder chose one', () => {
+    const usual = buildSystemPrompt(table({ heroes: [['doran', 3]] }).game);
+    expect(usual).not.toMatch(/This table's own rules/);
+    const family = buildSystemPrompt(table({ heroes: [['doran', 3]], settings: { tone: 'family' } }).game);
+    expect(family).toMatch(/This table's own rules, chosen by its host:\n- This table plays for all ages/);
+    // Everything else reads as it did.
+    expect(family.replace(/\n\nThis table's own rules[^\n]*\n- [^\n]*/, '')).toBe(usual);
+    expect(buildSystemPrompt(table({ heroes: [['doran', 3]], settings: { tone: 'dark', defeat: 'deadly' } }).game)).toMatch(/- This table plays a dark tone[^\n]*\n- A lost fight is lost/);
+  });
+});
+
+describe('a character that has died', () => {
+  const party: Array<[HeroId, number]> = [['doran', 3], ['maren', 3], ['lira', 3], ['tavi', 3]];
+  const fallen = (settings: Partial<TableSettings> = {}) => {
+    const made = table({ heroes: party, settings });
+    made.game.damage('lira', 200, 'a rockfall');
+    expect(made.game.character('lira').dead).toBe(true);
+    return made;
+  };
+  const newcomer = { ...SAMPLE_BUILDS.lira, name: 'Kestrel' };
+  const now = (game: Game): string => buildTurnPrompt(game.log.recent(40), game).now;
+
+  it('gives its place to a new character of its player, who takes up its Experience Points', () => {
+    const { game, lines } = fallen();
+    const before = game.character('lira').xp;
+    expect(before).toBeGreaterThan(0);
+    // The party is full: a character that replaces nobody finds no seat.
+    expect(() => game.createCharacter(newcomer)).toThrow(/party is full/);
+    const kestrel = game.createCharacter(newcomer, null, 'lira');
+    expect(game.party.map((character) => character.id)).toEqual(['doran', 'maren', 'tavi', kestrel.id]);
+    expect(kestrel).toMatchObject({ dead: false, xp: before, build: { level: 1 } });
+    expect(game.views().find((view) => view.id === kestrel.id)!.canLevelUp).toBe(true);
+    expect(lines().slice(-2)).toEqual(['Lira is dead and gives up its place in the party to a new character.', 'Kestrel joined the party: level 1 Fighter.']);
+  });
+
+  it('keeps its place while it lives, in a fight, and from another player', () => {
+    const { game } = fallen();
+    expect(() => game.createCharacter(newcomer, null, 'doran')).toThrow(/Doran is alive/);
+    expect(() => game.createCharacter(newcomer, null, 'nobody')).toThrow();
+    // A build that breaks the rules changes nothing.
+    expect(() => game.createCharacter({ ...newcomer, level: 99 }, null, 'lira')).toThrow();
+    expect(game.character('lira').dead).toBe(true);
+    begun(game);
+    expect(() => game.createCharacter(newcomer, null, 'lira')).toThrow(/middle of a fight/);
+    game.endCombat('none');
+
+    const owned = table();
+    owned.game.createCharacter(SAMPLE_BUILDS.lira, ada.id);
+    owned.game.createCharacter(SAMPLE_BUILDS.maren, bora.id);
+    owned.game.damage('lira', 200, 'a rockfall');
+    expect(() => owned.game.createCharacter(newcomer, bora.id, 'lira')).toThrow(/belongs to another player/);
+    expect(owned.game.createCharacter(newcomer, ada.id, 'lira').id).toBe('kestrel');
+    expect(owned.game.ownerOf('kestrel')).toBe(ada.id);
+  });
+
+  it('waits for the story at a table where the dead are raised, unless nobody is left alive', () => {
+    const { game } = fallen({ fallen: 'quest' });
+    expect(() => game.createCharacter(newcomer, null, 'lira')).toThrow(/waits for the story to bring it back/);
+    for (const id of ['doran', 'maren', 'tavi']) game.damage(id, 200, 'the rest of the rockfall');
+    expect(game.createCharacter(newcomer, null, 'lira').id).toBe('kestrel');
+  });
+
+  it('is raised by the GM once the story has paid for it, where the table plays it so', async () => {
+    const { game, lines } = fallen({ fallen: 'quest' });
+    expect(game.raisable.map((character) => character.id)).toEqual(['lira']);
+    const tools = buildGmTools(game);
+    expect(tools.map((entry) => `mcp__game__${entry.name}`)).toEqual(gmToolNames(game));
+    const revive = tools.find((entry) => entry.name === 'revive_character')!;
+    const answer = await revive.handler({ character: 'lira', reason: 'the temple of the Dawn, for a debt' } as never, {} as never);
+    expect(answer.content[0]).toMatchObject({ text: 'Lira is back among the living (the temple of the Dawn, for a debt). Hit Points: 1.' });
+    expect(game.character('lira')).toMatchObject({ dead: false, hp: 1, deathSaves: { successes: 0, failures: 0 } });
+    expect(lines().at(-1)).toMatch(/back among the living/);
+    // Nobody is dead any more: the tool is gone, and so is the rule from the GM's turn.
+    expect(buildGmTools(game).map((entry) => entry.name)).not.toContain('revive_character');
+    expect(() => game.revive('lira', 'again')).toThrow(/is not dead/);
+    expect(now(game)).not.toMatch(/Dead:/);
+  });
+
+  it('stays dead at a table that plays on with new characters', () => {
+    const { game } = fallen({ fallen: 'new-character' });
+    expect(game.raisable).toEqual([]);
+    expect(buildGmTools(game).map((entry) => entry.name)).not.toContain('revive_character');
+    expect(() => game.revive('lira', 'a miracle')).toThrow(/the dead stay dead/);
+    expect(now(game)).toMatch(/Dead: Lira\. By this table's rule the dead stay dead/);
+  });
+
+  it('is told to the GM with the table\'s rule for as long as it is dead and no fight is on', () => {
+    expect(now(table({ heroes: party }).game)).not.toMatch(/Dead:/);
+    const both = fallen();
+    expect(now(both.game)).toMatch(/Dead: Lira\. By this table's rule the player chooses: .*revive_character/);
+    expect(now(fallen({ fallen: 'quest' }).game)).toMatch(/Dead: Lira\. By this table's rule the story can bring the dead back at a real price/);
+    begun(both.game);
+    expect(now(both.game)).not.toMatch(/Dead:/);
+    both.game.endCombat('none');
+    for (const id of ['doran', 'maren', 'tavi']) both.game.damage(id, 200, 'the rest of the rockfall');
+    expect(now(both.game)).toMatch(/Dead: Doran, Maren, Lira, Tavi\. Nobody is left alive to pay for a raising/);
+  });
+});
+
+describe('the table and its settings', () => {
+  function seated(settings: Partial<TableSettings> = {}) {
+    const made = table({ rng: seededRng(15), settings });
+    const told: string[] = [];
+    const gm = async (game: Game) => {
+      told.push(game.inCombat ? 'in a fight' : 'after it');
+      return { narration: 'Done.', suggestions: [], durationMs: 0, costUsd: 0 } as never;
+    };
+    const hub = new Hub(made.game, { id: 'p1', name: 'Table', members: [ada, bora] }, quiet, gm);
+    const lira = made.game.createCharacter(SAMPLE_BUILDS.lira, ada.id).id;
+    const maren = made.game.createCharacter(SAMPLE_BUILDS.maren, bora.id).id;
+    const seats = { ada: new Seat(), bora: new Seat() };
+    hub.connect(seats.ada as unknown as WebSocket, ada, lira);
+    hub.connect(seats.bora as unknown as WebSocket, bora, maren);
+    return { ...made, hub, seats, told };
+  }
+
+  it('tells everyone who founded it and how it plays, and again when that changes', () => {
+    const { game, seats } = seated({ tone: 'dark' });
+    for (const seat of [seats.ada, seats.bora]) {
+      expect(seat.last('welcome')).toMatchObject({ table: { founder: 'ada' }, settings: { current: { tone: 'dark' }, pending: null } });
+    }
+    game.changeSettings(set({ finds: 'many' }));
+    expect(seats.bora.last('settings')).toEqual({ type: 'settings', current: set({ finds: 'many' }), pending: null });
+    game.startCombat(goblins);
+    game.changeSettings(set({ defeat: 'deadly' }));
+    expect(seats.bora.last('settings')).toMatchObject({ current: { finds: 'many' }, pending: { defeat: 'deadly' } });
+    while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+    game.endCombat('none');
+    expect(seats.bora.last('settings')).toEqual({ type: 'settings', current: set({ defeat: 'deadly' }), pending: null });
+  });
+
+  it('has the GM tell of a deadly defeat only once the last Death Saving Throw is rolled', async () => {
+    const { game, seats, told, lines } = seated({ defeat: 'deadly' });
+    game.startCombat({ monsters: [{ monster: 'ogre', count: 2 }] });
+    const lost = () => lines().some((line) => /the party was defeated/.test(line));
+    // The fight is played until it is lost and a roll of the fallen waits.
+    for (let steps = 0; steps < 600 && !(lost() && game.rollRequest()); steps += 1) {
+      const request = game.rollRequest();
+      if (request) game.answerRoll(request.characterId, true);
+      else if (game.inCombat) game.command(move(game));
+      else throw new Error('The fight ended with nobody left to roll: try another seed');
+    }
+    expect(told).toEqual([]);
+    // Their players make the rolls at the table.
+    for (let request = game.rollRequest(); request; request = game.rollRequest()) {
+      expect(request.roll).toBe('death');
+      expect(told).toEqual([]);
+      (game.ownerOf(request.characterId) === ada.id ? seats.ada : seats.bora).say({ type: 'answer_roll', characterId: request.characterId, accept: true });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(told).toEqual(['after it']);
+  });
+
+  it('gives a roll the time the table chose, or all the time while its player is there', () => {
+    const waiting = (rollTimeoutSeconds: TableSettings['rollTimeoutSeconds']) => {
+      const made = seated({ rollTimeoutSeconds });
+      made.game.startCombat(goblins);
+      expect(made.game.rollRequest()?.kind).toBe('initiative');
+      return made;
+    };
+    const short = waiting(60);
+    const left = short.seats.ada.last('roll_request')!.deadline! - Date.now();
+    expect(left).toBeGreaterThan(55_000);
+    expect(left).toBeLessThanOrEqual(60_000);
+
+    const open = waiting(null);
+    expect(open.seats.ada.last('roll_request')).not.toHaveProperty('deadline');
+    const late = new Seat();
+    open.hub.connect(late as unknown as WebSocket, { id: 'u-cem', username: 'cem' });
+    expect(late.last('welcome')).not.toHaveProperty('rollDeadline');
+    // A player who leaves does not hold the table up: the roll is made.
+    const owed = open.game.rollRequest()!.characterId;
+    (open.game.ownerOf(owed) === ada.id ? open.seats.ada : open.seats.bora).leave();
+    expect(open.game.rollRequest()?.characterId).not.toBe(owed);
+  });
+
+  it('makes a new character only the way the table allows, and seats it in its player\'s dead character\'s place', () => {
+    const { game, seats } = seated({ abilityMethods: ['standard-array'] });
+    seats.ada.say({ type: 'create_character', build: { ...SAMPLE_BUILDS.tavi, abilityMethod: 'rolled' } });
+    expect(seats.ada.last('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/does not use the "rolled" way/) });
+    expect(game.party).toHaveLength(2);
+
+    game.damage('lira', 200, 'a rockfall');
+    const build = { ...SAMPLE_BUILDS.tavi, name: 'Kestrel', abilityMethod: 'standard-array' as const };
+    seats.bora.say({ type: 'create_character', build, replaces: 'lira' });
+    expect(seats.bora.last('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/belongs to another player/) });
+    seats.ada.say({ type: 'create_character', build, replaces: 'lira' });
+    expect(game.party.map((character) => character.id)).toEqual(['maren', 'kestrel']);
+    // The player goes on with the new character.
+    expect(seats.ada.last('party')).toMatchObject({ characterId: 'kestrel' });
+  });
+});
+
+describe('the settings over HTTP', () => {
+  let folder: string;
+  const cleanUp: Array<() => Promise<unknown>> = [];
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'dnd-'));
+  });
+  afterEach(async () => {
+    for (const step of cleanUp.splice(0).reverse()) await step();
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  async function start() {
+    const app = await buildApp({ database: join(folder, 'dnd.db'), webOrigins: [], logger: false });
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    let open = true;
+    const stop = async () => {
+      if (open) await app.close();
+      open = false;
+    };
+    cleanUp.push(stop);
+    return { app, stop, url: `ws://127.0.0.1:${(app.server.address() as AddressInfo).port}/ws` };
+  }
+  const settingsOf = async (player: Awaited<ReturnType<typeof newPlayer>>, partyId: string): Promise<TableSettingsView> =>
+    (await player.call<AccountHome>('GET', '/api/me')).parties.find((party) => party.id === partyId)!.settings;
+
+  it('are chosen when the party is founded, changed by its founder alone and kept when the server starts again', async () => {
+    const first = await start();
+    const host = await newPlayer(first.app, 'ada');
+    const guest = await newPlayer(first.app, 'bora');
+    // A party founded without settings, like every party from before they existed, plays by the defaults.
+    const plain = await newParty(host);
+    expect(await settingsOf(host, plain)).toEqual({ current: DEFAULT_TABLE_SETTINGS, pending: null });
+
+    const chosen = set({ defeat: 'deadly', fallen: 'quest', rollTimeoutSeconds: null });
+    const { partyId } = await host.call<{ partyId: string }>('POST', '/api/parties', { name: 'Zorlu masa', settings: chosen });
+    await joinParty(host, guest, partyId);
+    expect(await settingsOf(guest, partyId)).toEqual({ current: chosen, pending: null });
+    const seat = await guest.sit(first.url, partyId);
+    expect(seat.welcome).toMatchObject({ table: { founder: 'ada' }, settings: { current: chosen, pending: null } });
+
+    await expect(guest.call('POST', `/api/parties/${partyId}/settings`, set({ tone: 'family' }))).rejects.toThrow('not-founder');
+    await expect(host.call('POST', `/api/parties/${partyId}/settings`, { ...chosen, finds: 'heaps' })).rejects.toThrow('invalid');
+    await expect(host.call('POST', '/api/parties', { name: 'Eksik', settings: { tone: 'dark' } })).rejects.toThrow('invalid');
+    const next = { ...chosen, tone: 'family' as const };
+    expect(await host.call('POST', `/api/parties/${partyId}/settings`, next)).toEqual({ current: next, pending: null });
+    expect(await seat.until('settings')).toEqual({ type: 'settings', current: next, pending: null });
+    seat.socket.close();
+    await first.stop();
+
+    const second = await start();
+    const again = await newPlayer(second.app, 'bora', 'login');
+    expect(await settingsOf(again, partyId)).toEqual({ current: next, pending: null });
+    expect(await settingsOf(again, plain).catch(() => 'not a member')).toBe('not a member');
+  });
+});

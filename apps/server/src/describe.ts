@@ -217,8 +217,12 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         lines.push(say.death(name(event.combatantId)));
         break;
       case 'spell': {
+        if (event.into) {
+          lines.push(say.spellStored(name(event.casterId), event.name, event.slotLevel, event.into.name, event.into.holder === event.casterId ? undefined : name(event.into.holder)));
+          break;
+        }
         const meta = event.metamagic?.length ? ` Metamagic: ${event.metamagic.map(title).join(', ')}.` : '';
-        lines.push(`${say.spell(name(event.casterId), event.name, event.slotLevel)}${meta}${at(event.targets)}${event.narrative ? say.narrativeSpell : ''}`);
+        lines.push(`${say.spell(name(event.casterId), event.name, event.slotLevel, event.ritual, event.item)}${meta}${at(event.targets)}${event.narrative ? say.narrativeSpell : ''}`);
         break;
       }
       case 'feature': {

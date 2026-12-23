@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCharacter, fixedRng } from '@dnd/rules-engine';
-import type { AccountHome } from '@dnd/shared';
+import { LEFT_TABLE, type AccountHome } from '@dnd/shared';
 import { srdContent } from '@dnd/srd-data';
 import Sqlite from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -222,7 +222,8 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     boraSeat.send({ type: 'claim', characterId: 'lira' });
     expect(await boraSeat.next()).toMatchObject({ type: 'error', code: 'not-your-character' });
 
-    adaSeat.socket.close();
+    // Ada says she leaves; a connection that only dropped would keep her place for a while.
+    adaSeat.socket.close(1000, LEFT_TABLE);
     while ((await boraSeat.until('table')).table.members[0]!.online);
     boraSeat.send({ type: 'claim', characterId: 'lira' });
     expect(await boraSeat.next()).toMatchObject({ type: 'party', characterId: 'lira', claims: { lira: 'Bora' } });

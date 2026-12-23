@@ -99,6 +99,7 @@ const tr = {
     'mark-free': "Hunter's Mark (yeni hedefe taşınabilir)",
     'hex-free': 'Hex (yeni hedefe taşınabilir)',
     'no-regeneration': 'Regeneration (bu tur yok)',
+    'displacement-down': 'Cloak of Displacement (hasar aldı, sıradaki turuna kadar etkisiz)',
     'no-reactions': 'Reaction yok',
     'no-healing': 'Hit Points geri kazanamaz',
   },
@@ -108,8 +109,13 @@ const tr = {
   },
   down: (who: string): string => `${who}, 0 Hit Points: yere düştü.`,
   death: (who: string): string => `${who} öldü.`,
-  spell: (caster: string, spell: string, slotLevel: number): string => `${caster} ${spell} büyüsünü yapıyor${slotLevel > 0 ? ` (${slotLevel}. seviye spell slot)` : ''}.`,
-  narrativeSpell: ' Kural motorunda bu büyünün mekaniği yok: ne yaptığına GM karar verir.',
+  spell: (caster: string, spell: string, slotLevel: number, ritual = false, item?: { name: string; level: number; charges: number }): string =>
+    item
+      ? `${caster}, ${item.name} ile ${spell} büyüsünü yapıyor (${item.level > 0 ? `${item.level}. seviye` : 'cantrip'}${item.charges > 0 ? `, ${item.charges} charge` : ''}).`
+      : `${caster} ${spell} büyüsünü yapıyor${slotLevel > 0 ? ` (${slotLevel}. seviye spell slot)` : ritual ? ' (Ritual olarak, slot harcamadan)' : ''}.`,
+  spellStored: (caster: string, spell: string, slotLevel: number, item: string, holder?: string): string =>
+    `${caster}, ${spell} büyüsünü ${holder ? `${holder} üzerindeki ` : ''}${item} içine yapıyor (${slotLevel}. seviye spell slot): büyü orada bekliyor.`,
+  narrativeSpell: ' Kural motoru burada bir şey uygulamıyor: ne olduğunu GM anlatır.',
   wildMagic: (who: string, roll: number, text: string): string => `${who} için Wild Magic Surge (d100 ${roll}): ${text}`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
   help: (who: string, target: string, how: HelpKind, success: boolean): string =>
@@ -126,11 +132,18 @@ const tr = {
   /* what happens to a character outside a fight */
   joined: (name: string, level: number, className: string): string => `${name} partiye katıldı: ${level}. seviye ${className}.`,
   left: (name: string): string => `${name} partiden ayrıldı.`,
+  gaveWay: (name: string): string => `${name} öldü; partideki yerini yeni bir karaktere bırakıyor.`,
+  revived: (name: string, reason: string): string => `${name} hayata döndü (${reason}). Hit Points: 1.`,
   leveledUp: (name: string, level: number): string => `${name} ${level}. seviyeye ulaştı.`,
   prepared: (name: string, spells: string): string => `${name} hazırladığı büyüleri değiştirdi: ${spells}.`,
   choseAgain: (name: string, choices: string): string => `${name} seçimini değiştirdi: ${choices}.`,
   crafted: (name: string, item: string): string => `${name} Fast Crafting ile bir eşya yaptı: ${item}. Bir sonraki Long Rest'e kadar dayanır.`,
   equipped: (name: string, armorClass: number): string => `${name} ekipman değiştirdi: AC ${armorClass}.`,
+  attuned: (name: string, item: string): string => `${name} artık ${item} ile Attunement kurdu.`,
+  attuning: (name: string, item: string): string => `${name} ${item} ile Attunement kurmaya başladı: bir sonraki Short Rest'te tamamlanır.`,
+  unattuned: (name: string, item: string): string => `${name} ${item} ile Attunement'ı bitirdi.`,
+  attunedTo: (items: string): string => `Attunement kuruldu: ${items}`,
+  recharged: (items: string): string => `geri gelen charge: ${items}`,
   inspired: (name: string, reason: string | undefined): string => `${name} Heroic Inspiration kazandı${reason ? `: ${reason}` : ''}.`,
   hurt: (name: string, amount: number, reason: string, state: 'dead' | 'down' | undefined, hp: number): string =>
     `${name} ${amount} damage aldı (${reason})${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü: baygın ama stabil' : ''}. Hit Points: ${hp}.`,
@@ -167,6 +180,7 @@ const tr = {
   gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
   ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
   playedByOther: 'Bu karakteri başka bir oyuncu oynuyor.',
+  pickCharacter: 'Büyü yapmak için önce bir karakter seç.',
   diceSyntax: 'Zar ifadesi anlaşılamadı.',
   invalidBuild: 'Karakter kurallara uymuyor.',
   invalidDraft: 'Geçersiz karakter taslağı.',
@@ -204,6 +218,7 @@ const en: Phrases = {
     'mark-free': "Hunter's Mark (can move to a new target)",
     'hex-free': 'Hex (can move to a new target)',
     'no-regeneration': 'Regeneration (none this turn)',
+    'displacement-down': 'Cloak of Displacement (found out by the damage until its next turn)',
     'no-reactions': 'No Reactions',
     'no-healing': 'Cannot regain Hit Points',
   },
@@ -213,8 +228,12 @@ const en: Phrases = {
   },
   down: (who) => `${who}, 0 Hit Points: is down.`,
   death: (who) => `${who} died.`,
-  spell: (caster, spell, slotLevel) => `${caster} casts ${spell}${slotLevel > 0 ? ` (level ${slotLevel} spell slot)` : ''}.`,
-  narrativeSpell: ' The rules engine has no mechanics for this spell: the GM decides what it does.',
+  spell: (caster, spell, slotLevel, ritual = false, item) =>
+    item
+      ? `${caster} casts ${spell} from ${item.name} (${item.level > 0 ? `level ${item.level}` : 'cantrip'}${item.charges > 0 ? `, ${item.charges} charge${item.charges === 1 ? '' : 's'}` : ''}).`
+      : `${caster} casts ${spell}${slotLevel > 0 ? ` (level ${slotLevel} spell slot)` : ritual ? ' (as a Ritual, no slot)' : ''}.`,
+  spellStored: (caster, spell, slotLevel, item, holder) => `${caster} casts ${spell} into ${holder ? `the ${item} ${holder} carries` : `the ${item}`} (level ${slotLevel} spell slot): it waits there.`,
+  narrativeSpell: ' The rules engine applies nothing here: the GM tells what comes of it.',
   wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
   feature: (who, feature) => `${who} uses ${feature}.`,
   help: (who, target, how, success) =>
@@ -230,11 +249,18 @@ const en: Phrases = {
 
   joined: (name, level, className) => `${name} joined the party: level ${level} ${className}.`,
   left: (name) => `${name} left the party.`,
+  gaveWay: (name) => `${name} is dead and gives up its place in the party to a new character.`,
+  revived: (name, reason) => `${name} is back among the living (${reason}). Hit Points: 1.`,
   leveledUp: (name, level) => `${name} reached level ${level}.`,
   prepared: (name, spells) => `${name} changed prepared spells: ${spells}.`,
   choseAgain: (name, choices) => `${name} changed a choice: ${choices}.`,
   crafted: (name, item) => `${name} made an item with Fast Crafting: ${item}. It lasts until the next Long Rest.`,
   equipped: (name, armorClass) => `${name} changed equipment: AC ${armorClass}.`,
+  attuned: (name, item) => `${name} is now attuned to ${item}.`,
+  attuning: (name, item) => `${name} began to attune to ${item}: the next Short Rest completes it.`,
+  unattuned: (name, item) => `${name} ended the Attunement to ${item}.`,
+  attunedTo: (items) => `attuned to: ${items}`,
+  recharged: (items) => `charges back: ${items}`,
   inspired: (name, reason) => `${name} gained Heroic Inspiration${reason ? `: ${reason}` : ''}.`,
   hurt: (name, amount, reason, state, hp) =>
     `${name} took ${amount} damage (${reason})${state === 'dead' ? ' and died' : state === 'down' ? ' and went down: unconscious but stable' : ''}. Hit Points: ${hp}.`,
@@ -269,6 +295,7 @@ const en: Phrases = {
   gmBusy: 'The GM is narrating right now; try again when it is done.',
   ownerOnly: 'Only its owner can change this character.',
   playedByOther: 'Another player is playing this character.',
+  pickCharacter: 'Pick a character before you cast a spell.',
   diceSyntax: 'The dice expression could not be understood.',
   invalidBuild: 'The character does not follow the rules.',
   invalidDraft: 'Invalid character draft.',

@@ -1,4 +1,4 @@
-import { InviteSchema, JoinPartySchema, LoginSchema, NewPartySchema, RegisterSchema, type AccountHome, type SignupInfo, type TableDoor } from '@dnd/shared';
+import { BringCharacterSchema, InviteSchema, JoinPartySchema, LoginSchema, NewTableSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type SignupInfo, type TableDoor } from '@dnd/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { AccountError, type Accounts } from './accounts.ts';
@@ -69,7 +69,13 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
     });
 
     routes.get('/api/me', async (request): Promise<AccountHome> => ({ ...(await parties.home(await signedIn(request))), publicUrl: publicUrl() ?? null }));
-    routes.post('/api/parties', async (request) => parties.create(await signedIn(request), read(NewPartySchema, request.body).name));
+    routes.post('/api/parties', async (request) => {
+      const { name, settings } = read(NewTableSchema, request.body);
+      return parties.create(await signedIn(request), name, settings);
+    });
+    routes.post<{ Params: { partyId: string } }>('/api/parties/:partyId/settings', async (request) =>
+      parties.setSettings(await signedIn(request), request.params.partyId, read(TableSettingsSchema, request.body)),
+    );
     routes.post('/api/parties/join', async (request) => {
       const user = await signedIn(request);
       const { game, code } = read(JoinPartySchema, request.body);
@@ -82,7 +88,9 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
       return { ok: true };
     });
     routes.post<{ Params: { partyId: string; characterId: string } }>('/api/parties/:partyId/characters/:characterId', async (request) => {
-      await parties.bringCharacter(await signedIn(request), request.params.partyId, request.params.characterId);
+      // The body is optional: `replaces` names the user's dead character whose place the one brought in takes.
+      const { replaces } = read(BringCharacterSchema, request.body ?? {});
+      await parties.bringCharacter(await signedIn(request), request.params.partyId, request.params.characterId, replaces);
       return { ok: true };
     });
     routes.delete<{ Params: { characterId: string } }>('/api/characters/:characterId', async (request) => {

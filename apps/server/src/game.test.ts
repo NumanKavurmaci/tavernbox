@@ -268,12 +268,14 @@ describe('scenarios', () => {
 
     expect(game.moveParty('sarp-fener')).toMatch(/sarp-fener/);
     expect(() => game.moveParty('ay')).toThrow(/not a location/);
-    expect(game.markFlag('fener-yandi')).toMatch(/Sarp Fener/);
+    expect(game.markFlag('nazende-sirri-duyuldu')).toMatch(/^Recorded: [^:]+$/);
     expect(game.advanceClock('sis-yukseliyor')).toMatch(/step 1 of/);
     const reward = loadScenario('sonen-fener').rewards.find((entry) => entry.id === 'fenere-varis')!.xp!;
     expect(game.grantReward('fenere-varis')).toContain(`earns ${reward} XP`);
-    expect(() => game.grantReward('fenere-varis')).toThrow(/already/);
-    expect(game.scenario).toMatchObject({ locationId: 'sarp-fener', flags: ['fener-yandi'], clocks: { 'sis-yukseliyor': 1 } });
+    // Asked for twice, it is given once, and the GM is told so without an error to stumble over.
+    expect(game.grantReward('fenere-varis')).toMatch(/already given/);
+    expect(game.character('lira').xp).toBe(100 + reward);
+    expect(game.scenario).toMatchObject({ locationId: 'sarp-fener', flags: ['nazende-sirri-duyuldu'], rewards: ['fenere-varis'], clocks: { 'sis-yukseliyor': 1 } });
 
     const fight = game.startScenarioEncounter('sisten-gelenler');
     expect(fight.lines[0]).toMatch(/Boğulmuş 1/);
@@ -282,6 +284,11 @@ describe('scenarios', () => {
     // What was fought is on record, so the GM is told not to start it again.
     expect(game.encountersFought).toEqual(['sisten-gelenler']);
     expect(game.scenarioProgress()).toMatch(/Encounters already fought, not to be started again: sisten-gelenler\./);
+    // A fight that was broken off can come again; one the party won cannot.
+    game.startScenarioEncounter('sisten-gelenler');
+    game.endCombat('party');
+    expect(() => game.startScenarioEncounter('sisten-gelenler')).toThrow(/already won "sisten-gelenler".*use start_combat/);
+    expect(game.inCombat).toBe(false);
 
     game.startScenario('uyurgezerler');
     expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [] });
@@ -289,6 +296,52 @@ describe('scenarios', () => {
     expect(game.character('lira').xp).toBe(100 + reward);
     // Each scenario stands on its own: only the characters carry over.
     expect(game.scenarioBrief()).not.toMatch(/Sarp Fener yeniden yanıyor/);
+  });
+
+  it('gives the rewards that follow a flag or an arrival by themselves, once, and tells the GM what was given', () => {
+    const { game, events } = table(seededRng(6));
+    game.startScenario('sonen-fener');
+    const gold = () => game.party.reduce((sum, character) => sum + (character.gp ?? 0), 0);
+    const [xp, gp] = [game.character('lira').xp, gold()];
+    const logged = events.length;
+    // The lantern burns: the cove pays, whether or not the GM remembers to ask for it.
+    const told = game.markFlag('fener-yandi');
+    expect(told).toMatch(/^Recorded: .*Sarp Fener.* Reward koyun-odulu given: .*earns 400 XP/);
+    expect(game.character('lira').xp).toBe(xp + 400);
+    expect(gold()).toBe(gp + 40);
+    expect(game.scenario).toMatchObject({ flags: ['fener-yandi'], rewards: ['koyun-odulu'] });
+    expect(events.length).toBeGreaterThan(logged);
+    // The same turn's grant_reward finds it given, and the flag marked again brings nothing more.
+    expect(game.grantReward('koyun-odulu')).toMatch(/already given/);
+    expect(game.markFlag('fener-yandi')).not.toMatch(/Reward/);
+    expect(game.character('lira').xp).toBe(xp + 400);
+    // A reward that follows nothing stays the GM's to give.
+    expect(game.moveParty('sarp-fener')).not.toMatch(/Reward/);
+    expect(game.scenario!.rewards).toEqual(['koyun-odulu']);
+  });
+
+  it('gives every reward a flag brings, a reward of two flags once, and the one that waits at a place on arrival', () => {
+    const { game } = table(seededRng(6));
+    game.startScenario('batik-can');
+    expect(game.moveParty('batik-kule')).toMatch(/Reward kuleye-varis given: .*1500 XP/);
+    expect(game.moveParty('batik-kule')).not.toMatch(/Reward/);
+    const freed = game.markFlag('dalga-ozgur');
+    expect(freed).toMatch(/Reward canin-kaderi given/);
+    expect(freed).toMatch(/Reward denizin-tesekkuru given: .*Trident of Fish Command/);
+    expect(game.markFlag('batik-mercek-cikarildi')).not.toMatch(/Reward/);
+    expect(game.scenario!.rewards).toEqual(['kuleye-varis', 'canin-kaderi', 'denizin-tesekkuru']);
+  });
+
+  it('records the flag when nobody stands to take what it brings, and gives it when the flag is marked again', () => {
+    const { game } = table(seededRng(6));
+    game.startScenario('sonen-fener');
+    for (const character of game.party) character.dead = true;
+    expect(game.markFlag('fener-yandi')).toMatch(/^Recorded: [^:]+$/);
+    expect(game.scenario).toMatchObject({ flags: ['fener-yandi'], rewards: [] });
+    // A save from before this rule looks the same: the flag is there, the reward is not.
+    for (const character of game.party) character.dead = false;
+    expect(game.markFlag('fener-yandi')).toMatch(/Reward koyun-odulu given/);
+    expect(game.scenario!.rewards).toEqual(['koyun-odulu']);
   });
 
   it('keeps what the GM adds to the world, and lets the party go to a place it made', () => {
@@ -335,10 +388,10 @@ describe('items on the server', () => {
     const { game } = table(seededRng(4));
     game.startScenario('kirk-gun');
     // The reward names "Potions of Healing", the entry of the rule data for every grade: a plain Potion of Healing goes into the pack.
-    expect(game.grantReward('ilk-gece')).toMatch(/1 x potion-of-healing[,.]/);
+    expect(game.grantReward('ilk-gece')).toMatch(/1 x Potion of Healing[,.]/);
     expect(count(game, 'lira', 'potion-of-healing')).toBe(1);
-    expect(game.giveItems('lira', [{ index: 'potion-of-flying', count: 2 }])).toMatch(/2 x potion-of-flying/);
-    expect(game.giveItems('lira', [{ index: 'potion-of-healing-greater', count: 1 }])).toMatch(/greater/);
+    expect(game.giveItems('lira', [{ index: 'potion-of-flying', count: 2 }])).toMatch(/2 x Potion of Flying/);
+    expect(game.giveItems('lira', [{ index: 'potion-of-healing-greater', count: 1 }])).toMatch(/Potion of Healing \(Greater\)/);
     expect(() => game.giveItems('lira', [{ index: 'vorpal-spoon', count: 1 }])).toThrow(/neither SRD equipment nor an SRD magic item/);
     // Nothing at all is not a gift, and a number without dice is not a roll: neither is written to the log.
     expect(() => game.giveItems('lira', [], 0)).toThrow(/Nothing to give/);
@@ -404,7 +457,7 @@ describe('items on the server', () => {
     const { game } = table(seededRng(4));
     game.giveItems('lira', [{ index: 'javelin', count: 2 }], 5);
     const before = { lira: game.character('lira').gp, tavi: game.character('tavi').gp, javelins: count(game, 'tavi', 'javelin'), held: count(game, 'lira', 'javelin') };
-    expect(game.giveItems('tavi', [{ index: 'javelin', count: 1 }], 5, 'lira')).toMatch(/Lira.*Tavi.*1 x javelin, 5 GP/);
+    expect(game.giveItems('tavi', [{ index: 'javelin', count: 1 }], 5, 'lira')).toMatch(/Lira.*Tavi.*1 x Javelin, 5 GP/);
     expect(game.character('lira').gp).toBe(before.lira - 5);
     expect(game.character('tavi').gp).toBe(before.tavi + 5);
     expect(count(game, 'lira', 'javelin')).toBe(before.held - 1);
@@ -540,7 +593,7 @@ describe('the GM side', () => {
     // Scenario tools are offered only while a scenario is loaded.
     expect(tools.map((entry) => `mcp__game__${entry.name}`)).toEqual(gmToolNames(game));
     expect(tools).toHaveLength(13);
-    expect(GM_TOOL_NAMES).toHaveLength(19);
+    expect(GM_TOOL_NAMES).toHaveLength(20);
     const call = async (name: string, args: Record<string, unknown>) => {
       const result = await tools.find((entry) => entry.name === name)!.handler(args as never, {} as never);
       return { text: (result.content[0] as { text: string }).text, isError: result.isError === true };
@@ -560,7 +613,8 @@ describe('the GM side', () => {
 
     game.startScenario('sonen-fener');
     const withScenario = buildGmTools(game);
-    expect(withScenario.map((entry) => `mcp__game__${entry.name}`)).toEqual(GM_TOOL_NAMES);
+    // All of them but the one that waits for a character to die.
+    expect(withScenario.map((entry) => `mcp__game__${entry.name}`)).toEqual(GM_TOOL_NAMES.filter((name) => !name.endsWith('revive_character')));
     const moved = await withScenario.find((entry) => entry.name === 'move_party')!.handler({ location: 'x' } as never, {} as never);
     expect(moved.isError).toBe(true);
     const record = withScenario.find((entry) => entry.name === 'record_world')!;
