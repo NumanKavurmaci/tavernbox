@@ -10,6 +10,7 @@ import {
   attackCover,
   attackExtra,
   attackModes,
+  beyond,
   bonusActions,
   canReactNow,
   castingBlocked,
@@ -47,13 +48,13 @@ import {
   spellNumbers,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
-import { hidingPlace, inShadow, isHidden } from './sight.ts';
+import { canHideAt, inShadow, isHidden, sought } from './sight.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
 import { ILL_OMEN_COST, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, orderedWeapon, wrestleDc } from './commands.ts';
 import { itemFits, itemRolls, itemTargets, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea } from './monsters.ts';
-import { LEAPS, SPELLS, areaReach, sculpted, spellChoices, metamagicFits, metamagicLimit, storable, targetSpec, type SpellTarget } from './spells/index.ts';
+import { LEAPS, SPELLS, areaReach, inSightFor, sculpted, spellChoices, metamagicFits, metamagicLimit, storable, targetSpec, type SpellTarget } from './spells/index.ts';
 import {
   BRUTAL_STRIKES,
   DREADFUL_STRIKES,
@@ -728,7 +729,7 @@ function spellTargets(
   const caught = enc.board && spec.type === 'area' && spec.shape ? areaReach(enc, actor, spec) : undefined;
   return all(enc)
     .filter((c) => {
-      if (c.dead !== raising || effect(c, 'banished') || (fits && !fits(c))) return false;
+      if (c.dead !== raising || beyond(c) || (fits && !fits(c))) return false;
       // What is aimed at an enemy is meant to harm it.
       if (spec.type !== 'area' && !raising && hostile(actor, c) && (c.subdued || mayHarm(enc, actor, c) !== undefined)) return false;
       if (spec.type === 'area') {
@@ -740,7 +741,7 @@ function spellTargets(
       if (spec.other && c.id === actor.id) return false;
       if (spec.who === 'ally' && hostile(actor, c)) return false;
       if (spec.who === 'enemy' && !hostile(actor, c)) return false;
-      if (spec.range !== 'touch') return distanceFeet(enc, actor, c) <= spec.range && clearTo(enc, actor, c);
+      if (spec.range !== 'touch') return distanceFeet(enc, actor, c) <= spec.range && clearTo(enc, actor, c) && inSightFor(enc, actor, c, spec);
       return within(enc, c, actor, 5) && (!reach || !hostile(actor, c) || reach(c));
     })
     .map((c) => c.id);
@@ -806,11 +807,13 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   /** A fight is on a board, and offers the squares to walk to; outside one nobody stands anywhere. */
   const onBoard = enc.board !== undefined;
 
-  const canHide = hidingPlace(enc, actor) && threats(enc, actor).length === 0;
+  const canHide = canHideAt(enc, actor) && threats(enc, actor).length === 0;
   const standardActions: TurnOptions['standardActions'] = [];
   if (hasAction) {
     standardActions.push({ action: 'dash', bonus: false }, { action: 'disengage', bonus: false }, { action: 'dodge', bonus: false });
     if (canHide) standardActions.push({ action: 'hide', bonus: false });
+    // Looking for an enemy that hid: offered while one is hiding.
+    if (sought(enc, actor).length > 0) standardActions.push({ action: 'search', bonus: false });
   } else if (turn.hasteAction && may('action')) {
     standardActions.push({ action: 'dash', bonus: false, haste: true }, { action: 'disengage', bonus: false, haste: true });
     if (canHide) standardActions.push({ action: 'hide', bonus: false, haste: true });
@@ -833,7 +836,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
           .flatMap((c): AttackTarget[] => {
             if (attack.kind === 'melee' && meleeReach(c, attack.reach)) return [{ id: c.id, how: 'melee', longRange: false }];
             const feet = rangeFeet(enc, actor, c);
-            if (attack.range && feet <= attack.range.long && clearTo(enc, actor, c)) return [{ id: c.id, how: 'ranged', longRange: feet > attack.range.normal }];
+            if (attack.range && feet <= attack.range.long && clearTo(enc, actor, c, 'missile')) return [{ id: c.id, how: 'ranged', longRange: feet > attack.range.normal }];
             return [];
           })
           .map((t) => seen(t, { melee: t.how === 'melee', ...(t.how === 'ranged' && attack.range ? { range: attack.range } : {}) }, attack.reach));
@@ -885,7 +888,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         .flatMap((c): AttackTarget[] => {
           if (!def?.ranged && meleeReach(c, reach)) return [{ id: c.id, how: 'melee', longRange: false }];
           const feet = distanceFeet(enc, actor, c);
-          if (flies && feet <= flies.long && clearTo(enc, actor, c)) return [{ id: c.id, how: 'ranged', longRange: feet > flies.normal }];
+          if (flies && feet <= flies.long && clearTo(enc, actor, c, 'missile')) return [{ id: c.id, how: 'ranged', longRange: feet > flies.normal }];
           return [];
         })
         .map((t) => seen(t, specFor(t), reach));
@@ -1350,7 +1353,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   if (hasFeature(actor, 'wild-shape')) {
     const uses = resource(actor, 'wild-shape');
     const forms = uses > 0 ? (actor.forms ?? []).filter((form) => form.index !== actor.form?.index).map((form) => form.index) : [];
-    const choices = [...forms, ...(actor.form ? ['revert'] : [])];
+    const choices = [...forms, ...(effect(actor, 'wild-shape') ? ['revert'] : [])];
     if (hasBonus && choices.length > 0) features.push({ feature: 'wild-shape', cost: 'bonus', uses, choices });
     if (hasAction && uses > 0 && !silenced && hasFeature(actor, 'wild-companion')) features.push({ feature: 'wild-companion', cost: 'action', uses });
     if (hasFeature(actor, 'wild-resurgence')) {

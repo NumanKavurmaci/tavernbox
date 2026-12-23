@@ -20,7 +20,13 @@ import {
   type D20Detail,
   type DamageAdjustment,
   type DamagePart,
+  type Barrier,
   type BeastForm,
+  type FormSpell,
+  type Shape,
+  FORM_KEEPS,
+  SPELL_FORM_KEEPS,
+  WHOLE_FORM_KEEPS,
   type CarriedWeapon,
   type EffectId,
   type EffectState,
@@ -32,7 +38,7 @@ import {
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, sees } from './sight.ts';
-import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, freeMoving, heightEdge, inGrip, neighbours, settle, shiftOf, squareBeside, within } from './space.ts';
+import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, elsewhere, flying, freeMoving, heightEdge, inGrip, neighbours, settle, shiftOf, squareBeside, standsOn, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -117,9 +123,11 @@ export function get(enc: Encounter, id: string): Combatant {
 export const all = (enc: Encounter): Combatant[] => Object.values(enc.combatants);
 export const has = (c: Combatant, id: ConditionId): boolean => c.conditions.some((s) => s.id === id);
 export const effect = (c: Combatant, id: EffectId): EffectState | undefined => c.effects.find((e) => e.id === id);
-export const hasFeature = (c: Combatant, id: FeatureId): boolean => c.sheet?.features.includes(id) ?? false;
-export const hasTrait = (c: Combatant, id: SpeciesTrait): boolean => c.sheet?.traits.includes(id) ?? false;
-export const hasInvocation = (c: Combatant, id: InvocationId): boolean => c.sheet?.invocations.some((entry) => entry.id === id) ?? false;
+/** Polymorph leaves a creature nothing of its own to act with: its class, species and feats wait until it is itself again. */
+const itself = (c: Combatant): boolean => c.form?.spell !== 'polymorph';
+export const hasFeature = (c: Combatant, id: FeatureId): boolean => itself(c) && (c.sheet?.features.includes(id) ?? false);
+export const hasTrait = (c: Combatant, id: SpeciesTrait): boolean => itself(c) && (c.sheet?.traits.includes(id) ?? false);
+export const hasInvocation = (c: Combatant, id: InvocationId): boolean => itself(c) && (c.sheet?.invocations.some((entry) => entry.id === id) ?? false);
 export const mod = (c: Combatant, ability: Ability): number => abilityModifier(c.abilities[ability]);
 export const hostile = (a: Combatant, b: Combatant): boolean => a.side !== b.side;
 export const sizeRank = (size: Size): number => SIZES.indexOf(size);
@@ -228,7 +236,7 @@ export function spendInnate(c: Combatant, entry: MonsterSpell): void {
 export function castingBlocked(c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components'>): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
   // A Moon Druid casts the spells of its circle in Beast form.
-  if (c.form && !(spell?.source === 'subclass' && hasFeature(c, 'circle-forms'))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in Beast form`);
+  if (c.form && !(!c.form.spell && spell?.source === 'subclass' && hasFeature(c, 'circle-forms'))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
   if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
     return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
@@ -236,44 +244,73 @@ export function castingBlocked(c: Combatant, spell?: Pick<KnownSpell, 'source' |
   return undefined;
 }
 
-/** Wild Shape: the Druid takes the Beast's body and keeps its own Hit Points, mind and proficiencies. */
-export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm): void {
+/** The effects that keep a creature in another form: when one ends, the creature is itself again (`removeEffects`). */
+const FORM_EFFECTS: readonly EffectId[] = ['wild-shape', 'polymorph', 'gaseous-form'];
+
+/**
+ * Wild Shape: the Druid takes the Beast's body and keeps its own Hit Points,
+ * mind and proficiencies. A spell gives a form the same way (`cast`), and
+ * takes more: what the creature's own stat block could do waits with the
+ * rest, and Polymorph replaces mind and saving throws too.
+ */
+export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?: { spell: FormSpell; state: Omit<EffectState, 'id'> }): void {
+  // One form at a time: whatever gave the last one is over.
+  removeEffects(ctx, c, (state) => FORM_EFFECTS.includes(state.id) && state.id !== (cast?.spell ?? 'wild-shape'));
   leaveForm(c);
   c.form = {
     index: form.index,
     name: form.name,
-    own: { size: c.size, ac: c.ac, armored: c.armored, speed: c.speed, flies: c.flies ?? false, swims: c.swims ?? false, abilities: { ...c.abilities }, saveBonuses: { ...c.saveBonuses }, hasShield: c.hasShield ?? false },
+    own: {
+      size: c.size, ac: c.ac, armored: c.armored, speed: c.speed, flies: c.flies ?? false, swims: c.swims ?? false, abilities: { ...c.abilities }, saveBonuses: { ...c.saveBonuses }, hasShield: c.hasShield ?? false,
+      ...(cast ? Object.fromEntries([...FORM_KEEPS, ...SPELL_FORM_KEEPS, ...WHOLE_FORM_KEEPS].filter((key) => !(key in OWN_ALWAYS) && c[key] !== undefined).map((key) => [key, c[key]])) : {}),
+    },
+    ...(cast ? { spell: cast.spell } : {}),
   };
+  const whole = cast?.spell === 'polymorph';
   c.size = form.size;
   // Circle Forms: 13 + Wisdom modifier when that beats the Beast's own Armor Class.
-  c.ac = hasFeature(c, 'circle-forms') ? Math.max(form.armorClass, 13 + mod(c, 'wis')) : form.armorClass;
+  c.ac = !cast && hasFeature(c, 'circle-forms') ? Math.max(form.armorClass, 13 + mod(c, 'wis')) : form.armorClass;
   c.armored = true;
   c.hasShield = false;
   c.speed = form.speed;
   c.flies = form.flies ?? false;
   c.swims = form.swims ?? false;
-  c.abilities = { ...c.abilities, ...form.abilities };
-  for (const ability of ['str', 'dex', 'con'] as const) {
-    const own = mod(c, ability) + (c.sheet?.savingThrowProficiencies.includes(ability) ? c.proficiencyBonus : 0);
-    c.saveBonuses[ability] = Math.max(own, form.saves[ability]);
+  c.abilities = { ...c.abilities, ...form.abilities, ...(whole && 'mind' in form ? form.mind : {}) };
+  if (whole) c.saveBonuses = { ...form.saves };
+  else {
+    for (const ability of ['str', 'dex', 'con'] as const) {
+      const own = mod(c, ability) + (c.sheet?.savingThrowProficiencies.includes(ability) ? c.proficiencyBonus : 0);
+      c.saveBonuses[ability] = Math.max(own, form.saves[ability]);
+    }
   }
   // Improved Circle Forms: the Wisdom modifier joins Constitution saves.
-  if (hasFeature(c, 'improved-circle-forms')) c.saveBonuses.con += Math.max(0, mod(c, 'wis'));
+  if (!cast && hasFeature(c, 'improved-circle-forms')) c.saveBonuses.con += Math.max(0, mod(c, 'wis'));
   c.attacks = form.attacks.map((attack) => ({ ...attack }));
   if (form.multiattack) c.multiattack = form.multiattack;
+  else delete c.multiattack;
   c.skillBonuses = { ...form.skills };
-  addEffect(ctx, c, { id: 'wild-shape', sourceId: c.id });
+  if (cast) for (const key of SPELL_FORM_KEEPS) delete c[key];
+  if (whole) {
+    delete c.passives;
+    Object.assign(c, { resistances: [], vulnerabilities: [], immunities: [], conditionImmunities: [] });
+  }
+  addEffect(ctx, c, { id: cast?.spell ?? 'wild-shape', sourceId: c.id, ...cast?.state });
 }
 
-/** Back to the Druid's own body. Called when the wild-shape effect ends. */
+/** What every form puts aside under the same name, whether the creature had it or not. */
+const OWN_ALWAYS = { size: 1, ac: 1, armored: 1, speed: 1, flies: 1, swims: 1, abilities: 1, saveBonuses: 1, hasShield: 1 } as const;
+
+/** Back to the creature's own body. Called when the effect that keeps the form ends. */
 export function leaveForm(c: Combatant): void {
   if (!c.form) return;
-  const { own } = c.form;
-  Object.assign(c, { ...own, abilities: { ...own.abilities }, saveBonuses: { ...own.saveBonuses } });
+  const { own, spell } = c.form;
   delete c.form;
   delete c.attacks;
   delete c.multiattack;
   delete c.skillBonuses;
+  Object.assign(c, { ...own, abilities: { ...own.abilities }, saveBonuses: { ...own.saveBonuses } });
+  // What is left of the Temporary Hit Points of a Polymorph goes with it.
+  if (spell === 'polymorph') c.tempHp = 0;
 }
 
 /** Standard actions the creature can take as a Bonus Action: Cunning Action, a Monk's Focus, and spells that say so. */
@@ -326,7 +363,21 @@ export const reloading = (c: Combatant, def: WeaponDef | undefined): boolean => 
 
 export const isActive = (c: Combatant): boolean => !c.dead && c.hp > 0 && !c.subdued;
 /** In the fight and on this plane: whom an area can catch and a hand can reach. A banished creature is nowhere to be found. */
-export const present = (c: Combatant): boolean => !c.dead && effect(c, 'banished') === undefined;
+export const present = (c: Combatant): boolean => !c.dead && !beyond(c);
+/** Out of reach of everything in the fight: on another plane, or shut in a Resilient Sphere, where nothing passes in or out. */
+export const beyond = (c: Combatant): boolean => elsewhere(c) || effect(c, 'resilient-sphere') !== undefined;
+
+/** Globe of Invulnerability: the highest level of spell a globe of the 6th level stops. */
+const GLOBE_STOPS = 5;
+
+/**
+ * Globe of Invulnerability: a spell of this level, cast by this creature,
+ * does nothing to the target, which stands in a globe the caster is outside
+ * of.
+ */
+export function shielded(enc: Encounter, caster: Combatant, target: Combatant, level: number): boolean {
+  return (enc.barriers ?? []).some((barrier) => barrier.kind === 'globe' && level <= GLOBE_STOPS + barrier.castLevel - 6 && standsOn(target, barrier.cells) && !standsOn(caster, barrier.cells));
+}
 
 /**
  * Why the actor may not aim an attack or another harmful thing at the target;
@@ -337,7 +388,7 @@ export const present = (c: Combatant): boolean => !c.dead && effect(c, 'banished
 export function mayHarm(_enc: Encounter, actor: Combatant, target: Combatant): string | undefined {
   if (target.dead) return `${target.name} is dead`;
   if (target.id === actor.id) return 'A creature cannot attack itself';
-  if (!present(target)) return `${target.name} is banished and out of reach`;
+  if (!present(target)) return `${target.name} is ${effect(target, 'ethereal') ? 'on the Ethereal Plane' : effect(target, 'resilient-sphere') ? 'in a Resilient Sphere' : 'banished'} and out of reach`;
   // Sanctuary: whoever failed the save against the ward this turn aims elsewhere.
   if (actor.effects.some((state) => state.id === 'sanctuary-save' && state.sourceId === target.id && state.value === 0) && effect(target, 'sanctuary')) {
     return `${target.name} is warded by Sanctuary, and ${actor.name} must aim elsewhere this turn`;
@@ -714,7 +765,7 @@ export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState)
   if (INCAPACITATING.includes(state.id)) {
     breakConcentration(ctx, target);
     // Rage and Wild Shape end early when the creature is Incapacitated.
-    removeEffects(ctx, target, (e) => e.id === 'rage' || e.id === 'wild-shape');
+    endOn(ctx, target, (e) => e.id === 'rage' || e.id === 'wild-shape' || (e.id === 'gaseous-form' && target.hp === 0));
   }
   return true;
 }
@@ -748,7 +799,14 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
   target.effects = target.effects.filter((state) => !match(state));
   for (const state of removed) {
     if (!BOOKKEEPING.has(state.id)) ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: false });
-    if (state.id === 'wild-shape') leaveForm(target);
+    if (FORM_EFFECTS.includes(state.id)) {
+      const grew = target.form?.spell !== undefined;
+      leaveForm(target);
+      // Its own size again: where that no longer fits, the nearest room.
+      if (grew) settle(ctx.enc, target);
+    }
+    // Back from the Ethereal Plane, where there is room for it.
+    if (state.id === 'ethereal') settle(ctx.enc, target);
     // Enlarge/Reduce: the creature is the size it was again.
     if ((state.id === 'enlarged' || state.id === 'reduced') && state.choice) {
       target.size = state.choice as Size;
@@ -801,11 +859,20 @@ export function startConcentration(ctx: Ctx, caster: Combatant, spell: string): 
   caster.concentration = spell;
 }
 
+/** Takes down the walls that match. The list is replaced: `space.ts` knows a map by it. */
+function lower(enc: Encounter, match: (barrier: Barrier) => boolean): void {
+  if (!enc.barriers?.some(match)) return;
+  const left = enc.barriers.filter((barrier) => !match(barrier));
+  if (left.length > 0) enc.barriers = left;
+  else delete enc.barriers;
+}
+
 export function breakConcentration(ctx: Ctx, caster: Combatant): void {
   if (!caster.concentration) return;
   const spell = caster.concentration;
   delete caster.concentration;
   if (ctx.enc.hazards) ctx.enc.hazards = ctx.enc.hazards.filter((hazard) => !(hazard.casterId === caster.id && hazard.spell === spell));
+  lower(ctx.enc, (barrier) => barrier.casterId === caster.id && barrier.spell === spell);
   for (const other of all(ctx.enc)) {
     removeConditions(ctx, other, (s) => s.concentrationOf === caster.id);
     removeEffects(ctx, other, (e) => e.concentrationOf === caster.id);
@@ -1075,14 +1142,26 @@ export function steady(c: Combatant): void {
   c.deathSaves = { successes: 0, failures: 0 };
 }
 
-export function rollCheck(
-  ctx: Ctx,
-  roller: Combatant,
-  check: { name: Skill; modifier: number; dc: number; reason: string; proficient?: boolean; advantage?: string },
-): boolean {
-  const kind: D20Kind = { on: 'check', ability: SKILL_ABILITY[check.name], skill: check.name };
+/** An ability check against a DC: whether it succeeded. */
+export const rollCheck = (ctx: Ctx, roller: Combatant, check: CheckSpec): boolean => checkRoll(ctx, roller, check).success;
+
+export interface CheckSpec {
+  name: Skill | Ability;
+  modifier: number;
+  dc: number;
+  reason: string;
+  proficient?: boolean;
+  advantage?: string;
+  disadvantage?: string;
+}
+
+/** An ability check against a DC, with the total it came to for whoever keeps it (Hide). */
+export function checkRoll(ctx: Ctx, roller: Combatant, check: CheckSpec): { success: boolean; total: number } {
+  // A check with a skill, or with the bare ability (Dispel Magic).
+  const skill = check.name in SKILL_ABILITY ? (check.name as Skill) : undefined;
+  const kind: D20Kind = skill ? { on: 'check', ability: SKILL_ABILITY[skill], skill } : { on: 'check', ability: check.name as Ability };
   const edges = edgesFor(modsOf(roller), kind);
-  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...edges.disadvantage];
+  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...(check.disadvantage ? [check.disadvantage] : []), ...edges.disadvantage];
   const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
   // A Goliath in its Large Form has Advantage on Strength checks.
   if (kind.ability === 'str' && effect(roller, 'large-form')) advantage.push('Large Form');
@@ -1091,7 +1170,7 @@ export function rollCheck(
     advantage.push('Help');
     removeEffects(ctx, roller, (e) => e.id === 'assisted');
   }
-  playersRoll(ctx, roller, testOf(roller, { roll: 'check', skill: check.name, source: check.reason }, rollBonuses(roller, kind, [{ label: 'Modifier', value: check.modifier }]), advantage, disadvantage));
+  playersRoll(ctx, roller, testOf(roller, { roll: 'check', ...(skill ? { skill } : { ability: kind.ability }), source: check.reason }, rollBonuses(roller, kind, [{ label: 'Modifier', value: check.modifier }]), advantage, disadvantage));
   const roll = d20(ctx, roller, combineRollModes(advantage.length > 0, disadvantage.length > 0));
   // Reliable Talent: with proficiency, a d20 of 9 or lower counts as a 10.
   if (check.proficient && hasFeature(roller, 'reliable-talent') && roll.natural < 10) roll.natural = 10;
@@ -1108,7 +1187,12 @@ export function rollCheck(
     success,
     reason: check.reason,
   });
-  return success;
+  return { success, total: result.total };
+}
+
+/** A hidden creature is hidden no more; a spell that made it Invisible goes on. */
+export function unhide(ctx: Ctx, c: Combatant): void {
+  removeConditions(ctx, c, (state) => state.id === 'invisible' && state.source === 'hidden');
 }
 
 /* ------------------------------ attack rolls ------------------------------ */
@@ -1453,7 +1537,9 @@ export type ReactionMoment =
   /** The creature has just taken this much damage from `by`. */
   | { when: 'damaged'; by: Combatant; amount: number }
   /** `who` is about to drop this many feet; it may be the caster itself. The spell that answers sets it down unhurt. */
-  | { when: 'falling'; who: Combatant; feet: number };
+  | { when: 'falling'; who: Combatant; feet: number }
+  /** `by` is casting this spell at this level, for all to see and hear. The spell that answers sets `undone` when the casting comes to nothing. */
+  | { when: 'casting'; by: Combatant; spell: KnownSpell; level: number; undone?: boolean };
 
 type ReactionWhen = ReactionMoment['when'];
 type MomentOf<W extends ReactionWhen> = Extract<ReactionMoment, { when: W }>;
@@ -1521,7 +1607,73 @@ export const REACTION_SPELLS: Record<string, ReactionSpell> = {
     resolve: (ctx, reactor) =>
       addEffect(ctx, reactor, { id: 'feather-fall', sourceId: reactor.id, value: FEATHER_FALL_CREATURES - 1, until: { at: 'end', of: ctx.enc.order[ctx.enc.turnIndex] ?? reactor.id, turns: 1 } }),
   }),
+  // Undoes the spell an enemy within 60 feet is casting, unless that one makes a Constitution save.
+  counterspell: answers<'casting'>({
+    when: 'casting',
+    setting: 'counterspell',
+    targets: (_reactor, { by }) => [by],
+    worth: (ctx, reactor, { by, level }) => hostile(by, reactor) && level >= COUNTERED_FROM && distanceFeet(ctx.enc, reactor, by) <= 60 && sees(ctx.enc, reactor, by),
+    resolve(ctx, reactor, moment, cast) {
+      if (rollSave(ctx, moment.by, 'con', cast.dc, { source: 'counterspell' })) return;
+      moment.undone = true;
+      ctx.events.push({ type: 'feature', combatantId: reactor.id, feature: 'counterspell', targets: [moment.by.id] });
+    },
+  }),
 };
+
+/** A spell is at work on the creature, or it keeps one up: something for Dispel Magic to end. */
+export const enchanted = (c: Combatant): boolean => c.concentration !== undefined || [...c.conditions, ...c.effects].some((state) => state.origin !== undefined);
+
+/**
+ * Dispel Magic: ends the spells at work on a creature and the lasting areas it
+ * keeps up, each told by the tag it got when it was laid (`remember`). A spell
+ * of the slot's level or lower ends by itself; a higher one asks `by` for a
+ * check with its spellcasting ability, DC 10 + the spell's level. Returns the
+ * spells that ended.
+ */
+export function dispel(ctx: Ctx, by: Combatant, target: Combatant, level: number, check: { ability: Ability; modifier: number }): string[] {
+  const found = new Map<string, SpellOrigin & { casterId: string }>();
+  const note = (origin: SpellOrigin, casterId: string): void => {
+    if (!found.has(`${casterId} ${origin.spell}`)) found.set(`${casterId} ${origin.spell}`, { ...origin, casterId });
+  };
+  for (const state of [...target.conditions, ...target.effects]) if (state.origin) note(state.origin, state.sourceId ?? target.id);
+  for (const laid of [...(ctx.enc.hazards ?? []), ...(ctx.enc.barriers ?? []).filter((barrier) => !barrier.firm)]) if (laid.casterId === target.id) note({ spell: laid.spell, level: laid.castLevel }, target.id);
+  const ended: string[] = [];
+  for (const { spell, level: laid, casterId } of found.values()) {
+    if (laid > level && !rollCheck(ctx, by, { name: check.ability, modifier: check.modifier, dc: 10 + laid, reason: 'dispel-magic' })) continue;
+    ended.push(spell);
+    const its = (state: ConditionState | EffectState): boolean => state.origin?.spell === spell && (state.sourceId ?? target.id) === casterId;
+    removeConditions(ctx, target, its);
+    removeEffects(ctx, target, its);
+    if (casterId === target.id && ctx.enc.hazards) ctx.enc.hazards = ctx.enc.hazards.filter((hazard) => !(hazard.casterId === target.id && hazard.spell === spell));
+    if (casterId === target.id) lower(ctx.enc, (barrier) => barrier.casterId === target.id && barrier.spell === spell);
+    // With nothing left for it to hold, the spell is over for the one who concentrates on it.
+    const caster = ctx.enc.combatants[casterId];
+    if (caster?.concentration === spell && (caster.id === target.id || !holdsOn(ctx.enc, caster))) breakConcentration(ctx, caster);
+  }
+  return ended;
+}
+
+/** Ends what a spell laid on one creature; whoever concentrates on that spell lets go when it holds nothing more. */
+export function endOn(ctx: Ctx, target: Combatant, match: (state: EffectState) => boolean): void {
+  const casters = new Set(target.effects.filter(match).flatMap((state) => state.concentrationOf ?? []));
+  removeEffects(ctx, target, match);
+  for (const id of casters) {
+    const caster = ctx.enc.combatants[id];
+    if (caster && !holdsOn(ctx.enc, caster)) breakConcentration(ctx, caster);
+  }
+}
+
+/** The spell a creature concentrates on still has something to hold: a state on someone, or an area. */
+export const holdsOn = (enc: Encounter, caster: Combatant): boolean =>
+  all(enc).some((c) => [...c.conditions, ...c.effects].some((state) => state.concentrationOf === caster.id)) ||
+  [...(enc.hazards ?? []), ...(enc.barriers ?? [])].some((laid) => laid.casterId === caster.id && laid.spell === caster.concentration);
+
+/** Counterspell: the enemies that witness this casting may undo it. True when one of them did. */
+export function countered(ctx: Ctx, caster: Combatant, spell: KnownSpell, level: number): boolean {
+  const moment: MomentOf<'casting'> = { when: 'casting', by: caster, spell, level };
+  return all(ctx.enc).some((other) => other.id !== caster.id && isActive(other) && present(other) && reactWithSpell(ctx, other, moment) && moment.undone === true);
+}
 
 /** The character lets the engine cast the spell; a monster always does. */
 const letsCast = (c: Combatant, setting: ReactionSpell['setting']): boolean =>
@@ -1542,6 +1694,8 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     const innate = innateSpell(reactor, index, 'reaction');
     const known = innate?.spell ?? reactor.sheet?.spells.find((entry) => entry.index === index);
     if (!known || !letsCast(reactor, spell.setting) || castingBlocked(reactor, known) || !spell.worth(ctx, reactor, moment)) continue;
+    // A Globe of Invulnerability between the two: the spell would do nothing.
+    if (spell.targets(reactor, moment).some((target) => shielded(ctx.enc, reactor, target, Math.max(1, known.level)))) continue;
     const free = !innate && known.freeCast !== undefined && resource(reactor, known.freeCast) > 0;
     const slot = innate || free ? undefined : lowestSlot(reactor, Math.max(1, known.level));
     if (innate ? !innateReady(reactor, innate) : !free && slot === undefined) continue;
@@ -1677,9 +1831,10 @@ export function attackModes(
  * The cover a target has against this attack. Sharpshooter's ranged weapon
  * attacks pass everything short of Total Cover.
  */
-export function attackCover(enc: Encounter, attacker: Combatant, target: Combatant, spec: Pick<AttackSpec, 'melee' | 'weapon' | 'afar'>): Cover {
+export function attackCover(enc: Encounter, attacker: Combatant, target: Combatant, spec: Pick<AttackSpec, 'melee' | 'weapon' | 'afar' | 'spell'>): Cover {
   if (spec.afar) return 'none';
-  const cover = coverOf(enc, attacker, target);
+  // What is shot or thrown does not pass a Wind Wall; a spell does.
+  const cover = coverOf(enc, attacker, target, spec.melee || spec.spell ? 'way' : 'missile');
   return cover !== 'total' && !spec.melee && spec.weapon !== undefined && hasFeat(attacker, 'sharpshooter') ? 'none' : cover;
 }
 
@@ -1999,7 +2154,7 @@ export function kill(ctx: Ctx, target: Combatant): void {
   target.hp = 0;
   target.dead = true;
   target.stable = false;
-  removeEffects(ctx, target, (e) => e.id === 'wild-shape');
+  removeEffects(ctx, target, (e) => FORM_EFFECTS.includes(e.id));
   breakConcentration(ctx, target);
   strainBonds(ctx);
   if (target.actions?.some((action) => action.time === 'death')) (ctx.deaths ??= []).push({ id: target.id, around: neighbours(ctx.enc, target).map((c) => c.id) });
@@ -2207,8 +2362,8 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   if (amount > 0 && traitOf(modsOf(target), 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
   const tempHpLost = Math.min(target.tempHp, amount);
   target.tempHp -= tempHpLost;
-  // The frost of Armor of Agathys is gone with the last of its Temporary Hit Points.
-  if (tempHpLost > 0 && target.tempHp === 0) removeEffects(ctx, target, (e) => e.id === 'armor-of-agathys');
+  // The frost of Armor of Agathys and the form of a Polymorph are gone with the last of their Temporary Hit Points.
+  if (tempHpLost > 0 && target.tempHp === 0) endOn(ctx, target, (e) => e.id === 'armor-of-agathys' || e.id === 'polymorph');
   let toHp = amount - tempHpLost;
   const hpBefore = target.hp;
   // Death Ward: the first time the creature would drop to 0 Hit Points, it drops to 1 instead and the spell ends.
@@ -2427,6 +2582,9 @@ export function draw(ctx: Ctx, target: Combatant, to: Combatant, feet: number): 
 export function flee(ctx: Ctx, target: Combatant, from: Combatant): void {
   boardWalk.flee?.(ctx, target, from);
 }
+
+/** The lowest level of a spell that is worth a Counterspell. */
+const COUNTERED_FROM = 2;
 
 /** Feet of a fall that deal 1d6 damage, and the most dice a fall deals. */
 const FALL_STEP = 10;

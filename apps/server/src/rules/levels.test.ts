@@ -36,6 +36,7 @@ import {
   type CombatCommand,
   type Encounter,
   type Leap,
+  type Light,
   type MetamagicId,
   type Rng,
 } from '@dnd/rules-engine';
@@ -573,7 +574,7 @@ describe('whole fights at higher levels', () => {
   }
 
   /** Plays a fight in which the party picks at random among what `turnOptions` offers. */
-  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[]): { encounter: Encounter; refused: string[] } {
+  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[], light?: Light): { encounter: Encounter; refused: string[] } {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
@@ -581,7 +582,8 @@ describe('whole fights at higher levels', () => {
     const foes = enemies.map((index, n) => monster(index, `e${n + 1}`, n % 2 === 0 ? 'near' : 'far'));
     // The map has dice of its own, so that it does not shift those of the fight.
     const board = makeBoard({ zones: [{ id: 'near', name: BOARD_NAMES[seed % BOARD_NAMES.length]! }, { id: 'far', name: BOARD_NAMES[(seed + 3) % BOARD_NAMES.length]! }] }, seededRng(seed + 1000));
-    let encounter = startEncounter({ zones: ZONES, combatants: [...party, ...foes], canHide: true, board }, rng).encounter;
+    // In the lit fights the scene is full of cover; in the others the place decides who can hide.
+    let encounter = startEncounter({ zones: ZONES, combatants: [...party, ...foes], board, ...(light ? { light } : { canHide: true }) }, rng).encounter;
     const refused: string[] = [];
     standsWell(encounter, 'at the start');
     for (let turns = 0; !encounter.over && turns < 400; turns += 1) {
@@ -801,7 +803,9 @@ describe('whole fights at higher levels', () => {
   const BLIGHTED: readonly HeroId[] = ['yaren-thorns', 'tavi-reaver', 'zehra-void', 'maren-guardian'];
   // The party with the Player's Handbook spells of wave 2 that strike.
   const STRUCK: readonly HeroId[] = ['aldric-smiter', 'nira-volley', 'zehra-frost', 'tavi-static'];
-  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK];
+  // The party that undoes spells, changes forms and raises walls, of wave 3.
+  const UNDOING: readonly HeroId[] = ['tavi-undoer', 'kaan-undoer', 'zehra-undoer', 'yaren-undoer'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>
@@ -832,6 +836,17 @@ describe('whole fights at higher levels', () => {
       }
     }
   }, 60_000 + SEEDS.length * TRIED.length * 3000);
+
+  it('plays to the end in Dim Light and in Darkness, where half the party sees nothing', () => {
+    for (const light of ['dim', 'dark'] as const) {
+      for (const members of [PARTIES[0]!, PARTIES[1]!, UNDOING]) {
+        for (const [level, enemies] of LINEUPS) {
+          const { encounter, refused } = runFight(7 * 31 + level, level, enemies, members, light);
+          endedWell(`${members.join(', ')} at level ${level}, in ${light} light`, encounter, refused);
+        }
+      }
+    }
+  }, 120_000);
 
   // MONSTER_SAMPLE=1 plays every one of them; one in three keeps the everyday run short.
   it('plays stat blocks that do more than attack', () => {

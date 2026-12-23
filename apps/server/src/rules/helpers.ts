@@ -669,6 +669,11 @@ const VARIANTS = {
   'nira-volley': { base: 'nira', prepared: [[2, 'hail-of-thorns'], [5, 'cordon-of-arrows'], [9, 'conjure-barrage'], [9, 'lightning-arrow']] },
   'zehra-frost': { base: 'zehra', prepared: [[1, 'armor-of-agathys'], [1, 'arms-of-hadar'], [2, 'witch-bolt'], [3, 'cloud-of-daggers']] },
   'tavi-static': { base: 'tavi', prepared: [[9, 'synaptic-static'], [9, 'yolandes-regal-presence'], [9, 'jallarzis-storm-of-radiance']], cantrips: ['mind-sliver', 'thunderclap'] },
+  // Stage 4, wave 3: the spells that undo other spells, those that give another form, and the walls.
+  'tavi-undoer': { base: 'tavi', prepared: [[5, 'counterspell'], [5, 'dispel-magic'], [5, 'blink'], [7, 'polymorph'], [7, 'resilient-sphere'], [9, 'wall-of-force'], [11, 'wall-of-ice'], [11, 'globe-of-invulnerability']] },
+  'kaan-undoer': { base: 'kaan', prepared: [[5, 'counterspell'], [5, 'dispel-magic'], [5, 'gaseous-form'], [7, 'polymorph'], [9, 'wall-of-stone'], [11, 'globe-of-invulnerability']] },
+  'zehra-undoer': { base: 'zehra', prepared: [[5, 'counterspell'], [5, 'dispel-magic'], [5, 'gaseous-form']] },
+  'yaren-undoer': { base: 'yaren', prepared: [[5, 'dispel-magic'], [5, 'wind-wall'], [7, 'polymorph'], [9, 'wall-of-stone']] },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {

@@ -14,14 +14,16 @@ import {
   reachable,
   regionAt,
   slide,
+  type Board,
   type Cell,
+  type Ground,
   type Cover,
   type MoveRules,
   type Passage,
   type Point,
   type Step,
 } from './grid.ts';
-import { INCAPACITATING, type Aim, type Combatant, type Encounter, type Hazard } from './types.ts';
+import { INCAPACITATING, type Aim, type Barrier, type Combatant, type Encounter, type Hazard } from './types.ts';
 import { traitOf } from '../modifiers.ts';
 import { modsOf } from './bonuses.ts';
 
@@ -68,8 +70,65 @@ export function reachOf(c: Combatant): number {
 
 const side = (c: Combatant): number => footprint(c.size);
 
+/* ------------------------------- the map ------------------------------- */
+
+/** What asks about the map: whoever walks and whatever takes effect (`way`), the eye (`sight`), or what is shot or thrown (`missile`). */
+export type Passing = 'way' | 'sight' | 'missile';
+
+/** What each kind of wall stops. */
+const STOPS: Readonly<Record<Barrier['kind'], readonly Passing[]>> = { solid: ['way', 'sight', 'missile'], force: ['way', 'missile'], wind: ['missile'], globe: [] };
+
+/** What a raised wall is to the map. */
+const WALL: Ground = '#';
+
+const walled = new WeakMap<readonly Barrier[], Partial<Record<Passing, Board>>>();
+
+/**
+ * The battle map as it is right now: the walls spells raised on it
+ * (`Encounter.barriers`) are walls of the map for what they stop. Everything
+ * in this file reads the map from here, so a wall is one thing to walking,
+ * cover, areas and sight alike.
+ */
+function mapOf(enc: Encounter, passing: Passing = 'way'): Board | undefined {
+  const { board, barriers } = enc;
+  if (!board || !barriers?.length) return board;
+  const made = walled.get(barriers) ?? {};
+  walled.set(barriers, made);
+  return (made[passing] ??= raised(board, barriers.filter((barrier) => STOPS[barrier.kind].includes(passing))));
+}
+
+function raised(board: Board, barriers: readonly Barrier[]): Board {
+  if (barriers.length === 0) return board;
+  const ground = board.ground.map((row) => [...row]);
+  for (const { x, y } of barriers.flatMap((barrier) => barrier.cells)) if (ground[y]?.[x] !== undefined) ground[y]![x] = WALL;
+  return { ...board, ground: ground.map((row) => row.join('')) };
+}
+
+/** The squares a wall would take, cut short where it would part the map in two: nobody is ever walled off from the fight. */
+export function wallCells(enc: Encounter, cells: readonly Cell[]): Cell[] {
+  const board = mapOf(enc);
+  if (!board) return [];
+  const open = (map: Board): number => {
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (canStand(map, { x, y })) return reachable(map, { x, y }, 1, Infinity).length + 1;
+    return 0;
+  };
+  const free = cells.filter((cell) => canStand(board, cell));
+  const before = open(board);
+  for (let length = free.length; length > 0; length--) {
+    const wall = free.slice(0, length);
+    if (open(raised(board, [{ spell: '', castLevel: 0, name: '', casterId: '', kind: 'solid', cells: wall }])) === before - wall.length) return wall;
+  }
+  return [];
+}
+
+/** The squares a creature stands on. */
+export const squaresOf = (c: Combatant): Cell[] => (c.at ? cellsOf(c.at, side(c)) : []);
+
 /** In the way on the board: the dead are not, nor is a creature that a spell sent elsewhere. */
-const present = (c: Combatant): boolean => c.at !== undefined && !c.dead && !c.effects.some((state) => state.id === 'banished');
+/** On another plane for now: banished, or blinked to the Ethereal Plane. Nothing here reaches the creature, and it holds no square. */
+export const elsewhere = (c: Pick<Combatant, 'effects'>): boolean => c.effects.some((state) => state.id === 'banished' || state.id === 'ethereal');
+
+const present = (c: Combatant): boolean => c.at !== undefined && !c.dead && !elsewhere(c);
 
 /** Cannot act: such a creature lets others squeeze past and threatens nobody. */
 const helpless = (c: Combatant): boolean => c.hp <= 0 || c.conditions.some((state) => INCAPACITATING.includes(state.id));
@@ -85,20 +144,20 @@ const lift = (a: Combatant, b: Combatant): number => (flying(a) || flying(b) ? 0
 
 /** Feet between two creatures. Outside a fight, with no map, everyone is a step from everyone else. */
 const apart = (enc: Encounter, a: Combatant, b: Combatant): number =>
-  a.id === b.id ? 0 : enc.board && a.at && b.at ? Math.max(feetBetween(enc.board, a.at, side(a), b.at, side(b)), lift(a, b)) : REACH;
+  a.id === b.id ? 0 : mapOf(enc) && a.at && b.at ? Math.max(feetBetween(mapOf(enc)!, a.at, side(a), b.at, side(b)), lift(a, b)) : REACH;
 
 /** Whether a creature is there to be next to: on the map, or anyone at all where there is none. */
-const about = (enc: Encounter, c: Combatant): boolean => !enc.board || present(c);
+const about = (enc: Encounter, c: Combatant): boolean => !mapOf(enc) || present(c);
 
 /** Feet from a square a creature might stand on to another creature. */
 const feetFrom = (enc: Encounter, c: Combatant, at: Cell, other: Combatant): number =>
-  Math.max(feetBetween(enc.board!, at, side(c), other.at!, side(other)), lift(c, other));
+  Math.max(feetBetween(mapOf(enc)!, at, side(c), other.at!, side(other)), lift(c, other));
 
 /** Stands a creature on a square of the board. Nothing else writes where a creature is on the map. */
 export function put(enc: Encounter, c: Combatant, at: Cell): void {
-  if (!enc.board) throw new Error('This fight has no board to stand on');
+  if (!mapOf(enc)) throw new Error('This fight has no board to stand on');
   c.at = { x: at.x, y: at.y };
-  c.zone = regionAt(enc.board, at, side(c)).id;
+  c.zone = regionAt(mapOf(enc)!, at, side(c)).id;
 }
 
 /** Enemies that could strike a creature if it stood on this square: it is within the reach of each. */
@@ -128,37 +187,38 @@ const bodies = (enc: Encounter, ...except: Combatant[]): Cell[] =>
  * might stand on: walls, low things and whoever is in between. Two creatures
  * within 5 feet of each other have nothing between them but a wall.
  */
-function coverAt(enc: Encounter, attacker: Combatant, from: Cell | undefined, target: Combatant, to: Cell | undefined): Cover {
-  if (!enc.board || !from || !to || attacker.id === target.id) return 'none';
-  const close = feetBetween(enc.board, from, side(attacker), to, side(target)) <= REACH;
-  const cover = coverBetween(enc.board, from, side(attacker), to, side(target), close ? [] : bodies(enc, attacker, target));
+function coverAt(enc: Encounter, attacker: Combatant, from: Cell | undefined, target: Combatant, to: Cell | undefined, passing: Passing = 'way'): Cover {
+  const board = mapOf(enc, passing);
+  if (!board || !from || !to || attacker.id === target.id) return 'none';
+  const close = feetBetween(board, from, side(attacker), to, side(target)) <= REACH;
+  const cover = coverBetween(board, from, side(attacker), to, side(target), close ? [] : bodies(enc, attacker, target));
   return close && cover !== 'total' ? 'none' : cover;
 }
 
-/** The cover a target has against an attack or an effect that starts from another creature. */
-export const coverOf = (enc: Encounter, attacker: Combatant, target: Combatant): Cover => coverAt(enc, attacker, attacker.at, target, target.at);
+/** The cover a target has against an attack or an effect that starts from another creature; with `passing`, against the eye or a missile. */
+export const coverOf = (enc: Encounter, attacker: Combatant, target: Combatant, passing: Passing = 'way'): Cover => coverAt(enc, attacker, attacker.at, target, target.at, passing);
 
 /** A clear path: the target is not behind Total Cover. Creatures never block one. */
-export const clearTo = (enc: Encounter, attacker: Combatant, target: Combatant): boolean => coverOf(enc, attacker, target) !== 'total';
+export const clearTo = (enc: Encounter, attacker: Combatant, target: Combatant, passing: Passing = 'way'): boolean => coverOf(enc, attacker, target, passing) !== 'total';
 
 /** What standing 10 feet or more above or below its target does to a ranged attack. Nothing at a table that plays without the rule. */
 export const heightEdge = (enc: Encounter, attacker: Combatant, target: Combatant): 'advantage' | 'disadvantage' | null =>
-  enc.board && !enc.levelGround && attacker.at && target.at ? highGround(enc.board, attacker.at, side(attacker), target.at, side(target)) : null;
+  mapOf(enc) && !enc.levelGround && attacker.at && target.at ? highGround(mapOf(enc)!, attacker.at, side(attacker), target.at, side(target)) : null;
 
 /* ------------------------------- areas ------------------------------- */
 
 /** The squares an area covers on the battle map as this creature aims it; walls stop it. Throws when the aim does not fit the shape. */
-export const areaCells = (enc: Encounter, caster: Combatant, shape: AreaShape, aim: Aim): Cell[] => shapeCells(enc.board!, caster.at!, side(caster), shape, aim);
+export const areaCells = (enc: Encounter, caster: Combatant, shape: AreaShape, aim: Aim): Cell[] => shapeCells(mapOf(enc)!, caster.at!, side(caster), shape, aim);
 
 /** Feet from a creature to a point on the map; Infinity for a point further than `most`, and for one it has no clear path to. */
-export const pointFeet = (enc: Encounter, c: Combatant, point: Cell, most = Infinity): number => feetToPoint(enc.board!, c.at!, side(c), point, most);
+export const pointFeet = (enc: Encounter, c: Combatant, point: Cell, most = Infinity): number => feetToPoint(mapOf(enc)!, c.at!, side(c), point, most);
 
 /** The part of the map a square lies in. */
-export const placeAt = (enc: Encounter, cell: Cell): Place => regionAt(enc.board!, cell, 1).id;
+export const placeAt = (enc: Encounter, cell: Cell): Place => regionAt(mapOf(enc)!, cell, 1).id;
 
 /** Whether a creature is in an Emanation of this many feet around another: on the squares it covers, where walls stop it; outside a fight, within that distance. */
 export const inEmanation = (enc: Encounter, from: Combatant, c: Combatant, feet: number): boolean =>
-  enc.board && from.at && c.at ? standsOn(c, areaCells(enc, from, { kind: 'emanation', feet }, {})) : within(enc, from, c, feet);
+  mapOf(enc) && from.at && c.at ? standsOn(c, areaCells(enc, from, { kind: 'emanation', feet }, {})) : within(enc, from, c, feet);
 
 /** Whether a creature is in a lasting area: on one of its squares, or in its region when the area has no shape. */
 export const inHazard = (c: Combatant, hazard: Hazard): boolean => standsOn(c, hazard.cells);
@@ -172,7 +232,7 @@ export const standsOn = (c: Combatant, cells: readonly Cell[]): boolean => prese
 
 /** The cover a creature has from the point where an area starts. */
 export const coverFrom = (enc: Encounter, point: Cell, target: Combatant): Cover =>
-  enc.board && target.at ? coverFromPoint(enc.board, point, target.at, side(target)) : 'none';
+  mapOf(enc) && target.at ? coverFromPoint(mapOf(enc)!, point, target.at, side(target)) : 'none';
 
 /**
  * Ways to aim an area so that it catches somebody: for each creature in reach
@@ -223,7 +283,7 @@ const strikesFrom = (enc: Encounter, mover: Combatant, at: Cell, target: Combata
 
 /** Whether a melee attack of this reach gets to the target from where the attacker stands. */
 export const inReach = (enc: Encounter, attacker: Combatant, target: Combatant, reach = REACH): boolean =>
-  enc.board && attacker.at && target.at ? strikesFrom(enc, attacker, attacker.at, target, reach) : adjacent(enc, attacker, target);
+  mapOf(enc) && attacker.at && target.at ? strikesFrom(enc, attacker, attacker.at, target, reach) : adjacent(enc, attacker, target);
 
 /** Creatures this one holds in a grapple. */
 export const grappledBy = (enc: Encounter, grappler: Combatant): Combatant[] =>
@@ -267,6 +327,8 @@ function passageBy(mover: Combatant, other: Combatant): Passage {
   if (other.side === mover.side || other.size === 'tiny') return 'pass';
   // Halfling Nimbleness: through the space of any creature a size larger, without stopping there.
   if (mover.sheet?.traits.includes('halfling-nimbleness') && SIZES.indexOf(other.size) > SIZES.indexOf(mover.size)) return 'pass';
+  // Gaseous Form: the mist drifts through the space of any creature.
+  if (mover.form?.spell === 'gaseous-form') return 'pass';
   const sizes = Math.abs(SIZES.indexOf(other.size) - SIZES.indexOf(mover.size));
   return helpless(other) || sizes >= 2 ? 'slow' : 'stop';
 }
@@ -289,8 +351,8 @@ function dreaded(enc: Encounter, mover: Combatant): Cell[] {
     const source = state.id === 'frightened' && state.sourceId !== undefined ? enc.combatants[state.sourceId] : undefined;
     return source && source.id !== mover.id && present(source) ? [{ source, now: apart(enc, mover, source) }] : [];
   });
-  if (feared.length === 0 || !enc.board || !mover.at) return [];
-  const board = enc.board;
+  if (feared.length === 0 || !mapOf(enc) || !mover.at) return [];
+  const board = mapOf(enc)!;
   const shut: Cell[] = [];
   for (let y = 0; y < board.height; y++) {
     for (let x = 0; x < board.width; x++) {
@@ -309,7 +371,7 @@ export const flying = (c: Combatant): boolean => c.flies === true || c.effects.s
 export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(modsOf(c), 'free-moving') !== undefined;
 
 function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[] = [], shut: readonly Cell[] = []): MoveRules {
-  const { width } = enc.board!;
+  const { width } = mapOf(enc)!;
   const taken = new Map<number, Passage>();
   for (const other of Object.values(enc.combatants)) {
     if (other.id === mover.id || !present(other) || ignore.includes(other)) continue;
@@ -331,7 +393,7 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
 
 /** The free square nearest to `near` where the creature fits and `ok` holds. Ties go to the first in reading order. */
 function spotNear(enc: Encounter, c: Combatant, near: Cell, ok: (at: Cell) => boolean = () => true): Cell | undefined {
-  const board = enc.board!;
+  const board = mapOf(enc)!;
   const rules = moveRules(enc, c);
   let found: Cell | undefined;
   let closest = Infinity;
@@ -353,7 +415,7 @@ function spotNear(enc: Encounter, c: Combatant, near: Cell, ok: (at: Cell) => bo
  * ally, came back from elsewhere, or grew. Returns whether it had to move.
  */
 export function settle(enc: Encounter, c: Combatant): boolean {
-  if (!enc.board || !c.at || !present(c) || canStand(enc.board, c.at, side(c), moveRules(enc, c))) return false;
+  if (!mapOf(enc) || !c.at || !present(c) || canStand(mapOf(enc)!, c.at, side(c), moveRules(enc, c))) return false;
   const spot = spotNear(enc, c, c.at);
   if (spot) put(enc, c, spot);
   return spot !== undefined;
@@ -361,7 +423,7 @@ export function settle(enc: Encounter, c: Combatant): boolean {
 
 /** Nobody is left sharing a square. */
 export function untangle(enc: Encounter): void {
-  if (enc.board) for (const c of Object.values(enc.combatants)) settle(enc, c);
+  if (mapOf(enc)) for (const c of Object.values(enc.combatants)) settle(enc, c);
 }
 
 /* ------------------------------- ways ------------------------------- */
@@ -371,7 +433,7 @@ const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'comb
 
 /** Every square the creature can get to with so many feet, nearest first. */
 function ways(enc: Encounter, mover: Combatant, feet: number, shut: readonly Cell[] = []): Step[] {
-  return enc.board && mover.at ? reachable(enc.board, mover.at, side(mover), feet, moveRules(enc, mover, grappledBy(enc, mover), [...shut, ...dreaded(enc, mover)])) : [];
+  return mapOf(enc) && mover.at ? reachable(mapOf(enc)!, mover.at, side(mover), feet, moveRules(enc, mover, grappledBy(enc, mover), [...shut, ...dreaded(enc, mover)])) : [];
 }
 
 /**
@@ -382,7 +444,7 @@ function ways(enc: Encounter, mover: Combatant, feet: number, shut: readonly Cel
  * a Wall of Fire to a square it could walk around to.
  */
 function waysBy(enc: Encounter, mover: Combatant, feet: number): Step[][] {
-  const shut = enc.board ? perils(enc, mover) : [];
+  const shut = mapOf(enc) ? perils(enc, mover) : [];
   return shut.length > 0 ? [ways(enc, mover, feet, shut), ways(enc, mover, feet)] : [ways(enc, mover, feet)];
 }
 
@@ -452,7 +514,7 @@ export function routeBeside(enc: Encounter, mover: Combatant, target: Combatant,
  * that would act on the creature, while a longer way keeps out of it.
  */
 export function longWayRound(enc: Encounter, mover: Combatant, target: Combatant, reach = REACH): boolean {
-  if (!enc.board || !mover.at || strikesFrom(enc, mover, mover.at, target, reach)) return false;
+  if (!mapOf(enc) || !mover.at || strikesFrom(enc, mover, mover.at, target, reach)) return false;
   const lists = waysBy(enc, mover, stride(enc, mover));
   const gets = (steps: Step[]): boolean => steps.some((step) => !step.through && strikesFrom(enc, mover, step, target, reach));
   if (lists.length < 2 || gets(lists[0]!) || !gets(lists[1]!)) return false;
@@ -487,7 +549,7 @@ export function routeToward(enc: Encounter, mover: Combatant, target: Combatant)
  * stands; undefined when no square it can get to this turn has one.
  */
 export function routeInSight(enc: Encounter, mover: Combatant, target: Combatant, range: number): Step[] | undefined {
-  if (!enc.board || !mover.at || !target.at) return undefined;
+  if (!mapOf(enc) || !mover.at || !target.at) return undefined;
   const sees = (at: Cell): boolean => feetFrom(enc, mover, at, target) <= range && coverAt(enc, mover, at, target, target.at) !== 'total';
   if (sees(mover.at)) return [];
   return firstWay(enc, mover, stride(enc, mover), (steps) => {
@@ -499,7 +561,7 @@ export function routeInSight(enc: Encounter, mover: Combatant, target: Combatant
 
 /** The way a creature runs from another with so many feet: to the square that leaves it furthest away, the nearest of those. Undefined when no step takes it further off. */
 export function routeFleeing(enc: Encounter, mover: Combatant, from: Combatant, feet: number): Step[] | undefined {
-  if (!enc.board || !mover.at || !from.at) return undefined;
+  if (!mapOf(enc) || !mover.at || !from.at) return undefined;
   const here = feetFrom(enc, mover, mover.at, from);
   return firstWay(enc, mover, feet, (steps) => {
     let goal: Step | undefined;
@@ -529,13 +591,13 @@ export interface Shift {
 export function shiftOf(enc: Encounter, c: Combatant, from: Combatant | Point, feet: number, toward = false): Shift {
   const shift: Shift = { path: [], fell: 0 };
   const origin = 'x' in from ? from : from.at ? middleOf(from.at, side(from)) : undefined;
-  if (!enc.board || !c.at || !origin) return shift;
+  if (!mapOf(enc) || !c.at || !origin) return shift;
   const middle = middleOf(c.at, side(c));
   const way = toward ? { x: origin.x - middle.x, y: origin.y - middle.y } : { x: middle.x - origin.x, y: middle.y - origin.y };
   const rules = moveRules(enc, c);
   // One more square at a time: the stops on the way are the path.
   for (let far = CELL_FEET; far <= feet && shift.fell === 0; far += CELL_FEET) {
-    const end = slide(enc.board, c.at, side(c), way, far, rules);
+    const end = slide(mapOf(enc)!, c.at, side(c), way, far, rules);
     const last = shift.path[shift.path.length - 1] ?? c.at;
     if (end.at.x !== last.x || end.at.y !== last.y) shift.path.push(end.at);
     shift.fell = end.fell;
@@ -545,11 +607,11 @@ export function shiftOf(enc: Encounter, c: Combatant, from: Combatant | Point, f
 
 /** Whether a square of the board is within 5 feet of the creature: an illusion that stands there is next to it. */
 export const squareBeside = (enc: Encounter, c: Combatant, cell: Cell): boolean =>
-  enc.board !== undefined && c.at !== undefined && feetBetween(enc.board, c.at, side(c), cell, 1) <= REACH;
+  mapOf(enc) !== undefined && c.at !== undefined && feetBetween(mapOf(enc)!, c.at, side(c), cell, 1) <= REACH;
 
 /** Whether a teleport can set the creature down on this square of the board. */
 export const canLandOn = (enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean =>
-  enc.board !== undefined && c.at !== undefined && canLand(enc.board, c.at, side(c), to, leap, bodies(enc, c));
+  mapOf(enc) !== undefined && c.at !== undefined && canLand(mapOf(enc)!, c.at, side(c), to, leap, bodies(enc, c));
 
 /**
  * Whether a grapple still holds: a monster keeps what it grabbed within the
@@ -608,7 +670,7 @@ export const closeCost = (enc: Encounter, mover: Combatant, target: Combatant, r
 export function closeCosts(enc: Encounter, mover: Combatant): (target: Combatant, reach?: number) => number {
   let steps: Step[] | undefined;
   return (target, reach = REACH) => {
-    if (!enc.board || !mover.at || !target.at) return adjacent(enc, mover, target) ? 0 : Infinity;
+    if (!mapOf(enc) || !mover.at || !target.at) return adjacent(enc, mover, target) ? 0 : Infinity;
     if (strikesFrom(enc, mover, mover.at, target, reach)) return 0;
     if (enc.mode === 'combat' && enc.order[enc.turnIndex] !== mover.id) return Infinity;
     steps ??= ways(enc, mover, stride(enc, mover));
@@ -626,7 +688,7 @@ export function closeCosts(enc: Encounter, mover: Combatant): (target: Combatant
  * happens where there is no map, or when it is within 5 feet already.
  */
 export function engagePair(enc: Encounter, mover: Combatant, anchor: Combatant, from?: Cell): void {
-  if (!enc.board || !mover.at || !anchor.at || apart(enc, mover, anchor) <= REACH) return;
+  if (!mapOf(enc) || !mover.at || !anchor.at || apart(enc, mover, anchor) <= REACH) return;
   const spot = spotNear(enc, mover, from ?? mover.at, (at) => feetFrom(enc, mover, at, anchor) <= REACH) ?? spotNear(enc, mover, anchor.at);
   if (spot) put(enc, mover, spot);
 }
@@ -636,14 +698,14 @@ export function engagePair(enc: Encounter, mover: Combatant, anchor: Combatant, 
  * thrown clear. It ends on the nearest square out of its enemies' reach.
  */
 export function clearEngagements(enc: Encounter, c: Combatant): void {
-  if (!enc.board || !c.at || foesAt(enc, c, c.at).length === 0) return;
+  if (!mapOf(enc) || !c.at || foesAt(enc, c, c.at).length === 0) return;
   const spot = spotNear(enc, c, c.at, (at) => foesAt(enc, c, at).length === 0);
   if (spot) put(enc, c, spot);
 }
 
 /** Two creatures trade places. */
 export function swapPlaces(enc: Encounter, a: Combatant, b: Combatant): void {
-  if (!enc.board || !a.at || !b.at) return;
+  if (!mapOf(enc) || !a.at || !b.at) return;
   const [mine, theirs] = [a.at, b.at];
   put(enc, a, theirs);
   put(enc, b, mine);

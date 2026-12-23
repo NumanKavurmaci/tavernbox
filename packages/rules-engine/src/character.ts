@@ -79,7 +79,7 @@ import type { RollPreview } from './combat/types.ts';
 import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
 import { ATTUNEMENT_LIMIT, WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
-import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
+import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers, type Named } from './modifiers.ts';
 import { title } from './names.ts';
 import {
   BACKGROUNDS,
@@ -1837,7 +1837,7 @@ export function relieve(character: Character, match: (condition: LastingConditio
  * Parry and Riposte, and the Defense of College of Valor's Combat Inspiration,
  * which the creature holding the die decides.
  */
-export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall'] as const;
+export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
 export interface CharacterSettings {
@@ -1913,6 +1913,7 @@ const AUTO_SOURCES: Record<AutoSetting | AutoReaction, AutoSource> = {
   'reactive-strike': { feat: 'polearm-master' },
   'interpose-shield': { feat: 'shield-master' },
   'feather-fall': { spell: 'feather-fall' },
+  counterspell: { spell: 'counterspell' },
 };
 
 export interface AutomaticView {
@@ -2003,33 +2004,74 @@ export function addItems(inventory: InventoryItem[], items: readonly InventoryIt
   }
 }
 
-function armorAc(armor: ArmorDef | undefined, dexMod: number, mageArmor: boolean): number {
-  if (!armor) return (mageArmor ? 13 : 10) + dexMod;
-  if (!armor.dexBonus) return armor.baseAc;
-  return armor.baseAc + Math.min(dexMod, armor.maxDexBonus ?? Infinity);
+/** What armor, or the lack of it, gives: the armor's own number and as much Dexterity as it lets through; 10 or Mage Armor's 13 and Dexterity without one. */
+function armorParts(armor: ArmorDef | undefined, dexMod: number, mageArmor: boolean): Named[] {
+  const dexterity = (value: number): Named => ({ label: ABILITY_NAMES.dex, value });
+  if (!armor) return [mageArmor ? { label: 'Mage Armor', value: 13 } : { label: 'Base', value: 10 }, dexterity(dexMod)];
+  return [{ label: armor.name, value: armor.baseAc }, ...(armor.dexBonus ? [dexterity(Math.min(dexMod, armor.maxDexBonus ?? Infinity))] : [])];
+}
+const armorAc = (armor: ArmorDef | undefined, dexMod: number, mageArmor: boolean): number => totalOf(armorParts(armor, dexMod, mageArmor));
+
+/** Where an Armor Class comes from: the parts add up to it. `feature` is the feature whose way of reckoning gave it, when one did. */
+export interface ArmorClassFrom {
+  feature?: FeatureId;
+  parts: Named[];
+}
+
+/** The features that work only on a character without armor, and what else each one minds: the Barbarian's Unarmored Defense goes with a Shield, the Monk's does not. */
+const UNARMORED_FEATURES = ['unarmored-defense', 'draconic-resilience', 'martial-arts', 'unarmored-movement'] as const satisfies readonly FeatureId[];
+type UnarmoredFeature = (typeof UNARMORED_FEATURES)[number];
+const mindsShield = (sheet: CharacterSheet, feature: UnarmoredFeature): boolean => (feature === 'unarmored-defense' ? sheet.classId === 'monk' : feature !== 'draconic-resilience');
+/** What the character wears that keeps the feature from working. */
+function blockers(sheet: CharacterSheet, equipped: Character['equipped'], feature: UnarmoredFeature): Array<'armor' | 'shield'> {
+  return [...(equipped.armor ? (['armor'] as const) : []), ...(equipped.shield && mindsShield(sheet, feature) ? (['shield'] as const) : [])];
+}
+/** The ability an unarmored way of reckoning Armor Class adds to Dexterity. */
+const UNARMORED_AC: ReadonlyArray<{ feature: 'unarmored-defense' | 'draconic-resilience'; classId?: string; ability: Ability }> = [
+  { feature: 'unarmored-defense', classId: 'barbarian', ability: 'con' },
+  { feature: 'unarmored-defense', classId: 'monk', ability: 'wis' },
+  { feature: 'draconic-resilience', ability: 'cha' },
+];
+
+/**
+ * Armor Class from the sheet, what is worn, and lasting effects such as Mage
+ * Armor, part by part. Without armor a feature's own reckoning (Unarmored
+ * Defense, Draconic Resilience) stands when it gives at least as much as 10 or
+ * Mage Armor plus Dexterity.
+ */
+export function armorClassFrom(sheet: CharacterSheet, equipped: Character['equipped'], content: Content, longEffects: readonly LongEffect[] = []): ArmorClassFrom {
+  const armor = equipped.armor ? armorOf(equipped.armor, content) : undefined;
+  const mods = sheet.abilityModifiers;
+  let from: ArmorClassFrom = { parts: armorParts(armor, mods.dex, longEffects.some((effect) => effect.id === 'mage-armor')) };
+  for (const { feature, classId, ability } of UNARMORED_AC) {
+    if (!sheet.features.includes(feature) || (classId !== undefined && sheet.classId !== classId) || blockers(sheet, equipped, feature).length > 0) continue;
+    const own: ArmorClassFrom = { feature, parts: [...armorParts(undefined, mods.dex, false), { label: ABILITY_NAMES[ability], value: mods[ability] }] };
+    if (totalOf(own.parts) >= totalOf(from.parts)) from = own;
+  }
+  if (equipped.shield) from.parts.push({ label: 'Shield', value: content.armor('shield')?.baseAc ?? 2 });
+  if (armor && sheet.fightingStyles.includes('defense')) from.parts.push({ label: 'Defense', value: 1 });
+  return { ...from, parts: from.parts.filter((part) => part.value !== 0) };
 }
 
 /** Armor Class from the sheet, what is worn, and lasting effects such as Mage Armor. */
-export function armorClass(
-  sheet: CharacterSheet,
-  equipped: Character['equipped'],
-  content: Content,
-  longEffects: readonly LongEffect[] = [],
-): number {
-  const armor = equipped.armor ? armorOf(equipped.armor, content) : undefined;
-  const mageArmor = longEffects.some((effect) => effect.id === 'mage-armor');
-  const mods = sheet.abilityModifiers;
-  let ac = armorAc(armor, mods.dex, mageArmor);
-  // Unarmored Defense: the Barbarian adds Constitution and may carry a shield; the Monk adds Wisdom and may not.
-  if (!armor && sheet.features.includes('unarmored-defense')) {
-    if (sheet.classId === 'barbarian') ac = Math.max(ac, 10 + mods.dex + mods.con);
-    if (sheet.classId === 'monk' && !equipped.shield) ac = Math.max(ac, 10 + mods.dex + mods.wis);
-  }
-  // Draconic Resilience: 10 plus Dexterity and Charisma without armor; a shield still adds to it.
-  if (!armor && sheet.features.includes('draconic-resilience')) ac = Math.max(ac, 10 + mods.dex + mods.cha);
-  if (equipped.shield) ac += content.armor('shield')?.baseAc ?? 2;
-  if (armor && sheet.fightingStyles.includes('defense')) ac += 1;
-  return ac;
+export function armorClass(sheet: CharacterSheet, equipped: Character['equipped'], content: Content, longEffects: readonly LongEffect[] = []): number {
+  return totalOf(armorClassFrom(sheet, equipped, content, longEffects).parts);
+}
+
+/** A feature that asks for no armor, on a character that has it: whether it is at work, and what is worn that stops it. */
+export interface UnarmoredFeatureView {
+  feature: FeatureId;
+  /** At work right now. False with nothing in `blockedBy` means another reckoning gives a higher Armor Class (Mage Armor). */
+  on: boolean;
+  blockedBy?: Array<'armor' | 'shield'>;
+}
+
+function unarmoredFeatures(sheet: CharacterSheet, equipped: Character['equipped'], from: ArmorClassFrom): UnarmoredFeatureView[] {
+  return UNARMORED_FEATURES.filter((feature) => sheet.features.includes(feature)).map((feature) => {
+    const blockedBy = blockers(sheet, equipped, feature);
+    const reckons = UNARMORED_AC.some((entry) => entry.feature === feature);
+    return { feature, on: blockedBy.length === 0 && (!reckons || from.feature === feature), ...(blockedBy.length > 0 ? { blockedBy } : {}) };
+  });
 }
 
 /** Speed after armor: Heavy armor slows a character below its Strength requirement by 10 feet, unless something it wears (`mods`) strides on. */
@@ -2593,6 +2635,10 @@ export interface CharacterView {
   levelUpFields?: Array<keyof CharacterBuild>;
   sheet: CharacterSheet;
   armorClass: number;
+  /** Where `armorClass` comes from: the parts add up to it. */
+  armorClassFrom?: ArmorClassFrom;
+  /** The character's features that work only without armor, when it has any. */
+  unarmored?: UnarmoredFeatureView[];
   speed: number;
   hp: number;
   hpMax: number;
@@ -2842,6 +2888,9 @@ export function characterView(character: Character, content: Content, party: rea
   attacks.push(weaponAttack(sheet, UNARMED, { unarmored }));
   const next = XP_FOR_LEVEL[sheet.level + 1];
   const felt = feltConditions(character);
+  const worn = armorClassFrom(sheet, character.equipped, content, character.longEffects);
+  const from: ArmorClassFrom = { ...worn, parts: [...worn.parts, ...(mods.ac ?? []).filter((part) => part.value !== 0)] };
+  const bare = unarmoredFeatures(sheet, character.equipped, worn);
   const stored = Object.entries(sheet.gearStores ?? {}).map(([key, store]) => [key, storedView(store, character.stored?.[key], content)] as const);
   const charges = Object.entries(sheet.gearUses ?? {}).flatMap(([id, max]) => (isGearCharge(id) ? [[gearUseKey(id)!, { left: Math.max(0, max - (character.resourcesUsed[id] ?? 0)), max }] as const] : []));
   return {
@@ -2849,7 +2898,9 @@ export function characterView(character: Character, content: Content, party: rea
     build: structuredClone(character.build),
     ...(canLevelUp(character) ? { levelUpFields: levelUpChoices(character.build) } : {}),
     sheet: shownSheet(sheet, mods),
-    armorClass: armorClass(sheet, character.equipped, content, character.longEffects) + totalOf(mods.ac),
+    armorClass: totalOf(from.parts),
+    armorClassFrom: from,
+    ...(bare.length > 0 ? { unarmored: bare } : {}),
     speed: Math.max(0, walkingSpeed(sheet, character.equipped, content, mods) + totalOf(mods.speed)),
     hp: character.hp,
     hpMax: hitPointMaximum(sheet, character.longEffects),

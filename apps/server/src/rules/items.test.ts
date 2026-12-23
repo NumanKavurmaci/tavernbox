@@ -237,7 +237,9 @@ describe('items in a fight: the rest of the pack', () => {
     expect(offered(enc, 'maren', 'healers-kit')).toBeUndefined();
     Object.assign(enc.combatants.lira!, { hp: 0, conditions: [{ id: 'unconscious', source: 'dying' }, { id: 'prone', source: 'dying' }], deathSaves: { successes: 1, failures: 2 } });
     expect(offered(enc, 'maren', 'healers-kit')).toMatchObject({ cost: 'action', targets: ['lira'] });
-    const tended = act(enc, item('maren', 'healers-kit', 'lira')).encounter;
+    const step = act(enc, item('maren', 'healers-kit', 'lira'));
+    expect(eventsOf(step.events, 'stabilized')).toEqual([{ type: 'stabilized', combatantId: 'lira' }]);
+    const tended = step.encounter;
     expect(tended.combatants.lira).toMatchObject({ hp: 0, stable: true, deathSaves: { successes: 0, failures: 0 } });
     expect(tended.combatants.maren!.turn.actions).toBe(0);
     expect(tended.combatants.maren!.items).toEqual({ 'healers-kit': 1 });

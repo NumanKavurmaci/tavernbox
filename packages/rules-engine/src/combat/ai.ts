@@ -2,6 +2,7 @@ import type { Decisions } from '../decisions.ts';
 import type { Rng } from '../rng.ts';
 import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
 import { all, currentId, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
+import { sees, sought } from './sight.ts';
 import { closeCost, longWayRound, reachOf, routeInSight } from './space.ts';
 import { planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
@@ -142,6 +143,8 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
   };
 
   for (let guard = 0; guard < 12 && stillThisTurn() && (me().turn.actions > 0 || me().turn.attacksLeft > 0); guard++) {
+    // It sees none of its enemies and one of them is hiding: it looks for that one first.
+    if (me().turn.actions > 0 && sought(enc, me()).length > 0 && !all(enc).some((c) => hostile(me(), c) && isActive(c) && present(c) && sees(enc, me(), c)) && attempt({ type: 'action', actorId: id, action: 'search' })) continue;
     const target = pickTarget(enc, me());
     if (!target) {
       // Enemies stand before it and it may harm none of them (Charmed by each): it keeps its guard up.

@@ -2,8 +2,9 @@
 import type { KnownSpell } from '../../character.ts';
 import type { MetamagicId } from '../../classes.ts';
 import { shapeOrigin } from '../areas.ts';
-import { effect, hasFeature, hostile, isActive, isSorcery, mayHarm, type Ctx } from '../core.ts';
+import { beyond, effect, hasFeature, hostile, isActive, isSorcery, mayHarm, type Ctx } from '../core.ts';
 import type { Cell } from '../grid.ts';
+import { sees } from '../sight.ts';
 import { adjacent, aimsAt, areaCells, clearTo, distanceFeet, OWN_AREA_FEET, pointFeet, rangeFeet, standingOn, within } from '../space.ts';
 import { RuleError, type Aim, type Combatant, type Encounter } from '../types.ts';
 import { beamCount, spellRange } from './helpers.ts';
@@ -84,7 +85,8 @@ export function areaHit(enc: Encounter, caster: Combatant, spec: AreaSpec, aim: 
   const range = spec.range === 'self' ? 0 : spec.range;
   if (origin && pointFeet(enc, caster, origin, range) > range) return undefined;
   const cells = areaCells(enc, caster, shape, aim);
-  return { targets: standingOn(enc, cells), cells, aim, ...(origin ? { origin } : {}) };
+  // Whoever is shut in a Resilient Sphere stands there and is not caught.
+  return { targets: standingOn(enc, cells).filter((c) => !beyond(c)), cells, aim, ...(origin ? { origin } : {}) };
 }
 
 /** Ways of aiming an area at somebody from where its caster stands; `fine` looks for the aim that leaves others out. */
@@ -153,6 +155,14 @@ export function resolveArea(ctx: Ctx, caster: Combatant, spellName: string, spec
   return { ...hit, targets: named };
 }
 
+/**
+ * "A creature you can see within range": a spell cast at creatures from afar
+ * needs its caster to see each one. Touch needs no eyes, and a spell attack
+ * (`unseen`) is made at whatever is there.
+ */
+export const inSightFor = (enc: Encounter, caster: Combatant, target: Combatant, spec: Extract<SpellTarget, { type: 'creatures' }>): boolean =>
+  spec.range === 'touch' || spec.unseen === true || sees(enc, caster, target);
+
 /** A spell needs a clear path to its target: nothing reaches behind Total Cover. */
 export function needClearPath(enc: Encounter, caster: Combatant, target: Combatant, spellName: string): void {
   if (!clearTo(enc, caster, target)) throw new RuleError('no-clear-path', `${target.name} is behind Total Cover from ${spellName}`);
@@ -172,7 +182,7 @@ export function resolveTargets(
     const target = ctx.enc.combatants[id];
     if (!target) throw new RuleError('unknown-combatant', `There is no combatant "${id}" in this encounter`);
     if (target.dead !== raising) throw new RuleError('invalid-target', raising ? `${target.name} is not dead` : `${target.name} is dead`);
-    if (target.effects.some((e) => e.id === 'banished')) throw new RuleError('invalid-target', `${target.name} is banished and out of reach`);
+    if (beyond(target)) throw new RuleError('invalid-target', `${target.name} is out of reach of everything`);
     // What is aimed at an enemy is meant to harm it; an area asks nobody.
     const barred = spec.type !== 'area' && !raising && hostile(caster, target) ? mayHarm(ctx.enc, caster, target) : undefined;
     if (barred) throw new RuleError('invalid-target', barred);
@@ -211,6 +221,7 @@ export function resolveTargets(
       throw new RuleError('out-of-range', `${target.name} is out of range of ${spellName}`);
     }
     needClearPath(ctx.enc, caster, target, spellName);
+    if (!inSightFor(ctx.enc, caster, target, spec)) throw new RuleError('unseen-target', `${caster.name} cannot see ${target.name}, and ${spellName} needs a target its caster sees`);
   }
   return targets;
 }

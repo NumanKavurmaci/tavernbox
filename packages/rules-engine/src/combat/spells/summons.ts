@@ -7,7 +7,7 @@ import type { SpellMechanics } from './types.ts';
 export const SUMMON_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'spiritual-weapon': {
     time: 'bonus',
-    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast(c) {
       concentrate(c);
       addEffect(c.ctx, c.caster, {

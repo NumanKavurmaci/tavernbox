@@ -101,6 +101,8 @@ const tr = {
     'no-regeneration': 'Regeneration (bu tur yok)',
     'displacement-down': 'Cloak of Displacement (hasar aldı, sıradaki turuna kadar etkisiz)',
     'no-reactions': 'Reaction yok',
+    ethereal: 'Blink (sıradaki turuna kadar Ethereal Plane’de)',
+    'resilient-sphere': 'Resilient Sphere (içeri de dışarı da hiçbir şey geçmez)',
     'no-healing': 'Hit Points geri kazanamaz',
   },
   deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number): string => {
@@ -108,6 +110,7 @@ const tr = {
     return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} başarı, ${failures} başarısızlık).`;
   },
   down: (who: string): string => `${who}, 0 Hit Points: yere düştü.`,
+  stabilized: (who: string): string => `${who} stabil hale geldi: 0 Hit Points ile Unconscious, artık Death Saving Throw atmıyor.`,
   knockedOut: (who: string): string => `${who} bayıltıldı: 1 Hit Point ile Unconscious, öldürülmedi.`,
   spared: (names: string): string => `Bayıltılıp sağ bırakılanlar: ${names}.`,
   death: (who: string): string => `${who} öldü.`,
@@ -121,6 +124,8 @@ const tr = {
   wildMagic: (who: string, roll: number, text: string): string => `${who} için Wild Magic Surge (d100 ${roll}): ${text}`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
   sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
+  noticed: (by: string, hider: string): string => `${by}, ${hider} adlı yaratığı fark etti: saklanamadı.`,
+  countered: (by: string, caster: string): string => `${by} Counterspell ile ${caster} adlı yaratığın büyüsünü bozdu: büyü boşa gitti (spell slot harcanmaz).`,
   help: (who: string, target: string, how: HelpKind, success: boolean): string =>
     how === 'distract'
       ? `${who} Help ile ${target} adlı düşmanın dikkatini dağıtıyor: bir müttefikin ona yapacağı ilk saldırı Advantage ile atılır.`
@@ -226,6 +231,8 @@ const en: Phrases = {
     'no-regeneration': 'Regeneration (none this turn)',
     'displacement-down': 'Cloak of Displacement (found out by the damage until its next turn)',
     'no-reactions': 'No Reactions',
+    ethereal: 'Blink (on the Ethereal Plane until its next turn)',
+    'resilient-sphere': 'Resilient Sphere (nothing passes in or out)',
     'no-healing': 'Cannot regain Hit Points',
   },
   deathSave: (who, natural, result, successes, failures) => {
@@ -233,6 +240,7 @@ const en: Phrases = {
     return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} successes, ${failures} failures).`;
   },
   down: (who) => `${who}, 0 Hit Points: is down.`,
+  stabilized: (who) => `${who} is now Stable: Unconscious at 0 Hit Points, with no more Death Saving Throws to make.`,
   knockedOut: (who) => `${who} is knocked out: Unconscious at 1 Hit Point, not killed.`,
   spared: (names) => `Knocked out and left alive: ${names}.`,
   death: (who) => `${who} died.`,
@@ -245,6 +253,8 @@ const en: Phrases = {
   wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
   feature: (who, feature) => `${who} uses ${feature}.`,
   sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
+  noticed: (by, hider) => `${by} notices ${hider}, who fails to hide.`,
+  countered: (by, caster) => `${by}'s Counterspell undoes the spell of ${caster}: it comes to nothing (no spell slot is spent).`,
   help: (who, target, how, success) =>
     how === 'distract'
       ? `${who} distracts ${target} with Help: the next attack roll of an ally against it has Advantage.`

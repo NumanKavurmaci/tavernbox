@@ -148,8 +148,9 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
   ),
   // A dying friend is stable without a Wisdom (Medicine) check.
   'healers-kit': {
-    use(_ctx, _user, target) {
+    use(ctx, _user, target) {
       steady(target);
+      ctx.events.push({ type: 'stabilized', combatantId: target.id });
     },
   },
 };
@@ -166,7 +167,7 @@ export function itemTargets(enc: Encounter, user: Combatant, index: string): Com
   if (!use || use.aim === 'self') return undefined;
   const fits = EFFECTS[index as UsableItem].fits ?? (() => true);
   const here = (c: Combatant): boolean => present(c) && fits(c);
-  if (use.aim === 'throw') return all(enc).filter((c) => hostile(user, c) && mayHarm(enc, user, c) === undefined && fits(c) && distanceFeet(enc, user, c) <= (use.feet ?? 0) && clearTo(enc, user, c));
+  if (use.aim === 'throw') return all(enc).filter((c) => hostile(user, c) && mayHarm(enc, user, c) === undefined && fits(c) && distanceFeet(enc, user, c) <= (use.feet ?? 0) && clearTo(enc, user, c, 'missile'));
   const friends = all(enc).filter((c) => c.id !== user.id && !hostile(user, c) && here(c) && within(enc, c, user, 5));
   if (use.aim === 'tend') return friends.filter((c) => c.hp === 0 && !c.stable && c.kind === 'character');
   return [...(here(user) ? [user] : []), ...friends];

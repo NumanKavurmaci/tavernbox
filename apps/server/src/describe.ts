@@ -219,6 +219,9 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'down':
         lines.push(say.down(name(event.combatantId)));
         break;
+      case 'stabilized':
+        lines.push(say.stabilized(name(event.combatantId)));
+        break;
       case 'knocked_out':
         lines.push(say.knockedOut(name(event.combatantId)));
         break;
@@ -247,6 +250,14 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         // The ward does this, not the creature it is on.
         if (event.feature === 'sanctuary') {
           lines.push(say.sanctuary(name(event.combatantId), name(event.targets[0])));
+          break;
+        }
+        if (event.feature === 'noticed') {
+          lines.push(say.noticed(name(event.combatantId), name(event.targets[0])));
+          break;
+        }
+        if (event.feature === 'counterspell') {
+          lines.push(say.countered(name(event.combatantId), name(event.targets[0])));
           break;
         }
         const foretold = event.feature === 'portent' && event.roll !== undefined ? say.foretold(event.roll) : '';

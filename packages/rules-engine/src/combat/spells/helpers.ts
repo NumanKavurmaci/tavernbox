@@ -5,9 +5,9 @@ import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts'
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
 import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
-import type { Point } from '../grid.ts';
-import { canLandOn, distanceFeet, neighbours } from '../space.ts';
-import { RuleError, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard } from '../types.ts';
+import type { Cell, Point } from '../grid.ts';
+import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells } from '../space.ts';
+import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard } from '../types.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** For whom a spell does something when no fight is on (see `SpellMechanics.outside`). */
@@ -212,11 +212,16 @@ export function bind(c: CastContext, target: Combatant): void {
   addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, ...held(c), save: { ability: 'str', dc: c.dc } });
 }
 
-/** Sends a creature to a demiplane until the spell ends: it is out of the fight, Incapacitated, and comes back where it was. */
-export function banish(c: CastContext, target: Combatant): void {
+/**
+ * Takes a creature out of the fight until the spell ends: sent to a demiplane
+ * (`banished`), it is nowhere and comes back where it was; shut in a Resilient
+ * Sphere, it stays on its square. Either way nothing reaches it and it does
+ * nothing (`beyond`).
+ */
+export function banish(c: CastContext, target: Combatant, id: 'banished' | 'resilient-sphere' = 'banished'): void {
   const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
   addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
-  addEffect(c.ctx, target, { id: 'banished', ...state });
+  addEffect(c.ctx, target, { id, ...state });
 }
 
 export function concentrate(c: CastContext): void {
@@ -259,6 +264,24 @@ export function hazard(
       ...more,
     },
   ];
+}
+
+/**
+ * Raises a wall on the squares the spell was aimed along, for as long as the
+ * caster concentrates. One that stops whoever walks is cut short where it
+ * would part the map in two, and whoever stood where it rises is moved to
+ * the nearest square beside it. Returns the squares it took.
+ */
+export function wall(c: CastContext, kind: Barrier['kind'], firm = false): Cell[] {
+  const { enc } = c.ctx;
+  const others = (enc.barriers ?? []).filter((entry) => !(entry.casterId === c.caster.id && entry.spell === c.spell.index));
+  enc.barriers = others;
+  const stands = kind === 'solid' || kind === 'force';
+  // A globe is the space around its caster and the caster's own.
+  const cells = stands ? wallCells(enc, c.area ?? []) : [...(kind === 'globe' ? squaresOf(c.caster) : []), ...(c.area ?? [])];
+  enc.barriers = [...others, { spell: c.spell.index, castLevel: c.castLevel, name: c.spell.name, casterId: c.caster.id, kind, cells, ...(firm ? { firm: true as const } : {}) }];
+  if (stands) untangle(enc);
+  return cells;
 }
 
 /** Marks a spell as running on its caster, so its repeated action can be used until Concentration ends. */

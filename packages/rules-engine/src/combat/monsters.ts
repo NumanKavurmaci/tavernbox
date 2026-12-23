@@ -35,7 +35,7 @@ import {
   type Ctx,
 } from './core.ts';
 import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, inGrip, neighbours, placeOf, rangeFeet, within } from './space.ts';
-import { SPELLS, aimArea, areaReach, areaWorth, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
+import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
 import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry } from './types.ts';
 
 /**
@@ -353,7 +353,7 @@ export function spellPlan(enc: Encounter, actor: Combatant, entry: MonsterSpell)
       ? laid !== undefined || (inArea(enc, actor, c, spec.range) && (!spec.adjacent || adjacent(enc, actor, c)))
       : spec.range === 'touch'
         ? within(enc, c, actor, 5)
-        : distanceFeet(enc, actor, c) <= spec.range;
+        : distanceFeet(enc, actor, c) <= spec.range && inSightFor(enc, actor, c, spec);
   const plan = (targets: readonly Combatant[], times = 1): SpellPlan | undefined =>
     targets.length === 0
       ? undefined

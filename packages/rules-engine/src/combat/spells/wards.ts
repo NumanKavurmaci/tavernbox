@@ -1,10 +1,10 @@
 /** Spells that help and protect: bonuses to rolls, Armor Class and Speed, Temporary Hit Points, and what hides a creature. */
 import { SKILLS, type Ability } from '../../abilities.ts';
 import { SIZES, type DamageType } from '../../content.ts';
-import { addCondition, addEffect, all, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage } from '../core.ts';
+import { addCondition, addEffect, all, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm } from '../core.ts';
 import { clearEngagements, settle } from '../space.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
-import { anyone, concentrate, held } from './helpers.ts';
+import { anyone, concentrate, held, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const without =
@@ -19,6 +19,9 @@ const RESISTANCE_TYPES: readonly DamageType[] = ['acid', 'bludgeoning', 'cold', 
 const ENHANCED: readonly Ability[] = ['str', 'dex', 'int', 'wis', 'cha'];
 
 const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'combat' ? c.ctx.enc.order[c.ctx.enc.turnIndex] : undefined);
+
+/** Gaseous Form: the Fly Speed of the mist, in feet. */
+const MIST_SPEED = 10;
 
 export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   // 1d4 on ability checks with one skill. What the effect does is in `TEST_DICE`.
@@ -360,6 +363,36 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'self' },
     cast(c) {
       addEffect(c.ctx, c.caster, { id: 'mirror-image', sourceId: c.caster.id, until: forOneMinute(c.caster), value: 3 });
+    },
+  },
+  // A globe that stays where it was cast: spells of level 5 or lower from outside it do nothing to whoever stands in it (`shielded`).
+  'globe-of-invulnerability': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 'self', shape: { kind: 'emanation', feet: 10 }, spares: true },
+    cast(c) {
+      concentrate(c);
+      wall(c, 'globe');
+    },
+  },
+  blink: {
+    time: 'action',
+    target: { type: 'self' },
+    // The d6 is rolled as each of the caster's turns ends (`endOfTurn`).
+    cast: (c) => addEffect(c.ctx, c.caster, { id: 'blink', sourceId: c.caster.id, until: forOneMinute(c.caster) }),
+  },
+  'gaseous-form': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, perSlot: 1, who: 'ally', range: 'touch' },
+    fits: (target) => target.hp > 0,
+    cast(c) {
+      concentrate(c);
+      for (const target of c.targets) {
+        // A cloud of mist: it flies 10 feet a turn and strikes at nothing; its numbers are the creature's own.
+        const { str, dex, con } = target.abilities;
+        const mist = { index: c.spell.index, name: c.spell.name, size: target.size, armorClass: target.ac, speed: MIST_SPEED, flies: true, abilities: { str, dex, con }, saves: { ...target.saveBonuses }, skills: { ...target.skillBonuses }, attacks: [] };
+        takeForm(c.ctx, target, mist, { spell: 'gaseous-form', state: { sourceId: c.caster.id, ...held(c) } });
+        if (currentOf(c) === target.id) target.turn.movement = Math.min(target.turn.movement, MIST_SPEED);
+      }
     },
   },
   fly: {

@@ -50,7 +50,7 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       const target = c.targets[0]!;
       if (target.hp > 0 || target.dead) throw new RuleError('invalid-target', `${target.name} is not dying`);
       steady(target);
-      c.ctx.events.push({ type: 'death_save', combatantId: target.id, natural: 0, successes: 0, failures: 0, result: 'stable' });
+      c.ctx.events.push({ type: 'stabilized', combatantId: target.id });
     },
   },
 

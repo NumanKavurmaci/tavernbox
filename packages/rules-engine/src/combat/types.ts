@@ -1,7 +1,7 @@
 import type { Ability, AbilityScores } from '../abilities.ts';
 import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell, LastingCondition } from '../character.ts';
 import type { ManeuverId, MetamagicId } from '../classes.ts';
-import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
+import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Senses, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
 import type { RollMode } from '../d20.ts';
 import type { Modifiers } from '../modifiers.ts';
 import type { Board, Cell, Cover } from './grid.ts';
@@ -50,6 +50,8 @@ export interface ConditionState {
   concentrationOf?: string;
   /** Grappled, or Restrained by a net: the DC of the check that gets the creature out. */
   escapeDc?: number;
+  /** Hidden: the total of the Dexterity (Stealth) check, which a Wisdom (Perception) check must reach to find the creature. */
+  stealth?: number;
   /** Damage the creature takes at the start of each of its turns while the condition lasts (Ensnaring Strike). */
   damage?: { dice: string; type: DamageType };
   /** Failing the repeat save turns the condition into this one, which has no save of its own (Sleep, Flesh to Stone). */
@@ -145,6 +147,11 @@ export const EFFECT_IDS = [
   'cloud-of-daggers',
   'grasping-vine',
   'yolandes-regal-presence',
+  'polymorph',
+  'gaseous-form',
+  'blink',
+  'ethereal',
+  'resilient-sphere',
   'inspired',
   'wild-shape',
   'innate-sorcery',
@@ -341,6 +348,23 @@ export interface BeastForm {
   multiattack?: MonsterDef['multiattack'];
 }
 
+/** A Beast a spell can turn a creature into (Polymorph): the whole stat block, with what tells whom it fits. */
+export interface Shape extends BeastForm {
+  mind: Pick<AbilityScores, 'int' | 'wis' | 'cha'>;
+  hitPoints: number;
+  challengeRating: number;
+  xp: number;
+}
+
+/** What a form puts aside of the creature that takes it, to give back when the form ends. */
+export const FORM_KEEPS = ['size', 'ac', 'armored', 'speed', 'flies', 'swims', 'abilities', 'saveBonuses', 'hasShield', 'attacks', 'multiattack', 'skillBonuses'] as const;
+/** A form a spell lays on a creature replaces these too: nothing of its own stat block is left to act with. */
+export const SPELL_FORM_KEEPS = ['actions', 'spellcasting', 'legendary', 'legendaryTaken'] as const;
+/** Polymorph leaves nothing of the stat block at all. */
+export const WHOLE_FORM_KEEPS = ['passives', 'resistances', 'vulnerabilities', 'immunities', 'conditionImmunities'] as const;
+/** The spells that give a creature another form, as Wild Shape does. */
+export type FormSpell = 'polymorph' | 'gaseous-form';
+
 export interface CarriedWeapon {
   def: WeaponDef;
   count: number;
@@ -452,8 +476,14 @@ export interface Combatant {
   form?: {
     index: string;
     name: string;
-    own: Pick<Combatant, 'size' | 'ac' | 'armored' | 'speed' | 'flies' | 'swims' | 'abilities' | 'saveBonuses'> & { hasShield: boolean };
+    own: Pick<Combatant, (typeof FORM_KEEPS)[number]> & Partial<Pick<Combatant, (typeof SPELL_FORM_KEEPS)[number] | (typeof WHOLE_FORM_KEEPS)[number]>>;
+    /** The spell that gave the form; none for a Druid's Wild Shape. */
+    spell?: FormSpell;
   };
+  /** The Beasts the creature's Polymorph can give. */
+  shapes?: Shape[];
+  /** Its special senses and how far each reaches, in feet (`sight.ts`). */
+  senses?: Senses;
 
   // Monsters
   attacks?: MonsterAttack[];
@@ -489,6 +519,30 @@ export interface Aim {
 }
 
 /** A lasting area that hurts the creatures in it: Wall of Fire, Cloudkill, Insect Plague. */
+/** How well lit a place is. */
+export const LIGHTS = ['bright', 'dim', 'dark'] as const;
+export type Light = (typeof LIGHTS)[number];
+
+/**
+ * A wall a spell raised on the battle map, for as long as its caster
+ * concentrates. `solid` (stone, ice) stops whoever walks or flies, every
+ * effect and the eye; `force` stops all but the eye; `wind` stops only what
+ * is shot or thrown through it. `space.ts` reads these as walls of the map.
+ * A `globe` stops no body: spells of the lower levels cast from outside it do
+ * nothing to whoever stands in it (`shielded`). The list is replaced, never
+ * changed in place.
+ */
+export interface Barrier {
+  spell: string;
+  castLevel: number;
+  name: string;
+  casterId: string;
+  kind: 'solid' | 'force' | 'wind' | 'globe';
+  cells: Cell[];
+  /** Dispel Magic does not end it (Wall of Force). */
+  firm?: true;
+}
+
 export interface Hazard {
   /** Spell index; the hazard ends with its caster's Concentration on it. */
   spell: string;
@@ -542,6 +596,8 @@ export interface LastingArea {
   who: 'all' | 'enemies';
   /** The damage it deals, when it deals any. */
   damageType?: DamageType;
+  /** A wall a spell raised on these squares, and of what kind (`Barrier`). */
+  wall?: Barrier['kind'];
 }
 
 export interface Encounter {
@@ -556,8 +612,15 @@ export interface Encounter {
    * zones. Only an encounter without turns (`freeEncounter`) has none.
    */
   board?: Board;
-  /** Whether the scene has enough cover to take the Hide action. */
+  /**
+   * The Game Master said the scene is full of cover: whoever has no enemy next
+   * to it can take the Hide action. Without it the place decides (`canHideAt`).
+   */
   canHide: boolean;
+  /** The Game Master said nobody hides in this fight. */
+  noHiding?: true;
+  /** The light of the place where it is not Bright Light (`sight.ts`). */
+  light?: Exclude<Light, 'bright'>;
   /** The table plays without the high ground rule: standing above or below a target does nothing to a ranged attack. */
   levelGround?: true;
   round: number;
@@ -567,6 +630,8 @@ export interface Encounter {
   initiative: Record<string, number>;
   combatants: Record<string, Combatant>;
   hazards?: Hazard[];
+  /** The walls spells have raised on the map. */
+  barriers?: Barrier[];
   over?: { winner: Side | 'none'; xp: number; spared?: string[] };
 }
 
@@ -597,10 +662,10 @@ export type HelpKind = (typeof HELP_KINDS)[number];
 export const INCAPACITATING: readonly ConditionId[] = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
 
 /** What an action can get a creature out of. */
-export const ESCAPES = ['grapple', 'net', 'burning'] as const;
+export const ESCAPES = ['grapple', 'net', 'burning', 'gaseous-form'] as const;
 export type Escape = (typeof ESCAPES)[number];
 
-export const STANDARD_ACTIONS = ['dash', 'disengage', 'dodge', 'hide'] as const;
+export const STANDARD_ACTIONS = ['dash', 'disengage', 'dodge', 'hide', 'search'] as const;
 export type StandardAction = (typeof STANDARD_ACTIONS)[number];
 
 export const FEATURE_COMMANDS = [
@@ -980,6 +1045,8 @@ export type CombatEvent =
       result: 'success' | 'failure' | 'stable' | 'dead' | 'revived';
     }
   | { type: 'down'; combatantId: string }
+  /** A dying creature was made Stable by a spell or an item, with no Death Saving Throw rolled. */
+  | { type: 'stabilized'; combatantId: string }
   /** Knocking Out: the creature was spared at 1 Hit Point and lies Unconscious. */
   | { type: 'knocked_out'; combatantId: string }
   | { type: 'death'; combatantId: string }

@@ -27,6 +27,7 @@ import {
   castingBlocked,
   closeIn,
   comeInReach,
+  countered,
   evades,
   currentId,
   d20,
@@ -62,9 +63,11 @@ import {
   oncePerTurn,
   resource,
   reveal,
+  unhide,
   ready,
   reloading,
   rollAttack,
+  checkRoll,
   rollCheck,
   rollDamage,
   rollSave,
@@ -88,6 +91,7 @@ import {
   untilEndOfNextTurn,
   untilEndOfTurn,
   untilStartOfNextTurn,
+  endOn,
   mendWard,
   type AttackOutcome,
   type Ctx,
@@ -107,6 +111,7 @@ import {
   LEGENDARY_ACTIONS,
   spendFeet,
   turnedAway,
+  shielded,
   leaveSanctuary,
   strainBonds,
   stepUp,
@@ -156,6 +161,7 @@ import {
   routeFleeing,
   routeTo,
   routeToward,
+  elsewhere,
   flying,
   settle,
   swapPlaces,
@@ -163,7 +169,7 @@ import {
   weaponReach,
   within,
 } from './space.ts';
-import { hidingPlace, inShadow, isHidden, sees } from './sight.ts';
+import { HIDE_DC, canHideAt, dimTo, inShadow, isHidden, noticedBy, sees, sought, stealthOf } from './sight.ts';
 import {
   JOINING_METAMAGIC,
   METAMAGIC_ON_USE,
@@ -1342,7 +1348,7 @@ function spellsOnStrike(ctx: Ctx, actor: Combatant, parts: DamagePart[], critica
 
 function monsterCanUse(ctx: Ctx, actor: Combatant, target: Combatant, attack: MonsterAttack): 'melee' | 'ranged' | undefined {
   if (attack.kind === 'melee' && canStepTo(ctx, actor, target, attack.reach)) return 'melee';
-  if (attack.range && rangeFeet(ctx.enc, actor, target) <= attack.range.long && clearTo(ctx.enc, actor, target)) return 'ranged';
+  if (attack.range && rangeFeet(ctx.enc, actor, target) <= attack.range.long && clearTo(ctx.enc, actor, target, 'missile')) return 'ranged';
   return undefined;
 }
 
@@ -1365,7 +1371,7 @@ function monsterStrike(ctx: Ctx, actor: Combatant, target: Combatant, attack: Mo
   spellsOnStrike(ctx, actor, parts, outcome.critical);
   parts.push(...hitRiders(ctx, actor, target, outcome.critical));
   // A Druid in Beast form strikes with its claws as it would with a weapon.
-  if (actor.form) parts.push(...classStrike(ctx, actor, target, outcome.critical));
+  if (actor.form && !actor.form.spell) parts.push(...classStrike(ctx, actor, target, outcome.critical));
   const dealt = applyDamage(ctx, target, parts, { source: attack.name, sourceId: actor.id, critical: outcome.critical, attackRoll: true, melee: how === 'melee' });
   if (attack.effects) applyMonsterEffects(ctx, actor, target, attack.effects, { name: attack.name, dealt });
 }
@@ -1649,13 +1655,18 @@ function opportunityAttacks(ctx: Ctx, mover: Combatant, dragged: readonly Combat
   }
 }
 
+/** Blink: the lowest roll of the d6 that takes the caster to the Ethereal Plane. */
+const BLINKS_FROM = 4;
+
 /** The grapple or the net that holds a creature, if an action can get it out. */
 const holdOf = (c: Combatant, from: Escape): ConditionState | undefined =>
   c.conditions.find((state) => state.escapeDc !== undefined && (from === 'net' ? state.id === 'restrained' && state.source === 'net' : from === 'grapple' && state.id === 'grappled'));
 
 /** What the creature could spend an action to get out of. The fire of a monster's attack goes out by itself; that of Alchemist's Fire does not. */
 export const escapesOf = (c: Combatant): Escape[] =>
-  ESCAPES.filter((from) => (from === 'burning' ? c.effects.some((state) => state.id === 'burning' && state.until === undefined) : holdOf(c, from) !== undefined));
+  ESCAPES.filter((from) =>
+    from === 'burning' ? c.effects.some((state) => state.id === 'burning' && state.until === undefined) : from === 'gaseous-form' ? c.form?.spell === from : holdOf(c, from) !== undefined,
+  );
 
 /**
  * Whom the Help action can do something for right now, and what: distract an
@@ -1709,7 +1720,7 @@ function useItem(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type:
   if (!use) throw new RuleError('unknown-item', `"${cmd.item}" is not something to use in a fight`);
   const left = actor.items?.[cmd.item] ?? 0;
   if (left < 1) throw new RuleError('no-item', `${actor.name} has no ${use.name}`);
-  if (actor.form) throw new RuleError('wild-shape', `${actor.name} cannot use ${use.name} in a Beast form`);
+  if (actor.form) throw new RuleError('wild-shape', `${actor.name} cannot use ${use.name} in ${actor.form.spell ? `the form of ${actor.form.name}` : 'a Beast form'}`);
   const choices = itemTargets(ctx.enc, actor, cmd.item);
   const target = choices ? choices.find((c) => c.id === (cmd.targetId ?? actor.id)) : actor;
   if (!target || (!choices && !itemFits(actor, cmd.item))) {
@@ -1768,7 +1779,11 @@ export function lastingAreas(enc: Encounter): LastingArea[] {
     const at = effect(c, 'invoke-duplicity')?.at;
     return at ? [{ source: 'invoke-duplicity', name: 'Invoke Duplicity', ...from(c), cells: [at], who: 'enemies' }] : [];
   });
-  return [...hazards, ...auras, ...illusions];
+  const walls = (enc.barriers ?? []).flatMap((barrier): LastingArea[] => {
+    const caster = enc.combatants[barrier.casterId];
+    return caster ? [{ source: barrier.spell, name: barrier.name, ...from(caster), cells: barrier.cells, who: 'all', wall: barrier.kind }] : [];
+  });
+  return [...hazards, ...auras, ...illusions, ...walls];
 }
 
 /** What the emanations around `caster` do to one enemy inside them. Returns true when there was one. */
@@ -1820,7 +1835,7 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
   if (!isActive(c) || !present(c)) return;
   const harms = (hazard: Hazard): Combatant | undefined => {
     const caster = ctx.enc.combatants[hazard.casterId];
-    return caster && inHazard(c, hazard) && !c.dead && (hazard.who === 'all' || hostile(caster, c)) ? caster : undefined;
+    return caster && inHazard(c, hazard) && !c.dead && (hazard.who === 'all' || hostile(caster, c)) && !shielded(ctx.enc, caster, c, hazard.castLevel) ? caster : undefined;
   };
   /** Damage of a hazard that asks for no save. */
   const hurt = (hazard: Hazard, caster: Combatant, dice: string, type: DamageType): void => {
@@ -2323,6 +2338,17 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     ...(metamagic.length > 0 ? { metamagic } : {}),
   };
 
+  /**
+   * Counterspell: a casting with words or gestures that an enemy undoes comes
+   * to nothing. What it took to cast is spent, except the spell slot.
+   */
+  const fizzled = (): boolean => {
+    if (!inCombat(ctx) || running || divine || lent || using('subtle-spell') || !countered(ctx, actor, known, castLevel)) return false;
+    if (slot > 0) actor.slots![slot - 1]! += 1;
+    reveal(ctx, actor);
+    return true;
+  };
+
   if (store) {
     // The slot is the room the spell takes: an item that holds five levels takes no slot above the fifth.
     if (slot > store.room) throw new RuleError('no-room', `${store.store.item} has room for ${store.room} more level${store.room === 1 ? '' : 's'} of spells: not enough for ${known.name} at level ${slot}`);
@@ -2347,6 +2373,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
       actor.concentration = known.index;
     }
     ctx.events.push({ ...event, targets: named, narrative: true });
+    if (fizzled()) return;
     leaveSanctuary(ctx, actor);
     afterSlotSpell(ctx, actor, known, slot);
     reveal(ctx, actor);
@@ -2369,11 +2396,14 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const unfit = running && mechanics.againFits ? targets.find((target) => !mechanics.againFits!(target, actor)) : undefined;
   if (unfit) throw new RuleError('invalid-target', `${known.name} is not at work on ${unfit.name}`);
   ctx.events.push({ ...event, targets: [...new Set(targets.map((target) => target.id))], ...(laid ? { area: laid.cells } : {}), narrative: false });
+  if (fizzled()) return;
   // Whoever casts a spell has given up its own Sanctuary; a damaging spell aimed at a warded creature has to get past that ward.
   leaveSanctuary(ctx, actor);
-  const reached = spec.type === 'creatures' && known.harms ? targets.filter((target) => !turnedAway(ctx, actor, target)) : targets;
+  // Globe of Invulnerability: the spell does nothing to those it is cast at from outside their globe.
+  const open = targets.filter((target) => !shielded(ctx.enc, actor, target, castLevel));
+  const reached = spec.type === 'creatures' && known.harms ? open.filter((target) => !turnedAway(ctx, actor, target)) : open;
   // Turned away from everyone it was aimed at, the spell is lost with what it cost.
-  const lost = targets.length > 0 && reached.length === 0;
+  const lost = spec.type === 'creatures' && targets.length > 0 && reached.length === 0;
   const before = ctx.events.length;
   const context: CastContext = {
     ctx,
@@ -2715,7 +2745,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'wild-shape': {
       need(hasFeature(actor, 'wild-shape'));
       if (cmd.choice === 'revert') {
-        if (!actor.form) throw new RuleError('no-effect', `${actor.name} is not in a Beast form`);
+        if (!effect(actor, 'wild-shape')) throw new RuleError('no-effect', `${actor.name} is not in a Beast form of its Wild Shape`);
         spendBonus(ctx, actor);
         note([]);
         return removeEffects(ctx, actor, (e) => e.id === 'wild-shape');
@@ -3599,6 +3629,8 @@ function deathSave(ctx: Ctx, c: Combatant): void {
 
 function endOfTurn(ctx: Ctx, c: Combatant): void {
   monsterTurnEnd(ctx, c);
+  // Whoever hid and now stands in plain sight of an enemy is hidden no more.
+  for (const other of all(ctx.enc)) if (stealthOf(other) !== undefined && present(other) && !canHideAt(ctx.enc, other)) unhide(ctx, other);
   // Whoever walked more than 60 feet from the one it is bound to has ended the Warding Bond.
   strainBonds(ctx);
   for (const state of [...c.conditions]) {
@@ -3643,6 +3675,8 @@ function endOfTurn(ctx: Ctx, c: Combatant): void {
       applyDamage(ctx, near, [part], { source: 'Inner Radiance', sourceId: c.id });
     }
   }
+  // Blink: on a 4 or higher of a d6 the caster is on the Ethereal Plane until its next turn starts.
+  if (effect(c, 'blink') && c.hp > 0 && !elsewhere(c) && ctx.rng.die(6) >= BLINKS_FROM) addEffect(ctx, c, { id: 'ethereal', sourceId: c.id, until: untilStartOfNextTurn(c) });
   areaEffects(ctx, c, 'end');
   tickExpiries(ctx, 'end', c.id);
   settleRetaliations(ctx);
@@ -3849,6 +3883,11 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
         addCondition(ctx, actor, { id: 'prone', source: 'burning' });
         break;
       }
+      if (from === 'gaseous-form') {
+        // A Magic action ends the spell on the creature itself; whoever cast it holds on only while it still has someone in the mist.
+        endOn(ctx, actor, (state) => state.id === from);
+        break;
+      }
       const hold = holdOf(actor, from)!;
       const athletics = actor.sheet?.skills.athletics ?? actor.skillBonuses?.athletics ?? mod(actor, 'str');
       const acrobatics = actor.sheet?.skills.acrobatics ?? actor.skillBonuses?.acrobatics ?? mod(actor, 'dex');
@@ -3898,12 +3937,17 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
     }
     case 'action': {
       const bonus = command.bonus === true;
+      if (command.action === 'hide') {
+        if (!canHideAt(enc, actor)) throw new RuleError('no-cover', enc.noHiding ? 'Nobody can hide in this fight' : `${actor.name} is in plain sight of an enemy: hiding needs Three-Quarters Cover, Total Cover or a Heavily Obscured place`);
+        if (threats(enc, actor).length > 0) throw new RuleError('in-melee', `${actor.name} cannot hide while an enemy is next to them`);
+      }
+      if (command.action === 'search' && sought(enc, actor).length === 0) throw new RuleError('nothing-hidden', 'No enemy is hiding');
       if (bonus) {
         if (!bonusActions(actor).includes(command.action)) throw new RuleError('no-feature', `${actor.name} cannot take ${command.action} as a Bonus Action`);
         // A Monk's Bonus Action Dash is Step of the Wind itself, so Fleet Step adds nothing to it.
         spendBonus(ctx, actor, command.action === 'dash' && !hasFeature(actor, 'cunning-action'));
       } else if (command.haste) {
-        if (command.action === 'dodge') throw new RuleError('no-action', 'The Haste action is one attack, Dash, Disengage or Hide');
+        if (command.action === 'dodge' || command.action === 'search') throw new RuleError('no-action', 'The Haste action is one attack, Dash, Disengage or Hide');
         spendHaste(actor);
       } else spendAction(ctx, actor);
       ctx.events.push({ type: 'action', combatantId: actor.id, action: command.action, bonus });
@@ -3911,15 +3955,25 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       if (command.action === 'disengage') addEffect(ctx, actor, { id: 'disengage', sourceId: actor.id, until: untilEndOfTurn(actor) });
       if (command.action === 'dodge') addEffect(ctx, actor, { id: 'dodge', sourceId: actor.id, until: untilStartOfNextTurn(actor) });
       if (command.action === 'hide') {
-        if (!hidingPlace(enc, actor)) throw new RuleError('no-cover', 'There is nothing to hide behind here');
-        if (threats(enc, actor).length > 0) throw new RuleError('in-melee', `${actor.name} cannot hide while an enemy is next to them`);
         let modifier = actor.sheet?.skills.stealth ?? actor.skillBonuses?.stealth ?? mod(actor, 'dex');
         // Primal Knowledge: a raging Barbarian can sneak on Strength.
         if (raging(actor) && hasFeature(actor, 'primal-knowledge')) modifier = Math.max(modifier, modifier - mod(actor, 'dex') + mod(actor, 'str'));
         const proficient = actor.sheet?.skillProficiencies.includes('stealth') ?? false;
-        if (rollCheck(ctx, actor, { name: 'stealth', modifier, dc: 15, reason: 'Hide', proficient })) {
-          addCondition(ctx, actor, { id: 'invisible', source: 'hidden' });
-        }
+        const { success, total } = checkRoll(ctx, actor, { name: 'stealth', modifier, dc: HIDE_DC, reason: 'Hide', proficient });
+        // The total is what a search has to reach; an enemy whose Passive Perception is above it has noticed already.
+        const keen = success ? noticedBy(enc, actor, total) : undefined;
+        if (keen) ctx.events.push({ type: 'feature', combatantId: keen.id, feature: 'noticed', targets: [actor.id] });
+        else if (success) addCondition(ctx, actor, { id: 'invisible', source: 'hidden', stealth: total });
+      }
+      if (command.action === 'search') {
+        const modifier = actor.sheet?.skills.perception ?? actor.skillBonuses?.perception ?? mod(actor, 'wis');
+        const proficient = actor.sheet?.skillProficiencies.includes('perception') ?? false;
+        const hiding = sought(enc, actor);
+        // One look around: it finds every hidden enemy whose Stealth total it reaches.
+        const dc = Math.min(...hiding.map((foe) => stealthOf(foe)!));
+        const dim = hiding.some((foe) => dimTo(enc, actor, foe));
+        const { total } = checkRoll(ctx, actor, { name: 'perception', modifier, dc, reason: 'Search', proficient, ...(dim ? { disadvantage: 'Lightly Obscured' } : {}) });
+        for (const foe of hiding) if (total >= stealthOf(foe)!) unhide(ctx, foe);
       }
       break;
     }

@@ -19,7 +19,7 @@ import {
   PSYCHIC_BLADE,
 } from '../character.ts';
 import { armorOf, carriedWeapons } from '../gear.ts';
-import { dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type SpellDice } from '../content.ts';
+import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
 import type { Decisions } from '../decisions.ts';
@@ -36,7 +36,7 @@ import { itemFits, itemTargets } from './items.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { specialKey } from './monsters.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
-import type { BeastForm, Combatant, CommandResult, Encounter, Side, Zone } from './types.ts';
+import type { BeastForm, Combatant, CommandResult, Encounter, Light, Shape, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
 export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
@@ -115,6 +115,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(sheet.features.includes('divine-intervention') ? { divineSpells: divineSpells(sheet, content) } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
+    ...([...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => known.index === 'polymorph') ? { shapes: shapesOf(content) } : {}),
+    ...(sheet.darkvision > 0 ? { senses: { darkvision: sheet.darkvision } } : {}),
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
   combatant.turn = freshTurn(combatant);
@@ -195,6 +197,23 @@ function beastForm(def: MonsterDef): BeastForm {
   };
 }
 
+/**
+ * The Beasts Polymorph offers, from the weakest to the strongest: one for
+ * each Challenge Rating a creature of the game's levels can be turned into,
+ * the one with the most Hit Points that is not a swimmer.
+ */
+export const POLYMORPH_BEASTS = ['rat', 'wolf', 'black-bear', 'giant-hyena', 'saber-toothed-tiger', 'giant-scorpion', 'hippopotamus', 'triceratops', 'mammoth', 'giant-ape', 'tyrannosaurus-rex'] as const;
+
+/** The whole stat block of each of those Beasts, for a creature that can cast the spell. */
+function shapesOf(content: Content): Shape[] {
+  return POLYMORPH_BEASTS.flatMap((index) => {
+    const def = content.monster(index);
+    if (!def) return [];
+    const { int, wis, cha } = def.abilities;
+    return [{ ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp }];
+  });
+}
+
 export interface MonsterOptions {
   id: string;
   /** Display name, for example "Goblin 2". */
@@ -203,6 +222,12 @@ export interface MonsterOptions {
   side?: Side;
   /** Roll Hit Points from the Hit Dice instead of using the average. */
   rollHitPoints?: Rng;
+}
+
+/** The special senses of a stat block, when it has any. */
+function sensesOf(def: MonsterDef): Senses | undefined {
+  const senses = Object.fromEntries(SENSES.flatMap((sense) => (def.senses?.[sense] ? [[sense, def.senses[sense]]] : []))) as Senses;
+  return Object.keys(senses).length > 0 ? senses : undefined;
 }
 
 export function monsterCombatant(def: MonsterDef, options: MonsterOptions): Combatant {
@@ -247,6 +272,7 @@ export function monsterCombatant(def: MonsterDef, options: MonsterOptions): Comb
     ...(def.passives ? { passives: structuredClone(def.passives) } : {}),
     ...(def.spellcasting ? { spellcasting: structuredClone(def.spellcasting) as MonsterSpellcasting } : {}),
     ...(def.legendary ? { legendary: structuredClone(def.legendary) as MonsterLegendary } : {}),
+    ...(sensesOf(def) ? { senses: sensesOf(def) } : {}),
   };
   // Limited special actions start ready; Legendary Resistance has its uses for the day.
   const uses: Record<string, number> = Object.fromEntries(
@@ -266,8 +292,10 @@ export interface EncounterSetup {
   zones: Zone[];
   links?: Array<[string, string]>;
   combatants: Combatant[];
-  /** Whether there is cover to take the Hide action behind. */
+  /** True: there is cover everywhere, and whoever has no enemy next to it can hide. False: nobody hides here. Left out: the place decides (`canHideAt`). */
   canHide?: boolean;
+  /** The light of the place; Bright Light when left out. */
+  light?: Light;
   /** The table plays without the high ground rule (see `Encounter.levelGround`). */
   levelGround?: boolean;
   /** The table does not count Ammunition: nobody runs out of arrows (see `Combatant.ammo`). */
@@ -343,6 +371,8 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     zones: setup.zones.map((zone) => ({ ...zone })),
     links,
     canHide: setup.canHide ?? false,
+    ...(setup.canHide === false ? { noHiding: true as const } : {}),
+    ...(setup.light && setup.light !== 'bright' ? { light: setup.light } : {}),
     ...(setup.levelGround ? { levelGround: true as const } : {}),
     round: 1,
     order: [],

@@ -31,7 +31,7 @@ describe('spells that are resolved in the story', () => {
     const open = playable.filter((spell) => !Object.hasOwn(SPELLS, spell.index) && !Object.hasOwn(UTILITY_SPELLS, spell.index)).map((spell) => spell.index);
     // The number only goes down: at the end of the sixth wave it is 0, and this becomes `toEqual([])`.
     // It rose once, in wave 2, when the 38 spells of the Player's Handbook that the rule data lacked were added to it.
-    expect(open.length).toBeLessThanOrEqual(143);
+    expect(open.length).toBeLessThanOrEqual(132);
     expect(open).not.toContain('detect-magic');
   });
 });

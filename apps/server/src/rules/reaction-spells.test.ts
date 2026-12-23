@@ -45,6 +45,18 @@ const SCENES: Scene[] = [
     fight: () => field([on(foe(hero('yaren', 5)), 8, 6), on(pc(knowing(hero('melis', 5), 'feather-fall')), 7, 6)], terrace(4)),
     blow: (enc) => act(enc, casting('yaren', 'thunderwave', { slotLevel: 1, toward: { x: 5, y: 6.5 } }), d20s([2], 6)),
   },
+  {
+    // An enemy Druid calls a Moonbeam down on the Wizard, who has only slots of the 3rd level left: the Druid's Constitution save, then the Wizard's if the beam comes.
+    spell: 'counterspell',
+    reactor: 'tavi',
+    off: { reactions: { counterspell: false } },
+    fight: () => {
+      const enc = field([on(foe(hero('yaren', 5)), 8, 6), on(pc(knowing(hero('tavi', 5), 'counterspell')), 3, 6)]);
+      enc.combatants.tavi!.slots = [0, 0, 2];
+      return enc;
+    },
+    blow: (enc) => act(enc, casting('yaren', 'moonbeam', { slotLevel: 2, at: { x: 3.5, y: 6.5 } }), d20s([2, 2], 4)),
+  },
 ];
 
 /** What keeps a creature from casting any spell as a Reaction. */
@@ -99,7 +111,7 @@ describe('a spell cast as a Reaction', () => {
     for (const [index, spell] of Object.entries(REACTION_SPELLS)) {
       expect(content.spell(index)?.castingTime, index).toBe('reaction');
       expect(SPELLS[index]?.time, index).toBe('reaction');
-      expect(['hit', 'damaged', 'falling'], index).toContain(spell.when);
+      expect(['hit', 'damaged', 'falling', 'casting'], index).toContain(spell.when);
     }
   });
 });

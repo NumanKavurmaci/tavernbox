@@ -1,9 +1,10 @@
 /** Spells that take a creature out of the fight or bend what it does: conditions, charms, curses and the areas that hold. */
 import type { Ability } from '../../abilities.ts';
 import { SIZES, type ConditionId } from '../../content.ts';
-import { GUST_FEET, addCondition, addEffect, flee, forOneMinute, hostile, rollSave, shove, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
-import { RuleError, type Combatant, type ConditionState } from '../types.ts';
-import { banish, bind, concentrate, dice, hazard, keepRunning, saveForDamage, touch } from './helpers.ts';
+import { GUST_FEET, addCondition, dispel, enchanted, addEffect, flee, forOneMinute, grantTempHp, hostile, rollSave, shove, sizeRank, takeForm, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
+import { settle } from '../space.ts';
+import { RuleError, type Combatant, type ConditionState, type Shape } from '../types.ts';
+import { areaDamage, banish, bind, concentrate, dice, hazard, held, keepRunning, saveForDamage, touch, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** A save against falling Prone. */
@@ -49,6 +50,24 @@ function pacify(c: CastContext, target: Combatant, how: { concentration: boolean
 
 /** How high Levitate lifts its target. The caster's later changes of that height are left out. */
 const LEVITATION_FEET = 20;
+
+/** A wall as a spell lays it on the map: a straight line of squares, as long as a Wall of Fire. */
+const WALL = { kind: 'line', feet: 60 } as const;
+
+/**
+ * The Beast a Polymorph gives: one with a Challenge Rating no higher than the
+ * target's (its level, for a character). The caster's shapes run from the
+ * weakest to the strongest; the one it names is taken when the target allows
+ * it, and the strongest allowed one below it when not. With none named, an
+ * enemy gets the weakest and a friend the strongest.
+ */
+function shapeFor(c: CastContext, target: Combatant): Shape | undefined {
+  const shapes = c.caster.shapes ?? [];
+  const allowed = shapes.filter((shape, index) => index === 0 || (target.kind === 'character' ? shape.challengeRating <= target.level : shape.xp <= target.xp));
+  const named = shapes.findIndex((shape) => shape.index === c.choice);
+  const wished = named >= 0 ? named : hostile(c.caster, target) ? 0 : shapes.length - 1;
+  return allowed[Math.min(wished, allowed.length - 1)];
+}
 
 export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   bane: {
@@ -205,6 +224,83 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
           until: forOneMinute(c.caster),
         });
       }
+    },
+  },
+  counterspell: {
+    // Cast as a Reaction by the engine when an enemy within 60 feet casts a spell (`REACTION_SPELLS` in core.ts).
+    time: 'reaction',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    cast: () => undefined,
+  },
+  'dispel-magic': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 120 },
+    fits: enchanted,
+    cast: (c) => void dispel(c.ctx, c.caster, c.targets[0]!, c.castLevel, { ability: c.spell.ability, modifier: c.abilityModifier }),
+  },
+  // A sphere of force shuts a Large or smaller creature in: nothing passes in or out. An unwilling one makes a Dexterity save.
+  'resilient-sphere': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 30 },
+    fits: (target) => sizeRank(target.size) <= sizeRank('large'),
+    cast(c) {
+      concentrate(c);
+      const target = c.targets[0]!;
+      if (!hostile(c.caster, target) || !rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index })) banish(c, target, 'resilient-sphere');
+    },
+  },
+  // Walls: a line of squares the spell closes for as long as its caster concentrates (`wall`).
+  // Nothing passes a wall of force but the eye, and Dispel Magic does not end it.
+  'wall-of-force': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: WALL },
+    cast(c) {
+      concentrate(c);
+      wall(c, 'force', true);
+    },
+  },
+  'wall-of-stone': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: WALL },
+    cast(c) {
+      concentrate(c);
+      wall(c, 'solid');
+    },
+  },
+  // The ice sears whoever stands where it rises: 10d6 Cold, half on a Dexterity save.
+  'wall-of-ice': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: WALL },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'dex', dice(10 + 2 * c.up, 6), 'cold', 'half');
+      wall(c, 'solid');
+    },
+  },
+  // The wind batters whoever stands where it rises (4d8 Bludgeoning, half on a Strength save); after that it turns aside what is shot or thrown through it.
+  'wind-wall': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: { kind: 'line', feet: 50 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'str', '4d8', 'bludgeoning', 'half');
+      wall(c, 'wind');
+    },
+  },
+  polymorph: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    choices: (caster) => caster.shapes?.map((shape) => shape.index),
+    fits: (target) => target.hp > 0,
+    cast(c) {
+      // An unwilling creature makes a Wisdom save. The form gives Temporary Hit Points equal to the Beast's Hit Points, and ends with the last of them.
+      concentrate(c);
+      const target = c.targets[0]!;
+      const shape = shapeFor(c, target);
+      if (!shape || (hostile(c.caster, target) && rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index }))) return;
+      takeForm(c.ctx, target, shape, { spell: 'polymorph', state: { sourceId: c.caster.id, ...held(c) } });
+      grantTempHp(c.ctx, target, shape.hitPoints, c.spell.name);
+      settle(c.ctx.enc, target);
     },
   },
   banishment: {

@@ -21,6 +21,11 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
   // Enlarge/Reduce: Strength checks and Strength saving throws. The size and the weapon damage are where those are worked out.
   enlarged: { label: 'Enlarge', gives: () => ({ edges: [{ mode: 'advantage', on: 'check', ability: 'str' }, { mode: 'advantage', on: 'save', ability: 'str' }] }) },
   reduced: { label: 'Reduce', gives: () => ({ edges: [{ mode: 'disadvantage', on: 'check', ability: 'str' }, { mode: 'disadvantage', on: 'save', ability: 'str' }] }) },
+  // Gaseous Form: what the mist can and cannot do is in the form it gives (`takeForm`).
+  'gaseous-form': {
+    label: 'Gaseous Form',
+    gives: () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'], conditionImmunities: ['prone'], edges: (['str', 'dex', 'con'] as const).map((ability) => ({ mode: 'advantage', on: 'save', ability })) }),
+  },
   // Heroes' Feast: the Hit Points are added where the spell is cast.
   'heroes-feast': { label: "Heroes' Feast", gives: () => ({ conditionImmunities: ['frightened', 'poisoned'], resistances: ['poison'] }) },
   // Protection from Poison.

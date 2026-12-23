@@ -33,6 +33,8 @@ export type SpellTarget =
       dead?: boolean;
       /** The caster cannot name itself (Warding Bond). */
       other?: boolean;
+      /** A spell attack: it can be made at a creature the caster cannot see, with what that does to the roll. Every other spell cast from afar needs a target its caster sees. */
+      unseen?: true;
     }
   | {
       type: 'area';

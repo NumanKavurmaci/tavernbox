@@ -51,6 +51,11 @@ export type ConditionId = (typeof CONDITIONS)[number];
 export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
 export type Size = (typeof SIZES)[number];
 
+/** Special senses; a creature has each to a distance in feet. */
+export const SENSES = ['darkvision', 'blindsight', 'tremorsense', 'truesight'] as const;
+export type Sense = (typeof SENSES)[number];
+export type Senses = Partial<Record<Sense, number>>;
+
 export const WEAPON_PROPERTIES = [
   'ammunition',
   'finesse',
@@ -485,6 +490,8 @@ export interface MonsterDef {
   conditionImmunities: readonly ConditionId[];
   challengeRating: number;
   xp: number;
+  /** The special senses of its stat block, in feet. */
+  senses?: Senses;
   attacks: readonly MonsterAttack[];
   /**
    * The Multiattack action: make `count` attacks, each with one of `options`

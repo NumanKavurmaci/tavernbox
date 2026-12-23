@@ -21,7 +21,7 @@ import {
 import { classLevel as srdClassLevel, featuresUpToLevel, getClassDef, loadSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_BUILDS } from '../sample-party.ts';
-import { content, hero } from './helpers.ts';
+import { content, hero, TEST_BUILDS, VARIANT_IDS, type HeroId } from './helpers.ts';
 
 describe('character creation', () => {
   it('accepts the four sample builds', () => {
@@ -274,5 +274,52 @@ describe('what the character panel is told', () => {
     expect(idsOf(characterView(lira, content))).not.toContain('combat-inspiration');
     expect(idsOf(characterView(lira, content, [lira, bard]))).toContain('combat-inspiration');
     expect(idsOf(characterView(bard, content, [lira, bard]))).toContain('combat-inspiration');
+  });
+});
+
+describe('where the Armor Class comes from', () => {
+  const view = (id: HeroId, level: number, change: (character: ReturnType<typeof hero>) => void = () => {}) => {
+    const character = hero(id, level);
+    change(character);
+    return characterView(character, content);
+  };
+  const names = (v: ReturnType<typeof view>) => v.armorClassFrom!.parts.map((part) => `${part.label} ${part.value}`);
+
+  it('names the parts, and they add up to the Armor Class of every hero', () => {
+    for (const id of [...(Object.keys(TEST_BUILDS) as HeroId[]), ...VARIANT_IDS]) {
+      const v = view(id, 12);
+      expect(v.armorClassFrom!.parts.reduce((sum, part) => sum + part.value, 0), id).toBe(v.armorClass);
+      expect(v.armorClassFrom!.parts.every((part) => part.value !== 0), id).toBe(true);
+    }
+    // A Monk: 10, Dexterity and Wisdom. A weapon in hand changes nothing.
+    const monk = view('suna', 1);
+    expect([monk.armorClass, monk.armorClassFrom!.feature, names(monk)]).toEqual([15, 'unarmored-defense', ['Base 10', 'Dexterity 3', 'Wisdom 2']]);
+    expect(monk.attacks.length).toBeGreaterThan(1);
+    // A Barbarian carries a Shield with its Unarmored Defense.
+    const barbarian = view('korg', 12, (c) => void (c.equipped = { shield: true }));
+    expect([barbarian.armorClassFrom!.feature, names(barbarian)]).toEqual(['unarmored-defense', ['Base 10', 'Dexterity 1', 'Constitution 4', 'Shield 2']]);
+  });
+
+  it('says which feature that asks for no armor is at work, and what is worn that stops it', () => {
+    expect(view('suna', 2).unarmored).toEqual([
+      { feature: 'unarmored-defense', on: true },
+      { feature: 'martial-arts', on: true },
+      { feature: 'unarmored-movement', on: true },
+    ]);
+    // A Shield stops all three for a Monk, and counts for its own 2.
+    const shielded = view('suna', 2, (c) => void (c.equipped = { shield: true }));
+    expect([shielded.armorClass, shielded.armorClassFrom!.feature, names(shielded)]).toEqual([15, undefined, ['Base 10', 'Dexterity 3', 'Shield 2']]);
+    expect(shielded.unarmored).toEqual(['unarmored-defense', 'martial-arts', 'unarmored-movement'].map((feature) => ({ feature, on: false, blockedBy: ['shield'] })));
+    const armored = view('suna', 2, (c) => void (c.equipped = { armor: 'leather-armor', shield: true }));
+    expect([armored.armorClass, names(armored)]).toEqual([16, ['Leather Armor 11', 'Dexterity 3', 'Shield 2']]);
+    expect(armored.unarmored!.map((entry) => entry.blockedBy)).toEqual([['armor', 'shield'], ['armor', 'shield'], ['armor', 'shield']]);
+    // Mage Armor gives more than this Monk's Wisdom: nothing is in the way, and Unarmored Defense is not what counts.
+    const warded = view('suna', 2, (c) => void (c.longEffects = [{ id: 'mage-armor' }]));
+    expect([warded.armorClass, names(warded), warded.unarmored![0]]).toEqual([16, ['Mage Armor 13', 'Dexterity 3'], { feature: 'unarmored-defense', on: false }]);
+    // A Barbarian's Shield stops nothing; armor does.
+    expect(view('korg', 12, (c) => void (c.equipped = { shield: true })).unarmored).toEqual([{ feature: 'unarmored-defense', on: true }]);
+    expect(view('korg', 12, (c) => void (c.equipped = { armor: 'leather-armor', shield: false })).unarmored).toEqual([{ feature: 'unarmored-defense', on: false, blockedBy: ['armor'] }]);
+    // A character with no such feature has no list.
+    expect(view('lira', 5).unarmored).toBeUndefined();
   });
 });
