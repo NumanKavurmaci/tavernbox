@@ -233,7 +233,7 @@ const monsterView = defineView<SrdMonster>('monsters', (raw) => {
   const allConditionImmunities: string[] = (raw.condition_immunities ?? []).map((c: SrdRef) => c.index);
 
   // What the engine plays by itself goes to it; the notes keep the rest for the GM.
-  const specials = monsterSpecials({ attacks, traits, otherActions, bonusActions, reactions, ...(multiattackRaw ? { multiattackText: multiattackRaw.desc } : {}) });
+  const specials = monsterSpecials({ attacks, traits, otherActions, bonusActions, reactions, ...(multiattackRaw ? { multiattackText: multiattackRaw.desc } : {}), ...(raw.senses ? { senses: raw.senses } : {}) });
   for (const a of attacks) Object.assign(a, specials.attacks.get(a.name));
   const spellcasting = monsterSpellcasting(
     {

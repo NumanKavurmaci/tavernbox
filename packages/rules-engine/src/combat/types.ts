@@ -126,6 +126,7 @@ export const EFFECT_IDS = [
   'barkskin',
   'longstrider',
   'large-form',
+  'stonecunning',
   'celestial-revelation',
   'guidance',
   'resistance',
@@ -618,6 +619,8 @@ export interface LightSource {
   carriedBy?: string;
   /** The point it was set down at, when nobody carries it. */
   at?: Point;
+  /** Sunlight: the light of Daylight. */
+  sun?: true;
   /** A spell's light: who cast it, and the slot level it was cast at (see `SpellOrigin`). It ends with that caster's Concentration on the spell, where the spell asks for one. */
   casterId?: string;
   castLevel?: number;
@@ -737,6 +740,7 @@ export const FEATURE_COMMANDS = [
   'clouds-jaunt',
   'draconic-flight',
   'large-form',
+  'stonecunning',
   'healing-hands',
   'celestial-revelation',
   'spiritual-weapon',

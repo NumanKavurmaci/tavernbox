@@ -357,6 +357,7 @@ export const FEATURE_IDS = [
   'aura-of-warding',
   // Gloom Stalker
   'dread-ambusher',
+  'umbral-sight',
   'iron-mind',
   'stalkers-flurry',
   // Assassin
@@ -1345,8 +1346,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'gloom-stalker',
         name: 'Gloom Stalker',
         srdPrefix: 'gloom-stalker',
-        features: { 3: ['dread-ambusher'], 7: ['iron-mind'], 11: ['stalkers-flurry'] },
-        passive: { 3: ['spells', 'umbral-sight'] },
+        features: { 3: ['dread-ambusher', 'umbral-sight'], 7: ['iron-mind'], 11: ['stalkers-flurry'] },
+        passive: { 3: ['spells'] },
         spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'] },
       },
     ],

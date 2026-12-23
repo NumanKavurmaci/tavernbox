@@ -1260,8 +1260,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       choices: ['cone', 'line'],
     });
   }
-  for (const once of ['draconic-flight', 'large-form'] as const) {
-    const fits = once === 'draconic-flight' ? !flying(actor) : SIZES.indexOf(actor.size) < SIZES.indexOf('large');
+  for (const once of ['draconic-flight', 'large-form', 'stonecunning'] as const) {
+    const fits = once === 'draconic-flight' ? !flying(actor) : once === 'stonecunning' ? !effect(actor, 'stonecunning') : SIZES.indexOf(actor.size) < SIZES.indexOf('large');
     if (hasBonus && hasTrait(actor, once) && resource(actor, once) > 0 && fits) features.push({ feature: once, cost: 'bonus', uses: resource(actor, once) });
   }
   if (hasTrait(actor, 'healing-hands') && resource(actor, 'healing-hands') > 0 && hasAction) {

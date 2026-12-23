@@ -324,8 +324,12 @@ export function monsterSpecials(block: {
   bonusActions: readonly MonsterAbility[];
   reactions: readonly MonsterAbility[];
   multiattackText?: string;
+  /** The senses line of the stat block, as the data file words it. */
+  senses?: Record<string, unknown>;
 }): MonsterSpecials {
   const out: MonsterSpecials = { attacks: new Map(), actions: [], passives: {}, played: new Set() };
+  // "Darkvision 120 ft. (unimpeded by magical Darkness)".
+  if (/unimpeded by magical darkness/i.test(String(block.senses?.['darkvision'] ?? ''))) out.passives.unimpeded = true;
 
   for (const attack of block.attacks) {
     const effects = attack.rider ? parseEffects(attack.rider) : undefined;
@@ -358,7 +362,11 @@ export function monsterSpecials(block: {
       const stoppedBy = (stopped?.slice(1) ?? []).filter((type): type is string => type !== undefined).map((type) => type.toLowerCase()).filter(isDamageType);
       out.passives.regeneration = { amount: Number(amount[1]), ...(stoppedBy.length > 0 ? { stoppedBy } : {}) };
     } else if (absorbs && isDamageType(absorbs)) out.passives.absorbs = absorbs;
-    else {
+    else if (name === 'Sunlight Sensitivity' || name === 'Sunlight Weakness') {
+      // The engine knows the sunlight of a Daylight spell; that of the day outside is the GM's to tell, so the note stays.
+      out.passives.sunlight = name === 'Sunlight Weakness' ? 'weakness' : 'sensitivity';
+      continue;
+    } else {
       const dies = name === 'Death Burst' || /when it dies\./.test(trait.description);
       add('Trait', trait, dies ? saveAction(trait, 'death') : aura(trait));
       continue;

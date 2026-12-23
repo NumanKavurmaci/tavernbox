@@ -195,6 +195,16 @@ function coverAt(enc: Encounter, attacker: Combatant, from: Cell | undefined, ta
   return close && cover !== 'total' ? 'none' : cover;
 }
 
+/** A creature at least one size larger than the target stands between it and the viewer. */
+export function screened(enc: Encounter, viewer: Combatant, target: Combatant): boolean {
+  const board = mapOf(enc, 'sight');
+  if (!board || !viewer.at || !target.at) return false;
+  const bigger = Object.values(enc.combatants).filter((c) => present(c) && c.id !== viewer.id && c.id !== target.id && SIZES.indexOf(c.size) > SIZES.indexOf(target.size));
+  if (bigger.length === 0) return false;
+  const cover = (bodies: Cell[]): Cover => coverBetween(board, viewer.at!, side(viewer), target.at!, side(target), bodies);
+  return cover(bigger.flatMap((c) => cellsOf(c.at!, side(c)))) !== cover([]);
+}
+
 /** The cover a target has against an attack or an effect that starts from another creature; with `passing`, against the eye or a missile. */
 export const coverOf = (enc: Encounter, attacker: Combatant, target: Combatant, passing: Passing = 'way'): Cover => coverAt(enc, attacker, attacker.at, target, target.at, passing);
 

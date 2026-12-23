@@ -7,6 +7,7 @@ import {
   concealedFrom,
   fixedRng,
   inShadow,
+  inSunlight,
   lastingAreas,
   lightAt,
   lightRows,
@@ -388,5 +389,112 @@ describe('Pass without Trace', () => {
     const traceless = act(enc, cast('yaren', 'pass-without-trace', { slotLevel: 2 })).encounter;
     expect(who(traceless, 'yaren').concentration).toBe('pass-without-trace');
     expect(hide(traceless)).toBe(plain + 10);
+  });
+});
+
+describe('eyes made for the dark', () => {
+  const sighted = (c: Combatant): Combatant => ({ ...c, sheet: { ...c.sheet!, invocations: [...c.sheet!.invocations, { id: 'devils-sight' }] } });
+  const zehra = () => pc(knowing(hero('zehra', 5), 'darkness'));
+  /** Zehra's Darkness lies over whoever stands at (9, 6); Zehra stands outside it. */
+  const darkened = (inIt: Combatant, others: Combatant[] = []) => {
+    const enc = night([on(zehra(), 2, 6), on(inIt, 9, 6), ...others], 'bright');
+    return act(enc, cast('zehra', 'darkness', { at: mid(9, 6), slotLevel: 3 })).encounter;
+  };
+
+  it("Devil's Sight sees in the dark as in Bright Light, and into the Darkness of a spell", () => {
+    const enc = darkened(goblin('g'));
+    const [z, g] = [who(enc, 'zehra'), who(enc, 'g')];
+    expect([sees(enc, z, g), obscuredAt(enc, z, g)]).toEqual([false, 'heavily']);
+    expect([sees(enc, sighted(z), g), obscuredAt(enc, sighted(z), g)]).toEqual([true, 'none']);
+    // In the plain dark too, where Darkvision would leave it Dim Light.
+    const cave = night([on(lira(), 2, 6), on(goblin('g'), 12, 6)]);
+    expect(obscuredAt(cave, who(cave, 'lira'), who(cave, 'g'))).toBe('heavily');
+    expect(obscuredAt(cave, sighted(who(cave, 'lira')), who(cave, 'g'))).toBe('none');
+    expect(obscuredAt(cave, who(cave, 'g'), who(cave, 'lira'))).toBe('none');
+  });
+
+  it("lets a devil's Darkvision reach through the Darkness of a spell", () => {
+    const enc = darkened(monster('bearded-devil', 'd', 'near'), [on(goblin('g'), 9, 8)]);
+    const [z, d, g] = [who(enc, 'zehra'), who(enc, 'd'), who(enc, 'g')];
+    expect(d.passives).toMatchObject({ unimpeded: true });
+    expect([sees(enc, d, z), sees(enc, g, z), sees(enc, z, d)]).toEqual([true, false, false]);
+  });
+
+  it('Umbral Sight gives 60 feet of Darkvision and hides the Gloom Stalker in the dark from Darkvision', () => {
+    const nira = () => pc(hero('nira-gloom', 5));
+    expect([senseFeet(nira(), 'darkvision'), senseFeet(pc(hero('nira', 5)), 'darkvision')]).toEqual([60, 0]);
+    // She sees in the dark now, and brought no light into it.
+    const enc = night([on(nira(), 2, 6), on(goblin('g'), 6, 6)]);
+    const [n, g] = [who(enc, 'nira-gloom'), who(enc, 'g')];
+    expect(enc.lights).toBeUndefined();
+    expect([senseFeet(g, 'darkvision'), sees(enc, n, g), sees(enc, g, n), concealedFrom(enc, g, n)]).toEqual([60, true, false, true]);
+    expect(eventsOf(act(enc, hit('nira-gloom', 'g', 'longbow'), d20s([12, 12])).events, 'attack')[0]!.roll).toMatchObject({ advantage: ['unseen attacker'] });
+    // Blindsight needs no light, and a torch beside her shows her to everyone.
+    expect(sees(enc, { ...g, senses: { ...g.senses, blindsight: 30 } }, n)).toBe(true);
+    const lit = night([on(nira(), 2, 6), on(lira(), 2, 7), on(goblin('g'), 6, 6)]);
+    expect(sees(lit, who(lit, 'g'), who(lit, 'nira-gloom'))).toBe(true);
+    // In Dim Light she is only Lightly Obscured, as anyone.
+    const dusk = night([on(nira(), 2, 6), on(goblin('g'), 6, 6)], 'dim');
+    expect(sees(dusk, who(dusk, 'g'), who(dusk, 'nira-gloom'))).toBe(true);
+  });
+
+  it('Naturally Stealthy lets a Halfling hide behind someone a size larger', () => {
+    const melis = () => pc(hero('melis', 5));
+    const behind = night([on(melis(), 5, 6), on(lira(), 6, 6), on(goblin('g'), 10, 6)], 'bright');
+    expect(who(behind, 'melis').sheet!.traits).toContain('naturally-stealthy');
+    expect(canHideAt(behind, who(behind, 'melis'))).toBe(true);
+    // Nobody in between, or somebody no bigger than she is.
+    const apart = night([on(melis(), 5, 6), on(lira(), 6, 2), on(goblin('g'), 10, 6)], 'bright');
+    expect(canHideAt(apart, who(apart, 'melis'))).toBe(false);
+    const small = night([on(melis(), 5, 6), on(pc(hero('kaan', 5)), 6, 6), on(goblin('g'), 10, 6)], 'bright');
+    expect(canHideAt(small, who(small, 'melis'))).toBe(false);
+    // A Human behind the same back has nowhere to hide.
+    const human = night([on(pc(hero('nira', 5)), 5, 6), on(lira(), 6, 6), on(goblin('g'), 10, 6)], 'bright');
+    expect(canHideAt(human, who(human, 'nira'))).toBe(false);
+  });
+
+  it('Stonecunning gives a Dwarf Tremorsense, which feels where an unseen enemy stands', () => {
+    const unseen = { ...ogre(), conditions: [{ id: 'invisible' as const, source: 'invisibility' }] };
+    const enc = night([on(pc(hero('korg', 5)), 2, 6), on(unseen, 8, 6)], 'bright');
+    expect(turnOptions(enc, 'korg').features).toContainEqual({ feature: 'stonecunning', cost: 'bonus', uses: 3 });
+    expect(combatView(enc).combatants.find((one) => one.id === 'o')).toMatchObject({ unseen: true });
+    const felt = act(enc, { type: 'feature', actorId: 'korg', feature: 'stonecunning' }).encounter;
+    expect([senseFeet(who(felt, 'korg'), 'tremorsense'), who(felt, 'korg').resources!['stonecunning']]).toEqual([60, 2]);
+    expect(combatView(felt).combatants.find((one) => one.id === 'o')).toMatchObject({ at: { x: 8, y: 6 } });
+    // It still does not see the Ogre: the attack has Disadvantage.
+    expect(sees(felt, who(felt, 'korg'), who(felt, 'o'))).toBe(false);
+    expect(turnOptions(felt, 'korg').features.some((option) => option.feature === 'stonecunning')).toBe(false);
+    expect(code(() => act(round(felt, 'korg'), { type: 'feature', actorId: 'korg', feature: 'stonecunning' }))).toBe('already-active');
+    expect(turnOptions(night([on(lira(), 2, 6), on(ogre(), 8, 6)], 'bright'), 'lira').features.some((option) => option.feature === 'stonecunning')).toBe(false);
+  });
+});
+
+describe('sunlight', () => {
+  const maren = () => pc(knowing(hero('maren', 5), 'daylight'));
+  /** Maren's Daylight shines from between her and the monster at (7, 6). */
+  const day = (foe: Combatant) => {
+    const enc = night([on(maren(), 2, 6), on(foe, 7, 6)], 'bright');
+    return { before: enc, after: act(enc, cast('maren', 'daylight', { at: mid(5, 6), slotLevel: 3 })).encounter };
+  };
+  const rollOf = (enc: Encounter, attacker: string, weapon: string) => eventsOf(act(turnOf(enc, attacker), hit(attacker, 'maren', weapon), d20s([12, 12])).events, 'attack')[0]!.roll;
+
+  it('is the light of Daylight, and gives a Kobold Disadvantage on attack rolls', () => {
+    const { before, after } = day(monster('kobold-warrior', 'k', 'near'));
+    expect(who(before, 'k').passives).toMatchObject({ sunlight: 'sensitivity' });
+    expect([inSunlight(before, who(before, 'k')), inSunlight(after, who(after, 'k'))]).toEqual([false, true]);
+    expect(rollOf(before, 'k', 'Dagger').disadvantage).toEqual([]);
+    expect(rollOf(after, 'k', 'Dagger').disadvantage).toEqual(['Sunlight Sensitivity']);
+    // Its saving throws are as they were; a Goblin minds no sun.
+    const goblins = day(goblin('k')).after;
+    expect(rollOf(goblins, 'k', 'Scimitar').disadvantage).toEqual([]);
+  });
+
+  it('weakens a Shadow in every D20 Test, saving throws too', () => {
+    const { before, after } = day(monster('shadow', 's', 'near'));
+    expect(who(after, 's').passives).toMatchObject({ sunlight: 'weakness' });
+    expect(rollOf(after, 's', 'Draining Swipe').disadvantage).toEqual(['Sunlight Weakness']);
+    const saved = (enc: Encounter) => eventsOf(act(round(enc, 'maren'), cast('maren', 'sacred-flame', { targets: ['s'] }), d20s([12, 12])).events, 'save')[0]!.roll!;
+    expect(saved(before).disadvantage).toEqual([]);
+    expect(saved(after).disadvantage).toEqual(['Sunlight Weakness']);
   });
 });

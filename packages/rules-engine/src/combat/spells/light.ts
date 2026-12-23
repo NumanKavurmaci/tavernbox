@@ -32,7 +32,7 @@ export const LIGHT_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'area', max: 1, range: 60, shape: { kind: 'sphere', feet: 60 } },
     cast(c) {
-      shine(c, { bright: 60, dim: 60 });
+      shine(c, { bright: 60, dim: 60, sun: true });
       const lit = c.area ?? [];
       clearHazards(c.ctx, (hazard) => hazard.veil === 'darkness' && hazard.castLevel <= DAYLIGHT_CLEARS && hazard.cells.some((cell) => lit.some((other) => other.x === cell.x && other.y === cell.y)));
     },

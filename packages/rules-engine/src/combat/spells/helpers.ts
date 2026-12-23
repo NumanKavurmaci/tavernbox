@@ -274,7 +274,7 @@ export const veil = (c: CastContext, kind: Veil): void => hazard(c, 'con', '', '
  * The light of an earlier casting of the same spell by the same caster goes
  * out. Outside a fight nobody asks where light falls.
  */
-export function shine(c: CastContext, glow: Pick<LightSource, 'bright' | 'dim'>, bearer?: Combatant): void {
+export function shine(c: CastContext, glow: Pick<LightSource, 'bright' | 'dim' | 'sun'>, bearer?: Combatant): void {
   const enc = c.ctx.enc;
   quench(enc, (light) => light.casterId === c.caster.id && light.source === c.spell.index);
   if (!bearer && !c.at) return;

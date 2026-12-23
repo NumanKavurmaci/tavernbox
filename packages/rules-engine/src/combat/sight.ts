@@ -1,6 +1,6 @@
 import { abilityModifier } from '../abilities.ts';
 import type { ConditionId, Sense } from '../content.ts';
-import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, lightFeetTo, lightPlace, veilsOn } from './space.ts';
+import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, lightFeetTo, lightPlace, screened, veilsOn } from './space.ts';
 import { INCAPACITATING, LIGHTS, type Combatant, type EffectId, type Encounter, type Hazard, type Light, type LightSource, type PlacedLight } from './types.ts';
 
 /**
@@ -19,7 +19,9 @@ import { INCAPACITATING, LIGHTS, type Combatant, type EffectId, type Encounter, 
  * spell (`Hazard.veil`) hide whoever stands in them, and hide everything from
  * whoever stands in them: the light of the place and Darkvision do nothing
  * about either. Blindsight makes out whatever is within its reach; Truesight
- * does the same for all but fog.
+ * does the same for all but fog. Devil's Sight sees in any Darkness as in
+ * Bright Light, a devil's Darkvision reaches into the Darkness of a spell, and
+ * Umbral Sight hides a Gloom Stalker in the dark from Darkvision.
  * A Blinded viewer sees nothing, and nobody sees through Total Cover. A
  * creature hides where no enemy has it in plain sight (`canHideAt`), and stays
  * hidden until it gives itself away, is found, or stands in plain sight.
@@ -35,6 +37,7 @@ const outlined = (c: Combatant): boolean => under(c, 'faerie-fire') || under(c, 
 const LENT_SENSES: Partial<Record<EffectId, Partial<Record<Sense, number>>>> = {
   darkvision: { darkvision: 150 },
   'true-seeing': { truesight: 120 },
+  stonecunning: { tremorsense: 60 },
 };
 
 /** How far one of the creature's special senses reaches, in feet: its own, or what a spell lends it. */
@@ -88,9 +91,23 @@ export function lightRows(enc: Encounter): string[] | undefined {
   );
 }
 
-/** This viewer sees in the Darkness a spell made: with Truesight, or because the Darkness is its own Shadow Arts. */
+/** How far a Warlock's Devil's Sight sees, in feet. */
+const DEVILS_SIGHT = 120;
+
+/** Devil's Sight: as far as it reaches the Warlock sees in Dim Light and Darkness, a spell's too, as in Bright Light. */
+const devilsSight = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
+  viewer.sheet?.invocations.some((entry) => entry.id === 'devils-sight') === true && distanceFeet(enc, viewer, target) <= DEVILS_SIGHT;
+
+/**
+ * This viewer sees in the Darkness a spell made: with Truesight or Devil's
+ * Sight, with the Darkvision of a devil, or because the Darkness is its own
+ * Shadow Arts.
+ */
 const seesIn = (enc: Encounter, viewer: Combatant, target: Combatant, darkness: Hazard): boolean =>
-  reaches(enc, viewer, target, 'truesight') || (darkness.casterId === viewer.id && viewer.sheet?.features.includes('shadow-arts') === true);
+  reaches(enc, viewer, target, 'truesight') ||
+  devilsSight(enc, viewer, target) ||
+  (viewer.passives?.unimpeded === true && reaches(enc, viewer, target, 'darkvision')) ||
+  (darkness.casterId === viewer.id && viewer.sheet?.features.includes('shadow-arts') === true);
 
 /**
  * The fog or the spell-made Darkness that lies between two creatures: either
@@ -112,10 +129,21 @@ const BY_DARKVISION: Record<Light, Light> = { bright: 'bright', dim: 'bright', d
 /** How hard the place where the target stands is to see into, for this viewer's eyes. Blindsight is not asked here. */
 export function obscuredAt(enc: Encounter, viewer: Combatant, target: Combatant): Obscurity {
   if (veilBetween(enc, viewer, target)) return 'heavily';
-  if (reaches(enc, viewer, target, 'truesight')) return 'none';
+  if (reaches(enc, viewer, target, 'truesight') || devilsSight(enc, viewer, target)) return 'none';
   const light = lightAt(enc, target);
   return OBSCURED[reaches(enc, viewer, target, 'darkvision') ? BY_DARKVISION[light] : light];
 }
+
+/**
+ * Umbral Sight: in Darkness a Gloom Stalker is Invisible to whoever makes it
+ * out by Darkvision alone. Where the target stands in the dark and the viewer
+ * still finds it only Lightly Obscured, Darkvision is what shows it.
+ */
+const umbral = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
+  target.sheet?.features.includes('umbral-sight') === true && lightAt(enc, target) === 'dark' && obscuredAt(enc, viewer, target) === 'lightly';
+
+/** The viewer's eyes make nothing out where the target stands. */
+const murky = (enc: Encounter, viewer: Combatant, target: Combatant): boolean => obscuredAt(enc, viewer, target) === 'heavily' || umbral(enc, viewer, target);
 
 /**
  * The target cannot be made out from where the viewer stands: it is Invisible
@@ -126,7 +154,7 @@ export function obscuredAt(enc: Encounter, viewer: Combatant, target: Combatant)
 export function concealedFrom(enc: Encounter, viewer: Combatant, target: Combatant): boolean {
   if (reaches(enc, viewer, target, 'blindsight')) return false;
   // What outlines a creature shows through neither fog nor a spell's Darkness.
-  const murk = obscuredAt(enc, viewer, target) === 'heavily';
+  const murk = murky(enc, viewer, target);
   if (outlined(target)) return murk && veilBetween(enc, viewer, target) !== undefined;
   return murk || hidingFrom(viewer, target) || invisibleTo(enc, viewer, target);
 }
@@ -181,7 +209,9 @@ function inPlainSight(enc: Encounter, viewer: Combatant, c: Combatant): boolean 
   if (cover === 'total') return false;
   if (reaches(enc, viewer, c, 'blindsight') || reaches(enc, viewer, c, 'tremorsense')) return true;
   if (cover === 'three-quarters' || has(viewer, 'blinded')) return false;
-  const murk = obscuredAt(enc, viewer, c) === 'heavily';
+  // Naturally Stealthy: a Halfling hides behind a creature a size larger than itself.
+  if (c.sheet?.traits.includes('naturally-stealthy') && screened(enc, viewer, c)) return false;
+  const murk = murky(enc, viewer, c);
   if (outlined(c)) return !(murk && veilBetween(enc, viewer, c) !== undefined);
   return !murk && !invisibleTo(enc, viewer, c);
 }
@@ -224,12 +254,26 @@ export const placedLights = (enc: Encounter): PlacedLight[] =>
  * hides, is Invisible, or stands in a dark or a fog none of them sees into.
  * Where it is, they can only guess. A wall is not asked, nor a watcher's own
  * blindness: what went behind a wall they saw go, and a blinded one still
- * hears.
+ * hears. Tremorsense feels where it stands.
  */
 export function outOfSight(enc: Encounter, c: Combatant): boolean {
   const eyes = watchers(enc, c);
-  return eyes.length > 0 && eyes.every((foe) => concealedFrom(enc, foe, c));
+  return eyes.length > 0 && eyes.every((foe) => concealedFrom(enc, foe, c) && !reaches(enc, foe, c, 'tremorsense'));
 }
+
+/** In sunlight: in the Bright Light of a Daylight spell, and in no Darkness a spell made. */
+export const inSunlight = (enc: Encounter, c: Combatant): boolean =>
+  (enc.lights ?? []).some((light) => light.sun === true && lightFeetTo(enc, light, c) <= light.bright) && veilsOn(enc, c, 'darkness').length === 0;
+
+const SUNLIGHT = { sensitivity: 'Sunlight Sensitivity', weakness: 'Sunlight Weakness' } as const;
+
+/**
+ * What sunlight does to the creature that stands in it now, by the name of
+ * its trait: Disadvantage on attack rolls and ability checks (Sunlight
+ * Sensitivity), and on saving throws too (Sunlight Weakness).
+ */
+export const sunstruck = (enc: Encounter, c: Combatant): (typeof SUNLIGHT)[keyof typeof SUNLIGHT] | undefined =>
+  c.passives?.sunlight && inSunlight(enc, c) ? SUNLIGHT[c.passives.sunlight] : undefined;
 
 /** The enemy whose Passive Perception a Stealth total does not reach: it has noticed the creature that tried to hide. */
 export const noticedBy = (enc: Encounter, c: Combatant, stealth: number): Combatant | undefined => watchers(enc, c).find((foe) => passivePerception(enc, foe, c) > stealth);

@@ -461,6 +461,10 @@ export interface MonsterPassives {
   parry?: { bonus: number; riposte?: boolean };
   /** Damage of this type heals it instead. */
   absorbs?: DamageType;
+  /** In sunlight: Disadvantage on attack rolls and ability checks (Sunlight Sensitivity), or on every D20 Test (Sunlight Weakness). */
+  sunlight?: 'sensitivity' | 'weakness';
+  /** Its Darkvision sees through the Darkness a spell makes. */
+  unimpeded?: boolean;
 }
 
 export interface MonsterDef {

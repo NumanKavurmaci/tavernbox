@@ -39,7 +39,7 @@ import {
 } from './types.ts';
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
-import { afraid, concealedFrom, sees } from './sight.ts';
+import { afraid, concealedFrom, sees, sunstruck } from './sight.ts';
 import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, elsewhere, flying, freeMoving, heightEdge, inGrip, inSilence, neighbours, settle, shiftOf, squareBeside, standsOn, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
@@ -1023,6 +1023,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   if (ability === 'dex' && effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) {
     advantage.push('Dodge');
   }
+  if (sunstruck(ctx.enc, target) === 'Sunlight Weakness') disadvantage.push('Sunlight Weakness');
   if (ability === 'dex' && effect(target, 'haste')) advantage.push('Haste');
   if (ability === 'dex' && hasFeature(target, 'danger-sense') && !isIncapacitated(target)) advantage.push('Danger Sense');
   if (ability === 'str' && raging(target)) advantage.push('Rage');
@@ -1195,7 +1196,8 @@ export function checkRoll(ctx: Ctx, roller: Combatant, check: CheckSpec): { succ
   const skill = check.name in SKILL_ABILITY ? (check.name as Skill) : undefined;
   const kind: D20Kind = skill ? { on: 'check', ability: SKILL_ABILITY[skill], skill } : { on: 'check', ability: check.name as Ability };
   const edges = edgesFor(modsOf(roller), kind);
-  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...(check.disadvantage ? [check.disadvantage] : []), ...edges.disadvantage];
+  const sun = sunstruck(ctx.enc, roller);
+  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...(sun ? [sun] : []), ...(check.disadvantage ? [check.disadvantage] : []), ...edges.disadvantage];
   const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
   // A Goliath in its Large Form has Advantage on Strength checks.
   if (kind.ability === 'str' && effect(roller, 'large-form')) advantage.push('Large Form');
@@ -1839,6 +1841,8 @@ export function attackModes(
   if (effect(attacker, 'enfeebled') && (spec.ability === 'str' || (spec.ability === undefined && spec.melee && attacker.kind === 'monster'))) disadvantage.push('Ray of Enfeeblement');
   if (has(attacker, 'blinded')) disadvantage.push('Blinded');
   if (afraid(enc, attacker)) disadvantage.push('Frightened');
+  const sun = sunstruck(enc, attacker);
+  if (sun) disadvantage.push(sun);
   if (has(attacker, 'poisoned')) disadvantage.push('Poisoned');
   if (has(attacker, 'prone')) disadvantage.push('Prone');
   if (has(attacker, 'restrained')) disadvantage.push('Restrained');

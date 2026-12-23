@@ -913,6 +913,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('divine-intervention')) resourcesMax['divine-intervention'] = 1;
   if (traits.includes('adrenaline-rush')) resourcesMax['adrenaline-rush'] = pb;
   if (traits.includes('breath-weapon')) resourcesMax['breath-weapon'] = pb;
+  if (traits.includes('stonecunning')) resourcesMax['stonecunning'] = pb;
   if (traits.includes('relentless-endurance')) resourcesMax['relentless-endurance'] = 1;
   for (const once of ['draconic-flight', 'large-form', 'healing-hands', 'celestial-revelation'] as const) if (traits.includes(once)) resourcesMax[once] = 1;
   if (lineage && species.id === 'goliath') resourcesMax['giant-ancestry'] = pb;
@@ -1023,7 +1024,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0),
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
-    darkvision: (lineage?.darkvision ?? species.darkvision) + totalOf(gear.darkvision),
+    // Umbral Sight: 60 feet of Darkvision, or 60 feet more.
+    darkvision: (lineage?.darkvision ?? species.darkvision) + (features.includes('umbral-sight') ? 60 : 0) + totalOf(gear.darkvision),
     // Dread Ambusher adds the Wisdom modifier.
     initiativeBonus: mods.dex + (featIds.includes('alert') ? pb : 0) + (features.includes('dread-ambusher') ? Math.max(0, mods.wis) : 0),
     resistances,

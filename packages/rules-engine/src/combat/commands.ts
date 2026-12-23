@@ -2646,6 +2646,16 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       grantTempHp(ctx, actor, actor.proficiencyBonus, 'Adrenaline Rush');
       return;
     }
+    case 'stonecunning': {
+      need(hasTrait(actor, 'stonecunning'));
+      if (effect(actor, 'stonecunning')) throw new RuleError('already-active', `${actor.name} feels the stone already`);
+      spendBonus(ctx, actor);
+      spendResource(actor, 'stonecunning', 'Stonecunning');
+      note([]);
+      // Ten minutes of Tremorsense out to 60 feet, read off the effect (`sight.ts`).
+      addEffect(ctx, actor, { id: 'stonecunning', sourceId: actor.id });
+      return;
+    }
     case 'draconic-flight': {
       need(hasTrait(actor, 'draconic-flight'));
       spendBonus(ctx, actor);

@@ -542,13 +542,14 @@ describe('whole fights at higher levels', () => {
    * FIGHT_DIGEST=/tmp/fights.txt writes a fingerprint of how every fight ended.
    * Run it before and after a change that must leave these fights alone, and
    * compare the two files: the dice are seeded, so one changed number shows.
-   * FIGHT_DIGEST_DROP=shape,distance leaves those keys out, for a change that
-   * only adds data the old fights never read.
+   * FIGHT_DIGEST_DROP=shape,distance leaves those keys out, and the same
+   * words out of every list, for a change that only adds data the old fights
+   * never read.
    */
   const dropped = new Set((process.env.FIGHT_DIGEST_DROP ?? '').split(',').filter(Boolean));
   const fingerprint = (label: string, encounter: Encounter): void => {
     if (!process.env.FIGHT_DIGEST) return;
-    const state = JSON.stringify(encounter, (key, value: unknown) => (dropped.has(key) ? undefined : value));
+    const state = JSON.stringify(encounter, (key, value: unknown) => (dropped.has(key) ? undefined : Array.isArray(value) ? value.filter((entry) => !(typeof entry === 'string' && dropped.has(entry))) : value));
     appendFileSync(process.env.FIGHT_DIGEST, `${label}: ${createHash('sha1').update(state).digest('hex')}\n`);
   };
 

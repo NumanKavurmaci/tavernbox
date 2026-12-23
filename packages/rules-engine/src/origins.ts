@@ -107,6 +107,8 @@ export const SPECIES_TRAITS = [
   'large-form',
   'powerful-build',
   'halfling-nimbleness',
+  'naturally-stealthy',
+  'stonecunning',
   'celestial-resistance',
   'healing-hands',
   'light-bearer',
@@ -131,9 +133,7 @@ export const SPECIES_TRAITS_ELSEWHERE: Readonly<Record<string, 'table' | 'later'
   skillful: 'table',
   versatile: 'table',
   'wood-elf-speed-increase': 'table',
-  // Hiding behind a bigger creature, Tremorsense and the four-hour Long Rest come with sight and with the game clock.
-  'naturally-stealthy': 'later',
-  stonecunning: 'later',
+  // The four-hour Long Rest comes with the game clock.
   trance: 'later',
 };
 
@@ -241,7 +241,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     sizes: ['medium'],
     speed: 30,
     darkvision: 120,
-    traits: ['dwarven-resilience', 'dwarven-toughness'],
+    traits: ['dwarven-resilience', 'dwarven-toughness', 'stonecunning'],
     resistances: ['poison'],
     conditionSaveAdvantage: ['poisoned'],
   },
@@ -305,7 +305,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     sizes: ['small'],
     speed: 30,
     darkvision: 0,
-    traits: ['brave', 'luck', 'halfling-nimbleness'],
+    traits: ['brave', 'luck', 'halfling-nimbleness', 'naturally-stealthy'],
     conditionSaveAdvantage: ['frightened'],
   },
   human: {
