@@ -2,6 +2,7 @@ import type { IconName } from './iconPaths.ts';
 
 /** The picture for each species, lineage and background, by its id. */
 const ORIGIN_ICONS: Readonly<Record<string, IconName>> = {
+  aasimar: 'angel-outfit',
   dragonborn: 'dragon-head',
   dwarf: 'dwarf-face',
   elf: 'woman-elf-face',

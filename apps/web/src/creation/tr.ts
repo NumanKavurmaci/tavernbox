@@ -76,6 +76,7 @@ const ISSUES: Readonly<Record<string, (issue: BuildIssue) => string>> = {
   'divine-order': () => t('Bir Divine Order seç.'),
   'mastery-count': (issue) => t('Weapon Mastery için {issue} farklı silah seç.', { issue: count(issue) }),
   'mastery-proficiency': () => t('Weapon Mastery yalnızca kullanmayı bildiğin silahlarla seçilir.'),
+  languages: (issue) => t('Common dışında {issue} farklı dil seç.', { issue: count(issue) }),
   cantrips: (issue) => t('{issue} farklı cantrip seç.', { issue: count(issue) }),
   spellbook: (issue) => t('Spellbook’a {issue} farklı büyü yaz.', { issue: count(issue) }),
   'spellbook-level': () => t('Spellbook’ta en çok dört tane 2. seviye büyü olabilir.'),

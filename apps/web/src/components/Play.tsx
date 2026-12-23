@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t, tx } from '../i18n.ts';
+import { optionOf, type CastDraft } from '../casting.ts';
 import type { ConnectionStatus, GameView } from '../model.ts';
 import { battleOf } from '../battle/contract.ts';
 import { ownRoll } from '../useHeldResult.ts';
@@ -58,6 +59,8 @@ export function Play(props: {
   const stopChoosingScenario = useCallback(() => setChoosingScenario(false), []);
   const canChooseScenario = game.startScenario !== undefined && serverUrl !== undefined;
   const typed = useRef('');
+  const [cast, setCast] = useState<CastDraft | null>(null);
+  const drafted = useMemo(() => ({ cast, setCast }), [cast]);
   const [settling, setSettling] = useState<SettingsTab | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
   const closeSide = useCallback(() => setSideOpen(false), []);
@@ -73,6 +76,17 @@ export function Play(props: {
     });
   }, []);
   const me = game.party.find((member) => member.isMe) ?? null;
+  // A spell waits for the message only while its caster could still cast it, and never into a fight.
+  const castGone = cast !== null && (game.combat !== null || cast.casterId !== me?.id || (me.casts !== undefined && !optionOf(me.casts, cast)));
+  useEffect(() => {
+    if (castGone) setCast(null);
+  }, [castGone]);
+  const addCast = (added: CastDraft) => {
+    setCast(added);
+    closeSide();
+    // Within the tap itself, or a phone keeps its keyboard down.
+    document.getElementById('action')?.focus();
+  };
   // A scenario above the party's level waits here while the level-ups up to it open one after another.
   const [raising, setRaising] = useState<{ scenarioId: string; level: number } | null>(null);
   const [warnAbout, setWarnAbout] = useState<string | null>(null);
@@ -137,8 +151,10 @@ export function Play(props: {
       me={me}
       open={sideOpen}
       onClose={closeSide}
+      serverUrl={serverUrl}
       {...(startLevelUp && me?.mine ? { onLevelUp: startLevelUp } : {})}
       {...(startPreparing && me?.mine ? { onPrepare: startPreparing } : {})}
+      {...(game.command && game.combat === null ? { onAddCast: addCast } : {})}
     />
   );
 
@@ -257,7 +273,7 @@ export function Play(props: {
         <Suspense fallback={<main className="cc"><p className="hint">{t('Yükleniyor…')}</p></main>}>
           <BattleScreen game={game} combat={game.combat} battle={battle} side={sidePanel}>
             {/* The fight has the stage, so the story keeps to its own column without the combat panel. */}
-            <Story game={{ ...game, combat: null }} typed={typed} name={name} fighting />
+            <Story game={{ ...game, combat: null }} typed={typed} drafted={drafted} name={name} fighting />
           </BattleScreen>
         </Suspense>
       ) : (
@@ -275,6 +291,7 @@ export function Play(props: {
           <Story
             game={game}
             typed={typed}
+            drafted={drafted}
             name={name}
             {...(startCreating ? { onCreate: startCreating } : {})}
             {...(startRejoin ? { onRejoin: startRejoin } : {})}

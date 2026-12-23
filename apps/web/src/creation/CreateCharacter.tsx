@@ -60,6 +60,7 @@ import {
   asksChoices,
   blankFeat,
   featIsFull,
+  masteryOptions,
   toolOption,
   skillOption,
   spellsOf,
@@ -126,7 +127,7 @@ const STEPS: readonly Step[] = [
     ],
   },
   { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum'] },
-  { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'name', 'backstory'] },
+  { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
 ];
 
 const shape = CharacterBuildSchema.shape;
@@ -367,13 +368,6 @@ function heldBeside(data: CreationData, draft: Draft, feat: LevelFeat | undefine
 function pickOptions(data: CreationData, pick: (typeof PICKS)[number]): readonly string[] {
   const offered = data.choices[pick.field];
   return pick.options ?? (Array.isArray(offered) ? offered : Object.keys(offered ?? {}));
-}
-
-/** Whether a weapon falls under a training such as "martial" or "martial-finesse-or-light", which names the properties it needs. */
-function trainedWith(training: string, weapon: WeaponOption): boolean {
-  if (training === weapon.category) return true;
-  const prefix = `${weapon.category}-`;
-  return training.startsWith(prefix) && training.slice(prefix.length).split('-or-').some((property) => weapon.properties.includes(property));
 }
 
 /** How many feats a class has given by a level. */
@@ -1010,7 +1004,6 @@ function MasteryStep({ ctx }: { ctx: Ctx }) {
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
   if (!cls) return <PickClassFirst />;
   const masteryCount = masteriesOf(cls, draft);
-  const weapons = data.weapons.filter((weapon) => weapon.mastery && cls.weaponTraining.some((training) => trainedWith(training, weapon)));
   return (
     <Field
       title={`Weapon Mastery (${draft.weaponMasteries?.length ?? 0}${masteryCount ? `/${masteryCount}` : ''})`}
@@ -1018,12 +1011,7 @@ function MasteryStep({ ctx }: { ctx: Ctx }) {
       issues={ctx.issues('weaponMasteries')}
     >
       <Chips
-        options={weapons.map((weapon) => ({
-          id: weapon.index,
-          name: weapon.name,
-          note: termName(weapon.mastery ?? ''),
-          description: describe.mastery(weapon.mastery),
-        }))}
+        options={masteryOptions(data, cls)}
         value={draft.weaponMasteries ?? []}
         {...(masteryCount ? { max: masteryCount } : {})}
         onChange={(weaponMasteries) => patch({ weaponMasteries })}
@@ -1437,6 +1425,9 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
 
 function IdentityStep({ ctx }: { ctx: Ctx }) {
   const { data, draft, patch } = ctx;
+  const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
+  // Until the player picks, the character speaks what the server gives its species.
+  const languages = draft.languages ?? species?.languages ?? [];
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
   return (
@@ -1467,6 +1458,20 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
             ]}
             value={draft.backgroundKit ?? 'kit'}
             onChange={(backgroundKit) => patch({ backgroundKit: backgroundKit as CharacterBuild['backgroundKit'] })}
+          />
+        </Field>
+      )}
+      {data.languages && species && (
+        <Field
+          title={`Languages (${languages.length}/${species.languages?.length ?? 2})`}
+          hint={t('Common’ı her karakter bilir. Yanında iki dil daha konuşursun; değiştirmek istersen önce birini bırak.')}
+          issues={ctx.issues('languages')}
+        >
+          <Chips
+            options={data.languages.map((id) => ({ id, name: termName(id) }))}
+            value={languages}
+            max={species.languages?.length ?? 2}
+            onChange={(next) => patch({ languages: next })}
           />
         </Field>
       )}

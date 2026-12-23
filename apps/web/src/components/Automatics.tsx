@@ -37,6 +37,7 @@ const AUTOMATICS: Readonly<Record<AutomaticId, { feature?: string; text: string 
   sentinel: { text: t('Yanındaki düşman başkasına vurunca ya da Disengage yapınca ona vurursun.') },
   'reactive-strike': { text: t('Silahının menziline giren düşmana vurursun.') },
   'interpose-shield': { text: t('Başarılı bir Dexterity saving throw’dan sonra kalan hasarı da almazsın.') },
+  'feather-fall': { text: t('Sen ya da yakındaki bir dostun düşerken Feather Fall büyüsünü yaparsın.') },
 };
 
 /** Switches for what happens without asking, such as Reactions, so that a fight does not stop at every blow. */

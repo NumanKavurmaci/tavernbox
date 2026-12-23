@@ -3,6 +3,7 @@ import { t, tx } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { PartyMember } from '../model.ts';
 import { fighterIcon } from './BattleMap.tsx';
+import { effectNames } from './effects.ts';
 import { pointing, type OnPoint, type Battle, type Board, type Fighter } from './contract.ts';
 
 /** How hurt a creature looks: all the players learn about an enemy's Hit Points. */
@@ -111,6 +112,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       </section>
     );
   }
+  const effects = effectNames(fighter.effects);
   return (
     <section className="panel bt-card" aria-label={fighter.name}>
       <div className="bt-card-head">
@@ -128,10 +130,15 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       {turn && turn.id !== fighter.id && fighter.feet !== undefined && (
         <p>{tx('{turn} ile arası {feet}.', { turn: turn.name, feet: <b>{fighter.feet} ft</b> })}</p>
       )}
-      {(fighter.conditions.length > 0 || fighter.concentration) && (
+      {(fighter.conditions.length > 0 || fighter.concentration || effects.length > 0) && (
         <p className="bt-tags" lang="en">
           {fighter.conditions.map((condition) => (
             <span key={condition}>{termName(condition)}</span>
+          ))}
+          {effects.map((name) => (
+            <span key={name} className="bt-effect">
+              {name}
+            </span>
           ))}
           {fighter.concentration && <span>Concentration: {termName(fighter.concentration)}</span>}
         </p>

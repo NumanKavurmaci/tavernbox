@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CombatLogEvent } from '@dnd/shared';
-import { castingInText, castingOf, castOf, castPrice, castSummary, choicesOf, firstPlan, namedInText, payWith, spellInText, storesFor, targetsOf } from './casting.ts';
+import { castingInText, castingOf, castOf, castPrice, castSummary, choicesOf, firstPlan, namedInText, payWith, planOf, spellInText, storesFor, targetsOf } from './casting.ts';
 import type { CastOption, PartyMember, SpellStat } from './model.ts';
 
 const spell = (name: string, level = 1): SpellStat => ({ key: name.toLowerCase().replaceAll(' ', '-'), name, level, concentration: false, ritual: false, ritualOnly: false });
@@ -56,6 +56,13 @@ describe('the first plan for a spell', () => {
   it('tells the server the slot, or that none is to be spent', () => {
     expect(castOf(cure, { pay: 2, targets: ['lira'] })).toEqual({ spell: 'cure-wounds', slotLevel: 2, targets: ['lira'] });
     expect(castOf(cure, { pay: null, targets: [] })).toEqual({ spell: 'cure-wounds', free: true });
+  });
+
+  it('keeps what the player set for as long as it holds', () => {
+    const draft = { casterId: 'mira', spell: 'cure-wounds', level: 1, item: null, plan: { pay: 2, targets: ['lira'] } };
+    expect(planOf(cure, draft, party, 'mira')).toEqual({ pay: 2, targets: ['lira'] });
+    expect(planOf({ ...cure, targets: { ...cure.targets!, useful: ['doran', 'mira'] } }, draft, party, 'mira')).toEqual({ pay: 2, targets: [] });
+    expect(planOf({ ...cure, slotLevels: [1] }, draft, party, 'mira')).toEqual({ pay: 1, targets: ['doran'] });
   });
 
   it('reaches more with a larger slot, and fewer when the player goes back to a smaller one', () => {

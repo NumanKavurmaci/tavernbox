@@ -1,5 +1,6 @@
 import type { GameEvent } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import type { CastDraft } from '../casting.ts';
 import { DiceTray } from '../dice/DiceTray.tsx';
 import { t } from '../i18n.ts';
 import { abilityName, checkMath, checkTitle, clock, conditionNote, exhaustionName, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
@@ -38,10 +39,13 @@ export function SidePanel(props: {
   me: PartyMember | null;
   open: boolean;
   onClose: () => void;
+  serverUrl?: string | undefined;
   onLevelUp?: (characterId: string) => void;
   onPrepare?: (characterId: string) => void;
+  /** Puts a spell into the message being written. */
+  onAddCast?: (cast: CastDraft) => void;
 }) {
-  const { game, me, open, onClose, onLevelUp, onPrepare } = props;
+  const { game, me, open, onClose, serverUrl, onLevelUp, onPrepare, onAddCast } = props;
   const casts = me !== null && (me.spells.length > 0 || me.spellSlots.length > 0 || me.spellItems.length > 0);
   const tabs: TabId[] = [...(me ? (['character'] as const) : []), ...(casts ? (['spells'] as const) : []), 'log', 'dice'];
   const [selected, setSelected] = useState<TabId>('character');
@@ -88,6 +92,7 @@ export function SidePanel(props: {
           {active === 'character' && me && (
             <CharacterSheet
               member={me}
+              serverUrl={serverUrl}
               inCombat={game.combat !== null}
               {...(game.equip && me.mine
                 ? {
@@ -120,7 +125,8 @@ export function SidePanel(props: {
               key={me.id}
               member={me}
               party={game.party}
-              {...(command && !game.gmBusy && !game.rollRequest ? { onCast: (cast: SpellCast) => command({ type: 'cast', actorId: me.id, ...cast }) } : {})}
+              {...(onAddCast ? { onAdd: onAddCast } : {})}
+              {...(command && !game.gmBusy && !game.rollRequest ? { onStore: (cast: SpellCast) => command({ type: 'cast', actorId: me.id, ...cast }) } : {})}
               {...(onPrepare ? { onPrepare: () => onPrepare(me.id) } : {})}
             />
           )}
@@ -134,6 +140,7 @@ export function SidePanel(props: {
 
 function CharacterSheet(props: {
   member: PartyMember;
+  serverUrl: string | undefined;
   inCombat: boolean;
   itemCare?: ItemCare;
   itemUse?: ItemUse;
@@ -143,10 +150,12 @@ function CharacterSheet(props: {
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
 }) {
-  const { member, inCombat, itemCare, itemUse, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, serverUrl, inCombat, itemCare, itemUse, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
   const inspirations = member.heroicInspiration ?? 0;
+  // A server from before languages leaves them out.
+  const languages = member.progress?.sheet.languages ?? [];
   const proficient = member.skills.filter((skill) => skill.proficient);
   const others = member.skills.filter((skill) => !skill.proficient);
   // One picked ahead of time counts from the level that brings it.
@@ -188,7 +197,7 @@ function CharacterSheet(props: {
           )}
         </p>
       )}
-      {onRestChoice && <RestChoices member={member} onChoose={onRestChoice} />}
+      {onRestChoice && <RestChoices member={member} serverUrl={serverUrl} onChoose={onRestChoice} />}
       {onCraft && <FastCrafting items={member.progress?.crafting ?? []} onCraft={onCraft} />}
       <dl className="sheet-vitals">
         <div>
@@ -327,6 +336,14 @@ function CharacterSheet(props: {
           <summary>{t('Diğer skill’ler')}</summary>
           <SkillList skills={others} />
         </details>
+      )}
+      {languages.length > 0 && (
+        <>
+          <h3 lang="en">Languages</h3>
+          <p className="hint" lang="en">
+            {languages.map(termName).join(', ')}
+          </p>
+        </>
       )}
     </div>
   );

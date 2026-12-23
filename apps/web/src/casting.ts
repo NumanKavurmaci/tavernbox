@@ -53,6 +53,32 @@ export interface CastPlan {
   choice?: string;
 }
 
+/** The spell that goes out with the player's next message. */
+export interface CastDraft {
+  casterId: string;
+  spell: string;
+  level: number;
+  /** The magic item it is cast from. */
+  item: string | null;
+  /** What the player has set; until then the likeliest is meant. */
+  plan?: CastPlan;
+  /** Picked from the list of spells; otherwise the message only speaks of it. */
+  added?: boolean;
+  /** The message speaks of it, but it is not to be cast. */
+  declined?: boolean;
+}
+
+/** The casting a draft means, while there is one. */
+export const optionOf = (casts: readonly CastOption[] | undefined, { spell, level, item }: CastDraft): CastOption | undefined => castingOf(casts, { key: spell, level }, item);
+
+/** The plan of a draft as far as it still holds: slots and wounds can change while the player writes. */
+export function planOf(option: CastOption, draft: CastDraft | null, party: readonly PartyMember[], casterId: string, named: readonly string[] = []): CastPlan {
+  const plan = draft?.plan;
+  if (!plan || !paymentsOf(option).includes(plan.pay)) return firstPlan(option, party, casterId, named);
+  const reach = targetsOf(option, plan.pay);
+  return { ...plan, targets: plan.targets.filter((id) => reach?.useful.includes(id)) };
+}
+
 export const paymentsOf = (option: CastOption): Payment[] => [...(option.free ? [null] : []), ...option.slotLevels];
 
 /** Whom the spell can be cast on when it is paid for this way, and at most how many; null when there is nobody to pick. */

@@ -3,6 +3,7 @@ import { t, tx } from '../i18n.ts';
 import type { GameView, PartyMember } from '../model.ts';
 import { useBack } from '../route.ts';
 import { sceneImage } from '../scenes.ts';
+import { Chips } from './choices.tsx';
 
 /** A scenario as the server lists it: enough to choose by, nothing that spoils it. */
 interface ScenarioCard {
@@ -11,10 +12,27 @@ interface ScenarioCard {
   teaser: string;
   levels: { min: number; max: number };
   estimatedMinutes?: number;
-  tags?: string[];
+  /** What sort of story it is, the clearest first. */
+  kinds?: string[];
   /** The scene tag of the place it opens at. */
   scene?: string;
 }
+
+/** The kinds of story by id, in the order the filter lists them. One this table does not know stays off the screen. */
+const KINDS: ReadonlyMap<string, string> = new Map([
+  ['combat', t('Savaş odaklı')],
+  ['action', t('Aksiyon')],
+  ['adventure', t('Macera')],
+  ['mystery', t('Gizem')],
+  ['horror', t('Korku')],
+  ['intrigue', t('Entrika')],
+  ['exploration', t('Keşif')],
+  ['drama', t('Zor seçimler')],
+  ['comedy', t('Komedi')],
+  ['family', t('Aile dostu')],
+  ['open-world', t('Açık dünya')],
+  ['beginner', t('Yeni başlayanlar için')],
+]);
 
 interface ScenarioList {
   scenarios: ScenarioCard[];
@@ -47,6 +65,7 @@ export default function Scenarios(props: {
   /** The scenario that is too high for someone in the party. */
   const [tooHigh, setTooHigh] = useState<string | null>(warnAbout ?? null);
   const [onlySuiting, setOnlySuiting] = useState(false);
+  const [kind, setKind] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,8 +95,11 @@ export default function Scenarios(props: {
     onClose();
   };
   const warned = list?.scenarios.find((scenario) => scenario.id === tooHigh);
-  const shown = [...(list?.scenarios ?? [])]
-    .filter((scenario) => !onlySuiting || suits(scenario))
+  const suiting = (list?.scenarios ?? []).filter((scenario) => !onlySuiting || suits(scenario));
+  // A kind no scenario in the list has would only empty it.
+  const kinds = [...KINDS].filter(([id]) => suiting.some((scenario) => scenario.kinds?.includes(id))).map(([id, name]) => ({ id, name }));
+  const shown = suiting
+    .filter((scenario) => kind === null || scenario.kinds?.includes(kind))
     .sort((a, b) => a.levels.min - b.levels.min || a.levels.max - b.levels.max);
 
   return (
@@ -105,6 +127,11 @@ export default function Scenarios(props: {
                 </button>
               </p>
             )}
+            {kinds.length > 1 && (
+              <div className="scenario-kind-filter" role="group" aria-label={t('Türüne göre süz')}>
+                <Chips options={kinds} value={kind ? [kind] : []} max={1} onChange={([next]) => setKind(next ?? null)} />
+              </div>
+            )}
             <div className="cc-pregens">
               {shown.map((scenario) => {
                   const picture = sceneImage(scenario.scene);
@@ -123,8 +150,12 @@ export default function Scenarios(props: {
                       </p>
                       {suits(scenario) && <p className="scenario-fit">{t('Seviyenize uygun')}</p>}
                     </div>
-                    <p className="cc-tagline">{scenario.teaser}</p>
-                    {scenario.tags && scenario.tags.length > 0 && <p className="cc-desc">{scenario.tags.join(' · ')}</p>}
+                    <p className="cc-tagline scenario-teaser">{scenario.teaser}</p>
+                    {scenario.kinds && scenario.kinds.length > 0 && (
+                      <ul className="scenario-kinds" aria-label={t('Türü')}>
+                        {scenario.kinds.map((id) => KINDS.has(id) && <li key={id}>{KINDS.get(id)}</li>)}
+                      </ul>
+                    )}
                     <div className="cc-pregen-actions">
                       {scenario.id === currentId ? (
                         <button type="button" className="ghost" disabled={blocked} onClick={() => start(null)}>
@@ -165,6 +196,7 @@ export default function Scenarios(props: {
             setTooHigh(null);
             setConfirming(null);
             setOnlySuiting(true);
+            setKind(null);
           }}
         />
       )}

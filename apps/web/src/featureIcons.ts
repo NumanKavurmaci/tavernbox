@@ -246,6 +246,10 @@ const FEATURE_ICONS: Readonly<Record<string, IconName>> = {
   'radiant-soul': 'sun-priest',
   'celestial-resilience': 'healing-shield',
   // Species
+  'celestial-resistance': 'rosa-shield',
+  'healing-hands': 'glowing-hands',
+  'light-bearer': 'lantern-flame',
+  'celestial-revelation': 'angel-wings',
   'draconic-ancestry': 'dragon-head',
   'breath-weapon': 'dragon-breath',
   'darkvision-60': 'night-vision',

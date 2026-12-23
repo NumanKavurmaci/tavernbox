@@ -81,6 +81,8 @@ export interface SpeciesOption {
   extraOriginFeat?: boolean;
   lineageLabel?: string;
   lineages?: LineageOption[];
+  /** What it speaks beside Common until the player picks. */
+  languages?: readonly string[];
 }
 
 export interface BackgroundOption {
@@ -197,6 +199,8 @@ export interface CreationData {
   pointBuy: { budget: number; cost: Record<string, number> };
   /** The skills Scholar can give Expertise in; a server without the list leaves the check to the preview. */
   scholarSkills?: readonly string[];
+  /** The languages to pick from beside Common; without the list the species decides. */
+  languages?: readonly string[];
   classes: Record<string, ClassOption>;
   species: Record<string, SpeciesOption>;
   backgrounds: Record<string, BackgroundOption>;

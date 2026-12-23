@@ -1782,25 +1782,67 @@ button.link:hover:not(:disabled) {
   }
 }
 
-.cast-line {
+.cast-chip {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem 0.6rem;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
   margin: 0 0 0.5rem;
-  color: var(--muted);
-  font-size: 0.88rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.65rem;
+  border: 1px solid var(--accent);
+  border-radius: 1.2rem;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 0.92rem;
 }
 
-.cast-line b {
-  color: var(--text);
+.cast-chip .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.cast-chip small {
+  color: var(--muted);
+}
+
+.cast-chip .cast-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
 }
 
 .cast-choices {
   display: grid;
-  gap: 0.5rem;
-  max-width: 22rem;
-  margin-bottom: 0.6rem;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+
+.cast-choices .spell-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cast-choices .spell-who button {
+  gap: 0.4rem;
+}
+
+/* The names of the groups, which are read out already. */
+.cast-choices [role='group']::before {
+  content: attr(aria-label) / '';
+  flex: 0 0 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .more-skills {
@@ -3121,6 +3163,43 @@ button.scene-button {
   color: var(--success);
 }
 
+.scenario-teaser {
+  flex: 1;
+}
+
+.scenario-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On a phone the kinds stay on one line that slides, so the first card is not pushed off the screen. */
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
+  .scenario-kind-filter {
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* The fading edge says that there is more to slide to. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .scenario-kind-filter .cc-chips {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-right: 2.5rem;
+  }
+}
+
+.scenario-kinds li {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .scenario-filter {
   display: flex;
   flex-wrap: wrap;
@@ -3608,6 +3687,10 @@ button.scene-button {
 /* A choice the last rest opened again. */
 .rest-choice {
   margin: 0 0 0.75rem;
+}
+
+.rest-choice .cc-chips {
+  margin-bottom: 0.75rem;
 }
 
 .rest-choice p {

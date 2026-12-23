@@ -516,6 +516,12 @@ button.bt-row.bt-now {
   border-radius: 999px;
 }
 
+/* Spells and features at work, apart from the conditions a creature suffers. */
+.bt-tags .bt-effect {
+  border-style: dashed;
+  color: var(--muted);
+}
+
 @media (max-width: 1180px) {
   .layout.layout-battle {
     grid-template-columns: 12.5rem minmax(0, 1fr) 16rem;
@@ -599,6 +605,12 @@ button.bt-row.bt-now {
   /* The kinds of move and the end of the turn stay under the thumb, however long the list above them is. */
   .layout-battle:has(.turn-tabs, .turn-cancel) {
     padding-bottom: 4.2rem;
+  }
+
+  /* Scrolled into view, the open move stops above that bar. */
+  .bt-main .turn-target,
+  .bt-main .turn-target button {
+    scroll-margin-bottom: 4.5rem;
   }
 
   .bt-main .turn-tabs,

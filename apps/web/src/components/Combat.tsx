@@ -123,6 +123,10 @@ const CHOICE_NAMES: Readonly<Record<string, string>> = {
 const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   hex: t('Eldritch Hex: hedef hangi saving throw’larda Disadvantage alsın?'),
   'misty-step': t('Steps of the Fey: ışınlanmaya eklenen etki'),
+  guidance: t('Hangi skill ile atacağı check’lere 1d4 eklensin?'),
+  resistance: t('Hangi hasar türü 1d4 azalsın?'),
+  'enhance-ability': t('Hangi ability’nin check’lerinde Advantage alsın?'),
+  'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
 
 /** What naming a target does, where the feature's name does not say it. */
@@ -132,6 +136,12 @@ const TARGET_HINTS: Readonly<Record<string, string>> = {
   'shadow-step': t('İstersen vardığın yerde bir Unarmed Strike için hedef seç.'),
   'wrath-of-the-sea': t('İstersen ilk dalganın vuracağı hedefi de seç.'),
   'starry-form': t('İstersen biçime girerken yapılacak ilk atış için hedef seç.'),
+};
+/** What each form of a feature does, where picking one is the whole question. */
+const CHOICE_HINTS: Readonly<Record<string, string>> = {
+  'heavenly-wings': t('Uçarsın: Fly Speed’in Speed’in kadar olur.'),
+  'inner-radiance': t('Her turunun sonunda 10 ft içindeki herkes Radiant hasar alır, dostların da.'),
+  'necrotic-shroud': t('10 ft içindeki düşmanlar Charisma save atar; başaramayan Frightened olur.'),
 };
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form']);
@@ -653,7 +663,7 @@ function TurnControls(props: {
   useEffect(() => {
     // Newer browsers return a promise here, which React must not get as a cleanup.
     void panel.current?.scrollIntoView({ block: 'nearest' });
-  }, [armed?.option]);
+  }, [armed?.option, armed && 'choice' in armed ? armed.choice : null]);
 
   const run = (command: PlayerCommand) => {
     setArmed(null);
@@ -742,8 +752,8 @@ function TurnControls(props: {
       kind: 'spell',
       option,
       slotLevel,
-      // Greater Restoration ends what weighs most on its target unless the player says otherwise.
-      choice: option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
+      // What is best depends on the target for these, so the server decides unless the player says otherwise.
+      choice: option.spell === 'enlarge-reduce' || option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
       picked: [],
       // With the action spent, only Quickened Spell still gets the spell out.
       metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
@@ -1469,6 +1479,7 @@ function TurnControls(props: {
                   onPick={(choice) => setArmed({ ...armed, choice, picked: targetsOf({ ...armed, choice }) ? armed.picked : [] })}
                 />
               )}
+              {armed.choice && CHOICE_HINTS[armed.choice] && <span className="hint">{CHOICE_HINTS[armed.choice]}</span>}
               {armed.option.feature === 'invoke-duplicity' && armed.choice === 'swap' && (
                 <span className="hint">{t('Oraya ışınlanırsın; illüzyon senin yerinde kalır.')}</span>
               )}

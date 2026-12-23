@@ -1,6 +1,6 @@
 import { MAX_ACTION_LENGTH, type GameEvent } from '@dnd/shared';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { castingInText, castOf, castSummary, firstPlan, lacksTarget, namedInText, paymentsOf, spellInText, type CastPlan } from '../casting.ts';
+import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { checkMath, checkTitle } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
@@ -10,7 +10,7 @@ import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
 import { classIcon, Icon } from './Icon.tsx';
-import { CastLine } from './Spells.tsx';
+import { CastChip } from './Spells.tsx';
 
 /** The language players speak into the microphone. */
 const DICTATION_LANGUAGE = locale();
@@ -63,30 +63,63 @@ function useStoryEnd({ events, draft, gmBusy }: GameView) {
 /** What the player has typed and not sent; a fight or a side screen takes the box away, but not the words. */
 export type Typed = RefObject<string>;
 
+/** The spell that goes with those words, kept in the same way. */
+export interface Drafted {
+  cast: CastDraft | null;
+  setCast: (cast: CastDraft | null) => void;
+}
+
+/** What was sent last, and the newest event the table had shown by then. */
+interface Sent {
+  words: string;
+  cast: CastDraft | null;
+  after: number;
+}
+
+/** Whether the event is the table's answer to what was sent: the words, or without words the casting itself. */
+const answers = (event: GameEvent, { words, cast, after }: Sent): boolean =>
+  event.seq > after &&
+  (words === ''
+    ? event.type === 'combat' && event.events.some((one) => one.type === 'spell' && one.casterId === cast?.casterId && one.spell === cast.spell)
+    : event.type === 'player_action' && event.text === words);
+
 /**
- * The text of the box. Sent words leave it at once and come back if the server
+ * The text of the box. Sent words leave it at once, with their spell, and come back if the server
  * refuses them or the connection goes before the table has seen them.
  */
-function useTyped(game: GameView, typed: Typed) {
+function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   const [text, setText] = useState(typed.current);
-  const sent = useRef<string | null>(null);
+  const sent = useRef<Sent | null>(null);
+  const back = useRef(false);
   useEffect(() => {
     typed.current = text;
   }, [typed, text]);
   useEffect(() => {
-    const words = sent.current;
-    if (!game.events.slice(-5).some((event) => event.type === 'player_action' && event.text === words)) return;
+    const last = sent.current;
+    if (!last || !game.events.slice(-5).some((event) => answers(event, last))) return;
     sent.current = null;
+    if (!back.current) return;
     // They had come back for want of a connection, and had arrived after all.
-    setText((now) => (now === words ? '' : now));
-  }, [game.events]);
+    setText((now) => (now === last.words ? '' : now));
+    setCast(null);
+  }, [game.events, setCast]);
   useEffect(() => {
-    const words = sent.current;
-    if (words === null || (!game.error && game.status === 'open')) return;
+    const last = sent.current;
+    if (last === null || (!game.error && game.status === 'open')) return;
     if (game.error) sent.current = null;
-    setText((now) => now || words);
-  }, [game.error, game.status]);
-  return { text, setText, sent };
+    if (back.current) return;
+    back.current = true;
+    setText((now) => now || last.words);
+    if (last.cast) setCast(last.cast);
+  }, [game.error, game.status, setCast]);
+  /** Empties the box for what has just been sent. */
+  const leave = (words: string, cast: CastDraft | null) => {
+    sent.current = { words, cast, after: game.events.at(-1)?.seq ?? -1 };
+    back.current = false;
+    setText('');
+    setCast(null);
+  };
+  return { text, setText, leave };
 }
 
 /** An event with the one before it, which can say what it answers. */
@@ -116,6 +149,7 @@ function gathered(entries: readonly GameEvent[]): Told[][] {
 export function Story(props: {
   game: GameView;
   typed: Typed;
+  drafted: Drafted;
   name: string;
   onCreate?: () => void;
   onChooseScenario?: () => void;
@@ -124,7 +158,7 @@ export function Story(props: {
   /** In a fight the number keys belong to the moves. */
   fighting?: boolean;
 }) {
-  const { game, typed, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
+  const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
   const scrollRef = useStoryEnd(game);
   const entries = game.events.filter((event) => event.type !== 'dice_roll');
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
@@ -187,7 +221,7 @@ export function Story(props: {
       {!firstCharacter && me?.dead && game.settings ? (
         <Fallen game={game} me={me} {...(onRejoin ? { onRejoin } : {})} />
       ) : (
-        !firstCharacter && <ActionBar game={game} typed={typed} keys={!fighting} {...(onCreate ? { onCreate } : {})} />
+        !firstCharacter && <ActionBar game={game} typed={typed} drafted={drafted} keys={!fighting} {...(onCreate ? { onCreate } : {})} />
       )}
     </section>
   );
@@ -315,52 +349,67 @@ function mentionsCast(game: GameView, text: string): boolean {
   return caster !== null && spellInText(text, caster.spells) !== null;
 }
 
-/** The spell the text speaks of: the line that says what it spends, and the casting to send along. */
-function useCasting(game: GameView, text: string): { line: ReactNode; cast?: SpellCast; asks?: boolean } | null {
-  // What the player set for this spell; another spell, or the same from an item, starts over.
-  const [set, setSet] = useState<{ spell: string; plan?: CastPlan; declined: boolean } | null>(null);
-  const caster = casterOf(game);
-  const spell = caster && spellInText(text, caster.spells);
-  const option = caster && spell ? castingInText(caster.casts, spell.key, text) : undefined;
+/** The spell that goes with the message, picked from the list or spoken of in the text: its chip, and the casting to send along. */
+function useCasting(game: GameView, text: string, { cast: draft, setCast }: Drafted): { chip: ReactNode; draft: CastDraft; cast?: SpellCast; ready: boolean; alone: boolean } | null {
+  const added = draft?.added === true;
   useEffect(() => {
-    if (text === '') setSet(null);
-  }, [text]);
-  if (!caster || !spell || !option) return null;
+    if (text === '' && draft && !added) setCast(null);
+  }, [text, draft, added, setCast]);
+  const caster = casterOf(game);
+  if (!caster) return null;
   const { me } = caster;
-  if (paymentsOf(option).length === 0) return { line: <p className="cast-line">{tx('{spell} için slot kalmadı', { spell: <b>{spell.name}</b> })}</p> };
-  const id = `${option.from?.key ?? ''} ${spell.key}`;
-  const mine = set?.spell === id ? set : null;
-  const plan = mine?.plan ?? firstPlan(option, game.party, me.id, namedInText(text, game.party));
-  const declined = mine?.declined ?? false;
+  const spoken = spellInText(text, caster.spells);
+  let spell = spoken;
+  let option = spoken ? castingInText(caster.casts, spoken.key, text) : undefined;
+  if (added) {
+    option = optionOf(me.casts, draft);
+    const known = draft.item === null ? me.spells : (me.spellItems.find(({ key }) => key === draft.item)?.spells ?? []);
+    spell = known.find(({ key }) => key === draft.spell) ?? null;
+  }
+  if (!spell || !option) return null;
+  const its: CastDraft = { casterId: me.id, spell: spell.key, level: option.from?.level ?? spell.level, item: option.from?.key ?? null, ...(added ? { added } : {}) };
+  const set = draft?.spell === its.spell && draft.item === its.item ? draft : null;
+  if (set?.declined) return null;
+  const plan = planOf(option, set, game.party, me.id, namedInText(text, game.party));
+  const trouble = paymentsOf(option).length === 0 ? t('slot kalmadı') : option.targets?.useful.length === 0 ? t('şu an kimsenin işine yaramaz') : undefined;
+  const now = { ...its, plan };
   return {
-    line: (
-      <CastLine
-        key={id}
+    chip: (
+      <CastChip
+        key={`${its.item ?? ''} ${its.spell} ${its.level}`}
         spell={spell}
         option={option}
         plan={plan}
         casterId={me.id}
         party={game.party}
-        declined={declined}
-        onChange={(next) => setSet({ spell: id, plan: next, declined: false })}
-        onDecline={(next) => setSet({ spell: id, ...(mine?.plan ? { plan: mine.plan } : {}), declined: next })}
+        {...(trouble ? { trouble } : {})}
+        onChange={(next) => setCast({ ...its, plan: next })}
+        // A text that speaks of the spell would bring it straight back.
+        onRemove={() => setCast(spoken ? { ...its, spell: spoken.key, item: castingInText(caster.casts, spoken.key, text)?.from?.key ?? null, added: false, declined: true } : null)}
       />
     ),
-    ...(declined ? {} : { cast: castOf(option, plan), asks: lacksTarget(option, plan) }),
+    draft: now,
+    ...(trouble ? {} : { cast: castOf(option, plan) }),
+    // One that was only spoken of does not hold the words back when it cannot be cast.
+    ready: trouble ? !added : !lacksTarget(option, plan),
+    // Where only the GM can say what a fighting spell does, it takes the player's words.
+    alone: added && !option.fightOnly,
   };
 }
 
-function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typed; /** Numbers pick a suggestion. */ keys: boolean; onCreate?: () => void }) {
-  const { text, setText, sent } = useTyped(game, typed);
+function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; typed: Typed; drafted: Drafted; /** Numbers pick a suggestion. */ keys: boolean; onCreate?: () => void }) {
+  const { text, setText, leave } = useTyped(game, typed, drafted.setCast);
   const connected = game.status === 'open';
   const myAction = game.round?.myAction ?? null;
   const canAct = connected && !game.gmBusy && myAction === null;
-  const { suggestions, act } = game;
-  const casting = useCasting(game, text);
-  // A spell waits for the one it is meant for.
-  const canSend = canAct && text.trim().length > 0 && !casting?.asks;
-  /** A suggestion that casts a spell goes to the box first, where the player sees what it spends. */
-  const follow = useCallback((suggestion: string) => (mentionsCast(game, suggestion) ? setText(suggestion) : act(suggestion)), [game, act]);
+  const { suggestions, act, command } = game;
+  const casting = useCasting(game, text, drafted);
+  const wordless = text.trim().length === 0;
+  // A spell waits for the one it is meant for. It can go without a word about it.
+  const canSend = canAct && casting?.ready !== false && (!wordless || (casting?.alone === true && command !== undefined && !game.rollRequest));
+  const adding = drafted.cast?.added === true;
+  /** A suggestion that casts a spell, or meets one already added, goes to the box first, where the player sees what it spends. */
+  const follow = useCallback((suggestion: string) => (adding || mentionsCast(game, suggestion) ? setText(suggestion) : act(suggestion)), [game, act, adding, setText]);
 
   // Dictation writes into the box; the player still reads, fixes and sends it.
   const spokenBaseRef = useRef('');
@@ -375,11 +424,13 @@ function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typ
   };
 
   const submit = () => {
-    if (canSend && act(text.trim(), casting?.cast)) {
-      dictation.stop();
-      sent.current = text.trim();
-      setText('');
-    }
+    if (!canSend) return;
+    const words = text.trim();
+    if (!wordless) {
+      if (!act(words, casting?.cast)) return;
+    } else if (casting?.cast && command) command({ type: 'cast', actorId: casting.draft.casterId, ...casting.cast });
+    dictation.stop();
+    leave(words, casting?.draft ?? null);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -457,7 +508,7 @@ function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typ
               ))}
             </div>
           )}
-          {casting?.line}
+          {casting?.chip}
           <form
             className={`composer${game.combat ? ' composer-inline' : ''}`}
             onSubmit={(event) => {
@@ -477,7 +528,11 @@ function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typ
               placeholder={
                 game.gmBusy
                   ? t('GM anlatıyor…')
-                  : suggestions.length > 0
+                  : casting && adding
+                    ? casting.alone
+                      ? t('İstersen nasıl yaptığını yaz')
+                      : t('Büyüyle ne yaptığını yaz')
+                    : suggestions.length > 0
                     ? t('Ya da karakterinin ne yaptığını kendin yaz')
                     : t('Karakterin ne yapıyor?')
               }
@@ -517,7 +572,7 @@ function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typ
                   <Icon name="microphone" />
                 </button>
                 <button type="submit" disabled={!canSend}>
-                  {t('Gönder')}
+                  {wordless && casting?.alone ? t('Büyüyü yap') : t('Gönder')}
                 </button>
               </div>
             </div>

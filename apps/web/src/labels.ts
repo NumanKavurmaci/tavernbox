@@ -33,7 +33,9 @@ const NAMES: Readonly<Record<string, string>> = {
   'case-map-or-scroll': 'Case, Map or Scroll',
   'dark-ones-blessing': 'Dark One’s Blessing',
   'dark-ones-own-luck': 'Dark One’s Own Luck',
+  'enlarge-reduce': 'Enlarge/Reduce',
   'fey-touched': 'Fey-Touched',
+  'heroes-feast': 'Heroes’ Feast',
   'pot-iron': 'Pot, Iron',
   'shadow-touched': 'Shadow-Touched',
   'war-gods-blessing': 'War God’s Blessing',
@@ -122,7 +124,7 @@ export function checkSubject(event: LandedRoll): string {
       ? FIGHT_ROLLS[event.roll]
       : event.type === 'saving_throw'
         ? `${abilityName(event.ability)} saving throw`
-        : checkName(event.skill, abilityName(event.ability));
+        : [checkName(event.skill, abilityName(event.ability)), event.tool && termName(event.tool)].filter(Boolean).join(', ');
   return `${subject}${mode ? `, ${mode}` : ''}`;
 }
 

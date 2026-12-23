@@ -1,14 +1,18 @@
 import { CharacterBuildSchema } from '@dnd/shared';
+import { Suspense, lazy, useState } from 'react';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { optionName, termName } from '../labels.ts';
 import type { PartyMember, RestChoices as Choices } from '../model.ts';
 import { Icon } from './Icon.tsx';
 
+/** Brings the weapon list and its texts, which only this choice needs. */
+const SwapMastery = lazy(() => import('../creation/SwapMastery.tsx'));
+
 const shape = CharacterBuildSchema.shape;
 
 /** The build choices a rest can open again, by field. Fiendish Resilience takes any damage type but Force. */
-const FIELDS: Readonly<Record<keyof Choices, { title: string; options: readonly string[] }>> = {
+const FIELDS: Readonly<Partial<Record<keyof Choices, { title: string; options: readonly string[] }>>> = {
   landType: { title: t('Circle of the Land: arazini değiştirebilirsin.'), options: shape.landType.unwrap().options },
   fiendishResilience: {
     title: t('Fiendish Resilience: hasar türünü değiştirebilirsin.'),
@@ -18,29 +22,61 @@ const FIELDS: Readonly<Record<keyof Choices, { title: string; options: readonly 
 };
 
 /** What the last rest lets a character choose anew. The server closes each choice once it is made. */
-export function RestChoices({ member, onChoose }: { member: PartyMember; onChoose: (choices: Choices) => void }) {
-  return (member.progress?.restChoices ?? []).map((field) => (
-    <div key={field} className="rest-choice">
-      <p>{FIELDS[field].title}</p>
-      <div className="turn-buttons" lang="en">
-        {FIELDS[field].options.map((option) => {
-          const current = member.progress?.build[field] === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              className={`ghost small${current ? ' armed' : ''}`}
-              aria-pressed={current}
-              disabled={current}
-              onClick={() => onChoose({ [field]: option })}
-            >
-              {optionName(field, option)}
-            </button>
-          );
-        })}
+export function RestChoices({ member, serverUrl, onChoose }: { member: PartyMember; serverUrl?: string | undefined; onChoose: (choices: Choices) => void }) {
+  return (member.progress?.restChoices ?? []).map((field) => {
+    if (field === 'weaponMasteries') return serverUrl ? <Masteries key={field} member={member} serverUrl={serverUrl} onChoose={onChoose} /> : null;
+    const choice = FIELDS[field];
+    if (!choice) return null;
+    return (
+      <div key={field} className="rest-choice">
+        <p>{choice.title}</p>
+        <div className="turn-buttons" lang="en">
+          {choice.options.map((option) => {
+            const current = member.progress?.build[field] === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                className={`ghost small${current ? ' armed' : ''}`}
+                aria-pressed={current}
+                disabled={current}
+                onClick={() => onChoose({ [field]: option })}
+              >
+                {optionName(field, option)}
+              </button>
+            );
+          })}
+        </div>
       </div>
+    );
+  });
+}
+
+/** One weapon of Weapon Mastery can change after a Long Rest; keeping them all closes the choice too. */
+function Masteries({ member, serverUrl, onChoose }: { member: PartyMember; serverUrl: string; onChoose: (choices: Choices) => void }) {
+  const [open, setOpen] = useState(false);
+  const choose = (weaponMasteries: string[]) => onChoose({ weaponMasteries });
+  return (
+    <div className="rest-choice">
+      {open ? (
+        <Suspense fallback={<p role="status">{t('Seçenekler yükleniyor…')}</p>}>
+          <SwapMastery serverUrl={serverUrl} member={member} onChoose={choose} onClose={() => setOpen(false)} />
+        </Suspense>
+      ) : (
+        <>
+          <p>{t('Weapon Mastery: bir silahını değiştirebilirsin.')}</p>
+          <div className="turn-buttons">
+            <button type="button" className="ghost small" onClick={() => setOpen(true)}>
+              {t('Silah seç')}
+            </button>
+            <button type="button" className="ghost small" onClick={() => choose([...(member.progress?.build.weaponMasteries ?? [])])}>
+              {t('Aynı kalsın')}
+            </button>
+          </div>
+        </>
+      )}
     </div>
-  ));
+  );
 }
 
 /** Crafter: one item from the carried tools after a Long Rest. The server takes the offer away once it is made. */

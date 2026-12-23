@@ -7,7 +7,7 @@ import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { SKILL_ABILITY, abilityName, termName } from '../labels.ts';
-import type { CreationData, GeneralFeatOption, SpellOption } from './api.ts';
+import type { ClassOption, CreationData, GeneralFeatOption, SpellOption, WeaponOption } from './api.ts';
 import { describe, issueText } from './tr.ts';
 
 export type Skill = CharacterBuild['classSkills'][number];
@@ -135,6 +135,20 @@ export function skillOption(skill: string, disabled = false): Option {
     description: describe.skill(skill),
     disabled,
   };
+}
+
+/** Whether a weapon falls under a training such as "martial" or "martial-finesse-or-light", which names the properties it needs. */
+function trainedWith(training: string, weapon: WeaponOption): boolean {
+  if (training === weapon.category) return true;
+  const prefix = `${weapon.category}-`;
+  return training.startsWith(prefix) && training.slice(prefix.length).split('-or-').some((property) => weapon.properties.includes(property));
+}
+
+/** The weapons a class can learn the mastery of, each with what its mastery is called and does. */
+export function masteryOptions(data: CreationData, cls: ClassOption): Option[] {
+  return data.weapons
+    .filter((weapon) => weapon.mastery && cls.weaponTraining.some((training) => trainedWith(training, weapon)))
+    .map((weapon) => ({ id: weapon.index, name: weapon.name, note: termName(weapon.mastery ?? ''), description: describe.mastery(weapon.mastery) }));
 }
 
 export function toolOption(data: CreationData, tool: string, disabled = false): Option {
