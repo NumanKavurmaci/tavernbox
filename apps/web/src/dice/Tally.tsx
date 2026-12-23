@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { signed } from '../labels.ts';
-import { Dice3D, stillness, THROW_MS } from './Dice3D.tsx';
+import { stillness } from '../pace.ts';
+import { Dice3D, THROW_MS } from './Dice3D.tsx';
 import type { askedParts, Part } from './tally.ts';
 
 const BEFORE_MS = 260;

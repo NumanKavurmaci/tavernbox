@@ -27,8 +27,11 @@ export function useItemBook(wanted: boolean): ItemBook | null {
   return book;
 }
 
+/** What is needed of a thing to tell about it. */
+type Known = Pick<EquipmentItem, 'index' | 'note' | 'gp' | 'count'>;
+
 /** What one of them is worth: the story's own things say so themselves, the rest have a price in the rules. */
-export function worthOf({ index, gp, count }: EquipmentItem, book: ItemBook | null): string | null {
+export function worthOf({ index, gp, count }: Known, book: ItemBook | null): string | null {
   const known = book?.get(index);
   const worth = gp ?? known?.costGp;
   if (worth === undefined) return null;
@@ -47,7 +50,7 @@ const weaponText = ({ damageDice, damageType, versatileDice, range, properties }
     .join(' · ');
 
 /** What an item is good for, with its numbers. `worth`: say here what it costs, where the row does not. */
-export function ItemInfo({ item, book, worth = false }: { item: EquipmentItem; book: ItemBook | null; worth?: boolean }) {
+export function ItemInfo({ item, book, worth = false }: { item: Known; book: ItemBook | null; worth?: boolean }) {
   const text = useMoveText({ table: 'item', key: item.index });
   const known = book?.get(item.index);
   const price = worth ? worthOf(item, book) : null;

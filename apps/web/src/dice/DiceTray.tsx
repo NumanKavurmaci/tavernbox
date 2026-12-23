@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GameEvent } from '@dnd/shared';
 import { t } from '../i18n.ts';
-import { Dice3D, THROW_MS, stillness, type Die } from './Dice3D.tsx';
+import { stillness } from '../pace.ts';
+import { Dice3D, THROW_MS, type Die } from './Dice3D.tsx';
 import { schedule, Tally, useCounted } from './Tally.tsx';
 import { playSound } from '../sound.ts';
 import type { Part } from './tally.ts';

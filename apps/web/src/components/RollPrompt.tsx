@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { spellIcon } from '../battle/actionIcons.ts';
 import { castPrice } from '../casting.ts';
-import { Dice3D, stillness, THROW_MS } from '../dice/Dice3D.tsx';
+import { Dice3D, THROW_MS } from '../dice/Dice3D.tsx';
+import { stillness } from '../pace.ts';
 import { askedParts, rememberBonuses } from '../dice/tally.ts';
 import { AskedParts } from '../dice/Tally.tsx';
 import { featureIcon } from '../featureIcons.ts';

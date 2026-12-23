@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 import type { GameView } from './model.ts';
+import { isFast } from './pace.ts';
 import { ownRoll } from './useHeldResult.ts';
 
 /** How long the word that a fight begins stays. */
@@ -33,7 +34,7 @@ export function useFightOpening(game: GameView): GameView {
   now.begun = begun;
   // Initiative is asked for before there is a fight.
   const fighting = begun || game.rollRequest?.roll === 'initiative';
-  if ((!open || !now.joined || document.visibilityState === 'hidden') && fighting) now.told = true;
+  if ((!open || !now.joined || document.visibilityState === 'hidden' || isFast()) && fighting) now.told = true;
   now.joined = open;
 
   const opening = fighting && !now.told;

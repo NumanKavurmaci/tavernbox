@@ -1,10 +1,15 @@
+import { stillness } from '../pace.ts';
 import { useLayoutEffect, type RefObject } from 'react';
 import type { Square } from './contract.ts';
-import { walked, type Beat } from './replay.ts';
+import { ARRIVES_MS, LANDS_MS, walked, type Beat } from './replay.ts';
 import { farBetween, neighbours } from './way.ts';
 
 /** A creature that strikes leans this far towards whom it strikes, in squares. */
 const LUNGE = 0.45;
+/** One who is missed steps this far aside. */
+const DODGE = 0.42;
+/** These cannot get out of the way: the blow just goes past them. */
+const HELD: ReadonlySet<string> = new Set(['grappled', 'incapacitated', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious']);
 
 /**
  * Moves the tokens as the beat tells: along the squares the engine names, through the air, or in a
@@ -13,7 +18,7 @@ const LUNGE = 0.45;
  */
 export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | undefined, cell: number): void {
   useLayoutEffect(() => {
-    if (!beat || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!beat || stillness()) return;
     const place = ({ x, y }: Square, offset: number, more: Keyframe = {}): Keyframe => ({ transform: `translate(${x * cell}px, ${y * cell}px)`, offset, ...more });
     const move = (id: string, frames: Keyframe[], duration: number, delay = 0) => {
       // The disc and the name under it go together.
@@ -55,6 +60,14 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
       const far = Math.hypot(to.x - from.x, to.y - from.y) || 1;
       const lean = strike.kind === 'melee' ? LUNGE : -LUNGE / 3;
       move(strike.from, [place(from, 0), place({ x: from.x + ((to.x - from.x) / far) * lean, y: from.y + ((to.y - from.y) / far) * lean }, 0.4, { easing: 'ease-out' }), place(from, 1)], 620);
+      const target = beat.combat.combatants.find(({ id }) => id === strike.to);
+      const free = target && target.health !== 'down' && target.health !== 'dead' && !target.conditions.some((one) => HELD.has(one));
+      if (!strike.hit && free && strike.to !== strike.from && !beat.marks.some(({ id, kind }) => id === strike.to && kind === 'damage')) {
+        // Away from the side on which what missed flies past.
+        const aside = { x: to.x + ((to.y - from.y) / far) * DODGE, y: to.y - ((to.x - from.x) / far) * DODGE };
+        const comes = strike.kind === 'melee' ? LANDS_MS : ARRIVES_MS;
+        move(strike.to, [place(to, 0, { easing: 'ease-out' }), place(aside, 0.28), place(aside, 0.55, { easing: 'ease-in-out' }), place(to, 1)], 700, Math.max(0, comes - 170));
+      }
     }
     for (const { id, kind } of beat.marks) {
       const at = placeOf(id);

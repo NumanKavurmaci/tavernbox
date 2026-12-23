@@ -7,12 +7,14 @@ import { TableGate } from './account/TableGate.tsx';
 import { Play } from './components/Play.tsx';
 import { RollPrompt } from './components/RollPrompt.tsx';
 import { t } from './i18n.ts';
+import type { GameView } from './model.ts';
 import { useMockGame } from './mock/useMockGame.ts';
 import { useRoute, type Route } from './route.ts';
 import { findServer, isMockMode, isServerFromAddress, type GameServer } from './serverUrl.ts';
 import { useGame, type SeatLoss } from './useGame.ts';
 import { useFightOpening } from './useFightOpening.ts';
 import { useHeldResult } from './useHeldResult.ts';
+import { setPace } from './pace.ts';
 import { usePacedFight } from './usePacedFight.ts';
 
 export function App() {
@@ -126,9 +128,16 @@ function OnServer(props: { server: GameServer; route: Route; goTo: (slug: string
   );
 }
 
+/** Has the hooks after it play as fast as the table wants. */
+function useAtPace(game: GameView): GameView {
+  setPace(game.settings);
+  useEffect(() => () => setPace(undefined), []);
+  return game;
+}
+
 function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void }) {
   const { serverUrl, session, partyId, onSeatLost, onLeave } = props;
-  const game = usePacedFight(useFightOpening(useHeldResult(useGame(serverUrl, session, partyId, onSeatLost))));
+  const game = usePacedFight(useFightOpening(useHeldResult(useAtPace(useGame(serverUrl, session, partyId, onSeatLost)))));
   return (
     <>
       <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} />

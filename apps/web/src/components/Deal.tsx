@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { t } from '../i18n.ts';
+
+/** Buying or selling at the seller the party stands before; the server knows every price. */
+export interface Trade {
+  /** What the seller pays for one piece, by the key of the thing; what is missing is not bought. */
+  offers: Readonly<Record<string, number>>;
+  onSell: (item: string, count: number) => void;
+}
+
+/** A button with a price; pressed, it asks how many and for how much in all before anything changes hands. Stands in a row that wraps. */
+export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number; most: number; /** Why it cannot be done now. */ trouble?: string | null; onDeal: (count: number) => void }) {
+  const { kind, name, price, most, trouble = null, onDeal } = props;
+  const [asking, setAsking] = useState(false);
+  const [wanted, setWanted] = useState(1);
+  const count = Math.max(1, Math.min(wanted, most));
+  const verb = kind === 'buy' ? t('Satın al') : t('Sat');
+  const open = asking && trouble === null;
+  return (
+    <>
+      <button
+        type="button"
+        className="ghost small deal-button"
+        aria-expanded={open}
+        aria-label={`${verb}: ${name}, ${price} GP${trouble ? `, ${trouble}` : ''}`}
+        title={trouble ?? undefined}
+        disabled={trouble !== null}
+        onClick={() => {
+          setWanted(1);
+          setAsking(!asking);
+        }}
+      >
+        {verb} <span className="deal-price">{price} GP</span>
+      </button>
+      {open && (
+        <div className="deal" role="group" aria-label={`${verb}: ${name}`}>
+          {most > 1 && (
+            <span className="deal-count">
+              <button type="button" className="ghost small" aria-label={t('Azalt')} disabled={count <= 1} onClick={() => setWanted(count - 1)}>
+                −
+              </button>
+              <strong aria-live="polite">{count}</strong>
+              <button type="button" className="ghost small" aria-label={t('Artır')} disabled={count >= most} onClick={() => setWanted(count + 1)}>
+                +
+              </button>
+              {kind === 'sell' && count < most && (
+                <button type="button" className="link" onClick={() => setWanted(most)}>
+                  {t('Hepsi')}
+                </button>
+              )}
+            </span>
+          )}
+          <button
+            type="button"
+            className="small"
+            onClick={() => {
+              setAsking(false);
+              onDeal(count);
+            }}
+          >
+            {kind === 'buy' ? t('{gp} GP öde', { gp: price * count }) : t('{gp} GP’ye sat', { gp: price * count })}
+          </button>
+          <button type="button" className="ghost small" onClick={() => setAsking(false)}>
+            {t('Vazgeç')}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

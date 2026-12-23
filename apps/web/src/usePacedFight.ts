@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import type { CombatView, GameEvent } from '@dnd/shared';
 import { beatsOf, before, type Beat } from './battle/replay.ts';
 import type { FightOver, GameView } from './model.ts';
+import { isFast } from './pace.ts';
 import { ownRoll } from './useHeldResult.ts';
 
 const lastOf = (events: readonly GameEvent[]): number => events.at(-1)?.seq ?? -1;
@@ -42,9 +43,10 @@ export function usePacedFight(game: GameView): GameView {
   const now = state.current;
 
   const newest = lastOf(game.events);
-  // Whoever arrives, comes back or looks away finds the table as it is.
-  if (game.status !== 'open' || !now.joined || document.visibilityState === 'hidden') {
-    if (now.joined) {
+  // Whoever arrives, comes back, looks away or plays at a fast table finds the table as it is.
+  if (game.status !== 'open' || !now.joined || document.visibilityState === 'hidden' || isFast()) {
+    if (isFast()) now.over = null;
+    else if (now.joined) {
       const field = now.beats.at(-1)?.combat ?? now.shown.combat;
       const fresh = game.events.filter(({ seq }) => seq > now.seen);
       const over = endOf(fresh, field && (beatsOf(fresh, field).at(-1)?.combat ?? field));

@@ -8,6 +8,7 @@ import {
   type GameEvent,
   type ScenarioView,
   type SeenCharacter,
+  type ShopView,
   type TableSettings,
   type TableSettingsView,
   type TableView,
@@ -89,6 +90,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [settings, setSettings] = useState<TableSettingsView | null>(null);
   const [combat, setCombat] = useState<CombatView | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [shop, setShop] = useState<ShopView | null>(null);
   const [scenario, setScenario] = useState<ScenarioView | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
 
@@ -141,6 +143,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             if (message.characterId) storeCharacterId(partyId, message.characterId);
             setCombat(message.combat);
             setSuggestions(message.suggestions);
+            setShop(message.shop ?? null);
             setScenario(message.scenario);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
             setNotice(
@@ -182,6 +185,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'settings':
             setSettings({ current: message.current, pending: message.pending });
+            return;
+          case 'shop':
+            setShop(message.shop);
             return;
           case 'scenario':
             setScenario(message.scenario);
@@ -355,6 +361,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const trade = useCallback(
+    (kind: 'buy' | 'sell', characterId: string, item: string, count: number) => {
+      send({ type: kind, characterId, item, count });
+    },
+    [send],
+  );
   const attune = useCallback(
     (characterId: string, change: ItemChange) => {
       send({ type: 'attune', characterId, ...change });
@@ -432,6 +444,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     prepareSpells,
     chooseAfterRest,
     craft,
+    shop,
+    trade,
     equip,
     attune,
     setAutomatic,

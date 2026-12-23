@@ -1,16 +1,10 @@
-import { useId, type CSSProperties } from 'react';
-import { toneOf } from './AreaShape.tsx';
-import type { Square } from './contract.ts';
+import type { CSSProperties } from 'react';
 import type { Beat } from './replay.ts';
+import { isMagic, SpellFx, type Spot } from './spells/SpellFx.tsx';
 import './strikes.css';
-import { CELL, outline } from './Terrain.tsx';
+import { CELL } from './Terrain.tsx';
 
-/** Where a creature stands on the drawing, and how big it is. */
-export interface Spot {
-  x: number;
-  y: number;
-  radius: number;
-}
+export type { Spot };
 
 const DEGREES = 180 / Math.PI;
 const STEEL = '#fff3d6';
@@ -23,31 +17,14 @@ function between(from: Spot, to: Spot, aside = 0): { transform: string; far: num
 
 const paint = (tone: string, more: Record<string, string> = {}): CSSProperties => ({ '--tone': tone, ...more }) as CSSProperties;
 
-/** A bolt from sky to ground: always the same, so that it does not jump when the map is drawn again. */
-const JAGS = [0, 9, -11, 7, -8, 12, -6, 0];
-const boltPath = (far: number): string => JAGS.map((off, index) => `${index ? 'L' : 'M'}${(far * index) / (JAGS.length - 1)} ${off}`).join('');
-
-/** What flies from one to the other: an arrow, or magic in the colour of what it does. One that misses goes past. */
-function Flight({ from, to, tone, hit, bolt }: { from: Spot; to: Spot; tone: string | null; hit: boolean; bolt: boolean }) {
+/** An arrow, or whatever else is shot or thrown. One that misses goes past. */
+function Arrow({ from, to, hit }: { from: Spot; to: Spot; hit: boolean }) {
   const { transform, far } = between(from, to, hit ? 0 : 7);
-  const end = hit ? far : far + CELL * 1.2;
   return (
-    <g transform={transform} style={paint(tone ?? STEEL, { '--far': `${end}px` })}>
-      {bolt ? (
-        <path d={boltPath(end)} className="fx-bolt" pathLength={1} />
-      ) : (
-        <g className={`fx-flight${hit ? '' : ' fx-past'}`}>
-          {tone === null ? (
-            <path d="M-26 0H4M-26 0l-7 -5M-26 0l-7 5M-20 0l-7 -5M-20 0l-7 5M14 0L2 -6V6Z" className="fx-arrow" />
-          ) : (
-            <>
-              <path d="M0 -8L-46 0L0 8Z" className="fx-tail" />
-              <circle r="9" className="fx-orb" />
-              <circle r="4" className="fx-core" />
-            </>
-          )}
-        </g>
-      )}
+    <g transform={transform} style={paint(STEEL, { '--far': `${hit ? far : far + CELL * 1.2}px` })}>
+      <g className={`fx-flight${hit ? '' : ' fx-past'}`}>
+        <path d="M-26 0H4M-26 0l-7 -5M-26 0l-7 5M-20 0l-7 -5M-20 0l-7 5M14 0L2 -6V6Z" className="fx-arrow" />
+      </g>
     </g>
   );
 }
@@ -55,10 +32,10 @@ function Flight({ from, to, tone, hit, bolt }: { from: Spot; to: Spot; tone: str
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** Where something lands: a ring that opens and sparks around it. */
-function Impact({ at, tone, late, big = false }: { at: Spot; tone: string; late: boolean; big?: boolean }) {
+function Impact({ at, big }: { at: Spot; big: boolean }) {
   const size = at.radius * (big ? 1.7 : 1.2);
   return (
-    <g transform={`translate(${at.x} ${at.y})`} className={late ? 'fx-late' : undefined} style={paint(tone)}>
+    <g transform={`translate(${at.x} ${at.y})`} className="fx-late" style={paint(STEEL)}>
       <circle r={size} className="fx-ring" />
       <g className="fx-sparks">
         {RAYS.map((turn) => (
@@ -109,63 +86,28 @@ function Blessing({ at, tone, crosses }: { at: Spot; tone: string; crosses: bool
   );
 }
 
-/** An area that goes off opens from its middle, inside the squares it fills. */
-function Blast({ cells, damage }: { cells: readonly Square[]; damage: string | undefined }) {
-  const clip = useId();
-  if (cells.length === 0) return null;
-  const middle = (of: (cell: Square) => number) => (cells.reduce((sum, cell) => sum + of(cell), 0) / cells.length + 0.5) * CELL;
-  const [x, y] = [middle((cell) => cell.x), middle((cell) => cell.y)];
-  const far = Math.max(...cells.map((cell) => Math.hypot((cell.x + 0.5) * CELL - x, (cell.y + 0.5) * CELL - y))) + CELL;
-  return (
-    <g clipPath={`url(#${clip})`} style={paint(toneOf(damage))}>
-      <clipPath id={clip}>
-        <path d={outline(cells, 0.18)} />
-      </clipPath>
-      <g transform={`translate(${x} ${y})`}>
-        <circle r={far} className="fx-blast" />
-        <circle r={far} className="fx-blast fx-blast-second" />
-      </g>
-    </g>
-  );
-}
-
 /** How a beat looks between and on the creatures it is about. The numbers over them are drawn apart. */
-export function Strikes({ beat: { strike, cast, burst, marks }, spotOf }: { beat: Beat; spotOf: (id: string) => Spot | undefined }) {
-  const harmed = marks.filter(({ kind }) => kind === 'damage');
-  const helped = marks.filter(({ kind }) => kind === 'heal' || kind === 'temp');
+export function Strikes({ beat, spotOf }: { beat: Beat; spotOf: (id: string) => Spot | undefined }) {
+  const { strike, marks } = beat;
+  const magic = isMagic(beat);
+  const critical = marks.some((mark) => mark.critical);
   const [from, to] = [strike && spotOf(strike.from), strike && spotOf(strike.to)];
-  const caster = cast && spotOf(cast.from);
-  const quiet = cast && marks.length === 0 ? cast.to : [];
+  // What a spell heals has its own look.
+  const helped = magic ? [] : marks.filter(({ kind }) => kind === 'heal' || kind === 'temp');
   return (
     <g className="map-fx" aria-hidden="true">
-      {burst && <Blast cells={burst.cells} damage={burst.damage} />}
-      {strike && from && to && (
+      {strike && from && to && <Thread from={from} to={to} />}
+      {magic && <SpellFx beat={beat} spotOf={spotOf} />}
+      {strike && !magic && from && to && (
         <>
-          <Thread from={from} to={to} />
-          {strike.kind === 'ranged' && <Flight from={from} to={to} tone={strike.magic ? toneOf(strike.damage) : null} hit={strike.hit} bolt={strike.magic && strike.damage === 'lightning'} />}
-          {strike.kind === 'melee' && !strike.magic && <Blow from={from} to={to} damage={strike.damage} hit={strike.hit} critical={harmed.some(({ critical }) => critical)} />}
-          {strike.hit && (strike.magic || strike.kind === 'ranged') && <Impact at={to} tone={strike.magic ? toneOf(strike.damage) : STEEL} late={strike.kind === 'ranged'} big={harmed.some(({ critical }) => critical)} />}
+          {strike.kind === 'ranged' && <Arrow from={from} to={to} hit={strike.hit} />}
+          {strike.kind === 'melee' && <Blow from={from} to={to} damage={strike.damage} hit={strike.hit} critical={critical} />}
+          {strike.hit && strike.kind === 'ranged' && <Impact at={to} big={critical} />}
         </>
       )}
-      {caster &&
-        harmed.map(({ id }) => {
-          const at = spotOf(id);
-          return (
-            at && (
-              <g key={id}>
-                {id !== cast.from && <Flight from={caster} to={at} tone={toneOf(cast.damage)} hit bolt={cast.damage === 'lightning'} />}
-                <Impact at={at} tone={toneOf(cast.damage)} late={id !== cast.from} />
-              </g>
-            )
-          );
-        })}
       {helped.map(({ id, kind }) => {
         const at = spotOf(id);
         return at && <Blessing key={kind + id} at={at} tone={kind === 'heal' ? HEAL : '#8cc8ff'} crosses={kind === 'heal'} />;
-      })}
-      {quiet.map((id) => {
-        const at = spotOf(id);
-        return at && <Blessing key={id} at={at} tone={toneOf(cast?.damage)} crosses={false} />;
       })}
     </g>
   );

@@ -12,6 +12,7 @@ import type {
   RollPreview,
   RollRequestView,
   ServerMessage,
+  ShopView,
   TableSettings,
   TableSettingsView,
   TurnOptions,
@@ -44,6 +45,8 @@ export interface SkillStat {
 }
 
 export interface AttackStat {
+  /** The key of the weapon in the bag; the demo has none. */
+  weapon?: string;
   name: string;
   attackBonus: number;
   /** Damage as text, such as "1d8+3". */
@@ -381,6 +384,10 @@ export interface GameView {
   levelUp?: (characterId: string, choices: LevelUpChoices) => boolean;
   /** Replace a character's prepared spells. */
   prepareSpells?: (characterId: string, spells: string[]) => boolean;
+  /** The seller the party stands before, with the wares and what is paid for what the characters carry. */
+  shop?: ShopView | null;
+  /** Buy or sell there: `item` is the key of the ware or of the thing in the bag. */
+  trade?: (kind: 'buy' | 'sell', characterId: string, item: string, count: number) => void;
   /** Put something on or take it off, outside a fight. */
   equip?: (characterId: string, change: ItemChange) => void;
   /** Attune to a magic item or end the bond, outside a fight. */

@@ -29,6 +29,10 @@ const MAIN: readonly Choice[] = [
     { value: 'family', name: t('Aileye uygun'), text: t('Kan ve ağır dehşet yok, ölüm yumuşak anlatılır.') },
     { value: 'dark', name: t('Karanlık'), text: t('Kasvetli ve ürkütücü. Cinsellik ve ayrıntılı işkence yine yok.') },
   ]),
+  choice('gameSpeed', t('Oyun hızı'), [
+    { value: 'standard', name: t('Standart'), text: t('Zarlar, vuruşlar ve sesler sırayla oynar, herkes olanı biteni izler.') },
+    { value: 'fast', name: t('Süper hız'), text: t('Animasyon ve bekleme yok, sonuç hemen görünür.') },
+  ]),
 ];
 
 const WAITS = t('Bu sürede atılmayan zarı sunucu atar.');

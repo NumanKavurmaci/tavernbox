@@ -4185,3 +4185,147 @@ button.scene-button {
     background: var(--panel);
   }
 }
+
+/* A table that plays fast: nothing moves on its own. */
+[data-fast] *,
+[data-fast] *::before,
+[data-fast] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+}
+
+/* All of a character's things: what is worn and at hand first, then the bag. */
+.gear + .gear {
+  margin-top: 1.4rem;
+  border-top: 2px solid var(--border);
+  padding-top: 1rem;
+}
+
+.gear > h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 1rem;
+}
+
+.gear-empty {
+  color: var(--muted);
+}
+
+.skills .gear-empty .icon {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.gear-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.gear-who button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gear-who [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.skills .item-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.deal-button {
+  white-space: nowrap;
+}
+
+.deal-price {
+  color: var(--accent);
+}
+
+.deal {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: 0.2rem 0 0.4rem;
+}
+
+.deal-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+}
+
+.deal-count strong {
+  min-width: 1.6rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The seller: a way in above the player's own words, and the shelves. */
+.shop-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--text);
+  text-align: left;
+}
+
+.shop-button .icon,
+.shop-purse {
+  color: var(--accent);
+}
+
+.shop-button small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.shop-look {
+  margin-left: auto;
+  color: var(--accent-strong);
+}
+
+.shop-head,
+.shop-purse {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shop-head {
+  justify-content: space-between;
+}
+
+.shop-head small,
+.shop-shelf small {
+  color: var(--muted);
+}
+
+.shop-shelves {
+  gap: 0.6rem;
+}
+
+.shop-shelf > summary {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  cursor: pointer;
+}

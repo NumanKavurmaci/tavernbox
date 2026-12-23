@@ -115,6 +115,7 @@ export function toPartyMembers(
       abilities: ABILITY_ORDER.map((key) => ({ key, score: sheet.abilities[key], modifier: sheet.abilityModifiers[key] })),
       skills,
       attacks: view.attacks.map((attack) => ({
+        weapon: attack.weapon,
         name: attack.name,
         attackBonus: attack.attackBonus,
         damage: damageText(attack.damageDice, attack.damageModifier),

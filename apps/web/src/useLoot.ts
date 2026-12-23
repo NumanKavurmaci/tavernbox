@@ -28,6 +28,12 @@ export function gained(before: Bag, now: Bag): Pick<Loot, 'gp' | 'items'> {
   };
 }
 
+/** Something paid for something: the player did that at the counter just now, so it is no news. */
+export function traded(before: Bag, now: Bag): boolean {
+  const [got, given] = [gained(before, now), gained(now, before)];
+  return (got.items.length > 0 && given.gp > 0) || (got.gp > 0 && given.items.length > 0);
+}
+
 /**
  * Tells of things and coins that come to someone. The log says that a bag changed hands with the
  * story, the bags themselves say how. What was there when the player arrived is not news.
@@ -54,7 +60,7 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
           if (same(before, equipment)) continue;
           now.waiting.delete(id);
           const more = gained(before, equipment);
-          if (more.gp > 0 || more.items.length > 0) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, ...more });
+          if (!traded(before, equipment) && (more.gp > 0 || more.items.length > 0)) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, ...more });
         }
         now.bags.set(id, equipment);
       }

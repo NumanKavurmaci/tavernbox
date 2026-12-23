@@ -1,3 +1,4 @@
+import { stillness } from '../pace.ts';
 import { useEffect, useRef } from 'react';
 import { FINISHES, landingOn, paintDie, paintShadow, resting } from './paint.ts';
 import { blessing, clash, cracks, curse, shards } from './contest.ts';
@@ -32,7 +33,6 @@ export type Contest = 'advantage' | 'disadvantage';
 export const settledAfter = (count: number, contest: Contest | null): number =>
   contest && count > 1 ? THROW_MS + COMPARE_MS + CHOICE_MS * 0.6 : THROW_MS + (count - 1) * LATER_MS;
 
-export const stillness = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const smooth = (part: number): number => {
   const x = Math.min(1, Math.max(0, part));

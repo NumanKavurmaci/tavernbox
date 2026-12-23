@@ -1,6 +1,8 @@
 import { aim } from '@dnd/shared';
 import { useId, type CSSProperties } from 'react';
 import type { Square } from './contract.ts';
+import { lookOf } from './spells/looks.ts';
+import { Ground } from './spells/SpellFx.tsx';
 import { CELL, outline } from './Terrain.tsx';
 
 /** An area on the map: its shape as the spell describes it, and the squares it really fills. */
@@ -21,6 +23,8 @@ export interface AreaDrawing {
   squares: readonly Square[];
   /** What it deals, for its colour. */
   damage?: string | undefined;
+  /** The spell or the breath it comes from, by its index or name. */
+  source?: string | undefined;
 }
 
 /** Being aimed, chosen, lying there, going off, or out of range. */
@@ -75,7 +79,7 @@ export function AreaShape({ area, mood }: { area: AreaDrawing; mood: AreaMood })
   const line = contour(area);
   const filled = outline(area.squares, 0.18);
   return (
-    <g className={`map-area map-area-${mood}`} style={{ '--tone': toneOf(area.damage) } as CSSProperties} aria-hidden="true">
+    <g className={`map-area map-area-${mood}`} style={{ '--tone': area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
       {mood === 'lasting' && (
         <pattern id={hatch} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V14" className="map-area-hatch" />
@@ -83,6 +87,7 @@ export function AreaShape({ area, mood }: { area: AreaDrawing; mood: AreaMood })
       )}
       <path d={filled} className="map-area-squares" />
       {mood === 'lasting' && <path d={filled} fill={`url(#${hatch})`} />}
+      {mood === 'lasting' && area.source && <Ground source={area.source} cells={area.squares} damage={area.damage} />}
       {line && <path d={line} className="map-area-line" />}
     </g>
   );

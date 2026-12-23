@@ -19,11 +19,11 @@ import { Spells } from './Spells.tsx';
 
 const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
-type TabId = 'character' | 'inventory' | 'spells' | 'log' | 'dice';
+export type TabId = 'character' | 'inventory' | 'spells' | 'log' | 'dice';
 
 const TAB_LABELS: Record<TabId, string> = {
   character: t('Karakter'),
-  inventory: t('Envanter'),
+  inventory: t('Eşyalar'),
   spells: t('Büyüler'),
   log: t('Günlük'),
   dice: t('Zarlar'),
@@ -41,6 +41,8 @@ export function SidePanel(props: {
   game: GameView;
   me: PartyMember | null;
   open: boolean;
+  selected: TabId;
+  onSelect: (tab: TabId) => void;
   onClose: () => void;
   serverUrl?: string | undefined;
   onLevelUp?: (characterId: string) => void;
@@ -48,10 +50,9 @@ export function SidePanel(props: {
   /** Puts a spell into the message being written. */
   onAddCast?: (cast: CastDraft) => void;
 }) {
-  const { game, me, open, onClose, serverUrl, onLevelUp, onPrepare, onAddCast } = props;
+  const { game, me, open, selected, onSelect, onClose, serverUrl, onLevelUp, onPrepare, onAddCast } = props;
   const casts = me !== null && (me.spells.length > 0 || me.spellSlots.length > 0 || me.spellItems.length > 0);
   const tabs: TabId[] = [...(me ? (['character'] as const) : []), ...(me?.equipment ? (['inventory'] as const) : []), ...(casts ? (['spells'] as const) : []), 'log', 'dice'];
-  const [selected, setSelected] = useState<TabId>('character');
   const active: TabId = tabs.includes(selected) ? selected : 'log';
   const { command } = game;
   useBack(open, onClose);
@@ -80,7 +81,7 @@ export function SidePanel(props: {
               aria-selected={active === tab}
               aria-controls={`tabpanel-${tab}`}
               className="tab"
-              onClick={() => setSelected(tab)}
+              onClick={() => onSelect(tab)}
             >
               <Icon name={TAB_ICONS[tab]} />
               {TAB_LABELS[tab]}
@@ -103,32 +104,7 @@ export function SidePanel(props: {
               {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
             />
           )}
-          {active === 'inventory' && me && (
-            <Equipment
-              key={me.id}
-              member={me}
-              inCombat={game.combat !== null}
-              {...(game.equip && me.mine
-                ? {
-                    itemCare: {
-                      onEquip: (change: ItemChange) => game.equip?.(me.id, change),
-                      onAttune: (change: ItemChange) => game.attune?.(me.id, change),
-                      bondWaits: game.settings?.current.attunement !== 'anytime',
-                    },
-                  }
-                : {})}
-              // In a fight the turn's own buttons use items.
-              {...(command && me.mine && game.combat === null && me.hp.current > 0
-                ? {
-                    itemUse: {
-                      drinkers: game.party.filter((member) => !member.dead),
-                      onUse: (use) => command({ type: 'item', actorId: me.id, ...use }),
-                      busy: game.gmBusy || Boolean(game.rollRequest),
-                    },
-                  }
-                : {})}
-            />
-          )}
+          {active === 'inventory' && me && <Belongings game={game} me={me} />}
           {active === 'spells' && me && (
             <Spells
               key={me.id}
@@ -143,6 +119,55 @@ export function SidePanel(props: {
           {active === 'dice' && <DicePanel game={game} />}
         </div>
       </aside>
+    </>
+  );
+}
+
+/** The things of this player's character, and at a press those of the others: at the table everyone sees who wears what. */
+function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
+  const { command, shop, trade } = game;
+  const [seen, setSeen] = useState(me.id);
+  const others = game.party.filter((member) => member.equipment);
+  const member = others.find(({ id }) => id === seen) ?? me;
+  const own = member.id === me.id && me.mine;
+  const active = me.hp.current > 0 && game.combat === null;
+  return (
+    <>
+      {others.length > 1 && (
+        <div className="gear-who" role="group" aria-label={t('Kimin eşyaları?')}>
+          {others.map(({ id, name, className }) => (
+            <button key={id} type="button" className="ghost small" aria-pressed={id === member.id} onClick={() => setSeen(id)}>
+              <Icon name={classIcon(className)} />
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Equipment
+        key={member.id}
+        member={member}
+        inCombat={game.combat !== null}
+        {...(own && game.equip
+          ? {
+              itemCare: {
+                onEquip: (change: ItemChange) => game.equip?.(me.id, change),
+                onAttune: (change: ItemChange) => game.attune?.(me.id, change),
+                bondWaits: game.settings?.current.attunement !== 'anytime',
+              },
+            }
+          : {})}
+        // In a fight the turn's own buttons use items.
+        {...(own && command && active
+          ? {
+              itemUse: {
+                drinkers: game.party.filter((one) => !one.dead),
+                onUse: (use) => command({ type: 'item', actorId: me.id, ...use }),
+                busy: game.gmBusy || Boolean(game.rollRequest),
+              },
+            }
+          : {})}
+        {...(own && shop && trade && active ? { trade: { offers: shop.offers[me.id] ?? {}, onSell: (item: string, count: number) => trade('sell', me.id, item, count) } } : {})}
+      />
     </>
   );
 }

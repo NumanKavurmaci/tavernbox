@@ -13,13 +13,13 @@ interface Shown {
 export const lastingAreas = (areas: CombatView['areas'] = []): Shown[] =>
   areas.map(({ source, casterId, cells, damageType }) => ({
     key: `lasting:${source}:${casterId}`,
-    area: { shape: 'squares', feet: 0, squares: cells, damage: damageType },
+    area: { shape: 'squares', feet: 0, squares: cells, damage: damageType, source },
     mood: 'lasting',
   }));
 
 /** The area of a beat in which one went off. */
-export const burstOf = ({ key, burst }: Beat): Shown[] =>
-  burst ? [{ key: `burst:${key}`, area: { shape: 'squares', feet: 0, squares: [...burst.cells], damage: burst.damage }, mood: 'burst' }] : [];
+export const burstOf = ({ key, burst, act }: Beat): Shown[] =>
+  burst ? [{ key: `burst:${key}`, area: { shape: 'squares', feet: 0, squares: [...burst.cells], damage: burst.damage, source: act?.what }, mood: 'burst' }] : [];
 
 /** How long what a beat shows stays in sight, also while the next one goes on; as long as `map-burst` and `map-mark` in battle.css. */
 const LINGER_MS = 2200;

@@ -75,7 +75,7 @@ export function HowToPlay() {
             [t('Hikâye'), t('GM’in anlattıkları ve herkesin yaptıkları burada akar.')],
             [t('Öneriler'), t('Ne yapacağını bilemezsen birine tıkla.')],
             [t('Yazı kutusu'), t('Aklına başka bir şey geldiyse buraya yaz. Önerilere bağlı değilsin.')],
-            [t('Karakterin'), tx('Canın ve yeteneklerin. Eşyaların {inventory} sekmesinde durur. Telefonda {button} düğmesiyle açılır.', { inventory: <b>{t('Envanter')}</b>, button: <b>{t('Karakter')}</b> })],
+            [t('Karakterin'), tx('Canın ve yeteneklerin. Eşyaların {inventory} sekmesinde durur. Telefonda {button} düğmesiyle açılır.', { inventory: <b>{t('Eşyalar')}</b>, button: <b>{t('Karakter')}</b> })],
           ]}
         />
       </Step>

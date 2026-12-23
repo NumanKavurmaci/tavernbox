@@ -1,0 +1,470 @@
+/*
+ * Spells on the battle map: flat pieces with a dark edge, like the discs and the numbers. Only
+ * transform and opacity move, so that a phone keeps up. What flies takes as long as an arrow (.fx-flight).
+ */
+.map-fx .sp-mote,
+.map-fx .sp-piece,
+.map-fx .sp-body {
+  fill: var(--tone);
+  fill-rule: evenodd;
+  stroke: #14121a;
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+.map-fx .sp-mote {
+  animation: sp-mote 0.95s ease-out both;
+}
+
+.map-fx .sp-mote:nth-of-type(2n),
+.map-fx g:nth-of-type(3n) > .sp-mote,
+.map-fx .sp-piece:nth-of-type(2n),
+.map-fx .sp-core {
+  fill: var(--glow);
+}
+
+.map-fx .sp-core {
+  stroke: none;
+}
+
+@keyframes sp-mote {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x0), var(--y0)) rotate(var(--r0)) scale(0.3);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x1), var(--y1)) rotate(var(--r1)) scale(var(--s));
+  }
+}
+
+.map-fx .sp-swirl {
+  animation: sp-swirl 1.2s ease-out both;
+}
+
+@keyframes sp-swirl {
+  0% {
+    opacity: 0;
+    transform: rotate(0) scale(0.5);
+  }
+
+  20%,
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(230deg) scale(1.1);
+  }
+}
+
+/* ------------------------------------------------------------- what flies */
+
+.map-fx .sp-flight {
+  animation: fx-flight 0.42s cubic-bezier(0.5, 0.1, 0.8, 0.7) both;
+}
+
+.map-fx .sp-flight.sp-past {
+  animation-duration: 0.55s;
+}
+
+.map-fx .sp-tail {
+  fill: var(--tone);
+  stroke: none;
+  opacity: 0.45;
+}
+
+.map-fx .sp-turning {
+  animation: sp-turning 0.42s linear both;
+}
+
+@keyframes sp-turning {
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+/* A dart leaves the line and comes back to it. */
+.map-fx .sp-bow {
+  animation: sp-bow 0.42s ease-in-out both;
+}
+
+@keyframes sp-bow {
+  50% {
+    transform: translateY(var(--bow));
+  }
+}
+
+.map-fx .sp-line {
+  stroke-width: 9;
+  stroke-dasharray: 1;
+}
+
+.map-fx .sp-thin {
+  stroke-width: 4;
+}
+
+.map-fx .sp-wide {
+  stroke-width: 24;
+}
+
+.map-fx .sp-inner {
+  stroke: var(--glow);
+  stroke-width: 3.5;
+}
+
+.map-fx .sp-wide.sp-inner {
+  stroke-width: 9;
+}
+
+.map-fx .sp-glowing {
+  stroke: var(--glow);
+}
+
+.map-fx .sp-steady {
+  stroke-dasharray: none;
+  stroke-width: 5;
+}
+
+.map-fx .sp-ray {
+  animation: sp-ray 0.85s ease-out both;
+}
+
+@keyframes sp-ray {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  35%,
+  70% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+.map-fx .sp-jag {
+  animation: fx-bolt 0.7s linear both;
+}
+
+/* It reaches out, holds and pulls back. */
+.map-fx .sp-vine {
+  stroke-width: 7;
+  animation: sp-vine 1.1s ease-in-out both;
+}
+
+@keyframes sp-vine {
+  0%,
+  100% {
+    stroke-dashoffset: 1;
+  }
+
+  35%,
+  65% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------------------------------------------------- what opens around one */
+
+.map-fx .sp-ring {
+  stroke-width: 5;
+  animation: fx-ring 0.7s ease-out both;
+}
+
+.map-fx .sp-column {
+  fill: color-mix(in srgb, var(--glow) 60%, transparent);
+  stroke: var(--tone);
+  stroke-width: 3;
+  animation: sp-column 1.1s ease-out both;
+}
+
+@keyframes sp-column {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+
+  20%,
+  55% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+}
+
+.map-fx .sp-dome {
+  animation: sp-dome 1.2s ease-out both;
+}
+
+.map-fx .sp-dome circle {
+  fill: color-mix(in srgb, var(--tone) 28%, transparent);
+  stroke-width: 4;
+}
+
+.map-fx .sp-dome path {
+  stroke: var(--glow);
+  stroke-width: 2.5;
+}
+
+.map-fx .sp-reticle circle,
+.map-fx .sp-reticle path {
+  stroke-width: 4.5;
+}
+
+.map-fx .sp-reticle {
+  animation: sp-reticle 1.2s ease-out both;
+}
+
+.map-fx .sp-bars ellipse {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 5;
+}
+
+.map-fx .sp-bars {
+  animation: sp-reticle 1.3s ease-out both;
+}
+
+@keyframes sp-dome {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  25% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  40%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+
+/* It closes in on its mark. */
+@keyframes sp-reticle {
+  0% {
+    opacity: 0;
+    transform: scale(2) rotate(60deg);
+  }
+
+  35%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.map-fx .sp-ghost {
+  fill: color-mix(in srgb, var(--glow) 30%, transparent);
+  stroke-width: 3;
+  animation: sp-ghost 1.2s ease-out both;
+}
+
+@keyframes sp-ghost {
+  25% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(var(--x1));
+  }
+}
+
+/* ---------------------------------------------------------------- an area */
+
+.map-fx .sp-flash {
+  fill: var(--tone);
+  stroke: none;
+  animation: sp-flash 0.8s ease-out both;
+}
+
+.map-fx .sp-front {
+  stroke: var(--glow);
+  stroke-width: 12;
+  animation: fx-blast 0.8s ease-out both;
+}
+
+@keyframes sp-flash {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.05);
+  }
+
+  50% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* -------------------------------------------------- whoever casts the spell */
+
+.map-fx .sp-circle {
+  stroke-width: 3.5;
+  stroke-dasharray: 10 6;
+  animation: sp-circle 0.9s ease-out both;
+}
+
+@keyframes sp-circle {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  25%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.1) rotate(120deg);
+  }
+}
+
+.map-fx .sp-sigil {
+  animation: sp-sigil 1.5s ease-out both;
+}
+
+.map-fx .sp-sigil circle {
+  fill: #14121a;
+  stroke: var(--tone);
+  stroke-width: 3;
+}
+
+.map-fx .sp-sigil path {
+  fill: var(--glow);
+  stroke: none;
+}
+
+@keyframes sp-sigil {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  15% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  25%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* ----------------------------------------------------- what stays on the ground */
+
+.sp-ground {
+  pointer-events: none;
+}
+
+.sp-lying {
+  fill: var(--tone);
+  fill-rule: evenodd;
+  stroke: #14121a;
+  stroke-width: 2;
+  paint-order: stroke;
+  opacity: 0.75;
+}
+
+.sp-ground g:nth-of-type(3n) > .sp-lying {
+  fill: var(--glow);
+}
+
+.sp-flicker {
+  animation: sp-flicker 0.9s ease-in-out infinite alternate;
+}
+
+.sp-drift {
+  animation: sp-drift 3.4s ease-in-out infinite alternate;
+}
+
+.sp-spin {
+  animation: sp-spin 2.6s linear infinite;
+}
+
+.sp-bob {
+  animation: sp-bob 2s ease-in-out infinite alternate;
+}
+
+@keyframes sp-flicker {
+  from {
+    transform: scale(0.85, 0.8) skewX(-6deg);
+  }
+
+  to {
+    transform: scale(1.05, 1.2) skewX(6deg);
+  }
+}
+
+@keyframes sp-drift {
+  from {
+    transform: translateX(-9px);
+  }
+
+  to {
+    transform: translateX(9px) scale(1.15);
+  }
+}
+
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sp-bob {
+  from {
+    transform: translateY(3px);
+  }
+
+  to {
+    transform: translateY(-5px) scale(1.08);
+  }
+}

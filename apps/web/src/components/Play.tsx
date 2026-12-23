@@ -9,7 +9,8 @@ import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
 import { LootCards } from './LootCards.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
-import { SidePanel } from './SidePanel.tsx';
+import { Shop, ShopButton } from './Shop.tsx';
+import { SidePanel, type TabId } from './SidePanel.tsx';
 import { Story } from './Story.tsx';
 import { TableSettingsDialog } from './TableSettings.tsx';
 
@@ -64,6 +65,9 @@ export function Play(props: {
   const drafted = useMemo(() => ({ cast, setCast }), [cast]);
   const [settling, setSettling] = useState<SettingsTab | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
+  const [tab, setTab] = useState<TabId>('character');
+  const [shopping, setShopping] = useState(false);
+  const leaveShop = useCallback(() => setShopping(false), []);
   const closeSide = useCallback(() => setSideOpen(false), []);
   const [partyExpanded, setPartyExpanded] = useState(readPartyExpanded);
   const toggleParty = useCallback(() => {
@@ -150,6 +154,8 @@ export function Play(props: {
       game={game}
       me={me}
       open={sideOpen}
+      selected={tab}
+      onSelect={setTab}
       onClose={closeSide}
       serverUrl={serverUrl}
       {...(startLevelUp && me?.mine ? { onLevelUp: startLevelUp } : {})}
@@ -294,6 +300,7 @@ export function Play(props: {
             typed={typed}
             drafted={drafted}
             name={name}
+            onShop={() => setShopping(true)}
             {...(startCreating ? { onCreate: startCreating } : {})}
             {...(startRejoin ? { onRejoin: startRejoin } : {})}
             {...(canChooseScenario ? { onChooseScenario: chooseScenario } : {})}
@@ -302,6 +309,17 @@ export function Play(props: {
         </main>
       )}
 
+      {shopping && (
+        <Shop
+          game={game}
+          onClose={leaveShop}
+          onSell={() => {
+            leaveShop();
+            setTab('inventory');
+            setSideOpen(true);
+          }}
+        />
+      )}
       {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'table' && game.settings && (
         <TableSettingsDialog

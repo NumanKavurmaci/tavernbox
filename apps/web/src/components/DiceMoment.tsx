@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dice3D, settledAfter, stillness } from '../dice/Dice3D.tsx';
+import { Dice3D, settledAfter } from '../dice/Dice3D.tsx';
+import { isFast, stillness } from '../pace.ts';
 import { partsOf } from '../dice/tally.ts';
 import { schedule, Tally, useCounted } from '../dice/Tally.tsx';
 import { t } from '../i18n.ts';
@@ -22,6 +23,8 @@ function readingTime(check: LandedRoll): number {
 
 /** A press this soon after the throw is the second half of a double press, and no wish to see the end. */
 const HASTY_MS = 450;
+/** At a fast table the result is only glanced at. */
+const FAST_MS = 900;
 
 /**
  * Shows a d20 that was just rolled: the die is thrown, the bonuses are added to it one by one, and
@@ -57,7 +60,7 @@ export function ThrownRoll(props: { check: LandedRoll; asked: RollRequest | null
   useEffect(() => {
     if (!done) return;
     onToldRef.current?.();
-    const close = setTimeout(() => onDoneRef.current(), readingTime(check));
+    const close = setTimeout(() => onDoneRef.current(), isFast() ? FAST_MS : readingTime(check));
     return () => clearTimeout(close);
   }, [done, check]);
 

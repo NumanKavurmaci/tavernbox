@@ -12,6 +12,7 @@ import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
 import { classIcon, Icon } from './Icon.tsx';
+import { ShopButton } from './Shop.tsx';
 import { CastChip } from './Spells.tsx';
 
 /** The language players speak into the microphone. */
@@ -157,10 +158,12 @@ export function Story(props: {
   onChooseScenario?: () => void;
   /** Opens character creation for the player whose own character is dead; absent while the new one could not join. */
   onRejoin?: () => void;
+  /** Opens the seller's wares. */
+  onShop?: () => void;
   /** In a fight the number keys belong to the moves. */
   fighting?: boolean;
 }) {
-  const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
+  const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, onShop, fighting = false } = props;
   const scrollRef = useStoryEnd(game);
   const reader = useReader(game);
   const fighters = useFighters(game);
@@ -225,6 +228,7 @@ export function Story(props: {
           <p className="empty">{t('Henüz bir şey olmadı. Karakterinin ne yaptığını yaz, GM oradan devam etsin.')}</p>
         )}
       </div>
+      {onShop && <ShopButton game={game} onOpen={onShop} />}
       {game.combat && <CombatPanel game={game} combat={game.combat} />}
       {!firstCharacter && me?.dead && game.settings ? (
         <Fallen game={game} me={me} {...(onRejoin ? { onRejoin } : {})} />
