@@ -16,6 +16,7 @@
   --success: #7ac796;
   --failure: #e0766b;
   --hp: #5aa9ff;
+  --friend: #8cc4ff;
   --warn-bg: #2a1614;
   --warn-text: #f3c1bb;
   /* The empty part of a ring, and what lies between words and the picture behind them. */
@@ -57,6 +58,7 @@ html[data-theme='day'] {
   --success: #24693d;
   --failure: #a83526;
   --hp: #1b63b5;
+  --friend: #1b63b5;
   --warn-bg: #f7dcd4;
   --warn-text: #7a2216;
   --track: #cfc3ab;
@@ -66,7 +68,7 @@ html[data-theme='day'] {
   --cost-reaction: #14796b;
   --cost-attack: #2a2319;
   --slot: #c22d6b;
-  --pool: #c0620f;
+  --pool: #a04f08;
   --aim: #b85c08;
   --enemy: #a83526;
   --danger: #b3261a;
@@ -1063,6 +1065,53 @@ button.armed:hover:not(:disabled) {
   margin: 0.15rem 0;
 }
 
+/* Words of the story by what they are about. A name has the colour of its ring on the map. */
+.word-friend,
+.word-foe,
+.word-damage,
+.word-heal,
+.word-good,
+.word-bad {
+  font-weight: 650;
+}
+
+.word-friend {
+  color: var(--friend);
+}
+
+.word-foe {
+  color: var(--enemy);
+}
+
+.word-spell {
+  color: var(--cost-bonus);
+}
+
+.word-attack {
+  color: var(--accent-strong);
+}
+
+.word-damage {
+  color: var(--pool);
+}
+
+.word-heal,
+.word-good {
+  color: var(--success);
+}
+
+.word-condition {
+  color: var(--cost-reaction);
+}
+
+.word-bad {
+  color: var(--failure);
+}
+
+.word-math {
+  color: var(--muted);
+}
+
 .picker {
   display: flex;
   flex-direction: column;
@@ -1615,18 +1664,68 @@ button.member-button {
 
 /* Spells: the slots, then a plain list that opens one spell at a time. */
 
-.tabs-tight {
-  justify-content: space-between;
+/* Up to five names: each stands under its picture, so all of them fit a phone and the side column. */
+.tabs-stacked .tab-list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
-.tabs-tight button.tab {
-  padding-inline: 0.45rem;
+.tabs-stacked button.tab {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.3rem 0.05rem;
+  font-size: 0.75rem;
+}
+
+.ac-from {
+  margin: 0.6rem 0 0;
   font-size: 0.9rem;
 }
 
-/* Four names fill the row; a picture beside each would push the last one out. */
-.tabs-tight button.tab .icon {
-  display: none;
+.ac-from p,
+.ac-from ul {
+  margin: 0;
+}
+
+.ac-part {
+  white-space: nowrap;
+}
+
+.ac-from ul {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0;
+  margin-top: 0.4rem;
+  list-style: none;
+}
+
+.ac-from li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ac-from em {
+  font-style: normal;
+}
+
+.ac-from .is-on em {
+  color: var(--success);
+}
+
+.ac-from .is-off em {
+  color: var(--danger);
+}
+
+.ac-from small {
+  color: var(--muted);
+}
+
+.inventory-title {
+  margin-top: 0;
 }
 
 .spell-slots {
@@ -1938,8 +2037,31 @@ button.link:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-.skills .consumable {
+.skills .item-row {
   flex-wrap: wrap;
+}
+
+button.item-name,
+button.item-name:hover:not(:disabled) {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0.3rem 0;
+  font-weight: inherit;
+  text-align: left;
+}
+
+/* Says that it opens. */
+.item-name > span {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 0.25em;
+}
+
+.item-body {
+  flex: 1 0 100%;
+  gap: 0.4rem;
+  padding: 0.1rem 0 0.5rem 1.7rem;
 }
 
 .consumable-who {
@@ -2053,6 +2175,18 @@ button.dice-card-failure {
 .roll-prompt {
   background: rgb(0 0 0 / 45%);
   pointer-events: auto;
+}
+
+.fight-opening svg {
+  width: 3rem;
+  height: 3rem;
+  color: var(--accent);
+}
+
+.fight-opening strong {
+  font-family: var(--prose);
+  font-size: 1.6rem;
+  color: var(--accent-strong);
 }
 
 section.dice-card {

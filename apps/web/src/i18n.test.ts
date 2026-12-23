@@ -4,8 +4,8 @@ import english from './en.json';
 import guide from './guide/en.json';
 
 const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
-/** The demo table's story exists in Turkish only. */
-const LEFT_OUT = /^\.\/mock\/|\.test\.ts$/;
+/** The demo table's story exists in Turkish only; keywords.ts reads what the server wrote, in both languages. */
+const LEFT_OUT = /^\.\/mock\/|^\.\/keywords\.ts$|\.test\.ts$/;
 
 const files = Object.entries(import.meta.glob<string>('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }))
   .filter(([file]) => !LEFT_OUT.test(file))

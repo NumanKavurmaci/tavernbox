@@ -9,8 +9,9 @@ import type { AutomaticId, GameView, ItemChange, PartyMember, RestChoices as Cho
 import { featureIcon } from '../featureIcons.ts';
 import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
+import { ArmorClassFrom } from './ArmorClassFrom.tsx';
 import { Automatics } from './Automatics.tsx';
-import { Equipment, type ItemCare, type ItemUse } from './Equipment.tsx';
+import { Equipment } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
 import { abilityIcon, classIcon, conditionIcon, DieShape, Icon } from './Icon.tsx';
 import { FastCrafting, RestChoices } from './RestChoices.tsx';
@@ -18,10 +19,11 @@ import { Spells } from './Spells.tsx';
 
 const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
-type TabId = 'character' | 'spells' | 'log' | 'dice';
+type TabId = 'character' | 'inventory' | 'spells' | 'log' | 'dice';
 
 const TAB_LABELS: Record<TabId, string> = {
   character: t('Karakter'),
+  inventory: t('Envanter'),
   spells: t('Büyüler'),
   log: t('Günlük'),
   dice: t('Zarlar'),
@@ -29,6 +31,7 @@ const TAB_LABELS: Record<TabId, string> = {
 
 const TAB_ICONS: Record<TabId, IconName> = {
   character: 'character',
+  inventory: 'light-backpack',
   spells: 'spell',
   log: 'log',
   dice: 'dice',
@@ -47,7 +50,7 @@ export function SidePanel(props: {
 }) {
   const { game, me, open, onClose, serverUrl, onLevelUp, onPrepare, onAddCast } = props;
   const casts = me !== null && (me.spells.length > 0 || me.spellSlots.length > 0 || me.spellItems.length > 0);
-  const tabs: TabId[] = [...(me ? (['character'] as const) : []), ...(casts ? (['spells'] as const) : []), 'log', 'dice'];
+  const tabs: TabId[] = [...(me ? (['character'] as const) : []), ...(me?.equipment ? (['inventory'] as const) : []), ...(casts ? (['spells'] as const) : []), 'log', 'dice'];
   const [selected, setSelected] = useState<TabId>('character');
   const active: TabId = tabs.includes(selected) ? selected : 'log';
   const { command } = game;
@@ -66,7 +69,7 @@ export function SidePanel(props: {
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
       <aside id="side-panel" className={`panel side${open ? ' side-open' : ''}`} aria-label={t('Karakter ve zarlar')}>
-        <div className={`tabs${casts ? ' tabs-tight' : ''}`}>
+        <div className={`tabs${me ? ' tabs-stacked' : ''}`}>
           <div className="tab-list" role="tablist">
           {tabs.map((tab) => (
             <button
@@ -93,6 +96,17 @@ export function SidePanel(props: {
             <CharacterSheet
               member={me}
               serverUrl={serverUrl}
+              {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, on: boolean) => game.setAutomatic?.(me.id, id, on) } : {})}
+              {...(game.claim ? { onRelease: () => game.claim?.(null) } : {})}
+              {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
+              {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
+              {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
+            />
+          )}
+          {active === 'inventory' && me && (
+            <Equipment
+              key={me.id}
+              member={me}
               inCombat={game.combat !== null}
               {...(game.equip && me.mine
                 ? {
@@ -113,11 +127,6 @@ export function SidePanel(props: {
                     },
                   }
                 : {})}
-              {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, on: boolean) => game.setAutomatic?.(me.id, id, on) } : {})}
-              {...(game.claim ? { onRelease: () => game.claim?.(null) } : {})}
-              {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
-              {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
-              {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
             />
           )}
           {active === 'spells' && me && (
@@ -141,16 +150,13 @@ export function SidePanel(props: {
 function CharacterSheet(props: {
   member: PartyMember;
   serverUrl: string | undefined;
-  inCombat: boolean;
-  itemCare?: ItemCare;
-  itemUse?: ItemUse;
   onSwitch?: (id: AutomaticId, on: boolean) => void;
   onRelease?: () => void;
   onLevelUp?: () => void;
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
 }) {
-  const { member, serverUrl, inCombat, itemCare, itemUse, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
   const inspirations = member.heroicInspiration ?? 0;
@@ -233,6 +239,7 @@ function CharacterSheet(props: {
           </div>
         )}
       </dl>
+      <ArmorClassFrom member={member} />
       {((member.lasting?.length ?? 0) > 0 || member.exhaustion) && (
         <>
           <h3 lang="en">Conditions</h3>
@@ -289,7 +296,6 @@ function CharacterSheet(props: {
           </ul>
         </>
       )}
-      <Equipment member={member} inCombat={inCombat} {...(itemCare ? { itemCare } : {})} {...(itemUse ? { itemUse } : {})} />
       {(member.resources.length > 0 || foretold || inspirations > 0) && (
         <>
           <h3 lang="en">Features</h3>

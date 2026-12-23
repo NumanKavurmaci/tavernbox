@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { consumableIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
 import { t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import { termName } from '../labels.ts';
 import { usePrice } from '../casting.ts';
+import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Icon } from './Icon.tsx';
+import { ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
 
 const count = (item: EquipmentItem) => (item.count > 1 ? `${item.count} × ` : '');
 
@@ -26,6 +28,32 @@ export interface ItemCare {
   bondWaits: boolean;
 }
 
+/** One kind of thing; its name opens what it is good for. What can be done with it stands beside it, or else what it is worth. */
+function ItemRow(props: { item: EquipmentItem; icon: IconName; book: ItemBook | null; note?: string | null; action?: ReactNode; children?: ReactNode }) {
+  const { item, icon, book, note, action, children } = props;
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="item-row">
+      <Icon name={icon} />
+      <button
+        type="button"
+        className="item-name"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span>
+          {count(item)}
+          {item.name}
+        </span>
+        {note && <small className="item-note">{note}</small>}
+      </button>
+      {action ?? <small className="coins">{worthOf(item, book)}</small>}
+      {open && <ItemInfo item={item} book={book} worth={Boolean(action)} />}
+      {children}
+    </li>
+  );
+}
+
 /**
  * What the character carries, with the armor they can put on or take off, the potions they can
  * drink and the magic items they can bind to. The Armor Class of each piece, what can be used and
@@ -34,6 +62,7 @@ export interface ItemCare {
 export function Equipment(props: { member: PartyMember; inCombat: boolean; itemCare?: ItemCare; itemUse?: ItemUse }) {
   const { member, inCombat, itemCare, itemUse } = props;
   const { equipment } = member;
+  const book = useItemBook(true);
   if (!equipment) return null;
   const magic = equipment.items.filter(isMagic);
   const wearable = equipment.items.filter((item) => item.wear && !item.magic);
@@ -41,53 +70,54 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
   const rest = equipment.items.filter((item) => !item.wear && !item.use && !item.magic);
   return (
     <>
-      <h3>{tx('Eşya {gp}', { gp: <small className="coins">{equipment.gp} GP</small> })}</h3>
+      <h3 className="inventory-title">{tx('Envanter {gp}', { gp: <small className="coins">{equipment.gp} GP</small> })}</h3>
       {wearable.length > 0 && (
-        <ul className="skills">
-          {wearable.map((item) => (
-            <li key={item.key}>
-              <Icon name={itemIcon(item.index)} />
-              <span className="skill-name">
-                {item.name}
-                <small className="item-note">{item.worn ? t('Üzerinde') : t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}</small>
-              </span>
-              {itemCare && !inCombat && (
-                <button type="button" className="ghost small" onClick={() => itemCare.onEquip({ item: item.key, on: !item.worn })}>
-                  {item.worn ? t('Çıkar') : t('Kuşan')}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <h4 className="magic-title">{t('Zırh ve kalkan')}</h4>
+          <ul className="skills">
+            {wearable.map((item) => (
+              <ItemRow
+                key={item.key}
+                item={item}
+                icon={itemIcon(item.index)}
+                book={book}
+                note={item.worn ? t('Üzerinde') : t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}
+                action={
+                  itemCare && !inCombat ? (
+                    <button type="button" className="ghost small" onClick={() => itemCare.onEquip({ item: item.key, on: !item.worn })}>
+                      {item.worn ? t('Çıkar') : t('Kuşan')}
+                    </button>
+                  ) : null
+                }
+              />
+            ))}
+          </ul>
+        </>
       )}
       {magic.length > 0 && <MagicItems items={magic} attunement={equipment.attunement} powers={member.itemPowers ?? []} {...(itemCare && !inCombat ? { itemCare } : {})} {...(itemUse ? { itemUse } : {})} />}
       {itemCare && inCombat && (wearable.length > 0 || magic.some((item) => canWear(item) || item.magic.attunement)) && (
         <p className="hint">{magic.length > 0 ? t('Zırh, kalkan ve magic item’lar savaş bitince değişir.') : t('Zırh ve kalkan savaş bitince değişir.')}</p>
       )}
       {usable.length > 0 && (
-        <ul className="skills">
-          {usable.map((item) => (
-            <Consumable key={item.key} item={item} owner={member} {...(itemUse ? { itemUse } : {})} />
-          ))}
-        </ul>
-      )}
-      {rest.length > 0 && (
-        <details className="more-skills">
-          <summary>{tx('Çantadakiler ({rest})', { rest: rest.length })}</summary>
+        <>
+          <h4 className="magic-title">{t('Kullanılabilenler')}</h4>
           <ul className="skills">
-            {rest.map((item) => (
-              <li key={item.key}>
-                <Icon name={itemIcon(item.index)} />
-                <span className="skill-name">
-                  {count(item)}
-                  {item.name}
-                  {item.note && <small className="item-note">{item.note}</small>}
-                </span>
-                {item.gp !== null && <small className="coins">{item.gp} GP</small>}
-              </li>
+            {usable.map((item) => (
+              <Consumable key={item.key} item={item} owner={member} book={book} {...(itemUse ? { itemUse } : {})} />
             ))}
           </ul>
-        </details>
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          <h4 className="magic-title">{t('Çantadakiler')}</h4>
+          <ul className="skills">
+            {rest.map((item) => (
+              <ItemRow key={item.key} item={item} icon={itemIcon(item.index)} book={book} />
+            ))}
+          </ul>
+          <p className="hint">{t('Satarken genelde fiyatının yarısını alırsın (1 GP = 10 SP). Bir eşyayı kullanmak için ne yaptığını hikâyeye yaz.')}</p>
+        </>
       )}
       {equipment.items.length === 0 && <p className="empty">{t('Henüz eşyan yok.')}</p>}
     </>
@@ -199,7 +229,7 @@ function MagicBody(props: { item: MagicItem; full: boolean; powers: readonly Pow
 }
 
 /** One kind of potion or the like. With friends around, a potion asks who drinks it. */
-function Consumable({ item, owner, itemUse }: { item: EquipmentItem; owner: PartyMember; itemUse?: ItemUse }) {
+function Consumable({ item, owner, itemUse, book }: { item: EquipmentItem; owner: PartyMember; itemUse?: ItemUse; book: ItemBook | null }) {
   const [asking, setAsking] = useState(false);
   const drinkers = item.use === 'drink' ? (itemUse?.drinkers ?? []) : [];
   const asks = drinkers.length > 1;
@@ -211,18 +241,19 @@ function Consumable({ item, owner, itemUse }: { item: EquipmentItem; owner: Part
     itemUse?.onUse({ item: item.index, ...(targetId ? { targetId } : {}) });
   };
   return (
-    <li className="consumable">
-      <Icon name={consumableIcon(item.index)} />
-      <span className="skill-name">
-        {count(item)}
-        {item.name}
-        {itemUse && pointless && <small className="item-note">{t('Şu an kimsenin işine yaramaz')}</small>}
-      </span>
-      {itemUse && (
-        <button type="button" className="ghost small" disabled={pointless} {...(asks ? { 'aria-expanded': open } : {})} onClick={() => (asks ? setAsking(!asking) : use())}>
-          {open ? t('Vazgeç') : t('Kullan')}
-        </button>
-      )}
+    <ItemRow
+      item={item}
+      icon={consumableIcon(item.index)}
+      book={book}
+      note={itemUse && pointless ? t('Şu an kimsenin işine yaramaz') : null}
+      action={
+        itemUse ? (
+          <button type="button" className="ghost small" disabled={pointless} {...(asks ? { 'aria-expanded': open } : {})} onClick={() => (asks ? setAsking(!asking) : use())}>
+            {open ? t('Vazgeç') : t('Kullan')}
+          </button>
+        ) : null
+      }
+    >
       {open && (
         <div className="consumable-who" role="group" aria-label={t('Kim içsin?')}>
           <small>{t('Kim içsin?')}</small>
@@ -237,6 +268,6 @@ function Consumable({ item, owner, itemUse }: { item: EquipmentItem; owner: Part
           ))}
         </div>
       )}
-    </li>
+    </ItemRow>
   );
 }

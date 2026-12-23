@@ -10,13 +10,14 @@ export const ACTION_ICONS: Readonly<Record<TurnAction, IconName>> = {
   disengage: 'return-arrow',
   dodge: 'acrobatic',
   hide: 'hooded-figure',
+  search: 'spyglass',
   help: 'shaking-hands',
   walk: 'footsteps',
   stand: 'upgrade',
 };
 
 /** What a creature gets out of with an action. */
-export const HOLD_ICONS: Readonly<Record<NonNullable<TurnOptions['escapes']>[number], IconName>> = { grapple: 'manacles', net: 'fishing-net', burning: 'fire' };
+export const HOLD_ICONS: Readonly<Record<NonNullable<TurnOptions['escapes']>[number], IconName>> = { grapple: 'manacles', net: 'fishing-net', burning: 'fire', 'gaseous-form': 'fluffy-cloud' };
 
 /** Things from the pack that are drunk, thrown or spread. */
 const CONSUMABLE_ICONS: Readonly<Record<string, IconName>> = {
@@ -48,19 +49,19 @@ const SPELL_LOOKS: ReadonlyArray<readonly [RegExp, IconName]> = [
   [/undead|animate-dead/, 'raise-skeleton'],
   [/fog|gaseous|gust|wind-w/, 'fog'],
   [/water|tsunami/, 'big-wave'],
-  [/smite|spiritual-weapon|magic-weapon|true-strike|shillelagh|divine-favor/, 'winged-sword'],
+  [/smite|spiritual-weapon|crusader|steel-wind|magic-weapon|true-strike|shillelagh|divine-favor/, 'winged-sword'],
   [/fireball|meteor/, 'fireball'],
   [/fire|flam|burn|scorch|heat|hellish/, 'flame'],
-  [/lightning|shocking/, 'lightning-arc'],
+  [/lightning|shocking|witch-bolt/, 'lightning-arc'],
   [/thunder|shatter/, 'thunder-struck'],
-  [/^ice|-ice$|cold|frost|freez|sleet/, 'snowflake-1'],
+  [/agathys|^ice|-ice$|cold|frost|freez|sleet/, 'snowflake-1'],
   [/acid|vitriolic/, 'acid'],
   [/poison|sickness|stinking|cloudkill|contagion/, 'poison-gas'],
   [/heal|cure|restoration|remove-curse|revivify|raise-dead|spare|aura-of-life|goodberry/, 'healing'],
   [/^aid$|false-life|heroism|heroes-feast|beacon/, 'heart-plus'],
   [/armor|shield|stoneskin|barkskin|protection|sanctuary|resistance|warding|death-ward|globe/, 'magic-shield'],
-  [/bless|guidance|guiding|sacred|radiance|sunbe|sunburst|moonbeam|starry|dawn|daylight|spirit-guardians/, 'sunbeams'],
-  [/blade|knife|arrow|missile|orb$|burst|eldritch-blast/, 'magic-swirl'],
+  [/bless|guidance|guiding|sacred|radiance|sunbe|sunburst|moonbeam|starry|dawn|daylight|spirit-guardians|guardian-of-faith|destructive-wave/, 'sunbeams'],
+  [/blade|knife|dagger|arrow|volley|barrage|missile|orb$|burst|eldritch-blast/, 'magic-swirl'],
   [/enhance-ability|enlarge/, 'muscle-up'],
   [/invisib|mislead|blur|mirror-image/, 'invisible'],
   [/fly|feather|levitate/, 'feathered-wing'],
@@ -68,10 +69,10 @@ const SPELL_LOOKS: ReadonlyArray<readonly [RegExp, IconName]> = [
   [/step|door|teleport|blink|banish|plane/, 'portal'],
   [/^web$/, 'spider-face'],
   [/conjure|summon|animal|beast|insect/, 'paw-print'],
-  [/entangle|ensnaring|thorns|spike-growth|plant/, 'tree-roots'],
-  [/hold|slow|command|grease|telekinesis|arcane-hand|flesh-to-stone/, 'magic-palm'],
-  [/charm|person|monster|suggest|friends|sleep|laughter|dance|pattern|confusion|compulsion|calm|color-spray/, 'psychic-waves'],
-  [/mind|phantasmal|whispers|mockery/, 'brainstorm'],
+  [/entangle|ensnaring|thorn|spike-growth|plant|vine/, 'tree-roots'],
+  [/hold|slow|command|grease|tentacles|hadar|telekinesis|arcane-hand|flesh-to-stone/, 'magic-palm'],
+  [/charm|regal|person|monster|suggest|friends|sleep|laughter|dance|pattern|confusion|compulsion|calm|color-spray/, 'psychic-waves'],
+  [/mind|synaptic|phantasmal|whispers|mockery/, 'brainstorm'],
   [/fear|eyebite|blind/, 'evil-eyes'],
   [/hex|curse|bane|blight|death|toll|chill|harm|wounds|vampiric|enfeeble|disintegrate/, 'death-skull'],
 ];

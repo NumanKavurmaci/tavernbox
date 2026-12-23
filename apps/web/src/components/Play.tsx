@@ -130,7 +130,8 @@ export function Play(props: {
   }, [catchUp, creating, me]);
   const goal = raising?.level ?? catchUp;
   // The same fight stays the same object, so that the map can tell when it changed.
-  const battle = useMemo(() => battleOf(game.combat), [game.combat]);
+  const field = game.combat ?? game.fightOver?.combat ?? null;
+  const battle = useMemo(() => battleOf(field), [field]);
   const hasParty = game.party.length > 0;
   const unreachable = !game.everConnected && game.status === 'closed';
   const dropped = game.everConnected && game.status !== 'open';
@@ -269,9 +270,9 @@ export function Play(props: {
             />
           )}
         </Suspense>
-      ) : battle && game.combat ? (
+      ) : battle && field ? (
         <Suspense fallback={<main className="cc"><p className="hint">{t('Yükleniyor…')}</p></main>}>
-          <BattleScreen game={game} combat={game.combat} battle={battle} side={sidePanel}>
+          <BattleScreen game={game} combat={field} battle={battle} side={sidePanel}>
             {/* The fight has the stage, so the story keeps to its own column without the combat panel. */}
             <Story game={{ ...game, combat: null }} typed={typed} drafted={drafted} name={name} fighting />
           </BattleScreen>
@@ -311,6 +312,15 @@ export function Play(props: {
           {...settingsTabs}
           onClose={() => setSettling(null)}
         />
+      )}
+      {game.fightOpening && (
+        <div className="dice-moment">
+          <button type="button" className="dice-card fight-opening" onClick={game.fightOpening}>
+            <Icon name="crossed-sabres" />
+            <strong role="status">{t('Savaş başlıyor!')}</strong>
+            <span className="hint">{t('Hamle sırasını Initiative belirler.')}</span>
+          </button>
+        </div>
       )}
       <DiceMoment check={own && !own.spare ? own.roll : null} {...(game.tellResult ? { onTold: game.tellResult } : {})} onDone={game.dismissCheck} />
     </div>

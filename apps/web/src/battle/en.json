@@ -138,6 +138,7 @@
   "Bu tur düşmanların yanından ayrılman Opportunity Attack’a yol açmaz.": "Walking away from enemies provokes no Opportunity Attacks this turn.",
   "Sıradaki turuna kadar sana yapılan saldırılar Disadvantage ile atılır, sen de Dexterity save’lerini Advantage ile atarsın.": "Until your next turn, attacks against you have Disadvantage, and you have Advantage on Dexterity saves.",
   "DC 15 Dexterity (Stealth) check atarsın. Başarırsan görünmez sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca ya da bulununca biter.": "You make a DC 15 Dexterity (Stealth) check. On a success you count as Invisible: you attack with Advantage and are attacked with Disadvantage. It ends when you attack or are found.",
+  "Saklanan düşmanları ararsın: Wisdom (Perception) check atarsın. Toplamın bir düşmanın saklanırken attığı Stealth toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.": "You look for enemies that are hiding: you make a Wisdom (Perception) check. If your total reaches the Stealth total an enemy rolled when it hid, you find it and it is hidden no more.",
   "Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.": "You distract an enemy, try to stabilize a fallen ally, or help someone who is held.",
   "Seni tutan yaratıktan kurtulmayı denersin.": "You try to get free of the creature that holds you.",
   "Üstündeki ağdan kurtulmayı denersin.": "You try to get out of the net.",
@@ -166,7 +167,7 @@
   "Silahına sürersin: 1 dakika içinde Piercing ya da Slashing hasar veren ilk isabetin 1d4 Poison hasar ekler.": "You coat your weapon: within 1 minute, your first hit that deals Piercing or Slashing damage adds 1d4 Poison damage.",
   "Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Acid hasar alır.": "You throw it at a creature, which takes Acid damage if it fails a Dexterity save.",
   "Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Fire hasar alır ve ateşi söndürene kadar her turunun başında yanar.": "You throw it at a creature. If it fails a Dexterity save it takes Fire damage, and burns at the start of each of its turns until it puts the fire out.",
-  "İçen, yanında yazan zar kadar Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.": "The drinker regains Hit Points by the dice shown. Drink it yourself or give it to an ally within 5 ft.",
+  "İçen {dice} Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.": "The drinker regains {dice} Hit Points. Drink it yourself or give it to an ally within 5 ft.",
   "Menzil": "Range",
   "Alan": "Area",
   "İsabet zarı": "To hit",
@@ -180,5 +181,13 @@
   "Eşya": "Item",
   "Diğer": "Other",
   "Sonucu hemen göster": "Show the result now",
-  "{expression}: toplam {total}": "{expression}: {total} in total"
+  "{expression}: toplam {total}": "{expression}: {total} in total",
+  "Kazandınız!": "Victory!",
+  "Kaybettiniz": "Defeat",
+  "Savaş bitti": "The fight is over",
+  "Savaş bitti.": "The fight is over.",
+  "Savaş ilk Round’da bitti.": "The fight ended in its first Round.",
+  "Savaş {rounds} Round sürdü.": "The fight lasted {rounds} Rounds.",
+  "Parti {xp} XP kazandı.": "The party gained {xp} XP.",
+  "Hikâyeye dön": "Back to the story"
 }

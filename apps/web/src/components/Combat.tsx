@@ -83,6 +83,7 @@ const HOLDS: Readonly<Record<Escape, { name: string; note: string }>> = {
   grapple: { name: 'Escape', note: t('Grapple’dan kurtul') },
   net: { name: 'Escape', note: t('Ağdan kurtul') },
   burning: { name: 'Extinguish', note: t('Yere yatıp ateşi söndür') },
+  'gaseous-form': { name: 'End Gaseous Form', note: t('Sis hâlinden çık, büyü senin için biter') },
 };
 
 /** The shape for a price; null when it is nothing. */
@@ -126,6 +127,7 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   guidance: t('Hangi skill ile atacağı check’lere 1d4 eklensin?'),
   resistance: t('Hangi hasar türü 1d4 azalsın?'),
   'enhance-ability': t('Hangi ability’nin check’lerinde Advantage alsın?'),
+  'destructive-wave': t('Thunder hasarının yanında hangisi olsun?'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
 
@@ -432,7 +434,8 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const mayAct = currentMember !== undefined && (currentMember.isMe || currentMember.player === null);
   const options = combat.options && mayAct && game.command ? combat.options : null;
 
-  const waiting = (
+  // Once it is over nobody is waited for.
+  const waiting = game.fightOver ? <p className="combat-wait">{t('Savaş bitti.')}</p> : (
     <p className="combat-wait" role="status">
       {current
         ? currentMember?.player && !currentMember.isMe
@@ -440,6 +443,11 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
           : t('Sıra {current} karakterinde.', { current: current.name })
         : t('Sıra bekleniyor.')}
       {currentMember?.player && !currentMember.isMe && !currentMember.connected && ` ${t('Bağlantısı koptu, dönmesi bekleniyor.')}`}
+      {game.skipReplay && (
+        <button type="button" className="ghost small" onClick={game.skipReplay} title={t('Olanları izlemeden şimdiki duruma geç')}>
+          {t('Atla')}
+        </button>
+      )}
     </p>
   );
   // While the game waits for somebody's die, the server takes no other move.
@@ -830,9 +838,8 @@ function TurnControls(props: {
       return;
     }
     if (!next || !battle || aimedArea(battle, caster, { ...area, range: range?.near ?? area.range }, next, undefined).outside) return;
-    // The first click lays it down, the second on the same spot lets it go, unless a friend stands in it.
+    // The first click lays it down, the second on the same spot lets it go, unless a friend stands in it. A spell waits for its button.
     if (placed && sameAim(spot, next)) {
-      if (endangered.length === 0 && armed.kind === 'spell' && (!armed.metamagic.includes('transmuted-spell') || armed.transmute !== null)) cast(armed, []);
       if (endangered.length === 0 && armed.kind === 'feature') useFeature(armed, []);
       if (endangered.length === 0 && armed.kind === 'power') usePower(armed.option, []);
       return;
@@ -846,8 +853,8 @@ function TurnControls(props: {
   };
   const land = (square: Square) => {
     if (!armed || (armed.kind !== 'spell' && armed.kind !== 'feature')) return;
-    // As with a walk, the first click shows it and the second does it.
-    if (landing && landing.x === square.x && landing.y === square.y) return armed.kind === 'spell' ? cast(armed, []) : useFeature(armed, armed.picked);
+    // As with a walk, the first click shows it and the second does it. A spell waits for its button.
+    if (armed.kind === 'feature' && landing && landing.x === square.x && landing.y === square.y) return useFeature(armed, armed.picked);
     setSpot({ at: square });
     // Whoever was picked beside another square may be out of reach from this one.
     setArmed({ ...armed, picked: [] });
@@ -885,11 +892,7 @@ function TurnControls(props: {
         return true;
       }
       const limit = area?.choose ?? (armed.kind === 'spell' ? spellTargetLimit(armed) : (armed.option.maxTargets ?? null));
-      // One target is all it takes, unless something else is still to be chosen.
-      if (limit === 1 && !area && armed.kind === 'spell') {
-        if (!armed.metamagic.includes('transmuted-spell') || armed.transmute !== null) cast(armed, [id]);
-        return true;
-      }
+      // One target is all it takes, unless something else is still to be chosen. A spell waits for its button.
       if (limit === 1 && !area && !leap && armed.kind === 'feature' && !optionalTarget(armed.option)) {
         useFeature(armed, [id]);
         return true;
@@ -1573,7 +1576,7 @@ function TurnControls(props: {
                 ? t('Uygun bir kare yok.')
                 : ghostly
                   ? landing ? t('Aynı kareye bir daha tıklarsan illüzyon orada belirir.') : t('İllüzyonun duracağı kareyi haritadan seç.')
-                  : landing ? t('Aynı kareye bir daha tıklarsan ışınlanırsın.') : t('Işınlanacağın kareyi haritadan seç.')}
+                  : landing ? armed.kind === 'spell' ? t('Başka bir kareye basarak yerini değiştirebilirsin.') : t('Aynı kareye bir daha tıklarsan ışınlanırsın.') : t('Işınlanacağın kareyi haritadan seç.')}
             </span>
           )}
           {wrap && aiming && (
@@ -1836,8 +1839,14 @@ function SpellChoice(props: {
   const single = limit === 1;
   const self = limit === 0;
   const targets = spellTargets(state);
-  const ready = !state.metamagic.includes('transmuted-spell') || state.transmute !== null;
-
+  const lacks = area ? !area.placed || (area.choose !== null && state.picked.length === 0) : !self && (single || option.target?.type === 'creatures') && state.picked.length === 0;
+  const ready = !lacks && (!state.metamagic.includes('transmuted-spell') || state.transmute !== null);
+  /** With another slot or Metamagic the spell may reach others, or fewer. */
+  const change = (next: typeof state) => {
+    const most = spellTargetLimit(next);
+    const reached = spellTargets(next);
+    onChange(area ? next : { ...next, picked: next.picked.filter((id) => reached.includes(id)).slice(0, most ?? undefined) });
+  };
 
   return (
     <>
@@ -1853,7 +1862,7 @@ function SpellChoice(props: {
               type="button"
               className={`ghost small${state.slotLevel === null ? ' armed' : ''}`}
               aria-pressed={state.slotLevel === null}
-              onClick={() => onChange({ ...state, slotLevel: null, picked: [] })}
+              onClick={() => change({ ...state, slotLevel: null })}
             >
               {option.from ? castPrice(option, null) : t('Slot harcamadan')}
             </button>
@@ -1864,7 +1873,7 @@ function SpellChoice(props: {
               type="button"
               className={`ghost small${state.slotLevel === level ? ' armed' : ''}`}
               aria-pressed={state.slotLevel === level}
-              onClick={() => onChange({ ...state, slotLevel: level, picked: [] })}
+              onClick={() => change({ ...state, slotLevel: level })}
             >
               Lv {level} {option.from ? `· ${t('{count} charge', { count: chargesFor(option.from, level) })}` : starsOf(level, state.slotLevel === level)}
             </button>
@@ -1882,50 +1891,24 @@ function SpellChoice(props: {
           state={state}
           offered={option.metamagic}
           sorcery={sorcery}
-          onChange={(change) => onChange({ ...state, ...change, picked: [] })}
+          onChange={(chosen) => change({ ...state, ...chosen })}
         />
       )}
-      {area ? (
-        <div className="turn-buttons">
-          <button type="button" className="small" disabled={disabled || !ready || !area.placed || (area.choose !== null && state.picked.length === 0)} onClick={() => onCast(area.choose === null ? [] : state.picked)}>
-            {t('Büyüyü yap')}
-          </button>
-        </div>
-      ) : self ? (
-        <div className="turn-buttons">
-          <button type="button" className="small" disabled={disabled || !ready} onClick={() => onCast([])}>
-            {t('Büyüyü yap')}
-          </button>
-        </div>
-      ) : single ? !onMap && (
-        <div className="turn-buttons">
-          {targets.length === 0 && <span className="hint">{t('Menzilde hedef yok.')}</span>}
-          {targets.map((id) => (
-            <button key={id} type="button" className="small" disabled={disabled || !ready} onClick={() => onCast([id])}>
-              {nameOf(id)}
-            </button>
-          ))}
-        </div>
-      ) : (
+      {!area && !self && (
         <>
-          <p className="hint">
-            {limit === null ? t('Hedefleri işaretle.') : t('En çok {limit} hedef işaretle ({picked}/{limit}).', { limit, picked: state.picked.length })}
-          </p>
-          {!onMap && <PickList
-            ids={targets}
-            picked={state.picked}
-            nameOf={nameOf}
-            limit={limit}
-            repeat={canRepeat(option)}
-            onChange={(picked) => onChange({ ...state, picked })}
-          />}
-          <div className="turn-buttons">
-            <button type="button" className="small" disabled={disabled || !ready || (option.target?.type === 'creatures' && state.picked.length === 0)} onClick={() => onCast(state.picked)}>
-              {t('Büyüyü yap')}
-            </button>
-          </div>
+          {!single && (
+            <p className="hint">
+              {limit === null ? t('Hedefleri işaretle.') : t('En çok {limit} hedef işaretle ({picked}/{limit}).', { limit, picked: state.picked.length })}
+            </p>
+          )}
+          {!onMap && targets.length === 0 && <span className="hint">{t('Menzilde hedef yok.')}</span>}
+          {!onMap && <PickList ids={targets} picked={state.picked} nameOf={nameOf} limit={limit} repeat={canRepeat(option)} onChange={(picked) => onChange({ ...state, picked })} />}
         </>
       )}
+      {/* Nothing is cast by picking alone: this is always the last step. */}
+      <button type="button" className="small turn-confirm" disabled={disabled || !ready} onClick={() => onCast(self || (area && area.choose === null) ? [] : state.picked)}>
+        {t('Büyüyü onayla')}
+      </button>
       <StoreButtons stores={stores} chosen={state.slotLevel} casterId={actorId} nameOf={nameOf} disabled={disabled} onStore={onStore} />
     </>
   );

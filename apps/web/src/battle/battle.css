@@ -288,6 +288,177 @@
   }
 }
 
+.map-marks {
+  pointer-events: none;
+}
+
+.map-mark {
+  fill: #fff;
+  stroke: #14121a;
+  stroke-width: 6px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-size: 32px;
+  font-weight: 800;
+  text-anchor: middle;
+  animation: map-mark 2.2s ease-out both;
+}
+
+.map-mark-damage {
+  fill: #ff6f61;
+}
+
+.map-mark-heal {
+  fill: #7fdc9c;
+}
+
+.map-mark-temp {
+  fill: #8cc8ff;
+  font-size: 22px;
+}
+
+.map-mark-miss {
+  fill: #e4e0ec;
+  font-size: 24px;
+}
+
+.map-mark-critical {
+  font-size: 44px;
+}
+
+.map-shot {
+  stroke: #ffe2a8;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.25 1.5;
+  stroke-dashoffset: 0.25;
+  opacity: 0;
+  animation: map-shot 0.45s ease-in both;
+}
+
+@keyframes map-mark {
+  0%,
+  11% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(-16px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+@keyframes map-shot {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.25;
+  }
+
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The ring goes down as the number appears. */
+  .map-ring {
+    transition: stroke-dasharray 0.6s ease 0.25s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-mark {
+    animation: none;
+  }
+
+  .map-shot {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------- the fight is over */
+
+.bt-main:has(.fight-end) {
+  position: relative;
+}
+
+.fight-end {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(8 7 11 / 62%);
+}
+
+.fight-end-card {
+  --mood: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(24rem, 100%);
+  padding: 1.75rem;
+  text-align: center;
+  background: var(--panel-raised);
+  border: 1px solid var(--mood);
+  border-radius: 14px;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 60%);
+}
+
+.fight-end-enemy .fight-end-card {
+  --mood: var(--failure);
+}
+
+.fight-end-card svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--mood);
+}
+
+.fight-end-card h2 {
+  margin: 0;
+  font-size: 1.9rem;
+  color: var(--mood);
+}
+
+.fight-end-card p {
+  margin: 0 0 0.5rem;
+}
+
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
+  /* The whole screen: here the story lies under the map, out of sight. */
+  .fight-end {
+    position: fixed;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The last blow is seen before the word about it. */
+  .fight-end {
+    animation: fight-end 0.5s ease-out 0.4s backwards;
+  }
+}
+
+@keyframes fight-end {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ------------------------------------------------ turn order and card */
 
 .bt-order {
@@ -611,6 +782,8 @@ button.bt-row.bt-now {
   .bt-main .turn-target,
   .bt-main .turn-target button {
     scroll-margin-bottom: 4.5rem;
+    /* The map waits above, 48dvh high. */
+    scroll-margin-top: calc(48dvh + 0.5rem);
   }
 
   .bt-main .turn-tabs,
@@ -653,8 +826,30 @@ button.bt-row.bt-now {
     font-size: 1rem;
   }
 
+  /* A spell is confirmed under the thumb too, beside the way out. */
+  .bt-main .turn-confirm {
+    position: fixed;
+    inset: auto 0 0 40%;
+    z-index: 11;
+    min-height: 3.6rem;
+    margin: 0;
+    border-radius: 0;
+    font-size: 1rem;
+  }
+
+  .bt-main .turn-target:has(.turn-confirm) .turn-cancel {
+    right: 60%;
+  }
+
+  /* See-through it would show what lies under the bar. */
+  .bt-main .turn-confirm:disabled {
+    opacity: 1;
+    background: var(--panel-raised);
+    color: var(--muted);
+  }
+
   /* While somebody writes, the keyboard needs the room. */
-  .layout-battle:has(textarea:focus) :is(.turn-tabs, .turn-cancel) {
+  .layout-battle:has(textarea:focus) :is(.turn-tabs, .turn-cancel, .turn-confirm) {
     display: none;
   }
 
@@ -709,7 +904,7 @@ button.bt-row.bt-now {
 }
 
 .map-area-burst {
-  animation: map-burst 1.8s ease-out forwards;
+  animation: map-burst 2.2s ease-out forwards;
 }
 
 @keyframes map-burst {

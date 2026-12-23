@@ -38,6 +38,7 @@ const AUTOMATICS: Readonly<Record<AutomaticId, { feature?: string; text: string 
   'reactive-strike': { text: t('Silahının menziline giren düşmana vurursun.') },
   'interpose-shield': { text: t('Başarılı bir Dexterity saving throw’dan sonra kalan hasarı da almazsın.') },
   'feather-fall': { text: t('Sen ya da yakındaki bir dostun düşerken Feather Fall büyüsünü yaparsın.') },
+  counterspell: { text: t('60 ft içinde gördüğün bir düşman 2. seviye ya da üstü bir büyü yaparken Counterspell ile bozmayı denersin.') },
 };
 
 /** Switches for what happens without asking, such as Reactions, so that a fight does not stop at every blow. */

@@ -6,7 +6,8 @@ import type { GameView } from '../model.ts';
 import './battle.css';
 import { BattleCard, InitiativeList } from './BattleSides.tsx';
 import { BattleMap } from './BattleMap.tsx';
-import { lastingAreas, useBursts } from './bursts.ts';
+import { FightEnd } from './FightEnd.tsx';
+import { burstOf, lastingAreas, useLingering } from './bursts.ts';
 import { RollLines, type RollPreview } from './RollPreview.tsx';
 import type { Battle, OnPoint } from './contract.ts';
 
@@ -38,7 +39,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
   // Leaving one creature must not take the note off another the mouse is on already.
   const onPoint: OnPoint = (id, element) => setPointed((now) => (element ? { id, box: element.getBoundingClientRect() } : now?.id === id ? null : now));
   const lasting = useMemo(() => lastingAreas(combat.areas), [combat.areas]);
-  const bursts = useBursts(game.events);
+  const lingering = useLingering(game.beat);
   return (
     <CombatPanel
       game={game}
@@ -61,8 +62,9 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
           <main className="layout layout-battle">
             <InitiativeList {...seen} />
             <section className="panel bt-main" aria-label={t('Savaş alanı')}>
-              <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} events={game.events} areas={[...lasting, ...bursts, ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
+              <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} beat={game.beat} lingering={lingering} areas={[...lasting, ...lingering.flatMap(burstOf), ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
               {turn}
+              {game.fightOver && <FightEnd over={game.fightOver} />}
             </section>
             <div className="bt-right">
               <BattleCard battle={battle} party={game.party} selectedId={selectedId} onClose={() => setSelectedId(null)} />

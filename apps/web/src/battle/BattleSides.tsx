@@ -112,7 +112,9 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       </section>
     );
   }
-  const effects = effectNames(fighter.effects);
+  const concentration = fighter.concentration ? termName(fighter.concentration) : null;
+  // A spell held on oneself is told once.
+  const effects = effectNames(fighter.effects).filter((name) => name !== concentration);
   return (
     <section className="panel bt-card" aria-label={fighter.name}>
       <div className="bt-card-head">
@@ -130,7 +132,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       {turn && turn.id !== fighter.id && fighter.feet !== undefined && (
         <p>{tx('{turn} ile arası {feet}.', { turn: turn.name, feet: <b>{fighter.feet} ft</b> })}</p>
       )}
-      {(fighter.conditions.length > 0 || fighter.concentration || effects.length > 0) && (
+      {(fighter.conditions.length > 0 || concentration || effects.length > 0) && (
         <p className="bt-tags" lang="en">
           {fighter.conditions.map((condition) => (
             <span key={condition}>{termName(condition)}</span>
@@ -140,7 +142,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
               {name}
             </span>
           ))}
-          {fighter.concentration && <span>Concentration: {termName(fighter.concentration)}</span>}
+          {concentration && <span>Concentration: {concentration}</span>}
         </p>
       )}
     </section>

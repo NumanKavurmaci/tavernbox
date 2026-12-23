@@ -1,6 +1,7 @@
-import type { CombatView, GameEvent } from '@dnd/shared';
-import { useEffect, useRef, useState } from 'react';
+import type { CombatView } from '@dnd/shared';
+import { useEffect, useState } from 'react';
 import type { AreaDrawing, AreaMood } from './AreaShape.tsx';
+import type { Beat } from './replay.ts';
 
 interface Shown {
   key: string;
@@ -16,29 +17,21 @@ export const lastingAreas = (areas: CombatView['areas'] = []): Shown[] =>
     mood: 'lasting',
   }));
 
-/** How long an area that went off stays in sight; as long as `map-burst` in battle.css. */
-const BURST_MS = 1800;
+/** The area of a beat in which one went off. */
+export const burstOf = ({ key, burst }: Beat): Shown[] =>
+  burst ? [{ key: `burst:${key}`, area: { shape: 'squares', feet: 0, squares: [...burst.cells], damage: burst.damage }, mood: 'burst' }] : [];
 
-/** The areas that went off since the fight was last looked at, whoever made them; each is gone after a moment. */
-export function useBursts(events: readonly GameEvent[]): Shown[] {
-  const seen = useRef(events.at(-1)?.seq ?? 0);
-  const [bursts, setBursts] = useState<Shown[]>([]);
+/** How long what a beat shows stays in sight, also while the next one goes on; as long as `map-burst` and `map-mark` in battle.css. */
+const LINGER_MS = 2200;
+
+/** The beats that still leave something in sight. */
+export function useLingering(beat: Beat | undefined): Beat[] {
+  const [beats, setBeats] = useState<Beat[]>([]);
   useEffect(() => {
-    const fresh = events.flatMap((event) =>
-      event.seq > seen.current && event.type === 'combat'
-        ? event.events.flatMap((entry, index): Shown[] => {
-            if ((entry.type !== 'spell' && entry.type !== 'feature') || !entry.area?.length) return [];
-            // The damage that follows says what the area was made of.
-            const dealt = event.events.slice(index).find((later) => later.type === 'damage');
-            return [{ key: `burst:${event.seq}:${index}`, area: { shape: 'squares', feet: 0, squares: entry.area, damage: dealt?.parts[0]?.type }, mood: 'burst' }];
-          })
-        : [],
-    );
-    seen.current = events.at(-1)?.seq ?? seen.current;
-    if (fresh.length === 0) return;
-    setBursts((now) => [...now, ...fresh]);
-    const keys = new Set(fresh.map(({ key }) => key));
-    setTimeout(() => setBursts((now) => now.filter(({ key }) => !keys.has(key))), BURST_MS);
-  }, [events]);
-  return bursts;
+    if (!beat || (!beat.burst && beat.marks.length === 0 && !beat.strike)) return;
+    setBeats((now) => [...now.filter(({ key }) => key !== beat.key), beat]);
+    // Not cleared with the beat: it outlasts it.
+    setTimeout(() => setBeats((now) => now.filter((one) => one !== beat)), LINGER_MS);
+  }, [beat]);
+  return beats;
 }

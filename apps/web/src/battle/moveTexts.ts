@@ -9,6 +9,7 @@ const OWN: Readonly<Record<string, string>> = {
   disengage: t('Bu tur düşmanların yanından ayrılman Opportunity Attack’a yol açmaz.'),
   dodge: t('Sıradaki turuna kadar sana yapılan saldırılar Disadvantage ile atılır, sen de Dexterity save’lerini Advantage ile atarsın.'),
   hide: t('DC 15 Dexterity (Stealth) check atarsın. Başarırsan görünmez sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca ya da bulununca biter.'),
+  search: t('Saklanan düşmanları ararsın: Wisdom (Perception) check atarsın. Toplamın bir düşmanın saklanırken attığı Stealth toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.'),
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
   grapple: t('Seni tutan yaratıktan kurtulmayı denersin.'),
   net: t('Üstündeki ağdan kurtulmayı denersin.'),
@@ -39,7 +40,8 @@ const OWN: Readonly<Record<string, string>> = {
   acid: t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Acid hasar alır.'),
   'alchemists-fire': t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Fire hasar alır ve ateşi söndürene kadar her turunun başında yanar.'),
 };
-const HEALING_POTION = t('İçen, yanında yazan zar kadar Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.');
+/** The dice stand in the text: outside a fight nothing else says them. */
+const HEALING: Readonly<Record<string, string>> = { 'potion-of-healing': '2d4+2', 'potion-of-healing-greater': '4d4+4', 'potion-of-healing-superior': '8d4+8', 'potion-of-healing-supreme': '10d4+20' };
 
 /** Features that are a spell under another name. */
 const AS_SPELLS: ReadonlySet<string> = new Set(['spiritual-weapon', 'dragons-breath']);
@@ -60,7 +62,8 @@ const featureText = (table: Table, key: string): string | undefined =>
 
 /** What a move does, in the table's language; null when nothing is written about it. */
 export async function moveText({ table, key }: MoveText): Promise<string | null> {
-  if (key.startsWith('potion-of-healing')) return HEALING_POTION;
+  const healing = HEALING[key];
+  if (healing) return t('İçen {dice} Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.', { dice: healing });
   const own = OWN[key.startsWith('unarmed') ? 'unarmed' : key];
   if (own || table === 'action') return own ?? null;
   const all = await (texts ??= load());

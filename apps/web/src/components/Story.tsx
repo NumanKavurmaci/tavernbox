@@ -1,7 +1,8 @@
 import { MAX_ACTION_LENGTH, type GameEvent } from '@dnd/shared';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
+import { namedAt, readerOf, type Reader } from '../keywords.ts';
 import { checkMath, checkTitle } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
@@ -160,6 +161,7 @@ export function Story(props: {
 }) {
   const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
   const scrollRef = useStoryEnd(game);
+  const reader = useReader(game);
   const entries = game.events.filter((event) => event.type !== 'dice_roll');
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
   // Until someone acts or the GM speaks, the panel says what to do next instead of standing empty.
@@ -177,24 +179,26 @@ export function Story(props: {
       />
       {/* Read out once the GM has finished, not word by word. */}
       <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
-        {gathered(entries).map((run) => {
-          const entry = ({ event, before }: Told) => (
-            <StoryEntry key={event.seq} event={event} before={before} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
-          );
-          if (run.length < FEW) return run.map(entry);
-          return (
-            <details key={run[0]!.event.seq} className="entry gathered">
-              <summary>{t('{count} eşya ve dinlenme olayı', { count: run.length })}</summary>
-              {run.map(entry)}
-            </details>
-          );
-        })}
-        {game.gmBusy && (
-          <article className="entry narration draft">
-            <span className="entry-who">GM</span>
-            {game.draft ? <Paragraphs text={game.draft} /> : <p className="thinking">{t('GM düşünüyor…')}</p>}
-          </article>
-        )}
+        <Words value={reader}>
+          {gathered(entries).map((run) => {
+            const entry = ({ event, before }: Told) => (
+              <StoryEntry key={event.seq} event={event} before={before} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
+            );
+            if (run.length < FEW) return run.map(entry);
+            return (
+              <details key={run[0]!.event.seq} className="entry gathered">
+                <summary>{t('{count} eşya ve dinlenme olayı', { count: run.length })}</summary>
+                {run.map(entry)}
+              </details>
+            );
+          })}
+          {game.gmBusy && (
+            <article className="entry narration draft">
+              <span className="entry-who">GM</span>
+              {game.draft ? <Paragraphs text={game.draft} /> : <p className="thinking">{t('GM düşünüyor…')}</p>}
+            </article>
+          )}
+        </Words>
         {quiet && firstCharacter && (
           <div className="next-step">
             <h2>{t('Masa boş')}</h2>
@@ -227,11 +231,37 @@ export function Story(props: {
   );
 }
 
+const Words = createContext<Reader>((text) => [{ text }]);
+
+/** A text with its names, spells, damage and the like in their colours. `rules`: a line of the rules rather than someone's story. */
+const Worded = memo(function Worded({ text, rules = false }: { text: string; rules?: boolean }) {
+  return useContext(Words)(text, rules).map(({ text: words, kind }, index) =>
+    kind ? (
+      <span key={index} className={`word-${kind}`}>
+        {words}
+      </span>
+    ) : (
+      words
+    ),
+  );
+});
+
+/** Reads with every name the table knows by now; the same reader for as long as there is no new one. */
+function useReader(game: GameView): Reader {
+  const { party, combat, events } = game;
+  const named = useMemo(() => namedAt({ party, combat, events }), [party, combat, events]);
+  const known = [...named].join('|');
+  // `known` says all that is in `named`.
+  return useMemo(() => readerOf(named), [known]);
+}
+
 function Paragraphs({ text }: { text: string }) {
   return (
     <>
       {text.split(/\n{2,}/).map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
+        <p key={index}>
+          <Worded text={paragraph} />
+        </p>
       ))}
     </>
   );
@@ -256,7 +286,9 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
       return (
         <article className={`entry action${mine ? ' action-mine' : ''}`}>
           <span className="entry-who">{actionWho(event, party)}</span>
-          <p>{event.text}</p>
+          <p>
+            <Worded text={event.text} />
+          </p>
         </article>
       );
     case 'ability_check':
@@ -266,7 +298,11 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
           <span className="check-title">{checkTitle(event)}</span>
           <span className="check-math">{checkMath(event)}</span>
           <strong>{event.success ? t('Başarılı') : t('Başarısız')}</strong>
-          {event.reason && <span className="check-reason">{event.reason}</span>}
+          {event.reason && (
+            <span className="check-reason">
+              <Worded text={event.reason} />
+            </span>
+          )}
         </article>
       );
     case 'combat': {
@@ -275,7 +311,9 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
       return lines.length === 0 ? null : (
         <article className="entry rules" lang="en">
           {lines.map((line, index) => (
-            <p key={index}>{line}</p>
+            <p key={index}>
+              <Worded text={line} rules />
+            </p>
           ))}
         </article>
       );
@@ -283,7 +321,9 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
     case 'character':
       return (
         <article className="entry rules" lang="en">
-          <p>{event.text}</p>
+          <p>
+            <Worded text={event.text} rules />
+          </p>
         </article>
       );
     case 'dice_roll':

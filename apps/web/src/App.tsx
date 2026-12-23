@@ -11,7 +11,9 @@ import { useMockGame } from './mock/useMockGame.ts';
 import { useRoute, type Route } from './route.ts';
 import { findServer, isMockMode, isServerFromAddress, type GameServer } from './serverUrl.ts';
 import { useGame, type SeatLoss } from './useGame.ts';
+import { useFightOpening } from './useFightOpening.ts';
 import { useHeldResult } from './useHeldResult.ts';
+import { usePacedFight } from './usePacedFight.ts';
 
 export function App() {
   return useMemo(isMockMode, []) ? <MockGame /> : <LiveApp />;
@@ -126,7 +128,7 @@ function OnServer(props: { server: GameServer; route: Route; goTo: (slug: string
 
 function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void }) {
   const { serverUrl, session, partyId, onSeatLost, onLeave } = props;
-  const game = useHeldResult(useGame(serverUrl, session, partyId, onSeatLost));
+  const game = usePacedFight(useFightOpening(useHeldResult(useGame(serverUrl, session, partyId, onSeatLost))));
   return (
     <>
       <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} />

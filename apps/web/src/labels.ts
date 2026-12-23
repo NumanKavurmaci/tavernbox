@@ -31,14 +31,19 @@ const NAMES: Readonly<Record<string, string>> = {
   'beasts-strike': 'Beast’s Strike',
   'case-crossbow-bolt': 'Case, Crossbow Bolt',
   'case-map-or-scroll': 'Case, Map or Scroll',
+  'crusaders-mantle': 'Crusader’s Mantle',
   'dark-ones-blessing': 'Dark One’s Blessing',
   'dark-ones-own-luck': 'Dark One’s Own Luck',
+  'dragons-breath': 'Dragon’s Breath',
   'enlarge-reduce': 'Enlarge/Reduce',
   'fey-touched': 'Fey-Touched',
   'heroes-feast': 'Heroes’ Feast',
+  'hunters-mark': 'Hunter’s Mark',
+  'jallarzis-storm-of-radiance': 'Jallarzi’s Storm of Radiance',
   'pot-iron': 'Pot, Iron',
   'shadow-touched': 'Shadow-Touched',
   'war-gods-blessing': 'War God’s Blessing',
+  'yolandes-regal-presence': 'Yolande’s Regal Presence',
 };
 
 /** "sleight-of-hand" becomes "Sleight of Hand". */

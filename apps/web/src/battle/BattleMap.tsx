@@ -3,10 +3,10 @@ import { classIcon } from '../components/Icon.tsx';
 import { t } from '../i18n.ts';
 import { ICON_PATHS } from '../iconPaths.ts';
 import { termName } from '../labels.ts';
-import type { GameEvent } from '@dnd/shared';
 import type { PartyMember } from '../model.ts';
 import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
 import { useZoom } from './useZoom.ts';
+import type { Beat, Mark } from './replay.ts';
 import { useWalks } from './walks.ts';
 import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
@@ -117,6 +117,42 @@ function Token(props: {
   );
 }
 
+const MARK_TEXT: Readonly<Record<Mark['kind'], (amount: number) => string>> = {
+  damage: (amount) => `−${amount}`,
+  heal: (amount) => `+${amount}`,
+  temp: (amount) => `+${amount} Temporary`,
+  miss: () => t('Iska'),
+};
+
+/** What a strike or a spell did, over those it was done to; the log says the same in words. */
+function Marks({ beat, fighters, newer }: { beat: Beat; fighters: readonly Fighter[]; newer: readonly Beat[] }) {
+  const { strike, marks } = beat;
+  const middleOf = (id: string) => {
+    const fighter = fighters.find((one) => one.id === id);
+    return fighter && { x: fighter.at.x * CELL + (sideOf(fighter) * CELL) / 2, y: fighter.at.y * CELL + (sideOf(fighter) * CELL) / 2, radius: discRadius(sideOf(fighter)) };
+  };
+  const [from, to] = strike?.kind === 'ranged' ? [middleOf(strike.from), middleOf(strike.to)] : [];
+  return (
+    <g className="map-marks" aria-hidden="true">
+      {from && to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="map-shot" pathLength={1} />}
+      {marks.map((mark) => {
+        // What came after takes the place of what fades.
+        const at = newer.some(({ marks: later }) => later.some(({ id }) => id === mark.id)) ? undefined : middleOf(mark.id);
+        // One who is hurt and healed at once keeps both numbers apart.
+        const above = marks.filter(({ id }) => id === mark.id).indexOf(mark) * 30;
+        return (
+          at && (
+            <text key={mark.kind + mark.id} x={at.x} y={Math.max(30, at.y - at.radius * 0.35 - above)} className={`map-mark map-mark-${mark.kind}${mark.critical ? ' map-mark-critical' : ''}`}>
+              {MARK_TEXT[mark.kind](mark.amount)}
+              {mark.critical && '!'}
+            </text>
+          )
+        );
+      })}
+    </g>
+  );
+}
+
 /**
  * How far something carries from a creature: a circle around it. A square is
  * within range when its middle is; a large creature reaches from each of its squares.
@@ -174,8 +210,9 @@ export function BattleMap(props: {
   range: RangeFeet | null;
   /** Those among the targets that must be walked up to first. */
   distant: ReadonlySet<string>;
-  /** The log, which says by which squares the creatures walked. */
-  events: readonly GameEvent[];
+  /** What is happening right now, and what still leaves something in sight. */
+  beat?: Beat | undefined;
+  lingering?: readonly Beat[];
   onPoint: OnPoint;
   /** Areas on the ground: what lasts there, what just went off, what is being aimed. */
   areas?: ReadonlyArray<{ key: string; area: AreaDrawing; mood: AreaMood }>;
@@ -188,14 +225,14 @@ export function BattleMap(props: {
   /** While an area is being aimed the whole map takes the mouse, in squares and parts of them. */
   onAim?: ((point: Square, place: boolean) => void) | null;
 }) {
-  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, events, onPoint, areas = [], caught, endangered, leap, onAim } = props;
+  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], caught, endangered, leap, onAim } = props;
   const { board, fighters, currentId } = battle;
   const current = fighters.find((fighter) => fighter.id === currentId);
   const side = current ? sideOf(current) : 1;
   const [width, height] = [board.width * CELL, board.height * CELL];
   const frame = useRef<HTMLDivElement>(null);
   const map = useRef<SVGSVGElement>(null);
-  useWalks(map, battle, events, CELL);
+  useWalks(map, beat, CELL);
   useZoom(frame, map);
 
   const reach = useMemo(() => {
@@ -209,8 +246,9 @@ export function BattleMap(props: {
   const goalCost = goal ? steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2] : undefined;
   const way = goal && current && goalCost !== undefined ? wayTo(board, steps, current.at, goal) : null;
 
-  // A small screen shows part of the map: keep whoever acts in view.
-  const at = current?.at;
+  // A small screen shows part of the map: keep whoever acts, or is hit, in view.
+  const struck = beat?.marks.length ? beat.combat.combatants.find(({ id }) => id === beat.marks[0]?.id)?.at : undefined;
+  const at = struck ?? current?.at;
   useEffect(() => {
     const box = frame.current;
     if (!box || !at) return;
@@ -283,6 +321,9 @@ export function BattleMap(props: {
           ))}
         {fighters.map((fighter) => (
           <NameTag key={fighter.id} fighter={fighter} />
+        ))}
+        {lingering.map((one, index) => (
+          <Marks key={one.key} beat={one} fighters={fighters} newer={lingering.slice(index + 1)} />
         ))}
         {onAim && (
           <rect

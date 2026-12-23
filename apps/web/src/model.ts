@@ -1,3 +1,4 @@
+import type { Beat } from './battle/replay.ts';
 import type {
   AbilityCheckEvent,
   CharacterBuild,
@@ -205,7 +206,20 @@ export type ItemChange = Omit<Extract<ClientMessage, { type: 'attune' }>, 'type'
 /** Something the rules engine does for a character without asking, as the player can switch it on and off. */
 export type AutomaticId = CharacterView['automatic'][number]['id'];
 
-export interface PartyMember {
+/** A feature that asks for no armor. Off without a `blockedBy`: another way to work out the Armor Class gives more. */
+export interface UnarmoredFeature {
+  feature: string;
+  on: boolean;
+  blockedBy?: ReadonlyArray<'armor' | 'shield'>;
+}
+
+/** What the Armor Class is made of, as the server sends it; not there from a server that does not. */
+export interface ArmorClassSource {
+  armorClassFrom?: { feature?: string; parts: ReadonlyArray<{ label: string; value: number }> };
+  unarmored?: readonly UnarmoredFeature[];
+}
+
+export interface PartyMember extends ArmorClassSource {
   id: string;
   name: string;
   className: string;
@@ -305,6 +319,14 @@ export interface RoundStatus {
   myAction: string | null;
 }
 
+/** How a fight ended, with the field as it was left. */
+export interface FightOver {
+  winner: 'party' | 'enemy' | 'none';
+  xp: number;
+  combat: CombatView;
+  close: () => void;
+}
+
 export interface GameView {
   status: ConnectionStatus;
   /** False until the first successful connection, to tell "server is off" from "connection dropped". */
@@ -323,6 +345,14 @@ export interface GameView {
   dismissCheck(): void;
   /** This player's die is still rolling: the rest of the view is as it was before, and no move is taken yet. */
   rolling?: boolean;
+  /** What the fight is showing right now, one thing after the other; the rest of the view stands at that moment. */
+  beat?: Beat;
+  /** A fight is about to begin: the word about it stands, and this takes it away. */
+  fightOpening?: () => void;
+  /** A fight this player saw end, until they go back to the story. */
+  fightOver?: FightOver;
+  /** Goes straight to where the fight stands by now. */
+  skipReplay?: () => void;
   /** The dice have shown how the roll went, so the rest may follow. */
   tellResult?: () => void;
   /** The roll the game waits for, and when the server makes it by itself (milliseconds since 1970). */
