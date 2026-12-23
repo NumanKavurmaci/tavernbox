@@ -65,7 +65,7 @@ export function HowToPlay() {
       </Step>
 
       <Step n={3} title={t('Macerayı seçin')} picture={<Picture name="scenarios" phone alt={t('Senaryo kartları')} />} wide>
-        <p>{tx('Herkes karakterini seçince {choose} düğmesine basın. Kartlarda maceranın konusu, süresi ve kaçıncı seviye için olduğu yazar. Yeni başlayanlar için olanlar kartında belli olur. Birini başlatınca GM açılış sahnesini anlatır.', { choose: <b>{t('Senaryo seç')}</b> })}</p>
+        <p>{tx('Herkes karakterini seçince {choose} düğmesine basın. Kartlarda maceranın konusu, süresi ve kaçıncı seviye için olduğu yazar. İlk oyununuzsa listenin üstündeki {beginner} düğmesiyle size uygun olanları süzün. Birini başlatınca GM açılış sahnesini anlatır.', { choose: <b>{t('Senaryo seç')}</b>, beginner: <b>{t('Yeni başlayanlar için')}</b> })}</p>
       </Step>
 
       <Step n={4} title={t('Ekranı tanı')} picture={<Picture name="table" phone alt={t('Oyun ekranı: parti, hikâye, öneriler, yazı kutusu ve karakter kâğıdı')} />} wide>
@@ -75,7 +75,7 @@ export function HowToPlay() {
             [t('Hikâye'), t('GM’in anlattıkları ve herkesin yaptıkları burada akar.')],
             [t('Öneriler'), t('Ne yapacağını bilemezsen birine tıkla.')],
             [t('Yazı kutusu'), t('Aklına başka bir şey geldiyse buraya yaz. Önerilere bağlı değilsin.')],
-            [t('Karakterin'), tx('Canın, yeteneklerin ve eşyaların. Telefonda {button} düğmesiyle açılır.', { button: <b>{t('Karakter')}</b> })],
+            [t('Karakterin'), tx('Canın ve yeteneklerin. Eşyaların {inventory} sekmesinde durur. Telefonda {button} düğmesiyle açılır.', { inventory: <b>{t('Envanter')}</b>, button: <b>{t('Karakter')}</b> })],
           ]}
         />
       </Step>
@@ -87,6 +87,7 @@ export function HowToPlay() {
           <li>{t('“Muhafıza gülümseyip kapıyı açması için dil döküyorum.”')}</li>
           <li>{t('“Durna’yı kolundan tutup kayanın arkasına çekiyorum.”')}</li>
         </ul>
+        <p>{tx('Büyü yapabiliyorsan {spells} sekmesinde büyünün yanındaki {add} düğmesine bas, sonra ne yaptığını yazıp gönder.', { spells: <b>{t('Büyüler')}</b>, add: <b>{t('Mesaja ekle')}</b> })}</p>
         <Tip>{t('Yazmak istemezsen mikrofon düğmesine bas ve söyle. Söylediklerin kutuya yazılır, göndermeden önce düzeltebilirsin.')}</Tip>
       </Step>
 
@@ -106,7 +107,7 @@ export function HowToPlay() {
       </Step>
 
       <Step n={7} title={t('Savaşta sıranı oyna')} picture={<Picture name="battle" phone alt={t('Savaş ekranı: hamle sırası, harita ve hamle düğmeleri')} />} wide>
-        <p>{t('Dövüş başlayınca harita açılır ve herkes sırayla oynar. Düşmanları oyun oynatır. Acele etme, sıra sendeyken oyun seni bekler.')}</p>
+        <p>{tx('Dövüş başlayınca harita açılır ve herkes sırayla oynar. Düşmanları oyun oynatır, izlemek istemezsen {skip} düğmesine bas. Acele etme, sıra sendeyken oyun seni bekler.', { skip: <b>{t('Atla')}</b> })}</p>
         <Marks
           items={[
             [t('Hamle sırası'), t('Sıra kimdeyse o parlar. Mavi halkalılar sizden, kırmızılar düşman.')],
@@ -125,6 +126,7 @@ export function HowToPlay() {
           <li>{t('Zarı at. Toplam, düşmanın Armor Class’ına ulaşırsa vurursun.')}</li>
           <li>{t('Hâlâ hareketin varsa yürüyebilirsin. Sonra turunu bitir.')}</li>
         </ol>
+        <p>{tx('Büyü yaparken de hedefini ya da alanı seç, sonra {confirm} düğmesine bas.', { confirm: <b>{t('Büyüyü onayla')}</b> })}</p>
         <Tip>{t('Düşmanın dibinden yürüyüp uzaklaşırsan sana bedava bir vuruş yapabilir. Güvenle çekilmek için önce Disengage seç.')}</Tip>
       </Step>
 
