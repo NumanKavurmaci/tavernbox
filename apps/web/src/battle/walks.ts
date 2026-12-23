@@ -1,6 +1,7 @@
 import type { GameEvent } from '@dnd/shared';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Battle, Square } from './contract.ts';
+import { farBetween, neighbours } from './way.ts';
 
 /** One creature's way over the map, in the order things happened. A fall happens where it stands. */
 interface Walk {
@@ -9,8 +10,11 @@ interface Walk {
   path: readonly Square[];
 }
 
+/** The squares a walk crosses; a leap over a gap crosses several at once. */
+const walked = (path: readonly Square[]): number => path.reduce((sum, square, index) => sum + (index ? Math.max(1, farBetween(path[index - 1]!, square)) : 1), 0);
+
 /** How long each takes, in steps of a walk: a shove is fast, a leap and a fall need a moment to be seen. */
-const lengthOf = ({ how, path }: Walk): number => (how === 'teleport' ? 5 : how === 'fall' ? 4 : how === 'walk' ? path.length : path.length * 0.5 + 1);
+const lengthOf = ({ how, path }: Walk): number => (how === 'teleport' ? 5 : how === 'fall' ? 4 : how === 'walk' ? walked(path) : path.length * 0.5 + 1);
 
 const STEP_MS = 130;
 /** A round of many walkers is hurried along, so that the players do not wait for it. */
@@ -63,7 +67,20 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, battle: Battle, e
         way.push(place(here, at(0), { opacity: 1 }), place(here, at(0.45), { opacity: 0 }), place(end, at(0.55), { opacity: 0 }), place(end, at(1), { opacity: 1 }));
       } else if (how === 'fall' && here) {
         way.push(place(here, at(0)), place({ x: here.x, y: here.y - 0.45 }, at(0.35), { easing: 'ease-in' }), place(here, at(0.75)), place({ x: here.x, y: here.y - 0.1 }, at(0.87)), place(here, at(1)));
-      } else path.forEach((square, index) => way.push(place(square, at((index + 1) / path.length))));
+      } else {
+        const whole = walked(path);
+        path.forEach((square, index) => {
+          const before = path[index - 1] ?? here;
+          const [left, landed] = [walked(path.slice(0, index)) / whole, walked(path.slice(0, index + 1)) / whole];
+          if (how === 'walk' && before && !neighbours(before, square)) {
+            // Over a gap it flies in an arc, higher the further it leaps.
+            const high = 0.3 + farBetween(before, square) * 0.12;
+            for (const part of [0.2, 0.4, 0.6, 0.8])
+              way.push(place({ x: before.x + (square.x - before.x) * part, y: before.y + (square.y - before.y) * part - high * 4 * part * (1 - part) }, at(left + (landed - left) * part)));
+          }
+          way.push(place(square, at(landed)));
+        });
+      }
       if (end) where.set(id, end);
       frames.set(id, way);
     }

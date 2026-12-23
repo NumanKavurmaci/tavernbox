@@ -33,6 +33,7 @@ export const consumableIcon = (item: string): IconName =>
 /** A weapon by its index; a fist, a claw or a weapon without a drawing gets a general one. */
 export function weaponIcon(weapon: string): IconName {
   if (weapon.startsWith('unarmed')) return 'fist';
+  if (weapon === 'improvised-weapon') return 'broken-bottle';
   const icon = itemIcon(weapon);
   if (icon !== 'swap-bag') return icon;
   return /claw|talon|rend/i.test(weapon) ? 'claw-slashes' : /bite|fang/i.test(weapon) ? 'fangs' : 'attack';

@@ -8,6 +8,7 @@ import type { PartyMember } from '../model.ts';
 import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
 import { useZoom } from './useZoom.ts';
 import { useWalks } from './walks.ts';
+import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
 import { pointing, type OnPoint, sideOf, type Battle, type Board, type Fighter, type Square, type Steps } from './contract.ts';
 import { monsterIcon } from './monsterIcons.ts';
@@ -18,34 +19,6 @@ export function fighterIcon(fighter: Fighter, party: readonly PartyMember[]): st
   if (fighter.form) return monsterIcon(fighter.form.index);
   if (fighter.kind === 'monster') return monsterIcon(fighter.ref);
   return ICON_PATHS[classIcon(party.find((member) => member.id === fighter.ref)?.className ?? '')];
-}
-
-/** How a walk to a square runs, read back from the costs: each step came from the cheapest neighbour it can have come from. */
-function wayTo(board: Board, steps: Steps, start: Square, goal: Square): Square[] {
-  const costs = new Map(steps.map(([x, y, cost]) => [`${x},${y}`, cost]));
-  costs.set(`${start.x},${start.y}`, 0);
-  const joined = (a: Square, b: Square): boolean =>
-    board.height5[a.y]?.[a.x] === board.height5[b.y]?.[b.x] || board.ground[a.y]?.[a.x] === '/' || board.ground[b.y]?.[b.x] === '/';
-  const way = [goal];
-  let here = goal;
-  while (here.x !== start.x || here.y !== start.y) {
-    const cost = costs.get(`${here.x},${here.y}`) ?? 0;
-    let best: Square | null = null;
-    let bestCost = Infinity;
-    // Straight neighbours first, so that a tie does not zigzag.
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-      const next = { x: here.x + dx, y: here.y + dy };
-      const nextCost = costs.get(`${next.x},${next.y}`);
-      if (nextCost === undefined || nextCost >= bestCost || (cost - nextCost !== 5 && cost - nextCost !== 10) || !joined(here, next)) continue;
-      best = next;
-      bestCost = nextCost;
-    }
-    // The way led past someone whose square is not among the steps.
-    if (!best) return [start, ...way];
-    way.unshift(best);
-    here = best;
-  }
-  return way;
 }
 
 const discRadius = (side: number): number => side * CELL * 0.43;
@@ -169,6 +142,16 @@ function arc(from: Square, to: Square, side: number): string {
   return `M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(ay, by) - Math.hypot(bx - ax, by - ay) * 0.3} ${bx} ${by}`;
 }
 
+/** The line of a walk, with an arc wherever it leaps over a gap. */
+const wayLine = (way: readonly Square[], side: number): string =>
+  way
+    .map((square, index) => {
+      const before = way[index - 1];
+      const spot = `${(square.x + side / 2) * CELL} ${(square.y + side / 2) * CELL}`;
+      return !before ? `M${spot}` : neighbours(before, square) ? `L${spot}` : arc(before, square, side);
+    })
+    .join('');
+
 /** Where on the map the mouse is, in squares and parts of them. */
 function pointOf(event: MouseEvent<SVGElement>): Square {
   const box = event.currentTarget.getBoundingClientRect();
@@ -254,7 +237,7 @@ export function BattleMap(props: {
         {current && range && <RangeRing at={current.at} side={side} feet={range.near} />}
         {way && goal && (
           <g className="map-way">
-            <path d={`M${way.map(({ x, y }) => `${(x + side / 2) * CELL} ${(y + side / 2) * CELL}`).join('L')}`} />
+            <path d={wayLine(way, side)} />
             <rect x={goal.x * CELL + 4} y={goal.y * CELL + 4} width={side * CELL - 8} height={side * CELL - 8} rx="7" />
             <text x={(goal.x + side / 2) * CELL} y={(goal.y + side / 2) * CELL + 5}>
               {goalCost} ft

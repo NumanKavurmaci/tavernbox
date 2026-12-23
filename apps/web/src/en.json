@@ -679,5 +679,16 @@
   "Sakla ve çık": "Save and exit",
   "Bağlantısı koptu, dönmesi bekleniyor.": "They lost the connection; the table is waiting for them.",
   "{spell} ile yardım et": "Help with {spell}",
-  "Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür. Long Rest bir seviye siler.": "Each level takes 2 off D20 Tests and 5 ft. off Speed; the 6th kills. A Long Rest removes one level."
+  "Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür. Long Rest bir seviye siler.": "Each level takes 2 off D20 Tests and 5 ft. off Speed; the 6th kills. A Long Rest removes one level.",
+  "Öldürme, bayılt": "Knock out, do not kill",
+  "Cephane": "Ammunition",
+  "Sayılır": "Counted",
+  "Sınırsız": "Unlimited",
+  "Her atış çantadan bir ok ya da bolt düşer. Atılanların yarısı savaştan sonra toplanır.": "Each shot takes an arrow or a bolt from the bag. Half of those shot are picked up after the fight.",
+  "Oklar ve bolt’lar bitmez, sayılmaz.": "Arrows and bolts never run out and are not counted.",
+  "{count} cephane": "{count} left",
+  "Cephane yok": "No ammunition",
+  "Yeniden doldurulmalı": "Needs reloading",
+  "Buraya sürün": "Crawl here",
+  "Yerdesin. Sürünmek iki kat Speed harcar.": "You are Prone. Crawling costs twice the Speed."
 }

@@ -64,6 +64,10 @@ const MORE: readonly Choice[] = [
     { value: 'short-rest', name: t('Short Rest’te'), text: t('Magic item’la bağ, bir sonraki Short Rest’te kurulur.') },
     { value: 'anytime', name: t('Hemen'), text: t('Magic item’la bağ, savaş dışında hemen kurulur.') },
   ]),
+  choice('ammunition', t('Cephane'), [
+    { value: 'tracked', name: t('Sayılır'), text: t('Her atış çantadan bir ok ya da bolt düşer. Atılanların yarısı savaştan sonra toplanır.') },
+    { value: 'free', name: t('Sınırsız'), text: t('Oklar ve bolt’lar bitmez, sayılmaz.') },
+  ]),
 ];
 
 const EVERY_METHOD = DEFAULT_TABLE_SETTINGS.abilityMethods;

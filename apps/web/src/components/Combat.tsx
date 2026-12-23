@@ -160,6 +160,8 @@ type Armed =
       kind: 'attack';
       option: AttackOption;
       twoHanded: boolean;
+      /** Knock the target out instead of killing it: only a blow in melee can. */
+      nonlethal: boolean;
       /** What an Unarmed Strike does; null for a weapon. */
       unarmed: UnarmedMode | null;
       /** A mastery to use instead of the weapon's own; null keeps the weapon's. */
@@ -300,6 +302,13 @@ const SHAPE_NAMES: Readonly<Record<AreaOption['shape']['kind'], (shape: AreaOpti
   line: ({ feet, width }) => `${feet} × ${width ?? 5} ft Line`,
   emanation: ({ feet }) => `${feet} ft Emanation`,
 };
+
+/** Why the weapon itself cannot shoot now, whoever is in range. */
+const unreadyOf = ({ ammo, reloading }: AttackOption): string | null => (ammo === 0 ? t('Cephane yok') : reloading ? t('Yeniden doldurulmalı') : null);
+
+/** Whether the attack can leave its target alive: a Grapple or a Shove does no damage, and a shot cannot be held back. */
+const canSpare = ({ option, unarmed }: Pick<Extract<Armed, { kind: 'attack' }>, 'option' | 'unarmed'>): boolean =>
+  (unarmed === null || unarmed === 'damage') && option.targets.some(({ how }) => how === 'melee');
 
 /** The area an option fills on the map; some features let the choice made give the shape. */
 function areaOf(armed: Armed): AreaOption | null {
@@ -658,6 +667,7 @@ function TurnControls(props: {
       targetId: target.id,
       weapon: state.option.weapon,
       ...(state.twoHanded ? { twoHanded: true } : {}),
+      ...(state.nonlethal && canSpare(state) ? { nonlethal: true } : {}),
       ...(target.how === 'ranged' ? { thrown: true } : {}),
       ...Object.fromEntries(kindsOf(state.option).map(({ key }) => [key, true])),
       ...(state.unarmed ? { unarmed: state.unarmed } : {}),
@@ -766,7 +776,7 @@ function TurnControls(props: {
   const optionalTarget = (option: FeatureOption): boolean => OPTIONAL_TARGETS.has(option.feature) && !runs(option);
 
   /** Whom the attack can go for with what is chosen on it so far. */
-  const attackTargets = ({ option, unarmed, brutal, maneuver, maneuverTarget, onHit }: Extract<Armed, { kind: 'attack' }>) =>
+  const attackTargets = ({ option, nonlethal, unarmed, brutal, maneuver, maneuverTarget, onHit }: Extract<Armed, { kind: 'attack' }>) =>
     option.targets.filter(
       (target) =>
         // The server lists who is small enough to grapple or shove, who a Brutal Strike can be aimed
@@ -774,7 +784,8 @@ function TurnControls(props: {
         (unarmed === null || unarmed === 'damage' || (option.wrestleTargets ?? []).includes(target.id)) &&
         (brutal === null || (option.brutalTargets ?? []).includes(target.id)) &&
         (maneuver !== 'sweeping-attack' || (maneuverTarget !== null && (option.sweepTargets?.[target.id] ?? []).includes(maneuverTarget))) &&
-        (!onHit?.option.melee || target.how === 'melee'),
+        (!onHit?.option.melee || target.how === 'melee') &&
+        (!nonlethal || !canSpare({ option, unarmed }) || target.how === 'melee'),
     );
 
   const steps = options.steps ?? [];
@@ -885,6 +896,7 @@ function TurnControls(props: {
       return true;
     },
   };
+  const prone = combat.combatants.find(({ id }) => id === actorId)?.conditions.includes('prone') === true;
   const goalCost = goal && steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2];
 
   const rolls = armed && rollsOf(armed);
@@ -994,11 +1006,11 @@ function TurnControls(props: {
 
       {!options.canAct && <p className="hint">{t('Bu karakter şu an hamle yapamıyor.')}</p>}
 
-      {!armed && ((goal && goalCost) || options.canStand) && (
+      {!armed && ((goal && goalCost) || options.canStand || (prone && steps.length > 0)) && (
         <div className="turn-buttons turn-walk">
           {goal && goalCost && (
             <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
-              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{t('Buraya yürü')}</ButtonName>
+              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{prone ? t('Buraya sürün') : t('Buraya yürü')}</ButtonName>
               <small>{goalCost} ft</small>
             </button>
           )}
@@ -1007,6 +1019,7 @@ function TurnControls(props: {
               <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
             </button>
           )}
+          {prone && steps.length > 0 && <span className="hint">{t('Yerdesin. Sürünmek iki kat Speed harcar.')}</span>}
         </div>
       )}
 
@@ -1025,6 +1038,7 @@ function TurnControls(props: {
                     kind: 'attack',
                     option,
                     twoHanded: false,
+                    nonlethal: false,
                     unarmed: option.unarmedModes?.[0] ?? null,
                     mastery: null,
                     cunning: [],
@@ -1048,14 +1062,19 @@ function TurnControls(props: {
                 <small lang="en">
                   {plainDamage(option.damage)} {termName(option.damageType)}
                   {kindsOf(option).map(({ label }) => label && ` · ${label}`)}
+                  {option.ammo !== undefined && <span lang={currentLanguage()}> · {t('{count} cephane', { count: option.ammo })}</span>}
                 </small>
               </button>
             ))}
-            {outOfReach.map((option) => (
-              <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: t('Menzilde hedef yok') })}>
-                <ButtonName icon={weaponIcon(option.made ?? option.weapon)}>{option.name}</ButtonName>
-              </button>
-            ))}
+            {outOfReach.map((option) => {
+              const unready = unreadyOf(option);
+              return (
+                <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: unready ?? t('Menzilde hedef yok') })}>
+                  <ButtonName icon={weaponIcon(option.made ?? option.weapon)}>{option.name}</ButtonName>
+                  {unready && <small>{unready}</small>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1194,6 +1213,12 @@ function TurnControls(props: {
                     onChange={(event) => setArmed({ ...armed, twoHanded: event.target.checked })}
                   />
                   {t('İki elle ({twoHandedDamage})', { twoHandedDamage: armed.option.twoHandedDamage })}
+                </label>
+              )}
+              {canSpare(armed) && (
+                <label className="check-line">
+                  <input type="checkbox" checked={armed.nonlethal} onChange={(event) => setArmed({ ...armed, nonlethal: event.target.checked })} />
+                  {t('Öldürme, bayılt')}
                 </label>
               )}
               {armed.option.unarmedModes && armed.option.unarmedModes.length > 1 && (

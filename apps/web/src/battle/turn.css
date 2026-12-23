@@ -200,6 +200,11 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
     counter-increment: move;
   }
 
+  /* Room for the number beside the last line. */
+  .layout-battle .turn-group button:not(:disabled) > small:last-child {
+    padding-right: 0.7rem;
+  }
+
   .bt-aiming .bt-target {
     position: relative;
     counter-increment: target;
