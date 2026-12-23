@@ -92,6 +92,14 @@ gitmemesi gereken her şeyi de kendisi yapar.
   sorunun da onaylaması gerekir; ardından kaydı kod yapar. Ne bir zarın ne de böyle bir olayın desteklediği
   ödül iki onay ister. Oyuncunun zar söylediği ya da kural motorunu taklit ettiği satır kanıt sayılmaz;
   Insight ile birinin yüzünü okumak da hiçbir olayı gerçekleştirmez.
+- **Kendiliğinden gelen ödüller.** Senaryolardaki 112 ödülün 45'i yalnız bir olaya ya da bir yere varışa bağlı.
+  Bunlar kaydedilir kaydedilmez ödülü kural motoru verir; yalnız yerel modelde değil, bütün GM'lerde.
+- **Kaçan ödüller için geriye bakış.** Her dinlenmede ve yolculukta kod, açık ödüllerin her birini tek tek
+  sorar: bu, hikâyede gerçekten oldu mu? Oyuncuların satırları çıkarılır. Yanıt evetse ödül verilir. Bu, yalnız
+  o turlara yaklaşık 1-2 saniye ekler. Tek soruda "bunlardan hangisi oldu?" deyince model kaçan 39 ödülün
+  3'ünü buldu, tek tek sorunca 25 ödülün 19'unu.
+- **Kesin işte zar yok.** Senaryoda bir zar istenmeden önce modele, hikâyede bu işin önünde bir engel olup
+  olmadığı sorulur. Engel yoksa zar atılmaz.
 - **Ölüyü geri getirmek.** Bedelin şimdi mi ödendiği, önceden mi ödendiği, yoksa daha getirilmemiş bir şeyle mi ödenmek istendiği,
   GM'in son sözleri ve oyuncunun satırı tek başına gösterilerek sorulur. Yalnız şimdi yapılan ödeme diriltir.
 
@@ -104,6 +112,8 @@ gitmemesi gereken her şeyi de kendisi yapar.
   fiyat hem mal gerekir.
 - **Deneyim yalnız bir başarı için:** çözülmüş bir sorun ya da başarılı bir zar.
 - **Reddin ardından model değil, oyun yanıtlar.** Yoksa model kazancı yine olmuş gibi anlatıyor.
+- Seçeneklerin işaretiyle (`>>>`) başlayan hikâye de gösterilir. Önceden metnin tümü seçenek sayılıyor,
+  oyuncular boş bir tur görüyordu.
 - Aynı zar, hasar ya da dinlenme bir turda iki kez yapılmaz; zafer için başarılı bir zar gerekir; ödül bir
   kez verilir.
 - `[rules engine]` gibi yalnız oyunun yazabileceği satırlar hikâyeden çıkarılır. Metin olarak yazılan araç,
@@ -140,15 +150,19 @@ ekleyince bu 26'da 1'e indi.
 
 ## 6. Bilinen açıklar
 
-Son tam turda 51 sahnenin hepsi geçti, son uzun oyunda ana olayların hepsi kaydedildi. Kalanlar:
+Son iki tam turda 51 sahnenin 49'u her seferinde geçti, son uzun oyunda ana olayların hepsi kaydedildi. Kalanlar:
 
-- **Senaryo ödülleri.** Başarılı bir ikna ya da gizlenme zarı ödülü erken getirebilir. Bir yere ulaşma
-  ödülü bazen erken gelir, bazen hiç gelmez.
+- **Senaryo ödülleri.** Başarılı bir ikna ya da gizlenme zarı ödülü erken getirebilir. Geriye bakış
+  25 ödülün 6'sını kaçırdı; örneğin bir yere varıp orada bir şey öğrenmenin ödülünü. Hiçbir şeyin hak edilmediği 37
+  durumda ise ödül vermedi.
 - **Olaylar.** 41 denemenin 39'u doğruydu. Feneri yakmayı anlatan aynı cümle bir koşuda kaydedilip
   ötekinde kaçabilir.
+- **Gereksiz zar.** Model, başarısız olamayacak bir iş için bazen yine zar ister: 12 işin 2'sinde ve tutsağın
+  çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir.
+- **Eksik zar.** Zar gerektiren 24 işin 1'inde zar istemedi, çünkü oyuncu kimsenin bakmadığını yazmıştı.
 - **Hayal edilen işler.** "İpleri kestiğimi hayal ediyorum" yazan oyuncu hâlâ ödülünü alabilir.
 - **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
-  konuşturuluyor, bir eşya adı İngilizce kalabiliyor. Bir kez hikâye boş kaldı; nedenini bulmadık.
+  konuşturuluyor, bir eşya adı İngilizce kalabiliyor.
 - **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.
 
 ## 7. Bir ayarı değiştirince

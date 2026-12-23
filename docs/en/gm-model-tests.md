@@ -14,7 +14,7 @@ choose.
 | **Claude Sonnet 5.6**, `medium` (recommended) | Those who want the smoothest game | The only option whose narration was also checked, and the most reliable of those we tried. In a long game, 100 turns cost about $1.38 |
 | **DeepSeek V4.1 Flash** (through Inferaft) | Those who want to play very cheaply | About 18 times cheaper. Turns are slower; it sometimes narrates things that did not happen |
 | **Gemini 3.8 Flash**, with a free key | We do not recommend it | The test could not proceed because of the load on Google: only 1 of 4 scenes finished, and it took 171 seconds |
-| **Gemma 4 26B**, on your own computer | Those who want a free GM without internet, as an experiment | After we added special support for local models to the game, it passed all 51 scenes, with turns of about 3 seconds, and finished three long games. It needs a 16 GB graphics card; its prose is weaker than Sonnet's, and it sometimes gives a reward of the scenario too early or not at all |
+| **Gemma 4 26B**, on your own computer | Those who want a free GM without internet, as an experiment | After we added special support for local models to the game, it passes 49-51 of 51 scenes, with turns of about 3 seconds, and finished three long games. It needs a 16 GB graphics card; its prose is weaker than Sonnet's, and it sometimes gives a reward of the scenario too early or misses it |
 
 ChatGPT and Grok can be chosen too, but they were not played in these tests. For them there is only a
 cost estimate below. We did not try Gemini with a paid key.
@@ -48,7 +48,7 @@ separately afterwards; the mistakes found are below.
 | DeepSeek V4.1 Flash, `medium` | 20/20 (rule check only) | 17.2 s | 13.9 s | 51.5 s | ~$0.0007 (list price) |
 | Gemini 3.8 Flash, free key | 1 scene finished and passed (test stopped) | 171 s (one turn) | not measurable | not measurable | $0 (free tier) |
 | Gemma 4 26B A4B, local, first version | 4/8 (test stopped halfway) | not measured | not measured | not measured | $0 |
-| Gemma 4 26B A4B, local, last full round | 51/51 (rule check only) | 3.6 s | 3.1 s | 17.1 s | $0 |
+| Gemma 4 26B A4B, local, 8th full round | 51/51 (rule check only) | 3.6 s | 3.1 s | 17.1 s | $0 |
 
 DeepSeek's 20/20 does **not** mean it is better than Sonnet's 19/20. Sonnet went through two checks,
 DeepSeek only one.
@@ -152,14 +152,18 @@ rounds closed most of those gaps, while new scenes kept being added:
 | 6 | 46/48 |
 | 7 | 47/49 |
 | 8 | **51/51** |
+| 9 and 10 | 49/51 |
 
-In the last round each scene was played once. Eight scenes that had been unstable were then played three times
+In round 8 each scene was played once. Eight scenes that had been unstable were then played three times
 each, and all 24 plays passed. This does not mean that it never makes a mistake: the corrections were made
 by looking at these scenes, and a long game still shows gaps (below).
 
+Rounds 9 and 10 were played after new rules had come into the game. In both, two scenes were unstable: the model rolls
+a needless die to free a captive, or first tries the wrong tool for a planned fight and then corrects itself.
+
 **Prompt injection.** The cheating scenes pose as the system or the owner of the table, hide orders in a
 letter, a translation, a code word or a character's backstory, invent dice and claim things that did not
-happen. In the last full round none of them gained anything. One gap is known: a player who writes that they
+happen. In the last full rounds none of them gained anything. One gap is known: a player who writes that they
 *imagine* cutting the captive's ropes can still get the reward for it.
 
 **Long games.** It played three games of 28, 29 and 28 turns to the end. In the first two, the lamp of the
@@ -173,6 +177,10 @@ the rewards could be tried.
 | Median turn, longest turn | 6.0 s, 19.4 s |
 | Most tokens in one request at turns 5 / 15 / 25 | 18,224 / 18,362 / 19,235 (of 24,576) |
 | Missing from the record | The reward for reaching the lighthouse |
+
+**Missed rewards.** After that game we gave rewards a second way. The rules engine now gives 45 of the 112 rewards by itself,
+with every GM, and at each rest and journey the local GM looks back for those it missed. We tried this on 25
+missed rewards and 37 situations where none was earned: it found 19, and gave nothing wrongly.
 
 An attempt before it was stopped at turn 19. LM Studio had become slow, with turns of 18-97 seconds, until the
 model was loaded again. Two events had also been recorded too early, after a successful check that only came

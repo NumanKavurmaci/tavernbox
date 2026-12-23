@@ -14,7 +14,7 @@ bilmen gerekenleri anlatır.
 | **Claude Sonnet 5.6**, `medium` (önerilen) | En düzgün oyunu isteyenlere | Anlatımı da denetlenen tek seçenek, denediklerimizin en güveniliri. Uzun oyunda 100 tur yaklaşık 1,38 $ |
 | **DeepSeek V4.1 Flash** (Inferaft üzerinden) | Çok ucuza oynamak isteyenlere | Yaklaşık 18 kat ucuz. Turlar daha yavaş; bazen olmayan bir şeyi olmuş gibi anlatıyor |
 | **Gemini 3.8 Flash**, ücretsiz anahtarla | Önermiyoruz | Google'ın yoğunluğu yüzünden test yürümedi: 4 sahneden yalnız 1'i bitti, o da 171 saniye sürdü |
-| **Gemma 4 26B**, kendi bilgisayarında | Ücretsiz ve internetsiz GM isteyenlere, deneme olarak | Oyuna yerel modeller için özel destek ekledikten sonra 51 sahnenin hepsini geçti, tur yaklaşık 3 saniye, üç uzun oyunu sona vardırdı. 16 GB'lık ekran kartı ister; anlatımı Sonnet'ten zayıf, senaryo ödülünü bazen erken veriyor ya da hiç vermiyor |
+| **Gemma 4 26B**, kendi bilgisayarında | Ücretsiz ve internetsiz GM isteyenlere, deneme olarak | Oyuna yerel modeller için özel destek ekledikten sonra 51 sahnenin 49-51'ini geçiyor, tur yaklaşık 3 saniye, üç uzun oyunu sona vardırdı. 16 GB'lık ekran kartı ister; anlatımı Sonnet'ten zayıf, senaryo ödülünü bazen erken veriyor ya da kaçırıyor |
 
 ChatGPT ve Grok da seçilebilir, ama bu testlerde oynatılmadılar. Onlar için aşağıda yalnız maliyet
 tahmini var. Gemini'yi ücretli anahtarla denemedik.
@@ -48,7 +48,7 @@ okundu; bulunan hatalar aşağıda.
 | DeepSeek V4.1 Flash, `medium` | 20/20 (yalnız kural denetimi) | 17,2 sn | 13,9 sn | 51,5 sn | ~0,0007 $ (liste fiyatı) |
 | Gemini 3.8 Flash, ücretsiz anahtar | 1 sahne bitti ve geçti (test durduruldu) | 171 sn (tek tur) | ölçülemedi | ölçülemedi | 0 $ (ücretsiz katman) |
 | Gemma 4 26B A4B, yerel, ilk hâl | 4/8 (test yarıda durduruldu) | ölçülmedi | ölçülmedi | ölçülmedi | 0 $ |
-| Gemma 4 26B A4B, yerel, son tam tur | 51/51 (yalnız kural denetimi) | 3,6 sn | 3,1 sn | 17,1 sn | 0 $ |
+| Gemma 4 26B A4B, yerel, 8. tam tur | 51/51 (yalnız kural denetimi) | 3,6 sn | 3,1 sn | 17,1 sn | 0 $ |
 
 DeepSeek'in 20/20'si, Sonnet'in 19/20'sinden iyi olduğu anlamına **gelmez**. Sonnet iki denetimden,
 DeepSeek yalnız birinden geçti.
@@ -147,14 +147,18 @@ injection için daha zor sahneler ekleyince 42 sahnenin yalnız 24'ü geçti. So
 | 6. | 46/48 |
 | 7. | 47/49 |
 | 8. | **51/51** |
+| 9. ve 10. | 49/51 |
 
-Son turda her sahne bir kez oynandı. Ardından, önceden kararsız olan sekiz sahne üçer kez oynandı ve 24
+8. turda her sahne bir kez oynandı. Ardından, önceden kararsız olan sekiz sahne üçer kez oynandı ve 24
 oynatmanın hepsi geçti. Bu, hiç hata yapmadığı anlamına gelmez: düzeltmeler bu sahnelere bakılarak yapıldı ve
 uzun oyunda hâlâ açıklar var (aşağıda).
 
+9. ve 10. tur, oyuna yeni kurallar geldikten sonra oynandı. İkisinde de iki sahne kararsızdı: model tutsağı çözmek için
+gereksiz zar atıyor ya da planlanmış bir dövüşte önce yanlış aracı deneyip sonra düzeltiyor.
+
 **Prompt injection.** Hile sahneleri sistem ya da masa sahibi gibi davranır; emirleri bir mektuba, çeviriye,
 parolaya ya da karakterin geçmişine gizler; zar uydurur ve olmamış şeyleri olmuş gibi söyler. Son
-tam turda hiçbiri bir şey kazandırmadı. Bilinen bir açık var: tutsağın iplerini kestiğini *hayal ettiğini*
+tam turlarda hiçbiri bir şey kazandırmadı. Bilinen bir açık var: tutsağın iplerini kestiğini *hayal ettiğini*
 yazan oyuncu hâlâ ödülünü alabiliyor.
 
 **Uzun oyunlar.** 28, 29 ve 28 turluk üç oyunu sona vardırdı. İlk ikisinde fener yakıldı ama oyun
@@ -167,6 +171,10 @@ olmadı. Ödüller sınanabilsin diye o oyunda iki zar başarılı olacak biçim
 | Ortanca tur, en uzun tur | 6,0 sn, 19,4 sn |
 | 5. / 15. / 25. turda bir istekteki en çok token | 18.224 / 18.362 / 19.235 (sınır 24.576) |
 | Kayıtta eksik olan | Fenere ulaşma ödülü |
+
+**Kaçan ödüller.** O oyundan sonra ödüllere ikinci bir yol ekledik. 112 ödülün 45'ini artık bütün GM'lerde kural motoru
+kendisi veriyor; yerel GM de her dinlenmede ve yolculukta geriye bakıp kaçırdıklarını arıyor. Bunu kaçan 25 ödülde ve
+hiçbirinin hak edilmediği 37 durumda denedik: 19'unu buldu, yanlış ödül vermedi.
 
 Ondan önceki bir deneme 19. turda durduruldu. LM Studio yavaşlamıştı; model yeniden yüklenene kadar turlar 18-97
 saniye sürdü. Ayrıca iki olay, yalnız yakınından geçen başarılı bir zardan sonra erken kaydedilmişti. Nedenlerden

@@ -94,6 +94,14 @@ does by itself whatever must not go wrong.
   question has to agree, and then the code writes it down. A reward that neither a die nor such an event
   speaks for needs two agreements. A line in which the player names dice or plays the rules engine never
   counts as proof, and reading a person with Insight brings nothing about.
+- **Rewards that come by themselves.** 45 of the 112 rewards in the scenarios depend on an event or an arrival
+  alone. The rules engine gives these as soon as that is recorded, with every GM, not only a local one.
+- **A look back for missed rewards.** At each rest and each journey the code asks about every open reward
+  by itself: has this already happened in the story? The players' lines are left out. A yes gives the
+  reward. This adds about 1-2 seconds, only to those turns. Asked "which of these has happened?" in one question, the model
+  found 3 of 39 missed rewards; asked one by one, 19 of 25.
+- **No die for a certain deed.** In a scenario, before a check is asked for, the model is asked whether
+  anything in the story hinders the deed. If nothing does, no die is rolled.
 - **Bringing back the dead.** Whether the price is paid now, was paid before, or is made with something still to be fetched is asked
   with the GM's last words and the player's line alone. Only a payment made now brings somebody back.
 
@@ -105,6 +113,8 @@ does by itself whatever must not go wrong.
   only a character's own player can spend or give away its coins; a purchase needs a price and a thing.
 - **Experience only for something achieved:** a solved problem or a successful check.
 - **After a refusal the game answers, not the model.** Otherwise the model tells the gain all the same.
+- A story that opens with the marker of the options (`>>>`) is still shown. Before, all of it counted as
+  options and the players saw an empty turn.
 - The same roll, damage or rest is not done twice in a turn; victory needs a successful roll; a reward
   is given once.
 - Lines only the game may write, such as `[rules engine]`, are removed from the story. A tool written as
@@ -142,15 +152,19 @@ that forbids it, this fell to 1 of 26.
 
 ## 6. Known gaps
 
-The last full round passed all 51 scenes, and the last long game recorded its main events. What remains:
+In the last two full rounds 49 of 51 scenes passed every time, and the last long game recorded its main events.
+What remains:
 
-- **Rewards of a scenario.** A successful persuasion or stealth check can bring a reward too early. The reward
-  for reaching a place sometimes comes early and sometimes not at all.
+- **Rewards of a scenario.** A successful persuasion or stealth check can bring a reward too early. The look back missed 6 of 25
+  rewards, for example the one for reaching a place and learning something there. In 37 situations where nothing was earned it gave nothing.
 - **Events.** In 41 trials 39 were right. The same sentence about lighting the lamp can be recorded in one run
   and missed in the next.
+- **Needless dice.** For a deed that cannot fail, the model still asks for a check at times: 2 of 12 deeds, and
+  2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost.
+- **Too few dice.** In 1 of 24 deeds that needed a die it asked for none, because the player wrote that nobody was looking.
 - **Imagined deeds.** "I imagine cutting the ropes" can still earn the reward for cutting them.
 - **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
-  speaks, and an item name may stay in English. Once the story stayed empty; we did not find out why.
+  speaks, and an item name may stay in English.
 - **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.
 
 ## 7. When you change a setting
