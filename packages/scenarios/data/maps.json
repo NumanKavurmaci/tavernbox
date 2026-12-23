@@ -163,5 +163,28 @@
     "buyu-kapisi": {"theme": "stone", "zones": [["hall"], ["hall", "pillars"], ["hall", "high"]]},
     "dev-kapisi": {"theme": "sand", "zones": [[], ["pillars"], ["stone", "clutter"]]},
     "yedinci-kapi": {"theme": "stone", "zones": [["hall"], ["hall", "clutter"], ["hall", "high"]]}
+  },
+  "gunese-alismak": {
+    "kafesin-onu": {"theme": "city", "zones": [["stone"], ["pillars"], ["clutter"]]},
+    "kovanlarin-gecesi": {"theme": "grass", "zones": [["trees"], ["clutter"], ["slow"]]},
+    "ocaktaki-satis": {"theme": "stone", "zones": [["high"], ["hall", "clutter"], ["hall"]]},
+    "buz-pazarinda-baskin": {"theme": "snow", "zones": [["water"], ["wood", "clutter"], []]},
+    "obanin-halkasi": {"theme": "snow", "zones": [[], ["stone"], ["clutter"]]},
+    "dort-yasinda-bir-kadim": {"theme": "snow", "zones": [["pillars"], ["clutter"], ["slow"]]},
+    "kamasanlar": {"theme": "swamp", "zones": [["slow"], ["stone"], []]},
+    "isigin-nobeti": {"theme": "stone", "zones": [["hall"], ["hall", "pillars"], ["hall", "high"]]},
+    "sayin-kurul": {"theme": "stone", "zones": [["hall", "clutter"], ["hall"], ["hall", "high"]]},
+    "damlardaki-makas": {"theme": "wood", "zones": [["high"], ["pillars"], ["bridge", "chasm"]]},
+    "mahzendeki-sayim": {"theme": "stone", "zones": [["hall"], ["hall", "clutter"], ["hall", "water"]]},
+    "esikteki-olu-nobet": {"theme": "stone", "zones": [["slow"], ["pillars"], ["hall"]]},
+    "gumus-aglar": {"theme": "stone", "zones": [["hall", "clutter"], ["hall", "slow"], ["hall", "high"]]},
+    "dirsegin-dusuk": {"theme": "stone", "zones": [["hall", "clutter"], ["hall"], ["hall", "pillars"]]},
+    "ilk-dalga": {"theme": "stone", "zones": [["hall", "high"], ["hall"], ["hall", "clutter"]]},
+    "lagim": {"theme": "stone", "zones": [["high"], ["slow"], ["clutter"]]},
+    "kopru-bekcileri": {"theme": "stone", "zones": [["high"], ["bridge", "chasm"], ["clutter"]]},
+    "sirremin-corbasi": {"theme": "stone", "zones": [["hall", "clutter"], ["hall"], ["hall", "pillars"]]},
+    "ipten-sokaklar": {"theme": "wood", "zones": [["clutter"], ["bridge", "chasm"], ["slow"]]},
+    "aile-yemegi": {"theme": "stone", "zones": [["hall", "clutter"], ["hall", "pillars"], ["hall", "high"]]},
+    "kuyunun-basi": {"theme": "stone", "zones": [["hall"], ["hall", "chasm", "bridge"], ["hall", "pillars"]]}
   }
 }

@@ -183,5 +183,12 @@
   "wyvern": "A winged, two-legged hunter with a venomous tail. Bites with its Bite, and its Sting deals heavy Poison damage. Doesn't speak and is always hungry.",
   "jackal": "A small, timid jackal that roams in packs. Weak on its own; it runs when something fights back.",
   "young-copper-dragon": "A joking young dragon of the hills. Breathes a line of Acid Breath and slows enemies with Slowing Breath. May drop a fight for a riddle or a well-told story.",
-  "chain-devil": "A torturer devil wrapped in chains. Its chains grab and bind, and Conjure Infernal Chain drags distant prey closer. Its Unnerving Gaze frightens those nearby. Resists magic."
+  "chain-devil": "A torturer devil wrapped in chains. Its chains grab and bind, and Conjure Infernal Chain drags distant prey closer. Its Unnerving Gaze frightens those nearby. Resists magic.",
+  "white-dragon-wyrmling": "An ice dragon barely out of the egg: horse-sized, impatient and hungry. Attacks twice with Rend and freezes those before it with Cold Breath. Walks on ice without slipping and is immune to Cold damage.",
+  "xorn": "A stone creature with three arms, three legs and a mouth on top. Moves through rock as if through water, senses precious metal from afar and eats it. Attacks four times on its turn.",
+  "earth-elemental": "Earth and rock that got to its feet. Travels through stone without a trace, crushes with Slam and knocks distant foes down with Rock Launch. Breaks walls and doors with ease.",
+  "vrock": "A winged demon with a vulture's head. Sheds Spores that leave those around it Poisoned, and stuns those nearby with Stunning Screech. Resists magic.",
+  "hezrou": "A muscular demon with the body of a toad. Its Stench leaves those beside it Poisoned; it attacks three times with its claws and leaps far. Resists magic.",
+  "glabrezu": "A huge demon with four arms, two of them ending in pincers. Grabs with Pincer, crushes what it holds with Pummel and at times beguiles with spells. Resists magic.",
+  "nalfeshnee": "A vain demon with small wings and the face of a boar. Attacks three times and teleports beside those who flee; its Horror Nimbus shakes those around it with Psychic damage and leaves them Frightened. Resists magic."
 }

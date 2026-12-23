@@ -183,5 +183,12 @@
   "wyvern": "İki ayaklı, zehir kuyruklu kanatlı avcı. Bite ile ısırır, Sting ağır Poison hasar verir. Konuşmaz, aç gezer.",
   "jackal": "Sürüyle dolaşan ürkek, küçük bir çakal. Tek başına zayıftır; karşılık görünce kaçar.",
   "young-copper-dragon": "Tepelerde yaşayan şakacı genç ejderha. Bir hat boyunca Acid Breath üfler, Slowing Breath ile düşmanını yavaşlatır. Bilmece ve iyi anlatılmış bir hikâye için dövüşü bırakabilir.",
-  "chain-devil": "Zincirlere sarılı işkenceci devil. Zincirleriyle yakalayıp bağlar, uzaktakini Conjure Infernal Chain ile kendine çeker. Unnerving Gaze ile yakınındakileri korkutur. Büyüye dayanıklıdır."
+  "chain-devil": "Zincirlere sarılı işkenceci devil. Zincirleriyle yakalayıp bağlar, uzaktakini Conjure Infernal Chain ile kendine çeker. Unnerving Gaze ile yakınındakileri korkutur. Büyüye dayanıklıdır.",
+  "white-dragon-wyrmling": "Yumurtadan yeni çıkmış sayılan buz ejderhası; at boyunda, sabırsız ve aç. Rend ile iki kez saldırır, Cold Breath ile önündekileri dondurur. Buzda kaymadan yürür, Cold hasara bağışıktır.",
+  "xorn": "Üç kollu, üç bacaklı, ağzı tepesinde bir taş yaratığı. Kayanın içinden suda yüzer gibi geçer, değerli metalin yerini uzaktan bilir ve onu yer. Turda dört kez saldırır.",
+  "earth-elemental": "Toprağın ve kayanın ayağa kalkmış hâli. Taşın içinden iz bırakmadan ilerler, Slam ile ezer, Rock Launch ile uzaktakini yere serer. Duvarları ve kapıları kolayca yıkar.",
+  "vrock": "Akbaba başlı, kanatlı demon. Çevresine Poisoned yapan Spores saçar, Stunning Screech ile yakınındakileri sersemletir. Büyüye dayanıklıdır.",
+  "hezrou": "Kurbağa gövdeli, kaslı demon. Stench yanında duranı Poisoned yapar; pençeleriyle turda üç kez saldırır ve uzağa sıçrar. Büyüye dayanıklıdır.",
+  "glabrezu": "Dört kollu, iki kıskaçlı dev demon. Pincer ile yakalar, Pummel ile yakaladığını ezer, bazen de büyüyle kandırır. Büyüye dayanıklıdır.",
+  "nalfeshnee": "Küçük kanatlı, domuz yüzlü, kibirli bir demon. Turda üç kez saldırır, kaçanın yanına ışınlanır; Horror Nimbus çevresindekileri Psychic hasarla sarsar ve Frightened yapar. Büyüye dayanıklıdır."
 }

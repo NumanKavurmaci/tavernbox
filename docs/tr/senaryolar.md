@@ -50,6 +50,7 @@ Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri i
 | `dort-vergi` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
 | `susmayan-oluler` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
 | `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
+| `gunese-alismak` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
 
 Karakterin taşınması için iki kural testle korunur:
 
