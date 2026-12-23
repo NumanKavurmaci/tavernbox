@@ -74,3 +74,31 @@ export class NarrationStream {
     return rest.trimEnd();
   }
 }
+
+/** The names of a story the players may not have heard yet. */
+export interface StoryNames {
+  people: readonly string[];
+  places: readonly string[];
+}
+
+/** Whether the word stands in the text as a name: capitalised, with at most a suffix behind an apostrophe. */
+const names = (text: string, word: string): boolean => text.split(/[^\p{L}\p{M}]+/u).includes(word);
+
+/**
+ * Drops the options that lead to a person or a place only the GM's notes know.
+ * `told` is all the players have read and written so far, with the new
+ * narration. A person told of by one part of the name may be called by another.
+ */
+export function withoutUntold(suggestions: readonly string[], told: string, { people, places }: StoryNames, language: string): string[] {
+  const lower = (text: string): string => text.toLocaleLowerCase(language);
+  const heard = lower(told);
+  return suggestions.filter((option) => {
+    const stranger = people.some((name) => {
+      const words = name.split(/[^\p{L}\p{M}]+/u).filter((word) => word.length > 1 && /^\p{Lu}/u.test(word));
+      const said = words.filter((word) => names(option, word));
+      return said.some((word) => !heard.includes(lower(word))) && !words.some((word) => !said.includes(word) && names(told, word));
+    });
+    // The last letter may give way to a suffix.
+    return !stranger && !places.some((name) => lower(option).includes(lower(name).slice(0, -1)) && !heard.includes(lower(name).slice(0, -1)));
+  });
+}

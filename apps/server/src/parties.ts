@@ -58,6 +58,8 @@ const excerpt = (text: string): string => {
  */
 export class Parties {
   private readonly tables = new Map<string, Promise<Table>>();
+  /** Parties being deleted: nobody opens their table meanwhile. */
+  private readonly leaving = new Set<string>();
   private readonly db: Database;
   /** Wrong signup codes, by table: a short code cannot be found by trying. */
   private readonly codeFailures = new FailureLimit(20, 15 * 60 * 1000);
@@ -75,6 +77,7 @@ export class Parties {
   /** The running table of a party the user is a member of. */
   async tableFor(user: User, partyId: string): Promise<Table> {
     const [member] = await this.db.query('SELECT user_id FROM party_members WHERE party_id = ? AND user_id = ?', [partyId, user.id]);
+    if (this.leaving.has(partyId)) throw this.deleted();
     if (!member) throw new AccountError('no-party', 'Bu partide değilsin.', 404);
     return this.open(partyId);
   }
@@ -185,6 +188,41 @@ export class Parties {
     const { members } = await this.info(partyId);
     if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Masa ayarlarını yalnızca partiyi kuran değiştirebilir.', 403);
     return (await this.tableFor(user, partyId)).game.changeSettings(settings);
+  }
+
+  /**
+   * Deletes a party and its saved game for good. Only the player who founded it
+   * may. Whoever sits at the table is sent away; characters stay with their
+   * players, as they are now, free to join another party.
+   */
+  async remove(user: User, partyId: string): Promise<void> {
+    const { members } = await this.info(partyId);
+    if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Masayı yalnızca partiyi kuran silebilir.', 403);
+    if (this.leaving.has(partyId)) throw this.deleted();
+    this.leaving.add(partyId);
+    try {
+      // A table that cannot be read any more can still be deleted.
+      const table = await this.tables.get(partyId)?.catch(() => undefined);
+      if (table) {
+        table.hub.close(this.deleted().message);
+        await table.save.flush();
+        table.save.discard();
+      }
+      await this.db.batch([
+        { sql: 'DELETE FROM characters WHERE party_id = ? AND user_id IS NULL', params: [partyId] },
+        { sql: 'UPDATE characters SET party_id = NULL WHERE party_id = ?', params: [partyId] },
+        ...['party_events', 'party_state', 'adventures', 'party_members'].map((name) => ({ sql: `DELETE FROM ${name} WHERE party_id = ?`, params: [partyId] })),
+        { sql: 'DELETE FROM parties WHERE id = ?', params: [partyId] },
+      ]);
+    } finally {
+      // Had the database refused, the table would open again from what is stored.
+      this.tables.delete(partyId);
+      this.leaving.delete(partyId);
+    }
+  }
+
+  private deleted(): AccountError {
+    return new AccountError('no-party', 'Bu masa silindi.', 404);
   }
 
   /** Refuses when no one else fits at the table. */

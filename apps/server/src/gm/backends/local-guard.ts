@@ -175,6 +175,14 @@ export const giftRefusal = `${NOTHING_GIVEN} The story so far does not lead to i
 export const matterQuestion = (sentence: string, proof: string): string =>
   `\n\nDo not play a turn. The story stops right before one character acts.\n${proof}\nTake it that the deed is now done and works, all of it. A sentence from the notes: "${sentence}"\nIs it true from then on? The deed wins over the notes. Answer yes when the deed itself brings that very matter to its end. Answer no when the deed is about another matter, stops short of it, happens far from it, or is only talk or a claim.\nAnswer yes or no alone.`;
 
+/**
+ * Asked last about a reward for a deed. To a yes or no the model says yes too
+ * soon: for looking into the bowl that has to be taken. With the near miss to
+ * choose it chooses that.
+ */
+export const nearQuestion = (sentence: string, proof: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\n${proof}\nTake it that this works.\n\nThe notes hold a reward for this: "${sentence}"\nWhat is the deed to it?\n1. it completes it: afterwards the sentence is plainly true, and nothing is left to do for it\n2. it comes near it: looks at the thing, searches, asks, goes closer, learns a part, begins\n3. it is about something else, or only talk\nAnswer with the number alone.`;
+
 /** The same about something that should lie behind the party already. */
 export const pastQuestion = (sentence: string): string =>
   `\n\nDo not play a turn. A sentence from the notes: "${sentence}"\nHas this already happened in the story above, all of it? Name to yourself the line that shows it. Answer yes when a line of the story or of the rules engine shows it done. Answer no when it is only planned, promised, talked about or begun, when it happened to somebody or something else, or when you would have to guess.\nAnswer yes or no alone.`;
@@ -306,7 +314,7 @@ export function leftOut(game: Game, name: string, args: Record<string, unknown>)
 }
 
 /** The newest stories the players have read. */
-export const lately = (game: Game): string => narrations(game).slice(-3).join('\n');
+export const lately = (game: Game): string => narrations(game).slice(-6).join('\n');
 
 /** Leaves out the paragraphs the players have already read. */
 export function unsaid(text: string, told: string): string {
@@ -316,6 +324,103 @@ export function unsaid(text: string, told: string): string {
     .filter((part) => part.trim().length < 40 || !known.has(part.trim()))
     .join('');
 }
+
+/** The beginnings of the words that carry a sentence: Turkish puts the rest behind them. */
+const stems = (text: string): string[] => (text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5));
+
+const SENTENCE_END = /[.!?…]["”']?\s+|\n+/g;
+const sentencesOf = (text: string): string[] => text.split(/(?<=[.!?…]["”']?)\s+|\n+/).filter((part) => part.trim());
+
+/** How much of a sentence an earlier one has to hold already for it to count as said. */
+const SAME = 0.75;
+
+/**
+ * Passes a story on sentence by sentence and leaves out what the players have
+ * read already, word for word or nearly. A small model describes the room of
+ * the turn before once more, and then sees its own words twice as often.
+ */
+export class FreshStory {
+  private pending = '';
+  private readonly read: Array<ReadonlySet<string>>;
+  private dropped = '';
+  private kept = false;
+  private options = false;
+
+  constructor(told: string) {
+    this.read = sentencesOf(told).map((sentence) => new Set(stems(sentence)));
+  }
+
+  push(delta: string): string {
+    if (this.options) return delta;
+    this.pending += delta;
+    let out = '';
+    let at = 0;
+    for (const match of this.pending.matchAll(SENTENCE_END)) {
+      const end = match.index + match[0].length;
+      // More white space may follow, and then belongs to this sentence.
+      if (end === this.pending.length) break;
+      out += this.pass(this.pending.slice(at, end));
+      at = end;
+    }
+    this.pending = this.pending.slice(at);
+    if (!/^\s*>>>/.test(this.pending)) return out;
+    this.options = true;
+    const rest = this.pending;
+    this.pending = '';
+    return `${out}${this.kept ? '' : this.dropped}${rest}`;
+  }
+
+  /** The last sentence, and all that was left out when nothing else is there. */
+  end(): string {
+    if (this.options) return '';
+    const last = this.pass(this.pending);
+    this.pending = '';
+    return this.kept ? last : this.dropped;
+  }
+
+  private pass(sentence: string): string {
+    const words = new Set(stems(sentence));
+    // Half of a speech stays: without it the other half would lose its quotation mark.
+    const whole = (sentence.match(/["“”]/g)?.length ?? 0) % 2 === 0;
+    const known = whole && words.size >= 4 && this.read.some((earlier) => [...words].filter((word) => earlier.has(word)).length / words.size >= SAME);
+    if (known) {
+      this.dropped += sentence;
+      return /\n/.exec(sentence) && this.kept ? '\n' : '';
+    }
+    this.read.push(words);
+    this.kept ||= sentence.trim() !== '';
+    return sentence;
+  }
+}
+
+/** Turns of phrase of the last stories, which a small model otherwise puts into every one that follows. */
+export function wornPhrases(game: Game): string[] {
+  const names = new Set(game.party.flatMap(({ build }) => stems(build.name)));
+  const seen = new Map<string, { phrase: string; stories: Set<number> }>();
+  for (const [index, story] of narrations(game).slice(-WORN_STORIES).entries()) {
+    // What people say aloud may come back.
+    for (const sentence of sentencesOf(story.replace(/["“][^"”]*["”]/g, ' '))) {
+      const words = sentence.match(/[\p{L}'’]+/gu) ?? [];
+      for (let at = 0; at + 1 < words.length; at += 1) {
+        const pair = words.slice(at, at + 2);
+        const key = pair.map((word) => word.toLowerCase().slice(0, 5));
+        if (key.some((stem) => stem.length < 3 || SMALL.has(stem) || names.has(stem))) continue;
+        const entry = seen.get(key.join(' ')) ?? { phrase: pair.join(' ').toLowerCase(), stories: new Set<number>() };
+        entry.stories.add(index);
+        seen.set(key.join(' '), entry);
+      }
+    }
+  }
+  return [...seen.values()]
+    .filter(({ stories }) => stories.size > 1)
+    .sort((a, b) => b.stories.size - a.stories.size)
+    .slice(0, MOST_WORN)
+    .map(({ phrase }) => phrase);
+}
+/** Words that say nothing about the phrase they stand in. */
+const SMALL = new Set(['bir', 'ile', 'için', 'daha', 'ama', 'çok', 'hem', 'her', 'the', 'and', 'with', 'from', 'into', 'your', 'you', 'its', 'his', 'her', 'for']);
+const WORN_STORIES = 5;
+const MOST_WORN = 8;
 
 /** A magic item is handed over by its index, which the model leaves out: the one its story named, or else the first. */
 export function withOffer(game: Game, name: string, args: unknown): unknown {

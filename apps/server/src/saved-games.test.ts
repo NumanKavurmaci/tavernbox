@@ -74,6 +74,52 @@ const quietGm: AppOptions['gmTurn'] = async (game) => ({
 });
 
 describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) => {
+  it('deletes a table for good, for its founder only, and leaves the characters with their players', async () => {
+    const database = await newDatabase();
+    let narrate = () => {};
+    const slow = new Promise<void>((resolve) => (narrate = resolve));
+    const { app, url, stop } = await start(database, {
+      gmTurn: async (game, onDelta, ...rest) => {
+        await slow;
+        return quietGm!(game, onDelta, ...rest);
+      },
+    });
+    const ada = await newPlayer(app, 'Ada');
+    const bora = await newPlayer(app, 'Bora');
+    const partyId = await newParty(ada, 'Gidecek');
+    const kept = await newParty(ada, 'Kalacak');
+    await joinParty(ada, bora, partyId);
+    const seats = [await ada.sit(url, partyId), await bora.sit(url, partyId)] as const;
+    seats[0].send({ type: 'create_character', build: SAMPLE_BUILDS.lira });
+    await seats[0].until('party');
+    // The GM is still telling the first scene when the table goes.
+    seats[0].send({ type: 'start_scenario', id: 'sonen-fener' });
+    await seats[0].until('gm_status');
+
+    await expect(bora.call('DELETE', `/api/parties/${partyId}`)).rejects.toThrow('not-founder');
+    await ada.call('DELETE', `/api/parties/${partyId}`);
+    for (const seat of seats) {
+      expect(await seat.until('error')).toMatchObject({ code: 'no-party', message: 'Bu masa silindi.' });
+      await seat.closed;
+    }
+    narrate();
+    await expect(ada.call('DELETE', `/api/parties/${partyId}`)).rejects.toThrow('no-party');
+
+    const home = await ada.call<AccountHome>('GET', '/api/me');
+    expect(home.parties.map(({ id }) => id)).toEqual([kept]);
+    expect(home.characters).toMatchObject([{ party: null }]);
+    expect(home.adventures).toEqual([]);
+    expect((await bora.call<AccountHome>('GET', '/api/me')).parties).toEqual([]);
+    // The character can go on at another table, and a restart finds nothing of the old one.
+    await ada.call('POST', `/api/parties/${kept}/characters/${home.characters[0]!.id}`);
+    await stop();
+    const db = await openDatabase(database);
+    for (const table of ['party_events', 'party_state', 'adventures', 'party_members']) {
+      expect(await db.query(`SELECT party_id FROM ${table} WHERE party_id = ?`, [partyId])).toEqual([]);
+    }
+    await db.close();
+  });
+
   it('registers a player once and lets only the right password in', async () => {
     const { app } = await start(await newDatabase());
     await newPlayer(app, 'Işıl');

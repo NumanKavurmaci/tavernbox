@@ -516,7 +516,7 @@ export function closingReminder(game: Game, move?: Move): string {
         : ' If a tool is needed, call it before you narrate.',
     game.inCombat
       ? '\nWrite only story: no line in square brackets, no options, no >>>.'
-      : '\nEnd the story with a line that holds only >>> and two to four options under it, one on each line: things the characters could do next, never dice, checks or tools.',
+      : '\nEnd the story with a line that holds only >>> and two to four options under it, one on each line: things the characters could do next, never dice, checks or tools. Each option is about somebody or something this story or an earlier one has shown the players; nobody else from the GM notes.',
   ].join('');
 }
 

@@ -45,6 +45,8 @@ export class Hub {
   /** By user id: the places of those whose connection dropped. They count as at the table. */
   private readonly held = new Map<string, HeldSeat>();
   private heartbeat: ReturnType<typeof setInterval> | undefined;
+  /** Why nobody can sit here any more, once the table was closed for good. */
+  private closedFor: string | undefined;
   private gmBusy = false;
   private gmTurns = 0;
   /** Something happened while the GM was busy that it should narrate next. */
@@ -157,6 +159,24 @@ export class Hub {
     return { id, name, founder: members[0]?.username ?? '', members: members.map(seen) };
   }
 
+  /** Sends everyone away for good and lets nobody in again. The game is not played on: no more GM turns, no roll is waited for. */
+  close(message: string): void {
+    this.closedFor = message;
+    this.gmQueued = false;
+    clearTimeout(this.rollTimer);
+    clearInterval(this.heartbeat);
+    for (const { timer } of this.held.values()) clearTimeout(timer);
+    this.held.clear();
+    const sockets = [...this.sockets.keys()];
+    this.sockets.clear();
+    for (const socket of sockets) this.turnAway(socket, message);
+  }
+
+  private turnAway(socket: WebSocket, message: string): void {
+    this.fail(socket, 'no-party', message);
+    socket.close(1008, 'no-party');
+  }
+
   /** Someone joined the party. */
   setMembers(members: readonly User[]): void {
     this.party = { ...this.party, members };
@@ -200,6 +220,7 @@ export class Hub {
   /** Seats a signed-in member of the party. */
   connect(socket: WebSocket, user: User, characterId?: string): void {
     if (socket.readyState !== socket.OPEN) return;
+    if (this.closedFor !== undefined) return this.turnAway(socket, this.closedFor);
     const player: Player = { user, characterId: null };
     // Back after a dropped connection: the place was kept, with the character played from it.
     const kept = this.held.get(user.id);
@@ -217,6 +238,7 @@ export class Hub {
     this.welcome(socket, player, characterId ?? kept?.characterId ?? undefined, arrived);
     socket.on('pong', () => delete player.asked);
     socket.on('close', (code?: number, reason?: Buffer) => {
+      if (this.closedFor !== undefined) return;
       this.sockets.delete(socket);
       if (this.sockets.size === 0) {
         clearInterval(this.heartbeat);
@@ -234,6 +256,7 @@ export class Hub {
       this.broadcast({ type: 'table', table: this.tableView() });
     });
     socket.on('message', (data) => {
+      if (this.closedFor !== undefined) return;
       let parsed;
       try {
         parsed = ClientMessageSchema.safeParse(JSON.parse(String(data)));
@@ -455,6 +478,7 @@ export class Hub {
 
   /** Runs a GM turn now, or right after the one in progress. */
   private requestGm(): void {
+    if (this.closedFor !== undefined) return;
     if (this.gmBusy) this.gmQueued = true;
     else void this.runGm();
   }

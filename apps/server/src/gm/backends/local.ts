@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
 import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
@@ -323,7 +323,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (alone && !(await agrees(giftQuestion(what)))) return giftRefusal;
     if (alone && !proof) return undefined;
     const question = proof ? matterQuestion(inWords(game, args.flag ?? args.reward), proof) : (name !== 'give_items' ? giftQuestion : Number(args.gp ?? 0) < 0 ? saleQuestion : lootQuestion)(what);
-    return (await agrees(question)) ? undefined : giftRefusal;
+    if (!(await agrees(question))) return giftRefusal;
+    return !proof || name !== 'grant_reward' || PAID.test(await quick(model!, nearQuestion(inWords(game, args.reward), proof, game))) ? undefined : giftRefusal;
   };
 
   /** Has the model write the arguments of a due tool and nothing else. */
@@ -368,6 +369,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const filter = new StoryFilter();
     // A later part of the story may well hold the options alone.
     const marker = story.trim() ? undefined : new LeadingMarker();
+    const fresh = new FreshStory(`${lately(game)}\n${story}`);
     let text = '';
     const say = (part: string): void => {
       text += part;
@@ -384,7 +386,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       finish = choice.finish_reason ?? finish;
       const delta = choice.delta as typeof choice.delta & Thinking;
       thoughts += delta.reasoning_content ?? delta.reasoning ?? '';
-      if (delta.content) say(filter.push(marker ? marker.push(delta.content) : delta.content));
+      if (delta.content) say(fresh.push(filter.push(marker ? marker.push(delta.content) : delta.content)));
       for (const { index, id: callId, function: part } of delta.tool_calls ?? []) {
         const piece = (pieces[index] ??= { id: '', name: '', json: '' });
         if (callId) piece.id = callId;
@@ -394,7 +396,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       // Leaving the loop closes the connection, and the server stops generating.
       if (mayStop && thoughts.length > MAX_THOUGHTS && !text && pieces.length === 0) return null;
     }
-    say(filter.end());
+    say(fresh.push(filter.end()) + fresh.end());
     for (const { name, args } of pieces.length === 0 ? writtenCalls(filter.held, names) : []) {
       pieces.push({ id: '', name, json: JSON.stringify(args) });
       told = text.trim() !== '';

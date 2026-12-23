@@ -87,6 +87,10 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
       await parties.setInvite(await signedIn(request), request.params.partyId, read(InviteSchema, request.body));
       return { ok: true };
     });
+    routes.delete<{ Params: { partyId: string } }>('/api/parties/:partyId', async (request) => {
+      await parties.remove(await signedIn(request), request.params.partyId);
+      return { ok: true };
+    });
     routes.post<{ Params: { partyId: string; characterId: string } }>('/api/parties/:partyId/characters/:characterId', async (request) => {
       // The body is optional: `replaces` names the user's dead character whose place the one brought in takes.
       const { replaces } = read(BringCharacterSchema, request.body ?? {});

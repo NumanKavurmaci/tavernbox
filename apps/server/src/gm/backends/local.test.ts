@@ -10,7 +10,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { StoryFilter, unsaid, writtenCalls } from './local-guard.ts';
+import { FreshStory, StoryFilter, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { findLocalModel } from './local.ts';
@@ -29,6 +29,8 @@ let sorted = '?';
 let sortedOnce: string[] = [];
 /** What the model says when it is asked whether the story leads to a gift. */
 let agrees = 'no';
+/** What the model says a deed is to a reward: 1 completes it, 2 only comes near it. */
+let near = '1';
 /** When set, the only sentence that is agreed to. */
 let agreesTo = '';
 /** The arguments it writes when a tool is due that it has not called. */
@@ -49,7 +51,7 @@ beforeAll(async () => {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What is the deed to it/.test(seen.at(-1)!.body!.messages[1].content) ? near : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -65,6 +67,7 @@ beforeEach(() => {
   sortedOnce = [];
   agrees = 'no';
   agreesTo = '';
+  near = '1';
   filled = {};
   models = [gemma(32_000)];
 });
@@ -474,6 +477,37 @@ describe('a model on this computer', () => {
     }
   });
 
+  it('leaves out the sentences the players have read already, and keeps the options', () => {
+    const before = 'Kapının hemen yanında, çamurlu zeminde üç parmaklı küçük ayak izleri beliriyor. Havada nemli toprak ve bayat su kokusu var.';
+    const now = 'İzler taze. Kapının hemen yanındaki çamurlu zeminde küçük, üç parmaklı ayak izleri beliriyor. "Kim var orada? Gelin!" diyor bir ses.\nHavada nemli toprak ve bayat su kokusu var.\n>>>\nSese yanıt ver\nGeri dön';
+    for (const size of [1, 3, 7, now.length]) {
+      const filter = new FreshStory(before);
+      let shown = '';
+      for (let i = 0; i < now.length; i += size) shown += filter.push(now.slice(i, i + size));
+      expect(shown + filter.end()).toBe('İzler taze. "Kim var orada? Gelin!" diyor bir ses.\n\n>>>\nSese yanıt ver\nGeri dön');
+    }
+    // The same words are better than none.
+    const all = new FreshStory(before);
+    expect(all.push(before) + all.end()).toBe(before);
+  });
+
+  it('names the phrases the last stories wore out, but not what people say', () => {
+    const game = inScenario('Sesleniyorum.', 'Ses taş duvarlarda dağılıyor. "Suyu getirecek misiniz?"');
+    expect(wornPhrases(game)).toEqual([]);
+    game.log.append({ type: 'narration', text: 'Soru taş duvarlarda dolaşıyor. "Suyu getirecek misiniz?"' });
+    expect(wornPhrases(game)).toEqual(['taş duvarlarda']);
+    game.log.append({ type: 'narration', text: 'Bakır tasın kenarı parlıyor.' });
+    game.log.append({ type: 'narration', text: 'Bakır tasın kenarında bir el duruyor.' });
+    expect(wornPhrases(game)).toEqual(['taş duvarlarda', 'bakır tasın', 'tasın kenarı']);
+  });
+
+  it('offers nobody the players have not heard of', async () => {
+    const game = inScenario('Etrafa bakıyorum.', 'Ilgın kapıda bekliyor.');
+    answers = [[chunk({ content: 'Deniz sakin.\n>>>\nIlgın ile konuşmak\nSarpkan\'ı bulmak\nKıyıya inmek' }), chunk({}, 'stop')]];
+    expect((await runGmTurn(game, () => {}, settings)).suggestions).toEqual(['Ilgın ile konuşmak', 'Kıyıya inmek']);
+    expect(asked()[0]!.messages.at(-1).content).toMatch(/nobody else from the GM notes/);
+  });
+
   it('shows a story that opens with the marker of the options', async () => {
     const text = '>>>\nTesti doldu, su berrak.\n>>>\nSuyu iç\nGeri dön';
     for (const size of [1, 2, 5, text.length]) {
@@ -486,7 +520,8 @@ describe('a model on this computer', () => {
     }
   });
 
-  it('rolls no die in a scenario for a deed nothing hinders', async () => {
+  it.each(['1', '2'])('rolls no die in a scenario for a deed nothing hinders, and rewards it only when it completes the matter (%s)', async (what) => {
+    near = what;
     const game = inScenario('Nazende\'nin iplerini kesiyorum.', 'Nazende direğe bağlı, yanında kimse yok.');
     const { flags, rewards } = loadScenario('sonen-fener', 'tr');
     const freed = rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1;
@@ -494,7 +529,7 @@ describe('a model on this computer', () => {
     agrees = 'yes';
     answers = [STORY];
     await runGmTurn(game, () => {}, settings);
-    expect(game.scenario!.rewards).toEqual(['nazende-ozgur']);
+    expect(game.scenario!.rewards).toEqual(near === '1' ? ['nazende-ozgur'] : []);
     expect(seen.some(({ body }) => body?.tool_choice === 'required')).toBe(false);
   });
 

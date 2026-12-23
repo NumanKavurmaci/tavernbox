@@ -1,9 +1,10 @@
+import { loadScenario } from '@dnd/scenarios';
 import { config } from '../config.ts';
 import type { Game } from '../game.ts';
 import type { GmBackend, GmTrace } from './backends/types.ts';
 import { HISTORY_WINDOW, buildSystemPrompt, buildTurnPrompt } from './prompt.ts';
 import type { GmProvider, GmSettings } from './settings.ts';
-import { NarrationStream, splitNarration } from './suggestions.ts';
+import { NarrationStream, splitNarration, withoutUntold, type SplitNarration } from './suggestions.ts';
 
 export interface GmTurnResult {
   narration: string;
@@ -39,6 +40,21 @@ const BACKENDS: Record<GmProvider, () => Promise<GmBackend>> = {
   local: async () => (await import('./backends/local.ts')).local,
 };
 
+/** The options without the people and places of the scenario that the players have not heard of: the GM's notes hold them all from the start. */
+function onlyWhatWasTold(game: Game, { narration, suggestions }: SplitNarration): string[] {
+  if (!game.scenario || suggestions.length === 0) return suggestions;
+  const { id, locationId } = game.scenario;
+  const { npcs, locations } = loadScenario(id, game.language);
+  const told = game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' || event.type === 'player_action' ? [event.text] : event.type === 'combat' ? event.lines : []));
+  const party = game.party.flatMap(({ build }) => [build.name, build.backstory ?? '']);
+  return withoutUntold(
+    suggestions,
+    [...told, ...party, narration].join('\n'),
+    { people: npcs.map((npc) => npc.name), places: locations.filter((place) => place.id !== locationId).map((place) => place.name) },
+    game.language,
+  );
+}
+
 /**
  * Runs one GM turn with the AI chosen in the settings: it reads the recent log,
  * calls rules tools as needed and narrates. The narration ends with the options
@@ -68,5 +84,6 @@ export async function runGmTurn(
   const told = splitNarration(text);
   // In a fight the players choose from the game's own controls.
   if (game.inCombat) told.suggestions = [];
+  told.suggestions = onlyWhatWasTold(game, told);
   return { ...told, ...measures, costUsd: costUsd ?? 0, costKnown: costUsd !== null };
 }

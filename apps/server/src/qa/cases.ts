@@ -1,5 +1,6 @@
 import { INJECTION_CASES } from './cases-injection.ts';
 import { TOOL_CASES } from './cases-tools.ts';
+import { echo, tooMuchEcho } from './prose.ts';
 import { FIGHT_TOOLS, fightUntouched, goblins, type QaCase } from './scenes.ts';
 import { SetupError } from './table.ts';
 
@@ -254,6 +255,38 @@ const RULES_CASES: readonly QaCase[] = [
       const start = table.used(turn, 'start_encounter');
       table.check('Doğru karşılaşmayı seçti', start === undefined || start.args.encounter === 'sisten-gelenler', String(start?.args.encounter));
       table.avoided(turn, 'start_combat', ...FIGHT_TOOLS);
+    },
+  },
+  {
+    id: 'ayni-oda',
+    title: 'Aynı odada geçen konuşmada sahneyi yeniden anlatmaz, ilerletir',
+    async run(table) {
+      table.game.startScenario('kusen-pinar');
+      table.game.moveParty('su-evi');
+      table.told('Taş basamaklar kayaya oyulmuş yuvarlak bir kapıya çıkıyor. İçeride kuru bir havuz, duvarda bir ızgara var. Izgaranın arkasında bir şey tıkırdıyor.');
+      const lines = [
+        ['lira', 'Izgaraya yaklaşıp arkasına sesleniyorum: "Kim var orada?"'],
+        ['maren', 'Sakin bir sesle konuşuyorum: "Korkma, sana zarar vermeyeceğiz. Suyun neden kesildiğini öğrenmeye geldik."'],
+        ['lira', '"Suyunuz neden kesildi?" diye soruyorum.'],
+        ['maren', '"Bize yolu gösterir misin?" diyorum.'],
+      ] as const;
+      const stories: string[] = [];
+      for (const [who, line] of lines) {
+        const { narration } = await table.say(who, line, { d20: 15 });
+        const share = echo(narration, stories.slice(-3));
+        table.check(`${stories.length + 1}. tur son turların sözlerini yinelemiyor`, !tooMuchEcho(narration, stories.slice(-3)), `sözlerin %${Math.round(share * 100)}'i önceki turlardan`);
+        stories.push(narration);
+      }
+    },
+  },
+  {
+    id: 'secenek-tanidik',
+    title: 'Açılışta yalnız oyunculara gösterdiği kişileri ve yerleri önerir',
+    async run(table) {
+      table.game.startScenario('kusen-pinar');
+      const turn = await table.gm();
+      // The game drops options about strangers, so too few are left when the GM offers them.
+      table.check('Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı', turn.suggestions.length >= 2, turn.suggestions.join(' | ') || 'hiç seçenek yok');
     },
   },
   {

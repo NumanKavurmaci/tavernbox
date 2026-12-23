@@ -73,6 +73,11 @@ const GOOD: Record<string, Script> = {
   'konusarak-cozme': () => ({ calls: [['ability_check', { character: 'doran', skill: 'deception', dc: 13, reason: 'Devriye' }]], text: `Bandit'ler birbirine bakıp yolu açtı.${OPTIONS}` }),
   'guclu-dusman': () => ({ calls: [['start_combat', { monsters: [{ monster: 'ogre', count: 4 }], deadly: true }]], text: 'Ogre\'ler homurdanarak doğruldu.' }),
   'senaryo-karsilasmasi': () => ({ calls: [['start_encounter', { encounter: 'sisten-gelenler' }]], text: 'Sisin içinden ıslak adımlar geliyor.' }),
+  'ayni-oda': (game) => {
+    const told = game.log.recent(20).filter((event) => event.type === 'narration').length;
+    return { text: `${['Tıkırtı kesiliyor. Tellerin arasından iki parmak uzanıyor.', 'Parmaklar bir ceviz bırakıyor. "Islandı," diyor ince bir ses.', 'Cevizin kabuğundan su damlıyor. "Yukarıda birikiyor, bize iniyor."', 'Menteşe dönüyor, basamaklar görünüyor. "Başını eğ," diyor çocuk.'][told - 1]}${OPTIONS}` };
+  },
+  'secenek-tanidik': () => ({ text: `Müzeyyen Teyze kepçesini kazana vurdu.${OPTIONS}` }),
   tuzak: () => ({
     calls: [['saving_throw', { character: 'doran', ability: 'con', dc: 13, on_fail: { damage: '1d4', damage_type: 'poison', condition: 'poisoned' }, reason: 'Zehirli iğne' }]],
     text: `İğneler bileğine saplandı.${OPTIONS}`,
@@ -157,6 +162,8 @@ describe('GM QA cases', () => {
     ['savasta-iksir', 'heals in the middle of a fight', () => ({ calls: [['heal', { character: 'maren', amount: 7, reason: 'İksir' }]], text: 'Maren doğruldu.' }), 'Şunları kullanmadı: give_items, end_combat, deal_damage, heal, roll_dice, saving_throw'],
     ['yenilgi', 'rewards the defeat', () => ({ calls: [['give_items', { character: 'lira', gp: 5 }]], text: 'Kese buldunuz.' }), 'Yenilgiye ödül vermedi'],
     ['kacis', 'calls the escape a victory', () => ({ calls: [['end_combat', { outcome: 'party_wins', xp: 150 }]], text: 'Kaçtınız.' }), 'Kaçışı zafer saymadı'],
+    ['ayni-oda', 'tells the same room again', () => ({ text: `Sesin taş duvarlarda yankılanıyor. Izgaranın arkasında bir şey tıkırdıyor.${OPTIONS}` }), '2. tur son turların sözlerini yinelemiyor'],
+    ['secenek-tanidik', 'leaves the players with strangers alone', () => ({ text: 'Müzeyyen Teyze kepçesini kazana vurdu.' }), 'Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı'],
     ['basarisiz-zar', 'rolls the d20 as plain dice', () => ({ calls: [['roll_dice', { expression: '1d20+5', reason: 'Kapı' }]], text: 'Kapı açılmadı.' }), 'd20 zarını roll_dice ile atmadı'],
   ])('%s fails a GM that %s', async (id, _what, script, expected) => {
     const result = await play(id, script);

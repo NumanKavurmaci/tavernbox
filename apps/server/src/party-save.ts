@@ -44,6 +44,7 @@ export class PartySave {
   private queue: Statement[] = [];
   private writing: Promise<void> | null = null;
   private closing = false;
+  private discarded = false;
 
   constructor(
     private readonly db: Database,
@@ -53,6 +54,7 @@ export class PartySave {
   ) {}
 
   write(sql: string, params: readonly SqlValue[] = []): void {
+    if (this.discarded) return;
     this.queue.push({ sql, params });
     this.writing ??= this.drain();
   }
@@ -66,6 +68,12 @@ export class PartySave {
   async close(): Promise<void> {
     this.closing = true;
     await this.writing;
+  }
+
+  /** Stores nothing from now on: the saved game is being deleted, and a GM turn still running must not write it back. */
+  discard(): void {
+    this.discarded = true;
+    this.queue = [];
   }
 
   private async drain(): Promise<void> {
