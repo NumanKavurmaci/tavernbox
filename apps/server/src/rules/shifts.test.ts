@@ -1,7 +1,7 @@
 import { canLand, currentId, landings, turnOptions, type Board, type CombatCommand, type CombatEvent, type Combatant, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { describeCombatEvents } from '../describe.ts';
-import { field, ground, hill, moves, on, square, terrain, who } from './board-helpers.ts';
+import { field, ground, hill, moves, on, square, terrace, terrain, who } from './board-helpers.ts';
 import { act, cast, code, custom, d20s, eventsOf, foe, hero, hit, monster, pc, use } from './helpers.ts';
 
 /**
@@ -15,8 +15,6 @@ const push = (actorId: string, targetId: string): CombatCommand => hit(actorId, 
 const conditions = (enc: Encounter, id: string): string[] => who(enc, id).conditions.map((state) => state.id);
 const falls = (events: readonly CombatEvent[]): number[] => eventsOf(events, 'fall').map((event) => event.feet);
 const hurtBy = (events: readonly CombatEvent[]): Array<[string, string]> => eventsOf(events, 'damage').map((event) => [event.targetId, event.source]);
-/** The ground rises to the east of x = 7 by so many steps of 5 feet. */
-const terrace = (steps: number): Board => ground(undefined, ground().ground.map((row) => [...row].map((_, x) => (x >= 7 ? String(steps) : '0')).join('')));
 /** Ends turns until it is this combatant's: every d20 an 18, every other die a 1. */
 function passTo(encounter: Encounter, id: string): Encounter {
   let enc = encounter;

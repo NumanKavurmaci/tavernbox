@@ -35,7 +35,7 @@ import {
   type Ctx,
 } from './core.ts';
 import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, inGrip, neighbours, placeOf, rangeFeet, within } from './space.ts';
-import { SPELLS, aimArea, areaReach, areaWorth, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells.ts';
+import { SPELLS, aimArea, areaReach, areaWorth, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
 import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry } from './types.ts';
 
 /**

@@ -262,6 +262,12 @@ export const CombatLogEventSchema = z.object({
   type: z.literal('combat'),
   events: z.array(z.custom<SeenCombatEvent>((value) => typeof value === 'object' && value !== null)),
   lines: z.array(z.string()),
+  /**
+   * What the rules say of the spells cast here that are resolved in the story,
+   * one line each. Written for the GM, so in English whatever the game's
+   * language; there only when there is such a spell.
+   */
+  rules: z.array(z.string()).optional(),
 });
 
 /** Something that changed a character outside a fight: a rest, a level, loot, a trap. */
@@ -424,6 +430,7 @@ const buildShape = {
   lineage: index.optional(),
   size: z.enum(SIZES).optional(),
   speciesSkill: SkillSchema.optional(),
+  languages: z.array(index).max(4).optional(),
   speciesSpellAbility: MentalAbilitySchema.optional(),
   backgroundId: z.enum(BACKGROUND_IDS),
   abilityMethod: z.enum(ABILITY_METHODS),
@@ -681,12 +688,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /**
    * A build choice a rest opened again. Allowed for the fields in the
    * character view's `restChoices`: a Circle of the Land Druid's land after a
-   * Long Rest, a Fiend Warlock's Fiendish Resilience after any rest.
+   * Long Rest, a Fiend Warlock's Fiendish Resilience after any rest, and the
+   * whole Weapon Mastery list with one weapon swapped after a Long Rest.
    */
   z.object({
     type: z.literal('rest_choice'),
     characterId: id,
-    choices: z.object(buildShape).pick({ landType: true, fiendishResilience: true, companion: true }).partial(),
+    choices: z.object(buildShape).pick({ landType: true, fiendishResilience: true, companion: true, weaponMasteries: true }).partial(),
   }),
   /**
    * Fast Crafting: the item a Crafter makes after a Long Rest. Allowed for

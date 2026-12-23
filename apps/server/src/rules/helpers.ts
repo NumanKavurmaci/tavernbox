@@ -475,6 +475,8 @@ interface Variant {
   without?: ReadonlyArray<keyof CharacterBuild>;
   /** Build fields the new subclass asks for, from level 3 on. */
   choices?: (level: number) => Partial<CharacterBuild>;
+  /** Spells prepared in place of the hero's first ones (`knowing`), each from the level given. */
+  prepared?: ReadonlyArray<readonly [number, string]>;
   /** Build fields that differ from the first level on. */
   build?: Partial<CharacterBuild>;
   /** Feats taken, in order, in place of the base character's own at the levels that grant one. */
@@ -647,6 +649,19 @@ const VARIANTS = {
       { index: 'pipes-of-haunting', count: 1 },
     ],
   },
+  // The same characters born to another people: the species whose traits are used in a fight.
+  'korg-aasimar': { base: 'korg', build: { speciesId: 'aasimar' } },
+  'maren-aasimar': { base: 'maren', build: { speciesId: 'aasimar' } },
+  'yaren-goliath': { base: 'yaren', build: { speciesId: 'goliath', lineage: 'giant-ancestry-stones-endurance' } },
+  'zehra-dragonborn': { base: 'zehra', build: { speciesId: 'dragonborn', lineage: 'draconic-ancestor-red' } },
+  // The support spells of stage 4, wave 1, with casters who would choose them.
+  'maren-warden': { base: 'maren', prepared: [[1, 'sanctuary'], [3, 'warding-bond'], [3, 'enhance-ability'], [3, 'protection-from-poison']] },
+  'tavi-shaper': { base: 'tavi', prepared: [[1, 'feather-fall'], [1, 'jump'], [3, 'enlarge-reduce'], [3, 'levitate']] },
+  // The harmful areas of wave 2.
+  'yaren-thorns': { base: 'yaren', prepared: [[3, 'spike-growth'], [3, 'gust-of-wind']] },
+  'tavi-reaver': { base: 'tavi', prepared: [[7, 'black-tentacles'], [9, 'steel-wind-strike']] },
+  'zehra-void': { base: 'zehra', prepared: [[5, 'hunger-of-hadar']] },
+  'maren-guardian': { base: 'maren', prepared: [[5, 'crusaders-mantle'], [7, 'guardian-of-faith']] },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
@@ -680,17 +695,38 @@ function choicesOf(variant: Variant, level: number): Partial<CharacterBuild> {
   return { ...choices, ...(level >= 3 ? variant.choices?.(level) : {}), ...(level === 3 ? { subclassId: variant.subclassId } : {}) };
 }
 
+/**
+ * Gold every test hero has on top of its own: enough for the Material
+ * components of any spell, so that tests of other rules do not trip over
+ * prices. `poor` takes it away again.
+ */
+const PURSE = 5000;
+
+/** The character with this much gold and no more, for tests about what a spell's components cost. */
+export const poor = (character: Character, gp = 0): Character => ({ ...character, gp });
+
+/**
+ * The hero with these spells prepared in place of the first of its own: for
+ * tests about what a spell does, not about who learns it.
+ */
+export const knowing = (character: Character, ...spells: string[]): Character => ({
+  ...character,
+  build: { ...character.build, preparedSpells: [...spells, ...(character.build.preparedSpells ?? []).slice(spells.length)] },
+});
+
 /** A sample character raised to a level, with whatever the variant changes about it. */
 function raise(id: string, variant: Variant, level: number): Character {
   let character = createCharacter(id, { ...TEST_BUILDS[variant.base], ...variant.build }, content);
   for (let next = 2; next <= level; next += 1) character = levelUp(character, { ...choicesOf(variant, next), ...variant.build }, content);
   const raised: Character = {
     ...character,
+    gp: character.gp + PURSE,
     inventory: [...character.inventory, ...(variant.gear ?? []).map((index) => ({ index, count: 1 }))],
     equipped: { ...character.equipped, ...variant.equipped },
     ...(variant.stored ? { stored: structuredClone(variant.stored) } : {}),
   };
-  return quivered(withMagic(raised, variant.magic ?? []));
+  const prepared = (variant.prepared ?? []).flatMap(([from, spell]) => (level >= from ? [spell] : []));
+  return quivered(withMagic(prepared.length > 0 ? knowing(raised, ...prepared) : raised, variant.magic ?? []));
 }
 
 /** A weapon that shoots comes with twenty of what it shoots, where the character's own kit brought none. */

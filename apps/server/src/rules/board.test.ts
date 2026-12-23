@@ -543,6 +543,19 @@ describe('Jump', () => {
     expect(across(field([prone, ogre()], rift(1)), 'lira', 1)).toBe(false);
   });
 
+  it('carries 30 feet with the Jump spell, with a run-up or without', () => {
+    // Nira at level 5 stands at the edge of 25 feet of chasm: far more than her Strength clears.
+    const enc = field([on(pc(hero('nira', 5)), 4, 4), ogre()], rift(5));
+    expect(across(enc, 'nira', 5)).toBe(false);
+    const sprung = act(enc, { type: 'cast', actorId: 'nira', spell: 'jump', targets: ['nira'] }).encounter;
+    expect(who(sprung, 'nira').effects).toContainEqual(expect.objectContaining({ id: 'jump', until: { at: 'start', of: 'nira', turns: 10 } }));
+    expect(who(sprung, 'nira').concentration).toBeUndefined();
+    expect(across(sprung, 'nira', 5)).toBe(true);
+    // 25 feet in the air and 5 to come down: each foot a foot of movement.
+    expect(cost(sprung, 'nira', 10, 4)).toBe(30);
+    expect(across(field([{ ...on(pc(hero('nira', 5)), 4, 4), effects: [{ id: 'jump' as const }] }, ogre()], rift(7)), 'nira', 7)).toBe(false);
+  });
+
   it('is measured with Dexterity by a Thief, doubled by Step of the Wind, and used by monsters too', () => {
     // Suna at level 2: Strength 10, so 10 feet of gap after a run. Step of the Wind makes it 20.
     const suna = field([on(pc(hero('suna', 2)), 2, 4), ogre()], rift(3));

@@ -17,7 +17,7 @@ export * from './combat/types.ts';
 export * from './combat/space.ts';
 export * from './combat/sight.ts';
 export * from './combat/core.ts';
-export * from './combat/spells.ts';
+export * from './combat/spells/index.ts';
 export * from './combat/wild-magic.ts';
 export * from './combat/commands.ts';
 export * from './combat/setup.ts';

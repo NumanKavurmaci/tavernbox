@@ -1,5 +1,6 @@
 import { IMPROVISED, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { isGearCharge } from '../gear.ts';
+import { REVELATIONS } from '../origins.ts';
 import { COMPANIONS, COMPANION_IDS, CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, weaponKind, type AreaShape, type DamageType, type RangeBand, type SpellDice } from '../content.ts';
 import {
@@ -47,12 +48,12 @@ import {
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
 import { hidingPlace, inShadow, isHidden } from './sight.ts';
-import { OWN_AREA_FEET, REACH, adjacent, clearTo, closeCosts, coverOf, distanceFeet, inMelee, rangeFeet, walkable, weaponReach, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
 import { ILL_OMEN_COST, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, orderedWeapon, wrestleDc } from './commands.ts';
 import { itemFits, itemRolls, itemTargets, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea } from './monsters.ts';
-import { LEAPS, SPELLS, areaReach, sculpted, spellChoices, metamagicFits, metamagicLimit, storable, targetSpec, type SpellTarget } from './spells.ts';
+import { LEAPS, SPELLS, areaReach, sculpted, spellChoices, metamagicFits, metamagicLimit, storable, targetSpec, type SpellTarget } from './spells/index.ts';
 import {
   BRUTAL_STRIKES,
   DREADFUL_STRIKES,
@@ -734,6 +735,7 @@ function spellTargets(
         if (spec.range === 'self') return within(enc, c, actor, OWN_AREA_FEET) && c.id !== actor.id && (!spec.adjacent || adjacent(enc, actor, c)) && clearTo(enc, actor, c);
         return rangeFeet(enc, actor, c) <= spec.range;
       }
+      if (spec.other && c.id === actor.id) return false;
       if (spec.who === 'ally' && hostile(actor, c)) return false;
       if (spec.who === 'enemy' && !hostile(actor, c)) return false;
       if (spec.range !== 'touch') return distanceFeet(enc, actor, c) <= spec.range && clearTo(enc, actor, c);
@@ -1248,6 +1250,17 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...(swept('breath-weapon', ['cone', 'line']) ?? { targets: here(30, (c) => c.id !== actor.id) }),
       choices: ['cone', 'line'],
     });
+  }
+  for (const once of ['draconic-flight', 'large-form'] as const) {
+    const fits = once === 'draconic-flight' ? !flying(actor) : SIZES.indexOf(actor.size) < SIZES.indexOf('large');
+    if (hasBonus && hasTrait(actor, once) && resource(actor, once) > 0 && fits) features.push({ feature: once, cost: 'bonus', uses: resource(actor, once) });
+  }
+  if (hasTrait(actor, 'healing-hands') && resource(actor, 'healing-hands') > 0 && hasAction) {
+    const hurt = here(5, (c) => !hostile(actor, c) && c.hp < c.hpMax);
+    if (hurt.length > 0) features.push({ feature: 'healing-hands', cost: 'action', uses: resource(actor, 'healing-hands'), targets: hurt, maxTargets: 1 });
+  }
+  if (hasBonus && hasTrait(actor, 'celestial-revelation') && resource(actor, 'celestial-revelation') > 0 && !effect(actor, 'celestial-revelation')) {
+    features.push({ feature: 'celestial-revelation', cost: 'bonus', uses: resource(actor, 'celestial-revelation'), choices: REVELATIONS });
   }
   if (hasBonus && hasTrait(actor, 'clouds-jaunt') && resource(actor, 'giant-ancestry') > 0) {
     features.push({ feature: 'clouds-jaunt', cost: 'bonus', uses: resource(actor, 'giant-ancestry'), ...leaps('clouds-jaunt') });

@@ -142,6 +142,8 @@ export interface MoveRules {
   fly?: boolean;
   /** Difficult Terrain costs nothing extra. */
   sure?: boolean;
+  /** Difficult Terrain that a spell laid over the ground. */
+  rough?: (x: number, y: number) => boolean;
   /** Feet of chasm or deep water the mover clears in one leap, after so many feet on foot on the way there. */
   leap?: (ran: number) => number;
 }
@@ -173,7 +175,7 @@ const cutsCorner = (board: Board, from: Cell, way: Cell, side: number): boolean 
 
 /** Difficult Terrain under a creature that feels it. */
 const slowed = (board: Board, at: Cell, side: number, rules: MoveRules): boolean =>
-  !rules.fly && !rules.sure && cellsOf(at, side).some(({ x, y }) => ruleAt(board, x, y).slow);
+  !rules.fly && !rules.sure && cellsOf(at, side).some(({ x, y }) => ruleAt(board, x, y).slow || rules.rough?.(x, y) === true);
 
 /** Feet one step costs, or null when it cannot be taken. */
 function stepCost(board: Board, from: Cell, to: Cell, side: number, rules: MoveRules): number | null {

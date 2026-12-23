@@ -3,6 +3,7 @@ import {
   SKILLS,
   SKILL_ABILITY,
   arcaneRecoveryBudget,
+  changeRestChoices,
   characterCheck,
   characterSave,
   fixedRng,
@@ -119,6 +120,37 @@ describe('tool proficiency', () => {
     const reliable = check(hero('doran', 7), { ability: 'int', tool: 'thieves-tools' }, [3]);
     expect(reliable.extra).toContainEqual({ label: 'Reliable Talent', value: 7 });
     expect(check(hero('doran', 7), { ability: 'int' }, [3]).extra).toEqual([]);
+  });
+});
+
+describe('Weapon Mastery after a Long Rest', () => {
+  // Korg, a Barbarian: Greataxe and Handaxe. Weapon drills swap one of them.
+  const korg = () => hero('korg');
+
+  it('lets one weapon of the list change, once, after a Long Rest', () => {
+    expect(korg().build.weaponMasteries).toEqual(['greataxe', 'handaxe']);
+    expect(() => changeRestChoices(korg(), content, { weaponMasteries: ['greataxe', 'javelin'] })).toThrow(/after a rest/);
+    expect(shortRest(korg(), content, noDice).character.restChoices).toBeUndefined();
+    const rested = longRest(korg(), content).character;
+    expect(rested.restChoices).toEqual(['weaponMasteries']);
+    const drilled = changeRestChoices(rested, content, { weaponMasteries: ['greataxe', 'javelin'] });
+    expect(sheetOf(drilled, content).weaponMasteries).toEqual(['greataxe', 'javelin']);
+    expect(drilled.restChoices).toBeUndefined();
+    expect(() => changeRestChoices(drilled, content, { weaponMasteries: ['greataxe', 'handaxe'] })).toThrow(/after a rest/);
+  });
+
+  it('refuses more than one swap, a list of the wrong length and a weapon the class is not trained with', () => {
+    const rested = longRest(korg(), content).character;
+    const refuse = (weapons: string[]) => () => changeRestChoices(rested, content, { weaponMasteries: weapons });
+    expect(refuse(['javelin', 'maul'])).toThrow(/changes one Weapon Mastery choice/);
+    expect(refuse(['greataxe', 'handaxe', 'javelin'])).toThrow(/Choose 2 different weapons/);
+    expect(refuse(['greataxe', 'greataxe'])).toThrow(/Choose 2 different weapons/);
+    expect(refuse(['greataxe', 'club-of-nothing'])).toThrow(/not a weapon with a mastery property/);
+    // Doran, a Rogue, is not trained with a Greataxe.
+    const doran = longRest(hero('doran'), content).character;
+    expect(() => changeRestChoices(doran, content, { weaponMasteries: [doran.build.weaponMasteries![0]!, 'greataxe'] })).toThrow(/not proficient with Greataxe/);
+    // The refused choice stays open.
+    expect(rested.restChoices).toEqual(['weaponMasteries']);
   });
 });
 

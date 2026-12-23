@@ -25,8 +25,20 @@ export interface Expiry {
   turns: number;
 }
 
+/**
+ * The spell something lasting came from, and the slot level it was cast at
+ * (0 for a cantrip): what magic that ends other magic asks about (Dispel Magic).
+ * Nothing writes it by hand: it is set on whatever a spell leaves on a creature
+ * while the spell is being cast (see `whileCasting`).
+ */
+export interface SpellOrigin {
+  spell: string;
+  level: number;
+}
+
 export interface ConditionState {
   id: ConditionId;
+  origin?: SpellOrigin;
   /** What put it there: a spell index, a weapon mastery, "dying". Removal targets one source. */
   source: string;
   sourceId?: string;
@@ -110,6 +122,22 @@ export const EFFECT_IDS = [
   'searing-smite',
   'barkskin',
   'longstrider',
+  'large-form',
+  'celestial-revelation',
+  'guidance',
+  'resistance',
+  'enhance-ability',
+  'poison-ward',
+  'warding-bond',
+  'enlarged',
+  'reduced',
+  'jump',
+  'levitate',
+  'sanctuary',
+  'sanctuary-save',
+  'feather-fall',
+  'heroes-feast',
+  'crusaders-mantle',
   'inspired',
   'wild-shape',
   'innate-sorcery',
@@ -196,6 +224,7 @@ export type ShieldBash = (typeof SHIELD_BASHES)[number];
 
 export interface EffectState {
   id: EffectId;
+  origin?: SpellOrigin;
   sourceId?: string;
   until?: Expiry;
   concentrationOf?: string;
@@ -402,6 +431,8 @@ export interface Combatant {
   ammo?: Record<string, number>;
   /** Ammunition shot in this fight, by index: half of it is found again afterwards. */
   shot?: Record<string, number>;
+  /** A character's purse, in GP: what pays for the Material components of its spells (see `SpellCost`). */
+  gp?: number;
   /** Cleric level 10: the spells Divine Intervention can cast. */
   divineSpells?: KnownSpell[];
   /** The dice of the character's spells as the rule data gives them, by spell index: for the roll previews of the turn options. */
@@ -452,6 +483,8 @@ export interface Aim {
 export interface Hazard {
   /** Spell index; the hazard ends with its caster's Concentration on it. */
   spell: string;
+  /** The slot level the spell was cast at (see `SpellOrigin`). */
+  castLevel: number;
   name: string;
   casterId: string;
   /** The squares it covers: it harms whoever stands on one of them. None outside a fight, where nobody stands anywhere. */
@@ -464,8 +497,18 @@ export interface Hazard {
   who: 'all' | 'enemies';
   /** A successful save means no damage instead of half. */
   saveNegates?: boolean;
-  /** What a failed save does besides damage: Prone (Sleet Storm), Restrained (Web), or a lost turn (Stinking Cloud). `dice` is empty when there is no damage. */
-  causes?: 'prone' | 'restrained' | 'nausea';
+  /** What a failed save does besides damage: Prone (Sleet Storm), Restrained (Web), a lost turn (Stinking Cloud), or a push away from the caster (Gust of Wind). `dice` is empty when there is no damage. */
+  causes?: 'prone' | 'restrained' | 'nausea' | 'push';
+  /** It goes on hurting a creature it already holds: that one saves again for the damage alone (Black Tentacles). */
+  grinds?: true;
+  /** No save and no turn to wait for: every 5 feet a creature walks or is moved on its squares deals the damage. What flies passes over it (Spike Growth). */
+  perStep?: true;
+  /** Damage without a save at the start of the turn of whoever stands in it, on top of what the save is for (Hunger of Hadar). */
+  chill?: { dice: string; type: DamageType };
+  /** The damage it has left to deal: it is gone once that is dealt (Guardian of Faith). */
+  budget?: number;
+  /** Its squares are Difficult Terrain (`moveRules`). */
+  rough?: true;
   /** It works at the start of a creature's turn instead of the end. */
   atStart?: boolean;
   /** Lasts until this moment without Concentration (Grease). */
@@ -555,6 +598,10 @@ export const FEATURE_COMMANDS = [
   'adrenaline-rush',
   'breath-weapon',
   'clouds-jaunt',
+  'draconic-flight',
+  'large-form',
+  'healing-hands',
+  'celestial-revelation',
   'spiritual-weapon',
   'rage',
   'patient-defense',

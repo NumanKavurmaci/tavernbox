@@ -64,6 +64,15 @@ describe('forced movement', () => {
 });
 
 describe('movement', () => {
+  it('slows whoever walks through the Difficult Terrain of a spell, and lets them stop in it', () => {
+    const board = draw(['.....']);
+    const rough = (x: number) => x === 1 || x === 2;
+    const costs = (rules: object) => reachable(board, at(0, 0), 1, 30, { rough, ...rules }).map(({ x, cost }) => [x, cost]);
+    expect(costs({})).toEqual([[1, 10], [2, 20], [3, 25], [4, 30]]);
+    expect(costs({ fly: true })).toEqual([[1, 5], [2, 10], [3, 15], [4, 20]]);
+    expect(costs({ sure: true })).toEqual([[1, 5], [2, 10], [3, 15], [4, 20]]);
+    expect(canStand(board, at(1, 0), 1, { rough })).toBe(true);
+  });
   it('pays double for Difficult Terrain and goes around it when that is cheaper', () => {
     const board = draw(['.~~~.', '.....']);
     expect(pathTo(reachable(board, at(0, 0), 1, 30), at(4, 0))?.at(-1)?.cost).toBe(20);

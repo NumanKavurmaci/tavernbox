@@ -19,7 +19,7 @@ import {
   PSYCHIC_BLADE,
 } from '../character.ts';
 import { armorOf, carriedWeapons } from '../gear.ts';
-import { lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type SpellDice } from '../content.ts';
+import { dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
 import type { Decisions } from '../decisions.ts';
@@ -30,11 +30,12 @@ import type { Rng } from '../rng.ts';
 import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
+import { modsOf } from './bonuses.ts';
 import { LEGENDARY_ACTIONS, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
 import { itemFits, itemTargets } from './items.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { specialKey } from './monsters.ts';
-import { SUPPORTED_SPELLS } from './spells.ts';
+import { SUPPORTED_SPELLS } from './spells/index.ts';
 import type { BeastForm, Combatant, CommandResult, Encounter, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
@@ -87,7 +88,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     // A poison that waits for midnight: it does nothing in the fight, and a cure in the fight still undoes it.
     ...(character.conditions?.some((condition) => condition.latent) ? { dormant: character.conditions.filter((condition) => condition.latent) } : {}),
     effects: character.longEffects.map((effect) =>
-      effect.id === 'aid' ? { id: effect.id, value: effect.hpBonus } : effect.id === 'inspired' ? { id: effect.id, value: effect.die } : { id: effect.id },
+      'hpBonus' in effect ? { id: effect.id, value: effect.hpBonus } : effect.id === 'inspired' ? { id: effect.id, value: effect.die } : { id: effect.id },
     ),
     turn: undefined as never,
     reactionUsed: false,
@@ -106,6 +107,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     heroicInspiration: Number(character.heroicInspiration),
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
     ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
+    gp: character.gp,
     gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
@@ -132,7 +134,8 @@ function diceOf(sheet: CharacterSheet, content: Content): Record<string, SpellDi
 
 function divineSpells(sheet: CharacterSheet, content: Content): KnownSpell[] {
   const ability = sheet.spellcasting?.ability ?? 'wis';
-  return SUPPORTED_SPELLS.flatMap((index): KnownSpell[] => {
+  // By level, then by name: the order is the list's own, whatever order the engine keeps its spells in.
+  return [...SUPPORTED_SPELLS].sort().flatMap((index): KnownSpell[] => {
     const info = content.spell(index);
     if (!info || !info.classes.includes('cleric') || info.level < 1 || info.level > 5 || info.castingTime === 'reaction') return [];
     return [
@@ -147,9 +150,10 @@ function divineSpells(sheet: CharacterSheet, content: Content): KnownSpell[] {
         concentration: info.concentration,
         ritual: info.ritual,
         ...(lastsLong(info.duration) ? { lasts: true as const } : {}),
+        ...(dealsDamage(info) ? { harms: true as const } : {}),
       },
     ];
-  });
+  }).sort((a, b) => a.level - b.level);
 }
 
 /** Total saving throw bonuses of a stat block. */
@@ -365,8 +369,8 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
   const enc = buildEncounter(setup, 'combat');
   const ctx: Ctx = { enc, rng, events: [], ...(decisions ? { decisions } : {}) };
   const rolls = Object.values(enc.combatants).map((c) => {
-    const edges = edgesFor(c.mods, INITIATIVE);
-    const outside = partsFor(c.mods, INITIATIVE);
+    const edges = edgesFor(modsOf(c), INITIATIVE);
+    const outside = partsFor(modsOf(c), INITIATIVE);
     const advantage = [...INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title), ...edges.advantage];
     const disadvantage = [...(setup.surprised === c.side ? ['Surprised'] : []), ...edges.disadvantage];
     const dex = abilityModifier(c.abilities.dex);
@@ -470,6 +474,8 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
   for (const effect of combatant.effects) {
     if (effect.id === 'mage-armor') longEffects.push({ id: 'mage-armor' });
     if (effect.id === 'aid') longEffects.push({ id: 'aid', hpBonus: effect.value ?? 5 });
+    // Heroes' Feast lasts a day.
+    if (effect.id === 'heroes-feast') longEffects.push({ id: 'heroes-feast', hpBonus: effect.value ?? 0 });
     // Death Ward lasts 8 hours and needs no Concentration, so it outlives the fight.
     if (effect.id === 'death-ward') longEffects.push({ id: 'death-ward' });
     // A Bardic Inspiration die keeps for an hour.
@@ -493,6 +499,8 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     ),
     deathSaves: { ...combatant.deathSaves },
     dead: combatant.dead,
+    // What the Material components of its spells used up is gone from the purse.
+    gp: combatant.gp ?? character.gp,
     heroicInspiration: Number(combatant.heroicInspiration ?? character.heroicInspiration),
     hitDiceSpent: combatant.hitDice === undefined ? character.hitDiceSpent : Math.max(0, sheet.level - combatant.hitDice),
     longEffects,

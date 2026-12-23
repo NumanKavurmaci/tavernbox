@@ -94,20 +94,22 @@ describe('the one door to positions', () => {
   const folder = new URL('../../../../packages/rules-engine/src/combat/', import.meta.url);
   /** These files hold the model itself: the fields, how a fight is set up, and the door. grid.ts is the board, which has no zones. */
   const model = ['types.ts', 'setup.ts', 'space.ts', 'grid.ts'];
-  const rules = readdirSync(folder).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && !model.includes(name));
+  /** Every file of the folder and of the folders in it, such as `spells/damage.ts`. */
+  const filesIn = (place: URL, prefix = ''): string[] =>
+    readdirSync(place, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesIn(new URL(`${entry.name}/`, place), `${prefix}${entry.name}/`) : [`${prefix}${entry.name}`]));
+  const rules = filesIn(folder).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && !model.includes(name));
   /** A destination a command names, or the zone a lasting area lies in: places, not where a creature stands. */
   const places = /\b(cmd|command|hazard|mechanics\??)\.zone\b/g;
 
   it('covers the rules of combat', () => {
-    expect(rules).toEqual(expect.arrayContaining(['ai.ts', 'commands.ts', 'core.ts', 'monsters.ts', 'options.ts', 'spells.ts', 'wild-magic.ts']));
+    expect(rules).toEqual(expect.arrayContaining(['ai.ts', 'commands.ts', 'core.ts', 'monsters.ts', 'options.ts', 'spells/damage.ts', 'spells/helpers.ts', 'spells/targeting.ts', 'wild-magic.ts']));
   });
 
   it.each(rules)('%s asks space.ts where creatures stand instead of reading zones and melee lists', (name) => {
     const lines = readFileSync(new URL(name, folder), 'utf8').split('\n');
     const direct = lines.flatMap((line, index) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return [];
-      // In spells.ts `c` is the cast, and `c.zone` the destination the caster named.
-      const rest = line.replace(places, '').replace(name === 'spells.ts' ? /\bc\.zone\b/g : /$^/, '');
+      const rest = line.replace(places, '');
       // Nor does anything else put a creature on a square of the board.
       return /\.zone\b|\.engaged\b|\benc\.(zones|links)\b|\.enc\.(zones|links)\b|\.at\s*=[^=]/.test(rest) ? [`${name}:${index + 1}: ${line.trim()}`] : [];
     });

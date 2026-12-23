@@ -793,6 +793,13 @@ describe('whole fights at higher levels', () => {
   ];
   // The party with magic items. It is kept apart so that the stat blocks below keep the parties they had.
   const GEARED: readonly HeroId[] = ['lira-armed', 'tavi-wands', 'doran-ringed', 'maren'];
+  // The party of other species, kept apart for the same reason.
+  const KINDRED: readonly HeroId[] = ['korg-aasimar', 'maren-aasimar', 'yaren-goliath', 'zehra-dragonborn'];
+  // The party with the support spells of stage 4, wave 1.
+  const WARDED: readonly HeroId[] = ['lira', 'maren-warden', 'tavi-shaper', 'korg'];
+  // The party with the harmful areas of wave 2.
+  const BLIGHTED: readonly HeroId[] = ['yaren-thorns', 'tavi-reaver', 'zehra-void', 'maren-guardian'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>
@@ -814,7 +821,7 @@ describe('whole fights at higher levels', () => {
   }
 
   it('plays to the end with random legal choices: every offered option is accepted, and everyone keeps a square of its own', () => {
-    for (const members of [...PARTIES, GEARED]) {
+    for (const members of TRIED) {
       for (const [level, enemies] of LINEUPS) {
         for (const seed of SEEDS) {
           const { encounter, refused } = runFight(seed * 31 + level, level, enemies, members);
@@ -822,7 +829,7 @@ describe('whole fights at higher levels', () => {
         }
       }
     }
-  }, 60_000 + SEEDS.length * (PARTIES.length + 1) * 3000);
+  }, 60_000 + SEEDS.length * TRIED.length * 3000);
 
   // MONSTER_SAMPLE=1 plays every one of them; one in three keeps the everyday run short.
   it('plays stat blocks that do more than attack', () => {

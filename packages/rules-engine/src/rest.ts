@@ -192,13 +192,16 @@ function openRestChoices(next: Character, sheet: CharacterSheet, rest: 'short' |
   if (rest === 'long' && sheet.features.includes('circle-of-the-land-spells')) open.push('landType');
   if (sheet.features.includes('fiendish-resilience')) open.push('fiendishResilience');
   if (rest === 'long' && sheet.features.includes('primal-companion')) open.push('companion');
+  // Weapon drills: one of the Weapon Mastery choices can change.
+  if (rest === 'long' && (next.build.weaponMasteries?.length ?? 0) > 0) open.push('weaponMasteries');
   if (open.length > 0) next.restChoices = open;
   else delete next.restChoices;
 }
 
 /**
  * Makes the build choices a rest opened: a Circle of the Land Druid picks its
- * land after a Long Rest, a Fiend Warlock its Fiendish Resilience after any rest.
+ * land after a Long Rest, a Fiend Warlock its Fiendish Resilience after any
+ * rest, and one who has Weapon Mastery swaps one of its weapons after a Long Rest.
  */
 export function changeRestChoices(character: Character, content: Content, choices: Partial<Pick<CharacterBuild, RestChoice>>): Character {
   const next = structuredClone(character);
@@ -208,6 +211,8 @@ export function changeRestChoices(character: Character, content: Content, choice
     if (!character.restChoices?.includes(field)) throw new RestError('no-rest-choice', `${field} can be chosen again after a rest, once`);
     Object.assign(next.build, { [field]: choices[field] });
   }
+  const drilled = (choices.weaponMasteries ?? []).filter((weapon) => !character.build.weaponMasteries?.includes(weapon));
+  if (drilled.length > 1) throw new RestError('bad-rest-choice', 'A Long Rest changes one Weapon Mastery choice, not more');
   const issues = validateBuild(next.build, content).filter((issue) => (made as string[]).includes(issue.field));
   if (issues.length > 0) throw new RestError('bad-rest-choice', issues.map((issue) => issue.message).join('; '));
   const left = (character.restChoices ?? []).filter((field) => !made.includes(field));

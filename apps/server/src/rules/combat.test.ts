@@ -207,9 +207,9 @@ describe('spells', () => {
 
   it('casts a spell without engine mechanics as narrative: the slot is spent and the GM decides', () => {
     const maren = hero('maren');
-    maren.build.preparedSpells = ['bless', 'cure-wounds', 'healing-word', 'sanctuary'];
+    maren.build.preparedSpells = ['bless', 'cure-wounds', 'healing-word', 'detect-magic'];
     const enc = arena([pc(maren), monster('goblin-warrior', 'g1', 'near')]);
-    const cast = act(enc, { type: 'cast', actorId: 'maren', spell: 'sanctuary', targets: ['maren'] });
+    const cast = act(enc, { type: 'cast', actorId: 'maren', spell: 'detect-magic' });
     expect(eventsOf(cast.events, 'spell')[0]).toMatchObject({ narrative: true, slotLevel: 1 });
     expect(cast.encounter.combatants.maren!.slots).toEqual([1]);
   });

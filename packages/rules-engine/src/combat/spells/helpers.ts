@@ -1,0 +1,331 @@
+/** What the spell records share: dice, attacks and saves of a casting, the areas a spell leaves behind, teleports. */
+import type { Ability } from '../../abilities.ts';
+import type { KnownSpell } from '../../character.ts';
+import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
+import type { DamageType } from '../../content.ts';
+import { squareOf, type Leap } from '../areas.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
+import type { Point } from '../grid.ts';
+import { canLandOn, distanceFeet, neighbours } from '../space.ts';
+import { RuleError, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard } from '../types.ts';
+import type { CastContext, SpellMechanics } from './types.ts';
+
+/** For whom a spell does something when no fight is on (see `SpellMechanics.outside`). */
+export const anyone = (): boolean => true;
+
+export const isCantrip = (c: CastContext): boolean => c.spell.level === 0;
+
+export const potent = (c: CastContext): boolean => isCantrip(c) && hasFeature(c.caster, 'potent-cantrip');
+
+/** A touch spell aimed at an enemy takes the step up to it; an ally has to be within 5 feet, and Distant Spell reaches 30 feet. */
+export function touch(c: CastContext, target: Combatant): void {
+  if (hostile(c.caster, target) && !c.meta?.distant) closeIn(c.ctx, c.caster, target);
+}
+
+/** An invocation bound to this cantrip: Agonizing Blast, Eldritch Spear, Repelling Blast. */
+export const bound = (caster: Combatant, id: 'agonizing-blast' | 'eldritch-spear' | 'repelling-blast', spell: string): boolean =>
+  caster.sheet?.invocations.some((entry) => entry.id === id && entry.cantrip === spell) ?? false;
+
+/** The range of a spell in feet, with Eldritch Spear (30 feet per Warlock level) and Distant Spell. */
+export function spellRange(caster: Combatant, spell: KnownSpell, feet: number, distant: boolean): number {
+  return (feet + (bound(caster, 'eldritch-spear', spell.index) ? 30 * caster.level : 0)) * (distant ? 2 : 1);
+}
+
+/** Pays for a Metamagic option that is used after a roll. */
+export function payPoint(c: CastContext, id: MetamagicId): boolean {
+  const points = c.caster.resources?.['sorcery-points'] ?? 0;
+  if (points < METAMAGIC[id]) return false;
+  c.caster.resources!['sorcery-points'] = points - METAMAGIC[id];
+  c.ctx.events.push({ type: 'feature', combatantId: c.caster.id, feature: id, targets: [] });
+  return true;
+}
+
+/** Empowered Spell: rerolls up to Charisma-modifier low dice of one damage roll. */
+export function empower(c: CastContext, part: DamagePart): DamagePart {
+  const sides = Number(/d(\d+)/.exec(part.dice)?.[1] ?? 0);
+  if (!c.meta?.empowered || sides === 0) return part;
+  const low = part.rolls.map((roll, i) => ({ roll, i })).filter((die) => die.roll <= sides / 2).sort((a, b) => a.roll - b.roll).slice(0, Math.max(1, mod(c.caster, 'cha')));
+  if (low.length === 0 || !payPoint(c, 'empowered-spell')) return part;
+  c.meta.empowered = false;
+  const rolls = [...part.rolls];
+  for (const die of low) rolls[die.i] = c.ctx.rng.die(sides);
+  const change = rolls.reduce((sum, roll) => sum + roll, 0) - part.rolls.reduce((sum, roll) => sum + roll, 0);
+  return { ...part, rolls, total: Math.max(0, part.total + change) };
+}
+
+/** Transmuted Spell changes the six elemental types into the one chosen; it is paid for the first time it changes one. */
+export function transmuted(c: CastContext, type: DamageType): DamageType {
+  const meta = c.meta;
+  if (!meta?.transmute || type === meta.transmute || !(TRANSMUTED_TYPES as readonly string[]).includes(type)) return type;
+  if (!meta.transmutePaid && !payPoint(c, 'transmuted-spell')) {
+    delete meta.transmute;
+    return type;
+  }
+  meta.transmutePaid = true;
+  return meta.transmute;
+}
+
+/**
+ * Flat damage a feature adds to the next damage roll of this casting: the
+ * Potent Spellcasting of the Cleric and the Druid and the Warlock's Agonizing
+ * Blast on cantrips, and once per casting the Evoker's Empowered Evocation and
+ * the Draconic Sorcerer's Elemental Affinity.
+ */
+export function damageBonus(c: CastContext, type: DamageType): number {
+  let bonus = 0;
+  if (isCantrip(c) && ownSpell(c.spell) && c.caster.sheet?.elementalFury === 'potent-spellcasting') bonus += Math.max(0, mod(c.caster, 'wis'));
+  if (isCantrip(c) && bound(c.caster, 'agonizing-blast', c.spell.index)) bonus += Math.max(0, mod(c.caster, 'cha'));
+  if (!c.state.affinity && isSorcery(c.caster, c.spell) && c.caster.sheet?.elementalAffinity === type) {
+    c.state.affinity = true;
+    bonus += Math.max(0, mod(c.caster, 'cha'));
+  }
+  if (isCantrip(c) && c.spell.source === 'class' && c.caster.sheet?.blessedStrikes === 'potent-spellcasting') {
+    bonus += Math.max(0, mod(c.caster, 'wis'));
+  }
+  // Radiant Soul: once per turn, a Celestial Warlock's Radiant or Fire spell deals more to one target.
+  if (!c.state.radiant && (type === 'radiant' || type === 'fire') && hasFeature(c.caster, 'radiant-soul') && oncePerTurn(c.caster, 'radiant-soul')) {
+    c.state.radiant = true;
+    bonus += Math.max(0, mod(c.caster, 'cha'));
+  }
+  if (!c.state.empowered && c.spell.school === 'evocation' && c.spell.source === 'class' && hasFeature(c.caster, 'empowered-evocation')) {
+    c.state.empowered = true;
+    bonus += Math.max(0, mod(c.caster, 'int'));
+  }
+  return bonus;
+}
+
+/** Elemental Adept: a 1 on a damage die of a mastered type counts as a 2. */
+export const adept = (c: CastContext, type: DamageType): { minimumDie?: number } => (c.caster.sheet?.elementalAdept.includes(type) ? { minimumDie: 2 } : {});
+
+/** ...and the spell ignores Resistance to that type. */
+export const piercing = (c: CastContext): { pierces?: readonly DamageType[] } => (c.caster.sheet?.elementalAdept.length ? { pierces: c.caster.sheet.elementalAdept } : {});
+
+export function damage(
+  c: CastContext,
+  target: Combatant,
+  dice: string,
+  type: DamageType,
+  options: { critical?: boolean; halved?: boolean; modifier?: number; attackRoll?: boolean } = {},
+): number {
+  // Psychic Spells: a Great Old One Warlock's spell deals Psychic damage when that hurts more.
+  const own = transmuted(c, type);
+  const kind = hasFeature(c.caster, 'psychic-spells') && c.spell.source !== 'feat' && c.spell.source !== 'species' ? bestType(target, [own, 'psychic']) : own;
+  const modifier = (options.modifier ?? 0) + damageBonus(c, kind);
+  const part = empower(
+    c,
+    rollDamage(c.ctx, {
+      dice,
+      type: kind,
+      label: c.spell.name,
+      ...(options.critical ? { critical: true } : {}),
+      ...(modifier ? { modifier } : {}),
+      ...adept(c, kind),
+    }),
+  );
+  const riders = options.attackRoll ? hitRiders(c.ctx, c.caster, target, options.critical ?? false) : revelationRider(c.ctx, c.caster);
+  return applyDamage(c.ctx, target, [part, ...riders], {
+    source: c.spell.name,
+    sourceId: c.caster.id,
+    ...(options.critical ? { critical: true } : {}),
+    ...(options.halved ? { halved: true } : {}),
+    ...(options.attackRoll ? { attackRoll: true } : {}),
+    ...piercing(c),
+  });
+}
+
+/** A saving throw against damage. Returns true when the target saved. */
+export function saveForDamage(
+  c: CastContext,
+  target: Combatant,
+  ability: Ability,
+  dice: string,
+  type: DamageType,
+  onSuccess: 'none' | 'half',
+): boolean {
+  const saved = rollSave(c.ctx, target, ability, c.dc, { source: c.spell.index });
+  const nimble = onSuccess === 'half' && evades(target, ability);
+  if (!saved) damage(c, target, dice, type, nimble ? { halved: true } : {});
+  else if ((onSuccess === 'half' && !nimble) || potent(c)) damage(c, target, dice, type, { halved: true });
+  return saved;
+}
+
+/**
+ * A spell that surrounds its caster and hurts the enemies that enter it or end
+ * a turn in it (the damage is in commands.ts). `dice` is the number of damage
+ * dice at the spell's own level; each slot level above adds one.
+ */
+export function emanation(id: EffectId, dice: number): SpellMechanics {
+  return {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      concentrate(c);
+      addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, value: dice + c.up });
+    },
+  };
+}
+
+/** Sculpt Spells: how many of its allies an Evoker shields from this spell. */
+export const sculpted = (caster: Combatant, spell: Pick<KnownSpell, 'school' | 'level'>): number =>
+  spell.school === 'evocation' && hasFeature(caster, 'sculpt-spells') ? 1 + spell.level : 0;
+
+/**
+ * The targets a caster keeps safe from its own spell: an Evoker shields
+ * 1 + the spell's level of its allies from an Evocation (Sculpt Spells), a
+ * Sorcerer as many creatures as its Charisma modifier (Careful Spell).
+ */
+export function sparedTargets(caster: Combatant, spell: KnownSpell, targets: readonly Combatant[], careful: boolean): Combatant[] {
+  const friends = targets.filter((target) => !hostile(caster, target));
+  return [
+    ...new Set([
+      ...friends.filter((target) => target.id !== caster.id).slice(0, sculpted(caster, spell)),
+      ...(careful ? friends.slice(0, Math.max(1, mod(caster, spell.ability))) : []),
+    ]),
+  ];
+}
+
+/**
+ * Damage to everyone in an area: the damage is rolled once, then each creature
+ * saves on its own. Returns the creatures that failed the save.
+ */
+export function areaDamage(
+  c: CastContext,
+  targets: readonly Combatant[],
+  ability: Ability,
+  dice: string | ReadonlyArray<{ dice: string; type: DamageType }>,
+  type: DamageType,
+  onSuccess: 'none' | 'half',
+): Combatant[] {
+  const caught = targets.filter((target) => !target.dead && !c.ctx.spared?.ids.includes(target.id));
+  if (caught.length === 0) return [];
+  const rolls = (typeof dice === 'string' ? [{ dice, type }] : dice).map((roll) => ({ ...roll, type: transmuted(c, roll.type) }));
+  const parts = rolls.map((roll, index) => {
+    const bonus = index === 0 ? damageBonus(c, roll.type) : 0;
+    return empower(c, rollDamage(c.ctx, { dice: roll.dice, type: roll.type, label: c.spell.name, ...(bonus ? { modifier: bonus } : {}), ...adept(c, roll.type) }));
+  });
+  return burst(c.ctx, c.caster, caught, parts, { name: c.spell.name, source: c.spell.index, ability, dc: c.dc, onSuccess, potent: potent(c), ...piercing(c) });
+}
+
+/** The spell holds a creature until it breaks free or the spell ends. Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns. */
+export function bind(c: CastContext, target: Combatant): void {
+  addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, ...held(c), save: { ability: 'str', dc: c.dc } });
+}
+
+export function concentrate(c: CastContext): void {
+  if (!c.unbound) startConcentration(c.ctx, c.caster, c.spell.index);
+}
+
+/** What ends the spell's effect: its caster's Concentration, or a minute when it was cast without. */
+export const held = (c: CastContext): Pick<EffectState, 'until'> | Pick<EffectState, 'concentrationOf'> =>
+  c.unbound ? { until: forOneMinute(c.caster) } : { concentrationOf: c.caster.id };
+
+export const dice = (count: number, sides: number): string => `${count}d${sides}`;
+
+/** Beams of Eldritch Blast by character level. */
+export const beamCount = (caster: Combatant): number => (caster.level >= 17 ? 4 : caster.level >= 11 ? 3 : caster.level >= 5 ? 2 : 1);
+
+export function hazard(
+  c: CastContext,
+  save: Ability,
+  damageDice: string,
+  type: DamageType,
+  who: 'all' | 'enemies',
+  saveNegates = false,
+  more: Partial<Pick<Hazard, 'causes' | 'atStart' | 'until' | 'grinds' | 'perStep' | 'chill' | 'budget' | 'rough' | 'who'>> = {},
+): void {
+  c.ctx.enc.hazards = [
+    ...(c.ctx.enc.hazards ?? []).filter((entry) => !(entry.casterId === c.caster.id && entry.spell === c.spell.index)),
+    {
+      spell: c.spell.index,
+      castLevel: c.castLevel,
+      name: c.spell.name,
+      casterId: c.caster.id,
+      cells: c.area ?? [],
+      save,
+      dc: c.dc,
+      dice: damageDice,
+      type: transmuted(c, type),
+      // Careful Spell: a lasting area spares the caster's side. On a battle map it harms whoever stands in it, unless its caster picks.
+      who: c.meta?.careful || (who === 'enemies' && !(c.area && !c.spares)) ? 'enemies' : 'all',
+      ...(saveNegates ? { saveNegates } : {}),
+      ...more,
+    },
+  ];
+}
+
+/** Marks a spell as running on its caster, so its repeated action can be used until Concentration ends. */
+export function keepRunning(c: CastContext, id: EffectId, extra: { damageType?: DamageType } = {}): void {
+  concentrate(c);
+  addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: c.castLevel, ...extra });
+}
+
+/** Steps of the Fey: what an Archfey Warlock's Misty Step can add; the last two come with Misty Escape. */
+export const FEY_STEPS = ['refreshing', 'taunting', 'disappearing', 'dreadful'] as const;
+
+/** Misty Step, with the Archfey Warlock's extra effect on the creatures it leaves behind or on itself. */
+export function mistyStep(c: CastContext): void {
+  const left = neighbours(c.ctx.enc, c.caster).filter(isActive);
+  teleport(c.ctx, c.caster, c.at);
+  if (!hasFeature(c.caster, 'steps-of-the-fey')) return;
+  const failing = (target: Combatant): boolean => !rollSave(c.ctx, target, 'wis', c.dc, { source: 'steps-of-the-fey' });
+  switch (c.choice) {
+    case 'taunting':
+      for (const target of left) if (failing(target)) addEffect(c.ctx, target, { id: 'goaded', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+      break;
+    case 'disappearing':
+      addCondition(c.ctx, c.caster, { id: 'invisible', source: 'steps-of-the-fey', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+      break;
+    case 'dreadful':
+      for (const target of left) {
+        if (failing(target)) applyDamage(c.ctx, target, [rollDamage(c.ctx, { dice: '2d10', type: 'psychic', label: 'Dreadful Step' })], { source: 'Dreadful Step', sourceId: c.caster.id });
+      }
+      break;
+    default:
+      grantTempHp(c.ctx, c.caster, c.ctx.rng.die(10), 'Refreshing Step');
+  }
+}
+
+/** The two reaches spells teleport with: 30 feet to a place in sight (Misty Step), and anywhere at all (Dimension Door). */
+export const LEAPS = {
+  near: { feet: 30, sight: true },
+  any: { feet: 500, sight: false },
+} as const satisfies Record<string, Leap>;
+
+/**
+ * Teleports a creature, out of melee and past whatever lies between, to the
+ * square `at` names: a free one within reach, in sight when the magic needs
+ * that. Outside a fight nobody stands anywhere, and the magic is simply spent.
+ */
+export function teleport(ctx: Ctx, actor: Combatant, at: Point | undefined, leap: Leap = LEAPS.near): void {
+  if (!ctx.enc.board || !actor.at) return;
+  if (!at) throw new RuleError('no-aim', `${actor.name} names the square to land on ("at")`);
+  const to = squareOf(at);
+  if (!canLandOn(ctx.enc, actor, to, leap)) {
+    throw new RuleError('out-of-range', `${actor.name} teleports to a free square within ${leap.feet} feet${leap.sight ? ' that it can see' : ''}`);
+  }
+  boardWalk.carry?.(ctx, actor, [to], 'teleport');
+}
+
+/** The floating weapon strikes a creature within 60 feet of its caster. */
+export function spiritualWeaponAttack(
+  ctx: Ctx,
+  caster: Combatant,
+  target: Combatant,
+  attackBonus: number,
+  abilityModifier: number,
+): void {
+  const weapon = caster.effects.find((e) => e.id === 'spiritual-weapon');
+  if (!weapon) throw new RuleError('no-effect', `${caster.name} has no Spiritual Weapon`);
+  if (distanceFeet(ctx.enc, caster, target) > 60) throw new RuleError('out-of-range', `${target.name} is too far from the Spiritual Weapon`);
+  const outcome = rollAttack(ctx, caster, target, { name: 'Spiritual Weapon', melee: true, bonus: attackBonus, spell: true, afar: true });
+  if (!outcome.hit) return;
+  const count = 1 + Math.floor(Math.max(0, (weapon.value ?? 2) - 2) / 2);
+  const part = rollDamage(ctx, {
+    dice: `${count}d8`,
+    modifier: abilityModifier,
+    type: 'force',
+    label: 'Spiritual Weapon',
+    ...(outcome.critical ? { critical: true } : {}),
+  });
+  applyDamage(ctx, target, [part], { source: 'Spiritual Weapon', sourceId: caster.id, ...(outcome.critical ? { critical: true } : {}) });
+}

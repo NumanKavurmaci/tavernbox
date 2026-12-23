@@ -2,7 +2,7 @@ import { RollExchange, RuleError, SPELLS, applyCommand, autoTurn, currentId, sha
 import { findSpell } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { combatView } from '../combat-view.ts';
-import { field, ground, hill, on, square, terrain, walkTo } from './board-helpers.ts';
+import { field, ground, hill, on, passTo, square, terrain, walkTo } from './board-helpers.ts';
 import { act, d20s, eventsOf, hero, monster, pc, turnOf } from './helpers.ts';
 
 /**
@@ -26,17 +26,6 @@ const hurt = (events: Parameters<typeof eventsOf>[0]): string[] => eventsOf(even
 const spellOf = (enc: Encounter, actorId: string, spell: string) => turnOptions(enc, actorId).spells.find((option) => option.spell === spell)!;
 const goblin = (id: string, x: number, y: number): Combatant => on(monster('goblin-warrior', id, x < 7 ? 'near' : 'far'), x, y);
 const has = (cells: readonly Cell[], x: number, y: number): boolean => cells.some((cell) => cell.x === x && cell.y === y);
-/** Ends turns until it is this combatant's, with dice for whatever happens on the way: every d20 an 18, every other die a 1. */
-function passTo(encounter: Encounter, id: string): { encounter: Encounter; events: CombatEvent[] } {
-  let enc = encounter;
-  const events: CombatEvent[] = [];
-  do {
-    const ended = act(enc, { type: 'end_turn', actorId: currentId(enc)! }, d20s(Array.from({ length: 8 }, () => 18), 1));
-    enc = ended.encounter;
-    events.push(...ended.events);
-  } while (currentId(enc) !== id);
-  return { encounter: enc, events };
-}
 
 describe('a Sphere on a board', () => {
   /** Tavi 30 feet west of a goblin, Lira right beside it, Doran far off in a corner. */

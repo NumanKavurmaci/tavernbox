@@ -69,6 +69,8 @@ export interface Soak {
   label: string;
   types: readonly DamageType[];
   dice: string;
+  /** It works once on each turn, whoever's turn it is: the Resistance cantrip. */
+  once?: true;
 }
 
 /**

@@ -1,6 +1,8 @@
-import { REACTION_SPELLS, SPELLS, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { REACTION_SPELLS, SPELLS, applyCombatant, componentCost, sheetOf, turnOptions, type Character, type CharacterSettings, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
-import { act, arena, content, d20s, eventsOf, hero, monster, pc, turnOf, type Step } from './helpers.ts';
+import { field, on, terrace } from './board-helpers.ts';
+import { act, arena, cast as casting, content, d20s, eventsOf, foe, hero, knowing, monster, pc, poor, turnOf, type Step } from './helpers.ts';
 
 /**
  * The spells the engine casts as a Reaction (`REACTION_SPELLS` in
@@ -11,7 +13,8 @@ import { act, arena, content, d20s, eventsOf, hero, monster, pc, turnOf, type St
 interface Scene {
   spell: string;
   reactor: string;
-  setting: 'autoShield' | 'autoHellishRebuke';
+  /** The player's switch for the spell, turned off. */
+  off: Partial<CharacterSettings>;
   fight(): Encounter;
   /** The blow that calls for the spell. */
   blow(enc: Encounter): Step;
@@ -22,7 +25,7 @@ const SCENES: Scene[] = [
     // A Goblin's 14 hits Armor Class 12 and misses 17.
     spell: 'shield',
     reactor: 'tavi',
-    setting: 'autoShield',
+    off: { autoShield: false },
     fight: () => arena([monster('goblin-warrior', 'g1', 'near'), pc(hero('tavi'))]),
     blow: (enc) => act(enc, { type: 'attack', actorId: 'g1', targetId: 'tavi', weapon: 'Scimitar' }, d20s([10], 3)),
   },
@@ -30,9 +33,17 @@ const SCENES: Scene[] = [
     // An Ogre's Greatclub for 2d8 + 4, and a Dexterity save of the Ogre if the rebuke comes.
     spell: 'hellish-rebuke',
     reactor: 'zehra',
-    setting: 'autoHellishRebuke',
+    off: { autoHellishRebuke: false },
     fight: () => turnOf(arena([pc(hero('zehra', 5)), monster('ogre', 'o1', 'far'), monster('ogre', 'o2', 'near')]), 'o2'),
     blow: (enc) => act(enc, { type: 'attack', actorId: 'o2', targetId: 'zehra', weapon: 'Greatclub' } satisfies CombatCommand, d20s([15, 3], 4)),
+  },
+  {
+    // An enemy Druid's Thunderwave blows the Bard off a terrace 20 feet high.
+    spell: 'feather-fall',
+    reactor: 'melis',
+    off: { reactions: { 'feather-fall': false } },
+    fight: () => field([on(foe(hero('yaren', 5)), 8, 6), on(pc(knowing(hero('melis', 5), 'feather-fall')), 7, 6)], terrace(4)),
+    blow: (enc) => act(enc, casting('yaren', 'thunderwave', { slotLevel: 1, toward: { x: 5, y: 6.5 } }), d20s([2], 6)),
   },
 ];
 
@@ -42,7 +53,7 @@ const OBSTACLES: Record<string, (c: Combatant, scene: Scene) => void> = {
   'it can take no Reactions': (c) => void c.effects.push({ id: 'no-reactions', sourceId: 'someone' }),
   'it is raging': (c) => void c.effects.push({ id: 'rage', sourceId: c.id }),
   'it has no slot left': (c) => void (c.slots = c.slots!.map(() => 0)),
-  'the player has switched the spell off': (c, scene) => void (c.settings = { ...c.settings!, [scene.setting]: false }),
+  'the player has switched the spell off': (c, scene) => void (c.settings = { ...c.settings!, ...scene.off }),
 };
 
 const cast = (step: Step, scene: Scene) => eventsOf(step.events, 'spell').filter((event) => event.spell === scene.spell);
@@ -88,7 +99,122 @@ describe('a spell cast as a Reaction', () => {
     for (const [index, spell] of Object.entries(REACTION_SPELLS)) {
       expect(content.spell(index)?.castingTime, index).toBe('reaction');
       expect(SPELLS[index]?.time, index).toBe('reaction');
-      expect(['hit', 'damaged'], index).toContain(spell.when);
+      expect(['hit', 'damaged', 'falling'], index).toContain(spell.when);
     }
+  });
+});
+
+describe('what a spell leaves behind', () => {
+  const origin = (enc: Encounter, id: string, what: string) =>
+    [...enc.combatants[id]!.effects, ...enc.combatants[id]!.conditions].find((state) => state.id === what)?.origin;
+
+  it('remembers the spell and the slot level it was cast at', () => {
+    const enc = arena([pc(hero('maren', 5)), pc(hero('lira', 5)), monster('ogre', 'o1', 'far')]);
+    const blessed = act(enc, { type: 'cast', actorId: 'maren', spell: 'bless', targets: ['maren', 'lira'], slotLevel: 2 }, d20s([]));
+    for (const id of ['maren', 'lira']) expect(origin(blessed.encounter, id, 'bless')).toEqual({ spell: 'bless', level: 2 });
+    // A condition too, at the spell's own level when nothing more is spent.
+    const held = act(arena([pc(hero('maren', 5)), monster('bandit', 'b', 'far')]), { type: 'cast', actorId: 'maren', spell: 'hold-person', targets: ['b'] }, d20s([2]));
+    expect(origin(held.encounter, 'b', 'paralyzed')).toEqual({ spell: 'hold-person', level: 2 });
+  });
+
+  it('does not put its name on what merely follows from it', () => {
+    // The Fireball drops Lira; that she lies Unconscious is not the spell's lasting magic.
+    const enc = turnOf(arena([pc(hero('lira', 5)), foe(hero('tavi', 5))]), 'tavi');
+    enc.combatants.lira!.hp = 1;
+    const burned = act(enc, { type: 'cast', actorId: 'tavi', spell: 'fireball', targets: ['lira'] }, d20s([2], 2));
+    const lira = burned.encounter.combatants.lira!;
+    expect(lira.conditions.map((state) => state.id)).toContain('unconscious');
+    expect(lira.conditions.every((state) => state.origin === undefined)).toBe(true);
+  });
+
+  it('counts a spell cast as a Reaction as magic: Magic Resistance helps against a Hellish Rebuke', () => {
+    const enc = turnOf(arena([pc(hero('zehra', 5)), monster('satyr', 's', 'near')]), 's');
+    const weapon = enc.combatants.s!.attacks![0]!.name;
+    const step = act(enc, { type: 'attack', actorId: 's', targetId: 'zehra', weapon }, d20s([19, 3, 4], 4));
+    expect(eventsOf(step.events, 'spell').map((event) => event.spell)).toEqual(['hellish-rebuke']);
+    expect(eventsOf(step.events, 'save')[0]!.roll!.advantage).toEqual(['Magic Resistance']);
+  });
+});
+
+describe('Material components with a price', () => {
+  it('reads the price off the wording of the rules', () => {
+    expect(componentCost('a diamond worth 300+ GP, which the spell consumes')).toEqual({ gp: 300, spent: 300 });
+    expect(componentCost('a pearl worth 100+ GP')).toEqual({ gp: 100 });
+    // Priced "each": as many as the wording names. Only what is consumed is spent.
+    expect(componentCost('a pair of platinum rings worth 50+ GP each, which you and the target must wear for the duration')).toEqual({ gp: 100 });
+    expect(componentCost('incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each')).toEqual({ gp: 450, spent: 250 });
+    expect(componentCost('a chest constructed from rare materials worth 5,000+ GP, and a Tiny replica of the chest made from the same materials worth 50+ GP')).toEqual({ gp: 5050 });
+    // No price, and the Holy Symbol its bearer carries anyway.
+    expect(componentCost('a pinch of sulfur')).toBeUndefined();
+    expect(componentCost('a Holy Symbol worth 5+ GP')).toBeUndefined();
+    expect(componentCost(undefined)).toBeUndefined();
+  });
+
+  it('knows what every priced spell of the rule data costs', () => {
+    const known = allSpells().filter((spell) => spell.level <= 6).map((spell) => content.spell(spell.index)!);
+    const priced = Object.fromEntries(
+      known
+        .flatMap((spell) => {
+          const cost = componentCost(spell.material);
+          return cost ? [[spell.index, cost.spent ? `${cost.gp} (${cost.spent} spent)` : `${cost.gp}`]] : [];
+        }),
+    );
+    expect(priced).toMatchObject({
+      'chromatic-orb': '50',
+      identify: '100',
+      'find-familiar': '10 (10 spent)',
+      'protection-from-evil-and-good': '25 (25 spent)',
+      'warding-bond': '100',
+      revivify: '300 (300 spent)',
+      stoneskin: '100 (100 spent)',
+      'greater-restoration': '100 (100 spent)',
+      'raise-dead': '500 (500 spent)',
+      'legend-lore': '450 (250 spent)',
+      'circle-of-death': '500',
+      'heroes-feast': '1000 (1000 spent)',
+    });
+    expect(priced).not.toHaveProperty('bless');
+    // Every spell that names a price has one here.
+    const named = known.filter((spell) => /\d\+ GP/.test(spell.material ?? '') && !/holy symbol/i.test(spell.material!));
+    expect(named.map((spell) => spell.index).filter((index) => !(index in priced))).toEqual([]);
+  });
+
+  it('asks the purse for the worth of the components, and takes what the spell consumes', () => {
+    const fallen = { ...hero('lira', 5), hp: 0, dead: true };
+    const fight = (maren: Character) => arena([pc(maren), pc(fallen), monster('goblin-warrior', 'g1', 'far')]);
+    expect(sheetOf(hero('maren', 5), content).spells.find((spell) => spell.index === 'revivify')!.components).toEqual({ gp: 300, spent: 300 });
+    // A copper short: the spell is not offered, and the command says why.
+    const short = fight(poor(hero('maren', 5), 299));
+    expect(turnOptions(short, 'maren').spells.map((spell) => spell.spell)).not.toContain('revivify');
+    expect(() => act(short, { type: 'cast', actorId: 'maren', spell: 'revivify', targets: ['lira'] }, d20s([]))).toThrow(/Revivify needs Material components worth 300 GP, and Maren has 299 GP/);
+    // With the diamond's worth in the purse the spell is cast, and the diamond is gone.
+    const maren = poor(hero('maren', 5), 320);
+    const able = fight(maren);
+    expect(turnOptions(able, 'maren').spells.map((spell) => spell.spell)).toContain('revivify');
+    const raised = act(able, { type: 'cast', actorId: 'maren', spell: 'revivify', targets: ['lira'] }, d20s([]));
+    expect(raised.encounter.combatants.lira).toMatchObject({ dead: false, hp: 1 });
+    expect(applyCombatant(maren, raised.encounter.combatants.maren!).gp).toBe(20);
+  });
+
+  it('asks nothing of a magic item, of Divine Intervention or of a monster', () => {
+    // A Cleric of level 10 with an empty purse still raises the dead through Divine Intervention.
+    const maren = poor(hero('maren', 10));
+    const fallen = { ...hero('lira', 5), hp: 0, dead: true };
+    const enc = arena([pc(maren), pc(fallen), monster('goblin-warrior', 'g1', 'far')]);
+    expect(() => act(enc, { type: 'cast', actorId: 'maren', spell: 'revivify', targets: ['lira'] }, d20s([]))).toThrow(/worth 300 GP/);
+    const raised = act(enc, { type: 'cast', actorId: 'maren', spell: 'revivify', targets: ['lira'], divine: true }, d20s([]));
+    expect(raised.encounter.combatants.lira).toMatchObject({ dead: false, hp: 1 });
+    expect(raised.encounter.combatants.maren!.gp).toBe(0);
+    // What an item casts is the item's own.
+    for (const spell of sheetOf(hero('tavi-wands', 9), content).gearSpells!) expect(spell).not.toHaveProperty('components');
+  });
+
+  it('leaves in the purse what the spell does not consume', () => {
+    // Chromatic Orb is cast with a diamond worth 50 GP, again and again.
+    const kaan = poor(hero('kaan', 3), 50);
+    const enc = arena([pc(kaan), monster('ogre', 'o1', 'far')]);
+    const thrown = act(enc, { type: 'cast', actorId: 'kaan', spell: 'chromatic-orb', targets: ['o1'], choice: 'fire' }, d20s([15], 3));
+    expect(applyCombatant(kaan, thrown.encounter.combatants.kaan!).gp).toBe(50);
+    expect(() => act(arena([pc(poor(kaan, 49)), monster('ogre', 'o1', 'far')]), { type: 'cast', actorId: 'kaan', spell: 'chromatic-orb', targets: ['o1'], choice: 'fire' }, d20s([15], 3))).toThrow(/worth 50 GP/);
   });
 });

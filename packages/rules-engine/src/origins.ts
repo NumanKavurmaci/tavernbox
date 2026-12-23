@@ -10,6 +10,7 @@ import type { ConditionId, DamageType, Size } from './content.ts';
  */
 
 export const SPECIES_IDS = [
+  'aasimar',
   'dragonborn',
   'dwarf',
   'elf',
@@ -21,6 +22,39 @@ export const SPECIES_IDS = [
   'tiefling',
 ] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
+
+/**
+ * The languages of the rules. A character speaks Common and two of the
+ * standard ones it chose; the rare ones come with a class or with the story.
+ */
+export const LANGUAGES = {
+  common: { name: 'Common' },
+  'common-sign-language': { name: 'Common Sign Language' },
+  draconic: { name: 'Draconic' },
+  dwarvish: { name: 'Dwarvish' },
+  elvish: { name: 'Elvish' },
+  giant: { name: 'Giant' },
+  gnomish: { name: 'Gnomish' },
+  goblin: { name: 'Goblin' },
+  halfling: { name: 'Halfling' },
+  orc: { name: 'Orc' },
+  abyssal: { name: 'Abyssal', rare: true },
+  celestial: { name: 'Celestial', rare: true },
+  'deep-speech': { name: 'Deep Speech', rare: true },
+  druidic: { name: 'Druidic', rare: true },
+  infernal: { name: 'Infernal', rare: true },
+  primordial: { name: 'Primordial', rare: true },
+  sylvan: { name: 'Sylvan', rare: true },
+  'thieves-cant': { name: "Thieves' Cant", rare: true },
+  undercommon: { name: 'Undercommon', rare: true },
+} as const satisfies Record<string, { name: string; rare?: true }>;
+export type LanguageId = keyof typeof LANGUAGES;
+export const LANGUAGE_IDS = Object.keys(LANGUAGES) as LanguageId[];
+/** What a new character chooses from: every standard language but Common, which it has anyway. */
+export const STANDARD_LANGUAGES: readonly LanguageId[] = LANGUAGE_IDS.filter((id) => id !== 'common' && !('rare' in LANGUAGES[id]));
+/** How many of them it chooses. */
+export const LANGUAGE_CHOICES = 2;
+export const languageName = (id: string): string => (LANGUAGES as Record<string, { name: string }>)[id]?.name ?? id;
 
 export const BACKGROUND_IDS = [
   'acolyte',
@@ -69,8 +103,39 @@ export const SPECIES_TRAITS = [
   'hills-tumble',
   'stones-endurance',
   'storms-thunder',
+  'draconic-flight',
+  'large-form',
+  'powerful-build',
+  'halfling-nimbleness',
+  'celestial-resistance',
+  'healing-hands',
+  'light-bearer',
+  'celestial-revelation',
 ] as const;
 export type SpeciesTrait = (typeof SPECIES_TRAITS)[number];
+
+/**
+ * The species traits of the rules that are no entry above, and where they are
+ * instead: in the species or lineage table as a number, a skill, a feat or a
+ * spell, or waiting for the stage of the plan that gives them something to act on.
+ */
+export const SPECIES_TRAITS_ELSEWHERE: Readonly<Record<string, 'table' | 'later'>> = {
+  'draconic-ancestry': 'table',
+  'elven-lineage': 'table',
+  'fiendish-legacy': 'table',
+  'giant-ancestry': 'table',
+  'gnomish-lineage': 'table',
+  'high-elf-cantrip-versatility': 'table',
+  'keen-senses': 'table',
+  'otherworldly-presence': 'table',
+  skillful: 'table',
+  versatile: 'table',
+  'wood-elf-speed-increase': 'table',
+  // Hiding behind a bigger creature, Tremorsense and the four-hour Long Rest come with sight and with the game clock.
+  'naturally-stealthy': 'later',
+  stonecunning: 'later',
+  trance: 'later',
+};
 
 export interface LineageDef {
   id: string;
@@ -95,6 +160,8 @@ export interface SpeciesDef {
   speed: number;
   darkvision: number;
   traits: readonly SpeciesTrait[];
+  /** Traits that come with a character level. */
+  later?: Readonly<Partial<Record<number, readonly SpeciesTrait[]>>>;
   resistances?: readonly DamageType[];
   /** Advantage on saving throws to avoid or end these conditions. */
   conditionSaveAdvantage?: readonly ConditionId[];
@@ -106,10 +173,14 @@ export interface SpeciesDef {
   extraOriginFeat?: boolean;
   /** Cantrip every member knows. */
   cantrip?: string;
+  /** The ability the species casts its spells with, where the player has no say in it. */
+  spellAbility?: MentalAbility;
   /** Species spells are cast with Intelligence, Wisdom or Charisma, chosen at creation. */
   needsSpellAbility?: boolean;
   lineages?: readonly LineageDef[];
   lineageLabel?: string;
+  /** What a character made before languages were chosen speaks beside Common. */
+  languages: readonly [LanguageId, LanguageId];
 }
 
 const DRAGON_ANCESTORS: ReadonlyArray<[string, DamageType]> = [
@@ -127,14 +198,34 @@ const DRAGON_ANCESTORS: ReadonlyArray<[string, DamageType]> = [
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** The three shapes of an Aasimar's Celestial Revelation; the Aasimar picks one each time it transforms. */
+export const REVELATIONS = ['heavenly-wings', 'inner-radiance', 'necrotic-shroud'] as const;
+export type Revelation = (typeof REVELATIONS)[number];
+
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
+  // The Aasimar is in the Player's Handbook and not in the SRD: its record is in the data-extra folder of the rules data.
+  aasimar: {
+    id: 'aasimar',
+    name: 'Aasimar',
+    languages: ['elvish', 'dwarvish'],
+    sizes: ['medium', 'small'],
+    speed: 30,
+    darkvision: 60,
+    traits: ['celestial-resistance', 'healing-hands', 'light-bearer'],
+    later: { 3: ['celestial-revelation'] },
+    resistances: ['necrotic', 'radiant'],
+    cantrip: 'light',
+    spellAbility: 'cha',
+  },
   dragonborn: {
     id: 'dragonborn',
     name: 'Dragonborn',
+    languages: ['draconic', 'giant'],
     sizes: ['medium'],
     speed: 30,
     darkvision: 60,
     traits: ['breath-weapon'],
+    later: { 5: ['draconic-flight'] },
     lineageLabel: 'Draconic Ancestor',
     lineages: DRAGON_ANCESTORS.map(([color, damage]) => ({
       id: `draconic-ancestor-${color}`,
@@ -146,6 +237,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   dwarf: {
     id: 'dwarf',
     name: 'Dwarf',
+    languages: ['dwarvish', 'giant'],
     sizes: ['medium'],
     speed: 30,
     darkvision: 120,
@@ -156,6 +248,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   elf: {
     id: 'elf',
     name: 'Elf',
+    languages: ['elvish', 'halfling'],
     sizes: ['medium'],
     speed: 30,
     darkvision: 60,
@@ -173,6 +266,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   gnome: {
     id: 'gnome',
     name: 'Gnome',
+    languages: ['gnomish', 'dwarvish'],
     sizes: ['small'],
     speed: 30,
     darkvision: 60,
@@ -188,10 +282,12 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   goliath: {
     id: 'goliath',
     name: 'Goliath',
+    languages: ['giant', 'dwarvish'],
     sizes: ['medium'],
     speed: 35,
     darkvision: 0,
-    traits: [],
+    traits: ['powerful-build'],
+    later: { 5: ['large-form'] },
     lineageLabel: 'Giant Ancestry',
     lineages: [
       { id: 'giant-ancestry-clouds-jaunt', name: "Cloud's Jaunt", traits: ['clouds-jaunt'] },
@@ -205,15 +301,17 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   halfling: {
     id: 'halfling',
     name: 'Halfling',
+    languages: ['halfling', 'gnomish'],
     sizes: ['small'],
     speed: 30,
     darkvision: 0,
-    traits: ['brave', 'luck'],
+    traits: ['brave', 'luck', 'halfling-nimbleness'],
     conditionSaveAdvantage: ['frightened'],
   },
   human: {
     id: 'human',
     name: 'Human',
+    languages: ['dwarvish', 'elvish'],
     sizes: ['medium', 'small'],
     speed: 30,
     darkvision: 0,
@@ -224,6 +322,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   orc: {
     id: 'orc',
     name: 'Orc',
+    languages: ['orc', 'goblin'],
     sizes: ['medium'],
     speed: 30,
     darkvision: 120,
@@ -232,6 +331,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   tiefling: {
     id: 'tiefling',
     name: 'Tiefling',
+    languages: ['draconic', 'elvish'],
     sizes: ['medium', 'small'],
     speed: 30,
     darkvision: 60,

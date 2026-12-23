@@ -23,6 +23,7 @@ import {
 } from './grid.ts';
 import { INCAPACITATING, type Aim, type Combatant, type Encounter, type Hazard } from './types.ts';
 import { traitOf } from '../modifiers.ts';
+import { modsOf } from './bonuses.ts';
 
 /**
  * Where creatures stand. Every question the rules ask about position goes
@@ -73,15 +74,25 @@ const present = (c: Combatant): boolean => c.at !== undefined && !c.dead && !c.e
 /** Cannot act: such a creature lets others squeeze past and threatens nobody. */
 const helpless = (c: Combatant): boolean => c.hp <= 0 || c.conditions.some((state) => INCAPACITATING.includes(state.id));
 
+/** Feet a spell holds a creature above the ground it is over: Levitate. */
+const aloft = (c: Combatant): number => c.effects.find((state) => state.id === 'levitate')?.value ?? 0;
+
+/**
+ * Feet of height between two creatures that the map does not show. Wings
+ * carry their bearer to any height, so whoever flies is level with everyone.
+ */
+const lift = (a: Combatant, b: Combatant): number => (flying(a) || flying(b) ? 0 : Math.abs(aloft(a) - aloft(b)));
+
 /** Feet between two creatures. Outside a fight, with no map, everyone is a step from everyone else. */
 const apart = (enc: Encounter, a: Combatant, b: Combatant): number =>
-  a.id === b.id ? 0 : enc.board && a.at && b.at ? feetBetween(enc.board, a.at, side(a), b.at, side(b)) : REACH;
+  a.id === b.id ? 0 : enc.board && a.at && b.at ? Math.max(feetBetween(enc.board, a.at, side(a), b.at, side(b)), lift(a, b)) : REACH;
 
 /** Whether a creature is there to be next to: on the map, or anyone at all where there is none. */
 const about = (enc: Encounter, c: Combatant): boolean => !enc.board || present(c);
 
 /** Feet from a square a creature might stand on to another creature. */
-const feetFrom = (enc: Encounter, c: Combatant, at: Cell, other: Combatant): number => feetBetween(enc.board!, at, side(c), other.at!, side(other));
+const feetFrom = (enc: Encounter, c: Combatant, at: Cell, other: Combatant): number =>
+  Math.max(feetBetween(enc.board!, at, side(c), other.at!, side(other)), lift(c, other));
 
 /** Stands a creature on a square of the board. Nothing else writes where a creature is on the map. */
 export function put(enc: Encounter, c: Combatant, at: Cell): void {
@@ -231,6 +242,8 @@ export function footCost(enc: Encounter, mover: Combatant): number {
 
 /** A Long Jump is at its full length after this many feet on foot. */
 export const RUN_UP_FEET = 10;
+/** How far the Jump spell carries a creature. Each foot of it still costs a foot of movement here, where the rules ask for 10 feet all told. */
+const JUMP_SPELL_FEET = 30;
 
 /**
  * Long Jump: the feet of open gap a creature clears in one leap. As many as
@@ -244,12 +257,16 @@ export function jumpFeet(enc: Encounter, mover: Combatant, ran: number): number 
   const nimble = mover.sheet?.features.includes('second-story-work') === true;
   const score = Math.max(mover.abilities.str, nimble ? mover.abilities.dex : 0);
   const far = ran >= RUN_UP_FEET ? score : Math.floor(score / 2);
-  return mover.turn.farLeaps ? far * 2 : far;
+  // The Jump spell: 30 feet, with a run-up or without.
+  const spell = mover.effects.some((state) => state.id === 'jump') ? JUMP_SPELL_FEET : 0;
+  return Math.max(spell, mover.turn.farLeaps ? far * 2 : far);
 }
 
 /** What a creature in a square does to one that walks: an ally and a Tiny creature let it by, one that cannot act or is two sizes apart slows it, the rest stop it. */
 function passageBy(mover: Combatant, other: Combatant): Passage {
   if (other.side === mover.side || other.size === 'tiny') return 'pass';
+  // Halfling Nimbleness: through the space of any creature a size larger, without stopping there.
+  if (mover.sheet?.traits.includes('halfling-nimbleness') && SIZES.indexOf(other.size) > SIZES.indexOf(mover.size)) return 'pass';
   const sizes = Math.abs(SIZES.indexOf(other.size) - SIZES.indexOf(mover.size));
   return helpless(other) || sizes >= 2 ? 'slow' : 'stop';
 }
@@ -289,7 +306,7 @@ function dreaded(enc: Encounter, mover: Combatant): Cell[] {
 export const flying = (c: Combatant): boolean => c.flies === true || c.effects.some((state) => state.id === 'fly');
 
 /** Freedom of Movement, cast on the creature or worn by it: nothing holds it or slows it, and Difficult Terrain costs it nothing extra. */
-export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(c.mods, 'free-moving') !== undefined;
+export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(modsOf(c), 'free-moving') !== undefined;
 
 function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[] = [], shut: readonly Cell[] = []): MoveRules {
   const { width } = enc.board!;
@@ -300,8 +317,11 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
     for (const { x, y } of cellsOf(other.at!, side(other))) taken.set(y * width + x, passage);
   }
   for (const { x, y } of shut) taken.set(y * width + x, 'stop');
+  // Webs, sleet and thorns a spell laid over the ground.
+  const rough = new Set((enc.hazards ?? []).flatMap((hazard) => (hazard.rough ? hazard.cells.map(({ x, y }) => y * width + x) : [])));
   return {
     taken: (x, y) => (x < 0 || x >= width ? undefined : taken.get(y * width + x)),
+    ...(rough.size > 0 ? { rough: (x: number, y: number) => x >= 0 && x < width && rough.has(y * width + x) } : {}),
     ...(flying(mover) ? { fly: true } : {}),
     ...(mover.swims || freeMoving(mover) ? { sure: true } : {}),
     // What it walked before this turn counts towards the run-up.

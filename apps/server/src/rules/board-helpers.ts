@@ -1,5 +1,5 @@
-import { fixedRng, startEncounter, type Board, type Cell, type CombatCommand, type CombatEvent, type Combatant, type Encounter } from '@dnd/rules-engine';
-import { ZONES, eventsOf } from './helpers.ts';
+import { currentId, fixedRng, startEncounter, type Board, type Cell, type CombatCommand, type CombatEvent, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { ZONES, act, d20s, eventsOf, type Step } from './helpers.ts';
 
 /**
  * A fight on a battle map: every creature stands on a square, and distance,
@@ -31,7 +31,10 @@ export function terrain(marks: Array<[x: number, y: number, ground: string]>): B
 }
 
 /** The right half of the map, from x = 7, lies 10 feet above the left half, with no way up. */
-export const hill = (): Board => ground(undefined, ground().ground.map((row) => [...row].map((_, x) => (x >= 7 ? '2' : '0')).join('')));
+/** The ground east of x = 7 lies so many steps of 5 feet higher. */
+export const terrace = (steps: number): Board => ground(undefined, ground().ground.map((row) => [...row].map((_, x) => (x >= 7 ? String(steps) : '0')).join('')));
+
+export const hill = (): Board => terrace(2);
 
 /** A wall three squares long, north to south, with its southern end at 5, 5. */
 export const wall = (): Board => terrain([[5, 3, '#'], [5, 4, '#'], [5, 5, '#']]);
@@ -40,6 +43,18 @@ export const wall = (): Board => terrain([[5, 3, '#'], [5, 4, '#'], [5, 5, '#']]
 export function field(combatants: Combatant[], board = ground()): Encounter {
   const faces = [...combatants.map((_, index) => (index === 0 ? 20 : 1)), ...combatants.map(() => 1)];
   return startEncounter({ zones: ZONES, combatants, board }, fixedRng(faces)).encounter;
+}
+
+/** Ends turns until it is this combatant's, with dice for whatever happens on the way: every d20 an 18, every other die a 1 unless told otherwise. */
+export function passTo(encounter: Encounter, id: string, d20 = 18, die = 1): Step {
+  let enc = encounter;
+  const events: CombatEvent[] = [];
+  do {
+    const ended = act(enc, { type: 'end_turn', actorId: currentId(enc)! }, d20s(Array.from({ length: 8 }, () => d20), die));
+    enc = ended.encounter;
+    events.push(...ended.events);
+  } while (currentId(enc) !== id);
+  return { encounter: enc, events };
 }
 
 export const who = (enc: Encounter, id: string): Combatant => enc.combatants[id]!;

@@ -533,6 +533,45 @@ export interface SpellInfo {
   };
   /** Healing dice by slot level. "MOD" stands for the spellcasting ability modifier. */
   healing?: Record<number, string>;
+  /** The Material component as the rules word it, when the spell has one: "a diamond worth 300+ GP, which the spell consumes". */
+  material?: string;
+}
+
+/**
+ * What a spell's Material components cost. Gold stands in for the things
+ * themselves: nobody looks for a diamond in the pack.
+ */
+export interface SpellCost {
+  /** What the priced components are worth together, in GP: the caster's purse must hold as much. */
+  gp: number;
+  /** The part of it that each casting uses up. */
+  spent?: number;
+}
+
+const COMPONENT_COUNTS: Readonly<Record<string, number>> = { pair: 2, two: 2, three: 3, four: 4 };
+
+/**
+ * The price of a spell's Material components, read off their wording: every
+ * "worth 100+ GP" counts, as many times as the wording says where it prices
+ * them "each", and what the spell "consumes" is spent. A Holy Symbol has no
+ * price here: whoever casts with one carries it.
+ */
+export function componentCost(material: string | undefined): SpellCost | undefined {
+  if (!material) return undefined;
+  const priced = [...material.matchAll(/([\d,]+)\+ GP( each)?/g)];
+  let gp = 0;
+  let spent = 0;
+  priced.forEach((match, n) => {
+    const from = n === 0 ? 0 : priced[n - 1]!.index + priced[n - 1]![0].length;
+    const before = material.slice(from, match.index);
+    const after = material.slice(match.index + match[0].length, priced[n + 1]?.index ?? material.length);
+    if (/holy symbol/i.test(before)) return;
+    const count = match[2] ? (Object.entries(COMPONENT_COUNTS).find(([word]) => new RegExp(`\\b${word}\\b`, 'i').test(before))?.[1] ?? 1) : 1;
+    const worth = Number(match[1]!.replaceAll(',', '')) * count;
+    gp += worth;
+    if (/\bconsumes\b/.test(after)) spent += worth;
+  });
+  return gp > 0 ? { gp, ...(spent > 0 ? { spent } : {}) } : undefined;
 }
 
 const SPAN_MINUTES = { round: 0.1, minute: 1, hour: 60, day: 1440 } as const;
@@ -543,6 +582,12 @@ export function lastsLong(duration: string | undefined): boolean {
   const span = /(\d+) (round|minute|hour|day)/i.exec(duration);
   return !span || Number(span[1]) * SPAN_MINUTES[span[2]!.toLowerCase() as keyof typeof SPAN_MINUTES] >= 10;
 }
+
+/** Spells that deal damage though the rule data lists no dice for them, because the caster divides them among its targets. */
+const DIVIDED_DAMAGE: readonly string[] = ['magic-missile'];
+
+/** The spell is one that deals damage: what Sanctuary keeps from the creature it wards. */
+export const dealsDamage = (info: SpellInfo | undefined): boolean => info !== undefined && (info.damage !== undefined || DIVIDED_DAMAGE.includes(info.index));
 
 /** The dice the rule data gives a spell: what a roll preview of it is made from. */
 export interface SpellDice {

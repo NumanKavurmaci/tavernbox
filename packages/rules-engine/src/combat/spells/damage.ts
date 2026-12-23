@@ -1,0 +1,750 @@
+/** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
+import { ABILITIES } from '../../abilities.ts';
+import { DAMAGE_TYPES, SIZES, type DamageType } from '../../content.ts';
+import { GUARDIAN_DAMAGE, addCondition, addEffect, applyDamage, bestType, breakConcentration, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeEffects, rollAttack, rollSave, shove, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { engagePair, neighbours, within } from '../space.ts';
+import { RuleError, type Combatant } from '../types.ts';
+import { areaDamage, beamCount, bind, bound, concentrate, damage, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
+import type { CastContext, SpellMechanics } from './types.ts';
+
+/** Cantrip damage grows at character levels 5, 11 and 17. */
+function cantripDice(caster: Combatant, sides: number): string {
+  const count = caster.level >= 17 ? 4 : caster.level >= 11 ? 3 : caster.level >= 5 ? 2 : 1;
+  return `${count}d${sides}`;
+}
+
+function spellAttack(c: CastContext, target: Combatant, how: { melee: true; afar?: true } | { melee: false; range: number }): AttackOutcome {
+  // A melee spell attack is made from next to its target, unless the spell carries the caster there itself (`afar`).
+  if (how.melee && !how.afar) touch(c, target);
+  const range = how.melee ? 0 : spellRange(c.caster, c.spell, how.range, c.meta?.distant ?? false);
+  return rollAttack(c.ctx, c.caster, target, {
+    name: c.spell.name,
+    melee: how.melee,
+    bonus: c.attackBonus,
+    spell: true,
+    ...(isSorcery(c.caster, c.spell) ? { sorcery: true } : {}),
+    ...(how.melee ? {} : { range: { normal: range, long: range } }),
+    ...(c.meta?.seeking ? { seek: () => payPoint(c, 'seeking-spell') } : {}),
+  });
+}
+
+/** A spell attack that deals damage on a hit. Potent Cantrip deals half on a miss. */
+function attackForDamage(
+  c: CastContext,
+  target: Combatant,
+  how: { melee: true } | { melee: false; range: number },
+  dice: string,
+  type: DamageType,
+): AttackOutcome {
+  const outcome = spellAttack(c, target, how);
+  if (outcome.hit) {
+    damage(c, target, dice, type, { critical: outcome.critical, attackRoll: true });
+    // Repelling Blast pushes a Large or smaller creature away.
+    if (!target.dead && bound(c.caster, 'repelling-blast', c.spell.index) && SIZES.indexOf(target.size) <= SIZES.indexOf('large')) shove(c.ctx, target, c.caster, 10);
+  } else if (potent(c)) damage(c, target, dice, type, { halved: true });
+  return outcome;
+}
+
+/** Splits darts or rays over the named targets; the last target takes what is left over. */
+function assign(targets: Combatant[], count: number): Combatant[] {
+  return Array.from({ length: count }, (_, i) => targets[Math.min(i, targets.length - 1)]!);
+}
+
+const ORB_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison', 'thunder'];
+
+const BURST_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison', 'psychic', 'thunder'];
+
+const AFFINITY_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison'];
+
+/** Creature types that plausibly wear or hold metal, for Heat Metal. */
+const METAL_BEARERS: readonly string[] = ['humanoid', 'giant', 'fiend', 'celestial', 'construct', 'undead', 'fey'];
+
+export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
+  'fire-bolt': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 120 },
+    cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 120 }, cantripDice(c.caster, 10), 'fire'),
+  },
+  'ray-of-frost': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: false, range: 60 }, cantripDice(c.caster, 8), 'cold').hit) {
+        addEffect(c.ctx, target, { id: 'slowed', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+      }
+    },
+  },
+  'shocking-grasp': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: true }, cantripDice(c.caster, 8), 'lightning').hit) {
+        addEffect(c.ctx, target, { id: 'no-reactions', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
+      }
+    },
+  },
+  'chill-touch': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: true }, cantripDice(c.caster, 10), 'necrotic').hit) {
+        addEffect(c.ctx, target, { id: 'no-healing', sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, c.caster) });
+      }
+    },
+  },
+  'poison-spray': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 30 },
+    cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 30 }, cantripDice(c.caster, 12), 'poison'),
+  },
+  'acid-splash': {
+    time: 'action',
+    target: { type: 'area', max: 1, range: 60, shape: { kind: 'sphere', feet: 5 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', cantripDice(c.caster, 6), 'acid', 'none');
+    },
+  },
+  'sacred-flame': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    // The flame comes down on the target: cover short of Total Cover does not help.
+    noCover: true,
+    cast: (c) => void saveForDamage(c, c.targets[0]!, 'dex', cantripDice(c.caster, 8), 'radiant', 'none'),
+  },
+  // The bell tolls louder for a creature that is already hurt: d12s in place of d8s.
+  'toll-the-dead': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      saveForDamage(c, target, 'wis', cantripDice(c.caster, target.hp < target.hpMax ? 12 : 8), 'necrotic', 'none');
+    },
+  },
+  // A 5-foot Emanation: the creatures of the caster's choice among those next to it.
+  'word-of-radiance': {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 'self', adjacent: true, shape: { kind: 'emanation', feet: 5 }, choose: true },
+    cast(c) {
+      areaDamage(c, c.targets, 'con', cantripDice(c.caster, 6), 'radiant', 'none');
+    },
+  },
+  'guiding-bolt': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 120 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: false, range: 120 }, dice(4 + c.up, 6), 'radiant').hit) {
+        addEffect(c.ctx, target, { id: 'marked', sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, c.caster) });
+      }
+    },
+  },
+  'inflict-wounds': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    cast(c) {
+      const target = c.targets[0]!;
+      touch(c, target);
+      saveForDamage(c, target, 'con', dice(2 + c.up, 10), 'necrotic', 'half');
+    },
+  },
+  'burning-hands': {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 'self', shape: { kind: 'cone', feet: 15 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', dice(3 + c.up, 6), 'fire', 'half');
+    },
+  },
+  'magic-missile': {
+    time: 'action',
+    target: { type: 'creatures', count: 3, perSlot: 1, who: 'any', range: 120, repeat: true },
+    cast(c) {
+      for (const target of assign(c.targets, 3 + c.up)) {
+        // The Shield spell stops Magic Missile outright.
+        if (target.dead || target.effects.some((e) => e.id === 'shield')) continue;
+        damage(c, target, '1d4+1', 'force');
+      }
+    },
+  },
+  thunderwave: {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 'self', shape: { kind: 'cube', feet: 15, own: true } },
+    cast(c) {
+      // Those who fail are pushed 10 feet away from the caster.
+      for (const target of areaDamage(c, c.targets, 'con', dice(2 + c.up, 8), 'thunder', 'half')) {
+        if (!target.dead) shove(c.ctx, target, c.caster, 10);
+      }
+    },
+  },
+  'ray-of-sickness': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: false, range: 60 }, dice(2 + c.up, 8), 'poison').hit) {
+        addCondition(c.ctx, target, {
+          id: 'poisoned',
+          source: c.spell.index,
+          sourceId: c.caster.id,
+          until: untilEndOfNextTurn(c.ctx, c.caster),
+        });
+      }
+    },
+  },
+  'chromatic-orb': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 90 },
+    choices: ORB_TYPES,
+    cast(c) {
+      const type = (DAMAGE_TYPES as readonly string[]).includes(c.choice ?? '') ? (c.choice as DamageType) : 'fire';
+      attackForDamage(c, c.targets[0]!, { melee: false, range: 90 }, dice(3 + c.up, 8), type);
+    },
+  },
+  'ice-knife': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      const outcome = spellAttack(c, target, { melee: false, range: 60 });
+      if (outcome.hit) damage(c, target, '1d10', 'piercing', { critical: outcome.critical, attackRoll: true });
+      // The shard explodes whether it hit or not, catching the target and whoever stands next to it.
+      const burst = [target, ...neighbours(c.ctx.enc, target)];
+      areaDamage(c, burst, 'dex', dice(2 + c.up, 6), 'cold', 'none');
+    },
+  },
+  'divine-smite': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: {
+      melee: true,
+      // 2d8 Radiant, one more d8 for each slot level above 1 and against a Fiend or an Undead.
+      damage: (c) => ({ dice: dice(2 + c.up + (['fiend', 'undead'].includes(c.targets[0]!.creatureType) ? 1 : 0), 8), type: 'radiant' }),
+    },
+    cast() {},
+  },
+  'searing-smite': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: { melee: true, damage: (c) => ({ dice: dice(1 + c.up, 6), type: 'fire' }) },
+    cast(c) {
+      // The fire keeps burning at the start of the target's turns until it makes a Constitution save.
+      addEffect(c.ctx, c.targets[0]!, {
+        id: 'searing-smite',
+        sourceId: c.caster.id,
+        value: 1 + c.up,
+        save: { ability: 'con', dc: c.dc },
+        until: forOneMinute(c.caster),
+      });
+    },
+  },
+  'ensnaring-strike': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: { melee: false },
+    cast(c) {
+      const target = c.targets[0]!;
+      concentrate(c);
+      const big = SIZES.indexOf(target.size) >= SIZES.indexOf('large');
+      const saved = rollSave(c.ctx, target, 'str', c.dc, { source: c.spell.index, against: ['restrained'], ...(big ? { advantage: 'Large or larger' } : {}) });
+      if (saved) return breakConcentration(c.ctx, c.caster);
+      addCondition(c.ctx, target, {
+        id: 'restrained',
+        source: c.spell.index,
+        sourceId: c.caster.id,
+        concentrationOf: c.caster.id,
+        // Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns.
+        save: { ability: 'str', dc: c.dc },
+        damage: { dice: dice(1 + c.up, 6), type: 'piercing' },
+        until: forOneMinute(c.caster),
+      });
+    },
+  },
+  'hunters-mark': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 90 },
+    // With the quarry dead, the mark moves to a new creature without another casting.
+    again: 'mark-free',
+    cast(c) {
+      if (c.caster.concentration !== c.spell.index) concentrate(c);
+      removeEffects(c.ctx, c.caster, (e) => e.id === 'mark-free');
+      for (const other of Object.values(c.ctx.enc.combatants)) {
+        removeEffects(c.ctx, other, (e) => e.id === 'hunters-mark' && e.sourceId === c.caster.id);
+      }
+      addEffect(c.ctx, c.targets[0]!, { id: 'hunters-mark', sourceId: c.caster.id, concentrationOf: c.caster.id, value: c.castLevel });
+    },
+  },
+  'shining-smite': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: { melee: true, damage: (c) => ({ dice: dice(2 + c.up, 6), type: 'radiant' }) },
+    cast(c) {
+      // The target glows: attack rolls against it have Advantage and it gains nothing from being Invisible.
+      concentrate(c);
+      addEffect(c.ctx, c.targets[0]!, { id: 'faerie-fire', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+    },
+  },
+  'scorching-ray': {
+    time: 'action',
+    target: { type: 'creatures', count: 3, perSlot: 1, who: 'any', range: 120, repeat: true },
+    cast(c) {
+      for (const target of assign(c.targets, 3 + c.up)) {
+        if (target.dead) continue;
+        const outcome = spellAttack(c, target, { melee: false, range: 120 });
+        if (outcome.hit) damage(c, target, '2d6', 'fire', { critical: outcome.critical, attackRoll: true });
+      }
+    },
+  },
+  shatter: {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 60, shape: { kind: 'sphere', feet: 10 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'con', dice(3 + c.up, 8), 'thunder', 'half');
+    },
+  },
+  'acid-arrow': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 90 },
+    cast(c) {
+      const target = c.targets[0]!;
+      const outcome = spellAttack(c, target, { melee: false, range: 90 });
+      if (!outcome.hit) return void damage(c, target, dice(4 + c.up, 4), 'acid', { halved: true });
+      damage(c, target, dice(4 + c.up, 4), 'acid', { critical: outcome.critical, attackRoll: true });
+      if (!target.dead) {
+        addEffect(c.ctx, target, {
+          id: 'acid-arrow',
+          sourceId: c.caster.id,
+          value: 2 + c.up,
+          until: untilEndOfNextTurn(c.ctx, target),
+        });
+      }
+    },
+  },
+  fireball: {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', dice(8 + c.up, 6), 'fire', 'half');
+    },
+  },
+  'lightning-bolt': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 60, shape: { kind: 'line', feet: 100, own: true } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', dice(8 + c.up, 6), 'lightning', 'half');
+    },
+  },
+  'spirit-guardians': emanation('spirit-guardians', 3),
+  'vampiric-touch': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    again: 'vampiric-touch',
+    cast(c) {
+      if (!c.caster.effects.some((e) => e.id === 'vampiric-touch')) {
+        concentrate(c);
+        addEffect(c.ctx, c.caster, { id: 'vampiric-touch', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: c.castLevel });
+      }
+      const target = c.targets[0]!;
+      const outcome = spellAttack(c, target, { melee: true });
+      if (!outcome.hit) return;
+      const dealt = damage(c, target, dice(c.castLevel, 6), 'necrotic', { critical: outcome.critical, attackRoll: true });
+      heal(c.ctx, c.caster, Math.floor(dealt / 2), { source: c.spell.name, sourceId: c.caster.id });
+    },
+  },
+
+  blight: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 30 },
+    cast(c) {
+      const target = c.targets[0]!;
+      // A Plant creature fails the save automatically.
+      if (target.creatureType === 'plant') return void damage(c, target, dice(8 + c.up, 8), 'necrotic');
+      saveForDamage(c, target, 'con', dice(8 + c.up, 8), 'necrotic', 'half');
+    },
+  },
+  'ice-storm': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 300, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', [{ dice: dice(2 + c.up, 10), type: 'bludgeoning' }, { dice: '4d6', type: 'cold' }], 'cold', 'half');
+    },
+  },
+  'vitriolic-sphere': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      for (const target of areaDamage(c, c.targets, 'dex', dice(10 + 2 * c.up, 4), 'acid', 'half')) {
+        // Those who failed keep burning: 5d4 more at the end of their next turn.
+        if (!target.dead) addEffect(c.ctx, target, { id: 'acid-arrow', sourceId: c.caster.id, value: 5, until: untilEndOfNextTurn(c.ctx, target) });
+      }
+    },
+  },
+  'wall-of-fire': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: { kind: 'line', feet: 60 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'dex', dice(5 + c.up, 8), 'fire', 'half');
+      hazard(c, 'dex', dice(5 + c.up, 8), 'fire', 'enemies');
+    },
+  },
+
+  // The ground cuts whoever crosses it: 2d4 Piercing for every 5 feet, and no save (`perStep`).
+  'spike-growth': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      hazard(c, 'dex', '2d4', 'piercing', 'all', false, { perStep: true, rough: true });
+    },
+  },
+  // Tentacles hold and crush: 3d6 on a failed Strength save and Restrained, and the same save again for whoever ends a turn among them.
+  'black-tentacles': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 90, shape: { kind: 'cube', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      for (const target of areaDamage(c, c.targets, 'str', '3d6', 'bludgeoning', 'none')) if (!target.dead) bind(c, target);
+      hazard(c, 'str', '3d6', 'bludgeoning', 'all', true, { causes: 'restrained', grinds: true, rough: true });
+    },
+  },
+  // Cold of the void at the start of a turn in it, and acid on a failed Dexterity save at the end. Its darkness comes with stage 5.
+  'hunger-of-hadar': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      hazard(c, 'dex', dice(2 + c.up, 6), 'acid', 'all', true, { chill: { dice: dice(2 + c.up, 6), type: transmuted(c, 'cold') }, rough: true });
+    },
+  },
+  // A guardian that burns the enemies who come within 10 feet of it or start a turn there, until it has dealt 60 damage.
+  'guardian-of-faith': {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 30, shape: { kind: 'sphere', feet: 10 } },
+    cast(c) {
+      hazard(c, 'dex', '20', 'radiant', 'enemies', false, { atStart: true, budget: GUARDIAN_DAMAGE, who: 'enemies' });
+    },
+  },
+  // The caster strikes up to five creatures within 30 feet and stands next to one of them afterwards.
+  'steel-wind-strike': {
+    time: 'action',
+    target: { type: 'creatures', count: 5, who: 'any', range: 30 },
+    cast(c) {
+      const struck = [...new Set(c.targets)];
+      for (const target of struck) {
+        const outcome = spellAttack(c, target, { melee: true, afar: true });
+        if (outcome.hit) damage(c, target, '6d10', 'force', { critical: outcome.critical, attackRoll: true });
+      }
+      const beside = struck.find((target) => present(target));
+      if (beside) engagePair(c.ctx.enc, c.caster, beside);
+    },
+  },
+
+  'cone-of-cold': {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 'self', shape: { kind: 'cone', feet: 60 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'con', dice(8 + c.up, 8), 'cold', 'half');
+    },
+  },
+  'flame-strike': {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 60, shape: { kind: 'sphere', feet: 10 } },
+    cast(c) {
+      const each = dice(5 + c.up, 6);
+      areaDamage(c, c.targets, 'dex', [{ dice: each, type: 'fire' }, { dice: each, type: 'radiant' }], 'fire', 'half');
+    },
+  },
+  cloudkill: {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 120, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'con', dice(5 + c.up, 8), 'poison', 'half');
+      hazard(c, 'con', dice(5 + c.up, 8), 'poison', 'all');
+    },
+  },
+  'insect-plague': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 300, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'con', dice(4 + c.up, 10), 'piercing', 'half');
+      hazard(c, 'con', dice(4 + c.up, 10), 'piercing', 'all');
+    },
+  },
+
+  'chain-lightning': {
+    time: 'action',
+    target: { type: 'creatures', count: 4, perSlot: 1, who: 'any', range: 150 },
+    cast(c) {
+      const first = c.targets[0]!;
+      const far = c.targets.find((target) => !within(c.ctx.enc, first, target, 30));
+      if (far) throw new RuleError('out-of-range', `${far.name} is more than 30 feet from ${first.name}, where the bolts leap from`);
+      areaDamage(c, c.targets, 'dex', '10d8', 'lightning', 'half');
+    },
+  },
+  disintegrate: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index })) return;
+      damage(c, target, dice(10 + 3 * c.up, 6), 'force', { modifier: 40 });
+      // Reduced to 0 Hit Points, the target is dust: there is no dying, only death.
+      if (!target.dead && target.hp === 0) kill(c.ctx, target);
+    },
+  },
+  harm: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast: (c) => void saveForDamage(c, c.targets[0]!, 'con', '14d6', 'necrotic', 'half'),
+  },
+  'blade-barrier': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 90, shape: { kind: 'line', feet: 100 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'dex', '6d10', 'force', 'half');
+      hazard(c, 'dex', '6d10', 'force', 'enemies');
+    },
+  },
+  sunbeam: {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 60, shape: { kind: 'line', feet: 60, own: true } },
+    again: 'sunbeam',
+    cast(c) {
+      if (!c.caster.effects.some((e) => e.id === 'sunbeam')) {
+        concentrate(c);
+        addEffect(c.ctx, c.caster, { id: 'sunbeam', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: c.castLevel });
+      }
+      for (const target of areaDamage(c, c.targets, 'con', '6d8', 'radiant', 'half')) {
+        if (!target.dead) addCondition(c.ctx, target, { id: 'blinded', source: c.spell.index, sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+      }
+    },
+  },
+  'circle-of-death': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 150, shape: { kind: 'sphere', feet: 60 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'con', dice(8 + 2 * c.up, 8), 'necrotic', 'half');
+    },
+  },
+  'freezing-sphere': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 300, shape: { kind: 'sphere', feet: 60 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'con', dice(10 + c.up, 6), 'cold', 'half');
+    },
+  },
+
+  'eldritch-blast': {
+    time: 'action',
+    // One beam, two from level 5, three from level 11: `resolveTargets` lets the caster name as many targets as there are beams.
+    target: { type: 'creatures', count: 1, who: 'any', range: 120, repeat: true, beams: true },
+    cast(c) {
+      for (const target of assign(c.targets, beamCount(c.caster))) {
+        if (!target.dead) attackForDamage(c, target, { melee: false, range: 120 }, '1d10', 'force');
+      }
+    },
+  },
+  'vicious-mockery': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (!saveForDamage(c, target, 'wis', cantripDice(c.caster, 6), 'psychic', 'none') && !target.dead) {
+        addEffect(c.ctx, target, { id: 'mocked', sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, target) });
+      }
+    },
+  },
+  'starry-wisp': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (attackForDamage(c, target, { melee: false, range: 60 }, cantripDice(c.caster, 8), 'radiant').hit && !target.dead) {
+        addEffect(c.ctx, target, { id: 'lit', sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, c.caster) });
+      }
+    },
+  },
+  'sorcerous-burst': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 120 },
+    choices: BURST_TYPES,
+    cast(c) {
+      const target = c.targets[0]!;
+      const outcome = spellAttack(c, target, { melee: false, range: 120 });
+      if (!outcome.hit) return;
+      const type = c.choice ? (c.choice as DamageType) : bestType(target, BURST_TYPES);
+      // Each 8 rolls another d8, up to the spellcasting modifier.
+      const first = Number(cantripDice(c.caster, 8).split('d')[0]) * (outcome.critical ? 2 : 1);
+      let left = Math.max(0, c.abilityModifier);
+      const rolls = Array.from({ length: first }, () => c.ctx.rng.die(8));
+      for (let i = 0; i < rolls.length && left > 0; i++) {
+        if (rolls[i] !== 8) continue;
+        rolls.push(c.ctx.rng.die(8));
+        left -= 1;
+      }
+      const kind = transmuted(c, type);
+      const bonus = damageBonus(c, kind);
+      const total = rolls.reduce((sum, roll) => sum + roll, 0) + bonus;
+      const part = empower(c, { label: c.spell.name, dice: `${rolls.length}d8${bonus ? `+${bonus}` : ''}`, rolls, total, type: kind });
+      applyDamage(c.ctx, target, [part, ...hitRiders(c.ctx, c.caster, target, outcome.critical)], { source: c.spell.name, sourceId: c.caster.id, critical: outcome.critical, attackRoll: true });
+    },
+  },
+  'produce-flame': {
+    // The flame is lit with a Bonus Action and hurled with an action; here both are one action.
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 60 }, cantripDice(c.caster, 8), 'fire'),
+  },
+  shillelagh: {
+    time: 'bonus',
+    target: { type: 'self' },
+    cast(c) {
+      addEffect(c.ctx, c.caster, { id: 'shillelagh', sourceId: c.caster.id, until: forOneMinute(c.caster) });
+    },
+  },
+  'true-strike': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 600 },
+    weapon: true,
+    // Resolved as a weapon attack in commands.ts.
+    cast: () => undefined,
+  },
+
+  hex: {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 90 },
+    // Eldritch Hex: the ability whose saves the target makes with Disadvantage.
+    choices: (caster) => (hasFeature(caster, 'eldritch-hex') ? ABILITIES : undefined),
+    again: 'hex-free',
+    cast(c) {
+      if (c.caster.concentration !== c.spell.index) concentrate(c);
+      removeEffects(c.ctx, c.caster, (e) => e.id === 'hex-free');
+      for (const other of Object.values(c.ctx.enc.combatants)) removeEffects(c.ctx, other, (e) => e.id === 'hex' && e.sourceId === c.caster.id);
+      const cursed = hasFeature(c.caster, 'eldritch-hex') ? { choice: c.choice ?? 'wis' } : {};
+      addEffect(c.ctx, c.targets[0]!, { id: 'hex', sourceId: c.caster.id, concentrationOf: c.caster.id, value: c.castLevel, ...cursed });
+    },
+  },
+  'hellish-rebuke': {
+    // Cast as a Reaction by the engine when the character takes damage (`REACTION_SPELLS` in core.ts).
+    time: 'reaction',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast: () => undefined,
+  },
+  'dissonant-whispers': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (saveForDamage(c, target, 'wis', dice(3 + c.up, 6), 'psychic', 'half') || target.dead || target.reactionUsed || effectiveSpeed(target) === 0) return;
+      // It spends its Reaction to run: as far from the caster as its Speed takes it.
+      target.reactionUsed = true;
+      flee(c.ctx, target, c.caster);
+    },
+  },
+  'mind-spike': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 120 },
+    cast(c) {
+      const target = c.targets[0]!;
+      concentrate(c);
+      if (!saveForDamage(c, target, 'wis', dice(3 + c.up, 8), 'psychic', 'half') && !target.dead) {
+        addEffect(c.ctx, target, { id: 'lit', sourceId: c.caster.id, concentrationOf: c.caster.id });
+      }
+    },
+  },
+  moonbeam: {
+    time: 'action',
+    target: { type: 'area', max: 1, range: 120, shape: { kind: 'sphere', feet: 5 } },
+    again: 'moonbeam',
+    cast(c) {
+      if (!c.again) keepRunning(c, 'moonbeam');
+      areaDamage(c, c.targets, 'con', dice(c.castLevel, 10), 'radiant', 'half');
+      hazard(c, 'con', dice(c.castLevel, 10), 'radiant', 'enemies');
+    },
+  },
+  'flaming-sphere': {
+    time: 'action',
+    target: { type: 'area', max: 1, range: 60, shape: { kind: 'sphere', feet: 5 } },
+    again: 'flaming-sphere',
+    againTime: 'bonus',
+    cast(c) {
+      if (!c.again) keepRunning(c, 'flaming-sphere');
+      areaDamage(c, c.targets, 'dex', dice(c.castLevel, 6), 'fire', 'half');
+      hazard(c, 'dex', dice(c.castLevel, 6), 'fire', 'enemies');
+    },
+  },
+  'flame-blade': {
+    time: 'bonus',
+    target: { type: 'self' },
+    again: 'flame-blade',
+    againTime: 'action',
+    againTarget: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    cast(c) {
+      if (!c.again) return keepRunning(c, 'flame-blade');
+      const target = c.targets[0]!;
+      const outcome = spellAttack(c, target, { melee: true });
+      if (outcome.hit) damage(c, target, dice(c.castLevel + 1, 6), 'fire', { modifier: c.abilityModifier, critical: outcome.critical, attackRoll: true });
+    },
+  },
+  'heat-metal': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    again: 'heat-metal',
+    againTime: 'bonus',
+    againFits: (target, caster) => target.effects.some((e) => e.id === 'heated' && e.sourceId === caster.id),
+    // Beasts, oozes and the like carry no metal to heat.
+    fits: (target) => METAL_BEARERS.includes(target.creatureType),
+    cast(c) {
+      const target = c.targets[0]!;
+      if (!METAL_BEARERS.includes(target.creatureType)) throw new RuleError('invalid-target', `${target.name} wears and carries no metal`);
+      if (!c.again) keepRunning(c, 'heat-metal');
+      damage(c, target, dice(c.castLevel, 8), 'fire');
+      if (target.dead) return;
+      // A creature that fails the save cannot let go of the metal, or wears it: it fights at Disadvantage until the caster's next turn.
+      const steady = rollSave(c.ctx, target, 'con', c.dc, { source: c.spell.index });
+      addEffect(c.ctx, target, { id: 'heated', sourceId: c.caster.id, concentrationOf: c.caster.id, value: steady ? 0 : 1 });
+    },
+  },
+  'dragons-breath': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    choices: AFFINITY_TYPES,
+    cast(c) {
+      concentrate(c);
+      addEffect(c.ctx, c.targets[0]!, {
+        id: 'dragons-breath',
+        sourceId: c.caster.id,
+        concentrationOf: c.caster.id,
+        until: forOneMinute(c.caster),
+        value: 1 + c.castLevel,
+        damageType: transmuted(c, (c.choice as DamageType | undefined) ?? 'fire'),
+        // The bearer's cone uses the save DC of the spell.
+        dc: c.dc,
+      });
+    },
+  },
+
+  'call-lightning': {
+    time: 'action',
+    target: { type: 'area', max: 2, range: 120, shape: { kind: 'sphere', feet: 5 } },
+    again: 'call-lightning',
+    cast(c) {
+      if (!c.again) keepRunning(c, 'call-lightning');
+      areaDamage(c, c.targets, 'dex', dice(c.castLevel, 10), 'lightning', 'half');
+    },
+  },
+  'wall-of-thorns': {
+    time: 'action',
+    target: { type: 'area', max: 3, range: 120, shape: { kind: 'line', feet: 60 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'dex', dice(7 + c.up, 8), 'piercing', 'half');
+      hazard(c, 'dex', dice(7 + c.up, 8), 'slashing', 'enemies');
+    },
+  },
+};

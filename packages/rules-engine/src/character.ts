@@ -73,12 +73,13 @@ import {
   type PrimalOrder,
   type WeaponTraining,
 } from './classes.ts';
+import { effectMods } from './combat/bonuses.ts';
 import type { PowerOption, StoreOption } from './combat/options.ts';
 import type { RollPreview } from './combat/types.ts';
-import { lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type StoredSpell, type WeaponDef } from './content.ts';
+import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
 import { ATTUNEMENT_LIMIT, WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
-import { DEADLY_EXHAUSTION, changedScores, exhausted, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
+import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
 import { title } from './names.ts';
 import {
   BACKGROUNDS,
@@ -87,7 +88,10 @@ import {
   MAGIC_INITIATE_LISTS,
   MENTAL_ABILITIES,
   ORIGIN_FEATS,
+  LANGUAGE_CHOICES,
   SPECIES,
+  STANDARD_LANGUAGES,
+  languageName,
   findLineage,
   isBackgroundId,
   isSpeciesId,
@@ -156,6 +160,8 @@ export interface CharacterBuild {
   size?: Size;
   /** Elf (Keen Senses) and Human (Skillful) pick one skill. */
   speciesSkill?: Skill;
+  /** The two standard languages the character speaks beside Common. Left out, its species decides. */
+  languages?: string[];
   /** Spellcasting ability for species spells (Elf, Gnome, Tiefling). */
   speciesSpellAbility?: MentalAbility;
   backgroundId: BackgroundId;
@@ -277,6 +283,14 @@ export interface KnownSpell {
   lasts?: true;
   /** The d20 rolls the spell asks for: a spell attack roll, saving throws of its targets. */
   rolls?: Array<'attack' | 'save'>;
+  /**
+   * What its Material components cost a character who casts it as a spell of
+   * its own. A spell from an item, a monster's innate spell and Divine
+   * Intervention ask for no components and have none here.
+   */
+  components?: SpellCost;
+  /** The spell deals damage (see `dealsDamage`): Sanctuary keeps it from the creature it wards. */
+  harms?: true;
   /** Resource that allows one casting without a spell slot. */
   freeCast?: string;
   /** The casting `freeCast` pays for needs no Concentration and lasts a minute (War God's Blessing). */
@@ -383,6 +397,8 @@ export interface CharacterSheet {
   armorTraining: ArmorTraining[];
   weaponTraining: WeaponTraining[];
   tools: string[];
+  /** What the character speaks and understands: Common, its two languages, and the secret tongue of its class. */
+  languages: string[];
   features: FeatureId[];
   /** Origin and General feats; the Ability Score Improvement is already in the scores and not listed. */
   feats: FeatId[];
@@ -493,7 +509,7 @@ export function shortRestRecovery(sheet: CharacterSheet): Readonly<Record<string
 }
 
 /** Build choices a rest lets a character make again: the land of a Circle of the Land Druid, a Fiend Warlock's Fiendish Resilience. */
-export const REST_CHOICES = ['landType', 'fiendishResilience', 'companion'] as const;
+export const REST_CHOICES = ['landType', 'fiendishResilience', 'companion', 'weaponMasteries'] as const;
 export type RestChoice = (typeof REST_CHOICES)[number];
 
 /** How many times Relentless Rage can be tried between rests; each use raises its DC by 5. */
@@ -648,6 +664,8 @@ export function spellbookSize(level: number, withSavant = true): number {
 function spellAs(index: string, ability: Ability, source: KnownSpell['source'], content: Content): KnownSpell {
   const info = content.spell(index);
   const rolls = [...(info?.attack ? (['attack'] as const) : []), ...(info?.save ? (['save'] as const) : [])];
+  // A magic item casts its spells without components.
+  const components = source === 'item' ? undefined : componentCost(info?.material);
   return {
     index,
     name: info?.name ?? index,
@@ -660,6 +678,8 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
     ritual: info?.ritual ?? false,
     ...(lastsLong(info?.duration) ? { lasts: true as const } : {}),
     ...(rolls.length > 0 ? { rolls } : {}),
+    ...(components ? { components } : {}),
+    ...(dealsDamage(info) ? { harms: true as const } : {}),
   };
 }
 
@@ -685,7 +705,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     ...levelFeats(build).flatMap((feat) => (feat.id === 'ability-score-improvement' ? [] : [feat.id])),
     ...invocationFeats(build).map((feat) => feat.id),
   ]);
-  const traits = unique([...species.traits, ...(lineage?.traits ?? [])]);
+  const grown = Object.entries(species.later ?? {}).flatMap(([from, gained]) => (level >= Number(from) ? (gained ?? []) : []));
+  const traits = unique([...species.traits, ...(lineage?.traits ?? []), ...grown]);
   const general = generalFeats(build);
 
   // Implements of Mercy: Insight and Medicine come with the subclass.
@@ -830,7 +851,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     }
   }
 
-  const speciesAbility: Ability = build.speciesSpellAbility ?? 'int';
+  const speciesAbility: Ability = species.spellAbility ?? build.speciesSpellAbility ?? 'int';
   if (species.cantrip) addSpell(species.cantrip, speciesAbility, 'species');
   if (lineage?.cantrip) addSpell(lineage.cantrip, speciesAbility, 'species');
   if (lineage?.level3Spell && level >= 3) {
@@ -890,6 +911,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (traits.includes('adrenaline-rush')) resourcesMax['adrenaline-rush'] = pb;
   if (traits.includes('breath-weapon')) resourcesMax['breath-weapon'] = pb;
   if (traits.includes('relentless-endurance')) resourcesMax['relentless-endurance'] = 1;
+  for (const once of ['draconic-flight', 'large-form', 'healing-hands', 'celestial-revelation'] as const) if (traits.includes(once)) resourcesMax[once] = 1;
   if (lineage && species.id === 'goliath') resourcesMax['giant-ancestry'] = pb;
   for (const spell of spells) if (spell.freeCast) resourcesMax[spell.freeCast] ??= 1;
   if (features.includes('favored-enemy')) resourcesMax['free-cast:hunters-mark'] = row.favoredEnemy ?? 2;
@@ -967,6 +989,11 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     passivePerception: 10 + skills.perception,
     armorTraining,
     weaponTraining,
+    languages: unique([
+      'common',
+      ...(build.languages?.length ? build.languages.slice(0, LANGUAGE_CHOICES) : SPECIES[build.speciesId].languages),
+      ...(['thieves-cant', 'druidic'] as const).filter((tongue) => features.includes(tongue)),
+    ]),
     tools: unique([
       ...cls.tools,
       backgroundTool(BACKGROUNDS[build.backgroundId], build.backgroundTool),
@@ -1292,6 +1319,10 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     if (!build.speciesSkill || !allowed.includes(build.speciesSkill)) {
       issue('speciesSkill', 'species-skill', `Choose a skill for ${species.name}`);
     }
+  }
+  const spoken = build.languages;
+  if (spoken !== undefined && (spoken.length !== LANGUAGE_CHOICES || hasDuplicates(spoken) || spoken.some((id) => !(STANDARD_LANGUAGES as readonly string[]).includes(id)))) {
+    issue('languages', 'languages', `Choose ${LANGUAGE_CHOICES} different languages beside Common: ${STANDARD_LANGUAGES.map(languageName).join(', ')}`);
   }
   if (species.needsSpellAbility && !MENTAL_ABILITIES.includes(build.speciesSpellAbility as MentalAbility)) {
     issue('speciesSpellAbility', 'species-ability', 'Choose Intelligence, Wisdom or Charisma for species spells');
@@ -1670,6 +1701,8 @@ export type LongEffect =
   | { id: 'mage-armor' }
   | { id: 'death-ward' }
   | { id: 'aid'; hpBonus: number }
+  /** Heroes' Feast: the Hit Points it added to the maximum; its immunities are read from the effect (`EFFECT_BONUSES`). */
+  | { id: 'heroes-feast'; hpBonus: number }
   /** A Bardic Inspiration die of `die` sides, kept for the next failed roll. */
   | { id: 'inspired'; die: number }
   /** Antitoxin: Advantage on saving throws against the Poisoned condition, until the next rest. */
@@ -1804,7 +1837,7 @@ export function relieve(character: Character, match: (condition: LastingConditio
  * Parry and Riposte, and the Defense of College of Valor's Combat Inspiration,
  * which the creature holding the die decides.
  */
-export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield'] as const;
+export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
 export interface CharacterSettings {
@@ -1879,6 +1912,7 @@ const AUTO_SOURCES: Record<AutoSetting | AutoReaction, AutoSource> = {
   sentinel: { feat: 'sentinel' },
   'reactive-strike': { feat: 'polearm-master' },
   'interpose-shield': { feat: 'shield-master' },
+  'feather-fall': { spell: 'feather-fall' },
 };
 
 export interface AutomaticView {
@@ -2008,7 +2042,7 @@ export function walkingSpeed(sheet: CharacterSheet, equipped: Character['equippe
 
 /** Maximum Hit Points, including the bonus from Aid. */
 export function hitPointMaximum(sheet: CharacterSheet, longEffects: readonly LongEffect[]): number {
-  return sheet.hpMax + sum(longEffects.map((effect) => (effect.id === 'aid' ? effect.hpBonus : 0)));
+  return sheet.hpMax + sum(longEffects.map((effect) => ('hpBonus' in effect ? effect.hpBonus : 0)));
 }
 
 /** Picks the best armor the character is trained in, and a shield if there is one and both hands allow. */
@@ -2059,7 +2093,10 @@ export function exhaust(character: Character, levels: number): number {
  * a build that is nobody's yet (creation, validation, a level-up being tried).
  */
 export function sheetOf(character: Character, content: Content): CharacterSheet {
-  return deriveSheet(character.build, content, gearModifiers(character, content), gearLent(character, content));
+  const gear = gearModifiers(character, content);
+  // What lasts the day reaches the sheet too: the immunities of Heroes' Feast hold on the road as in a fight.
+  const lasting = effectMods(character.longEffects);
+  return deriveSheet(character.build, content, lasting.length > 0 ? combine([gear, ...lasting]) : gear, gearLent(character, content));
 }
 
 /** After a change of what the character wears or is bound to: Hit Points above a maximum that fell are gone. */

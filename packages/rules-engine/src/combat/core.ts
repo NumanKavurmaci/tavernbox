@@ -26,11 +26,13 @@ import {
   type EffectState,
   type Encounter,
   type Expiry,
+  type SpellOrigin,
   type StandardAction,
 } from './types.ts';
+import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, sees } from './sight.ts';
-import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, freeMoving, heightEdge, inGrip, neighbours, shiftOf, squareBeside, within } from './space.ts';
+import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, freeMoving, heightEdge, inGrip, neighbours, settle, shiftOf, squareBeside, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -55,11 +57,12 @@ export interface Ctx {
   /** The saving throw rolled last, for what answers its outcome (Shield Master's Interpose Shield). */
   lastSave?: { id: string; ability: Ability; success: boolean };
   /**
-   * A spell is being cast by this creature; `ambush` when it was hidden as it
-   * cast (Magical Ambush). `cover` is what a creature has between itself and
-   * where the spell starts: its caster, or the point an area was set down on.
+   * A spell is being cast by this creature, at this slot level (see
+   * `whileCasting`); `ambush` when it was hidden as it cast (Magical Ambush).
+   * `cover` is what a creature has between itself and where the spell starts:
+   * its caster, or the point an area was set down on.
    */
-  casting?: { by: string; ambush: boolean; cover?: (target: Combatant) => Cover };
+  casting?: SpellOrigin & { by: string; ambush?: boolean; cover?: (target: Combatant) => Cover };
   /** Mantle of Majesty: these creatures fail their saves against the spell being cast. */
   failing?: { source: string; ids: readonly string[] };
   /** Heightened Spell: this creature has Disadvantage on saves against the spell being cast; `pay` spends the points the first time it matters. */
@@ -185,7 +188,7 @@ export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number
   // What a magic item adds to the attack rolls of spells is added where the roll is made, under the item's name.
   // A magic item that has a DC or an attack bonus of its own casts with those.
   return {
-    dc: spell.fixed?.dc ?? 8 + caster.proficiencyBonus + abilityModifier + innate + totalOf(caster.mods?.spellDc),
+    dc: spell.fixed?.dc ?? 8 + caster.proficiencyBonus + abilityModifier + innate + totalOf(modsOf(caster)?.spellDc),
     attackBonus: spell.fixed?.attack ?? caster.proficiencyBonus + abilityModifier,
     abilityModifier,
   };
@@ -221,11 +224,15 @@ export function spendInnate(c: Combatant, entry: MonsterSpell): void {
   if (entry.perDay !== undefined) spendResource(c, innateKey(entry), entry.pool ?? entry.spell.name);
 }
 
-/** Why the creature cannot cast spells right now, if it cannot. */
-export function castingBlocked(c: Combatant, spell?: { source: string }): RuleError | undefined {
+/** Why the creature cannot cast spells right now, or this spell, if it cannot. */
+export function castingBlocked(c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components'>): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
   // A Moon Druid casts the spells of its circle in Beast form.
   if (c.form && !(spell?.source === 'subclass' && hasFeature(c, 'circle-forms'))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in Beast form`);
+  // Material components with a price: the purse must hold their worth (see `SpellCost`).
+  if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
+    return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
+  }
   return undefined;
 }
 
@@ -331,6 +338,10 @@ export function mayHarm(_enc: Encounter, actor: Combatant, target: Combatant): s
   if (target.dead) return `${target.name} is dead`;
   if (target.id === actor.id) return 'A creature cannot attack itself';
   if (!present(target)) return `${target.name} is banished and out of reach`;
+  // Sanctuary: whoever failed the save against the ward this turn aims elsewhere.
+  if (actor.effects.some((state) => state.id === 'sanctuary-save' && state.sourceId === target.id && state.value === 0) && effect(target, 'sanctuary')) {
+    return `${target.name} is warded by Sanctuary, and ${actor.name} must aim elsewhere this turn`;
+  }
   // Charmed: whoever charmed the creature is safe from it.
   if (actor.conditions.some((state) => state.id === 'charmed' && state.sourceId === target.id)) return `${actor.name} is Charmed by ${target.name} and cannot harm them`;
   return undefined;
@@ -357,10 +368,10 @@ export function spendResource(c: Combatant, id: string, label: string): void {
 const SPEED_ZERO: readonly ConditionId[] = ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
 
 export function effectiveSpeed(c: Combatant): number {
-  if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted')) return 0;
+  if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted') || effect(c, 'levitate')) return 0;
   const free = freeMoving(c);
   // The Fly spell gives 60 feet; a Potion of Flying, the drinker's own Speed.
-  let speed = Math.max(c.speed, effect(c, 'fly')?.value ?? (effect(c, 'fly') ? 60 : 0)) + (effect(c, 'longstrider') ? 10 : 0) + totalOf(c.mods?.speed);
+  let speed = Math.max(c.speed, effect(c, 'fly')?.value ?? (effect(c, 'fly') ? 60 : 0)) + (effect(c, 'longstrider') ? 10 : 0) + (effect(c, 'large-form') ? 10 : 0) + totalOf(modsOf(c)?.speed);
   speed = Math.max(0, speed - (effect(c, 'slowed') && !free ? 10 : 0) - (effect(c, 'hamstrung') ? 15 : 0) - (effect(c, 'hobbled') ? 10 : 0));
   if (effect(c, 'haste')) speed *= 2;
   if (effect(c, 'boots-of-speed')) speed *= 2;
@@ -488,27 +499,40 @@ const SPELL_ATTACK: D20Kind = { on: 'attack', spell: true };
 /** The attack roll as what the two creatures wear and suffer tell one from another. */
 const attackKind = (spec: Pick<AttackSpec, 'spell'>): D20Kind => (spec.spell ? SPELL_ATTACK : ATTACK);
 /** What the creature's gear and lasting states add to an attack roll, for a number that is shown before the roll. */
-export const attackExtra = (c: Combatant, spec: Pick<AttackSpec, 'spell'> = {}): number => totalOf(partsFor(c.mods, attackKind(spec)));
+export const attackExtra = (c: Combatant, spec: Pick<AttackSpec, 'spell'> = {}): number => totalOf(partsFor(modsOf(c), attackKind(spec)));
 /** Bless and Bane are about attack rolls and saving throws. */
 const blessed = (test: D20Kind): boolean => test.on === 'attack' || test.on === 'save';
+
+/** Effects that put a d4 on some of their bearer's d20 Tests or take one off, in the order the dice are rolled. */
+const TEST_DICE: ReadonlyArray<{ id: EffectId; label: string; sign: 1 | -1; on(test: D20Kind, state: EffectState): boolean }> = [
+  { id: 'bless', label: 'Bless', sign: 1, on: blessed },
+  { id: 'bane', label: 'Bane', sign: -1, on: blessed },
+  // Guidance: ability checks with the skill chosen at the casting.
+  { id: 'guidance', label: 'Guidance', sign: 1, on: (test, state) => test.on === 'check' && test.skill === state.choice },
+];
+
+const testDice = (roller: Combatant, test: D20Kind): Array<(typeof TEST_DICE)[number]> =>
+  TEST_DICE.filter((entry) => {
+    const state = effect(roller, entry.id);
+    return state !== undefined && entry.on(test, state);
+  });
 
 /**
  * What a d20 Test of this creature adds to the die, as its player sees it:
  * the flat modifier by where it comes from, what the creature's gear and
- * lasting states add (`Combatant.mods`), then the dice. `extras` is the same
+ * lasting states add (`modsOf`), then the dice. `extras` is the same
  * list as it is rolled.
  */
 function rollBonuses(roller: Combatant, test: D20Kind, parts: readonly Named[]): RollBonus[] {
   return [
-    ...[...parts, ...partsFor(roller.mods, test)].filter((part) => part.value !== 0).map((part) => ({ ...part })),
-    ...(blessed(test) && effect(roller, 'bless') ? [{ label: 'Bless', dice: '+1d4' }] : []),
-    ...(blessed(test) && effect(roller, 'bane') ? [{ label: 'Bane', dice: '-1d4' }] : []),
+    ...[...parts, ...partsFor(modsOf(roller), test)].filter((part) => part.value !== 0).map((part) => ({ ...part })),
+    ...testDice(roller, test).map(({ label, sign }) => ({ label, dice: `${sign > 0 ? '+' : '-'}1d4` })),
   ];
 }
 
-/** What goes on the die besides the creature's own modifier: the dice of Bless and Bane, rolled now, and `Combatant.mods`. */
+/** What goes on the die besides the creature's own modifier: the dice of Bless, Bane and Guidance, rolled now, and what `modsOf` adds. */
 function extras(ctx: Ctx, roller: Combatant, test: D20Kind): Named[] {
-  return [...(blessed(test) ? blessAndBane(ctx, roller) : []), ...partsFor(roller.mods, test)];
+  return [...testDice(roller, test).map(({ label, sign }) => ({ label, value: sign * ctx.rng.die(4) })), ...partsFor(modsOf(roller), test)];
 }
 
 /** A d20 Test a creature is about to make, as its player sees it: what it is, everything added to the die, and why it has Advantage or Disadvantage. */
@@ -612,14 +636,6 @@ export function gearReaction(ctx: Ctx, c: Combatant, when: NonNullable<GearPower
   return power;
 }
 
-/** Bless and Bane dice, rolled for an attack roll or saving throw. */
-function blessAndBane(ctx: Ctx, roller: Combatant): Array<{ label: string; value: number }> {
-  const extra: Array<{ label: string; value: number }> = [];
-  if (effect(roller, 'bless')) extra.push({ label: 'Bless', value: ctx.rng.die(4) });
-  if (effect(roller, 'bane')) extra.push({ label: 'Bane', value: -ctx.rng.die(4) });
-  return extra;
-}
-
 function detail(
   roll: D20Roll,
   modifier: number,
@@ -660,8 +676,33 @@ function shrugsOff(ctx: Ctx, target: Combatant, id: ConditionId): boolean {
   return false;
 }
 
+/**
+ * Runs what a spell does while the fight knows which spell is being cast: saves
+ * against it are saves against magic, and what it leaves on creatures remembers
+ * it. A spell that was being cast already goes on afterwards (a Reaction spell
+ * in the middle of another).
+ */
+export function whileCasting(ctx: Ctx, cast: NonNullable<Ctx['casting']>, run: () => void): void {
+  const outer = ctx.casting;
+  ctx.casting = cast;
+  try {
+    run();
+  } finally {
+    if (outer) ctx.casting = outer;
+    else delete ctx.casting;
+  }
+}
+
+/** What the spell being cast leaves on a creature remembers the spell and its level: its caster's doing, or named after the spell. */
+function remember(ctx: Ctx, state: ConditionState | EffectState): void {
+  const cast = ctx.casting;
+  if (!cast || state.origin) return;
+  if (state.sourceId === cast.by || ('source' in state && state.source === cast.spell)) state.origin = { spell: cast.spell, level: cast.level };
+}
+
 export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState): boolean {
-  if (target.dead || target.conditionImmunities.includes(state.id) || shrugsOff(ctx, target, state.id)) return false;
+  if (target.dead || target.conditionImmunities.includes(state.id) || modsOf(target)?.conditionImmunities?.includes(state.id) || shrugsOff(ctx, target, state.id)) return false;
+  remember(ctx, state);
   const existing = target.conditions.findIndex((s) => s.id === state.id && s.source === state.source);
   if (existing >= 0) target.conditions[existing] = state;
   else target.conditions.push(state);
@@ -687,10 +728,14 @@ export function removeConditions(ctx: Ctx, target: Combatant, match: (state: Con
   }
 }
 
+/** Effects the engine keeps for its own count: nobody is told when they come and go. */
+const BOOKKEEPING: ReadonlySet<EffectId> = new Set(['sanctuary-save', 'feather-fall']);
+
 export function addEffect(ctx: Ctx, target: Combatant, state: EffectState): void {
+  remember(ctx, state);
   target.effects = target.effects.filter((e) => !(e.id === state.id && e.sourceId === state.sourceId));
   target.effects.push(state);
-  ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: true });
+  if (!BOOKKEEPING.has(state.id)) ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: true });
 }
 
 export function removeEffects(ctx: Ctx, target: Combatant, match: (state: EffectState) => boolean): void {
@@ -698,14 +743,46 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
   if (removed.length === 0) return;
   target.effects = target.effects.filter((state) => !match(state));
   for (const state of removed) {
-    ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: false });
+    if (!BOOKKEEPING.has(state.id)) ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: false });
     if (state.id === 'wild-shape') leaveForm(target);
+    // Enlarge/Reduce: the creature is the size it was again.
+    if ((state.id === 'enlarged' || state.id === 'reduced') && state.choice) {
+      target.size = state.choice as Size;
+      settle(ctx.enc, target);
+    }
     // When Haste ends, a wave of lethargy leaves the creature unable to act until the end of its next turn. A Potion of Speed spares it that.
     if (state.id === 'haste' && state.choice !== 'potion' && isActive(target)) {
       addCondition(ctx, target, { id: 'incapacitated', source: 'haste', until: { at: 'end', of: target.id, turns: currentId(ctx.enc) === target.id ? 2 : 1 } });
     }
   }
 }
+
+/**
+ * Sanctuary: whoever aims an attack roll or a damaging spell at the warded
+ * creature makes a Wisdom saving throw first, once a turn. A failure loses
+ * that attack or spell on it, and until the turn ends the creature has to aim
+ * elsewhere (`mayHarm`); a success lets it aim at the warded creature for the
+ * rest of the turn. True when the attack or the spell is lost on the target.
+ * An area is aimed at nobody and never asks here.
+ */
+export function turnedAway(ctx: Ctx, actor: Combatant, target: Combatant): boolean {
+  const ward = effect(target, 'sanctuary');
+  if (!ward || !hostile(actor, target)) return false;
+  const made = actor.effects.find((state) => state.id === 'sanctuary-save' && state.sourceId === target.id);
+  if (made) return made.value === 0;
+  let passed = false;
+  // The save is against the ward's spell, whatever its maker is doing right now.
+  whileCasting(ctx, { by: ward.sourceId ?? target.id, spell: 'sanctuary', level: ward.origin?.level ?? 1 }, () => {
+    passed = rollSave(ctx, actor, 'wis', ward.dc ?? 10, { source: 'sanctuary' });
+  });
+  const turn = currentId(ctx.enc) ?? actor.id;
+  actor.effects.push({ id: 'sanctuary-save', sourceId: target.id, value: passed ? 1 : 0, until: { at: 'end', of: turn, turns: 1 } });
+  if (!passed) ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'sanctuary', targets: [actor.id] });
+  return !passed;
+}
+
+/** Sanctuary ends when the creature it wards makes an attack roll, casts a spell or deals damage. */
+export const leaveSanctuary = (ctx: Ctx, c: Combatant): void => removeEffects(ctx, c, (state) => state.id === 'sanctuary');
 
 /** Hiding and Invisibility end when the creature attacks or casts a spell. */
 export function reveal(ctx: Ctx, actor: Combatant): void {
@@ -835,7 +912,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
     return false;
   }
   const kind: D20Kind = { on: 'save', ability, magic: ctx.casting !== undefined && options.source !== 'concentration', ...(options.against ? { against: options.against } : {}) };
-  const { advantage, disadvantage } = edgesFor(target.mods, kind);
+  const { advantage, disadvantage } = edgesFor(modsOf(target), kind);
   if (ability === 'dex' && effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) {
     advantage.push('Dodge');
   }
@@ -998,9 +1075,11 @@ export function rollCheck(
   check: { name: Skill; modifier: number; dc: number; reason: string; proficient?: boolean; advantage?: string },
 ): boolean {
   const kind: D20Kind = { on: 'check', ability: SKILL_ABILITY[check.name], skill: check.name };
-  const edges = edgesFor(roller.mods, kind);
+  const edges = edgesFor(modsOf(roller), kind);
   const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...edges.disadvantage];
   const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
+  // A Goliath in its Large Form has Advantage on Strength checks.
+  if (kind.ability === 'str' && effect(roller, 'large-form')) advantage.push('Large Form');
   spendNextRollEdges(ctx, roller);
   if (ESCAPE_SKILLS.includes(check.name) && effect(roller, 'assisted')) {
     advantage.push('Help');
@@ -1062,6 +1141,8 @@ export interface AttackOutcome {
   total: number;
   /** What the d20 showed. */
   natural: number;
+  /** No attack roll was made: Sanctuary turned the attack away. Nothing that follows a miss follows this. */
+  lost?: true;
 }
 
 /** Armor Class with spells that raise it. */
@@ -1073,7 +1154,7 @@ export function armorClassOf(target: Combatant): number {
   if (effect(target, 'haste')) ac += 2;
   if (effect(target, 'surge-shield')) ac += 2;
   if (effect(target, 'slow')) ac -= 2;
-  ac += totalOf(target.mods?.ac);
+  ac += totalOf(modsOf(target)?.ac);
   // Barkskin: the Armor Class is never below 17.
   if (effect(target, 'barkskin')) ac = Math.max(ac, 17);
   // Evasive Footwork and Bait and Switch add the Superiority Die that was rolled.
@@ -1097,6 +1178,9 @@ export function resistsType(target: Combatant, type: DamageType): boolean {
   const rage = effect(target, 'rage');
   return (
     target.resistances.includes(type) ||
+    modsOf(target)?.resistances?.includes(type) === true ||
+    // Warding Bond: Resistance to all damage.
+    effect(target, 'warding-bond') !== undefined ||
     effect(target, 'surge-resistance') !== undefined ||
     effect(target, 'invulnerable') !== undefined ||
     (physical && (effect(target, 'stoneskin') !== undefined || rage !== undefined)) ||
@@ -1173,7 +1257,7 @@ export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how:
   // A magic weapon's bonus is in every damage roll made with it.
   let bonus = def.magic?.bonus ?? 0;
   // Bracers of Archery and their like: more damage with weapons of some kinds.
-  for (const boon of c.mods?.weapons ?? []) if (boon.damage && boon.kinds.includes(weaponKind(def))) bonus += boon.damage;
+  for (const boon of modsOf(c)?.weapons ?? []) if (boon.damage && boon.kinds.includes(weaponKind(def))) bonus += boon.damage;
   // Dueling: a Melee weapon in one hand and no other weapon in the fight this turn.
   if (!def.ranged && !how.twoHanded && !def.properties.includes('two-handed') && !how.extra && !c.turn.lightExtraUsed && hasStyle(c, 'dueling')) bonus += 2;
   if (def.properties.includes('thrown') && !how.melee && hasStyle(c, 'thrown-weapon-fighting')) bonus += 2;
@@ -1305,9 +1389,20 @@ function guidedStrike(ctx: Ctx, attacker: Combatant, target: Combatant, gap: num
   return true;
 }
 
-/** Extra damage dice that ride on every attack that hits, with a weapon, a claw or a spell: Hex and Conjure Minor Elementals. */
+/**
+ * Celestial Revelation: once on each of its turns, a transformed Aasimar deals
+ * its Proficiency Bonus more to one target it harms with an attack or a spell.
+ * Necrotic under the Necrotic Shroud, Radiant in the other two shapes.
+ */
+export function revelationRider(ctx: Ctx, actor: Combatant): DamagePart[] {
+  const revealed = effect(actor, 'celestial-revelation');
+  if (!revealed || currentId(ctx.enc) !== actor.id || !oncePerTurn(actor, 'celestial-revelation')) return [];
+  return [rollDamage(ctx, { dice: String(actor.proficiencyBonus), type: revealed.damageType ?? 'radiant', label: 'Celestial Revelation' })];
+}
+
+/** Extra damage that rides on every attack that hits, with a weapon, a claw or a spell: Hex, Conjure Minor Elementals, Celestial Revelation. */
 export function hitRiders(ctx: Ctx, actor: Combatant, target: Combatant, critical: boolean): DamagePart[] {
-  const parts: DamagePart[] = [];
+  const parts: DamagePart[] = revelationRider(ctx, actor);
   if (target.effects.some((e) => e.id === 'hex' && e.sourceId === actor.id)) parts.push(rollDamage(ctx, { dice: '1d6', type: 'necrotic', label: 'Hex', critical }));
   if (target.effects.some((e) => e.id === 'cursed' && e.sourceId === actor.id && e.value === 1)) {
     parts.push(rollDamage(ctx, { dice: '1d8', type: 'necrotic', label: 'Bestow Curse', critical }));
@@ -1350,7 +1445,9 @@ export type ReactionMoment =
   /** An attack roll of `by` hits the creature; `total` is the roll with cover taken off. The spell that answers turns the hit into a miss. */
   | { when: 'hit'; by: Combatant; total: number }
   /** The creature has just taken this much damage from `by`. */
-  | { when: 'damaged'; by: Combatant; amount: number };
+  | { when: 'damaged'; by: Combatant; amount: number }
+  /** `who` is about to drop this many feet; it may be the caster itself. The spell that answers sets it down unhurt. */
+  | { when: 'falling'; who: Combatant; feet: number };
 
 type ReactionWhen = ReactionMoment['when'];
 type MomentOf<W extends ReactionWhen> = Extract<ReactionMoment, { when: W }>;
@@ -1408,6 +1505,16 @@ export const REACTION_SPELLS: Record<string, ReactionSpell> = {
       applyDamage(ctx, by, [part], { source: cast.name, sourceId: reactor.id, halved: saved || nimble });
     },
   }),
+  // Sets a falling creature within 60 feet down on its feet, and up to four more that fall in the same turn (`caught`).
+  'feather-fall': answers<'falling'>({
+    when: 'falling',
+    setting: 'feather-fall',
+    targets: (_reactor, { who }) => [who],
+    // A drop of 10 feet is not worth a slot, unless it could be the creature's last.
+    worth: (_ctx, _reactor, { who, feet }) => fallDice(feet) >= 2 || who.hp <= fallDice(feet) * 6,
+    resolve: (ctx, reactor) =>
+      addEffect(ctx, reactor, { id: 'feather-fall', sourceId: reactor.id, value: FEATHER_FALL_CREATURES - 1, until: { at: 'end', of: ctx.enc.order[ctx.enc.turnIndex] ?? reactor.id, turns: 1 } }),
+  }),
 };
 
 /** The character lets the engine cast the spell; a monster always does. */
@@ -1437,7 +1544,8 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     else reactor.slots![slot! - 1]! -= 1;
     reactor.reactionUsed = true;
     ctx.events.push({ type: 'spell', casterId: reactor.id, spell: index, name: known.name, slotLevel: slot ?? 0, targets: spell.targets(reactor, moment).map((c) => c.id), narrative: false });
-    spell.resolve(ctx, reactor, moment, { name: known.name, level: innate?.level ?? slot ?? known.level, dc: spellNumbers(reactor, known).dc });
+    const level = innate?.level ?? slot ?? known.level;
+    whileCasting(ctx, { by: reactor.id, spell: index, level }, () => spell.resolve(ctx, reactor, moment, { name: known.name, level, dc: spellNumbers(reactor, known).dc }));
     return true;
   }
   return false;
@@ -1549,10 +1657,10 @@ export function attackModes(
   if (traits?.bloodiedFrenzy && bloodied(attacker)) advantage.push('Bloodied Frenzy');
   if (target.passives?.blurredForm && !isIncapacitated(target)) disadvantage.push('Blurred Form');
   // A Cloak of Displacement shows its wearer a step aside, until something lands; standing still gives the trick away.
-  const displaced = traitOf(target.mods, 'displacement');
+  const displaced = traitOf(modsOf(target), 'displacement');
   if (displaced && !effect(target, 'displacement-down') && effectiveSpeed(target) > 0) disadvantage.push(displaced);
   // What the two wear and suffer.
-  for (const edges of [edgesFor(attacker.mods, attackKind(spec)), edgesFor(target.mods, { on: 'attacked', spell: spec.spell === true })]) {
+  for (const edges of [edgesFor(modsOf(attacker), attackKind(spec)), edgesFor(modsOf(target), { on: 'attacked', spell: spec.spell === true })]) {
     advantage.push(...edges.advantage);
     disadvantage.push(...edges.disadvantage);
   }
@@ -1587,6 +1695,8 @@ export function rollAttack(
   }
   const cover = attackCover(enc, attacker, target, spec);
   if (cover === 'total') throw new RuleError('no-clear-path', `${target.name} is behind Total Cover from ${attacker.name}`);
+  leaveSanctuary(ctx, attacker);
+  if (turnedAway(ctx, attacker, target)) return { hit: false, critical: false, advantage: false, disadvantage: false, total: 0, natural: 0, lost: true };
   const shelter = COVER_BONUS[cover];
   const { advantage, disadvantage } = attackModes(enc, attacker, target, spec, options.opportunity ?? false);
   const nextTo = adjacent(enc, attacker, target);
@@ -1706,7 +1816,7 @@ export function rollAttack(
   }
   if (hit && helpless) critical = true;
   // Adamantine Armor: a Critical Hit against its wearer is a normal hit.
-  if (target.mods?.critProof?.length) critical = false;
+  if (modsOf(target)?.critProof?.length) critical = false;
 
   ctx.events.push({
     type: 'attack',
@@ -1828,6 +1938,25 @@ function subdue(ctx: Ctx, target: Combatant): void {
   addCondition(ctx, target, { id: 'prone', source: KNOCKED_OUT });
 }
 
+/** What the damage that comes over a Warding Bond is called. */
+const WARDING_BOND = 'Warding Bond';
+
+/** The caster of the Warding Bond on this creature, while it stands. */
+function wardenOf(enc: Encounter, c: Combatant): Combatant | undefined {
+  const bond = effect(c, 'warding-bond');
+  const warden = bond?.sourceId ? enc.combatants[bond.sourceId] : undefined;
+  return warden && warden.id !== c.id && isActive(warden) ? warden : undefined;
+}
+
+/** A Warding Bond ends when its caster drops to 0 Hit Points, and when the two are more than 60 feet apart. */
+export function strainBonds(ctx: Ctx): void {
+  for (const c of all(ctx.enc)) {
+    const bond = effect(c, 'warding-bond');
+    const warden = bond?.sourceId ? ctx.enc.combatants[bond.sourceId] : undefined;
+    if (bond && (!warden || !isActive(warden) || distanceFeet(ctx.enc, c, warden) > 60)) removeEffects(ctx, c, (e) => e === bond);
+  }
+}
+
 function knockOut(ctx: Ctx, target: Combatant): void {
   target.hp = 0;
   target.stable = false;
@@ -1836,6 +1965,7 @@ function knockOut(ctx: Ctx, target: Combatant): void {
   addCondition(ctx, target, { id: 'unconscious', source: 'dying' });
   addCondition(ctx, target, { id: 'prone', source: 'dying' });
   breakConcentration(ctx, target);
+  strainBonds(ctx);
 }
 
 /**
@@ -1860,6 +1990,7 @@ export function kill(ctx: Ctx, target: Combatant): void {
   target.stable = false;
   removeEffects(ctx, target, (e) => e.id === 'wild-shape');
   breakConcentration(ctx, target);
+  strainBonds(ctx);
   if (target.actions?.some((action) => action.time === 'death')) (ctx.deaths ??= []).push({ id: target.id, around: neighbours(ctx.enc, target).map((c) => c.id) });
   ctx.events.push({ type: 'death', combatantId: target.id });
   // A Ranger whose quarry dies can move Hunter's Mark to a new creature without casting it again.
@@ -1918,9 +2049,9 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   let absorbed = 0;
   for (const [type, value] of byType) {
     let dealt = value;
-    // A Ring of Warmth takes its dice off Cold damage before anything halves it.
-    for (const soak of target.mods?.soaks ?? []) {
-      if (dealt === 0 || !soak.types.includes(type)) continue;
+    // A Ring of Warmth takes its dice off Cold damage before anything halves it, and so does the Resistance cantrip, once a turn.
+    for (const soak of modsOf(target)?.soaks ?? []) {
+      if (dealt === 0 || !soak.types.includes(type) || (soak.once && !oncePerTurn(target, `soak:${soak.label}`))) continue;
       dealt = Math.max(0, dealt - rollDamage(ctx, { dice: soak.dice, type, label: soak.label }).total);
       adjustments.add('reduced');
     }
@@ -2062,7 +2193,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     }
   }
 
-  if (amount > 0 && traitOf(target.mods, 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
+  if (amount > 0 && traitOf(modsOf(target), 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
   const tempHpLost = Math.min(target.tempHp, amount);
   target.tempHp -= tempHpLost;
   let toHp = amount - tempHpLost;
@@ -2090,6 +2221,13 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     hpMax: target.hpMax,
   });
   if (amount <= 0) return 0;
+  if (source && source.id !== target.id) leaveSanctuary(ctx, source);
+  // Warding Bond: whoever bound itself to the creature takes the same damage, of the kind that did the most of it.
+  const warden = options.source === WARDING_BOND ? undefined : wardenOf(ctx.enc, target);
+  if (warden) {
+    const type = [...byType].reduce((most, entry) => (entry[1] > most[1] ? entry : most))[0];
+    applyDamage(ctx, warden, [{ dice: String(amount), rolls: [], total: amount, type, label: WARDING_BOND }], { source: WARDING_BOND, ...(options.sourceId ? { sourceId: options.sourceId } : {}) });
+  }
   // Thought Shield: Psychic damage dealt to the Warlock comes back on whoever dealt it.
   if (source && source.id !== target.id && !source.dead && options.source !== 'Thought Shield' && hasFeature(target, 'thought-shield') && parts.every((part) => part.type === 'psychic')) {
     applyDamage(ctx, source, [{ dice: String(amount), rolls: [], total: amount, type: 'psychic', label: 'Thought Shield' }], { source: 'Thought Shield', sourceId: target.id });
@@ -2286,13 +2424,38 @@ const FALL_DICE = 20;
  * Prone unless it took none. A Monk's Slow Fall takes 5 times its level off
  * with a Reaction.
  */
+/** The d6s a fall of this many feet deals. */
+const fallDice = (feet: number): number => Math.min(FALL_DICE, Math.floor(feet / FALL_STEP));
+
+/** How far Gust of Wind blows a creature. */
+export const GUST_FEET = 15;
+/** The damage a Guardian of Faith deals before it is gone. */
+export const GUARDIAN_DAMAGE = 60;
+
+const FEATHER_FALL_FEET = 60;
+const FEATHER_FALL_CREATURES = 5;
+
+/**
+ * Feather Fall: somebody within 60 feet who is on the creature's side sets it
+ * down unhurt. A casting made earlier in the turn still holds four more
+ * creatures; otherwise the falling creature casts it, or the nearest friend
+ * who can.
+ */
+function caught(ctx: Ctx, c: Combatant, feet: number): boolean {
+  const near = all(ctx.enc).filter((other) => !hostile(other, c) && distanceFeet(ctx.enc, other, c) <= FEATHER_FALL_FEET);
+  const held = near.map((caster) => effect(caster, 'feather-fall')).find((state) => (state?.value ?? 0) > 0);
+  if (held) return (held.value = held.value! - 1) >= 0;
+  const casters = [c, ...near.filter((other) => other !== c).sort((a, b) => distanceFeet(ctx.enc, a, c) - distanceFeet(ctx.enc, b, c))];
+  return casters.some((caster) => reactWithSpell(ctx, caster, { when: 'falling', who: c, feet }));
+}
+
 export function fall(ctx: Ctx, c: Combatant, feet: number): void {
   // What flies is pushed over an edge and stays in the air.
   if (c.dead || flying(c)) return;
   ctx.events.push({ type: 'fall', combatantId: c.id, feet });
-  const dice = Math.min(FALL_DICE, Math.floor(feet / FALL_STEP));
-  // A Ring of Feather Falling sets its wearer down on its feet.
-  if (dice === 0 || traitOf(c.mods, 'feather-fall')) return;
+  const dice = fallDice(feet);
+  // A Ring of Feather Falling sets its wearer down on its feet, and so does the spell.
+  if (dice === 0 || traitOf(modsOf(c), 'feather-fall') || caught(ctx, c, feet)) return;
   const part = rollDamage(ctx, { dice: `${dice}d6`, type: 'bludgeoning', label: 'Fall' });
   if (hasFeature(c, 'slow-fall') && canReactNow(c)) {
     c.reactionUsed = true;

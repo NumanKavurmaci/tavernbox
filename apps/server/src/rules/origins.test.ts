@@ -6,19 +6,29 @@ import {
   FAST_CRAFTING,
   GAMING_SETS,
   SKILLS,
+  SPECIES_TRAITS,
+  SPECIES_TRAITS_ELSEWHERE,
+  applyCombatant,
   characterView,
   createCharacter,
+  distanceFeet,
+  effectiveSpeed,
   fastCraft,
   longRest,
+  sheetOf,
+  turnOptions,
   validateBuild,
   type BackgroundId,
+  type Character,
   type CharacterBuild,
+  type Encounter,
   type FeatChoice,
   type Skill,
 } from '@dnd/rules-engine';
-import { findEquipment, getBackgroundDef } from '@dnd/srd-data';
+import { findEquipment, getBackgroundDef, loadSrd } from '@dnd/srd-data';
 import { SAMPLE_BUILDS } from '../sample-party.ts';
-import { content, noDice } from './helpers.ts';
+import { field, ground, on, who } from './board-helpers.ts';
+import { act, cast, content, custom, d20s, eventsOf, hero, monster, noDice, parts, pc, turnOf, use } from './helpers.ts';
 
 /** Fighter skills, to pick the class skills from. */
 const FIGHTER_SKILLS: readonly Skill[] = ['acrobatics', 'animal-handling', 'athletics', 'history', 'insight', 'intimidation', 'perception', 'persuasion', 'survival'];
@@ -171,5 +181,157 @@ describe('Crafter', () => {
     const rested = longRest(made(artisan({ backgroundKit: 'gold' })), content, noDice).character;
     expect(characterView(rested, content).crafting).toEqual({ options: [] });
     expect(() => fastCraft(rested, content, 'caltrops')).toThrow(/carries none/);
+  });
+});
+
+describe('species traits in a fight', () => {
+  // Korg the Barbarian, born to another people for the test.
+  const dragonborn = (level: number) => custom('korg', level, { build: { speciesId: 'dragonborn', lineage: 'draconic-ancestor-red' } });
+  const goliath = (level: number) => custom('korg', level, { build: { speciesId: 'goliath', lineage: 'giant-ancestry-stones-endurance' } });
+  const offered = (enc: Encounter, feature: string) => turnOptions(enc, 'korg').features.find((entry) => entry.feature === feature);
+  const ogre = () => on(monster('ogre', 'o', 'far'), 11, 9);
+
+  it('gives a Dragonborn of level 5 wings for the fight, once between Long Rests', () => {
+    expect(sheetOf(dragonborn(4), content).traits).not.toContain('draconic-flight');
+    const enc = field([on(pc(dragonborn(5)), 3, 4), ogre()]);
+    expect(offered(enc, 'draconic-flight')).toMatchObject({ cost: 'bonus', uses: 1 });
+    const flown = act(enc, { type: 'feature', actorId: 'korg', feature: 'draconic-flight' }).encounter;
+    const korg = who(flown, 'korg');
+    // A Fly Speed as great as its Speed.
+    expect(korg.effects.find((state) => state.id === 'fly')).toMatchObject({ value: korg.speed });
+    expect(korg.turn.bonusUsed).toBe(true);
+    expect(offered(flown, 'draconic-flight')).toBeUndefined();
+    expect(() => act(flown, { type: 'feature', actorId: 'korg', feature: 'draconic-flight' })).toThrow();
+    expect(applyCombatant(dragonborn(5), korg).resourcesUsed['draconic-flight']).toBe(1);
+    expect(longRest(applyCombatant(dragonborn(5), korg), content).character.resourcesUsed['draconic-flight'] ?? 0).toBe(0);
+  });
+
+  it('lets a Goliath of level 5 grow Large: four squares, 10 feet more Speed, Advantage on Strength checks', () => {
+    expect(sheetOf(goliath(4), content).traits).not.toContain('large-form');
+    const enc = field([on(pc(goliath(5)), 3, 4), ogre()]);
+    const before = effectiveSpeed(who(enc, 'korg'));
+    const grown = act(enc, { type: 'feature', actorId: 'korg', feature: 'large-form' }).encounter;
+    expect(who(grown, 'korg')).toMatchObject({ size: 'large', at: { x: 3, y: 4 } });
+    expect(effectiveSpeed(who(grown, 'korg'))).toBe(before + 10);
+    // It takes up the squares to its east and south too: a creature two squares off is now next to it.
+    const near = (in_: Encounter) => distanceFeet(in_, who(in_, 'korg'), { ...who(in_, 'o'), at: { x: 5, y: 5 } });
+    expect([near(enc), near(grown)]).toEqual([10, 5]);
+    expect(offered(grown, 'large-form')).toBeUndefined();
+    // Held by the Ogre on a later turn: Powerful Build and the Large Form both help it out.
+    who(grown, 'korg').conditions.push({ id: 'grappled', source: 'grapple', sourceId: 'o', escapeDc: 12 });
+    const out = act(grown, { type: 'escape', actorId: 'korg' }, d20s([3, 15]));
+    expect(eventsOf(out.events, 'check')[0]!.roll).toMatchObject({ mode: 'advantage', advantage: ['Powerful Build', 'Large Form'] });
+  });
+
+  it('gives every Goliath Advantage on the check that ends a grapple', () => {
+    const held = (c: Character) => {
+      const enc = field([on(pc(c), 3, 4), on(monster('ogre', 'o', 'near'), 4, 4)]);
+      who(enc, c.id).conditions.push({ id: 'grappled', source: 'grapple', sourceId: 'o', escapeDc: 12 });
+      return eventsOf(act(enc, { type: 'escape', actorId: c.id }, d20s([3, 15])).events, 'check')[0]!.roll;
+    };
+    expect(held(goliath(1))).toMatchObject({ mode: 'advantage', advantage: ['Powerful Build'] });
+    expect(held(hero('korg'))).toMatchObject({ mode: 'normal', advantage: [] });
+  });
+
+  it('lets a Halfling slip through the space of a bigger foe, without stopping there', () => {
+    // A wall from north to south with one gap, and a Bandit standing in the gap.
+    const gap = ground(ground().ground.map((row, y) => (y === 4 ? row : `${row.slice(0, 5)}#${row.slice(6)}`)));
+    const beyond = (c: Character) => {
+      const enc = field([on(pc(c), 3, 4), on(monster('bandit', 'b', 'near'), 5, 4)], gap);
+      return turnOptions(enc, c.id).steps!.filter(([x]) => x >= 5).map(([x, y]) => `${x},${y}`);
+    };
+    expect(who(field([pc(hero('doran'))]), 'doran').size).toBe('small');
+    expect(beyond(hero('doran'))).toContain('6,4');
+    expect(beyond(hero('doran'))).not.toContain('5,4');
+    expect(beyond(hero('lira'))).toEqual([]);
+  });
+
+  describe('the Aasimar', () => {
+    const aasimar = (level: number, base: 'korg' | 'maren' = 'korg') => custom(base, level, { build: { speciesId: 'aasimar' } });
+    const bandit = (id: string, x: number, y: number) => on(monster('bandit', id, 'near'), x, y);
+    const reveal = (enc: Encounter, choice: string, dice = noDice) => act(enc, use('korg', 'celestial-revelation', { choice }), dice);
+
+    it('resists Necrotic and Radiant damage, sees in the dark and knows Light, cast with Charisma', () => {
+      const sheet = sheetOf(aasimar(1), content);
+      expect(sheet.resistances).toEqual(expect.arrayContaining(['necrotic', 'radiant']));
+      expect(sheet.darkvision).toBe(60);
+      expect(sheet.spells.find((spell) => spell.index === 'light')).toMatchObject({ ability: 'cha', source: 'species' });
+      expect(sheet.traits).toEqual(expect.arrayContaining(['celestial-resistance', 'healing-hands', 'light-bearer']));
+      expect(sheet.traits).not.toContain('celestial-revelation');
+      expect(sheetOf(aasimar(3), content).traits).toContain('celestial-revelation');
+      // Medium or Small, as the player likes.
+      expect(validateBuild({ ...aasimar(1).build, size: 'small' }, content)).toEqual([]);
+    });
+
+    it('heals a d4 for each point of its Proficiency Bonus with a touch, once between Long Rests', () => {
+      const enc = field([on(pc(aasimar(5)), 3, 4), on(pc(hero('lira', 5)), 4, 4), on(pc(hero('doran', 5)), 9, 4), on(monster('ogre', 'o', 'far'), 11, 9)]);
+      for (const id of ['lira', 'doran']) who(enc, id).hp = 5;
+      // Only the friend it can touch is offered.
+      expect(offered(enc, 'healing-hands')).toMatchObject({ cost: 'action', uses: 1, targets: ['lira'], maxTargets: 1 });
+      expect(() => act(enc, use('korg', 'healing-hands', { targets: ['doran'] }))).toThrow(/must touch/);
+      const healed = act(enc, use('korg', 'healing-hands', { targets: ['lira'] }), d20s([], 3)).encounter;
+      expect(who(healed, 'lira').hp).toBe(5 + 3 * 3);
+      expect(who(healed, 'korg').turn.actions).toBe(0);
+      expect(offered(healed, 'healing-hands')).toBeUndefined();
+      expect(longRest(applyCombatant(aasimar(5), who(healed, 'korg')), content).character.resourcesUsed['healing-hands'] ?? 0).toBe(0);
+    });
+
+    it('takes wing with Heavenly Wings and adds its Proficiency Bonus to one hit on each of its turns', () => {
+      const enc = field([on(pc(aasimar(5)), 3, 4), on(monster('ogre', 'o', 'far'), 4, 4)]);
+      expect(offered(enc, 'celestial-revelation')).toMatchObject({ cost: 'bonus', uses: 1, choices: ['heavenly-wings', 'inner-radiance', 'necrotic-shroud'] });
+      expect(() => reveal(enc, 'halo')).toThrow(/takes one of/);
+      const winged = reveal(enc, 'heavenly-wings').encounter;
+      const korg = who(winged, 'korg');
+      expect(korg.effects.find((state) => state.id === 'fly')).toMatchObject({ value: korg.speed });
+      expect(offered(winged, 'celestial-revelation')).toBeUndefined();
+      // Two hits on its turn: the light rides on the first only.
+      const hit = { type: 'attack', actorId: 'korg', targetId: 'o', weapon: 'greataxe' } as const;
+      const first = act(winged, hit, d20s([15], 3));
+      expect(parts(first)).toContainEqual('Celestial Revelation 3 radiant');
+      expect(parts(act(first.encounter, hit, d20s([15], 3)))).not.toContainEqual('Celestial Revelation 3 radiant');
+      // And again on its next turn.
+      const later = act(turnOf(act(first.encounter, { type: 'end_turn', actorId: 'korg' }, noDice).encounter, 'korg'), hit, d20s([15], 3));
+      expect(parts(later)).toContainEqual('Celestial Revelation 3 radiant');
+    });
+
+    it('sears everyone within 10 feet with Inner Radiance as its turn ends, friend and foe', () => {
+      const enc = field([on(pc(aasimar(5)), 3, 4), on(pc(hero('lira', 5)), 4, 4), bandit('near', 5, 4), bandit('off', 7, 4)]);
+      const bright = reveal(enc, 'inner-radiance').encounter;
+      const ended = act(bright, { type: 'end_turn', actorId: 'korg' }, noDice);
+      const seared = eventsOf(ended.events, 'damage').filter((event) => event.parts.some((part) => part.label === 'Inner Radiance'));
+      expect(seared.map((event) => [event.targetId, event.amount])).toEqual(expect.arrayContaining([['lira', 3], ['near', 3]]));
+      expect(seared.map((event) => event.targetId)).not.toContain('off');
+      expect(seared.map((event) => event.targetId)).not.toContain('korg');
+    });
+
+    it('frightens the foes within 10 feet under the Necrotic Shroud, and its extra damage is Necrotic', () => {
+      const enc = field([on(pc(aasimar(5)), 3, 4), on(pc(hero('lira', 5)), 3, 5), bandit('weak', 4, 4), bandit('firm', 4, 5), bandit('off', 8, 4)]);
+      // The first Bandit fails its Charisma save, the second makes it.
+      const shrouded = reveal(enc, 'necrotic-shroud', d20s([2, 19]));
+      expect(eventsOf(shrouded.events, 'save').map((event) => [event.combatantId, event.ability])).toEqual([['weak', 'cha'], ['firm', 'cha']]);
+      expect(who(shrouded.encounter, 'weak').conditions).toContainEqual(expect.objectContaining({ id: 'frightened', sourceId: 'korg' }));
+      for (const id of ['firm', 'off', 'lira']) expect(who(shrouded.encounter, id).conditions.some((state) => state.id === 'frightened')).toBe(false);
+      // The Greataxe cleaves on into the second Bandit: the extra damage is for one target a turn.
+      const struck = act(shrouded.encounter, { type: 'attack', actorId: 'korg', targetId: 'weak', weapon: 'greataxe' }, d20s([15, 15], 3));
+      expect(parts(struck)).toContainEqual('Celestial Revelation 3 necrotic');
+      expect(parts(struck, 1)).not.toContainEqual('Celestial Revelation 3 necrotic');
+    });
+
+    it('adds the same to a spell that harms one creature', () => {
+      const maren = aasimar(5, 'maren');
+      const enc = field([on(pc(maren), 3, 4), on(pc(hero('lira', 5)), 3, 6), bandit('b', 6, 4)]);
+      const winged = act(enc, use('maren', 'celestial-revelation', { choice: 'heavenly-wings' }), noDice).encounter;
+      const flame = act(winged, cast('maren', 'sacred-flame', { targets: ['b'] }), d20s([2], 4));
+      expect(parts(flame)).toContainEqual('Celestial Revelation 3 radiant');
+    });
+  });
+
+  it('knows every species trait of the rules data: applied here, kept in the species table, or left for a later stage', () => {
+    const families = /^(draconic-breath-weapon|draconic-damage-resistance|darkvision|giant-ancestry|gnomish-lineage|lineage-resistance|lineage-spell)-/;
+    const single = loadSrd('traits').map((entry) => entry.index).filter((index) => !families.test(index));
+    const unknown = single.filter((index) => !(SPECIES_TRAITS as readonly string[]).includes(index) && !Object.hasOwn(SPECIES_TRAITS_ELSEWHERE, index));
+    expect(unknown).toEqual([]);
+    // Nothing is listed twice, and nothing is listed that the data does not have.
+    expect(Object.keys(SPECIES_TRAITS_ELSEWHERE).filter((index) => (SPECIES_TRAITS as readonly string[]).includes(index) || !single.includes(index))).toEqual([]);
   });
 });

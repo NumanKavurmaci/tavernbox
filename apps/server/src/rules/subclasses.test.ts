@@ -1050,7 +1050,7 @@ describe('Beast Master', () => {
     expect(validateBuild(bare, content).map((issue) => issue.code)).toEqual(['primal-companion']);
     expect(validateBuild({ ...hero('nira', 3).build, companion: 'sky' }, content).map((issue) => issue.code)).toEqual(['primal-companion-unused']);
     const rested = longRest(hero(me, 3), content, fixedRng([])).character;
-    expect(rested.restChoices).toEqual(['companion']);
+    expect(rested.restChoices).toEqual(['companion', 'weaponMasteries']);
     expect(changeRestChoices(rested, content, { companion: 'sky' })).toMatchObject({ build: { companion: 'sky' } });
   });
 

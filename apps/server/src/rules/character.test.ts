@@ -1,20 +1,24 @@
 import {
   CLASSES,
   CLASS_IDS,
+  LANGUAGE_IDS,
   MAX_LEVEL,
+  SPECIES,
+  STANDARD_LANGUAGES,
   BuildError,
   characterView,
   createCharacter,
   deriveSheet,
   equip,
   implementedFeatures,
+  languageName,
   levelUp,
   levelUpChoices,
   validateBuild,
   SUPPORTED_SPELLS,
   type CharacterBuild,
 } from '@dnd/rules-engine';
-import { classLevel as srdClassLevel, featuresUpToLevel, getClassDef } from '@dnd/srd-data';
+import { classLevel as srdClassLevel, featuresUpToLevel, getClassDef, loadSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_BUILDS } from '../sample-party.ts';
 import { content, hero } from './helpers.ts';
@@ -86,6 +90,47 @@ describe('character creation', () => {
     const tavi = hero('tavi');
     tavi.inventory.push({ index: 'chain-mail', count: 1 });
     expect(() => equip(tavi, { armor: 'chain-mail' }, content)).toThrow(/no training/);
+  });
+});
+
+describe('languages', () => {
+  const languages = (build: CharacterBuild) => deriveSheet(build, content).languages;
+
+  it('gives a character Common, the two it chose, and the secret tongue of its class', () => {
+    expect(languages({ ...SAMPLE_BUILDS.lira, languages: ['giant', 'orc'] })).toEqual(['common', 'giant', 'orc']);
+    // Doran is a Rogue, Yaren a Druid.
+    expect(languages({ ...SAMPLE_BUILDS.doran, languages: ['halfling', 'goblin'] })).toEqual(['common', 'halfling', 'goblin', 'thieves-cant']);
+    expect(hero('yaren').build.classId).toBe('druid');
+    expect(deriveSheet(hero('yaren').build, content).languages).toContain('druidic');
+  });
+
+  it('lets the species speak for a character made before languages were chosen', () => {
+    expect(SAMPLE_BUILDS.lira.languages).toBeUndefined();
+    expect(validateBuild(SAMPLE_BUILDS.lira, content)).toEqual([]);
+    expect(languages({ ...SAMPLE_BUILDS.lira, speciesId: 'dwarf' })).toEqual(['common', 'dwarvish', 'giant']);
+    for (const species of Object.values(SPECIES)) {
+      expect(species.languages.every((id) => STANDARD_LANGUAGES.includes(id)) && species.languages[0] !== species.languages[1], species.id).toBe(true);
+    }
+  });
+
+  it('accepts two different standard languages and nothing else', () => {
+    const codes = (picked: string[]) => validateBuild({ ...SAMPLE_BUILDS.lira, languages: picked }, content).map((issue) => issue.code);
+    expect(codes(['elvish', 'common-sign-language'])).toEqual([]);
+    expect(codes(['elvish', 'dwarvish', 'giant'])).toEqual(['languages']);
+    expect(codes(['elvish'])).toEqual(['languages']);
+    expect(codes(['elvish', 'elvish'])).toEqual(['languages']);
+    // Common is there anyway; Infernal is rare; Klingon is not in the rules.
+    expect(codes(['common', 'elvish'])).toEqual(['languages']);
+    expect(codes(['infernal', 'elvish'])).toEqual(['languages']);
+    expect(codes(['klingon', 'elvish'])).toEqual(['languages']);
+  });
+
+  it('knows the languages of the rules data, the standard and the rare', () => {
+    const data = loadSrd('languages') as unknown as Array<{ index: string; name: string; is_rare: boolean }>;
+    expect(Object.fromEntries(data.map((entry) => [entry.index, entry.name]))).toEqual(Object.fromEntries(LANGUAGE_IDS.map((id) => [id, languageName(id)])));
+    // The data files list Druidic among the standard languages; the rules count it, like Thieves' Cant, as a secret one.
+    const rare = data.filter((entry) => entry.is_rare || entry.index === 'druidic').map((entry) => entry.index);
+    expect(LANGUAGE_IDS.filter((id) => id !== 'common' && !STANDARD_LANGUAGES.includes(id))).toEqual(rare);
   });
 });
 
