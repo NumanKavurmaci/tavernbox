@@ -20,6 +20,19 @@ eşyaların çizilmiş görselleri henüz yok.
 
 ## Oynamak için
 
+Oyunu yalnız ev sahibi kurar. Arkadaşları davet linkini tarayıcıda açar, bir şey kurmaz. Ev
+sahibinin bilgisayarında gerekenler:
+
+| Program | Ne için | Nasıl kurulur |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org/en/download) 22 ya da üstü | Oyunu ve paneli çalıştırır | Yoksa `Tavernbox.exe` ilk açılışta onayınla kurar |
+| [Tailscale](https://tailscale.com/download) | Ev dışındaki arkadaşların için hep aynı kalan davet linki | Kendin kurar, ücretsiz bir hesapla giriş yaparsın |
+
+Tailscale'i kurduktan sonra panelde "Sabit linke geç (Tailscale)" düğmesine bas ve açılan sayfada
+Funnel'a bir kez izin ver. Yalnız bu bilgisayarda oynayacaksan Tailscale gerekmez. Tailscale
+olmadan da davet edebilirsin, ama o zaman link her açılışta değişir ve açılması dakikalar
+sürebilir. Ayrıntı: [Ev dışından oynamak](#ev-dışından-oynamak).
+
 `Tavernbox.exe` dosyasına çift tıkla. Açılan panel (`apps/host`) oyunun parçalarını kurar,
 masayı açar, Game Master'ı bağlar, arkadaşların için davet linki hazırlar, kayıtları
 yedekler ve istenirse Neon'a taşır. Panel yalnızca bu bilgisayardan açılır

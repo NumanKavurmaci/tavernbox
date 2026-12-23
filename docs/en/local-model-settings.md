@@ -17,8 +17,9 @@ Hardware tried: a 16 GB GeForce RTX 5060 Ti.
 | --- | --- | --- |
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15.6 GB | It can use tools and fits on the card |
 | GPU Offload | Maximum | With LM Studio's own choice (23 layers), a turn took 113 seconds |
-| Context length | 24,576 | At 28,672 the model often loaded slowly. A long game is cut to fit (section 4) |
+| Context length | 20,480 | At 24,576 it no longer always fits on the card: we measured 384-588 tokens of prompt read per second, against about 3,000 at 20,480. A long game is cut to fit (section 4) |
 | Parallel | 1 | The game sends one request at a time; more wastes memory |
+| Keep Model in Memory | Off (our advice, not measured yet) | When on, the model also stays in the computer's memory: one copy held 11.4 GB there although all of it was on the card |
 | Speculative decoding | Off | We did not use it |
 
 We left the batch sizes, Flash Attention and the KV cache on the graphics card as LM Studio had them
@@ -28,8 +29,11 @@ We left the batch sizes, Flash Attention and the KV cache on the graphics card a
 100-200 MB free and close other programs that use the graphics card.
 
 **These settings may not last.** When you remove the model with "Eject", you may need to enter the
-values again. If the game loads the model itself, it sets only the context length (32,768) and leaves
+values again. If the game loads the model itself, it sets only the context length (20,480) and leaves
 the rest to LM Studio's defaults. So load the model yourself in LM Studio before the game.
+
+**One copy only.** When you load the model by hand, wait until it is done before the game asks for it. Two copies loading at
+once can fill the memory of a computer with 32 GB. If LM Studio shows more than one copy, remove the others with "Eject".
 
 **If it is slow.** The same settings sometimes load fast and sometimes slow: we measured between about
 400 and 3,150 tokens of prompt read per second. The likely reason is that a part of the model lands in

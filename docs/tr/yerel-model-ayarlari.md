@@ -16,8 +16,9 @@ Denenen donanım: 16 GB'lık GeForce RTX 5060 Ti.
 | --- | --- | --- |
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15,6 GB | Araç kullanabiliyor ve karta sığıyor |
 | GPU Offload | En yüksek | LM Studio'nun kendi seçiminde (23 katman) bir tur 113 saniye sürdü |
-| Bağlam uzunluğu (context length) | 24.576 | 28.672'de model sık sık yavaş yüklendi. Uzun oyun sığacak kadar kısaltılır (4. bölüm) |
+| Bağlam uzunluğu (context length) | 20.480 | 24.576 artık karta her zaman sığmıyor: orada saniyede 384-588, 20.480'de yaklaşık 3.000 token istem okudu. Uzun oyun sığacak kadar kısaltılır (4. bölüm) |
 | Parallel | 1 | Oyun aynı anda tek istek gönderir; fazlası belleği boşa harcar |
+| Keep Model in Memory | Kapalı (önerimiz, henüz ölçmedik) | Açıkken model bilgisayarın belleğinde de duruyor: tümü ekran kartında olan tek kopya orada 11,4 GB tuttu |
 | Speculative decoding | Kapalı | Kullanmadık |
 
 Batch boyutlarını, Flash Attention'ı ve ekran kartındaki KV cache'i LM Studio'nun bıraktığı gibi
@@ -27,8 +28,11 @@ kullandık (2.048 / 512, açık, açık); başka değerlerle karşılaştırmad�
 bırak ve ekran kartını kullanan öteki programları kapat.
 
 **Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden girmen gerekebilir. Oyun
-modeli kendisi yüklerse yalnız bağlam uzunluğunu (32.768) ayarlar, kalanını LM Studio'nun
+modeli kendisi yüklerse yalnız bağlam uzunluğunu (20.480) ayarlar, kalanını LM Studio'nun
 varsayılanlarına bırakır. Bu yüzden modeli oyundan önce LM Studio'da kendin yükle.
+
+**Tek kopya.** Modeli elle yüklüyorsan oyun yüklemeden önce bitmesini bekle. İki kopya aynı anda yüklenirse 32 GB'lık
+bilgisayarın belleği dolabilir. LM Studio'da birden çok kopya görürsen fazlasını "Eject" ile çıkar.
 
 **Yavaşsa.** Aynı ayarlar bazen hızlı, bazen yavaş yükleniyor: istem okuma hızını saniyede yaklaşık 400 ile
 3.150 token arasında ölçtük. Olası neden, modelin bir bölümünün bilgisayarın paylaşılan belleğine

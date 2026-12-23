@@ -11,7 +11,7 @@ Paths in this document are relative to `packages/scenarios`.
 | Path | What is there |
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
-| `data/scenarios/*.json` | Seventeen independent scenarios, from level 1 to 12 (tables below) |
+| `data/scenarios/*.json` | Independent scenarios, from level 1 to 12 (tables below) |
 | `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
@@ -25,17 +25,22 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 | --- | --- | --- | --- |
 | `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 2 hours |
 | `kusen-pinar` | The Sulking Spring (Küsen Pınar), family friendly, for first-time players | 1-2 | 3-4 hours |
+| `tingirin-yuku` | Clatter's Load (Tıngır'ın Yükü), a comedy; items drawn for each game | 1-2 | 130 min |
 | `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 75 min |
 | `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 90 min |
 | `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 100 min |
 | `batik-can` | The Sunken Bell (Batık Çan) | 4-5 | 110 min |
+| `gecikme-bedeli` | The Late Fee (Gecikme Bedeli); items drawn for each game | 4-5 | 160 min |
 | `ayaz-gecidi` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 110 min |
 | `koru-mahkemesi` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 2 hours |
 | `kurucularin-mahzeni` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 2 hours |
+| `on-ucuncu-parca` | Lot Thirteen (On Üçüncü Parça); items drawn for each game | 7-8 | 170 min |
 | `firtinanin-adi` | The Storm's Name (Fırtınanın Adı) | 8-9 | 2 hours |
 | `demirin-bedeli` | The Price of Iron (Demirin Bedeli) | 9-10 | 130 min |
+| `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 3 hours |
 | `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 130 min |
 | `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 150 min |
+| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-12 | as long as you like |
 
 Long scenarios last several levels and are divided into regions; the party visits the regions in any order:
 
@@ -57,17 +62,27 @@ Two rules protected by tests make carrying a character over work:
 
 A scenario file does not tell what will happen in order. It gives:
 
+- `kinds`: what players see and filter by when they pick a scenario (`SCENARIO_KINDS`), the most fitting first. They give away nothing the teaser doesn't. The UI translates their names; a new kind is named there first.
 - `premise`: what is really going on (only the GM knows).
 - `standalone`: true when the story brings its own setting; `renderGmNotes` then leaves the shared world out of the GM's notes.
 - `factions` and `npcs`: who wants what, what they fear, what they hide, what they would agree to.
 - `locations`: places, what is in them, exits and obstacles. Each place has a `scene` tag (`SCENE_TAGS`): the client chooses the background picture by it, and the tag says nothing about the story.
 - `clues`: clues. Each clue can be found in at least two places; a missed roll does not stop the story.
-- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts.
+- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts. A group with `levels` is met only by a party of those levels, so one encounter can suit any party (`zil-calinca`).
 - `clocks`: what happens step by step if the players delay.
 - `flags`: facts to record when they come true within the scenario. Other scenarios do not look at them.
 - `endings`: at least three endings. None of them is the "right" one.
 - `rewards`: XP, GP and SRD items. A magic item that can be made from several plain pieces, such as `weapon-1`, takes a `base` (`longsword`) when the story means a particular one; without it, the item is of the kind the character who takes it already uses. An item that comes in several kinds is named by its kind (`ring-of-resistance-fire`, not `ring-of-resistance`).
 - `rewards[].follows`: what gives the reward by itself, so that no GM can forget it: any of these `flags` being recorded, or the party arriving at this `location`. Write it only when that alone makes `when` true. A reward whose `when` asks for more ("arrives and learns what happened") has no `follows`; the GM gives it.
+- `draws`: magic items that differ from game to game. See the next section.
+
+## Items drawn for each game
+
+A draw makes the same scenario play differently each time. It lists more items than one game needs (`from`), and says how many of them a party gets (`count`, by number of players). The `note` of an item is what it is in this story: where it is, who has it, what it does to the scene and what it is worth to people. Only the notes of the drawn items reach the GM.
+
+- When a scenario starts, `drawItems` (`src/draws.ts`) picks the items once, and the server keeps the choice with the game. No item is drawn twice; items the party already owns, or that nobody in it can attune to, come last. `withDraws` returns the scenario with only the drawn items left in it.
+- The rest of the scenario must not name the items: it speaks of them by what they are to the story ("the weapon Toygar holds"), so that every item in the list fits.
+- `rewards[].draws` hands over everything in the named draws together with that reward. The GM gives the items of a draw that no reward names, such as those on sale or on loan, with `give_items`.
 
 ## Regions and the open world
 
@@ -127,7 +142,7 @@ The numbers for a single player stand apart: strong creatures are deadly for one
 ## Adding a new scenario
 
 1. Write the file `data/scenarios/<id>.json`; the `id` field must match the file name.
-2. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
+2. Choose two to four `kinds`. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
 3. Write its English in `data/en/scenarios/<id>.json`.
 4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). The list of words is in `src/maps.ts`.
 5. Run `pnpm test`. The loader reports unknown keys, exits to places that do not exist, monster and item indexes that are not in the SRD, places that cannot be reached and clues found in only one place. The balance of the fights and the XP total are tested too.

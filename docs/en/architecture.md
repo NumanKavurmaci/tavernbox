@@ -100,6 +100,9 @@ do not see each other's remaining spell slots and class resources: the server do
 The server listens only on this computer (`127.0.0.1:8787`). For friends outside, the panel opens a
 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): no
 account, no router setup, and nothing to install for the players. Its address changes every time.
+When the host has installed Tailscale and signed in with a free account, the panel can use
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel) instead: the address stays the same, and the
+players still install nothing.
 
 - The first account can be created only on the server's own computer.
 - Others sign up through the invite link of a table. A site shared by several hosts also asks for the

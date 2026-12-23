@@ -11,7 +11,7 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 | Yol | Ne var |
 | --- | --- |
 | `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
-| `data/scenarios/*.json` | On altı bağımsız senaryo, seviye 1'den 12'ye (aşağıdaki tablolar) |
+| `data/scenarios/*.json` | Seviye 1'den 12'ye bağımsız senaryolar (aşağıdaki tablolar) |
 | `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
@@ -25,17 +25,22 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 | --- | --- | --- | --- |
 | `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 2 saat |
 | `kusen-pinar` | Küsen Pınar, aileye uygun, ilk kez oynayanlar için | 1-2 | 3-4 saat |
+| `tingirin-yuku` | Tıngır'ın Yükü, komedi; eşyaları her oyunda çekilir | 1-2 | 130 dk |
 | `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 75 dk |
 | `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 90 dk |
 | `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 100 dk |
 | `batik-can` | Batık Çan | 4-5 | 110 dk |
+| `gecikme-bedeli` | Gecikme Bedeli; eşyaları her oyunda çekilir | 4-5 | 160 dk |
 | `ayaz-gecidi` | Ayaz Geçidi | 5-6 | 110 dk |
 | `koru-mahkemesi` | Koru Mahkemesi | 6-7 | 2 saat |
 | `kurucularin-mahzeni` | Kurucuların Mahzeni | 7-8 | 2 saat |
+| `on-ucuncu-parca` | On Üçüncü Parça; eşyaları her oyunda çekilir | 7-8 | 170 dk |
 | `firtinanin-adi` | Fırtınanın Adı | 8-9 | 2 saat |
 | `demirin-bedeli` | Demirin Bedeli | 9-10 | 130 dk |
+| `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 3 saat |
 | `boguk-sehir` | Boğuk Şehir | 10-11 | 130 dk |
 | `adsiz-derin` | Adsız Derin (final) | 11-12 | 150 dk |
+| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-12 | istendiği kadar |
 
 Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:
 
@@ -57,17 +62,27 @@ Karakterin taşınması için iki kural testle korunur:
 
 Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 
+- `kinds`: oyuncunun senaryoyu seçerken gördüğü ve süzdüğü türler (`SCENARIO_KINDS`), en belirgini başta. Tanıtım yazısının söylemediği bir şeyi ele vermez. Adlarını arayüz çevirir; yeni bir tür önce orada adlandırılır.
 - `premise`: gerçekte ne olup bittiği (yalnızca GM bilir).
 - `standalone`: hikâye kendi dünyasını getiriyorsa true; `renderGmNotes` o zaman ortak dünyayı GM notuna koymaz.
 - `factions` ve `npcs`: kim ne istiyor, neyden korkuyor, neyi saklıyor, neye razı olur.
 - `locations`: yerler, içlerindeki şeyler, çıkışlar ve engeller. Her yerin bir `scene` etiketi vardır (`SCENE_TAGS`): arayüz arka plan görselini buna göre seçer, etiket hikâye hakkında bir şey söylemez.
 - `clues`: ipuçları. Her ipucu en az iki yerde bulunabilir; kaçan bir zar hikâyeyi durdurmaz.
-- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler.
+- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler. Bir yaratık grubuna `levels` yazılırsa onunla yalnızca o seviyedeki grup karşılaşır; böylece aynı karşılaşma her seviyeye uyar (`zil-calinca`).
 - `clocks`: oyuncular oyalanırsa adım adım ne olacağı.
 - `flags`: senaryo içinde gerçekleşince kaydedilecek gerçekler. Başka senaryolar bunlara bakmaz.
 - `endings`: en az üç son. Hiçbiri "doğru" son değildir.
 - `rewards`: XP, GP ve SRD eşyaları. `weapon-1` gibi birden çok düz parçadan yapılabilen bir magic item, hikâye belli birini kastediyorsa `base` alır (`longsword`); yazılmazsa eşya, onu alan karakterin zaten kullandığı türden olur. Türleri olan bir eşya türüyle yazılır (`ring-of-resistance` değil, `ring-of-resistance-fire`).
 - `rewards[].follows`: ödülü kendiliğinden getiren şey; böylece hiçbir GM unutamaz. Bu `flags` kayıtlarından herhangi birinin düşülmesi ya da grubun bu `location`'a varmasıdır. Yalnızca bu tek başına `when` koşulunu karşılıyorsa yazılır. Koşulu daha fazlasını isteyen ödülde ("varıp ne olduğunu öğrendiğinde") `follows` bulunmaz; onu GM verir.
+- `draws`: oyundan oyuna değişen magic item'lar. Sonraki bölüme bak.
+
+## Her oyunda çekilen eşyalar
+
+Çekiliş, aynı senaryonun her seferinde farklı oynanmasını sağlar. Bir oyuna gerekenden çok eşya listeler (`from`) ve grubun kaçını göreceğini söyler (`count`, oyuncu sayısına göre). Eşyanın `note` alanı onun bu hikâyede ne olduğudur: nerede, kimde, sahneye ne yapıyor, insanlar için değeri ne. GM'e yalnızca çekilen eşyaların notları gider.
+
+- Senaryo başlarken `drawItems` (`src/draws.ts`) eşyaları bir kez seçer, sunucu seçimi oyunla birlikte saklar. Hiçbir eşya iki kez çekilmez; grupta zaten olan ya da kimsenin attune olamadığı eşyalar en sona kalır. `withDraws` senaryoyu, içinde yalnızca çekilen eşyalar kalmış hâliyle döndürür.
+- Senaryonun geri kalanı eşyaların adını anmaz; onlardan hikâyedeki yerleriyle söz eder ("Toygar'ın elindeki emanet"), böylece listedeki her eşya oraya uyar.
+- `rewards[].draws`, adı geçen çekilişlerin bütün eşyalarını o ödülle birlikte verir. Hiçbir ödülün anmadığı çekilişin eşyalarını (satılan, ödünç verilen) GM `give_items` ile verir.
 
 ## Bölgeler ve açık dünya
 
@@ -127,7 +142,7 @@ Tek oyunculu sayılar ayrı durur: güçlü yaratıklar tek karakter için ölü
 ## Yeni senaryo eklemek
 
 1. `data/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
-2. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
+2. `kinds` için iki ila dört tür seç. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
 3. `data/en/scenarios/<id>.json` içine İngilizcesini yaz.
 4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Kelimelerin listesi `src/maps.ts` içindedir.
 5. `pnpm test` çalıştır. Yükleyici bilinmeyen anahtarları, olmayan yerlere giden çıkışları, SRD'de bulunmayan canavar ve eşya indekslerini, ulaşılamayan yerleri ve tek yerde bulunan ipuçlarını bildirir. Dövüş dengesi ve XP toplamı da test edilir.

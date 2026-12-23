@@ -98,6 +98,9 @@ slot'larını ve sınıf puanlarını görmez: sunucu bunları göndermez.
 Sunucu yalnızca bu bilgisayarda dinler (`127.0.0.1:8787`). Dışarıdaki arkadaşlar için panel bir
 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) açar:
 hesap ve modem ayarı gerekmez, oyuncular hiçbir şey kurmaz. Adresi her açılışta değişir.
+Ev sahibi Tailscale'i kurup ücretsiz bir hesapla giriş yaptıysa panel onun yerine
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel) kullanabilir: adres hep aynı kalır, oyuncular
+yine bir şey kurmaz.
 
 - İlk hesap yalnızca sunucunun çalıştığı bilgisayardan açılır.
 - Ötekiler bir masanın davet linkiyle kaydolur. Birden çok ev sahibinin paylaştığı site masanın

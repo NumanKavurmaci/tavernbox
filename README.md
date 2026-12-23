@@ -19,6 +19,19 @@ characters or items yet.
 
 ## To play
 
+Only the host installs the game. Friends open the invite link in a browser and install nothing. The
+host's computer needs:
+
+| Program | What for | How to install |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org/en/download) 22 or later | Runs the game and the panel | If it is missing, `Tavernbox.exe` installs it on the first start, when you agree |
+| [Tailscale](https://tailscale.com/download) | An invite link that stays the same, for friends outside the house | You install it and sign in with a free account |
+
+After installing Tailscale, press "Use a lasting link (Tailscale)" in the panel and allow Funnel
+once on the page that opens. If you only play on this computer, you do not need Tailscale. You can
+also invite without it, but then the link changes every time and can take minutes to open. Details:
+[Playing from outside the house](#playing-from-outside-the-house).
+
 Double-click `Tavernbox.exe`. The panel that opens (`apps/host`) installs the parts of the game,
 opens the table, connects the Game Master, prepares an invite link for your friends, backs up the
 saves and moves them to Neon if you want. The panel can only be opened from this computer
