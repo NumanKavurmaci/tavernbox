@@ -530,6 +530,9 @@ export interface Aim {
 /** How well lit a place is. */
 export const LIGHTS = ['bright', 'dim', 'dark'] as const;
 export type Light = (typeof LIGHTS)[number];
+/** The light of a place that is not in Bright Light. */
+export const GLOOMS = ['dim', 'dark'] as const satisfies readonly Light[];
+export type Gloom = (typeof GLOOMS)[number];
 
 /**
  * A wall a spell raised on the battle map, for as long as its caster
@@ -620,6 +623,20 @@ export interface LightSource {
   castLevel?: number;
 }
 
+/** A light that burns in a fight, as the screen draws it: where it is now, and how far it shines. */
+export interface PlacedLight {
+  /** The spell's index, or the item's. */
+  source: string;
+  name: string;
+  /** Feet of Bright Light around it, and of Dim Light beyond that. */
+  bright: number;
+  dim: number;
+  /** The point of the map it shines from, in squares: the middle of its bearer's space when one carries it. */
+  at: Point;
+  /** The creature that carries it. */
+  carriedBy?: string;
+}
+
 /** An area that stays on the battle map, as the screen draws it: a hazard on its squares, or an emanation around its creature where that stands now. */
 export interface LastingArea {
   /** The spell's index, or the name of a monster's aura. */
@@ -658,7 +675,7 @@ export interface Encounter {
   /** The Game Master said nobody hides in this fight. */
   noHiding?: true;
   /** The light of the place where it is not Bright Light (`sight.ts`). */
-  light?: Exclude<Light, 'bright'>;
+  light?: Gloom;
   /** The lights that burn in it: what its creatures carry lit, and what spells set down (`lightAt`). The list is replaced, never changed in place. */
   lights?: LightSource[];
   /** The table plays without the high ground rule: standing above or below a target does nothing to a ranged attack. */

@@ -12,7 +12,7 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 | --- | --- |
 | `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
 | `data/scenarios/*.json` | Seviye 1'den 12'ye bağımsız senaryolar (aşağıdaki tablolar) |
-| `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü ve bölge sırasıyla ne olduğu; metin içermez |
+| `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
 | `src/schema.ts` | Senaryo dosyasının biçimi (zod) |
@@ -145,7 +145,7 @@ Tek oyunculu sayılar ayrı durur: güçlü yaratıklar tek karakter için ölü
 1. `data/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
 2. `kinds` için iki ila dört tür seç. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
 3. `data/en/scenarios/<id>.json` içine İngilizcesini yaz.
-4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Kelimelerin listesi `src/maps.ts` içindedir.
+4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Yer aydınlık değilse `light` ekle: `dim` loş yer içindir (gece, sis, tek lambalı oda; Lightly Obscured), `dark` ise hiç ışık olmayan yer içindir (kapalı mezar, ışıksız galeri). `dark` bir yerde Darkvision'ı ve ışığı olmayan kör dövüşür; bu yüzden oraya yalnızca karanlıkta gören yaratıklar konur (testte). Aydınlık yerde `light` yazılmaz. Kelimelerin listesi `src/maps.ts` içindedir.
 5. `pnpm test` çalıştır. Yükleyici bilinmeyen anahtarları, olmayan yerlere giden çıkışları, SRD'de bulunmayan canavar ve eşya indekslerini, ulaşılamayan yerleri ve tek yerde bulunan ipuçlarını bildirir. Dövüş dengesi ve XP toplamı da test edilir.
 
 Hikâyeler özgündür: yayımlanmış dünyaların yer, kişi ve olay adları kullanılmaz. Canavarların ve eşyaların tümü D&D 2024 SRD'sinden (SRD 5.2.1) gelir ve SRD indeksleriyle anılır; SRD'de olmayan bir indeks yazılırsa senaryo yüklenmez. Senaryolarda geçen her canavarın Türkçe açıklaması `@dnd/srd-data/tr/monsters.json` içindedir.

@@ -1,7 +1,7 @@
 import { abilityModifier } from '../abilities.ts';
 import type { ConditionId, Sense } from '../content.ts';
-import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, veilsOn } from './space.ts';
-import { INCAPACITATING, type Combatant, type EffectId, type Encounter, type Hazard, type Light } from './types.ts';
+import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, lightFeetTo, lightPlace, veilsOn } from './space.ts';
+import { INCAPACITATING, LIGHTS, type Combatant, type EffectId, type Encounter, type Hazard, type Light, type LightSource, type PlacedLight } from './types.ts';
 
 /**
  * Who sees whom, and where there is shadow. Every rule that asks "can A see
@@ -55,18 +55,37 @@ const invisibleTo = (enc: Encounter, viewer: Combatant, target: Combatant): bool
 const hidingFrom = (viewer: Combatant, target: Combatant): boolean => viewer.side !== target.side && isHidden(target);
 
 /**
- * The light where a creature stands: that of the place, or better where a
- * light that burns in the fight reaches it.
+ * The light somewhere in the fight: that of the place, or better where a
+ * light that burns in it reaches. `feetFrom` says how far that somewhere is
+ * from a light.
  */
-export function lightAt(enc: Encounter, c: Combatant): Light {
+function lightBy(enc: Encounter, feetFrom: (source: LightSource) => number): Light {
   let light: Light = enc.light ?? 'bright';
   if (light === 'bright') return light;
   for (const source of enc.lights ?? []) {
-    const feet = lightFeet(enc, c, source);
+    const feet = feetFrom(source);
     if (source.bright > 0 && feet <= source.bright) return 'bright';
     if (feet <= source.bright + source.dim) light = 'dim';
   }
   return light;
+}
+
+/** The light where a creature stands. */
+export const lightAt = (enc: Encounter, c: Combatant): Light => lightBy(enc, (source) => lightFeetTo(enc, source, c));
+
+/**
+ * The light on every square of the map, for the screen: one string for each
+ * row and one digit for each square, 0 for Bright Light, 1 for Dim Light and
+ * 2 for Darkness (the place of each in `LIGHTS`). Undefined where the place is
+ * in Bright Light. What a spell veils (fog, its Darkness) is among the lasting
+ * areas and not in here.
+ */
+export function lightRows(enc: Encounter): string[] | undefined {
+  const { board } = enc;
+  if (!board || !enc.light) return undefined;
+  return Array.from({ length: board.height }, (_, y) =>
+    Array.from({ length: board.width }, (_, x) => LIGHTS.indexOf(lightBy(enc, (source) => lightFeet(enc, source, { x, y })))).join(''),
+  );
 }
 
 /** This viewer sees in the Darkness a spell made: with Truesight, or because the Darkness is its own Shadow Arts. */
@@ -190,6 +209,26 @@ export function canHideAt(enc: Encounter, c: Combatant): boolean {
   if (enc.noHiding) return false;
   if (enc.canHide || enc.mode !== 'combat') return true;
   return watchers(enc, c).every((foe) => !inPlainSight(enc, foe, c));
+}
+
+/** The lights that burn in the fight, each where it is now. */
+export const placedLights = (enc: Encounter): PlacedLight[] =>
+  (enc.lights ?? []).flatMap((light) => {
+    const at = lightPlace(enc, light);
+    const { source, name, bright, dim, carriedBy } = light;
+    return at ? [{ source, name, bright, dim, at: { ...at }, ...(carriedBy !== undefined ? { carriedBy } : {}) }] : [];
+  });
+
+/**
+ * None of its enemies that are there and awake can make the creature out: it
+ * hides, is Invisible, or stands in a dark or a fog none of them sees into.
+ * Where it is, they can only guess. A wall is not asked, nor a watcher's own
+ * blindness: what went behind a wall they saw go, and a blinded one still
+ * hears.
+ */
+export function outOfSight(enc: Encounter, c: Combatant): boolean {
+  const eyes = watchers(enc, c);
+  return eyes.length > 0 && eyes.every((foe) => concealedFrom(enc, foe, c));
 }
 
 /** The enemy whose Passive Perception a Stealth total does not reach: it has noticed the creature that tried to hide. */

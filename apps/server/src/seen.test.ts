@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
 import { Game } from './game.ts';
 import { buildSystemPrompt } from './gm/prompt.ts';
+import { buildGmTools } from './gm/tools.ts';
 import { Hub } from './hub.ts';
 import { unsavedParty } from './party-save.ts';
 import { hero } from './rules/helpers.ts';
@@ -123,5 +124,50 @@ describe('what the others at the table are shown of a character', () => {
   it('tells the GM to keep it out of the story', () => {
     const { game } = seated();
     expect(buildSystemPrompt(game)).toMatch(/What a character has left of its spell slots and class features is its own player's to tell/);
+  });
+});
+
+describe('what the table is shown of a dark place', () => {
+  /** Rolls the Initiative the fight waits for. */
+  const begin = (game: Game): void => {
+    for (let request = game.rollRequest(); request?.kind === 'initiative'; request = game.rollRequest()) game.answerRoll(request.characterId, true);
+  };
+
+  it('starts the fight in the light the Game Master names', async () => {
+    const { game, seats, lira } = seated();
+    const started = buildGmTools(game)
+      .find((entry) => entry.name === 'start_combat')!
+      .handler({ monsters: [{ monster: 'goblin-warrior' }], light: 'dark' } as never, {} as never);
+    begin(game);
+    await started;
+    const combat = seats.bora.last('combat')!.combat!;
+    expect(combat).toMatchObject({ light: 'dark', lit: expect.any(Array) });
+    expect(combat.lit).toHaveLength(combat.board!.height);
+    // Lira came with a Torch; Maren, a Dwarf, sees in the dark and carries hers unlit.
+    expect(combat.lights).toEqual([expect.objectContaining({ name: 'Torch', carriedBy: lira })]);
+    const lines = game.log.recent(50).flatMap((event) => (event.type === 'combat' ? event.lines : []));
+    expect(lines).toContain('Lira Torch yakıyor.');
+  });
+
+  it('leaves the light out of a fight in a bright place', () => {
+    const { game, seats } = seated();
+    game.startCombat({ monsters: [{ monster: 'goblin-warrior' }] });
+    begin(game);
+    const combat = seats.ada.last('combat')!.combat!;
+    expect(combat).not.toHaveProperty('light');
+    expect(combat).not.toHaveProperty('lit');
+    expect(combat).not.toHaveProperty('lights');
+    expect(game.combatBrief()).not.toMatch(/The place is in/);
+    expect(combat.combatants.every((one) => one.unseen === undefined && one.at !== undefined)).toBe(true);
+  });
+
+  it('takes the light of a scenario fight from the map of the place', () => {
+    const { game } = seated();
+    game.startScenario('gunese-alismak');
+    game.startScenarioEncounter('lagim');
+    begin(game);
+    expect(game.combatView()).toMatchObject({ light: 'dark' });
+    // The Game Master reads it with the fight.
+    expect(game.combatBrief()).toMatch(/^Round 1\. Zones: .*\. The place is in Darkness\.\n/);
   });
 });

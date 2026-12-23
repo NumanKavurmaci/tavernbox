@@ -1,3 +1,4 @@
+import { getMonster } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { loadScenario, scenarioIds } from './load.ts';
 import { encounterMap, encounterMaps } from './maps.ts';
@@ -24,5 +25,24 @@ describe('battle maps', () => {
     const [tr, en] = [loadScenario('demirin-bedeli'), loadScenario('demirin-bedeli', 'en')];
     expect(encounterMap(en, 'kopru-pususu')).toEqual(encounterMap(tr, 'kopru-pususu'));
     expect(encounterMap(tr, 'uyanan-kalp')).toEqual(encounterMap(tr, 'kopru-pususu'));
+  });
+
+  it('says how dark a place is, and keeps the ground of a place whatever its light', () => {
+    const scenario = loadScenario('kul-ocagi');
+    const [dark, dim] = [encounterMap(scenario, 'kalip-salonu-bekcileri'), encounterMap(scenario, 'cikista-pusu')];
+    expect([dark?.light, dim?.light]).toEqual(['dark', 'dim']);
+    expect(dark?.seed).not.toContain('dark');
+    expect(encounterMap(scenario, 'ustanin-terazisi')).not.toHaveProperty('light');
+  });
+
+  it('leaves in the dark only creatures that can see there', () => {
+    const blind = scenarioIds().flatMap((id) => {
+      const scenario = loadScenario(id);
+      return scenario.encounters
+        .filter((encounter) => encounterMap(scenario, encounter.id)?.light === 'dark')
+        .flatMap((encounter) => encounter.creatures.map(({ monster }) => monster))
+        .filter((monster) => !/darkvision|blindsight|truesight|tremorsense/.test(JSON.stringify(getMonster(monster)?.senses)));
+    });
+    expect(blind).toEqual([]);
   });
 });

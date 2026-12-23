@@ -9,7 +9,10 @@ import {
   inShadow,
   lastingAreas,
   lightAt,
+  lightRows,
   obscuredAt,
+  outOfSight,
+  placedLights,
   sees,
   senseFeet,
   startEncounter,
@@ -21,7 +24,8 @@ import {
 } from '@dnd/rules-engine';
 import { findEquipment } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
-import { describeCombatEvents } from '../describe.ts';
+import { combatView } from '../combat-view.ts';
+import { describeCombatEvents, seenEvents } from '../describe.ts';
 import { ground, on, passTo, walkTo, who } from './board-helpers.ts';
 import { ZONES, act, arena, cast, code, custom, d20s, eventsOf, hero, hit, knowing, monster, pc, turnOf } from './helpers.ts';
 
@@ -111,6 +115,71 @@ describe('a light in the pack', () => {
       // The pack stands for the light in it that reaches farthest.
       expect(Math.max(...packed.map((entry) => entry.bright + entry.dim)), index).toBe(glow.bright + glow.dim);
     }
+  });
+});
+
+describe('what the table is shown of a fight in the dark', () => {
+  const blinded = (c: Combatant): Combatant => ({ ...c, conditions: [...c.conditions, { id: 'blinded', source: 'a spell' }] });
+  const dark = () => night([on(lira(), 2, 6), on(goblin('a'), 6, 6), on(goblin('b'), 13, 2)]);
+  const seen = (enc: Encounter, id: string) => combatView(enc).combatants.find((one) => one.id === id)!;
+
+  it('tells the light of every square, and nothing where the light is good', () => {
+    const enc = dark();
+    const rows = lightRows(enc)!;
+    expect(rows).toHaveLength(13);
+    // The Torch: 20 feet of Bright Light around its bearer, 20 feet of Dim Light beyond, then the dark.
+    expect(rows[6]).toBe('00000001111222');
+    // It shines as far to one side as to the other.
+    expect(lightRows(night([on(lira(), 7, 6), on(goblin('a'), 9, 6)]))![6]).toBe('11100000000011');
+    expect(lightRows(night([on(lira(), 2, 6), on(goblin('a'), 6, 6)], 'dim'))).toEqual(Array.from({ length: 13 }, () => '1'.repeat(14)));
+    expect(lightRows(night([on(lira(), 2, 6), on(goblin('a'), 6, 6)], 'bright'))).toBeUndefined();
+    expect(combatView(enc)).toMatchObject({ light: 'dark', lit: rows });
+    expect(combatView(night([on(lira(), 2, 6), on(goblin('a'), 6, 6)], 'bright'))).not.toHaveProperty('light');
+    expect(combatView(night([on(lira(), 2, 6), on(goblin('a'), 6, 6)], 'bright'))).not.toHaveProperty('lit');
+  });
+
+  it('tells where each light is, and says at the start who lit one', () => {
+    const enc = dark();
+    const torch = { source: 'dungeoneer-pack', name: 'Torch', bright: 20, dim: 20, at: { x: 2.5, y: 6.5 }, carriedBy: 'lira' };
+    expect(placedLights(enc)).toEqual([torch]);
+    expect(combatView(enc).lights).toEqual([torch]);
+    expect(combatView(act(enc, item('lira', 'dungeoneer-pack')).encounter)).not.toHaveProperty('lights');
+    const started = startEncounter({ zones: ZONES, combatants: [on(lira(), 2, 6), on(pc(hero('korg', 5)), 2, 8), on(goblin('a'), 6, 6)], board: ground(), light: 'dark' }, fixedRng([20, 1, 1, 1, 1, 1]));
+    expect(eventsOf(started.events, 'item')).toEqual([{ type: 'item', combatantId: 'lira', item: 'dungeoneer-pack', name: 'Torch', targets: [], lit: true }]);
+    expect(describeCombatEvents(started.events, started.encounter, 'en')).toContain('Lira lights a Torch.');
+  });
+
+  it('does not tell where an enemy is that nobody of the party can make out', () => {
+    const enc = dark();
+    expect([outOfSight(enc, who(enc, 'a')), outOfSight(enc, who(enc, 'b')), outOfSight(enc, who(enc, 'lira'))]).toEqual([false, true, false]);
+    expect(seen(enc, 'a')).toMatchObject({ at: { x: 6, y: 6 }, feet: 20 });
+    expect(seen(enc, 'a')).not.toHaveProperty('unseen');
+    expect(seen(enc, 'b')).toMatchObject({ unseen: true, engaged: [], health: 'healthy' });
+    expect(seen(enc, 'b')).not.toHaveProperty('at');
+    expect(seen(enc, 'b')).not.toHaveProperty('feet');
+    // One pair of eyes is enough: the Dwarf sees in the dark, and the whole party is told.
+    const withDwarf = night([on(lira(), 2, 6), on(pc(hero('korg', 5)), 2, 8), on(goblin('b'), 13, 2)]);
+    expect(seen(withDwarf, 'b')).toMatchObject({ at: { x: 13, y: 2 } });
+    // The way it went in the dark stays in the dark; the way of one in the light is told.
+    const hers = turnOf(enc, 'b');
+    const crept = act(hers, walkTo('b', 12, 3));
+    expect(eventsOf(crept.events, 'move')[0]).toHaveProperty('path');
+    expect(seenEvents(crept.events, crept.encounter).find((event) => event.type === 'move')).not.toHaveProperty('path');
+    const his = act(turnOf(enc, 'a'), walkTo('a', 5, 6));
+    expect(seenEvents(his.events, his.encounter).find((event) => event.type === 'move')).toHaveProperty('path');
+  });
+
+  it('still tells where an enemy is that went behind a wall, or that a blinded party only hears', () => {
+    const blind = night([on(blinded(lira()), 2, 6), on(goblin('a'), 6, 6)]);
+    expect(sees(blind, who(blind, 'lira'), who(blind, 'a'))).toBe(false);
+    expect(seen(blind, 'a')).toMatchObject({ at: { x: 6, y: 6 } });
+    const walled = startEncounter({ zones: ZONES, combatants: [on(lira(), 4, 4), on(goblin('a'), 6, 4)], board: { ...ground(), ground: ground().ground.map((row) => `${row.slice(0, 5)}#${row.slice(6)}`) } }, fixedRng([20, 1, 1, 1])).encounter;
+    expect(sees(walled, who(walled, 'lira'), who(walled, 'a'))).toBe(false);
+    expect(seen(walled, 'a')).toMatchObject({ at: { x: 6, y: 4 } });
+    // An Invisible enemy is in the fight, and nobody knows where.
+    const unseen = arena([lira(), { ...ogre(), conditions: [{ id: 'invisible', source: 'invisibility' }] }]);
+    expect(seen(unseen, 'o')).toMatchObject({ unseen: true });
+    expect(seen(unseen, 'lira')).toHaveProperty('at');
   });
 });
 

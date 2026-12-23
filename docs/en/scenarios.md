@@ -12,7 +12,7 @@ Paths in this document are relative to `packages/scenarios`.
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
 | `data/scenarios/*.json` | Independent scenarios, from level 1 to 12 (tables below) |
-| `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground and, in zone order, what is there; contains no text |
+| `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
 | `src/schema.ts` | The format of a scenario file (zod) |
@@ -145,7 +145,7 @@ The numbers for a single player stand apart: strong creatures are deadly for one
 1. Write the file `data/scenarios/<id>.json`; the `id` field must match the file name.
 2. Choose two to four `kinds`. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
 3. Write its English in `data/en/scenarios/<id>.json`.
-4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). The list of words is in `src/maps.ts`.
+4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). If the place is not brightly lit, add `light`: `dim` for a dim place (night, fog, a room with one lamp; Lightly Obscured) and `dark` for a place with no light at all (a sealed tomb, an unlit gallery). In a `dark` place anyone without Darkvision or a light fights blind, so only creatures that see in the dark are put there (tested). In a bright place `light` is left out. The list of words is in `src/maps.ts`.
 5. Run `pnpm test`. The loader reports unknown keys, exits to places that do not exist, monster and item indexes that are not in the SRD, places that cannot be reached and clues found in only one place. The balance of the fights and the XP total are tested too.
 
 The stories are original: names of places, people and events from published worlds are not used. All monsters and items come from the D&D 2024 SRD (SRD 5.2.1) and are named by their SRD indexes; a scenario with an index that is not in the SRD does not load. The Turkish description of every monster in the scenarios is in `@dnd/srd-data/tr/monsters.json`.

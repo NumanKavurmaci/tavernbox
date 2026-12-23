@@ -62,6 +62,7 @@ import {
   type Decisions,
   type Encounter,
   type ExchangeOutcome,
+  type Gloom,
   type MonsterDef,
   type PoisonDef,
   type RestChoice,
@@ -187,6 +188,8 @@ export interface CombatSetup {
   /** Index of the zone the party starts in. */
   partyZone?: number;
   canHide?: boolean;
+  /** The light of the place where it is not Bright Light. That of the scenario's map when left out. */
+  light?: Gloom;
   surprised?: Side;
 }
 
@@ -1505,7 +1508,8 @@ export class Game {
       const conditions = [...new Set(c.conditions.map((s) => s.id))].join(', ');
       return `- ${c.name} (${c.side}, id ${c.id}): ${state}, AC ${c.ac}, in ${zoneName(c.zone)}${conditions ? `, ${conditions}` : ''}${id === currentId(enc) ? '  <- acting now' : ''}`;
     });
-    return `Round ${enc.round}. Zones: ${enc.zones.map((zone) => zone.name).join(' - ')}.\n${rows.join('\n')}`;
+    const light = enc.light ? ` The place is in ${enc.light === 'dark' ? 'Darkness' : 'Dim Light'}.` : '';
+    return `Round ${enc.round}. Zones: ${enc.zones.map((zone) => zone.name).join(' - ')}.${light}\n${rows.join('\n')}`;
   }
 
   /** What the enemies of the fight in progress are worth together, in Experience Points. */
@@ -1574,7 +1578,9 @@ export class Game {
       { zones: zones.map((zone, index) => ({ ...zone, ...setup.map?.zones[index] })), theme: setup.map?.theme ?? themeOfScene(this.scenarioView()?.scene) },
       seededRng(seedOf(setup.map?.seed ?? names.join('|'))),
     );
-    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    // The Game Master's word on the light, or what the scenario's map says of the place.
+    const light = setup.light ?? setup.map?.light;
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;

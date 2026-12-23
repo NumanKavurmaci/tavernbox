@@ -1,5 +1,5 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
-import { ABILITIES, CONDITIONS, DAMAGE_TYPES, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
+import { ABILITIES, CONDITIONS, DAMAGE_TYPES, GLOOMS, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
 import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
 import { allPoisons, findPoison } from '@dnd/srd-data';
 import { SHOP_KINDS, SHOP_PRICES, type AbilityCheckEvent, type DiceRollEvent, type SavingThrowEvent } from '@dnd/shared';
@@ -240,6 +240,7 @@ export function buildGmTools(game: Game) {
           .max(6),
         zones: z.array(z.string().max(40)).min(1).max(5).optional().describe('Areas of the scene in a row, the party\'s first, about 30 feet apart'),
         can_hide: z.boolean().optional().describe('Whether the scene has cover to hide behind'),
+        light: z.enum(GLOOMS).optional().describe('Dim Light or Darkness at the scene; leave out in Bright Light'),
         surprised: side,
         deadly: z.boolean().optional().describe('Allow a fight above the high budget, for an enemy the party is not meant to beat head-on'),
       },
@@ -260,6 +261,7 @@ export function buildGmTools(game: Game) {
               })),
               ...(args.zones ? { zones: args.zones } : {}),
               ...(args.can_hide !== undefined ? { canHide: args.can_hide } : {}),
+              ...(args.light ? { light: args.light } : {}),
               ...(args.surprised ? { surprised: args.surprised } : {}),
             }),
             game,

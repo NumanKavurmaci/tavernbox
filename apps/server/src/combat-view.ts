@@ -1,4 +1,4 @@
-import { currentId, distanceFeet, isActive, lastingAreas, neighbours, turnOptions, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { currentId, distanceFeet, isActive, lastingAreas, lightRows, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type Encounter } from '@dnd/rules-engine';
 import type { CombatView, CombatantView, Health } from '@dnd/shared';
 
 function health(c: Combatant): Health {
@@ -9,7 +9,11 @@ function health(c: Combatant): Health {
   return c.hp * 2 > c.hpMax ? 'wounded' : 'bloodied';
 }
 
+/** An enemy that nobody of the party sees: the players learn that it is there, and not where. */
+export const lostToParty = (encounter: Encounter, c: Combatant | undefined): boolean => c !== undefined && c.side === 'enemy' && !c.dead && outOfSight(encounter, c);
+
 function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined): CombatantView {
+  const lost = lostToParty(encounter, c);
   return {
     id: c.id,
     name: c.name,
@@ -17,10 +21,11 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined):
     kind: c.kind,
     ref: c.ref,
     zone: c.zone,
-    engaged: neighbours(encounter, c).map((other) => other.id),
-    ...(c.at ? { at: { ...c.at } } : {}),
+    engaged: lost ? [] : neighbours(encounter, c).map((other) => other.id),
+    ...(c.at && !lost ? { at: { ...c.at } } : {}),
+    ...(lost ? { unseen: true as const } : {}),
     size: c.size,
-    ...(actor && Number.isFinite(distanceFeet(encounter, actor, c)) ? { feet: distanceFeet(encounter, actor, c) } : {}),
+    ...(actor && !lost && Number.isFinite(distanceFeet(encounter, actor, c)) ? { feet: distanceFeet(encounter, actor, c) } : {}),
     initiative: encounter.initiative[c.id] ?? 0,
     conditions: [...new Set(c.conditions.map((state) => state.id))],
     effects: [...new Set(c.effects.map((state) => state.id))],
@@ -36,6 +41,8 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined):
 export function combatView(encounter: Encounter): CombatView {
   const current = currentId(encounter) ?? '';
   const actor = encounter.combatants[current];
+  const lit = lightRows(encounter);
+  const lights = placedLights(encounter);
   return {
     round: encounter.round,
     currentId: current,
@@ -43,6 +50,8 @@ export function combatView(encounter: Encounter): CombatView {
     combatants: encounter.order.map((id) => view(encounter.combatants[id]!, encounter, actor)),
     ...(encounter.board ? { board: encounter.board } : {}),
     ...(lastingAreas(encounter).length > 0 ? { areas: lastingAreas(encounter) } : {}),
+    ...(encounter.light && lit ? { light: encounter.light, lit } : {}),
+    ...(lights.length > 0 ? { lights } : {}),
     zones: encounter.zones.map((zone) => ({ ...zone })),
     links: encounter.links.map(([a, b]) => [a, b]),
     canHide: encounter.canHide,

@@ -230,28 +230,31 @@ export const veilsOn = (enc: Encounter, c: Combatant, veil: Veil): Hazard[] => (
 export const inSilence = (enc: Encounter, c: Combatant): boolean => veilsOn(enc, c, 'silence').length > 0;
 
 /**
- * Where a light is: on its bearer's square, or where it was set down. Nowhere
- * while its bearer is out of the world.
+ * Where a light is: in the middle of its bearer's space, or where it was set
+ * down. Nowhere while its bearer is out of the world.
  */
 export function lightPlace(enc: Encounter, light: LightSource): Point | undefined {
   if (light.carriedBy === undefined) return light.at;
   const bearer = enc.combatants[light.carriedBy];
-  return bearer && !elsewhere(bearer) ? bearer.at : undefined;
+  return bearer?.at && !elsewhere(bearer) ? middleOf(bearer.at, side(bearer)) : undefined;
 }
+
+/**
+ * How far a space of the map is from a light, in feet. Infinity where the
+ * light does not reach: too far, behind what stops the eye, or the light is
+ * nowhere.
+ */
+export function lightFeet(enc: Encounter, light: LightSource, at: Cell, size = 1): number {
+  const from = lightPlace(enc, light);
+  const map = mapOf(enc, 'sight');
+  return from && map ? feetToPoint(map, at, size, from, light.bright + light.dim) : Infinity;
+}
+
+/** How far a light is from where a creature stands. */
+export const lightFeetTo = (enc: Encounter, light: LightSource, c: Combatant): number => (c.at ? lightFeet(enc, light, c.at, side(c)) : Infinity);
 
 /** The light shines on one of these squares. */
-export function shinesOn(enc: Encounter, light: LightSource, cells: readonly Cell[]): boolean {
-  const from = lightPlace(enc, light);
-  return from !== undefined && mapOf(enc) !== undefined && cells.some((cell) => feetToPoint(mapOf(enc)!, cell, 1, from, light.bright + light.dim) <= light.bright + light.dim);
-}
-
-/** How far the creature is from a light, in feet; Infinity when a wall stands between them or the light is nowhere. */
-export function lightFeet(enc: Encounter, c: Combatant, light: LightSource): number {
-  const from = lightPlace(enc, light);
-  if (!from || !c.at || !mapOf(enc)) return Infinity;
-  if (light.carriedBy === c.id) return 0;
-  return coverFrom(enc, from, c) === 'total' ? Infinity : pointFeet(enc, c, from);
-}
+export const shinesOn = (enc: Encounter, light: LightSource, cells: readonly Cell[]): boolean => cells.some((cell) => Number.isFinite(lightFeet(enc, light, cell)));
 
 /** Everyone who stands on one of these squares, the dead and the banished left out. */
 export const standingOn = (enc: Encounter, cells: readonly Cell[]): Combatant[] =>

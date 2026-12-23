@@ -454,6 +454,10 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'uncanny-metabolism', targets: [] });
     heal(ctx, c, rng.die(c.sheet.martialArtsDie) + c.level, { source: 'Uncanny Metabolism', sourceId: c.id });
   }
+  // Whoever came into the dark with a light: the table is told that it burns.
+  for (const light of enc.lights ?? []) {
+    if (light.carriedBy !== undefined) ctx.events.push({ type: 'item', combatantId: light.carriedBy, item: light.source, name: light.name, targets: [], lit: true });
+  }
   ctx.events.push({ type: 'round_start', round: 1 });
   beginTurn(ctx);
   return { encounter: enc, events: ctx.events };

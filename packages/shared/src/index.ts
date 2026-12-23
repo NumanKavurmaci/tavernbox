@@ -48,7 +48,9 @@ import {
   type CombatEvent,
   type ConditionId,
   type EffectId,
+  type Gloom,
   type LastingArea,
+  type PlacedLight,
   type RollHelp,
   type RollRequest,
   type Side,
@@ -108,9 +110,11 @@ export type {
   FeatureOption,
   HelpKind,
   HelpTarget,
+  Gloom,
   ItemOption,
   LastingArea,
   Leap,
+  PlacedLight,
   RollPreview,
   SpellOption,
   SpellSight,
@@ -322,8 +326,10 @@ export interface CombatantView {
   zone: string;
   /** Ids of the creatures this one is in melee with: on a map, those within 5 feet. */
   engaged: string[];
-  /** On a map: the top-left square of the space the creature takes up. */
+  /** On a map: the top-left square of the space the creature takes up. Left out for an enemy nobody of the party sees. */
   at?: Cell;
+  /** An enemy that nobody of the party sees right now: it is in the fight, and where it is, is not told (`at`, `feet` and `engaged` are empty). */
+  unseen?: true;
   size?: Size;
   /** Feet from the creature whose turn it is. */
   feet?: number;
@@ -353,6 +359,12 @@ export interface CombatView {
   board?: Board;
   /** Areas that stay on the battle map: Wall of Fire on its squares, Spirit Guardians around its caster. Left out when there are none. */
   areas?: LastingArea[];
+  /** The light of the place, where that is not Bright Light. */
+  light?: Gloom;
+  /** With `light`: the light on every square, one string for each row of the map and one digit for each square: 0 Bright Light, 1 Dim Light, 2 Darkness. */
+  lit?: string[];
+  /** The lights that burn in the fight: a Torch in a hand, a Light spell. Left out when there are none. */
+  lights?: PlacedLight[];
   zones: Zone[];
   /** Pairs of neighbouring zone ids. */
   links: Array<[string, string]>;

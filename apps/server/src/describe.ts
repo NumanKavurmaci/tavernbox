@@ -1,6 +1,7 @@
 import { CELL_FEET, COVER_NAMES, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
 import type { SeenCombatEvent } from '@dnd/shared';
 import { findSpell, ruleText, wildMagicSurge } from '@dnd/srd-data';
+import { lostToParty } from './combat-view.ts';
 import { DEFAULT_LANGUAGE, PHRASES, type Language } from './phrases.ts';
 
 export { withSuffix } from './phrases.ts';
@@ -13,7 +14,8 @@ export { withSuffix } from './phrases.ts';
  *
  * An enemy's numbers are not told, in the lines or in the events the log
  * keeps: its Armor Class, its Hit Points, and what it adds to a d20. The die it
- * rolled and how the roll ended are.
+ * rolled and how the roll ended are. Nor is the way an enemy went that
+ * nobody of the party sees once it has gone.
  */
 
 const isEnemy = (encounter: Encounter, id: string | undefined): boolean => id !== undefined && encounter.combatants[id]?.side === 'enemy';
@@ -41,6 +43,8 @@ export function seenEvents(events: readonly CombatEvent[], encounter: Encounter)
       case 'save':
       case 'check':
         return enemy(event.combatantId) ? without(event, 'roll') : event;
+      case 'move':
+        return lostToParty(encounter, encounter.combatants[event.combatantId]) ? without(event, 'at', 'path') : event;
       default:
         return event;
     }
