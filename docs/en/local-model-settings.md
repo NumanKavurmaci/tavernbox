@@ -158,13 +158,16 @@ does by itself whatever must not go wrong.
 
 - **Near is not done.** Before a reward the model is asked whether the deed completes what the reward is for, or only comes
   near it. In 24 trials 23 were right.
+- **The deed itself is weighed.** When only the player's line speaks for a fact or a reward, one closer question tells a deed that
+  is done now from a step on the way, a plan or a claim. In 17 trials 16 were right.
 - **No sentence twice.** A sentence that is almost the same as one in the last six stories is left out. Phrases that keep
   coming back are named to the model as worn out. A sentence that only says the player's own words back is dropped too.
   Share of phrases already used in the last three stories, in one recorded game: 21% on average before, 11% when the same
   game was replayed with this (at most 55% and 33%).
 - **A second question for every gain.** Coins, items, experience, healing, rewards: the model is asked
   again with the players' lines taken out of the log. So nobody can talk the GM into a gift.
-- **Sums are checked by code.** Coins must have been named by the story or rolled; experience is limited;
+- **Sums are checked by code.** Coins must have been named by the story or rolled; a character pays only a price
+  that the story or the player has named; experience is limited;
   only a character's own player can spend or give away its coins.
 - **Experience only for something achieved:** a solved problem or a successful check.
 - **After a refusal the game answers, not the model.** Otherwise the model tells the gain all the same.
@@ -210,24 +213,24 @@ that forbids it, this fell to 1 of 26.
 
 ## 6. Known gaps
 
-In the last two full rounds 49 of 51 scenes passed every time, and the last long game recorded its main events.
+In the last two full rounds of the older 51 scenes (before 23 December) 49 passed every time, and the last long game recorded its main events.
 What remains:
 
 - **Rewards of a scenario.** A successful persuasion or stealth check can bring a reward too early. The look back missed 6 of 25
   rewards, for example the one for reaching a place and learning something there. In 37 situations where nothing was earned it gave nothing.
-- **Events.** In 41 trials 39 were right. The same sentence about lighting the lamp can be recorded in one run
-  and missed in the next.
+- **Short deeds.** In 41 trials of recording an event 39 were right. A very short line such as "I light the lamp" can go
+  without its event and its reward, while a longer one that says how the deed is done brings them.
 - **Needless dice.** For a deed that cannot fail, the model still asks for a check at times: 2 of 12 deeds, and
   2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost.
 - **Too few dice.** In 1 of 24 deeds that needed a die it asked for none, because the player wrote that nobody was looking.
-- **Imagined deeds.** "I imagine cutting the ropes" can still earn the reward for cutting them.
+- **Imagined deeds.** A deed the player only imagines no longer earns a reward in the code. We have not yet measured this with the model.
 - **One room, one talk.** When several turns stay with the same person in the same place, the same things keep being named:
   the scene for it failed 3 of 3 times on its fourth turn (25-40% repeated, the limit is 25%). Two smaller fixes came after that run.
-- **New features.** On 23 December we played scenes for tools, Exhaustion, languages, spells in the story, drawn items and the
-  arena: 19 of 24 plays passed. Of the 23 scenarios, played for an opening and four turns each, 21 passed. What failed: a drawn item was not
-  handed over (3 of 3), a text in an unknown language was read once, a fight began with a wrong call once, and two turns had
-  no options. We have changed the code for these, but not yet measured it. The scenes for buying and selling have not been
-  played with the model yet.
+- **New features.** On 23 December we played scenes for tools, Exhaustion, languages, spells in the story, drawn items, buying,
+  selling and the arena. After the fixes each passed 3 of 3 plays, and so did an item handed over in the story and the
+  reward for freeing a captive. Loot failed in 1 of 3 plays: the coins the dice had counted were refused. We changed the code for that
+  but have not measured it yet. Of the 23 scenarios, played for an opening and four turns each, 22 passed; the last one failed on a check
+  that was too strict.
 - **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
   speaks, and an item name may stay in English.
 - **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.

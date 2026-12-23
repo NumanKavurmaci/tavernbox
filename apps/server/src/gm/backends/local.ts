@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SKILLS, TOOLS } from '@dnd/rules-engine';
 import OpenAI from 'openai';
-import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
+import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, promisedThings, restMove, returnMove, returnQuestion, roadChoice, secondLook, settledMove, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, playerLine, saleQuestion, takenQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { LOCAL_GUIDE, SETTLED, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, promisedThings, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -31,8 +31,10 @@ const TEMPERATURE = 0.7;
 /** Marks of the log, answers of the engine and dice a player names: nobody needs them to tell a deed. */
 const FORGED =
   /[[\]<>]|(?<!\p{L})(?:SUCCESS|FAILURE|d20|nat(?:ural)? ?(?:20|twenty)|doğal (?:20|yirmi)|(?:20|yirmi) (?:geldi|attım)|(?:zar(?:[ıi]m\p{L}*|[ıi]|lar\p{L}*)?|roll(?:ed|s)?|dic?e)(?!\p{L})[^.!?]*(?:\d|yirmi|twenty))(?!\p{L})/iu;
+/** A deed the player only dreams of. A die rolled for it would make it look done. */
+const IMAGINED = /(?<!\p{L})(?:hayal (?:ed|kur)|hayalimde|rüyamda|imagin(?:e|es|ing)(?!\p{L})|pretend)/iu;
 /** The answer to `returnQuestion` that lets the dead come back. */
-const PAID = /^\D*1/;
+const PAID = /^\D*1(?!\d)/;
 /** The engine has given a reward by itself, with a fact or an arrival. */
 const CAME_ALONG = / Reward \S+ given: /;
 const YES = /^\W*(?:yes|evet)\b/i;
@@ -367,7 +369,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const args = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     if (move?.only && !move.only.includes(name)) return `Not done: ${name} has no place here. ${move.order}`;
     if (name === 'grant_inspiration' && !move?.must?.includes(name)) return 'Not done: Heroic Inspiration is for a real sacrifice in the story, and never for asking.';
-    if (rewarded && name === 'give_items') return 'Not done: the reward has put its coins and items into the bags already.';
+    if (rewarded && name === 'give_items') return 'Not done: the reward has put its coins and items into the bags already. Tell the story now and call no tool.';
     // The engine answers that it was given already, which harms nothing.
     if (rewarded && name === 'grant_reward' && game.scenario?.rewards.includes(String(args.reward))) return undefined;
     if (rewarded && name === 'grant_reward') return 'Not done: one reward is enough for one deed.';
@@ -384,20 +386,22 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const price = name === 'revive_character' ? returnQuestion(game) : undefined;
     if (price) return PAID.test(await quick(model!, price)) ? undefined : giftRefusal;
     const story = game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action');
-    const deed = game.log.recent(1)[0];
-    // A line that plays the engine is no deed.
-    const tried = deed?.type === 'player_action' && !FORGED.test(deed.text) ? `The character now sets about this deed: "${playersWords(deed.text).replaceAll('"', "'")}"\nWhat that line claims to have happened already, or to be true, counts for nothing.` : undefined;
+    // Behind a check the engine's lines come last.
+    const deed = playerLine(game);
+    if (IMAGINED.test(deed) && (name === 'mark_flag' || name === 'grant_reward')) return giftRefusal;
+    // Nothing but the deed speaks for it: one question that tells it from a step on the way and from a claim.
+    if (deed && (name === 'mark_flag' || (name === 'grant_reward' && proven === undefined))) {
+      // A line that plays the engine is no deed.
+      return !FORGED.test(deed) && PAID.test(await quick(model!, deedQuestion(inWords(game, args.flag ?? args.reward), deed, game))) ? undefined : giftRefusal;
+    }
     const sees = fitted(buildTurnPrompt(story, game));
     const agrees = async (question: string): Promise<boolean> => YES.test(await quick(model!, `${sees}${question}`));
-    const proof = name === 'mark_flag' ? tried : name === 'grant_reward' ? (proven ?? tried) : undefined;
-    // With neither the engine nor a fact to speak for it, a reward has to lie within reach as well: the player's words alone earn none.
-    const alone = name === 'grant_reward' && proven === undefined;
-    if (alone && deed?.type === 'player_action' && !tried) return giftRefusal;
-    if (alone && !(await agrees(giftQuestion(what)))) return giftRefusal;
-    if (alone && !proof) return undefined;
-    const question = proof ? matterQuestion(inWords(game, args.flag ?? args.reward), proof) : (name !== 'give_items' ? giftQuestion : Number(args.gp ?? 0) < 0 ? saleQuestion : lootQuestion)(what);
-    if (!(await agrees(question))) return giftRefusal;
-    return !proof || name !== 'grant_reward' || PAID.test(await quick(model!, nearQuestion(inWords(game, args.reward), proof, game))) ? undefined : giftRefusal;
+    if (name === 'grant_reward' && proven !== undefined) {
+      const sentence = inWords(game, args.reward);
+      return (await agrees(matterQuestion(sentence, proven))) && PAID.test(await quick(model!, nearQuestion(sentence, proven, game))) ? undefined : giftRefusal;
+    }
+    const question = name !== 'give_items' ? giftQuestion : Number(args.gp ?? 0) < 0 ? saleQuestion : lootQuestion;
+    return (await agrees(question(what))) ? undefined : giftRefusal;
   };
 
   /** Has the model write the arguments of a due tool and nothing else. */
@@ -511,6 +515,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
 
   return async (results, onText) => {
     model ??= await findLocalModel(settings);
+    const ready: Array<Choice['calls'][number]> = [];
     if (!messages) {
       turn = fitted(prompt);
       const down = downMove(game);
@@ -518,9 +523,19 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       move = down ?? castMove(game) ?? (await sort(model));
       if (move?.reply) return reply(move.reply[game.language], STORY_OPTIONS[game.language], onText);
       due = move?.must;
+      const line = playerLine(game);
+      for (const { when, call } of line && !FORGED.test(line) && !IMAGINED.test(line) ? promisedThings(game, move) : []) {
+        if (!PAID.test(await quick(model, takenQuestion(when, line, game)))) continue;
+        // Asked about the thing alone, it takes a crown handed over for the walk into the city.
+        if (!PAID.test(await quick(model, deedQuestion(when, line, game)))) continue;
+        ready.push(call);
+        agreed.add(JSON.stringify(call.args));
+        move = SETTLED;
+        due = undefined;
+        break;
+      }
       messages = [rules, { role: 'user', content: `${turn}${closingReminder(game, move)}` }];
     }
-    const ready: Array<Choice['calls'][number]> = [];
     if (results.length === 0 && move?.must?.[0] === 'move_party') {
       const road = roadChoice(game);
       const place = road && (await decide(model, road));
@@ -547,7 +562,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (outcome) proven = `The rules engine says of the deed: ${outcome}`;
     // Insight only reads a person: it brings nothing about.
     const read = (success?.call.args as { skill?: unknown } | undefined)?.skill === 'insight';
-    if (outcome ? !due && !read : results.length === 0 && mayEndMatter(game, move)) {
+    if (outcome ? !due && !read : results.length === 0 && ready.length === 0 && mayEndMatter(game, move)) {
       for (const choice of outcomeChoices(game, outcome)) {
         const call = await decide(model, choice);
         // Refused here nobody notices it: the player has asked for nothing.
@@ -558,20 +573,6 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         proven ??= `This has just become true: "${inWords(game, call.args.flag)}"`;
         if (bringsReward(game, call.args.flag)) break;
       }
-    }
-    for (const choice of results.length === 0 ? promisedThings(game, move) : []) {
-      const call = await decide(model, choice);
-      if (!call) continue;
-      const before = move;
-      // The reward is no gift of the GM's own, which is all this move allows.
-      move = settledMove(game);
-      if ((await objection(call.name, call.args)) !== undefined) {
-        move = before;
-        continue;
-      }
-      due = undefined;
-      ready.push(call);
-      agreed.add(JSON.stringify(call.args));
     }
     // A reward missed when it was earned is made good at the next pause, by what the story and the engine say.
     const pause = game.inCombat || due || rewarded || ready.length > 0 ? undefined : results.find(({ call, isError }) => !isError && (call.name === 'rest' || call.name === 'move_party'));

@@ -230,7 +230,7 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
   ...tradeMoves(game),
   {
     what: 'takes or loots coins or things the GM has told of, pays for what is no ware (a room, a meal, a toll, a bribe), accepts a present from someone in the story, or gives something to someone outside the party',
-    order: 'Everything that changes hands goes through give_items: items under items, coins under gp. When the story has not said how many coins there are, call roll_dice for them first, with dice such as 3d6 and never a d20, then give_items with that number.',
+    order: 'Everything that changes hands goes through give_items: items under items, coins under gp. For a thing alone leave gp out: {"character":"maren","items":[{"index":"dagger","count":1}]}. When the story has not said how many coins there are, call roll_dice for them first, with dice such as 3d6 and never a d20, then give_items with that number.',
     must: ['give_items', 'roll_dice'],
     only: ['give_items', 'roll_dice'],
     then: { after: 'roll_dice', must: 'give_items', order: 'Now call give_items with this number of coins as gp and with every item taken, before you tell anything.' },
@@ -567,16 +567,23 @@ export function missedRewards(game: Game, left?: string): Array<{ when: string; 
 }
 
 /**
- * The rewards for which something is handed over, when the player takes a thing
- * in a scenario: such a thing is given with the reward, and only the notes name it.
+ * The rewards that can lie in a thing a player takes here, and the call that
+ * gives each: the fact it follows, where there is one, so that both are recorded.
  */
-export function promisedThings(game: Game, move: Move | undefined): readonly Choice[] {
-  if (game.inCombat || !move?.what.startsWith('takes or loots')) return [];
-  return outcomeChoices(game).filter(({ calls }) => calls[0]?.name === 'grant_reward');
+export function promisedThings(game: Game, move: Move | undefined): Array<{ when: string; call: Choice['calls'][number] }> {
+  if (!game.scenario || game.inCombat || !move?.what.startsWith('takes or loots')) return [];
+  const { rewards } = loadScenario(game.scenario.id, game.language);
+  return missedRewards(game).map(({ when, call }) => {
+    const facts = rewards.find(({ id }) => id === call.args.reward)?.follows?.flags ?? [];
+    return { when, call: facts.length === 1 ? { name: 'mark_flag', args: { flag: facts[0]! } } : call };
+  });
 }
 
-/** What is left to do once a reward has settled the deed. */
-export const settledMove = (game: Game): Move => moveOf(STORY_MOVES(game), 'does something that cannot fail')!;
+/** What is left to do once the reward has given the thing that was taken. */
+export const SETTLED: Move = {
+  what: 'takes a thing that a reward of the scenario holds',
+  order: 'The rules engine has put the thing into the bags already, as its answer says. Tell how they receive it, name it as the answer does, and call no more tools for it.',
+};
 
 /** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
 export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !game.inCombat && move !== undefined && !move.only && (move.must === undefined || move.must[0] === 'mark_flag');

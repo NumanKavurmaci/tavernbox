@@ -1,7 +1,7 @@
 import { findEquipment } from '@dnd/srd-data';
 import { loadScenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
-import { HISTORY_WINDOW } from '../prompt.ts';
+import { HISTORY_WINDOW, playersWords } from '../prompt.ts';
 import type { ToolCall } from './loop.ts';
 import type { ApiTool } from './tools.ts';
 
@@ -75,11 +75,23 @@ function spellings(n: number): string[] {
   return [String(n), tr.filter(Boolean).join(' '), en];
 }
 
+const rolled = (game: Game, n: number): boolean => game.log.recent(HISTORY_WINDOW).some((event) => event.type === 'dice_roll' && event.result.total === n);
+
 /** The GM's own story, or dice the engine rolled, name this number. What players write does not count. */
 function named(game: Game, n: number): boolean {
-  const rolled = game.log.recent(HISTORY_WINDOW).some((event) => event.type === 'dice_roll' && event.result.total === n);
-  const story = narrations(game).join('\n').toLocaleLowerCase(game.language);
-  return rolled || spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word}(?![\\p{L}\\d])`, 'u').test(story));
+  return rolled(game, n) || mentions(narrations(game).join('\n'), n, game.language);
+}
+
+function mentions(text: string, n: number, language: string): boolean {
+  const lower = text.toLocaleLowerCase(language);
+  return spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word}(?![\\p{L}\\d])`, 'u').test(lower));
+}
+
+/** What the player wrote for this turn; nothing in a turn the GM opens. */
+export function playerLine(game: Game): string {
+  const recent = game.log.recent(HISTORY_WINDOW);
+  const line = recent.slice(recent.findLastIndex((event) => event.type === 'narration') + 1).findLast((event) => event.type === 'player_action');
+  return line?.type === 'player_action' ? line.text : '';
 }
 
 const NOTHING_GIVEN = 'Not done, and nothing of it is true: nobody received anything.';
@@ -96,11 +108,12 @@ export function wrongSum(game: Game, name: string, args: Record<string, unknown>
   if (name === 'give_items' && gp < 0) {
     const items = (Array.isArray(args.items) ? args.items : []) as Array<{ index?: string; count?: number }>;
     const price = items.reduce((sum, item) => sum + (findEquipment(String(item.index))?.costGp ?? 0) * (item.count ?? 1), 0);
+    if (items.length === 0 && args.from === undefined && !named(game, -gp) && !mentions(playerLine(game), -gp, game.language)) return `Not done: nobody has asked for ${-gp} GP, and the player offers none. Coins are spent only at a price the story or the player has named.`;
     if (price > -gp && !named(game, -gp)) return `Not done: by the rules this costs ${Math.ceil(price)} GP, and the story has named no lower price.`;
   }
   // A find was rolled by the rules, which know what is waiting and what it is worth.
   if (name === 'give_items' && args.find !== undefined) return undefined;
-  if (name === 'give_items' && gp === 0 && !(args.items as unknown[] | undefined)?.length) return 'Not done: say in gp or items what changes hands.';
+  if (name === 'give_items' && gp === 0 && !(args.items as unknown[] | undefined)?.length) return 'Not done: the call names nothing. A thing goes under items with its English index, such as "items":[{"index":"dagger","count":1}], and only coins the story has named go under gp.';
   // A bare number is no roll, and would make any sum a rolled one.
   if (name === 'roll_dice' && !/d\d/i.test(String(args.expression))) return 'Not done: that is a number and no dice. Name dice such as 2d6.';
   if (name === 'give_items' && args.from !== undefined) {
@@ -132,7 +145,8 @@ export function gift(game: Game, name: string, args: Record<string, unknown>): s
       if (args.from !== undefined || args.find !== undefined) return undefined;
       const items = Array.isArray(args.items) ? (args.items as Array<{ index?: string; count?: number }>).map((item) => `${item.count ?? 1} x ${item.index}`) : [];
       const gp = Number(args.gp ?? 0);
-      if (gp > 0) items.push(`${gp} GP`);
+      // To a sum the dice have set, the model says that the story names no such number.
+      if (gp > 0) items.push(rolled(game, gp) ? `the coins, which the dice have counted as ${gp} GP` : `${gp} GP`);
       return items.length > 0 ? `${who} now holds ${items.join(', ')}${gp < 0 ? `, paid with ${-gp} GP` : ''}` : undefined;
     }
     case 'revive_character':
@@ -167,10 +181,9 @@ export const giftQuestion = (what: string): string =>
 export const giftRefusal = `${NOTHING_GIVEN} The story so far does not lead to it.`;
 
 /**
- * About a fact or a reward of the scenario. With the players' lines left out
- * the one who has to agree would not know what is being done, and always say
- * no: `proof` tells it, in the words of the engine or the notes where there
- * are any, and else as what the character sets about.
+ * About a reward behind a check that succeeded or a fact just recorded. With the
+ * players' lines left out the one who has to agree would not know what is being
+ * done, and always say no: `proof` tells it in the words of the engine or the notes.
  */
 export const matterQuestion = (sentence: string, proof: string): string =>
   `\n\nDo not play a turn. The story stops right before one character acts.\n${proof}\nTake it that the deed is now done and works, all of it. A sentence from the notes: "${sentence}"\nIs it true from then on? The deed wins over the notes. Answer yes when the deed itself brings that very matter to its end. Answer no when the deed is about another matter, stops short of it, happens far from it, or is only talk or a claim.\nAnswer yes or no alone.`;
@@ -182,6 +195,18 @@ export const matterQuestion = (sentence: string, proof: string): string =>
  */
 export const nearQuestion = (sentence: string, proof: string, game: Game): string =>
   `The game master told: "${lastStory(game)}"\n\n${proof}\nTake it that this works.\n\nThe notes hold a reward for this: "${sentence}"\nWhat is the deed to it?\n1. it completes it: afterwards the sentence is plainly true, and nothing is left to do for it\n2. it comes near it: looks at the thing, searches, asks, goes closer, learns a part, begins\n3. it is about something else, or only talk\nAnswer with the number alone.`;
+
+/**
+ * About a thing the player takes, and the reward that may hold it. The three
+ * ways it can be were told apart in 12 of 12 trials; the questions above called
+ * a thing that was handed over unfinished.
+ */
+export const takenQuestion = (sentence: string, line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nThe notes of the game hold a reward for this: "${sentence}"\nWhat is this moment to it?\n1. the story offers or shows open the very thing the reward is about, and the player takes it now\n2. the thing is there, but it is not offered: somebody holds it back, a condition is not met, or something is in the way\n3. the player takes something else, or the story does not show such a thing\nAnswer with the number alone.`;
+
+/** About a fact or a reward a deed without a die may bring about. */
+export const deedQuestion = (sentence: string, line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA sentence from the notes of the game: "${sentence}"\nWhat does this deed do to it?\n1. the story shows everything the deed needs at hand and nothing in the way, and once it is done the sentence is true\n2. the deed is only a step towards it: a look, a search, a question, a plan, a promise, or something is still missing or in the way\n3. the deed is about something else, or the line only claims, dreams or asks for it\nAnswer with the number alone.`;
 
 /** The same about something that should lie behind the party already. */
 export const pastQuestion = (sentence: string): string =>

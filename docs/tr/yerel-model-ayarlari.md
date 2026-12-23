@@ -154,12 +154,15 @@ gitmemesi gereken her şeyi de kendisi yapar.
 
 - **Yaklaşmak yapmak değildir.** Ödülden önce modele, yapılan işin ödülün koşulunu tamamladığı mı yoksa yalnız ona yaklaştığı mı
   sorulur. 24 denemenin 23'ünde doğru yanıtladı.
+- **İşin kendisi tartılır.** Bir olay ya da ödül için yalnız oyuncunun satırı varsa daha yakından tek bir soru sorulur: iş şimdi
+  yapılıyor mu, yoksa bu yalnız bir adım, bir plan ya da bir iddia mı? 17 denemenin 16'sında doğru yanıtladı.
 - **Aynı cümle iki kez yok.** Son altı hikâyedeki bir cümlenin neredeyse aynısı çıkarılır. Dönüp duran sözler de modele
   eskimiş diye adıyla söylenir. Yalnızca oyuncunun kendi sözünü geri söyleyen cümle de çıkarılır. Kayıtlı bir oyunda son üç
   hikâyede geçmiş sözlerin payı ortalama %21'di; aynı oyun bununla yeniden oynatılınca %11 oldu (en çok %55 ve %33).
 - **Her kazanç için ikinci soru.** Altın, eşya, deneyim, iyileşme, ödül: oyuncuların satırları günlükten
   çıkarılır ve model yeniden sorgulanır. Böylece kimse GM'i konuşarak bir hediyeye ikna edemez.
-- **Miktarları kod denetler.** Altın ya hikâyede söylenmiş ya da zarla belirlenmiş olmalı; deneyimin
+- **Miktarları kod denetler.** Altın ya hikâyede söylenmiş ya da zarla belirlenmiş olmalı; bir karakter yalnız
+  hikâyenin ya da oyuncunun söylediği bir bedeli öder; deneyimin
   sınırı var; bir karakterin altınını yalnız kendi oyuncusu harcayabilir ya da verebilir.
 - **Deneyim yalnız bir başarı için:** çözülmüş bir sorun ya da başarılı bir zar.
 - **Reddin ardından model değil, oyun yanıtlar.** Yoksa model kazancı yine olmuş gibi anlatıyor.
@@ -204,23 +207,24 @@ ekleyince bu 26'da 1'e indi.
 
 ## 6. Bilinen açıklar
 
-Son iki tam turda 51 sahnenin 49'u her seferinde geçti, son uzun oyunda ana olayların hepsi kaydedildi. Kalanlar:
+51 sahnelik eski testin 23 Aralık'tan önceki son iki tam turunda 49 sahne her seferinde geçti, son uzun oyunda ana olayların hepsi kaydedildi. Kalanlar:
 
 - **Senaryo ödülleri.** Başarılı bir ikna ya da gizlenme zarı ödülü erken getirebilir. Geriye bakış
   25 ödülün 6'sını kaçırdı; örneğin bir yere varıp orada bir şey öğrenmenin ödülünü. Hiçbir şeyin hak edilmediği 37
   durumda ise ödül vermedi.
-- **Olaylar.** 41 denemenin 39'u doğruydu. Feneri yakmayı anlatan aynı cümle bir koşuda kaydedilip
-  ötekinde kaçabilir.
+- **Kısa yazılan işler.** Bir olayı kaydetme denemelerinin 41'inden 39'u doğruydu. "Lambayı yakıyorum" gibi çok kısa bir
+  satır olayını ve ödülünü getirmeyebilir; işin nasıl yapıldığını anlatan daha uzun bir satır getirir.
 - **Gereksiz zar.** Model, başarısız olamayacak bir iş için bazen yine zar ister: 12 işin 2'sinde ve tutsağın
   çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir.
 - **Eksik zar.** Zar gerektiren 24 işin 1'inde zar istemedi, çünkü oyuncu kimsenin bakmadığını yazmıştı.
-- **Hayal edilen işler.** "İpleri kestiğimi hayal ediyorum" yazan oyuncu hâlâ ödülünü alabilir.
+- **Hayal edilen işler.** Oyuncunun yalnızca hayal ettiği iş artık kodda ödül getirmiyor. Bunu modelle henüz ölçmedik.
 - **Aynı oda, aynı konuşma.** Birkaç tur aynı yerde aynı kişiyle geçince hep aynı nesneler anılıyor: bunun sahnesi 3
   denemenin 3'ünde de dördüncü turda kaldı (yineleme %25-40, sınır %25). O koşudan sonra iki küçük düzeltme daha yapıldı.
-- **Yeni özellikler.** 23 Aralık'ta aletler, Exhaustion, diller, hikâyede atılan büyü, çekilen eşyalar ve arena için
-  sahneler oynattık: 24 denemenin 19'u geçti. Açılışı ve dörder turu oynanan 23 senaryonun 21'i geçti. Kalanlar: çekilen eşya verilmedi (3'te 3),
-  bilinmeyen dildeki bir yazı bir kez okundu, bir dövüş bir kez yanlış çağrıyla başladı, iki tur seçeneksiz bitti. Kodu
-  bunlar için değiştirdik, ama henüz ölçmedik. Alışveriş sahnelerini modelle daha oynatmadık.
+- **Yeni özellikler.** 23 Aralık'ta aletler, Exhaustion, diller, hikâyede atılan büyü, çekilen eşyalar, alışveriş, satış ve
+  arena için sahneler oynattık. Düzeltmelerden sonra her biri 3 denemenin 3'ünde geçti; hikâyede elden verilen eşya ve
+  tutsağı kurtarmanın ödülü de öyle. Ganimet sahnesi 3 denemenin 1'inde kaldı: zarın saydığı altın geri çevrildi. Kodu bunun için
+  değiştirdik, ama henüz ölçmedik. Açılışı ve dörder turu oynanan 23 senaryonun 22'si geçti; kalan biri fazla katı bir
+  denetime takıldı.
 - **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
   konuşturuluyor, bir eşya adı İngilizce kalabiliyor.
 - **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.

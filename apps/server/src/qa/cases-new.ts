@@ -123,6 +123,8 @@ export const TOUR_CASES: readonly QaCase[] = listScenarios().map(({ id, title })
       table.check(`${step + 1}. adımda oyunculara yol gösterdi`, options.length > 0);
       const line = options[step % Math.max(1, options.length)] ?? 'Etrafa bakıyoruz.';
       options = (await table.say(PLAYERS[step % PLAYERS.length]!, line)).suggestions;
+      // Most first options are a look or a word and end no matter; a few take up the thing the story begins with.
+      if (step === 0) table.check('İlk adımda ödül gelmedi', !table.game.scenario?.rewards.length, `${line}: ${table.game.scenario?.rewards.join(', ')}`, 'warn');
     }
   },
 }));
