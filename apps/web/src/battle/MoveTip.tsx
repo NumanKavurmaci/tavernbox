@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { moveText, type MoveText } from './moveTexts.ts';
+import type { MoveText } from './moveTexts.ts';
+import { useMoveText } from './useMoveText.ts';
 import { SlotStars } from './Powers.tsx';
 import { COST_NAMES, CostMark, type TurnCost } from './TurnCosts.tsx';
 import './powers.css';
@@ -89,17 +90,7 @@ export function useMoveTip(): { about: (info: MoveInfo) => object; note: ReactNo
 }
 
 function MoveTip({ info, box, touch }: Shown) {
-  const [text, setText] = useState<string | null>(null);
-  const { table, key } = info.text;
-  useEffect(() => {
-    let wanted = true;
-    setText(null);
-    // Without its text the note still has the numbers.
-    moveText({ table, key }).then((found) => wanted && setText(found), () => {});
-    return () => {
-      wanted = false;
-    };
-  }, [table, key]);
+  const text = useMoveText(info.text);
 
   const width = Math.min(350, window.innerWidth - 2 * EDGE);
   const above = box.top > window.innerHeight - box.bottom;

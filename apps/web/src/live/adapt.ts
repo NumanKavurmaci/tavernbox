@@ -1,11 +1,53 @@
 import type { CombatLogEvent, CombatView, SeenCharacter, TableView } from '@dnd/shared';
 import { plainDamage, rollReason, SKILL_ABILITY, termName } from '../labels.ts';
-import type { LandedRoll, PartyMember, RollRequest } from '../model.ts';
+import type { CastOption, LandedRoll, PartyMember, RollRequest, SpellItem, SpellStat } from '../model.ts';
 
 const ABILITY_ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 
 function damageText(dice: string, modifier: number): string {
   return modifier === 0 ? dice : plainDamage(`${dice}${modifier > 0 ? '+' : '-'}${Math.abs(modifier)}`);
+}
+
+/** A spell the server offers outside a fight. */
+const castOption = (view: NonNullable<SeenCharacter['casts']>[number], casterId: string, spells: SeenCharacter['sheet']['spells']): CastOption => ({
+  spell: view.spell,
+  from: view.from ?? null,
+  level: view.from?.level ?? spells.find((spell) => spell.index === view.spell)?.level ?? 0,
+  slotLevels: view.slotLevels,
+  fightOnly: view.fightOnly ?? false,
+  free: view.free ?? false,
+  ritual: view.ritual ?? false,
+  freeFor: view.freeSelf ? casterId : null,
+  targets: view.targets ?? null,
+  choices: view.choices ?? [],
+  rolls: view.rolls ?? {},
+});
+
+const spellStat = (spell: SeenCharacter['sheet']['spells'][number]): SpellStat => ({
+  key: spell.index,
+  name: spell.name,
+  level: spell.level,
+  concentration: spell.concentration,
+  ritual: spell.ritual,
+  ritualOnly: spell.ritualOnly ?? false,
+});
+
+const byLevel = (a: SpellStat, b: SpellStat) => a.level - b.level || a.name.localeCompare(b.name);
+
+/** The spells the character's magic items cast, item by item. */
+function spellItems({ sheet, charges, resources }: SeenCharacter): SpellItem[] {
+  const spells = sheet.gearSpells ?? [];
+  return [...new Map(spells.map(({ from, item }) => [from, item]))].map(([key, name]) => ({
+    key,
+    name,
+    charges: charges?.[key] ?? null,
+    spells: spells
+      .filter(({ from }) => from === key)
+      .map((spell) => ({ ...spellStat(spell), level: spell.castLevel, ritual: false, spent: spell.pool !== undefined && (resources?.[spell.pool] ?? spell.cost) < spell.cost }))
+      // A spell can wait in an item several times at one level.
+      .filter((spell, at, list) => list.findIndex(({ key, level }) => key === spell.key && level === spell.level) === at)
+      .sort(byLevel),
+  }));
 }
 
 /** Who sits at the table and which character is whose, by username. */
@@ -31,7 +73,9 @@ export function toPartyMembers(
   return party.map((view) => {
     const owner = owners[view.id];
     const mine = owner === undefined || owner === me;
-    const online = owner === undefined || members.some((member) => member.username === owner && member.online);
+    // A character nobody made is spoken for by whoever picked it.
+    const seat = members.find((member) => member.username === (owner ?? claims[view.id]));
+    const online = owner === undefined || seat?.online === true;
     // Left out by the server for another player's character: not known is not the same as used up, so nothing is drawn.
     const { sheet, slots, resources } = view;
     const combatant = combat?.combatants.find((entry) => entry.kind === 'character' && entry.ref === view.id);
@@ -61,7 +105,8 @@ export function toPartyMembers(
       lasting: view.conditions ?? [],
       dead: view.dead,
       mine,
-      connected: online,
+      // A player whose line dropped keeps the place for a while.
+      connected: online && !seat?.away,
       submitted: false,
       isMe: view.id === myCharacterId,
       abilities: ABILITY_ORDER.map((key) => ({ key, score: sheet.abilities[key], modifier: sheet.abilityModifiers[key] })),
@@ -83,14 +128,14 @@ export function toPartyMembers(
         ? (sheet.spellcasting?.slotsMax ?? []).map((max, index) => ({ level: index + 1, left: slots[index] ?? 0, max })).filter((slot) => slot.max > 0)
         : [],
       spells: sheet.spells
-        .map((spell) => ({
-          key: spell.index,
-          name: spell.name,
-          level: spell.level,
-          concentration: spell.concentration,
-          ritual: spell.ritual,
-        }))
-        .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)),
+        .map(spellStat)
+        .sort(byLevel),
+      spellItems: spellItems(view),
+      ...((view.casts || view.itemCasts) && !combat
+        ? { casts: [...(view.casts ?? []), ...(view.itemCasts ?? [])].map((cast) => castOption(cast, view.id, sheet.spells)) }
+        : {}),
+      ...(view.itemPowers && !combat ? { itemPowers: view.itemPowers } : {}),
+      ...(view.storing && !combat ? { storing: view.storing } : {}),
       resources: resources ? Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: resources[key] ?? 0, max })) : [],
       heroicInspiration: view.heroicInspiration,
       xp: { current: view.xp, next: view.xpForNextLevel ?? null },
@@ -108,17 +153,23 @@ export function toPartyMembers(
         items: view.inventory
           .filter((item) => item.count > 0)
           .map((item) => ({
+            key: item.key,
             index: item.index,
             name: item.name,
             count: item.count,
             wear: item.wear ?? null,
-            worn: item.wear === 'shield' ? view.equipped.shield : item.index === view.equipped.armor,
+            worn: item.on ?? false,
             armorClass: item.armorClass ?? null,
             use: item.use ?? null,
             drinkers: item.drinkers ?? null,
             note: item.note ?? null,
             gp: item.gp ?? null,
+            magic: item.magic ?? null,
+            charges: view.charges?.[item.key] ?? null,
+            stored: view.stored?.[item.key] ?? null,
+            inTheWay: view.inventory.filter(({ key }) => item.inTheWay?.includes(key)).map(({ name }) => name),
           })),
+        attunement: { taken: view.attunement.attuned.length + view.attunement.forming.length, limit: view.attunement.limit },
       },
       automatic: view.automatic,
     };

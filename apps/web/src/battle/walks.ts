@@ -69,10 +69,12 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, battle: Battle, e
     }
     for (const { id, at } of battle.fighters) {
       const way = frames.get(id);
-      const token = way && map.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
-      if (!token || way.length < 2) continue;
-      for (const running of token.getAnimations()) running.cancel();
-      token.animate([...way, place(at, 1)], { duration: Math.min(steps * STEP_MS, LONGEST_MS) });
+      if (!way || way.length < 2) continue;
+      // The disc and the name under it walk together.
+      for (const token of map.current?.querySelectorAll(`[data-id="${CSS.escape(id)}"]`) ?? []) {
+        for (const running of token.getAnimations()) running.cancel();
+        token.animate([...way, place(at, 1)], { duration: Math.min(steps * STEP_MS, LONGEST_MS) });
+      }
     }
     // Only a changed fight moves anyone; its events have come before it.
   }, [battle]);

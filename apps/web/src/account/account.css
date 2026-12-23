@@ -234,9 +234,13 @@
 }
 
 @media (max-width: 480px) {
-  .lobby-party-foot button,
+  .lobby-party-foot > button,
   .lobby-party-foot .lobby-row-actions {
     flex: 1 1 100%;
+  }
+
+  .lobby-party-foot .lobby-row-actions button {
+    flex: 1 1 auto;
   }
 }
 
@@ -271,4 +275,10 @@
 
 .auth-door {
   margin: 0;
+}
+
+/* Shown to be copied by hand, so one press marks all of it. */
+.lobby-link {
+  overflow-wrap: anywhere;
+  user-select: all;
 }

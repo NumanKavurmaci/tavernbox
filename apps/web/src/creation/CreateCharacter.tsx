@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CharacterBuildSchema,
   CharacterDraftSchema,
+  DEFAULT_TABLE_SETTINGS,
   FeatChoiceSchema,
   InvocationChoiceSchema,
   LevelFeatSchema,
@@ -11,14 +12,14 @@ import {
   type CharacterBuild,
   type CharacterSheet,
 } from '@dnd/shared';
+import { Cards, Chips } from '../components/choices.tsx';
 import { FeatureList, FeatureTags } from '../components/Features.tsx';
 import { Icon, abilityIcon, classIcon } from '../components/Icon.tsx';
-import { t, tx } from '../i18n.ts';
-import { abilityFullName, abilityName, optionName, signed, termName } from '../labels.ts';
+import { locale, t, tx } from '../i18n.ts';
+import { METHOD_NAMES, abilityFullName, abilityName, optionName, signed, termName } from '../labels.ts';
 import type { GameView } from '../model.ts';
 import {
   ABILITY_IDS,
-  ABILITY_METHODS,
   abilitiesOf,
   applyRecommended,
   baseScores,
@@ -50,8 +51,6 @@ import {
 } from './api.ts';
 import {
   ALL_SKILLS,
-  Cards,
-  Chips,
   FeatPicker,
   Field,
   Issues,
@@ -72,7 +71,9 @@ import { InvocationPicker } from './Invocations.tsx';
 import { featureIcon } from '../featureIcons.ts';
 import type { IconName } from '../iconPaths.ts';
 import { originIcon } from '../originIcons.ts';
+import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
+import { dropDraft, readDrafts, saveDraft, type SavedDraft } from './drafts.ts';
 import { KitContents } from './Kit.tsx';
 import { describe, issueText } from './tr.ts';
 
@@ -127,12 +128,6 @@ const STEPS: readonly Step[] = [
   { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum'] },
   { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'name', 'backstory'] },
 ];
-
-const METHOD_NAMES: Record<AbilityMethod, string> = {
-  'standard-array': 'Standard Array',
-  'point-buy': 'Point Buy',
-  rolled: t('Zar at (4d6)'),
-};
 
 const shape = CharacterBuildSchema.shape;
 const FIGHTING_STYLES = shape.fightingStyle.unwrap().options;
@@ -202,6 +197,8 @@ interface Ctx {
   draft: Draft;
   patch: (change: Draft) => void;
   sheet: CharacterSheet | null;
+  /** The ways of setting ability scores this table allows. */
+  methods: readonly AbilityMethod[];
   /** What the server still misses about these fields. */
   issues: (...fields: BuildField[]) => BuildIssue[];
   /** At a level-up: the character as it is, and the only choices the new level opens. Null for a new character. */
@@ -734,6 +731,12 @@ function pickedIn({ id, fields }: Step, data: CreationData, draft: Draft, before
   }
 }
 
+/** A method from its beginning, with what it hands out already given to the class's main abilities. */
+function freshAbilities(data: CreationData, method: AbilityMethod, recommended: ReturnType<typeof recommendedScores>): AbilityState {
+  const state = startAbilities(data, method);
+  return method === 'point-buy' ? state : applyRecommended(state, recommended);
+}
+
 function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: AbilityState) => void }) {
   const { ctx, state, onChange } = props;
   const { data, draft, patch, sheet } = ctx;
@@ -767,13 +770,12 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
     <>
       <Field title={t('Yöntem')} issues={ctx.issues('abilityMethod')}>
         <Chips
-          options={ABILITY_METHODS.map((method) => ({ id: method, name: METHOD_NAMES[method] }))}
+          options={ctx.methods.map((method) => ({ id: method, name: METHOD_NAMES[method] }))}
           value={[state.method]}
           max={1}
           onChange={([method]) => {
             if (!method || method === state.method) return;
-            const next = startAbilities(data, method as AbilityMethod);
-            onChange(next.method === 'point-buy' ? next : applyRecommended(next, recommended));
+            onChange(freshAbilities(data, method as AbilityMethod, recommended));
           }}
         />
         {state.method === 'standard-array' && (
@@ -1522,8 +1524,8 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
   if (!cls && !species && !background) {
     return (
-      <aside className="cc-summary panel">
-        <h3>{t('Karakter özeti')}</h3>
+      <aside className="cc-summary panel" tabIndex={0}>
+        <h2>{t('Karakter özeti')}</h2>
         <p className="cc-hint">{t('Seçim yaptıkça karakterin burada oluşur.')}</p>
       </aside>
     );
@@ -1537,11 +1539,11 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
   const powers = [...features, ...feats, ...traits];
   const missing = [cls ? null : 'class', species ? null : 'species', background ? null : 'background'].filter((name) => name !== null);
   return (
-    <aside className={`cc-summary panel${pending ? ' cc-pending' : ''}`} aria-busy={pending}>
+    <aside className={`cc-summary panel${pending ? ' cc-pending' : ''}`} aria-busy={pending} tabIndex={0}>
       <div className="sheet-head">
         <Icon name={classIcon(cls?.name ?? '')} className="sheet-class" />
         <div>
-          <h3 className="cc-name">{draft.name?.trim() || t('Adsız')}</h3>
+          <h2 className="cc-name">{draft.name?.trim() || t('Adsız')}</h2>
           <p className="cc-sub" lang="en">
             {[species && speciesName(species, lineage), cls?.name].filter(Boolean).join(' ')}
             {cls && ` · Level ${draft.level ?? 1}`}
@@ -1615,7 +1617,7 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
       {sheet && sheet.spells.length > 0 && (
         <p className="cc-line">
           <span className="entry-who" lang="en">Spells</span>
-          {sheet.spells.map((spell) => spell.name).join(', ')}
+          {sheet.spells.map((spell) => (spell.ritualOnly ? `${spell.name} (Ritual)` : spell.name)).join(', ')}
         </p>
       )}
     </aside>
@@ -1626,26 +1628,67 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
 /* Start: a ready character or a blank one                              */
 /* ------------------------------------------------------------------ */
 
+const SAVED_AT = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
 function Start(props: {
   data: CreationData;
   busy: boolean;
+  /** Whether a ready character can be played as it is; its ability scores may come from a method this table closed. */
+  allows: (build: Draft) => boolean;
   onPlay: (pregen: Pregen) => void;
   onEdit: (pregen: Pregen) => void;
   onBlank: () => void;
+  /** Characters begun here earlier and not finished. */
+  drafts: readonly SavedDraft[];
+  onResume: (saved: SavedDraft) => void;
+  onDrop: (id: string) => void;
 }) {
-  const { data } = props;
+  const { data, drafts } = props;
+  /** The draft about to be deleted: a second press does it. */
+  const [dropping, setDropping] = useState<string | null>(null);
   return (
     <div className="cc-start">
+      {drafts.length > 0 && (
+        <section>
+          <h2>{t('Yarım kalan karakterler')}</h2>
+          <ul className="cc-drafts">
+            {drafts.map((saved) => {
+              const { draft, id } = saved;
+              const cls = draft.classId ? data.classes[draft.classId] : undefined;
+              const made = [draft.speciesId && data.species[draft.speciesId]?.name, cls?.name].filter(Boolean).join(' ');
+              return (
+                <li key={id} className="panel">
+                  <Icon name={classIcon(cls?.name ?? '')} className="sheet-class" />
+                  <div className="cc-draft-text">
+                    <strong>{draft.name?.trim() || t('Adsız')}</strong>
+                    <small>{[made, SAVED_AT.format(saved.savedAt)].filter(Boolean).join(' · ')}</small>
+                  </div>
+                  <button type="button" onClick={() => props.onResume(saved)}>
+                    {t('Devam et')}
+                  </button>
+                  <button type="button" className="ghost" onBlur={() => setDropping(null)} onClick={() => (dropping === id ? props.onDrop(id) : setDropping(id))}>
+                    {dropping === id ? t('Silinsin mi?') : t('Sil')}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <section className="cc-blank">
-        <h3>{t('Kendi karakterin')}</h3>
+        <h2>{t('Kendi karakterin')}</h2>
         <p className="cc-hint">{t('Class, species, background ve yetenekleri adım adım kendin seçersin.')}</p>
         <button type="button" onClick={props.onBlank}>
           {t('Sıfırdan oluştur')}
         </button>
       </section>
       <section>
-        <h3>{t('Hazır karakterler')}</h3>
-        <p className="cc-hint">{t('Hemen oynamak için birini seç ya da kendine göre düzenle.')}</p>
+        <h2>{t('Hazır karakterler')}</h2>
+        <p className="cc-hint">
+          {data.pregens.some(({ build }) => props.allows(build))
+            ? t('Hemen oynamak için birini seç ya da kendine göre düzenle.')
+            : t('Birini seç; ability puanlarını bu masanın yöntemiyle sen verirsin.')}
+        </p>
         <div className="cc-pregens">
           {data.pregens.map((pregen) => {
             const cls = data.classes[pregen.build.classId];
@@ -1655,7 +1698,7 @@ function Start(props: {
                 <div className="sheet-head">
                   <Icon name={classIcon(cls?.name ?? '')} className="sheet-class" />
                   <div>
-                    <h4 className="cc-name">{pregen.build.name}</h4>
+                    <h3 className="cc-name">{pregen.build.name}</h3>
                     <p className="cc-sub">
                       {species?.name} {cls?.name} · Level {pregen.build.level}
                     </p>
@@ -1664,9 +1707,11 @@ function Start(props: {
                 <p className="cc-tagline">{pregen.tagline}</p>
                 <p className="cc-desc">{pregen.playstyle}</p>
                 <div className="cc-pregen-actions">
-                  <button type="button" disabled={props.busy} onClick={() => props.onPlay(pregen)}>
-                    {t('Bu karakterle oyna')}
-                  </button>
+                  {props.allows(pregen.build) && (
+                    <button type="button" disabled={props.busy} onClick={() => props.onPlay(pregen)}>
+                      {t('Bu karakterle oyna')}
+                    </button>
+                  )}
                   <button type="button" className="ghost" disabled={props.busy} onClick={() => props.onEdit(pregen)}>
                     {t('Düzenle')}
                   </button>
@@ -1769,10 +1814,21 @@ export default function CreateCharacter(props: {
   const [stepId, setStepId] = useState<StepId>(levelUpId ? 'level' : 'class');
   /** Steps the player has already been on; only those are marked as unfinished. */
   const [visited, setVisited] = useState<ReadonlySet<StepId>>(new Set());
+  /** The step whose player asked what is missing: only then a phone says it beside the fields too. */
+  const [asked, setAsked] = useState<StepId | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [drafts, setDrafts] = useState(() => (levelUpId ? [] : readDrafts(serverUrl)));
+  /** Where this character is kept until it is finished, and how it was when the screen opened it. */
+  const kept = useRef<{ id: string; opened: Draft | null }>({ id: '', opened: null });
   const partyBefore = useRef<Set<string>>(new Set());
+  /** The phone's Back does what the button at the bottom left does. */
+  const backRef = useRef(onClose);
+  backRef.current = onClose;
+  useBack(true, () => backRef.current());
   const bodyRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const methods = game.settings?.current.abilityMethods ?? DEFAULT_TABLE_SETTINGS.abilityMethods;
   const leveling = levelUpId ? game.party.find((member) => member.id === levelUpId) : undefined;
   // The character as it was when the screen opened; the party changes under us once the level is taken.
   const [opened] = useState(() =>
@@ -1818,11 +1874,21 @@ export default function CreateCharacter(props: {
   // The server answers a new character with a new party, and a level-up with a higher level; that is the sign it worked.
   useEffect(() => {
     if (!submitting) return;
-    if (before ? (leveling?.level ?? 0) > before.build.level : game.party.some((member) => !partyBefore.current.has(member.id))) onDone();
-  }, [submitting, game.party, leveling, before, onDone]);
+    if (before ? (leveling?.level ?? 0) > before.build.level : game.party.some((member) => !partyBefore.current.has(member.id))) {
+      dropDraft(serverUrl, kept.current.id);
+      onDone();
+    }
+  }, [submitting, game.party, leveling, before, serverUrl, onDone]);
+
+  // Every choice is kept at once: the phone may close the page without asking.
+  const changed = !levelUpId && draft !== null && draft !== kept.current.opened;
   useEffect(() => {
-    if (game.error) setSubmitting(false);
-  }, [game.error]);
+    if (changed && abilities && !submitting) saveDraft(serverUrl, { id: kept.current.id, savedAt: Date.now(), draft, abilities, step: stepId, visited: [...visited] });
+  }, [changed, draft, abilities, stepId, visited, submitting, serverUrl]);
+  // Refused, or the connection went: whoever is back without the character may send it again.
+  useEffect(() => {
+    if (game.error || game.status !== 'open') setSubmitting(false);
+  }, [game.error, game.status]);
 
   // The step bar is wider than a phone; the current step stays in sight.
   useEffect(() => {
@@ -1847,7 +1913,7 @@ export default function CreateCharacter(props: {
   const shell = (body: ReactNode) => (
     <main className="cc">
       <div className="cc-head">
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         <button type="button" className="ghost" onClick={onClose}>
           {t('Vazgeç')}
         </button>
@@ -1874,19 +1940,31 @@ export default function CreateCharacter(props: {
 
   if (!draft || !abilities) {
     if (before) return shell(<p className="cc-hint">{t('Yükleniyor…')}</p>);
-    const begin = (build: Draft) => {
-      setDraft(build);
-      setAbilities(abilitiesOf(data, build));
-      setStepId('class');
+    const allows = (build: Draft) => methods.includes(build.abilityMethod ?? 'standard-array');
+    const begin = (build: Draft, saved?: SavedDraft) => {
+      const state = !allows(build) ? freshAbilities(data, methods[0]!, recommendedScores(data, build.classId)) : (saved?.abilities ?? abilitiesOf(data, build));
+      const opened = { ...build, abilityMethod: state.method, baseAbilities: baseScores(state) };
+      kept.current = { id: saved?.id ?? Date.now().toString(36), opened };
+      setDraft(opened);
+      setAbilities(state);
+      setStepId((saved?.step as StepId | undefined) ?? 'class');
+      setVisited(new Set((saved?.visited ?? []) as StepId[]));
     };
     return shell(
       <div className="cc-body">
         <Start
           data={data}
           busy={submitting || game.status !== 'open'}
+          allows={allows}
           onPlay={(pregen) => create(pregen.build)}
           onEdit={(pregen) => begin(pregen.build)}
           onBlank={() => begin(EMPTY)}
+          drafts={drafts.filter(({ draft: { classId, speciesId, backgroundId } }) => (!classId || data.classes[classId]) && (!speciesId || data.species[speciesId]) && (!backgroundId || data.backgrounds[backgroundId]))}
+          onResume={(saved) => begin(saved.draft, saved)}
+          onDrop={(id) => {
+            dropDraft(serverUrl, id);
+            setDrafts(readDrafts(serverUrl));
+          }}
         />
       </div>,
     );
@@ -1940,6 +2018,7 @@ export default function CreateCharacter(props: {
     draft,
     patch: (change) => setDraft((previous) => ({ ...previous, ...change })),
     sheet: preview?.sheet ?? null,
+    methods,
     issues: (...fields) => allIssues.filter((issue) => fields.includes(issue.field)),
     before,
   };
@@ -1956,17 +2035,30 @@ export default function CreateCharacter(props: {
     // The body scrolls on a wide screen, the area around it on a phone.
     bodyRef.current?.scrollTo({ top: 0 });
     mainRef.current?.scrollTo({ top: 0 });
+    // A screen reader goes on from the new step and says its name.
+    setTimeout(() => titleRef.current?.focus({ preventScroll: true }));
   };
+  const stepBack = () => {
+    if (position > 0) return go(steps[position - 1]!.id);
+    if (before) return onClose();
+    setDrafts(readDrafts(serverUrl));
+    setDraft(null);
+  };
+  backRef.current = stepBack;
   const last = position === steps.length - 1;
   const missing = ctx.issues(...step.fields);
   // A later pick can clash with an earlier one, such as a background that brings the skill the species was given.
   const behind = missing.length > 0 ? undefined : last ? allIssues[0] : allIssues.find((issue) => steps.slice(0, position).some((earlier) => visited.has(earlier.id) && earlier.fields.includes(issue.field)));
   const next = steps[position + 1];
   const showMissing = () => {
+    setAsked(step.id);
     setVisited((previous) => new Set(previous).add(step.id));
-    const open = [...(bodyRef.current?.querySelectorAll('.cc-issues') ?? [])];
-    open[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    for (const line of open) line.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 350, iterations: 2 });
+    // On a phone the lines appear with this press.
+    setTimeout(() => {
+      const open = [...(bodyRef.current?.querySelectorAll('.cc-issues') ?? [])];
+      open[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      for (const line of open) line.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 350, iterations: 2 });
+    });
   };
   const stepOf = (issue: BuildIssue) => steps.find((candidate) => candidate.fields.includes(issue.field)) ?? step;
   const finished = CharacterBuildSchema.safeParse({ ...draft, name: (draft.name ?? '').trim() });
@@ -1987,9 +2079,9 @@ export default function CreateCharacter(props: {
   return (
     <main className="cc">
       <div className="cc-head">
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         <button type="button" className="ghost" onClick={onClose}>
-          {t('Vazgeç')}
+          {changed || drafts.some(({ id }) => id === kept.current.id) ? t('Sakla ve çık') : t('Vazgeç')}
         </button>
         {steps.length > 1 && (
           <nav className="cc-steps" aria-label={t('Adımlar')}>
@@ -2020,7 +2112,11 @@ export default function CreateCharacter(props: {
         )}
       </div>
       <div className="cc-main" ref={mainRef}>
-        <div className="cc-body" ref={bodyRef}>
+        <div className={`cc-body${asked === step.id ? ' cc-asked' : ''}`} ref={bodyRef}>
+          {/* The bar above shows the step to the eye; the headings below it hang from this one. */}
+          <h2 ref={titleRef} className="visually-hidden" tabIndex={-1}>
+            {step.title}
+          </h2>
           {step.id === 'level' && <LevelStep ctx={ctx} choices={steps.length > 1} />}
           {step.id === 'class' && <ClassStep ctx={ctx} />}
           {step.id === 'species' && <SpeciesStep ctx={ctx} />}
@@ -2061,7 +2157,7 @@ export default function CreateCharacter(props: {
         <button
           type="button"
           className="ghost"
-          onClick={() => (position > 0 ? go(steps[position - 1]!.id) : before ? onClose() : setDraft(null))}
+          onClick={stepBack}
         >
           {t('Geri')}
         </button>
@@ -2071,7 +2167,7 @@ export default function CreateCharacter(props: {
           </button>
         )}
         {missing[0] && (
-          <button type="button" className="cc-missing" onClick={showMissing}>
+          <button type="button" className={`cc-missing${last || asked === step.id ? ' cc-told' : ''}`} onClick={showMissing}>
             {tx('Eksik: {missing}{more}', { missing: issueText(missing[0]), more: missing.length > 1 && ` (+${missing.length - 1})` })}
           </button>
         )}

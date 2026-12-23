@@ -8,7 +8,11 @@ import type {
   CombatView,
   GameEvent,
   SavingThrowEvent,
+  RollPreview,
   RollRequestView,
+  TableSettings,
+  TableSettingsView,
+  TurnOptions,
 } from '@dnd/shared';
 
 /**
@@ -66,7 +70,70 @@ export interface SpellStat {
   level: number;
   concentration: boolean;
   ritual: boolean;
+  /** Not prepared: it can be cast only as a Ritual. */
+  ritualOnly: boolean;
 }
+
+/** The magic item a spell is cast from, with what it has left and what the casting takes. */
+export type ItemSource = NonNullable<NonNullable<CharacterView['casts']>[number]['from']>;
+
+/** A spell a magic item casts for the one who carries it. */
+export interface ItemSpell extends SpellStat {
+  /** The item has too little left for it until it recovers. */
+  spent: boolean;
+}
+
+/** A magic item that casts spells, at the level the item gives them. */
+export interface SpellItem {
+  /** Its key in the bag. */
+  key: string;
+  name: string;
+  charges: ChargeStat | null;
+  spells: readonly ItemSpell[];
+}
+
+/** What a magic item does for its user apart from casting a spell. */
+export type PowerOption = NonNullable<CharacterView['itemPowers']>[number];
+
+/** An item with room for a spell cast into it: who carries it, and the slot levels that fit. */
+export type StoreOption = NonNullable<TurnOptions['storing']>[number];
+
+/** The charges of a magic item. */
+export interface ChargeStat {
+  left: number;
+  max: number;
+}
+
+/** How a spell can be cast right now, outside a fight. */
+export interface CastOption {
+  spell: string;
+  /** Null for a spell of the character's own. */
+  from: ItemSource | null;
+  /** 0 for a cantrip. */
+  level: number;
+  /** It does something only in a fight. */
+  fightOnly: boolean;
+  /** Levels of the slots that can pay for it; for an item's spell the levels to choose from, each paid with charges. */
+  slotLevels: readonly number[];
+  /** It can be cast without a slot. */
+  free: boolean;
+  /** The casting without a slot is a Ritual. */
+  ritual: boolean;
+  /** The only one a casting without a slot works on, for some invocations: the caster. */
+  freeFor: string | null;
+  /**
+   * Who it can be cast on, and for whom of them it does something. `perSlot`: how many more a slot
+   * adds for each level above the spell's own. Null when there is nobody to pick.
+   */
+  targets: { ids: readonly string[]; useful: readonly string[]; max: number; perSlot?: number } | null;
+  /** The conditions it can end, one at a time. */
+  choices: readonly string[];
+  /** What it rolls, by slot level; 0 without a slot. */
+  rolls: Readonly<Record<number, RollPreview>>;
+}
+
+/** A casting a player asks for. */
+export type SpellCast = Omit<Extract<PlayerCommand, { type: 'cast' }>, 'type' | 'actorId'>;
 
 export interface SpellcastingStat {
   ability: string;
@@ -102,6 +169,8 @@ export type LastingCondition = NonNullable<CharacterView['conditions']>[number];
 
 /** One kind of thing in the inventory. */
 export interface EquipmentItem {
+  /** Names the thing when it is put on, taken off or bound: two magic swords can share an index. */
+  key: string;
   index: string;
   name: string;
   count: number;
@@ -117,10 +186,20 @@ export interface EquipmentItem {
   /** For a thing found in the story: what is worth remembering about it, and its worth in GP. */
   note: string | null;
   gp: number | null;
+  magic: MagicTraits | null;
+  /** Null for an item that holds none, and for other players' items. */
+  charges: ChargeStat | null;
+  /** For an item that keeps spells cast into it: the levels it has room for, and what waits in it. */
+  stored: NonNullable<CharacterView['stored']>[string] | null;
+  /** What has to come off, one of them at least, before this can be put on: names. */
+  inTheWay: readonly string[];
 }
 
-/** Armor to put on, or null to take it off; a shield to take up or put down. */
-export type EquipChange = Omit<Extract<ClientMessage, { type: 'equip' }>, 'type' | 'characterId'>;
+/** What makes an item magic: where it is worn, the bond it asks for, and what it gives. */
+export type MagicTraits = NonNullable<CharacterView['inventory'][number]['magic']>;
+
+/** Something to put on or take off, or a magic item to attune to or let go of, by its key. */
+export type ItemChange = Omit<Extract<ClientMessage, { type: 'attune' }>, 'type' | 'characterId'>;
 
 /** Something the rules engine does for a character without asking, as the player can switch it on and off. */
 export type AutomaticId = CharacterView['automatic'][number]['id'];
@@ -156,6 +235,13 @@ export interface PartyMember {
   spellcasting: SpellcastingStat | null;
   spellSlots: readonly SlotStat[];
   spells: readonly SpellStat[];
+  /** The magic items that cast spells for the character. */
+  spellItems: readonly SpellItem[];
+  /** Set while spells can be cast outside a fight by whoever plays the character; those of the items come last. */
+  casts?: readonly CastOption[];
+  /** Outside a fight: what the magic items can do now, and those a spell could be cast into. */
+  itemPowers?: readonly PowerOption[];
+  storing?: readonly StoreOption[];
   /** Limited features and how many uses are left. */
   resources: readonly ResourceStat[];
   /** Experience Points, and how many the next level takes when there is one. */
@@ -163,7 +249,12 @@ export interface PartyMember {
   /** Heroic Inspiration held. */
   heroicInspiration?: number;
   progress?: CharacterProgress;
-  equipment?: { gp: number; items: readonly EquipmentItem[] };
+  equipment?: {
+    gp: number;
+    items: readonly EquipmentItem[];
+    /** Magic items the character is bound to or is binding to, out of at most `limit`. */
+    attunement: { taken: number; limit: number };
+  };
   automatic?: CharacterView['automatic'];
 }
 
@@ -224,6 +315,10 @@ export interface GameView {
   /** A check or save that was rolled just now, for the dice moment. History never sets it. */
   liveCheck: LandedRoll | null;
   dismissCheck(): void;
+  /** This player's die is still rolling: the rest of the view is as it was before, and no move is taken yet. */
+  rolling?: boolean;
+  /** The dice have shown how the roll went, so the rest may follow. */
+  tellResult?: () => void;
   /** The roll the game waits for, and when the server makes it by itself (milliseconds since 1970). */
   rollRequest?: RollRequest | null;
   rollDeadline?: number | null;
@@ -233,6 +328,10 @@ export interface GameView {
   partyName: string | null;
   /** The scenario being played. */
   scenarioId: string | null;
+  /** What the table decided for itself; absent when the server has no such settings. */
+  settings?: TableSettingsView;
+  /** Changes them, for whoever founded the party. Resolves with what went wrong, or null. */
+  saveSettings?: (settings: TableSettings) => Promise<string | null>;
   /** Where the party is, when the server says so. */
   scene: string | null;
   /** A picture of that place to set the mood behind the story, when there is one. */
@@ -241,7 +340,7 @@ export interface GameView {
   /** Pick the character this browser plays, or let go of it with null. Absent when the table assigns it. */
   claim?: (characterId: string | null) => void;
   /**
-   * Add a character to the party and play it. Returns false when it could not be sent; the
+   * Add a character to the party and play it, in the place of this player's own if that one is dead. Returns false when it could not be sent; the
    * server's answer is a new party, or an error. Absent when the table has fixed characters.
    */
   createCharacter?: (build: CharacterBuild) => boolean;
@@ -253,8 +352,10 @@ export interface GameView {
   levelUp?: (characterId: string, choices: LevelUpChoices) => boolean;
   /** Replace a character's prepared spells. */
   prepareSpells?: (characterId: string, spells: string[]) => boolean;
-  /** Change armor or shield, outside a fight. */
-  equip?: (characterId: string, change: EquipChange) => void;
+  /** Put something on or take it off, outside a fight. */
+  equip?: (characterId: string, change: ItemChange) => void;
+  /** Attune to a magic item or end the bond, outside a fight. */
+  attune?: (characterId: string, change: ItemChange) => void;
   /** Let the rules engine use something by itself, or keep it from doing so. */
   setAutomatic?: (characterId: string, id: AutomaticId, on: boolean) => void;
   /** Make a build choice that a rest opened again. */
@@ -272,7 +373,7 @@ export interface GameView {
   suggestions: readonly Suggestion[];
   round: RoundStatus | null;
   /** Returns false when the action could not be sent. */
-  act(text: string): boolean;
+  act(text: string, cast?: SpellCast): boolean;
   /** Take back an action that has not been resolved yet. Absent when the table does not collect rounds. */
   retract?: () => void;
   /** Ask the GM to go on without waiting for the others. */

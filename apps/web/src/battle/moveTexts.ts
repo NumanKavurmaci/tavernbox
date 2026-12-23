@@ -47,10 +47,10 @@ const AS_SPELLS: ReadonlySet<string> = new Set(['spiritual-weapon', 'dragons-bre
 type Table = Readonly<Record<string, string>>;
 /** The rule texts are large, so they come with the first move somebody asks about. */
 const load = async () => {
-  const [{ default: spells }, { default: equipment }, { default: features }, { default: core }] = await (currentLanguage() === 'en'
-    ? Promise.all([import('@dnd/srd-data/en/spells.json'), import('@dnd/srd-data/en/equipment.json'), import('@dnd/srd-data/en/features.json'), import('@dnd/srd-data/en/core.json')])
-    : Promise.all([import('@dnd/srd-data/tr/spells.json'), import('@dnd/srd-data/tr/equipment.json'), import('@dnd/srd-data/tr/features.json'), import('@dnd/srd-data/tr/core.json')]));
-  return { spell: spells as Table, item: equipment as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table };
+  const [{ default: spells }, { default: equipment }, { default: magicItems }, { default: features }, { default: core }] = await (currentLanguage() === 'en'
+    ? Promise.all([import('@dnd/srd-data/en/spells.json'), import('@dnd/srd-data/en/equipment.json'), import('@dnd/srd-data/en/magic-items.json'), import('@dnd/srd-data/en/features.json'), import('@dnd/srd-data/en/core.json')])
+    : Promise.all([import('@dnd/srd-data/tr/spells.json'), import('@dnd/srd-data/tr/equipment.json'), import('@dnd/srd-data/tr/magic-items.json'), import('@dnd/srd-data/tr/features.json'), import('@dnd/srd-data/tr/core.json')]));
+  return { spell: spells as Table, item: { ...equipment, ...magicItems } as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table };
 };
 let texts: ReturnType<typeof load> | undefined;
 

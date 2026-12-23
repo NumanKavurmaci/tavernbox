@@ -178,5 +178,7 @@
   "Büyü": "Spell",
   "Özellik": "Feature",
   "Eşya": "Item",
-  "Diğer": "Other"
+  "Diğer": "Other",
+  "Sonucu hemen göster": "Show the result now",
+  "{expression}: toplam {total}": "{expression}: {total} in total"
 }

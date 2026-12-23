@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TABLE_SETTINGS,
   InviteSchema,
   MAX_PARTY_NAME_LENGTH,
   type AccountHome,
@@ -7,13 +8,18 @@ import {
   type HeroSummary,
   type Invite,
   type PartySummary,
+  type TableSettings,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AppearanceDialog } from '../components/Appearance.tsx';
 import { classIcon, Icon } from '../components/Icon.tsx';
+import { TableSettingsDialog } from '../components/TableSettings.tsx';
+import { copyText } from '../copyText.ts';
+import { guideHref } from '../guide/route.ts';
 import { fromServer, locale, t, tx } from '../i18n.ts';
 import { inviteLink, readInviteLink } from '../route.ts';
 import { inviteBase } from '../serverUrl.ts';
-import { accountApi, ApiError } from './api.ts';
+import { accountApi, ApiError, wentWrong } from './api.ts';
 import type { StoredSession } from './session.ts';
 import './account.css';
 
@@ -35,11 +41,14 @@ export function Lobby(props: {
   const [home, setHome] = useState<AccountHome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
+  /** The name of the party about to be founded, while its settings are open. */
+  const [founding, setFounding] = useState<string | null>(null);
 
   const report = useCallback(
     (problem: unknown) => {
       if (problem instanceof ApiError && problem.code === 'auth') onSignOut(problem.message);
-      else setError(problem instanceof ApiError ? problem.message : t('Beklenmeyen bir hata oldu. Yeniden dene.'));
+      else setError(wentWrong(problem));
     },
     [onSignOut],
   );
@@ -69,11 +78,16 @@ export function Lobby(props: {
         <div className="lobby-user">
           <Icon name="adventurer" />
           <span>{session.username}</span>
+          <a href={guideHref()}>{t('Rehber')}</a>
+          <button type="button" className="ghost small" onClick={() => setLooking(true)}>
+            {t('Görünüm')}
+          </button>
           <button type="button" className="ghost small" onClick={signOut}>
             {t('Çıkış yap')}
           </button>
         </div>
       </header>
+      {looking && <AppearanceDialog onClose={() => setLooking(false)} />}
       {notice && <p className="notice">{notice}</p>}
       {error && (
         <p className="notice notice-warn lobby-error" role="alert">
@@ -103,6 +117,7 @@ export function Lobby(props: {
                   busy={busy}
                   onPlay={() => onPlay(party.slug)}
                   onInvite={(invite) => run(() => api.setInvite(party.id, invite).then(load))}
+                  onSettings={(settings) => api.saveSettings(party.id, settings).then(load).then(() => null, wentWrong)}
                 />
               ))}
             </div>
@@ -127,10 +142,10 @@ export function Lobby(props: {
               <OneFieldForm
                 label={t('Yeni parti kur')}
                 placeholder={t('Partinin adı')}
-                action={t('Kur')}
+                action={t('Devam')}
                 maxLength={MAX_PARTY_NAME_LENGTH}
                 busy={busy}
-                onSubmit={(name) => run(async () => onPlay((await api.createParty(name)).slug))}
+                onSubmit={setFounding}
               />
               <OneFieldForm
                 label={t('Davet linkiyle katıl')}
@@ -184,6 +199,20 @@ export function Lobby(props: {
           </section>
         </main>
       )}
+      {founding !== null && (
+        <TableSettingsDialog
+          title={t('Yeni parti: {name}', { name: founding })}
+          view={{ current: DEFAULT_TABLE_SETTINGS, pending: null }}
+          action={t('Partiyi kur')}
+          onSave={(settings) =>
+            api.createParty(founding, settings).then(({ slug }) => {
+              onPlay(slug);
+              return null;
+            }, wentWrong)
+          }
+          onClose={() => setFounding(null)}
+        />
+      )}
     </div>
   );
 }
@@ -215,12 +244,17 @@ function PartyCard(props: {
   busy: boolean;
   onPlay: () => void;
   onInvite: (invite: Invite) => Promise<void>;
+  onSettings: (settings: TableSettings) => Promise<string | null>;
 }) {
-  const { party, base, open, busy, onPlay, onInvite } = props;
+  const { party, base, open, busy, onPlay, onInvite, onSettings } = props;
   const [copied, setCopied] = useState(false);
+  /** The link itself, for a browser that does not let the page copy it. */
+  const [shownLink, setShownLink] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [settling, setSettling] = useState(false);
   const copy = (link: string) => {
-    void navigator.clipboard?.writeText(link).then(() => {
+    void copyText(link).then((done) => {
+      if (!done) return setShownLink(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
@@ -256,8 +290,25 @@ function PartyCard(props: {
               {open ? t('Adres') : t('Adres ve kod')}
             </button>
           )}
+          <button type="button" className="ghost" onClick={() => setSettling(true)}>
+            {t('Ayarlar')}
+          </button>
         </div>
       </div>
+      {shownLink && (
+        <p className="hint">
+          <code className="lobby-link">{shownLink}</code>
+        </p>
+      )}
+      {settling && (
+        <TableSettingsDialog
+          title={t('{name}: masa ayarları', { name: party.name })}
+          view={party.settings}
+          inFight={party.inCombat}
+          {...(party.isFounder ? { onSave: onSettings } : {})}
+          onClose={() => setSettling(false)}
+        />
+      )}
       {!base && party.isFounder && <p className="hint">{t('Arkadaşlarını çağırmak için kurulum kutusunda “Davet et”e bas; link orada hazır olur.')}</p>}
       {editing && (
         <InviteForm

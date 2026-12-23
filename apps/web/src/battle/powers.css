@@ -26,7 +26,7 @@
 .powers-pool .icon {
   width: 1.05rem;
   height: 1.05rem;
-  color: #f59a4c;
+  color: var(--pool);
 }
 
 .stars {
@@ -38,8 +38,8 @@
 .stars svg {
   width: 1.05rem;
   height: 1.05rem;
-  fill: #ff8fb8;
-  stroke: #ff8fb8;
+  fill: var(--slot);
+  stroke: var(--slot);
   stroke-linejoin: round;
   stroke-width: 1.2;
 }
@@ -63,9 +63,9 @@
 .dots i {
   width: 0.62rem;
   height: 0.62rem;
-  border: 1.5px solid #f59a4c;
+  border: 1.5px solid var(--pool);
   border-radius: 50%;
-  background: #f59a4c;
+  background: var(--pool);
 }
 
 .stars .gone,
@@ -82,13 +82,13 @@
 }
 
 .stars .going {
-  fill: color-mix(in srgb, #ff8fb8 30%, transparent);
-  stroke: #fff;
+  fill: color-mix(in srgb, var(--slot) 30%, transparent);
+  stroke: var(--text);
 }
 
 .dots .going {
-  border-color: #fff;
-  background: color-mix(in srgb, #f59a4c 30%, transparent);
+  border-color: var(--text);
+  background: color-mix(in srgb, var(--pool) 30%, transparent);
 }
 
 @keyframes going {
@@ -110,14 +110,14 @@
   width: 5.5rem;
   height: 0.95rem;
   overflow: hidden;
-  border: 1px solid #f59a4c;
+  border: 1px solid var(--pool);
   border-radius: 4px;
 }
 
 .pool-bar i {
   position: absolute;
   inset: 0 auto 0 0;
-  background: color-mix(in srgb, #f59a4c 55%, transparent);
+  background: color-mix(in srgb, var(--pool) 55%, transparent);
 }
 
 .pool-bar b {
@@ -244,23 +244,8 @@
   -webkit-touch-callout: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   .bt-main .turn-head .powers {
     margin-left: 0;
-  }
-
-  .turn-tabs {
-    flex-wrap: nowrap;
-    gap: 0.3rem;
-  }
-
-  .turn-tabs button {
-    padding: 0.5rem 0.55rem;
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
-
-  .turn-tabs .icon {
-    display: none;
   }
 }

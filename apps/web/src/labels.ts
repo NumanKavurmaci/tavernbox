@@ -1,4 +1,4 @@
-import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent } from '@dnd/shared';
+import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent, type TableSettings } from '@dnd/shared';
 import { locale, t } from './i18n.ts';
 import type { D20Event, FightRoll, LandedRoll, LastingCondition, RollRequest } from './model.ts';
 
@@ -81,6 +81,13 @@ export function abilityFullName(index: string): string {
 }
 
 /** The ability each skill normally uses, for the icon and the label beside a skill. */
+/** The ways of setting the ability scores of a new character. */
+export const METHOD_NAMES: Readonly<Record<TableSettings['abilityMethods'][number], string>> = {
+  'standard-array': 'Standard Array',
+  'point-buy': 'Point Buy',
+  rolled: t('Zar at (4d6)'),
+};
+
 export const SKILL_ABILITY: Readonly<Record<string, string>> = RULES_SKILL_ABILITY;
 
 const MODE_LABELS: Record<D20Event['mode'], string> = {
@@ -251,5 +258,19 @@ export function rollVerdict(event: LandedRoll): { text: string; good: boolean } 
   return VERDICTS[event.success ? 'success' : 'failure'];
 }
 
+/** What the rules engine says about the situation, where no rule has a name for it. */
+const CIRCUMSTANCES: Readonly<Record<string, string>> = {
+  'enemy within 5 feet': t('5 ft içinde düşman var'),
+  'long range': t('Uzun menzil'),
+  'species trait': t('Species özelliği'),
+  'target Blinded': t('Hedef Blinded'),
+  'target Restrained': t('Hedef Restrained'),
+  'target dancing': t('Hedef dans ediyor'),
+  'target helpless': t('Hedef kendini koruyamıyor'),
+  'target reckless': t('Hedef Reckless Attack yaptı'),
+  'unseen attacker': t('Hedef saldıranı görmüyor'),
+  'Heavy weapon': t('Heavy silah'),
+};
+
 /** A reason the rules engine or the GM gives: an index such as "shield-bash" gets its name, a sentence stays. */
-export const reasonName = (reason: string): string => (/^[a-z0-9-]+$/.test(reason) ? termName(reason) : reason);
+export const reasonName = (reason: string): string => CIRCUMSTANCES[reason] ?? (/^[a-z0-9-]+$/.test(reason) ? termName(reason) : reason);

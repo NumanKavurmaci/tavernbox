@@ -6,7 +6,6 @@ export type Ability = keyof CharacterBuild['baseAbilities'];
 export type AbilityMethod = CharacterBuild['abilityMethod'];
 
 export const ABILITY_IDS = Object.keys(CharacterBuildSchema.shape.baseAbilities.shape) as Ability[];
-export const ABILITY_METHODS = CharacterBuildSchema.shape.abilityMethod.options;
 
 /**
  * Scores while they are being handed out. Standard Array and rolled scores are a pool

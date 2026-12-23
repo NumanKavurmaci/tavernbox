@@ -1,0 +1,179 @@
+import type { CombatLogEvent } from '@dnd/shared';
+import { currentLanguage, t } from './i18n.ts';
+import { termName } from './labels.ts';
+import type { CastOption, ItemSource, PartyMember, SpellCast, SpellStat, StoreOption } from './model.ts';
+
+/**
+ * Casting a spell outside a fight. What can be cast, on whom and with which slots comes from the
+ * server; this only picks what the player most likely means and reads spell names out of a sentence.
+ */
+
+/** How a casting is paid for: a slot of this level, or null for none. */
+export type Payment = number | null;
+
+/** What a spell from an item takes of its charges at this level. */
+export const chargesFor = ({ level, charges }: ItemSource, pay: Payment): number => (charges ? charges.cost + (pay ?? level) - level : 0);
+
+/** What one use of a magic item takes from it; nothing for one that can be used all day. */
+export const usePrice = ({ charges, daily }: Pick<ItemSource, 'charges' | 'daily'>): string =>
+  charges ? t('{count} charge harcar', { count: charges.cost }) : daily ? t('1 günlük hak harcar') : '';
+
+/** What a casting costs, in the words that stand beside its button. */
+export function castPrice({ from, ritual }: { from?: ItemSource | null; ritual?: boolean }, pay: Payment): string {
+  if (from?.stored) return t('1 saklı büyü harcar');
+  if (from?.charges || from?.daily) return usePrice({ ...from, ...(from.charges ? { charges: { ...from.charges, cost: chargesFor(from, pay) } } : {}) });
+  if (pay !== null) return t('Lv {level} slot harcar', { level: pay });
+  return ritual ? t('Ritual, slot harcamaz') : t('Slot harcamaz');
+}
+
+/** Whether a casting uses anything up. */
+export const isFree = ({ from }: CastOption, { pay }: CastPlan): boolean => (from ? !from.charges && !from.daily && !from.stored : pay === null);
+
+/** The casting of a spell of the character's own, or of the item with this key. One spell can wait in an item at two levels. */
+export const castingOf = (casts: readonly CastOption[] | undefined, { key, level }: Pick<SpellStat, 'key' | 'level'>, item: string | null): CastOption | undefined =>
+  casts?.find((option) => option.spell === key && (option.from?.key ?? null) === item && (!option.from?.stored || option.from.level === level));
+
+/** The items the spell can be cast into, each with the slot that would go: the one chosen, or else the lowest that fits. */
+export function storesFor(storing: readonly StoreOption[] | undefined, slotLevels: readonly number[], chosen: Payment): Array<{ store: StoreOption; slotLevel: number }> {
+  return (storing ?? []).flatMap((store) => {
+    const slotLevel = [chosen, ...slotLevels].find((level): level is number => level !== null && store.levels.includes(level));
+    return slotLevel === undefined ? [] : [{ store, slotLevel }];
+  });
+}
+
+/** The casting a sentence means: from the item it names, or else the caster's own, or else one from an item. */
+export function castingInText(casts: readonly CastOption[], spell: string, text: string): CastOption | undefined {
+  const ways = casts.filter((option) => option.spell === spell);
+  return ways.find(({ from }) => from && find(text, from.name) >= 0) ?? ways.find((option) => paymentsOf(option).length > 0) ?? ways[0];
+}
+
+export interface CastPlan {
+  pay: Payment;
+  targets: readonly string[];
+  choice?: string;
+}
+
+export const paymentsOf = (option: CastOption): Payment[] => [...(option.free ? [null] : []), ...option.slotLevels];
+
+/** Whom the spell can be cast on when it is paid for this way, and at most how many; null when there is nobody to pick. */
+export function targetsOf({ targets, level, freeFor }: CastOption, pay: Payment): { ids: readonly string[]; useful: readonly string[]; max: number } | null {
+  if (!targets) return null;
+  const reached = (ids: readonly string[]) => (pay === null && freeFor !== null ? ids.filter((id) => id === freeFor) : ids);
+  return { ids: reached(targets.ids), useful: reached(targets.useful), max: targets.max + (targets.perSlot ?? 0) * Math.max(0, (pay ?? level) - level) };
+}
+
+/** The same plan paid for in another way, which may reach fewer. */
+export function payWith(option: CastOption, plan: CastPlan, pay: Payment): CastPlan {
+  const reach = targetsOf(option, pay);
+  const kept = plan.targets.filter((id) => reach?.useful.includes(id)).slice(0, reach?.max);
+  return { ...plan, pay, targets: kept.length > 0 || reach?.useful.length !== 1 ? kept : reach.useful };
+}
+
+/** The conditions the spell can end for those it is cast on. */
+export function choicesOf({ choices }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
+  const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(({ lasting }) => (lasting ?? []).map(({ id }) => id as string)) : [];
+  return choices.filter((choice) => suffered.includes(choice));
+}
+
+/** Whether the spell still lacks somebody to be cast on. */
+export const lacksTarget = (option: CastOption, plan: CastPlan): boolean => option.targets !== null && plan.targets.length === 0;
+
+/** The cheapest casting, on whom it helps most. `named`: the characters the player wrote about. */
+export function firstPlan(option: CastOption, party: readonly PartyMember[], casterId: string, named: readonly string[] = []): CastPlan {
+  // A free casting may not reach the one it is for.
+  const ways = paymentsOf(option);
+  const reaching = (wanted: (id: string) => boolean) => ways.filter((pay) => targetsOf(option, pay)?.useful.some(wanted));
+  const [pay = null] = [...reaching((id) => named.includes(id)), ...reaching(() => true), ...ways];
+  return { pay, targets: likelyTargets(option, pay, party, casterId, named) };
+}
+
+function likelyTargets(option: CastOption, pay: Payment, party: readonly PartyMember[], casterId: string, named: readonly string[]): string[] {
+  const reach = targetsOf(option, pay);
+  if (!reach) return [];
+  const { useful, max } = reach;
+  const meant = named.filter((id) => useful.includes(id)).slice(0, max);
+  if (meant.length > 0) return meant;
+  if (useful.length <= max) return [...useful];
+  if (max > 1) return [];
+  if (option.rolls[pay ?? 0]?.healing) {
+    const health = (id: string) => {
+      const hp = party.find((member) => member.id === id)?.hp;
+      return hp ? hp.current / hp.max : 1;
+    };
+    return [...useful].sort((a, b) => health(a) - health(b)).slice(0, 1);
+  }
+  return useful.includes(casterId) ? [casterId] : [];
+}
+
+/** Of a spell that waits in an item, the level says which one is meant. */
+export const storedAt = ({ stored, level }: ItemSource): { slotLevel?: number } => (stored ? { slotLevel: level } : {});
+
+export function castOf(option: CastOption, { pay, targets, choice }: CastPlan): SpellCast {
+  return {
+    spell: option.spell,
+    ...(option.from ? { from: option.from.key } : {}),
+    ...(pay !== null ? { slotLevel: pay } : option.from ? storedAt(option.from) : { free: true }),
+    ...(targets.length > 0 ? { targets: [...targets] } : {}),
+    ...(choice ? { choice } : {}),
+  };
+}
+
+const LETTER = '[\\p{L}\\p{N}]';
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");
+
+/** Where the name stands in the text as a word of its own; a Turkish ending after an apostrophe is fine. */
+function find(text: string, name: string, anyCase = true): number {
+  return new RegExp(`(?<!${LETTER})${escaped(name)}(?!${LETTER})`, anyCase ? 'iu' : 'u').exec(text)?.index ?? -1;
+}
+
+/**
+ * The spell a sentence speaks of, the first when there are several. English sentences use words such
+ * as "light" and "sleep" for themselves, so there a one-word name counts only when capitalized inside
+ * a sentence, or after "cast".
+ */
+export function spellInText(text: string, spells: readonly SpellStat[]): SpellStat | null {
+  let first: { spell: SpellStat; at: number } | null = null;
+  for (const spell of spells) {
+    const plainWord = currentLanguage() === 'en' && !/\s/.test(spell.name);
+    let at = find(text, spell.name, !plainWord);
+    if (plainWord && (at < 0 || /(^|[.!?]\s*)$/.test(text.slice(0, at)))) at = find(text, `cast ${spell.name}`);
+    if (at < 0) continue;
+    // "Mass Cure Wounds" also holds "Cure Wounds": the longer name starts earlier and wins.
+    if (!first || at < first.at || (at === first.at && spell.name.length > first.spell.name.length)) first = { spell, at };
+  }
+  return first?.spell ?? null;
+}
+
+/** The characters a sentence names, in the order it names them. */
+export function namedInText(text: string, party: readonly PartyMember[]): string[] {
+  return party
+    .map(({ id, name }) => ({ id, at: find(text, name) }))
+    .filter(({ at }) => at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map(({ id }) => id);
+}
+
+/**
+ * A casting in one short line, "Cure Wounds: Lira +13 HP". `teller`: whose words stand right above
+ * it, so that the line need not say who cast. Null for anything that takes more words than that.
+ */
+export function castSummary({ events }: CombatLogEvent, party: readonly PartyMember[], teller: string | null): string | null {
+  const names = new Map(party.map(({ id, name }) => [id, name]));
+  const [cast, ...rest] = events;
+  if (cast?.type !== 'spell' || !names.has(cast.casterId)) return null;
+  const gains = new Map<string, string[]>(cast.targets.filter((id) => id !== cast.casterId).map((id) => [id, []]));
+  const gain = (id: string, what: string) => gains.set(id, [...(gains.get(id) ?? []), what]);
+  for (const event of rest) {
+    if (event.type === 'heal') gain(event.targetId, `+${event.amount} HP`);
+    else if (event.type === 'temp_hp') gain(event.targetId, `+${event.tempHp} Temporary HP`);
+    else if (event.type === 'condition' && !event.added) gain(event.targetId, t('{condition} geçti', { condition: termName(event.condition) }));
+    else if (event.type !== 'effect' && event.type !== 'concentration') return null;
+  }
+  if ([...gains.keys()].some((id) => !names.has(id))) return null;
+  const how = cast.ritual ? 'Ritual' : cast.item?.name;
+  const holder = cast.into && cast.into.holder !== cast.casterId ? ` (${names.get(cast.into.holder)})` : '';
+  const name = cast.into ? `${cast.name} → ${cast.into.name}${holder}` : how ? `${cast.name} (${how})` : cast.name;
+  const spell = teller === cast.casterId ? name : `${names.get(cast.casterId)}, ${name}`;
+  const told = [...gains].map(([id, what]) => [names.get(id), what.join(' · ')].filter(Boolean).join(' '));
+  return told.length > 0 ? `${spell}: ${told.join(', ')}` : spell;
+}

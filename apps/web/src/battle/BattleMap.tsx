@@ -6,6 +6,7 @@ import { termName } from '../labels.ts';
 import type { GameEvent } from '@dnd/shared';
 import type { PartyMember } from '../model.ts';
 import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
+import { useZoom } from './useZoom.ts';
 import { useWalks } from './walks.ts';
 import type { RangeFeet } from './RollPreview.tsx';
 import { pointing, type OnPoint, sideOf, type Battle, type Board, type Fighter, type Square, type Steps } from './contract.ts';
@@ -47,6 +48,21 @@ function wayTo(board: Board, steps: Steps, start: Square, goal: Square): Square[
   return way;
 }
 
+const discRadius = (side: number): number => side * CELL * 0.43;
+const placeOf = ({ at }: Fighter) => ({ transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` });
+
+/** A name under its disc, drawn after all the discs so that a neighbour below cannot cover it. */
+function NameTag({ fighter }: { fighter: Fighter }) {
+  const middle = (sideOf(fighter) * CELL) / 2;
+  return (
+    <g className={`map-token map-${fighter.health}`} data-id={fighter.id} style={{ ...placeOf(fighter), pointerEvents: 'none' }} aria-hidden="true">
+      <text x={middle} y={middle + discRadius(sideOf(fighter)) + 13} className="map-name">
+        {fighter.name}
+      </text>
+    </g>
+  );
+}
+
 function Token(props: {
   fighter: Fighter;
   icon: string;
@@ -66,7 +82,7 @@ function Token(props: {
   const { fighter, icon, current, selected, target, distant, caught, endangered, times, onPick, onPoint } = props;
   const side = sideOf(fighter);
   const middle = (side * CELL) / 2;
-  const radius = side * CELL * 0.43;
+  const radius = discRadius(side);
   const ring = 2 * Math.PI * (radius - 2);
   const ratio = fighter.hp !== undefined && fighter.hpMax ? Math.max(0, Math.min(1, fighter.hp / fighter.hpMax)) : 1;
   const glyph = radius * 1.2;
@@ -78,7 +94,7 @@ function Token(props: {
     <g
       className={`map-token map-${fighter.side} map-${fighter.health}${current ? ' map-current' : ''}${selected ? ' map-selected' : ''}${target ? ' map-target' : ''}${distant ? ' map-distant' : ''}${caught ? ' map-caught' : ''}${endangered ? ' map-endangered' : ''}`}
       data-id={fighter.id}
-      style={{ transform: `translate(${fighter.at.x * CELL}px, ${fighter.at.y * CELL}px)` }}
+      style={placeOf(fighter)}
       role="button"
       tabIndex={0}
       aria-label={`${fighter.name}${target ? t(', hedef seç') : ''}`}
@@ -105,9 +121,6 @@ function Token(props: {
       <g transform={`translate(${middle - glyph / 2} ${middle - glyph / 2}) scale(${glyph / 512})`}>
         <path d={icon} className="map-glyph" {...(lying ? { transform: 'rotate(90 256 256)' } : {})} />
       </g>
-      <text x={middle} y={middle + radius + 13} className="map-name">
-        {fighter.name}
-      </text>
       {times > 1 && (
         <text x={middle + radius} y={middle - radius + 8} className="map-times">
           ×{times}
@@ -200,6 +213,7 @@ export function BattleMap(props: {
   const frame = useRef<HTMLDivElement>(null);
   const map = useRef<SVGSVGElement>(null);
   useWalks(map, battle, events, CELL);
+  useZoom(frame, map);
 
   const reach = useMemo(() => {
     const squares = new Map<string, Square>();
@@ -284,6 +298,9 @@ export function BattleMap(props: {
               onPoint={onPoint}
             />
           ))}
+        {fighters.map((fighter) => (
+          <NameTag key={fighter.id} fighter={fighter} />
+        ))}
         {onAim && (
           <rect
             width={width}

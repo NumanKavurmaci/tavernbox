@@ -1,4 +1,5 @@
 import type { IconName } from './iconPaths.ts';
+import type { MagicTraits } from './model.ts';
 
 /** The picture for each piece of equipment, by its index. */
 const ITEM_ICONS: Readonly<Record<string, IconName>> = {
@@ -116,3 +117,23 @@ const ITEM_ICONS: Readonly<Record<string, IconName>> = {
 export function itemIcon(item: string): IconName {
   return ITEM_ICONS[item] ?? 'swap-bag';
 }
+
+/** What a magic item without a picture of its own looks like, by where it is worn. */
+const SLOT_ICONS: Readonly<Record<MagicTraits['slot'], IconName>> = {
+  weapon: 'attack',
+  armor: 'shoulder-armor',
+  shield: 'round-shield',
+  ring: 'ring',
+  cloak: 'cloak',
+  boots: 'leather-boot',
+  head: 'crown',
+  hands: 'gloves',
+  neck: 'gem-pendant',
+  waist: 'belt',
+  body: 'robe',
+  held: 'wizard-staff',
+  none: 'gems',
+};
+
+/** A magic item looks like the plain piece it is made from, or like what is worn in its place. */
+export const magicIcon = (item: string, { made, slot }: MagicTraits): IconName => ITEM_ICONS[made ?? item] ?? SLOT_ICONS[slot];

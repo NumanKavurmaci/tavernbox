@@ -8,7 +8,7 @@ import { isMockBattle } from './battle.ts';
 
 export const MOCK_SCENE = 'Sazlıkgeçit · Değirmen yolu';
 
-type MockMember = Omit<PartyMember, 'hp' | 'skills' | 'speed' | 'player' | 'spellcasting' | 'spellSlots' | 'spells' | 'resources'> & {
+type MockMember = Omit<PartyMember, 'hp' | 'skills' | 'speed' | 'player' | 'spellcasting' | 'spellSlots' | 'spells' | 'spellItems' | 'resources'> & {
   hp: { current: number; max: number };
   skills: ReadonlyArray<{ key: string; ability: string; modifier: number }>;
   resources?: PartyMember['resources'];
@@ -114,6 +114,7 @@ export const MOCK_PARTY: readonly PartyMember[] = MOCK_MEMBERS.map((member) => (
   spellcasting: null,
   spellSlots: [],
   spells: [],
+  spellItems: [],
   resources: member.resources ?? [],
   // The demo fight lends Doran spells of every shape, so he has something to cast them with.
   ...(isMockBattle() && member.id === 'doran'

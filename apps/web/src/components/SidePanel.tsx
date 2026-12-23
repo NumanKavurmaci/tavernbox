@@ -1,29 +1,34 @@
 import type { GameEvent } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { DiceTray } from '../dice/DiceTray.tsx';
 import { t } from '../i18n.ts';
 import { abilityName, checkMath, checkTitle, clock, conditionNote, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
-import type { AutomaticId, EquipChange, GameView, PartyMember, RestChoices as Choices } from '../model.ts';
+import type { AutomaticId, GameView, ItemChange, PartyMember, RestChoices as Choices, SpellCast } from '../model.ts';
 import { featureIcon } from '../featureIcons.ts';
+import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
 import { Automatics } from './Automatics.tsx';
-import { Equipment, type ItemUse } from './Equipment.tsx';
+import { Equipment, type ItemCare, type ItemUse } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
 import { abilityIcon, classIcon, conditionIcon, DieShape, Icon } from './Icon.tsx';
 import { FastCrafting, RestChoices } from './RestChoices.tsx';
+import { Spells } from './Spells.tsx';
 
 const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
-type TabId = 'character' | 'log' | 'dice';
+type TabId = 'character' | 'spells' | 'log' | 'dice';
 
 const TAB_LABELS: Record<TabId, string> = {
   character: t('Karakter'),
+  spells: t('Büyüler'),
   log: t('Günlük'),
   dice: t('Zarlar'),
 };
 
 const TAB_ICONS: Record<TabId, IconName> = {
   character: 'character',
+  spells: 'spell',
   log: 'log',
   dice: 'dice',
 };
@@ -37,10 +42,12 @@ export function SidePanel(props: {
   onPrepare?: (characterId: string) => void;
 }) {
   const { game, me, open, onClose, onLevelUp, onPrepare } = props;
-  const tabs: TabId[] = me ? ['character', 'log', 'dice'] : ['log', 'dice'];
+  const casts = me !== null && (me.spells.length > 0 || me.spellSlots.length > 0 || me.spellItems.length > 0);
+  const tabs: TabId[] = [...(me ? (['character'] as const) : []), ...(casts ? (['spells'] as const) : []), 'log', 'dice'];
   const [selected, setSelected] = useState<TabId>('character');
   const active: TabId = tabs.includes(selected) ? selected : 'log';
   const { command } = game;
+  useBack(open, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +62,8 @@ export function SidePanel(props: {
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
       <aside id="side-panel" className={`panel side${open ? ' side-open' : ''}`} aria-label={t('Karakter ve zarlar')}>
-        <div className="tabs" role="tablist">
+        <div className={`tabs${casts ? ' tabs-tight' : ''}`}>
+          <div className="tab-list" role="tablist">
           {tabs.map((tab) => (
             <button
               key={tab}
@@ -71,6 +79,7 @@ export function SidePanel(props: {
               {TAB_LABELS[tab]}
             </button>
           ))}
+          </div>
           <button type="button" className="ghost small side-close" onClick={onClose}>
             {t('Kapat')}
           </button>
@@ -80,22 +89,39 @@ export function SidePanel(props: {
             <CharacterSheet
               member={me}
               inCombat={game.combat !== null}
-              {...(game.equip && me.mine ? { onEquip: (change: EquipChange) => game.equip?.(me.id, change) } : {})}
+              {...(game.equip && me.mine
+                ? {
+                    itemCare: {
+                      onEquip: (change: ItemChange) => game.equip?.(me.id, change),
+                      onAttune: (change: ItemChange) => game.attune?.(me.id, change),
+                      bondWaits: game.settings?.current.attunement !== 'anytime',
+                    },
+                  }
+                : {})}
               // In a fight the turn's own buttons use items.
               {...(command && me.mine && game.combat === null && me.hp.current > 0
                 ? {
                     itemUse: {
                       drinkers: game.party.filter((member) => !member.dead),
-                      onUse: (item: string, targetId?: string) => command({ type: 'item', actorId: me.id, item, ...(targetId ? { targetId } : {}) }),
+                      onUse: (use) => command({ type: 'item', actorId: me.id, ...use }),
+                      busy: game.gmBusy || Boolean(game.rollRequest),
                     },
                   }
                 : {})}
               {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, on: boolean) => game.setAutomatic?.(me.id, id, on) } : {})}
               {...(game.claim ? { onRelease: () => game.claim?.(null) } : {})}
               {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
-              {...(onPrepare ? { onPrepare: () => onPrepare(me.id) } : {})}
               {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
               {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
+            />
+          )}
+          {active === 'spells' && me && (
+            <Spells
+              key={me.id}
+              member={me}
+              party={game.party}
+              {...(command && !game.gmBusy && !game.rollRequest ? { onCast: (cast: SpellCast) => command({ type: 'cast', actorId: me.id, ...cast }) } : {})}
+              {...(onPrepare ? { onPrepare: () => onPrepare(me.id) } : {})}
             />
           )}
           {active === 'log' && <RollLog events={game.events} />}
@@ -109,16 +135,15 @@ export function SidePanel(props: {
 function CharacterSheet(props: {
   member: PartyMember;
   inCombat: boolean;
-  onEquip?: (change: EquipChange) => void;
+  itemCare?: ItemCare;
   itemUse?: ItemUse;
   onSwitch?: (id: AutomaticId, on: boolean) => void;
   onRelease?: () => void;
   onLevelUp?: () => void;
-  onPrepare?: () => void;
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
 }) {
-  const { member, inCombat, onEquip, itemUse, onSwitch, onRelease, onLevelUp, onPrepare, onRestChoice, onCraft } = props;
+  const { member, inCombat, itemCare, itemUse, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
   const inspirations = member.heroicInspiration ?? 0;
@@ -218,10 +243,14 @@ function CharacterSheet(props: {
       <dl className="abilities">
         {member.abilities.map((ability) => (
           <div key={ability.key}>
-            <AbilityIcon ability={ability.key} className="ability-icon" />
-            <dt>{abilityName(ability.key)}</dt>
-            <dd>{signed(ability.modifier)}</dd>
-            <small>{ability.score}</small>
+            <dt>
+              <AbilityIcon ability={ability.key} className="ability-icon" />
+              {abilityName(ability.key)}
+            </dt>
+            <dd>
+              {signed(ability.modifier)}
+              <small>{ability.score}</small>
+            </dd>
           </div>
         ))}
       </dl>
@@ -242,7 +271,7 @@ function CharacterSheet(props: {
           </ul>
         </>
       )}
-      <Equipment member={member} inCombat={inCombat} {...(onEquip ? { onEquip } : {})} {...(itemUse ? { itemUse } : {})} />
+      <Equipment member={member} inCombat={inCombat} {...(itemCare ? { itemCare } : {})} {...(itemUse ? { itemUse } : {})} />
       {(member.resources.length > 0 || foretold || inspirations > 0) && (
         <>
           <h3 lang="en">Features</h3>
@@ -281,45 +310,6 @@ function CharacterSheet(props: {
           <FeatureTags features={options} />
         </Fragment>
       ))}
-      {member.spellcasting && (
-        <>
-          <h3 lang="en">Spells</h3>
-          {member.progress?.spellChange && onPrepare && (
-            <p className="sheet-xp">
-              <span>{member.progress.spellChange === 'one' ? t('Bir hazır büyünü değiştirebilirsin.') : t('Hazır büyülerini değiştirebilirsin.')}</span>
-              <button type="button" className="small" onClick={onPrepare}>
-                {t('Büyüleri hazırla')}
-              </button>
-            </p>
-          )}
-          <p className="hint spell-line">
-            {abilityName(member.spellcasting.ability)} · Save DC {member.spellcasting.saveDc} · Attack{' '}
-            {signed(member.spellcasting.attackBonus)}
-          </p>
-          {member.spellSlots.length > 0 && (
-            <p className="slots">
-              {member.spellSlots.map((slot) => (
-                <span key={slot.level} className="slot" title={`Level ${slot.level} spell slot`}>
-                  <small>Lv {slot.level}</small> {slot.left}/{slot.max}
-                </span>
-              ))}
-            </p>
-          )}
-          <ul className="skills">
-            {member.spells.map((spell) => (
-              <li key={spell.key}>
-                <Icon name="spell" />
-                <span className="skill-name">{spell.name}</span>
-                <span className="skill-ability">
-                  {spell.level === 0 ? 'Cantrip' : `Lv ${spell.level}`}
-                  {spell.concentration ? ' · C' : ''}
-                  {spell.ritual ? ' · R' : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       <h3 lang="en">Skills</h3>
       {proficient.length === 0 && others.length === 0 && <p className="empty">{t('Skill yok.')}</p>}
       <SkillList skills={proficient} />
@@ -385,6 +375,7 @@ function DicePanel({ game }: { game: GameView }) {
 
   return (
     <div className="dice">
+      <DiceTray events={game.events} />
       <div className="dice-grid">
         {QUICK_DICE.map((sides) => (
           <button

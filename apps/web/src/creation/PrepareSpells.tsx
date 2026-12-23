@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t, tx } from '../i18n.ts';
 import type { GameView } from '../model.ts';
+import { useBack } from '../route.ts';
 import { loadCreation, type CreationData } from './api.ts';
 import { Field, SpellList } from './pickers.tsx';
 
@@ -11,6 +12,7 @@ import { Field, SpellList } from './pickers.tsx';
  */
 export default function PrepareSpells(props: { serverUrl: string; game: GameView; characterId: string; onClose: () => void }) {
   const { serverUrl, game, characterId, onClose } = props;
+  useBack(true, onClose);
   const member = game.party.find((entry) => entry.id === characterId);
   const progress = member?.progress;
   const [data, setData] = useState<CreationData | null>(null);
@@ -34,14 +36,14 @@ export default function PrepareSpells(props: { serverUrl: string; game: GameView
     if (submitting && saved) onClose();
   }, [submitting, saved, onClose]);
   useEffect(() => {
-    if (game.error) setSubmitting(false);
-  }, [game.error]);
+    if (game.error || game.status !== 'open') setSubmitting(false);
+  }, [game.error, game.status]);
 
   const sheet = progress?.sheet;
   const casting = sheet?.spellcasting;
   const head = (
     <div className="cc-head">
-      <h2>{tx('Büyüleri hazırla{member}', { member: member ? `: ${member.name}` : '' })}</h2>
+      <h1>{tx('Büyüleri hazırla{member}', { member: member ? `: ${member.name}` : '' })}</h1>
       <button type="button" className="ghost" onClick={onClose}>
         {t('Vazgeç')}
       </button>
@@ -69,8 +71,9 @@ export default function PrepareSpells(props: { serverUrl: string; game: GameView
   }
 
   // Class and subclass spells the player never picked are always prepared and are not picked here.
+  // One known only as a Ritual is not prepared: a Wizard may still pick it from the spellbook.
   const always = sheet.spells
-    .filter((spell) => spell.level > 0 && (spell.source === 'class' || spell.source === 'subclass') && !before.includes(spell.index))
+    .filter((spell) => spell.level > 0 && !spell.ritualOnly && (spell.source === 'class' || spell.source === 'subclass') && !before.includes(spell.index))
     .map((spell) => spell.index);
   const list = data.spells[sheet.classId] ?? [];
   const fromBook = sheet.spellbook.length > 0;

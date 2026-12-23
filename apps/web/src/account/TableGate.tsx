@@ -67,7 +67,7 @@ export function TableGate(props: {
       .finally(() => setBusy(false));
   };
   return (
-    <div className="gate">
+    <main className="gate">
       <form className="gate-card" onSubmit={submit}>
         <h1>{slug}</h1>
         {!asking && !error && <p className="hint">{t('Masaya geçiliyor…')}</p>}
@@ -94,6 +94,6 @@ export function TableGate(props: {
           </button>
         )}
       </form>
-    </div>
+    </main>
   );
 }

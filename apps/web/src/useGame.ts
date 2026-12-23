@@ -1,4 +1,5 @@
 import {
+  LEFT_TABLE,
   PROTOCOL_VERSION,
   ServerMessageSchema,
   type CharacterBuild,
@@ -7,18 +8,26 @@ import {
   type GameEvent,
   type ScenarioView,
   type SeenCharacter,
+  type TableSettings,
+  type TableSettingsView,
   type TableView,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, ConnectionStatus, EquipChange, GameView, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollRequest } from './model.ts';
+import type { AutomaticId, ConnectionStatus, GameView, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollRequest, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
 const MAX_RETRY_MS = 15_000;
 const ERROR_VISIBLE_MS = 7_000;
+/** How often a line that says nothing is asked whether it is alive, and how long it has to answer. */
+const CHECK_EVERY_MS = 25_000;
+const ANSWER_MS = 5_000;
+/** A new line that has not brought the table by now will not. */
+const OPENING_MS = 12_000;
 /** The character this browser last played, for each party. */
 const characterKey = (partyId: string) => `dnd.characterId.${partyId}`;
 
@@ -77,6 +86,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [table, setTable] = useState<Table>(EMPTY_TABLE);
   const [myCharacterId, setMyCharacterId] = useState<string | null>(null);
   const [room, setRoom] = useState<TableView | null>(null);
+  const [settings, setSettings] = useState<TableSettingsView | null>(null);
   const [combat, setCombat] = useState<CombatView | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [scenario, setScenario] = useState<ScenarioView | null>(null);
@@ -87,6 +97,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     let attempt = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let socket: WebSocket | undefined;
+    /** Runs out when the server does not answer a ping. */
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    /** Gives up on the line without waiting for the browser to notice. */
+    let drop = () => {};
 
     const connect = () => {
       setStatus('connecting');
@@ -100,6 +114,11 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
       });
 
       current.addEventListener('message', (incoming) => {
+        // The last words of a line that was given up on.
+        if (socket !== current) return;
+        // Whatever arrives shows that the line is alive.
+        clearTimeout(silence);
+        silence = undefined;
         let message;
         try {
           message = ServerMessageSchema.parse(JSON.parse(String(incoming.data)));
@@ -117,6 +136,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setDraft('');
             setTable({ party: message.party, claims: message.claims, owners: message.owners });
             setRoom(message.table);
+            setSettings(message.settings ?? null);
             setMyCharacterId(message.characterId);
             if (message.characterId) storeCharacterId(partyId, message.characterId);
             setCombat(message.combat);
@@ -145,6 +165,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             }
             return;
           }
+          case 'pong':
+            return;
           case 'party': {
             const { party, claims, owners, characterId } = message;
             setTable({ party, claims, owners });
@@ -157,6 +179,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'combat':
             setCombat(message.combat);
+            return;
+          case 'settings':
+            setSettings({ current: message.current, pending: message.pending });
             return;
           case 'scenario':
             setScenario(message.scenario);
@@ -185,22 +210,61 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
         }
       });
 
-      current.addEventListener('close', () => {
+      const lost = () => {
         if (stopped || socket !== current) return;
+        socket = undefined;
+        clearTimeout(silence);
+        silence = undefined;
         setStatus('closed');
         setGmBusy(false);
         setDraft('');
         const wait = Math.min(1000 * 2 ** attempt, MAX_RETRY_MS);
         attempt += 1;
         retryTimer = setTimeout(connect, wait);
-      });
+      };
+      current.addEventListener('close', lost);
+      drop = () => {
+        lost();
+        current.close();
+      };
+      clearTimeout(silence);
+      silence = setTimeout(drop, OPENING_MS);
     };
+
+    const retryNow = () => {
+      clearTimeout(retryTimer);
+      attempt = 0;
+      connect();
+    };
+    // A phone that slept, or a network that changed, can leave a line that looks open and carries nothing.
+    const check = () => {
+      if (stopped || document.visibilityState !== 'visible' || socket?.readyState !== WebSocket.OPEN || silence !== undefined) return;
+      socket.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+      silence = setTimeout(() => {
+        drop();
+        retryNow();
+      }, ANSWER_MS);
+    };
+    const checking = setInterval(check, CHECK_EVERY_MS);
+    // A phone that wakes up, or a network that is back, need not wait for the next try.
+    const hurry = () => {
+      if (stopped || document.visibilityState !== 'visible') return;
+      if (!socket) retryNow();
+      else check();
+    };
+    document.addEventListener('visibilitychange', hurry);
+    window.addEventListener('online', hurry);
 
     connect();
     return () => {
       stopped = true;
+      document.removeEventListener('visibilitychange', hurry);
+      window.removeEventListener('online', hurry);
       clearTimeout(retryTimer);
-      socket?.close();
+      clearTimeout(silence);
+      clearInterval(checking);
+      // The server keeps the seat of a player whose line drops; this one gets up from the table.
+      socket?.close(1000, LEFT_TABLE);
     };
   }, [serverUrl, token, partyId, onSeatLost]);
 
@@ -216,11 +280,13 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
       setError(t('Sunucuya bağlı değilsin.'));
       return false;
     }
+    // What went wrong before is over; the same words coming back are news again.
+    setError(null);
     socket.send(JSON.stringify(message));
     return true;
   }, []);
 
-  const act = useCallback((text: string) => send({ type: 'action', text }), [send]);
+  const act = useCallback((text: string, cast?: SpellCast) => send({ type: 'action', text, ...(cast ? { cast } : {}) }), [send]);
   const roll = useCallback(
     (expression: string, reason?: string) => {
       send({ type: 'roll', expression, ...(reason ? { reason } : {}) });
@@ -242,13 +308,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const fallenId = table.party.find((view) => view.id === myCharacterId && view.dead)?.id;
   const createCharacter = useCallback(
     (build: CharacterBuild) => {
-      // The server hands a new character to a player who has none, so let go of the old one first.
-      if (myCharacterId && !send({ type: 'claim', characterId: null })) return false;
-      return send({ type: 'create_character', build });
+      // The server hands a new character to a player who has none, so let go of the old one first. A dead one gives up its place.
+      if (myCharacterId && !fallenId && !send({ type: 'claim', characterId: null })) return false;
+      return send({ type: 'create_character', build, ...(fallenId ? { replaces: fallenId } : {}) });
     },
-    [send, myCharacterId],
+    [send, myCharacterId, fallenId],
   );
   const removeCharacter = useCallback(
     (characterId: string) => {
@@ -277,8 +344,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const equip = useCallback(
-    (characterId: string, change: EquipChange) => {
+    (characterId: string, change: ItemChange) => {
       send({ type: 'equip', characterId, ...change });
+    },
+    [send],
+  );
+  const attune = useCallback(
+    (characterId: string, change: ItemChange) => {
+      send({ type: 'attune', characterId, ...change });
     },
     [send],
   );
@@ -306,6 +379,11 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  // The server tells the whole table what changed, this player included.
+  const saveSettings = useCallback(
+    (next: TableSettings) => accountApi(serverUrl, token).saveSettings(partyId, next).then(() => null, wentWrong),
+    [serverUrl, token, partyId],
+  );
   const dismissCheck = useCallback(() => setLiveCheck(null), []);
 
   const party = useMemo(
@@ -332,6 +410,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     rollDeadline: pendingRoll?.deadline ?? null,
     answerRoll,
     partyName: room?.name ?? null,
+    ...(settings ? { settings } : {}),
+    ...(settings && room?.founder === username ? { saveSettings } : {}),
     scenarioId: scenario?.id ?? null,
     scene: scenario ? `${scenario.title} · ${scenario.locationName}` : null,
     sceneImage: sceneImage(scenario?.scene),
@@ -345,6 +425,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     chooseAfterRest,
     craft,
     equip,
+    attune,
     setAutomatic,
     raiseParty,
     startScenario,

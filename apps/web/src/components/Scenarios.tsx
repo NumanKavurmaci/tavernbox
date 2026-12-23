@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t, tx } from '../i18n.ts';
 import type { GameView, PartyMember } from '../model.ts';
+import { useBack } from '../route.ts';
 import { sceneImage } from '../scenes.ts';
 
 /** A scenario as the server lists it: enough to choose by, nothing that spoils it. */
@@ -38,6 +39,7 @@ export default function Scenarios(props: {
   onClose: () => void;
 }) {
   const { serverUrl, game, warnAbout, onRaise, onClose } = props;
+  useBack(true, onClose);
   const [list, setList] = useState<ScenarioList | null>(null);
   const [failed, setFailed] = useState(false);
   /** The scenario whose start is waiting for a second press, because it replaces the one being played. */
@@ -81,7 +83,7 @@ export default function Scenarios(props: {
   return (
     <main className="cc">
       <div className="cc-head">
-        <h2>{t('Senaryolar')}</h2>
+        <h1>{t('Senaryolar')}</h1>
         <button type="button" className="ghost" onClick={onClose}>
           {t('Kapat')}
         </button>
@@ -110,7 +112,7 @@ export default function Scenarios(props: {
                   <article key={scenario.id} className={`cc-pregen panel${scenario.id === currentId ? ' scenario-current' : ''}`}>
                     {picture && <div className="scenario-picture" style={{ backgroundImage: `url("${picture}")` }} aria-hidden="true" />}
                     <div>
-                      <h4 className="cc-name">{scenario.title}</h4>
+                      <h2 className="cc-name">{scenario.title}</h2>
                       <p className="cc-sub">
                         <span lang="en">
                           Level {scenario.levels.min}

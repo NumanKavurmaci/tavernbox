@@ -1,6 +1,7 @@
 import { MIN_PASSWORD_LENGTH, type Session, type SignupInfo, type TableDoor } from '@dnd/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { t, tx } from '../i18n.ts';
+import { guideHref } from '../guide/route.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { ApiError, login, register, signupInfo, tableDoor } from './api.ts';
 import { hasSignedInBefore } from './session.ts';
@@ -83,7 +84,7 @@ export function AuthScreen(props: {
   const ready = username.trim() !== '' && password.length >= (registering ? MIN_PASSWORD_LENGTH : 1) && !closed && (!registering || !codeNeeded || code.trim() !== '');
 
   return (
-    <div className="gate">
+    <main className="gate">
       <div className="gate-backdrop" style={picture ? { backgroundImage: `url("${picture}")` } : undefined} aria-hidden="true" />
       <form className="gate-card" onSubmit={(event) => void submit(event)}>
         <h1>Tavernbox</h1>
@@ -160,7 +161,9 @@ export function AuthScreen(props: {
           <p className="hint">{tx('Bağlandığın sunucu: {serverUrl}', { serverUrl: <code>{serverUrl}</code> })}</p>
         )}
       </form>
-      <p className="gate-credits">{tx('İkonlar: {a} (CC BY 3.0)', { a: <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> })}</p>
-    </div>
+      <p className="gate-credits">
+        <a href={guideHref()}>{t('Rehber: oyunda neler var?')}</a> · {tx('İkonlar: {a} (CC BY 3.0)', { a: <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> })}
+      </p>
+    </main>
   );
 }

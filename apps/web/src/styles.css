@@ -1,4 +1,7 @@
-:root {
+/* Night. The map and the dice are drawn for the dark, so they keep it by day as well. */
+:root,
+.map-frame,
+.dice-moment {
   color-scheme: dark;
   --bg: #0f0e13;
   --panel: #17161d;
@@ -15,10 +18,58 @@
   --hp: #5aa9ff;
   --warn-bg: #2a1614;
   --warn-text: #f3c1bb;
+  /* The empty part of a ring, and what lies between words and the picture behind them. */
+  --track: #3a3745;
+  --halo: rgb(0 0 0 / 85%);
+  /* Shapes and marks that say what a move costs. */
+  --cost-action: #e7c079;
+  --cost-bonus: #c79bff;
+  --cost-reaction: #6fd3c4;
+  --cost-attack: #ebe6da;
+  --slot: #ff8fb8;
+  --pool: #f59a4c;
+  --aim: #ffb066;
+  --enemy: #f3b9b1;
+  --danger: #ff8a8a;
   --radius: 10px;
   --ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --prose: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.map-frame,
+.dice-moment {
+  color: var(--text);
+}
+
+/* Day: ink on parchment. Every colour here has a name above; a rule that needs another one names it there. */
+html[data-theme='day'] {
+  color-scheme: light;
+  --bg: #ece3d0;
+  --panel: #faf5ea;
+  --panel-raised: #f1e8d6;
+  --border: #d3c4a5;
+  --text: #2a2319;
+  --muted: #665a47;
+  --accent: #8a5d12;
+  --accent-strong: #734b0b;
+  --accent-ink: #fffaf0;
+  --success: #24693d;
+  --failure: #a83526;
+  --hp: #1b63b5;
+  --warn-bg: #f7dcd4;
+  --warn-text: #7a2216;
+  --track: #cfc3ab;
+  --halo: rgb(250 245 234 / 90%);
+  --cost-action: #a87513;
+  --cost-bonus: #7b3fc4;
+  --cost-reaction: #14796b;
+  --cost-attack: #2a2319;
+  --slot: #c22d6b;
+  --pool: #c0620f;
+  --aim: #b85c08;
+  --enemy: #a83526;
+  --danger: #b3261a;
 }
 
 * {
@@ -36,7 +87,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -96,8 +147,10 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  background: var(--accent-strong);
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
 }
 
 button:disabled {
@@ -119,12 +172,14 @@ button.suggestion {
   border-color: var(--border);
 }
 
-button.ghost:hover:not(:disabled),
-button.die:hover:not(:disabled),
-button.suggestion:hover:not(:disabled) {
-  background: var(--panel-raised);
-  /* Fainter than a selected button, so pointing at a choice does not look like having made it. */
-  border-color: var(--hover-border);
+@media (hover: hover) {
+  button.ghost:hover:not(:disabled),
+  button.die:hover:not(:disabled),
+  button.suggestion:hover:not(:disabled) {
+    background: var(--panel-raised);
+    /* Fainter than a selected button, so pointing at a choice does not look like having made it. */
+    border-color: var(--hover-border);
+  }
 }
 
 input,
@@ -145,7 +200,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #7d786d;
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
 }
 
 :focus-visible {
@@ -239,8 +294,18 @@ label {
   background: var(--failure);
 }
 
+/* Over everything, so that it is read where it happened: beside an open sheet as on the table. */
 .toast {
-  margin: 0 0 0.75rem;
+  position: fixed;
+  top: 3.6rem;
+  left: 50%;
+  z-index: 40;
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 1.2rem));
+  margin: 0;
+  translate: -50%;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+  pointer-events: none;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--failure);
   border-radius: var(--radius);
@@ -320,6 +385,10 @@ label {
   border-bottom: 1px solid var(--border);
 }
 
+.tab-list {
+  display: contents;
+}
+
 button.tab {
   display: inline-flex;
   align-items: center;
@@ -332,9 +401,11 @@ button.tab {
   padding: 0.4rem 0.6rem;
 }
 
-button.tab:hover:not(:disabled) {
-  color: var(--text);
-  background: none;
+@media (hover: hover) {
+  button.tab:hover:not(:disabled) {
+    color: var(--text);
+    background: none;
+  }
 }
 
 button.tab[aria-selected='true'] {
@@ -378,7 +449,7 @@ button.tab[aria-selected='true'] {
   gap: 0.75rem;
   padding: 1.5rem;
   text-align: center;
-  background: rgb(23 22 29 / 78%);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -422,7 +493,7 @@ button.tab[aria-selected='true'] {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(23 22 29 / 48%) 0%, rgb(23 22 29 / 72%) 45%, var(--panel) 85%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--panel) 48%, transparent) 0%, color-mix(in srgb, var(--panel) 72%, transparent) 45%, var(--panel) 85%);
 }
 
 .story-scroll,
@@ -433,7 +504,7 @@ button.tab[aria-selected='true'] {
 .narration p,
 .narration .entry-who,
 .entry.rules p {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 85%);
+  text-shadow: 0 1px 3px var(--halo);
 }
 
 .story-scroll {
@@ -469,7 +540,7 @@ button.tab[aria-selected='true'] {
 .narration {
   max-width: 68ch;
   font-family: var(--prose);
-  font-size: 1.08rem;
+  font-size: calc(1.08rem * var(--story-size, 1));
   line-height: 1.65;
 }
 
@@ -664,7 +735,7 @@ button.mic-on:hover:not(:disabled) {
 
 @keyframes mic-pulse {
   50% {
-    box-shadow: 0 0 0 5px rgb(90 169 255 / 22%);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--hp) 22%, transparent);
   }
 }
 
@@ -727,11 +798,11 @@ button.mic-on:hover:not(:disabled) {
 }
 
 .init-party {
-  border-color: rgb(90 169 255 / 45%);
+  border-color: color-mix(in srgb, var(--hp) 45%, transparent);
 }
 
 .init-enemy {
-  border-color: rgb(224 108 96 / 45%);
+  border-color: color-mix(in srgb, var(--failure) 45%, transparent);
 }
 
 .init-current {
@@ -791,7 +862,7 @@ button.mic-on:hover:not(:disabled) {
 }
 
 .token-enemy {
-  border-left-color: #e06c60;
+  border-left-color: var(--failure);
 }
 
 .token-current {
@@ -859,13 +930,17 @@ button.mic-on:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-.turn-group h5 {
+.turn-group h3 {
   margin: 0 0 0.3rem;
+  font-family: var(--ui);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
+}
+.turn-group .turn-buttons + h3 {
+  margin-top: 0.7rem;
 }
 
 .turn-buttons {
@@ -953,6 +1028,25 @@ button.armed:hover:not(:disabled) {
   gap: 0.75rem;
 }
 
+/* Several of them in a row, folded into one line. */
+.gathered {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.gathered > summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-shadow: 0 1px 3px var(--halo);
+  cursor: pointer;
+}
+
+.gathered > .entry {
+  margin-top: 0.4rem;
+  border-left: 0;
+  padding-left: 0;
+}
+
 /* Lines the rules engine writes: combat results, rests, loot. */
 .entry.rules {
   border-left: 3px solid var(--border);
@@ -983,6 +1077,13 @@ button.armed:hover:not(:disabled) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 0.5rem;
+}
+
+/* Four in two rows of two rather than three and one. */
+@media (min-width: 40rem) {
+  .picker-list:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (min-width: 1100px) {
@@ -1131,7 +1232,7 @@ button.picker-option .icon {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(15 14 19 / 35%), rgb(15 14 19 / 80%));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 35%, transparent), color-mix(in srgb, var(--bg) 80%, transparent));
 }
 
 .gate-credits {
@@ -1246,9 +1347,11 @@ button.member-button {
   border-radius: 50%;
 }
 
-button.member-button:hover:not(:disabled) {
-  background: none;
-  filter: brightness(1.2);
+@media (hover: hover) {
+  button.member-button:hover:not(:disabled) {
+    background: none;
+    filter: brightness(1.2);
+  }
 }
 
 /* The ring is the HP: full at full health, opening like a C as it drops. */
@@ -1475,6 +1578,13 @@ button.member-button:hover:not(:disabled) {
   border-radius: 8px;
 }
 
+.abilities dt,
+.abilities dd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .icon-hp {
   color: var(--hp);
 }
@@ -1500,25 +1610,197 @@ button.member-button:hover:not(:disabled) {
 }
 
 .spell-line {
-  margin-bottom: 0.4rem;
+  margin: 0.8rem 0 0;
 }
 
-.slots {
+/* Spells: the slots, then a plain list that opens one spell at a time. */
+
+.tabs-tight {
+  justify-content: space-between;
+}
+
+.tabs-tight button.tab {
+  padding-inline: 0.45rem;
+  font-size: 0.9rem;
+}
+
+/* Four names fill the row; a picture beside each would push the last one out. */
+.tabs-tight button.tab .icon {
+  display: none;
+}
+
+.spell-slots {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 0.4rem;
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.6rem;
 }
 
-.slot {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.05rem 0.6rem;
-  font-variant-numeric: tabular-nums;
+.spell-slots > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.slot small {
+.spell-slots b {
   color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.spell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.spell-list > li {
+  border-bottom: 1px solid var(--border);
+}
+
+.spell-list > .spell-open {
+  margin: 0.35rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--panel-raised);
+  padding: 0 0.8rem 0.8rem;
+}
+
+button.spell-head,
+button.spell-head:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+  padding: 0.65rem 0.1rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.spell-head .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.spell-head small {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.spell-body {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.spell-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.spell-body small {
+  color: var(--muted);
+}
+
+.magic-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.magic-name {
+  text-align: left;
+}
+
+.magic-text {
+  white-space: pre-line;
+}
+
+.magic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spell-who {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.spell-who button {
+  display: flex;
+  justify-content: space-between;
+}
+
+.spell-who button small {
+  font-weight: 400;
+}
+
+.spell-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.magic-actions button small,
+.spell-options button small {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.spell-cost {
+  justify-self: start;
+}
+
+button.link,
+button.link:hover:not(:disabled) {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  button.link:hover:not(:disabled) {
+    color: var(--text);
+  }
+}
+
+.cast-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.cast-line b {
+  color: var(--text);
+}
+
+.cast-choices {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 22rem;
+  margin-bottom: 0.6rem;
 }
 
 .more-skills {
@@ -1658,8 +1940,10 @@ button.dice-card {
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 60%);
 }
 
-button.dice-card:hover:not(:disabled) {
-  background: var(--panel-raised);
+@media (hover: hover) {
+  button.dice-card:hover:not(:disabled) {
+    background: var(--panel-raised);
+  }
 }
 
 button.dice-card-success {
@@ -1691,24 +1975,6 @@ button.dice-card-failure {
   display: flex;
   gap: 0.75rem;
   margin: 0.5rem 0 0.25rem;
-}
-
-.d20 {
-  width: 4.5rem;
-  height: 4.5rem;
-  display: grid;
-  place-items: center;
-  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--mono);
-  font-size: 1.6rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.d20-dropped {
-  opacity: 0.35;
 }
 
 .dice-math {
@@ -1795,14 +2061,6 @@ button.roll-button {
   font-size: 1.1rem;
 }
 
-.roll-button .d20 {
-  width: 2.6rem;
-  height: 2.6rem;
-  font-size: 0.85rem;
-  background: var(--accent-ink);
-  color: var(--accent);
-}
-
 .roll-answers {
   align-self: stretch;
   display: grid;
@@ -1822,12 +2080,6 @@ button.roll-button {
   align-items: center;
   gap: 0.75rem;
   margin: 0.5rem 0 0;
-}
-
-.roll-failed .d20 {
-  width: 3rem;
-  height: 3rem;
-  font-size: 1.1rem;
 }
 
 .roll-left {
@@ -1889,14 +2141,14 @@ button.party-add {
   order: 1;
 }
 
-.cc-head h2,
-.cc h3,
-.cc h4 {
+.cc-head h1,
+.cc :is(h2, h3, h4) {
   margin: 0;
 }
 
 /* Headings here mix English rule terms into Turkish, and Turkish capitals would turn "Skill" into "SKİLL". */
-.cc h3 {
+.cc :is(h2, h3) {
+  font-family: var(--ui);
   font-size: 1rem;
   letter-spacing: 0;
   text-transform: none;
@@ -1974,9 +2226,11 @@ button.cc-step.cc-step-half {
   }
 }
 
-button.cc-step:hover:not(:disabled) {
-  background: var(--panel-raised);
-  color: var(--text);
+@media (hover: hover) {
+  button.cc-step:hover:not(:disabled) {
+    background: var(--panel-raised);
+    color: var(--text);
+  }
 }
 
 button.cc-step.current {
@@ -2110,11 +2364,13 @@ button.cc-chip small {
   font-size: 0.72rem;
 }
 
-button.cc-chip:hover:not(:disabled, .picked),
-button.cc-card:hover:not(:disabled, .picked),
-button.cc-spell:hover:not(:disabled, .picked) {
-  background: var(--panel-raised);
-  border-color: var(--hover-border);
+@media (hover: hover) {
+  button.cc-chip:hover:not(:disabled, .picked),
+  button.cc-card:hover:not(:disabled, .picked),
+  button.cc-spell:hover:not(:disabled, .picked) {
+    background: var(--panel-raised);
+    border-color: var(--hover-border);
+  }
 }
 
 button.cc-chip.picked,
@@ -2654,9 +2910,11 @@ button.cc-missing {
   border-color: transparent;
 }
 
-button.cc-missing:hover:not(:disabled) {
-  background: none;
-  text-decoration: underline;
+@media (hover: hover) {
+  button.cc-missing:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+  }
 }
 
 .cc-summary {
@@ -2674,7 +2932,7 @@ button.cc-missing:hover:not(:disabled) {
 }
 
 .cc-name,
-.cc h4.cc-name {
+.cc :is(h2, h3, h4).cc-name {
   margin: 0;
   font-family: var(--prose);
   font-size: 1.15rem;
@@ -2724,6 +2982,7 @@ button.cc-missing:hover:not(:disabled) {
 }
 
 .cc-scores small {
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2746,6 +3005,39 @@ button.cc-missing:hover:not(:disabled) {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.5rem;
+}
+
+.cc-drafts {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-drafts li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.cc-draft-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-draft-text :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-draft-text small {
+  color: var(--muted);
 }
 
 .cc-pregens {
@@ -2809,14 +3101,170 @@ button.scene-button {
   margin: 0;
 }
 
-.level-warning {
+.fallen {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fallen > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.fallen p {
+  margin: 0.2rem 0;
+}
+
+.fallen small {
+  color: var(--muted);
+}
+
+.fallen > .icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: var(--failure);
+}
+
+@media (max-width: 600px) {
+  .fallen {
+    flex-wrap: wrap;
+  }
+
+  .fallen > button {
+    flex: 1 1 100%;
+  }
+}
+
+.level-warning,
+.table-settings {
   width: min(34rem, calc(100vw - 2rem));
   margin: auto;
   padding: 1.25rem;
   color: var(--text);
 }
 
-.level-warning::backdrop {
+.table-settings {
+  width: min(44rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+}
+
+/* The title and the buttons stay while the settings between them scroll. */
+.table-settings[open],
+.table-settings-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-settings-form {
+  min-height: 0;
+  gap: 1rem;
+}
+
+.table-settings-form :is(h2, h3, .notice) {
+  margin: 0;
+}
+
+.table-settings-form h2 {
+  color: var(--accent-strong);
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.table-settings-form h3 {
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* The two sizes of letters side by side with what they do. */
+.look-sample {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.look-sample p {
+  margin: 0;
+}
+
+.table-settings-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-right: 0.25rem;
+}
+
+.table-settings .cc-cards {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.table-settings-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1.5rem;
+  padding-top: 0.6rem;
+}
+
+.table-settings-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.table-settings-list {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.table-settings-list > div {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 0 1rem;
+}
+
+.table-settings-list dt {
+  color: var(--muted);
+}
+
+.table-settings-list dd {
+  margin: 0;
+}
+
+.table-settings-list small {
+  display: block;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .table-settings .cc-cards {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table-settings-more,
+  .table-settings-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.level-warning::backdrop,
+.table-settings::backdrop {
   background: rgb(0 0 0 / 65%);
 }
 
@@ -2846,7 +3294,7 @@ button.scene-button {
   white-space: pre-wrap;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   .cc-main {
     display: flex;
     flex-direction: column;
@@ -2864,12 +3312,18 @@ button.scene-button {
     mask-image: none;
   }
 
-  .cc-head h2 {
+  /* The bar at the bottom says what is missing; the fields say it once somebody asks, and then the bar need not. */
+  .cc-body:not(.cc-asked) .cc-issues,
+  .cc-nav .cc-told {
+    display: none;
+  }
+
+  .cc-head h1 {
     font-size: 1.1rem;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   .app {
     height: 100dvh;
     padding: 0 0.6rem 0.6rem;
@@ -2896,10 +3350,18 @@ button.scene-button {
     padding: 0.5rem 0;
   }
 
-  .topbar-title:has(.scene-button) h1,
   .status-open .status-text,
   .player-name span {
     display: none;
+  }
+
+  /* Out of sight, still the heading of the page. */
+  .topbar-title:has(.scene-button) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .topbar-right {
@@ -3078,22 +3540,12 @@ button.scene-button {
     animation: pulse 1.6s ease-in-out infinite;
   }
 
-  .d20-tumbling {
-    animation: tumble 0.28s linear infinite;
-  }
-
   .dice-card {
     animation: rise 0.18s ease-out;
   }
 
   button.mic-on {
     animation: mic-pulse 1.4s ease-in-out infinite;
-  }
-}
-
-@keyframes tumble {
-  to {
-    transform: rotate(360deg);
   }
 }
 
@@ -3146,4 +3598,129 @@ button.scene-button {
 .check-line .amount {
   width: 5.5rem;
   margin: 0 0.4rem;
+}
+
+/* Fingers: iOS zooms into any box with smaller letters, and thin lines are hard to hit. */
+@media (pointer: coarse) {
+  :root :is(input, textarea, select) {
+    font-size: max(16px, 1rem);
+  }
+
+  :root summary {
+    padding-block: 0.6rem;
+  }
+}
+
+/* A narrow phone: the name of the scene gets what the buttons can spare. */
+@media (max-width: 400px) {
+  .topbar-right {
+    gap: 0.35rem;
+  }
+
+  .topbar-right button {
+    padding-inline: 0.7rem;
+  }
+
+  button.scene-button {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* A phone on its side, or with the keyboard up: every line above and below the story gets thinner. */
+@media (max-height: 520px) and (max-width: 960px) {
+  .topbar {
+    padding: 0.3rem 0;
+  }
+
+  .topbar button {
+    min-height: 2.1rem;
+    padding-block: 0.2rem;
+  }
+
+  .layout,
+  .layout-party {
+    gap: 0.35rem;
+  }
+
+  .party:not(.party-expanded) {
+    padding: 0.15rem 0.5rem;
+  }
+
+  .party:not(.party-expanded) .portrait {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .party:not(.party-expanded) .portrait-icon {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .actionbar {
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  button.suggestion {
+    flex: none;
+    min-height: 2.1rem;
+    padding-block: 0.2rem;
+  }
+
+  .composer {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .composer textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 2.6rem;
+    resize: none;
+  }
+
+  .composer-row .hint:not(.hint-live) {
+    display: none;
+  }
+
+  .picker {
+    max-height: 48dvh;
+    overflow-y: auto;
+  }
+
+  .side-open {
+    height: 92dvh;
+  }
+}
+
+/* The die beside its sum where the height does not hold both, one under the other. */
+@media (max-height: 520px) {
+  button.dice-card {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.15rem 1.5rem;
+    align-items: center;
+    justify-items: center;
+    padding: 0.8rem 1.5rem;
+  }
+
+  button.dice-card > :not(.dice-row, .tally, .dice-math) {
+    grid-column: 1 / -1;
+  }
+
+  button.dice-card > .dice-row {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  section.dice-card {
+    padding-block: 0.8rem;
+  }
 }

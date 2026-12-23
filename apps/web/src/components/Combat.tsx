@@ -1,19 +1,23 @@
 import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
 import { Powers, SlotStars } from '../battle/Powers.tsx';
 import { CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
+import { useFightKeys } from '../battle/useFightKeys.ts';
 import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '../battle/aiming.ts';
 import type { AreaMood } from '../battle/AreaShape.tsx';
 import { battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
+import { castPrice, chargesFor, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
-import { signed, termName } from '../labels.ts';
+import { plainDamage, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
-import type { GameView, PartyMember, PlayerCommand } from '../model.ts';
+import { magicIcon } from '../itemIcons.ts';
+import type { GameView, PartyMember, PlayerCommand, PowerOption, StoreOption } from '../model.ts';
 import { Icon } from './Icon.tsx';
+import { StoreButtons } from './Spells.tsx';
 
 type Combatant = CombatView['combatants'][number];
 type AttackOption = TurnOptions['attacks'][number];
@@ -178,6 +182,8 @@ type Armed =
       bash: Bash | null;
       /** A spell to cast if the attack hits, with the slot level to spend; null slot level is the free casting. */
       onHit: { option: OnHit; slotLevel: number | null } | null;
+      /** Charges of the weapon to spend if the attack hits. */
+      charges: number;
     }
   | {
       kind: 'spell';
@@ -191,6 +197,8 @@ type Armed =
     }
   | { kind: 'feature'; option: FeatureOption; choice: string | null; picked: string[]; amount: string }
   | { kind: 'item'; option: ItemOption }
+  /** What a magic item does for its user, apart from casting a spell. */
+  | { kind: 'power'; option: PowerOption; picked: string[] }
   | { kind: 'help'; option: { targets: readonly HelpTarget[] } };
 
 /** How many targets a spell may name at the chosen slot level; null when the rules engine sets no limit. */
@@ -295,7 +303,7 @@ const SHAPE_NAMES: Readonly<Record<AreaOption['shape']['kind'], (shape: AreaOpti
 
 /** The area an option fills on the map; some features let the choice made give the shape. */
 function areaOf(armed: Armed): AreaOption | null {
-  if (armed.kind === 'spell') return armed.option.area ?? null;
+  if (armed.kind === 'spell' || armed.kind === 'power') return armed.option.area ?? null;
   if (armed.kind === 'feature') return armed.option.areas?.[armed.choice ?? ''] ?? armed.option.area ?? null;
   return null;
 }
@@ -318,6 +326,13 @@ function rangeOf(armed: Armed): RangeFeet | null {
   return { near: armed.kind === 'spell' && armed.metamagic.includes('distant-spell') ? (range <= 5 ? 30 : range * 2) : range };
 }
 
+/** The dice a weapon adds to a hit for this many of its charges; null when they do something else. */
+function chargeDamage({ charges }: AttackOption, count: number): NonNullable<RollPreview['damage']>[number] | null {
+  if (!charges?.extra || count === 0) return null;
+  const { dice, type } = charges.extra;
+  return { dice: dice.replace(/^\d+/, (times) => String((Number(times) * count) / charges.each)), ...(type ? { type } : {}) };
+}
+
 /** What the Help action does for each kind of target. */
 const HELP_NOTES: Readonly<Record<HelpTarget['how'], string>> = {
   distract: t('Bir dostunun ona yapacağı ilk saldırı Advantage ile.'),
@@ -337,7 +352,8 @@ function rollsOf(armed: Armed, targetId?: string): RollPreview | null {
     return rolls || sight ? { ...rolls, ...sight } : null;
   }
   if (armed.kind !== 'attack') return armed.option.rolls ?? null;
-  const { option, unarmed, twoHanded, reckless, brutal } = armed;
+  const { option, unarmed, twoHanded, reckless, brutal, charges } = armed;
+  const more = chargeDamage(option, charges);
   if (unarmed !== null && unarmed !== 'damage') {
     const { wrestleDc } = option;
     return wrestleDc === undefined ? null : { save: { ability: 'str / dex', dc: wrestleDc } };
@@ -354,7 +370,7 @@ function rollsOf(armed: Armed, targetId?: string): RollPreview | null {
     advantage: brutal !== null ? [] : swinging ? [...advantage, 'Reckless Attack'] : advantage,
     disadvantage,
     ...(cover ? { cover } : {}),
-    damage: [{ dice: (twoHanded && option.twoHandedDamage) || option.damage, type: option.damageType }],
+    damage: [{ dice: (twoHanded && option.twoHandedDamage) || option.damage, type: option.damageType }, ...(more ? [more] : [])],
   };
 }
 
@@ -404,12 +420,13 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
           ? t('Sıra {current} karakterinde ({player}).', { current: current.name, player: currentMember.player })
           : t('Sıra {current} karakterinde.', { current: current.name })
         : t('Sıra bekleniyor.')}
+      {currentMember?.player && !currentMember.isMe && !currentMember.connected && ` ${t('Bağlantısı koptu, dönmesi bekleniyor.')}`}
     </p>
   );
   // While the game waits for somebody's die, the server takes no other move.
   // Whoever this player acts for shows what they have left; between turns it is their own character. Nobody else's.
   const shown = mayAct ? currentMember : game.party.find((member) => member.isMe);
-  const shared = { combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) };
+  const shared = { combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
 
   // On the map the controls stay in place when the turn passes on, so that the map does too.
   if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
@@ -475,7 +492,7 @@ function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost 
 /** The spell slot and the points that what is being aimed would take. */
 function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolean, costs: SorceryOptions['costs'] = {}): { slot: number | null; points: Record<string, number> } {
   if (armed?.kind === 'attack') return { slot: armed.onHit?.slotLevel ?? null, points: {} };
-  if (armed?.kind === 'spell') return { slot: armed.slotLevel, points: { 'sorcery-points': armed.metamagic.reduce((total, id) => total + (costs[id] ?? 0), 0) } };
+  if (armed?.kind === 'spell') return { slot: armed.option.from ? null : armed.slotLevel, points: { 'sorcery-points': armed.metamagic.reduce((total, id) => total + (costs[id] ?? 0), 0) } };
   // A feature with uses of its own takes one; Lay on Hands takes as much as it is told to.
   if (armed?.kind === 'feature' && !runs(armed.option) && armed.option.feature !== 'lay-on-hands') return { slot: null, points: { [armed.option.feature]: 1 } };
   return { slot: null, points: {} };
@@ -486,7 +503,7 @@ const factsOf = (rolls: RollPreview | null | undefined, reach: string | null, ar
   [t('Menzil'), reach],
   [t('Alan'), area && SHAPE_NAMES[area.shape.kind](area.shape)],
   [t('İsabet zarı'), rolls?.attack !== undefined && `d20${signed(rolls.attack)}`],
-  [t('Hasar'), rolls?.damage?.map(({ dice, type }) => `${dice}${type ? ` ${termName(type)}` : ''}`).join(' + ')],
+  [t('Hasar'), rolls?.damage?.map(({ dice, type }) => `${plainDamage(dice)}${type ? ` ${termName(type)}` : ''}`).join(' + ')],
   [t('İyileştirme'), rolls?.healing && `${rolls.healing} HP`],
   ['Save', rolls?.save && `${rolls.save.ability.toUpperCase()}, DC ${rolls.save.dc}${rolls.save.half ? ` (${t('başarırsa yarısı')})` : ''}`],
 ];
@@ -502,20 +519,21 @@ function attackInfo(option: AttackOption): MoveInfo {
       { attack: option.attackBonus, damage: [{ dice: option.damage, type: option.damageType }] },
       [reach ? `${reach} ft` : null, range ? `${range.normal} / ${range.long} ft` : null].filter(Boolean).join(' · '),
     ),
-    text: { table: 'item', key: option.weapon },
+    text: { table: 'item', key: option.made ?? option.weapon },
   };
 }
 
 function spellInfo(option: SpellOption): MoveInfo {
-  const slot = option.level === 0 || option.free || option.divine || option.again ? null : (option.slotLevels[0] ?? null);
+  const level = option.level === 0 || option.free || option.divine || option.again ? null : (option.slotLevels[0] ?? null);
+  const slot = option.from ? null : level;
   const own = option.area?.origin === 'self';
   return {
     name: option.name,
     kind: [option.level === 0 ? 'Cantrip' : `Lv ${option.level}`, option.concentration && 'Concentration'].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
-    price: option.level > 0 && slot === null ? t('Slot harcamaz') : null,
-    facts: factsOf(option.rolls?.[slot ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
+    price: option.again ? t('Slot harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Slot harcamaz') : null,
+    facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
     text: { table: 'spell', key: option.spell },
   };
 }
@@ -526,6 +544,14 @@ const itemInfo = (option: ItemOption, options: TurnOptions): MoveInfo => ({
   cost: itemCost(option, options),
   facts: factsOf(option.rolls, reachOf(option.range)),
   text: { table: 'item', key: option.item },
+});
+
+const powerInfo = (option: PowerOption, item: string): MoveInfo => ({
+  name: option.name,
+  cost: option.cost,
+  price: usePrice(option),
+  facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
+  text: { table: 'item', key: item },
 });
 
 /** The kinds of move, one of which is open at a time. */
@@ -655,6 +681,7 @@ function TurnControls(props: {
       ...(state.maneuverTarget ? { maneuverTarget: state.maneuverTarget } : {}),
       ...(state.elemental ? { elemental: state.elemental } : {}),
       ...(state.bash ? { bash: state.bash } : {}),
+      ...(state.charges > 0 ? { charges: state.charges } : {}),
     });
 
   const cast = (state: Extract<Armed, { kind: 'spell' }>, targets: string[]) =>
@@ -662,7 +689,9 @@ function TurnControls(props: {
       type: 'cast',
       actorId,
       spell: state.option.spell,
-      ...(state.slotLevel !== null ? { slotLevel: state.slotLevel } : state.option.free && state.option.level > 0 ? { free: true } : {}),
+      ...(state.option.from ? { from: state.option.from.key } : {}),
+      ...(state.slotLevel !== null ? { slotLevel: state.slotLevel } : state.option.free && state.option.level > 0 && !state.option.from ? { free: true } : {}),
+      ...(state.option.from ? storedAt(state.option.from) : {}),
       ...(targets.length > 0 ? { targets } : {}),
       ...(state.choice ? { choice: state.choice } : {}),
       ...(placed ? spot : {}),
@@ -693,6 +722,9 @@ function TurnControls(props: {
       ...(/^\d+$/.test(state.amount) && Number(state.amount) > 0 ? { amounts: [Number(state.amount)] } : {}),
     });
   };
+
+  const usePower = ({ item, power }: PowerOption, targets: string[]) =>
+    run({ type: 'item', actorId, item, power, ...(targets.length > 0 ? { targets } : {}), ...(placed ? spot : {}) });
 
   const armSpell = (option: SpellOption) => {
     const slotLevel = option.level === 0 || option.free ? null : (option.slotLevels[0] ?? null);
@@ -762,7 +794,7 @@ function TurnControls(props: {
         ? armed.option.targets.map(({ id }) => id)
       : armed.kind === 'spell'
         ? leap || spellTargetLimit(armed) === 0 ? [] : spellTargets(armed)
-        : armed.kind === 'item'
+        : armed.kind === 'item' || armed.kind === 'power'
           ? (armed.option.targets ?? [])
           : (targetsOf(armed) ?? []).filter((id) => !leap || besideLanding(id));
   const range = armed && rangeOf(armed);
@@ -779,6 +811,7 @@ function TurnControls(props: {
     if (placed && sameAim(spot, next)) {
       if (endangered.length === 0 && armed.kind === 'spell' && (!armed.metamagic.includes('transmuted-spell') || armed.transmute !== null)) cast(armed, []);
       if (endangered.length === 0 && armed.kind === 'feature') useFeature(armed, []);
+      if (endangered.length === 0 && armed.kind === 'power') usePower(armed.option, []);
       return;
     }
     setSpot(next);
@@ -838,6 +871,10 @@ function TurnControls(props: {
         useFeature(armed, [id]);
         return true;
       }
+      if (limit === 1 && !area && armed.kind === 'power') {
+        usePower(armed.option, [id]);
+        return true;
+      }
       const { picked } = armed;
       const full = limit !== null && picked.length >= limit;
       const again = armed.kind === 'spell' && canRepeat(armed.option);
@@ -870,22 +907,56 @@ function TurnControls(props: {
     };
   };
 
+  /** What a power's item is in the rule data and in a picture. */
+  const itemOf = ({ item }: PowerOption) => member?.equipment?.items.find(({ key }) => key === item);
+
+  /** The spells of magic items, item by item. */
+  const lent = [...new Set(options.itemSpells?.map(({ from }) => from?.key))].map((key) => (options.itemSpells ?? []).filter(({ from }) => from?.key === key));
   const tabs = (
     [
       { id: 'attack', name: t('Saldırı'), icon: 'attack', filled: options.attacks.length > 0 },
-      { id: 'spells', name: t('Büyü'), icon: 'spell', filled: options.spells.length > 0 },
+      { id: 'spells', name: t('Büyü'), icon: 'spell', filled: options.spells.length > 0 || lent.length > 0 },
       { id: 'features', name: t('Özellik'), icon: 'feature', filled: options.features.length > 0 },
-      { id: 'items', name: t('Eşya'), icon: 'round-potion', filled: options.items.length > 0 },
+      { id: 'items', name: t('Eşya'), icon: 'round-potion', filled: options.items.length > 0 || Boolean(options.powers) },
       { id: 'moves', name: t('Diğer'), icon: 'sprint', filled: options.standardActions.length > 0 || Boolean(options.help) || Boolean(options.escapes?.length) },
     ] satisfies Array<{ id: Tab; name: string; icon: IconName; filled: boolean }>
   ).filter(({ filled }) => filled);
   /** The kind last looked at stays open from turn to turn, as long as there is something in it. */
   const open = armed ? null : (tabs.find(({ id }) => id === tab) ?? tabs[0])?.id;
+  useFightKeys(wrap !== undefined && !waiting && !disabled, {
+    cancel: () => {
+      if (!armed && !goal) return false;
+      setArmed(null);
+      setGoal(null);
+      return true;
+    },
+    turnTab: (by) => {
+      const next = tabs[(tabs.findIndex(({ id }) => id === open) + by + tabs.length) % tabs.length];
+      if (!armed && next) setTab(next.id);
+    },
+  });
   /** The slots of a level where one is chosen, with the one that would go. */
   const starsOf = (level: number, spend: boolean): ReactNode => {
     const slot = member?.spellSlots.find((one) => one.level === level);
     return slot ? <SlotStars slot={slot} spend={spend ? 1 : 0} /> : 'slot';
   };
+  const spellButton = (option: SpellOption) => (
+    <button
+      key={`${option.spell}:${option.divine === true}:${option.again === true}:${option.from?.level}`}
+      type="button"
+      className="ghost small"
+      disabled={disabled}
+      {...tip.about(spellInfo(option))}
+      onClick={() => armSpell(option)}
+    >
+      <ButtonName icon={spellIcon(option.spell)} cost={option.time}>{option.name}</ButtonName>
+      <small lang="en">
+        {option.level === 0 ? 'Cantrip' : `Lv ${option.level}`}
+        {option.concentration ? ' · Concentration' : ''}
+        {option.divine ? ' · Divine Intervention' : ''}
+      </small>
+    </button>
+  );
   const powers = member && <Powers member={member} {...spendingOf(armed, runs, options.metamagic?.costs)} />;
 
   const turn = waiting ? (
@@ -965,21 +1036,22 @@ function TurnControls(props: {
                     elemental: null,
                     bash: null,
                     onHit: null,
+                    charges: 0,
                   })
                 }
               >
-                <ButtonName icon={weaponIcon(option.weapon)} cost={markOf(option.cost)}>
+                <ButtonName icon={weaponIcon(option.made ?? option.weapon)} cost={markOf(option.cost)}>
                   {option.name} {signed(option.attackBonus)}
                 </ButtonName>
                 <small lang="en">
-                  {option.damage} {termName(option.damageType)}
+                  {plainDamage(option.damage)} {termName(option.damageType)}
                   {kindsOf(option).map(({ label }) => label && ` · ${label}`)}
                 </small>
               </button>
             ))}
             {outOfReach.map((option) => (
               <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: t('Menzilde hedef yok') })}>
-                <ButtonName icon={weaponIcon(option.weapon)}>{option.name}</ButtonName>
+                <ButtonName icon={weaponIcon(option.made ?? option.weapon)}>{option.name}</ButtonName>
               </button>
             ))}
           </div>
@@ -988,25 +1060,16 @@ function TurnControls(props: {
 
       {open === 'spells' && (
         <div className="turn-group">
-          <div className="turn-buttons">
-            {options.spells.map((option) => (
-              <button
-                key={`${option.spell}:${option.divine === true}:${option.again === true}`}
-                type="button"
-                className="ghost small"
-                disabled={disabled}
-                {...tip.about(spellInfo(option))}
-                onClick={() => armSpell(option)}
-              >
-                <ButtonName icon={spellIcon(option.spell)} cost={option.time}>{option.name}</ButtonName>
-                <small lang="en">
-                  {option.level === 0 ? 'Cantrip' : `Lv ${option.level}`}
-                  {option.concentration ? ' · Concentration' : ''}
-                  {option.divine ? ' · Divine Intervention' : ''}
-                </small>
-              </button>
-            ))}
-          </div>
+          {options.spells.length > 0 && <div className="turn-buttons">{options.spells.map(spellButton)}</div>}
+          {lent.map((spells) => (
+            <Fragment key={spells[0]?.from?.key}>
+              <h3 lang="en">
+                {spells[0]?.from?.name}
+                {spells[0]?.from?.charges && ` · ${t('{count} charge', { count: spells[0].from.charges.left })}`}
+              </h3>
+              <div className="turn-buttons">{spells.map(spellButton)}</div>
+            </Fragment>
+          ))}
         </div>
       )}
 
@@ -1051,6 +1114,24 @@ function TurnControls(props: {
                 </ButtonName>
               </button>
             ))}
+            {options.powers?.map((option) => {
+              const item = itemOf(option);
+              return (
+                <button
+                  key={`${option.item}:${option.power}`}
+                  type="button"
+                  className="ghost small"
+                  disabled={disabled}
+                  {...tip.about(powerInfo(option, item?.index ?? option.item))}
+                  onClick={() => (option.targets ? setArmed({ kind: 'power', option, picked: [] }) : usePower(option, []))}
+                >
+                  <ButtonName icon={item?.magic ? magicIcon(item.index, item.magic) : 'feature'} cost={option.cost}>
+                    <span lang="en">{option.name}</span>
+                  </ButtonName>
+                  {option.charges && <small>{t('{count} charge', { count: option.charges.left })}</small>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1082,6 +1163,22 @@ function TurnControls(props: {
                   </button>
                 ))}
               </div>}
+            </>
+          )}
+          {armed.kind === 'power' && (
+            <>
+              <span className="entry-who">{area ? <span lang="en">{armed.option.name}</span> : tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              {usePrice(armed.option) && <span className="hint">{usePrice(armed.option)}</span>}
+              {!wrap && !area && (
+                <PickList ids={armed.option.targets ?? []} picked={armed.picked} nameOf={nameOf} limit={armed.option.maxTargets ?? null} repeat={false} onChange={(picked) => setArmed({ ...armed, picked })} />
+              )}
+              {(area || !wrap || armed.option.maxTargets !== 1) && (
+                <div className="turn-buttons">
+                  <button type="button" className="small" disabled={disabled || (area ? !placed : armed.picked.length === 0)} onClick={() => usePower(armed.option, armed.picked)}>
+                    {t('Kullan')}
+                  </button>
+                </div>
+              )}
             </>
           )}
           {armed.kind === 'attack' && (
@@ -1240,6 +1337,18 @@ function TurnControls(props: {
                   onPick={(bash) => setArmed({ ...armed, bash: bash as Bash | null })}
                 />
               )}
+              {armed.option.charges && (
+                <OptionalRow
+                  label={t('İsabet ederse:')}
+                  choices={Array.from({ length: armed.option.charges.most / armed.option.charges.each }, (_, index) => String((index + 1) * (armed.option.charges?.each ?? 1)))}
+                  nameOf={(count) => {
+                    const more = chargeDamage(armed.option, Number(count));
+                    return [t('{count} charge', { count: Number(count) }), more && `+${more.dice}${more.type ? ` ${termName(more.type)}` : ''}`].filter(Boolean).join(' · ');
+                  }}
+                  value={armed.charges > 0 ? String(armed.charges) : null}
+                  onPick={(count) => setArmed({ ...armed, charges: Number(count ?? 0) })}
+                />
+              )}
               {armed.option.onHit && armed.option.onHit.length > 0 && (
                 <div className="turn-buttons" lang="en">
                   <span className="hint" lang={currentLanguage()}>
@@ -1313,6 +1422,9 @@ function TurnControls(props: {
               disabled={disabled}
               onChange={setArmed}
               onCast={(targets) => cast(armed, targets)}
+              {...(options.storing ? { storing: options.storing } : {})}
+              actorId={actorId}
+              onStore={(into) => run({ type: 'cast', actorId, spell: armed.option.spell, ...into })}
             />
           )}
 
@@ -1673,9 +1785,15 @@ function SpellChoice(props: {
   disabled: boolean;
   onChange: (state: Armed) => void;
   onCast: (targets: string[]) => void;
+  /** Items in reach that can keep a spell for later. */
+  storing?: readonly StoreOption[];
+  actorId: string;
+  onStore: ComponentProps<typeof StoreButtons>['onStore'];
 }) {
-  const { state, sorcery, starsOf, nameOf, onMap, area, disabled, onChange, onCast } = props;
+  const { state, sorcery, starsOf, nameOf, onMap, area, disabled, onChange, onCast, storing, actorId, onStore } = props;
   const { option } = state;
+  // A spell that waits in an item is cast plainly, with a slot of the caster's own.
+  const stores = option.from || option.divine || option.again || option.level === 0 || state.metamagic.length > 0 ? [] : storesFor(storing, option.slotLevels, state.slotLevel);
   const limit = spellTargetLimit(state);
   const single = limit === 1;
   const self = limit === 0;
@@ -1687,6 +1805,7 @@ function SpellChoice(props: {
     <>
       <span className="entry-who" lang="en">
         {option.name}
+        {option.from && ` · ${option.from.name}`}
       </span>
       {option.narrative && <p className="hint">{t('Bu büyünün sonucuna GM karar verir.')}</p>}
       {option.level > 0 && (option.slotLevels.length > 0 || option.free) && (
@@ -1698,7 +1817,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === null}
               onClick={() => onChange({ ...state, slotLevel: null, picked: [] })}
             >
-              {t('Slot harcamadan')}
+              {option.from ? castPrice(option, null) : t('Slot harcamadan')}
             </button>
           )}
           {option.slotLevels.map((level) => (
@@ -1709,7 +1828,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === level}
               onClick={() => onChange({ ...state, slotLevel: level, picked: [] })}
             >
-              Lv {level} {starsOf(level, state.slotLevel === level)}
+              Lv {level} {option.from ? `· ${t('{count} charge', { count: chargesFor(option.from, level) })}` : starsOf(level, state.slotLevel === level)}
             </button>
           ))}
         </div>
@@ -1769,6 +1888,7 @@ function SpellChoice(props: {
           </div>
         </>
       )}
+      <StoreButtons stores={stores} chosen={state.slotLevel} casterId={actorId} nameOf={nameOf} disabled={disabled} onStore={onStore} />
     </>
   );
 }

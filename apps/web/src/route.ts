@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Where the player is: at the table /games/<slug>, or with no slug in the lobby. */
 export interface Route {
@@ -65,4 +65,45 @@ export function useRoute() {
     });
   }, []);
   return { route, goTo, forgetCode };
+}
+
+/** What the phone's Back closes, the topmost last. They share one entry of the browser's history. */
+const covers: Array<() => void> = [];
+let leaving = false;
+
+const holdsEntry = (): boolean => (window.history.state as { cover?: boolean } | null)?.cover === true;
+
+/** After the screens of this moment have come and gone: one entry while something is open, none otherwise. */
+function settleEntry(): void {
+  setTimeout(() => {
+    if (leaving) return;
+    if (covers.length > 0 && !holdsEntry()) window.history.pushState({ cover: true }, '');
+    else if (covers.length === 0 && holdsEntry()) {
+      leaving = true;
+      window.history.back();
+    }
+  });
+}
+
+function onBack(): void {
+  if (!leaving && !holdsEntry()) covers.at(-1)?.();
+  leaving = false;
+  settleEntry();
+}
+
+/** While `open`, the browser's Back calls `close` instead of leaving the table. */
+export function useBack(open: boolean, close: () => void): void {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    if (covers.length === 0) window.addEventListener('popstate', onBack);
+    const cover = () => closeRef.current();
+    covers.push(cover);
+    settleEntry();
+    return () => {
+      covers.splice(covers.indexOf(cover), 1);
+      settleEntry();
+    };
+  }, [open]);
 }

@@ -57,9 +57,9 @@
   min-height: 0;
 }
 
+/* The same height whatever is open in it, so that the map stays as it is. */
 .bt-main .combat {
-  flex: none;
-  max-height: 45%;
+  flex: 0 0 clamp(12.5rem, 32%, 19rem);
   border-top: 1px solid var(--border);
 }
 
@@ -96,12 +96,13 @@
   display: grid;
   scrollbar-width: thin;
   background: #0b0a0e;
+  touch-action: pan-x pan-y;
 }
 
 .map {
   display: block;
-  width: 100%;
-  max-height: 100%;
+  width: calc(100% * var(--zoom, 1));
+  max-height: calc(100% * var(--zoom, 1));
   margin: auto;
   user-select: none;
 }
@@ -164,8 +165,10 @@
   cursor: pointer;
 }
 
-.map-step:hover {
-  fill: rgb(140 196 255 / 28%);
+@media (hover: hover) {
+  .map-step:hover {
+    fill: rgb(140 196 255 / 28%);
+  }
 }
 
 .map-way path {
@@ -329,8 +332,10 @@ button.bt-row {
   border-radius: 8px;
 }
 
-button.bt-row:hover {
-  background: var(--panel-raised);
+@media (hover: hover) {
+  button.bt-row:hover {
+    background: var(--panel-raised);
+  }
 }
 
 button.bt-row.bt-picked {
@@ -340,7 +345,7 @@ button.bt-row.bt-picked {
 
 button.bt-row.bt-now {
   border-color: var(--accent);
-  background: rgb(212 168 87 / 15%);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 /* While something is being aimed, the turn order offers the same creatures as the map. */
@@ -349,16 +354,18 @@ button.bt-row.bt-now {
 }
 
 .bt-aiming button.bt-row.bt-target {
-  border-color: #ffb066;
+  border-color: var(--aim);
   opacity: 1;
 }
 
 .bt-aiming button.bt-row.bt-target:has(.bt-party) {
-  border-color: #7ac796;
+  border-color: var(--success);
 }
 
-.bt-aiming button.bt-row.bt-target:is(:hover, .bt-picked) {
-  background: rgb(255 176 102 / 18%);
+@media (hover: hover) {
+  .bt-aiming button.bt-row.bt-target:is(:hover, .bt-picked) {
+    background: color-mix(in srgb, var(--aim) 18%, transparent);
+  }
 }
 
 .bt-tip {
@@ -366,7 +373,7 @@ button.bt-row.bt-now {
   z-index: 20;
   max-width: 15rem;
   padding: 0.45rem 0.65rem;
-  border: 1px solid #ffb066;
+  border: 1px solid var(--aim);
   border-radius: 8px;
   background: var(--panel-raised);
   box-shadow: 0 6px 18px rgb(0 0 0 / 50%);
@@ -398,11 +405,11 @@ button.bt-row.bt-now {
 }
 
 .bt-past {
-  opacity: 0.65;
+  opacity: 0.92;
 }
 
 .bt-out {
-  opacity: 0.45;
+  opacity: 0.8;
 }
 
 .bt-roll {
@@ -423,7 +430,7 @@ button.bt-row.bt-now {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(var(--panel-raised) 0 60%, transparent 62%), conic-gradient(var(--hp) var(--hp-part), #3a3745 0);
+  background: radial-gradient(var(--panel-raised) 0 60%, transparent 62%), conic-gradient(var(--hp) var(--hp-part), var(--track) 0);
 }
 
 .bt-portrait svg {
@@ -432,7 +439,7 @@ button.bt-row.bt-now {
 }
 
 .bt-portrait.bt-enemy {
-  color: #f3b9b1;
+  color: var(--enemy);
   background: var(--panel-raised);
   box-shadow: inset 0 0 0 3px var(--failure);
 }
@@ -516,7 +523,7 @@ button.bt-row.bt-now {
 }
 
 /* A phone: the order is a strip, the map scrolls under the finger, the story follows below. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   .layout.layout-battle {
     display: flex;
     flex-direction: column;
@@ -525,6 +532,13 @@ button.bt-row.bt-now {
 
   .layout-battle > * {
     flex: none;
+  }
+
+  /* The same sheet from the bottom as outside a fight. */
+  .layout-battle > .side.side-open {
+    inset: auto 0 0;
+    width: auto;
+    border-radius: var(--radius) var(--radius) 0 0;
   }
 
   .bt-order {
@@ -565,7 +579,7 @@ button.bt-row.bt-now {
   }
 
   .map {
-    width: var(--map-width);
+    width: calc(var(--map-width) * var(--zoom, 1));
     max-height: none;
   }
 
@@ -573,9 +587,63 @@ button.bt-row.bt-now {
     overflow: visible;
   }
 
+  .bt-main .combat {
+    flex: none;
+  }
+
   .bt-main .combat,
   .bt-card {
     max-height: none;
+  }
+
+  /* The kinds of move and the end of the turn stay under the thumb, however long the list above them is. */
+  .layout-battle:has(.turn-tabs, .turn-cancel) {
+    padding-bottom: 4.2rem;
+  }
+
+  .bt-main .turn-tabs,
+  .bt-main .turn-cancel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    margin: 0;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .bt-main .turn-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding: 0.35rem;
+  }
+
+  .bt-main .turn-tabs button {
+    position: static;
+    min-width: 0;
+    min-height: 3.2rem;
+    padding: 0.2rem;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .bt-main .turn-tabs .turn-name {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .bt-main .turn-cancel {
+    width: auto;
+    min-height: 3.6rem;
+    border-radius: 0;
+    font-size: 1rem;
+  }
+
+  /* While somebody writes, the keyboard needs the room. */
+  .layout-battle:has(textarea:focus) :is(.turn-tabs, .turn-cancel) {
+    display: none;
   }
 
   .bt-right > .story {
@@ -686,7 +754,7 @@ button.bt-row.bt-now {
 }
 
 .area-danger {
-  color: #ff8a8a;
+  color: var(--danger);
 }
 
 /* What is being aimed stays in sight, however long the list of choices above it is. */
@@ -698,7 +766,7 @@ button.bt-row.bt-now {
   box-shadow: 0 1.5rem 0 var(--panel);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   /* The page scrolls here: the map waits at the top, since that is where one aims. */
   .bt-main {
     overflow: clip;

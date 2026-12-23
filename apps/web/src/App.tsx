@@ -11,6 +11,7 @@ import { useMockGame } from './mock/useMockGame.ts';
 import { useRoute, type Route } from './route.ts';
 import { findServer, isMockMode, isServerFromAddress, type GameServer } from './serverUrl.ts';
 import { useGame, type SeatLoss } from './useGame.ts';
+import { useHeldResult } from './useHeldResult.ts';
 
 export function App() {
   return useMemo(isMockMode, []) ? <MockGame /> : <LiveApp />;
@@ -21,6 +22,7 @@ function LiveApp() {
   const { route, goTo, forgetCode } = useRoute();
   const [server, setServer] = useState<GameServer | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -32,16 +34,27 @@ function LiveApp() {
     return () => {
       current = false;
     };
-  }, [route.slug]);
+  }, [route.slug, tries]);
 
   if (server) return <OnServer key={server.id} server={server} route={route} goTo={goTo} forgetCode={forgetCode} />;
   return (
-    <div className="gate">
+    <main className="gate">
       <div className="gate-card">
         <h1>Tavernbox</h1>
         {problem ? <p className="notice notice-warn">{problem}</p> : <p className="hint">{t('Masa aranıyor…')}</p>}
+        {problem && (
+          <button
+            type="button"
+            onClick={() => {
+              setProblem(null);
+              setTries((count) => count + 1);
+            }}
+          >
+            {t('Yeniden dene')}
+          </button>
+        )}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -113,7 +126,7 @@ function OnServer(props: { server: GameServer; route: Route; goTo: (slug: string
 
 function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void }) {
   const { serverUrl, session, partyId, onSeatLost, onLeave } = props;
-  const game = useGame(serverUrl, session, partyId, onSeatLost);
+  const game = useHeldResult(useGame(serverUrl, session, partyId, onSeatLost));
   return (
     <>
       <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} />
@@ -125,5 +138,5 @@ function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: s
 const MOCK_NAME = t('Oyuncu');
 
 function MockGame() {
-  return <Play game={useMockGame(MOCK_NAME)} name={MOCK_NAME} serverLabel={t('yok (deneme kipi)')} />;
+  return <Play game={useHeldResult(useMockGame(MOCK_NAME))} name={MOCK_NAME} serverLabel={t('yok (deneme kipi)')} />;
 }

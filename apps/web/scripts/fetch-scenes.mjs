@@ -8,6 +8,9 @@
 // about twenty minutes. If Commons refuses (HTTP 429) it stops; run it again later
 // and it continues where it stopped. A tag whose searches failed is tried again too.
 //
+// With --guide in front (node scripts/fetch-scenes.mjs --guide search cleric) it does the
+// same for the classes and subclasses of the guide, into src/guide/paintings/.
+//
 // Only public-domain and CC0 files are considered. `picks.json` maps a scene tag
 // to a Commons file title: { "lighthouse": "File:Some painting.jpg" }.
 // Run it from apps/web. It needs Node 22 and no packages.
@@ -17,8 +20,10 @@ import path from 'node:path';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 const USER_AGENT = 'SceneImageFetcher/1.0 (personal hobby use; low volume)';
-const CANDIDATE_DIR = '.scene-candidates';
-const OUTPUT_DIR = path.join('src', 'assets', 'scenes');
+const [set, ...command] = process.argv[2] === '--guide' ? process.argv.slice(2) : ['scenes', ...process.argv.slice(2)];
+const GUIDE = set === '--guide';
+const CANDIDATE_DIR = GUIDE ? '.scene-candidates-guide' : '.scene-candidates';
+const OUTPUT_DIR = GUIDE ? path.join('src', 'guide', 'paintings') : path.join('src', 'assets', 'scenes');
 const PREVIEW_WIDTH = 480;
 const FINAL_WIDTH = 1280;
 const PER_TAG = 10;
@@ -34,7 +39,7 @@ const BUSY_PAUSE_MS = 30_000;
  * with "cat:" searches a Commons category and everything below it; the rest are
  * plain searches, where every word has to match.
  */
-const QUERIES = {
+const SCENES = {
   'coastal-village': ['cat:Paintings of fishing villages', 'cat:Paintings of fishing ports', 'cat:Paintings of beaches', 'fishing village painting', 'Fischerdorf', 'coastal village painting'],
   lighthouse: ['cat:Paintings of lighthouses', 'lighthouse painting', 'Leuchtturm Gemälde'],
   'village-square': ['cat:Paintings of village festivals', 'cat:Paintings of kermesses', 'cat:Paintings of villages', 'cat:Paintings of markets', 'village festival painting', 'village square painting', 'Dorfplatz Gemälde'],
@@ -69,6 +74,17 @@ const QUERIES = {
   'drowned-city': ['deluge painting', 'flood city painting', 'Sintflut Gemälde', 'Destruction Course of Empire'],
   abyss: ['John Martin Bridge over Chaos', 'inferno Dante painting', 'chasm painting', 'Hölle Gemälde'],
 };
+
+/** The same for the guide, by class or subclass id. */
+const GUIDE_ENTRIES = {
+  cleric: ['cat:Paintings of bishops', 'bishop saint painting', 'Saint Ambrose Theodosius painting', 'priest blessing painting'],
+  'life-domain': ['cat:Paintings of the Good Samaritan', 'Good Samaritan painting', 'healing the sick painting', 'Elizabeth of Hungary painting'],
+  'trickery-domain': ['cat:Paintings of masquerades', 'fortune teller painting', 'cardsharps painting', 'masquerade painting'],
+  'light-domain': ['Aurora Apollo painting', 'cat:Paintings of Apollo', 'Helios chariot painting', 'angel light painting'],
+  'war-domain': ['cat:Paintings of the Crusades', 'crusaders painting', 'knights battle painting', 'Saint George dragon painting'],
+};
+
+const QUERIES = GUIDE ? GUIDE_ENTRIES : SCENES;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -281,12 +297,12 @@ async function pick(picksFile) {
   console.log(`Done. ${saved} of ${Object.keys(picks).length} saved to ${OUTPUT_DIR}`);
 }
 
-const [mode, ...rest] = process.argv.slice(2);
+const [mode, ...rest] = command;
 const argument = rest[0];
 try {
   if (mode === 'search') await search(rest);
   else if (mode === 'pick' && argument) await pick(argument);
-  else console.log('Usage: node scripts/fetch-scenes.mjs search [tag ...] | pick <picks.json>');
+  else console.log('Usage: node scripts/fetch-scenes.mjs [--guide] search [tag ...] | pick <picks.json>');
 } catch (error) {
   if (!(error instanceof RateLimited)) throw error;
   console.log('Stopped: Commons refused several requests in a row (HTTP 429). Wait at least 15 minutes and run the same command again; finished tags are kept.');

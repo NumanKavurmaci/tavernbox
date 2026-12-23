@@ -1,12 +1,16 @@
 import { MAX_ACTION_LENGTH, type GameEvent } from '@dnd/shared';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { castingInText, castOf, castSummary, firstPlan, lacksTarget, namedInText, paymentsOf, spellInText, type CastPlan } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { checkMath, checkTitle } from '../labels.ts';
-import type { GameView, PartyMember } from '../model.ts';
+import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
+import { isTyping } from '../typing.ts';
 import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
+import { Fallen } from './Fallen.tsx';
 import { classIcon, Icon } from './Icon.tsx';
+import { CastLine } from './Spells.tsx';
 
 /** The language players speak into the microphone. */
 const DICTATION_LANGUAGE = locale();
@@ -18,28 +22,117 @@ function withSpoken(base: string, spoken: string): string {
   return (head && tail ? `${head} ${tail}` : head || tail).slice(0, MAX_ACTION_LENGTH);
 }
 
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
-  );
+/** How far from the end still counts as reading along, in pixels. */
+const NEAR_END = 80;
+
+/**
+ * Keeps the end of the story in sight while the player reads along: when it grows, and when the
+ * room for it shrinks. Whoever scrolled up to read stays there until they act themselves.
+ */
+function useStoryEnd({ events, draft, gmBusy }: GameView) {
+  const ref = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  // Only the story itself scrolls; on a phone the page would jump away from the battle map.
+  const toEnd = () => ref.current?.scrollTo({ top: ref.current.scrollHeight });
+  useEffect(() => {
+    if (events.at(-1)?.type === 'player_action') following.current = true;
+    if (following.current) toEnd();
+  }, [events, draft, gmBusy]);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let height = box.clientHeight;
+    const onScroll = () => {
+      // A box that has just changed its size scrolls by itself; that is not the reader's doing.
+      if (box.clientHeight === height) following.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_END;
+    };
+    const sizes = new ResizeObserver(() => {
+      height = box.clientHeight;
+      if (following.current) toEnd();
+    });
+    sizes.observe(box);
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      sizes.disconnect();
+      box.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  return ref;
 }
 
-export function Story(props: { game: GameView; name: string; onCreate?: () => void; onChooseScenario?: () => void }) {
-  const { game, name, onCreate, onChooseScenario } = props;
-  const endRef = useRef<HTMLDivElement>(null);
+/** What the player has typed and not sent; a fight or a side screen takes the box away, but not the words. */
+export type Typed = RefObject<string>;
+
+/**
+ * The text of the box. Sent words leave it at once and come back if the server
+ * refuses them or the connection goes before the table has seen them.
+ */
+function useTyped(game: GameView, typed: Typed) {
+  const [text, setText] = useState(typed.current);
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    typed.current = text;
+  }, [typed, text]);
+  useEffect(() => {
+    const words = sent.current;
+    if (!game.events.slice(-5).some((event) => event.type === 'player_action' && event.text === words)) return;
+    sent.current = null;
+    // They had come back for want of a connection, and had arrived after all.
+    setText((now) => (now === words ? '' : now));
+  }, [game.events]);
+  useEffect(() => {
+    const words = sent.current;
+    if (words === null || (!game.error && game.status === 'open')) return;
+    if (game.error) sent.current = null;
+    setText((now) => now || words);
+  }, [game.error, game.status]);
+  return { text, setText, sent };
+}
+
+/** An event with the one before it, which can say what it answers. */
+interface Told {
+  event: GameEvent;
+  before: GameEvent | undefined;
+}
+
+/** Bookkeeping between two pieces of the story. Damage, healing and conditions are part of the story itself. */
+const BOOKKEEPING: ReadonlySet<string> = new Set(['short_rest', 'long_rest', 'xp', 'items', 'equip', 'spells', 'inspiration', 'level_up']);
+const isBookkeeping = ({ event }: Told): boolean => event.type === 'character' && BOOKKEEPING.has(event.kind);
+/** From this many in a row they are folded into one line. */
+const FEW = 3;
+
+/** The story in runs: bookkeeping that follows on bookkeeping stays together, everything else stands alone. */
+function gathered(entries: readonly GameEvent[]): Told[][] {
+  const runs: Told[][] = [];
+  entries.forEach((event, index) => {
+    const told = { event, before: entries[index - 1] };
+    const last = runs.at(-1);
+    if (last?.[0] && isBookkeeping(last[0]) && isBookkeeping(told)) last.push(told);
+    else runs.push([told]);
+  });
+  return runs;
+}
+
+export function Story(props: {
+  game: GameView;
+  typed: Typed;
+  name: string;
+  onCreate?: () => void;
+  onChooseScenario?: () => void;
+  /** Opens character creation for the player whose own character is dead; absent while the new one could not join. */
+  onRejoin?: () => void;
+  /** In a fight the number keys belong to the moves. */
+  fighting?: boolean;
+}) {
+  const { game, typed, name, onCreate, onChooseScenario, onRejoin, fighting = false } = props;
+  const scrollRef = useStoryEnd(game);
   const entries = game.events.filter((event) => event.type !== 'dice_roll');
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
   // Until someone acts or the GM speaks, the panel says what to do next instead of standing empty.
   const quiet = !game.gmBusy && !game.events.some((event) => event.type === 'narration' || event.type === 'player_action');
-  const hasCharacter = game.party.some((member) => member.isMe);
+  const me = game.party.find((member) => member.isMe);
+  const hasCharacter = me !== undefined;
   const firstCharacter = game.party.length === 0 ? onCreate : undefined;
-
-  useEffect(() => {
-    // Only the story itself scrolls; on a phone the page would jump away from the battle map.
-    const box = endRef.current?.parentElement;
-    box?.scrollTo({ top: box.scrollHeight });
-  }, [entries.length, game.draft, game.gmBusy]);
 
   return (
     <section className="panel story" aria-label={t('Sahne')}>
@@ -48,15 +141,20 @@ export function Story(props: { game: GameView; name: string; onCreate?: () => vo
         style={picture ? { backgroundImage: `url("${picture}")` } : undefined}
         aria-hidden="true"
       />
-      <div className="story-scroll" aria-live="polite">
-        {entries.map((event) => (
-          <StoryEntry
-            key={event.seq}
-            event={event}
-            party={game.party}
-            mine={event.type === 'player_action' && event.actor === name}
-          />
-        ))}
+      {/* Read out once the GM has finished, not word by word. */}
+      <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
+        {gathered(entries).map((run) => {
+          const entry = ({ event, before }: Told) => (
+            <StoryEntry key={event.seq} event={event} before={before} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
+          );
+          if (run.length < FEW) return run.map(entry);
+          return (
+            <details key={run[0]!.event.seq} className="entry gathered">
+              <summary>{t('{count} eşya ve dinlenme olayı', { count: run.length })}</summary>
+              {run.map(entry)}
+            </details>
+          );
+        })}
         {game.gmBusy && (
           <article className="entry narration draft">
             <span className="entry-who">GM</span>
@@ -84,10 +182,13 @@ export function Story(props: { game: GameView; name: string; onCreate?: () => vo
         {quiet && hasCharacter && (game.scene !== null || !onChooseScenario) && entries.length === 0 && (
           <p className="empty">{t('Henüz bir şey olmadı. Karakterinin ne yaptığını yaz, GM oradan devam etsin.')}</p>
         )}
-        <div ref={endRef} />
       </div>
       {game.combat && <CombatPanel game={game} combat={game.combat} />}
-      {!firstCharacter && <ActionBar game={game} {...(onCreate ? { onCreate } : {})} />}
+      {!firstCharacter && me?.dead && game.settings ? (
+        <Fallen game={game} me={me} {...(onRejoin ? { onRejoin } : {})} />
+      ) : (
+        !firstCharacter && <ActionBar game={game} typed={typed} keys={!fighting} {...(onCreate ? { onCreate } : {})} />
+      )}
     </section>
   );
 }
@@ -108,7 +209,7 @@ function actionWho(event: Extract<GameEvent, { type: 'player_action' }>, party: 
   return character && character.name !== event.actor ? `${character.name} (${event.actor})` : event.actor;
 }
 
-function StoryEntry({ event, party, mine }: { event: GameEvent; party: readonly PartyMember[]; mine: boolean }) {
+function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: GameEvent | undefined; party: readonly PartyMember[]; mine: boolean }) {
   switch (event.type) {
     case 'narration':
       return (
@@ -134,14 +235,17 @@ function StoryEntry({ event, party, mine }: { event: GameEvent; party: readonly 
           {event.reason && <span className="check-reason">{event.reason}</span>}
         </article>
       );
-    case 'combat':
-      return event.lines.length === 0 ? null : (
+    case 'combat': {
+      const short = castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
+      const lines = short === null ? event.lines : [short];
+      return lines.length === 0 ? null : (
         <article className="entry rules" lang="en">
-          {event.lines.map((line, index) => (
+          {lines.map((line, index) => (
             <p key={index}>{line}</p>
           ))}
         </article>
       );
+    }
     case 'character':
       return (
         <article className="entry rules" lang="en">
@@ -196,13 +300,67 @@ function CharacterPicker({ game, onCreate }: { game: GameView; onCreate?: () => 
   );
 }
 
-function ActionBar({ game, onCreate }: { game: GameView; onCreate?: () => void }) {
-  const [text, setText] = useState('');
+/** The caster this browser plays, with the spells it can name in a sentence to cast them. */
+function casterOf({ party, combat }: GameView): { me: PartyMember; spells: SpellStat[]; casts: CastOption[] } | null {
+  const me = party.find((member) => member.isMe);
+  if (!me?.casts || combat) return null;
+  // A cantrip costs nothing, so there is nothing to tell or to ask.
+  const casts = me.casts.filter((option) => option.level > 0 && option.targets?.useful.length !== 0);
+  const spells = [...me.spells, ...me.spellItems.flatMap((item) => item.spells)].filter((spell) => casts.some((option) => option.spell === spell.key));
+  return { me, spells, casts };
+}
+
+function mentionsCast(game: GameView, text: string): boolean {
+  const caster = casterOf(game);
+  return caster !== null && spellInText(text, caster.spells) !== null;
+}
+
+/** The spell the text speaks of: the line that says what it spends, and the casting to send along. */
+function useCasting(game: GameView, text: string): { line: ReactNode; cast?: SpellCast; asks?: boolean } | null {
+  // What the player set for this spell; another spell, or the same from an item, starts over.
+  const [set, setSet] = useState<{ spell: string; plan?: CastPlan; declined: boolean } | null>(null);
+  const caster = casterOf(game);
+  const spell = caster && spellInText(text, caster.spells);
+  const option = caster && spell ? castingInText(caster.casts, spell.key, text) : undefined;
+  useEffect(() => {
+    if (text === '') setSet(null);
+  }, [text]);
+  if (!caster || !spell || !option) return null;
+  const { me } = caster;
+  if (paymentsOf(option).length === 0) return { line: <p className="cast-line">{tx('{spell} için slot kalmadı', { spell: <b>{spell.name}</b> })}</p> };
+  const id = `${option.from?.key ?? ''} ${spell.key}`;
+  const mine = set?.spell === id ? set : null;
+  const plan = mine?.plan ?? firstPlan(option, game.party, me.id, namedInText(text, game.party));
+  const declined = mine?.declined ?? false;
+  return {
+    line: (
+      <CastLine
+        key={id}
+        spell={spell}
+        option={option}
+        plan={plan}
+        casterId={me.id}
+        party={game.party}
+        declined={declined}
+        onChange={(next) => setSet({ spell: id, plan: next, declined: false })}
+        onDecline={(next) => setSet({ spell: id, ...(mine?.plan ? { plan: mine.plan } : {}), declined: next })}
+      />
+    ),
+    ...(declined ? {} : { cast: castOf(option, plan), asks: lacksTarget(option, plan) }),
+  };
+}
+
+function ActionBar({ game, typed, keys, onCreate }: { game: GameView; typed: Typed; /** Numbers pick a suggestion. */ keys: boolean; onCreate?: () => void }) {
+  const { text, setText, sent } = useTyped(game, typed);
   const connected = game.status === 'open';
   const myAction = game.round?.myAction ?? null;
   const canAct = connected && !game.gmBusy && myAction === null;
-  const canSend = canAct && text.trim().length > 0;
   const { suggestions, act } = game;
+  const casting = useCasting(game, text);
+  // A spell waits for the one it is meant for.
+  const canSend = canAct && text.trim().length > 0 && !casting?.asks;
+  /** A suggestion that casts a spell goes to the box first, where the player sees what it spends. */
+  const follow = useCallback((suggestion: string) => (mentionsCast(game, suggestion) ? setText(suggestion) : act(suggestion)), [game, act]);
 
   // Dictation writes into the box; the player still reads, fixes and sends it.
   const spokenBaseRef = useRef('');
@@ -217,8 +375,9 @@ function ActionBar({ game, onCreate }: { game: GameView; onCreate?: () => void }
   };
 
   const submit = () => {
-    if (canSend && act(text.trim())) {
+    if (canSend && act(text.trim(), casting?.cast)) {
       dictation.stop();
+      sent.current = text.trim();
       setText('');
     }
   };
@@ -232,18 +391,18 @@ function ActionBar({ game, onCreate }: { game: GameView; onCreate?: () => void }
 
   // Keys 1-4 pick a suggested action, unless the player is typing somewhere.
   useEffect(() => {
-    if (!canAct || suggestions.length === 0) return;
+    if (!keys || !canAct || suggestions.length === 0) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || isTyping(event.target)) return;
       const suggestion = suggestions[Number(event.key) - 1];
       if (suggestion) {
         event.preventDefault();
-        act(suggestion.text);
+        follow(suggestion.text);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canAct, suggestions, act]);
+  }, [keys, canAct, suggestions, follow]);
 
   const needsCharacter =
     game.claim !== undefined && (game.party.length > 0 || onCreate !== undefined) && !game.party.some((member) => member.isMe);
@@ -290,14 +449,15 @@ function ActionBar({ game, onCreate }: { game: GameView; onCreate?: () => void }
                   type="button"
                   className="suggestion"
                   disabled={!canAct}
-                  onClick={() => act(suggestion.text)}
+                  onClick={() => follow(suggestion.text)}
                 >
-                  <kbd aria-hidden="true">{index + 1}</kbd>
+                  {keys && <kbd aria-hidden="true">{index + 1}</kbd>}
                   {suggestion.text}
                 </button>
               ))}
             </div>
           )}
+          {casting?.line}
           <form
             className={`composer${game.combat ? ' composer-inline' : ''}`}
             onSubmit={(event) => {
@@ -311,6 +471,7 @@ function ActionBar({ game, onCreate }: { game: GameView; onCreate?: () => void }
             <textarea
               id="action"
               rows={game.combat ? 1 : 2}
+              enterKeyHint="send"
               value={text}
               maxLength={MAX_ACTION_LENGTH}
               placeholder={

@@ -1,12 +1,16 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t, tx } from '../i18n.ts';
 import type { ConnectionStatus, GameView } from '../model.ts';
 import { battleOf } from '../battle/contract.ts';
+import { ownRoll } from '../useHeldResult.ts';
+import { AppearanceDialog, SettingsTabs, type SettingsTab } from './Appearance.tsx';
 import { DiceMoment } from './DiceMoment.tsx';
+import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Story } from './Story.tsx';
+import { TableSettingsDialog } from './TableSettings.tsx';
 
 // Character creation brings its own rule texts, so it loads only when someone opens it.
 const CreateCharacter = lazy(() => import('../creation/CreateCharacter.tsx'));
@@ -53,6 +57,8 @@ export function Play(props: {
   const [choosingScenario, setChoosingScenario] = useState(false);
   const stopChoosingScenario = useCallback(() => setChoosingScenario(false), []);
   const canChooseScenario = game.startScenario !== undefined && serverUrl !== undefined;
+  const typed = useRef('');
+  const [settling, setSettling] = useState<SettingsTab | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
   const closeSide = useCallback(() => setSideOpen(false), []);
   const [partyExpanded, setPartyExpanded] = useState(readPartyExpanded);
@@ -94,20 +100,35 @@ export function Play(props: {
       setRaising(null);
     }
   }, [raising, creating, nextReady, othersLow, allUp, game.error, startScenario, backToWarning]);
+  // A character that takes a dead one's place gets its experience, so its level-ups open one after another too.
+  const [catchUp, setCatchUp] = useState<number | null>(null);
+  const startRejoin =
+    game.createCharacter && serverUrl && me?.dead && mayRejoin(game) && game.combat === null
+      ? () => {
+          setCatchUp(me.level);
+          setCreating({ kind: 'new' });
+        }
+      : undefined;
+  useEffect(() => {
+    if (catchUp === null || creating || !me || me.dead) return;
+    if (me.level >= catchUp) setCatchUp(null);
+    else if (me.progress?.levelUpFields != null) setCreating({ kind: 'level', characterId: me.id });
+  }, [catchUp, creating, me]);
+  const goal = raising?.level ?? catchUp;
   // The same fight stays the same object, so that the map can tell when it changed.
   const battle = useMemo(() => battleOf(game.combat), [game.combat]);
   const hasParty = game.party.length > 0;
   const unreachable = !game.everConnected && game.status === 'closed';
   const dropped = game.everConnected && game.status !== 'open';
   // Other characters' checks pass by as a line in the story; only this player's own roll takes the stage.
-  // Until the server says which character is ours, every check is shown.
-  const ownCheck = game.liveCheck && (!me || game.liveCheck.characterId === me.id) ? game.liveCheck : null;
+  const own = ownRoll(game);
 
   const chooseScenario = () => {
     setCreating(null);
     setWarnAbout(null);
     setChoosingScenario(true);
   };
+  const settingsTabs = game.settings && settling ? { tabs: <SettingsTabs open={settling} onOpen={setSettling} /> } : {};
   const fullScreen = !unreachable && serverUrl !== undefined && (choosingScenario || creating !== null);
 
   const sidePanel = (
@@ -154,6 +175,10 @@ export function Play(props: {
               onClick={() => setSideOpen((open) => !open)}
             >
               {me ? t('Karakter') : t('Zarlar')}
+            </button>
+            <button type="button" className="ghost player-name" onClick={() => setSettling('look')} title={t('Ayarlar')}>
+              <Icon name="gears" />
+              <span>{t('Ayarlar')}</span>
             </button>
             {onLeave && (
               <button type="button" className="ghost player-name" onClick={onLeave} title={t('{name}: partilerine dön', { name })}>
@@ -220,8 +245,11 @@ export function Play(props: {
               game={game}
               {...(creating.kind === 'level' ? { levelUpId: creating.characterId } : {})}
               onDone={stopCreating}
-              {...(raising ? { goal: raising.level } : {})}
-              onClose={backToWarning}
+              {...(goal !== null ? { goal } : {})}
+              onClose={() => {
+                setCatchUp(null);
+                backToWarning();
+              }}
             />
           )}
         </Suspense>
@@ -229,7 +257,7 @@ export function Play(props: {
         <Suspense fallback={<main className="cc"><p className="hint">{t('Yükleniyor…')}</p></main>}>
           <BattleScreen game={game} combat={game.combat} battle={battle} side={sidePanel}>
             {/* The fight has the stage, so the story keeps to its own column without the combat panel. */}
-            <Story game={{ ...game, combat: null }} name={name} />
+            <Story game={{ ...game, combat: null }} typed={typed} name={name} fighting />
           </BattleScreen>
         </Suspense>
       ) : (
@@ -246,15 +274,28 @@ export function Play(props: {
           )}
           <Story
             game={game}
+            typed={typed}
             name={name}
             {...(startCreating ? { onCreate: startCreating } : {})}
+            {...(startRejoin ? { onRejoin: startRejoin } : {})}
             {...(canChooseScenario ? { onChooseScenario: chooseScenario } : {})}
           />
           {sidePanel}
         </main>
       )}
 
-      <DiceMoment check={ownCheck} onDone={game.dismissCheck} />
+      {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
+      {settling === 'table' && game.settings && (
+        <TableSettingsDialog
+          title={t('Masa ayarları')}
+          view={game.settings}
+          inFight={game.combat !== null}
+          {...(game.saveSettings ? { onSave: game.saveSettings } : {})}
+          {...settingsTabs}
+          onClose={() => setSettling(null)}
+        />
+      )}
+      <DiceMoment check={own && !own.spare ? own.roll : null} {...(game.tellResult ? { onTold: game.tellResult } : {})} onDone={game.dismissCheck} />
     </div>
   );
 }

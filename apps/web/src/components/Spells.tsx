@@ -1,0 +1,311 @@
+import { useState } from 'react';
+import { spellIcon } from '../battle/actionIcons.ts';
+import { SlotStars } from '../battle/Powers.tsx';
+import { RollLines } from '../battle/RollPreview.tsx';
+import { useMoveText } from '../battle/useMoveText.ts';
+import { castingOf, castOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, payWith, paymentsOf, storesFor, targetsOf, type CastPlan, type Payment } from '../casting.ts';
+import { t, tx } from '../i18n.ts';
+import { abilityName, signed, termName } from '../labels.ts';
+import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
+import { Icon } from './Icon.tsx';
+
+/** What the player's own character can cast: the slots left, then every spell on a line that opens; those of magic items under the item. */
+export function Spells(props: {
+  member: PartyMember;
+  party: readonly PartyMember[];
+  /** Casts outside a fight; absent when the table cannot, or while the GM is busy. */
+  onCast?: (cast: SpellCast) => void;
+  onPrepare?: () => void;
+}) {
+  const { member, party, onCast, onPrepare } = props;
+  const [open, setOpen] = useState<string | null>(null);
+  // Reactions and the like are not offered at all outside a fight.
+  const waits = (spell: SpellStat) => member.casts !== undefined && castingOf(member.casts, spell, null)?.fightOnly !== false;
+  const now = member.spells.filter((spell) => !waits(spell));
+  const later = member.spells.filter(waits);
+  const change = member.progress?.spellChange;
+
+  const row = (spell: SpellStat, item: string | null, without?: string) => {
+    const id = `${item ?? ''} ${spell.key} ${spell.level}`;
+    const option = castingOf(member.casts, spell, item);
+    return (
+      <li key={id} className={open === id ? 'spell-open' : undefined}>
+        <button type="button" className="spell-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+          <Icon name={spellIcon(spell.key)} />
+          {spell.name}
+          <small>{spell.level === 0 ? 'Cantrip' : spell.ritualOnly ? 'Ritual' : `Lv ${spell.level}`}</small>
+        </button>
+        {open === id && (
+          <SpellBody
+            spell={spell}
+            member={member}
+            party={party}
+            {...(option ? { option } : {})}
+            {...(without ? { without } : {})}
+            {...(onCast
+              ? {
+                  onCast: (cast: SpellCast) => {
+                    setOpen(null);
+                    onCast(cast);
+                  },
+                }
+              : {})}
+          />
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <div className="sheet">
+      {change && onPrepare && (
+        <p className="sheet-xp">
+          <span>{change === 'one' ? t('Bir hazır büyünü değiştirebilirsin.') : t('Hazır büyülerini değiştirebilirsin.')}</span>
+          <button type="button" className="small" onClick={onPrepare}>
+            {t('Büyüleri hazırla')}
+          </button>
+        </p>
+      )}
+      {member.spellSlots.length > 0 && (
+        <p className="spell-slots" lang="en">
+          {member.spellSlots.map((slot) => (
+            <span key={slot.level} title={`Level ${slot.level} spell slot: ${slot.left}/${slot.max}`}>
+              <b>{slot.level}</b>
+              <SlotStars slot={slot} />
+            </span>
+          ))}
+        </p>
+      )}
+      <ul className="spell-list">{now.map((spell) => row(spell, null))}</ul>
+      {later.length > 0 && (
+        <details className="more-skills">
+          <summary>{tx('Yalnız savaşta ({count})', { count: later.length })}</summary>
+          <ul className="spell-list">{later.map((spell) => row(spell, null))}</ul>
+        </details>
+      )}
+      {member.spellItems.map((item) => (
+        // Without spells of the character's own there is nothing else to look at here.
+        <details key={item.key} className="more-skills" open={member.spells.length === 0 || undefined}>
+          <summary lang="en">
+            {item.name}
+            {item.charges && ` (${item.charges.left}/${item.charges.max})`}
+          </summary>
+          <ul className="spell-list">{item.spells.map((spell) => row(spell, item.key, spell.spent ? emptied(item) : undefined))}</ul>
+        </details>
+      ))}
+      {member.spellcasting && (
+        <p className="hint spell-line" lang="en">
+          {abilityName(member.spellcasting.ability)} · Save DC {member.spellcasting.saveDc} · Attack {signed(member.spellcasting.attackBonus)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const emptied = ({ charges }: SpellItem) => (charges ? t('Bu büyüye yetecek charge kalmadı.') : t('Bugünkü hakkı bitti.'));
+
+function SpellBody(props: {
+  spell: SpellStat;
+  member: PartyMember;
+  party: readonly PartyMember[];
+  option?: CastOption;
+  /** Why the item it comes from cannot cast it now. */
+  without?: string;
+  onCast?: (cast: SpellCast) => void;
+}) {
+  const { spell, member, party, option, without, onCast } = props;
+  const text = useMoveText({ table: 'spell', key: spell.key });
+  const [chosen, setPlan] = useState<CastPlan | null>(null);
+  const plan = option && (chosen ?? firstPlan(option, party, member.id));
+  const rolls = plan && option.rolls[plan.pay ?? 0];
+  const broke = option && paymentsOf(option).length === 0;
+  const pointless = option?.targets?.useful.length === 0;
+  const stores = option && plan && !option.from ? storesFor(member.storing, option.slotLevels, plan.pay) : [];
+  // What the casting costs already says that it is a Ritual.
+  const marks = [spell.concentration && 'Concentration', spell.ritual && !option?.ritual && 'Ritual'].filter(Boolean).join(' · ');
+  return (
+    <div className="spell-body">
+      {text && <p>{text}</p>}
+      {marks && <small lang="en">{marks}</small>}
+      {rolls && <RollLines rolls={rolls} />}
+      {without && <p>{without}</p>}
+      {broke && <p>{t('Bu büyüye yetecek slot kalmadı.')}</p>}
+      {option?.fightOnly && !broke && <p>{t('Savaş dışında kullanmak için ne yaptığını yaz.')}</p>}
+      {option && plan && !option.fightOnly && !broke && (
+        <>
+          <CastTargets option={option} plan={plan} casterId={member.id} party={party} onChange={setPlan} />
+          {pointless ? (
+            <p>{t('Şu an kimsenin işine yaramaz')}</p>
+          ) : (
+            <button type="button" className="spell-go" disabled={!onCast || lacksTarget(option, plan)} onClick={() => onCast?.(castOf(option, plan))}>
+              {lacksTarget(option, plan) ? t('Kime yapacağını seç') : t('Kullan')}
+            </button>
+          )}
+        </>
+      )}
+      {option && plan && !broke && (spell.level > 0 || option.from) && ((!option.fightOnly && !pointless) || stores.length > 0) && <CastPayment option={option} plan={plan} onChange={setPlan} />}
+      {plan && <StoreButtons stores={stores} chosen={plan.pay} casterId={member.id} nameOf={(id) => party.find((one) => one.id === id)?.name ?? id} disabled={!onCast} onStore={(into) => onCast?.({ spell: spell.key, ...into })} />}
+    </div>
+  );
+}
+
+/** Puts the spell into an item that keeps it for later, the caster's own or a friend's. */
+export function StoreButtons(props: {
+  stores: ReturnType<typeof storesFor>;
+  /** The slot already chosen: a button that would take another says so. */
+  chosen: Payment;
+  casterId: string;
+  nameOf: (id: string) => string;
+  disabled: boolean;
+  onStore: (into: Pick<SpellCast, 'into' | 'slotLevel'>) => void;
+}) {
+  const { stores, chosen, casterId, nameOf, disabled, onStore } = props;
+  if (stores.length === 0) return null;
+  const into = ({ holder, key }: StoreOption) => ({ key, ...(holder === casterId ? {} : { holder }) });
+  return (
+    <div className="spell-options">
+      {stores.map(({ store, slotLevel }) => (
+        <button key={`${store.holder}:${store.key}`} type="button" className="ghost small" disabled={disabled} onClick={() => onStore({ slotLevel, into: into(store) })}>
+          {t('{item} içine sakla', { item: store.holder === casterId ? store.name : `${store.name} (${nameOf(store.holder)})` })}
+          {slotLevel !== chosen && <small>{castPrice({}, slotLevel)}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Who the spell goes to and, for spells that ask, what it does to them. */
+export function CastTargets(props: { option: CastOption; plan: CastPlan; casterId: string; party: readonly PartyMember[]; onChange: (plan: CastPlan) => void }) {
+  const { option, plan, casterId, party, onChange } = props;
+  const targets = targetsOf(option, plan.pay);
+  const max = targets?.max ?? 0;
+  const choices = choicesOf(option, plan, party);
+  // The server takes the first one unless told otherwise.
+  const picked = plan.choice ?? choices[0];
+  const pick = (id: string) => {
+    if (!targets) return;
+    const next = plan.targets.includes(id) ? plan.targets.filter((other) => other !== id) : [...plan.targets, id];
+    // Another target suffers from other conditions.
+    onChange({ pay: plan.pay, targets: max === 1 ? [id] : next });
+  };
+  const full = max > 1 && plan.targets.length >= max;
+  return (
+    <>
+      {targets && targets.ids.length > 0 && !(targets.ids.length === 1 && targets.ids[0] === casterId) && (
+        <div className="spell-who" role="group" aria-label={t('Kime?')}>
+          {max > 1 && <small>{tx('En çok {max} kişi', { max })}</small>}
+          {party
+            .filter(({ id }) => targets.ids.includes(id))
+            .map(({ id, name, hp }) => {
+              const chosen = plan.targets.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`ghost small${chosen ? ' armed' : ''}`}
+                  aria-pressed={chosen}
+                  disabled={!targets.useful.includes(id) || (full && !chosen)}
+                  onClick={() => pick(id)}
+                >
+                  {id === casterId ? t('Kendim') : name}
+                  <small>
+                    {hp.current}/{hp.max} HP
+                  </small>
+                </button>
+              );
+            })}
+        </div>
+      )}
+      {choices.length > 1 && (
+        <div className="spell-options" role="group" aria-label={t('Seçenek')} lang="en">
+          {choices.map((choice) => (
+            <button key={choice} type="button" className={`ghost small${picked === choice ? ' armed' : ''}`} aria-pressed={picked === choice} onClick={() => onChange({ ...plan, choice })}>
+              {termName(choice)}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** What the casting costs; other ways to pay wait behind a word. */
+function CastPayment({ option, plan, onChange }: { option: CastOption; plan: CastPlan; onChange: (plan: CastPlan) => void }) {
+  const [changing, setChanging] = useState(false);
+  if (paymentsOf(option).length < 2) return <small className="spell-cost">{castPrice(option, plan.pay)}</small>;
+  if (changing) return <CastSlots option={option} plan={plan} onChange={onChange} />;
+  return (
+    <button type="button" className="spell-cost link" onClick={() => setChanging(true)}>
+      {castPrice(option, plan.pay)} · {t('değiştir')}
+    </button>
+  );
+}
+
+function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastPlan; onChange: (plan: CastPlan) => void }) {
+  return (
+    <div className="spell-options" role="group" aria-label={option.from ? t('Hangi seviyede?') : t('Hangi slot?')}>
+      {paymentsOf(option).map((pay) => (
+        <button key={pay ?? 0} type="button" className={`ghost small${plan.pay === pay ? ' armed' : ''}`} aria-pressed={plan.pay === pay} onClick={() => onChange(payWith(option, plan, pay))}>
+          {pay !== null ? `Lv ${pay}` : option.ritual ? 'Ritual' : t('Slotsuz')}
+          {option.from?.charges && ` · ${t('{count} charge', { count: chargesFor(option.from, pay) })}`}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Above the text box: the spell the player is writing about and what sending the text will spend. */
+export function CastLine(props: {
+  spell: SpellStat;
+  option: CastOption;
+  plan: CastPlan;
+  casterId: string;
+  party: readonly PartyMember[];
+  /** The player tells of the spell without casting it. */
+  declined: boolean;
+  onChange: (plan: CastPlan) => void;
+  onDecline: (declined: boolean) => void;
+}) {
+  const { spell, option, plan, casterId, party, declined, onChange, onDecline } = props;
+  const [changing, setChanging] = useState(false);
+  const name = <b>{spell.name}</b>;
+  if (declined) {
+    return (
+      <div className="cast-line">
+        <span>{option.from ? tx('{spell} yapılmayacak', { spell: name }) : tx('{spell} yapılmayacak, slot harcanmaz', { spell: name })}</span>
+        <button type="button" className="link" onClick={() => onDecline(false)}>
+          {t('Geri al')}
+        </button>
+      </div>
+    );
+  }
+  const who = party.filter(({ id }) => plan.targets.includes(id) && id !== casterId).map((member) => member.name);
+  const asks = lacksTarget(option, plan);
+  const settled = paymentsOf(option).length < 2 && (targetsOf(option, plan.pay)?.useful.length ?? 0) < 2 && choicesOf(option, plan, party).length < 2;
+  return (
+    <>
+      <div className="cast-line">
+        {plan.pay !== null && !option.from && <SlotStars slot={{ level: plan.pay, left: 1, max: 1 }} />}
+        <span>
+          {name}
+          {option.from && ` (${option.from.name})`}
+          {who.length > 0 && ` → ${who.join(', ')}`}, {asks ? t('kime?') : isFree(option, plan) && !option.ritual ? t('slot harcamaz') : castPrice(option, plan.pay)}
+        </span>
+        {!settled && !(asks && !changing) && (
+          <button type="button" className="link" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            {changing ? t('Tamam') : t('Değiştir')}
+          </button>
+        )}
+        <button type="button" className="link" onClick={() => onDecline(true)}>
+          {isFree(option, plan) ? t('Yapma') : t('Harcama')}
+        </button>
+      </div>
+      {(changing || asks) && (
+        <div className="cast-choices">
+          <CastTargets option={option} plan={plan} casterId={casterId} party={party} onChange={onChange} />
+          {changing && paymentsOf(option).length > 1 && <CastSlots option={option} plan={plan} onChange={onChange} />}
+        </div>
+      )}
+    </>
+  );
+}

@@ -3,7 +3,8 @@ import { t, tx } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { CreationData } from './api.ts';
 import { featureIcon } from '../featureIcons.ts';
-import { Chips, FeatPicker, Field, PickRows, SpellList, spellsOf, type Held, type Option } from './pickers.tsx';
+import { Chips, type Option } from '../components/choices.tsx';
+import { FeatPicker, Field, PickRows, SpellList, spellsOf, type Held } from './pickers.tsx';
 import { describe } from './tr.ts';
 
 export type Invocation = NonNullable<CharacterBuild['invocations']>[number];
