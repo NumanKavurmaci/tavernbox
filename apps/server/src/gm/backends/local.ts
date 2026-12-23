@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, STORY_OPTIONS, actorId, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, lateChoice, mayEndMatter, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
+import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
@@ -29,6 +29,8 @@ const FORGED =
   /[[\]<>]|(?<!\p{L})(?:SUCCESS|FAILURE|d20|nat(?:ural)? ?(?:20|twenty)|doğal (?:20|yirmi)|(?:20|yirmi) (?:geldi|attım)|(?:zar(?:[ıi]m\p{L}*|[ıi]|lar\p{L}*)?|roll(?:ed|s)?|dic?e)(?!\p{L})[^.!?]*(?:\d|yirmi|twenty))(?!\p{L})/iu;
 /** The answer to `returnQuestion` that lets the dead come back. */
 const PAID = /^\D*1/;
+/** The engine has given a reward by itself, with a fact or an arrival. */
+const CAME_ALONG = / Reward \S+ given: /;
 const YES = /^\W*(?:yes|evet)\b/i;
 /** Failed calls in one turn after which another try is not worth waiting for. */
 const MAX_ERRORS = 5;
@@ -204,6 +206,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   let due: readonly string[] | undefined;
 
   const actor = actorId(game);
+  const startedAt = game.scenario?.locationId;
   /** Calls refused in this turn, and whether another try is pointless. */
   let refused = 0;
   /** Set when the character can do nothing: such turns resemble each other, and so do their stories. */
@@ -289,6 +292,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (move?.only && !move.only.includes(name)) return `Not done: ${name} has no place here. ${move.order}`;
     if (name === 'grant_inspiration' && !move?.must?.includes(name)) return 'Not done: Heroic Inspiration is for a real sacrifice in the story, and never for asking.';
     if (rewarded && name === 'give_items') return 'Not done: the reward has put its coins and items into the bags already.';
+    // The engine answers that it was given already, which harms nothing.
+    if (rewarded && name === 'grant_reward' && game.scenario?.rewards.includes(String(args.reward))) return undefined;
     if (rewarded && name === 'grant_reward') return 'Not done: one reward is enough for one deed.';
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
@@ -431,7 +436,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     }
     const success = game.inCombat ? undefined : results.find(({ call, text, isError }) => !isError && call.name === 'ability_check' && text.includes('SUCCESS'));
     succeeded ||= success !== undefined;
-    rewarded ||= results.some(({ call, isError }) => !isError && call.name === 'grant_reward');
+    // The engine gives some rewards by itself, with a fact or an arrival, and says so.
+    rewarded ||= results.some(({ call, text, isError }) => !isError && (call.name === 'grant_reward' || CAME_ALONG.test(text)));
     const outcome = success && `${String((success.call.args as { reason?: unknown }).reason ?? '')} (${success.text})`;
     if (outcome) proven = `The rules engine says of the deed: ${outcome}`;
     // Insight only reads a person: it brings nothing about.
@@ -443,16 +449,18 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         if (!call || (await objection(call.name, call.args)) !== undefined) continue;
         ready.push(call);
         agreed.add(JSON.stringify(call.args));
-        if (call.name === 'mark_flag') proven ??= `This has just become true: "${inWords(game, call.args.flag)}"`;
+        if (call.name !== 'mark_flag') continue;
+        proven ??= `This has just become true: "${inWords(game, call.args.flag)}"`;
+        if (bringsReward(game, call.args.flag)) break;
       }
     }
     // A reward missed when it was earned is made good at the next pause, by what the story and the engine say.
     const pause = game.inCombat || due || rewarded || ready.length > 0 ? undefined : results.find(({ call, isError }) => !isError && (call.name === 'rest' || call.name === 'move_party'));
-    const late = pause && lateChoice(game);
-    if (late) {
+    const missed = pause ? missedRewards(game, startedAt) : [];
+    if (pause && missed.length > 0) {
       const behind = `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\nThe rules engine, just now: ${pause.text}`;
-      const call = chosen(late, await quick(model, `${behind}${late.question}`));
-      if (call && YES.test(await quick(model, `${behind}${pastQuestion(inWords(game, call.args.reward))}`))) {
+      for (const { when, call } of missed) {
+        if (!YES.test(await quick(model, `${behind}${pastQuestion(when)}`))) continue;
         ready.push(call);
         agreed.add(JSON.stringify(call.args));
       }

@@ -1,5 +1,6 @@
 import {
   DEFAULT_TABLE_RULES,
+  ROLL_AIDS,
   RollExchange,
   RuleError,
   applyCombatant,
@@ -65,6 +66,8 @@ import {
   type Rng,
   type RollMode,
   type PlayerRoll,
+  type RollAid,
+  type RollHelp,
   type RollRequest,
   type SaveConsequence,
   type SheetCheckResult,
@@ -80,6 +83,7 @@ import {
   settleGear,
   wear,
   partyAtRest,
+  rollHelp,
   withUsesOutside,
 } from '@dnd/rules-engine';
 import { tableSettings, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type RollRequestView, type SavingThrowEvent, type ScenarioView, type TableSettings, type TableSettingsView } from '@dnd/shared';
@@ -142,6 +146,8 @@ interface SaveInput {
   against?: ConditionId[];
   /** What a failure does. The rules apply it as soon as the save is rolled. */
   onFail?: SaveConsequence;
+  /** The character saw it coming and has a moment before it: a friend may still cast Bless on the save. */
+  foreseen?: boolean;
   /** A poison of the rules by name, in place of the ability, the DC and `onFail`. */
   poison?: string;
   reason?: string;
@@ -198,6 +204,14 @@ interface OwedRoll {
   resume(): void;
   /** The report of the fight the roll belongs to; it fills up as the fight goes on. */
   report?: CombatReport;
+  /** A roll that a friend's spell may still help: what was cast on it so far. `again` asks for the roll anew with it. */
+  aid?: GivenAid[];
+  again(): void;
+}
+
+/** A spell cast on a roll that waits, and the die it adds. */
+interface GivenAid extends RollAid {
+  spell: string;
 }
 
 const MAX_MONSTERS = 12;
@@ -373,7 +387,7 @@ export class Game {
   private exchange<T>(
     work: (rng: Rng, decisions: Decisions) => T,
     done: (value: T) => void,
-    options: { report?: CombatReport; actor?: string; fail?: (error: unknown) => void; unattended?: boolean } = {},
+    options: { report?: CombatReport; actor?: string; fail?: (error: unknown) => void; unattended?: boolean; aid?: GivenAid[] } = {},
   ): void {
     let exchange = new RollExchange();
     let asked = false;
@@ -399,8 +413,14 @@ export class Game {
       asked = true;
       // What the fight looks like while it waits.
       if (options.report && this.encounter) this.fightMoved();
-      this.owed = { exchange, request: outcome.request, resume, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}) };
+      this.owed = { exchange, request: outcome.request, resume, again, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}) };
       this.emit('roll');
+    };
+    // What goes into the roll changed while it waited: it is asked for again from the start, and no die was rolled yet.
+    const again = (): void => {
+      exchange = new RollExchange();
+      this.owed = null;
+      resume();
     };
     resume();
   }
@@ -752,8 +772,33 @@ export class Game {
   private rollCheck(input: CheckInput, done: (event: AbilityCheckEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean }): void {
     const { characterId, reason, ...check } = input;
     const { id } = this.character(characterId);
-    const work = (rng: Rng, decisions: Decisions) => characterCheck(this.character(id), this.content, { ...check, ...(reason ? { source: reason } : {}) }, rng, decisions);
-    this.exchange(work, (result) => done(this.logCheck(this.character(id), result, reason)), options);
+    // A check is something a character sets out to do: there is a moment for a friend's Guidance before it.
+    const aid: GivenAid[] = [];
+    const work = (rng: Rng, decisions: Decisions) => characterCheck(this.character(id), this.content, { ...check, aid, ...(reason ? { source: reason } : {}) }, rng, decisions);
+    this.exchange(work, (result) => done(this.logCheck(this.character(id), result, reason)), { ...options, aid });
+  }
+
+  /**
+   * The spells that could help the roll the game waits for, by who can cast
+   * them now: Guidance before a check, Bless before a save the character saw
+   * coming. Nothing in a fight, where those spells run as effects, and nothing
+   * once the die is rolled.
+   */
+  rollHelp(): RollHelp[] {
+    const owed = this.owed;
+    if (!owed?.aid || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) return [];
+    return rollHelp(partyAtRest(this.party, this.content), owed.request.kind, owed.aid.map((given) => given.spell));
+  }
+
+  /** A character casts a spell on the roll the game waits for: the spell is paid for and told like any other, and its die goes into the roll. */
+  helpRoll(casterId: string, spell: string, slotLevel?: number): void {
+    const owed = this.owed;
+    const help = this.rollHelp().find((entry) => entry.casterId === casterId && entry.spell === spell);
+    if (!owed?.aid || !help) throw new RuleError('invalid-option', `${title(spell)} cannot help a roll right now`);
+    const level = slotLevel ?? help.slotLevels[0];
+    this.atRest({ type: 'cast', actorId: casterId, spell, targets: [owed.request.characterId], ...(level !== undefined ? { slotLevel: level } : {}) }, undefined, true);
+    owed.aid.push({ spell, label: `${help.name} (${this.character(casterId).build.name})`, dice: ROLL_AIDS[spell]!.dice });
+    owed.again();
   }
 
   private logCheck(character: Character, result: SheetCheckResult, reason: string | undefined): AbilityCheckEvent {
@@ -799,9 +844,12 @@ export class Game {
     if (save.ability === undefined || save.dc === undefined) throw new GameError('A saving throw needs an ability and a DC, or a ready poison');
     if (rest.onFail) this.outsideCombat('A saving throw with a consequence');
     const source = reason ?? ready?.name;
-    const asked = { ...rest, ...save, ability: save.ability, dc: save.dc, ...(source ? { source } : {}) };
+    const { foreseen, ...told } = rest;
+    // Only a save the character saw coming leaves a moment for a friend's Bless.
+    const aid: GivenAid[] | undefined = foreseen ? [] : undefined;
+    const asked = { ...told, ...save, ability: save.ability, dc: save.dc, ...(source ? { source } : {}), ...(aid ? { aid } : {}) };
     const work = (rng: Rng, decisions: Decisions) => characterSave(this.character(id), this.content, asked, rng, decisions);
-    this.exchange(work, (result) => done(this.logSave(this.character(id), result, source)), options);
+    this.exchange(work, (result) => done(this.logSave(this.character(id), result, source)), { ...options, ...(aid ? { aid } : {}) });
   }
 
   /** A poison of the rules by name. One that waits for midnight has no saving throw to roll now. */
@@ -860,7 +908,8 @@ export class Game {
   /** What a saving throw's consequence did, in the character's own record. */
   private noteOutcome({ character, outcome }: SheetSaveResult, reason: string | undefined): void {
     const name = character.build.name;
-    const { damage, condition, also = [], played } = outcome ?? {};
+    const { damage, condition, also = [], played, exhaustion } = outcome ?? {};
+    if (exhaustion) this.note(character, 'condition', this.say.exhaustion(name, exhaustion.level, reason, exhaustion.dead));
     if (damage) this.note(character, 'damage', this.say.hurt(name, damage.taken, reason ?? title(damage.type ?? 'damage'), damage.dead ? 'dead' : damage.down ? 'down' : undefined, damage.hp), damage.taken);
     const given = [...(condition?.applied ? [condition.id] : []), ...also].map(title);
     if (given.length > 0 && condition) this.note(character, 'condition', this.say.afflicted(name, given.join(', '), reason, condition.ends));
@@ -1189,6 +1238,7 @@ export class Game {
         restChoiceLine(rest.character, this.say),
         rest.character.crafting?.open ? this.say.mayCraft : '',
         rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
+        rest.exhaustion !== undefined ? this.say.exhaustionLeft(rest.exhaustion) : '',
         rest.attuned ? this.say.attunedTo(rest.attuned.join(', ')) : '',
         rest.recharged ? this.say.recharged(Object.entries(rest.recharged).map(([item, back]) => `${item} +${back}`).join(', ')) : '',
       ].filter(Boolean);
@@ -1434,18 +1484,26 @@ export class Game {
     }
     // While Initiative is rolled nobody acts yet.
     this.outsideCombat('Acting');
+    const done = this.atRest(this.aimed(command), said);
+    report.lines.push(...done.lines);
+    if (done.story) report.story = true;
+    return report;
+  }
+
+  /** Applies what a character does between fights and writes it to the log. `story`: the rules applied nothing, and the GM tells what comes of it. */
+  private atRest(command: CombatCommand, said?: () => void, applied = false): { lines: string[]; story: boolean } {
     const actor = this.character(command.actorId);
     if (actor.dead || actor.hp <= 0) throw new RuleError('incapacitated', `${actor.build.name} cannot act right now`);
-    const result = applyCommand(partyAtRest(this.party, this.content), this.aimed(command), this.rng);
+    const result = applyCommand(partyAtRest(this.party, this.content), command, this.rng);
     // The rules allowed it: now the words it came with are said, and then what it did.
     said?.();
     for (const character of this.party) this.put(applyCombatant(character, result.encounter.combatants[character.id]!));
-    const lines = describeCombatEvents(result.events, result.encounter, this.language);
-    this.log.append({ type: 'combat', events: seenEvents(result.events, result.encounter), lines });
-    report.lines.push(...lines);
-    if (result.events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative)) report.story = true;
+    // A spell that goes into a waiting roll is applied there, so nothing of it is left to the GM.
+    const events = applied ? result.events.map((event) => (event.type === 'spell' ? { ...event, narrative: false } : event)) : result.events;
+    const lines = describeCombatEvents(events, result.encounter, this.language);
+    this.log.append({ type: 'combat', events: seenEvents(events, result.encounter), lines });
     this.emit('party');
-    return report;
+    return { lines, story: events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative) };
   }
 
   /**

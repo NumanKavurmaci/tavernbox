@@ -216,6 +216,9 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'death':
         lines.push(say.death(name(event.combatantId)));
         break;
+      case 'exhaustion':
+        lines.push(say.exhaustion(name(event.combatantId), event.level));
+        break;
       case 'spell': {
         if (event.into) {
           lines.push(say.spellStored(name(event.casterId), event.name, event.slotLevel, event.into.name, event.into.holder === event.casterId ? undefined : name(event.into.holder)));

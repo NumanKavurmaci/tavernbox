@@ -29,6 +29,8 @@ let sorted = '?';
 let sortedOnce: string[] = [];
 /** What the model says when it is asked whether the story leads to a gift. */
 let agrees = 'no';
+/** When set, the only sentence that is agreed to. */
+let agreesTo = '';
 /** The arguments it writes when a tool is due that it has not called. */
 let filled: Json = {};
 let settings: GmSettings;
@@ -47,7 +49,7 @@ beforeAll(async () => {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? agrees : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -62,6 +64,7 @@ beforeEach(() => {
   sorted = '?';
   sortedOnce = [];
   agrees = 'no';
+  agreesTo = '';
   filled = {};
   models = [gemma(32_000)];
 });
@@ -458,6 +461,9 @@ describe('a model on this computer', () => {
       answers = [STORY];
       const { narration } = await runGmTurn(game, () => {}, settings);
       expect(game.scenario!.flags).toEqual(answer === 'yes' ? ['fener-yandi'] : []);
+      // The engine gives the reward that follows, and nobody is asked for another.
+      expect(game.scenario!.rewards).toEqual(answer === 'yes' ? ['koyun-odulu'] : []);
+      expect(seen.filter(({ body }) => String(body?.messages?.[1]?.content).includes('Which of these sentences'))).toHaveLength(answer === 'yes' ? 1 : 2);
       // Who agrees sees the deed, but no line of the log a player wrote.
       const asks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('A sentence from the notes'))!;
       expect(asks).toContain('sets about this deed: "Lambayı yakıyorum."');
@@ -490,8 +496,10 @@ describe('a model on this computer', () => {
     for (const answer of ['yes', 'no']) {
       const game = inScenario('Burada Long Rest yapıyoruz.', 'Nazende serbest; iplerini siz kestiniz.');
       const { rewards } = loadScenario('sonen-fener', 'tr');
-      sortedOnce = ['?', String(rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1)];
+      const freed = rewards.find(({ id }) => id === 'nazende-ozgur')!;
+      sortedOnce = ['?'];
       agrees = answer;
+      agreesTo = freed.when;
       filled = { kind: 'long' };
       answers = [STORY, STORY, STORY];
       seen = [];
@@ -499,7 +507,8 @@ describe('a model on this computer', () => {
       expect(game.scenario!.rewards).toEqual(answer === 'yes' ? ['nazende-ozgur'] : []);
       expect(narration).toBe('Kapı açıldı.');
       const looks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).filter((content) => content.includes('The rules engine, just now: '));
-      expect(looks).toHaveLength(2);
+      // Each reward is asked about by itself.
+      expect(looks).toHaveLength(rewards.length);
       expect(looks.join()).not.toContain('[player Ada');
     }
   });

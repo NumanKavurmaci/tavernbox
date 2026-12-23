@@ -1,4 +1,4 @@
-import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand } from '@dnd/rules-engine';
+import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand, type RollHelp } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
 import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
@@ -90,7 +90,16 @@ export class Hub {
       this.rollTimer = setTimeout(() => this.settleRoll(), wait);
       this.rollTimer.unref();
     }
-    this.broadcast({ type: 'roll_request', request, ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}) });
+    const help = this.game.rollHelp();
+    for (const [socket, player] of this.sockets) {
+      this.send(socket, { type: 'roll_request', request, ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}), ...this.helpFor(player, help, 'help') });
+    }
+  }
+
+  /** The spells that could help the waiting roll, for the characters this player may play: what a character can still cast is its own player's to know. */
+  private helpFor<Key extends string>(player: Player, help: RollHelp[], key: Key): { [K in Key]?: RollHelp[] } {
+    const own = help.filter((entry) => this.mayPlay(player.user, entry.casterId));
+    return (own.length > 0 ? { [key]: own } : {}) as { [K in Key]?: RollHelp[] };
   }
 
   /** The roll's player is gone or silent: the game makes the roll. */
@@ -291,6 +300,7 @@ export class Hub {
       settings: this.game.settingsView(),
       roll: this.game.rollRequest(),
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
+      ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
     });
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
@@ -334,6 +344,9 @@ export class Hub {
         if (report.over || report.story) this.requestGm();
         return;
       }
+      case 'help_roll':
+        if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
+        return this.game.helpRoll(message.characterId, message.spell, message.slotLevel);
       case 'answer_roll':
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
         return this.afterRoll(this.game.answerRoll(message.characterId, message.accept));

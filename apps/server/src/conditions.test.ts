@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
 import { Game, GameError } from './game.ts';
 import { buildGmTools } from './gm/tools.ts';
-import { buildSystemPrompt } from './gm/prompt.ts';
+import { buildSystemPrompt, buildTurnPrompt } from './gm/prompt.ts';
 import { unsavedParty } from './party-save.ts';
 import { GameStore } from './store.ts';
 
@@ -191,5 +191,39 @@ describe('A character who is Poisoned between fights', () => {
     expect(() => game.savingThrow({ characterId: 'lira', ability: 'con', dc: 10, onFail: { condition: 'poisoned' } })).toThrow(GameError);
     game.endCombat('none');
     expect(view('lira').conditions).toEqual([{ id: 'poisoned', source: 'kadeh', ends: 'cure' }]);
+  });
+});
+
+describe('Exhaustion at the table', () => {
+  it('comes from a save the GM asks for, shows on the character and wears off a level a night', async () => {
+    // Lira: d20 3 fails DC 15.
+    const { game, events, call, view } = table(fixedRng([3]), 'en');
+    const speed = view('lira').speed;
+    const result = await call('saving_throw', { character: 'lira', ability: 'con', dc: 15, on_fail: { exhaustion: 2 }, reason: 'the forced march' });
+    expect(result.failed).toBe(false);
+    expect(result.text).toMatch(/FAILURE\nLira now has Exhaustion 2: -4 on every d20 Test and -10 feet of Speed, which the rules engine applies\. A Long Rest takes one level off; the sixth level kills\.$/);
+    expect(view('lira')).toMatchObject({ exhaustion: 2, speed: speed - 10 });
+    expect(events.find((event) => event.type === 'saving_throw')).toMatchObject({ success: false, outcome: { exhaustion: { level: 2, dead: false } } });
+    expect(events.filter((event) => event.type === 'character').map((event) => [event.kind, event.text])).toEqual([['condition', 'Lira now has Exhaustion 2 (the forced march).']]);
+    // The GM sees it with the party, and knows from the prompt what gives it.
+    expect(buildTurnPrompt([], game).now).toMatch(/- Lira: \d+\/\d+ Hit Points; Exhaustion 2;/);
+    expect(buildSystemPrompt(game)).toMatch(/or levels of Exhaustion for a forced march, hunger, bitter cold or a night without sleep/);
+    expect(buildGmTools(game).find((entry) => entry.name === 'saving_throw')!.inputSchema).toHaveProperty('on_fail');
+
+    expect(game.longRest().find((line) => line.startsWith('Lira'))).toMatch(/; Exhaustion down to 1/);
+    expect(view('lira').exhaustion).toBe(1);
+    expect(game.longRest().find((line) => line.startsWith('Lira'))).toMatch(/; Exhaustion gone/);
+    expect(view('lira')).not.toHaveProperty('exhaustion');
+    expect(game.longRest().find((line) => line.startsWith('Lira'))).not.toMatch(/Exhaustion/);
+  });
+
+  it('kills at the sixth level, and the GM is told', async () => {
+    const { game, call, view } = table(fixedRng([3, 3, 3]), 'en');
+    for (const levels of [5, 1]) {
+      const result = await call('saving_throw', { character: 'lira', ability: 'con', dc: 30, on_fail: { exhaustion: levels }, reason: 'the waste' });
+      if (levels === 1) expect(result.text).toMatch(/\nLira reaches Exhaustion 6 and dies of it\.$/);
+    }
+    expect(view('lira')).toMatchObject({ exhaustion: 6, dead: true, hp: 0 });
+    expect(buildTurnPrompt([], game).now).toMatch(/- Lira: DEAD; Exhaustion 6;/);
   });
 });

@@ -27,9 +27,16 @@ const CONDITION_ENDS = {
 
 /** What the save's consequence did, for the GM to narrate. */
 function describeOutcome(event: SavingThrowEvent): string[] {
-  const { damage, condition, also = [], played } = event.outcome ?? {};
+  const { damage, condition, also = [], played, exhaustion } = event.outcome ?? {};
   const name = event.characterName;
   const lines: string[] = [];
+  if (exhaustion) {
+    lines.push(
+      exhaustion.dead
+        ? `${name} reaches Exhaustion ${exhaustion.level} and dies of it.`
+        : `${name} now has Exhaustion ${exhaustion.level}: ${-2 * exhaustion.level} on every d20 Test and ${-5 * exhaustion.level} feet of Speed, which the rules engine applies. A Long Rest takes one level off; the sixth level kills.`,
+    );
+  }
   if (damage) {
     const halved = [...(event.success ? ['halved by the save'] : []), ...(damage.resisted ? ['halved by Resistance'] : [])].map((why) => `, ${why}`).join('');
     const state = damage.dead ? 'is dead' : damage.down ? 'drops to 0 Hit Points, unconscious but stable' : `has ${damage.hp} Hit Points left`;
@@ -149,11 +156,13 @@ export function buildGmTools(game: Game) {
             half: z.boolean().optional().describe('A success still takes half the damage'),
             condition: z.enum(LASTING_CONDITIONS as unknown as [ConditionId, ...ConditionId[]]).optional(),
             hours: z.number().int().min(1).max(720).optional().describe('How long the condition lasts; 1 without it'),
+            exhaustion: z.number().int().min(1).max(5).optional().describe('Levels of Exhaustion'),
           })
           .optional()
           .describe('What a failure does'),
         poison: z.string().max(40).optional().describe(`A poison of the rules in place of ability, dc and on_fail: ${POISONS}`),
         against: z.array(z.enum(CONDITIONS as unknown as [ConditionId, ...ConditionId[]])).max(3).optional().describe('Conditions a failure would impose; some species have Advantage against them'),
+        foreseen: z.boolean().optional().describe('The character saw it coming and has a moment to get ready'),
         reason,
       },
       (args) =>
@@ -162,6 +171,7 @@ export function buildGmTools(game: Game) {
           const onFail = fail && {
             ...(fail.damage ? { damage: { dice: fail.damage, ...(fail.damage_type ? { type: fail.damage_type } : {}), ...(fail.half ? { half: true } : {}) } } : {}),
             ...(fail.condition ? { condition: fail.condition, ...(fail.hours ? { hours: fail.hours } : {}) } : {}),
+            ...(fail.exhaustion ? { exhaustion: fail.exhaustion } : {}),
           };
           // A poison that waits for midnight: nothing is rolled, and the players are told nothing.
           const waits = args.poison ? game.poisonThatWaits(args.character, args.poison) : undefined;
@@ -177,6 +187,7 @@ export function buildGmTools(game: Game) {
             ...(args.dc !== undefined ? { dc: args.dc } : {}),
             ...(args.mode ? { mode: args.mode } : {}),
             ...(args.against ? { against: args.against } : {}),
+            ...(args.foreseen ? { foreseen: true } : {}),
             ...(args.poison ? { poison: args.poison } : onFail ? { onFail } : {}),
           });
           const rule = args.poison ? findPoison(args.poison)?.text : undefined;

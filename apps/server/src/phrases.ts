@@ -152,6 +152,9 @@ const tr = {
     `${name} artık ${condition}${reason ? ` (${reason})` : ''}. ${ends === 'short' ? 'Short Rest ya da Long Rest ile geçer' : ends === 'long' ? 'Long Rest ile geçer' : 'Tedavi edilene kadar sürer'}.`,
   relieved: (name: string, condition: string, reason: string | undefined): string => `${name} artık ${condition} değil${reason ? ` (${reason})` : ''}.`,
   conditionsGone: (conditions: string): string => `geçenler: ${conditions}`,
+  exhaustion: (name: string, level: number, reason?: string, dead?: boolean): string =>
+    level > 0 ? `${name} artık Exhaustion ${level} seviyesinde${reason ? ` (${reason})` : ''}${dead ? ' ve bundan öldü' : ''}.` : `${name} üzerinde Exhaustion kalmadı.`,
+  exhaustionLeft: (level: number): string => (level > 0 ? `Exhaustion ${level} seviyesine indi` : 'Exhaustion geçti'),
   playedOut: (name: string, conditions: string, rounds: number, damage: number, reason: string | undefined, state: 'dead' | 'down' | undefined, hp: number): string =>
     `${name} ${rounds} tur boyunca ${[conditions && `${conditions} kaldı`, damage > 0 && `${damage} damage daha aldı`].filter(Boolean).join(', ') || 'direndi'}${reason ? ` (${reason})` : ''}${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü: baygın ama stabil' : conditions ? ', sonra etkisi geçti' : ''}. Hit Points: ${hp}.`,
   lingering: (name: string, source: string, success: boolean, damage: number | undefined, ended: boolean, state: 'dead' | 'down' | undefined, hp: number): string =>
@@ -269,6 +272,8 @@ const en: Phrases = {
     `${name} is now ${condition}${reason ? ` (${reason})` : ''}. ${ends === 'short' ? 'It ends with a Short Rest or a Long Rest' : ends === 'long' ? 'It ends with a Long Rest' : 'It lasts until it is cured'}.`,
   relieved: (name, condition, reason) => `${name} is no longer ${condition}${reason ? ` (${reason})` : ''}.`,
   conditionsGone: (conditions) => `ended: ${conditions}`,
+  exhaustion: (name, level, reason, dead) => (level > 0 ? `${name} now has Exhaustion ${level}${reason ? ` (${reason})` : ''}${dead ? ' and died of it' : ''}.` : `${name} has no Exhaustion left.`),
+  exhaustionLeft: (level) => (level > 0 ? `Exhaustion down to ${level}` : 'Exhaustion gone'),
   playedOut: (name, conditions, rounds, damage, reason, state, hp) =>
     `${name} ${[conditions && `was ${conditions}`, damage > 0 && `took ${damage} more damage`].filter(Boolean).join(' and ') || 'fought it off'} over ${rounds} ${rounds === 1 ? 'round' : 'rounds'}${reason ? ` (${reason})` : ''}${state === 'dead' ? ' and died' : state === 'down' ? ' and went down: unconscious but stable' : conditions ? ', then shook it off' : ''}. Hit Points: ${hp}.`,
   lingering: (name, source, success, damage, ended, state, hp) =>

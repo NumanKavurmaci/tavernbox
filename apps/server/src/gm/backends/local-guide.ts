@@ -455,19 +455,26 @@ export function outcomeChoices(game: Game, outcome?: string): readonly Choice[] 
   ].filter(({ calls }) => calls.length > 0);
 }
 
-/** The rewards of the scenario nobody has given yet, for a look back at a pause: what was missed when it happened is made good then. */
-export function lateChoice(game: Game): Choice | undefined {
-  if (!game.scenario) return undefined;
+/** Whether the engine gives a reward by itself once this fact is recorded. */
+export function bringsReward(game: Game, flag: unknown): boolean {
+  if (!game.scenario) return false;
   const { id, rewards: given } = game.scenario;
-  const open = loadScenario(id, game.language).rewards.filter((reward) => !given.includes(reward.id));
-  if (open.length === 0) return undefined;
-  return {
-    question: pick(
-      'The story pauses. Look back over what the story and the rules engine have told so far. Which of these has already happened there, all of it, with nothing still to do? What is only planned, promised, hoped for or begun has not happened. Mostly none has.',
-      open.map((reward) => reward.when),
-    ),
-    calls: open.map((reward) => ({ name: 'grant_reward', args: { reward: reward.id } })),
-  };
+  return loadScenario(id, game.language).rewards.some((reward) => !given.includes(reward.id) && reward.follows?.flags?.some((entry) => entry === flag));
+}
+
+/**
+ * The rewards nobody has given yet that can have been earned here or at the
+ * place just left, for a look back at a pause: what was missed when it happened is made good then. Each is
+ * asked about by itself: asked which of them all has happened, Gemma 4 says none.
+ */
+export function missedRewards(game: Game, left?: string): Array<{ when: string; call: Choice['calls'][number] }> {
+  if (!game.scenario) return [];
+  const { id, rewards: given, locationId } = game.scenario;
+  const { rewards, regions } = loadScenario(id, game.language);
+  const near = regions.filter(({ locations }) => locations.some((place) => place === locationId || place === left)).map((region) => region.id);
+  return rewards
+    .filter((reward) => !given.includes(reward.id) && (reward.region === undefined || near.includes(reward.region)))
+    .map((reward) => ({ when: reward.when, call: { name: 'grant_reward', args: { reward: reward.id } } }));
 }
 
 /** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
