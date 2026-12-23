@@ -1,1 +1,162 @@
-{}
+{
+ "cleric": {
+  "title": "Messe de Saint Martin",
+  "artist": "Bernard Bénézet",
+  "date": "1896",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:31_-_Buzet-sur-Tarn_-_L%27%C3%A9glise_Saint-Martin_-_Messe_de_Saint_Martin_1896_-_Bernard_Benezet_PalissyPM31002598.jpg",
+  "focus": "35% 30%"
+ },
+ "path-of-the-wild-heart": {
+  "title": "Morning in a Pine Forest",
+  "artist": "Ivan Shishkin, Konstantin Savitsky",
+  "date": "1889",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Shishkin,_Ivan_-_Morning_in_a_Pine_Forest.jpg",
+  "focus": "45% 50%"
+ },
+ "path-of-the-zealot": {
+  "title": "Odin und Fenriswolf, Freyr und Surt",
+  "artist": "Emil Doepler",
+  "date": "c. 1905",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Odin_und_Fenriswolf_Freyr_und_Surt.jpg",
+  "focus": "50% 0%"
+ },
+ "bard": {
+  "title": "Minstrel and Two Listening Ladies",
+  "artist": "Karl Ferdinand Sohn",
+  "date": "1849",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Karl_Ferdinand_Sohn_-_Minstrel_and_two_listening_Ladies_-_NG.M.00188_-_National_Museum_of_Art,_Architecture_and_Design.jpg",
+  "focus": "0% 20%"
+ },
+ "college-of-glamour": {
+  "title": "Scene from A Midsummer Night's Dream. Titania and Bottom",
+  "artist": "Edwin Landseer",
+  "date": "1848–1851",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Edwin_Landseer_-_Scene_from_A_Midsummer_Night%27s_Dream._Titania_and_Bottom_-_Google_Art_Project.jpg",
+  "focus": "45% 30%"
+ },
+ "college-of-lore": {
+  "title": "A Musical Concert",
+  "artist": "Theodoor Rombouts",
+  "date": "1625–1637",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Theodoor_Rombouts_-_A_musical_concertFXD.jpg",
+  "focus": "20% 10%"
+ },
+ "life-domain": {
+  "title": "The Good Samaritan",
+  "artist": "Philip Richard Morris",
+  "date": "1857",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Philip_Richard_Morris_(1836-1902)_-_The_Good_Samaritan_-_105_-_Blackburn_Museum_and_Art_Gallery.jpg",
+  "focus": "15% 15%"
+ },
+ "light-domain": {
+  "title": "Childhood of Christ",
+  "artist": "Gerard van Honthorst",
+  "date": "c. 1620",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gerrit_van_Honthorst_-_Childhood_of_Christ_-_WGA11656.jpg",
+  "focus": "45% 25%"
+ },
+ "trickery-domain": {
+  "title": "The Fortune-Teller",
+  "artist": "Georges de La Tour",
+  "date": "probably 1630s",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Fortune-Teller_MET_DT36.jpg",
+  "focus": "60% 15%"
+ },
+ "war-domain": {
+  "title": "Saint George and the Dragon",
+  "artist": "Paolo Uccello",
+  "date": "1458–1460",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Saint_George_and_the_Dragon_by_Paolo_Uccello_(Paris)_01.jpg",
+  "focus": "95% 50%"
+ },
+ "druid": {
+  "title": "Stonehenge",
+  "artist": "Jasper Francis Cropsey",
+  "date": "1876",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Stonehenge_by_Jasper_Francis_Cropsey,_1876_-_Nelson-Atkins_Museum_of_Art_-_DSC09199_(cropped).JPG",
+  "focus": "40% 50%"
+ },
+ "circle-of-the-land": {
+  "title": "The Old Oak",
+  "artist": "Jules Dupré",
+  "date": "c. 1870",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Old_Oak_by_Jules_Dupr%C3%A9,_c1870.jpg",
+  "focus": "55% 60%"
+ },
+ "circle-of-the-moon": {
+  "title": "Moonlight, Wolf",
+  "artist": "Frederic Remington",
+  "date": "c. 1904",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Frederic_Remington_-_Moonlight,_Wolf.jpg",
+  "focus": "45% 45%"
+ },
+ "fighter": {
+  "title": "Ritterturnier",
+  "artist": "Zygmunt Ajdukiewicz",
+  "date": "1912",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Zygmunt_Ajdukiewicz_Ritterturnier_1912.jpg",
+  "focus": "10% 30%"
+ },
+ "battle-master": {
+  "title": "Siege of Aire-sur-la-Lys",
+  "artist": "Peter Snayers",
+  "date": "1653",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Siege_of_Aire_sur_la_Lys_peeter_snayers.jpg",
+  "focus": "100% 100%"
+ },
+ "champion": {
+  "title": "Gladiators Before Appearing in the Arena",
+  "artist": "Stefan Bakałowicz",
+  "date": "1891",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gladiators_Before_Appearing_on_the_Arena_Stefan_Bakalowicz_(1891).jpg",
+  "focus": "50% 60%"
+ },
+ "monk": {
+  "title": "Saint François d'Assise",
+  "artist": "Henri Martin",
+  "date": "date unknown",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:(Cahors)_Saint_Fran%C3%A7ois_d%27Assise_-_Henri_Martin_-_mus%C3%A9e_de_Cahors_Henri-Martin.jpg",
+  "focus": "70% 65%"
+ },
+ "warrior-of-mercy": {
+  "title": "The Healing of Tobit",
+  "artist": "Bernardo Strozzi",
+  "date": "c. 1635",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Strozzi,_Bernardo_-_The_Healing_of_Tobit_-_c._1635.jpg",
+  "focus": "55% 10%"
+ },
+ "paladin": {
+  "title": "A Knight's Vigil",
+  "artist": "John Pettie",
+  "date": "1884",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Pettie_(1839-1893)_-_A_knight%27s_vigil_(1884).jpg",
+  "focus": "30% 75%"
+ },
+ "oath-of-devotion": {
+  "title": "Sir Galahad: The Quest for the Holy Grail (study)",
+  "artist": "Arthur Hughes",
+  "date": "date unknown",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Hughes_-_Sir_Galahad_-_The_Quest_for_the_Holy_Grail_(Study).jpg",
+  "focus": "0% 45%"
+ }
+}
