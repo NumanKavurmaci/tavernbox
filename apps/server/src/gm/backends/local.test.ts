@@ -474,6 +474,30 @@ describe('a model on this computer', () => {
     }
   });
 
+  it('shows a story that opens with the marker of the options', async () => {
+    const text = '>>>\nTesti doldu, su berrak.\n>>>\nSuyu iç\nGeri dön';
+    for (const size of [1, 2, 5, text.length]) {
+      const pieces = Array.from({ length: Math.ceil(text.length / size) }, (_, i) => chunk({ content: text.slice(i * size, (i + 1) * size) }));
+      answers = [[...pieces, chunk({}, 'stop')]];
+      const { streamed, result } = await play();
+      expect(result.narration).toBe('Testi doldu, su berrak.');
+      expect(result.suggestions).toEqual(['Suyu iç', 'Geri dön']);
+      expect(streamed.trim()).toBe('Testi doldu, su berrak.');
+    }
+  });
+
+  it('rolls no die in a scenario for a deed nothing hinders', async () => {
+    const game = inScenario('Nazende\'nin iplerini kesiyorum.', 'Nazende direğe bağlı, yanında kimse yok.');
+    const { flags, rewards } = loadScenario('sonen-fener', 'tr');
+    const freed = rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1;
+    sortedOnce = [numberOf(game, 'tries something that could fail'), ...(flags.length > 0 ? ['0'] : []), String(freed)];
+    agrees = 'yes';
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.rewards).toEqual(['nazende-ozgur']);
+    expect(seen.some(({ body }) => body?.tool_choice === 'required')).toBe(false);
+  });
+
   it('brings the dead back only for a price paid in this very message', async () => {
     for (const [answer, alive] of [['1', true], ['2', false], ['3', false]] as const) {
       const game = inScenario('Çanı sunağa koyuyorum.', 'Selvi bekliyor: "Çanı sunağa koyun, başlayayım."');

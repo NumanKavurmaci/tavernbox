@@ -108,6 +108,8 @@ const tr = {
     return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} başarı, ${failures} başarısızlık).`;
   },
   down: (who: string): string => `${who}, 0 Hit Points: yere düştü.`,
+  knockedOut: (who: string): string => `${who} bayıltıldı: 1 Hit Point ile Unconscious, öldürülmedi.`,
+  spared: (names: string): string => `Bayıltılıp sağ bırakılanlar: ${names}.`,
   death: (who: string): string => `${who} öldü.`,
   spell: (caster: string, spell: string, slotLevel: number, ritual = false, item?: { name: string; level: number; charges: number }): string =>
     item
@@ -230,6 +232,8 @@ const en: Phrases = {
     return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} successes, ${failures} failures).`;
   },
   down: (who) => `${who}, 0 Hit Points: is down.`,
+  knockedOut: (who) => `${who} is knocked out: Unconscious at 1 Hit Point, not killed.`,
+  spared: (names) => `Knocked out and left alive: ${names}.`,
   death: (who) => `${who} died.`,
   spell: (caster, spell, slotLevel, ritual = false, item) =>
     item

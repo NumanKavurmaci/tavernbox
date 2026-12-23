@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, playersWords, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { LeadingMarker, NOT_SO, StoryFilter, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, pastQuestion, saleQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
 import { LOCAL_GUIDE, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, type Choice, type Move } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER } from '../suggestions.ts';
@@ -266,8 +266,10 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       const move = returnMove(await quick(model, price), sorted);
       if (move !== sorted) return move;
     }
-    const look = secondLook(game, sorted);
-    return look && YES.test(await quick(model, `${turn}${look.question}`)) ? look.instead : sorted;
+    for (const { question, instead } of secondLook(game, sorted)) {
+      if (YES.test(await quick(model, `${turn}${question}`))) return instead;
+    }
+    return sorted;
   };
 
   /**
@@ -363,7 +365,9 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       stream_options: { include_usage: true },
     });
 
-    const story = new StoryFilter();
+    const filter = new StoryFilter();
+    // A later part of the story may well hold the options alone.
+    const marker = story.trim() ? undefined : new LeadingMarker();
     let text = '';
     const say = (part: string): void => {
       text += part;
@@ -380,7 +384,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       finish = choice.finish_reason ?? finish;
       const delta = choice.delta as typeof choice.delta & Thinking;
       thoughts += delta.reasoning_content ?? delta.reasoning ?? '';
-      if (delta.content) say(story.push(delta.content));
+      if (delta.content) say(filter.push(marker ? marker.push(delta.content) : delta.content));
       for (const { index, id: callId, function: part } of delta.tool_calls ?? []) {
         const piece = (pieces[index] ??= { id: '', name: '', json: '' });
         if (callId) piece.id = callId;
@@ -390,8 +394,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       // Leaving the loop closes the connection, and the server stops generating.
       if (mayStop && thoughts.length > MAX_THOUGHTS && !text && pieces.length === 0) return null;
     }
-    say(story.end());
-    for (const { name, args } of pieces.length === 0 ? writtenCalls(story.held, names) : []) {
+    say(filter.end());
+    for (const { name, args } of pieces.length === 0 ? writtenCalls(filter.held, names) : []) {
       pieces.push({ id: '', name, json: JSON.stringify(args) });
       told = text.trim() !== '';
     }

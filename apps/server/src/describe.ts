@@ -213,6 +213,9 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'down':
         lines.push(say.down(name(event.combatantId)));
         break;
+      case 'knocked_out':
+        lines.push(say.knockedOut(name(event.combatantId)));
+        break;
       case 'death':
         lines.push(say.death(name(event.combatantId)));
         break;
@@ -250,6 +253,7 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         break;
       case 'combat_end':
         lines.push(say.combatEnd(event.winner, event.xp));
+        if (event.spared) lines.push(say.spared(event.spared.map(name).join(', ')));
         break;
     }
   }

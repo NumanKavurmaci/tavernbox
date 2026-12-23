@@ -599,6 +599,11 @@ describe('the GM side', () => {
       return { text: (result.content[0] as { text: string }).text, isError: result.isError === true };
     };
     expect(await call('ability_check', { character: 'Doran', skill: 'stealth', dc: 12, reason: 'gizlice geçiş' })).toMatchObject({ isError: false });
+    // A tool goes by its index or by its English name; the result names it by its index.
+    const lock = await call('ability_check', { character: 'Doran', ability: 'dex', tool: "Thieves' Tools", dc: 12, reason: 'kilit' });
+    expect(lock).toMatchObject({ isError: false, text: expect.stringMatching(/^Doran dex check with thieves-tools, /) });
+    expect(game.log.recent(5).findLast((event) => event.type === 'ability_check')).toMatchObject({ tool: 'thieves-tools' });
+    expect(await call('ability_check', { character: 'Doran', ability: 'dex', tool: 'crowbar', dc: 12, reason: 'kilit' })).toMatchObject({ isError: true, text: expect.stringMatching(/"crowbar" is not a tool/) });
     expect((await call('start_combat', { monsters: [{ monster: 'goblin' }] })).text).toMatch(/Close matches: .*goblin-warrior/);
     // An ogre is worth 450 XP: too much for four level 1 characters unless the GM means it.
     const tooMuch = await call('start_combat', { monsters: [{ monster: 'ogre' }] });

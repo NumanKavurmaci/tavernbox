@@ -80,6 +80,20 @@ describe('the fight log', () => {
       'The fight is over: the party won and gains 50 XP.',
     ]);
   });
+
+  it('names who was knocked out and left alive', () => {
+    const spared: CombatEvent[] = [{ type: 'knocked_out', combatantId: 'g1' }, { type: 'combat_end', winner: 'party', xp: 50, spared: ['g1'] }];
+    expect(describeCombatEvents(spared, enc, 'tr')).toEqual([
+      'Goblin Warrior bayıltıldı: 1 Hit Point ile Unconscious, öldürülmedi.',
+      'Savaş bitti: parti kazandı ve 50 XP kazanıyor.',
+      'Bayıltılıp sağ bırakılanlar: Goblin Warrior.',
+    ]);
+    expect(describeCombatEvents(spared, enc, 'en')).toEqual([
+      'Goblin Warrior is knocked out: Unconscious at 1 Hit Point, not killed.',
+      'The fight is over: the party won and gains 50 XP.',
+      'Knocked out and left alive: Goblin Warrior.',
+    ]);
+  });
 });
 
 describe('a game played in English', () => {

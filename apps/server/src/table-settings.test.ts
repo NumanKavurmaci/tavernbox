@@ -132,6 +132,17 @@ describe('what the settings change in play', () => {
     expect(fighting(game).levelGround).toBe(true);
   });
 
+  it('counts arrows unless the table plays without Ammunition', () => {
+    const { game } = table({ heroes: [['doran', 3]] });
+    begun(game);
+    expect(fighting(game).combatants.doran!.ammo).toEqual({ arrows: 20 });
+    game.endCombat('none');
+    game.changeSettings(set({ ammunition: 'free' }));
+    begun(game);
+    expect(fighting(game).combatants.doran).not.toHaveProperty('ammo');
+    expect(tableSettings({ ammunition: 'plenty' }).ammunition).toBe('tracked');
+  });
+
   it('lets the party search as often as the table chose', () => {
     const searches = (finds: TableSettings['finds']): number => {
       const { game } = table({ heroes: [['doran', 3]], settings: { finds } });

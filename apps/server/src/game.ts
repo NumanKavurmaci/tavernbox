@@ -35,6 +35,7 @@ import {
   raiseDead,
   monsterCombatant,
   relieve,
+  TOOLS,
   title,
   rollDice,
   shortRest,
@@ -132,6 +133,8 @@ interface CheckInput {
   characterId: string;
   ability?: Ability;
   skill?: Skill;
+  /** The tool the check is made with, by its index or its English name. */
+  tool?: string;
   dc: number;
   mode?: RollMode;
   reason?: string;
@@ -191,7 +194,7 @@ export interface CombatReport {
   /** What happened, in Turkish with the rules terms left in English. */
   lines: string[];
   /** Set when the fight ended. */
-  over?: { winner: Side | 'none'; xp: number };
+  over?: { winner: Side | 'none'; xp: number; /** Names of the enemies that were knocked out and lie alive. */ spared?: string[] };
   /** Outside a fight: a spell was cast that the rules engine applies nothing for, and the GM tells what comes of it. */
   story?: true;
 }
@@ -516,7 +519,9 @@ export class Game {
   private live(character: Character): Character {
     const combatant = this.encounter?.combatants[character.id];
     if (!combatant?.sheet) return character;
-    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = applyCombatant(character, combatant);
+    // The arrows that will be found again after the fight are not in the quiver yet.
+    const { shot: _found, ...now } = combatant;
+    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored } = applyCombatant(character, now);
     const { portent: _stale, stored: _before, ...rest } = character;
     return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}) };
   }
@@ -770,7 +775,8 @@ export class Game {
   }
 
   private rollCheck(input: CheckInput, done: (event: AbilityCheckEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean }): void {
-    const { characterId, reason, ...check } = input;
+    const { characterId, reason, tool, ...asked } = input;
+    const check = { ...asked, ...(tool ? { tool: this.toolNamed(tool) } : {}) };
     const { id } = this.character(characterId);
     // A check is something a character sets out to do: there is a moment for a friend's Guidance before it.
     const aid: GivenAid[] = [];
@@ -801,6 +807,13 @@ export class Game {
     owed.again();
   }
 
+  /** A tool as the GM named it: "thieves-tools" or "Thieves' Tools". A name nobody knows goes on as it is, for the rules to refuse. */
+  private toolNamed(name: string): string {
+    const plain = (text: string): string => slug(text.replace(/['’]/g, ''));
+    const wanted = plain(name);
+    return TOOLS.find((index) => index === wanted || plain(this.content.itemName?.(index) ?? '') === wanted) ?? name;
+  }
+
   private logCheck(character: Character, result: SheetCheckResult, reason: string | undefined): AbilityCheckEvent {
     // Tactical Mind spent a use of Second Wind, a Bardic Inspiration die was rolled, or Heroic Inspiration was spent.
     this.keep(character, result.character);
@@ -810,6 +823,7 @@ export class Game {
       characterName: character.build.name,
       ability: result.ability,
       ...(result.skill ? { skill: result.skill } : {}),
+      ...(result.tool ? { tool: result.tool } : {}),
       ...(reason ? { reason } : {}),
       mode: result.mode,
       rolls: result.rolls,
@@ -1276,7 +1290,7 @@ export class Game {
     const zoneName = (id: string) => enc.zones.find((zone) => zone.id === id)?.name ?? id;
     const rows = enc.order.map((id) => {
       const c = enc.combatants[id]!;
-      const state = c.dead ? 'dead' : c.hp === 0 ? 'down' : `${c.hp}/${c.hpMax} HP`;
+      const state = c.dead ? 'dead' : c.hp === 0 ? 'down' : c.subdued ? 'knocked out' : `${c.hp}/${c.hpMax} HP`;
       const conditions = [...new Set(c.conditions.map((s) => s.id))].join(', ');
       return `- ${c.name} (${c.side}, id ${c.id}): ${state}, AC ${c.ac}, in ${zoneName(c.zone)}${conditions ? `, ${conditions}` : ''}${id === currentId(enc) ? '  <- acting now' : ''}`;
     });
@@ -1349,7 +1363,7 @@ export class Game {
       { zones: zones.map((zone, index) => ({ ...zone, ...setup.map?.zones[index] })), theme: setup.map?.theme ?? themeOfScene(this.scenarioView()?.scene) },
       seededRng(seedOf(setup.map?.seed ?? names.join('|'))),
     );
-    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;
@@ -1442,7 +1456,7 @@ export class Game {
       this.put(next);
       if (!next.dead) survivors.push(next);
     }
-    report.over = { ...over };
+    report.over = { ...over, ...(over.spared ? { spared: over.spared.map((id) => enc.combatants[id]!.name) } : {}) };
     this.setEncounter(null);
     this.settleSettings();
     const played = this.store.get<string>(FIGHTING_KEY);

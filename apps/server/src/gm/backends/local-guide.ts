@@ -308,7 +308,7 @@ const movesNow = (game: Game): readonly Move[] => (game.inCombat ? FIGHT_MOVES(g
 
 const moveOf = (moves: readonly Move[], start: string): Move => moves.find((move) => move.what.startsWith(start))!;
 
-/** Two kinds of move a small model takes for each other, told apart by one more question. Yes leads to `instead`. */
+/** Two kinds of move a small model takes for each other, told apart by one more question. Yes leads to `instead`, and no to the next question if there is one. */
 export interface SecondLook {
   question: string;
   instead: Move;
@@ -316,27 +316,36 @@ export interface SecondLook {
 
 const ask = (question: string): string => `\n\nDo not play a turn. ${question}\nAnswer yes or no alone.`;
 
-export function secondLook(game: Game, move: Move | undefined): SecondLook | undefined {
+export function secondLook(game: Game, move: Move | undefined): readonly SecondLook[] {
   const moves = movesNow(game);
   if (game.inCombat) {
     return move?.must?.[0] === 'ability_check' && move.only?.length === 1
-      ? { question: ask("Is the last line of the log an attack with the character's own weapon or spell, with nothing of the surroundings used?"), instead: moveOf(moves, 'attacks with a weapon') }
-      : undefined;
+      ? [{ question: ask("Is the last line of the log an attack with the character's own weapon or spell, with nothing of the surroundings used?"), instead: moveOf(moves, 'attacks with a weapon') }]
+      : [];
   }
   // Sorted as something that could fail, a danger the player takes on would be rolled the wrong way round.
   if (move?.must?.[0] === 'ability_check') {
-    return {
+    const danger: SecondLook = {
       question: ask("Has the GM's story already named a trap or another harm that strikes if this is done, and does the player do it all the same, without disarming it, avoiding it or trying to first?"),
       instead: moveOf(moves, 'knowingly sets off a trap'),
     };
+    if (!game.scenario) return [danger];
+    // A die for what nothing hinders could take away what the scenario promises for the deed.
+    return [
+      {
+        question: ask("Is the deed in the last line of the log a plain act of the hands that nothing in the GM's story hinders: cutting the ropes of a captive nobody guards, lighting a lamp that is ready, opening a door that is unlocked? Answer no when somebody has to be persuaded, deceived or beaten, when something is locked, hidden, guarded, trapped, high or dangerous, when skill or strength decides, or when only the player says that the way is clear."),
+        instead: moveOf(moves, 'does something that cannot fail'),
+      },
+      danger,
+    ];
   }
   if (move?.first === 'find_item') {
-    return {
+    return [{
       question: ask("Has the GM's own story, not a player, already shown the very things the player now picks up: on a body, on the ground, in an open chest?"),
       instead: moveOf(moves, 'takes or loots'),
-    };
+    }];
   }
-  return undefined;
+  return [];
 }
 
 /** How far back the price of a return may have been named. */
@@ -516,7 +525,7 @@ export function closingReminder(game: Game, move?: Move): string {
  * what it sees, and the players are not to learn them.
  */
 export function hideEnemyNumbers(text: string): string {
-  return text.replace(/(\(enemy, id [^)]+\)): (?:(\d+)\/(\d+) HP|(dead|down)), AC \d+/g, (_, who: string, hp: string | undefined, max: string, state: string | undefined) => {
+  return text.replace(/(\(enemy, id [^)]+\)): (?:(\d+)\/(\d+) HP|(dead|down|knocked out)), AC \d+/g, (_, who: string, hp: string | undefined, max: string, state: string | undefined) => {
     if (hp === undefined) return `${who}: ${state}`;
     const left = Number(hp) / Number(max);
     return `${who}: ${left >= 1 ? 'unhurt' : left > 0.5 ? 'lightly wounded' : left > 0.25 ? 'badly wounded' : 'barely standing'}`;

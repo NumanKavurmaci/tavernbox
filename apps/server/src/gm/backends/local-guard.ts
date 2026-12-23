@@ -218,6 +218,25 @@ const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
 /** The same between other words: "[rest: Short Rest]". */
 const GAME_NOTE = /\[(?:rules engine|gm|party|check|save|roll|player|rest|heal|[a-z]+(?:_[a-z]+)+)\b[^\]\n]*\]? ?/gi;
 
+/**
+ * Takes the options' marker off the very start of a story. Gemma 4 opens with
+ * it now and then, and the players would see nothing: all behind it counts as options.
+ */
+export class LeadingMarker {
+  private lead = '';
+  private begun = false;
+
+  push(delta: string): string {
+    if (this.begun) return delta;
+    this.lead += delta;
+    const rest = this.lead.replace(/^(?:\s*>>>)+\s*/, '');
+    // Still blank, or the beginning of a marker: the next piece tells.
+    if (/^\s*>{0,2}$/.test(rest)) return '';
+    this.begun = true;
+    return rest;
+  }
+}
+
 /** Passes streamed text on without what only the game may write. */
 export class StoryFilter {
   private line = '';

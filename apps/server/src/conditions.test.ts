@@ -227,3 +227,43 @@ describe('Exhaustion at the table', () => {
     expect(buildTurnPrompt([], game).now).toMatch(/- Lira: DEAD; Exhaustion 6;/);
   });
 });
+
+describe('Knocking Out at the table', () => {
+  /** Every die at its highest face: whoever swings first hits, and hits hard. */
+  const highest: Rng = { die: (sides) => sides };
+  /** Plays the fight on: rolls are made as asked, and each character strikes the first enemy still up with a melee attack that spares. */
+  function strike(game: Game, rounds: number): void {
+    for (let guard = 0; guard < rounds && game.inCombat; guard += 1) {
+      const request = game.rollRequest();
+      if (request) {
+        game.answerRoll(request.characterId, true);
+        continue;
+      }
+      const fight = game.combatView()!;
+      const blow = fight.options?.attacks.flatMap((attack) => attack.targets.filter((target) => target.how === 'melee').map((target) => ({ weapon: attack.weapon, targetId: target.id })))[0];
+      if (blow) game.command({ type: 'attack', actorId: fight.currentId, ...blow, nonlethal: true });
+      else game.command({ type: 'end_turn', actorId: fight.currentId });
+    }
+  }
+
+  it('wins the fight without a death, and the log and the GM say who was spared', async () => {
+    const { game, events, call } = table(highest, 'en');
+    game.startCombat({ monsters: [{ monster: 'bandit' }] });
+    strike(game, 200);
+    expect(game.inCombat).toBe(false);
+    const lines = events.flatMap((event) => (event.type === 'combat' ? event.lines : []));
+    expect(lines).toContain('Bandit is knocked out: Unconscious at 1 Hit Point, not killed.');
+    expect(lines).toContain('Knocked out and left alive: Bandit.');
+    expect(lines.some((line) => /^The fight is over: the party won and gains \d+ XP\.$/.test(line))).toBe(true);
+    expect(lines).not.toContain('Bandit died.');
+
+    // A fight the GM ends early: the one who was knocked out is named, the one still standing is not.
+    await call('start_combat', { monsters: [{ monster: 'bandit', count: 2 }] });
+    for (let guard = 0; guard < 200 && !game.combatView()?.combatants.some((c) => c.side === 'enemy' && c.health === 'down'); guard += 1) strike(game, 1);
+    const fight = game.combatView()!;
+    expect(fight.combatants.filter((c) => c.side === 'enemy').map((c) => [c.health, c.conditions.includes('unconscious')])).toContainEqual(['down', true]);
+    expect(game.combatBrief()).toMatch(/Bandit( \d)? \(enemy, id [^)]+\): knocked out,/);
+    const ended = await call('end_combat', { outcome: 'party_wins', xp: 50 });
+    expect(ended.text).toMatch(/The fight is over\. Narrate how it ended\. Knocked out and left alive: Bandit( \d)?\. They lie Unconscious at 1 Hit Point and come to after a Short Rest, or sooner if healed\.$/);
+  });
+});

@@ -71,8 +71,9 @@ function describeRoll(event: DiceRollEvent): string {
 }
 
 function describeFight(report: CombatReport, game: Game): string {
+  const spared = report.over?.spared;
   const state = report.over
-    ? 'The fight is over. Narrate how it ended.'
+    ? `The fight is over. Narrate how it ended.${spared ? ` Knocked out and left alive: ${spared.join(', ')}. They lie Unconscious at 1 Hit Point and come to after a Short Rest, or sooner if healed.` : ''}`
     : `The fight goes on. The players now take their turns through the game's own controls, and the rules engine plays the enemies; do not roll or decide attacks yourself.\n${game.combatBrief() ?? ''}`;
   return `${report.lines.join('\n')}\n\n${state}`;
 }
@@ -122,6 +123,7 @@ export function buildGmTools(game: Game) {
         character,
         skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional(),
         ability: z.enum(ABILITIES).optional().describe('Required without a skill; with one it overrides the usual ability'),
+        tool: z.string().max(40).optional().describe('The tool the character works with, such as thieves-tools; proficiency with it counts'),
         dc,
         mode,
         reason,
@@ -135,9 +137,10 @@ export function buildGmTools(game: Game) {
             reason: args.reason,
             ...(args.skill ? { skill: args.skill } : {}),
             ...(args.ability ? { ability: args.ability } : {}),
+            ...(args.tool ? { tool: args.tool } : {}),
             ...(args.mode ? { mode: args.mode } : {}),
           });
-          return describeD20(event, `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check`);
+          return describeD20(event, `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check${event.tool ? ` with ${event.tool}` : ''}`);
         })(),
       always,
     ),

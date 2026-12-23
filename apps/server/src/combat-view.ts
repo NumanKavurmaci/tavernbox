@@ -1,9 +1,10 @@
-import { currentId, distanceFeet, lastingAreas, neighbours, turnOptions, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { currentId, distanceFeet, isActive, lastingAreas, neighbours, turnOptions, type Combatant, type Encounter } from '@dnd/rules-engine';
 import type { CombatView, CombatantView, Health } from '@dnd/shared';
 
 function health(c: Combatant): Health {
   if (c.dead) return 'dead';
-  if (c.hp <= 0) return 'down';
+  // At 0 Hit Points, or knocked out and spared.
+  if (!isActive(c)) return 'down';
   if (c.hp >= c.hpMax) return 'healthy';
   return c.hp * 2 > c.hpMax ? 'wounded' : 'bloodied';
 }
