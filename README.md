@@ -148,9 +148,9 @@ You can have a model on your own computer play the GM. It is free and needs no i
 quality and speed of the narration depend on the model and the graphics card.
 
 1. In LM Studio, download a model that can use tools (tool use).
-2. Load the model with a context length of at least 28,000 and set GPU Offload to the maximum. A
-   small context is not enough for the game: below 16,384 the turn does not start, and the error
-   says what to do.
+2. Load the model with a context length of 20,480 and set GPU Offload to the maximum. A small
+   context is not enough for the game: below 16,384 the turn does not start, and the error says
+   what to do.
 3. Start the server from the Developer tab. The address should be `http://127.0.0.1:1234`.
 4. Put `GM_PROVIDER=local` in `.env` (or choose "Local AI" in the panel) and delete the
    `GM_MODEL` line if there is one. Try it with `pnpm gm:smoke`.
@@ -158,8 +158,8 @@ quality and speed of the narration depend on the model and the graphics card.
 When `GM_MODEL` is empty, the loaded model plays. If you name a model that is not loaded, the game
 has LM Studio load it. If the server is at another address add `LOCAL_AI_URL`, and if it wants a key
 add `LOCAL_AI_KEY`. Other servers that speak the same API (Ollama, llama.cpp) can be connected too;
-the game cannot check their context length, so set it yourself. The settings we tried and what we
-learned are in [local model settings](docs/en/local-model-settings.md).
+the game cannot check their context length, so set it yourself. The model and the settings we advise,
+a quick start and what to do when it is slow are in [local model settings](docs/en/local-model-settings.md).
 
 ### QA test with a real GM
 
