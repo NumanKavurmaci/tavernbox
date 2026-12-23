@@ -136,6 +136,26 @@ const BY_KEY = ['saveOf', 'checkOf'] as const;
 /** Lists in which a thing is there or not: twice is once. */
 const SETS = ['resistances', 'immunities', 'conditionImmunities'] as const;
 
+/** The name Exhaustion carries in every breakdown of a roll. */
+export const EXHAUSTION = 'Exhaustion';
+/** The level of Exhaustion a creature dies at. */
+export const DEADLY_EXHAUSTION = 6;
+
+/**
+ * The sum as it is with so many levels of Exhaustion, whatever it held of
+ * them before: each level takes 2 from every d20 Test and 5 feet of Speed.
+ */
+export function exhausted(mods: Modifiers, level = 0): Modifiers {
+  const next: Modifiers = { ...mods };
+  const takes = { d20: -2 * level, speed: -5 * level };
+  for (const key of ['d20', 'speed'] as const) {
+    const parts = [...(mods[key] ?? []).filter((part) => part.label !== EXHAUSTION), ...(level > 0 ? [{ label: EXHAUSTION, value: takes[key] }] : [])];
+    if (parts.length > 0) next[key] = parts;
+    else delete next[key];
+  }
+  return next;
+}
+
 /**
  * What one source gives, before the source has a name: the numbers as a
  * table of rule data writes them down. `named` makes `Modifiers` of them.

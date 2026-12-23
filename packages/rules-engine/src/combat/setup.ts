@@ -68,6 +68,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     heavyArmor: character.equipped.armor !== undefined && armorOf(character.equipped.armor, content)?.category === 'heavy',
     hitDice: Math.max(0, sheet.level - character.hitDiceSpent),
     hp: Math.max(0, character.hp),
+    ...(character.exhaustion ? { exhaustion: character.exhaustion } : {}),
     hpMax: hitPointMaximum(sheet, character.longEffects),
     tempHp: character.tempHp,
     speed: walkingSpeed(sheet, character.equipped, content, mods),
@@ -475,7 +476,7 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
   const slotsUsed = slotsMax.map((max, index) => max - (combatant.slots?.[index] ?? max));
   // Spending a spell slot ends the chance a rest gave to change prepared spells.
   const cast = slotsUsed.some((used, index) => used > (character.slotsUsed[index] ?? 0));
-  const { spellChange, conditions: _before, ...kept } = structuredClone(character);
+  const { spellChange, conditions: _before, exhaustion: _tired, ...kept } = structuredClone(character);
   const next: Character = {
     ...kept,
     ...(spellChange && !cast ? { spellChange } : {}),
@@ -490,6 +491,7 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     heroicInspiration: Number(combatant.heroicInspiration ?? character.heroicInspiration),
     hitDiceSpent: combatant.hitDice === undefined ? character.hitDiceSpent : Math.max(0, sheet.level - combatant.hitDice),
     longEffects,
+    ...(combatant.exhaustion ? { exhaustion: combatant.exhaustion } : {}),
   };
   // Conditions that outlast the fight stay; whatever was cured in it is gone.
   for (const waiting of combatant.dormant ?? []) afflict(next, sheet, waiting);

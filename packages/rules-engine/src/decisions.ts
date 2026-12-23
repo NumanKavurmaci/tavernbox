@@ -20,6 +20,16 @@ export interface RollBonus {
   dice?: string;
 }
 
+/** A die a friend adds to one d20 Test before it is rolled, such as the d4 of Guidance. */
+export interface RollAid {
+  label: string;
+  /** Without a sign, such as "1d4". */
+  dice: string;
+}
+
+/** The aid as the one who rolls sees it among the bonuses. */
+export const aidBonuses = (aid: readonly RollAid[] = []): RollBonus[] => aid.map(({ label, dice }) => ({ label, dice: `+${dice}` }));
+
 /**
  * The d20s a player rolls for their own character: a saving throw, an
  * ability check, an attack roll, a Death Saving Throw and Initiative. Which

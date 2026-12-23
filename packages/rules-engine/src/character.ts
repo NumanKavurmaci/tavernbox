@@ -78,7 +78,7 @@ import type { RollPreview } from './combat/types.ts';
 import { lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type StoredSpell, type WeaponDef } from './content.ts';
 import { ATTUNEMENT_LIMIT, WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
-import { changedScores, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
+import { DEADLY_EXHAUSTION, changedScores, exhausted, partsFor, totalOf, traitOf, type Modifiers } from './modifiers.ts';
 import { title } from './names.ts';
 import {
   BACKGROUNDS,
@@ -1941,6 +1941,8 @@ export interface Character {
   longEffects: LongEffect[];
   /** Conditions that stay between fights, such as Poisoned from a trap. */
   conditions?: LastingCondition[];
+  /** Levels of Exhaustion, 1 to 6; the sixth kills. Changed through `exhaust` only. */
+  exhaustion?: number;
   settings: CharacterSettings;
   /**
    * A rest lets the character change prepared spells once: all of them after
@@ -2032,7 +2034,22 @@ function autoEquip(sheet: CharacterSheet, inventory: readonly InventoryItem[], c
  * is worn, lasting states that wear the character down.
  */
 export function characterModifiers(character: Character, content: Content): Modifiers {
-  return gearModifiers(character, content);
+  return exhausted(gearModifiers(character, content), character.exhaustion);
+}
+
+/**
+ * Adds levels of Exhaustion to the character, or takes them off with a
+ * negative number. The sixth level kills. Returns the level it has now.
+ */
+export function exhaust(character: Character, levels: number): number {
+  const level = Math.max(0, Math.min(DEADLY_EXHAUSTION, (character.exhaustion ?? 0) + levels));
+  if (level > 0) character.exhaustion = level;
+  else delete character.exhaustion;
+  if (level >= DEADLY_EXHAUSTION) {
+    character.hp = 0;
+    character.dead = true;
+  }
+  return level;
 }
 
 /**
@@ -2541,6 +2558,8 @@ export interface CharacterView {
   canLevelUp: boolean;
   deathSaves: Character['deathSaves'];
   dead: boolean;
+  /** Levels of Exhaustion the character has; not there without any. */
+  exhaustion?: number;
   heroicInspiration: number;
   portent?: number[];
   /** Outside a fight: the spells the character can cast, each with how. Filled in by `withUsesOutside`. */
@@ -2797,6 +2816,7 @@ export function characterView(character: Character, content: Content, party: rea
     ...(charges.length > 0 ? { charges: Object.fromEntries(charges) } : {}),
     ...(stored.length > 0 ? { stored: Object.fromEntries(stored) } : {}),
     longEffects: character.longEffects.map((effect) => ({ ...effect })),
+    ...(character.exhaustion ? { exhaustion: character.exhaustion } : {}),
     ...(felt.length > 0 ? { conditions: felt.map(({ id, source, ends, rides, wakes, slows }) => ({ id, source, ends, ...(rides ? { rides } : {}), ...(wakes ? { wakes } : {}), ...(slows ? { slows } : {}) })) } : {}),
     settings: { ...character.settings },
     automatic: automatics(

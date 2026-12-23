@@ -614,6 +614,42 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
 }
 
 /**
+ * Spells cast on someone who is about to make a d20 Test outside a fight, and
+ * what they add to that one roll. In a fight the same spells run as effects.
+ */
+export const ROLL_AIDS: Readonly<Record<string, { roll: 'check' | 'save'; dice: string }>> = {
+  guidance: { roll: 'check', dice: '1d4' },
+  bless: { roll: 'save', dice: '1d4' },
+};
+
+/** A spell a character could cast now to help with a roll someone is about to make. */
+export interface RollHelp {
+  casterId: string;
+  spell: string;
+  name: string;
+  /** The slots it can be cast with; none for a cantrip. */
+  slotLevels: number[];
+  /** What it adds to the roll. */
+  dice: string;
+}
+
+/**
+ * Who in the party could help with a check or a save that is about to be
+ * rolled, with which spell. A spell helps a roll once: `given` are those
+ * already cast on it.
+ */
+export function rollHelp(enc: Encounter, roll: 'check' | 'save', given: readonly string[] = []): RollHelp[] {
+  return Object.values(enc.combatants).flatMap((caster) =>
+    outsideCasts(enc, caster.id).flatMap((cast) => {
+      const aid = ROLL_AIDS[cast.spell];
+      if (!aid || aid.roll !== roll || given.includes(cast.spell) || (!cast.free && cast.slotLevels.length === 0)) return [];
+      const name = caster.sheet?.spells.find((known) => known.index === cast.spell)?.name ?? cast.spell;
+      return [{ casterId: caster.id, spell: cast.spell, name, slotLevels: cast.slotLevels, dice: `+${aid.dice}` }];
+    }),
+  );
+}
+
+/**
  * A spell of a magic item, as a list of castings shows it. `levels`: those the
  * item can cast it at with what it has left; `choice`: the same where the
  * item gives a choice of them, which a casting then names in the place of a

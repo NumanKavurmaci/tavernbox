@@ -49,6 +49,7 @@ import {
   type ConditionId,
   type EffectId,
   type LastingArea,
+  type RollHelp,
   type RollRequest,
   type Side,
   type Size,
@@ -217,6 +218,8 @@ export const SavingThrowEventSchema = z.object({
       played: z
         .object({ rounds: z.number().int(), failures: z.number().int(), damage: z.number().int(), conditions: z.array(z.string()), hp: z.number().int(), down: z.boolean(), dead: z.boolean() })
         .optional(),
+      /** Exhaustion a failure gave: the level the character has now, and whether it was the sixth, which kills. */
+      exhaustion: z.object({ level: z.number().int(), dead: z.boolean() }).optional(),
     })
     .optional(),
 });
@@ -652,6 +655,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
   /**
+   * Casts a spell on the roll the game waits for, before it is rolled: one of
+   * those the "roll_request" offered this connection under `help`.
+   * `characterId` is the caster. The roll is then asked for again, with the
+   * spell's die among its bonuses.
+   */
+  z.object({ type: z.literal('help_roll'), characterId: id, spell: z.string().min(1).max(60), slotLevel: z.number().int().min(1).max(9).optional() }),
+  /**
    * `replaces` is a dead character the sender may play: it leaves the party and the new one takes its place and
    * its Experience Points, so the player levels it up to where the dead one stood. Refused unless the table's
    * `fallen` setting lets a new character in, or nobody in the party is left alive.
@@ -891,6 +901,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** The roll the game waits for, if any, and when it is made without the player (milliseconds since 1970). */
     roll: typed<RollRequestView>().nullable().optional(),
     rollDeadline: z.number().optional(),
+    /** As `help` of "roll_request". */
+    rollHelp: typed<RollHelp[]>().optional(),
     /** What the table decided for itself. */
     settings: typed<TableSettingsView>().optional(),
   }),
@@ -915,9 +927,11 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   /**
    * The game waits for a player to roll, or with null no longer does. Everyone
    * hears it; the character's player answers with "answer_roll". At `deadline`
-   * (milliseconds since 1970) the roll is made without them.
+   * (milliseconds since 1970) the roll is made without them. `help`: the
+   * spells the characters this connection may play could cast on the roll
+   * before it is made ("help_roll"); there only while there are any.
    */
-  z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional() }),
+  z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional(), help: typed<RollHelp[]>().optional() }),
   /** The table's settings changed, or a change waits for the fight to end. */
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */

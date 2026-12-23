@@ -240,6 +240,28 @@ const perils = (enc: Encounter, mover: Combatant): Cell[] =>
     return acts ? (hazard.cells ?? []) : [];
   });
 
+/**
+ * The squares a Frightened creature will not set foot on of its own will:
+ * those nearer to the source of its fear than it stands now. Whatever pushes
+ * or pulls it asks nobody.
+ */
+function dreaded(enc: Encounter, mover: Combatant): Cell[] {
+  const feared = mover.conditions.flatMap((state) => {
+    const source = state.id === 'frightened' && state.sourceId !== undefined ? enc.combatants[state.sourceId] : undefined;
+    return source && source.id !== mover.id && present(source) ? [{ source, now: apart(enc, mover, source) }] : [];
+  });
+  if (feared.length === 0 || !enc.board || !mover.at) return [];
+  const board = enc.board;
+  const shut: Cell[] = [];
+  for (let y = 0; y < board.height; y++) {
+    for (let x = 0; x < board.width; x++) {
+      // A square by itself: a creature of any size is nearer exactly when it would stand on one of these.
+      if (feared.some(({ source, now }) => feetBetween(board, { x, y }, 1, source.at!, side(source)) < now)) shut.push({ x, y });
+    }
+  }
+  return shut;
+}
+
 /** How the creatures on the board stand in the way of one that moves. Those it drags along do not. `shut` squares are closed to it as well. */
 /** In the air by its own wings or by the Fly spell: ground, water and drops are nothing to it. */
 export const flying = (c: Combatant): boolean => c.flies === true || c.effects.some((state) => state.id === 'fly');
@@ -305,7 +327,7 @@ const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'comb
 
 /** Every square the creature can get to with so many feet, nearest first. */
 function ways(enc: Encounter, mover: Combatant, feet: number, shut: readonly Cell[] = []): Step[] {
-  return enc.board && mover.at ? reachable(enc.board, mover.at, side(mover), feet, moveRules(enc, mover, grappledBy(enc, mover), shut)) : [];
+  return enc.board && mover.at ? reachable(enc.board, mover.at, side(mover), feet, moveRules(enc, mover, grappledBy(enc, mover), [...shut, ...dreaded(enc, mover)])) : [];
 }
 
 /**

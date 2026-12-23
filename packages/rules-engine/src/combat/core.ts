@@ -7,7 +7,7 @@ import { SIZES, weaponKind, type ConditionId, type DamageType, type MonsterSpell
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from '../d20.ts';
 import { askToReroll, askToRoll, type Decisions, type RollAsked, type RollBonus } from '../decisions.ts';
 import { parseDice } from '../dice.ts';
-import { edgesFor, partsFor, totalOf, traitOf, type D20Kind, type Named } from '../modifiers.ts';
+import { DEADLY_EXHAUSTION, edgesFor, exhausted, partsFor, totalOf, traitOf, type D20Kind, type Named } from '../modifiers.ts';
 import type { SpeciesTrait } from '../origins.ts';
 import type { Rng } from '../rng.ts';
 import {
@@ -28,7 +28,7 @@ import {
   type StandardAction,
 } from './types.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
-import { concealedFrom, sees } from './sight.ts';
+import { afraid, concealedFrom, sees } from './sight.ts';
 import { REACH, adjacent, beside, closeCost, coverFrom, coverOf, distanceFeet, flying, freeMoving, heightEdge, inGrip, neighbours, shiftOf, squareBeside, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
@@ -299,6 +299,8 @@ export function mayHarm(_enc: Encounter, actor: Combatant, target: Combatant): s
   if (target.dead) return `${target.name} is dead`;
   if (target.id === actor.id) return 'A creature cannot attack itself';
   if (!present(target)) return `${target.name} is banished and out of reach`;
+  // Charmed: whoever charmed the creature is safe from it.
+  if (actor.conditions.some((state) => state.id === 'charmed' && state.sourceId === target.id)) return `${actor.name} is Charmed by ${target.name} and cannot harm them`;
   return undefined;
 }
 
@@ -966,7 +968,7 @@ export function rollCheck(
 ): boolean {
   const kind: D20Kind = { on: 'check', ability: SKILL_ABILITY[check.name], skill: check.name };
   const edges = edgesFor(roller.mods, kind);
-  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : has(roller, 'frightened') ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...edges.disadvantage];
+  const disadvantage = [...(has(roller, 'poisoned') ? ['Poisoned'] : afraid(ctx.enc, roller) ? ['Frightened'] : effect(roller, 'haunted') ? ['Phantasmal Killer'] : []), ...edges.disadvantage];
   const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
   spendNextRollEdges(ctx, roller);
   if (ESCAPE_SKILLS.includes(check.name) && effect(roller, 'assisted')) {
@@ -1499,7 +1501,7 @@ export function attackModes(
   if (attacker.effects.some((e) => e.id === 'cursed' && e.sourceId === target.id)) disadvantage.push('Bestow Curse');
   if (effect(attacker, 'enfeebled') && (spec.ability === 'str' || (spec.ability === undefined && spec.melee && attacker.kind === 'monster'))) disadvantage.push('Ray of Enfeeblement');
   if (has(attacker, 'blinded')) disadvantage.push('Blinded');
-  if (has(attacker, 'frightened')) disadvantage.push('Frightened');
+  if (afraid(enc, attacker)) disadvantage.push('Frightened');
   if (has(attacker, 'poisoned')) disadvantage.push('Poisoned');
   if (has(attacker, 'prone')) disadvantage.push('Prone');
   if (has(attacker, 'restrained')) disadvantage.push('Restrained');
@@ -1783,6 +1785,22 @@ function knockOut(ctx: Ctx, target: Combatant): void {
   addCondition(ctx, target, { id: 'unconscious', source: 'dying' });
   addCondition(ctx, target, { id: 'prone', source: 'dying' });
   breakConcentration(ctx, target);
+}
+
+/**
+ * Adds levels of Exhaustion to a creature in a fight, or takes them off with
+ * a negative number: its rolls and its Speed change with them, and the sixth
+ * level kills.
+ */
+export function tire(ctx: Ctx, target: Combatant, levels: number): void {
+  const before = target.exhaustion ?? 0;
+  const level = Math.max(0, Math.min(DEADLY_EXHAUSTION, before + levels));
+  if (level === before) return;
+  if (level > 0) target.exhaustion = level;
+  else delete target.exhaustion;
+  target.mods = exhausted(target.mods ?? {}, level);
+  ctx.events.push({ type: 'exhaustion', combatantId: target.id, level });
+  if (level >= DEADLY_EXHAUSTION && !target.dead) kill(ctx, target);
 }
 
 export function kill(ctx: Ctx, target: Combatant): void {

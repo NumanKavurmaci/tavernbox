@@ -321,6 +321,22 @@ describe('a check or a save the GM asks for', () => {
     // With nobody to ask, nothing is spent.
     expect(characterSave(inspired(hero('lira', 5)), content, rune, d20s([4])).character.heroicInspiration).toBe(1);
   });
+
+  it('rolls a die a friend added with the d20, shows it among the bonuses, and keeps it when the d20 is rolled again', () => {
+    const guided = { ...wall, aid: [{ label: 'Guidance (Maren)', dice: '1d4' }] };
+    const check = played((rng, decisions) => characterCheck(inspired(hero('maren', 5)), content, guided, rng, decisions), d20s([4, 9], 3), [true, true]);
+    expect(check.asked[0]!.bonuses.at(-1)).toEqual({ label: 'Guidance (Maren)', dice: '+1d4' });
+    expect(check.value.extra).toEqual([{ label: 'Guidance (Maren)', value: 3 }, { label: 'Heroic Inspiration (reroll)', value: 0 }]);
+    expect(check.value).toMatchObject({ natural: 9, total: 9 + check.value.modifier + 3 });
+
+    const blessed = { ability: 'wis', dc: 18, source: 'the rune', aid: [{ label: 'Bless (Maren)', dice: '1d4' }] } as const;
+    const save = played((rng, decisions) => characterSave(inspired(hero('lira', 5)), content, blessed, rng, decisions), d20s([4, 10], 2), [true, true]);
+    expect(save.asked[0]!.bonuses.at(-1)).toEqual({ label: 'Bless (Maren)', dice: '+1d4' });
+    expect(save.value.extra).toEqual([{ label: 'Heroic Inspiration (reroll)', value: 0 }, { label: 'Bless (Maren)', value: 2 }]);
+    expect(save.value).toMatchObject({ natural: 10, total: 10 + save.value.modifier + 2 });
+    // Without a friend's die nothing about the roll differs from before.
+    expect(characterCheck(hero('maren', 5), content, wall, d20s([9], 3)).extra).toEqual([]);
+  });
 });
 
 describe('dice that are replayed', () => {

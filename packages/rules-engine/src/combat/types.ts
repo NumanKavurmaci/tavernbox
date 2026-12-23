@@ -351,6 +351,8 @@ export interface Combatant {
   /** In a fight: the top-left square of the creature's space. Read and changed through space.ts only. */
   at?: Cell;
   conditions: ConditionState[];
+  /** Levels of Exhaustion. What they take is in `mods`; changed through `tire` only. */
+  exhaustion?: number;
   effects: EffectState[];
   turn: TurnState;
   reactionUsed: boolean;
@@ -901,6 +903,8 @@ export type CombatEvent =
     }
   | { type: 'down'; combatantId: string }
   | { type: 'death'; combatantId: string }
+  /** The creature's Exhaustion changed: `level` is what it has now. */
+  | { type: 'exhaustion'; combatantId: string; level: number }
   | {
       type: 'spell';
       casterId: string;

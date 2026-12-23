@@ -9,6 +9,7 @@ import {
   sheetOf,
   fastCraftingOptions,
   hitPointMaximum,
+  exhaust,
   relieve,
   shortRestRecovery,
   spanOf,
@@ -22,10 +23,10 @@ import {
 import { CLASSES, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
 import { armorOf, isGearUse, itemTitle, regainCharges } from './gear.ts';
-import { edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
+import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
 import { rollDice } from './dice.ts';
-import { askToReroll, askToRoll, type Decisions, type RollAsked } from './decisions.ts';
+import { aidBonuses, askToReroll, askToRoll, type Decisions, type RollAid, type RollAsked } from './decisions.ts';
 import { title } from './names.ts';
 import { cryptoRng, type Rng } from './rng.ts';
 import { DEFAULT_TABLE_RULES, type TableRules } from './table-rules.ts';
@@ -57,6 +58,8 @@ export interface RestResult {
   resourcesRecovered: Record<string, number>;
   /** Conditions the rest ended, such as Poisoned from a poison that works for an hour. */
   conditionsEnded: ConditionId[];
+  /** After a Long Rest that took a level of Exhaustion off: the level that is left. */
+  exhaustion?: number;
   /** The magic items the character became attuned to over the rest, by name. */
   attuned?: string[];
   /** After a Long Rest: the charges the dawn gave back, by the name of the item. */
@@ -394,6 +397,8 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   celestialResilience(next, sheet);
   const hpRegained = next.hp - hpBefore;
   const conditionsEnded = sleepOff(next, ['short', 'long']);
+  // A Long Rest takes one level of Exhaustion off.
+  const exhaustion = next.exhaustion ? exhaust(next, -1) : undefined;
   const lingering = dayTurns(next, sheet, rng);
   return {
     character: next,
@@ -402,6 +407,7 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
     slotsRecovered,
     resourcesRecovered,
     conditionsEnded,
+    ...(exhaustion !== undefined ? { exhaustion } : {}),
     ...(attuned.length > 0 ? { attuned } : {}),
     ...(Object.keys(charges.back).length > 0 ? { recharged: charges.back } : {}),
     ...(lingering.length > 0 ? { lingering } : {}),
@@ -455,6 +461,8 @@ export interface SheetCheckInput {
   useInspiration?: boolean;
   /** What the roll is for, shown to the player who rolls it. */
   source?: string;
+  /** Dice friends added to this one check before it is rolled. */
+  aid?: readonly RollAid[];
 }
 
 export interface SheetRoll extends D20Roll {
@@ -479,6 +487,13 @@ export interface SheetCheckResult extends SheetRoll {
 function assertDc(dc: number): void {
   if (!Number.isInteger(dc) || dc < 1 || dc > 40) throw new RangeError(`DC must be 1-40, got ${dc}`);
 }
+
+/** The dice friends added to the roll, rolled with it. A d20 rolled again keeps them. */
+function rollAid(aid: readonly RollAid[] | undefined, rng: Rng): SheetRoll['extra'] {
+  return (aid ?? []).map(({ label, dice }) => ({ label, value: rollDice(dice, rng).total }));
+}
+
+const sumOf = (extra: SheetRoll['extra']): number => extra.reduce((sum, die) => sum + die.value, 0);
 
 function gmMode(mode: RollMode | undefined, advantage: string[], disadvantage: string[]): void {
   if (mode === 'advantage') advantage.push('GM');
@@ -571,6 +586,7 @@ export function characterCheck(character: Character, content: Content, input: Sh
       { label: ABILITY_NAMES[ability], value: sheet.abilityModifiers[ability] },
       { label: input.skill && sheet.skillExpertise.includes(input.skill) ? 'Expertise' : 'Proficiency', value: own - sheet.abilityModifiers[ability] },
       ...given,
+      ...aidBonuses(input.aid),
     ].filter((bonus) => bonus.value !== 0),
     mode,
     advantage,
@@ -578,16 +594,17 @@ export function characterCheck(character: Character, content: Content, input: Sh
   } as const satisfies RollAsked;
   askToRoll(decisions, asked);
   let roll = rollD20(mode, rng, options);
-  const extra: SheetRoll['extra'] = [];
+  const extra: SheetRoll['extra'] = rollAid(input.aid, rng);
+  const lift = sumOf(extra);
   // Reliable Talent: with a proficient skill, a d20 of 9 or lower counts as a 10.
   const reliable = input.skill !== undefined && sheet.features.includes('reliable-talent') && sheet.skillProficiencies.includes(input.skill);
   const floor = (natural: number): number => (reliable ? Math.max(10, natural) : natural);
-  let total = floor(roll.natural) + modifier;
+  let total = floor(roll.natural) + modifier + lift;
 
   if (total < input.dc && next.heroicInspiration && askToReroll(decisions, asked, { rolls: roll.rolls, natural: roll.natural, total }, input.useInspiration === true)) {
     next.heroicInspiration = Number(next.heroicInspiration) - 1;
     roll = rollD20(mode, rng, options);
-    total = floor(roll.natural) + modifier;
+    total = floor(roll.natural) + modifier + lift;
     extra.push({ label: 'Heroic Inspiration (reroll)', value: 0 });
   }
   if (reliable && roll.natural < 10) extra.push({ label: 'Reliable Talent', value: 10 - roll.natural });
@@ -634,6 +651,8 @@ export interface SheetSaveInput {
   onFail?: SaveConsequence;
   /** What the roll is against, shown to the player who rolls it. */
   source?: string;
+  /** Dice friends added to this one save before it is rolled. */
+  aid?: readonly RollAid[];
 }
 
 /** What a saving throw's consequence did to the character. */
@@ -654,6 +673,8 @@ export interface SaveOutcome {
   condition?: { id: ConditionId; ends: ConditionSpan; applied: boolean; immune: boolean; hours?: number };
   /** Conditions that came with it and hold while it does. */
   also?: ConditionId[];
+  /** Exhaustion a failure gave: the level the character has now, and whether it was the sixth. */
+  exhaustion?: { level: number; dead: boolean };
   /**
    * The effect asked for the save again turn after turn, and outside a fight
    * that is over within the minute: it was played out at once. `conditions`
@@ -709,6 +730,10 @@ function suffer(next: Character, sheet: CharacterSheet, consequence: SaveConsequ
     outcome.damage = { rolled: dealt.rolled, taken: dealt.taken, ...(damage.type ? { type: damage.type } : {}), resisted: dealt.resisted, hp: next.hp, down: dealt.down, dead: next.dead };
   }
   if (save.success || next.dead) return outcome;
+  if (consequence.exhaustion) {
+    outcome.exhaustion = { level: exhaust(next, consequence.exhaustion), dead: next.dead };
+    if (next.dead) return outcome;
+  }
   const immune = condition !== undefined && sheet.conditionImmunities.includes(condition);
   // What comes with the condition holds while it does: nothing of it reaches a creature the condition cannot touch.
   const riders = immune ? [] : (consequence.also ?? []).filter((rider) => save.dc - save.total >= (rider.by ?? 0) && !sheet.conditionImmunities.includes(rider.id));
@@ -802,16 +827,20 @@ export function characterSave(character: Character, content: Content, input: She
       { label: ABILITY_NAMES[input.ability], value: sheet.abilityModifiers[input.ability] },
       { label: 'Proficiency', value: own - sheet.abilityModifiers[input.ability] },
       ...given,
+      ...aidBonuses(input.aid),
     ].filter((bonus) => bonus.value !== 0),
     mode,
     advantage,
     disadvantage,
   } as const satisfies RollAsked;
   askToRoll(decisions, asked);
+  let helped: SheetRoll['extra'] | undefined;
   const attempt = (): Pick<SheetSaveResult, 'rolls' | 'natural' | 'mode' | 'extra' | 'total'> => {
     const roll = rollD20(mode, rng, options);
-    const extra = luckyDice(next, sheet, input.dc - (roll.natural + modifier), rng);
-    return { ...roll, extra, total: roll.natural + modifier + extra.reduce((sum, die) => sum + die.value, 0) };
+    helped ??= rollAid(input.aid, rng);
+    const short = roll.natural + modifier + sumOf(helped);
+    const extra = [...helped, ...luckyDice(next, sheet, input.dc - short, rng)];
+    return { ...roll, extra, total: roll.natural + modifier + sumOf(extra) };
   };
   let result = attempt();
   // Heroic Inspiration: its player may roll a failed save again, and the new roll stands.
@@ -855,8 +884,10 @@ function wound(next: Character, sheet: CharacterSheet, amount: number): boolean 
 
 /** A dead character comes back as Raise Dead leaves one: alive, with 1 Hit Point and nothing that ailed it. */
 export function raiseDead(character: Character): Character {
-  const { conditions: _gone, ...rest } = structuredClone(character);
-  return { ...rest, dead: false, hp: 1, tempHp: 0, deathSaves: { successes: 0, failures: 0 } };
+  const { conditions: _gone, exhaustion, ...rest } = structuredClone(character);
+  // One who died of Exhaustion comes back a level short of dying of it again.
+  const tired = Math.min(exhaustion ?? 0, DEADLY_EXHAUSTION - 1);
+  return { ...rest, ...(tired > 0 ? { exhaustion: tired } : {}), dead: false, hp: 1, tempHp: 0, deathSaves: { successes: 0, failures: 0 } };
 }
 
 /** Healing outside combat, such as a potion. Returns the Hit Points actually regained. */

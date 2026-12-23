@@ -35,6 +35,21 @@ export function sees(enc: Encounter, viewer: Combatant, target: Combatant): bool
   return !has(viewer, 'blinded') && !concealedFrom(enc, viewer, target) && coverOf(enc, viewer, target) !== 'total';
 }
 
+/**
+ * Frightened, with the source of its fear in line of sight: the Disadvantage
+ * on its attack rolls and ability checks holds. A fear that came from no
+ * creature (a surge of wild magic) is always with it; one whose source is
+ * behind Total Cover, dead or gone is not, for the moment.
+ */
+export function afraid(enc: Encounter, c: Combatant): boolean {
+  return c.conditions.some((state) => {
+    if (state.id !== 'frightened') return false;
+    if (state.sourceId === undefined || state.sourceId === c.id) return true;
+    const source = enc.combatants[state.sourceId];
+    return source !== undefined && !source.dead && !under(source, 'banished') && coverOf(enc, c, source) !== 'total';
+  });
+}
+
 /** The creature took the Hide action and nothing has given it away since. */
 export const isHidden = (c: Combatant): boolean => c.conditions.some((state) => state.id === 'invisible' && state.source === 'hidden');
 

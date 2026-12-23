@@ -529,8 +529,10 @@ describe('Paladin', () => {
     const enc = duel(9, [monster('ogre', 'o1', 'near'), monster('goblin-warrior', 'g1', 'far'), monster('goblin-warrior', 'g2', 'far')]);
     expect(turnOptions(enc, 'aldric').features.find((feature) => feature.feature === 'abjure-foes')).toMatchObject({ cost: 'action', targets: ['o1', 'g1', 'g2'], maxTargets: 2 });
     expect(code(() => act(enc, { type: 'feature', actorId: 'aldric', feature: 'abjure-foes', targets: ['o1', 'g1', 'g2'] }, d20s([5, 5, 5])))).toBe('too-many-targets');
+    // Aldric walks up to the Ogre first: once it is Frightened of him, it will not close the distance itself.
+    const close = act(enc, { type: 'move', actorId: 'aldric', toward: 'o1' }).encounter;
     // Spell save DC 8 + CHA 2 + Proficiency 4. The Ogre fails; the Goblin rolls a 20.
-    const abjured = act(enc, { type: 'feature', actorId: 'aldric', feature: 'abjure-foes', targets: ['o1', 'g1'] }, d20s([5, 20]));
+    const abjured = act(close, { type: 'feature', actorId: 'aldric', feature: 'abjure-foes', targets: ['o1', 'g1'] }, d20s([5, 20]));
     expect(eventsOf(abjured.events, 'save').map((event) => [event.combatantId, event.dc, event.success])).toEqual([['o1', 14, false], ['g1', 14, true]]);
     expect(ids(abjured.encounter.combatants.o1!.conditions)).toContain('frightened');
     expect(ids(abjured.encounter.combatants.o1!.effects)).toContain('abjured');

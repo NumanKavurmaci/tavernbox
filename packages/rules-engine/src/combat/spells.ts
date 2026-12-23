@@ -42,15 +42,17 @@ import {
   mayHarm,
   isSorcery,
   ownSpell,
+  tire,
   type AttackOutcome,
   type Ctx,
   type SaveOptions,
 } from './core.ts';
+import { DEADLY_EXHAUSTION } from '../modifiers.ts';
 import { shapeOrigin, squareOf, type Leap } from './areas.ts';
 import type { Cell, Point } from './grid.ts';
 import { OWN_AREA_FEET, adjacent, aimsAt, areaCells, canLandOn, clearEngagements, clearTo, distanceFeet, neighbours, pointFeet, rangeFeet, standingOn, within } from './space.ts';
 import { DAMAGE_CANTRIPS, METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../classes.ts';
-import { RuleError, type Aim, type Combatant, type DamagePart, type EffectId, type EffectState, type Encounter, type Hazard } from './types.ts';
+import { RuleError, type Aim, type Combatant, type ConditionState, type DamagePart, type EffectId, type EffectState, type Encounter, type Hazard } from './types.ts';
 
 /**
  * Spell mechanics. A spell listed here is resolved by the engine; any other
@@ -451,6 +453,8 @@ const dice = (count: number, sides: number): string => `${count}d${sides}`;
 const ORB_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison', 'thunder'];
 const RESTORABLE: readonly ConditionId[] = ['paralyzed', 'blinded', 'poisoned', 'deafened'];
 const GREATLY_RESTORABLE: readonly ConditionId[] = ['charmed', 'petrified'];
+/** What Greater Restoration can be asked for: one level of Exhaustion, or one of its conditions. */
+const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE];
 const BURST_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison', 'psychic', 'thunder'];
 const AFFINITY_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison'];
 /** Creature types that plausibly wear or hold metal, for Heat Metal. */
@@ -521,13 +525,14 @@ function keepRunning(c: CastContext, id: EffectId, extra: { damageType?: DamageT
 }
 
 /**
- * Takes a creature out of the fight by charming it: Charmed and Incapacitated,
- * until it is hurt or the spell ends. It stands for spells that turn an enemy
- * into someone who no longer fights (Charm Person, Suggestion, Dominate Person).
+ * Charms a creature that fails its save, until it is hurt or the spell ends:
+ * it cannot harm its charmer (`mayHarm`) and fights on against everyone else
+ * (Charm Person, Charm Monster). Returns what the condition hangs on, for
+ * whatever else the spell gives with it; nothing when the creature saved.
  */
-function pacify(c: CastContext, target: Combatant, how: { concentration: boolean; freeOnDamage: boolean }): boolean {
+function charm(c: CastContext, target: Combatant, how: { concentration: boolean; freeOnDamage: boolean }): Pick<ConditionState, 'source' | 'sourceId' | 'concentrationOf' | 'until' | 'endsOnDamage'> | undefined {
   const fighting = c.ctx.enc.mode === 'combat' && hostile(c.caster, target) && c.spell.index !== 'suggestion' && c.spell.index !== 'mass-suggestion';
-  if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'], ...(fighting ? { advantage: 'in a fight' } : {}) })) return false;
+  if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'], ...(fighting ? { advantage: 'in a fight' } : {}) })) return undefined;
   const state = {
     source: c.spell.index,
     sourceId: c.caster.id,
@@ -535,14 +540,25 @@ function pacify(c: CastContext, target: Combatant, how: { concentration: boolean
     ...(how.freeOnDamage ? { endsOnDamage: true } : {}),
   };
   const repeat = how.freeOnDamage ? {} : { save: { ability: 'wis' as const, dc: c.dc }, saveOnDamage: 'normal' as const };
-  if (!addCondition(c.ctx, target, { id: 'charmed', ...state, ...repeat })) return false;
-  addCondition(c.ctx, target, { id: 'incapacitated', ...state });
-  return true;
+  return addCondition(c.ctx, target, { id: 'charmed', ...state, ...repeat }) ? state : undefined;
+}
+
+/**
+ * Takes a creature out of the fight by charming it: Charmed and Incapacitated,
+ * until it is hurt or the spell ends. It stands for spells that turn an enemy
+ * into someone who no longer fights (Suggestion, Dominate Person).
+ */
+function pacify(c: CastContext, target: Combatant, how: { concentration: boolean; freeOnDamage: boolean }): boolean {
+  const state = charm(c, target, how);
+  if (state) addCondition(c.ctx, target, { id: 'incapacitated', ...state });
+  return state !== undefined;
 }
 
 /** Brings a dead creature back with 1 Hit Point. */
 function revive(ctx: Ctx, target: Combatant, source: string): void {
   target.dead = false;
+  // One who died of Exhaustion comes back a level short of dying of it again.
+  if ((target.exhaustion ?? 0) >= DEADLY_EXHAUSTION) tire(ctx, target, -1);
   target.stable = false;
   target.hp = 1;
   target.deathSaves = { successes: 0, failures: 0 };
@@ -1402,11 +1418,13 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'greater-restoration': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
-    choices: GREATLY_RESTORABLE,
-    outside: suffering(GREATLY_RESTORABLE),
+    choices: GREAT_CHOICES,
+    outside: (target) => (target.exhaustion ?? 0) > 0 || suffering(GREATLY_RESTORABLE)(target),
     cast(c) {
       const target = c.targets[0]!;
       const wanted = GREATLY_RESTORABLE.find((id) => id === c.choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
+      // Asked for, or the one thing there is to lift: a level of Exhaustion.
+      if (c.choice === 'exhaustion' || (!c.choice && !wanted)) return tire(c.ctx, target, -1);
       if (wanted) removeConditions(c.ctx, target, (s) => s.id === wanted || (wanted === 'charmed' && s.source === 'hypnotic-pattern'));
     },
   },
@@ -1644,7 +1662,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       for (const target of c.targets) {
         if (target.creatureType !== 'humanoid') throw new RuleError('invalid-target', `${target.name} is not a Humanoid`);
-        pacify(c, target, { concentration: false, freeOnDamage: true });
+        charm(c, target, { concentration: false, freeOnDamage: true });
       }
     },
   },
@@ -1882,7 +1900,7 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, perSlot: 1, who: 'enemy', range: 30 },
     cast(c) {
-      for (const target of c.targets) pacify(c, target, { concentration: false, freeOnDamage: true });
+      for (const target of c.targets) charm(c, target, { concentration: false, freeOnDamage: true });
     },
   },
   confusion: {

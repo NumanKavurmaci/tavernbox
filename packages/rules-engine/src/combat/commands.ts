@@ -1328,10 +1328,12 @@ export function pickTarget(enc: Encounter, actor: Combatant, exclude?: string): 
   const candidates = all(enc).filter((c) => foeOf(enc, actor, c) && c.id !== exclude);
   const cost = closeCosts(enc, actor);
   const range = shotRange(actor)?.long ?? 0;
+  /** Frightened of it: the creature will not walk up to this one, so anyone else it has to walk to comes first. */
+  const dreads = (c: Combatant): boolean => actor.conditions.some((state) => state.id === 'frightened' && state.sourceId === c.id);
   const far = (c: Combatant): number => {
     const walk = cost(c, reachOf(actor));
     if (walk === 0 || (rangeFeet(enc, actor, c) <= range && clearTo(enc, actor, c))) return 0;
-    return walk < Infinity ? 1 : 2;
+    return walk < Infinity ? 1 : dreads(c) ? 3 : 2;
   };
   const score = (c: Combatant): number => 1e9 * far(c) + 1000 * distanceFeet(enc, actor, c) + c.hp;
   return candidates.sort((a, b) => score(a) - score(b))[0];

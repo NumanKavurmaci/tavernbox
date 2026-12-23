@@ -634,6 +634,8 @@ export interface SaveConsequence {
    * `successes` repeats that succeeded, it is over.
    */
   repeat?: { every: 'turn' | 'day'; successes: number; damage?: string };
+  /** Levels of Exhaustion the failure gives: a forced march, a night in the cold. */
+  exhaustion?: number;
   /** Nothing is felt, and no save is made, until midnight. Whatever ends the Poisoned condition before then undoes it. */
   delayed?: boolean;
 }

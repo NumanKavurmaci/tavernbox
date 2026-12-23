@@ -1,6 +1,7 @@
-import { afflict, applyCombatant, cannotAct, characterCheck, characterSave, characterView, deriveSheet, effectiveSpeed, fixedRng, hitPointMaximum, hurt, lieInWait, longRest, relieve, shortRest, spanOf, type Character } from '@dnd/rules-engine';
+import { afflict, applyCombatant, autoTurn, cannotAct, characterCheck, characterSave, characterView, deriveSheet, distanceFeet, effectiveSpeed, exhaust, fixedRng, hitPointMaximum, hurt, lieInWait, longRest, mayHarm, outsideCasts, partsFor, partyAtRest, raiseDead, relieve, shortRest, spanOf, tire, turnOptions, type Character, type Combatant, type Ctx } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
-import { act, arena, content, d20s, hero, monster, noDice, pc } from './helpers.ts';
+import { field, on, walkTo, wall, who } from './board-helpers.ts';
+import { act, arena, content, d20s, eventsOf, hero, hit, monster, noDice, pc, turnOf } from './helpers.ts';
 
 /** Poisoned outside a fight: a save says what failing does, and the rules apply it. */
 
@@ -312,5 +313,233 @@ describe('Antitoxin', () => {
     // It helps only against poison.
     expect(characterSave(after, content, { ability: 'con', dc: 10 }, fixedRng([12])).mode).toBe('normal');
     expect(shortRest(after, content, noDice).character.longEffects).toEqual([]);
+  });
+});
+
+describe('Exhaustion', () => {
+  const tired = (character: Character, level: number): Character => ({ ...character, exhaustion: level });
+  const march = { exhaustion: 1 } as const;
+
+  it('takes 2 from every d20 Test and 5 feet of Speed for each level, in a fight and out of one', () => {
+    const fresh = hero('lira', 5);
+    const lira = tired(fresh, 2);
+    const check = characterCheck(lira, content, { skill: 'athletics', dc: 10 }, d20s([10, 10]));
+    expect(check.modifier).toBe(characterCheck(fresh, content, { skill: 'athletics', dc: 10 }, d20s([10, 10])).modifier - 4);
+    const save = characterSave(lira, content, { ability: 'con', dc: 10 }, d20s([10]));
+    expect(save.modifier).toBe(characterSave(fresh, content, { ability: 'con', dc: 10 }, d20s([10])).modifier - 4);
+    const [view, rested] = [characterView(lira, content), characterView(fresh, content)];
+    expect(view).toMatchObject({ exhaustion: 2, speed: rested.speed - 10 });
+    expect(view.sheet.skills.stealth).toBe(rested.sheet.skills.stealth - 4);
+    expect(view.sheet.initiativeBonus).toBe(rested.sheet.initiativeBonus - 4);
+    expect(rested).not.toHaveProperty('exhaustion');
+
+    const enc = arena([pc(lira), monster('goblin-warrior', 'g1', 'far')]);
+    const [worn, well] = [enc.combatants.lira!, pc(fresh)];
+    expect(worn.exhaustion).toBe(2);
+    expect(effectiveSpeed(worn)).toBe(effectiveSpeed(well) - 10);
+    for (const test of [{ on: 'attack' }, { on: 'save', ability: 'dex' }, { on: 'check', ability: 'str', skill: 'athletics' }, { on: 'initiative' }] as const) {
+      expect(partsFor(worn.mods, test)).toEqual([{ label: 'Exhaustion', value: -4 }]);
+      expect(partsFor(well.mods, test)).toEqual([]);
+    }
+    // An attack roll in the fight: the same die comes to 4 less.
+    const swing = (who: Character) => eventsOf(act(arena([pc(who), monster('goblin-warrior', 'g1', 'near')]), { type: 'attack', actorId: 'lira', targetId: 'g1', weapon: 'greatsword' }, d20s([10])).events, 'attack')[0]!;
+    expect(swing(lira).roll.total).toBe(swing(fresh).roll.total - 4);
+    expect(swing(lira).roll.extra).toContainEqual({ label: 'Exhaustion', value: -4 });
+    // Five levels cannot take more Speed than there is.
+    expect(characterView(tired(fresh, 5), content).speed).toBe(Math.max(0, rested.speed - 25));
+  });
+
+  it('comes from a failed save, level upon level, and the sixth kills', () => {
+    const lira = hero('lira', 3);
+    const kept = characterSave(lira, content, { ability: 'con', dc: 15, onFail: march }, fixedRng([18]));
+    expect(kept.outcome).toEqual({});
+    expect(kept.character.exhaustion).toBeUndefined();
+    const first = characterSave(lira, content, { ability: 'con', dc: 15, onFail: march }, fixedRng([3]));
+    expect(first).toMatchObject({ success: false, outcome: { exhaustion: { level: 1, dead: false } }, character: { exhaustion: 1 } });
+    // The next save is rolled with what the first one cost: 12 + 4 would have made DC 15.
+    const second = characterSave(first.character, content, { ability: 'con', dc: 15, onFail: { exhaustion: 2, condition: 'poisoned' } }, fixedRng([12]));
+    expect(second).toMatchObject({ success: false, modifier: first.modifier - 2, outcome: { exhaustion: { level: 3, dead: false }, condition: { id: 'poisoned', applied: true } } });
+    const last = characterSave(tired(lira, 5), content, { ability: 'con', dc: 30, onFail: { exhaustion: 1, condition: 'poisoned' } }, fixedRng([10]));
+    expect(last.outcome).toEqual({ exhaustion: { level: 6, dead: true } });
+    expect(last.character).toMatchObject({ exhaustion: 6, hp: 0, dead: true });
+    expect(last.character.conditions).toBeUndefined();
+    // It never goes past the sixth level or below none.
+    const one = tired(lira, 1);
+    expect(exhaust(one, -3)).toBe(0);
+    expect(one).not.toHaveProperty('exhaustion');
+    expect(exhaust(one, 9)).toBe(6);
+  });
+
+  it('loses a level with every Long Rest, and none with a Short Rest', () => {
+    const lira = tired(hero('lira', 3), 2);
+    expect(shortRest(lira, content, noDice).character.exhaustion).toBe(2);
+    const night = longRest(lira, content, noDice);
+    expect(night).toMatchObject({ exhaustion: 1, character: { exhaustion: 1 } });
+    const next = longRest(night.character, content, noDice);
+    expect(next.exhaustion).toBe(0);
+    expect(next.character).not.toHaveProperty('exhaustion');
+    expect(longRest(next.character, content, noDice)).not.toHaveProperty('exhaustion');
+  });
+
+  it('goes into a fight and comes out of it as it is then', () => {
+    const lira = tired(hero('lira', 3), 2);
+    const enc = arena([pc(lira), monster('goblin-warrior', 'g1', 'far')]);
+    expect(applyCombatant(lira, enc.combatants.lira!).exhaustion).toBe(2);
+    const fight = structuredClone(enc);
+    const ctx: Ctx = { enc: fight, rng: noDice, events: [] };
+    tire(ctx, fight.combatants.lira!, 1);
+    expect(ctx.events).toEqual([{ type: 'exhaustion', combatantId: 'lira', level: 3 }]);
+    expect(partsFor(fight.combatants.lira!.mods, { on: 'attack' })).toEqual([{ label: 'Exhaustion', value: -6 }]);
+    expect(effectiveSpeed(fight.combatants.lira!)).toBe(effectiveSpeed(enc.combatants.lira!) - 5);
+    expect(applyCombatant(lira, fight.combatants.lira!).exhaustion).toBe(3);
+    tire(ctx, fight.combatants.lira!, 3);
+    expect(fight.combatants.lira).toMatchObject({ exhaustion: 6, dead: true, hp: 0 });
+    expect(ctx.events.slice(1).map((event) => event.type)).toEqual(['exhaustion', 'death']);
+    expect(applyCombatant(lira, fight.combatants.lira!)).toMatchObject({ exhaustion: 6, dead: true });
+    // Without a level the record carries nothing.
+    tire(ctx, enc.combatants.lira!, -2);
+    expect(enc.combatants.lira!.mods ?? {}).toEqual({});
+    expect(applyCombatant(lira, enc.combatants.lira!)).not.toHaveProperty('exhaustion');
+  });
+
+  it('loses a level to Greater Restoration, asked for or when it is all there is to lift', () => {
+    const lira = tired(hero('lira', 9), 3);
+    const maren = hero('maren', 9);
+    const enc = arena([pc(maren), pc(lira), monster('goblin-warrior', 'g1', 'far')]);
+    const lifted = act(enc, { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'] });
+    expect(lifted.encounter.combatants.lira!.exhaustion).toBe(2);
+    expect(lifted.events).toContainEqual({ type: 'exhaustion', combatantId: 'lira', level: 2 });
+    expect(applyCombatant(lira, lifted.encounter.combatants.lira!).exhaustion).toBe(2);
+    // With a condition of its own to lift, the spell takes that unless Exhaustion is asked for.
+    const stone = structuredClone(enc);
+    stone.combatants.lira!.conditions = [{ id: 'petrified', source: 'gaze' }];
+    expect(act(stone, { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'] }).encounter.combatants.lira).toMatchObject({ exhaustion: 3, conditions: [] });
+    expect(act(stone, { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'], choice: 'exhaustion' }).encounter.combatants.lira).toMatchObject({ exhaustion: 2, conditions: [{ id: 'petrified' }] });
+    // Between fights the spell is offered for the one who is worn out.
+    const cast = outsideCasts(partyAtRest([maren, lira], content), 'maren').find((entry) => entry.spell === 'greater-restoration')!;
+    expect(cast).toMatchObject({ slotLevels: [5], targets: { useful: ['lira'], max: 1 }, choices: ['exhaustion', 'charmed', 'petrified'] });
+    const rested = act(partyAtRest([maren, lira], content), { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'] }).encounter;
+    expect(applyCombatant(lira, rested.combatants.lira!).exhaustion).toBe(2);
+  });
+
+  it('is a level short of deadly on one who is raised from the dead', () => {
+    const lira = { ...tired(hero('lira', 5), 6), hp: 0, dead: true };
+    expect(raiseDead(lira)).toMatchObject({ exhaustion: 5, dead: false, hp: 1 });
+    expect(raiseDead({ ...hero('lira', 5), hp: 0, dead: true })).not.toHaveProperty('exhaustion');
+    const maren = hero('maren', 5);
+    const enc = arena([pc(maren), pc(lira), monster('goblin-warrior', 'g1', 'far')]);
+    const raised = act(enc, { type: 'cast', actorId: 'maren', spell: 'revivify', targets: ['lira'] }, d20s([]));
+    expect(raised.encounter.combatants.lira).toMatchObject({ exhaustion: 5, dead: false, hp: 1 });
+  });
+});
+
+describe('Charmed', () => {
+  /** Zehra charms the bandit: its save has Advantage in a fight, and both dice come up low. */
+  const charmedBy = (party: Character[]) => {
+    const enc = arena([...party.map((member) => pc(member)), monster('bandit', 'o1', 'near')]);
+    return act(enc, { type: 'cast', actorId: 'zehra', spell: 'charm-person', targets: ['o1'] }, d20s([2, 3]));
+  };
+
+  it('keeps a creature from harming its charmer, and leaves it free to fight everyone else', () => {
+    const cast = charmedBy([hero('zehra', 3), hero('lira', 3)]);
+    const bandit = cast.encounter.combatants.o1!;
+    expect(bandit.conditions.map((state) => [state.id, state.sourceId])).toEqual([['charmed', 'zehra']]);
+    expect(mayHarm(cast.encounter, bandit, cast.encounter.combatants.zehra!)).toBe('Bandit is Charmed by Zehra and cannot harm them');
+    expect(mayHarm(cast.encounter, bandit, cast.encounter.combatants.lira!)).toBeUndefined();
+    // On its turn it goes for the one it may strike, however near the charmer stands.
+    const turn = autoTurn(turnOf(cast.encounter, 'o1'), d20s([10, 10, 10]));
+    const struck = eventsOf(turn.events, 'attack').map((event) => event.targetId);
+    expect(struck.length).toBeGreaterThan(0);
+    expect(new Set(struck)).toEqual(new Set(['lira']));
+    expect(() => act(turnOf(cast.encounter, 'o1'), { type: 'attack', actorId: 'o1', targetId: 'zehra', weapon: bandit.attacks![0]!.name }, d20s([10]))).toThrow(/Charmed by Zehra/);
+  });
+
+  it('leaves one who is charmed by every enemy with its guard up', () => {
+    const cast = charmedBy([hero('zehra', 3)]);
+    const turn = autoTurn(turnOf(cast.encounter, 'o1'), d20s([10]));
+    expect(eventsOf(turn.events, 'attack')).toEqual([]);
+    expect(turn.encounter.combatants.o1!.effects.map((state) => state.id)).toContain('dodge');
+    expect(turn.encounter.over).toBeFalsy();
+  });
+
+  it('ends when the creature is hurt', () => {
+    const cast = charmedBy([hero('zehra', 3), hero('lira', 3)]);
+    const hurt = act(turnOf(cast.encounter, 'lira'), { type: 'attack', actorId: 'lira', targetId: 'o1', weapon: 'javelin' }, d20s([19], 1));
+    expect(eventsOf(hurt.events, 'attack')[0]).toMatchObject({ hit: true });
+    expect(hurt.encounter.combatants.o1!.conditions).toEqual([]);
+  });
+
+  it('holds a character too: the one who charmed it is no target of its attacks or its spells', () => {
+    const enc = arena([pc(hero('tavi', 3)), pc(hero('lira', 3)), monster('bandit', 'o1', 'near'), monster('bandit', 'o2', 'near')]);
+    for (const id of ['tavi', 'lira']) enc.combatants[id]!.conditions.push({ id: 'charmed', source: 'Charm', sourceId: 'o1' });
+    expect(() => act(enc, { type: 'cast', actorId: 'tavi', spell: 'fire-bolt', targets: ['o1'] }, d20s([10]))).toThrow(/Charmed by Bandit/);
+    const bolts = turnOptions(enc, 'tavi').spells.find((spell) => spell.spell === 'fire-bolt')!.targets;
+    expect([bolts.includes('o1'), bolts.includes('o2')]).toEqual([false, true]);
+    const lira = turnOf(enc, 'lira');
+    expect(() => act(lira, { type: 'attack', actorId: 'lira', targetId: 'o1', weapon: 'greatsword' }, d20s([10]))).toThrow(/Charmed by Bandit/);
+    expect(turnOptions(lira, 'lira').attacks.flatMap((attack) => attack.targets.map((target) => target.id))).not.toContain('o1');
+    expect(eventsOf(act(lira, { type: 'attack', actorId: 'lira', targetId: 'o2', weapon: 'greatsword' }, d20s([10], 1)).events, 'attack')).toHaveLength(1);
+    // An area asks nobody: Burning Hands catches the charmer with the rest.
+    const burnt = act(enc, { type: 'cast', actorId: 'tavi', spell: 'burning-hands', targets: ['o1', 'o2'] }, d20s([2, 2], 1));
+    expect(eventsOf(burnt.events, 'damage').map((event) => event.targetId)).toContain('o1');
+  });
+});
+
+describe('Frightened', () => {
+  const scared = (c: Combatant, of: string): Combatant => ({ ...c, conditions: [...c.conditions, { id: 'frightened', source: 'a roar', sourceId: of }] });
+  const lira = () => scared(pc(hero('lira', 5)), 'o');
+  const ogre = () => monster('ogre', 'o', 'near');
+  /** How far Lira would be from the Ogre on that square. */
+  const from = (enc: ReturnType<typeof field>, x: number, y: number): number => {
+    const moved = structuredClone(enc);
+    moved.combatants.lira!.at = { x, y };
+    return distanceFeet(moved, who(moved, 'lira'), who(moved, 'o'));
+  };
+
+  it('will not step nearer to the source of its fear, and is free to back off or go round', () => {
+    const enc = field([on(lira(), 3, 4), on(ogre(), 8, 4)]);
+    const now = distanceFeet(enc, who(enc, 'lira'), who(enc, 'o'));
+    expect(now).toBe(25);
+    const steps = turnOptions(enc, 'lira').steps!;
+    expect(steps.length).toBeGreaterThan(10);
+    expect(steps.every(([x, y]) => from(enc, x, y) >= now)).toBe(true);
+    // Away and sideways are open; a step closer is not, nor is walking up to strike.
+    expect(steps.map(([x, y]) => `${x},${y}`)).toEqual(expect.arrayContaining(['2,4', '3,2', '3,6']));
+    expect(act(enc, walkTo('lira', 2, 4)).encounter.combatants.lira!.at).toEqual({ x: 2, y: 4 });
+    expect(() => act(enc, walkTo('lira', 4, 4))).toThrow();
+    expect(() => act(enc, { type: 'move', actorId: 'lira', toward: 'o' })).toThrow();
+    expect(() => act(enc, hit('lira', 'o', 'greatsword'), d20s([10, 10]))).toThrow(/too far to reach/);
+    // Without the fear the same squares are hers to take.
+    const calm = field([on(pc(hero('lira', 5)), 3, 4), on(ogre(), 8, 4)]);
+    expect(turnOptions(calm, 'lira').steps!.some(([x, y]) => from(calm, x, y) < now)).toBe(true);
+    // Beside the Ogre already, she can still strike it, with Disadvantage.
+    const beside = field([on(lira(), 7, 4), on(ogre(), 8, 4)]);
+    expect(eventsOf(act(beside, hit('lira', 'o', 'greatsword'), d20s([10, 12])).events, 'attack')[0]!.roll).toMatchObject({ mode: 'disadvantage', disadvantage: ['Frightened'] });
+  });
+
+  it('gives Disadvantage only while the source is in line of sight, and keeps the distance either way', () => {
+    const goblin = () => on(monster('goblin-warrior', 'g', 'near'), 3, 5);
+    const roll = (enc: ReturnType<typeof field>) => eventsOf(act(enc, hit('lira', 'g', 'greatsword'), d20s([10, 12])).events, 'attack')[0]!.roll;
+    const open = field([on(lira(), 3, 4), on(ogre(), 8, 4), goblin()]);
+    expect(roll(open)).toMatchObject({ mode: 'disadvantage', disadvantage: ['Frightened'] });
+    // A wall between them: nothing to see, so nothing shakes the hand; the feet still will not go nearer.
+    const walled = field([on(lira(), 3, 4), on(ogre(), 8, 4), goblin()], wall());
+    expect(roll(walled)).toMatchObject({ mode: 'normal', disadvantage: [] });
+    expect(turnOptions(walled, 'lira').steps!.every(([x, y]) => from(walled, x, y) >= 25)).toBe(true);
+    // Once the source is dead, nothing holds her back.
+    const gone = structuredClone(open);
+    gone.combatants.o!.dead = true;
+    gone.combatants.o!.hp = 0;
+    expect(roll(gone)).toMatchObject({ mode: 'normal', disadvantage: [] });
+    expect(turnOptions(gone, 'lira').steps!.some(([x, y]) => from(open, x, y) < 25)).toBe(true);
+  });
+
+  it('turns a creature nobody plays to another enemy, and never toward the one it fears', () => {
+    const feared = field([on(pc(hero('lira', 5)), 3, 4), on(pc(hero('maren', 5)), 3, 12), on(scared(monster('wolf', 'o', 'near'), 'lira'), 10, 4)]);
+    const before = distanceFeet(feared, who(feared, 'o'), who(feared, 'lira'));
+    const turn = autoTurn(turnOf(feared, 'o'), d20s([10, 10, 10, 10], 3));
+    expect(distanceFeet(turn.encounter, who(turn.encounter, 'o'), who(turn.encounter, 'lira'))).toBeGreaterThanOrEqual(before);
+    expect(eventsOf(turn.events, 'attack').every((event) => event.targetId === 'maren')).toBe(true);
+    expect(distanceFeet(turn.encounter, who(turn.encounter, 'o'), who(turn.encounter, 'maren'))).toBeLessThan(distanceFeet(feared, who(feared, 'o'), who(feared, 'maren')));
   });
 });
