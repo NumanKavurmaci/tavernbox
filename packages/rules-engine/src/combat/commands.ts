@@ -11,6 +11,10 @@ import type { Rng } from '../rng.ts';
 import {
   Halted,
   ATTUNED_REACH,
+  circled,
+  endDuels,
+  inSpellAura,
+  vitalize,
   StepUp,
   addCondition,
   addEffect,
@@ -169,6 +173,9 @@ import {
   weaponReach,
   within,
   acts,
+  DUEL_FEET,
+  SHELL_FEET,
+  keptOut,
 } from './space.ts';
 import { HIDE_DC, PASS_WITHOUT_TRACE, canHideAt, dimTo, inShadow, isHidden, noticedBy, sees, sought, stealthOf, veiledSteps } from './sight.ts';
 import {
@@ -211,6 +218,7 @@ import {
   ESCAPES,
   RuleError,
   type ConditionState,
+  type EffectState,
   type Escape,
   type HelpKind,
   type BrutalStrike,
@@ -633,6 +641,8 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   // Sacred Weapon blesses a Melee weapon; Magic Weapon any weapon.
   const sacred = def && s.melee ? effect(actor, 'sacred-weapon') : undefined;
   const enchanted = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
+  // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
+  const elemental = def ? (effect(actor, 'elemental-weapon')?.value ?? 0) : 0;
   const strong = profile.ability === 'str';
   const feint = target.effects.find((e) => e.id === 'feinted' && e.sourceId === actor.id);
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
@@ -646,7 +656,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     {
       name: profile.name,
       melee: s.melee,
-      bonus: profile.attackBonus + (sacred?.value ?? 0) + enchanted + bonusAgainst(def, target),
+      bonus: profile.attackBonus + (sacred?.value ?? 0) + enchanted + elemental + bonusAgainst(def, target),
       ability: profile.ability,
       ...(s.brutal ? { brutal: true } : {}),
       critOn: hasFeature(actor, 'improved-critical') ? 19 : 20,
@@ -746,7 +756,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     parts.push(rollDamage(ctx, { dice, type, label, critical: outcome.critical }));
   };
 
-  spellsOnStrike(ctx, actor, parts, outcome.critical);
+  spellsOnStrike(ctx, actor, parts, outcome.critical, { melee: s.melee, weapon: def !== undefined });
   // Frenzy: a raging Berserker who attacks recklessly adds Rage Damage d6s to the first Strength hit of its turn.
   if (hasFeature(actor, 'frenzy') && raging(actor) && effect(actor, 'reckless') && strong && ownTurn && !actor.turn.frenzyUsed) {
     actor.turn.frenzyUsed = true;
@@ -1334,11 +1344,16 @@ const MANTLE_FEET = 30;
  * or an Unarmed Strike; `parts[0]` is the damage of the weapon itself.
  * Enlarge/Reduce: what grew with its wielder deals 1d4 more, what shrank 1d4
  * less and never less than 1. Crusader's Mantle: 1d4 Radiant for the caster
- * and its allies within 30 feet of it.
+ * and its allies within 30 feet of it. Elemental Weapon: a d4 of its damage
+ * type for each point of its bonus, on a hit with a weapon. Fount of
+ * Moonlight: 2d6 Radiant on a melee hit.
  */
-function spellsOnStrike(ctx: Ctx, actor: Combatant, parts: DamagePart[], critical: boolean): void {
+function spellsOnStrike(ctx: Ctx, actor: Combatant, parts: DamagePart[], critical: boolean, how: { melee: boolean; weapon: boolean }): void {
   const own = parts[0];
   if (!own) return;
+  const elemental = how.weapon ? effect(actor, 'elemental-weapon') : undefined;
+  if (elemental?.damageType) parts.push(rollDamage(ctx, { dice: `${elemental.value ?? 1}d4`, type: elemental.damageType, label: 'Elemental Weapon', critical }));
+  if (how.melee && effect(actor, 'fount-of-moonlight')) parts.push(rollDamage(ctx, { dice: '2d6', type: 'radiant', label: 'Fount of Moonlight', critical }));
   if (effect(actor, 'enlarged')) parts.push(rollDamage(ctx, { dice: '1d4', type: own.type, label: 'Enlarge', critical }));
   if (effect(actor, 'reduced')) own.total = Math.max(1, own.total - ctx.rng.die(4));
   const mantled = all(ctx.enc).some((c) => effect(c, 'crusaders-mantle') && isActive(c) && !hostile(c, actor) && within(ctx.enc, c, actor, MANTLE_FEET));
@@ -1369,7 +1384,7 @@ function monsterStrike(ctx: Ctx, actor: Combatant, target: Combatant, attack: Mo
     // Improved Circle Forms: a Moon Druid's Beast form deals Radiant damage when that hurts more.
     rollDamage(ctx, { dice: roll.dice, type: actor.form && hasFeature(actor, 'improved-circle-forms') ? bestType(target, [roll.type, 'radiant']) : roll.type, label: attack.name, critical: outcome.critical }),
   );
-  spellsOnStrike(ctx, actor, parts, outcome.critical);
+  spellsOnStrike(ctx, actor, parts, outcome.critical, { melee: how === 'melee', weapon: false });
   parts.push(...hitRiders(ctx, actor, target, outcome.critical));
   // A Druid in Beast form strikes with its claws as it would with a weapon.
   if (actor.form && !actor.form.spell) parts.push(...classStrike(ctx, actor, target, outcome.critical));
@@ -1876,7 +1891,7 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
     const saved = rollSave(ctx, c, hazard.save, hazard.dc, { source: hazard.spell, ...(held ? {} : against) });
     if (!saved && hazard.causes && !held) afflict(ctx, c, hazard);
     const nimble = evades(c, hazard.save);
-    if (hazard.dice !== '' && !(saved && (nimble || hazard.saveNegates))) {
+    if (hazard.dice !== '' && !(saved && (nimble || hazard.saveNegates || circled(ctx, c)))) {
       const parts = [hazard, ...(hazard.also ? [hazard.also] : [])].map((roll) => rollDamage(ctx, { dice: roll.dice, type: roll.type, label: hazard.name }));
       const dealt = applyDamage(ctx, c, parts, { source: hazard.name, sourceId: caster.id, halved: saved || nimble });
       if (hazard.budget !== undefined) hazard.budget -= dealt;
@@ -1901,10 +1916,10 @@ function startOfTurnEffects(ctx: Ctx, c: Combatant): void {
     for (const state of other.effects) if (state.id === 'heated' && state.sourceId === c.id) state.value = 0;
   }
   areaEffects(ctx, c, 'start');
+  if (effect(c, 'aura-of-vitality') && isActive(c)) vitalize(ctx, c);
   // Aura of Life: an ally at 0 Hit Points in the aura comes back with 1 Hit Point.
   if (c.hp === 0 && !c.dead && c.kind === 'character') {
-    const aura = all(ctx.enc).some((caster) => effect(caster, 'aura-of-life') && within(ctx.enc, caster, c, 30) && !hostile(caster, c) && isActive(caster));
-    if (aura) heal(ctx, c, 1, { source: 'Aura of Life' });
+    if (inSpellAura(ctx.enc, c, 'aura-of-life')) heal(ctx, c, 1, { source: 'Aura of Life' });
   }
   // Unarmed Fighting: 1d4 Bludgeoning damage to one creature the character holds in a grapple.
   const held = hasStyle(c, 'unarmed-fighting') && isActive(c) ? grappledBy(ctx.enc, c)[0] : undefined;
@@ -2051,6 +2066,8 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
   };
   // A creature that set out Prone is crawling; one that is thrown down on the way goes no further.
   const crawling = has(actor, 'prone');
+  // Antilife Shell: those it keeps out as its caster sets off.
+  const outside = keptOut(enc, actor);
   const stopped = (): boolean => !isActive(actor) || effectiveSpeed(actor) === 0 || (!crawling && has(actor, 'prone'));
 
   for (const step of path) {
@@ -2080,6 +2097,8 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
     stretch.push({ ...actor.at! });
   }
   tell();
+  // The caster of an Antilife Shell has walked it over a creature it kept out: the spell ends.
+  if (outside.some((c) => present(c) && within(enc, c, actor, SHELL_FEET))) endOn(ctx, actor, (state) => state.id === 'antilife-shell');
   if (!sameSquare(actor.at!, start)) {
     // Those it holds come along, into the squares it left.
     for (const c of held) {
@@ -2152,6 +2171,33 @@ function boardMove(ctx: Ctx, actor: Combatant, command: Extract<CombatCommand, {
   }
   if (way.length === 0) throw new RuleError('no-movement', `${actor.name} cannot get any nearer this turn`);
   walkAlong(ctx, actor, way, 'move');
+}
+
+/** Crown of Madness, as it sits on the creature it charmed. */
+const wearsCrown = (state: ConditionState): boolean => state.id === 'charmed' && state.source === 'crown-of-madness';
+
+/**
+ * Crown of Madness: before the creature moves, its action goes to a melee
+ * attack against a creature its charmer picks, when one is in its reach. The
+ * charmer picks an enemy of its own, the weakest first. Returns true when the
+ * attack was made.
+ */
+function crowned(ctx: Ctx, c: Combatant): boolean {
+  const crown = c.conditions.find(wearsCrown);
+  const caster = crown?.sourceId ? ctx.enc.combatants[crown.sourceId] : undefined;
+  if (!caster) return false;
+  const victims = all(ctx.enc)
+    .filter((other) => other.id !== c.id && isActive(other) && present(other) && hostile(caster, other) && mayHarm(ctx.enc, c, other) === undefined)
+    .sort((a, b) => a.hp - b.hp);
+  for (const victim of victims) {
+    const before = ctx.events.length;
+    if (!reflexStrike(ctx, c, victim)) continue;
+    ctx.events.splice(before, 0, { type: 'feature', combatantId: c.id, feature: 'Crown of Madness', targets: [victim.id] });
+    c.turn.actions = Math.max(0, c.turn.actions - 1);
+    c.turn.actionTaken = true;
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -2408,6 +2454,8 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   if (fizzled()) return;
   // Whoever casts a spell has given up its own Sanctuary; a damaging spell aimed at a warded creature has to get past that ward.
   leaveSanctuary(ctx, actor);
+  // Compelled Duel: a spell cast on another enemy ends the duel.
+  endDuels(ctx, actor, targets.filter((target) => hostile(actor, target)));
   // Globe of Invulnerability: the spell does nothing to those it is cast at from outside their globe.
   const open = targets.filter((target) => !shielded(ctx.enc, actor, target, castLevel));
   const reached = spec.type === 'creatures' && known.harms ? open.filter((target) => !turnedAway(ctx, actor, target)) : open;
@@ -3652,6 +3700,15 @@ function endOfTurn(ctx: Ctx, c: Combatant): void {
   for (const other of all(ctx.enc)) if (stealthOf(other) !== undefined && present(other) && !canHideAt(ctx.enc, other)) unhide(ctx, other);
   // Whoever walked more than 60 feet from the one it is bound to has ended the Warding Bond.
   strainBonds(ctx);
+  // Compelled Duel: the challenger has ended its turn more than 30 feet from the one it challenged.
+  const challenged = (state: EffectState): boolean => state.id === 'compelled-duel' && state.sourceId === c.id;
+  for (const other of all(ctx.enc)) {
+    if (other.effects.some(challenged) && present(other) && distanceFeet(ctx.enc, c, other) > DUEL_FEET) endOn(ctx, other, challenged);
+  }
+  // Crown of Madness: the spell ends when a turn of its caster passes without the Magic action that keeps it, or with nobody left under the crown.
+  if (c.concentration === 'crown-of-madness' && !(c.turn.begun?.includes('crown-of-madness') && all(ctx.enc).some((other) => other.conditions.some((state) => wearsCrown(state) && state.sourceId === c.id)))) {
+    breakConcentration(ctx, c);
+  }
   for (const state of [...c.conditions]) {
     if (!state.save || c.dead || !c.conditions.includes(state)) continue;
     const saved = rollSave(ctx, c, state.save.ability, state.save.dc, { source: state.source, against: [state.id] });
@@ -3764,7 +3821,11 @@ export function beginTurn(ctx: Ctx): void {
     if (!isIncapacitated(c)) {
       // Ambusher's Leap: 10 feet more on the Gloom Stalker's first turn of the fight.
       c.turn.movement = effectiveSpeed(c) + (firstTurn && hasFeature(c, 'dread-ambusher') ? 10 : 0);
-      if (!bewildered(ctx, c)) return;
+      if (crowned(ctx, c)) {
+        settleRetaliations(ctx);
+        if (checkOver(ctx)) return;
+      }
+      if (!c.dead && !isIncapacitated(c) && !bewildered(ctx, c)) return;
       settleRetaliations(ctx);
       if (checkOver(ctx)) return;
     }

@@ -1059,6 +1059,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     if (own === 'reaction' || own === 'minutes' || known.ritualOnly || mechanics?.onHit) continue;
     // Begun this turn: its repeated action waits for the next.
     if (again && mechanics?.later && turn.begun?.includes(known.index)) continue;
+    // A spell for its caster alone that would do nothing for it now (Arcane Vigor with no Hit Point Dice left, or unhurt).
+    if (!again && mechanics?.target.type === 'self' && mechanics.fits && !mechanics.fits(actor)) continue;
     // Quickened Spell and a spell cast with a slot do not share a turn.
     const metamagic = again || lent
       ? []

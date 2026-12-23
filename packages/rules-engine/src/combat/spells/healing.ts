@@ -1,9 +1,9 @@
 /** Spells that restore Hit Points, end conditions and bring back the dead. */
 import type { ConditionId } from '../../content.ts';
 import { DEADLY_EXHAUSTION } from '../../modifiers.ts';
-import { hasFeat, hasFeature, heal, removeConditions, rollDamage, rollHealing, steady, tire, type Ctx } from '../core.ts';
-import { RuleError, type Combatant } from '../types.ts';
-import { anyone, dice } from './helpers.ts';
+import { addEffect, endOn, forOneMinute, hasFeat, hasFeature, heal, removeConditions, rollDamage, rollHealing, steady, tire, vitalize, type Ctx } from '../core.ts';
+import { RuleError, type Combatant, type EffectId } from '../types.ts';
+import { anyone, concentrate, dice } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const hurt = (target: Combatant): boolean => target.hp < target.hpMax;
@@ -20,6 +20,10 @@ function healing(c: CastContext, target: Combatant, dice: string): void {
   const disciple = c.usedSlot && hasFeature(c.caster, 'disciple-of-life') ? 2 + c.castLevel : 0;
   heal(c.ctx, target, rolled + c.abilityModifier + disciple, { source: c.spell.name, sourceId: c.caster.id });
 }
+
+/** What a curse leaves on its victim: Bestow Curse and Hex. */
+const CURSES: readonly EffectId[] = ['cursed', 'hex'];
+const accursed = (target: Combatant): boolean => target.effects.some((state) => CURSES.includes(state.id));
 
 const RESTORABLE: readonly ConditionId[] = ['paralyzed', 'blinded', 'poisoned', 'deafened'];
 
@@ -65,6 +69,40 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
     outside: hurt,
     cast: (c) => healing(c, c.targets[0]!, dice(2 * c.castLevel, 4)),
+  },
+  // One or two of the caster's Hit Point Dice, and one more for each slot level above 2, as many as it has left: their total and its spellcasting ability modifier in Hit Points.
+  'arcane-vigor': {
+    time: 'bonus',
+    target: { type: 'self' },
+    fits: (target) => hurt(target) && (target.hitDice ?? 0) > 0,
+    outside: (target) => hurt(target) && (target.hitDice ?? 0) > 0,
+    cast(c) {
+      const left = c.caster.hitDice ?? 0;
+      if (!c.caster.sheet || left < 1) throw new RuleError('no-uses', `${c.caster.name} has no Hit Point Dice left`);
+      const spent = Math.min(left, 2 + c.up);
+      c.caster.hitDice = left - spent;
+      const rolled = rollDamage(c.ctx, { dice: dice(spent, c.caster.sheet.hitDie), type: 'radiant', label: c.spell.name }).total;
+      heal(c.ctx, c.caster, rolled + c.abilityModifier, { source: c.spell.name, sourceId: c.caster.id });
+    },
+  },
+  // 2d6 Hit Points for one creature within 30 feet when the spell is cast and as each of the caster's turns starts: the one that needs them most (`vitalize`).
+  'aura-of-vitality': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      concentrate(c);
+      addEffect(c.ctx, c.caster, { id: 'aura-of-vitality', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+      vitalize(c.ctx, c.caster);
+    },
+  },
+  // Ends what Bestow Curse and Hex laid on the creature. A cursed item keeps its curse, which is the story's to tell.
+  'remove-curse': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    fits: accursed,
+    cast(c) {
+      endOn(c.ctx, c.targets[0]!, (state) => CURSES.includes(state.id));
+    },
   },
   'lesser-restoration': {
     time: 'bonus',

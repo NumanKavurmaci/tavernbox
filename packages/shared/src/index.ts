@@ -843,6 +843,8 @@ export const TableSettingsSchema = z.object({
   ammunition: z.enum(['tracked', 'free']),
   /** How fast the screens play: 'standard' gives every animation and sound its time; 'fast' cuts them short, for testing and for those who like a quick game. */
   gameSpeed: z.enum(['standard', 'fast']),
+  /** What enemies let out in a fight: 'speech' has those who can speak say things and the rest growl; 'sounds' has all of them only growl and scream; 'off' keeps them quiet. */
+  voices: z.enum(['speech', 'sounds', 'off']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -860,6 +862,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   attunement: 'short-rest',
   ammunition: 'tracked',
   gameSpeed: 'standard',
+  voices: 'speech',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -883,6 +886,7 @@ export function tableSettings(saved: unknown): TableSettings {
     attunement: read('attunement'),
     ammunition: read('ammunition'),
     gameSpeed: read('gameSpeed'),
+    voices: read('voices'),
   };
 }
 

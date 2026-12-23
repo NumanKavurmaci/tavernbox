@@ -4,7 +4,7 @@ import type { KnownSpell } from '../../character.ts';
 import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
-import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
 import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells } from '../space.ts';
 import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
@@ -145,7 +145,7 @@ export function saveForDamage(
   const saved = rollSave(c.ctx, target, ability, c.dc, { source: c.spell.index });
   const nimble = onSuccess === 'half' && evades(target, ability);
   if (!saved) damage(c, target, dice, type, nimble ? { halved: true } : {});
-  else if ((onSuccess === 'half' && !nimble) || potent(c)) damage(c, target, dice, type, { halved: true });
+  else if ((onSuccess === 'half' && !nimble && !circled(c.ctx, target)) || potent(c)) damage(c, target, dice, type, { halved: true });
   return saved;
 }
 

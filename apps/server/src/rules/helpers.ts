@@ -679,6 +679,11 @@ const VARIANTS = {
   'maren-dawn': { base: 'maren', prepared: [[3, 'silence'], [5, 'daylight'], [11, 'true-seeing']], cantrips: ['light'] },
   'yaren-mist': { base: 'yaren', prepared: [[1, 'fog-cloud'], [3, 'pass-without-trace'], [3, 'darkvision'], [5, 'daylight']] },
   'zehra-dusk': { base: 'zehra', prepared: [[3, 'darkness']] },
+  // The last spells of the Player's Handbook that the engine resolves: auras, a duel, a crown, and a shell.
+  'tavi-warder': { base: 'tavi', prepared: [[3, 'arcane-vigor'], [3, 'crown-of-madness'], [9, 'circle-of-power']], cantrips: ['blade-ward'] },
+  'aldric-duelist': { base: 'aldric', prepared: [[2, 'compelled-duel'], [9, 'aura-of-vitality'], [9, 'elemental-weapon'], [9, 'remove-curse']] },
+  'maren-calm': { base: 'maren', prepared: [[3, 'calm-emotions'], [5, 'aura-of-vitality'], [5, 'remove-curse'], [7, 'aura-of-purity'], [9, 'circle-of-power']] },
+  'yaren-shell': { base: 'yaren', prepared: [[5, 'elemental-weapon'], [5, 'aura-of-vitality'], [7, 'fount-of-moonlight'], [9, 'antilife-shell']] },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {

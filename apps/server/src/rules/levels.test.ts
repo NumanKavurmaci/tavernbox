@@ -808,7 +808,9 @@ describe('whole fights at higher levels', () => {
   const UNDOING: readonly HeroId[] = ['tavi-undoer', 'kaan-undoer', 'zehra-undoer', 'yaren-undoer'];
   // The party of stage 5: lights, fog, the Darkness of a spell and Silence.
   const VEILED: readonly HeroId[] = ['tavi-lamplighter', 'maren-dawn', 'yaren-mist', 'zehra-dusk'];
-  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING, VEILED];
+  // The party with the last spells the engine resolves: auras, a duel, a crown and a shell.
+  const LATE: readonly HeroId[] = ['tavi-warder', 'aldric-duelist', 'maren-calm', 'yaren-shell'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING, VEILED, LATE];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>

@@ -21,6 +21,8 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
   // Enlarge/Reduce: Strength checks and Strength saving throws. The size and the weapon damage are where those are worked out.
   enlarged: { label: 'Enlarge', gives: () => ({ edges: [{ mode: 'advantage', on: 'check', ability: 'str' }, { mode: 'advantage', on: 'save', ability: 'str' }] }) },
   reduced: { label: 'Reduce', gives: () => ({ edges: [{ mode: 'disadvantage', on: 'check', ability: 'str' }, { mode: 'disadvantage', on: 'save', ability: 'str' }] }) },
+  // Fount of Moonlight: the light, the Radiant damage of its melee hits and its Reaction are where those are worked out.
+  'fount-of-moonlight': { label: 'Fount of Moonlight', gives: () => ({ resistances: ['radiant'] }) },
   // Gaseous Form: what the mist can and cannot do is in the form it gives (`takeForm`).
   'gaseous-form': {
     label: 'Gaseous Form',

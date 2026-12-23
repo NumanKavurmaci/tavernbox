@@ -1,10 +1,10 @@
 /** Spells that help and protect: bonuses to rolls, Armor Class and Speed, Temporary Hit Points, and what hides a creature. */
 import { SKILLS, type Ability } from '../../abilities.ts';
 import { SIZES, type DamageType } from '../../content.ts';
-import { addCondition, addEffect, all, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm } from '../core.ts';
+import { addCondition, addEffect, all, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
 import { clearEngagements, settle } from '../space.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
-import { anyone, concentrate, held, wall } from './helpers.ts';
+import { anyone, concentrate, held, shine, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const without =
@@ -23,6 +23,16 @@ const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'c
 /** Gaseous Form: the Fly Speed of the mist, in feet. */
 const MIST_SPEED = 10;
 
+/** An aura the caster carries for as long as it concentrates: what it does is where the rules ask who stands in it (`inSpellAura`, `keptOut`). */
+const aura = (id: SpellAura | 'antilife-shell'): SpellMechanics => ({
+  time: 'action',
+  target: { type: 'self' },
+  cast(c) {
+    concentrate(c);
+    addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id });
+  },
+});
+
 export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   // 1d4 on ability checks with one skill. What the effect does is in `TEST_DICE`.
   guidance: {
@@ -32,6 +42,15 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       addEffect(c.ctx, c.targets[0]!, { id: 'guidance', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), choice: c.choice ?? 'athletics' });
+    },
+  },
+  // A d4 off every attack roll made against the caster. The die is rolled with the attack (`rollAttack`).
+  'blade-ward': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      concentrate(c);
+      addEffect(c.ctx, c.caster, { id: 'blade-ward', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
     },
   },
   // 1d4 off damage of one type, once a turn. What the effect does is in `EFFECT_BONUSES`, as for the three below.
@@ -241,6 +260,18 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       addEffect(c.ctx, c.targets[0]!, { id: 'magic-weapon', sourceId: c.caster.id, value: c.castLevel >= 6 ? 3 : c.castLevel >= 3 ? 2 : 1 });
     },
   },
+  // A bonus to the attack rolls of a weapon and dice of one damage type on its hits: +1 and 1d4, +2 and 2d4 with a slot of level 5 or 6, +3 and 3d4 above.
+  // Whose weapon it is stands for the weapon; that the weapon has no magic of its own is not asked.
+  'elemental-weapon': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    choices: ENERGY_TYPES,
+    cast(c) {
+      concentrate(c);
+      const value = c.castLevel >= 7 ? 3 : c.castLevel >= 5 ? 2 : 1;
+      addEffect(c.ctx, c.targets[0]!, { id: 'elemental-weapon', sourceId: c.caster.id, concentrationOf: c.caster.id, value, damageType: (c.choice as DamageType | undefined) ?? 'fire' });
+    },
+  },
   barkskin: {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
@@ -377,14 +408,23 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     outside: without('death-ward'),
     cast: (c) => addEffect(c.ctx, c.targets[0]!, { id: 'death-ward', sourceId: c.caster.id }),
   },
-  'aura-of-life': {
+  'aura-of-life': aura('aura-of-life'),
+  // Resistance to Poison damage and Advantage on saves against seven conditions, for the caster and its allies within 30 feet (`inSpellAura`).
+  'aura-of-purity': aura('aura-of-purity'),
+  // Advantage on saves against spells and other magic, and no damage where such a save would halve it (`circled`).
+  'circle-of-power': aura('circle-of-power'),
+  // Light around the caster, Resistance to Radiant damage (`EFFECT_BONUSES`), 2d6 Radiant on its melee hits and a Reaction that blinds (`applyDamage`).
+  'fount-of-moonlight': {
     time: 'action',
     target: { type: 'self' },
     cast(c) {
       concentrate(c);
-      addEffect(c.ctx, c.caster, { id: 'aura-of-life', sourceId: c.caster.id, concentrationOf: c.caster.id });
+      addEffect(c.ctx, c.caster, { id: 'fount-of-moonlight', sourceId: c.caster.id, concentrationOf: c.caster.id, dc: c.dc });
+      shine(c, { bright: 20, dim: 20 }, c.caster);
     },
   },
+  // Nothing that lives comes within 10 feet of the caster, unless it is there already (`keptOut`, `dreaded`); the caster that walks the shell over such a creature ends the spell (`walk`).
+  'antilife-shell': aura('antilife-shell'),
   'expeditious-retreat': {
     time: 'bonus',
     target: { type: 'self' },

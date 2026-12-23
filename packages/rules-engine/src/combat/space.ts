@@ -386,23 +386,49 @@ const perils = (enc: Encounter, mover: Combatant): Cell[] =>
     return caster !== undefined && (hazard.who === 'all' || caster.side !== mover.side) && acts(hazard) ? (hazard.cells ?? []) : [];
   });
 
+/** How far a Compelled Duel lets the two get from one another. */
+export const DUEL_FEET = 30;
+/** How far an Antilife Shell keeps the living from its caster. */
+export const SHELL_FEET = 10;
+/** An Antilife Shell stops whatever lives: Constructs and Undead walk through it. */
+const UNLIVING: readonly string[] = ['construct', 'undead'];
+
+/** The creatures the Antilife Shell around this caster keeps out right now: the living that are not inside it already. Nobody when it has no shell. */
+export const keptOut = (enc: Encounter, caster: Combatant): Combatant[] =>
+  caster.effects.some((state) => state.id === 'antilife-shell')
+    ? Object.values(enc.combatants).filter((c) => c.id !== caster.id && present(c) && !UNLIVING.includes(c.creatureType) && apart(enc, c, caster) > SHELL_FEET)
+    : [];
+
 /**
- * The squares a Frightened creature will not set foot on of its own will:
- * those nearer to the source of its fear than it stands now. Whatever pushes
- * or pulls it asks nobody.
+ * The squares a creature does not set foot on when it walks: a Frightened one
+ * those nearer to the source of its fear than it stands now, one challenged
+ * to a Compelled Duel those farther from its challenger than 30 feet (or than
+ * it stands now), and the living those within an Antilife Shell they are not
+ * inside of already. Whatever pushes or pulls a creature asks nobody.
  */
 function dreaded(enc: Encounter, mover: Combatant): Cell[] {
+  if (!mapOf(enc) || !mover.at) return [];
+  const sourceOf = (state: { sourceId?: string }): Combatant | undefined => {
+    const source = state.sourceId !== undefined ? enc.combatants[state.sourceId] : undefined;
+    return source && source.id !== mover.id && present(source) ? source : undefined;
+  };
   const feared = mover.conditions.flatMap((state) => {
-    const source = state.id === 'frightened' && state.sourceId !== undefined ? enc.combatants[state.sourceId] : undefined;
-    return source && source.id !== mover.id && present(source) ? [{ source, now: apart(enc, mover, source) }] : [];
+    const source = state.id === 'frightened' ? sourceOf(state) : undefined;
+    return source ? [{ source, now: apart(enc, mover, source) }] : [];
   });
-  if (feared.length === 0 || !mapOf(enc) || !mover.at) return [];
+  const duels = mover.effects.flatMap((state) => {
+    const source = state.id === 'compelled-duel' ? sourceOf(state) : undefined;
+    return source ? [{ source, limit: Math.max(DUEL_FEET, apart(enc, mover, source)) }] : [];
+  });
+  const shells = Object.values(enc.combatants).filter((other) => present(other) && keptOut(enc, other).includes(mover));
+  if (feared.length === 0 && duels.length === 0 && shells.length === 0) return [];
   const board = mapOf(enc)!;
   const shut: Cell[] = [];
   for (let y = 0; y < board.height; y++) {
     for (let x = 0; x < board.width; x++) {
-      // A square by itself: a creature of any size is nearer exactly when it would stand on one of these.
-      if (feared.some(({ source, now }) => feetBetween(board, { x, y }, 1, source.at!, side(source)) < now)) shut.push({ x, y });
+      // A square by itself: a creature of any size is nearer, or farther, exactly when it would stand on one of these.
+      const feet = (source: Combatant): number => feetBetween(board, { x, y }, 1, source.at!, side(source));
+      if (feared.some(({ source, now }) => feet(source) < now) || duels.some(({ source, limit }) => feet(source) > limit) || shells.some((source) => feet(source) <= SHELL_FEET)) shut.push({ x, y });
     }
   }
   return shut;

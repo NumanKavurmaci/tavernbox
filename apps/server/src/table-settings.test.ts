@@ -112,6 +112,15 @@ describe('the settings of a table', () => {
     expect((await reopened()).current.gameSpeed).toBe('fast');
   });
 
+  it('let the enemies speak unless the founder has them quieter, at a table from before the choice too', async () => {
+    const { voices: _unsaved, ...old } = DEFAULT_TABLE_SETTINGS;
+    expect(tableSettings(old).voices).toBe('speech');
+    expect(tableSettings({ voices: 'song' }).voices).toBe('speech');
+    const { save, reopened } = remembering();
+    expect(table({ save }).game.changeSettings(set({ voices: 'sounds' })).current.voices).toBe('sounds');
+    expect((await reopened()).current.voices).toBe('sounds');
+  });
+
   it('wait for the end of a fight when they are changed during one, Initiative included', async () => {
     const { save, reopened, stored } = remembering();
     const { game, changes } = table({ save, heroes: [['doran', 3], ['maren', 3]] });

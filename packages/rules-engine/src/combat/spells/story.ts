@@ -48,6 +48,10 @@ export const UTILITY_SPELLS: Readonly<Record<string, UtilitySpell>> = {
   'spider-climb': {
     rule: 'One willing creature touched walks up walls and across ceilings with its hands free, and has a Climb Speed equal to its Speed. With a level 3+ slot, one more creature for each level above 2.',
   },
+  // A level 5 spell of the Ranger alone: no character of the levels the game plays (1 to 12) has a slot for it.
+  'swift-quiver': {
+    rule: 'When the spell is cast, and as a Bonus Action on each later turn until it ends, the caster makes two attacks with a weapon that shoots Arrows or Bolts. The spell supplies the ammunition, which is spent as it is shot.',
+  },
 };
 
 /**

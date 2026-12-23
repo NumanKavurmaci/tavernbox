@@ -1,11 +1,13 @@
 /** Spells that take a creature out of the fight or bend what it does: conditions, charms, curses and the areas that hold. */
 import type { Ability } from '../../abilities.ts';
 import { SIZES, type ConditionId } from '../../content.ts';
-import { GUST_FEET, addCondition, dispel, enchanted, addEffect, flee, forOneMinute, grantTempHp, hostile, rollSave, shove, sizeRank, takeForm, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
+import { GUST_FEET, addCondition, dispel, enchanted, addEffect, flee, forOneMinute, grantTempHp, hostile, removeConditions, rollSave, shove, sizeRank, takeForm, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
 import { settle } from '../space.ts';
 import { RuleError, type Combatant, type ConditionState, type Shape } from '../types.ts';
 import { areaDamage, banish, bind, concentrate, dice, hazard, held, keepRunning, saveForDamage, touch, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
+
+const humanoid = (target: Combatant): boolean => target.creatureType === 'humanoid';
 
 /** A save against falling Prone. */
 function trip(c: CastContext, target: Combatant, ability: Ability): void {
@@ -145,13 +147,13 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'hold-person': {
     time: 'action',
     target: { type: 'creatures', count: 1, perSlot: 1, who: 'any', range: 60 },
-    fits: (target) => target.creatureType === 'humanoid',
+    fits: humanoid,
     cast(c) {
       const wrong = c.targets.find((target) => target.creatureType !== 'humanoid');
       if (wrong) throw new RuleError('invalid-target', `Hold Person affects only Humanoids; ${wrong.name} is not one`);
       concentrate(c);
       for (const target of c.targets) {
-        if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index })) continue;
+        if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['paralyzed'] })) continue;
         addCondition(c.ctx, target, {
           id: 'paralyzed',
           source: c.spell.index,
@@ -313,6 +315,57 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       }
     },
   },
+  // The challenged creature attacks anyone but the caster with Disadvantage (`attackModes`) and walks no farther than 30 feet from it (`dreaded`).
+  // What ends the duel early is where it happens: `endDuels`, `applyDamage`, the end of the caster's turn.
+  'compelled-duel': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 30 },
+    cast(c) {
+      concentrate(c);
+      const target = c.targets[0]!;
+      if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index })) return;
+      addEffect(c.ctx, target, { id: 'compelled-duel', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+    },
+  },
+  // A Humanoid that fails its save is Charmed and saves again at the end of each of its turns. Before it moves, its action goes to a melee attack
+  // on a creature the caster picks (`crowned`). The caster keeps the spell with a Magic action on each of its later turns (`endOfTurn`).
+  'crown-of-madness': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 120 },
+    fits: humanoid,
+    again: 'crown-of-madness',
+    againTarget: { type: 'self' },
+    later: true,
+    cast(c) {
+      if (c.again) {
+        (c.caster.turn.begun ??= []).push(c.spell.index);
+        return;
+      }
+      const target = c.targets[0]!;
+      if (!humanoid(target)) throw new RuleError('invalid-target', `${target.name} is not a Humanoid`);
+      if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'] })) return concentrate(c);
+      keepRunning(c, 'crown-of-madness');
+      addCondition(c.ctx, target, { id: 'charmed', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), save: { ability: 'wis', dc: c.dc } });
+    },
+  },
+  // Each Humanoid in the sphere. A friend takes the calm: nothing charms or frightens it while the spell lasts, and what did is over.
+  // An enemy that fails a Charisma save turns indifferent: it does nothing until it is hurt or sees one of its side hurt (`applyDamage`).
+  'calm-emotions': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 60, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
+      for (const target of c.targets.filter(humanoid)) {
+        if (hostile(c.caster, target)) {
+          if (!rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
+          continue;
+        }
+        removeConditions(c.ctx, target, (held) => held.id === 'charmed' || held.id === 'frightened');
+        addEffect(c.ctx, target, { id: 'calm-emotions', ...state });
+      }
+    },
+  },
   'hold-monster': {
     time: 'action',
     target: { type: 'creatures', count: 1, perSlot: 1, who: 'any', range: 90 },
@@ -347,7 +400,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'charm-person': {
     time: 'action',
     target: { type: 'creatures', count: 1, perSlot: 1, who: 'enemy', range: 30 },
-    fits: (target) => target.creatureType === 'humanoid',
+    fits: humanoid,
     cast(c) {
       for (const target of c.targets) {
         if (target.creatureType !== 'humanoid') throw new RuleError('invalid-target', `${target.name} is not a Humanoid`);
@@ -536,7 +589,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'dominate-person': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
-    fits: (target) => target.creatureType === 'humanoid',
+    fits: humanoid,
     cast(c) {
       const target = c.targets[0]!;
       if (target.creatureType !== 'humanoid') throw new RuleError('invalid-target', `${target.name} is not a Humanoid`);

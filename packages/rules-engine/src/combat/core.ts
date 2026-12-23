@@ -721,9 +721,31 @@ function inAura(enc: Encounter, c: Combatant, feature: FeatureId): Combatant | u
   return all(enc).find((paladin) => hasFeature(paladin, feature) && within(enc, paladin, c, 10) && !hostile(paladin, c) && !isIncapacitated(paladin));
 }
 
+/** The spells that lay an aura around their caster, for it and for its allies, and how far each reaches. */
+const SPELL_AURAS = { 'aura-of-life': 30, 'aura-of-purity': 30, 'aura-of-vitality': 30, 'circle-of-power': 30 } as const satisfies Partial<Record<EffectId, number>>;
+export type SpellAura = keyof typeof SPELL_AURAS;
+
+/** The caster in whose aura of this spell the creature stands: itself, or an ally that is up. */
+export function inSpellAura(enc: Encounter, c: Combatant, id: SpellAura): Combatant | undefined {
+  return all(enc).find((caster) => effect(caster, id) !== undefined && isActive(caster) && !hostile(caster, c) && within(enc, caster, c, SPELL_AURAS[id]));
+}
+
+/** Aura of Vitality: 2d6 Hit Points for the creature in the aura that needs them most, when the spell is cast and as each of its caster's turns starts. */
+export function vitalize(ctx: Ctx, caster: Combatant): void {
+  const hurt = all(ctx.enc)
+    .filter((c) => !c.dead && c.hp < c.hpMax && present(c) && inSpellAura(ctx.enc, c, 'aura-of-vitality') === caster)
+    .sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
+  if (hurt) heal(ctx, hurt, rollHealing(ctx, hurt, '2d6', 'Aura of Vitality', hasFeat(caster, 'healer')), { source: 'Aura of Vitality', sourceId: caster.id });
+}
+
+/** The conditions an Aura of Purity helps its own to hold off. */
+const PURIFIED: readonly ConditionId[] = ['blinded', 'charmed', 'deafened', 'frightened', 'paralyzed', 'poisoned', 'stunned'];
+
 /** Features and spells that make a creature immune to a condition for now. */
 function shrugsOff(ctx: Ctx, target: Combatant, id: ConditionId): boolean {
   if ((id === 'paralyzed' || id === 'restrained') && freeMoving(target)) return true;
+  // Calm Emotions: neither holds while the spell lasts.
+  if ((id === 'charmed' || id === 'frightened') && effect(target, 'calm-emotions')) return true;
   if (id === 'charmed') return (raging(target) && hasFeature(target, 'mindless-rage')) || inAura(ctx.enc, target, 'aura-of-devotion') !== undefined;
   if (id === 'frightened') {
     return (
@@ -1031,6 +1053,8 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   if (ability === 'wis' && effect(target, 'beacon-of-hope')) advantage.push('Beacon of Hope');
   if (effect(target, 'zealous-presence')) advantage.push('Zealous Presence');
   if (target.passives?.magicResistance && ctx.casting && options.source !== 'concentration') advantage.push('Magic Resistance');
+  if (kind.magic && inSpellAura(ctx.enc, target, 'circle-of-power')) advantage.push('Circle of Power');
+  if (options.against?.some((id) => PURIFIED.includes(id)) && inSpellAura(ctx.enc, target, 'aura-of-purity')) advantage.push('Aura of Purity');
   if (target.passives?.bloodiedFrenzy && bloodied(target)) advantage.push('Bloodied Frenzy');
   // A beast of ill omen at the creature's side spoils its saves against its Sorcerer's spells.
   if (ctx.casting && target.effects.some((e) => e.id === 'ill-omen' && e.sourceId === ctx.casting!.by)) disadvantage.push('Beasts of Ill Omen');
@@ -1148,7 +1172,7 @@ export function burst(ctx: Ctx, by: Combatant, caught: readonly Combatant[], par
     const saved = rollSave(ctx, target, spec.ability, spec.dc, { source: spec.source, ...(spec.against ? { against: spec.against } : {}), ...(spec.at ? { at: spec.at } : spec.own ? { from: by.id } : {}) });
     if (!saved) failed.push(target);
     const nimble = spec.onSuccess === 'half' && evades(target, spec.ability);
-    if (parts.length === 0 || (saved && (spec.onSuccess === 'none' || nimble) && !spec.potent)) continue;
+    if (parts.length === 0 || (saved && (spec.onSuccess === 'none' || nimble || circled(ctx, target)) && !spec.potent)) continue;
     applyDamage(ctx, target, parts.map((part) => ({ ...part, rolls: [...part.rolls] })), {
       source: spec.name,
       sourceId: by.id,
@@ -1158,6 +1182,9 @@ export function burst(ctx: Ctx, by: Combatant, caught: readonly Combatant[], par
   }
   return failed;
 }
+
+/** Circle of Power: in the aura, a successful save against a spell or another magical effect that would halve its damage means none. */
+export const circled = (ctx: Ctx, target: Combatant): boolean => ctx.casting !== undefined && inSpellAura(ctx.enc, target, 'circle-of-power') !== undefined;
 
 /** Evasion: against a Dexterity save for half damage, a success means none and a failure means half. */
 export function evades(target: Combatant, ability: Ability): boolean {
@@ -1311,7 +1338,7 @@ export function resistsType(target: Combatant, type: DamageType): boolean {
     effect(target, 'invulnerable') !== undefined ||
     (physical && (effect(target, 'stoneskin') !== undefined || rage !== undefined)) ||
     (rage?.choice === 'bear' && !BEAR_GAPS.includes(type)) ||
-    target.effects.some((e) => ((e.id === 'energy-protection' || e.id === 'fire-shield') && e.damageType === type) || (e.id === 'aura-of-life' && type === 'necrotic')) ||
+    target.effects.some((e) => (e.id === 'energy-protection' || e.id === 'fire-shield') && e.damageType === type) ||
     // Stormborn: the sea's wrath keeps cold, lightning and thunder off the Druid.
     (STORMBORN_TYPES.includes(type) && hasFeature(target, 'stormborn') && effect(target, 'wrath-of-the-sea') !== undefined)
   );
@@ -1628,7 +1655,7 @@ export const REACTION_SPELLS: Record<string, ReactionSpell> = {
     resolve(ctx, reactor, { by }, cast) {
       const saved = rollSave(ctx, by, 'dex', cast.dc, { source: 'hellish-rebuke' });
       const nimble = evades(by, 'dex');
-      if (saved && nimble) return;
+      if (saved && (nimble || circled(ctx, by))) return;
       const part = rollDamage(ctx, { dice: `${1 + cast.level}d10`, type: 'fire', label: cast.name });
       applyDamage(ctx, by, [part], { source: cast.name, sourceId: reactor.id, halved: saved || nimble });
     },
@@ -1691,6 +1718,22 @@ export function dispel(ctx: Ctx, by: Combatant, target: Combatant, level: number
     if (caster?.concentration === spell && (caster.id === target.id || !holdsOn(ctx.enc, caster))) breakConcentration(ctx, caster);
   }
   return ended;
+}
+
+/** How far the Reaction of a Fount of Moonlight reaches. */
+const FOUNT_FEET = 60;
+
+/**
+ * Compelled Duel is over when its caster attacks a creature other than the
+ * one it challenged, or casts a spell on another enemy: `aimed` is whom the
+ * attack or the spell is for.
+ */
+export function endDuels(ctx: Ctx, caster: Combatant, aimed: readonly Combatant[]): void {
+  if (caster.concentration !== 'compelled-duel') return;
+  const own = (state: EffectState): boolean => state.id === 'compelled-duel' && state.sourceId === caster.id;
+  for (const challenged of all(ctx.enc)) {
+    if (challenged.effects.some(own) && aimed.some((c) => c.id !== challenged.id && c.id !== caster.id)) endOn(ctx, challenged, own);
+  }
 }
 
 /** Ends what a spell laid on one creature; whoever concentrates on that spell lets go when it holds nothing more. */
@@ -1794,6 +1837,7 @@ export function attackModes(
   const opening = target.effects.find((e) => OPENINGS.includes(e.id) && e.sourceId !== attacker.id);
   if (opening) advantage.push(opening.id === 'helped' ? 'Help' : 'Distracting Strike');
   if (attacker.effects.some((e) => e.id === 'goaded' && e.sourceId !== target.id)) disadvantage.push('Goading Attack');
+  if (attacker.effects.some((e) => e.id === 'compelled-duel' && e.sourceId !== target.id)) disadvantage.push('Compelled Duel');
   if (spec.melee && effect(attacker, 'shadow-step')) advantage.push('Shadow Step');
   if (effect(attacker, 'moonlight-step')) advantage.push('Moonlight Step');
   advantage.push(...nextRollEdges(attacker));
@@ -1899,6 +1943,7 @@ export function rollAttack(
   const cover = attackCover(enc, attacker, target, spec);
   if (cover === 'total') throw new RuleError('no-clear-path', `${target.name} is behind Total Cover from ${attacker.name}`);
   leaveSanctuary(ctx, attacker);
+  endDuels(ctx, attacker, [target]);
   if (turnedAway(ctx, attacker, target)) return { hit: false, critical: false, advantage: false, disadvantage: false, total: 0, natural: 0, lost: true };
   const shelter = COVER_BONUS[cover];
   const { advantage, disadvantage } = attackModes(enc, attacker, target, spec, options.opportunity ?? false);
@@ -1912,11 +1957,15 @@ export function rollAttack(
   if (disadvantage.length === 0 && wardingFlare(ctx, attacker, target)) disadvantage.push('Warding Flare');
   if (disadvantage.length === 0 && protection(ctx, attacker, target)) disadvantage.push('Protection');
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
+  // Blade Ward: a d4 off every attack roll made against the one it wards.
+  const bladeWard = effect(target, 'blade-ward') !== undefined;
+  const added = (): Named[] => [...extras(ctx, attacker, attackKind(spec)), ...(bladeWard ? [{ label: 'Blade Ward', value: -ctx.rng.die(4) }] : [])];
   // The attack roll is its player's to make: the weapon, the target and what is added are on the table first.
-  const test = testOf(attacker, { roll: 'attack', source: spec.name, target: target.name }, rollBonuses(attacker, attackKind(spec), [{ label: 'Attack bonus', value: spec.bonus }]), advantage, disadvantage);
+  const bonuses = [...rollBonuses(attacker, attackKind(spec), [{ label: 'Attack bonus', value: spec.bonus }]), ...(bladeWard ? [{ label: 'Blade Ward', dice: '-1d4' }] : [])];
+  const test = testOf(attacker, { roll: 'attack', source: spec.name, target: target.name }, bonuses, advantage, disadvantage);
   playersRoll(ctx, attacker, test);
   let roll = d20(ctx, attacker, mode);
-  let result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
+  let result = detail(roll, spec.bonus, added(), advantage, disadvantage);
   // Defensive Duelist: the Armor Class a parry already under way gives against melee attacks.
   const ac = (): number => armorClassOf(target) + shelter + (spec.melee ? (effect(target, 'parrying')?.value ?? 0) : 0);
   // An attack that would miss: a Bardic Inspiration die, then a reroll from Heroic Inspiration or Seeking Spell.
@@ -1928,7 +1977,7 @@ export function rollAttack(
     const again = d20(ctx, attacker, 'normal');
     roll = { mode: 'disadvantage', rolls: [roll.natural, again.natural], natural: Math.min(roll.natural, again.natural) };
     disadvantage.push('Lucky');
-    result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
+    result = detail(roll, spec.bonus, added(), advantage, disadvantage);
   }
   if (!wouldHit() && roll.natural !== 1) {
     const die = luckyDie(ctx, attacker, ac() - result.total, true);
@@ -1936,7 +1985,7 @@ export function rollAttack(
   }
   if (!wouldHit() && (inspire(ctx, attacker, result, test) || spec.seek?.())) {
     roll = d20(ctx, attacker, mode);
-    result = detail(roll, spec.bonus, extras(ctx, attacker, attackKind(spec)), advantage, disadvantage);
+    result = detail(roll, spec.bonus, added(), advantage, disadvantage);
   }
 
   if (!wouldHit() && roll.natural !== 1) {
@@ -2236,7 +2285,11 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   }
   const adjustments = new Set<DamageAdjustment>();
   const resists = (type: DamageType): boolean =>
-    resistsType(target, type) || (WARDED_DAMAGE.includes(type) && inAura(ctx.enc, target, 'aura-of-warding') !== undefined);
+    resistsType(target, type) ||
+    (WARDED_DAMAGE.includes(type) && inAura(ctx.enc, target, 'aura-of-warding') !== undefined) ||
+    // Aura of Life and Aura of Purity: the caster and its allies within 30 feet of it.
+    (type === 'necrotic' && inSpellAura(ctx.enc, target, 'aura-of-life') !== undefined) ||
+    (type === 'poison' && inSpellAura(ctx.enc, target, 'aura-of-purity') !== undefined);
   const rolled = parts.reduce((total, part) => total + part.total, 0);
   // Shield Master, Interpose Shield: a Dexterity save made for half damage, and a Reaction, mean no damage at all.
   const made = ctx.lastSave;
@@ -2501,7 +2554,31 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     }
   }
 
+  if (amount > 0) {
+    // Calm Emotions: the indifference is over for whoever is hurt, and for whoever sees one of its side hurt.
+    for (const ally of all(ctx.enc)) {
+      if (ally.side === target.side) removeConditions(ctx, ally, (state) => state.source === 'calm-emotions' && state.id === 'incapacitated');
+    }
+    // Compelled Duel: an ally of the challenger has hurt the one it challenged.
+    const duel = target.effects.find((state) => state.id === 'compelled-duel');
+    const challenger = duel?.sourceId ? ctx.enc.combatants[duel.sourceId] : undefined;
+    if (challenger && source && source.id !== challenger.id && !hostile(source, challenger)) endOn(ctx, target, (state) => state === duel);
+  }
+
   if (source) reactWithSpell(ctx, target, { when: 'damaged', by: source, amount });
+
+  // Fount of Moonlight: a Reaction that blinds a creature in sight within 60 feet that has just hurt the caster, unless it makes a Constitution save.
+  const fount = effect(target, 'fount-of-moonlight');
+  if (
+    fount && source && !source.dead && amount > 0 && hostile(source, target) && isActive(target) && canReactNow(target) && !has(source, 'blinded') &&
+    distanceFeet(ctx.enc, target, source) <= FOUNT_FEET && sees(ctx.enc, target, source)
+  ) {
+    target.reactionUsed = true;
+    ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'Fount of Moonlight', targets: [source.id] });
+    if (!rollSave(ctx, source, 'con', fount.dc ?? 10, { source: 'fount-of-moonlight', against: ['blinded'] })) {
+      addCondition(ctx, source, { id: 'blinded', source: 'fount-of-moonlight', sourceId: target.id, until: untilEndOfNextTurn(ctx, target) });
+    }
+  }
 
   // Storm's Thunder: a Reaction that answers damage from a creature within 60 feet.
   if (
