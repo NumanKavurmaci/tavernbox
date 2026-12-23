@@ -9,13 +9,17 @@ export interface Square {
 
 export type Board = NonNullable<CombatView['board']>;
 
-type Placed = CombatView['combatants'][number];
-export type Fighter = Placed & { at: Square };
+export type Creature = CombatView['combatants'][number];
+export type Fighter = Creature & { at: Square };
 
 export interface Battle {
   board: Board;
   /** In initiative order. */
   fighters: Fighter[];
+  /** The same with the enemies whose place nobody in the party knows: they take their turns too. */
+  listed: Creature[];
+  /** Of the whole place; without it, it is bright. */
+  light?: CombatView['light'];
   currentId: string;
   round: number;
 }
@@ -24,8 +28,9 @@ export interface Battle {
 export function battleOf(combat: CombatView | null): Battle | null {
   if (!combat?.board) return null;
   const byId = new Map(combat.combatants.map((fighter) => [fighter.id, fighter]));
-  const fighters = combat.order.map((id) => byId.get(id)).filter((fighter): fighter is Fighter => fighter?.at !== undefined);
-  return { board: combat.board, fighters, currentId: combat.currentId, round: combat.round };
+  const listed = combat.order.flatMap((id) => byId.get(id) ?? []).filter(({ at, unseen }) => at !== undefined || unseen);
+  const fighters = listed.filter((one): one is Fighter => one.at !== undefined);
+  return { board: combat.board, fighters, listed, light: combat.light, currentId: combat.currentId, round: combat.round };
 }
 
 /** Squares the current creature can walk to, each with its cost in feet. */
@@ -45,7 +50,7 @@ export const pointing = (id: string, onPoint: OnPoint) => ({
 const SIDES: Readonly<Record<string, number>> = { large: 2, huge: 3, gargantuan: 4 };
 
 /** Squares along one side of a creature's space. */
-export const sideOf = (fighter: Placed): number => SIDES[fighter.size ?? ''] ?? 1;
+export const sideOf = (fighter: Creature): number => SIDES[fighter.size ?? ''] ?? 1;
 
 /** Every square a creature stands on. */
 export function squaresOf(fighter: Fighter): Square[] {

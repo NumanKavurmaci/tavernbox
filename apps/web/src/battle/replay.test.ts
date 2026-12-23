@@ -89,3 +89,14 @@ describe('how it was done', () => {
     expect(beatsOf([log(1, cast(), burnt)], start).map(({ cast: spell }) => spell)).toEqual([{ from: 'lira', to: ['ogre'], damage: 'fire' }]);
   });
 });
+
+describe('an enemy nobody sees', () => {
+  const ogre = (combat: CombatView | undefined) => combat?.combatants.find(({ id }) => id === 'ogre');
+  it('is gone from the map once it walks into the dark, and back when it comes out', () => {
+    const { at: _, path: __, ...hidden } = walk;
+    const gone = beatsOf([log(7, turn, hidden, swing(false))], start).at(-1);
+    expect([gone?.walk, ogre(gone?.combat)?.at, ogre(gone?.combat)?.unseen]).toEqual([undefined, undefined, true]);
+    const back = beatsOf([log(8, turn, walk)], gone!.combat).at(-1);
+    expect([back?.walk?.path.length, ogre(back?.combat)?.at, ogre(back?.combat)?.unseen]).toEqual([4, { x: 1, y: 0 }, undefined]);
+  });
+});

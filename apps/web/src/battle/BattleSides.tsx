@@ -4,10 +4,10 @@ import { termName } from '../labels.ts';
 import type { PartyMember } from '../model.ts';
 import { fighterIcon } from './BattleMap.tsx';
 import { effectNames } from './effects.ts';
-import { pointing, type OnPoint, type Battle, type Board, type Fighter } from './contract.ts';
+import { pointing, type OnPoint, type Battle, type Board, type Creature } from './contract.ts';
 
 /** How hurt a creature looks: all the players learn about an enemy's Hit Points. */
-export const HEALTH_NAMES: Readonly<Record<Fighter['health'], string>> = {
+export const HEALTH_NAMES: Readonly<Record<Creature['health'], string>> = {
   healthy: t('Sağlam'),
   wounded: t('Yaralı'),
   bloodied: 'Bloodied',
@@ -15,7 +15,7 @@ export const HEALTH_NAMES: Readonly<Record<Fighter['health'], string>> = {
   dead: t('Öldü'),
 };
 
-function Portrait({ fighter, party }: { fighter: Fighter; party: readonly PartyMember[] }) {
+function Portrait({ fighter, party }: { fighter: Creature; party: readonly PartyMember[] }) {
   const ratio = fighter.hp !== undefined && fighter.hpMax ? (Math.max(0, fighter.hp) / fighter.hpMax) * 100 : 100;
   return (
     <span className={`bt-portrait bt-${fighter.side}`} style={{ '--hp-part': `${ratio}%` } as CSSProperties}>
@@ -26,7 +26,7 @@ function Portrait({ fighter, party }: { fighter: Fighter; party: readonly PartyM
   );
 }
 
-const stateOf = (fighter: Fighter): string =>
+const stateOf = (fighter: Creature): string =>
   fighter.hp !== undefined && fighter.hpMax !== undefined
     ? `HP ${fighter.hp}/${fighter.hpMax}${fighter.tempHp ? ` +${fighter.tempHp}` : ''}`
     : HEALTH_NAMES[fighter.health];
@@ -43,20 +43,20 @@ export function InitiativeList(props: {
   onPoint: OnPoint;
 }) {
   const { battle, party, selectedId, onSelect, targets, picked, onPoint } = props;
-  const turn = battle.fighters.findIndex((fighter) => fighter.id === battle.currentId);
+  const turn = battle.listed.findIndex((fighter) => fighter.id === battle.currentId);
   return (
     <aside className={`panel bt-order${targets.size > 0 ? ' bt-aiming' : ''}`} aria-label={t('Hamle sırası')}>
       <h2>
         {t('Hamle sırası')}{' '}<small lang="en">Round {battle.round}</small>
       </h2>
       <ol>
-        {battle.fighters.map((fighter, index) => {
+        {battle.listed.map((fighter, index) => {
           const out = fighter.health === 'dead' || fighter.health === 'down';
           return (
             <li key={fighter.id} aria-current={index === turn ? 'step' : undefined}>
               <button
                 type="button"
-                className={`bt-row${index === turn ? ' bt-now' : index < turn ? ' bt-past' : ''}${out ? ' bt-out' : ''}${fighter.id === selectedId || picked.includes(fighter.id) ? ' bt-picked' : ''}${targets.has(fighter.id) ? ' bt-target' : ''}`}
+                className={`bt-row${index === turn ? ' bt-now' : index < turn ? ' bt-past' : ''}${out ? ' bt-out' : ''}${fighter.unseen ? ' bt-unseen' : ''}${fighter.id === selectedId || picked.includes(fighter.id) ? ' bt-picked' : ''}${targets.has(fighter.id) ? ' bt-target' : ''}`}
                 aria-label={targets.has(fighter.id) ? `${fighter.name}${t(', hedef seç')}` : undefined}
                 onClick={() => onSelect(fighter.id)}
                 {...pointing(fighter.id, onPoint)}
@@ -65,9 +65,9 @@ export function InitiativeList(props: {
                 <Portrait fighter={fighter} party={party} />
                 <span className="bt-who">
                   <b>{fighter.name}</b>
-                  <small>{[stateOf(fighter), ...fighter.conditions.map(termName)].join(' · ')}</small>
+                  <small>{[stateOf(fighter), fighter.unseen && t('Görünmüyor'), ...fighter.conditions.map(termName)].filter(Boolean).join(' · ')}</small>
                 </span>
-                {index !== turn && !out && fighter.feet !== undefined && <span className="bt-feet">{fighter.feet} ft</span>}
+                {index !== turn && !out && battle.listed[turn]?.at && fighter.at && fighter.feet !== undefined && <span className="bt-feet">{fighter.feet} ft</span>}
               </button>
             </li>
           );
@@ -80,9 +80,11 @@ export function InitiativeList(props: {
 const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' };
 
 /** What the ground of this map does, in the order a player meets it. */
-function groundNotes(board: Board): Array<[name: string, text: string]> {
+function groundNotes(board: Board, light: Battle['light']): Array<[name: string, text: string]> {
   const has = (letter: string) => board.ground.some((row) => row.includes(letter));
   const notes: Array<[string, string]> = [];
+  if (light === 'dark') notes.push([t('Karanlık'), t('Darkness: Darkvision’ı ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Disadvantage ile atılır.')]);
+  if (light === 'dim') notes.push([t('Loş ışık'), t('Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.')]);
   if (board.height5.some((row) => /[2-9]/.test(row))) notes.push([t('Yüksek zemin'), t('Yalnızca yokuştan çıkılır; yokuşta her kare 10 ft sayılır. Aşağıdaki, 5 ft menzille yukarıya yetişemez.')]);
   if (has('~')) notes.push([t('Zorlu zemin'), t('Difficult Terrain: her kare 10 ft sayılır.')]);
   const lava = board.regions.some((region) => (region.theme ?? board.theme) === 'lava' && board.ground.some((row) => row.slice(region.x, region.x + region.w).includes('w')));
@@ -93,10 +95,10 @@ function groundNotes(board: Board): Array<[name: string, text: string]> {
 
 /** The creature the player looked at, from the outside; with nobody chosen, the ground. */
 export function BattleCard({ battle, party, selectedId, onClose }: { battle: Battle; party: readonly PartyMember[]; selectedId: string | null; onClose: () => void }) {
-  const fighter = battle.fighters.find((one) => one.id === selectedId);
-  const turn = battle.fighters.find((one) => one.id === battle.currentId);
+  const fighter = battle.listed.find((one) => one.id === selectedId);
+  const turn = battle.listed.find((one) => one.id === battle.currentId);
   if (!fighter) {
-    const notes = groundNotes(battle.board);
+    const notes = groundNotes(battle.board, battle.light);
     return (
       <section className="panel bt-card" aria-label="Arena">
         <h2>Arena</h2>
@@ -129,9 +131,10 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
           {t('Kapat')}
         </button>
       </div>
-      {turn && turn.id !== fighter.id && fighter.feet !== undefined && (
+      {turn?.at && fighter.at && turn.id !== fighter.id && fighter.feet !== undefined && (
         <p>{tx('{turn} ile arası {feet}.', { turn: turn.name, feet: <b>{fighter.feet} ft</b> })}</p>
       )}
+      {fighter.unseen && <p>{t('Partiden kimse yerini görmüyor, bu yüzden haritada yok. Hedef alabilen saldırılar için onu Hamle sırası’ndan seç.')}</p>}
       {(fighter.conditions.length > 0 || concentration || effects.length > 0) && (
         <p className="bt-tags" lang="en">
           {fighter.conditions.map((condition) => (

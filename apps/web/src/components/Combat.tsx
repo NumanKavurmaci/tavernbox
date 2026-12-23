@@ -565,12 +565,15 @@ function spellInfo(option: SpellOption): MoveInfo {
   };
 }
 
+/** A light out of a pack is shown as the light, not as the pack. */
+const lightIcon = (name: string): IconName => (name === 'Torch' ? 'torch' : name === 'Candle' ? 'candle-flame' : 'lantern-flame');
+
 const itemInfo = (option: ItemOption, options: TurnOptions): MoveInfo => ({
   name: option.name,
-  kind: t('{count} adet', { count: option.count }),
+  kind: option.lit === undefined ? t('{count} adet', { count: option.count }) : option.lit ? t('Yanıyor') : t('Yanmıyor'),
   cost: itemCost(option, options),
   facts: factsOf(option.rolls, reachOf(option.range)),
-  text: { table: 'item', key: option.item },
+  text: { table: 'item', key: option.lit === undefined ? option.item : 'light-source' },
 });
 
 const powerInfo = (option: PowerOption, item: string): MoveInfo => ({
@@ -1142,8 +1145,8 @@ function TurnControls(props: {
                 {...tip.about(itemInfo(option, options))}
                 onClick={() => (option.targets ? setArmed({ kind: 'item', option }) : useOn(option))}
               >
-                <ButtonName icon={consumableIcon(option.item)} cost={itemCost(option, options)}>
-                  <span lang="en">{option.name}</span>
+                <ButtonName icon={option.lit === undefined ? consumableIcon(option.item) : lightIcon(option.name)} cost={itemCost(option, options)}>
+                  {option.lit === undefined ? <span lang="en">{option.name}</span> : option.lit ? t('{light}: söndür', { light: option.name }) : t('{light}: yak', { light: option.name })}
                   {option.count > 1 && ` × ${option.count}`}
                 </ButtonName>
               </button>

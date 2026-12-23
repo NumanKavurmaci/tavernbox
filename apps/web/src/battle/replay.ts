@@ -69,9 +69,11 @@ const lengthOf = ({ how, path }: Walk): number => (how === 'teleport' ? 5 : how 
 
 const healthAt = (hp: number, max: number): Combatant['health'] => (hp <= 0 ? 'down' : hp >= max ? 'healthy' : hp * 2 > max ? 'wounded' : 'bloodied');
 
+const replaced = (combat: CombatView, id: string, how: (one: Combatant) => Combatant): CombatView => ({ ...combat, combatants: combat.combatants.map((one) => (one.id === id ? how(one) : one)) });
+
 /** The fight after one thing has happened, as far as the event tells it; the server's own view follows in the end. */
 function after(combat: CombatView, entry: Entry): CombatView {
-  const change = (id: string, how: (one: Combatant) => Partial<Combatant>): CombatView => ({ ...combat, combatants: combat.combatants.map((one) => (one.id === id ? { ...one, ...how(one) } : one)) });
+  const change = (id: string, how: (one: Combatant) => Partial<Combatant>): CombatView => replaced(combat, id, (one) => ({ ...one, ...how(one) }));
   switch (entry.type) {
     case 'turn_start': {
       const { options: _, ...rest } = combat;
@@ -79,7 +81,9 @@ function after(combat: CombatView, entry: Entry): CombatView {
     }
     case 'move': {
       const at = entry.at ?? entry.path?.at(-1);
-      return at ? change(entry.combatantId, () => ({ at })) : combat;
+      // Where nobody can see it, the event does not tell where it goes: it is gone from the map.
+      if (!at) return entry.how === 'walk' ? replaced(combat, entry.combatantId, ({ at: _, feet: __, ...one }) => ({ ...one, unseen: true })) : combat;
+      return replaced(combat, entry.combatantId, ({ unseen: _, ...one }) => ({ ...one, at }));
     }
     case 'damage':
       return change(entry.targetId, ({ hp, hpMax, tempHp }) =>
@@ -220,5 +224,8 @@ export function before(events: readonly GameEvent[], now: CombatView): CombatVie
       }
     }
   }
-  return { ...combat, combatants: combat.combatants.map((one) => ({ ...one, ...back.get(one.id) })) };
+  return { ...combat, combatants: combat.combatants.map((one) => {
+      const [then, { unseen, ...seen }] = [back.get(one.id), one];
+      return { ...(then?.at ? seen : one), ...then };
+    }) };
 }

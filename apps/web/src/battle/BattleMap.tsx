@@ -7,17 +7,18 @@ import type { PartyMember } from '../model.ts';
 import { AreaShape, type AreaDrawing, type AreaMood } from './AreaShape.tsx';
 import { useZoom } from './useZoom.ts';
 import type { Beat, Mark } from './replay.ts';
+import { Dark, type Gloom } from './Dark.tsx';
 import { Shatter } from './Shatter.tsx';
 import { Strikes } from './Strikes.tsx';
 import { useWalks } from './walks.ts';
 import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
-import { pointing, type OnPoint, sideOf, type Battle, type Board, type Fighter, type Square, type Steps } from './contract.ts';
+import { pointing, type OnPoint, sideOf, type Battle, type Board, type Creature, type Fighter, type Square, type Steps } from './contract.ts';
 import { monsterIcon } from './monsterIcons.ts';
 import { CELL, Terrain, outline } from './Terrain.tsx';
 
 /** The glyph of a creature: its class, or what the monster looks like. A Druid in Wild Shape looks like the Beast. */
-export function fighterIcon(fighter: Fighter, party: readonly PartyMember[]): string {
+export function fighterIcon(fighter: Creature, party: readonly PartyMember[]): string {
   if (fighter.form) return monsterIcon(fighter.form.index);
   if (fighter.kind === 'monster') return monsterIcon(fighter.ref);
   return ICON_PATHS[classIcon(party.find((member) => member.id === fighter.ref)?.className ?? '')];
@@ -220,6 +221,8 @@ export function BattleMap(props: {
   lingering?: readonly Beat[];
   onPoint: OnPoint;
   /** Areas on the ground: what lasts there, what just went off, what is being aimed. */
+  /** Where it is dim or dark, and what gives light. */
+  gloom?: Gloom;
   areas?: ReadonlyArray<{ key: string; area: AreaDrawing; mood: AreaMood }>;
   /** Those the aimed area would catch. */
   caught?: ReadonlySet<string> | undefined;
@@ -230,7 +233,7 @@ export function BattleMap(props: {
   /** While an area is being aimed the whole map takes the mouse, in squares and parts of them. */
   onAim?: ((point: Square, place: boolean) => void) | null;
 }) {
-  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], caught, endangered, leap, onAim } = props;
+  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], gloom, caught, endangered, leap, onAim } = props;
   const { board, fighters, currentId } = battle;
   const current = fighters.find((fighter) => fighter.id === currentId);
   const side = current ? sideOf(current) : 1;
@@ -265,6 +268,7 @@ export function BattleMap(props: {
     <div className="map-frame" ref={frame}>
       <svg ref={map} className="map" viewBox={`0 0 ${width} ${height}`} style={{ aspectRatio: `${width} / ${height}`, '--map-width': `${board.width * 2.4}rem` } as CSSProperties} role="group" aria-label={t('Savaş haritası')}>
         <Terrain board={board} />
+        {gloom && <Dark {...gloom} />}
         {board.regions.map((region) => {
           const levels = [2, 6, 10].map((row) => Number(board.height5[row]?.[region.x + Math.floor(region.w / 2)] ?? 0));
           const up = Math.max(...levels) * 5;

@@ -70,6 +70,10 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   oiled: 'Oil',
   invulnerable: 'Potion of Invulnerability',
   'boots-of-speed': null,
+  darkvision: null,
+  'see-invisibility': null,
+  'true-seeing': null,
+  'pass-without-trace': null,
 };
 
 /** The names of what lasts on a creature, each once. */

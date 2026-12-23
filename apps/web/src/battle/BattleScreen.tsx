@@ -64,7 +64,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
             <InitiativeList {...seen} />
             <section className="panel bt-main" aria-label={t('Savaş alanı')}>
               {game.beat && <Caption beat={game.beat} />}
-              <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} beat={game.beat} lingering={lingering} areas={[...lasting, ...lingering.flatMap(burstOf), ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
+              <BattleMap {...seen} steps={controls.steps} goal={controls.goal} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} gloom={combat} beat={game.beat} lingering={lingering} areas={[...lasting, ...lingering.flatMap(burstOf), ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
               {turn}
               {game.fightOver && <FightEnd over={game.fightOver} />}
             </section>
@@ -73,7 +73,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
               {children}
             </div>
             {side}
-            {pointed && rolls && <RollTip name={battle.fighters.find(({ id }) => id === pointed.id)?.name ?? ''} rolls={rolls} box={pointed.box} />}
+            {pointed && rolls && <RollTip name={battle.listed.find(({ id }) => id === pointed.id)?.name ?? ''} rolls={rolls} box={pointed.box} />}
           </main>
         );
       }}

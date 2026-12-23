@@ -244,5 +244,16 @@
   "Üstünden geçilmez. Arkasında duran Half Cover alır (+2 AC).": "Nobody passes over it. Whoever stands behind it has Half Cover (+2 AC).",
   "Yürüyerek geçilmez. Dar yerinden koşup atlanabilir.": "Nobody walks across. Where it is narrow, a running leap may clear it.",
   "Yüksek zemine buradan çıkılır; her kare 10 ft sayılır.": "The way up to the high ground; each square counts as 10 ft.",
-  "{feet} ft yukarıda. Yalnızca yokuştan çıkılır.": "{feet} ft up. Only the slope leads there."
+  "{feet} ft yukarıda. Yalnızca yokuştan çıkılır.": "{feet} ft up. Only the slope leads there.",
+  "{light}: söndür": "{light}: put out",
+  "{light}: yak": "{light}: light it",
+  "Yanıyor": "Burning",
+  "Yanmıyor": "Not lit",
+  "Yakarsın ya da söndürürsün. Işığı seninle gelir; karanlıkta kalan düşmanları partine gösterir.": "You light it or put it out. Its light goes with you and shows your party the enemies in the dark.",
+  "Görünmüyor": "Unseen",
+  "Partiden kimse yerini görmüyor, bu yüzden haritada yok. Hedef alabilen saldırılar için onu Hamle sırası’ndan seç.": "Nobody in the party sees where it is, so it is not on the map. Pick it in the Turn order for attacks that can target it.",
+  "Karanlık": "Darkness",
+  "Darkness: Darkvision’ı ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Disadvantage ile atılır.": "Without Darkvision or a light, a creature in Darkness cannot be seen. Attacks against what you cannot see have Disadvantage.",
+  "Loş ışık": "Dim Light",
+  "Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.": "Everyone can be seen, but finding who hides is harder."
 }

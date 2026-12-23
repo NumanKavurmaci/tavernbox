@@ -11,9 +11,9 @@ interface Shown {
 
 /** What lies on the ground or goes around with a creature: Web, Spirit Guardians. */
 export const lastingAreas = (areas: CombatView['areas'] = []): Shown[] =>
-  areas.map(({ source, casterId, cells, damageType }) => ({
+  areas.map(({ source, casterId, cells, damageType, veil }) => ({
     key: `lasting:${source}:${casterId}`,
-    area: { shape: 'squares', feet: 0, squares: cells, damage: damageType, source },
+    area: { shape: 'squares', feet: 0, squares: cells, damage: damageType, source, veil },
     mood: 'lasting',
   }));
 

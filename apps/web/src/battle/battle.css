@@ -990,3 +990,42 @@ button.bt-row.bt-now {
   stroke: #dcbcff;
   stroke-width: 3;
 }
+
+/* Dim Light and Darkness lie over the ground and under the creatures: whoever is on the map is seen. */
+.map-dark {
+  pointer-events: none;
+}
+
+.map-dim,
+.map-darkness {
+  fill: #070914;
+  fill-opacity: 0.34;
+}
+
+.map-darkness {
+  fill-opacity: 0.5;
+}
+
+.map-glow-heart {
+  stop-color: #ffb95e;
+  stop-opacity: 0.34;
+}
+
+.map-glow-edge {
+  stop-color: #ffb95e;
+  stop-opacity: 0;
+}
+
+.map-veil-fog.map-area-lasting .map-area-squares {
+  fill: #c4ccd6;
+  fill-opacity: 0.6;
+}
+
+.map-veil-darkness.map-area-lasting .map-area-squares {
+  fill: #05040b;
+  fill-opacity: 0.86;
+}
+
+.bt-unseen .bt-portrait {
+  opacity: 0.45;
+}

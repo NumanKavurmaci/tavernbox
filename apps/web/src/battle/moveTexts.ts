@@ -37,6 +37,7 @@ const OWN: Readonly<Record<string, string>> = {
   'elixir-of-health': t('Blinded, Deafened, Paralyzed ve Poisoned durumlarını kaldırır.'),
   antitoxin: t('Zehirlenmeye karşı save’lerini Advantage ile atarsın.'),
   'poison-basic': t('Silahına sürersin: 1 dakika içinde Piercing ya da Slashing hasar veren ilk isabetin 1d4 Poison hasar ekler.'),
+  'light-source': t('Yakarsın ya da söndürürsün. Işığı seninle gelir; karanlıkta kalan düşmanları partine gösterir.'),
   acid: t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Acid hasar alır.'),
   'alchemists-fire': t('Bir yaratığa fırlatırsın. Dexterity save’de başarısız olursa Fire hasar alır ve ateşi söndürene kadar her turunun başında yanar.'),
 };

@@ -23,6 +23,8 @@ export interface AreaDrawing {
   squares: readonly Square[];
   /** What it deals, for its colour. */
   damage?: string | undefined;
+  /** It hides, or swallows sound: that is what is drawn of it. */
+  veil?: 'fog' | 'darkness' | 'silence' | undefined;
   /** The spell or the breath it comes from, by its index or name. */
   source?: string | undefined;
 }
@@ -79,14 +81,14 @@ export function AreaShape({ area, mood }: { area: AreaDrawing; mood: AreaMood })
   const line = contour(area);
   const filled = outline(area.squares, 0.18);
   return (
-    <g className={`map-area map-area-${mood}`} style={{ '--tone': area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
+    <g className={`map-area map-area-${mood}${area.veil ? ` map-veil-${area.veil}` : ''}`} style={{ '--tone': area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
       {mood === 'lasting' && (
         <pattern id={hatch} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V14" className="map-area-hatch" />
         </pattern>
       )}
       <path d={filled} className="map-area-squares" />
-      {mood === 'lasting' && <path d={filled} fill={`url(#${hatch})`} />}
+      {mood === 'lasting' && !area.veil && <path d={filled} fill={`url(#${hatch})`} />}
       {mood === 'lasting' && area.source && <Ground source={area.source} cells={area.squares} damage={area.damage} />}
       {line && <path d={line} className="map-area-line" />}
     </g>
