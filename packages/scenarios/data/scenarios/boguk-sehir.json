@@ -430,6 +430,7 @@
     {
       "id": "tac-elde",
       "when": "Taç ele geçtiğinde ya da kimin alacağı kesinleştiğinde",
+      "follows": { "flags": ["tac-mecliste", "tac-grupta", "gelgit-carki-durdu"] },
       "description": "Saklayan'ın dairesinden çıkarken sütunun dibinde iki eski eşya bulunur.",
       "xp": 7000,
       "items": [
@@ -447,6 +448,7 @@
     {
       "id": "bekcinin-vedasi",
       "when": "Çark durdurulduğunda",
+      "follows": { "flags": ["gelgit-carki-durdu"] },
       "description": "Saklayan yemininden kurtulur ve geride bir armağan bırakır.",
       "items": [{ "index": "robe-of-stars", "count": 1 }]
     },

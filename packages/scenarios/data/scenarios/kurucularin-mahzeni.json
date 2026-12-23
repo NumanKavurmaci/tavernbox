@@ -482,6 +482,7 @@
     {
       "id": "mahzenin-kurali",
       "when": "Grup yemin salonunu geçtiğinde",
+      "follows": { "location": "arsiv" },
       "description": "Mahzen onları içeri aldı.",
       "xp": 4000
     },
@@ -495,6 +496,7 @@
     {
       "id": "avluda-son-soz",
       "when": "Berat avluya ulaştığında ya da akıbeti kesinleştiğinde",
+      "follows": { "flags": ["berat-okundu", "berat-yok-edildi"] },
       "description": "Lonca söz verdiği parayı öder.",
       "xp": 5500,
       "gp": 1500
@@ -502,6 +504,7 @@
     {
       "id": "kurucularin-yadigari",
       "when": "Mahzenin ölüleri huzura erdiğinde",
+      "follows": { "flags": ["sureyn-huzura-erdi"] },
       "description": "Madenkol'ın lahdinde bir silah ve bir yüzük kalır.",
       "items": [
         { "index": "mace-of-disruption", "count": 1 },

@@ -659,6 +659,12 @@
     {
       "id": "uyananlar",
       "when": "Uyurgezerler hangi yolla olursa olsun uyandığında",
+      "follows": {
+        "flags": [
+          "salkim-yasiyor",
+          "salkim-oldu"
+        ]
+      },
       "description": "Köy şenlik sandığından söz verdiği parayı öder; Başak Ana tapınağın ilaçlarından verir.",
       "xp": 1800,
       "gp": 30,
@@ -672,6 +678,11 @@
     {
       "id": "korunun-hediyesi",
       "when": "Salkım yaşarsa",
+      "follows": {
+        "flags": [
+          "salkim-yasiyor"
+        ]
+      },
       "description": "Salkım, yeşeren ilk dalından örülmüş bir hediye verir.",
       "items": [
         {
@@ -683,6 +694,11 @@
     {
       "id": "selcenin-parasi",
       "when": "Grup Selcen'in işini yaparsa ya da onunla sessizce anlaşırsa",
+      "follows": {
+        "flags": [
+          "selcenle-anlasildi"
+        ]
+      },
       "description": "Selcen sözünü tutar ve peşin öder.",
       "gp": 100
     }

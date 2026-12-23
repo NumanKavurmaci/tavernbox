@@ -16,6 +16,7 @@ import {
   partyRollAdvice,
   rateEncounter,
   renderGmBrief,
+  renderGmNotes,
   renderLocation,
   renderOverview,
   resolveEncounter,
@@ -90,6 +91,17 @@ describe('scenario format', () => {
     expect(issuesOf((s) => (s.rewards = [{ id: 'r', when: 'x', description: 'x', items: [{ index: 'vorpal-spoon' }] }])).join()).toContain(
       'neither SRD equipment',
     );
+    expect(issuesOf((s) => (s.rewards = [{ id: 'r', when: 'x', description: 'x', items: [{ index: 'ring-of-resistance' }] }])).join()).toContain('name one of ring-of-resistance-acid');
+    const reward = (index: string, base: string) => issuesOf((s) => (s.rewards = [{ id: 'r', when: 'x', description: 'x', items: [{ index, base }] }])).join();
+    expect(reward('weapon-1', 'longsword')).toBe('');
+    expect(reward('weapon-1', 'plate-armor')).toContain('cannot be made from "plate-armor"');
+    expect(reward('cloak-of-protection', 'longsword')).toContain('leaves no choice');
+    const follows = (what: { flags?: string[]; location?: string }) => issuesOf((s) => (s.rewards = [{ id: 'r', when: 'x', description: 'x', follows: what }])).join();
+    expect(follows({ location: 'b' })).toBe('');
+    expect(follows({ location: 'nowhere' })).toContain('is not a location');
+    expect(follows({ location: 'a' })).toContain('never arrives there');
+    expect(follows({ flags: ['missing'] })).toContain('is not a flag');
+    expect(follows({})).toContain('neither a flag nor a location');
     expect(issuesOf((s) => (s.clues = [{ id: 'c', text: 'x', pointsTo: 'y', foundAt: ['ghost'] }])).join()).toContain('neither a location nor an NPC');
   });
 
@@ -205,6 +217,13 @@ describe('shipped scenarios', () => {
     const full = renderGmBrief(scenario, { partySize: 2, locationId: scenario.start.location });
     expect(full).toContain('CURRENT PLACE');
     expect(full).not.toContain('undefined');
+  });
+
+  it('leaves the shared world out of the notes of a story with a setting of its own', () => {
+    const notes = (id: string) => renderGmNotes(loadScenario(id), { partySize: 2 });
+    expect(notes('sonen-fener')).toContain('Faiths:');
+    expect(notes('kusen-pinar')).toBe(renderGmBrief(loadScenario('kusen-pinar'), { partySize: 2 }));
+    expect(notes('kusen-pinar')).not.toContain('SETTING:');
   });
 
   it('warns the GM when a straight fight would be lethal', () => {

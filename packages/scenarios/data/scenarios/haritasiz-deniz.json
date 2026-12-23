@@ -1649,6 +1649,11 @@
     {
       "id": "avuclar",
       "when": "Çizilmiş insanların gerçeği öğrenildiğinde",
+      "follows": {
+        "flags": [
+          "iskele-gercegi"
+        ]
+      },
       "description": "Bilmenin kendisi ve Nigâr'ın kırmızı ibrişimi.",
       "xp": 1200
     },
@@ -1656,6 +1661,11 @@
       "id": "silgi",
       "region": "silgi-sulari",
       "when": "Kaptan Silgi'yle bir sonuca varıldığında",
+      "follows": {
+        "flags": [
+          "silgi-muttefik"
+        ]
+      },
       "description": "Haritadan dikilmiş küçük bir yelken: rüzgârsız da çeker.",
       "xp": 4000,
       "items": [
@@ -1693,6 +1703,11 @@
       "id": "mahzen",
       "region": "harita-odasi-bolgesi",
       "when": "Camlı mahzendeki yerlerin ne olacağına karar verildiğinde",
+      "follows": {
+        "flags": [
+          "kureler-acildi"
+        ]
+      },
       "description": "Bir küre, boş ve ılık.",
       "xp": 7000,
       "items": [
@@ -1711,6 +1726,9 @@
       "id": "ilk-fener",
       "region": "kaynak",
       "when": "Grup İlk Fener'e vardığında",
+      "follows": {
+        "location": "ilk-fener"
+      },
       "description": "Ümran'ın yüz yıllık seyir defteri.",
       "xp": 9000,
       "items": [

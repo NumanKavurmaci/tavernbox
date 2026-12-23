@@ -1,0 +1,1087 @@
+{
+  "id": "kusen-pinar",
+  "title": "Küsen Pınar",
+  "teaser": "Elmalıdere'de yarın bütün vadinin oturacağı büyük İmece Sofrası var, ama köyün pınarı üç gündür akmıyor. Kazanlar boş, değirmen durmuş, iki mahalle birbirini suçluyor. Birinin dağa çıkıp suya ne olduğunu öğrenmesi gerek. Sıcak, neşeli bir macera; ilk kez oynayanlar için uygundur.",
+  "levels": {
+    "min": 1,
+    "max": 2
+  },
+  "estimatedMinutes": 210,
+  "tags": [
+    "aile dostu",
+    "yeni başlayanlar",
+    "gizem",
+    "köy",
+    "dağ"
+  ],
+  "standalone": true,
+  "premise": "Elmalıdere'nin suyunu altmış yıldır dağdaki Su Evi paylaştırır. Behzat Usta'nın yaptığı su saatinde bakır bir tas dolar, batar ve bakır leylekleri sırayla eğdirir: bir vakit Yukarı Mahalle, bir vakit Aşağı Mahalle. Üçüncü bir leylek daha vardır; o su, dağın altındaki Ilık Oda'da yaşayan kobold ailesinin payıydı. Köy büyüyünce mahalleli 'dağa niye su veriyoruz' diye söylendi, Behzat Usta da üçüncü leyleğin gagasını telle bağladı ve bundan hep utandı. Koboldlar yine de altmış yıldır su yolunu temizler; saatin hiç tıkanmamasının sebebi onlardır. Üç hafta önce kurak yazdan bunalan değirmenci Hurşit, gece gizlice Aşağı Mahalle kapağının altına takoz koydu. Fazla su eski su yolundan taşıp Ilık Oda'yı bastı, koboldların yatakları ve kışlık cevizleri ıslandı. Tarçın Nine üç gece önce saatin tasını söküp suyu durdurdu; köyün susuz kaldığını bilmiyor. Tas şimdi yavru kobold Leblebi'nin beşiği. Duran su yukarıda, Gözbaşı'nda birikiyor: göl yükseldi, bir ayı yavrusu ortadaki kayada mahsur kaldı. Ortada kötü biri yok; söylenmemiş üç söz var: Hurşit'in takozu, Behzat Usta'nın bağladığı gaga, koboldların aldığı tas.",
+  "guidance": [
+    "Bu aile masasında oynanan sıcak ve neşeli bir hikâye. Kan, acımasızlık, küfür, müstehcenlik, flört, içki ve kumar yok; sofrada ayran, şerbet ve ıhlamur var. Korkunun yerini merak alsın.",
+    "Bu hikâyede tanrı, tapınak, ibadet, kehanet, fal, muska, lanet, hayalet, ölülerin dönmesi, cin ve şeytan yoktur. Bunları kendin ekleme; gerçek inançlar üzerine konuşma açma, şaka yapma. Şaşırtıcı olan her şey ya usta işidir ya doğadır.",
+    "Bir karakter büyü yaparsa ne olduğunu bir cümleyle, ışık, rüzgâr, kök ya da su görüntüsüyle anlat ve geç; gücün nereden geldiğini anlatma. Karakterin geçmişinde inanç, tapınak ya da karanlık bir olay yazıyorsa orada bırak, sahneye taşıma.",
+    "Kimse ölmez. 0 Hit Points'e inen hayvan kaçar, kobold oturup 'pes' der. Dövüşü kaybeden grup ıslanır, yorulur ve Pelin'in keçilerinin yanında, üstlerine örtülmüş battaniyelerle uyanır; 'Sofraya kalan vakit' saati bir adım ilerler.",
+    "Masada ilk kez oynayanlar olabilir. Bir kuralı ilk kullandığında tek cümleyle açıkla: 'Zarı at, ustalığını ekle, sayı yeterse olur.' Aynı anda iki yeni şey öğretme. Sıra şöyle: meydanda ilk zar, ceviz korusunda ilk dövüş, Su Evi'nde bulmaca, Ilık Oda'da konuşarak çözme.",
+    "Önerdiğin seçeneklerden biri konuşarak, biri bakıp araştırarak, biri elle yapılarak denenebilsin. Oyuncu ne yapacağını bilemezse Pelin bir soru sorsun: 'Siz bunun altına baktınız mı?'",
+    "Başarısız zar hikâyeyi durdurmaz: sonuç ıslak bir çizme, kaçan bir keçi ya da kaybedilen yarım saattir. Bir ipucu bulunamadıysa bir sonraki yerde bir başkası söylesin.",
+    "Süre 3-4 saat: meydan ve değirmen 40, koru 30, Su Evi 30, eski su yolu 25, Ilık Oda 40, Gözbaşı 25, sofra 30 dakika. Geç kalındıysa eski su yolundaki kurbağaları atla.",
+    "Karakterler çoğunlukla Ilık Oda'dan çıkarken 2. seviyeye gelir. O sırada bir soluklanma ver: ıhlamur kaynasın, herkes yeni özelliğini okusun.",
+    "Yeni bir ada gereksinim olursa: köyde Meliha, Kâzım, Gülten, Orhan, Ferit; dağın altında Karanfil, Sumak, Fıstık, Mercimek.",
+    "Suçlu arama değil, gönül alma hikâyesi. Hurşit, Behzat Usta ve Tarçın Nine'nin her biri biraz haklı, biraz mahcup. Özür dileyeni kimse küçük düşürmesin."
+  ],
+  "start": {
+    "location": "meydan",
+    "opening": "Kırk kazan yan yana dizilmiş, hiçbirinde su yok. Elmalıdere'de yarın İmece Sofrası kurulacak; dört köyden beş yüz kişi gelecek, ama pınarın taş oluğu üç gündür kuru. Meydanda iki kalabalık, kalan tek su fıçısının iki yanında, aynı anda konuşuyor. Kolları sıvalı bir kadın kepçesini kazana vuruyor; ses meydanı susturuyor. 'Ben kavga pişirmem, çorba pişiririm,' diyor. Sonra kepçeyi size uzatıyor: 'Siz iki mahalleden de değilsiniz. Dağa çıkıp suyumuza ne olduğuna bakar mısınız?'",
+    "hooks": [
+      "Karakterler İmece Sofrası'na yardım etmeye gelmişti: biri odun, biri un, biri de yalnızca iştahını getirdi.",
+      "Karakterlerden biri çocukken yazlarını Elmalıdere'de geçirdi ve pınarın sesiyle uyumayı hâlâ hatırlıyor.",
+      "Behzat Usta karakterlerden birinin aile dostu; 'Ellerim artık tırmanmıyor, gel de benim yerime bak' diye mektup yazdı.",
+      "Yolcu olan grup yalnızca matarasını doldurmak için durmuştu."
+    ]
+  },
+  "factions": [
+    {
+      "id": "yukari-mahalle",
+      "name": "Yukarı Mahalle",
+      "goal": "Suyun eskisi gibi, yarı yarıya bölünmesi.",
+      "methods": "Defter tutar, eski günleri hatırlatır, her cümleye 'biz söylemiştik' diye başlar.",
+      "leverage": "Haksızlığa uğradıklarını biri açıkça söylerse yumuşarlar; Rıfkı Amca'nın istediği su kadar da budur."
+    },
+    {
+      "id": "asagi-mahalle",
+      "name": "Aşağı Mahalle",
+      "goal": "Değirmenin dönmesi: un olmazsa sofrada ekmek de olmaz.",
+      "methods": "Yüksek sesle konuşur, çabuk kızar, çabuk barışır.",
+      "leverage": "Hurşit'in takozunu öğrenince utanırlar ve fazla alınan suyun karşılığını unla ödemeye razı olurlar."
+    },
+    {
+      "id": "ilik-oda",
+      "name": "Ilık Oda ailesi",
+      "goal": "Kuru yatak, kuru ceviz ve rahat uyuyan bir yavru.",
+      "methods": "Saklanır, çıngırak kurar, tamir eder. On sekiz kobold; kavgadan hoşlanmazlar.",
+      "leverage": "Kuru bir beşik ve su basmayacağına dair verilmiş bir söz karşılığında tası seve seve geri verirler."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "muzeyyen",
+      "name": "Müzeyyen Teyze",
+      "role": "İmece Sofrası'nın aşçıbaşısı; grubu dağa gönderen kişi.",
+      "appearance": "Altmışında, kolları sıvalı, belinde yedi ayrı kaşık. Kepçesini hiç elinden bırakmaz.",
+      "voice": "Tok ve şakacı. Herkese ne zaman yemek yediğini sorar.",
+      "line": "Aç karnına dağa çıkılmaz. Önce şu gözleme, sonra kahramanlık.",
+      "wants": "Yarın öğlen beş yüz kişinin aynı sofraya oturması.",
+      "fears": "Sofranın bu yıl kurulmaması; iki mahalle bir daha yan yana gelmez.",
+      "knows": [
+        "Su üç gece önce, gece yarısı kesildi. Bir anda değil: önce inceldi, sonra damladı, sonra sustu.",
+        "Su Evi'nin yolunu en iyi keçileri otlatan Pelin bilir.",
+        "Saati Behzat Usta yaptı. Dağa artık çıkamıyor ama sorana anlatır."
+      ],
+      "faction": "asagi-mahalle",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "behzat",
+      "name": "Behzat Usta",
+      "role": "Su saatini altmış yıl önce yapan usta; seksen dört yaşında.",
+      "appearance": "İnce uzun, sırtı eğik. Titreyen elleriyle cebindeki küçük bakır çarkı çevirip durur.",
+      "voice": "Yavaş ve tane tane. Makinelerden akraba gibi söz eder.",
+      "line": "Saat bozulmaz evladım. Ya küser ya da biri kalbini almıştır.",
+      "wants": "Su saatinin sesini bir kez daha duymak.",
+      "fears": "Üçüncü leyleğin hikâyesinin öğrenilmesi.",
+      "secret": "Üçüncü leylek dağın altındaki koboldların payıydı. Mahalleli söylenince gagasını telle bağladı ve kimseye anlatmadı.",
+      "knows": [
+        "Saatin kalbi bakır bir tastır: dolar, batar, leyleği eğdirir. Tas yoksa su durur.",
+        "Saati kurmanın sırası: önce tas, sonra taş, en son baş.",
+        "Üç leylek var. Üçüncüsü sorulursa susar, çayını karıştırır, sonra 'süs' der."
+      ],
+      "faction": "yukari-mahalle",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "rifki",
+      "name": "Rıfkı Amca",
+      "role": "Yukarı Mahalle'nin sözcüsü; son otuz yılın su defterini tutar.",
+      "appearance": "Ütülü yelek, kulağının arkasında kalem, koltuğunun altında kalın bir defter.",
+      "voice": "Tarih vererek konuşur, haklı çıkınca sesi incelir.",
+      "line": "Üç hafta önce salı günü su eksildi. Yazdım. Pazartesi değil, salı.",
+      "wants": "Birinin defterini gerçekten okuması.",
+      "knows": [
+        "Yukarı Mahalle'nin suyu kesilmeden önce, üç hafta boyunca azalmış. Defterde gün gün yazılı.",
+        "Hurşit'le çocukluk arkadaşıdır; üç haftadır konuşmuyorlar."
+      ],
+      "faction": "yukari-mahalle",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "hursit",
+      "name": "Hurşit",
+      "role": "Aşağı Mahalle'nin değirmencisi; bir sır saklıyor.",
+      "appearance": "İri yarı, saçı kaşı un içinde. Göz göze gelince eline bir süpürge alır.",
+      "voice": "Gür başlar, cümlenin sonunda sesi kısılır.",
+      "line": "Un işte, ne olacak? Yok, ellerim titremiyor. Rüzgâr o.",
+      "wants": "Değirmeninin dönmesi ve kimsenin ona hırsız dememesi.",
+      "fears": "Rıfkı'nın yüzüne bir daha bakamamak.",
+      "secret": "Üç hafta önce Su Evi'ne çıkıp Aşağı Mahalle kapağının altına takoz koydu. Suyun başka bir yeri bastığını bilmiyor; öğrenirse çok üzülür.",
+      "knows": [
+        "Su kesilmeden önceki haftalarda çark hiç olmadığı kadar hızlı döndü.",
+        "Kuru su kanalından dağın altına giden eski bir yol var; geceleri içinden çıngırak sesi geliyor."
+      ],
+      "faction": "asagi-mahalle",
+      "location": "degirmen",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "pelin",
+      "name": "Pelin",
+      "role": "On bir yaşında keçi çobanı; dağ yolunun kılavuzu.",
+      "appearance": "Kısa saçlı, cebinde ip, düdük ve yarım elma. Yanında Kaşık adında inatçı bir oğlak.",
+      "voice": "Hızlı ve meraklı. Her şeyi soru olarak söyler.",
+      "line": "Keçiler o oluktan içmiyor artık, siz bunu tuhaf bulmadınız mı?",
+      "wants": "Yetişkinlerin onu bir kez sonuna kadar dinlemesi.",
+      "fears": "Karanlık değil, geç kalmak.",
+      "knows": [
+        "Ceviz korusundaki patika Su Evi'ne çıkar; yarım saat sürer.",
+        "Üç gündür korudan çakal sesleri geliyor, ekmek arabasının katırı da dönmedi.",
+        "Su Evi'nin zemininde küçük, üç parmaklı ayak izleri gördü. Anlattı ama kimse inanmadı."
+      ],
+      "faction": "yukari-mahalle",
+      "location": "meydan",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "tarcin",
+      "name": "Tarçın Nine",
+      "role": "Ilık Oda'nın büyüğü; tası alan kobold.",
+      "appearance": "Diz boyunda, pulları tarçın rengi. Burnunda tek camlı bir gözlük, kuyruğunda kırmızı bir kurdele.",
+      "voice": "Kısa cümleler. Kızınca fısıldar, sevinince parmaklarını şıklatır.",
+      "line": "Sus. Uyuyor. Kızacaksan dışarıda kız, içeride ıhlamur var.",
+      "wants": "Yavruların kuru yerde uyuması.",
+      "fears": "Suyun gece yeniden basması.",
+      "secret": "Köyün susuz kaldığını bilmiyor. Öğrenince gözlüğünü çıkarıp uzun uzun siler.",
+      "knows": [
+        "Üç hafta önce su yatakların üstünden geçti. Kışlık cevizin yarısı çürüdü.",
+        "Tası o aldı: 'Suyu susturduk.' Leblebi yalnızca o tasta uyuyor, çünkü tas sallanınca çınlıyor.",
+        "Su yolunu altmış yıldır onlar temizler. Uzun adam bir gün onlara bir leylek söz vermişti."
+      ],
+      "faction": "ilik-oda",
+      "location": "ilik-oda",
+      "statBlock": "kobold-warrior"
+    },
+    {
+      "id": "nohut",
+      "name": "Nohut",
+      "role": "Ilık Oda'nın genç nöbetçisi; cesur olmaya çalışıyor.",
+      "appearance": "Başında ters çevrilmiş bir tencere, elinde ucuna çan bağlı bir sopa.",
+      "voice": "Kalın ses çıkarmaya uğraşır, heyecanlanınca sesi incelir.",
+      "line": "Dur! Kim var orada? Biriyseniz... kaç kişisiniz?",
+      "wants": "Bir kez olsun gerçekten birini durdurmak.",
+      "fears": "Karanlık. Bir nöbetçi için zor bir huy.",
+      "knows": [
+        "Büyük insanların ayak seslerini üç haftadır yukarıda duydu; biri un kokuyordu."
+      ],
+      "faction": "ilik-oda",
+      "location": "eski-su-yolu",
+      "statBlock": "kobold-warrior"
+    }
+  ],
+  "locations": [
+    {
+      "id": "meydan",
+      "name": "Elmalıdere meydanı",
+      "scene": "village-square",
+      "description": "Taş döşeli geniş bir meydan. Kırk kazan, ucu görünmeyen tahta masalar, ipe dizilmiş biberler. Ortadaki çınarın altında üç gözlü eski bir pınar duruyor; oluğun dibinde bir serçe gagasıyla kuru taşı yokluyor. Havada odun dumanı ve elma kokusu var. Masaların bir yarısında Yukarı Mahalle oturuyor, öbür yarısında Aşağı Mahalle; ortadaki tek masa boş.",
+      "gmNotes": "Tanışma ve ilk zar burada. Herkes yardım etmek istiyor ama herkes önce kendini anlatıyor. Sofra yarın öğlen kurulacak.",
+      "features": [
+        {
+          "id": "pinar",
+          "name": "Üç gözlü pınar",
+          "description": "Çınarın altında üç taş oluk. İkisinin ağzı suyla aşınmış; üçüncüsünün kenarları hâlâ keskin.",
+          "hidden": "Üçüncü oluktan hiç su akmamış. Üstünde, yosunun altında, üç leylek kabartması ve küçük bir ayak izi oyması var.",
+          "check": {
+            "purpose": "Pınarın taşlarını okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "perception"
+            ],
+            "dc": 10,
+            "onSuccess": "Oluğu yapan usta suyu üçe bölmeyi düşünmüş. Üçüncü payın kimin olduğu yazmıyor, yalnızca üç parmaklı küçük bir iz oyulmuş.",
+            "onFailure": "Yosun ellerini boyar. Pelin yanlarına gelip 'Üçüncüsü niye hiç akmamış, siz de merak ediyor musunuz?' diye sorar."
+          }
+        },
+        {
+          "id": "defter",
+          "name": "Rıfkı Amca'nın su defteri",
+          "description": "Otuz yılın her günü, tek satır: tarih, saat, suyun yüksekliği parmakla ölçülmüş.",
+          "hidden": "Yukarı Mahalle'nin suyu üç hafta önce bir salı gecesi üç parmak düşmüş. Aynı gün değirmenin iki kat un öğüttüğü de yazıyor.",
+          "check": {
+            "purpose": "Defterdeki düzeni yakalamak",
+            "skill": "investigation",
+            "alternatives": [
+              "insight",
+              "persuasion"
+            ],
+            "dc": 10,
+            "onSuccess": "Suyun kesilmeden önce üç hafta boyunca bir yere fazla aktığını görürler; Rıfkı Amca defterini okuyan birini bulduğu için gözlüğünü siler.",
+            "onFailure": "Sayılar karışır. Rıfkı Amca baştan, birinci yıldan anlatmaya başlar; yarım saat sonra aynı sonuca gelirler."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "degirmen",
+          "description": "Dere yatağının yanından inen araba yolu. Un tozu yolun kenarını beyazlatmış."
+        },
+        {
+          "to": "ceviz-korusu",
+          "description": "Bahçelerin arasından dağa tırmanan keçi patikası. Pelin çoktan yolun yarısında, el sallıyor."
+        }
+      ]
+    },
+    {
+      "id": "degirmen",
+      "name": "Hurşit'in değirmeni",
+      "scene": "watermill",
+      "description": "Dere kıyısında iki katlı taş bir değirmen. Büyük tahta çark duruyor; kanatlarındaki son su damlaları çoktan kurumuş. İçeride un çuvalları tavana kadar yığılı, yarısı boş. Bir adam aynı yeri üçüncü kez süpürüyor. Çarkın altındaki kuru kanal, dağın içine doğru karanlık bir kemere giriyor.",
+      "gmNotes": "Hurşit suçlanırsa bağırır, anlaşılırsa anlatır. Takozdan söz ettiği anda omuzları iner: bunu üç haftadır taşıyor.",
+      "features": [
+        {
+          "id": "cuvallar",
+          "name": "Fazla çuvallar",
+          "description": "Kapının arkasında, üstüne örtü atılmış on beş çuval un.",
+          "hidden": "Üç haftada öğütülen fazla un. Çuvalların ağzında küçük kâğıtlar var: her birine Yukarı Mahalle'den bir evin adı yazılmış. Hurşit hakkı olmayanı ayırmış, geri vermeye yüzü tutmamış.",
+          "check": {
+            "purpose": "Hurşit'i konuşturmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "insight",
+              "investigation"
+            ],
+            "dc": 11,
+            "onSuccess": "Süpürgeyi bırakır. 'Takozu ben koydum,' der. 'Bir haftalığına diye.' Un kâğıtlarını kendi eliyle gösterir.",
+            "onFailure": "Hurşit çuvalların önüne geçer ve konuyu ekmeğe getirir. Örtünün altından bir kâğıt düşer: 'Rıfkı'nın payı.'"
+          }
+        },
+        {
+          "id": "kemer",
+          "name": "Kuru kanal",
+          "description": "Çarkın altından dağın içine giren, insan boyunda taş bir kemer. İçeriden ılık hava ve hafif bir çıngırak sesi geliyor.",
+          "hidden": "Kanalın tabanı temiz: biri yaprakları ve taşları düzenli olarak ayıklamış. Süpürge izleri çok alçakta, diz hizasında."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Araba yolu meydana çıkar."
+        },
+        {
+          "to": "eski-su-yolu",
+          "description": "Kuru kanal, çarkın altındaki kemerden dağın içine giriyor.",
+          "obstacle": "Karanlık. Bir meşale, bir fener ya da Darkvision gerekir; Hurşit kapıdaki gaz lambasını hemen verir."
+        }
+      ]
+    },
+    {
+      "id": "ceviz-korusu",
+      "name": "Ceviz korusu",
+      "scene": "forest-edge",
+      "description": "Yamaçta yaşlı ceviz ağaçları, yerde ayak altında çıtırdayan kabuklar. Patikanın ortasında bir ekmek arabası yan yatmış, üstündeki bezden taze somun kokusu yükseliyor. Arabanın katırı bir ağacın arkasından yalnızca kulaklarını gösteriyor. Alt daldaki sincap bir yere bakıyor, sonra hızla yukarı kaçıyor.",
+      "gmNotes": "İlk dövüş burada olabilir. Kolay ve kısa tut; amaç sıranın nasıl işlediğini öğretmek. Katırın adı Karabiber.",
+      "features": [
+        {
+          "id": "araba",
+          "name": "Devrilmiş ekmek arabası",
+          "description": "Sofra için pişirilmiş seksen somun. Tekerlek bir taşa takılmış, dingil sağlam.",
+          "check": {
+            "purpose": "Arabayı doğrultmak",
+            "skill": "athletics",
+            "alternatives": [
+              "animal-handling",
+              "survival"
+            ],
+            "dc": 10,
+            "onSuccess": "Araba gıcırdayarak doğrulur. Karabiber kendi gelip koşumun önünde durur; dönüşte ekmek meydana iner.",
+            "onFailure": "Araba doğrulur ama dört somun yokuş aşağı yuvarlanır. Pelin'in oğlağı birini yakalar ve geri vermez."
+          }
+        },
+        {
+          "id": "cevizler",
+          "name": "Ayıklanmış ceviz kabukları",
+          "description": "Bir ağacın dibinde, boylarına göre dizilmiş ceviz kabukları. Yanlarında yelken takılmış küçücük bir kabuk kayık.",
+          "hidden": "Bunu sincap yapmaz. Çevrede üç parmaklı küçük izler var; dağ tarafına gidiyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "meydan",
+          "description": "Patika bahçelerin arasından köye iner."
+        },
+        {
+          "to": "su-evi",
+          "description": "Taş basamaklar, kayaya oyulmuş yuvarlak bir kapıya çıkıyor."
+        }
+      ]
+    },
+    {
+      "id": "su-evi",
+      "name": "Su Evi",
+      "scene": "dwarf-hall",
+      "description": "Kayaya oyulmuş yüksek, serin bir salon. Ortada adam boyunda üç bakır leylek, kuru bir havuzun başında duruyor. Çevrelerinde dişliler, makaralar ve zincirler var; hepsi parlatılmış, hepsi hareketsiz. Tavandaki yuvarlak pencereden inen ışık havuzun ortasındaki boş halkaya düşüyor. Tek ses, uzakta bir yere damlayan su.",
+      "gmNotes": "Bulmaca burada, ama tas olmadan saat kurulamaz. Grup önce ne eksik olduğunu, sonra tasın nereye gittiğini anlar. Tasla dönünce sıra: önce tas, sonra taş, en son baş. Takoz alınmadan su açılırsa Ilık Oda'yı yine basar; bunu grup bilmiyorsa damlayan suyun yönünü göster.",
+      "features": [
+        {
+          "id": "leylekler",
+          "name": "Üç bakır leylek",
+          "description": "İkisinin gagası suyla parlamış. Üçüncüsünün gagası ince bir telle bağlanmış, telin üstü yosun tutmuş.",
+          "hidden": "Tel altmış yıllık değil, kırk yıllık bir düğümle bağlı: Behzat Usta'nın cebindeki çarkın düğümüyle aynı. Üçüncü leyleğin borusu dağın altına, eski su yoluna iniyor.",
+          "check": {
+            "purpose": "Üçüncü leyleğin neden durduğunu anlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception",
+              "history"
+            ],
+            "dc": 11,
+            "onSuccess": "Bozuk değil, susturulmuş. Tel çözülürse o da ötekiler gibi eğilecek ve suyun üçte biri dağın altına gidecek.",
+            "onFailure": "Leylek gıcırdar ve biriken son suyu en yakındaki karakterin başına döker. Damlalar yere değil, bir borunun içine gidiyor."
+          }
+        },
+        {
+          "id": "bos-halka",
+          "name": "Havuzun ortasındaki halka",
+          "description": "Üç zincirin ucunda boş bir halka sallanıyor. İçine geniş bir tas oturacak kadar büyük.",
+          "hidden": "Halkanın altındaki tozda küçük, üç parmaklı ayak izleri ve bir kuyruk çizgisi var. İzler duvardaki ızgaranın arkasındaki basamaklara gidiyor."
+        },
+        {
+          "id": "takoz",
+          "name": "Aşağı Mahalle kapağı",
+          "description": "İki kapaktan biri tam kapanmamış; altında açık renkli, yeni kesilmiş bir tahta parçası var.",
+          "hidden": "Takozun üstünde parmak izi biçiminde un lekesi var. Kapak bu yüzden hep yarı açık kalmış, fazla su eski su yoluna taşmış.",
+          "check": {
+            "purpose": "Takozu çıkarmak",
+            "skill": "athletics",
+            "alternatives": [
+              "sleight-of-hand",
+              "investigation"
+            ],
+            "dc": 10,
+            "onSuccess": "Takoz bir gıcırtıyla çıkar ve kapak yerine oturur. Artık su açılsa da aşağıyı basmaz.",
+            "onFailure": "Takoz çıkar ama kapak parmak kalınlığında aralık kalır; biri bütün ağırlığını verip kapatana kadar çevresindeki herkes ıslanır."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "ceviz-korusu",
+          "description": "Yuvarlak kapıdan taş basamaklar koruya iner."
+        },
+        {
+          "to": "gozbasi",
+          "description": "Salonun arkasında, suyun geldiği yere çıkan dar bir merdiven."
+        },
+        {
+          "to": "eski-su-yolu",
+          "description": "Duvardaki ızgaranın arkasında aşağı inen alçak basamaklar. Izgara menteşesinden yeni yağlanmış."
+        }
+      ]
+    },
+    {
+      "id": "eski-su-yolu",
+      "name": "Eski su yolu",
+      "scene": "tunnel",
+      "description": "Taş kemerli, alçak ve ılık bir geçit. Zemin ıslak, duvarlardaki su izi bel hizasında bitiyor. Yan yana gerilmiş iplerde çıngıraklar, kaşıklar ve bir çaydanlık kapağı asılı. Birikintilerden kalın sesli kurbağalar birbirine karşılık veriyor. İleride, ayak hizasında, sarı bir ışık yanıp sönüyor.",
+      "gmNotes": "Kurbağalar taşan suyla geldi. Çıngıraklı ipler koboldların alarmı; zararsız ama gürültülü. Işık Nohut'un feneri.",
+      "features": [
+        {
+          "id": "cingiraklar",
+          "name": "Çıngıraklı ipler",
+          "description": "Geçidi boydan boya kesen beş ip, her birinde ayrı bir mutfak eşyası.",
+          "hidden": "İplerin arasında, duvar dibinde bir kobold boyu geçiş var. Bir kaşığın sapında kırmızı kurdeleyle 'Lütfen gece çalmayın' notu asılı.",
+          "check": {
+            "purpose": "İplere dokunmadan geçmek",
+            "skill": "acrobatics",
+            "alternatives": [
+              "stealth",
+              "sleight-of-hand"
+            ],
+            "dc": 10,
+            "onSuccess": "Tek çıngırak ötmez. İlerideki ışığın sahibi arkasını dönmüş, kendi kendine nöbet talimatı okuyor.",
+            "onFailure": "Çaydanlık kapağı yere düşer. Uzakta incecik bir ses 'Dur! Kim var orada?' der, sonra bir şey devrilir."
+          }
+        },
+        {
+          "id": "su-izi",
+          "name": "Duvardaki su izi",
+          "description": "Bel hizasında düz, kahverengi bir çizgi. Altında ıslak bir çorap tekiyle birkaç yüzen ceviz.",
+          "hidden": "Çizgi yeni, üç haftalık. Su Yukarı'dan değil, Su Evi'nin taşma borusundan gelmiş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "degirmen",
+          "description": "Aşağıda, değirmenin çarkına çıkan kemer."
+        },
+        {
+          "to": "su-evi",
+          "description": "Yukarı, Su Evi'ndeki ızgaraya çıkan alçak basamaklar."
+        },
+        {
+          "to": "ilik-oda",
+          "description": "Işığın geldiği küçük, yuvarlak bir kapı. Kolu diz hizasında.",
+          "obstacle": "Nohut kapının önünde nöbette."
+        }
+      ]
+    },
+    {
+      "id": "ilik-oda",
+      "name": "Ilık Oda",
+      "scene": "cellar",
+      "description": "Duvarları sıcak kaynağın ısıttığı alçak tavanlı bir oda. Raflarda tamir edilmiş çaydanlıklar, saatler, çıngıraklar var. İplere battaniyeler asılmış, altlarına kurusun diye cevizler serilmiş. On beş çift parlak göz size bakıyor. Odanın ortasında, üç zincirle tavana asılmış parlak bakır bir tasın içinde, avuç içi kadar bir yavru uyuyor.",
+      "gmNotes": "Hikâyenin kalbi. Sessiz konuşmak gerekiyor; ses yükselirse Leblebi uyanır ve herkes susar. Tarçın Nine ıhlamur ikram eder. Köyün susuz kaldığını grup söyleyene kadar bilmez.",
+      "features": [
+        {
+          "id": "tas",
+          "name": "Beşik olan tas",
+          "description": "Geniş, ince, dövme bakır bir tas. Sallandıkça alçak, tatlı bir ses çıkarıyor. İçinde Leblebi, parmağı ağzında.",
+          "hidden": "Kenarında ince bir yazı: 'Önce tas, sonra taş, en son baş.' Altında üç leylek."
+        },
+        {
+          "id": "raflar",
+          "name": "Tamir rafları",
+          "description": "Her birinin üstünde küçük bir etiket: 'Yukarı Mahalle, 3. ev, dere kenarında bulundu, onarıldı.'",
+          "hidden": "Otuz yılda dereye düşen her şey onarılıp bekletilmiş. Geri götürmeye çekinmişler. Rıfkı Amca'nın çocukluk düdüğü de burada; üstünde iki ad yazıyor: Rıfkı ve Hurşit."
+        }
+      ],
+      "exits": [
+        {
+          "to": "eski-su-yolu",
+          "description": "Yuvarlak küçük kapı, alçak geçide açılıyor."
+        }
+      ]
+    },
+    {
+      "id": "gozbasi",
+      "name": "Gözbaşı",
+      "scene": "forest-glade",
+      "description": "Çam ağaçlarının çevrelediği yuvarlak bir göl. Su, kıyıdaki yaban nanelerinin üstüne çıkmış. Karşı yakada pas tutmuş büyük bir çark, suyun altında yarıya kadar kaybolmuş. Gölün ortasındaki kayada kahverengi, tüylü bir top titriyor ve ince bir sesle bağırıyor. Kıyıdaki büyük ayı başını kaldırıyor.",
+      "gmNotes": "Su üç gündür birikiyor. Ana kapağın çarkı çevrilmeden saat kurulsa da su gelmez. Ayı saldırgan değil, çaresiz: yavrusu kayada, su soğuk. Yavru kurtulunca ikisi de çekip gider.",
+      "features": [
+        {
+          "id": "kaya",
+          "name": "Ortadaki kaya",
+          "description": "Kıyıdan yirmi adım uzakta, suyun iki karış üstünde kalmış düz bir kaya. Yavru yüzmeye çekiniyor.",
+          "check": {
+            "purpose": "Yavruyu kıyıya getirmek",
+            "skill": "animal-handling",
+            "alternatives": [
+              "athletics",
+              "survival"
+            ],
+            "dc": 11,
+            "onSuccess": "Yavru, uzatılan dala ya da kucağa tutunur ve kıyıya varınca silkelenip herkesi ıslatır.",
+            "onFailure": "Yavru suya düşer, köpek gibi yüzerek kendi çıkar ve kurtarıcısından önce kıyıya varır. Islanan siz olursunuz."
+          }
+        },
+        {
+          "id": "ana-kapak",
+          "name": "Ana kapağın çarkı",
+          "description": "Kollarında yosun, ortasında bir leylek kabartması olan demir çark.",
+          "check": {
+            "purpose": "Çarkı çevirmek",
+            "skill": "athletics",
+            "alternatives": [
+              "investigation",
+              "nature"
+            ],
+            "dc": 11,
+            "onSuccess": "Çark inler, döner ve su bir çağıltıyla dağın içine yürür.",
+            "onFailure": "Çark yarım tur döner ve sıkışır. Bir dal kaldıraç olur ya da büyük ayı sırtını kaşımak için çarka yaslanır; ikisi de işe yarar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "su-evi",
+          "description": "Dar merdiven Su Evi'nin salonuna iner."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "saatin-kalbi",
+      "text": "Su Evi'ndeki saatin bakır tası yok; tas olmadan su paylaşılamaz.",
+      "pointsTo": "Biri tası almış. Tas bulunmadan su gelmez.",
+      "foundAt": [
+        "su-evi",
+        "behzat",
+        "ilik-oda"
+      ]
+    },
+    {
+      "id": "kucuk-izler",
+      "text": "Dağda üç parmaklı, küçük ayak izleri var ve hepsi su yoluna gidiyor.",
+      "pointsTo": "Dağın altında birileri yaşıyor; tas onlarda.",
+      "foundAt": [
+        "ceviz-korusu",
+        "su-evi",
+        "pelin",
+        "degirmen"
+      ]
+    },
+    {
+      "id": "takozun-izi",
+      "text": "Su kesilmeden üç hafta önce biri Aşağı Mahalle kapağına takoz koydu; üstünde un var.",
+      "pointsTo": "Hurşit suyu fazla aldı; taşan su Ilık Oda'yı bastı.",
+      "foundAt": [
+        "meydan",
+        "su-evi",
+        "degirmen",
+        "rifki",
+        "nohut"
+      ]
+    },
+    {
+      "id": "ucuncu-leylek",
+      "text": "Pınarın üç gözü, saatin üç leyleği var; üçüncüsü elle susturulmuş.",
+      "pointsTo": "Suyun üçüncü payı dağın altındakilere söz verilmişti.",
+      "foundAt": [
+        "meydan",
+        "su-evi",
+        "behzat",
+        "tarcin"
+      ]
+    },
+    {
+      "id": "sira",
+      "text": "Saati kurmanın sırası: önce tas, sonra taş, en son baş.",
+      "pointsTo": "Bulmacanın çözümü.",
+      "foundAt": [
+        "behzat",
+        "ilik-oda"
+      ]
+    },
+    {
+      "id": "temizleyenler",
+      "text": "Su yolunu altmış yıldır koboldlar temizliyor; köyden düşen eşyaları da onarıp saklıyorlar.",
+      "pointsTo": "Köyün koboldlara borcu var. Sofrada en iyi söz budur.",
+      "foundAt": [
+        "eski-su-yolu",
+        "ilik-oda",
+        "degirmen",
+        "tarcin"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "son-fici",
+      "name": "Son fıçı",
+      "kind": "social",
+      "location": "meydan",
+      "trigger": "Oyunun açılışı.",
+      "situation": "İki mahalle son su fıçısını paylaşamıyor. Kimse kötü değil, herkes yorgun. Birileri lafı bölmezse fıçı devrilecek ve kavga uzayacak.",
+      "otherWays": [
+        "Fıçıyı kimseye vermeyip çocuklara ve hayvanlara dağıtmayı önermek.",
+        "Rıfkı Amca'ya defterini okutmak: herkes sıkılıp susar.",
+        "Müzeyyen Teyze'den kepçeyi alıp suyu herkesin önünde kepçeyle paylaştırmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Meydanı yatıştırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "insight",
+            "intimidation"
+          ],
+          "dc": 10,
+          "onSuccess": "Kalabalık susar. Biri güler, sonra öbürleri. Müzeyyen Teyze herkese birer gözleme verir ve grubu dağa uğurlar.",
+          "onFailure": "Fıçı devrilir, su taşların arasında kaybolur. Bir anlık sessizlikten sonra Müzeyyen Teyze 'İyi, artık kavga edecek bir şey kalmadı' der."
+        }
+      ],
+      "aftermath": "Pelin gruba kılavuzluk etmek ister. Behzat Usta çınarın altında oturuyor ve sorulmayı bekliyor."
+    },
+    {
+      "id": "ekmek-hirsizlari",
+      "name": "Ekmek hırsızları",
+      "kind": "combat",
+      "location": "ceviz-korusu",
+      "trigger": "Grup arabaya ya da katıra yaklaştığında.",
+      "situation": "Kurak yaz çakalları da aç bırakmış. Ekmeğin çevresinde dönüyor, katırdan çekiniyor, insanlardan daha da çok çekiniyorlar.",
+      "zones": [
+        "Patika",
+        "Devrilmiş araba",
+        "Ceviz ağaçları"
+      ],
+      "creatures": [
+        {
+          "monster": "jackal",
+          "name": "Çakal",
+          "count": [
+            3,
+            3,
+            4,
+            5
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wolf",
+          "name": "Yaşlı kurt",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kesik kesik saldırır, ekmek kapmaya çalışırlar. İlk ikisi pes edince ya da yüksek bir ses duyunca kaçarlar. Kaçanı kovalamaya gerek yok.",
+      "otherWays": [
+        "Birkaç somunu uzağa atmak: çakallar ekmeğin peşinden gider.",
+        "Pelin'in düdüğü, bir kalkanın gürültüsü ya da yanan bir dal onları ürkütür.",
+        "Karabiber'i çözmek: katır anırınca koru boşalır."
+      ],
+      "checks": [
+        {
+          "purpose": "Hayvanları dövüşmeden uzaklaştırmak",
+          "skill": "animal-handling",
+          "alternatives": [
+            "intimidation",
+            "survival"
+          ],
+          "dc": 10,
+          "onSuccess": "Çakallar kulaklarını indirip çalıların arasına çekilir. Biri ağzında bir somunla döner bakar.",
+          "onFailure": "Çakallar bir adım geriler, sonra ikisi ekmeğe atılır."
+        }
+      ],
+      "aftermath": "Araba doğrultulursa ekmek köye döner. Yerdeki dizilmiş ceviz kabukları Pelin'in dikkatini çeker."
+    },
+    {
+      "id": "su-saati",
+      "name": "Su saatini kurmak",
+      "kind": "exploration",
+      "location": "su-evi",
+      "trigger": "Grup tasla döndüğünde, saati yeniden çalıştırmak istediğinde.",
+      "situation": "Bütün parçalar yerinde: halka tası, kefe taşı, leylekler başlarını bekliyor. Sıra şaşarsa saat kendini korumak için suyu geri püskürtür. Takoz hâlâ duruyorsa ve üçüncü leylek bağlıysa suyun nereye gideceğine de burada karar verilir.",
+      "otherWays": [
+        "Sırayı uygulamak: önce tas, sonra taş, en son leyleğin başı. Doğru yapılırsa zar gerekmez.",
+        "Behzat Usta'yı katır Karabiber'in sırtında yukarı getirmek: elleri titrer ama sırayı bilir.",
+        "Üçüncü leyleğin telini çözmek: su üçe bölünür."
+      ],
+      "checks": [
+        {
+          "purpose": "Sırayı bilmeden saati kurmak",
+          "skill": "investigation",
+          "alternatives": [
+            "sleight-of-hand",
+            "perception"
+          ],
+          "dc": 12,
+          "onSuccess": "Dişlilerin aşınmış yerleri sırayı ele verir. İlk leylek başını eğer.",
+          "onFailure": "Leyleklerden biri aksırır gibi su püskürtür. Herkes sırılsıklam; bir parça yanlış yerdedir ve hangisi olduğu artık bellidir."
+        }
+      ],
+      "aftermath": "Ana kapak açıksa su yürür. Uzakta, köyde, bir çocuğun çığlığı ve ardından alkış duyulur."
+    },
+    {
+      "id": "kurbaga-korosu",
+      "name": "Kurbağa korosu",
+      "kind": "hazard",
+      "location": "eski-su-yolu",
+      "trigger": "Grup birikintilerin arasından geçerken gürültü yaparsa.",
+      "situation": "Taşan suyla gelen iri kurbağalar geçidi benimsemiş. Hareket eden her şeyi yiyecek sanıyorlar; ısırıp beğenmeyince bırakıyorlar.",
+      "zones": [
+        "Kuru basamaklar",
+        "Birikintiler",
+        "Çıngıraklı ipler"
+      ],
+      "creatures": [
+        {
+          "monster": "giant-frog",
+          "name": "İri kurbağa",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dilini uzatır, tutar, tadına bakar. Canı yanan kurbağa suya atlayıp gider. Yuttuğu karakteri hemen, asık suratla geri çıkarır.",
+      "otherWays": [
+        "Işığı söndürüp duvar dibinden sessizce yürümek.",
+        "Bir somun ya da ıslak ceviz atmak: koro bir anda susar, yemeğe gider.",
+        "Çıngıraklı ipi sallamak: kurbağalar gürültüden kaçar, ama Nohut da uyanır."
+      ],
+      "checks": [
+        {
+          "purpose": "Birikintilerin arasından sessizce geçmek",
+          "skill": "stealth",
+          "alternatives": [
+            "nature",
+            "survival"
+          ],
+          "dc": 10,
+          "onSuccess": "Koro hiç kesilmez. Bir kurbağa göz kırpar.",
+          "onFailure": "Koro birden susar. Bu, şarkı söylemelerinden daha kötüdür."
+        }
+      ],
+      "aftermath": "Kurbağalar temizlenince ya da yatıştırılınca ilerideki ışık onlara doğru sallanır."
+    },
+    {
+      "id": "nohutun-nobeti",
+      "name": "Nohut'un nöbeti",
+      "kind": "social",
+      "location": "eski-su-yolu",
+      "trigger": "Grup yuvarlak kapıya yaklaşınca ya da çıngıraklar ötünce.",
+      "situation": "Nohut ve arkadaşları ilk kez gerçek bir yabancıyla karşılaşıyor. Dövüşmek istemiyorlar; kapıyı, arkasında uyuyan yavruyu koruyorlar. Küçük bir nezaket onları şaşırtmaya yeter.",
+      "zones": [
+        "Çıngıraklı geçit",
+        "Yuvarlak kapının önü"
+      ],
+      "creatures": [
+        {
+          "monster": "kobold-warrior",
+          "name": "Tencereli nöbetçi",
+          "count": [
+            1,
+            3,
+            4,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Bağırır, geri çekilir, tencerelerinin arkasına saklanırlar. İkisi pes edince Nohut 'Mola!' diye bağırır ve gerçekten mola verir. Kimse kimseyi kovalamaz.",
+      "otherWays": [
+        "Diz çöküp göz hizasına inmek ve ad söylemek: Nohut da kendi adını söyler.",
+        "Nöbetini övmek ya da ona bir görev vermek: 'Bizi içeri götürecek bir komutan arıyoruz.'",
+        "Yiyecek, bulunan bir çorap teki ya da kuru ceviz sunmak.",
+        "Fısıldamak: Nohut hemen fısıldar, çünkü içeride biri uyuyor."
+      ],
+      "checks": [
+        {
+          "purpose": "Nohut'un güvenini kazanmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "insight",
+            "deception"
+          ],
+          "dc": 10,
+          "onSuccess": "Nohut tenceresini düzeltir ve kapıyı iki kez tıklatır: 'Misafir var. Sessizler.'",
+          "onFailure": "Nohut kapıyı yarım açar, içeri sorar, geri gelir. 'Nine ayakkabılarınızı çıkarın diyor.'"
+        }
+      ],
+      "aftermath": "Kapı hangi yoldan açılırsa açılsın içeride grubu Tarçın Nine karşılar ve parmağını dudağına götürür."
+    },
+    {
+      "id": "besik",
+      "name": "Beşiğin bedeli",
+      "kind": "social",
+      "location": "ilik-oda",
+      "trigger": "Grup tası istediğinde.",
+      "situation": "Tas köyün suyu, ama aynı zamanda Leblebi'nin uykusu. Tarçın Nine suyun yeniden basmasından çekiniyor ve kimse ona özür dilememiş. Tası zorla almak kolaydır; on beş kobold buna engel olamaz, yalnızca bakar.",
+      "otherWays": [
+        "Yeni bir beşik yapmak: bir miğfer, bir kalkan, ters dönmüş bir davul ya da ceviz sepeti olur, yeter ki sallanınca bir ses çıkarsın.",
+        "Takozu çıkardıklarını söylemek ya da çıkarmaya söz vermek.",
+        "Köyün üç gündür susuz olduğunu anlatmak: Tarçın Nine tası kendi eliyle indirir.",
+        "Herkesi yarınki sofraya çağırmak. Daha önce kimse çağırmamış."
+      ],
+      "checks": [
+        {
+          "purpose": "Tarçın Nine'yi suyun bir daha basmayacağına inandırmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "investigation"
+          ],
+          "dc": 11,
+          "onSuccess": "Tarçın Nine parmaklarını şıklatır. İki kobold merdiven getirir.",
+          "onFailure": "'Söz ıslanır,' der Tarçın Nine. Nohut'u yanınıza verir: takozun çıktığını o görecek, tas ondan sonra inecek."
+        },
+        {
+          "purpose": "Leblebi'yi uyandırmadan yeni beşiğe geçirmek",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "performance",
+            "medicine"
+          ],
+          "dc": 11,
+          "onSuccess": "Yavru bir kez esner, kuyruğunu burnuna dolar ve uyumaya devam eder.",
+          "onFailure": "Leblebi uyanır, en yakındaki karakterin parmağını tutar ve bırakmaz. Bir ninni gerekir; hangi oyuncunun söyleyeceğine masa karar verir."
+        }
+      ],
+      "aftermath": "Tas alınınca karakterlerin elinde saatin kalbi ve bir seçim vardır: köye ne anlatacaklar?"
+    },
+    {
+      "id": "kiyidaki-ayi",
+      "name": "Kıyıdaki ayı",
+      "kind": "combat",
+      "location": "gozbasi",
+      "levels": {
+        "min": 2,
+        "max": 2
+      },
+      "trigger": "Grup çarka ya da göle yaklaştığında.",
+      "situation": "Ana ayı, yavrusuna ulaşamadığı için herkese kızgın. Gölle grubun arasında duruyor. Yavru kayadan her bağırdığında dönüp bakıyor.",
+      "zones": [
+        "Çamların altı",
+        "Naneli kıyı",
+        "Çarkın yanı"
+      ],
+      "creatures": [
+        {
+          "monster": "black-bear",
+          "name": "Ana ayı",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "brown-bear",
+          "name": "Ana ayı",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "black-bear",
+          "name": "Abla ayı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Önce ayağa kalkıp kükrer ve bir tur bekler. Çekileni kovalamaz. Yavru kıyıya çıktığı anda dövüş biter: ayılar onu koklar, burnuyla iter ve ormana girer.",
+      "otherWays": [
+        "Dövüşü bırakıp yavruyu kurtarmak: biri ayının dikkatini çekerken öbürü kayaya gider.",
+        "Elma, bal ya da ekmek bırakıp yavaşça geri çekilmek.",
+        "Ana kapağı uzaktan ip ya da dalla çevirmek: su alçalır, yavru yürüyerek döner."
+      ],
+      "checks": [
+        {
+          "purpose": "Ayıya zararsız olduklarını göstermek",
+          "skill": "animal-handling",
+          "alternatives": [
+            "nature",
+            "insight"
+          ],
+          "dc": 12,
+          "onSuccess": "Ayı dört ayağının üstüne iner ve bir adım yana çekilir.",
+          "onFailure": "Ayı kükrer ve yeri döver; ama gözü hâlâ kayada. Ne istediği belli olur."
+        }
+      ],
+      "aftermath": "Yavru kurtulunca çarka giden yol açılır. Ayrılırken ana ayı bir kez döner bakar."
+    },
+    {
+      "id": "uzun-sofra",
+      "name": "Uzun sofra",
+      "kind": "social",
+      "location": "meydan",
+      "trigger": "Su geldikten sonra ya da 'Sofraya kalan vakit' dolduğunda.",
+      "situation": "Misafirler gelmeye başladı. İki mahalle hâlâ ayrı masalarda. Herkes gruba bakıyor: ne oldu, suç kimin, su bundan sonra nasıl bölünecek? Hurşit kalabalığın arkasında, Behzat Usta çınarın altında. Koboldlar çağrıldıysa meydanın kenarında, tencerelerinin altından bakıyorlar.",
+      "otherWays": [
+        "Hurşit'e önce kendisinin konuşması için fırsat vermek.",
+        "Tamir raflarından getirilen eşyaları sahiplerine dağıtmak: Rıfkı ile Hurşit'in düdüğü bir üfleyişte her şeyi değiştirir.",
+        "Ortadaki boş masaya oturmak ve herkesi oraya çağırmak.",
+        "Behzat Usta'dan üçüncü leyleği anlatmasını rica etmek."
+      ],
+      "checks": [
+        {
+          "purpose": "Köyü suyu üçe bölmeye razı etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "history",
+            "insight"
+          ],
+          "dc": 12,
+          "onSuccess": "Rıfkı Amca defterini açar, üçüncü bir sütun çizer ve başına 'Ilık Oda' yazar.",
+          "onFailure": "Mırıltılar yükselir. Müzeyyen Teyze kepçeyi kazana vurur: 'Su yolunu altmış yıl bedava kim temizledi?' Kimseden ses çıkmaz, sonra eller birer birer kalkar."
+        },
+        {
+          "purpose": "Hurşit ile Rıfkı'yı barıştırmak",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "performance"
+          ],
+          "dc": 10,
+          "onSuccess": "Hurşit on beş çuvalı getirir. Rıfkı birini açar, unu koklar: 'Salı unu bu,' der ve yer açar.",
+          "onFailure": "İkisi de konuşmaz. Ama Hurşit'in kâsesini Rıfkı doldurur."
+        }
+      ],
+      "aftermath": "Kazanlar kaynar. Oyunculara karakterlerinin sofrada kimin yanına oturduğunu ve ne anlattığını sor; hikâyeyi onların sözüyle bitir."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "sofra-vakti",
+      "name": "Sofraya kalan vakit",
+      "advancesWhen": "Uzun bir dinlenmede, kaybedilen bir dövüşte ya da grup bir yerde bir saatten fazla oyalandığında bir adım. İlk Long Rest geceyi geçirir ve yalnızca bir adım sayılır.",
+      "steps": [
+        "Akşam. Köyde lambalar yanar. Müzeyyen Teyze yarının ekmeğini komşu köyden istetir.",
+        "Gece. Gözbaşı'nda su yükselir, yavru ayının sesi koruya kadar gelir. Pelin uyuyamaz.",
+        "Sabah. İlk misafirler tepede görünür; her biri evinden birer testi su getirmiş.",
+        "Öğlen. Sofra testi suyuyla, küçük kazanlarda kurulur. Az ama sıcaktır; grup nerede olursa olsun biri onları çağırmaya gelir."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "su-akiyor",
+      "description": "Su saati yeniden çalışıyor ve pınar akıyor."
+    },
+    {
+      "id": "takoz-cikti",
+      "description": "Hurşit'in takozu çıkarıldı."
+    },
+    {
+      "id": "besik-verildi",
+      "description": "Leblebi'nin yeni bir beşiği var; tas gönül rızasıyla alındı."
+    },
+    {
+      "id": "ucuncu-leylek-acik",
+      "description": "Üçüncü leyleğin teli çözüldü, su üçe bölünüyor."
+    },
+    {
+      "id": "gercek-soylendi",
+      "description": "Hurşit'in takozu ve Behzat Usta'nın bağladığı gaga köyde açıkça konuşuldu."
+    },
+    {
+      "id": "yavru-kurtuldu",
+      "description": "Ayı yavrusu kayadan kurtarıldı."
+    }
+  ],
+  "rewards": [
+    {
+      "id": "meydan-yatisti",
+      "when": "Son fıçı kavgası yatıştığında, hangi yoldan olursa olsun.",
+      "description": "Müzeyyen Teyze yol azığı hazırlar.",
+      "xp": 50,
+      "items": [
+        {
+          "index": "rations",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "ekmek-kurtuldu",
+      "when": "Ceviz korusu güvenli olduğunda.",
+      "description": "Karabiber'in heybesinden birer küçük şişe ıhlamurlu şifa şurubu çıkar.",
+      "xp": 50,
+      "items": [
+        {
+          "index": "potion-of-healing",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "saatin-sirri",
+      "when": "Grup Su Evi'nde neyin eksik olduğunu anladığında.",
+      "description": "Köye götürecek ilk gerçek haber.",
+      "xp": 100
+    },
+    {
+      "id": "ilk-misafir",
+      "when": "Yuvarlak kapı gruba açıldığında.",
+      "description": "Ihlamur, kuru bir battaniye ve bir çıngırak.",
+      "xp": 100
+    },
+    {
+      "id": "saatin-kalbi",
+      "when": "Tas alındığında.",
+      "follows": {
+        "flags": [
+          "besik-verildi"
+        ]
+      },
+      "description": "Tas gönül rızasıyla verildiyse Tarçın Nine her karaktere onarılmış küçük bir şey armağan eder.",
+      "xp": 150
+    },
+    {
+      "id": "gozbasi-acildi",
+      "when": "Yavru kurtulduğunda ya da ana kapak açıldığında.",
+      "follows": {
+        "flags": [
+          "yavru-kurtuldu",
+          "su-akiyor"
+        ]
+      },
+      "description": "Çarkın dibinde, yosunun altında, birinin yıllar önce düşürdüğü para kesesi.",
+      "xp": 100,
+      "gp": 20
+    },
+    {
+      "id": "sofra",
+      "when": "Sofra kurulduğunda.",
+      "description": "Köy imecesinden yolluk ve pınarın taşına kazınan birer ad.",
+      "xp": 150,
+      "gp": 30
+    }
+  ],
+  "endings": [
+    {
+      "id": "uc-leylek",
+      "title": "Üç leylek",
+      "when": "Su üçe bölündü ve olan biten sofrada açıkça konuşuldu.",
+      "outcome": "Üç leylek sırayla eğilir, pınarın üç gözü birden akar. Ortadaki boş masaya on sekiz küçük tabak konur. Behzat Usta gözlerini kapatıp dinler: tas doluyor, batıyor, çınlıyor. Rıfkı ile Hurşit aynı düdüğü sırayla üfler, ikisi de çalamaz.",
+      "sets": [
+        "su-akiyor",
+        "ucuncu-leylek-acik",
+        "gercek-soylendi"
+      ],
+      "followUp": "Tarçın Nine'nin rafındaki bir çaydanlığın etiketinde vadide kimsenin tanımadığı bir köyün adı yazıyor."
+    },
+    {
+      "id": "iki-leylek",
+      "title": "İki leylek",
+      "when": "Su geri geldi, ama takozun ya da üçüncü leyleğin hikâyesi söylenmedi.",
+      "outcome": "Pınar akar, kazanlar kaynar, sofra kurulur. Herkes güler. Behzat Usta tabağına bakar, Hurşit üç kez tuz ister. Gece yarısı dağdan hafif bir çıngırak sesi gelir. Bir şey tamamlanmış, bir şey beklemektedir.",
+      "sets": [
+        "su-akiyor"
+      ],
+      "followUp": "Ertesi sabah Hurşit kapınızı çalar: 'Benimle dağa çıkar mısınız? Yalnız gidemiyorum.'"
+    },
+    {
+      "id": "sessiz-dag",
+      "title": "Sessiz dağ",
+      "when": "Tas zorla ya da gizlice alındı ve koboldların gönlü alınmadı.",
+      "outcome": "Su gelir, sofra kurulur. Dağın altındaki ışıklar söner; Ilık Oda sessizce taşınmaya hazırlanır. Bir hafta sonra su yolunda ilk yaprak birikir, kimse neden olduğunu bilmez. Pelin bilir.",
+      "sets": [
+        "su-akiyor"
+      ],
+      "followUp": "Pelin elinde kırmızı bir kurdeleyle gelir. Yola çıkmışlar ama uzaklaşmamışlar; özür için geç değil."
+    },
+    {
+      "id": "testi-sofrasi",
+      "title": "Testi sofrası",
+      "when": "Öğlene kadar su gelmedi.",
+      "outcome": "Dört köyün misafirleri birer testi suyla gelir ve kırk kazanın dokuzu dolar. Çorba sulu, ekmek az, masa kalabalıktır. Kahkahalar dağın altına kadar iner. Akşama doğru meydanın kenarında başında tencere olan küçük biri belirir: kucağında bakır bir tas vardır.",
+      "followUp": "Tas geri geldi, ama saati kuracak ve olanları anlatacak birileri hâlâ gerekiyor."
+    }
+  ]
+}

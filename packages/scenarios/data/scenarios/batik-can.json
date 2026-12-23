@@ -637,12 +637,20 @@
     {
       "id": "kuleye-varis",
       "when": "Grup akını atlatıp batık kuleye ulaştığında",
+      "follows": {
+        "location": "batik-kule"
+      },
       "description": "Kimsenin inmeye cesaret edemediği yere indiler.",
       "xp": 1500
     },
     {
       "id": "tutsaklar-yuzeyde",
       "when": "Tutsaklar yüzeye çıkarıldığında",
+      "follows": {
+        "flags": [
+          "canburnu-tutsaklari-kurtuldu"
+        ]
+      },
       "description": "Kasaba neyi varsa ortaya koyar; Reis oğlu için ayrıca öder.",
       "xp": 2500,
       "gp": 600
@@ -650,12 +658,23 @@
     {
       "id": "canin-kaderi",
       "when": "Çanın ve merceğin akıbeti belli olduğunda",
+      "follows": {
+        "flags": [
+          "dalga-ozgur",
+          "batik-mercek-cikarildi"
+        ]
+      },
       "description": "Akınlar biter.",
       "xp": 3500
     },
     {
       "id": "denizin-tesekkuru",
       "when": "Dalga serbest bırakıldığında",
+      "follows": {
+        "flags": [
+          "dalga-ozgur"
+        ]
+      },
       "description": "Merfolk'lar dipten çıkardıkları eski bir silahı ve bir yüzüğü armağan eder.",
       "items": [
         {

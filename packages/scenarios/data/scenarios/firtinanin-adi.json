@@ -453,6 +453,7 @@
     {
       "id": "yalanci-isik",
       "when": "Sahte fenerin sırrı çözüldüğünde ya da tayfalar kurtarıldığında",
+      "follows": { "flags": ["sahte-fener-sonduruldu"] },
       "description": "Kurtulan tayfalar ellerinde kalanı verir.",
       "xp": 4500,
       "items": [{ "index": "potion-of-flying", "count": 2 }]
@@ -466,6 +467,7 @@
     {
       "id": "dinen-firtina",
       "when": "Fırtına sona erdiğinde",
+      "follows": { "flags": ["yeldegirmeni-ozgur", "boranhan-olduruldu"] },
       "description": "Tuzkapı armatörleri ilan ettikleri ödülü öder.",
       "xp": 6500,
       "gp": 3000

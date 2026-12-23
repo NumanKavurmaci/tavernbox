@@ -202,14 +202,27 @@ export const FlagSchema = z.strictObject({
 export const RewardSchema = z.strictObject({
   id,
   when: text,
+  /**
+   * What gives the reward by itself: any of these flags being recorded, or the
+   * party arriving at this location. Written only where that is all `when`
+   * asks for; every other reward is the GM's to give.
+   */
+  follows: z
+    .strictObject({ flags: z.array(id).min(1).optional(), location: id.optional() })
+    .refine(({ flags, location }) => flags !== undefined || location !== undefined, 'names neither a flag nor a location')
+    .optional(),
   description: text,
   /** Experience Points for each character. */
   xp: z.int().min(0).optional(),
   gp: z.int().min(0).optional(),
   /** The region this belongs to; the GM sees it only while the party is there. */
   region: id.optional(),
-  /** SRD equipment or magic item indexes. */
-  items: z.array(z.strictObject({ index: id, count: z.int().min(1).default(1) })).default([]),
+  /**
+   * SRD equipment or magic item indexes. `base` is the plain weapon or armor a
+   * magic item such as `weapon-1` is made from; without it the item is of the
+   * kind that the character who takes it already uses.
+   */
+  items: z.array(z.strictObject({ index: id, count: z.int().min(1).default(1), base: id.optional() })).default([]),
 });
 
 export const EndingSchema = z.strictObject({
@@ -262,6 +275,8 @@ export const ScenarioSchema = z.strictObject({
   levels,
   estimatedMinutes: z.int().min(15),
   tags: z.array(text).default([]),
+  /** True when the story brings its own setting: the GM's notes then leave the shared world out. */
+  standalone: z.boolean().default(false),
   /** GM only: what is really going on, in a paragraph. */
   premise: text,
   /** How to run it: tone, pacing, what to emphasise. */

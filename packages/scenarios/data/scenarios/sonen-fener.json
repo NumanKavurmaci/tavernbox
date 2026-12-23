@@ -914,6 +914,11 @@
     {
       "id": "kacakcilarla-hesap",
       "when": "Kaçakçılarla iş dövüşle, anlaşmayla ya da hileyle çözüldüğünde",
+      "follows": {
+        "flags": [
+          "kacakcilar-dost"
+        ]
+      },
       "description": "Yağın kaderi belli oldu. Yelda dost ayrıldıysa kesesindeki insan sesi taşımayan birkaç gerçek inciyi bırakır.",
       "xp": 200,
       "gp": 60
@@ -921,6 +926,11 @@
     {
       "id": "koyun-odulu",
       "when": "Fener yandığında ya da köy başka bir yolla kurtulduğunda",
+      "follows": {
+        "flags": [
+          "fener-yandi"
+        ]
+      },
       "description": "Köy söz verdiği kırk altını toplar; Sarpkan handa ömür boyu bedava yatak ve çorba sözü verir.",
       "xp": 400,
       "gp": 40
@@ -928,6 +938,11 @@
     {
       "id": "denizin-armagani",
       "when": "Yosun Ana ile iki tarafın da razı olduğu bir anlaşma yapıldığında",
+      "follows": {
+        "flags": [
+          "yosun-anaya-borclu"
+        ]
+      },
       "description": "Yosun Ana iyi bir pazarlığı takdir eder ve batıktan çıkma bir armağan verir.",
       "items": [
         {
@@ -939,6 +954,11 @@
     {
       "id": "batigin-ganimeti",
       "when": "Yosun Ana öldürüldüğünde ya da batık arandığında",
+      "follows": {
+        "flags": [
+          "yosun-ana-oldu"
+        ]
+      },
       "description": "Gümüş Martı'nın kaptan sandığında eski sikkeler ve sağlam kalmış iki şişe bulunur.",
       "gp": 120,
       "items": [

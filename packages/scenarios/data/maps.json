@@ -93,6 +93,12 @@
     "sessiz-kalan-heykel": {"theme": "stone", "zones": [["hall"], ["hall", "slow"], ["hall", "clutter"]]},
     "merdivendeki-bicak": {"theme": "stone", "zones": [["hall", "high"], ["hall"], ["grass", "clutter"]]}
   },
+  "kusen-pinar": {
+    "ekmek-hirsizlari": {"theme": "grass", "zones": [[], ["clutter"], ["trees"]]},
+    "kurbaga-korosu": {"theme": "stone", "zones": [["hall"], ["water"], ["hall", "clutter"]]},
+    "nohutun-nobeti": {"theme": "stone", "zones": [["hall", "clutter"], ["hall"]]},
+    "kiyidaki-ayi": {"theme": "grass", "zones": [["trees"], ["water"], ["clutter"]]}
+  },
   "sonen-fener": {
     "sisten-gelenler": {"theme": "stone", "zones": [["high"], ["clutter"], ["chasm"]]},
     "fener-nobetcileri": {"theme": "grass", "zones": [["clutter"], ["stone", "hall", "clutter"], ["stone", "hall", "high"]]},

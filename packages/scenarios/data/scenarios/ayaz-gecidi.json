@@ -428,6 +428,7 @@
     {
       "id": "ejderha-meselesi",
       "when": "Kırağı öldürüldüğünde, kaçırıldığında ya da gitmeye ikna edildiğinde",
+      "follows": { "flags": ["kiragi-olduruldu", "kiragi-gonderildi"] },
       "description": "Kule boşaldı. Yuvadaki yığının içinden işe yarar tek şey çıkar.",
       "xp": 3000,
       "items": [{ "index": "weapon-1", "count": 1 }]
@@ -448,6 +449,7 @@
     {
       "id": "obanin-armagani",
       "when": "Mezarlar güvenceye alındığında",
+      "follows": { "flags": ["buzyele-mezarlari-korundu"] },
       "description": "Zirve Ana, atalarından kalan iki armağanı verir.",
       "items": [
         { "index": "boots-of-the-winterlands", "count": 1 },

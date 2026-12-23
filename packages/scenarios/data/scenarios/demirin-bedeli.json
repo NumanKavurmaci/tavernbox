@@ -441,11 +441,12 @@
       "when": "Sönmeyen Kor örse ulaştığında ya da yerine geçecek bir çözüm bulunduğunda",
       "description": "Körükçüler serbest. Ocağın ustaları grubun silahlarını ve zırhlarını elden geçirir.",
       "xp": 7000,
-      "items": [{ "index": "armor-of-resistance", "count": 1 }]
+      "items": [{ "index": "armor-of-resistance-fire", "count": 1 }]
     },
     {
       "id": "dagin-akibeti",
       "when": "Zincirin ve dağın akıbeti belli olduğunda",
+      "follows": { "flags": ["dag-zinciri-yenilendi"] },
       "description": "Bozkaya borcunu öder: demirle ve altınla.",
       "xp": 8000,
       "gp": 4000
@@ -460,7 +461,7 @@
       "id": "thanein-sozu",
       "when": "Grup Thane'in istediğini yaptığında ya da sırrını sakladığında",
       "description": "Thane ocağın hazinesinden en iyi zırhı çıkarır.",
-      "items": [{ "index": "dwarven-plate", "count": 1 }]
+      "items": [{ "index": "dwarven-plate", "base": "plate-armor", "count": 1 }]
     }
   ],
   "endings": [

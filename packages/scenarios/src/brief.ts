@@ -1,7 +1,8 @@
-import { formatChallenge, getMonster } from '@dnd/srd-data';
+import { formatChallenge, getMonster, type Language } from '@dnd/srd-data';
 import { chroniclePlace, type ChronicleEntry } from './chronicle.ts';
 import { XP_BUDGET_PER_CHARACTER, creatureCount, milestoneXp, rateEncounter, type EncounterRating } from './difficulty.ts';
 import type { Encounter, Location, Npc, OpenWorld, PartySize, Region, Scenario, SkillCheck } from './schema.ts';
+import { renderWorldPrimer } from './world.ts';
 
 /**
  * Text for the GM's prompt. The labels are English, like the rest of the
@@ -298,7 +299,7 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
           const gains = [
             reward.xp ? `${reward.xp} XP each` : '',
             reward.gp ? `${reward.gp} GP` : '',
-            ...reward.items.map((item) => `${item.count} x ${item.index}`),
+            ...reward.items.map((item) => `${item.count} x ${item.index}${item.base ? ` (${item.base})` : ''}`),
           ].filter(Boolean);
           return `${reward.id}. ${reward.when}: ${reward.description}${gains.length > 0 ? ` (${gains.join(', ')})` : ''}`;
         }),
@@ -364,4 +365,10 @@ export function renderGmBrief(scenario: Scenario, options: PlaceOptions): string
     ? `CURRENT PLACE: ${made.name} (${made.id}). You made this place during play; what you recorded about it comes with each turn.`
     : renderLocation(scenario, locationId, options);
   return `${overview}\n\n${place}`;
+}
+
+/** All the GM reads about a scenario: the shared world, unless the scenario brings its own setting, and the brief. */
+export function renderGmNotes(scenario: Scenario, options: PlaceOptions & { language?: Language }): string {
+  const brief = renderGmBrief(scenario, options);
+  return scenario.standalone ? brief : `${renderWorldPrimer({ secrets: true, language: options.language })}\n\n${brief}`;
 }

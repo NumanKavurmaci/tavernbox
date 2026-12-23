@@ -80,11 +80,13 @@ export function listScenarios(language: Language = DEFAULT_LANGUAGE): ScenarioSu
 /**
  * Scenarios a party of this level can play next. Scenarios stand on their
  * own, so the same characters can take them in any order: the level only has
- * to be inside the scenario's range. Scenarios that start at the character's level come first.
+ * to be inside the scenario's range. Scenarios that start at the character's level come first;
+ * of two alike, the one set in the shared world does.
  */
 export function suggestScenarios(options: { level: number; completed?: readonly string[]; language?: Language }): ScenarioSummary[] {
   const done = new Set(options.completed ?? []);
+  const apart = ({ id }: ScenarioSummary) => Number(loadScenario(id).standalone);
   return listScenarios(options.language)
     .filter((entry) => !done.has(entry.id) && options.level >= entry.levels.min && options.level <= entry.levels.max)
-    .sort((a, b) => b.levels.min - a.levels.min || a.levels.max - b.levels.max);
+    .sort((a, b) => b.levels.min - a.levels.min || a.levels.max - b.levels.max || apart(a) - apart(b));
 }

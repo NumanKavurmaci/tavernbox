@@ -2019,6 +2019,12 @@
       "id": "kiymik",
       "region": "kuzey-yaylasi",
       "when": "Kıymık'ın ne olacağına karar verilip bu karar uygulandığında",
+      "follows": {
+        "flags": [
+          "kiymik-annesinde",
+          "kiymik-ozgur"
+        ]
+      },
       "description": "Kıymık'ın hazinesinden, kendi seçtiği tek parlak şey.",
       "xp": 3500,
       "items": [
@@ -2050,6 +2056,11 @@
       "id": "yuz",
       "region": "tas-yazi",
       "when": "Dağhan aradığı yüzü bulduğunda ya da aramayı bıraktığında",
+      "follows": {
+        "flags": [
+          "daghan-hatirladi"
+        ]
+      },
       "description": "Grubun taştan küçük bir heykeli. Hepsi gülüyor.",
       "xp": 5000,
       "items": [
@@ -2062,6 +2073,11 @@
       "id": "kabus",
       "region": "uykusuz-koy",
       "when": "Aşağıköy'ün rüyaları için bir yol bulunduğunda",
+      "follows": {
+        "flags": [
+          "ruyalar-dondu"
+        ]
+      },
       "description": "Köyün dört yıldan sonraki ilk rüyalarından biri, bir şişede.",
       "xp": 6500,
       "items": [
@@ -2093,7 +2109,8 @@
       "xp": 6500,
       "items": [
         {
-          "index": "weapon-1"
+          "index": "weapon-1",
+          "base": "longsword"
         }
       ]
     },

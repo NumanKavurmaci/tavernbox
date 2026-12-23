@@ -1939,6 +1939,11 @@
       "id": "iskele-duzeni",
       "region": "koy",
       "when": "Palamut'un tayfasıyla iş bir düzene bağlandığında",
+      "follows": {
+        "flags": [
+          "palamut-anlasma"
+        ]
+      },
       "description": "Balıkhaneden bir pay.",
       "xp": 150,
       "gp": 40
@@ -1947,6 +1952,11 @@
       "id": "kandil-yagi",
       "region": "sazlik",
       "when": "Köyün kendi yağ kaynağı olduğunda",
+      "follows": {
+        "flags": [
+          "yag-kaynagi"
+        ]
+      },
       "description": "İsli'nin el yapımı kandili ve bir zanaat.",
       "xp": 350,
       "items": [
@@ -1973,6 +1983,11 @@
       "id": "mercek",
       "region": "ocak",
       "when": "Mercek ya da yarısı fenere döndüğünde",
+      "follows": {
+        "flags": [
+          "mercek-yerinde"
+        ]
+      },
       "description": "Eğri Fener'in ışığı sığlığa kadar uzanır.",
       "xp": 450
     },
@@ -2025,6 +2040,11 @@
       "id": "yoklama",
       "region": "ringa",
       "when": "Yoklama kapandığında",
+      "follows": {
+        "flags": [
+          "yoklama-kapandi"
+        ]
+      },
       "description": "Ayten defterin son sayfasını gruba bırakır.",
       "xp": 1200,
       "items": [

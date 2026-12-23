@@ -706,6 +706,9 @@
     {
       "id": "iceri-girmek",
       "when": "Grup ocağa girip ana ocağa ulaştığında",
+      "follows": {
+        "location": "ana-ocak"
+      },
       "description": "Yüz yıldır kimsenin görmediği bir yeri gördüler.",
       "xp": 800
     },
@@ -719,6 +722,12 @@
     {
       "id": "ustanin-kivilcimi",
       "when": "Usta Kor grubun sayesinde serbest kaldığında (azledilerek ya da nöbeti devrederek)",
+      "follows": {
+        "flags": [
+          "usta-kor-azledildi",
+          "ocagin-yeni-nobetcisi"
+        ]
+      },
       "description": "Usta Kor, alevinden bir kıvılcımı küçük bir bronz fenere koyup verir.",
       "items": [
         {

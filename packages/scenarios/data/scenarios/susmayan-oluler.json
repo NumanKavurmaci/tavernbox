@@ -1710,6 +1710,11 @@
       "id": "ateskes",
       "region": "kizilboyun",
       "when": "Şafak taarruzu durduğunda",
+      "follows": {
+        "flags": [
+          "ateskes"
+        ]
+      },
       "description": "İki ordunun da selam durduğu bir yürüyüş ve Albay'ın kendi kalkanı.",
       "xp": 4500,
       "items": [
@@ -1734,6 +1739,11 @@
       "id": "kule",
       "region": "sarnic",
       "when": "Nilay'ın gerçeği söylendiğinde ya da Makas kuleden çıktığında",
+      "follows": {
+        "flags": [
+          "nilay-soyledi"
+        ]
+      },
       "description": "Nilay'ın uçurtması ya da onun yerine geçen bir sessizlik.",
       "xp": 5000
     },
@@ -1754,6 +1764,11 @@
       "id": "kancilarya",
       "region": "kancilarya",
       "when": "Kançılarya kapandığında ya da temiz bir anlaşma yapıldığında",
+      "follows": {
+        "flags": [
+          "kancilarya-kapandi"
+        ]
+      },
       "description": "Ferman'ın dolmakalemi. Yalan yazmaz.",
       "xp": 5000,
       "gp": 2000,
@@ -1767,6 +1782,9 @@
       "id": "karsi-yaka",
       "region": "dokumahane",
       "when": "Grup yaşayan insanlar olarak karşı yakaya geçtiğinde",
+      "follows": {
+        "location": "tezgah"
+      },
       "description": "Bekir'in hiç yakmadığı kibrit.",
       "xp": 3000
     },

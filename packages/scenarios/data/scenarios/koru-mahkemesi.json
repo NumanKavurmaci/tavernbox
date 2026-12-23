@@ -455,6 +455,7 @@
     {
       "id": "hukum",
       "when": "Hüküm okunduğunda ve sanıkların akıbeti belli olduğunda",
+      "follows": { "flags": ["koru-davasi-dustu", "koruya-diyet-odendi", "golgeler-alindi"] },
       "description": "Dava bitti.",
       "xp": 3500
     },
@@ -469,6 +470,7 @@
     {
       "id": "korunun-hakki",
       "when": "Dava düştüğünde",
+      "follows": { "flags": ["koru-davasi-dustu"] },
       "description": "Kökbaba kendi dalından kesilmiş bir asa verir; Koru halkı bir çift çizme bırakır.",
       "items": [
         { "index": "staff-of-the-woodlands", "count": 1 },

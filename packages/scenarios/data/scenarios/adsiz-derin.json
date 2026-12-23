@@ -434,6 +434,7 @@
     {
       "id": "cukura-inis",
       "when": "Grup Derin'in huzuruna çıktığında",
+      "follows": { "location": "derin-cukur" },
       "description": "Sonliman, ellerindeki en iyi şeyleri onlara yolluk olarak verir.",
       "xp": 6000,
       "items": [
@@ -444,6 +445,7 @@
     {
       "id": "kiyinin-kaderi",
       "when": "Kıyının kaderi belli olduğunda",
+      "follows": { "flags": ["derin-olduruldu", "sisle-antlasma", "hasat-yeniden"] },
       "description": "Üç kasaba borcunu nasıl ödeyeceğini bilemez; ellerinde ne varsa verirler.",
       "xp": 8000,
       "gp": 6000
@@ -457,6 +459,7 @@
     {
       "id": "derinin-hatirasi",
       "when": "Derin'le antlaşma yapıldığında",
+      "follows": { "flags": ["sisle-antlasma"] },
       "description": "Derin, 'unutmayın diye', karakterlerden birine bir armağan bırakır.",
       "items": [{ "index": "ring-of-regeneration", "count": 1 }]
     }

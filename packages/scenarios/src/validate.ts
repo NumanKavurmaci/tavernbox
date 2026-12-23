@@ -1,4 +1,4 @@
-import { findEquipment, findMonster, findSrd } from '@dnd/srd-data';
+import { findEquipment, findMagicItem, findMonster, findSrd } from '@dnd/srd-data';
 import type { Scenario } from './schema.ts';
 
 export interface ScenarioIssue {
@@ -130,9 +130,22 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
     if (reward.region && !scenario.regions.some((region) => region.id === reward.region)) {
       issue(`rewards.${reward.id}.region`, `"${reward.region}" is not a region`);
     }
+    for (const flag of reward.follows?.flags ?? []) {
+      if (!flags.has(flag)) issue(`rewards.${reward.id}.follows`, `"${flag}" is not a flag`);
+    }
+    const arrival = reward.follows?.location;
+    if (arrival && !locations.has(arrival)) issue(`rewards.${reward.id}.follows`, `"${arrival}" is not a location`);
+    if (arrival === scenario.start.location) issue(`rewards.${reward.id}.follows`, `the party starts at "${arrival}", so it never arrives there`);
     reward.items.forEach((item, index) => {
-      if (!findEquipment(item.index) && !findSrd('magic-items', item.index)) {
-        issue(`rewards.${reward.id}.items[${index}]`, `"${item.index}" is neither SRD equipment nor an SRD magic item`);
+      if (!findEquipment(item.index) && !findMagicItem(item.index)) {
+        const kinds = (findSrd('magic-items', item.index)?.variants as { index: string }[] | undefined)?.map((kind) => kind.index);
+        const problem = kinds ? `comes in several kinds; name one of ${kinds.join(', ')}` : 'is neither SRD equipment nor an SRD magic item';
+        issue(`rewards.${reward.id}.items[${index}]`, `"${item.index}" ${problem}`);
+      }
+      if (item.base) {
+        const bases = findMagicItem(item.index)?.bases ?? [];
+        if (bases.length < 2) issue(`rewards.${reward.id}.items[${index}].base`, `"${item.index}" leaves no choice of what it is made from`);
+        else if (!bases.includes(item.base)) issue(`rewards.${reward.id}.items[${index}].base`, `"${item.index}" cannot be made from "${item.base}"`);
       }
     });
   }
