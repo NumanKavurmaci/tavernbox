@@ -294,14 +294,16 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
   const rewards = scenario.rewards.filter((reward) => everything || !reward.region || reward.region === here?.id);
   if (rewards.length > 0) {
     parts.push(
-      `Rewards:\n${bullet(
+      `Rewards (the game gives one marked "by itself" when that flag is recorded or the party arrives there; if it is earned another way, grant it):\n${bullet(
         rewards.map((reward) => {
           const gains = [
             reward.xp ? `${reward.xp} XP each` : '',
             reward.gp ? `${reward.gp} GP` : '',
             ...reward.items.map((item) => `${item.count} x ${item.index}${item.base ? ` (${item.base})` : ''}`),
           ].filter(Boolean);
-          return `${reward.id}. ${reward.when}: ${reward.description}${gains.length > 0 ? ` (${gains.join(', ')})` : ''}`;
+          const { flags = [], location } = reward.follows ?? {};
+          const causes = [...flags, ...(location ? [`arriving at ${location}`] : [])];
+          return `${reward.id}. ${reward.when}: ${reward.description}${gains.length > 0 ? ` (${gains.join(', ')})` : ''}${causes.length > 0 ? ` [by itself: ${causes.join(' or ')}]` : ''}`;
         }),
       )}`,
     );

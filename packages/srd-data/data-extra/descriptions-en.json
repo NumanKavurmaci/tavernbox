@@ -221,7 +221,12 @@
     "greatclub": "A thick log swung with two hands.",
     "navigators-tools": "A navigator's tools; used to plot a course and to work out where you are from the stars.",
     "light-crossbow": "A light crossbow; used with two hands and reloaded after each shot.",
-    "bolts": "A short arrow for a crossbow; each shot uses one."
+    "bolts": "A short arrow for a crossbow; each shot uses one.",
+    "bullets-firearm": "Ammunition for a Musket or a Pistol; each shot uses one.",
+    "bullets-sling": "Ammunition for a Sling; each shot uses one.",
+    "needles": "Ammunition for a Blowgun; each shot uses one.",
+    "disguise-kit": "Paints, wigs and bits of clothing for changing how you look.",
+    "poisoners-kit": "The tools for preparing and using poisons."
   },
   "monsters": {
     "bandit": "An ordinary highway robber. Weak alone, dangerous in numbers and from ambush, and quick to run when things go wrong.",

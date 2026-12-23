@@ -203,6 +203,13 @@ describe('shipped scenarios', () => {
     for (const line of partyRollAdvice(4)) expect(advice(4)).toContain(line);
   });
 
+  it('tells the GM which rewards the game gives by itself', () => {
+    const reward = (id: string, name: string) => renderOverview(loadScenario(id), { partySize: 2 }).split('\n').find((line) => line.includes(`${name}. `));
+    expect(reward('sonen-fener', 'koyun-odulu')).toMatch(/\[by itself: fener-yandi\]$/);
+    expect(reward('sonen-fener', 'fenere-varis')).not.toContain('by itself');
+    expect(reward('batik-can', 'kuleye-varis')).toContain('[by itself: arriving at batik-kule]');
+  });
+
   it.each(scenarios.map((scenario) => [scenario.id, scenario] as const))('%s renders a GM brief for every place and party size', (_id, scenario) => {
     for (const partySize of PARTY_SIZES) {
       const overview = renderOverview(scenario, { partySize });
