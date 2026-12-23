@@ -63,6 +63,7 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   reduced: 'Reduce',
   'heroes-feast': "Heroes' Feast",
   'crusaders-mantle': "Crusader's Mantle",
+  'yolandes-regal-presence': "Yolande's Regal Presence",
   hamstrung: 'Hamstring Blow',
   staggered: 'Stunning Strike',
   guarded: 'Multiattack Defense',
