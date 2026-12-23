@@ -477,6 +477,8 @@ interface Variant {
   choices?: (level: number) => Partial<CharacterBuild>;
   /** Spells prepared in place of the hero's first ones (`knowing`), each from the level given. */
   prepared?: ReadonlyArray<readonly [number, string]>;
+  /** Cantrips known in place of the hero's first ones. */
+  cantrips?: readonly string[];
   /** Build fields that differ from the first level on. */
   build?: Partial<CharacterBuild>;
   /** Feats taken, in order, in place of the base character's own at the levels that grant one. */
@@ -658,10 +660,15 @@ const VARIANTS = {
   'maren-warden': { base: 'maren', prepared: [[1, 'sanctuary'], [3, 'warding-bond'], [3, 'enhance-ability'], [3, 'protection-from-poison']] },
   'tavi-shaper': { base: 'tavi', prepared: [[1, 'feather-fall'], [1, 'jump'], [3, 'enlarge-reduce'], [3, 'levitate']] },
   // The harmful areas of wave 2.
-  'yaren-thorns': { base: 'yaren', prepared: [[3, 'spike-growth'], [3, 'gust-of-wind']] },
+  'yaren-thorns': { base: 'yaren', prepared: [[3, 'spike-growth'], [3, 'gust-of-wind'], [7, 'grasping-vine']], cantrips: ['thorn-whip'] },
   'tavi-reaver': { base: 'tavi', prepared: [[7, 'black-tentacles'], [9, 'steel-wind-strike']] },
   'zehra-void': { base: 'zehra', prepared: [[5, 'hunger-of-hadar']] },
   'maren-guardian': { base: 'maren', prepared: [[5, 'crusaders-mantle'], [7, 'guardian-of-faith']] },
+  // The Player's Handbook spells of wave 2 that strike: smites, shots, and blasts of the mind.
+  'aldric-smiter': { base: 'aldric', prepared: [[2, 'thunderous-smite'], [2, 'wrathful-smite'], [9, 'blinding-smite']] },
+  'nira-volley': { base: 'nira', prepared: [[2, 'hail-of-thorns'], [5, 'cordon-of-arrows'], [9, 'conjure-barrage'], [9, 'lightning-arrow']] },
+  'zehra-frost': { base: 'zehra', prepared: [[1, 'armor-of-agathys'], [1, 'arms-of-hadar'], [2, 'witch-bolt'], [3, 'cloud-of-daggers']] },
+  'tavi-static': { base: 'tavi', prepared: [[9, 'synaptic-static'], [9, 'yolandes-regal-presence'], [9, 'jallarzis-storm-of-radiance']], cantrips: ['mind-sliver', 'thunderclap'] },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
@@ -726,6 +733,8 @@ function raise(id: string, variant: Variant, level: number): Character {
     ...(variant.stored ? { stored: structuredClone(variant.stored) } : {}),
   };
   const prepared = (variant.prepared ?? []).flatMap(([from, spell]) => (level >= from ? [spell] : []));
+  const cantrips = variant.cantrips ?? [];
+  if (cantrips.length > 0) raised.build = { ...raised.build, cantrips: [...cantrips, ...(raised.build.cantrips ?? []).slice(cantrips.length)] };
   return quivered(withMagic(prepared.length > 0 ? knowing(raised, ...prepared) : raised, variant.magic ?? []));
 }
 

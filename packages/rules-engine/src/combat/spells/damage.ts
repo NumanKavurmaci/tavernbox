@@ -1,10 +1,10 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, addCondition, addEffect, applyDamage, bestType, breakConcentration, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeEffects, rollAttack, rollSave, shove, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { engagePair, neighbours, within } from '../space.ts';
 import { RuleError, type Combatant } from '../types.ts';
-import { areaDamage, beamCount, bind, bound, concentrate, damage, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
+import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** Cantrip damage grows at character levels 5, 11 and 17. */
@@ -32,7 +32,7 @@ function spellAttack(c: CastContext, target: Combatant, how: { melee: true; afar
 function attackForDamage(
   c: CastContext,
   target: Combatant,
-  how: { melee: true } | { melee: false; range: number },
+  how: Parameters<typeof spellAttack>[2],
   dice: string,
   type: DamageType,
 ): AttackOutcome {
@@ -49,6 +49,28 @@ function attackForDamage(
 function assign(targets: Combatant[], count: number): Combatant[] {
   return Array.from({ length: count }, (_, i) => targets[Math.min(i, targets.length - 1)]!);
 }
+
+/**
+ * A smite: extra damage on a hit with a Melee weapon or an Unarmed Strike, of
+ * `count` dice at the spell's own level and one more for each slot level
+ * above, then what the spell does to the creature it hit.
+ */
+function smite(
+  count: number | ((c: CastContext) => number),
+  sides: number,
+  type: DamageType,
+  then: (c: CastContext, target: Combatant) => void = () => {},
+): SpellMechanics {
+  return {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: { melee: true, damage: (c) => ({ dice: dice((typeof count === 'number' ? count : count(c)) + c.up, sides), type }) },
+    cast: (c) => then(c, c.targets[0]!),
+  };
+}
+
+/** The Hit Points a creature must be down to for Banishing Smite to send it away. */
+const BANISH_HP = 50;
 
 const ORB_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'poison', 'thunder'];
 
@@ -124,6 +146,32 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     },
   },
   // A 5-foot Emanation: the creatures of the caster's choice among those next to it.
+  'mind-sliver': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      // The splinter stays in: the creature's next saving throw before the caster's next turn ends loses 1d4.
+      if (!saveForDamage(c, target, 'int', cantripDice(c.caster, 6), 'psychic', 'none') && !target.dead) {
+        addEffect(c.ctx, target, { id: 'mind-sliver', sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, c.caster) });
+      }
+    },
+  },
+  'thorn-whip': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 30 },
+    cast(c) {
+      const target = c.targets[0]!;
+      // A melee spell attack from as far as the vine reaches; a Large or smaller creature it hits is dragged 10 feet closer.
+      const outcome = attackForDamage(c, target, { melee: true, afar: true }, cantripDice(c.caster, 6), 'piercing');
+      if (outcome.hit && !target.dead && sizeRank(target.size) <= sizeRank('large')) draw(c.ctx, target, c.caster, 10);
+    },
+  },
+  thunderclap: {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 'self', adjacent: true, shape: { kind: 'emanation', feet: 5 } },
+    cast: (c) => void areaDamage(c, c.targets, 'con', cantripDice(c.caster, 6), 'thunder', 'none'),
+  },
   'word-of-radiance': {
     time: 'action',
     target: { type: 'area', max: 6, range: 'self', adjacent: true, shape: { kind: 'emanation', feet: 5 }, choose: true },
@@ -202,6 +250,32 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       attackForDamage(c, c.targets[0]!, { melee: false, range: 90 }, dice(3 + c.up, 8), type);
     },
   },
+  'arms-of-hadar': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 'self', shape: { kind: 'emanation', feet: 10 } },
+    cast(c) {
+      // Those who fail lose their Reactions until their next turn starts.
+      for (const target of areaDamage(c, c.targets, 'str', dice(2 + c.up, 6), 'necrotic', 'half')) {
+        if (!target.dead) addEffect(c.ctx, target, { id: 'no-reactions', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
+      }
+    },
+  },
+  'witch-bolt': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    again: 'witch-bolt',
+    againTime: 'bonus',
+    later: true,
+    againFits: (target, caster) => target.id !== caster.id && target.effects.some((e) => e.id === 'witch-bolt' && e.sourceId === caster.id),
+    cast(c) {
+      const target = c.targets[0]!;
+      // The arc holds whether or not the first attack hit: on later turns a Bonus Action deals 1d12 with no roll.
+      if (c.again) return void damage(c, target, '1d12', 'lightning');
+      keepRunning(c, 'witch-bolt');
+      addEffect(c.ctx, target, { id: 'witch-bolt', sourceId: c.caster.id, concentrationOf: c.caster.id });
+      attackForDamage(c, target, { melee: false, range: 60 }, dice(2 + c.up, 12), 'lightning');
+    },
+  },
   'ice-knife': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
@@ -214,31 +288,38 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       areaDamage(c, burst, 'dex', dice(2 + c.up, 6), 'cold', 'none');
     },
   },
-  'divine-smite': {
-    time: 'bonus',
-    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
-    onHit: {
-      melee: true,
-      // 2d8 Radiant, one more d8 for each slot level above 1 and against a Fiend or an Undead.
-      damage: (c) => ({ dice: dice(2 + c.up + (['fiend', 'undead'].includes(c.targets[0]!.creatureType) ? 1 : 0), 8), type: 'radiant' }),
-    },
-    cast() {},
-  },
-  'searing-smite': {
-    time: 'bonus',
-    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
-    onHit: { melee: true, damage: (c) => ({ dice: dice(1 + c.up, 6), type: 'fire' }) },
-    cast(c) {
-      // The fire keeps burning at the start of the target's turns until it makes a Constitution save.
-      addEffect(c.ctx, c.targets[0]!, {
-        id: 'searing-smite',
-        sourceId: c.caster.id,
-        value: 1 + c.up,
-        save: { ability: 'con', dc: c.dc },
-        until: forOneMinute(c.caster),
-      });
-    },
-  },
+  // 2d8 Radiant, one more d8 for each slot level above 1 and against a Fiend or an Undead.
+  'divine-smite': smite((c) => 2 + (['fiend', 'undead'].includes(c.targets[0]!.creatureType) ? 1 : 0), 8, 'radiant'),
+  // The fire keeps burning at the start of the target's turns until it makes a Constitution save.
+  'searing-smite': smite(1, 6, 'fire', (c, target) =>
+    addEffect(c.ctx, target, { id: 'searing-smite', sourceId: c.caster.id, value: 1 + c.up, save: { ability: 'con', dc: c.dc }, until: forOneMinute(c.caster) }),
+  ),
+  // A Strength save, or the thunder throws the creature 10 feet back and off its feet.
+  'thunderous-smite': smite(2, 6, 'thunder', (c, target) => {
+    if (rollSave(c.ctx, target, 'str', c.dc, { source: c.spell.index, against: ['prone'] })) return;
+    shove(c.ctx, target, c.caster, 10);
+    addCondition(c.ctx, target, { id: 'prone', source: c.spell.index, sourceId: c.caster.id });
+  }),
+  // A Wisdom save, or Frightened for a minute; the creature saves again at the end of each of its turns.
+  'wrathful-smite': smite(1, 6, 'necrotic', (c, target) => {
+    if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['frightened'] })) return;
+    addCondition(c.ctx, target, { id: 'frightened', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'wis', dc: c.dc }, until: forOneMinute(c.caster) });
+  }),
+  // Blinded with no save at first: a Constitution save at the end of each of its turns ends it.
+  'blinding-smite': smite(3, 8, 'radiant', (c, target) =>
+    addCondition(c.ctx, target, { id: 'blinded', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc }, until: forOneMinute(c.caster) }),
+  ),
+  // A Wisdom save, or Stunned until the end of the caster's next turn.
+  'staggering-smite': smite(4, 6, 'psychic', (c, target) => {
+    if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['stunned'] })) return;
+    addCondition(c.ctx, target, { id: 'stunned', source: c.spell.index, sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, c.caster) });
+  }),
+  // A creature the blow leaves with 50 Hit Points or fewer makes a Charisma save or is gone while the caster concentrates.
+  'banishing-smite': smite(5, 10, 'force', (c, target) => {
+    concentrate(c);
+    if (target.hp > BANISH_HP || rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) return breakConcentration(c.ctx, c.caster);
+    banish(c, target);
+  }),
   'ensnaring-strike': {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'any', range: 5 },
@@ -275,14 +356,30 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       addEffect(c.ctx, c.targets[0]!, { id: 'hunters-mark', sourceId: c.caster.id, concentrationOf: c.caster.id, value: c.castLevel });
     },
   },
-  'shining-smite': {
+  // The target glows: attack rolls against it have Advantage and it gains nothing from being Invisible.
+  'shining-smite': smite(2, 6, 'radiant', (c, target) => {
+    concentrate(c);
+    addEffect(c.ctx, target, { id: 'faerie-fire', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+  }),
+  // Thorns burst from the shot that hit: the creature and everyone next to it.
+  'hail-of-thorns': {
     time: 'bonus',
     target: { type: 'creatures', count: 1, who: 'any', range: 5 },
-    onHit: { melee: true, damage: (c) => ({ dice: dice(2 + c.up, 6), type: 'radiant' }) },
+    onHit: { melee: false, ranged: true, spreads: true },
     cast(c) {
-      // The target glows: attack rolls against it have Advantage and it gains nothing from being Invisible.
-      concentrate(c);
-      addEffect(c.ctx, c.targets[0]!, { id: 'faerie-fire', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+      const target = c.targets[0]!;
+      areaDamage(c, [target, ...neighbours(c.ctx.enc, target)], 'dex', dice(1 + c.up, 10), 'piercing', 'half');
+    },
+  },
+  // The shot becomes lightning in place of the weapon's damage, and arcs to everyone within 10 feet of the creature it hit.
+  'lightning-arrow': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'any', range: 5 },
+    onHit: { melee: false, ranged: true, replaces: true, spreads: true, damage: (c) => ({ dice: dice(4 + c.up, 8), type: 'lightning' }) },
+    cast(c) {
+      const target = c.targets[0]!;
+      const near = all(c.ctx.enc).filter((other) => other.id !== target.id && present(other) && within(c.ctx.enc, other, target, 10));
+      areaDamage(c, near, 'dex', dice(2 + c.up, 8), 'lightning', 'half');
     },
   },
   'scorching-ray': {
@@ -441,6 +538,72 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     },
   },
 
+  'conjure-barrage': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 'self', shape: { kind: 'cone', feet: 60 }, choose: true },
+    cast: (c) => void areaDamage(c, c.targets, 'dex', dice(5 + c.up, 8), 'force', 'half'),
+  },
+  'conjure-volley': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 150, shape: { kind: 'sphere', feet: 40 }, choose: true },
+    cast: (c) => void areaDamage(c, c.targets, 'dex', '8d8', 'force', 'half'),
+  },
+  'destructive-wave': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 'self', shape: { kind: 'emanation', feet: 30 }, choose: true },
+    choices: ['radiant', 'necrotic'],
+    cast(c) {
+      // Thunder and the caster's pick of Radiant or Necrotic; those who fail also fall Prone.
+      const holy = c.choice === 'necrotic' ? 'necrotic' : 'radiant';
+      const waves = [{ dice: '5d6', type: 'thunder' as const }, { dice: '5d6', type: holy } as const];
+      for (const target of areaDamage(c, c.targets, 'con', waves, 'thunder', 'half')) {
+        if (!target.dead) addCondition(c.ctx, target, { id: 'prone', source: c.spell.index, sourceId: c.caster.id });
+      }
+    },
+  },
+  'jallarzis-storm-of-radiance': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 120, shape: { kind: 'sphere', feet: 10 } },
+    cast(c) {
+      concentrate(c);
+      const bolts = dice(2 + c.up, 10);
+      areaDamage(c, c.targets, 'con', [{ dice: bolts, type: 'radiant' }, { dice: bolts, type: 'thunder' }], 'radiant', 'half');
+      hazard(c, 'con', bolts, 'radiant', 'all', false, { also: { dice: bolts, type: 'thunder' } });
+    },
+  },
+  'synaptic-static': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 120, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      // Those who fail are dazed for a minute (`TEST_DICE`); an Intelligence save at the end of each of their turns clears it.
+      for (const target of areaDamage(c, c.targets, 'int', '8d6', 'psychic', 'half')) {
+        if (!target.dead) addEffect(c.ctx, target, { id: 'synaptic-static', sourceId: c.caster.id, save: { ability: 'int', dc: c.dc }, until: forOneMinute(c.caster) });
+      }
+    },
+  },
+  'yolandes-regal-presence': emanation('yolandes-regal-presence', 4, false),
+  'grasping-vine': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    again: 'grasping-vine',
+    later: true,
+    cast(c) {
+      const target = c.targets[0]!;
+      if (!c.again) keepRunning(c, 'grasping-vine');
+      // The vine holds one creature at a time: lashing at another lets the first go.
+      const vines = (state: { id: string; source?: string; sourceId?: string }): boolean => state.id === 'grappled' && state.source === c.spell.index && state.sourceId === c.caster.id;
+      for (const other of all(c.ctx.enc)) if (other.id !== target.id) removeConditions(c.ctx, other, vines);
+      const outcome = spellAttack(c, target, { melee: true, afar: true });
+      if (!outcome.hit) return;
+      damage(c, target, '4d8', 'bludgeoning', { critical: outcome.critical, attackRoll: true });
+      if (target.dead) return;
+      // It grows between the two and drags the creature up to 30 feet toward its caster.
+      draw(c.ctx, target, c.caster, 30);
+      if (sizeRank(target.size) <= sizeRank('huge') && !target.conditions.some(vines)) {
+        addCondition(c.ctx, target, { id: 'grappled', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, escapeDc: c.dc });
+      }
+    },
+  },
   'cone-of-cold': {
     time: 'action',
     target: { type: 'area', max: 6, range: 'self', shape: { kind: 'cone', feet: 60 } },
@@ -667,6 +830,24 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       hazard(c, 'con', dice(c.castLevel, 10), 'radiant', 'enemies');
     },
   },
+  'cloud-of-daggers': {
+    time: 'action',
+    target: { type: 'area', max: 1, range: 60, shape: { kind: 'cube', feet: 5 } },
+    again: 'cloud-of-daggers',
+    cast(c) {
+      // No save: the daggers cut whoever is in the Cube, walks into it or ends a turn there. A Magic action moves it.
+      if (!c.again) keepRunning(c, 'cloud-of-daggers');
+      const blades = dice(2 * c.castLevel, 4);
+      for (const target of c.targets) if (!target.dead) damage(c, target, blades, 'slashing');
+      hazard(c, 'dex', blades, 'slashing', 'all', false, { sure: true });
+    },
+  },
+  'cordon-of-arrows': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 'self', shape: { kind: 'emanation', feet: 30 } },
+    // Four arrows planted where the caster stands, two more for each slot level above 2: each shoots once at an enemy that comes within 30 feet or ends a turn there.
+    cast: (c) => hazard(c, 'dex', '2d4', 'piercing', 'enemies', true, { shots: 4 + 2 * c.up, who: 'enemies' }),
+  },
   'flaming-sphere': {
     time: 'action',
     target: { type: 'area', max: 1, range: 60, shape: { kind: 'sphere', feet: 5 } },
@@ -696,6 +877,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
     again: 'heat-metal',
     againTime: 'bonus',
+    later: true,
     againFits: (target, caster) => target.effects.some((e) => e.id === 'heated' && e.sourceId === caster.id),
     // Beasts, oozes and the like carry no metal to heat.
     fits: (target) => METAL_BEARERS.includes(target.creatureType),

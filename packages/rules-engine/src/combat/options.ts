@@ -275,6 +275,8 @@ export interface OnHitOption {
   free: boolean;
   /** Only after a hit in melee: not for a thrown weapon. */
   melee: boolean;
+  /** Only after a hit with a Ranged weapon. */
+  ranged?: true;
 }
 
 export interface SpellOption {
@@ -862,7 +864,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       if (!mechanics?.onHit) return [];
       const slotLevels = turn.slotSpent ? [] : (actor.slots ?? []).flatMap((left, index) => (left > 0 && index + 1 >= known.level ? [index + 1] : []));
       const free = known.freeCast !== undefined && resource(actor, known.freeCast) > 0;
-      return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee }] : [];
+      return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee, ...(mechanics.onHit.ranged ? { ranged: true as const } : {}) }] : [];
     });
     // After what the character carries: whatever is at hand, and its fists.
     const entries = [...carried.map((w) => ({ def: w.def, count: w.count })), { def: IMPROVISED, count: 1 }, { def: undefined, count: 1 }];
@@ -951,7 +953,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
             }
           : {};
       // Smites follow a melee hit; Ensnaring Strike any weapon hit.
-      const spellsOnHit = onHitSpells.filter((entry) => (entry.melee ? !def?.ranged : def !== undefined));
+      const spellsOnHit = onHitSpells.filter((entry) => (entry.melee ? !def?.ranged : entry.ranged ? def?.ranged === true : def !== undefined));
       const riders = { ...brutal, ...(spellsOnHit.length > 0 ? { onHit: spellsOnHit } : {}) };
       if ((canAttack && !pactTurn) || hasteOnly) {
         const wrestle = def
@@ -1050,6 +1052,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     const again = mechanics?.again !== undefined && effect(actor, mechanics.again) !== undefined;
     const own = again ? (mechanics!.againTime ?? mechanics!.time) : (mechanics?.time ?? known.castingTime);
     if (own === 'reaction' || own === 'minutes' || known.ritualOnly || mechanics?.onHit) continue;
+    // Begun this turn: its repeated action waits for the next.
+    if (again && mechanics?.later && turn.begun?.includes(known.index)) continue;
     // Quickened Spell and a spell cast with a slot do not share a turn.
     const metamagic = again || lent
       ? []

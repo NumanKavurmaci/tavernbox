@@ -375,6 +375,16 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     },
   },
 
+  'armor-of-agathys': {
+    time: 'bonus',
+    target: { type: 'self' },
+    cast(c) {
+      // Frost that is Temporary Hit Points and bites back in melee while they last (`rollAttack`).
+      const frost = 5 * c.castLevel;
+      grantTempHp(c.ctx, c.caster, frost, c.spell.name);
+      addEffect(c.ctx, c.caster, { id: 'armor-of-agathys', sourceId: c.caster.id, value: frost });
+    },
+  },
   'fire-shield': {
     time: 'action',
     target: { type: 'self' },

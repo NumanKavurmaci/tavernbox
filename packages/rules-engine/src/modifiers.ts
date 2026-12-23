@@ -23,7 +23,7 @@ export type D20Kind =
   /** `spell`: the attack roll of a spell. */
   | { on: 'attack'; spell?: boolean }
   /** `magic`: against a spell or another magical effect. `against`: to avoid or end these conditions. */
-  | { on: 'save'; ability: Ability; magic?: boolean; against?: readonly ConditionId[] }
+  | { on: 'save'; ability: Ability; magic?: boolean; against?: readonly ConditionId[]; /** A save to keep Concentration. */ focus?: boolean }
   | { on: 'check'; ability: Ability; skill?: Skill }
   /** Initiative is a Dexterity check with a name of its own. */
   | { on: 'initiative' };

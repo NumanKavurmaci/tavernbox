@@ -503,12 +503,16 @@ export const attackExtra = (c: Combatant, spec: Pick<AttackSpec, 'spell'> = {}):
 /** Bless and Bane are about attack rolls and saving throws. */
 const blessed = (test: D20Kind): boolean => test.on === 'attack' || test.on === 'save';
 
-/** Effects that put a d4 on some of their bearer's d20 Tests or take one off, in the order the dice are rolled. */
-const TEST_DICE: ReadonlyArray<{ id: EffectId; label: string; sign: 1 | -1; on(test: D20Kind, state: EffectState): boolean }> = [
+/** Effects that put a die on some of their bearer's d20 Tests or take one off, in the order the dice are rolled: a d4 unless `sides` says otherwise. */
+const TEST_DICE: ReadonlyArray<{ id: EffectId; label: string; sign: 1 | -1; sides?: number; on(test: D20Kind, state: EffectState): boolean }> = [
   { id: 'bless', label: 'Bless', sign: 1, on: blessed },
   { id: 'bane', label: 'Bane', sign: -1, on: blessed },
   // Guidance: ability checks with the skill chosen at the casting.
   { id: 'guidance', label: 'Guidance', sign: 1, on: (test, state) => test.on === 'check' && test.skill === state.choice },
+  // Mind Sliver: the next saving throw, whatever it is for (`rollSave` takes the effect off afterwards).
+  { id: 'mind-sliver', label: 'Mind Sliver', sign: -1, on: (test) => test.on === 'save' },
+  // Synaptic Static: attack rolls, ability checks and the saves that keep Concentration.
+  { id: 'synaptic-static', label: 'Synaptic Static', sign: -1, sides: 6, on: (test) => test.on === 'attack' || test.on === 'check' || (test.on === 'save' && test.focus === true) },
 ];
 
 const testDice = (roller: Combatant, test: D20Kind): Array<(typeof TEST_DICE)[number]> =>
@@ -526,13 +530,13 @@ const testDice = (roller: Combatant, test: D20Kind): Array<(typeof TEST_DICE)[nu
 function rollBonuses(roller: Combatant, test: D20Kind, parts: readonly Named[]): RollBonus[] {
   return [
     ...[...parts, ...partsFor(modsOf(roller), test)].filter((part) => part.value !== 0).map((part) => ({ ...part })),
-    ...testDice(roller, test).map(({ label, sign }) => ({ label, dice: `${sign > 0 ? '+' : '-'}1d4` })),
+    ...testDice(roller, test).map(({ label, sign, sides }) => ({ label, dice: `${sign > 0 ? '+' : '-'}1d${sides ?? 4}` })),
   ];
 }
 
 /** What goes on the die besides the creature's own modifier: the dice of Bless, Bane and Guidance, rolled now, and what `modsOf` adds. */
 function extras(ctx: Ctx, roller: Combatant, test: D20Kind): Named[] {
-  return [...testDice(roller, test).map(({ label, sign }) => ({ label, value: sign * ctx.rng.die(4) })), ...partsFor(modsOf(roller), test)];
+  return [...testDice(roller, test).map(({ label, sign, sides }) => ({ label, value: sign * ctx.rng.die(sides ?? 4) })), ...partsFor(modsOf(roller), test)];
 }
 
 /** A d20 Test a creature is about to make, as its player sees it: what it is, everything added to the die, and why it has Advantage or Disadvantage. */
@@ -873,6 +877,8 @@ const MIND_SAVES: readonly Ability[] = ['int', 'wis', 'cha'];
 
 export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options: SaveOptions): boolean {
   let success = save(ctx, target, ability, dc, options);
+  // Mind Sliver weighs on one saving throw only.
+  removeEffects(ctx, target, (e) => e.id === 'mind-sliver');
   // Mage Slayer, Guarded Mind: once per rest, a failed Intelligence, Wisdom or Charisma save succeeds instead.
   if (!success && MIND_SAVES.includes(ability) && hasFeat(target, 'mage-slayer') && resource(target, 'guarded-mind') > 0 && autoOn(target, 'guarded-mind') && !(ctx.failing?.source === options.source && ctx.failing.ids.includes(target.id))) {
     target.resources!['guarded-mind']! -= 1;
@@ -911,7 +917,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
     ctx.events.push({ type: 'save', combatantId: target.id, ability, dc, success: false, automatic: true, source: options.source });
     return false;
   }
-  const kind: D20Kind = { on: 'save', ability, magic: ctx.casting !== undefined && options.source !== 'concentration', ...(options.against ? { against: options.against } : {}) };
+  const kind: D20Kind = { on: 'save', ability, magic: ctx.casting !== undefined && options.source !== 'concentration', ...(options.against ? { against: options.against } : {}), ...(options.source === 'concentration' ? { focus: true } : {}) };
   const { advantage, disadvantage } = edgesFor(modsOf(target), kind);
   if (ability === 'dex' && effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) {
     advantage.push('Dodge');
@@ -1843,6 +1849,11 @@ export function rollAttack(
     const type = flames.damageType === 'cold' ? 'fire' : 'cold';
     applyDamage(ctx, attacker, [rollDamage(ctx, { dice: '2d8', type, label: 'Fire Shield' })], { source: 'Fire Shield', sourceId: target.id });
   }
+  // Armor of Agathys: while its Temporary Hit Points last, the frost bites whoever lands a melee attack.
+  const frost = effect(target, 'armor-of-agathys');
+  if (hit && frost && spec.melee && target.tempHp > 0 && !attacker.dead) {
+    applyDamage(ctx, attacker, [rollDamage(ctx, { dice: String(frost.value ?? 5), type: 'cold', label: 'Armor of Agathys' })], { source: 'Armor of Agathys', sourceId: target.id });
+  }
   // Sentinel, Guardian: a hit on someone else opens an Opportunity Attack for a Sentinel next to the attacker.
   if (hit && hostile(attacker, target)) {
     const sentinel = all(enc).find(
@@ -2196,6 +2207,8 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   if (amount > 0 && traitOf(modsOf(target), 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
   const tempHpLost = Math.min(target.tempHp, amount);
   target.tempHp -= tempHpLost;
+  // The frost of Armor of Agathys is gone with the last of its Temporary Hit Points.
+  if (tempHpLost > 0 && target.tempHp === 0) removeEffects(ctx, target, (e) => e.id === 'armor-of-agathys');
   let toHp = amount - tempHpLost;
   const hpBefore = target.hp;
   // Death Ward: the first time the creature would drop to 0 Hit Points, it drops to 1 instead and the spell ends.

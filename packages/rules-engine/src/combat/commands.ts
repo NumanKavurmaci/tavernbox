@@ -442,14 +442,15 @@ interface OnHit {
 }
 
 /** Checks, before the attack is rolled, that the spell can ride on it; nothing is spent unless the attack hits. */
-function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: boolean, melee: boolean): OnHit {
+function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: WeaponDef | undefined, melee: boolean): OnHit {
   const known = actor.sheet?.spells.find((spell) => spell.index === wanted.spell);
   const mechanics = known ? SPELLS[known.index] : undefined;
   if (!known || !mechanics?.onHit) throw new RuleError('unknown-spell', `${actor.name} has no spell "${wanted.spell}" that is cast on a hit`);
   const silenced = castingBlocked(actor);
   if (silenced) throw silenced;
-  if (mechanics.onHit.melee ? !melee : !weapon) {
-    throw new RuleError('wrong-attack', `${known.name} follows a hit with ${mechanics.onHit.melee ? 'a Melee weapon or an Unarmed Strike' : 'a weapon'}`);
+  const { melee: close, ranged } = mechanics.onHit;
+  if (close ? !melee : ranged ? !weapon?.ranged : !weapon) {
+    throw new RuleError('wrong-attack', `${known.name} follows a hit with ${close ? 'a Melee weapon or an Unarmed Strike' : ranged ? 'a Ranged weapon' : 'a weapon'}`);
   }
   // The attack itself is an action, which decides the Bonus Action under Slow and Abjure Foes.
   const blocked =
@@ -831,7 +832,13 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   // A spell cast on the hit: its damage is part of the attack's, so a Critical Hit doubles it.
   const spell = s.onHit ? payOnHit(ctx, actor, target, s.onHit) : undefined;
   const smite = spell ? s.onHit!.mechanics.onHit!.damage?.(spell) : undefined;
-  if (smite) extra(smite.dice, smite.type, spell!.spell.name);
+  if (smite) {
+    if (s.onHit!.mechanics.onHit!.replaces) parts.length = 0;
+    extra(smite.dice, smite.type, spell!.spell.name);
+  }
+  const castOnHit = (): void => {
+    if (spell) whileCasting(ctx, { by: actor.id, spell: spell.spell.index, level: spell.castLevel }, () => s.onHit!.mechanics.cast(spell));
+  };
 
   // Sneak Attack: once per turn, with a Finesse or Ranged weapon, given Advantage or an ally next to the target.
   const sneaky = def !== undefined && (def.ranged || def.properties.includes('finesse'));
@@ -939,7 +946,10 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     if (!target.dead) shove(ctx, target, actor, 15);
     safeStep(ctx, actor);
   }
-  if (target.dead) return outcome;
+  if (target.dead) {
+    if (s.onHit?.mechanics.onHit!.spreads) castOnHit();
+    return outcome;
+  }
   // Eldritch Strike: the next save against one of the Eldritch Knight's spells is made with Disadvantage.
   if (def && hasFeature(actor, 'eldritch-strike')) addEffect(ctx, target, { id: 'eldritch-strike', sourceId: actor.id, until: untilEndOfNextTurn(ctx, actor) });
   if (maneuver) maneuverRider(ctx, actor, target, maneuver);
@@ -948,7 +958,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     if (s.elemental === 'away') shove(ctx, target, actor, 10);
     else draw(ctx, target, actor, 10);
   }
-  if (spell) whileCasting(ctx, { by: actor.id, spell: spell.spell.index, level: spell.castLevel }, () => s.onHit!.mechanics.cast(spell));
+  castOnHit();
   if (smiteSlot !== undefined && sizeRank(target.size) <= sizeRank('huge')) addCondition(ctx, target, { id: 'prone', source: 'eldritch-smite', sourceId: actor.id });
   if (s.brutal === 'hamstring') addEffect(ctx, target, { id: 'hamstrung', sourceId: actor.id, until: untilStartOfNextTurn(actor) });
   // Physician's Touch: Hand of Harm also poisons until the end of the Monk's next turn.
@@ -1152,7 +1162,7 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
     if (!bard || !hasFeature(bard, 'combat-inspiration') || unarmed !== 'damage') throw new RuleError('no-feature', `${actor.name} holds no Bardic Inspiration die from a College of Valor Bard`);
   }
   if (cmd.elemental && (def || unarmed !== 'damage' || !effect(actor, 'elemental-attunement'))) throw new RuleError('no-feature', 'Only an Unarmed Strike under Elemental Attunement moves its target');
-  const onHit = cmd.onHit && unarmed === 'damage' ? readyOnHit(ctx, actor, cmd.onHit, def !== undefined, melee) : undefined;
+  const onHit = cmd.onHit && unarmed === 'damage' ? readyOnHit(ctx, actor, cmd.onHit, def, melee) : undefined;
   if (cmd.onHit && !onHit) throw new RuleError('not-unarmed', 'A grapple or shove deals no hit to cast a spell on');
   if (cmd.mastery !== undefined) {
     if (!hasFeature(actor, 'tactical-master')) throw new RuleError('no-feature', `${actor.name} does not have Tactical Master`);
@@ -1719,10 +1729,18 @@ function useItem(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type:
 /** The DC of the Wisdom (Medicine) check that stabilizes a dying creature with the Help action. */
 export const STABILIZE_DC = 10;
 
-/** Spells that surround their caster and hurt its enemies within so many feet: value d8s, a Wisdom save for half. */
-const EMANATIONS: ReadonlyArray<{ id: EffectId; name: string; type: DamageType; feet: number }> = [
-  { id: 'spirit-guardians', name: 'Spirit Guardians', type: 'radiant', feet: 15 },
-  { id: 'woodland-beings', name: 'Conjure Woodland Beings', type: 'force', feet: 10 },
+/** How far Yolande's Regal Presence can push whoever fails its save. */
+const PRESENCE_FEET = 10;
+
+/**
+ * Spells that surround their caster and hurt its enemies within so many feet:
+ * `value` dice of so many `sides`, a Wisdom save for half. `topples`: whoever
+ * fails also falls Prone and is pushed away.
+ */
+const EMANATIONS: ReadonlyArray<{ id: EffectId; name: string; type: DamageType; feet: number; sides: number; topples?: true }> = [
+  { id: 'spirit-guardians', name: 'Spirit Guardians', type: 'radiant', feet: 15, sides: 8 },
+  { id: 'woodland-beings', name: 'Conjure Woodland Beings', type: 'force', feet: 10, sides: 8 },
+  { id: 'yolandes-regal-presence', name: "Yolande's Regal Presence", type: 'psychic', feet: 10, sides: 6, topples: true },
 ];
 
 /**
@@ -1762,8 +1780,12 @@ function emanate(ctx: Ctx, caster: Combatant, c: Combatant): boolean {
     if (!state || c.dead || !inEmanation(ctx.enc, caster, c, aura.feet)) continue;
     hit = true;
     const saved = rollSave(ctx, c, 'wis', spellSaveDc(caster), { source: aura.id });
-    const part = rollDamage(ctx, { dice: `${state.value ?? 3}d8`, type: aura.type, label: aura.name });
+    const part = rollDamage(ctx, { dice: `${state.value ?? 3}d${aura.sides}`, type: aura.type, label: aura.name });
     applyDamage(ctx, c, [part], { source: aura.name, sourceId: caster.id, halved: saved });
+    if (aura.topples && !saved && !c.dead) {
+      addCondition(ctx, c, { id: 'prone', source: aura.id, sourceId: caster.id });
+      shove(ctx, c, caster, PRESENCE_FEET);
+    }
   }
   return hit;
 }
@@ -1824,15 +1846,22 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
     const held = hazard.causes !== undefined && c.conditions.some((state) => state.source === hazard.spell && state.sourceId === hazard.casterId);
     if (held && !hazard.grinds) continue;
     hit = true;
+    if (hazard.sure) {
+      hurt(hazard, caster, hazard.dice, hazard.type);
+      continue;
+    }
     const against = hazard.causes === 'prone' || hazard.causes === 'restrained' ? { against: [hazard.causes] } : {};
     const saved = rollSave(ctx, c, hazard.save, hazard.dc, { source: hazard.spell, ...(held ? {} : against) });
     if (!saved && hazard.causes && !held) afflict(ctx, c, hazard);
     const nimble = evades(c, hazard.save);
-    if (hazard.dice === '' || (saved && (nimble || hazard.saveNegates))) continue;
-    const part = rollDamage(ctx, { dice: hazard.dice, type: hazard.type, label: hazard.name });
-    const dealt = applyDamage(ctx, c, [part], { source: hazard.name, sourceId: caster.id, halved: saved || nimble });
-    // What has a measure of damage to deal is gone with the last of it.
-    if (hazard.budget !== undefined && (hazard.budget -= dealt) <= 0) ctx.enc.hazards = ctx.enc.hazards!.filter((entry) => entry !== hazard);
+    if (hazard.dice !== '' && !(saved && (nimble || hazard.saveNegates))) {
+      const parts = [hazard, ...(hazard.also ? [hazard.also] : [])].map((roll) => rollDamage(ctx, { dice: roll.dice, type: roll.type, label: hazard.name }));
+      const dealt = applyDamage(ctx, c, parts, { source: hazard.name, sourceId: caster.id, halved: saved || nimble });
+      if (hazard.budget !== undefined) hazard.budget -= dealt;
+    }
+    if (hazard.shots !== undefined) hazard.shots -= 1;
+    // What has a measure of damage to deal, or so many creatures to work on, is gone with the last of it.
+    if ((hazard.budget ?? 1) <= 0 || (hazard.shots ?? 1) <= 0) ctx.enc.hazards = ctx.enc.hazards!.filter((entry) => entry !== hazard);
   }
   if (when !== 'start' && hit) c.turn.areaHit = true;
 }
@@ -2211,6 +2240,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   // A spell that is already running: this is its repeatable action, at the level it was cast with.
   // Cast into an item, it is a casting of its own and not the action of the one that runs.
   const running = !divine && !cmd.into && mechanics?.again ? effect(actor, mechanics.again) : undefined;
+  if (running && mechanics!.later && actor.turn.begun?.includes(known.index)) throw new RuleError('too-soon', `${known.name} can be repeated from ${actor.name}'s next turn on`);
   if ((running || divine) && cmd.metamagic?.length) throw new RuleError('invalid-metamagic', 'Metamagic changes a spell as it is cast with the Sorcerer\'s own magic');
   const metamagic = readyMetamagic(actor, cmd, known, mechanics);
   const using = (id: MetamagicId): boolean => metamagic.includes(id);
@@ -2398,6 +2428,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
         : undefined;
   const ambush = hasFeature(actor, 'magical-ambush') && has(actor, 'invisible');
   if (!lost) whileCasting(ctx, { by: actor.id, spell: known.index, level: castLevel, ambush, ...(cover ? { cover } : {}) }, () => mechanics.cast(context));
+  if (!running && mechanics.later) (actor.turn.begun ??= []).push(known.index);
   delete ctx.heightened;
   delete ctx.spared;
   // Extended Spell: Advantage on the saves that keep Concentration on it.

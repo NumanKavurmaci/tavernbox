@@ -109,6 +109,8 @@ export interface SpellMechanics {
   /** The target gains nothing from cover against the spell (Sacred Flame). */
   noCover?: true;
   againFits?(target: Combatant, caster: Combatant): boolean;
+  /** The repeated action is for later turns: not in the turn the spell was cast (Witch Bolt, Heat Metal). */
+  later?: true;
   /** True Strike: the spell is an attack with a carried weapon. */
   weapon?: boolean;
   /** The spell teleports its caster: 30 feet to a place in sight ('near'), or anywhere ('any'). */
@@ -131,6 +133,12 @@ export interface SpellMechanics {
   onHit?: {
     /** Only after a hit with a Melee weapon or an Unarmed Strike (the smites); otherwise after any weapon hit. */
     melee: boolean;
+    /** Only after a hit with a Ranged weapon (Hail of Thorns). */
+    ranged?: true;
+    /** The spell's damage takes the place of the weapon's (Lightning Arrow). */
+    replaces?: true;
+    /** The spell reaches past the creature hit, so it goes off even when the hit has killed that one. */
+    spreads?: true;
     /** Damage the target takes "from the attack": a Critical Hit doubles its dice. */
     damage?(c: CastContext): { dice: string; type: DamageType };
   };

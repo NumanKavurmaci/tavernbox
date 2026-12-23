@@ -138,6 +138,13 @@ export const EFFECT_IDS = [
   'feather-fall',
   'heroes-feast',
   'crusaders-mantle',
+  'mind-sliver',
+  'synaptic-static',
+  'armor-of-agathys',
+  'witch-bolt',
+  'cloud-of-daggers',
+  'grasping-vine',
+  'yolandes-regal-presence',
   'inspired',
   'wild-shape',
   'innate-sorcery',
@@ -251,6 +258,8 @@ export interface TurnState {
   attacksLeft: number;
   /** An action was taken this turn (Slow allows an action or a Bonus Action, not both). */
   actionTaken: boolean;
+  /** Spells begun this turn whose repeated action waits for a later turn (Witch Bolt). */
+  begun?: string[];
   bonusUsed: boolean;
   /** Feet of movement left. */
   movement: number;
@@ -507,6 +516,12 @@ export interface Hazard {
   chill?: { dice: string; type: DamageType };
   /** The damage it has left to deal: it is gone once that is dealt (Guardian of Faith). */
   budget?: number;
+  /** The creatures it has left to work on: it is gone after the last (Cordon of Arrows). */
+  shots?: number;
+  /** No save: whoever it catches takes the damage (Cloud of Daggers). */
+  sure?: true;
+  /** A second kind of damage, rolled and halved with the first (Jallarzi's Storm of Radiance). */
+  also?: { dice: string; type: DamageType };
   /** Its squares are Difficult Terrain (`moveRules`). */
   rough?: true;
   /** It works at the start of a creature's turn instead of the end. */

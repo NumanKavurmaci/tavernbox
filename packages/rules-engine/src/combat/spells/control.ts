@@ -3,7 +3,7 @@ import type { Ability } from '../../abilities.ts';
 import { SIZES, type ConditionId } from '../../content.ts';
 import { GUST_FEET, addCondition, addEffect, flee, forOneMinute, hostile, rollSave, shove, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
 import { RuleError, type Combatant, type ConditionState } from '../types.ts';
-import { bind, concentrate, dice, hazard, keepRunning, saveForDamage, touch } from './helpers.ts';
+import { banish, bind, concentrate, dice, hazard, keepRunning, saveForDamage, touch } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** A save against falling Prone. */
@@ -213,11 +213,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       for (const target of c.targets) {
-        if (rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) continue;
-        const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
-        // Gone to a demiplane: out of the fight until the spell ends.
-        addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
-        addEffect(c.ctx, target, { id: 'banished', ...state });
+        if (!rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) banish(c, target);
       }
     },
   },

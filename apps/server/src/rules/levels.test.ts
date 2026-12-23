@@ -799,7 +799,9 @@ describe('whole fights at higher levels', () => {
   const WARDED: readonly HeroId[] = ['lira', 'maren-warden', 'tavi-shaper', 'korg'];
   // The party with the harmful areas of wave 2.
   const BLIGHTED: readonly HeroId[] = ['yaren-thorns', 'tavi-reaver', 'zehra-void', 'maren-guardian'];
-  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED];
+  // The party with the Player's Handbook spells of wave 2 that strike.
+  const STRUCK: readonly HeroId[] = ['aldric-smiter', 'nira-volley', 'zehra-frost', 'tavi-static'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>

@@ -152,15 +152,16 @@ export function saveForDamage(
 /**
  * A spell that surrounds its caster and hurts the enemies that enter it or end
  * a turn in it (the damage is in commands.ts). `dice` is the number of damage
- * dice at the spell's own level; each slot level above adds one.
+ * dice at the spell's own level; each slot level above adds one, unless the
+ * spell does not grow.
  */
-export function emanation(id: EffectId, dice: number): SpellMechanics {
+export function emanation(id: EffectId, dice: number, grows = true): SpellMechanics {
   return {
     time: 'action',
     target: { type: 'self' },
     cast(c) {
       concentrate(c);
-      addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, value: dice + c.up });
+      addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, value: dice + (grows ? c.up : 0) });
     },
   };
 }
@@ -211,6 +212,13 @@ export function bind(c: CastContext, target: Combatant): void {
   addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, ...held(c), save: { ability: 'str', dc: c.dc } });
 }
 
+/** Sends a creature to a demiplane until the spell ends: it is out of the fight, Incapacitated, and comes back where it was. */
+export function banish(c: CastContext, target: Combatant): void {
+  const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
+  addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
+  addEffect(c.ctx, target, { id: 'banished', ...state });
+}
+
 export function concentrate(c: CastContext): void {
   if (!c.unbound) startConcentration(c.ctx, c.caster, c.spell.index);
 }
@@ -231,7 +239,7 @@ export function hazard(
   type: DamageType,
   who: 'all' | 'enemies',
   saveNegates = false,
-  more: Partial<Pick<Hazard, 'causes' | 'atStart' | 'until' | 'grinds' | 'perStep' | 'chill' | 'budget' | 'rough' | 'who'>> = {},
+  more: Partial<Omit<Hazard, 'spell' | 'castLevel' | 'name' | 'casterId' | 'cells' | 'save' | 'dc' | 'dice' | 'type' | 'saveNegates'>> = {},
 ): void {
   c.ctx.enc.hazards = [
     ...(c.ctx.enc.hazards ?? []).filter((entry) => !(entry.casterId === c.caster.id && entry.spell === c.spell.index)),
