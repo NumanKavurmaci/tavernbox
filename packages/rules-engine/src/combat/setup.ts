@@ -108,6 +108,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
     gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
+    // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
+    ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && weapons.some((carried) => carried.def.ammunition === item.index)).map((item) => [item.index, item.count])),
     ...(sheet.features.includes('divine-intervention') ? { divineSpells: divineSpells(sheet, content) } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
@@ -264,6 +266,8 @@ export interface EncounterSetup {
   canHide?: boolean;
   /** The table plays without the high ground rule (see `Encounter.levelGround`). */
   levelGround?: boolean;
+  /** The table does not count Ammunition: nobody runs out of arrows (see `Combatant.ammo`). */
+  freeAmmunition?: boolean;
   /** A surprised side rolls Initiative with Disadvantage. */
   surprised?: Side;
   /**
@@ -326,6 +330,7 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     if (combatants[combatant.id]) throw new Error(`Two combatants share the id "${combatant.id}"`);
     if (!zoneIds.has(combatant.zone)) throw new Error(`${combatant.name} is placed in unknown zone "${combatant.zone}"`);
     combatants[combatant.id] = structuredClone(combatant);
+    if (setup.freeAmmunition) delete combatants[combatant.id]!.ammo;
   }
   const links: Array<[string, string]> =
     setup.links ?? setup.zones.slice(1).map((zone, index) => [setup.zones[index]!.id, zone.id]);
@@ -499,8 +504,9 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     if (lasting) afflict(next, sheet, { id, source, ends: lasting, ...(endsOnDamage ? { wakes: true } : {}), ...(rides ? { rides } : {}), ...(slows ? { slows } : {}), ...(daily ? { daily } : {}) });
   }
   relieve(next, () => false);
-  // What was drunk or thrown is gone from the pack.
-  const left = combatant.items;
+  // What was drunk or thrown is gone from the pack, and so is what was shot, less the half that is found again after the fight.
+  const found = Object.entries(combatant.ammo ?? {}).map(([index, count]) => [index, count + Math.floor((combatant.shot?.[index] ?? 0) / 2)]);
+  const left: Record<string, number> | undefined = combatant.items || found.length > 0 ? { ...combatant.items, ...Object.fromEntries(found) } : undefined;
   if (left) next.inventory = next.inventory.map((item) => (item.index in left ? { ...item, count: Math.min(item.count, left[item.index]!) } : item)).filter((item) => item.count > 0 || !(item.index in left));
   // The spells that wait in the character's items: what was cast into them, less what was cast out.
   const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));

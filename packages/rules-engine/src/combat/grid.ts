@@ -53,6 +53,8 @@ export interface GroundRule {
   opaque?: true;
   /** Low enough to see over: Half Cover for whoever is behind it. */
   low?: true;
+  /** Open below: nobody stands in it, and a leap carries over it. */
+  gap?: true;
 }
 
 export const GROUND = {
@@ -60,9 +62,9 @@ export const GROUND = {
   /** Mud, snow, rubble, shallow water. */
   '~': { slow: true },
   /** Deep water, lava. */
-  w: { blocks: true },
+  w: { blocks: true, gap: true },
   /** A chasm. */
-  v: { blocks: true },
+  v: { blocks: true, gap: true },
   '#': { blocks: true, opaque: true },
   /** Tree. */
   T: { blocks: true, low: true },
@@ -140,6 +142,8 @@ export interface MoveRules {
   fly?: boolean;
   /** Difficult Terrain costs nothing extra. */
   sure?: boolean;
+  /** Feet of chasm or deep water the mover clears in one leap, after so many feet on foot on the way there. */
+  leap?: (ran: number) => number;
 }
 
 /** Whether a creature fits here: open ground, and no cliff running under it. */
@@ -163,23 +167,55 @@ function fits(board: Board, at: Cell, side: number, rules: MoveRules): boolean {
   return rules.fly === true || low === high || slope;
 }
 
+/** Nobody cuts the corner of a wall. */
+const cutsCorner = (board: Board, from: Cell, way: Cell, side: number): boolean =>
+  way.x !== 0 && way.y !== 0 && cellsOf(from, side).some(({ x, y }) => ruleAt(board, x + way.x, y).opaque || ruleAt(board, x, y + way.y).opaque);
+
+/** Difficult Terrain under a creature that feels it. */
+const slowed = (board: Board, at: Cell, side: number, rules: MoveRules): boolean =>
+  !rules.fly && !rules.sure && cellsOf(at, side).some(({ x, y }) => ruleAt(board, x, y).slow);
+
 /** Feet one step costs, or null when it cannot be taken. */
 function stepCost(board: Board, from: Cell, to: Cell, side: number, rules: MoveRules): number | null {
   if (!fits(board, to, side, rules)) return null;
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  let slow = false;
+  const way = { x: to.x - from.x, y: to.y - from.y };
+  if (cutsCorner(board, from, way, side)) return null;
   for (const { x, y } of cellsOf(from, side)) {
-    // Nobody cuts the corner of a wall.
-    if (dx !== 0 && dy !== 0 && (ruleAt(board, x + dx, y).opaque || ruleAt(board, x, y + dy).opaque)) return null;
-    if (!rules.fly && level(board, x, y) !== level(board, x + dx, y + dy) && groundAt(board, x, y) !== '/' && groundAt(board, x + dx, y + dy) !== '/') return null;
+    if (!rules.fly && level(board, x, y) !== level(board, x + way.x, y + way.y) && groundAt(board, x, y) !== '/' && groundAt(board, x + way.x, y + way.y) !== '/') return null;
   }
-  for (const { x, y } of cellsOf(to, side)) {
-    const passage = rules.taken?.(x, y);
-    if (passage === 'stop') return null;
-    if (passage === 'slow' || (!rules.fly && !rules.sure && ruleAt(board, x, y).slow)) slow = true;
+  const passages = cellsOf(to, side).map(({ x, y }) => rules.taken?.(x, y));
+  if (passages.includes('stop')) return null;
+  return passages.includes('slow') || slowed(board, to, side, rules) ? CELL_FEET * 2 : CELL_FEET;
+}
+
+/** In the air over a gap: nothing solid in the way, and no ground under at least one of its squares. */
+function overGap(board: Board, at: Cell, side: number, rules: MoveRules): boolean {
+  if (at.x < 0 || at.y < 0 || at.x + side > board.width || at.y + side > board.height) return false;
+  const under = cellsOf(at, side).map(({ x, y }) => ruleAt(board, x, y));
+  return under.some((rule) => rule.gap) && under.every((rule) => rule.gap || !rule.blocks) && cellsOf(at, side).every(({ x, y }) => rules.taken?.(x, y) !== 'stop');
+}
+
+/**
+ * A leap straight on from the edge of a gap: where it comes down, and the
+ * feet of movement it costs, a foot for each foot of the way. Null when there
+ * is no gap ahead, when it is wider than `feet`, or when the far side is no
+ * free ground at the height the leap began at.
+ */
+function leapOver(board: Board, from: Cell, way: Cell, side: number, feet: number, rules: MoveRules): { at: Cell; cost: number } | null {
+  if (feet <= 0) return null;
+  let at = from;
+  let squares = 0;
+  for (;;) {
+    const next = { x: at.x + way.x, y: at.y + way.y };
+    if (cutsCorner(board, at, way, side)) return null;
+    if (!overGap(board, next, side, rules)) {
+      if (squares === 0 || !canStand(board, next, side, rules) || level(board, next.x, next.y) !== level(board, from.x, from.y)) return null;
+      return { at: next, cost: (squares + (slowed(board, next, side, rules) ? 2 : 1)) * CELL_FEET };
+    }
+    at = next;
+    // The gap is as wide as the squares a creature hangs over it, less those a big one still has on the near bank.
+    if ((++squares - (side - 1)) * CELL_FEET > feet) return null;
   }
-  return slow ? CELL_FEET * 2 : CELL_FEET;
 }
 
 export interface Step extends Cell {
@@ -189,6 +225,8 @@ export interface Step extends Cell {
   from: Cell;
   /** Someone is in the way: the way may lead through, not end here. */
   through?: true;
+  /** Reached in one leap from `from`, over a gap. */
+  leap?: true;
 }
 
 const STEPS: readonly Cell[] = [
@@ -208,14 +246,17 @@ export function reachable(board: Board, start: Cell, side: number, feet: number,
       const here = best.get(key(cell))!;
       if (here.cost !== bucket * CELL_FEET) continue;
       if (bucket > 0) done.push(here);
-      for (const { x, y } of STEPS) {
-        const next = { x: cell.x + x, y: cell.y + y };
-        const step = stepCost(board, cell, next, side, rules);
-        if (step === null) continue;
-        const cost = here.cost + step;
+      for (const way of STEPS) {
+        const beside = { x: cell.x + way.x, y: cell.y + way.y };
+        const step = stepCost(board, cell, beside, side, rules);
+        // Where the ground ends, a creature that can leap looks at the far side.
+        const leap = step === null && rules.leap ? leapOver(board, cell, way, side, rules.leap(here.cost), rules) : null;
+        if (step === null && !leap) continue;
+        const next = leap?.at ?? beside;
+        const cost = here.cost + (leap?.cost ?? step!);
         if (cost > feet || cost >= (best.get(key(next))?.cost ?? Infinity)) continue;
         const through = cellsOf(next, side).some((c) => rules.taken?.(c.x, c.y) !== undefined);
-        best.set(key(next), { ...next, cost, from: { x: cell.x, y: cell.y }, ...(through ? { through: true as const } : {}) });
+        best.set(key(next), { ...next, cost, from: { x: cell.x, y: cell.y }, ...(through ? { through: true as const } : {}), ...(leap ? { leap: true as const } : {}) });
         (buckets[cost / CELL_FEET] ??= []).push(next);
       }
     }

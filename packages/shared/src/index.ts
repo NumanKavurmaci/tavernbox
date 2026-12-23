@@ -189,6 +189,8 @@ export const AbilityCheckEventSchema = z.object({
   type: z.literal('ability_check'),
   ...d20Fields,
   skill: z.string().optional(),
+  /** The tool the check was made with, by its index, such as "thieves-tools". */
+  tool: z.string().optional(),
 });
 
 export const SavingThrowEventSchema = z.object({
@@ -536,6 +538,7 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     mastery: z.enum(TACTICAL_MASTERIES).optional(),
     cunning: z.array(z.enum(CUNNING_STRIKES)).max(2).optional(),
     haste: z.boolean().optional(),
+    nonlethal: z.boolean().optional(),
     reckless: z.boolean().optional(),
     brutal: z.enum(BRUTAL_STRIKES).optional(),
     bonus: z.boolean().optional(),
@@ -803,6 +806,8 @@ export const TableSettingsSchema = z.object({
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
   attunement: z.enum(['short-rest', 'anytime']),
+  /** Ammunition: 'tracked' counts every arrow and bolt and gives half of them back after a fight, as the rulebook does; 'free' never runs out. */
+  ammunition: z.enum(['tracked', 'free']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -818,6 +823,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   highGround: true,
   finds: 'normal',
   attunement: 'short-rest',
+  ammunition: 'tracked',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -839,6 +845,7 @@ export function tableSettings(saved: unknown): TableSettings {
     highGround: read('highGround'),
     finds: read('finds'),
     attunement: read('attunement'),
+    ammunition: read('ammunition'),
   };
 }
 

@@ -1,7 +1,8 @@
-import { ITEM_USES, applyCombatant, autoTurn, characterView, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { ITEM_USES, applyCombatant, autoTurn, characterView, fixedRng, seededRng, startEncounter, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { findEquipment, findSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
-import { act, arena, code, content, d20s, engaged, eventsOf, hero, hit, monster, parts, pc, saveOf, turnOf, type HeroId } from './helpers.ts';
+import { field as onBoard, ground, on, who } from './board-helpers.ts';
+import { ZONES, act, arena, code, content, custom, d20s, engaged, eventsOf, hero, hit, monster, parts, pc, saveOf, turnOf, use, withMagic, type HeroId } from './helpers.ts';
 
 /** A sample character with these items in the pack. */
 const carrying = (id: HeroId, level: number, items: Record<string, number>): Character => {
@@ -295,5 +296,142 @@ describe('what the screen is told about a turn', () => {
     const extra = turnOptions(swung, 'doran').attacks.filter((attack) => attack.extra);
     expect(extra.length).toBeGreaterThan(0);
     for (const attack of extra) expect(['bonus', 'attack']).toContain(attack.cost);
+  });
+});
+
+describe('Ammunition', () => {
+  const arrows = (character: Character): number => character.inventory.find((entry) => entry.index === 'arrows')?.count ?? 0;
+  const without = (character: Character, index: string): Character => ({ ...character, inventory: character.inventory.filter((entry) => entry.index !== index) });
+  const ogre = () => on(monster('ogre', 'o', 'far'), 10, 4);
+  const bow = (enc: Encounter) => turnOptions(enc, 'lira').attacks.find((attack) => attack.weapon === 'shortbow')!;
+  /** Lira shoots the Ogre on her turn, and the turn comes round to her again. */
+  const volley = (enc: Encounter, d20: number): Encounter => turnOf(act(act(enc, hit('lira', 'o', 'shortbow'), d20s([d20])).encounter, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
+
+  it('spends one on every shot, hit or miss, and half of what was shot is found after the fight', () => {
+    const lira = hero('lira');
+    expect(arrows(lira)).toBe(20);
+    let enc = onBoard([on(pc(lira), 3, 4), ogre()]);
+    expect(who(enc, 'lira').ammo).toEqual({ arrows: 20 });
+    expect(bow(enc)).toMatchObject({ ammo: 20, range: { normal: 80, long: 320 } });
+    for (const d20 of [15, 2, 15]) enc = volley(enc, d20);
+    expect(who(enc, 'lira')).toMatchObject({ ammo: { arrows: 17 }, shot: { arrows: 3 } });
+    expect(bow(enc).ammo).toBe(17);
+    // Three were shot: one is found again. A fourth shot would bring back two.
+    expect(arrows(applyCombatant(lira, who(enc, 'lira')))).toBe(18);
+    expect(arrows(applyCombatant(lira, who(volley(enc, 15), 'lira')))).toBe(18);
+    // What was thrown, swung or left in the quiver changes nothing.
+    expect(arrows(applyCombatant(lira, who(onBoard([on(pc(lira), 3, 4), ogre()]), 'lira')))).toBe(20);
+  });
+
+  it('leaves a bow with nothing to shoot shown, with no targets and a refusal', () => {
+    const enc = onBoard([on(pc(without(hero('lira'), 'arrows')), 3, 4), ogre()]);
+    expect(who(enc, 'lira').ammo).toEqual({});
+    expect(bow(enc)).toMatchObject({ ammo: 0, targets: [] });
+    expect(bow(enc)).not.toHaveProperty('range');
+    expect(code(() => act(enc, hit('lira', 'o', 'shortbow'), d20s([15])))).toBe('no-ammunition');
+    // The last arrow goes, and the bow is done; a Javelin still flies.
+    let last = onBoard([on(pc({ ...without(hero('lira'), 'arrows'), inventory: [...without(hero('lira'), 'arrows').inventory, { index: 'arrows', count: 1 }] }), 3, 4), ogre()]);
+    last = volley(last, 15);
+    expect(bow(last)).toMatchObject({ ammo: 0, targets: [] });
+    expect(applyCombatant(hero('lira'), who(last, 'lira')).inventory.some((entry) => entry.index === 'arrows')).toBe(false);
+    expect(turnOptions(last, 'lira').attacks.find((attack) => attack.weapon === 'javelin')!.targets.map((target) => target.id)).toEqual(['o']);
+    // Played by the game, she throws or closes in instead of drawing an empty bow.
+    const played = autoTurn(last, seededRng(3));
+    expect(eventsOf(played.events, 'attack').map((event) => event.attack)).not.toContain('Shortbow');
+  });
+
+  it('is not counted for a monster, or at a table that plays without it', () => {
+    expect(monster('goblin-warrior', 'g', 'far').ammo).toBeUndefined();
+    const lira = hero('lira');
+    let free = startEncounter({ zones: ZONES, combatants: [on(pc(lira), 3, 4), ogre()], board: ground(), freeAmmunition: true }, fixedRng([20, 1, 1, 1])).encounter;
+    expect(who(free, 'lira').ammo).toBeUndefined();
+    expect(bow(free)).not.toHaveProperty('ammo');
+    free = volley(free, 15);
+    expect(who(free, 'lira').shot).toBeUndefined();
+    expect(arrows(applyCombatant(lira, who(free, 'lira')))).toBe(20);
+    // Even with no arrow in the pack.
+    const none = startEncounter({ zones: ZONES, combatants: [on(pc(without(lira, 'arrows')), 3, 4), ogre()], board: ground(), freeAmmunition: true }, fixedRng([20, 1, 1, 1])).encounter;
+    expect(bow(none).targets.map((target) => target.id)).toEqual(['o']);
+  });
+
+  it('is what a magic bow shoots as well', () => {
+    const armed = withMagic(hero('lira'), [{ index: 'weapon-1', base: 'shortbow', count: 1 }]);
+    const enc = onBoard([on(pc(armed), 3, 4), ogre()]);
+    const magic = turnOptions(enc, 'lira').attacks.find((attack) => attack.made === 'shortbow')!;
+    expect(magic.ammo).toBe(20);
+    const shot = act(enc, hit('lira', 'o', magic.weapon), d20s([15]));
+    expect(who(shot.encounter, 'lira').ammo).toEqual({ arrows: 19 });
+  });
+});
+
+describe('Loading', () => {
+  const ogre = () => on(monster('ogre', 'o', 'far'), 10, 4);
+  const shot = (weapon: string): CombatCommand => hit('lira', 'o', weapon);
+  const option = (enc: Encounter, weapon: string) => turnOptions(enc, 'lira').attacks.find((attack) => attack.weapon === weapon)!;
+  /** Lira at level 5 has two attacks in her Attack action, and a Heavy Crossbow beside her Shortbow. */
+  const lira = (feats?: Parameters<typeof custom>[2]['feats']) => on(pc(custom('lira', 5, { gear: ['heavy-crossbow'], ...(feats ? { feats } : {}) })), 3, 4);
+
+  it('lets one shot off in an Attack action, and leaves the other attack for another weapon', () => {
+    const enc = onBoard([lira(), ogre()]);
+    expect(who(enc, 'lira').ammo).toEqual({ arrows: 20, bolts: 20 });
+    const first = act(enc, shot('heavy-crossbow'), d20s([15])).encounter;
+    expect(who(first, 'lira').turn).toMatchObject({ attacksLeft: 1, loaded: ['heavy-crossbow'] });
+    expect(option(first, 'heavy-crossbow')).toMatchObject({ reloading: true, targets: [], ammo: 19 });
+    expect(code(() => act(first, shot('heavy-crossbow'), d20s([15])))).toBe('loading');
+    // The Shortbow has no such property: both of its shots go in one action, and the second attack here is hers too.
+    expect(option(first, 'shortbow').targets.map((target) => target.id)).toEqual(['o']);
+    const second = act(first, shot('shortbow'), d20s([15])).encounter;
+    expect(who(second, 'lira').ammo).toEqual({ arrows: 19, bolts: 19 });
+    expect(who(act(act(enc, shot('shortbow'), d20s([15])).encounter, shot('shortbow'), d20s([15])).encounter, 'lira').ammo).toEqual({ arrows: 18, bolts: 20 });
+    // On her next turn the crossbow is loaded again.
+    const next = turnOf(act(second, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
+    expect(option(next, 'heavy-crossbow')).not.toHaveProperty('reloading');
+    expect(who(act(next, shot('heavy-crossbow'), d20s([15])).encounter, 'lira').ammo).toEqual({ arrows: 19, bolts: 18 });
+  });
+
+  it('shoots again in a second action: Action Surge gives up the attack left for it', () => {
+    const first = act(onBoard([lira(), ogre()]), shot('heavy-crossbow'), d20s([15])).encounter;
+    const surged = act(first, use('lira', 'action-surge')).encounter;
+    expect(option(surged, 'heavy-crossbow')).not.toHaveProperty('reloading');
+    const again = act(surged, shot('heavy-crossbow'), d20s([15])).encounter;
+    expect(who(again, 'lira').turn).toMatchObject({ actions: 0, attacksLeft: 1, loaded: ['heavy-crossbow'] });
+    expect(who(again, 'lira').ammo!.bolts).toBe(18);
+    expect(code(() => act(again, shot('heavy-crossbow'), d20s([15])))).toBe('loading');
+  });
+
+  it('is ignored on a crossbow by Crossbow Expert', () => {
+    const enc = onBoard([lira([{ id: 'crossbow-expert', ability: 'dex' }]), ogre()]);
+    const first = act(enc, shot('heavy-crossbow'), d20s([15])).encounter;
+    expect(who(first, 'lira').turn.loaded).toBeUndefined();
+    expect(option(first, 'heavy-crossbow')).not.toHaveProperty('reloading');
+    expect(who(act(first, shot('heavy-crossbow'), d20s([15])).encounter, 'lira').ammo!.bolts).toBe(18);
+  });
+});
+
+describe('Improvised Weapons', () => {
+  const IMPROVISED = 'improvised-weapon';
+  const option = (enc: Encounter, id: string) => turnOptions(enc, id).attacks.find((attack) => attack.weapon === IMPROVISED)!;
+
+  it('are always at hand: 1d4 Bludgeoning with no proficiency, thrown 20/60 feet', () => {
+    // Lira at level 5: Strength +4, and a Proficiency Bonus of +3 that an Improvised Weapon does not get.
+    const enc = onBoard([on(pc(hero('lira', 5)), 3, 4), on(monster('ogre', 'o', 'near'), 4, 4), on(monster('ogre', 'far', 'far'), 12, 4)]);
+    const sword = turnOptions(enc, 'lira').attacks.find((attack) => attack.weapon === 'greatsword')!;
+    expect(option(enc, 'lira')).toMatchObject({ name: 'Improvised Weapon', attackBonus: sword.attackBonus - 3, damage: '1d4+4', damageType: 'bludgeoning', reach: 5, range: { normal: 20, long: 60 } });
+    // The far Ogre stands 45 feet away: further than she walks, within the long range of a throw.
+    expect(option(enc, 'lira').targets.map((target) => [target.id, target.how, target.longRange])).toEqual([['o', 'melee', false], ['far', 'ranged', true]]);
+    const swung = act(enc, hit('lira', 'o', IMPROVISED), d20s([15], 4));
+    expect(eventsOf(swung.events, 'attack')[0]).toMatchObject({ attack: 'Improvised Weapon', kind: 'melee', hit: true });
+    expect(parts(swung)).toEqual(['Improvised Weapon 1d4+4 bludgeoning']);
+    const thrown = act(enc, hit('lira', 'far', IMPROVISED), d20s([15, 15], 4));
+    expect(eventsOf(thrown.events, 'attack')[0]).toMatchObject({ kind: 'ranged', roll: { mode: 'disadvantage' } });
+    // It is not among what she carries, so nothing of hers is spent and the game never picks it for her.
+    expect(who(enc, 'lira').weapons!.map((carried) => carried.def.index)).not.toContain(IMPROVISED);
+  });
+
+  it('are a Tavern Brawler\'s trained weapons', () => {
+    const brawler = onBoard([on(pc(hero('lira-brawler', 5)), 3, 4), on(monster('ogre', 'o', 'near'), 4, 4)]);
+    const plain = onBoard([on(pc(hero('lira', 5)), 3, 4), on(monster('ogre', 'o', 'near'), 4, 4)]);
+    expect(who(brawler, 'lira-brawler').sheet!.feats).toContain('tavern-brawler');
+    expect(option(brawler, 'lira-brawler').attackBonus).toBe(option(plain, 'lira').attackBonus + who(plain, 'lira').proficiencyBonus);
   });
 });

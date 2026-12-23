@@ -20,7 +20,7 @@ import {
   type ConditionSpan,
   type RestChoice,
 } from './character.ts';
-import { CLASSES, castingAt, type FeatureId } from './classes.ts';
+import { CLASSES, TOOLS, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
 import { armorOf, isGearUse, itemTitle, regainCharges } from './gear.ts';
 import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
@@ -454,6 +454,8 @@ export interface SheetCheckInput {
   /** Defaults to the skill's own ability. */
   ability?: Ability;
   skill?: Skill;
+  /** The tool the check is made with, by its index. */
+  tool?: string;
   dc: number;
   /** Advantage or Disadvantage the GM grants for the circumstances. */
   mode?: RollMode;
@@ -480,6 +482,7 @@ export interface SheetRoll extends D20Roll {
 export interface SheetCheckResult extends SheetRoll {
   ability: Ability;
   skill?: Skill;
+  tool?: string;
   /** The character after the check; it differs when a resource was spent. */
   character: Character;
 }
@@ -527,6 +530,21 @@ export function checkModifier(sheet: CharacterSheet, ability: Ability, skill?: S
   return sheet.skills[skill] - sheet.abilityModifiers[SKILL_ABILITY[skill]] + sheet.abilityModifiers[ability];
 }
 
+/**
+ * What a tool does for an ability check made with it. One who is proficient
+ * with the tool adds the Proficiency Bonus, once: where the skill of the check
+ * is a proficiency too, the bonus is in the number already and the tool gives
+ * Advantage instead. Jack of All Trades has put half the bonus into a skill
+ * the Bard is not proficient in; the tool fills it up.
+ */
+export function toolTraining(sheet: CharacterSheet, tool: string, skill?: Skill): { proficient: boolean; bonus: number; advantage: boolean } {
+  if (!TOOLS.includes(tool)) throw new RestError('unknown-tool', `"${tool}" is not a tool`);
+  if (!sheet.tools.includes(tool)) return { proficient: false, bonus: 0, advantage: false };
+  if (skill && sheet.skillProficiencies.includes(skill)) return { proficient: true, bonus: 0, advantage: true };
+  const counted = skill && sheet.features.includes('jack-of-all-trades') ? Math.floor(sheet.proficiencyBonus / 2) : 0;
+  return { proficient: true, bonus: sheet.proficiencyBonus - counted, advantage: false };
+}
+
 /** Dice a character adds to a check that failed by no more than the die can cover. */
 const CHECK_RESCUES: ReadonlyArray<{
   feature: FeatureId;
@@ -563,10 +581,12 @@ export function characterCheck(character: Character, content: Content, input: Sh
   const outside = characterModifiers(character, content);
   const given = partsFor(outside, kind);
   const own = checkModifier(sheet, ability, input.skill);
-  const modifier = own + totalOf(given);
+  const tool = input.tool ? { ...toolTraining(sheet, input.tool, input.skill), name: itemTitle(input.tool, content) } : undefined;
+  const modifier = own + (tool?.bonus ?? 0) + totalOf(given);
 
   const { advantage, disadvantage } = edgesFor(outside, kind);
   gmMode(input.mode, advantage, disadvantage);
+  if (tool?.advantage) advantage.push(tool.name);
   if (input.skill === 'athletics' && sheet.features.includes('remarkable-athlete')) advantage.push('Remarkable Athlete');
   const armor = next.equipped.armor ? armorOf(next.equipped.armor, content) : undefined;
   if (input.skill === 'stealth' && armor?.stealthDisadvantage) disadvantage.push(armor.name);
@@ -585,6 +605,7 @@ export function characterCheck(character: Character, content: Content, input: Sh
     bonuses: [
       { label: ABILITY_NAMES[ability], value: sheet.abilityModifiers[ability] },
       { label: input.skill && sheet.skillExpertise.includes(input.skill) ? 'Expertise' : 'Proficiency', value: own - sheet.abilityModifiers[ability] },
+      ...(tool ? [{ label: tool.name, value: tool.bonus }] : []),
       ...given,
       ...aidBonuses(input.aid),
     ].filter((bonus) => bonus.value !== 0),
@@ -596,8 +617,9 @@ export function characterCheck(character: Character, content: Content, input: Sh
   let roll = rollD20(mode, rng, options);
   const extra: SheetRoll['extra'] = rollAid(input.aid, rng);
   const lift = sumOf(extra);
-  // Reliable Talent: with a proficient skill, a d20 of 9 or lower counts as a 10.
-  const reliable = input.skill !== undefined && sheet.features.includes('reliable-talent') && sheet.skillProficiencies.includes(input.skill);
+  // Reliable Talent: with a skill or a tool the Rogue is proficient in, a d20 of 9 or lower counts as a 10.
+  const trained = (input.skill !== undefined && sheet.skillProficiencies.includes(input.skill)) || tool?.proficient === true;
+  const reliable = trained && sheet.features.includes('reliable-talent');
   const floor = (natural: number): number => (reliable ? Math.max(10, natural) : natural);
   let total = floor(roll.natural) + modifier + lift;
 
@@ -637,6 +659,7 @@ export function characterCheck(character: Character, content: Content, input: Sh
     disadvantage,
     ability,
     ...(input.skill ? { skill: input.skill } : {}),
+    ...(input.tool ? { tool: input.tool } : {}),
     character: next,
   };
 }

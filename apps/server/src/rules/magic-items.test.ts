@@ -464,7 +464,7 @@ describe('magic armor that is more than a bonus', () => {
 describe('what a magic item gives a weapon or a spell', () => {
   it('is proficiency and damage with a bow from Bracers of Archery', () => {
     // Tavi is trained with Simple weapons only.
-    const tavi = carrying('tavi', 5, one('longbow'), one('bracers-of-archery'));
+    const tavi = carrying('tavi', 5, one('longbow'), { index: 'arrows', count: 20 }, one('bracers-of-archery'));
     const bow = () => characterView(tavi, content).attacks.find((attack) => attack.weapon === 'longbow')!;
     const untrained = bow();
     expect(untrained.proficient).toBe(false);

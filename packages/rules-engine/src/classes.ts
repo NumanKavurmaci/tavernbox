@@ -479,6 +479,12 @@ export const ARTISANS_TOOLS = [
 
 export const GAMING_SETS = ['dice', 'dragonchess', 'playing-cards', 'three-dragon-ante'] as const;
 
+/** The tools that belong to no family. */
+export const OTHER_TOOLS = ['disguise-kit', 'forgery-kit', 'herbalism-kit', 'navigators-tools', 'poisoners-kit', 'thieves-tools'] as const;
+
+/** Every tool a character can be proficient with. */
+export const TOOLS: readonly string[] = [...ARTISANS_TOOLS, ...GAMING_SETS, ...MUSICAL_INSTRUMENTS, ...OTHER_TOOLS];
+
 export interface ClassLevel {
   /** Class features gained at this level. Subclass features are listed on the subclass. */
   features: readonly FeatureId[];

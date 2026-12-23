@@ -495,3 +495,63 @@ describe('what the table sees of a fight on a board', () => {
     expect(describeCombatEvents(away.events, away.encounter, 'en').at(-1)).toBe('Lira moves.');
   });
 });
+
+describe('Jump', () => {
+  /** A chasm (or anything else that is a gap) from north to south, so many squares wide, its western edge at x = 5. */
+  const rift = (squares: number, letter = 'v'): Board => ground(ground().ground.map((row) => `${row.slice(0, 5)}${letter.repeat(squares)}${row.slice(5 + squares)}`));
+  const cost = (enc: Encounter, id: string, x: number, y: number): number | undefined => turnOptions(enc, id).steps!.find(([sx, sy]) => sx === x && sy === y)?.[2];
+  const across = (enc: Encounter, id: string, squares: number): boolean => turnOptions(enc, id).steps!.some(([x]) => x >= 5 + squares);
+  const ogre = () => on(monster('ogre', 'o', 'far'), 12, 10);
+
+  it('clears a gap as wide as the Strength score after a ten-foot run, each foot in the air a foot of movement', () => {
+    // Lira at level 5: Strength 19, Speed 30. Two squares of run-up, then 15 feet of chasm and the square beyond.
+    const lira = () => on(pc(hero('lira', 5)), 2, 4);
+    const enc = field([lira(), ogre()], rift(3));
+    expect(who(enc, 'lira').abilities.str).toBe(19);
+    expect([cost(enc, 'lira', 4, 4), cost(enc, 'lira', 8, 4)]).toEqual([10, 30]);
+    const leapt = act(enc, walkTo('lira', 8, 4));
+    expect(who(leapt.encounter, 'lira')).toMatchObject({ at: { x: 8, y: 4 }, turn: { movement: 0 } });
+    expect(moves(leapt.events)[0]!.path).toEqual([{ x: 3, y: 4 }, { x: 4, y: 4 }, { x: 8, y: 4 }]);
+    // Deep water is leapt like a chasm; 20 feet are more than she clears.
+    expect(across(field([lira(), ogre()], rift(3, 'w')), 'lira', 3)).toBe(true);
+    expect(across(field([lira(), ogre()], rift(4)), 'lira', 4)).toBe(false);
+    // What she walked earlier this turn is run-up too.
+    const edge = act(enc, walkTo('lira', 4, 4)).encounter;
+    expect(cost(edge, 'lira', 8, 4)).toBe(20);
+  });
+
+  it('clears half as much from a standstill', () => {
+    const lira = () => on(pc(hero('lira', 5)), 4, 4);
+    // 9 feet: one square of chasm, not two.
+    expect(cost(field([lira(), ogre()], rift(1)), 'lira', 6, 4)).toBe(10);
+    const wide = field([lira(), ogre()], rift(2));
+    // No leap straight over from where she stands, which would cost 15 feet. Two squares along the edge are a
+    // run-up: 10 feet of it, 10 in the air, 5 to come down.
+    expect(cost(wide, 'lira', 7, 6)).toBe(25);
+    expect(cost(wide, 'lira', 7, 4)).toBe(30);
+  });
+
+  it('needs free ground at the same height on the far side, and feet that are not crawling', () => {
+    const lira = () => on(pc(hero('lira', 5)), 2, 4);
+    // The far bank lies 10 feet higher: nobody leaps up there.
+    const heights = ground().ground.map((row) => [...row].map((_, x) => (x >= 7 ? '2' : '0')).join(''));
+    expect(across(field([lira(), ogre()], { ...rift(2), height5: heights }), 'lira', 2)).toBe(false);
+    // A wall of crates on the far bank leaves nowhere to come down.
+    const crates = rift(2);
+    expect(across(field([lira(), ogre()], { ...crates, ground: crates.ground.map((row) => `${row.slice(0, 7)}o${row.slice(8)}`) }), 'lira', 2)).toBe(false);
+    const prone = { ...lira(), conditions: [{ id: 'prone' as const, source: 'a shove' }] };
+    expect(across(field([prone, ogre()], rift(1)), 'lira', 1)).toBe(false);
+  });
+
+  it('is measured with Dexterity by a Thief, doubled by Step of the Wind, and used by monsters too', () => {
+    // Suna at level 2: Strength 10, so 10 feet of gap after a run. Step of the Wind makes it 20.
+    const suna = field([on(pc(hero('suna', 2)), 2, 4), ogre()], rift(3));
+    expect(across(suna, 'suna', 3)).toBe(false);
+    expect(across(act(suna, { type: 'feature', actorId: 'suna', feature: 'step-of-the-wind' }).encounter, 'suna', 3)).toBe(true);
+    // An Ogre (Strength 19, two squares wide) comes over a 15-foot chasm to get at her.
+    const hunted = field([on(monster('ogre', 'o', 'far'), 10, 4), on(pc(hero('lira', 5)), 2, 4)], rift(3));
+    const charge = autoTurn(hunted, d20s([15], 6));
+    expect(who(charge.encounter, 'o').at).toEqual({ x: 3, y: 4 });
+    expect(eventsOf(charge.events, 'attack')).toHaveLength(1);
+  });
+});

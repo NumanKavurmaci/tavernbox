@@ -218,11 +218,33 @@ export const inReach = (enc: Encounter, attacker: Combatant, target: Combatant, 
 export const grappledBy = (enc: Encounter, grappler: Combatant): Combatant[] =>
   Object.values(enc.combatants).filter((c) => c.conditions.some((state) => state.id === 'grappled' && state.source === 'grapple' && state.sourceId === grappler.id));
 
-/** What every foot costs a creature that drags along those it holds: double, unless Grappler's Fast Wrestler applies. */
-export function dragFactor(enc: Encounter, mover: Combatant): 1 | 2 {
+/**
+ * What every foot of the map costs a creature in feet of its movement: one
+ * more for dragging along those it holds, unless Grappler's Fast Wrestler
+ * applies, and one more for crawling while Prone.
+ */
+export function footCost(enc: Encounter, mover: Combatant): number {
   const held = grappledBy(enc, mover);
   const fast = mover.sheet?.feats.includes('grappler') === true && held.every((c) => SIZES.indexOf(c.size) <= SIZES.indexOf(mover.size));
-  return held.length > 0 && !fast ? 2 : 1;
+  return 1 + (held.length > 0 && !fast ? 1 : 0) + (mover.conditions.some((state) => state.id === 'prone') ? 1 : 0);
+}
+
+/** A Long Jump is at its full length after this many feet on foot. */
+export const RUN_UP_FEET = 10;
+
+/**
+ * Long Jump: the feet of open gap a creature clears in one leap. As many as
+ * its Strength score after a run-up, half that from a standstill; a Thief's
+ * Second-Story Work measures with Dexterity when that is higher, and Step of
+ * the Wind doubles it for the turn. Nobody leaps while crawling or dragging
+ * someone along.
+ */
+export function jumpFeet(enc: Encounter, mover: Combatant, ran: number): number {
+  if (footCost(enc, mover) > 1) return 0;
+  const nimble = mover.sheet?.features.includes('second-story-work') === true;
+  const score = Math.max(mover.abilities.str, nimble ? mover.abilities.dex : 0);
+  const far = ran >= RUN_UP_FEET ? score : Math.floor(score / 2);
+  return mover.turn.farLeaps ? far * 2 : far;
 }
 
 /** What a creature in a square does to one that walks: an ally and a Tiny creature let it by, one that cannot act or is two sizes apart slows it, the rest stop it. */
@@ -282,6 +304,8 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
     taken: (x, y) => (x < 0 || x >= width ? undefined : taken.get(y * width + x)),
     ...(flying(mover) ? { fly: true } : {}),
     ...(mover.swims || freeMoving(mover) ? { sure: true } : {}),
+    // What it walked before this turn counts towards the run-up.
+    leap: (ran) => jumpFeet(enc, mover, ran + (mover.turn.walked ?? 0)),
   };
 }
 
@@ -323,7 +347,7 @@ export function untangle(enc: Encounter): void {
 /* ------------------------------- ways ------------------------------- */
 
 /** Feet of the map a creature can still cover this turn; outside a fight nothing limits it. */
-const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'combat' ? Math.floor(mover.turn.movement / dragFactor(enc, mover)) : Infinity);
+const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'combat' ? Math.floor(mover.turn.movement / footCost(enc, mover)) : Infinity);
 
 /** Every square the creature can get to with so many feet, nearest first. */
 function ways(enc: Encounter, mover: Combatant, feet: number, shut: readonly Cell[] = []): Step[] {
@@ -371,7 +395,7 @@ function provoked(enc: Encounter, mover: Combatant, path: readonly Step[]): numb
 
 /** The squares a creature can walk to and stop on this turn, with the feet each costs it: `[x, y, feet]`, nearest first. */
 export function walkable(enc: Encounter, mover: Combatant): Array<[number, number, number]> {
-  const factor = dragFactor(enc, mover);
+  const factor = footCost(enc, mover);
   // The feet are those of the way the creature will be walked: around a lasting area where it can be.
   const seen = new Set<string>();
   return waysBy(enc, mover, stride(enc, mover))
@@ -570,7 +594,7 @@ export function closeCosts(enc: Encounter, mover: Combatant): (target: Combatant
     steps ??= ways(enc, mover, stride(enc, mover));
     // Nearest first: the first square within reach of the target is the cheapest.
     const end = steps.find((step) => !step.through && strikesFrom(enc, mover, step, target, reach));
-    return end ? end.cost * dragFactor(enc, mover) : Infinity;
+    return end ? end.cost * footCost(enc, mover) : Infinity;
   };
 }
 

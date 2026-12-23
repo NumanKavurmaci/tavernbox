@@ -21,6 +21,7 @@ import {
   type DamageAdjustment,
   type DamagePart,
   type BeastForm,
+  type CarriedWeapon,
   type EffectId,
   type EffectState,
   type Encounter,
@@ -69,6 +70,8 @@ export interface Ctx {
   deaths?: Array<{ id: string; around: string[] }>;
   /** Whether the command has rolled or told nothing yet: until then it can start over with a walk first (see `closeIn`). */
   untouched?: () => boolean;
+  /** Knocking Out: this creature's melee attack is meant to spare; what it would drop to 0 Hit Points is left at 1, Unconscious. */
+  sparing?: string;
 }
 
 /**
@@ -285,7 +288,36 @@ export function limitTo(c: Combatant, kind: 'move' | 'action' | 'bonus'): void {
 }
 
 /** Alive and above 0 Hit Points. */
-export const isActive = (c: Combatant): boolean => !c.dead && c.hp > 0;
+/**
+ * Ammunition: how many shots the creature has left for a weapon. Undefined
+ * when nothing is counted: the weapon takes none, or the creature shoots
+ * without counting (see `Combatant.ammo`).
+ */
+export const ammoLeft = (c: Combatant, def: WeaponDef | undefined): number | undefined => (def?.ammunition && c.ammo ? (c.ammo[def.ammunition] ?? 0) : undefined);
+
+/** Whether the creature can attack with a weapon it carries: one is at hand, with something to shoot where it shoots. */
+export const ready = (c: Combatant, carried: CarriedWeapon): boolean => carried.count > 0 && ammoLeft(c, carried.def) !== 0;
+
+/** A shot was made with the weapon: one piece of its ammunition is spent. */
+export function shoot(c: Combatant, def: WeaponDef | undefined): void {
+  const left = ammoLeft(c, def);
+  if (left === undefined || left <= 0) return;
+  const index = def!.ammunition!;
+  c.ammo![index] = left - 1;
+  (c.shot ??= {})[index] = (c.shot[index] ?? 0) + 1;
+}
+
+/** Loading: the weapon lets one shot off in an action, a Bonus Action or a Reaction. Crossbow Expert ignores it on a crossbow. */
+export const loads = (c: Combatant, def: WeaponDef | undefined): def is WeaponDef =>
+  def !== undefined && def.properties.includes('loading') && !(weaponKind(def).includes('crossbow') && hasFeat(c, 'crossbow-expert'));
+
+/** Loading: the weapon was shot in the Attack action that is going on, so the attacks left in it are for something else. */
+export const shotInAction = (c: Combatant, def: WeaponDef | undefined): def is WeaponDef => loads(c, def) && c.turn.attacksLeft > 0 && c.turn.loaded?.includes(def.index) === true;
+
+/** Loading: the weapon cannot be shot again now. With another action to take, the attacks left in this one can be given up for it. */
+export const reloading = (c: Combatant, def: WeaponDef | undefined): boolean => shotInAction(c, def) && c.turn.actions < 1;
+
+export const isActive = (c: Combatant): boolean => !c.dead && c.hp > 0 && !c.subdued;
 /** In the fight and on this plane: whom an area can catch and a hand can reach. A banished creature is nowhere to be found. */
 export const present = (c: Combatant): boolean => !c.dead && effect(c, 'banished') === undefined;
 
@@ -376,7 +408,6 @@ export function closeIn(ctx: Ctx, actor: Combatant, target: Combatant, restart =
   if (cost === Infinity) {
     throw new RuleError('out-of-reach', `${target.name} is too far for ${actor.name} to reach this turn`);
   }
-  if (has(actor, 'prone')) throw new RuleError('prone', `${actor.name} is Prone and must stand up before closing in`);
   if (effectiveSpeed(actor) === 0 || actor.turn.movement < cost) {
     throw new RuleError('no-movement', `${actor.name} has no movement left to reach ${target.name}`);
   }
@@ -1777,6 +1808,26 @@ export interface DamageOptions {
   pierces?: readonly DamageType[];
 }
 
+/** What the conditions of a creature that was knocked out and spared are named after. */
+export const KNOCKED_OUT = 'Knocking Out';
+
+/** Whether the damage being dealt is from an attack that spares, and the target is a creature that can be knocked out. */
+const sparing = (ctx: Ctx, target: Combatant, options: DamageOptions): boolean =>
+  ctx.sparing !== undefined && ctx.sparing === options.sourceId && !target.conditionImmunities.includes('unconscious');
+
+/**
+ * Knocking Out: the creature stays at 1 Hit Point and lies Unconscious. It is
+ * out of the fight (`isActive`) and counts as beaten, until it regains Hit
+ * Points; more damage kills it.
+ */
+function subdue(ctx: Ctx, target: Combatant): void {
+  if (target.subdued) return;
+  target.subdued = true;
+  ctx.events.push({ type: 'knocked_out', combatantId: target.id });
+  addCondition(ctx, target, { id: 'unconscious', source: KNOCKED_OUT });
+  addCondition(ctx, target, { id: 'prone', source: KNOCKED_OUT });
+}
+
 function knockOut(ctx: Ctx, target: Combatant): void {
   target.hp = 0;
   target.stable = false;
@@ -2021,6 +2072,9 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     toHp = hpBefore - 1;
     removeEffects(ctx, target, (e) => e.id === 'death-ward');
   }
+  // Knocking Out: a melee attack meant to spare leaves the creature it would drop at 1 Hit Point.
+  const spared = hpBefore > 0 && toHp >= hpBefore && sparing(ctx, target, options);
+  if (spared) toHp = hpBefore - 1;
   target.hp = Math.max(0, hpBefore - toHp);
   ctx.events.push({
     type: 'damage',
@@ -2071,6 +2125,8 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     } else if (strengthOfTheGrave(ctx, target, toHp)) {
       target.hp = Math.min(target.hpMax, Math.max(1, mod(target, 'cha') + target.level));
     } else knockOut(ctx, target);
+  } else if (spared) {
+    subdue(ctx, target);
   } else if (target.concentration && toHp + tempHpLost > 0) {
     const dc = Math.min(30, Math.max(10, Math.floor(amount / 2)));
     // Mage Slayer: the creature it hurts keeps its Concentration with Disadvantage.
@@ -2161,6 +2217,11 @@ export function heal(ctx: Ctx, target: Combatant, amount: number, options: { sou
     target.stable = false;
     target.deathSaves = { successes: 0, failures: 0 };
     removeConditions(ctx, target, (s) => s.source === 'dying' && s.id === 'unconscious');
+  }
+  // A creature that was knocked out comes to when it regains Hit Points; it is still Prone.
+  if (target.subdued && target.hp > before) {
+    delete target.subdued;
+    removeConditions(ctx, target, (s) => s.source === KNOCKED_OUT && s.id === 'unconscious');
   }
   ctx.events.push({
     type: 'heal',

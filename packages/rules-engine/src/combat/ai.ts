@@ -1,7 +1,7 @@
 import type { Decisions } from '../decisions.ts';
 import type { Rng } from '../rng.ts';
 import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
-import { all, currentId, has, hostile, isActive, isIncapacitated, present, profileOf } from './core.ts';
+import { all, currentId, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
 import { closeCost, longWayRound, reachOf, routeInSight } from './space.ts';
 import { planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
@@ -24,7 +24,7 @@ function attackCommands(actor: Combatant, target: Combatant, sameZone: boolean):
     return actor.multiattack?.length ? [{ type: 'multiattack', actorId: actor.id, targetId: target.id }, ...single] : single;
   }
   const scored = (actor.weapons ?? [])
-    .filter((w) => w.count > 0 && (sameZone ? true : w.def.ranged || w.def.properties.includes('thrown')))
+    .filter((w) => ready(actor, w) && (sameZone ? true : w.def.ranged || w.def.properties.includes('thrown')))
     // In melee range a bow shoots at Disadvantage, so prefer a blade there.
     .filter((w) => !(w.def.properties.includes('two-handed') && actor.hasShield))
     .map((w) => {

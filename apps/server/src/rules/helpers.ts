@@ -3,6 +3,7 @@ import {
   addItems,
   applyCommand,
   attune,
+  carriedWeapons,
   castingAt,
   characterCombatant,
   combatSuperiority,
@@ -689,7 +690,15 @@ function raise(id: string, variant: Variant, level: number): Character {
     equipped: { ...character.equipped, ...variant.equipped },
     ...(variant.stored ? { stored: structuredClone(variant.stored) } : {}),
   };
-  return withMagic(raised, variant.magic ?? []);
+  return quivered(withMagic(raised, variant.magic ?? []));
+}
+
+/** A weapon that shoots comes with twenty of what it shoots, where the character's own kit brought none. */
+function quivered(character: Character): Character {
+  for (const { def } of carriedWeapons(character, content)) {
+    if (def.ammunition && !character.inventory.some((item) => item.index === def.ammunition)) character.inventory.push({ index: def.ammunition, count: 20 });
+  }
+  return character;
 }
 
 /** The character with these magic items working: worn where they are worn, bound where they bind. */

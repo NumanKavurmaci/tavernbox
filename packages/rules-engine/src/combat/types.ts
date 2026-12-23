@@ -228,6 +228,8 @@ export interface TurnState {
   /** Feet of movement spent this turn. */
   walked?: number;
   moved: boolean;
+  /** Step of the Wind: the creature leaps twice as far this turn. */
+  farLeaps?: true;
   /** The creature walked 20 feet or more in one go this turn: a charge, for what asks for one. */
   traveled?: boolean;
   /** A Light weapon used with the Attack action this turn; it allows the extra attack. */
@@ -253,6 +255,8 @@ export interface TurnState {
   actionSurged: boolean;
   /** Creatures attacked with an attack roll this turn, in order. */
   attacked: string[];
+  /** Loading: the weapons shot in the Attack action that is going on, by index. Each lets one shot off in an action. */
+  loaded?: string[];
   /** Barbarian: Brutal Strike and Frenzy are once per turn. */
   brutalUsed: boolean;
   frenzyUsed: boolean;
@@ -353,6 +357,8 @@ export interface Combatant {
   conditions: ConditionState[];
   /** Levels of Exhaustion. What they take is in `mods`; changed through `tire` only. */
   exhaustion?: number;
+  /** Knocked out by a melee attack that spared it: at 1 Hit Point, Unconscious and out of the fight until it regains Hit Points. Set through `subdue` only. */
+  subdued?: true;
   effects: EffectState[];
   turn: TurnState;
   reactionUsed: boolean;
@@ -388,6 +394,14 @@ export interface Combatant {
   gear?: string[];
   /** How many the character has left of each item it can use in a fight (items.ts), by index. */
   items?: Record<string, number>;
+  /**
+   * Ammunition: how many arrows, bolts and the like the character has left, by
+   * index. Left out for whoever shoots without counting: a monster, and
+   * everyone at a table that plays without the rule (see `ammoLeft`).
+   */
+  ammo?: Record<string, number>;
+  /** Ammunition shot in this fight, by index: half of it is found again afterwards. */
+  shot?: Record<string, number>;
   /** Cleric level 10: the spells Divine Intervention can cast. */
   divineSpells?: KnownSpell[];
   /** The dice of the character's spells as the rule data gives them, by spell index: for the roll previews of the turn options. */
@@ -495,7 +509,7 @@ export interface Encounter {
   initiative: Record<string, number>;
   combatants: Record<string, Combatant>;
   hazards?: Hazard[];
-  over?: { winner: Side | 'none'; xp: number };
+  over?: { winner: Side | 'none'; xp: number; spared?: string[] };
 }
 
 /* ------------------------------------------------------------------ */
@@ -658,6 +672,8 @@ export type CombatCommand =
       cunning?: CunningStrike[];
       /** Use the extra action of Haste for this attack. */
       haste?: boolean;
+      /** Knocking Out: a melee attack that would drop the target to 0 Hit Points leaves it at 1, Unconscious. */
+      nonlethal?: boolean;
       /** Barbarian: attack recklessly from the first attack of the turn on. */
       reckless?: boolean;
       /** Barbarian level 9: give up Reckless Attack's Advantage on this attack for a Brutal Strike. */
@@ -902,6 +918,8 @@ export type CombatEvent =
       result: 'success' | 'failure' | 'stable' | 'dead' | 'revived';
     }
   | { type: 'down'; combatantId: string }
+  /** Knocking Out: the creature was spared at 1 Hit Point and lies Unconscious. */
+  | { type: 'knocked_out'; combatantId: string }
   | { type: 'death'; combatantId: string }
   /** The creature's Exhaustion changed: `level` is what it has now. */
   | { type: 'exhaustion'; combatantId: string; level: number }
@@ -942,7 +960,8 @@ export type CombatEvent =
   /** The Help action. `success` is the Wisdom (Medicine) check of 'stabilize', whose event comes just before. */
   | { type: 'help'; combatantId: string; targetId: string; how: HelpKind; success?: boolean }
   | { type: 'concentration'; combatantId: string; spell: string; kept: boolean }
-  | { type: 'combat_end'; winner: Side | 'none'; xp: number };
+  /** `spared`: the enemies that were knocked out and lie alive as the fight ends. */
+  | { type: 'combat_end'; winner: Side | 'none'; xp: number; spared?: string[] };
 
 export interface CommandResult {
   encounter: Encounter;

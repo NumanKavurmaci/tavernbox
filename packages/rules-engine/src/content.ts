@@ -88,6 +88,8 @@ export interface WeaponDef {
   mastery?: WeaponMastery;
   /** Range of a Ranged weapon, or throwing range of a Thrown weapon. */
   range?: RangeBand;
+  /** Ammunition: the index of what the weapon shoots, "arrows" for a bow. */
+  ammunition?: string;
   /** A magic weapon: the index of the plain weapon it is made from. Its own `index` then names the magic item (see `weaponOf`). */
   base?: string;
   /** What the magic of a magic weapon adds, once it works for its wielder. */

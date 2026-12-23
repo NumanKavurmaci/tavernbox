@@ -1,5 +1,5 @@
 import type { Ability } from '../abilities.ts';
-import { PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
+import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { chargesOf, isGearCharge } from '../gear.ts';
 import { COMPANIONS, COMPANION_IDS, CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
@@ -15,6 +15,7 @@ import {
   addCondition,
   addEffect,
   all,
+  ammoLeft,
   applyDamage,
   armorClassOf,
   bestType,
@@ -47,6 +48,7 @@ import {
   kill,
   knowsManeuver,
   limitTo,
+  loads,
   lowestSlot,
   mod,
   monkDc,
@@ -58,6 +60,8 @@ import {
   oncePerTurn,
   resource,
   reveal,
+  ready,
+  reloading,
   rollAttack,
   rollCheck,
   rollDamage,
@@ -68,6 +72,8 @@ import {
   fall,
   bonusAgainst,
   sizeRank,
+  shoot,
+  shotInAction,
   spellSaveDc,
   spendResource,
   spendSuperiority,
@@ -127,7 +133,7 @@ import {
   coverFrom,
   coverOf,
   distanceFeet,
-  dragFactor,
+  footCost,
   engagePair,
   inEmanation,
   inHazard,
@@ -308,7 +314,7 @@ function spendAttack(ctx: Ctx, actor: Combatant, how: { haste?: boolean; pact?: 
 /** Next to the target already, or able to step up to it with the movement left. */
 const canStepTo = (ctx: Ctx, actor: Combatant, target: Combatant, reach = REACH): boolean => {
   const cost = closeCost(ctx.enc, actor, target, reach);
-  return cost === 0 || (cost < Infinity && (!inCombat(ctx) || (!has(actor, 'prone') && effectiveSpeed(actor) > 0 && actor.turn.movement >= cost)));
+  return cost === 0 || (cost < Infinity && (!inCombat(ctx) || (effectiveSpeed(actor) > 0 && actor.turn.movement >= cost)));
 };
 
 /** The extra action of Haste: one weapon attack, Dash, Disengage or Hide. */
@@ -350,7 +356,6 @@ function spendBonus(ctx: Ctx, actor: Combatant, stepOfTheWind = false): void {
 
 function spendMovement(ctx: Ctx, actor: Combatant, feet: number, what: string): void {
   if (!inCombat(ctx)) return;
-  if (has(actor, 'prone')) throw new RuleError('prone', `${actor.name} is Prone and must stand up first`);
   if (effectiveSpeed(actor) === 0) throw new RuleError('no-movement', `${actor.name} cannot move right now`);
   if (actor.turn.movement < feet) {
     throw new RuleError('no-movement', `${actor.name} needs ${feet} feet of movement to ${what} and has ${actor.turn.movement}`);
@@ -616,6 +621,8 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const feint = target.effects.find((e) => e.id === 'feinted' && e.sourceId === actor.id);
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
   const superiorityDie = `1d${sheet.superiorityDie || 8}`;
+  // Ammunition: the shot is spent, hit or miss.
+  if (!s.melee) shoot(actor, def);
   const outcome = rollAttack(
     ctx,
     actor,
@@ -1019,9 +1026,22 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   return outcome;
 }
 
+/** Loading: why a second shot in the same action is refused. */
+const LOADS_ONCE = (def: WeaponDef): string => `${def.name} has the Loading property: one shot with it in an action. Use the attacks left with another weapon`;
+
+/** Knocking Out is for melee attacks. */
+const MELEE_SPARES = 'Only a melee attack can knock a creature out instead of killing it';
+
+/** The enemies that were knocked out and are alive: who the party spared, as a fight ends. */
+const sparedIn = (enc: Encounter): { spared?: string[] } => {
+  const spared = all(enc).filter((c) => c.side === 'enemy' && c.subdued && !c.dead).map((c) => c.id);
+  return spared.length > 0 ? { spared } : {};
+};
+
 function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Extract<CombatCommand, { type: 'attack' }>): void {
   const sheet = actor.sheet!;
-  const carried = cmd.weapon === UNARMED ? undefined : actor.weapons?.find((w) => w.def.index === cmd.weapon && w.count > 0);
+  // An Improvised Weapon is whatever is at hand: nobody has to carry one.
+  const carried = cmd.weapon === UNARMED ? undefined : cmd.weapon === IMPROVISED.index ? { def: IMPROVISED, count: 1 } : actor.weapons?.find((w) => w.def.index === cmd.weapon && w.count > 0);
   if (cmd.weapon !== UNARMED && !carried) throw new RuleError('no-weapon', `${actor.name} is not carrying "${cmd.weapon}"`);
   const def = carried?.def;
   const props = def?.properties ?? [];
@@ -1032,6 +1052,8 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
   const attuned = !def && unarmed === 'damage' && effect(actor, 'elemental-attunement') !== undefined;
   const reach = attuned ? ATTUNED_REACH : weaponReach(def?.properties);
   const melee = strikesInMelee(ctx, actor, target, def, cmd.thrown === true, reach);
+  if (cmd.nonlethal && !melee) throw new RuleError('not-melee', MELEE_SPARES);
+  if (!melee && ammoLeft(actor, def) === 0) throw new RuleError('no-ammunition', `${actor.name} has no ammunition left for the ${def!.name}`);
 
   const needsTwoHands = props.includes('two-handed') || (cmd.twoHanded === true && melee && def?.versatileDice !== undefined);
   if (needsTwoHands && actor.hasShield) {
@@ -1187,14 +1209,26 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
     if (sheet.huntersPrey !== 'horde-breaker') throw new RuleError('no-feature', `${actor.name} does not have Horde Breaker`);
     if (!inCombat(ctx) || !ownTurn || actor.turn.hordeUsed) throw new RuleError('once-per-turn', 'Horde Breaker is once on each of your turns');
     follows(actor.turn.hordeFrom, actor.turn.attacked, 'Horde Breaker');
+    // Loading: the attack is part of the action the weapon was already shot in.
+    if (loads(actor, def) && actor.turn.loaded?.includes(def.index)) throw new RuleError('loading', LOADS_ONCE(def));
     actor.turn.hordeUsed = true;
   } else if (cmd.sudden) {
     // Sudden Strike: the attack a Dreadful Strike opened, at another creature next to its target.
     const from = actor.turn.suddenFrom;
     follows(from, from ? [from.target] : [], 'Sudden Strike');
+    if (loads(actor, def) && actor.turn.loaded?.includes(def.index)) throw new RuleError('loading', LOADS_ONCE(def));
     delete actor.turn.suddenFrom;
   } else {
+    // Loading: one shot with the weapon in an Attack action, however many attacks the action has.
+    if (shotInAction(actor, def)) {
+      if (reloading(actor, def)) throw new RuleError('loading', LOADS_ONCE(def));
+      // Another action is there to take (Action Surge): the attacks left in this one are given up for it.
+      actor.turn.attacksLeft = 0;
+    }
+    const begins = actor.turn.attacksLeft === 0;
     spendAttack(ctx, actor, { haste: cmd.haste === true, pact });
+    if (begins) delete actor.turn.loaded;
+    if (!melee && loads(actor, def)) (actor.turn.loaded ??= []).push(def.index);
     if (def && props.includes('light')) actor.turn.lightWeapon = def.index;
     if (def && melee && ownTurn && isPolearm(def) && hasFeat(actor, 'polearm-master')) actor.turn.pole = def.index;
   }
@@ -1245,7 +1279,7 @@ function trueStrike(ctx: Ctx, actor: Combatant, target: Combatant, known: KnownS
   const usable = (actor.weapons ?? []).flatMap((carried): Strike[] => {
     const def = carried.def;
     const twoHanded = def.properties.includes('two-handed');
-    if (carried.count < 1 || (weapon !== undefined && def.index !== weapon) || (twoHanded && actor.hasShield)) return [];
+    if (!ready(actor, carried) || (weapon !== undefined && def.index !== weapon) || (twoHanded && actor.hasShield)) return [];
     let melee: boolean;
     try {
       melee = strikesInMelee(ctx, actor, target, def);
@@ -1314,7 +1348,7 @@ export const beastReaches = (enc: Encounter, ranger: Combatant, target: Combatan
 export function shotRange(actor: Combatant): RangeBand | undefined {
   const bands = actor.attacks
     ? actor.attacks.flatMap((attack) => (attack.range ? [attack.range] : []))
-    : (actor.weapons ?? []).flatMap((carried) => (carried.def.ranged || carried.def.properties.includes('thrown') ? [carried.def.range ?? { normal: REACH, long: REACH }] : []));
+    : (actor.weapons ?? []).flatMap((carried) => (ready(actor, carried) && (carried.def.ranged || carried.def.properties.includes('thrown')) ? [carried.def.range ?? { normal: REACH, long: REACH }] : []));
   return bands.sort((a, b) => b.long - a.long)[0];
 }
 
@@ -1469,7 +1503,7 @@ function legendaryActions(ctx: Ctx, after: Combatant): void {
 /** The hardest-hitting of a character's weapons that pass `fits`; in melee, an Unarmed Strike when nothing beats it. */
 function bestWeapon(c: Combatant, melee: boolean, fits: (def: WeaponDef) => boolean, fists = melee): Strike | undefined {
   const options: Array<{ def?: WeaponDef; profile: WeaponAttack }> = (c.weapons ?? [])
-    .filter((w) => w.count > 0 && fits(w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
+    .filter((w) => ready(c, w) && fits(w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
     .map((w) => ({ def: w.def, profile: profileOf(c, w.def) }));
   if (fists) options.push({ profile: profileOf(c, UNARMED) });
   const score = (profile: WeaponAttack): number => averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus;
@@ -1891,7 +1925,7 @@ const CHARGE_FEET = 20;
 function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | 'free' | 'driven' = 'own'): boolean {
   const { enc } = ctx;
   const held = grappledBy(enc, actor);
-  const factor = dragFactor(enc, actor);
+  const factor = footCost(enc, actor);
   const start = actor.at!;
   const origin = placeOf(actor);
   /** The part of the map the stretch being walked began in, and the one it has got to. */
@@ -1913,7 +1947,9 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
     act();
     if (ctx.events.length > mark) tell(mark);
   };
-  const stopped = (): boolean => !isActive(actor) || effectiveSpeed(actor) === 0 || has(actor, 'prone');
+  // A creature that set out Prone is crawling; one that is thrown down on the way goes no further.
+  const crawling = has(actor, 'prone');
+  const stopped = (): boolean => !isActive(actor) || effectiveSpeed(actor) === 0 || (!crawling && has(actor, 'prone'));
 
   for (const step of path) {
     const here = actor.at!;
@@ -2815,6 +2851,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendBonus(ctx, actor, true);
       spendResource(actor, 'focus', 'Focus Points');
       note([]);
+      actor.turn.farLeaps = true;
       return dashAway(ctx, actor);
     }
     case 'wholeness-of-body': {
@@ -3474,8 +3511,8 @@ function checkOver(ctx: Ctx): boolean {
     }
   }
   const xp = winner === 'party' ? all(enc).filter((c) => c.side === 'enemy').reduce((total, c) => total + c.xp, 0) : 0;
-  enc.over = { winner, xp };
-  ctx.events.push({ type: 'combat_end', winner, xp });
+  enc.over = { winner, xp, ...sparedIn(enc) };
+  ctx.events.push({ type: 'combat_end', ...enc.over });
   return true;
 }
 
@@ -3613,13 +3650,16 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       const target = get(enc, command.targetId);
       const barred = mayHarm(enc, actor, target);
       if (barred) throw new RuleError('invalid-target', barred);
+      if (command.nonlethal) ctx.sparing = actor.id;
       if (actor.attacks) {
         // Monsters, and Druids in a Beast form: the form's Multiattack is its Attack action.
         const attack = findMonsterAttack(actor, command.weapon);
+        if (command.nonlethal && monsterCanUse(ctx, actor, target, attack) === 'ranged') throw new RuleError('not-melee', MELEE_SPARES);
         if (actor.form) spendAttack(ctx, actor);
         else spendAction(ctx, actor);
         monsterStrike(ctx, actor, target, attack);
       } else characterAttack(ctx, actor, target, command);
+      delete ctx.sparing;
       break;
     }
     case 'multiattack':
@@ -3758,7 +3798,7 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
       steady(c);
     }
   }
-  ctx.enc.over = { winner, xp: 0 };
-  ctx.events.push({ type: 'combat_end', winner, xp: 0 });
+  ctx.enc.over = { winner, xp: 0, ...sparedIn(ctx.enc) };
+  ctx.events.push({ type: 'combat_end', ...ctx.enc.over });
   return { encounter: ctx.enc, events: ctx.events };
 }

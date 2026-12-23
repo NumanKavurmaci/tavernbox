@@ -1,5 +1,7 @@
 import {
   RestError,
+  SKILLS,
+  SKILL_ABILITY,
   arcaneRecoveryBudget,
   characterCheck,
   characterSave,
@@ -7,7 +9,10 @@ import {
   hurt,
   longRest,
   mend,
+  sheetOf,
   shortRest,
+  type Character,
+  type SheetCheckInput,
 } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { content, hero, noDice } from './helpers.ts';
@@ -70,6 +75,50 @@ describe('Long Rest', () => {
     const dead = hero('doran');
     dead.dead = true;
     expect(() => longRest(dead, content)).toThrow(RestError);
+  });
+});
+
+describe('tool proficiency', () => {
+  // Nira, a Ranger who was a Criminal: proficient with Thieves' Tools and in Sleight of Hand, not in Arcana.
+  const nira = (level = 1) => hero('nira', level);
+  const check = (character: Character, input: Omit<SheetCheckInput, 'dc'>, faces: number[] = [10]) => characterCheck(character, content, { dc: 15, ...input }, fixedRng(faces));
+
+  it('adds the Proficiency Bonus to a check made with a tool the character is proficient with', () => {
+    const sheet = sheetOf(nira(), content);
+    expect(sheet.tools).toContain('thieves-tools');
+    expect(sheet.skillProficiencies).not.toContain('arcana');
+    const plain = check(nira(), { ability: 'dex' });
+    const tooled = check(nira(), { ability: 'dex', tool: 'thieves-tools' });
+    expect(tooled).toMatchObject({ modifier: plain.modifier + sheet.proficiencyBonus, mode: 'normal', tool: 'thieves-tools' });
+    // With a skill she is not proficient in, the tool still counts.
+    expect(check(nira(), { skill: 'arcana', tool: 'thieves-tools' }).modifier).toBe(check(nira(), { skill: 'arcana' }).modifier + sheet.proficiencyBonus);
+  });
+
+  it('gives Advantage instead where the skill is a proficiency too: the bonus counts once', () => {
+    expect(sheetOf(nira(), content).skillProficiencies).toContain('sleight-of-hand');
+    const plain = check(nira(), { skill: 'sleight-of-hand' });
+    const tooled = check(nira(), { skill: 'sleight-of-hand', tool: 'thieves-tools' }, [4, 16]);
+    expect(tooled).toMatchObject({ modifier: plain.modifier, mode: 'advantage', natural: 16, advantage: ["Thieves' Tools"] });
+  });
+
+  it('does nothing for one who is not proficient with the tool, and refuses what is no tool', () => {
+    expect(sheetOf(hero('lira'), content).tools).not.toContain('thieves-tools');
+    const plain = check(hero('lira'), { ability: 'dex' });
+    expect(check(hero('lira'), { ability: 'dex', tool: 'thieves-tools' })).toMatchObject({ modifier: plain.modifier, mode: 'normal', advantage: [] });
+    expect(() => check(nira(), { ability: 'dex', tool: 'crowbar' })).toThrow(/is not a tool/);
+  });
+
+  it('fills up Jack of All Trades and counts for Reliable Talent', () => {
+    // Melis, a Bard at level 2 with a lute: half the bonus is in every skill she lacks, the instrument makes it whole.
+    const melis = hero('melis', 2);
+    const sheet = sheetOf(melis, content);
+    const instrument = sheet.tools[0]!;
+    const skill = SKILLS.find((id) => !sheet.skillProficiencies.includes(id))!;
+    expect(check(melis, { skill, tool: instrument }).modifier).toBe(sheet.abilityModifiers[SKILL_ABILITY[skill]] + sheet.proficiencyBonus);
+    // Doran, a Rogue of level 7, treats a 3 on the d20 as a 10 with his tools, whatever the ability.
+    const reliable = check(hero('doran', 7), { ability: 'int', tool: 'thieves-tools' }, [3]);
+    expect(reliable.extra).toContainEqual({ label: 'Reliable Talent', value: 7 });
+    expect(check(hero('doran', 7), { ability: 'int' }, [3]).extra).toEqual([]);
   });
 });
 

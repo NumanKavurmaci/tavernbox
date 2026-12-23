@@ -1,9 +1,10 @@
-import { PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
+import { IMPROVISED, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { isGearCharge } from '../gear.ts';
 import { COMPANIONS, COMPANION_IDS, CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, weaponKind, type AreaShape, type DamageType, type RangeBand, type SpellDice } from '../content.ts';
 import {
   all,
+  ammoLeft,
   ATTUNED_REACH,
   attackCover,
   attackExtra,
@@ -41,6 +42,7 @@ import {
   isSorcery,
   mayHarm,
   present,
+  reloading,
   spellNumbers,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
@@ -186,6 +188,10 @@ export interface AttackOption {
   reach?: number;
   /** A Ranged weapon's range, or how far a Thrown weapon flies. */
   range?: RangeBand;
+  /** Ammunition: the shots left for the weapon. At 0 it has no targets. Left out for a weapon that takes none, and where the table does not count. */
+  ammo?: number;
+  /** Loading: the weapon was shot in this Attack action and has no targets until the next action. */
+  reloading?: true;
   /** True for the Light property's extra attack; send `extra: true`. */
   extra: boolean;
   /** The weapon is Versatile and can be swung two-handed for `twoHandedDamage`. */
@@ -721,7 +727,7 @@ function spellTargets(
     .filter((c) => {
       if (c.dead !== raising || effect(c, 'banished') || (fits && !fits(c))) return false;
       // What is aimed at an enemy is meant to harm it.
-      if (spec.type !== 'area' && !raising && hostile(actor, c) && mayHarm(enc, actor, c) !== undefined) return false;
+      if (spec.type !== 'area' && !raising && hostile(actor, c) && (c.subdued || mayHarm(enc, actor, c) !== undefined)) return false;
       if (spec.type === 'area') {
         if (caught) return caught.includes(c);
         // Without a battle map 15 feet stands for the cone, cube or emanation that starts from the caster.
@@ -766,7 +772,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   // Abjure Foes leaves a creature one thing per turn: move, an action or a Bonus Action.
   const abjured = effect(actor, 'abjured') !== undefined;
   const may = (kind: 'move' | 'action' | 'bonus'): boolean => !abjured || turn.limited === undefined || turn.limited === kind;
-  const canMove = speed > 0 && !prone && may('move');
+  // A Prone creature crawls: every foot costs it one more.
+  const canMove = speed > 0 && may('move');
   // Under Slow a creature takes an action or a Bonus Action, not both.
   const slowed = effect(actor, 'slow') !== undefined;
   const hasAction = turn.actions > 0 && !(slowed && turn.bonusUsed) && may('action');
@@ -774,13 +781,14 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   const canAttack = hasAction || turn.attacksLeft > 0;
   const hasteOnly = !canAttack && turn.hasteAction && may('action');
   const others = all(enc).filter((c) => c.id !== actor.id && present(c));
-  const foes = others.filter((c) => hostile(actor, c) && mayHarm(enc, actor, c) === undefined);
+  // A creature that was knocked out and spared is not offered as a target: striking it now would kill it.
+  const foes = others.filter((c) => hostile(actor, c) && !c.subdued && mayHarm(enc, actor, c) === undefined);
 
   // The step up to a creature that is near is part of the attack, so Abjure Foes does not forbid it.
   const stepUpCost = closeCosts(enc, actor);
   const meleeReach = (c: Combatant, reach?: number): boolean => {
     const cost = stepUpCost(c, reach);
-    return cost === 0 || (cost < Infinity && speed > 0 && !prone && turn.movement >= cost);
+    return cost === 0 || (cost < Infinity && speed > 0 && turn.movement >= cost);
   };
   /** A target with what the screen shows about the roll at it. A melee attack from further than it reaches begins with a walk. */
   const seen = (t: AttackTarget, spec: Parameters<typeof attackModes>[3], reach?: number): AttackTarget =>
@@ -854,12 +862,17 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       const free = known.freeCast !== undefined && resource(actor, known.freeCast) > 0;
       return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee }] : [];
     });
-    const entries = [...carried.map((w) => ({ def: w.def, count: w.count })), { def: undefined, count: 1 }];
+    // After what the character carries: whatever is at hand, and its fists.
+    const entries = [...carried.map((w) => ({ def: w.def, count: w.count })), { def: IMPROVISED, count: 1 }, { def: undefined, count: 1 }];
     for (const { def, count } of entries) {
       const props = def?.properties ?? [];
       if (props.includes('two-handed') && actor.hasShield) continue;
       const profile = profileOf(actor, def ?? UNARMED);
-      const flies = def?.ranged || props.includes('thrown') ? def?.range : undefined;
+      // Ammunition: with none left the weapon is shown, and has nobody to shoot at.
+      const ammo = ammoLeft(actor, def);
+      // Loading: shot once in the Attack action that is going on, the weapon waits for the next action.
+      const spent = reloading(actor, def);
+      const flies = (def?.ranged && ammo !== 0 && !spent) || props.includes('thrown') ? def?.range : undefined;
       /** The attack as `attackModes` wants it, at this target. */
       const specFor = (t: AttackTarget) => ({ melee: t.how === 'melee', ability: profile.ability, ...(def ? { weapon: def } : {}), ...(t.how === 'ranged' && def?.range ? { range: def.range } : {}) });
       // Elemental Attunement: an Unarmed Strike reaches 10 feet further.
@@ -906,6 +919,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         damageType: profile.damageType,
         ...(def?.ranged ? {} : { reach }),
         ...(flies ? { range: flies } : {}),
+        ...(ammo !== undefined ? { ammo } : {}),
+        ...(spent ? { reloading: true as const } : {}),
         haste: false,
         ...(profile.mastery && hasFeature(actor, 'tactical-master') ? { masteries: [...TACTICAL_MASTERIES] } : {}),
         ...(canGoReckless ? { reckless: true } : {}),

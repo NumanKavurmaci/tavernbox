@@ -1,4 +1,4 @@
-import { afflict, applyCombatant, autoTurn, cannotAct, characterCheck, characterSave, characterView, deriveSheet, distanceFeet, effectiveSpeed, exhaust, fixedRng, hitPointMaximum, hurt, lieInWait, longRest, mayHarm, outsideCasts, partsFor, partyAtRest, raiseDead, relieve, shortRest, spanOf, tire, turnOptions, type Character, type Combatant, type Ctx } from '@dnd/rules-engine';
+import { afflict, applyCombatant, autoTurn, cannotAct, characterCheck, characterSave, characterView, currentId, deriveSheet, distanceFeet, effectiveSpeed, exhaust, fixedRng, heal, hitPointMaximum, hurt, isActive, KNOCKED_OUT, lieInWait, longRest, mayHarm, outsideCasts, partsFor, partyAtRest, raiseDead, relieve, shortRest, spanOf, tire, turnOptions, type Character, type Combatant, type Ctx } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { field, on, walkTo, wall, who } from './board-helpers.ts';
 import { act, arena, content, d20s, eventsOf, hero, hit, monster, noDice, pc, turnOf } from './helpers.ts';
@@ -541,5 +541,108 @@ describe('Frightened', () => {
     expect(distanceFeet(turn.encounter, who(turn.encounter, 'o'), who(turn.encounter, 'lira'))).toBeGreaterThanOrEqual(before);
     expect(eventsOf(turn.events, 'attack').every((event) => event.targetId === 'maren')).toBe(true);
     expect(distanceFeet(turn.encounter, who(turn.encounter, 'o'), who(turn.encounter, 'maren'))).toBeLessThan(distanceFeet(feared, who(feared, 'o'), who(feared, 'maren')));
+  });
+});
+
+describe('Knocking Out', () => {
+  const lira = () => on(pc(hero('lira', 5)), 3, 4);
+  const bandit = (id: string, x: number, y: number) => on(monster('bandit', id, 'near'), x, y);
+  const spare = (targetId: string, weapon = 'greatsword') => hit('lira', targetId, weapon, { nonlethal: true });
+
+  it('leaves a creature a melee attack would drop at 1 Hit Point, Unconscious and out of the fight', () => {
+    const enc = field([lira(), bandit('b1', 4, 4), bandit('b2', 3, 5)]);
+    // 2d6 at 6 each is more than a Bandit has.
+    const step = act(enc, spare('b1'), d20s([15], 6));
+    const b1 = who(step.encounter, 'b1');
+    expect(b1).toMatchObject({ hp: 1, dead: false, subdued: true });
+    expect(b1.conditions).toEqual([{ id: 'unconscious', source: KNOCKED_OUT }, { id: 'prone', source: KNOCKED_OUT }]);
+    expect(eventsOf(step.events, 'damage')[0]).toMatchObject({ targetId: 'b1', hp: 1 });
+    expect(eventsOf(step.events, 'knocked_out')).toEqual([{ type: 'knocked_out', combatantId: 'b1' }]);
+    expect(eventsOf(step.events, 'death')).toEqual([]);
+    // It is no longer somebody to fight: not a target, and its turn passes by itself.
+    expect(isActive(b1)).toBe(false);
+    expect(turnOptions(step.encounter, 'lira').attacks.flatMap((attack) => attack.targets.map((target) => target.id))).not.toContain('b1');
+    expect(step.encounter.over).toBeUndefined();
+    expect(currentId(act(step.encounter, { type: 'end_turn', actorId: 'lira' }).encounter)).toBe('b2');
+    // A blow that was not meant to spare kills it: Advantage against the Unconscious, and a Critical Hit from 5 feet.
+    const ended = act(step.encounter, hit('lira', 'b1', 'greatsword'), d20s([15, 15], 6));
+    expect(who(ended.encounter, 'b1')).toMatchObject({ hp: 0, dead: true });
+    // Without the choice the first blow would have killed.
+    expect(who(act(enc, hit('lira', 'b1', 'greatsword'), d20s([15], 6)).encounter, 'b1').dead).toBe(true);
+  });
+
+  it('wins the fight when every enemy lies knocked out, with their Experience Points', () => {
+    const enc = field([lira(), bandit('b1', 4, 4)]);
+    const step = act(enc, spare('b1'), d20s([15], 6));
+    expect(step.encounter.over).toEqual({ winner: 'party', xp: who(enc, 'b1').xp, spared: ['b1'] });
+    expect(eventsOf(step.events, 'combat_end')).toEqual([{ type: 'combat_end', winner: 'party', xp: who(enc, 'b1').xp, spared: ['b1'] }]);
+    // A fight that ends in deaths names nobody.
+    expect(act(enc, hit('lira', 'b1', 'greatsword'), d20s([15], 6)).encounter.over).toEqual({ winner: 'party', xp: who(enc, 'b1').xp });
+  });
+
+  it('is for melee attacks only', () => {
+    const far = field([lira(), bandit('b1', 9, 4), bandit('b2', 4, 4)]);
+    expect(() => act(far, spare('b1', 'shortbow'), d20s([15], 6))).toThrow(/Only a melee attack can knock a creature out/);
+    expect(() => act(far, hit('lira', 'b2', 'javelin', { nonlethal: true, thrown: true }), d20s([15], 6))).toThrow(/Only a melee attack/);
+    // An Unarmed Strike spares as well as a blade does.
+    const weak = field([lira(), bandit('b1', 4, 4), bandit('b2', 3, 5)]);
+    who(weak, 'b1').hp = 2;
+    expect(who(act(weak, spare('b1', 'unarmed'), d20s([15])).encounter, 'b1')).toMatchObject({ hp: 1, subdued: true });
+  });
+
+  it('ends when the creature regains Hit Points', () => {
+    const enc = field([lira(), bandit('b1', 4, 4), bandit('b2', 3, 5)]);
+    const ctx: Ctx = { enc: act(enc, spare('b1'), d20s([15], 6)).encounter, rng: noDice, events: [] };
+    const b1 = who(ctx.enc, 'b1');
+    expect(heal(ctx, b1, 4, { source: 'Cure Wounds' })).toBe(4);
+    expect(b1).toMatchObject({ hp: 5 });
+    expect(b1.subdued).toBeUndefined();
+    expect(b1.conditions.map((state) => state.id)).toEqual(['prone']);
+    expect(isActive(b1)).toBe(true);
+  });
+
+  it('kills a creature that cannot be Unconscious, as any blow would', () => {
+    const shadow = on(monster('shadow', 's', 'near'), 4, 4);
+    expect(shadow.conditionImmunities).toContain('unconscious');
+    const enc = field([lira(), { ...shadow, hp: 3 }]);
+    const step = act(enc, spare('s'), d20s([15], 6));
+    expect(who(step.encounter, 's')).toMatchObject({ hp: 0, dead: true });
+    expect(step.encounter.over).toEqual({ winner: 'party', xp: shadow.xp });
+  });
+});
+
+describe('Crawling', () => {
+  const down = (c: Combatant): Combatant => ({ ...c, conditions: [...c.conditions, { id: 'prone', source: 'a shove' }] });
+  const lira = () => on(down(pc(hero('lira', 5))), 3, 4);
+  const ogre = () => on(monster('ogre', 'o', 'far'), 12, 4);
+  const cost = (enc: ReturnType<typeof field>, x: number, y: number): number | undefined => turnOptions(enc, 'lira').steps!.find(([sx, sy]) => sx === x && sy === y)?.[2];
+
+  it('lets a Prone creature move, every foot at the price of two', () => {
+    const enc = field([lira(), ogre()]);
+    expect(who(enc, 'lira').turn.movement).toBe(30);
+    // 30 feet of movement crawl 15 feet of ground.
+    expect([cost(enc, 4, 4), cost(enc, 5, 4), cost(enc, 6, 4), cost(enc, 7, 4)]).toEqual([10, 20, 30, undefined]);
+    const crawled = act(enc, walkTo('lira', 5, 4));
+    expect(who(crawled.encounter, 'lira')).toMatchObject({ at: { x: 5, y: 4 }, turn: { movement: 10 } });
+    expect(who(crawled.encounter, 'lira').conditions.map((state) => state.id)).toContain('prone');
+    expect(() => act(crawled.encounter, walkTo('lira', 7, 4))).toThrow();
+    // On her feet the same squares cost half as much; standing up takes half her Speed first.
+    const stood = act(enc, { type: 'stand', actorId: 'lira' }).encounter;
+    expect(who(stood, 'lira').turn.movement).toBe(15);
+    expect([cost(stood, 4, 4), cost(stood, 6, 4)]).toEqual([5, 15]);
+    expect(turnOptions(enc, 'lira').canStand).toBe(true);
+  });
+
+  it('reaches a foe to strike it from the ground, with Disadvantage', () => {
+    const enc = field([lira(), on(monster('ogre', 'o', 'near'), 5, 4)]);
+    const step = act(enc, hit('lira', 'o', 'greatsword'), d20s([12, 15], 3));
+    expect(who(step.encounter, 'lira')).toMatchObject({ at: { x: 4, y: 4 }, turn: { movement: 20 } });
+    expect(eventsOf(step.events, 'attack')[0]!.roll).toMatchObject({ mode: 'disadvantage' });
+  });
+
+  it('goes nowhere with a Speed of 0', () => {
+    const held = field([{ ...lira(), conditions: [...lira().conditions, { id: 'grappled', source: 'a net' }] }, ogre()]);
+    expect(turnOptions(held, 'lira').steps ?? []).toEqual([]);
+    expect(() => act(held, walkTo('lira', 4, 4))).toThrow(/cannot get to that square/);
   });
 });

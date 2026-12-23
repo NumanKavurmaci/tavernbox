@@ -1054,7 +1054,8 @@ export function isProficientWithWeapon(training: readonly WeaponTraining[], weap
 
 /** Monk weapons: Simple Melee weapons and Martial Melee weapons with the Light property. */
 export function isMonkWeapon(weapon: WeaponDef): boolean {
-  return !weapon.ranged && (weapon.category === 'simple' || weapon.properties.includes('light'));
+  // An Improvised Weapon is no Simple weapon, whatever its line in the table says.
+  return !weapon.ranged && weapon.index !== IMPROVISED.index && (weapon.category === 'simple' || weapon.properties.includes('light'));
 }
 
 function validateAbilities(build: CharacterBuild, issue: (field: keyof CharacterBuild, code: string, message: string) => void) {
@@ -2438,6 +2439,21 @@ export const PSYCHIC_BLADE: WeaponDef = {
   mastery: 'vex',
   range: { normal: 60, long: 120 },
 };
+/**
+ * An Improvised Weapon: a chair leg, a bottle, a stone. Something is always
+ * at hand, so nobody carries it: an attack names it as it names `UNARMED`.
+ * Only a Tavern Brawler is trained with it.
+ */
+export const IMPROVISED: WeaponDef = {
+  index: 'improvised-weapon',
+  name: 'Improvised Weapon',
+  category: 'simple',
+  ranged: false,
+  damageDice: '1d4',
+  damageType: 'bludgeoning',
+  properties: ['thrown'],
+  range: { normal: 20, long: 60 },
+};
 /** The second blade, thrown or thrust with a Bonus Action, has a smaller die. */
 export const PSYCHIC_BLADE_OFFHAND = '1d4';
 /** Weapons the Shillelagh cantrip works on. */
@@ -2503,7 +2519,10 @@ export function weaponAttack(
   if (pact && mods.cha > mods[ability]) ability = 'cha';
   const shillelagh = options.shillelagh === true && !weapon.ranged && SHILLELAGH_WEAPONS.includes(weaponKind(weapon));
   if (shillelagh && sheet.spellcasting && mods[sheet.spellcasting.ability] > mods[ability]) ability = sheet.spellcasting.ability;
-  const proficient = pact || isProficientWithWeapon(sheet.weaponTraining, weapon) || (sheet.weaponProficiencies?.includes(weaponKind(weapon)) ?? false);
+  const proficient =
+    weapon.index === IMPROVISED.index
+      ? sheet.feats.includes('tavern-brawler')
+      : pact || isProficientWithWeapon(sheet.weaponTraining, weapon) || (sheet.weaponProficiencies?.includes(weaponKind(weapon)) ?? false);
   const archery = sheet.fightingStyles.includes('archery') && weapon.ranged ? 2 : 0;
   const twoHanded = options.twoHanded === true && weapon.versatileDice !== undefined;
   let damageDice = twoHanded ? weapon.versatileDice! : weapon.damageDice;
