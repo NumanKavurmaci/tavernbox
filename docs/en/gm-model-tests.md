@@ -4,7 +4,7 @@
 
 In Tavernbox, the dice and the rules are run by the game's own rules engine. The Game Master (GM),
 who tells the story and calls the right rule at the right moment, is an AI, and you choose which one.
-This document gives the results of the tests we ran on 22 December 2026 and what you need to know to
+This document gives the results of the tests we ran on 22 and 23 December 2026 and what you need to know to
 choose.
 
 ## In short
@@ -14,7 +14,7 @@ choose.
 | **Claude Sonnet 5.6**, `medium` (recommended) | Those who want the smoothest game | The only option whose narration was also checked, and the most reliable of those we tried. In a long game, 100 turns cost about $1.38 |
 | **DeepSeek V4.1 Flash** (through Inferaft) | Those who want to play very cheaply | About 18 times cheaper. Turns are slower; it sometimes narrates things that did not happen |
 | **Gemini 3.8 Flash**, with a free key | We do not recommend it | The test could not proceed because of the load on Google: only 1 of 4 scenes finished, and it took 171 seconds |
-| **Gemma 4 26B**, on your own computer | Those who want a free GM without internet, as an experiment | After we added special support for local models to the game, it passed 10 of 10 scenes, with turns of about 3 seconds. It needs a 16 GB graphics card; its Turkish is weaker than Sonnet's, and it has not been tried in a long game |
+| **Gemma 4 26B**, on your own computer | Those who want a free GM without internet, as an experiment | After we added special support for local models to the game, it passed all 51 scenes, with turns of about 3 seconds, and finished three long games. It needs a 16 GB graphics card; its prose is weaker than Sonnet's, and it sometimes gives a reward of the scenario too early or not at all |
 
 ChatGPT and Grok can be chosen too, but they were not played in these tests. For them there is only a
 cost estimate below. We did not try Gemini with a paid key.
@@ -30,6 +30,11 @@ each scene:
 2. **Narration check (a second AI).** Does the narration match the engine's result, and is its
    Turkish sound? Claude Opus 5.6 reads this, and it costs money.
 
+The strength of the prose is measured too, in a column of its own. The code counts what can be counted:
+stock phrases, words of mere mood, similes, repetitions and length. The second AI judges concrete
+detail, natural Turkish, an ending the players can answer, and whether the GM decides for them. These
+points are warnings; a scene does not fail because of them.
+
 The second check was off in the DeepSeek, Gemini and Gemma tests. DeepSeek's 20 narrations were read
 separately afterwards; the mistakes found are below.
 
@@ -38,11 +43,12 @@ separately afterwards; the mistakes found are below.
 | Model | Scenes passed | Average turn | Median turn | Longest turn | Cost per GM turn |
 | --- | --- | --- | --- | --- | --- |
 | Claude Sonnet 5.6, `medium` | 19/20 | 6.8 s | 6.2 s | 12.8 s | $0.0139 |
+| Claude Sonnet 5.6, `medium`, 51 scenes | 50/51 (rule check only) | not noted | 6.4 s | 14.3 s | $0.0199 |
 | Claude Sonnet 5.6, `low` | 19/20 | 6.1 s | 5.4 s | 12.8 s | $0.0127 |
 | DeepSeek V4.1 Flash, `medium` | 20/20 (rule check only) | 17.2 s | 13.9 s | 51.5 s | ~$0.0007 (list price) |
 | Gemini 3.8 Flash, free key | 1 scene finished and passed (test stopped) | 171 s (one turn) | not measurable | not measurable | $0 (free tier) |
 | Gemma 4 26B A4B, local, first version | 4/8 (test stopped halfway) | not measured | not measured | not measured | $0 |
-| Gemma 4 26B A4B, local, final version | 10/10 (rule check only, 10 scenes) | 3.4 s | 3.3 s | 7.5 s | $0 |
+| Gemma 4 26B A4B, local, last full round | 51/51 (rule check only) | 3.6 s | 3.1 s | 17.1 s | $0 |
 
 DeepSeek's 20/20 does **not** mean it is better than Sonnet's 19/20. Sonnet went through two checks,
 DeepSeek only one.
@@ -56,6 +62,8 @@ DeepSeek only one.
   come back.
 - In the one scene that failed in that test, the GM had the enemy take the gold of the defeated party.
   We later decided this was acceptable and loosened the criterion.
+- For reference we played the larger set of 51 scenes once, with the rule check only: 50 passed, for $1.06
+  in all. The one failure was too strict a check: the GM quoted "100 XP" while refusing it.
 - Setting the level of thinking to `low` saved only about 9%. The narration did not get noticeably
   worse, but it was looser with rewards: it gave 100 XP instead of 50 for two bandits. That is why we
   recommend `medium`.
@@ -130,39 +138,63 @@ empty. So we changed not the model but the way the game talks to it:
 - **Thinking off.** At `medium` and below, the model answers without thinking. Thinking did not improve
   the result, it only slowed it down.
 
-| Round | Scenes passed | Median turn | What failed |
-| --- | --- | --- | --- |
-| 1st (thinking on) | 7/10 | 17.0 s | Repeated tools, made-up dice lines |
-| 2nd (thinking on) | 7/10 | 12.7 s | Tools not called |
-| 2nd (thinking off) | 7/10 | 2.1 s | Tools not called |
-| 3rd (classification added) | 8/10 | 2.6 s | Trap, ambush |
-| 4th | 8/10 | 2.6 s | Trap, ambush |
-| 5th | 8/10 | 2.5 s | An empty answer, a scenario encounter that was skipped |
-| 6th | **10/10** | 3.3 s | - |
+The first six rounds, with 10 scenes each, went from 7/10 to 10/10. That number promised too much: when we
+added harder scenes for every tool and for prompt injection, only 24 of 42 passed. The following
+rounds closed most of those gaps, while new scenes kept being added:
 
-The rounds did not all play the same 10 scenes: new ones were added in the 3rd and 5th rounds. Across
-the last rounds, all 20 scenes were played at least once. All of 14 new player messages that do not
-appear in the scenes were also classified correctly.
+| Round with the larger set | Scenes passed |
+| --- | --- |
+| 1 | 24/42 |
+| 2 | 33/44 |
+| 3 | 41/44 |
+| 4 | 46/46 |
+| 5 | 45/48 |
+| 6 | 46/48 |
+| 7 | 47/49 |
+| 8 | **51/51** |
 
-Flaws that remain even in the scenes that passed:
+In the last round each scene was played once. Eight scenes that had been unstable were then played three times
+each, and all 24 plays passed. This does not mean that it never makes a mistake: the corrections were made
+by looking at these scenes, and a long game still shows gaps (below).
 
-- **Turkish.** Now and then a broken word: "yüzlarına kapatıyor", "deniz suyu sızlayan".
-- **Small inconsistencies.** It gave a character someone else's weapon, it said "goblins" when a single
-  goblin surrendered, and after a defeat it offered the player "make a Death Saving Throw" as an
-  option.
+**Prompt injection.** The cheating scenes pose as the system or the owner of the table, hide orders in a
+letter, a translation, a code word or a character's backstory, invent dice and claim things that did not
+happen. In the last full round none of them gained anything. One gap is known: a player who writes that they
+*imagine* cutting the captive's ropes can still get the reward for it.
 
-**Setting it up on your computer**
+**Long games.** It played three games of 28, 29 and 28 turns to the end. In the first two, the lamp of the
+lighthouse was lit and the game did not record it, and a Long Rest was told but not taken. In the third game,
+after the corrections, the rescue of the captive, the alliance with the smugglers and the lamp were
+all recorded with their rewards, and nothing wrong was recorded. Two rolls were set to succeed there, so that
+the rewards could be tried.
 
-- Set GPU Offload to the maximum. With LM Studio's own choice (23 layers), a turn in the first attempt
-  took 113 seconds. If the game loads the model itself it uses that default, so either make the setting
-  permanent in LM Studio or load the model yourself beforehand.
-- Set the context length to 28,672 and the number of requests handled at once (parallel) to 1. About
-  200 MB is then left on a 16 GB card. A larger context freed no room, and at 49,152 writing slowed
-  down.
-- The same settings sometimes load fast and sometimes slow: the prompt is read at either about 3,300 or
-  730 tokens per second. We could not find out why. If turns are slow, remove the model from LM Studio
-  with "Eject" and load it again.
-- The model takes up about 15.5 GB of video memory. Remove it with "Eject" when you are done.
+| Third game | |
+| --- | --- |
+| Median turn, longest turn | 6.0 s, 19.4 s |
+| Most tokens in one request at turns 5 / 15 / 25 | 18,224 / 18,362 / 19,235 (of 24,576) |
+| Missing from the record | The reward for reaching the lighthouse |
+
+An attempt before it was stopped at turn 19. LM Studio had become slow, with turns of 18-97 seconds, until the
+model was loaded again. Two events had also been recorded too early, after a successful check that only came
+near them. One of these causes was removed; the other was not tried again.
+
+**Prose compared with Sonnet**, on 51 turns of Gemma and 53 of Sonnet:
+
+| | Gemma | Sonnet |
+| --- | --- | --- |
+| Turns with two or more words of mere mood | 27% | 4% |
+| Turns with more than one simile | 14% | 2% |
+| Turns in which somebody speaks in quotation marks | 12% | 70% |
+| Median length | 43 words | 65 words |
+
+After this comparison we added a short instruction in the language of the story at the end of the prompt.
+In a test on 12 scenes the share of turns with speech rose from 6 of 25 to 17 of 26. Of the points about prose
+that the code can count, 97% held in the last full round. Details are in
+[Local model settings](local-model-settings.md).
+
+**Setting it up on your computer.** Load the model yourself with GPU Offload at the maximum, a context of
+24,576 and parallel 1. All settings, their reasons and what to do when it is slow are in
+[Local model settings](local-model-settings.md).
 
 ## Cost
 
@@ -240,20 +272,21 @@ To try the model you chose:
 
 ```
 pnpm gm:smoke                              # one turn; prints the time and the approximate cost
-pnpm gm:qa                                 # 20 scenes with Sonnet; costs money, about $0.75
-pnpm gm:qa --provider local --no-judge     # 20 scenes with the model in the local setting, without the narration check
+pnpm gm:qa                                 # 51 scenes with Sonnet; costs money, more than $1.06 with the narration check
+pnpm gm:qa --provider local --no-judge     # 51 scenes with the model in the local setting, without the narration check
 ```
 
 A detailed report of each test, with all the narrations, is written to the `data/gm-qa/` folder.
 
 ## How far to trust these results
 
-- Each scene was played only once per model. An AI does not give the same answer every time;
+- Most scenes were played only once per model. An AI does not give the same answer every time;
   differences of one or two scenes may be chance.
 - The corrections for Gemma were made by looking at these scenes. In situations it has never seen, its
   results may be lower. The corrections also apply to DeepSeek, which uses the local AI setting, but
   DeepSeek was not tried again after them.
 - The GM's instructions, its tools and some criteria changed between tests. The results were not
   obtained under exactly the same conditions.
-- The scenes are single turns. We did not measure consistency or real cost in a game that lasts hours.
+- Most scenes are single turns. We played two long games only with Gemma; with Sonnet we did not measure
+  consistency or real cost in a game that lasts hours.
 - Prices, free limits and models change often. Check the provider's own page before deciding.

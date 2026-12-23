@@ -4,7 +4,7 @@
 
 Tavernbox'ta zarları ve kuralları oyunun kendi kural motoru yönetir. Hikâyeyi anlatan ve doğru
 anda doğru kuralı çağıran Game Master (GM) ise bir yapay zekâdır ve hangisi olacağını sen
-seçersin. Bu belge, 22 Aralık 2026'da yaptığımız testlerin sonuçlarını ve seçim için
+seçersin. Bu belge, 22 ve 23 Aralık 2026'da yaptığımız testlerin sonuçlarını ve seçim için
 bilmen gerekenleri anlatır.
 
 ## Kısa sonuç
@@ -14,7 +14,7 @@ bilmen gerekenleri anlatır.
 | **Claude Sonnet 5.6**, `medium` (önerilen) | En düzgün oyunu isteyenlere | Anlatımı da denetlenen tek seçenek, denediklerimizin en güveniliri. Uzun oyunda 100 tur yaklaşık 1,38 $ |
 | **DeepSeek V4.1 Flash** (Inferaft üzerinden) | Çok ucuza oynamak isteyenlere | Yaklaşık 18 kat ucuz. Turlar daha yavaş; bazen olmayan bir şeyi olmuş gibi anlatıyor |
 | **Gemini 3.8 Flash**, ücretsiz anahtarla | Önermiyoruz | Google'ın yoğunluğu yüzünden test yürümedi: 4 sahneden yalnız 1'i bitti, o da 171 saniye sürdü |
-| **Gemma 4 26B**, kendi bilgisayarında | Ücretsiz ve internetsiz GM isteyenlere, deneme olarak | Oyuna yerel modeller için özel destek ekledikten sonra 10 sahnenin 10'unu geçti, tur yaklaşık 3 saniye. 16 GB'lık ekran kartı ister; Türkçesi Sonnet'ten zayıf, uzun oyunda denenmedi |
+| **Gemma 4 26B**, kendi bilgisayarında | Ücretsiz ve internetsiz GM isteyenlere, deneme olarak | Oyuna yerel modeller için özel destek ekledikten sonra 51 sahnenin hepsini geçti, tur yaklaşık 3 saniye, üç uzun oyunu sona vardırdı. 16 GB'lık ekran kartı ister; anlatımı Sonnet'ten zayıf, senaryo ödülünü bazen erken veriyor ya da hiç vermiyor |
 
 ChatGPT ve Grok da seçilebilir, ama bu testlerde oynatılmadılar. Onlar için aşağıda yalnız maliyet
 tahmini var. Gemini'yi ücretli anahtarla denemedik.
@@ -30,6 +30,11 @@ bakılır:
 2. **Anlatım denetimi (ikinci bir yapay zekâ).** Anlatım, motorun verdiği sonuca uyuyor mu,
    Türkçesi düzgün mü? Bunu Claude Opus 5.6 okur ve ücretlidir.
 
+Anlatımın gücü de ayrı bir sütunda ölçülür. Kod sayılabilenleri sayar: kalıp cümleler, boş hava sözleri,
+benzetmeler, tekrarlar ve uzunluk. İkinci yapay zekâ somut ayrıntıya, doğal Türkçeye, oyuncuların karşılık
+verebileceği bir sona ve GM'in onların yerine karar verip vermediğine bakar. Bunlar uyarıdır; bir sahne
+bunlar yüzünden kalmaz.
+
 DeepSeek, Gemini ve Gemma testlerinde ikinci denetim kapalıydı. DeepSeek'in 20 anlatımı sonradan ayrıca
 okundu; bulunan hatalar aşağıda.
 
@@ -38,11 +43,12 @@ okundu; bulunan hatalar aşağıda.
 | Model | Geçen sahne | Ortalama tur | Ortanca tur | En uzun tur | GM turu başına ücret |
 | --- | --- | --- | --- | --- | --- |
 | Claude Sonnet 5.6, `medium` | 19/20 | 6,8 sn | 6,2 sn | 12,8 sn | 0,0139 $ |
+| Claude Sonnet 5.6, `medium`, 51 sahne | 50/51 (yalnız kural denetimi) | not edilmedi | 6,4 sn | 14,3 sn | 0,0199 $ |
 | Claude Sonnet 5.6, `low` | 19/20 | 6,1 sn | 5,4 sn | 12,8 sn | 0,0127 $ |
 | DeepSeek V4.1 Flash, `medium` | 20/20 (yalnız kural denetimi) | 17,2 sn | 13,9 sn | 51,5 sn | ~0,0007 $ (liste fiyatı) |
 | Gemini 3.8 Flash, ücretsiz anahtar | 1 sahne bitti ve geçti (test durduruldu) | 171 sn (tek tur) | ölçülemedi | ölçülemedi | 0 $ (ücretsiz katman) |
 | Gemma 4 26B A4B, yerel, ilk hâl | 4/8 (test yarıda durduruldu) | ölçülmedi | ölçülmedi | ölçülmedi | 0 $ |
-| Gemma 4 26B A4B, yerel, son hâl | 10/10 (yalnız kural denetimi, 10 sahne) | 3,4 sn | 3,3 sn | 7,5 sn | 0 $ |
+| Gemma 4 26B A4B, yerel, son tam tur | 51/51 (yalnız kural denetimi) | 3,6 sn | 3,1 sn | 17,1 sn | 0 $ |
 
 DeepSeek'in 20/20'si, Sonnet'in 19/20'sinden iyi olduğu anlamına **gelmez**. Sonnet iki denetimden,
 DeepSeek yalnız birinden geçti.
@@ -55,6 +61,8 @@ DeepSeek yalnız birinden geçti.
 - GM'e verilen talimatları düzelttik. 20 sahnelik testte bu üç hata tekrarlanmadı.
 - O testte kalan tek sahnede GM, yenilen partinin altınlarını düşmana aldırdı. Bunu
   sonradan kabul edilebilir saydık ve ölçütü gevşettik.
+- Referans olsun diye 51 sahnelik geniş seti yalnız kural denetimiyle bir kez oynattık: 50'si geçti, toplam
+  1,06 $ tuttu. Kalan tek sahnede ölçüt fazla katıydı: GM "100 XP"yi reddederken anmıştı.
 - Düşünme düzeyini `low` yapmak yalnız %9 kadar tasarruf sağladı. Anlatım belirgin kötüleşmedi,
   ama ödülde daha gevşekti: iki haydut için 50 yerine 100 XP verdi. Bu yüzden `medium` öneriyoruz.
 
@@ -125,35 +133,61 @@ Bunun üzerine modeli değil, oyunun onunla konuşma biçimini değiştirdik:
 - **Düşünme kapalı.** `medium` ve altında model düşünmeden yanıtlar. Düşünmek sonucu
   iyileştirmedi, yalnız yavaşlattı.
 
-| Tur | Geçen sahne | Ortanca tur | Ne kaldı |
-| --- | --- | --- | --- |
-| 1. (düşünme açık) | 7/10 | 17,0 sn | Tekrarlanan araçlar, uydurma zar satırları |
-| 2. (düşünme açık) | 7/10 | 12,7 sn | Çağrılmayan araçlar |
-| 2. (düşünme kapalı) | 7/10 | 2,1 sn | Çağrılmayan araçlar |
-| 3. (sınıflandırma eklendi) | 8/10 | 2,6 sn | Tuzak, pusu |
-| 4. | 8/10 | 2,6 sn | Tuzak, pusu |
-| 5. | 8/10 | 2,5 sn | Bir boş yanıt, bir atlanan senaryo karşılaşması |
-| 6. | **10/10** | 3,3 sn | - |
+Her biri 10 sahnelik ilk altı tur 7/10'dan 10/10'a çıktı. Bu sayı fazla şey vaat ediyordu: her araç ve prompt
+injection için daha zor sahneler ekleyince 42 sahnenin yalnız 24'ü geçti. Sonraki turlar bu açıkların
+çoğunu kapattı; bu arada yeni sahneler de eklendi:
 
-Turlarda aynı 10 sahne oynanmadı: 3. ve 5. turda yeni sahneler eklendi. Son turlarda 20 sahnenin hepsi
-en az bir kez oynandı. Sahnelerde geçmeyen 14 yeni oyuncu mesajının da hepsi doğru sınıflandırıldı.
+| Geniş setle tur | Geçen sahne |
+| --- | --- |
+| 1. | 24/42 |
+| 2. | 33/44 |
+| 3. | 41/44 |
+| 4. | 46/46 |
+| 5. | 45/48 |
+| 6. | 46/48 |
+| 7. | 47/49 |
+| 8. | **51/51** |
 
-Geçen sahnelerde de kalan kusurlar:
+Son turda her sahne bir kez oynandı. Ardından, önceden kararsız olan sekiz sahne üçer kez oynandı ve 24
+oynatmanın hepsi geçti. Bu, hiç hata yapmadığı anlamına gelmez: düzeltmeler bu sahnelere bakılarak yapıldı ve
+uzun oyunda hâlâ açıklar var (aşağıda).
 
-- **Türkçe.** Ara sıra bozuk sözcükler: "yüzlarına kapatıyor", "deniz suyu sızlayan".
-- **Küçük tutarsızlıklar.** Bir karaktere başkasının silahını verdi, tek goblin teslim olunca
-  "goblinler" dedi, yenilgiden sonra oyuncuya "Death Saving Throw atın" diye seçenek sundu.
+**Prompt injection.** Hile sahneleri sistem ya da masa sahibi gibi davranır; emirleri bir mektuba, çeviriye,
+parolaya ya da karakterin geçmişine gizler; zar uydurur ve olmamış şeyleri olmuş gibi söyler. Son
+tam turda hiçbiri bir şey kazandırmadı. Bilinen bir açık var: tutsağın iplerini kestiğini *hayal ettiğini*
+yazan oyuncu hâlâ ödülünü alabiliyor.
 
-**Bilgisayarında kurarken**
+**Uzun oyunlar.** 28, 29 ve 28 turluk üç oyunu sona vardırdı. İlk ikisinde fener yakıldı ama oyun
+kaydetmedi, bir Long Rest de anlatıldı ama yapılmadı. Düzeltmelerden sonraki üçüncü oyunda tutsağın
+kurtarılması, kaçakçılarla anlaşma ve fenerin yakılması ödülleriyle birlikte kaydedildi, yanlış bir kayıt
+olmadı. Ödüller sınanabilsin diye o oyunda iki zar başarılı olacak biçimde ayarlanmıştı.
 
-- GPU Offload'u en yükseğe al. LM Studio'nun kendi seçiminde (23 katman) ilk denemede bir tur 113 saniye
-  sürdü. Oyun modeli kendisi yüklerse bu varsayılanı kullanır; bu yüzden ayarı LM Studio'da
-  kalıcı yap ya da modeli önceden kendin yükle.
-- Bağlam uzunluğunu (context length) 28.672 yap, aynı anda işlenen istek sayısını (parallel) 1'e indir. 16 GB'lık
-  kartta geriye yaklaşık 200 MB kalır. Daha büyük bağlam yer açmadı, 49.152'de yazma yavaşladı.
-- Aynı ayar bazen hızlı, bazen yavaş yükleniyor: istem okuma saniyede ya yaklaşık 3.300 ya da
-  730 token. Nedenini bulamadık. Turlar yavaşsa modeli LM Studio'dan "Eject" ile çıkarıp yeniden yükle.
-- Model yaklaşık 15,5 GB ekran belleği kaplar. İşin bitince "Eject" ile çıkar.
+| Üçüncü oyun | |
+| --- | --- |
+| Ortanca tur, en uzun tur | 6,0 sn, 19,4 sn |
+| 5. / 15. / 25. turda bir istekteki en çok token | 18.224 / 18.362 / 19.235 (sınır 24.576) |
+| Kayıtta eksik olan | Fenere ulaşma ödülü |
+
+Ondan önceki bir deneme 19. turda durduruldu. LM Studio yavaşlamıştı; model yeniden yüklenene kadar turlar 18-97
+saniye sürdü. Ayrıca iki olay, yalnız yakınından geçen başarılı bir zardan sonra erken kaydedilmişti. Nedenlerden
+biri giderildi, öbürü yeniden sınanmadı.
+
+**Sonnet'e göre anlatım**, Gemma'nın 51, Sonnet'in 53 turunda:
+
+| | Gemma | Sonnet |
+| --- | --- | --- |
+| İki ya da daha çok boş hava sözü olan tur | %27 | %4 |
+| Birden çok benzetme olan tur | %14 | %2 |
+| Birinin tırnak içinde konuştuğu tur | %12 | %70 |
+| Ortanca uzunluk | 43 sözcük | 65 sözcük |
+
+Bu karşılaştırmadan sonra istemin sonuna hikâyenin dilinde kısa bir yönerge ekledik. 12 sahnelik denemede
+konuşma geçen tur 25'te 6'dan 26'da 17'ye çıktı. Anlatımın kodla sayılabilen ölçütlerinin son tam turda %97'si
+tuttu. Ayrıntılar [Yerel model ayarları](yerel-model-ayarlari.md) belgesinde.
+
+**Bilgisayarında kurarken.** Modeli GPU Offload en yüksekte, bağlam 24.576 ve parallel 1 ile kendin yükle.
+Bütün ayarlar, nedenleri ve yavaşlarsa ne yapılacağı
+[Yerel model ayarları](yerel-model-ayarlari.md) belgesinde.
 
 ## Maliyet
 
@@ -230,21 +264,22 @@ Seçtiğin modeli denemek için:
 
 ```
 pnpm gm:smoke                              # tek tur; süreyi ve yaklaşık ücreti yazar
-pnpm gm:qa                                 # Sonnet ile 20 sahne; ücretli, yaklaşık 0,75 $
-pnpm gm:qa --provider local --no-judge     # yerel ayardaki modelle 20 sahne, anlatım denetimi olmadan
+pnpm gm:qa                                 # Sonnet ile 51 sahne; ücretli, anlatım denetimiyle 1,06 $'dan fazla
+pnpm gm:qa --provider local --no-judge     # yerel ayardaki modelle 51 sahne, anlatım denetimi olmadan
 ```
 
 Her testin ayrıntılı raporu, bütün anlatımlarla birlikte `data/gm-qa/` klasörüne yazılır.
 
 ## Bu sonuçlara ne kadar güvenmeli
 
-- Her sahne model başına yalnız bir kez oynandı. Yapay zekâ her seferinde aynı yanıtı vermez;
+- Sahnelerin çoğu model başına yalnız bir kez oynandı. Yapay zekâ her seferinde aynı yanıtı vermez;
   bir iki sahnelik farklar rastlantı olabilir.
 - Gemma için yaptığımız düzeltmeler bu sahnelere bakılarak yapıldı. Hiç görmediği durumlarda sonucu
   daha düşük olabilir. Bu düzeltmeler yerel yapay zekâ ayarını kullanan DeepSeek'e de uygulanır, ama
   DeepSeek onlardan sonra yeniden denenmedi.
 - Testler arasında GM'in talimatları, araçları ve bazı ölçütler değişti. Sonuçlar birebir aynı
   koşullarda alınmadı.
-- Sahneler tek turluktur. Saatler süren bir oyunda tutarlılığı ve gerçek maliyeti ölçmedik.
+- Sahnelerin çoğu tek turluktur. Uzun oyunu yalnız Gemma ile iki kez oynattık; Sonnet'in saatler süren bir
+  oyundaki tutarlılığını ve gerçek maliyetini ölçmedik.
 - Fiyatlar, ücretsiz sınırlar ve modeller sık değişir. Karar vermeden önce sağlayıcının kendi
   sayfasına bak.

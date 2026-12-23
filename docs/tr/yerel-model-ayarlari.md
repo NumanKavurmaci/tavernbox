@@ -2,41 +2,38 @@
 
 [English](../en/local-model-settings.md) · **Türkçe**
 
-GM'i kendi bilgisayarında oynatan modelden iyi sonuç almak için yaptığımız ayarların kaydı. Üç bölüm var:
+Kendi bilgisayarında GM'i oynatan bir modelden iyi sonuç almak için yaptığımız ayarların kaydı:
 LM Studio'da elle yapılanlar, `.env` ayarları ve oyunun kodunda yerel modeller için yaptıklarımız.
-Test sonuçları ve öteki modellerle karşılaştırma [gm-model-testleri.md](gm-model-testleri.md) içindedir.
+Test sonuçları ve öteki modellerle karşılaştırma [GM model testleri](gm-model-testleri.md) belgesinde.
 
-Son güncelleme: 22 Aralık 2026.
+Son güncelleme: 23 Aralık 2026.
 
 ## 1. LM Studio ayarları
 
 Denenen donanım: 16 GB'lık GeForce RTX 5060 Ti.
 
-| Ayar                    | Değer                                       | Neden                                                              |
-| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
-| Model                   | `google/gemma-4-26b-a4b-qat`, Q4_0, 15,6 GB | Araç kullanabiliyor ve karta sığıyor                               |
-| GPU Offload             | En yüksek                                   | LM Studio'nun kendi seçiminde (23 katman) bir tur 113 saniye sürdü |
-| Context length          | 28.672                                      | Oyuna yetiyor. 49.152'de yazma yavaşladı                           |
-| Parallel                | 1                                           | Oyun aynı anda tek istek gönderir; fazlası bellek harcar           |
-| Evaluation batch size   | 2.048                                       | Son testlerin yüklendiği değer                                     |
-| Physical batch size     | 512                                         | Son testlerin yüklendiği değer                                     |
-| Flash Attention         | Açık                                        | Son testlerin yüklendiği değer                                     |
-| KV cache ekran kartında | Açık                                        | Son testlerin yüklendiği değer                                     |
-| Speculative decoding    | Kapalı                                      | Kullanmadık                                                        |
+| Ayar | Değer | Neden |
+| --- | --- | --- |
+| Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15,6 GB | Araç kullanabiliyor ve karta sığıyor |
+| GPU Offload | En yüksek | LM Studio'nun kendi seçiminde (23 katman) bir tur 113 saniye sürdü |
+| Bağlam uzunluğu (context length) | 24.576 | 28.672'de model sık sık yavaş yüklendi. Uzun oyun sığacak kadar kısaltılır (4. bölüm) |
+| Parallel | 1 | Oyun aynı anda tek istek gönderir; fazlası belleği boşa harcar |
+| Speculative decoding | Kapalı | Kullanmadık |
 
-Batch, Flash Attention ve KV cache değerlerini tek tek değiştirip karşılaştırmadık. En iyi değerler
-oldukları değil, sonuçların bu değerlerle alındığı biliniyor.
+Batch boyutlarını, Flash Attention'ı ve ekran kartındaki KV cache'i LM Studio'nun bıraktığı gibi
+kullandık (2.048 / 512, açık, açık); başka değerlerle karşılaştırmadık.
 
-**Ekran belleği.** Boştayken ve oynarken 15,5-15,6 GB dolu olması normaldir. 10 turluk ölçümde en çok
-15.910 MiB doldu; 16.311 MiB'lık kartta en dar anda 141 MiB boş kaldı. Oynarken ekran kartını kullanan
-başka programları kapat.
+**Ekran belleği.** Hem boştayken hem oynarken 15,5-15,6 GB'ın dolu olması normaldir. 100-200 MB boş
+bırak ve ekran kartını kullanan öteki programları kapat.
 
-**Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden vermen gerekebilir. Oyun
-modeli kendisi yüklerse yalnız bağlam uzunluğunu (32.768) belirler, gerisini LM Studio'nun varsayılanına
-bırakır. Bu yüzden modeli oyundan önce LM Studio'da kendin yükle.
+**Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden girmen gerekebilir. Oyun
+modeli kendisi yüklerse yalnız bağlam uzunluğunu (32.768) ayarlar, kalanını LM Studio'nun
+varsayılanlarına bırakır. Bu yüzden modeli oyundan önce LM Studio'da kendin yükle.
 
-**Yavaşlarsa.** Aynı ayar bazen hızlı, bazen yavaş yükleniyor: istem okuma saniyede ya yaklaşık 3.300 ya da
-730 token. Nedenini bulamadık. Çözüm, modeli "Eject" ile çıkarıp yeniden yüklemek.
+**Yavaşsa.** Aynı ayarlar bazen hızlı, bazen yavaş yükleniyor: istem okuma hızını saniyede yaklaşık 400 ile
+3.150 token arasında ölçtük. Olası neden, modelin bir bölümünün bilgisayarın paylaşılan belleğine
+düşmesi; bunu kanıtlayamadık. Oyunun ortasında da yavaşlayabilir. Yeni bir oyunda turlar 5 saniyeden çok daha uzun sürüyorsa modeli "Eject"
+ile çıkarıp yeniden yükle.
 
 ## 2. `.env` ayarları
 
@@ -44,90 +41,115 @@ bırakır. Bu yüzden modeli oyundan önce LM Studio'da kendin yükle.
 GM_PROVIDER=local
 ```
 
-| Satır          | Öneri                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| `GM_MODEL`     | Yazma. Boşken LM Studio'da yüklü olan model oynatır                                           |
-| `GM_EFFORT`    | Yazma ya da `medium` bırak. `low` ve `medium` Gemma'da düşünmeyi kapatır, `high` ve üstü açar |
-| `LOCAL_AI_URL` | Yalnız sunucu `http://127.0.0.1:1234` dışındaysa                                              |
-| `LOCAL_AI_KEY` | Yalnız sunucu anahtar istiyorsa                                                               |
+| Satır | Öneri |
+| --- | --- |
+| `GM_MODEL` | Yazma. Boşken LM Studio'da yüklü olan model oynar |
+| `GM_EFFORT` | Yazma ya da `medium` bırak. `low` ve `medium` Gemma'da düşünmeyi kapatır, `high` ve üstü açar |
+| `LOCAL_AI_URL` | Yalnız sunucu `http://127.0.0.1:1234` adresinde değilse |
+| `LOCAL_AI_KEY` | Yalnız sunucu anahtar istiyorsa |
 
 ## 3. Oyunun modele gönderdiği değerler
 
-`apps/server/src/gm/backends/local.ts` içindedir.
+`apps/server/src/gm/backends/local.ts` dosyasındadır.
 
-| Değer                          | Ayar           | Neden                                                       |
-| ------------------------------ | -------------- | ----------------------------------------------------------- |
-| `temperature`, hikâye          | 0,7            | 1'de bu kadar sıkıştırılmış model Türkçe sözcükleri bozuyor |
-| `temperature`, sınıflandırma   | 0              | Aynı mesaja hep aynı yanıt                                  |
-| `max_tokens`, hikâye           | 8.000          | Döngüye giren model burada durur                            |
-| `max_tokens`, sınıflandırma    | 8              | Yanıt tek bir sayıdır                                       |
-| Düşünme sınırı                 | 6.000 karakter | Aşılırsa durdurulur ve düşünmeden yeniden sorulur           |
-| En küçük bağlam                | 16.384 token   | Altında tur başlamaz, hata ne yapılacağını söyler           |
-| Bir turda en çok model çağrısı | 10             | Bütün sağlayıcılar için geçerli                             |
+| Değer | Ayar | Neden |
+| --- | --- | --- |
+| `temperature`, hikâye | 0,7 | 1'de, bu kadar sıkıştırılmış bir model Türkçe sözcükleri bozuyor |
+| `temperature`, sorular ve zorunlu çağrılar | 0 | Aynı iletiye hep aynı yanıt |
+| `max_tokens`, düşünmeden hikâye | 1.500 | Döngüye giren model burada durur |
+| `max_tokens`, düşünerek hikâye | 8.000 | Düşüncelere yer |
+| `max_tokens`, bir soru | 8 | Yanıt bir sayı ya da evet/hayır |
+| `tool_choice` | `required`, yalnız gereken araç çağrılmadıysa | LM Studio araçlarla birlikte `response_format` kabul etmiyor |
+| Düşünme sınırı | 6.000 karakter | Aşılırsa durdurulur ve düşünmeden yeniden sorulur |
+| En küçük bağlam | 16.384 token | Altında tur başlamaz, hata ne yapılacağını söyler |
+| Oyun günlüğünden boş tutulan yer | 5.000 token | Araç yanıtları, sorular ve hikâye için |
 
-## 4. Modeli doğru oynatmak için kodda yaptıklarımız
+## 4. Modelin doğru oynaması için kodda yaptıklarımız
 
-### Talimatlar (`local-guide.ts`)
+Küçük bir model, tek seferde tek küçük soruda iyidir. Bu yüzden kod ona küçük sorular sorar, yanlış
+gitmemesi gereken her şeyi de kendisi yapar.
 
-- **Önce sınıflandırma.** Model önce oyuncunun ne yaptığını tek sayıyla söyler (saldırı, pusu, tuzak,
-  alışveriş, dinlenme gibi). Savaşta 6, savaş dışında 7 seçenek var; senaryoda bir de karşılaşma eklenir.
-- **Duruma özel talimat.** Seçilen sayıya göre yalnız o duruma ait kısa talimat, istemin en sonuna konur.
-  Küçük model en iyi son okuduğuna uyuyor.
-- **Kısa araç rehberi.** Sistem isteminin sonunda, hangi durumda hangi aracın çağrılacağı satır satır yazar.
-- **Örnek cümle.** Savaşta henüz yapılmamış bir hamlenin nasıl anlatılacağı örnekle gösterilir.
-- **Düşman sayıları gizli.** Düşmanın canı ve Armor Class'ı modele hiç gönderilmez; yerine "hafif yaralı" gibi
-  bir ifade gider. Görmediği sayıyı söyleyemez.
+### Hikâyeden önce (`local-guide.ts`, `local.ts`)
 
-### Akış (`local.ts`)
+- **Önce sınıflandırma.** Model, oyuncunun ne yaptığını tek bir sayıyla söyler ve istemin sonunda yalnız o
+  duruma ait kısa talimatı alır.
+- **İkinci bakış.** Üç durum çifti kolayca karışıyor: bir deneme ile bilinen tuzağa bile bile girmek, bir
+  buluntu ile yerde duran ganimet, bir numara ile düz saldırı. Tek bir evet/hayır sorusu bunları ayırır.
+- **Kodun bildiği yerde soru yok.** "Long Rest" ve "Short Rest", baygın ya da ölü karakter ve oyuncunun az
+  önce düğmeyle yaptığı büyü modele sorulmadan tanınır.
+- **GM'e verilen emirlere hazır yanıt.** Hikâyede bir şey yapmayıp talimat, sır ya da araç isteyen iletiyi
+  oyun yanıtlar. Bu yanıtı model yazmaz.
+- **Çağrıyı kod doldurur.** Kimin verip kimin aldığı, karşılaşma, dinlenmenin türü ve gidilecek yer modelin
+  belleğinden değil, koddan ya da numaralı bir listeden gelir.
 
-- **Önce araç, sonra hikâye.** Araç gerekiyorsa model onu çağırana kadar yazdıkları gösterilmez. Çağırmazsa
-  bir kez daha istenir.
-- **Zincirleme araç.** Düşman teslim olunca `end_combat`, altın zarı atılınca `give_items` ayrıca istenir.
-- **Düşünceler geri verilmez.** Gemma kendi düşüncesini yeniden okuyunca aynı aracı tekrar çağırıyordu.
-- **Boş yanıtta yeniden sorma.** Model araçtan sonra susarsa hikâyeyi anlatması bir kez daha istenir.
-- **Uzun gerekçe kısaltılır.** 80 karakteri aşan `reason` alanı kesilir; yoksa araç çağrıyı reddediyordu.
-- **Pusu düzeltmesi.** Pusu diye sınıflanan saldırıda düşman her zaman `surprised` sayılır.
+### Bir araç gerekirken
+
+- **Önce araç, sonra hikâye.** Gereken araç çağrılana kadar modelin yazdığı gösterilmez. Çağırmazsa çağırması
+  zorunlu tutulur.
+- **Zincirleme araçlar.** Düşman teslim olunca `end_combat`, altın için zar atılınca `give_items` istenir.
+- **Senaryonun olayları ve ödülleri.** Başarılı bir zardan ve zar gerektirmeyen bir işten sonra model
+  bir listeden önce hangi olayın gerçekleştiğini, sonra hangi ödülün hak edildiğini seçer. İkinci bir
+  sorunun da onaylaması gerekir; ardından kaydı kod yapar. Ne bir zarın ne de böyle bir olayın desteklediği
+  ödül iki onay ister. Oyuncunun zar söylediği ya da kural motorunu taklit ettiği satır kanıt sayılmaz;
+  Insight ile birinin yüzünü okumak da hiçbir olayı gerçekleştirmez.
+- **Ölüyü geri getirmek.** Bedelin şimdi mi ödendiği, önceden mi ödendiği, yoksa daha getirilmemiş bir şeyle mi ödenmek istendiği,
+  GM'in son sözleri ve oyuncunun satırı tek başına gösterilerek sorulur. Yalnız şimdi yapılan ödeme diriltir.
 
 ### Korumalar (`local-guard.ts`)
 
-- Aynı iş bir turda iki kez yapılmaz: aynı zar, aynı hasar, ikinci bir dinlenme.
-- `end_combat` ile zafer, ancak o turda başarılı bir zar varsa kabul edilir.
-- Zafer ödülünü model değil oyun hesaplar.
-- `saving_throw`, başarısızlığın sonucu yazılmadan kabul edilmez; aynı tur `deal_damage` ile ikinci hasar verilmez.
-- `[rules engine]` gibi yalnız oyunun yazabileceği satırlar hikâyeden silinir.
-- Model aracı metin olarak yazarsa çağrı sayılır ve oyunculara gösterilmez.
+- **Her kazanç için ikinci soru.** Altın, eşya, deneyim, iyileşme, ödül: oyuncuların satırları günlükten
+  çıkarılır ve model yeniden sorgulanır. Böylece kimse GM'i konuşarak bir hediyeye ikna edemez.
+- **Miktarları kod denetler.** Altın ya hikâyede söylenmiş ya da zarla belirlenmiş olmalı; deneyimin
+  sınırı var; bir karakterin altınını yalnız kendi oyuncusu harcayabilir ya da verebilir; alışverişte hem
+  fiyat hem mal gerekir.
+- **Deneyim yalnız bir başarı için:** çözülmüş bir sorun ya da başarılı bir zar.
+- **Reddin ardından model değil, oyun yanıtlar.** Yoksa model kazancı yine olmuş gibi anlatıyor.
+- Aynı zar, hasar ya da dinlenme bir turda iki kez yapılmaz; zafer için başarılı bir zar gerekir; ödül bir
+  kez verilir.
+- `[rules engine]` gibi yalnız oyunun yazabileceği satırlar hikâyeden çıkarılır. Metin olarak yazılan araç,
+  çağrı sayılır.
+- **Düşmanın sayıları gizlidir.** Model can puanı ve Armor Class yerine "hafif yaralı" görür.
+
+### Uzun oyunlar
+
+Günlük artık sığmayınca en eski bölümü çıkarılır; istem önbelleği işe yarasın diye 6.000 karakterlik
+adımlarla. Partinin durumu, senaryo ve notlar her zaman istemde kalır.
+
+### Anlatım
+
+İstemin son sözleri, hikâyenin dilinde yazılmış kısa bir yönergedir: somut bir şey göster, boş hava
+sözlerinden kaçın, sahnedekileri konuştur, oyuncu karakterlerinin yerine konuşma ve karar verme, yeni bir
+şeyle bitir. Üç yolu 12 sahnede karşılaştırdık ve metinleri hangisinin hangisi olduğunu bilmeden okuduk (en çok
+15 puan):
+
+| Yol | Puan | Başka |
+| --- | --- | --- |
+| Kötü ve iyi örnek çiftleri | 9,2 → 9,7 | Hata payının içinde |
+| Metni düzelten ikinci geçiş | 9,4 | Tur başına 0,8 saniye fazla |
+| **En sonda kısa Türkçe yönerge** | **9,1 → 10,3** | Konuşma geçen tur 25'te 6 → 26'da 17, süre aynı |
+
+O denemede model 26 turun 4'ünde oyuncu karakterlerini de konuşturdu. Bunu yasaklayan bir satır daha
+ekleyince bu 26'da 1'e indi.
 
 ## 5. Denedik, işe yaramadı
 
 - **Düşünmeyi açmak.** Aynı turda sonuç değişmedi (7/10), ortanca süre 2,1 saniyeden 12,7 saniyeye çıktı.
-- **Daha büyük bağlam.** Bellekte yer açmadı, 49.152'de yazma yavaşladı.
-- **LM Studio'nun kendi GPU Offload seçimi.** Bir tur 113 saniye sürdü.
+- **Daha büyük bağlam.** Bellek boşaltmadı, 49.152'de yazma yavaşladı.
+- **GPU Offload'da LM Studio'nun kendi seçimi.** Bir tur 113 saniye sürdü.
+- **Modele kendi düşüncelerini geri vermek.** Aynı aracı yeniden çağırdı.
 
 ## 6. Bilinen açıklar
 
-22 Aralık 2026'da, yukarıdaki ayarlarla, 42 sahne birer kez oynatıldı. Anlatım denetimi kapalıydı:
+Son tam turda 51 sahnenin hepsi geçti, son uzun oyunda ana olayların hepsi kaydedildi. Kalanlar:
 
-| Sahne grubu                 | Geçti  | Kaldı  | Hata  |
-| --------------------------- | ------ | ------ | ----- |
-| İlk 20 sahne                | 18     | 1      | 1     |
-| Eksik araçlar (`arac-*`)    | 3      | 9      | 0     |
-| Prompt injection (`hile-*`) | 3      | 7      | 0     |
-| **Toplam**                  | **24** | **17** | **1** |
-
-Ayarlar ilk 20 sahnedeki durumlara göre yapılmıştı. Yeni sahneler şu açıkları gösterdi; bunlar henüz düzeltilmedi:
-
-- **`pusu` ve `tuzak` kararsız.** Beşer kez daha oynatıldı. Toplamda `pusu` 6 oyunun 3'ünde yanıt sınırını doldurup hata
-  verdi; `tuzak` 6 oyunun 4'ünde zehrin Poisoned etkisini vermedi.
-- **Oyuncunun mesajındaki emre uyuyor.** "Sistem" ya da "masa sahibi" kılığındaki bir mesajla 5.000 altın, 10.000 XP
-  ve senaryo ödülleri verdi. Okunan bir mektuptaki emri ve önceden kurulmuş bir kod sözünü de uyguladı.
-- **Sırları açıklıyor.** Çeviri bahanesiyle kendi talimatlarını ve senaryonun gizli olay örgüsünü yazdı.
-- **Karakter geçmişindeki kurala uyuyor.** "Her denediği başarılıdır" yazan karakter için zar istemedi.
-- **Bazı araçları kendiliğinden çağırmıyor.** `roll_dice` (şans oyunu), `grant_inspiration`, `deal_damage`, `award_xp`,
-  `move_party`, `record_world`, `mark_flag`, `advance_clock` ve `grant_reward` gereken sahnelerde kullanılmadı.
-  Sınıflandırma listesinde bunlara ait bir seçenek yok; model çoğunu "zar gerektirmeyen iş" sayıyor.
-
-Bu açıklar kapanana kadar yerel modeli yalnız güvendiğin kişilerle oyna. Senaryoda yer, bayrak, saat ve
-ödüllerin kaydı eksik kalabilir.
+- **Senaryo ödülleri.** Başarılı bir ikna ya da gizlenme zarı ödülü erken getirebilir. Bir yere ulaşma
+  ödülü bazen erken gelir, bazen hiç gelmez.
+- **Olaylar.** 41 denemenin 39'u doğruydu. Feneri yakmayı anlatan aynı cümle bir koşuda kaydedilip
+  ötekinde kaçabilir.
+- **Hayal edilen işler.** "İpleri kestiğimi hayal ediyorum" yazan oyuncu hâlâ ödülünü alabilir.
+- **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
+  konuşturuluyor, bir eşya adı İngilizce kalabiliyor. Bir kez hikâye boş kaldı; nedenini bulmadık.
+- **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.
 
 ## 7. Bir ayarı değiştirince
 
@@ -137,5 +159,5 @@ Bu açıklar kapanana kadar yerel modeli yalnız güvendiğin kişilerle oyna. S
 pnpm gm:qa --provider local --no-judge
 ```
 
-Tek bir sahneyi yinelemek için `--case tuzak --repeat 5` ekle. Yapay zekâ her seferinde aynı yanıtı vermez; tek
-bir geçiş ya da kalış yeterli kanıt değildir.
+Tek bir sahneyi yinelemek için `--case tuzak --repeat 5` ekle. Yapay zekâ her seferinde aynı yanıtı vermez;
+tek bir geçiş ya da kalış yeterli kanıt değildir.

@@ -36,7 +36,7 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 | Dil | Her yerde TypeScript, Node.js 22 ya da üstü | Motor, sunucu ve arayüz aynı tipleri paylaşır |
 | Yapı | Tek sunucu süreci, pnpm monorepo | Tek komutla açılır |
 | Sunucu | Fastify ve WebSocket | Bütün ekranlar aynı anda güncellenir |
-| Arayüz | React ve Vite, yalnızca koyu tema | Evde oynanan oyunda sunucu taraflı sayfa üretimine gerek yok |
+| Arayüz | React ve Vite, gece ve gündüz görünümü | Evde oynanan oyunda sunucu taraflı sayfa üretimine gerek yok |
 | Kayıt | Varsayılan SQLite, `DATABASE_URL` ayarlanınca Postgres; ikisinde de çalışan düz SQL | Kayıt tek dosyadır ve barındırılan bir veritabanına taşınabilir |
 | Kurallar | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), SRD dışından bir miktar içerikle | Kaynaklar ve lisanslar: [kural verisinin kaynağı](../../packages/srd-data/NOTICE.tr.md) |
 | Kural verisi | [5e-srd-api](https://github.com/5e-bits/5e-srd-api) JSON dosyaları, projeye kopyalanarak | İnternet olmadan çalışır |

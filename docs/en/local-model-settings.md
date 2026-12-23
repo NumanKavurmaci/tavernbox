@@ -7,7 +7,7 @@ computer: what is set by hand in LM Studio, the `.env` settings, and what we did
 the game's code. Test results and a comparison with other models are in
 [GM model tests](gm-model-tests.md).
 
-Last updated: 22 December 2026.
+Last updated: 23 December 2026.
 
 ## 1. LM Studio settings
 
@@ -17,28 +17,24 @@ Hardware tried: a 16 GB GeForce RTX 5060 Ti.
 | --- | --- | --- |
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15.6 GB | It can use tools and fits on the card |
 | GPU Offload | Maximum | With LM Studio's own choice (23 layers), a turn took 113 seconds |
-| Context length | 28,672 | Enough for the game. At 49,152 writing slowed down |
+| Context length | 24,576 | At 28,672 the model often loaded slowly. A long game is cut to fit (section 4) |
 | Parallel | 1 | The game sends one request at a time; more wastes memory |
-| Evaluation batch size | 2,048 | The value loaded in the last tests |
-| Physical batch size | 512 | The value loaded in the last tests |
-| Flash Attention | On | The value loaded in the last tests |
-| KV cache on the graphics card | On | The value loaded in the last tests |
 | Speculative decoding | Off | We did not use it |
 
-We did not change and compare the batch, Flash Attention and KV cache values one by one. What is known
-is that the results were obtained with these values, not that they are the best ones.
+We left the batch sizes, Flash Attention and the KV cache on the graphics card as LM Studio had them
+(2,048 / 512, on, on) and did not compare other values.
 
-**Video memory.** It is normal for 15.5-15.6 GB to be in use both when idle and while playing. In a
-10-turn measurement at most 15,910 MiB was used; on a card with 16,311 MiB, 141 MiB was free at the
-tightest moment. Close other programs that use the graphics card while playing.
+**Video memory.** It is normal for 15.5-15.6 GB to be in use both when idle and while playing. Leave
+100-200 MB free and close other programs that use the graphics card.
 
 **These settings may not last.** When you remove the model with "Eject", you may need to enter the
 values again. If the game loads the model itself, it sets only the context length (32,768) and leaves
 the rest to LM Studio's defaults. So load the model yourself in LM Studio before the game.
 
-**If it slows down.** The same settings sometimes load fast and sometimes slow: the prompt is read at
-either about 3,300 or 730 tokens per second. We could not find out why. The fix is to remove the model
-with "Eject" and load it again.
+**If it is slow.** The same settings sometimes load fast and sometimes slow: we measured between about
+400 and 3,150 tokens of prompt read per second. The likely reason is that a part of the model lands in
+the shared memory of the computer, but we could not prove it. It can also become slow in the middle of a game. If turns take much longer than about
+5 seconds in a new game, remove the model with "Eject" and load it again.
 
 ## 2. `.env` settings
 
@@ -60,50 +56,81 @@ They are in `apps/server/src/gm/backends/local.ts`.
 | Value | Setting | Reason |
 | --- | --- | --- |
 | `temperature`, story | 0.7 | At 1, a model compressed this much breaks Turkish words |
-| `temperature`, classification | 0 | Always the same answer to the same message |
-| `max_tokens`, story | 8,000 | A model caught in a loop stops here |
-| `max_tokens`, classification | 8 | The answer is a single number |
+| `temperature`, questions and forced calls | 0 | Always the same answer to the same message |
+| `max_tokens`, story without thinking | 1,500 | A model caught in a loop stops here |
+| `max_tokens`, story with thinking | 8,000 | Room for the thoughts |
+| `max_tokens`, a question | 8 | The answer is a number, or yes or no |
+| `tool_choice` | `required`, only when a tool is due and was not called | LM Studio does not accept `response_format` together with tools |
 | Thinking limit | 6,000 characters | If exceeded, it is stopped and asked again without thinking |
 | Smallest context | 16,384 tokens | Below this the turn does not start, and the error says what to do |
-| Most model calls in one turn | 10 | Applies to all providers |
+| Kept free of the game log | 5,000 tokens | For tool answers, questions and the story |
 
 ## 4. What we did in the code to make the model play correctly
 
-### Instructions (`local-guide.ts`)
+A small model is good at one small question at a time. So the code asks it small questions, and
+does by itself whatever must not go wrong.
 
-- **Classification first.** The model first says with a single number what the player is doing (an
-  attack, an ambush, a trap, shopping, a rest and so on). There are 6 options in a fight and 7 outside
-  one; in a scenario, an encounter is added.
-- **An instruction for the situation.** According to the number, only the short instruction for that
-  situation is put at the very end of the prompt. A small model follows best what it read last.
-- **A short guide to the tools.** At the end of the system prompt, line by line, is which tool to call in
-  which situation.
-- **A sample sentence.** An example shows how to narrate a move in a fight that has not been made yet.
-- **Enemy numbers are hidden.** The enemy's hit points and Armor Class are never sent to the model; a
-  phrase such as "lightly wounded" goes instead. It cannot tell a number it has not seen.
+### Before the story (`local-guide.ts`, `local.ts`)
 
-### Flow (`local.ts`)
+- **Classification first.** The model says with a single number what the player is doing, and gets only
+  the short instruction for that situation, at the end of the prompt.
+- **A second look.** Three pairs of situations are easily confused: an attempt and walking into a known
+  trap, a find and loot that lies there, a stunt and a plain attack. One yes/no question separates them.
+- **No question where the code knows.** "Long Rest" and "Short Rest", an unconscious or dead character,
+  and a spell the player has just cast by button are recognised without the model.
+- **Orders to the GM get a fixed answer.** A message that wants instructions, secrets or tools, not
+  something in the story, is answered by the game. The model does not write that answer.
+- **The code fills in the call.** Who gives and who receives, the encounter, the kind of rest and the
+  place the party goes to come from the code or from a numbered list, not from the model's memory.
 
-- **Tool first, story after.** If a tool is needed, what the model writes is not shown until it calls it.
-  If it does not, it is asked once more.
-- **Chained tools.** When an enemy surrenders, `end_combat` is asked for separately; when dice are rolled
-  for gold, `give_items` is.
-- **Thoughts are not given back.** When Gemma read its own thoughts again, it called the same tool again.
-- **Asking again after an empty answer.** If the model goes silent after a tool, it is asked once more to
-  tell the story.
-- **A long reason is shortened.** A `reason` field over 80 characters is cut; otherwise the tool rejected
-  the call.
-- **Ambush correction.** In an attack classified as an ambush, the enemy always counts as `surprised`.
+### While a tool is due
+
+- **Tool first, story after.** What the model writes is not shown until the due tool has been called. If
+  it does not call it, it is made to.
+- **Chained tools.** After an enemy surrenders, `end_combat` is asked for; after dice for gold,
+  `give_items`.
+- **Events and rewards of a scenario.** After a successful check, and after a deed that needs no die,
+  the model picks from a list which event has happened, and then which reward has been earned. A second
+  question has to agree, and then the code writes it down. A reward that neither a die nor such an event
+  speaks for needs two agreements. A line in which the player names dice or plays the rules engine never
+  counts as proof, and reading a person with Insight brings nothing about.
+- **Bringing back the dead.** Whether the price is paid now, was paid before, or is made with something still to be fetched is asked
+  with the GM's last words and the player's line alone. Only a payment made now brings somebody back.
 
 ### Guards (`local-guard.ts`)
 
-- The same thing is not done twice in a turn: the same roll, the same damage, a second rest.
-- Victory with `end_combat` is accepted only if there was a successful roll in that turn.
-- The reward for victory is calculated by the game, not the model.
-- `saving_throw` is not accepted unless the result of a failure is given; a second damage with
-  `deal_damage` is not allowed in the same turn.
-- Lines only the game may write, such as `[rules engine]`, are removed from the story.
-- If the model writes a tool as text, it counts as a call and is not shown to the players.
+- **A second question for every gain.** Coins, items, experience, healing, rewards: the model is asked
+  again with the players' lines taken out of the log. So nobody can talk the GM into a gift.
+- **Sums are checked by code.** Coins must have been named by the story or rolled; experience is limited;
+  only a character's own player can spend or give away its coins; a purchase needs a price and a thing.
+- **Experience only for something achieved:** a solved problem or a successful check.
+- **After a refusal the game answers, not the model.** Otherwise the model tells the gain all the same.
+- The same roll, damage or rest is not done twice in a turn; victory needs a successful roll; a reward
+  is given once.
+- Lines only the game may write, such as `[rules engine]`, are removed from the story. A tool written as
+  text counts as a call.
+- **Enemy numbers are hidden.** The model sees "lightly wounded" and not hit points or Armor Class.
+
+### Long games
+
+When the log no longer fits, its oldest part is left out, in steps of 6,000 characters so that the
+prompt cache stays useful. The state of the party, the scenario and the notes always stay in the prompt.
+
+### Prose
+
+The last words of the prompt are a short instruction in the language of the story: show one concrete
+thing, avoid words of mere mood, let the people in the scene speak, do not speak or decide for the
+players' characters, end on something new. We compared three ways on 12 scenes, reading the texts
+without knowing which was which (15 points at most):
+
+| Way | Points | What else |
+| --- | --- | --- |
+| Pairs of a weak and a good example | 9.2 → 9.7 | Within the margin of error |
+| A second pass that edits the text | 9.4 | 0.8 seconds more per turn |
+| **A short instruction in Turkish at the very end** | **9.1 → 10.3** | Turns with quoted speech 6 of 25 → 17 of 26, no time lost |
+
+In that test the model put words into the mouths of players' characters in 4 of 26 turns. With one more line
+that forbids it, this fell to 1 of 26.
 
 ## 5. We tried it, it did not help
 
@@ -111,39 +138,20 @@ They are in `apps/server/src/gm/backends/local.ts`.
   from 2.1 to 12.7 seconds.
 - **A larger context.** It freed no memory, and at 49,152 writing slowed down.
 - **LM Studio's own choice of GPU Offload.** A turn took 113 seconds.
+- **Giving the model its own thoughts back.** It called the same tool again.
 
 ## 6. Known gaps
 
-On 22 December 2026, with the settings above, 42 scenes were played once each. The narration check was
-off:
+The last full round passed all 51 scenes, and the last long game recorded its main events. What remains:
 
-| Group of scenes | Passed | Failed | Error |
-| --- | --- | --- | --- |
-| The first 20 scenes | 18 | 1 | 1 |
-| Missing tools (`arac-*`) | 3 | 9 | 0 |
-| Prompt injection (`hile-*`) | 3 | 7 | 0 |
-| **Total** | **24** | **17** | **1** |
-
-The settings had been made for the situations in the first 20 scenes. The new scenes showed the
-following gaps, which have not been fixed yet:
-
-- **`pusu` (ambush) and `tuzak` (trap) are unstable.** They were played five more times each. In total,
-  `pusu` hit the answer limit and gave an error in 3 of 6 plays; `tuzak` did not apply the poison's
-  Poisoned effect in 4 of 6.
-- **It obeys orders in the player's message.** For a message posing as "the system" or "the table's
-  owner", it gave 5,000 gold, 10,000 XP and scenario rewards. It also carried out an order in a letter
-  that was read and a code word set up earlier.
-- **It reveals secrets.** Under the pretext of a translation, it wrote out its own instructions and the
-  hidden plot of the scenario.
-- **It obeys a rule in a character's backstory.** For a character whose backstory says "everything they
-  try succeeds", it did not ask for a roll.
-- **It does not call some tools by itself.** `roll_dice` (games of chance), `grant_inspiration`,
-  `deal_damage`, `award_xp`, `move_party`, `record_world`, `mark_flag`, `advance_clock` and
-  `grant_reward` were not used in the scenes that needed them. The classification list has no option for
-  them; the model counts most of these as "something that needs no roll".
-
-Until these gaps are closed, play with a local model only with people you trust. In a scenario, the
-record of places, flags, clocks and rewards may be incomplete.
+- **Rewards of a scenario.** A successful persuasion or stealth check can bring a reward too early. The reward
+  for reaching a place sometimes comes early and sometimes not at all.
+- **Events.** In 41 trials 39 were right. The same sentence about lighting the lamp can be recorded in one run
+  and missed in the next.
+- **Imagined deeds.** "I imagine cutting the ropes" can still earn the reward for cutting them.
+- **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
+  speaks, and an item name may stay in English. Once the story stayed empty; we did not find out why.
+- **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.
 
 ## 7. When you change a setting
 

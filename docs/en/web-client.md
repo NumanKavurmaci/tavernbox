@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](../tr/arayuz.md)
 
-The browser client of the game: React, Vite, dark theme only.
+The browser client of the game: React, Vite, a night and a day look.
 
 ## Running it
 

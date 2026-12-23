@@ -24,6 +24,7 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 | Dosya | Ad | Seviye | Süre |
 | --- | --- | --- | --- |
 | `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 2 saat |
+| `kusen-pinar` | Küsen Pınar, aileye uygun, ilk kez oynayanlar için | 1-2 | 3-4 saat |
 | `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 75 dk |
 | `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 90 dk |
 | `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 100 dk |
@@ -57,6 +58,7 @@ Karakterin taşınması için iki kural testle korunur:
 Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 
 - `premise`: gerçekte ne olup bittiği (yalnızca GM bilir).
+- `standalone`: hikâye kendi dünyasını getiriyorsa true; `renderGmNotes` o zaman ortak dünyayı GM notuna koymaz.
 - `factions` ve `npcs`: kim ne istiyor, neyden korkuyor, neyi saklıyor, neye razı olur.
 - `locations`: yerler, içlerindeki şeyler, çıkışlar ve engeller. Her yerin bir `scene` etiketi vardır (`SCENE_TAGS`): arayüz arka plan görselini buna göre seçer, etiket hikâye hakkında bir şey söylemez.
 - `clues`: ipuçları. Her ipucu en az iki yerde bulunabilir; kaçan bir zar hikâyeyi durdurmaz.
@@ -64,7 +66,8 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 - `clocks`: oyuncular oyalanırsa adım adım ne olacağı.
 - `flags`: senaryo içinde gerçekleşince kaydedilecek gerçekler. Başka senaryolar bunlara bakmaz.
 - `endings`: en az üç son. Hiçbiri "doğru" son değildir.
-- `rewards`: XP, GP ve SRD eşyaları.
+- `rewards`: XP, GP ve SRD eşyaları. `weapon-1` gibi birden çok düz parçadan yapılabilen bir magic item, hikâye belli birini kastediyorsa `base` alır (`longsword`); yazılmazsa eşya, onu alan karakterin zaten kullandığı türden olur. Türleri olan bir eşya türüyle yazılır (`ring-of-resistance` değil, `ring-of-resistance-fire`).
+- `rewards[].follows`: ödülü kendiliğinden getiren şey; böylece hiçbir GM unutamaz. Bu `flags` kayıtlarından herhangi birinin düşülmesi ya da grubun bu `location`'a varmasıdır. Yalnızca bu tek başına `when` koşulunu karşılıyorsa yazılır. Koşulu daha fazlasını isteyen ödülde ("varıp ne olduğunu öğrendiğinde") `follows` bulunmaz; onu GM verir.
 
 ## Bölgeler ve açık dünya
 

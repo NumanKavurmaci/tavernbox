@@ -56,19 +56,25 @@ at home.
 `src/raw.ts` merges these files with `data/` in the same views: `getSubclass`, `getFeature`,
 `getSpell` and `getFeat` find both.
 
+`data-extra/magic-item-variants.json` splits the 13 SRD magic items that come in several kinds (Ring of
+Resistance, Belt of Giant Strength, Ioun Stone and so on) into one entry for each kind, with the index
+`<item>-<kind>`. The rules come from the SRD 5.2.1 text of the item; `src/magic-item-variants.ts` builds
+the entries, and the original entry then only lists its `variants`.
+
 ## Turkish descriptions
 
 The files in `tr/` were written for this project: they are shortened Turkish descriptions of the
 rules texts. Those that come from SRD 5.2.1 are under the same CC-BY-4.0 attribution. Names and rules
 terms (Fireball, Advantage, saving throw) are left in English on purpose. The keys are the `index`
 values in the `data/` and `data-extra/` files; `pnpm test` checks that every key has a match in the
-data.
+data. The text of a cursed magic item does not mention the curse, because players read it; the GM finds
+the curse in the rules text.
 
 ## English descriptions
 
 The `en/` folder is generated and not edited by hand: `pnpm --filter @dnd/srd-data build:en`. It has
 the same files and keys as `tr/`. The text comes from the rules text in `data/` and `data-extra/`; for
-those that are missing there or too long to show in a list, the 390 short descriptions in
+those that are missing there or too long to show in a list, the 435 short descriptions in
 `data-extra/descriptions-en.json` are used (written for this project). `pnpm test` checks that the
 generated files are up to date. The code chooses the language with `ruleTexts(section, language)` and
 `ruleText(section, index, language)`.

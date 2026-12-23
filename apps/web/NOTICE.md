@@ -61,7 +61,7 @@ Item icons (`src/itemIcons.ts`), by artist:
 - Lorc: anvil, arrow-cluster, beer-stein, croc-sword, crystal-ball, crystal-cluster, curled-leaf, gears, gem-pendant, gems, hammer-nails, hunting-horn, knapsack, leather-boot, leather-vest, mail-shirt, plain-dagger, pocket-bow, quill-ink, robe, swap-bag, thrown-spear, treasure-map, viola, wine-glass
 - Delapouite: bagpipes, bo, camp-cooking-pot, chisel, crowbar, drum, flail, flanged-mace, flute, harp, herbs-bundle, leather-armor, paint-brush, painted-pottery, pan-flute, quiver, sickle, spear-feather, tomahawk, trowel, two-coins, wood-club, yarn
 - Willdabeast: round-shield, white-book
-- Lucas: cloak
+- Lucas: belt, cloak
 - Carl Olsen: crossbow
 - Skoll: gladius
 - sbed: medical-pack
@@ -75,7 +75,7 @@ Species and background icons (`src/originIcons.ts`), by artist:
 Subclass, lineage, background, option and newer item icons (`src/subclassIcons.ts` and the other icon tables), by artist:
 
 - sbed: acid, death-skull, fire
-- Delapouite: ample-dress, basket, bolt-spell-cast, bone-mace, brain-tentacle, caltrops, camping-tent, cave-entrance, charging-bull, dice-fire, eagle-head, evil-tower, executioner-hood, eye-of-horus, farmer, flint-spark, fog, full-metal-bucket, heart-armor, hiking, hook, invisible, jug, ladder, light-backpack, marbles, moai, moon-bats, moon-orbit, mushroom-house, oil-can, polar-star, public-speaker, push, rolled-cloth, rope-coil, scroll-quill, sextant, shaking-hands, shoulder-armor, silenced, spiked-dragon-head, split-arrows, stamper, team-upgrade, telescope, theater-curtains, tiger-head, toolbox, torch, transform, trumpet-flag, upgrade, viking-head, warhammer
+- Delapouite: ample-dress, basket, bolt-spell-cast, bone-mace, brain-tentacle, caltrops, camping-tent, cave-entrance, charging-bull, dice-fire, eagle-head, evil-tower, executioner-hood, eye-of-horus, farmer, flint-spark, fog, full-metal-bucket, gloves, heart-armor, hiking, hook, invisible, jug, ladder, light-backpack, marbles, moai, moon-bats, moon-orbit, mushroom-house, oil-can, polar-star, public-speaker, push, ring, rolled-cloth, rope-coil, scroll-quill, sextant, shaking-hands, shoulder-armor, silenced, spiked-dragon-head, split-arrows, stamper, team-upgrade, telescope, theater-curtains, tiger-head, toolbox, torch, transform, trumpet-flag, upgrade, viking-head, warhammer
 - Lorc: anchor, angel-wings, ankh, anvil-impact, archery-target, bird-mask, bloody-sword, book-aura, brain-freeze, bubbles, burning-book, burning-embers, butterfly, cash, cauldron, cloud-ring, crossed-chains, crossed-sabres, crown, diablo-skull, distraction, diving-dagger, domino-mask, drama-masks, dripping-goo, explosion-rays, eyestalk, feathered-wing, fire-wave, fishing-net, gear-hammer, grapple, guarded-tower, hand, haunting, heart-tower, hidden, horned-skull, hourglass, ice-cube, ice-spear, lantern-flame, lightning-arc, lightning-helix, lightning-slashes, lightning-storm, lizardman, magic-lamp, manacles, moon-claws, mountains, perfume-bottle, pine-tree, pointy-sword, poison-gas, poker-hand, portal, radar-sweep, raven, ringed-beam, rosa-shield, rose, rune-sword, saber-slash, shadow-grasp, snowflake-2, spade, spinning-blades, spyglass, sun, targeting, templar-heart, terror, thunder-struck, trident, tripwire, trophy, two-shadows, wind-hole
 - DarkZaitzev: big-gear, hooded-assassin, ninja-head, robber-hand
 - Quoting: card-pickup
@@ -83,6 +83,10 @@ Subclass, lineage, background, option and newer item icons (`src/subclassIcons.t
 - Caro Asercion: deer-head
 - Kier Heyl: elf-helmet
 - Carl Olsen: spider-face
+
+The icons of the guide (`src/guide/iconPaths.json`) come from the same collection. Which entry shows
+which icon, and its artist, is in `src/guide/icons.json`; the game lists them at `/guide/credits`.
+`scripts/guide-icons.mjs` writes the paths.
 
 The shapes of the dice (d4 to d100) and the arrows were drawn for this project.
 

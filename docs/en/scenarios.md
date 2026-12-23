@@ -11,7 +11,7 @@ Paths in this document are relative to `packages/scenarios`.
 | Path | What is there |
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
-| `data/scenarios/*.json` | Sixteen independent scenarios, from level 1 to 12 (tables below) |
+| `data/scenarios/*.json` | Seventeen independent scenarios, from level 1 to 12 (tables below) |
 | `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
@@ -24,6 +24,7 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 | File | Name | Level | Length |
 | --- | --- | --- | --- |
 | `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 2 hours |
+| `kusen-pinar` | The Sulking Spring (Küsen Pınar), family friendly, for first-time players | 1-2 | 3-4 hours |
 | `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 75 min |
 | `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 90 min |
 | `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 100 min |
@@ -57,6 +58,7 @@ Two rules protected by tests make carrying a character over work:
 A scenario file does not tell what will happen in order. It gives:
 
 - `premise`: what is really going on (only the GM knows).
+- `standalone`: true when the story brings its own setting; `renderGmNotes` then leaves the shared world out of the GM's notes.
 - `factions` and `npcs`: who wants what, what they fear, what they hide, what they would agree to.
 - `locations`: places, what is in them, exits and obstacles. Each place has a `scene` tag (`SCENE_TAGS`): the client chooses the background picture by it, and the tag says nothing about the story.
 - `clues`: clues. Each clue can be found in at least two places; a missed roll does not stop the story.
@@ -64,7 +66,8 @@ A scenario file does not tell what will happen in order. It gives:
 - `clocks`: what happens step by step if the players delay.
 - `flags`: facts to record when they come true within the scenario. Other scenarios do not look at them.
 - `endings`: at least three endings. None of them is the "right" one.
-- `rewards`: XP, GP and SRD items.
+- `rewards`: XP, GP and SRD items. A magic item that can be made from several plain pieces, such as `weapon-1`, takes a `base` (`longsword`) when the story means a particular one; without it, the item is of the kind the character who takes it already uses. An item that comes in several kinds is named by its kind (`ring-of-resistance-fire`, not `ring-of-resistance`).
+- `rewards[].follows`: what gives the reward by itself, so that no GM can forget it: any of these `flags` being recorded, or the party arriving at this `location`. Write it only when that alone makes `when` true. A reward whose `when` asks for more ("arrives and learns what happened") has no `follows`; the GM gives it.
 
 ## Regions and the open world
 

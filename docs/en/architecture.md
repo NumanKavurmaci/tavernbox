@@ -37,7 +37,7 @@ browser.
 | Language | TypeScript everywhere, Node.js 22 or later | The engine, the server and the client share the same types |
 | Structure | One server process, pnpm monorepo | Opens with one command |
 | Server | Fastify and WebSocket | Every screen is updated at the same moment |
-| Client | React and Vite, dark theme only | No server-side rendering is needed for a game at home |
+| Client | React and Vite, a night and a day look | No server-side rendering is needed for a game at home |
 | Storage | SQLite by default, Postgres when `DATABASE_URL` is set; plain SQL that runs on both | The save is one file, and it can be moved to a hosted database |
 | Rules | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), with some content from outside the SRD | See the [rules data notice](../../packages/srd-data/NOTICE.md) for sources and licenses |
 | Rules data | JSON files copied into the project from [5e-srd-api](https://github.com/5e-bits/5e-srd-api) | Works without the internet |

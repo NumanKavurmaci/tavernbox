@@ -2,7 +2,7 @@
 
 [English](NOTICE.md) · **Türkçe**
 
-Çizerlerin ve ikonların tam listesi yalnızca [NOTICE.md](NOTICE.md) içindedir; yeni ikon oraya eklenir.
+Çizerlerin ve ikonların tam listesi yalnızca [NOTICE.md](NOTICE.md) içindedir; yeni ikon oraya eklenir. Rehberin ikonları bunun dışındadır.
 
 ## İkonlar
 
@@ -10,6 +10,10 @@ Arayüzdeki ikonlar [game-icons.net](https://game-icons.net) koleksiyonundan al�
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ile lisanslıdır. Yalnızca ön plan yolu alındı,
 renk arayüzde `currentColor` ile veriliyor. Savaş haritasındaki yaratık ikonlarının çizerleri
 [src/battle/NOTICE.md](src/battle/NOTICE.md) içindedir.
+
+Rehberin ikonları (`src/guide/iconPaths.json`) aynı koleksiyondandır. Hangi kaydın hangi ikonu
+gösterdiği ve çizeri `src/guide/icons.json` içindedir, oyun bunları `/guide/credits` adresinde
+listeler. Yolları `scripts/guide-icons.mjs` yazar.
 
 Zar biçimleri (d4 ile d100 arası) ve ok işaretleri bu proje için çizildi.
 

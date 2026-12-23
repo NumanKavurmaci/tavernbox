@@ -51,17 +51,23 @@ karşılaştırıldı. Proje yalnızca ev içi oyun içindir.
 `src/raw.ts` bu dosyaları `data/` ile aynı görünümlerde birleştirir: `getSubclass`, `getFeature`,
 `getSpell` ve `getFeat` ikisini de bulur.
 
+`data-extra/magic-item-variants.json`, SRD'de tek kayıt olup birkaç türü olan 13 magic item'ı (Ring of
+Resistance, Belt of Giant Strength, Ioun Stone gibi) tür başına bir kayda ayırır; index `<eşya>-<tür>`
+biçimindedir. Kurallar eşyanın SRD 5.2.1 metninden gelir; kayıtları `src/magic-item-variants.ts` kurar,
+asıl kayıt da yalnızca `variants` listesini taşır.
+
 ## Türkçe açıklamalar
 
 `tr/` klasöründeki dosyalar bu proje için yazıldı: kural metinlerinin Türkçe, kısaltılmış
 anlatımlarıdır. SRD 5.2.1'den gelenler aynı CC-BY-4.0 atfı kapsamındadır. Adlar ve kural terimleri (Fireball, Advantage,
 saving throw) bilerek İngilizce bırakılmıştır. Anahtarlar `data/` ve `data-extra/` dosyalarındaki `index`
-değerleridir; `pnpm test` her anahtarın veride karşılığı olduğunu denetler.
+değerleridir; `pnpm test` her anahtarın veride karşılığı olduğunu denetler. Lanetli bir magic item'ın
+metni lanetten söz etmez, çünkü onu oyuncular okur; GM laneti kural metninde bulur.
 
 ## İngilizce açıklamalar
 
 `en/` klasörü üretilir, elle değiştirilmez: `pnpm --filter @dnd/srd-data build:en`. `tr/` ile aynı
 dosyaları ve anahtarları taşır. Metin, `data/` ve `data-extra/` içindeki kural metninden gelir; orada
 bulunmayan ya da listede gösterilemeyecek kadar uzun olanlar için `data-extra/descriptions-en.json`
-içindeki 390 kısa açıklama kullanılır (bu proje için yazıldı). `pnpm test` üretilen dosyaların güncel
+içindeki 435 kısa açıklama kullanılır (bu proje için yazıldı). `pnpm test` üretilen dosyaların güncel
 olduğunu denetler. Kod, dili `ruleTexts(section, language)` ve `ruleText(section, index, language)` ile seçer.
