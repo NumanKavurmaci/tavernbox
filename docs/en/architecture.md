@@ -76,7 +76,10 @@ rewards are recorded by the engine as the story moves. Without a scenario, the G
 story.
 
 The GM does not see the whole past. It gets the most recent events, and what should last (a new place,
-a named person, a promise) is written to the record with `record_world`. The format of the scenarios
+a named person, a promise) is written to the record with `record_world`. What the party has done is
+kept by the game itself (`apps/server/src/journal.ts`): fights won and lost, flags that came true,
+places reached. The GM gets this list with every turn, so it does not fall out of a long game, and the
+players see it in the Log tab. It holds only what has happened. The format of the scenarios
 is in [scenarios](scenarios.md).
 
 ## The GM connection

@@ -320,6 +320,11 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
           lines.push(say.prismaticLayer(name(event.combatantId), event.roll, event.roll >= PRISMATIC_COLORS.length));
           break;
         }
+        // A Wish through Divine Intervention: `roll` is how many Long Rests the prayer stays away.
+        if (event.feature === 'greater-divine-intervention' && event.roll !== undefined) {
+          lines.push(say.prayerAway(name(event.combatantId), event.roll));
+          break;
+        }
         // The ward does this, not the creature it is on.
         if (event.feature === 'sanctuary') {
           lines.push(say.sanctuary(name(event.combatantId), name(event.targets[0])));

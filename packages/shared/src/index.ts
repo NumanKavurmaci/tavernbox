@@ -387,6 +387,8 @@ export interface CombatantView {
   concentration?: string;
   /** Wild Shape: the Beast a Druid has turned into, as an SRD monster index and its name. */
   form?: { index: string; name: string };
+  /** Turns of its own it still has to take outside the order: those Time Stop has left it, or a Thief's second turn of the first round. Left out when there is none. */
+  turnsAhead?: number;
   /** Party members only, under water without a way to breathe there: the turns of held breath it has left. At 0 every turn's end gives it a level of Exhaustion. */
   breath?: number;
   /** Party members only. */
@@ -692,6 +694,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     targets,
     choice: z.string().max(32).optional(),
     divine: z.boolean().optional(),
+    // Wish duplicates the spell (`SpellOption.wish`).
+    wish: z.boolean().optional(),
     // An Evoker's Overchannel (`SpellOption.overchannel`).
     overchannel: z.boolean().optional(),
     // A Wild Magic Sorcerer's Tamed Surge: the table entry to call (`TurnOptions.surges`).
@@ -706,6 +710,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('escape'), actorId: id, from: z.enum(ESCAPES).optional() }),
   // `power`, `targets`, `at` and `toward` are for a power of a magic item, whose `item` is the key of its bag entry.
   z.object({ type: z.literal('item'), actorId: id, item: itemKey, targetId: id.optional(), power: id.optional(), targets, at: point.optional(), toward: point.optional() }),
+  // A special action of the form the creature is in (`specials`): its name, and whom or where it is aimed.
+  z.object({ type: z.literal('special'), actorId: id, action: z.string().min(1).max(60), targets: z.array(id).max(12), at: point.optional(), toward: point.optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
   // Getting on one of `mounts`, and off the mount one rides.
   z.object({ type: z.literal('mount'), actorId: id, targetId: id }),

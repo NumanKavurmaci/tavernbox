@@ -27,6 +27,7 @@ import {
   FORM_KEEPS,
   SPELL_FORM_KEEPS,
   WHOLE_FORM_KEEPS,
+  WHOLE_FORMS,
   type CarriedWeapon,
   type EffectId,
   type EffectState,
@@ -132,8 +133,8 @@ export function get(enc: Encounter, id: string): Combatant {
 export const all = (enc: Encounter): Combatant[] => Object.values(enc.combatants);
 export const has = (c: Combatant, id: ConditionId): boolean => c.conditions.some((s) => s.id === id);
 export const effect = (c: Combatant, id: EffectId): EffectState | undefined => c.effects.find((e) => e.id === id);
-/** Polymorph leaves a creature nothing of its own to act with: its class, species and feats wait until it is itself again. */
-const itself = (c: Combatant): boolean => c.form?.spell !== 'polymorph';
+/** Polymorph and True Polymorph leave a creature nothing of its own to act with: its class, species and feats wait until it is itself again. */
+const itself = (c: Combatant): boolean => c.form?.spell === undefined || !WHOLE_FORMS.includes(c.form.spell);
 export const hasFeature = (c: Combatant, id: FeatureId): boolean => itself(c) && (c.sheet?.features.includes(id) ?? false);
 export const hasTrait = (c: Combatant, id: SpeciesTrait): boolean => itself(c) && (c.sheet?.traits.includes(id) ?? false);
 export const hasInvocation = (c: Combatant, id: InvocationId): boolean => itself(c) && (c.sheet?.invocations.some((entry) => entry.id === id) ?? false);
@@ -297,6 +298,17 @@ export function spendInnate(c: Combatant, entry: MonsterSpell): void {
   if (entry.perDay !== undefined) spendResource(c, innateKey(entry), entry.pool ?? entry.spell.name);
 }
 
+/** Wish, and the level of the slot it takes. */
+export const WISH = 'wish';
+export const WISH_SLOT = 9;
+
+/** The spells a creature can be given for one casting without having them prepared: by Divine Intervention, by a Wish. */
+export const bestowed = (c: Combatant): KnownSpell[] => [...(c.divineSpells ?? []), ...(c.wishSpells ?? [])];
+/** The creature can cast Wish to duplicate a spell right now: it has the spell prepared, and a slot for it. */
+export const wishReady = (c: Combatant): boolean => (c.slots?.[WISH_SLOT - 1] ?? 0) > 0 && c.sheet?.spells.some((spell) => spell.index === WISH) === true;
+/** Greater Divine Intervention: a Cleric of level 20 can cast that Wish through Divine Intervention, while it has its use. */
+export const wishPrayed = (c: Combatant): boolean => hasFeature(c, 'greater-divine-intervention') && resource(c, 'divine-intervention') > 0;
+
 /** Why the creature cannot cast spells right now, or this spell, if it cannot. Without a spell named, the question is about one that is spoken. */
 export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'>): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
@@ -306,7 +318,8 @@ export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownS
   if (!spell?.unspoken && inSilence(enc, c)) return new RuleError('silenced', `${c.name} stands in Silence, where no spell with a Verbal component can be cast`);
   // A Moon Druid casts the spells of its circle in Beast form.
   // Beast Spells: any Druid of level 18 casts in Beast form what asks for no Material component with a price.
-  if (c.form && !(!c.form.spell && ((spell?.source === 'subclass' && hasFeature(c, 'circle-forms')) || (hasFeature(c, 'beast-spells') && !spell?.components)))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
+  // Shapechange keeps its caster's spells in any form.
+  if (c.form && c.form.spell !== 'shapechange' && !(!c.form.spell && ((spell?.source === 'subclass' && hasFeature(c, 'circle-forms')) || (hasFeature(c, 'beast-spells') && !spell?.components)))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
   if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
     return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
@@ -315,17 +328,24 @@ export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownS
 }
 
 /** The effects that keep a creature in another form: when one ends, the creature is itself again (`removeEffects`). */
-const FORM_EFFECTS: readonly EffectId[] = ['wild-shape', 'polymorph', 'gaseous-form'];
+const FORM_EFFECTS: readonly EffectId[] = ['wild-shape', 'polymorph', 'gaseous-form', 'shapechange', 'true-polymorph'];
+
+/** The resource a limited special action of a stat block counts its uses in. */
+export const specialKey = (name: string): string => `special:${name}`;
+/** The uses of the creature's limited special actions: they are the stat block's, and change hands with it. */
+const specialUses = (c: Combatant): Record<string, number> => Object.fromEntries(Object.entries(c.resources ?? {}).filter(([key]) => key.startsWith(specialKey(''))));
 
 /**
  * Wild Shape: the Druid takes the Beast's body and keeps its own Hit Points,
  * mind and proficiencies. A spell gives a form the same way (`cast`), and
  * takes more: what the creature's own stat block could do waits with the
- * rest, and Polymorph replaces mind and saving throws too.
+ * rest, and Polymorph and True Polymorph replace mind and saving throws too.
+ * A form that is not a Beast (`Shape.greater`) brings its special actions,
+ * its traits and what it shrugs off.
  */
 export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?: { spell: FormSpell; state: Omit<EffectState, 'id'> }): void {
-  // One form at a time: whatever gave the last one is over.
-  removeEffects(ctx, c, (state) => FORM_EFFECTS.includes(state.id) && state.id !== (cast?.spell ?? 'wild-shape'));
+  // One form at a time: whatever gave the last one is over, and a spell that held nothing else with it.
+  endOn(ctx, c, (state) => FORM_EFFECTS.includes(state.id) && state.id !== (cast?.spell ?? 'wild-shape'));
   leaveForm(c);
   c.form = {
     index: form.index,
@@ -336,7 +356,7 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
     },
     ...(cast ? { spell: cast.spell } : {}),
   };
-  const whole = cast?.spell === 'polymorph';
+  const whole = cast !== undefined && WHOLE_FORMS.includes(cast.spell);
   c.size = form.size;
   // Circle Forms: 13 + Wisdom modifier when that beats the Beast's own Armor Class.
   c.ac = !cast && hasFeature(c, 'circle-forms') ? Math.max(form.armorClass, 13 + mod(c, 'wis')) : form.armorClass;
@@ -364,6 +384,17 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
     delete c.passives;
     Object.assign(c, { resistances: [], vulnerabilities: [], immunities: [], conditionImmunities: [] });
   }
+  const more = 'greater' in form ? form.greater : undefined;
+  if (more) {
+    const { actions, passives, ...shrugs } = more;
+    c.form.uses = specialUses(c);
+    for (const key of Object.keys(c.form.uses)) delete c.resources![key];
+    Object.assign(c, structuredClone(shrugs));
+    if (passives) c.passives = structuredClone(passives);
+    if (actions) c.actions = structuredClone(actions);
+    // Its limited actions start ready.
+    for (const action of actions ?? []) if (action.recharge !== undefined || action.perDay !== undefined) (c.resources ??= {})[specialKey(action.name)] = action.perDay ?? 1;
+  }
   addEffect(ctx, c, { id: cast?.spell ?? 'wild-shape', sourceId: c.id, ...cast?.state });
 }
 
@@ -373,14 +404,21 @@ const OWN_ALWAYS = { size: 1, ac: 1, armored: 1, speed: 1, flies: 1, swims: 1, a
 /** Back to the creature's own body. Called when the effect that keeps the form ends. */
 export function leaveForm(c: Combatant): void {
   if (!c.form) return;
-  const { own, spell } = c.form;
+  const { own, spell, uses } = c.form;
   delete c.form;
   delete c.attacks;
   delete c.multiattack;
   delete c.skillBonuses;
+  // What the form brought of its stat block goes with it, and the uses its own special actions had left are back.
+  if (uses) {
+    delete c.actions;
+    delete c.passives;
+    for (const key of Object.keys(specialUses(c))) delete c.resources![key];
+    if (Object.keys(uses).length > 0) Object.assign((c.resources ??= {}), uses);
+  }
   Object.assign(c, { ...own, abilities: { ...own.abilities }, saveBonuses: { ...own.saveBonuses } });
-  // What is left of the Temporary Hit Points of a Polymorph goes with it.
-  if (spell === 'polymorph') c.tempHp = 0;
+  // What is left of the Temporary Hit Points of a form a spell gave goes with it.
+  if (spell !== undefined && spell !== 'gaseous-form') c.tempHp = 0;
 }
 
 /** Standard actions the creature can take as a Bonus Action: Cunning Action, a Monk's Focus, and spells that say so. */
@@ -2144,6 +2182,8 @@ export const enchanted = (c: Combatant): boolean =>
 
 /** The layers of a Prismatic Wall, from the first to come down to the last. */
 export const PRISMATIC_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'] as const;
+/** The damage of the first five of them; Prismatic Spray's rays deal it too, by the d8 that picks them. */
+export const PRISMATIC_RAYS: readonly DamageType[] = ['fire', 'acid', 'lightning', 'poison', 'cold'];
 
 /** What brings each layer down: so much damage of one type from one spell, or one of these spells. */
 const LAYER_ENDS: ReadonlyArray<{ damage: DamageType; atLeast: number } | { spells: readonly string[] }> = [

@@ -156,6 +156,11 @@ import {
   GUST_FEET,
   swallowOf,
   freeThralls,
+  bestowed,
+  WISH,
+  WISH_SLOT,
+  wishPrayed,
+  wishReady,
 } from './core.ts';
 import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
@@ -235,6 +240,7 @@ import {
   type CastContext,
   type SpellMechanics,
   type SpellMeta,
+  runningBestowed,
 } from './spells/index.ts';
 import {
   applyMonsterEffects,
@@ -2684,26 +2690,35 @@ export const overchannelDice = (actor: Combatant): number => {
 function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'cast' }>, during?: 'multiattack' | 'legendary'): void {
   const divine = cmd.divine === true;
   if (divine && !hasFeature(actor, 'divine-intervention')) throw new RuleError('no-feature', `${actor.name} does not have Divine Intervention`);
+  // Wish duplicates the spell: with its own slot, or through the Divine Intervention of a Cleric of level 20.
+  const wish = cmd.wish === true;
+  if (wish && !(divine ? wishPrayed(actor) : wishReady(actor))) {
+    throw new RuleError('no-wish', divine ? `${actor.name} cannot cast Wish through Divine Intervention` : `${actor.name} needs Wish prepared and a spell slot of level ${WISH_SLOT} for it`);
+  }
+  // Either way the spell is not the caster's own: no components, no Metamagic, one Magic action.
+  const granted = divine || wish;
   // A monster casts from its stat block: no spell slots, a count for the day where the block gives one.
   const innate = innateSpell(actor, cmd.spell, during === 'legendary' ? 'legendary' : 'turn');
   // A magic item casts with its own charges, at its own level, and with its own DC where it has one.
   // Of the spells that wait in an item, the level tells two castings of one spell apart.
   const lent = cmd.from !== undefined ? actor.sheet?.gearSpells?.find((spell) => spell.from === cmd.from && spell.index === cmd.spell && (!spell.stored || cmd.slotLevel === undefined || spell.castLevel === cmd.slotLevel)) : undefined;
   if (cmd.from !== undefined && !lent) throw new RuleError('unknown-spell', `${actor.name} has nothing that casts "${cmd.spell}" from "${cmd.from}"`);
-  if (lent && (divine || cmd.metamagic?.length)) throw new RuleError('invalid-metamagic', `A spell cast from ${lent.item} is the item's own: nothing of the caster's changes it`);
+  if (lent && (granted || cmd.metamagic?.length)) throw new RuleError('invalid-metamagic', `A spell cast from ${lent.item} is the item's own: nothing of the caster's changes it`);
   const known = lent
     ? lent
     : innate
     ? innate.spell
+    : wish
+    ? actor.wishSpells?.find((spell) => spell.index === cmd.spell)
     : divine
     ? (actor.divineSpells?.find((spell) => spell.index === cmd.spell) ?? actor.sheet?.spells.find((spell) => spell.index === cmd.spell && spell.source !== 'species' && spell.source !== 'feat' && spell.level >= 1 && spell.level <= 5))
-    : actor.sheet?.spells.find((spell) => spell.index === cmd.spell);
+    : (actor.sheet?.spells.find((spell) => spell.index === cmd.spell) ?? runningBestowed(actor).find((spell) => spell.index === cmd.spell));
   if (!known) {
-    throw new RuleError('unknown-spell', divine ? `"${cmd.spell}" is not a Cleric spell of level 1 to 5` : `${actor.name} does not have "${cmd.spell}" prepared`);
+    throw new RuleError('unknown-spell', wish ? `"${cmd.spell}" is not a spell Wish can duplicate` : divine ? `"${cmd.spell}" is not a Cleric spell of level 1 to 5` : `${actor.name} does not have "${cmd.spell}" prepared`);
   }
   const mechanics = SPELLS[known.index];
-  // Divine Intervention asks for no Material components.
-  const priced = divine ? undefined : known.components;
+  // Divine Intervention and Wish ask for no Material components.
+  const priced = granted ? undefined : known.components;
   // Subtle Spell casts without the words; whether the Sorcerer can pay for it is checked with the rest of the Metamagic.
   const unspoken = known.unspoken || cmd.metamagic?.includes('subtle-spell');
   const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}) });
@@ -2714,23 +2729,23 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   }
   // A spell that is already running: this is its repeatable action, at the level it was cast with.
   // Cast into an item, it is a casting of its own and not the action of the one that runs.
-  const running = !divine && !cmd.into && mechanics?.again ? effect(actor, mechanics.again) : undefined;
+  const running = !granted && !cmd.into && mechanics?.again ? effect(actor, mechanics.again) : undefined;
   if (running && mechanics!.later && actor.turn.begun?.includes(known.index)) throw new RuleError('too-soon', `${known.name} can be repeated from ${actor.name}'s next turn on`);
-  if ((running || divine) && cmd.metamagic?.length) throw new RuleError('invalid-metamagic', 'Metamagic changes a spell as it is cast with the Sorcerer\'s own magic');
+  if ((running || granted) && cmd.metamagic?.length) throw new RuleError('invalid-metamagic', 'Metamagic changes a spell as it is cast with the Sorcerer\'s own magic');
   const metamagic = readyMetamagic(ctx.enc, actor, cmd, known, mechanics);
   const using = (id: MetamagicId): boolean => metamagic.includes(id);
-  // Divine Intervention casts the spell as part of one Magic action, whatever its casting time; Quickened Spell turns an action into a Bonus Action.
+  // Divine Intervention and Wish cast the spell as part of one Magic action, whatever its casting time; Quickened Spell turns an action into a Bonus Action.
   const own = running ? (mechanics!.againTime ?? mechanics!.time) : during ? 'action' : (innate?.time ?? mechanics?.time ?? known.castingTime);
-  const time = divine ? 'action' : own === 'action' && using('quickened-spell') ? 'bonus' : own;
+  const time = granted ? 'action' : own === 'action' && using('quickened-spell') ? 'bonus' : own;
   if ((time === 'minutes' || known.ritualOnly) && inCombat(ctx)) throw new RuleError('too-slow', `${known.name} takes too long to cast in combat`);
   // Quickened Spell and a spell of level 1 or higher from a slot do not share a turn.
   if (using('quickened-spell') && inCombat(ctx) && actor.turn.slotSpent) throw new RuleError('one-slot-per-turn', 'Quickened Spell cannot follow a spell cast with a slot this turn');
 
   // Cast into an item that holds spells: the slot is spent as ever, and the spell does nothing but wait there.
-  const store = cmd.into ? storeNamed(ctx, actor, cmd.into, known, !lent && !innate && !divine && !running && !cmd.free && metamagic.length === 0) : undefined;
+  const store = cmd.into ? storeNamed(ctx, actor, cmd.into, known, !lent && !innate && !granted && !running && !cmd.free && metamagic.length === 0) : undefined;
 
   // Bewitching Magic: the Misty Step that follows an Enchantment or Illusion spell is part of that spell's action, and costs nothing.
-  const bewitched = cmd.free === true && known.index === 'misty-step' && actor.turn.once.includes(BEWITCHING) && !lent && !innate && !divine;
+  const bewitched = cmd.free === true && known.index === 'misty-step' && actor.turn.once.includes(BEWITCHING) && !lent && !innate && !granted;
   let slot = 0;
   let ritual = false;
   let castLevel = known.level;
@@ -2740,6 +2755,19 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   else if (divine) {
     spendResource(actor, 'divine-intervention', 'Divine Intervention');
     ctx.events.push({ type: 'feature', combatantId: actor.id, feature: 'divine-intervention', targets: [] });
+    if (wish) {
+      // Greater Divine Intervention: the Wish is granted, and no prayer is answered again for 2d4 Long Rests.
+      const rests = ctx.rng.die(4) + ctx.rng.die(4);
+      actor.waits = { ...actor.waits, 'divine-intervention': rests };
+      ctx.events.push({ type: 'feature', combatantId: actor.id, feature: 'greater-divine-intervention', targets: [], roll: rests });
+    }
+  } else if (wish) {
+    // The slot of the Wish is what the spell costs, and the spell comes as it is: at its own level.
+    if (inCombat(ctx) && actor.turn.slotSpent) throw new RuleError('one-slot-per-turn', 'Only one spell slot can be spent per turn');
+    actor.slots![WISH_SLOT - 1]! -= 1;
+    actor.turn.slotSpent = true;
+    slot = WISH_SLOT;
+    ctx.events.push({ type: 'feature', combatantId: actor.id, feature: WISH, targets: [] });
   } else if (lent) {
     power = payFromItem(ctx, actor, lent, cmd.slotLevel);
     castLevel = lent.sameLevel ? lent.castLevel : power;
@@ -2776,7 +2804,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   }
   if (using('quickened-spell')) actor.turn.slotSpent = true;
   // War Magic: a cantrip in place of one attack of the Attack action, once for each such action. Improved War Magic: a spell of level 1 or 2 in place of two.
-  const swapped = time === 'action' && !divine && inCombat(ctx) ? attacksSwapped(actor, known.level) : 0;
+  const swapped = time === 'action' && !granted && inCombat(ctx) ? attacksSwapped(actor, known.level) : 0;
   const swapMark = swapped === 2 ? SPELL_ATTACKS : CANTRIP_ATTACK;
   const forAttack = swapped > 0 && (actor.turn.attacksLeft === 0 || (actor.turn.attacksLeft >= swapped && !actor.turn.once.includes(swapMark) && !actor.turn.pactOnly));
   // Elder Champion, Swift Spells: a spell that takes an action takes the Bonus Action while that is free.
@@ -2819,7 +2847,8 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     casterId: actor.id,
     spell: known.index,
     name: known.name,
-    slotLevel: slot,
+    // A Wish has been told already: the spell it duplicates is not cast with the slot.
+    slotLevel: wish ? 0 : slot,
     ...(ritual ? { ritual: true as const } : {}),
     ...(lent ? { item: { name: lent.item, level: castLevel, charges: lent.pool && isGearCharge(lent.pool) ? lent.cost + (power ?? castLevel) - lent.castLevel : 0 } } : {}),
     ...(metamagic.length > 0 ? { metamagic } : {}),
@@ -3266,6 +3295,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendResource(actor, 'wild-shape', 'Wild Shape');
       note([]);
       takeForm(ctx, actor, form);
+      settle(ctx.enc, actor);
       // Circle Forms: three times the Druid level in place of once.
       grantTempHp(ctx, actor, actor.level * (hasFeature(actor, 'circle-forms') ? 3 : 1), 'Wild Shape');
       return;
@@ -4433,8 +4463,8 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       return;
     }
     case 'spiritual-weapon': {
-      // (Divine Intervention may have cast it for a Cleric that has not prepared it.)
-      const known = [...sheet.spells, ...(actor.divineSpells ?? [])].find((spell) => spell.index === 'spiritual-weapon');
+      // (Divine Intervention or a Wish may have cast it for one that has not prepared it.)
+      const known = [...sheet.spells, ...bestowed(actor)].find((spell) => spell.index === 'spiritual-weapon');
       const target = targets[0];
       if (!known || !effect(actor, 'spiritual-weapon')) throw new RuleError('no-effect', `${actor.name} has no Spiritual Weapon out`);
       if (!target) throw new RuleError('no-target', 'Choose a target for the Spiritual Weapon');
@@ -4813,7 +4843,7 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       if (!specialReady(actor, action)) throw new RuleError('no-uses', `${actor.name} cannot use ${action.name} again yet`);
       if (action.time === 'bonus') spendBonus(ctx, actor);
       else spendAction(ctx, actor);
-      useSpecial(ctx, actor, action, command.targets);
+      useSpecial(ctx, actor, action, command.targets, { ...(command.at ? { at: command.at } : {}), ...(command.toward ? { toward: command.toward } : {}) });
       break;
     }
     case 'cast':

@@ -138,6 +138,8 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   'antilife-shell': null,
   'feather-fall': null,
   polymorph: null,
+  shapechange: null,
+  'true-polymorph': null,
   'gaseous-form': null,
   blink: null,
   ethereal: 'Ethereal Plane',

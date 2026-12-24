@@ -2,7 +2,7 @@ import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon
 import { isGearCharge } from '../gear.ts';
 import { REVELATIONS } from '../origins.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
-import { SIZES, diceAt, weaponKind, type AreaShape, type DamageType, type RangeBand, type SpellDice } from '../content.ts';
+import { SIZES, diceAt, weaponKind, type AreaShape, type DamageType, type MonsterAction, type RangeBand, type SpellDice } from '../content.ts';
 import {
   all,
   ammoLeft,
@@ -53,6 +53,9 @@ import {
   present,
   reloading,
   spellNumbers,
+  PRISMATIC_RAYS,
+  wishPrayed,
+  wishReady,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
 import { canHideAt, inShadow, isHidden, sought } from './sight.ts';
@@ -61,9 +64,9 @@ import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, d
 import { itemUse, type ItemCost } from '../items.ts';
 import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
-import { boardArea } from './monsters.ts';
+import { boardArea, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
-import { LEAPS, SPELLS, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
+import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
   DREADFUL_STRIKES,
   ELEMENTAL_MOVES,
@@ -165,6 +168,26 @@ export interface PowerOption {
   daily?: { left: number };
   /** Those it could be used on. Left out for a power that works on its user. */
   targets?: string[];
+  /** The most of them it takes; left out with an area, which catches whoever stands in it. */
+  maxTargets?: number;
+  /** How far it reaches, in feet. */
+  range?: number;
+  area?: AreaOption;
+  rolls?: RollPreview;
+}
+
+/**
+ * A special action of the form the creature is in: a dragon's breath, a
+ * giant's storm. Send a "special" command with `action`, and `targets` or
+ * `at` / `toward` for its area on a battle map. One that waits for its
+ * Recharge or has no use left today is not offered.
+ */
+export interface SpecialOption {
+  /** The action's name, which is also the value for the command's `action`. */
+  action: string;
+  cost: 'action' | 'bonus';
+  /** Those it could be used on. */
+  targets: string[];
   /** The most of them it takes; left out with an area, which catches whoever stands in it. */
   maxTargets?: number;
   /** How far it reaches, in feet. */
@@ -330,6 +353,11 @@ export interface SpellOption {
   surge?: true;
   /** Divine Intervention casts it without a slot; send `divine: true`. */
   divine?: boolean;
+  /**
+   * Wish duplicates it: send `wish: true`. Without `divine` the Wish takes the caster's slot of level 9; with it, a
+   * Cleric of level 20 casts the Wish through Divine Intervention, which then stays away for 2d4 Long Rests.
+   */
+  wish?: true;
   /** No engine mechanics: the GM decides the outcome. */
   narrative: boolean;
   concentration: boolean;
@@ -451,6 +479,8 @@ export interface TurnOptions {
   items: ItemOption[];
   /** What the character's magic items can do now, apart from the spells they cast. Left out when there is nothing. */
   powers?: PowerOption[];
+  /** In a form that has special actions: those it can use now. Left out when there is none. */
+  specials?: SpecialOption[];
   /** The items within reach a spell of the character's own can be cast into, to wait there. Left out when there is none with room, or no slot for it. */
   storing?: StoreOption[];
 }
@@ -574,8 +604,8 @@ const FEATURE_FEET = {
 const UNLISTED_DICE: Readonly<Record<string, SpellDice>> = {
   'magic-missile': { damage: { type: 'force', bySlotLevel: { 1: '1d4+1' } } },
 };
-/** Spells that deal the dice the rule data lists a second time as another damage type: the preview shows both. */
-const SECOND_TYPE: Readonly<Record<string, DamageType>> = { 'flame-strike': 'radiant', 'meteor-swarm': 'bludgeoning' };
+/** Spells that deal the dice the rule data lists once for each of several damage types: the preview shows them all. */
+const EVERY_TYPE: Readonly<Record<string, readonly DamageType[]>> = { 'flame-strike': ['fire', 'radiant'], 'meteor-swarm': ['fire', 'bludgeoning'], 'prismatic-wall': PRISMATIC_RAYS };
 /** Spells whose listed damage is not what a creature takes (Earthquake's is for structures): the preview shows the save alone. */
 const SAVE_ONLY: ReadonlySet<string> = new Set(['earthquake']);
 
@@ -599,7 +629,7 @@ function spellRolls(actor: Combatant, known: KnownSpell, slots: readonly number[
     const preview: RollPreview = {
       ...(attacks ? { attack: numbers.attackBonus + attackExtra(actor, { spell: true }) } : {}),
       ...(dice?.save ? { save: { ability: dice.save.ability, dc: numbers.dc, ...(dice.save.half ? { half: true } : {}) } } : {}),
-      ...(damage ? { damage: [dice?.damage?.type, ...(known.index in SECOND_TYPE ? [SECOND_TYPE[known.index]] : [])].map((type) => ({ dice: tidy(damage), ...(type ? { type } : {}) })) } : {}),
+      ...(damage ? { damage: (EVERY_TYPE[known.index] ?? [dice?.damage?.type]).map((type) => ({ dice: tidy(damage), ...(type ? { type } : {}) })) } : {}),
       // "2d8 + MOD": the spellcasting ability modifier is added.
       ...(healing ? { healing: signed(tidy(healing.replace(/\+\s*MOD$/, '')), healing.endsWith('MOD') ? numbers.abilityModifier : 0) } : {}),
     };
@@ -719,6 +749,27 @@ export function rollHelp(enc: Encounter, roll: 'check' | 'save', given: readonly
 const leftIn = (actor: Combatant, pool: string | undefined, cost: number): Pick<ItemSource, 'charges' | 'daily'> =>
   pool === undefined ? {} : isGearCharge(pool) ? { charges: { left: resource(actor, pool), cost } } : { daily: { left: resource(actor, pool) } };
 
+/** How a special action is aimed, for the option that offers it: at up to so many of those in reach, or as an area. */
+function specialAim(enc: Encounter, actor: Combatant, action: MonsterAction): Pick<SpecialOption, 'maxTargets' | 'range' | 'area'> {
+  const spec = boardArea(enc, actor, action);
+  return { ...(spec ? areaOf(enc, spec) : { maxTargets: action.target.max }), ...(typeof action.target.range === 'number' ? { range: action.target.range } : {}) };
+}
+
+/**
+ * The special actions of the form the creature is in that it can use now:
+ * those it can pay the action for (`pays`), that are ready and reach someone.
+ */
+function specialOptions(enc: Encounter, actor: Combatant, pays: Readonly<Record<'action' | 'bonus', boolean>>): SpecialOption[] {
+  if (!actor.form) return [];
+  return (actor.actions ?? []).flatMap((action): SpecialOption[] => {
+    if ((action.time !== 'action' && action.time !== 'bonus') || !pays[action.time] || !specialReady(actor, action)) return [];
+    const targets = specialReach(enc, actor, action).map((c) => c.id);
+    if (targets.length === 0) return [];
+    const rolls = specialRolls(action);
+    return [{ action: action.name, cost: action.time, targets, ...specialAim(enc, actor, action), ...(rolls ? { rolls } : {}) }];
+  });
+}
+
 /**
  * The powers of the creature's magic items it can use now: those it can pay
  * the action for (`pays`), that have a charge left and would do something.
@@ -727,7 +778,6 @@ export function powerOptions(enc: Encounter, actor: Combatant, pays: Readonly<Re
   return powersOf(actor).flatMap((power): PowerOption[] => {
     if (!pays[power.time as 'action' | 'bonus'] || !powerPaid(actor, power) || !powerFits(enc, actor, power)) return [];
     const action = powerAction(power);
-    const spec = action && boardArea(enc, actor, action);
     const targets = powerTargets(enc, actor, power)?.map((c) => c.id);
     const rolls = powerRolls(power);
     return [
@@ -737,7 +787,7 @@ export function powerOptions(enc: Encounter, actor: Combatant, pays: Readonly<Re
         name: power.title,
         cost: power.time as 'action' | 'bonus',
         ...leftIn(actor, power.pool, power.cost),
-        ...(targets && action ? { targets, ...(spec ? areaOf(enc, spec) : { maxTargets: action.target.max }), ...(typeof action.target.range === 'number' ? { range: action.target.range } : {}) } : {}),
+        ...(targets && action ? { targets, ...specialAim(enc, actor, action) } : {}),
         ...(rolls ? { rolls } : {}),
       },
     ];
@@ -765,18 +815,24 @@ function lentBy(actor: Combatant, known: KnownSpell): { spell: GearSpell; levels
  * `reach` says which creatures in the zone the caster can step next to: a touch
  * spell aimed at an enemy needs that step, as a melee attack does.
  */
+/** Whom each area could catch, by its shape and range: many spells share one, and a list of options works it out once. */
+type AreaMemo = Map<string, Combatant[]>;
+
 function spellTargets(
   enc: Encounter,
   actor: Combatant,
   spec: SpellTarget | undefined,
   fits?: (target: Combatant) => boolean,
   reach?: (target: Combatant) => boolean,
+  areas?: AreaMemo,
 ): string[] {
   if (!spec) return all(enc).filter((c) => !c.dead).map((c) => c.id);
   if (spec.type === 'self') return [actor.id];
   const raising = spec.type === 'creatures' && spec.dead === true;
   // On a battle map an area reaches those some way of aiming it would catch.
-  const caught = enc.board && spec.type === 'area' && spec.shape ? areaReach(enc, actor, spec) : undefined;
+  const key = areas && spec.type === 'area' ? JSON.stringify([spec.shape, spec.range]) : undefined;
+  const caught = enc.board && spec.type === 'area' && spec.shape ? ((key && areas!.get(key)) ?? areaReach(enc, actor, spec)) : undefined;
+  if (key && caught) areas!.set(key, caught);
   return all(enc)
     .filter((c) => {
       if (c.dead !== raising || c.gone || beyond(c) || (fits && !fits(c))) return false;
@@ -1111,6 +1167,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   const full = (spell: string, mechanics: SpellMechanics | undefined): boolean => mechanics?.calls !== undefined && spiritForms(spell) !== undefined && callRoom(enc, actor) < 1;
 
   const touchReach = enc.mode === 'combat' ? meleeReach : undefined;
+  const areas: AreaMemo = new Map();
   const spells: SpellOption[] = [];
   const points = resource(actor, 'sorcery-points');
   const tamed = hasFeature(actor, 'tamed-surge') && resource(actor, 'tamed-surge') > 0;
@@ -1119,7 +1176,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   // A raging Barbarian and a Druid in Beast form cast no spells; spells cast on a hit are offered with the attacks.
   // What a magic item casts is listed apart (`itemSpells`): its charges pay, and nothing of the caster's own changes it.
   const itemSpells: SpellOption[] = [];
-  for (const known of [...(actor.sheet?.spells ?? []), ...onceEach(actor.sheet?.gearSpells ?? [])]) {
+  // (One that Divine Intervention or a Wish cast and that still runs is there for its repeated action.)
+  for (const known of [...(actor.sheet?.spells ?? []), ...runningBestowed(actor), ...onceEach(actor.sheet?.gearSpells ?? [])]) {
     if (castingBlocked(enc, actor, known)) continue;
     const lent = lentBy(actor, known);
     const mechanics = SPELLS[known.index];
@@ -1157,7 +1215,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     const target: SpellTarget | undefined = selfOnly ? { type: 'self' } : mechanics ? targetSpec(actor, known, mechanics, { again }) : undefined;
     const fits = again && mechanics?.againFits ? (c: Combatant): boolean => mechanics.againFits!(c, actor, enc) : mechanics?.fits;
     const distant = mechanics && metamagic.includes('distant-spell') ? targetSpec(actor, known, mechanics, { distant: true }) : undefined;
-    const targets = mechanics?.weapon ? [...armed] : spellTargets(enc, actor, target, fits, touchReach);
+    const targets = mechanics?.weapon ? [...armed] : spellTargets(enc, actor, target, fits, touchReach, areas);
     (lent ? itemSpells : spells).push({
       spell: known.index,
       name: known.name,
@@ -1169,7 +1227,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...((atWill || lent) && freeSelf && !again ? { freeSelf } : {}),
       ...(again ? { again: true } : {}),
       ...(metamagic.length > 0 ? { metamagic } : {}),
-      ...(distant ? { distantTargets: spellTargets(enc, actor, distant, fits, touchReach) } : {}),
+      ...(distant ? { distantTargets: spellTargets(enc, actor, distant, fits, touchReach, areas) } : {}),
       ...(quickenedOnly ? { quickenedOnly } : {}),
       ...(bewitched ? { costless: true as const } : {}),
       ...(overchannel ? { overchannel: burn > 0 ? { backlash: `${burn}d12` } : {} } : {}),
@@ -1187,29 +1245,37 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...(again ? {} : spellRolls(actor, lent?.shown ?? known, known.level === 0 ? [0] : [...(free ? [0] : []), ...slotLevels])),
     });
   }
+  /** A spell that is not the caster's own, cast as one Magic action and without a slot of its level: how it is offered. */
+  const granted = (known: KnownSpell, how: Pick<SpellOption, 'divine' | 'wish'>): void => {
+    const mechanics = SPELLS[known.index];
+    // (A spell cast as an attack hits has no action of its own to be cast with.)
+    if (known.castingTime === 'minutes' || mechanics?.onHit || full(known.index, mechanics)) return;
+    spells.push({
+      spell: known.index,
+      name: known.name,
+      level: known.level,
+      time: 'action',
+      slotLevels: [],
+      free: false,
+      ...how,
+      narrative: mechanics === undefined,
+      concentration: known.concentration,
+      ...(mechanics ? { target: mechanics.target } : {}),
+      ...(spellChoices(mechanics, actor) ? { choices: spellChoices(mechanics, actor)! } : {}),
+      targets: spellTargets(enc, actor, mechanics?.target, mechanics?.fits, touchReach, areas),
+      ...areaOf(enc, mechanics?.target),
+      ...placing(mechanics),
+      ...reachOf(mechanics?.target),
+    });
+  };
   // Divine Intervention: any Cleric spell of level 1 to 5, as one action and without a slot.
-  if (hasAction && !silenced && hasFeature(actor, 'divine-intervention') && resource(actor, 'divine-intervention') > 0) {
-    for (const known of actor.divineSpells ?? []) {
-      const mechanics = SPELLS[known.index];
-      if (known.castingTime === 'minutes' || full(known.index, mechanics)) continue;
-      spells.push({
-        spell: known.index,
-        name: known.name,
-        level: known.level,
-        time: 'action',
-        slotLevels: [],
-        free: false,
-        divine: true,
-        narrative: mechanics === undefined,
-        concentration: known.concentration,
-        ...(mechanics ? { target: mechanics.target } : {}),
-        ...(spellChoices(mechanics, actor) ? { choices: spellChoices(mechanics, actor)! } : {}),
-        targets: spellTargets(enc, actor, mechanics?.target, mechanics?.fits, touchReach),
-        ...areaOf(enc, mechanics?.target),
-        ...placing(mechanics),
-        ...reachOf(mechanics?.target),
-      });
-    }
+  const prayed = hasAction && !silenced && hasFeature(actor, 'divine-intervention') && resource(actor, 'divine-intervention') > 0 ? (actor.divineSpells ?? []) : [];
+  for (const known of prayed) granted(known, { divine: true });
+  // Wish: any other spell of level 1 to 8, for the slot of the Wish and nothing else.
+  if (hasAction && !silenced && wishReady(actor) && !turn.slotSpent) for (const known of actor.wishSpells ?? []) granted(known, { wish: true });
+  // Greater Divine Intervention: that Wish through the prayer, for what the prayer does not give by itself.
+  if (hasAction && !silenced && wishPrayed(actor)) {
+    for (const known of actor.wishSpells ?? []) if (!prayed.some((own) => own.index === known.index)) granted(known, { divine: true, wish: true });
   }
 
   let cunning: TurnOptions['cunning'];
@@ -1696,6 +1762,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   // The light in the pack, to light or to put out.
   if (actor.lamp && lampAtHand(enc, actor) && pays[LAMP_COST]) items.push({ item: actor.lamp.item, name: actor.lamp.name, count: 1, cost: LAMP_COST, lit: litLamp(enc, actor) !== undefined });
   const powers = powerOptions(enc, actor, pays);
+  const specials = specialOptions(enc, actor, pays);
   const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
 
   return {
@@ -1726,6 +1793,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     spells,
     ...(itemSpells.length > 0 ? { itemSpells } : {}),
     ...(powers.length > 0 ? { powers } : {}),
+    ...(specials.length > 0 ? { specials } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
     features: features.map((option) => {

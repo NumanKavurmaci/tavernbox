@@ -5,6 +5,8 @@
  * spells that are left to the story on purpose.
  */
 import type { KnownSpell } from '../../character.ts';
+import { bestowed, effect } from '../core.ts';
+import type { Combatant } from '../types.ts';
 import type { SpellMechanics } from './types.ts';
 import { DAMAGE_SPELLS } from './damage.ts';
 import { CONTROL_SPELLS } from './control.ts';
@@ -41,6 +43,21 @@ export const SPELLS: Readonly<Record<string, SpellMechanics>> = gathered(DAMAGE_
 // A spell is resolved by the engine or in the story, never both.
 for (const index of Object.keys(UTILITY_SPELLS)) {
   if (Object.hasOwn(SPELLS, index)) throw new Error(`The spell "${index}" is resolved by the engine and has a record among the spells of the story`);
+}
+
+/**
+ * Spells the creature does not have prepared, cast once through Divine
+ * Intervention or a Wish, that run on with an action of their own: while one
+ * runs, that action is the creature's to take like a prepared spell's.
+ */
+export function runningBestowed(c: Combatant): KnownSpell[] {
+  const seen = new Set((c.sheet?.spells ?? []).map((spell) => spell.index));
+  return bestowed(c).filter((spell) => {
+    const again = SPELLS[spell.index]?.again;
+    if (seen.has(spell.index) || again === undefined || effect(c, again) === undefined) return false;
+    seen.add(spell.index);
+    return true;
+  });
 }
 
 /** Spell indexes the engine resolves itself. */

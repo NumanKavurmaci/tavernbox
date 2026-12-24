@@ -1,16 +1,13 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type AreaShape, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { squareOf } from '../areas.ts';
 import { engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
 import { raise } from '../summons.ts';
 import { RuleError, type Combatant, type Hazard } from '../types.ts';
 import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageAfterSave, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, shine, spellRange, touch, transmuted, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
-
-/** The rays of Prismatic Spray that deal damage, by the d8 that picks them: red, orange, yellow, green, blue. */
-const PRISMATIC_RAYS: readonly DamageType[] = ['fire', 'acid', 'lightning', 'poison', 'cold'];
 
 /** Cantrip damage grows at character levels 5, 11 and 17. */
 function cantripDice(caster: Combatant, sides: number): string {

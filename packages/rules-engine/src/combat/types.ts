@@ -222,6 +222,8 @@ export const EFFECT_IDS = [
   'grasping-vine',
   'yolandes-regal-presence',
   'polymorph',
+  'shapechange',
+  'true-polymorph',
   'gaseous-form',
   'blink',
   'ethereal',
@@ -442,6 +444,12 @@ export interface Shape extends BeastForm {
   hitPoints: number;
   challengeRating: number;
   xp: number;
+  /**
+   * Not a Beast: only Shapechange and True Polymorph give it, and with it
+   * what else its stat block has. Its Spellcasting, its Legendary Actions and
+   * its Legendary Resistance stay behind.
+   */
+  greater?: Pick<Combatant, 'resistances' | 'vulnerabilities' | 'immunities' | 'conditionImmunities'> & { actions?: MonsterAction[]; passives?: MonsterPassives };
 }
 
 /** What a form puts aside of the creature that takes it, to give back when the form ends. */
@@ -451,7 +459,9 @@ export const SPELL_FORM_KEEPS = ['actions', 'spellcasting', 'legendary', 'legend
 /** Polymorph leaves nothing of the stat block at all. */
 export const WHOLE_FORM_KEEPS = ['passives', 'resistances', 'vulnerabilities', 'immunities', 'conditionImmunities'] as const;
 /** The spells that give a creature another form, as Wild Shape does. */
-export type FormSpell = 'polymorph' | 'gaseous-form';
+export type FormSpell = 'polymorph' | 'gaseous-form' | 'shapechange' | 'true-polymorph';
+/** Those that leave the creature nothing of its own but its Hit Points: mind, saving throws, class and species wait with the rest. */
+export const WHOLE_FORMS: readonly FormSpell[] = ['polymorph', 'true-polymorph'];
 
 export interface CarriedWeapon {
   def: WeaponDef;
@@ -609,6 +619,10 @@ export interface Combatant {
   gp?: number;
   /** Cleric level 10: the spells Divine Intervention can cast. */
   divineSpells?: KnownSpell[];
+  /** One who can cast Wish, by the spell or through Greater Divine Intervention: the spells it can duplicate. */
+  wishSpells?: KnownSpell[];
+  /** What was spent in this fight and stays spent for this many Long Rests, by resource (see `Character.waits`). */
+  waits?: Record<string, number>;
   /** The dice of the character's spells as the rule data gives them, by spell index: for the roll previews of the turn options. */
   spellDice?: Record<string, SpellDice>;
   /** Druid: the Beast forms Wild Shape can take. */
@@ -622,6 +636,8 @@ export interface Combatant {
     own: Pick<Combatant, (typeof FORM_KEEPS)[number]> & Partial<Pick<Combatant, (typeof SPELL_FORM_KEEPS)[number] | (typeof WHOLE_FORM_KEEPS)[number]>>;
     /** The spell that gave the form; none for a Druid's Wild Shape. */
     spell?: FormSpell;
+    /** The uses its own limited special actions had left, when the form brought special actions of its own. */
+    uses?: Record<string, number>;
   };
   /** The Beasts the creature's Polymorph can give. */
   shapes?: Shape[];
@@ -1104,7 +1120,7 @@ export type CombatCommand =
     }
   | { type: 'multiattack'; actorId: string; targetId: string }
   /** A monster's special action by name: a breath, a gaze. */
-  | { type: 'special'; actorId: string; action: string; targets: string[] }
+  | { type: 'special'; actorId: string; action: string; targets: string[]; at?: Cell; toward?: Cell }
   | {
       type: 'cast';
       actorId: string;
@@ -1139,6 +1155,11 @@ export type CombatCommand =
       choice?: string;
       /** Cleric level 10, Divine Intervention: cast any Cleric spell of level 5 or lower without a slot. */
       divine?: boolean;
+      /**
+       * Wish duplicates `spell`, one of level 8 or lower, with its own slot of level 9 and nothing else. With
+       * `divine`, a Cleric of level 20 casts that Wish through Greater Divine Intervention (`SpellOption.wish`).
+       */
+      wish?: boolean;
       /** Evoker level 14, Overchannel: the spell's damage dice show their highest faces this turn (`SpellOption.overchannel`). */
       overchannel?: boolean;
       /** Wild Magic Sorcery level 18, Tamed Surge: the entry of the Wild Magic Surge table this spell calls (`TurnOptions.surges`). */

@@ -17,7 +17,8 @@ export interface MoveInfo {
   /** Anything else it is paid with, or how much of it is left. */
   price?: string | null;
   facts?: ReadonlyArray<readonly [string, string | null | undefined | false]>;
-  text: MoveText;
+  /** Left out where the rule data has no words of its own for it. */
+  text?: MoveText;
 }
 
 interface Shown {

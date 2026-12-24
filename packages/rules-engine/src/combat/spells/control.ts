@@ -118,19 +118,45 @@ const LEVITATION_FEET = 20;
 /** A wall as a spell lays it on the map: a straight line of squares, as long as a Wall of Fire. */
 const WALL = { kind: 'line', feet: 60 } as const;
 
+/** The forms a caster's spell can give: the Beasts, and with `greater` the other creatures among them. */
+const shapesFor = (caster: Combatant, greater: boolean): Shape[] => (caster.shapes ?? []).filter((shape) => greater || !shape.greater);
+
 /**
- * The Beast a Polymorph gives: one with a Challenge Rating no higher than the
+ * The form a Polymorph gives: one with a Challenge Rating no higher than the
  * target's (its level, for a character). The caster's shapes run from the
  * weakest to the strongest; the one it names is taken when the target allows
  * it, and the strongest allowed one below it when not. With none named, an
  * enemy gets the weakest and a friend the strongest.
  */
-function shapeFor(c: CastContext, target: Combatant): Shape | undefined {
-  const shapes = c.caster.shapes ?? [];
+function shapeFor(c: CastContext, target: Combatant, greater = false): Shape | undefined {
+  const shapes = shapesFor(c.caster, greater);
   const allowed = shapes.filter((shape, index) => index === 0 || (target.kind === 'character' ? shape.challengeRating <= target.level : shape.xp <= target.xp));
   const named = shapes.findIndex((shape) => shape.index === c.choice);
   const wished = named >= 0 ? named : hostile(c.caster, target) ? 0 : shapes.length - 1;
   return allowed[Math.min(wished, allowed.length - 1)];
+}
+
+/**
+ * Polymorph and True Polymorph: an unwilling creature makes a Wisdom save, and
+ * one that fails takes the form whole, with the form's Hit Points as Temporary
+ * Hit Points. `greater`: the forms that are no Beasts are open too.
+ */
+function polymorphing(spell: 'polymorph' | 'true-polymorph', range: number, greater: boolean): SpellMechanics {
+  return {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range },
+    choices: (caster) => shapesFor(caster, greater).map((shape) => shape.index),
+    fits: (target) => target.hp > 0,
+    cast(c) {
+      concentrate(c);
+      const target = c.targets[0]!;
+      const shape = shapeFor(c, target, greater);
+      if (!shape || (hostile(c.caster, target) && rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index }))) return;
+      takeForm(c.ctx, target, shape, { spell, state: { sourceId: c.caster.id, ...held(c) } });
+      grantTempHp(c.ctx, target, shape.hitPoints, c.spell.name);
+      settle(c.ctx.enc, target);
+    },
+  };
 }
 
 export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
@@ -351,20 +377,26 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       wall(c, 'wind');
     },
   },
-  polymorph: {
+  // The form gives Temporary Hit Points equal to the Beast's Hit Points, and ends with the last of them.
+  polymorph: polymorphing('polymorph', 60, false),
+  // Any creature the caster's shapes hold, Beast or not, of the target's Challenge Rating or level at most; it lasts as long as the Concentration does.
+  'true-polymorph': polymorphing('true-polymorph', 30, true),
+  // The caster takes the body of a creature of a Challenge Rating up to its level and keeps its mind, its Hit Points, its saving throw
+  // proficiencies and its spells; the first form's Hit Points come as Temporary Hit Points. While the spell runs, an action takes another form.
+  shapechange: {
     time: 'action',
-    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
-    choices: (caster) => caster.shapes?.map((shape) => shape.index),
-    fits: (target) => target.hp > 0,
+    target: { type: 'self' },
+    choices: (caster) => shapesFor(caster, true).map((shape) => shape.index),
+    again: 'shapechange',
     cast(c) {
-      // An unwilling creature makes a Wisdom save. The form gives Temporary Hit Points equal to the Beast's Hit Points, and ends with the last of them.
-      concentrate(c);
-      const target = c.targets[0]!;
-      const shape = shapeFor(c, target);
-      if (!shape || (hostile(c.caster, target) && rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index }))) return;
-      takeForm(c.ctx, target, shape, { spell: 'polymorph', state: { sourceId: c.caster.id, ...held(c) } });
-      grantTempHp(c.ctx, target, shape.hitPoints, c.spell.name);
-      settle(c.ctx.enc, target);
+      const shape = shapeFor(c, c.caster, true);
+      if (!shape) return;
+      const kept = c.caster.tempHp;
+      if (!c.again) concentrate(c);
+      takeForm(c.ctx, c.caster, shape, { spell: 'shapechange', state: { sourceId: c.caster.id, ...held(c) } });
+      if (c.again) c.caster.tempHp = kept;
+      else grantTempHp(c.ctx, c.caster, shape.hitPoints, c.spell.name);
+      settle(c.ctx.enc, c.caster);
     },
   },
   banishment: {

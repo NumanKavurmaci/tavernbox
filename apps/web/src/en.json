@@ -947,5 +947,9 @@
   "Küre": "Globe",
   "Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için save atar.": "The wall is 90 ft long; the globe is 30 ft wide and hollow. Your allies pass unharmed, and enemies who pass make a save for each layer.",
   "Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.": "Time Stop: time moves again the moment you affect another creature.",
+  "{count} turun daha var.": "{count} more turns to take.",
+  "Aklın, HP’n ve büyülerin sende kalır; formun HP’si Temporary HP olur. Büyü sürerken yeni forma slot harcamadan geçersin.": "You keep your mind, your HP and your spells; the form’s HP comes as Temporary HP. While the spell lasts you can take a new form without a slot.",
+  "Hedef her şeyiyle o yaratık olur. Kendi Challenge Rating’inden (karakterse seviyesinden) güçlü bir form alamaz.": "The target becomes that creature in every way. The form cannot be stronger than its own Challenge Rating (or level, for a character).",
+  "Hedefe göre en uygunu": "The best one for the target",
   "Kazanılmadı": "Not won"
 }

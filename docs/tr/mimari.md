@@ -74,7 +74,10 @@ ne olur. GM'in notları yalnızca partinin bulunduğu yeri ayrıntılı anlatır
 bayrakları, saatleri ve ödülleri oyun kaydeder. Senaryo yoksa GM kendi hikâyesini kurar.
 
 GM bütün geçmişi görmez. Ona son olaylar gider; kalıcı olması gerekenler (yeni bir yer, adı olan bir
-kişi, verilen bir söz) `record_world` ile kayda geçer. Senaryoların biçimi
+kişi, verilen bir söz) `record_world` ile kayda geçer. Partinin neleri başardığını oyunun kendisi
+tutar (`apps/server/src/journal.ts`): kazanılan ve kaybedilen dövüşler, gerçekleşen bayraklar, gidilen
+yerler. Bu liste GM'e her turda gider, uzun oyunda düşmez; oyuncular da onu Günlük sekmesinde görür.
+Yalnız olmuş olanları içerir. Senaryoların biçimi
 [senaryolar](senaryolar.md) belgesindedir.
 
 ## GM bağlantısı

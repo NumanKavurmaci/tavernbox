@@ -173,5 +173,7 @@
   "storm-of-vengeance": "The storm it called strikes its enemies at the start of each of its turns.",
   "time-stop": "Has stopped time and takes turn after turn. The spell ends the moment it affects another creature.",
   "time-stopped": "Time stands still for it: it can do nothing, not even take a Reaction.",
+  "shapechange": "In the shape of another creature, with its own mind and spells.",
+  "true-polymorph": "Turned wholly into another creature by magic.",
   "coated": "Its weapon is poisoned: the next hit deals 1d4 more Poison damage."
 }

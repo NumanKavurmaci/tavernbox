@@ -736,7 +736,7 @@ describe('whole fights at higher levels', () => {
             spell: spell.spell,
             ...(spell.from
               ? { from: spell.from.key, ...(spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.from.stored ? { slotLevel: spell.from.level } : {}) }
-              : spell.divine ? { divine: true } : spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.free ? { free: true } : {}),
+              : spell.divine || spell.wish ? { ...(spell.divine ? { divine: true } : {}), ...(spell.wish ? { wish: true } : {}) } : spell.slotLevels.length > 0 ? { slotLevel: pick(spell.slotLevels) } : spell.free ? { free: true } : {}),
             ...(spell.target?.type !== 'self' ? { targets } : {}),
             ...aim,
             ...(spell.choices ? { choice: pick(spell.choices) } : {}),
@@ -757,6 +757,10 @@ describe('whole fights at higher levels', () => {
         for (const power of options.powers ?? []) {
           const targets = power.area ? undefined : power.targets ? [pick(power.targets)] : undefined;
           commands.push({ type: 'item', actorId: id, item: power.item, power: power.power, ...(targets ? { targets } : {}), ...(power.area ? aimAt(power.area, power.targets?.[0]) : {}) });
+        }
+        // A special action of the form it is in: on one of those it reaches, or over an area it aims.
+        for (const special of options.specials ?? []) {
+          commands.push({ type: 'special', actorId: id, action: special.action, targets: special.area ? [] : [pick(special.targets)], ...(special.area ? aimAt(special.area, special.targets[0]) : {}) });
         }
         // A spell of its own cast into an item that holds spells, with a slot the item has room for.
         for (const store of options.storing ?? []) {

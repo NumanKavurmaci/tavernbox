@@ -544,7 +544,12 @@ function spotNear(enc: Encounter, c: Combatant, near: Cell, ok: (at: Cell) => bo
  * ally, came back from elsewhere, or grew. Returns whether it had to move.
  */
 export function settle(enc: Encounter, c: Combatant): boolean {
-  if (!mapOf(enc) || !c.at || !present(c) || canStand(mapOf(enc)!, c.at, side(c), moveRules(enc, c))) return false;
+  if (!mapOf(enc) || !c.at || !present(c)) return false;
+  if (canStand(mapOf(enc)!, c.at, side(c), moveRules(enc, c))) {
+    // It stays where it is; with another size its squares may lie in another part of the field.
+    c.zone = regionAt(mapOf(enc)!, c.at, side(c)).id;
+    return false;
+  }
   const spot = spotNear(enc, c, c.at);
   if (spot) put(enc, c, spot);
   return spot !== undefined;

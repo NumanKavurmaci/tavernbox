@@ -6,7 +6,7 @@ import { content } from './helpers.ts';
 /** The spells of the rule data, as the engine reads them: each is the engine's or the story's. */
 const playable = allSpells().map((spell) => content.spell(spell.index)!);
 /** The spells of level 9 that are still to be sorted out. */
-const PENDING = ['shapechange', 'true-polymorph', 'wish'];
+const PENDING: string[] = [];
 
 describe('spells that are resolved in the story', () => {
   it('are spells of the rule data that the engine does not resolve itself', () => {

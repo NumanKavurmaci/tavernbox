@@ -28,6 +28,7 @@ import {
   shove,
   draw,
   sizeRank,
+  specialKey,
   untilEndOfNextTurn,
   untilEndOfTurn,
   untilStartOfNextTurn,
@@ -45,7 +46,7 @@ import {
 } from './core.ts';
 import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, engulf, inGrip, neighbours, placeOf, rangeFeet, swallowedBy, within } from './space.ts';
 import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
-import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry } from './types.ts';
+import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry, type RollPreview } from './types.ts';
 
 /**
  * What monsters do besides plain attack rolls: riders on a hit, special
@@ -54,7 +55,6 @@ import { RuleError, type Aim, type CombatCommand, type Combatant, type Condition
  */
 
 /** Where the uses left of a limited special action are kept in a monster's `resources`. */
-export const specialKey = (name: string): string => `special:${name}`;
 
 function expiry(ctx: Ctx, actor: Combatant, target: Combatant, until: MonsterDuration): Expiry {
   switch (until) {
@@ -311,6 +311,16 @@ export function specialTargets(enc: Encounter, actor: Combatant, action: Monster
   if (spec) return aimArea(enc, actor, spec, areaWorth(actor, spec, wanted))?.targets.filter(wanted) ?? [];
   const caught = all(enc).filter((c) => wanted(c) && inArea(enc, actor, c, range) && !(adjacent && near && !near.includes(c.id)));
   return weakestOf(caught, max);
+}
+
+/** The dice a special action rolls and the save against it, for whoever is shown it before it is used. */
+export function specialRolls(action: Pick<MonsterAction, 'save' | 'damage' | 'onSuccess'>): RollPreview | undefined {
+  const { save, damage, onSuccess } = action;
+  if (!save && !damage?.length) return undefined;
+  return {
+    ...(save ? { save: { ...save, ...(onSuccess === 'half' ? { half: true } : {}) } } : {}),
+    ...(damage?.length ? { damage: damage.map(({ dice, type }) => ({ dice, type })) } : {}),
+  };
 }
 
 /**

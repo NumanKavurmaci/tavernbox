@@ -311,7 +311,7 @@ const MELIS_PREPARED = growing(EXTRA_BUILDS.melis.preparedSpells, {
   13: ['synaptic-static'],
   15: ['mass-suggestion'],
   17: ['power-word-stun'],
-  18: ['dominate-monster'],
+  18: ['true-polymorph'],
   19: ['regenerate'],
   20: ['befuddlement'],
 });
@@ -330,7 +330,7 @@ const YAREN_PREPARED = growing(EXTRA_BUILDS.yaren.preparedSpells, {
   13: ['ice-storm'],
   15: ['cone-of-cold'],
   17: ['storm-of-vengeance'],
-  18: ['sunburst'],
+  18: ['shapechange'],
   19: ['earthquake'],
   20: ['reverse-gravity'],
 });
@@ -355,7 +355,7 @@ const KAAN_PREPARED = growing(EXTRA_BUILDS.kaan.preparedSpells, {
   17: ['meteor-swarm'],
   18: ['fire-storm'],
   19: ['power-word-kill'],
-  20: ['power-word-stun'],
+  20: ['wish'],
 });
 // The Fiend spells are always prepared.
 const ZEHRA_PREPARED = growing(EXTRA_BUILDS.zehra.preparedSpells, {

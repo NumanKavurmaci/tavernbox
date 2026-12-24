@@ -29,7 +29,7 @@ import {
   quench,
   type Ctx,
 } from './core.ts';
-import { specialReach, useSpecial } from './monsters.ts';
+import { specialReach, specialRolls, useSpecial } from './monsters.ts';
 import { clearTo, distanceFeet, flying, within } from './space.ts';
 import { RuleError, currentId, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
 
@@ -258,14 +258,7 @@ export const powerFits = (enc: Encounter, user: Combatant, power: GearPower): bo
   (powerTargets(enc, user, power)?.length ?? 0) > 0 || (power.self !== undefined && boonFits(user, power.self));
 
 /** The dice a power rolls and the save against it. */
-export function powerRolls(power: GearPower): RollPreview | undefined {
-  const { save, damage, onSuccess } = power.action ?? {};
-  if (!save && !damage?.length) return undefined;
-  return {
-    ...(save ? { save: { ...save, ...(onSuccess === 'half' ? { half: true } : {}) } } : {}),
-    ...(damage?.length ? { damage: damage.map(({ dice, type }) => ({ dice, type })) } : {}),
-  };
-}
+export const powerRolls = (power: GearPower): RollPreview | undefined => power.action && specialRolls(power.action);
 
 /**
  * Uses a power of a magic item: takes its charges or its use of the day, and

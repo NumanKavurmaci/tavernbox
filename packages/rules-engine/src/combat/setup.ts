@@ -33,11 +33,10 @@ import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
 import { modsOf } from './bonuses.ts';
-import { LEGENDARY_ACTIONS, hasFeature, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
+import { LEGENDARY_ACTIONS, WISH, hasFeature, heal, innateKey, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
-import { specialKey } from './monsters.ts';
 import { FAMILIAR_FORMS, familiarDef } from './summons.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
 import type { BeastForm, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
@@ -55,6 +54,10 @@ export function characterCombatant(character: Character, content: Content, zone:
     const def = content.monster(index);
     return def ? [beastForm(def)] : [];
   });
+  const knows = (...spells: string[]): boolean => [...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => spells.includes(known.index));
+  // A Wish duplicates other spells, by the spell itself or through Greater Divine Intervention: Polymorph among them.
+  const wishes = sheet.spells.some((spell) => spell.index === WISH) || sheet.features.includes('greater-divine-intervention');
+  const shapes = knows('shapechange', 'true-polymorph') ? shapesOf(content, true) : knows('polymorph') || wishes ? shapesOf(content, false) : [];
   const down = character.hp <= 0 && !character.dead;
   // A Beast Master's Primal Companion is with the Ranger without a spell: the beast the sheet names, as the record left it.
   const beside = structuredClone(character.companions ?? []);
@@ -131,10 +134,11 @@ export function characterCombatant(character: Character, content: Content, zone:
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && weapons.some((carried) => carried.def.ammunition === item.index)).map((item) => [item.index, item.count])),
-    ...(sheet.features.includes('divine-intervention') ? { divineSpells: divineSpells(sheet, content) } : {}),
+    ...(sheet.features.includes('divine-intervention') ? { divineSpells: grantedSpells(sheet, content, DIVINE_LEVELS, 'cleric') } : {}),
+    ...(wishes ? { wishSpells: grantedSpells(sheet, content, WISH_LEVELS) } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
-    ...([...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => known.index === 'polymorph') ? { shapes: shapesOf(content) } : {}),
+    ...(shapes.length > 0 ? { shapes } : {}),
     // Feral Senses: Blindsight out to 30 feet.
     ...(sheet.darkvision > 0 || truesight > 0 || feralSenses
       ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(truesight > 0 ? { truesight } : {}), ...(feralSenses ? { blindsight: 30 } : {}) } }
@@ -157,12 +161,22 @@ function diceOf(sheet: CharacterSheet, content: Content): Record<string, SpellDi
   );
 }
 
-function divineSpells(sheet: CharacterSheet, content: Content): KnownSpell[] {
+/** Divine Intervention casts a Cleric spell of level 5 or lower; Wish duplicates any other spell of level 8 or lower. */
+const DIVINE_LEVELS = 5;
+const WISH_LEVELS = 8;
+
+/**
+ * The spells a character can cast without having them prepared: those the
+ * engine resolves, up to this level and of this class where one is given,
+ * that are not cast as a Reaction. They are cast with its own spellcasting
+ * ability.
+ */
+function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, of?: string): KnownSpell[] {
   const ability = sheet.spellcasting?.ability ?? 'wis';
   // By level, then by name: the order is the list's own, whatever order the engine keeps its spells in.
   return [...SUPPORTED_SPELLS].sort().flatMap((index): KnownSpell[] => {
     const info = content.spell(index);
-    if (!info || !info.classes.includes('cleric') || info.level < 1 || info.level > 5 || info.castingTime === 'reaction') return [];
+    if (!info || (of && !info.classes.includes(of)) || info.level < 1 || info.level > levels || info.castingTime === 'reaction') return [];
     return [
       {
         index,
@@ -236,14 +250,43 @@ function beastForm(def: MonsterDef): BeastForm {
  */
 export const POLYMORPH_BEASTS = ['rat', 'wolf', 'black-bear', 'giant-hyena', 'saber-toothed-tiger', 'giant-scorpion', 'hippopotamus', 'triceratops', 'mammoth', 'giant-ape', 'tyrannosaurus-rex'] as const;
 
-/** The whole stat block of each of those Beasts, for a creature that can cast the spell. */
-function shapesOf(content: Content): Shape[] {
-  return POLYMORPH_BEASTS.flatMap((index) => {
-    const def = content.monster(index);
-    if (!def) return [];
-    const { int, wis, cha } = def.abilities;
-    return [{ ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp }];
-  });
+/**
+ * What Shapechange and True Polymorph offer besides those Beasts: creatures
+ * of the Challenge Ratings a caster of those spells reaches, none of them a
+ * Construct or an Undead.
+ */
+export const GREATER_SHAPES = ['troll', 'young-red-dragon', 'storm-giant', 'planetar', 'adult-red-dragon', 'balor', 'pit-fiend', 'ancient-white-dragon'] as const;
+
+/**
+ * The whole stat block of each of those Beasts, for a creature that can cast
+ * the spell; with `greater`, of the other creatures too, all of them from the
+ * weakest to the strongest.
+ */
+function shapesOf(content: Content, greater: boolean): Shape[] {
+  const beasts: readonly string[] = POLYMORPH_BEASTS;
+  return [...beasts, ...(greater ? GREATER_SHAPES : [])]
+    .flatMap((index): Shape[] => {
+      const def = content.monster(index);
+      if (!def) return [];
+      const { int, wis, cha } = def.abilities;
+      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp };
+      if (beasts.includes(index)) return [shape];
+      const { legendaryResistance: _, ...passives } = def.passives ?? {};
+      return [
+        {
+          ...shape,
+          greater: structuredClone({
+            resistances: [...def.resistances],
+            vulnerabilities: [...def.vulnerabilities],
+            immunities: [...def.immunities],
+            conditionImmunities: [...def.conditionImmunities],
+            ...(def.actions?.length ? { actions: [...def.actions] as MonsterAction[] } : {}),
+            ...(Object.keys(passives).length > 0 ? { passives } : {}),
+          }),
+        },
+      ];
+    })
+    .sort((a, b) => a.challengeRating - b.challengeRating);
 }
 
 export interface MonsterOptions {
@@ -640,6 +683,7 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
     heroicInspiration: Number(combatant.heroicInspiration ?? character.heroicInspiration),
     hitDiceSpent: combatant.hitDice === undefined ? character.hitDiceSpent : Math.max(0, sheet.level - combatant.hitDice),
     longEffects,
+    ...(combatant.waits ? { waits: { ...character.waits, ...combatant.waits } } : {}),
     ...(attuned.length > 0 ? { attuned } : {}),
     ...(combatant.curses?.length ? { curses: structuredClone(combatant.curses) } : {}),
     // Out of the fight it breathes again: what suffocating gave goes, unless it killed.

@@ -2171,6 +2171,8 @@ export interface Character {
   /** Expended spell slots; index 0 is level 1. */
   slotsUsed: number[];
   resourcesUsed: Record<string, number>;
+  /** A spent resource that the next Long Rest does not give back: the Long Rests it still takes, by resource (Greater Divine Intervention). */
+  waits?: Record<string, number>;
   inventory: InventoryItem[];
   gp: number;
   /**
@@ -2923,6 +2925,8 @@ export interface CharacterView {
   slots: number[];
   /** Remaining uses of each limited feature. */
   resources: Record<string, number>;
+  /** Of those that are spent: the Long Rests one takes to come back, where the next one is not enough. */
+  waits?: Record<string, number>;
   attacks: WeaponAttack[];
   inventory: InventoryView[];
   gp: number;
@@ -3197,6 +3201,7 @@ export function characterView(character: Character, content: Content, party: rea
     hitDiceLeft: Math.max(0, sheet.level - character.hitDiceSpent),
     slots: remainingSlots(sheet, character.slotsUsed),
     resources: remainingResources(sheet, character.resourcesUsed),
+    ...(character.waits ? { waits: { ...character.waits } } : {}),
     attacks,
     inventory: inventoryView(character, sheet, content),
     gp: character.gp,

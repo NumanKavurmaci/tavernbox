@@ -136,6 +136,7 @@ const tr = {
   tamedSurge: (who: string, text: string): string => `${who} Tamed Surge ile tablodan seçti: ${text}`,
   prismaticLayer: (who: string, layer: number, last: boolean): string =>
     `${who} Prismatic Wall'un ${['kırmızı', 'turuncu', 'sarı', 'yeşil', 'mavi', 'çivit', 'mor'][layer - 1] ?? ''} katmanını yıktı${last ? '; duvar söndü' : ''}`,
+  prayerAway: (who: string, rests: number): string => `Divine Intervention ${who} için ${rests} Long Rest boyunca yanıt vermeyecek.`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
   sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
   noticed: (by: string, hider: string): string => `${by}, ${hider} adlı yaratığı fark etti: saklanamadı.`,
@@ -295,6 +296,7 @@ const en: Phrases = {
   wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
   tamedSurge: (who, text) => `${who} picks from the table with Tamed Surge: ${text}`,
   prismaticLayer: (who, layer, last) => `${who} brings down the ${PRISMATIC_COLORS[layer - 1] ?? ''} layer of the Prismatic Wall${last ? ', and the wall is gone' : ''}`,
+  prayerAway: (who, rests) => `Divine Intervention will not answer ${who} again for ${rests} Long Rests.`,
   feature: (who, feature) => `${who} uses ${feature}.`,
   sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
   noticed: (by, hider) => `${by} notices ${hider}, who fails to hide.`,

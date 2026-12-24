@@ -35,6 +35,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
   /** Where it stands is told: the party sees it, or the table shows what it does not see as a shadow. */
   const placed = !lost || shadows;
   const known = states(c, encounter);
+  const ahead = (encounter.extraTurns ?? []).filter((turn) => turn.id === c.id).length;
   return {
     id: c.id,
     name: c.name,
@@ -59,6 +60,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     health: health(c),
     ...(c.concentration ? { concentration: c.concentration } : {}),
     ...(c.form ? { form: { index: c.form.index, name: c.form.name } } : {}),
+    ...(ahead > 0 ? { turnsAhead: ahead } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.
     ...(homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
     ...(homeSide(c) === 'party' && airless(encounter, c) ? { breath: Math.max(0, breathTurns(c) - (c.breath ?? 0)) } : {}),

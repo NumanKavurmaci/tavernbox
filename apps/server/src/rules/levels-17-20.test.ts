@@ -1,5 +1,6 @@
-import { MAX_LEVEL, SPELLS, TAMED_SURGES, applyCombatant, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { MAX_LEVEL, SPELLS, TAMED_SURGES, applyCombatant, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, longRest, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
+import { combatView } from '../combat-view.ts';
 import { describeCombatEvents } from '../describe.ts';
 import { ZONES, act, arena, cast, code, content, custom, d20s, engaged, eventsOf, foe, hero, hit, ids, knowing, monster, noDice, parts, pc, plain, saveOf, stand, turnOf, use, used, without } from './helpers.ts';
 
@@ -1271,6 +1272,9 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       const stopped = act(enc, cast(WIZ, 'time-stop'), d20s([]));
       expect(stopped.encounter.combatants[WIZ]!.effects.find((state) => state.id === 'time-stop')).toMatchObject({ value: 2 });
       expect(effectsOf(stopped.encounter, 'o1')).toContain('time-stopped');
+      // The screen is told how many turns in a row are still to come.
+      const ahead = (of: Encounter) => Object.fromEntries(combatView(of).combatants.map((one) => [one.id, one.turnsAhead]));
+      expect(ahead(stopped.encounter)).toEqual({ [WIZ]: 2, o1: undefined });
       // Walking away from the Ogre draws no Opportunity Attack.
       const away = act(stopped.encounter, { type: 'move', actorId: WIZ, to: { x: 3, y: 1 } }, d20s([]));
       expect(eventsOf(away.events, 'attack')).toEqual([]);
@@ -1287,6 +1291,8 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       expect(effectsOf(over.encounter, WIZ)).not.toContain('time-stop');
       expect(effectsOf(over.encounter, 'o1')).not.toContain('time-stopped');
       expect(over.encounter.extraTurns).toBeUndefined();
+      expect(ahead(first.encounter)).toEqual({ [WIZ]: 1, o1: undefined });
+      expect(ahead(second.encounter)).toEqual({ [WIZ]: undefined, o1: undefined });
     });
 
     it('ends Time Stop when what the caster does is about another creature', () => {
@@ -1325,6 +1331,10 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       const burns = (step: { events: Parameters<typeof eventsOf>[0] }): string[] => eventsOf(step.events, 'damage').map((event) => event.parts.map((part) => `${part.dice} ${part.type}`).join());
 
       it('raises seven layers nobody sees through, with a glare around them, for ten minutes and without Concentration', () => {
+        // The preview names every colour that burns, not the first of them alone.
+        const before = arena([pc(wizard('prismatic-wall')), monster('ogre', 'o1', 'far')]);
+        const offered = turnOptions(before, WIZ).spells.find((option) => option.spell === 'prismatic-wall')!;
+        expect(offered.rolls![9]!.damage).toEqual(['fire', 'acid', 'lightning', 'poison', 'cold'].map((type) => ({ dice: '12d6', type })));
         const enc = raised();
         expect(enc.barriers).toMatchObject([{ spell: 'prismatic-wall', kind: 'prismatic', firm: true }]);
         expect(enc.barriers![0]!.cells.every((cell) => cell.x === 8)).toBe(true);
@@ -1423,6 +1433,160 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
     });
   });
 
+  describe('Shapechange and True Polymorph', () => {
+    const WIZ = 'tavi-illusionist';
+    const DRAGON = content.monster('adult-red-dragon')!;
+    const shaper = (...spells: string[]): Character => knowing(hero(WIZ, 17), ...spells);
+    const field = (...spells: string[]): Encounter => {
+      const enc = arena([pc(shaper(...spells)), pc(hero('lira', 17)), monster('ogre', 'o1', 'far'), monster('fire-giant', 'g1', 'far')]);
+      // The jade circlet of Shapechange has its price.
+      enc.combatants[WIZ]!.gp = 2000;
+      stand(enc, 'o1', 8, 4);
+      stand(enc, 'g1', 8, 8);
+      return enc;
+    };
+    const specialKeys = (enc: Encounter, id: string): string[] => Object.keys(enc.combatants[id]!.resources ?? {}).filter((key) => key.startsWith('special:'));
+
+    it('gives the caster a dragon\'s body with Shapechange, and leaves it its mind, its Hit Points and its spells', () => {
+      const enc = field('shapechange');
+      const own = structuredClone(enc.combatants[WIZ]!);
+      const option = turnOptions(enc, WIZ).spells.find((spell) => spell.spell === 'shapechange')!;
+      expect(option.choices).toEqual(expect.arrayContaining(['rat', 'tyrannosaurus-rex', 'troll', 'adult-red-dragon', 'pit-fiend']));
+      const shaped = act(enc, cast(WIZ, 'shapechange', { choice: 'adult-red-dragon' }), d20s([])).encounter;
+      const dragon = shaped.combatants[WIZ]!;
+      expect(dragon.form).toMatchObject({ index: 'adult-red-dragon', name: 'Adult Red Dragon', spell: 'shapechange' });
+      expect(dragon).toMatchObject({ size: 'huge', ac: DRAGON.armorClass, flies: true, tempHp: DRAGON.hitPoints, hp: own.hp, hpMax: own.hpMax, concentration: 'shapechange' });
+      expect(dragon.abilities).toMatchObject({ str: DRAGON.abilities.str, con: DRAGON.abilities.con, int: own.abilities.int, wis: own.abilities.wis, cha: own.abilities.cha });
+      // Its own saving throw proficiencies stay, where they are better than the dragon's.
+      expect(dragon.saveBonuses.int).toBe(own.saveBonuses.int);
+      expect(dragon.saveBonuses.con).toBeGreaterThan(own.saveBonuses.con);
+      expect(dragon.immunities).toEqual(['fire']);
+      expect(dragon.actions?.map((action) => action.name)).toEqual(['Fire Breath']);
+      expect(dragon.passives).toBeUndefined();
+      expect(dragon.legendary).toBeUndefined();
+      expect(dragon.spellcasting).toBeUndefined();
+      expect(specialKeys(shaped, WIZ)).toEqual(['special:Fire Breath']);
+      expect(ids(dragon.effects)).toContain('shapechange');
+      // The spells are still its own to cast, and the dragon's attacks are its attacks.
+      const next = after(shaped, WIZ);
+      const options = turnOptions(next, WIZ);
+      expect(options.spells.map((spell) => spell.spell)).toContain('fire-bolt');
+      expect(options.attacks.map((attack) => attack.weapon)).toEqual(DRAGON.attacks.map((attack) => attack.name));
+      expect(code(() => act(next, cast(WIZ, 'fire-bolt', { targets: ['o1'] }), d20s([2])))).toBe('no error');
+    });
+
+    it('offers the breath of the form as a special action, with its Recharge', () => {
+      const enc = act(field('shapechange'), cast(WIZ, 'shapechange', { choice: 'adult-red-dragon' }), d20s([])).encounter;
+      const turn = after(enc, WIZ);
+      /** A round on, with this face on every die that is not a d20. */
+      const round = (from: Encounter, other: number): Encounter => {
+        let now = from;
+        do now = act(now, { type: 'end_turn', actorId: currentId(now)! }, d20s(Array(30).fill(3), other)).encounter;
+        while (currentId(now) !== WIZ);
+        return now;
+      };
+      const breath = DRAGON.actions!.find((action) => action.name === 'Fire Breath')!;
+      const special = turnOptions(turn, WIZ).specials!;
+      expect(special).toMatchObject([{ action: 'Fire Breath', cost: 'action', area: { shape: breath.target.shape, origin: 'self' }, rolls: { save: { ...breath.save, half: true }, damage: [{ type: 'fire' }] } }]);
+      expect(special[0]!.targets).toEqual(expect.arrayContaining(['o1', 'g1']));
+      expect(special[0]!.targets).not.toContain('lira');
+      stand(turn, WIZ, 5, 6);
+      stand(turn, 'o1', 9, 6);
+      const burnt = act(turn, { type: 'special', actorId: WIZ, action: 'Fire Breath', targets: [], toward: { x: 12, y: 7 } }, d20s([1, 1], 3));
+      expect(eventsOf(burnt.events, 'feature')).toMatchObject([{ combatantId: WIZ, feature: 'Fire Breath' }]);
+      expect(eventsOf(burnt.events, 'damage').some((event) => event.targetId === 'o1' && event.parts[0]!.type === 'fire')).toBe(true);
+      expect(burnt.encounter.combatants[WIZ]!.turn.actions).toBe(0);
+      expect(burnt.encounter.combatants[WIZ]!.resources!['special:Fire Breath']).toBe(0);
+      expect(turnOptions(burnt.encounter, WIZ).specials).toBeUndefined();
+      expect(code(() => act(burnt.encounter, { type: 'special', actorId: WIZ, action: 'Fire Breath', targets: [], toward: { x: 12, y: 7 } }, d20s([1])))).toBeDefined();
+      // A 5 or a 6 at the start of its turn brings the breath back.
+      expect(round(burnt.encounter, 4).combatants[WIZ]!.resources!['special:Fire Breath']).toBe(0);
+      const again = round(burnt.encounter, 5);
+      expect(again.combatants[WIZ]!.resources!['special:Fire Breath']).toBe(1);
+      expect(turnOptions(again, WIZ).specials?.map((special) => special.action)).toEqual(['Fire Breath']);
+    });
+
+    it('takes another form with an action while Shapechange runs, and is itself again when it ends', () => {
+      const enc = field('shapechange');
+      const own = structuredClone(enc.combatants[WIZ]!);
+      // A form above the caster's level: the strongest one allowed is taken in its place.
+      const shaped = act(enc, cast(WIZ, 'shapechange', { choice: 'pit-fiend' }), d20s([])).encounter;
+      expect(shaped.combatants[WIZ]!.form!.index).toBe('adult-red-dragon');
+      const turn = after(shaped, WIZ);
+      turn.combatants[WIZ]!.tempHp = 100;
+      const slots = [...turn.combatants[WIZ]!.slots!];
+      expect(turnOptions(turn, WIZ).spells.find((spell) => spell.spell === 'shapechange')).toMatchObject({ again: true });
+      const giant = act(turn, cast(WIZ, 'shapechange', { choice: 'storm-giant' }), d20s([])).encounter;
+      expect(giant.combatants[WIZ]).toMatchObject({ form: { index: 'storm-giant', spell: 'shapechange' }, tempHp: 100, concentration: 'shapechange', slots });
+      expect(giant.combatants[WIZ]!.turn.actions).toBe(0);
+      expect(giant.combatants[WIZ]!.actions?.map((action) => action.name)).toEqual(['Lightning Storm']);
+      expect(specialKeys(giant, WIZ)).toEqual(['special:Lightning Storm']);
+      expect(giant.combatants[WIZ]!.effects.filter((state) => state.id === 'shapechange')).toHaveLength(1);
+      // Concentration let go: its own body, with nothing of the form left on it.
+      const back = act(giant, { type: 'drop_concentration', actorId: WIZ }, d20s([])).encounter.combatants[WIZ]!;
+      expect(back.form).toBeUndefined();
+      expect(back).toMatchObject({ size: own.size, ac: own.ac, speed: own.speed, tempHp: 0, abilities: own.abilities, saveBonuses: own.saveBonuses, resistances: own.resistances, immunities: own.immunities });
+      expect(back.actions).toBeUndefined();
+      expect(back.attacks).toBeUndefined();
+      expect(Object.keys(back.resources ?? {}).filter((key) => key.startsWith('special:'))).toEqual([]);
+      expect(ids(back.effects)).not.toContain('shapechange');
+    });
+
+    it('turns an enemy that fails its save into the weakest thing with True Polymorph, for as long as the caster concentrates', () => {
+      const enc = field('true-polymorph');
+      const rat = content.monster('rat')!;
+      const turned = act(enc, cast(WIZ, 'true-polymorph', { targets: ['o1'], choice: 'rat' }), d20s([1]));
+      const ogre = turned.encounter.combatants.o1!;
+      expect(ogre).toMatchObject({ form: { index: 'rat', spell: 'true-polymorph' }, size: rat.size, ac: rat.armorClass, tempHp: rat.hitPoints, hp: 68 });
+      expect(ogre.abilities).toEqual(rat.abilities);
+      expect(ogre.attacks?.map((attack) => attack.name)).toEqual(rat.attacks.map((attack) => attack.name));
+      // Unlike Polymorph, the form stays when the Temporary Hit Points are gone.
+      const hurt = act(turnOf(turned.encounter, 'lira'), hit('lira', 'o1', 'greatsword'), d20s([20, 20, 20], 6));
+      expect(hurt.encounter.combatants.o1!).toMatchObject({ tempHp: 0, form: { index: 'rat' } });
+      expect(hurt.encounter.combatants.o1!.hp).toBeLessThan(68);
+      const freed = act(turned.encounter, { type: 'drop_concentration', actorId: WIZ }, d20s([])).encounter.combatants.o1!;
+      expect(freed.form).toBeUndefined();
+      expect(freed).toMatchObject({ size: 'large', ac: 11, hp: 68 });
+      // A save made: nothing happens, and the slot is gone.
+      const saved = act(enc, cast(WIZ, 'true-polymorph', { targets: ['g1'], choice: 'rat' }), d20s([20]));
+      expect(saved.encounter.combatants.g1!.form).toBeUndefined();
+      // A form above the target's Challenge Rating is not to be had: the strongest allowed one comes in its place.
+      const grown = act(enc, cast(WIZ, 'true-polymorph', { targets: ['o1'], choice: 'adult-red-dragon' }), d20s([1])).encounter.combatants.o1!;
+      expect(content.monster(grown.form!.index)!.challengeRating).toBeLessThanOrEqual(2);
+    });
+
+    it('turns a friend into a dragon whole: the dragon\'s mind, its breath, and nothing of the Fighter', () => {
+      const enc = field('true-polymorph');
+      expect(turnOptions(turnOf(enc, 'lira'), 'lira').features.map((option) => option.feature)).toContain('action-surge');
+      const turned = act(enc, cast(WIZ, 'true-polymorph', { targets: ['lira'], choice: 'adult-red-dragon' }), d20s([])).encounter;
+      const lira = turned.combatants.lira!;
+      expect(eventsOf(act(enc, cast(WIZ, 'true-polymorph', { targets: ['lira'], choice: 'adult-red-dragon' }), d20s([])).events, 'save')).toEqual([]);
+      expect(lira).toMatchObject({ form: { index: 'adult-red-dragon', spell: 'true-polymorph' }, tempHp: DRAGON.hitPoints, abilities: DRAGON.abilities, immunities: ['fire'] });
+      const options = turnOptions(turnOf(turned, 'lira'), 'lira');
+      expect(options.features).toEqual([]);
+      expect(options.spells).toEqual([]);
+      expect(options.specials?.map((special) => special.action)).toEqual(['Fire Breath']);
+      expect(options.attacks.map((attack) => attack.weapon)).toEqual(DRAGON.attacks.map((attack) => attack.name));
+      // The dragon's attacks, as many as its Multiattack has.
+      const bitten = act(turnOf(turned, 'lira'), hit('lira', 'o1', DRAGON.attacks[0]!.name), d20s([15], 3));
+      expect(bitten.encounter.combatants.lira!.turn.attacksLeft).toBe(DRAGON.multiattack!.reduce((total, entry) => total + entry.count, 0) - 1);
+    });
+
+    it('puts the special actions of a creature aside while it is something else', () => {
+      const enc = arena([pc(shaper('true-polymorph')), monster('young-red-dragon', 'd1', 'far')]);
+      stand(enc, 'd1', 7, 6);
+      enc.combatants.d1!.resources = { ...enc.combatants.d1!.resources, 'special:Fire Breath': 0 };
+      const turned = act(enc, cast(WIZ, 'true-polymorph', { targets: ['d1'], choice: 'troll' }), d20s([1])).encounter;
+      expect(turned.combatants.d1!).toMatchObject({ form: { index: 'troll', uses: { 'special:Fire Breath': 0 } }, passives: { regeneration: { amount: 15 } } });
+      expect(turned.combatants.d1!.actions).toBeUndefined();
+      expect(specialKeys(turned, 'd1')).toEqual([]);
+      const freed = act(turned, { type: 'drop_concentration', actorId: WIZ }, d20s([])).encounter.combatants.d1!;
+      expect(freed.actions?.map((action) => action.name)).toEqual(['Fire Breath']);
+      expect(freed.resources).toMatchObject({ 'special:Fire Breath': 0 });
+      expect(freed.passives?.regeneration).toBeUndefined();
+    });
+  });
+
   describe('Words of Creation', () => {
     const BARD = 'melis';
 
@@ -1446,6 +1610,113 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       // Another caster's word is for one creature.
       const plain = arena([pc(knowing(hero('tavi-illusionist', 17), 'power-word-kill')), monster('ogre', 'o1', 'far'), monster('ogre', 'o2', 'far')]);
       expect(code(() => act(plain, cast('tavi-illusionist', 'power-word-kill', { targets: ['o1', 'o2'] }), d20s([])))).toBe('too-many-targets');
+    });
+  });
+
+  describe('Wish and Greater Divine Intervention', () => {
+    const WIZ = 'tavi-illusionist';
+    const wisher = (): Character => knowing(hero(WIZ, 17), 'wish');
+    const wishes = (enc: Encounter, id: string) => turnOptions(enc, id).spells.filter((spell) => spell.wish);
+    const told = (step: { events: Parameters<typeof eventsOf>[0] }) => step.events.flatMap((event) => (event.type === 'feature' ? [[event.feature, event.roll]] : event.type === 'spell' ? [[event.spell, event.slotLevel]] : []));
+
+    it('duplicates a spell of level 8 or lower with Wish: for its slot of level 9, without the components', () => {
+      const enc = arena([pc(wisher()), pc(hero('lira', 17)), monster('ogre', 'o1', 'far')]);
+      const offered = wishes(enc, WIZ);
+      // Every spell the engine resolves, of any class, from level 1 to 8; not Wish itself, and nothing cast as a Reaction.
+      expect(offered.length).toBeGreaterThan(150);
+      expect(offered.every((spell) => spell.level >= 1 && spell.level <= 8 && spell.time === 'action' && spell.slotLevels.length === 0 && !spell.divine && !spell.metamagic)).toBe(true);
+      expect(offered.map((spell) => spell.spell)).toEqual(expect.arrayContaining(['cure-wounds', 'fireball', 'stoneskin', 'power-word-stun']));
+      expect(offered.some((spell) => ['wish', 'shield', 'counterspell', 'meteor-swarm'].includes(spell.spell))).toBe(false);
+      const { gp, slots } = enc.combatants[WIZ]!;
+      // Stoneskin asks for diamond dust worth 100 GP, and a Wizard does not have it in its book: a Wish asks for neither.
+      const skin = act(enc, cast(WIZ, 'stoneskin', { wish: true, targets: ['lira'] }), d20s([]));
+      expect(skin.encounter.combatants[WIZ]).toMatchObject({ gp, slots: slots!.map((left, index) => (index === 8 ? left - 1 : left)) });
+      expect(ids(skin.encounter.combatants.lira!.effects)).toContain('stoneskin');
+      expect(told(skin)).toEqual([['wish', undefined], ['stoneskin', 0]]);
+      expect(describeCombatEvents(skin.events, skin.encounter, 'en').slice(0, 2)).toEqual(['Tavi uses Wish.', expect.stringMatching(/^Tavi casts Stoneskin/)]);
+      // The slot is gone, and the offer with it.
+      const later = after(skin.encounter, WIZ);
+      expect(wishes(later, WIZ)).toEqual([]);
+      expect(code(() => act(later, cast(WIZ, 'fireball', { wish: true, targets: ['o1'] }), d20s([10])))).toBe('no-wish');
+    });
+
+    it('casts the duplicated spell as it is, and only what a Wish can duplicate', () => {
+      const enc = arena([pc(wisher()), pc(hero('lira', 17)), monster('ogre', 'o1', 'far')]);
+      // A Fireball of level 3, whatever the slot of the Wish is.
+      const ball = act(enc, cast(WIZ, 'fireball', { wish: true, targets: ['o1'] }), d20s([2]));
+      expect(parts(ball)).toEqual(['Fireball 8d6 fire']);
+      expect(code(() => act(enc, cast(WIZ, 'meteor-swarm', { wish: true, targets: ['o1'] }), d20s([2])))).toBe('unknown-spell');
+      expect(code(() => act(enc, cast(WIZ, 'wish', { wish: true }), d20s([])))).toBe('unknown-spell');
+      // Without the spell prepared there is nothing to wish with.
+      const plain = arena([pc(hero(WIZ, 17)), monster('ogre', 'o1', 'far')]);
+      expect(wishes(plain, WIZ)).toEqual([]);
+      expect(code(() => act(plain, cast(WIZ, 'fireball', { wish: true, targets: ['o1'] }), d20s([2])))).toBe('no-wish');
+      // Metamagic shapes a Sorcerer's own spells, not what a Wish brings.
+      const sorcerer = arena([pc(knowing(hero('kaan', 17), 'wish')), monster('ogre', 'o1', 'far')]);
+      expect(wishes(sorcerer, 'kaan').length).toBe(wishes(enc, WIZ).length);
+      expect(code(() => act(sorcerer, cast('kaan', 'fireball', { wish: true, targets: ['o1'], metamagic: ['distant-spell'] }), d20s([2])))).toBe('invalid-metamagic');
+      // A spell that runs on keeps its action: Call Lightning's later bolts, with nothing prepared and no slot.
+      const storm = act(enc, cast(WIZ, 'call-lightning', { wish: true, targets: ['o1'] }), d20s([2]));
+      expect(ids(storm.encounter.combatants[WIZ]!.effects)).toContain('call-lightning');
+      const next = after(storm.encounter, WIZ);
+      expect(turnOptions(next, WIZ).spells.find((spell) => spell.spell === 'call-lightning')).toMatchObject({ again: true, slotLevels: [] });
+      const { slots } = next.combatants[WIZ]!;
+      const bolt = act(next, cast(WIZ, 'call-lightning', { targets: ['o1'] }), d20s([2]));
+      expect(parts(bolt)).toEqual(['Call Lightning 3d10 lightning']);
+      expect(bolt.encounter.combatants[WIZ]!.slots).toEqual(slots);
+      // Any other wish is told: the spell itself is the Game Master's.
+      expect(spellRule(content.spell('wish')!)).toMatch(/^Wish: The caster speaks a wish aloud/);
+    });
+
+    it('accepts every spell a Wish offers', () => {
+      const enc = engaged(arena([pc(wisher()), pc(hero('lira', 17)), monster('ogre', 'o1', 'far'), monster('fire-giant', 'g1', 'far')]), 'o1', WIZ);
+      const refused: string[] = [];
+      let tried = 0;
+      for (const option of wishes(enc, WIZ)) {
+        // One that lands on a square of the caster's choosing is left to the fights played with random choices.
+        const targets = option.target?.type === 'self' ? undefined : option.targets.slice(0, 1);
+        if (option.teleport || option.calls || targets?.length === 0) continue;
+        tried += 1;
+        const error = code(() => act(enc, cast(WIZ, option.spell, { wish: true, ...(targets ? { targets } : {}), ...(option.choices?.length ? { choice: option.choices[0]! } : {}) }), d20s(Array(300).fill(10), 2)));
+        if (error !== 'no error') refused.push(`${option.spell}: ${error}`);
+      }
+      expect(refused).toEqual([]);
+      expect(tried).toBeGreaterThan(150);
+    });
+
+    it('casts that Wish through Divine Intervention as a Cleric of level 20, and waits 2d4 Long Rests for the next prayer', () => {
+      const maren = hero('maren', 20);
+      const enc = arena([pc(maren), pc(hero('lira', 17)), monster('ogre', 'o1', 'far')]);
+      const offered = wishes(enc, 'maren');
+      // What the prayer gives by itself is not asked of a Wish.
+      expect(offered.every((spell) => spell.divine)).toBe(true);
+      expect(offered.map((spell) => spell.spell)).toEqual(expect.arrayContaining(['fireball', 'power-word-stun']));
+      expect(offered.some((spell) => spell.spell === 'cure-wounds')).toBe(false);
+      expect(wishes(arena([pc(hero('maren', 19)), monster('ogre', 'o1', 'far')]), 'maren')).toEqual([]);
+      const { slots } = enc.combatants.maren!;
+      // 2d4: each die shows a 3.
+      const ball = act(enc, cast('maren', 'fireball', { divine: true, wish: true, targets: ['o1'] }), d20s([2], 3));
+      expect(ball.encounter.combatants.maren).toMatchObject({ slots, resources: { 'divine-intervention': 0 }, waits: { 'divine-intervention': 6 } });
+      expect(told(ball)).toEqual([['divine-intervention', undefined], ['greater-divine-intervention', 6], ['fireball', 0]]);
+      expect(describeCombatEvents(ball.events, ball.encounter, 'en')).toContain('Divine Intervention will not answer Maren again for 6 Long Rests.');
+      expect(turnOptions(after(ball.encounter, 'maren'), 'maren').spells.some((spell) => spell.divine || spell.wish)).toBe(false);
+      // Five Long Rests leave the prayer spent, and the sixth brings it back.
+      let cleric = applyCombatant(maren, ball.encounter.combatants.maren!);
+      expect(cleric.waits).toEqual({ 'divine-intervention': 6 });
+      for (let rests = 1; rests <= 5; rests += 1) {
+        const rested = longRest(cleric, content, noDice);
+        cleric = rested.character;
+        expect(rested.resourcesRecovered).not.toHaveProperty('divine-intervention');
+        expect(characterView(cleric, content)).toMatchObject({ resources: { 'divine-intervention': 0 }, waits: { 'divine-intervention': 6 - rests } });
+      }
+      const back = longRest(cleric, content, noDice);
+      expect(back.resourcesRecovered).toMatchObject({ 'divine-intervention': 1 });
+      expect(back.character.waits).toBeUndefined();
+      expect(characterView(back.character, content).resources).toMatchObject({ 'divine-intervention': 1 });
+      // A prayer for a Cleric spell is back after one Long Rest, as ever.
+      const cure = act(enc, cast('maren', 'cure-wounds', { divine: true, targets: ['lira'] }), d20s([]));
+      expect(cure.encounter.combatants.maren!.waits).toBeUndefined();
+      expect(code(() => act(arena([pc(hero('maren', 19)), monster('ogre', 'o1', 'far')]), cast('maren', 'fireball', { divine: true, wish: true, targets: ['o1'] }), d20s([2])))).toBe('no-wish');
     });
   });
 });

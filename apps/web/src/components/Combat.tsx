@@ -25,6 +25,8 @@ type AttackOption = TurnOptions['attacks'][number];
 type SpellOption = TurnOptions['spells'][number];
 type FeatureOption = TurnOptions['features'][number];
 type ItemOption = TurnOptions['items'][number];
+/** What the form a creature is in can do, by the name of the action: a dragon's breath. It is aimed as the power of an item is. */
+type FormPower = NonNullable<TurnOptions['specials']>[number] & { name: string; charges?: undefined; daily?: undefined };
 type Escape = NonNullable<TurnOptions['escapes']>[number];
 
 const HEALTH_LABELS: Record<Combatant['health'], string> = {
@@ -160,8 +162,13 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   ),
   forcecage: t('Kafes 20 ft’lik: içindekiler çıkamaz ama iki taraf birbirine saldırabilir. Kapalı kutu 10 ft’lik: içindekiler hiçbir şey yapamaz, onlara da bir şey ulaşmaz.'),
   'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için save atar.'),
+  shapechange: t('Aklın, HP’n ve büyülerin sende kalır; formun HP’si Temporary HP olur. Büyü sürerken yeni forma slot harcamadan geçersin.'),
+  'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Challenge Rating’inden (karakterse seviyesinden) güçlü bir form alamaz.'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
+
+/** Spells that turn a creature into another: a long list of forms, and the server knows the best one a target can take. */
+const FORM_SPELLS: ReadonlySet<string> = new Set(['polymorph', 'shapechange', 'true-polymorph']);
 
 /** Bard level 20, Words of Creation: these reach a second creature that stands near the first. */
 const WORDS_OF_CREATION: ReadonlySet<string> = new Set(['power-word-heal', 'power-word-kill']);
@@ -277,7 +284,7 @@ type Armed =
   | { kind: 'feature'; option: FeatureOption; choice: string | null; picked: string[]; amount: string }
   | { kind: 'item'; option: ItemOption }
   /** What a magic item does for its user, apart from casting a spell. */
-  | { kind: 'power'; option: PowerOption; picked: string[] }
+  | { kind: 'power'; option: PowerOption | FormPower; picked: string[] }
   | { kind: 'help'; option: { targets: readonly HelpTarget[] } };
 
 /** Overchannel works with a slot of this level or lower. */
@@ -673,12 +680,12 @@ const itemInfo = (option: ItemOption, options: TurnOptions): MoveInfo => ({
   text: { table: 'item', key: option.lit === undefined ? option.item : 'light-source' },
 });
 
-const powerInfo = (option: PowerOption, item: string): MoveInfo => ({
+const powerInfo = (option: PowerOption | FormPower, item?: string): MoveInfo => ({
   name: option.name,
   cost: option.cost,
   price: usePrice(option),
   facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
-  text: { table: 'item', key: item },
+  ...(item ? { text: { table: 'item', key: item } } : {}),
 });
 
 /** The kinds of move, one of which is open at a time. */
@@ -867,8 +874,11 @@ function TurnControls(props: {
     });
   };
 
-  const usePower = ({ item, power }: PowerOption, targets: string[]) =>
-    run({ type: 'item', actorId, item, power, ...(targets.length > 0 ? { targets } : {}), ...(placed ? spot : {}) });
+  const usePower = (option: PowerOption | FormPower, targets: string[]) => {
+    const where = placed ? spot : {};
+    if ('action' in option) run({ type: 'special', actorId, action: option.action, targets, ...where });
+    else run({ type: 'item', actorId, item: option.item, power: option.power, ...(targets.length > 0 ? { targets } : {}), ...where });
+  };
 
   const armSpell = (option: SpellOption) => {
     const slotLevel = option.level === 0 || option.free ? null : (option.slotLevels[0] ?? null);
@@ -877,7 +887,7 @@ function TurnControls(props: {
       option,
       slotLevel,
       // What is best depends on the target for these, so the server decides unless the player says otherwise.
-      choice: option.spell === 'enlarge-reduce' || option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
+      choice: option.spell === 'enlarge-reduce' || FORM_SPELLS.has(option.spell) || option.choices?.includes('exhaustion') ? null : (option.choices?.[0] ?? null),
       picked: [],
       // With the action spent, only Quickened Spell still gets the spell out.
       metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
@@ -1075,7 +1085,7 @@ function TurnControls(props: {
   const main = usable[0] ?? options.attacks[0];
   const tabs = (
     [
-      { id: 'attack', name: t('Saldırı'), icon: main ? weaponIcon(main.made ?? main.weapon) : 'attack', filled: options.attacks.length > 0 },
+      { id: 'attack', name: t('Saldırı'), icon: main ? weaponIcon(main.made ?? main.weapon) : 'attack', filled: options.attacks.length > 0 || Boolean(options.specials) },
       { id: 'spells', name: t('Büyü'), icon: 'spell', filled: options.spells.length > 0 || lent.length > 0 },
       { id: 'features', name: t('Özellik'), icon: 'feature', filled: options.features.length > 0 },
       { id: 'items', name: t('Eşya'), icon: 'round-potion', filled: options.items.length > 0 || Boolean(options.powers) },
@@ -1133,7 +1143,7 @@ function TurnControls(props: {
       <div className="turn-head">
         <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
         {breath && <small className="turn-breath">{breath}</small>}
-        {actor?.effects.includes('time-stop') && <small className="turn-breath">{t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.')}</small>}
+        {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
         <TurnPurse options={options} walk={goalCost ?? 0} />
         {powers}
       </div>
@@ -1224,6 +1234,16 @@ function TurnControls(props: {
                 <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: unready ?? t('Menzilde hedef yok') })}>
                   <ButtonName icon={weaponIcon(option.made ?? option.weapon)}>{option.name}</ButtonName>
                   {unready && <small>{unready}</small>}
+                </button>
+              );
+            })}
+            {options.specials?.map((special) => {
+              const option: FormPower = { ...special, name: special.action };
+              return (
+                <button key={option.action} type="button" className="ghost small" disabled={disabled} {...tip.about(powerInfo(option))} onClick={() => setArmed({ kind: 'power', option, picked: [] })}>
+                  <ButtonName icon={spellIcon(option.action.toLowerCase().replaceAll(' ', '-'))} cost={option.cost}>
+                    <span lang="en">{option.name}</span>
+                  </ButtonName>
                 </button>
               );
             })}
@@ -2109,7 +2129,21 @@ function SpellChoice(props: {
       {option.choices && (
         <>
           {SPELL_CHOICE_HINTS[option.spell] && <span className="hint">{SPELL_CHOICE_HINTS[option.spell]}</span>}
-          <ChoiceRow choices={option.choices} value={state.choice} onPick={(choice) => onChange({ ...state, choice })} />
+          {FORM_SPELLS.has(option.spell) ? (
+            <label className="check-line">
+              Form
+              <select value={state.choice ?? ''} onChange={(event) => onChange({ ...state, choice: event.target.value || null })}>
+                <option value="">{t('Hedefe göre en uygunu')}</option>
+                {option.choices.map((choice) => (
+                  <option key={choice} value={choice} lang="en">
+                    {choiceName(choice)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <ChoiceRow choices={option.choices} value={state.choice} onPick={(choice) => onChange({ ...state, choice })} />
+          )}
         </>
       )}
       {option.metamagic && sorcery && (

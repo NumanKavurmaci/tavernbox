@@ -518,7 +518,9 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   const attuned = settleAttunement(next).map((key) => itemTitle(key, content));
   const hpBefore = next.hp;
   const slotsRecovered = next.slotsUsed.flatMap((used, index) => Array.from({ length: Math.max(0, used) }, () => index + 1));
-  const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([id, used]) => used > 0 && !isGearUse(id)));
+  // What takes more than this Long Rest to come back stays spent, and counts the rest off.
+  const waiting = Object.entries(next.waits ?? {}).flatMap(([id, rests]): Array<[string, number, number]> => (rests > 1 ? [[id, rests - 1, next.resourcesUsed[id] ?? 0]] : []));
+  const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([id, used]) => used > 0 && !isGearUse(id) && !waiting.some(([kept]) => kept === id)));
   // Where a clock runs (`until`: the minute the rest is over), what has not run out by then stays: Heroes' Feast lasts a day.
   next.longEffects = until === undefined ? [] : next.longEffects.filter((effect) => effect.endsAt !== undefined && effect.endsAt > until);
   // Without a clock the Long Rest ends the day, and what a spell made for it is gone: the berries of Goodberry.
@@ -536,6 +538,9 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   // Dawn comes with the rest: a magic item regains the charges its dice give, not all of them.
   const charges = regainCharges(next, next.resourcesUsed, content, rng);
   next.resourcesUsed = charges.spent;
+  for (const [id, , used] of waiting) next.resourcesUsed[id] = used;
+  if (waiting.length > 0) next.waits = Object.fromEntries(waiting.map(([id, rests]) => [id, rests]));
+  else delete next.waits;
   if (sheet.traits.includes('resourceful')) next.heroicInspiration = inspiredOnce(next, rules)?.heroicInspiration ?? next.heroicInspiration;
   // Portent, Cosmic Omen: dice for the day; unused ones are lost.
   const kept = DAY_DICE.find(([feature]) => sheet.features.includes(feature));
