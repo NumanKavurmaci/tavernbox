@@ -45,6 +45,16 @@ describe('what a hit adds', () => {
   it('leaves a sentence it cannot play alone', () => {
     expect(parseEffects('The target is swallowed whole and vanishes into the gullet.')).toBeUndefined();
   });
+
+  it('reads the curses the rules follow, and leaves any other curse to the Game Master', () => {
+    expect(parseEffects('If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.')).toEqual([{ curse: 'mummy-rot' }]);
+    expect(parseEffects('If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM’s control and has 10 Hit Points. Success: The target is immune to this werewolf’s curse for 24 hours.')).toEqual([
+      { types: ['humanoid'], save: { ability: 'con', dc: 12 }, curse: 'lycanthropy' },
+    ]);
+    expect(parseEffects('If the target is a creature, it is cursed. While cursed, the target gains no benefit from finishing a Short or Long Rest.')).toEqual([{ curse: 'restless' }]);
+    // A curse the rules do not follow stays the Game Master's to tell.
+    expect(parseEffects('Failure: 13 (3d8) Psychic damage, and the target is cursed for 1 hour. Until the curse ends, the target has the Charmed and Poisoned conditions.')).toBeUndefined();
+  });
 });
 
 describe('special actions', () => {
@@ -79,9 +89,24 @@ describe('special actions', () => {
     expect(action('sea-hag', 'Death Glare')).toMatchObject({ dropsAtOrBelow: 20, target: { range: 30, needs: 'frightened' } });
   });
 
+  it('reads the abilities that swallow a creature or turn it on its friends', () => {
+    expect(action('ghost', 'Possession')).toMatchObject({ save: { ability: 'cha', dc: 13 }, target: { adjacent: true, types: ['humanoid'] }, effects: [{ dominates: { possession: true } }], recharge: 6 });
+    expect(action('aboleth', 'Dominate Mind')).toMatchObject({ save: { ability: 'wis', dc: 16 }, target: { range: 30 }, effects: [{ dominates: { hurt: true } }], perDay: 2 });
+    expect(action('purple-worm', 'Swallow')).toMatchObject({
+      time: 'bonus',
+      save: { ability: 'str', dc: 19 },
+      target: { needs: 'grappled', maxSize: 'large' },
+      effects: [{ swallow: { max: 3, damage: [{ dice: '5d6', type: 'acid' }], at: 'start', out: { damage: 30, dc: 21 } } }],
+    });
+    expect(action('giant-frog', 'Swallow')).toMatchObject({ time: 'action', target: { needs: 'grappled', maxSize: 'small' }, effects: [{ swallow: { max: 1, at: 'end', once: true, bars: 'Bite' } }] });
+    expect(action('giant-frog', 'Swallow')).not.toHaveProperty('save');
+    expect(action('kraken', 'Swallow')).toMatchObject({ damage: [{ dice: '3d8+10', type: 'piercing' }], effects: [{ maxSize: 'large', swallow: { max: 4, sighted: true } }] });
+  });
+
   it('does not take on what the engine cannot play', () => {
-    expect(action('ghost', 'Possession')).toBeUndefined();
-    expect(getMonster('ghost').notes!.some((note) => note.startsWith('Action: Possession'))).toBe(true);
+    // A doppelganger's Shape-Shift changes what it looks like and none of its numbers: the Game Master tells it.
+    expect(action('doppelganger', 'Shape-Shift')).toBeUndefined();
+    expect(getMonster('doppelganger').notes!.some((note) => note.startsWith('Bonus Action: Shape-Shift'))).toBe(true);
   });
 });
 

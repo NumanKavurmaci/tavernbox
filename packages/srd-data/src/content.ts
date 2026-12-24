@@ -19,5 +19,9 @@ export function srdContent(): Content {
     itemName: (index) => findEquipment(index)?.name ?? findSrd('magic-items', index)?.name,
     poison: findPoison,
     magicItem: findMagicItem,
+    gear: (index) => {
+      const def = findEquipment(index);
+      return def && { weight: def.weight / (def.bundleSize ?? 1), ...(def.contents ? { contents: def.contents } : {}) };
+    },
   };
 }

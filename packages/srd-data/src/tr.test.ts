@@ -90,26 +90,26 @@ describe('Turkish descriptions', () => {
     expect(Object.keys(trDescriptions('magic-items')).sort()).toEqual(items.map((entry) => entry.index).sort());
   });
 
-  it('covers all twelve classes and all their subclasses up to level 12', () => {
-    // The highest spell level a class has slots for at level 12 (0 for classes
+  it('covers all twelve classes and all their subclasses up to level 20', () => {
+    // The highest spell level a class has slots for at level 20 (0 for classes
     // without the Spellcasting feature). Pact Magic slots stop at level 5;
-    // Mystic Arcanum adds one level 6 spell.
+    // Mystic Arcanum adds one spell each of levels 6 to 9.
     const maxSpellLevels: Record<string, number> = {
       fighter: 0,
       rogue: 0,
-      cleric: 6,
-      wizard: 6,
+      cleric: 9,
+      wizard: 9,
       barbarian: 0,
       monk: 0,
-      paladin: 3,
-      ranger: 3,
-      bard: 6,
-      druid: 6,
-      sorcerer: 6,
-      warlock: 6,
+      paladin: 5,
+      ranger: 5,
+      bard: 9,
+      druid: 9,
+      sorcerer: 9,
+      warlock: 9,
     };
     expect(Object.keys(maxSpellLevels).sort()).toEqual(allClassDefs().map((def) => def.index).sort());
-    const maxLevel = 12;
+    const maxLevel = 20;
     const missing: string[] = [];
     const need = (section: TrSection, index: string) => {
       if (!trDescription(section, index)) missing.push(`${section}: ${index}`);
@@ -129,7 +129,10 @@ describe('Turkish descriptions', () => {
       expect(spells.some((spell) => spell.level === maxSpellLevel), classIndex).toBe(true);
       for (const spell of spells) need('spells', spell.index);
     }
-    for (const feat of featsOfType('general')) need('feats', feat.index);
+    for (const type of ['general', 'epic-boon'] as const) {
+      for (const feat of featsOfType(type)) need('feats', feat.index);
+    }
+    expect(featsOfType('epic-boon')).toHaveLength(12);
     for (const option of allClassOptions()) need('options', option.index);
     for (const row of wildMagicSurgeTable()) need('wild-magic-surge', row.index);
     expect(missing).toEqual([]);

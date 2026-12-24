@@ -191,7 +191,7 @@ describe('magic items for the rules engine', () => {
     expect(unmarked).toEqual([]);
     // What is told in the story says so, and has nothing else in its entry unless the rules play a part of it.
     const partly = Object.entries(MAGIC_ITEMS).filter(([, def]) => def.narrative && Object.keys(def).length > 1).map(([index]) => index);
-    expect(partly.sort()).toEqual(['dancing-sword', 'oathbow', 'ring-of-spell-turning']);
+    expect(partly.sort()).toEqual(['dancing-sword', 'oathbow', 'ring-of-spell-turning', 'shield-of-missile-attraction']);
     // A potion the rules use up and leave to the story is marked on both sides.
     for (const index of TOLD_ITEMS) expect(MAGIC_ITEMS[index]?.narrative, index).toBe(true);
     // Every item has its text in both languages, so that nothing told in the story is told from nothing.

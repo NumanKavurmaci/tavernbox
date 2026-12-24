@@ -282,6 +282,7 @@ const monsterView = defineView<SrdMonster>('monsters', (raw) => {
     conditionImmunities: pick<ConditionId>(CONDITIONS, allConditionImmunities),
     challengeRating: raw.challenge_rating,
     xp: raw.xp,
+    ...(raw.xp_in_lair ? { lairXp: raw.xp_in_lair } : {}),
     attacks,
     notes,
     alignment: raw.alignment,

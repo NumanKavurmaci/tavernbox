@@ -28,6 +28,12 @@
         "name": "Nature Speaker",
         "level": 10,
         "description": "You can cast Commune with Nature, but only as a Ritual. Wisdom is your spellcasting ability for it."
+      },
+      {
+        "index": "wild-heart-power-of-the-wilds",
+        "name": "Power of the Wilds",
+        "level": 14,
+        "description": "Each time you activate Rage, you also choose one of these options. Falcon: while raging you have a Fly Speed equal to your Speed if you wear no armor. Lion: while raging, your enemies within 5 feet of you have Disadvantage on attack rolls against anyone other than you or another Barbarian with this option active. Ram: while raging, a melee attack that hits a Large or smaller creature can also give it the Prone condition."
       }
     ]
   },
@@ -47,7 +53,7 @@
         "index": "zealot-warrior-of-the-gods",
         "name": "Warrior of the Gods",
         "level": 3,
-        "description": "You have a pool of four d12s. As a Bonus Action, spend any number of them, roll them and regain that many Hit Points. The pool refills when you finish a Long Rest. It holds five dice at Barbarian level 6 and six at level 12."
+        "description": "You have a pool of four d12s. As a Bonus Action, spend any number of them, roll them and regain that many Hit Points. The pool refills when you finish a Long Rest. It holds five dice at Barbarian level 6, six at level 12 and seven at level 17."
       },
       {
         "index": "zealot-fanatical-focus",
@@ -60,6 +66,12 @@
         "name": "Zealous Presence",
         "level": 10,
         "description": "As a Bonus Action, up to ten other creatures of your choice within 60 feet gain Advantage on attack rolls and saving throws until the start of your next turn. Usable once per Long Rest; you can also restore it by expending a use of Rage (no action required)."
+      },
+      {
+        "index": "zealot-rage-of-the-gods",
+        "name": "Rage of the Gods",
+        "level": 14,
+        "description": "When you activate Rage, you can take the form of a divine warrior for 1 minute or until you drop to 0 Hit Points. You have a Fly Speed equal to your Speed and can hover, and you have Resistance to Necrotic, Psychic and Radiant damage. When a creature within 30 feet of you would drop to 0 Hit Points, you can take a Reaction and expend a use of Rage: its Hit Points become a number equal to your Barbarian level instead. You can take this form once per Long Rest."
       }
     ]
   },
@@ -86,6 +98,12 @@
         "name": "Extra Attack",
         "level": 6,
         "description": "You can attack twice instead of once when you take the Attack action on your turn. You can cast one of your cantrips that has a casting time of an action in place of one of those attacks."
+      },
+      {
+        "index": "valor-battle-magic",
+        "name": "Battle Magic",
+        "level": 14,
+        "description": "Right after you cast a spell that takes an action to cast, you can make one attack with a weapon as a Bonus Action."
       }
     ]
   },
@@ -121,6 +139,12 @@
         "name": "Mantle of Majesty",
         "level": 6,
         "description": "You always have Command prepared. As a Bonus Action you cast Command without a spell slot and take on an unearthly look for 1 minute or until your Concentration ends; during that time you can cast Command as a Bonus Action without a slot. Creatures Charmed by you automatically fail their saves against this Command. Usable once per Long Rest; you can also restore it by expending a spell slot of level 3 or higher (no action required)."
+      },
+      {
+        "index": "glamour-unbreakable-majesty",
+        "name": "Unbreakable Majesty",
+        "level": 14,
+        "description": "As a Bonus Action, you take on a majestic presence for 1 minute or until you have the Incapacitated condition. For the duration, the first time each turn that a creature hits you with an attack roll, it makes a Charisma saving throw against your spell save DC; on a failure the attack misses instead. You can do this once per Short or Long Rest."
       }
     ]
   },
@@ -173,6 +197,12 @@
         "name": "Improved Warding Flare",
         "level": 6,
         "description": "You regain all uses of Warding Flare when you finish a Short or Long Rest. When you use it, you can also give the target of the triggering attack Temporary Hit Points equal to 2d6 + your Wisdom modifier."
+      },
+      {
+        "index": "light-corona-of-light",
+        "name": "Corona of Light",
+        "level": 17,
+        "description": "As a Magic action, you give off an aura of sunlight for 1 minute or until you dismiss it (no action required). You shed Bright Light in a 60-foot radius and Dim Light for 30 feet beyond that. Your enemies in the Bright Light have Disadvantage on saving throws against your Radiance of the Dawn and against any spell that deals Fire or Radiant damage. You can do this a number of times equal to your Wisdom modifier (at least once) and regain all uses when you finish a Long Rest."
       }
     ]
   },
@@ -225,6 +255,12 @@
         "name": "War God's Blessing",
         "level": 6,
         "description": "You can expend a use of Channel Divinity to cast Shield of Faith or Spiritual Weapon without a spell slot. Cast this way, the spell needs no Concentration and lasts 1 minute, ending early if you cast it again, become Incapacitated or die."
+      },
+      {
+        "index": "war-avatar-of-battle",
+        "name": "Avatar of Battle",
+        "level": 17,
+        "description": "You have Resistance to Bludgeoning, Piercing and Slashing damage."
       }
     ]
   },
@@ -277,6 +313,12 @@
         "name": "Trickster's Transposition",
         "level": 6,
         "description": "Whenever you take the Bonus Action to create or move the illusion of Invoke Duplicity, you can teleport, swapping places with it."
+      },
+      {
+        "index": "trickery-improved-duplicity",
+        "name": "Improved Duplicity",
+        "level": 17,
+        "description": "The illusion of your Invoke Duplicity grows stronger. When you and your allies make attack rolls against a creature within 5 feet of the illusion, the rolls have Advantage. When the illusion ends, you or a creature of your choice within 5 feet of it regains Hit Points equal to your Cleric level."
       }
     ]
   },
@@ -325,6 +367,12 @@
         "name": "Moonlight Step",
         "level": 10,
         "description": "As a Bonus Action, teleport up to 30 feet to an unoccupied space you can see and gain Advantage on the next attack roll you make before the end of this turn. You can do this a number of times equal to your Wisdom modifier (minimum once), regaining all uses on a Long Rest. You can also regain one use by expending a spell slot of level 2 or higher (no action required)."
+      },
+      {
+        "index": "moon-lunar-form",
+        "name": "Lunar Form",
+        "level": 14,
+        "description": "The power of the moon fills you. Improved Lunar Radiance: once per turn, you can deal an extra 2d10 Radiant damage to a target you hit with a Wild Shape form's attack. Shared Moonlight: when you use Moonlight Step, you can also teleport one willing creature within 10 feet of you to an unoccupied space you can see within 10 feet of your destination."
       }
     ]
   },
@@ -378,6 +426,12 @@
         "name": "Stormborn",
         "level": 10,
         "description": "While Wrath of the Sea is active, you have a Fly Speed equal to your Speed and Resistance to Cold, Lightning and Thunder damage."
+      },
+      {
+        "index": "sea-oceanic-gift",
+        "name": "Oceanic Gift",
+        "level": 14,
+        "description": "Instead of surrounding yourself with the Emanation of Wrath of the Sea, you can place it around one willing creature within 60 feet. That creature gains all the Emanation's benefits and uses your spell save DC and Wisdom modifier for it. If you expend two uses of Wild Shape instead of one, the Emanation surrounds both of you."
       }
     ]
   },
@@ -416,6 +470,12 @@
         "name": "Twinkling Constellations",
         "level": 10,
         "description": "The 1d8 of the Archer and the Chalice becomes 2d8. While the Dragon is active, you have a Fly Speed of 20 feet and can hover. At the start of each of your turns in Starry Form, you can change which constellation is active."
+      },
+      {
+        "index": "stars-full-of-stars",
+        "name": "Full of Stars",
+        "level": 14,
+        "description": "While in your Starry Form, you become partly incorporeal: you have Resistance to Bludgeoning, Piercing and Slashing damage."
       }
     ]
   },
@@ -429,7 +489,7 @@
         "index": "battle-master-combat-superiority",
         "name": "Combat Superiority",
         "level": 3,
-        "description": "You learn three maneuvers of your choice, and two more at Fighter levels 7 and 10; each time you learn new ones you can also replace one you know. You can use only one maneuver per attack. You have four Superiority Dice, which are d8s, and a die is expended when you use it. You regain them all on a Short or Long Rest. You gain a fifth die at level 7. If a maneuver calls for a saving throw, the DC is 8 + your Strength or Dexterity modifier (your choice) + your Proficiency Bonus."
+        "description": "You learn three maneuvers of your choice, and two more at Fighter levels 7, 10 and 15; each time you learn new ones you can also replace one you know. You can use only one maneuver per attack. You have four Superiority Dice, which are d8s, and a die is expended when you use it. You regain them all on a Short or Long Rest. You gain a fifth die at level 7 and a sixth at level 15. If a maneuver calls for a saving throw, the DC is 8 + your Strength or Dexterity modifier (your choice) + your Proficiency Bonus."
       },
       {
         "index": "battle-master-student-of-war",
@@ -448,6 +508,18 @@
         "name": "Improved Combat Superiority",
         "level": 10,
         "description": "Your Superiority Dice become d10s."
+      },
+      {
+        "index": "battle-master-relentless",
+        "name": "Relentless",
+        "level": 15,
+        "description": "Once per turn when you use a maneuver, you can roll 1d8 and use the number rolled instead of expending a Superiority Die."
+      },
+      {
+        "index": "battle-master-ultimate-combat-superiority",
+        "name": "Ultimate Combat Superiority",
+        "level": 18,
+        "description": "Your Superiority Die becomes a d12."
       }
     ]
   },
@@ -466,7 +538,7 @@
         "index": "eldritch-knight-spellcasting",
         "name": "Spellcasting",
         "level": 3,
-        "description": "You cast Wizard spells with Intelligence as your spellcasting ability and an Arcane Focus as your Spellcasting Focus. You know two Wizard cantrips (three at level 10) and prepare three level 1 spells, rising to four at level 4, five at level 7, six at level 8, seven at level 10 and eight at level 11. You have two level 1 slots, three at level 4, and four level 1 and two level 2 slots at level 7, with a third level 2 slot at level 10. All slots return on a Long Rest. Whenever you gain a Fighter level, you can replace one cantrip and one prepared spell."
+        "description": "You cast Wizard spells with Intelligence as your spellcasting ability and an Arcane Focus as your Spellcasting Focus. You know two Wizard cantrips (three at level 10) and prepare three level 1 spells, rising to four at level 4, five at level 7, six at level 8, seven at level 10, eight at level 11, nine at level 13, eleven at level 16 and thirteen at level 20. You have two level 1 slots, three at level 4, and four level 1 and two level 2 slots at level 7, with a third level 2 slot at level 10. You gain two level 3 slots at level 13 (three at level 16) and one level 4 slot at level 19. All slots return on a Long Rest. Whenever you gain a Fighter level, you can replace one cantrip and one prepared spell."
       },
       {
         "index": "eldritch-knight-war-bond",
@@ -485,6 +557,18 @@
         "name": "Eldritch Strike",
         "level": 10,
         "description": "When you hit a creature with a weapon attack, it has Disadvantage on the next saving throw it makes against a spell you cast before the end of your next turn."
+      },
+      {
+        "index": "eldritch-knight-arcane-charge",
+        "name": "Arcane Charge",
+        "level": 15,
+        "description": "When you use Action Surge, you can teleport up to 30 feet to an unoccupied space you can see. You can teleport before or after the additional action."
+      },
+      {
+        "index": "eldritch-knight-improved-war-magic",
+        "name": "Improved War Magic",
+        "level": 18,
+        "description": "When you take the Attack action on your turn, you can replace two of the attacks with a casting of one of your level 1 or level 2 Wizard spells that has a casting time of an action."
       }
     ]
   },
@@ -523,6 +607,12 @@
         "name": "Flurry of Healing and Harm",
         "level": 11,
         "description": "When you use Flurry of Blows, you can replace each of the Unarmed Strikes with a use of Hand of Healing without expending Focus Points for the healing. When an Unarmed Strike of Flurry of Blows deals damage, you can use Hand of Harm with it without expending a Focus Point, still only once per turn. You can use these benefits a total number of times equal to your Wisdom modifier (minimum once), regaining all uses on a Long Rest."
+      },
+      {
+        "index": "mercy-hand-of-ultimate-mercy",
+        "name": "Hand of Ultimate Mercy",
+        "level": 17,
+        "description": "As a Magic action, you touch the corpse of a creature that died within the past 24 hours and expend 5 Focus Points. The creature returns to life with a number of Hit Points equal to 4d10 plus your Wisdom modifier. If it died with the Blinded, Deafened, Paralyzed, Poisoned or Stunned condition, those conditions are removed. You can do this once per Long Rest."
       }
     ]
   },
@@ -554,6 +644,12 @@
         "name": "Improved Shadow Step",
         "level": 11,
         "description": "When you use Shadow Step, you can expend 1 Focus Point to ignore the requirement that you start and end in Dim Light or Darkness. As part of that Bonus Action, you can make an Unarmed Strike right after you teleport."
+      },
+      {
+        "index": "shadow-cloak-of-shadows",
+        "name": "Cloak of Shadows",
+        "level": 17,
+        "description": "As a Magic action while entirely within Dim Light or Darkness, you can expend 3 Focus Points to wrap yourself in shadow for 1 minute, until you have the Incapacitated condition, or until you end your turn in Bright Light. For the duration you have the Invisible condition; you can move through occupied spaces as if they were Difficult Terrain, and if you end your turn in one you are moved to the last unoccupied space you were in; and you can use Flurry of Blows without expending Focus Points."
       }
     ]
   },
@@ -591,6 +687,12 @@
         "name": "Stride of the Elements",
         "level": 11,
         "description": "While your Elemental Attunement is active, you have a Fly Speed and a Swim Speed equal to your Speed."
+      },
+      {
+        "index": "elements-elemental-epitome",
+        "name": "Elemental Epitome",
+        "level": 17,
+        "description": "While your Elemental Attunement is active, you gain three benefits. Damage Resistance: you have Resistance to one of these damage types: Acid, Cold, Fire, Lightning or Thunder; at the start of each of your turns you can change the choice. Destructive Stride: when you use Step of the Wind, your Speed increases by 20 feet until the end of the turn, and a creature of your choice takes damage equal to one roll of your Martial Arts die when you enter a space within 5 feet of it; you pick one of the same five types, and a creature can take this damage only once per turn. Empowered Strikes: once per turn, when you hit with an Unarmed Strike, you can deal extra damage of the strike's type equal to one roll of your Martial Arts die."
       }
     ]
   },
@@ -611,6 +713,14 @@
       "9": [
         "haste",
         "protection-from-energy"
+      ],
+      "13": [
+        "banishment",
+        "dimension-door"
+      ],
+      "17": [
+        "hold-monster",
+        "scrying"
       ]
     },
     "features": [
@@ -618,7 +728,7 @@
         "index": "vengeance-oath-of-vengeance-spells",
         "name": "Oath of Vengeance Spells",
         "level": 3,
-        "description": "You always have these spells prepared. Level 3: Bane, Hunter's Mark. Level 5: Hold Person, Misty Step. Level 9: Haste, Protection from Energy."
+        "description": "You always have these spells prepared. Level 3: Bane, Hunter's Mark. Level 5: Hold Person, Misty Step. Level 9: Haste, Protection from Energy. Level 13: Banishment, Dimension Door. Level 17: Hold Monster, Scrying."
       },
       {
         "index": "vengeance-vow-of-enmity",
@@ -631,6 +741,18 @@
         "name": "Relentless Avenger",
         "level": 7,
         "description": "When you hit a creature with an Opportunity Attack, you can reduce its Speed to 0 until the end of the current turn. You can then move up to half your Speed as part of the same Reaction, without provoking Opportunity Attacks."
+      },
+      {
+        "index": "vengeance-soul-of-vengeance",
+        "name": "Soul of Vengeance",
+        "level": 15,
+        "description": "Right after a creature under the effect of your Vow of Enmity hits or misses with an attack roll, you can take a Reaction to make a melee attack against it if it is within range."
+      },
+      {
+        "index": "vengeance-avenging-angel",
+        "name": "Avenging Angel",
+        "level": 20,
+        "description": "As a Bonus Action, you gain two benefits for 10 minutes or until you end them (no action required). Flight: spectral wings give you a Fly Speed of 60 feet, and you can hover. Frightful Aura: whenever an enemy starts its turn in your Aura of Protection, it must succeed on a Wisdom saving throw or have the Frightened condition for 1 minute or until it takes damage; attack rolls against a creature frightened this way have Advantage. You can do this once per Long Rest, and you can also restore the use by expending a level 5 spell slot (no action required)."
       }
     ]
   },
@@ -651,6 +773,14 @@
       "9": [
         "plant-growth",
         "protection-from-energy"
+      ],
+      "13": [
+        "ice-storm",
+        "stoneskin"
+      ],
+      "17": [
+        "commune-with-nature",
+        "tree-stride"
       ]
     },
     "features": [
@@ -658,7 +788,7 @@
         "index": "ancients-oath-of-the-ancients-spells",
         "name": "Oath of the Ancients Spells",
         "level": 3,
-        "description": "You always have these spells prepared. Level 3: Ensnaring Strike, Speak with Animals. Level 5: Misty Step, Moonbeam. Level 9: Plant Growth, Protection from Energy."
+        "description": "You always have these spells prepared. Level 3: Ensnaring Strike, Speak with Animals. Level 5: Misty Step, Moonbeam. Level 9: Plant Growth, Protection from Energy. Level 13: Ice Storm, Stoneskin. Level 17: Commune with Nature, Tree Stride."
       },
       {
         "index": "ancients-natures-wrath",
@@ -671,6 +801,18 @@
         "name": "Aura of Warding",
         "level": 7,
         "description": "You and your allies have Resistance to Necrotic, Psychic and Radiant damage while in your Aura of Protection."
+      },
+      {
+        "index": "ancients-undying-sentinel",
+        "name": "Undying Sentinel",
+        "level": 15,
+        "description": "When you are reduced to 0 Hit Points and not killed outright, you can drop to 1 Hit Point instead and regain a number of Hit Points equal to three times your Paladin level. You can do this once per Long Rest. You also can't be aged by magic, and you stop visibly aging."
+      },
+      {
+        "index": "ancients-elder-champion",
+        "name": "Elder Champion",
+        "level": 20,
+        "description": "As a Bonus Action, you fill your Aura of Protection with primal power for 1 minute or until you end it (no action required). Diminish Defiance: enemies in the aura have Disadvantage on saving throws against your spells and Channel Divinity options. Regeneration: at the start of each of your turns, you regain 10 Hit Points. Swift Spells: when you cast a spell with a casting time of an action, you can cast it as a Bonus Action instead. You can do this once per Long Rest, and you can also restore the use by expending a level 5 spell slot (no action required)."
       }
     ]
   },
@@ -697,6 +839,12 @@
         "name": "Bestial Fury",
         "level": 11,
         "description": "When you command your beast to use Beast's Strike, it can use it twice. The first time each turn it hits a creature under your Hunter's Mark, it deals extra Force damage equal to that spell's bonus damage."
+      },
+      {
+        "index": "beast-master-share-spells",
+        "name": "Share Spells",
+        "level": 15,
+        "description": "When you cast a spell that targets yourself, you can also affect your Primal Companion beast with the spell if the beast is within 30 feet of you."
       }
     ]
   },
@@ -714,6 +862,12 @@
       ],
       "9": [
         "fear"
+      ],
+      "13": [
+        "greater-invisibility"
+      ],
+      "17": [
+        "seeming"
       ]
     },
     "features": [
@@ -727,7 +881,7 @@
         "index": "gloom-stalker-spells",
         "name": "Gloom Stalker Spells",
         "level": 3,
-        "description": "You always have these spells prepared. Level 3: Disguise Self. Level 5: Rope Trick. Level 9: Fear."
+        "description": "You always have these spells prepared. Level 3: Disguise Self. Level 5: Rope Trick. Level 9: Fear. Level 13: Greater Invisibility. Level 17: Seeming."
       },
       {
         "index": "gloom-stalker-umbral-sight",
@@ -746,6 +900,12 @@
         "name": "Stalker's Flurry",
         "level": 11,
         "description": "Dreadful Strike deals 2d8 Psychic damage instead, and each time you use it you can add one effect. Sudden Strike: make another attack with the same weapon against a different creature within 5 feet of the original target and within the weapon's range. Mass Fear: the target and each creature within 10 feet of it make a Wisdom saving throw against your spell save DC or are Frightened until the start of your next turn."
+      },
+      {
+        "index": "gloom-stalker-shadowy-dodge",
+        "name": "Shadowy Dodge",
+        "level": 15,
+        "description": "When a creature makes an attack roll against you, you can take a Reaction to impose Disadvantage on that roll. Whether the attack hits or misses, you can then teleport up to 30 feet to an unoccupied space you can see."
       }
     ]
   },
@@ -772,6 +932,18 @@
         "name": "Infiltration Expertise",
         "level": 9,
         "description": "Masterful Mimicry: you can unerringly mimic another person's speech, handwriting or both if you have spent at least 1 hour studying them. Roving Aim: Steady Aim doesn't reduce your Speed to 0."
+      },
+      {
+        "index": "assassin-envenom-weapons",
+        "name": "Envenom Weapons",
+        "level": 13,
+        "description": "When you use the Poison option of your Cunning Strike, the target also takes 2d6 Poison damage whenever it fails the saving throw. This damage ignores Resistance to Poison damage."
+      },
+      {
+        "index": "assassin-death-strike",
+        "name": "Death Strike",
+        "level": 17,
+        "description": "When you hit with your Sneak Attack on the first round of a combat, the target must succeed on a Constitution saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), or the attack's damage is doubled against it."
       }
     ]
   },
@@ -795,7 +967,7 @@
         "index": "arcane-trickster-spellcasting",
         "name": "Spellcasting",
         "level": 3,
-        "description": "You cast Wizard spells with Intelligence as your spellcasting ability and an Arcane Focus as your Spellcasting Focus. You know three cantrips: Mage Hand and two other Wizard cantrips, plus one more at level 10. You prepare three level 1 spells, rising to four at level 4, five at level 7, six at level 8, seven at level 10 and eight at level 11. You have two level 1 slots, three at level 4, and four level 1 and two level 2 slots at level 7, with a third level 2 slot at level 10. All slots return on a Long Rest. Whenever you gain a Rogue level, you can replace one cantrip other than Mage Hand and one prepared spell."
+        "description": "You cast Wizard spells with Intelligence as your spellcasting ability and an Arcane Focus as your Spellcasting Focus. You know three cantrips: Mage Hand and two other Wizard cantrips, plus one more at level 10. You prepare three level 1 spells, rising to four at level 4, five at level 7, six at level 8, seven at level 10, eight at level 11, nine at level 13, eleven at level 16 and thirteen at level 20. You have two level 1 slots, three at level 4, and four level 1 and two level 2 slots at level 7, with a third level 2 slot at level 10. You gain two level 3 slots at level 13 (three at level 16) and one level 4 slot at level 19. All slots return on a Long Rest. Whenever you gain a Rogue level, you can replace one cantrip other than Mage Hand and one prepared spell."
       },
       {
         "index": "arcane-trickster-mage-hand-legerdemain",
@@ -808,6 +980,18 @@
         "name": "Magical Ambush",
         "level": 9,
         "description": "If you are Invisible when you cast a spell on a creature, it has Disadvantage on any saving throw it makes against the spell on the same turn."
+      },
+      {
+        "index": "arcane-trickster-versatile-trickster",
+        "name": "Versatile Trickster",
+        "level": 13,
+        "description": "When you use the Trip option of your Cunning Strike on a creature, you can also use that option on another creature within 5 feet of the spectral hand of your Mage Hand."
+      },
+      {
+        "index": "arcane-trickster-spell-thief",
+        "name": "Spell Thief",
+        "level": 17,
+        "description": "Right after a creature casts a spell that targets you or includes you in its area of effect, you can take a Reaction to force it to make an Intelligence saving throw against your spell save DC. On a failed save, you negate the spell's effect against you, and you steal the knowledge of the spell if it is at least level 1 and of a level you can cast (it doesn't need to be a Wizard spell). For the next 8 hours, you have the spell prepared and the creature can't cast it. Once you steal a spell this way, you can't use this feature again until you finish a Long Rest."
       }
     ]
   },
@@ -821,7 +1005,7 @@
         "index": "soulknife-psionic-power",
         "name": "Psionic Power",
         "level": 3,
-        "description": "You have Psionic Energy Dice: four d6s at Rogue level 3, six d8s at level 5, eight d8s at level 9 and eight d10s at level 11. You regain one expended die on a Short Rest and all of them on a Long Rest. Psi-Bolstered Knack: if you fail an ability check using a skill or tool you are proficient with, you can roll one die and add it to the check; the die is expended only if the check then succeeds. Psychic Whispers: as a Magic action, choose creatures you can see, up to your Proficiency Bonus, and roll one die; for that many hours you can speak telepathically with each other within 1 mile. The first use after each Long Rest doesn't expend the die."
+        "description": "You have Psionic Energy Dice: four d6s at Rogue level 3, six d8s at level 5, eight d8s at level 9, eight d10s at level 11, ten d10s at level 13 and twelve d12s at level 17. You regain one expended die on a Short Rest and all of them on a Long Rest. Psi-Bolstered Knack: if you fail an ability check using a skill or tool you are proficient with, you can roll one die and add it to the check; the die is expended only if the check then succeeds. Psychic Whispers: as a Magic action, choose creatures you can see, up to your Proficiency Bonus, and roll one die; for that many hours you can speak telepathically with each other within 1 mile. The first use after each Long Rest doesn't expend the die."
       },
       {
         "index": "soulknife-psychic-blades",
@@ -834,6 +1018,18 @@
         "name": "Soul Blades",
         "level": 9,
         "description": "Homing Strikes: if you miss with an attack roll using your Psychic Blade, you can roll one Psionic Energy Die and add it to the roll; the die is expended only if the attack then hits. Psychic Teleportation: as a Bonus Action, manifest a Psychic Blade, expend and roll one Psionic Energy Die, and throw the blade at an unoccupied space you can see up to 10 feet away per point rolled. You teleport there and the blade vanishes."
+      },
+      {
+        "index": "soulknife-psychic-veil",
+        "name": "Psychic Veil",
+        "level": 13,
+        "description": "As a Magic action, you gain the Invisible condition for 1 hour or until you dismiss it (no action required). It ends early right after you deal damage to a creature or force a creature to make a saving throw. You can do this once per Long Rest, and you can also restore the use by expending one Psionic Energy Die (no action required)."
+      },
+      {
+        "index": "soulknife-rend-mind",
+        "name": "Rend Mind",
+        "level": 17,
+        "description": "When you use your Psychic Blades to deal Sneak Attack damage to a creature, you can force it to make a Wisdom saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus). On a failed save, it has the Stunned condition for 1 minute and repeats the save at the end of each of its turns, ending the effect on a success. You can do this once per Long Rest, and you can also restore the use by expending three Psionic Energy Dice (no action required)."
       }
     ]
   },
@@ -860,6 +1056,18 @@
         "name": "Bend Luck",
         "level": 6,
         "description": "Right after another creature you can see rolls the d20 for a D20 Test, you can take a Reaction and spend 1 Sorcery Point to roll 1d4 and apply it as a bonus or penalty (your choice) to that roll."
+      },
+      {
+        "index": "wild-magic-controlled-chaos",
+        "name": "Controlled Chaos",
+        "level": 14,
+        "description": "Whenever you roll on the Wild Magic Surge table, you can roll twice and use either number."
+      },
+      {
+        "index": "wild-magic-tamed-surge",
+        "name": "Tamed Surge",
+        "level": 18,
+        "description": "Right after you cast a Sorcerer spell with a spell slot, you can create an effect of your choice from the Wild Magic Surge table instead of rolling on it. You can choose any effect except the final row, and if the chosen effect involves a roll, you must make it. You can do this once per Long Rest."
       }
     ]
   },
@@ -906,6 +1114,18 @@
         "name": "Bastion of Law",
         "level": 6,
         "description": "As a Magic action, expend 1 to 5 Sorcery Points to ward yourself or another creature you can see within 30 feet with that many d8s. When the warded creature takes damage, it can expend any number of those dice, roll them and reduce the damage by the total. The ward lasts until you finish a Long Rest or use this feature again."
+      },
+      {
+        "index": "clockwork-sorcery-trance-of-order",
+        "name": "Trance of Order",
+        "level": 14,
+        "description": "As a Bonus Action, you enter a trance of perfect order for 1 minute. For the duration, attack rolls against you can't benefit from Advantage, and whenever you make a D20 Test, you can treat a roll of 9 or lower on the d20 as a 10. You can do this once per Long Rest, and you can also restore the use by spending 5 Sorcery Points (no action required)."
+      },
+      {
+        "index": "clockwork-sorcery-clockwork-cavalcade",
+        "name": "Clockwork Cavalcade",
+        "level": 18,
+        "description": "As a Magic action, you call spirits of order in a 30-foot Cube originating from you. They look like modrons or other Constructs of your choice, are intangible and invulnerable, and vanish once their work is done. Heal: they restore up to 100 Hit Points, divided as you choose among any number of creatures in the Cube. Repair: damaged objects entirely in the Cube are repaired at once. Dispel: every spell of level 6 or lower ends on creatures and objects of your choice in the Cube. You can do this once per Long Rest, and you can also restore the use by spending 7 Sorcery Points (no action required)."
       }
     ]
   },
@@ -952,6 +1172,18 @@
         "name": "Beasts of Ill Omen",
         "level": 6,
         "description": "You can spend 3 Sorcery Points to cast Summon Beast as a Bonus Action without a spell slot, preparation or Material components. The creature looks like a beast of shadow, and your enemies within 5 feet of it have Disadvantage on saving throws against your spells. When you cast the spell this way, you can make it need no Concentration; its duration is then 1 minute, ending early if you cast it again."
+      },
+      {
+        "index": "shadow-sorcery-shadow-walk",
+        "name": "Shadow Walk",
+        "level": 14,
+        "description": "While you are in Dim Light or Darkness, you can take a Bonus Action to teleport up to 120 feet to an unoccupied space you can see that is also in Dim Light or Darkness."
+      },
+      {
+        "index": "shadow-sorcery-umbral-form",
+        "name": "Umbral Form",
+        "level": 18,
+        "description": "When you use Innate Sorcery, you can take on a shadowy form (no action required). The form lasts while Innate Sorcery is active or until you end it (no action required). Incorporeal Movement: you can move through creatures and objects as if they were Difficult Terrain, and you take 1d10 Force damage if you end your turn inside one. Shadow Resilience: you have Resistance to all damage except Force and Radiant. You can do this once per Long Rest, and you can also restore the use by spending 6 Sorcery Points (no action required)."
       }
     ]
   },
@@ -1005,6 +1237,12 @@
         "name": "Beguiling Defenses",
         "level": 10,
         "description": "You are immune to the Charmed condition. Right after a creature you can see hits you with an attack roll, you can take a Reaction to halve the damage you take (round down) and force the attacker to make a Wisdom saving throw against your spell save DC; on a failure it takes Psychic damage equal to the damage you took. Usable once per Long Rest; you can also restore it by expending a Pact Magic spell slot (no action required)."
+      },
+      {
+        "index": "archfey-patron-bewitching-magic",
+        "name": "Bewitching Magic",
+        "level": 14,
+        "description": "Right after you cast an Enchantment or Illusion spell using an action and a spell slot, you can cast Misty Step as part of the same action without expending a spell slot."
       }
     ]
   },
@@ -1072,6 +1310,12 @@
         "name": "Thought Shield",
         "level": 10,
         "description": "Your thoughts can't be read by telepathy or other means unless you allow it. You have Resistance to Psychic damage, and whenever a creature deals Psychic damage to you, it takes the same amount of damage that you take."
+      },
+      {
+        "index": "great-old-one-patron-create-thrall",
+        "name": "Create Thrall",
+        "level": 14,
+        "description": "When you cast Summon Aberration, you can modify it so that it doesn't require Concentration. If you do, its duration becomes 1 minute for that casting, and the summoned Aberration has Temporary Hit Points equal to your Warlock level plus your Charisma modifier. In addition, the first time each turn the Aberration hits a creature under the effect of your Hex, it deals extra Psychic damage equal to the bonus damage of that spell."
       }
     ]
   },
@@ -1126,6 +1370,12 @@
         "name": "Celestial Resilience",
         "level": 10,
         "description": "You gain Temporary Hit Points equal to your Warlock level + your Charisma modifier whenever you use Magical Cunning or finish a Short or Long Rest. When you do, choose up to five creatures you can see; each gains Temporary Hit Points equal to half your Warlock level + your Charisma modifier."
+      },
+      {
+        "index": "celestial-patron-searing-vengeance",
+        "name": "Searing Vengeance",
+        "level": 14,
+        "description": "When you or an ally within 60 feet of you is about to make a Death Saving Throw, you can unleash radiant energy to save that creature. It regains Hit Points equal to half its Hit Point maximum and can end the Prone condition on itself. Each creature of your choice within 30 feet of it takes 2d8 plus your Charisma modifier Radiant damage and has the Blinded condition until the end of the current turn. You can do this once per Long Rest."
       }
     ]
   },
@@ -1164,6 +1414,12 @@
         "name": "Spell Breaker",
         "level": 10,
         "description": "You always have Counterspell and Dispel Magic prepared. You can cast Dispel Magic as a Bonus Action and add your Proficiency Bonus to its ability check. When you cast either spell with a spell slot and it fails to stop a spell, the slot isn't expended."
+      },
+      {
+        "index": "abjurer-spell-resistance",
+        "name": "Spell Resistance",
+        "level": 14,
+        "description": "You have Advantage on saving throws against spells, and you have Resistance to the damage of spells."
       }
     ]
   },
@@ -1196,6 +1452,12 @@
         "name": "The Third Eye",
         "level": 10,
         "description": "As a Bonus Action, choose one benefit, which lasts until you start a Short or Long Rest. You can't use this again until you finish a Short or Long Rest. Darkvision: Darkvision 120 feet. Greater Comprehension: you can read any language. See Invisibility: you can cast See Invisibility without a spell slot."
+      },
+      {
+        "index": "diviner-greater-portent",
+        "name": "Greater Portent",
+        "level": 14,
+        "description": "Your visions grow clearer. You roll three d20s for your Portent feature rather than two."
       }
     ]
   },
@@ -1237,6 +1499,12 @@
         "name": "Illusory Self",
         "level": 10,
         "description": "When a creature hits you with an attack roll, you can take a Reaction to put an illusory duplicate of yourself in the way. The attack automatically misses, and the illusion vanishes. Usable once per Short or Long Rest; you can also restore it by expending a spell slot of level 2 or higher (no action required)."
+      },
+      {
+        "index": "illusionist-illusory-reality",
+        "name": "Illusory Reality",
+        "level": 14,
+        "description": "When you cast an Illusion spell with a spell slot, you can choose one inanimate, nonmagical object that is part of the illusion and make it real. You can do this on your turn as a Bonus Action while the spell is ongoing. The object stays real for 1 minute, during which it can't deal damage or give any conditions."
       }
     ]
   }

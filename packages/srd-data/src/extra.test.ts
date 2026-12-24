@@ -48,7 +48,7 @@ describe('subclasses beyond the SRD', () => {
     for (const def of allClassDefs()) {
       const [srd, ...extra] = def.subclasses;
       const levels = (subclass: typeof srd) =>
-        Object.keys(subclass!.featuresByLevel).map(Number).filter((level) => level <= 12);
+        Object.keys(subclass!.featuresByLevel).map(Number);
       for (const subclass of extra) {
         expect(levels(subclass), subclass.index).toEqual(levels(srd));
         for (const features of Object.values(subclass.featuresByLevel)) {
@@ -104,11 +104,11 @@ describe('subclasses beyond the SRD', () => {
     }
   });
 
-  it('gives Eldritch Knight and Arcane Trickster a spell slot table for levels 3 to 12', () => {
+  it('gives Eldritch Knight and Arcane Trickster a spell slot table for levels 3 to 20', () => {
     for (const [index, cantrips] of [['eldritch-knight', 2], ['arcane-trickster', 3]] as const) {
       const spellcasting = getSubclass(index).spellcasting!;
       expect(spellcasting).toMatchObject({ ability: 'int', spellList: 'wizard' });
-      expect(Object.keys(spellcasting.levels).map(Number)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      expect(Object.keys(spellcasting.levels).map(Number)).toEqual(Array.from({ length: 18 }, (_, i) => i + 3));
       expect(spellcasting.levels[3]).toEqual({
         cantripsKnown: cantrips,
         preparedSpells: 3,
@@ -116,6 +116,8 @@ describe('subclasses beyond the SRD', () => {
       });
       expect(spellcasting.levels[12]).toMatchObject({ cantripsKnown: cantrips + 1, preparedSpells: 8 });
       expect(spellcasting.levels[12]!.slots.slice(0, 3)).toEqual([4, 3, 0]);
+      expect(spellcasting.levels[20]).toMatchObject({ preparedSpells: 13 });
+      expect(spellcasting.levels[20]!.slots.slice(0, 5)).toEqual([4, 3, 3, 1, 0]);
     }
     expect(getClassDef('fighter').spellcasting).toBeUndefined();
   });

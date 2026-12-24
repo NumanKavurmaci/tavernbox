@@ -1,6 +1,7 @@
 import type {
   ConditionId,
   ConditionalDamage,
+  CurseId,
   DamageRoll,
   DamageType,
   LegendaryAction,
@@ -14,6 +15,7 @@ import type {
   MonsterSpellcasting,
   Size,
   SpellInfo,
+  Swallow,
 } from '@dnd/rules-engine';
 import { CONDITIONS, DAMAGE_TYPES, asAbility } from './ids.ts';
 import type { MonsterAbility, SrdMonsterAttack } from './monsters.ts';
@@ -63,14 +65,23 @@ function duration(text: string): MonsterDuration | undefined {
 }
 
 const hasContent = (effect: MonsterEffect): boolean =>
-  Boolean(effect.damage?.length || effect.conditions?.length || effect.marks?.length || effect.move || effect.drain);
+  Boolean(effect.damage?.length || effect.conditions?.length || effect.marks?.length || effect.move || effect.drain || effect.curse);
+
+/** The curses the engine follows, by the wording of what each does. Any other curse is left to the GM with the effect it comes in. */
+function curseOf(text: string): CurseId | undefined {
+  if (/Hit Point maximum decreases by \d+ \(\d+d\d+\) every 24 hours/.test(text)) return 'mummy-rot';
+  if (/the cursed target drops to 0 Hit Points, it instead becomes/.test(text)) return 'lycanthropy';
+  if (/While cursed, the target gains no benefit from finishing a Short or Long Rest/.test(text)) return 'restless';
+  return undefined;
+}
 
 /** Text the engine cannot play as written; an effect that depends on it is left to the GM whole. */
 const UNPLAYABLE = /attach|instead of dealing damage|is cursed|infernal wound|swallow/i;
 
 /** What a hit or a failed save does, sentence by sentence. Undefined when nothing in the text is something the engine plays. */
 export function parseEffects(text: string): MonsterEffect[] | undefined {
-  if (UNPLAYABLE.test(text)) return undefined;
+  const curse = curseOf(text);
+  if (UNPLAYABLE.test(curse ? text.replace(/is cursed/g, '') : text)) return undefined;
   const becomes = /Second Failure: The target has the ([A-Z][a-z]+) condition/.exec(text)?.[1]?.toLowerCase();
   const body = text.split(/\b(?:Second Failure|Failure by 5 or More|Success|Failure or Success|Hit or Miss):/)[0]!.replace(/\b(?:First )?Failure: /g, '');
 
@@ -97,6 +108,9 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
       if (size) current.maxSize = size;
       const spared = sparedTypes(sentence);
       if (spared.length > 0) current.notTypes = spared;
+      // "If the target is a Humanoid, it is subjected to the following effect."
+      const only = /^If (?:the )?target is an? ([A-Z][a-z]+), it is subjected/.exec(sentence);
+      if (only) current.types = [only[1]!.toLowerCase()];
       if (/moved \d+\+? feet straight toward/.test(sentence)) current.charge = true;
     }
     const save = /^([A-Z][a-z]+) Saving Throw: DC (\d+)/.exec(sentence);
@@ -110,6 +124,7 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
       continue;
     }
 
+    if (curse && /\bis cursed\b/.test(sentence)) current.curse = curse;
     const until = duration(sentence);
     lasting = until ?? lasting;
     const fragile = /until it takes damage/.test(sentence);
@@ -233,24 +248,77 @@ function targetOf(clause: string): MonsterAction['target'] | undefined {
   return undefined;
 }
 
-/** Abilities whose text reads like a save for damage but that work in ways the engine has no model for. */
-const UNPLAYED_ACTIONS: readonly string[] = ['Swallow', 'Possession', 'Dominate Mind'];
-
 const baseName = (name: string): string => name.replace(/ \(.*\)$/, '');
+
+const COUNTS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6 };
+const SIZED = '((?:Tiny|Small|Medium|Large|Huge) or smaller)';
+
+/**
+ * Swallow, in its two wordings: a creature the monster holds saves or is
+ * swallowed, or (Giant Frog, Giant Toad) it is swallowed with no save.
+ */
+function swallowAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
+  const text = ability.description;
+  const each = /takes ([^.]*? damage) at the (start|end) of each of /.exec(text);
+  const single = /At the end of the [^.]*? next turn, the swallowed target takes ([^.]*? damage)/.exec(text);
+  const damage = rolls(each?.[1] ?? single?.[1] ?? '');
+  const save = /^([A-Z][a-z]+) Saving Throw: DC (\d+), ([^.]*)\.\s*Failure: ([^.]*)\./.exec(text);
+  const held = new RegExp(`swallows a ${SIZED} target it is grappling`).exec(text);
+  const target = targetOf(save ? save[3]! : held ? `one ${held[1]} creature Grappled by the monster` : '');
+  if (damage.length === 0 || !target) return undefined;
+  const most = /up to (\w+) creatures swallowed at a time/.exec(text)?.[1];
+  const out = /takes (\d+) damage or more on a single turn[^.]*?DC (\d+) Constitution saving throw/.exec(text);
+  const swallow: Swallow = {
+    max: COUNTS[most ?? ''] ?? 1,
+    damage,
+    at: each?.[2] === 'start' ? 'start' : 'end',
+    ...(out ? { out: { damage: Number(out[1]), dc: Number(out[2]) } } : {}),
+    ...(single ? { once: true as const } : {}),
+    ...(/can[’']t use Bite/.test(text) ? { bars: 'Bite' } : {}),
+    ...(/Blinded/.test(text) ? {} : { sighted: true as const }),
+  };
+  // Kraken: the failed save hurts whatever it holds, and what is small enough goes down.
+  const blow = save ? rolls(save[4]!) : [];
+  const only = sizeLimit(new RegExp(`If the target is ${SIZED.replace(' or smaller', '')} or smaller, it is swallowed`).exec(text)?.[0] ?? '');
+  return {
+    name: baseName(ability.name),
+    time,
+    ...(save ? { save: ability.save ?? { ability: asAbility(save[1]!.toLowerCase().slice(0, 3)), dc: Number(save[2]) } } : {}),
+    target,
+    ...(blow.length > 0 ? { damage: blow } : {}),
+    onSuccess: 'none',
+    effects: [{ ...(only ? { maxSize: only } : {}), swallow }],
+  };
+}
+
+/** A failure that turns the creature on its friends: an aboleth's Dominate Mind, a ghost's Possession. */
+function dominion(failure: string): MonsterEffect | undefined {
+  if (/is possessed by the/.test(failure)) return { dominates: { possession: true } };
+  if (!/acts as an ally to the [a-z -]+ and is under its control/.test(failure)) return undefined;
+  return { dominates: /repeats the save whenever it takes damage/.test(failure) ? { hurt: true } : {} };
+}
+
+/** "one Humanoid the ghost can see within 5 feet": the creature type an action is for, and its target clause without it. */
+function typedTarget(clause: string): MonsterAction['target'] | undefined {
+  const typed = /^one (Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead) /.exec(clause);
+  const target = targetOf(typed ? clause.replace(typed[1]!, 'creature') : clause);
+  return target && typed ? { ...target, types: [typed[1]!.toLowerCase()] } : target;
+}
 
 /** A saving-throw ability in the engine's shape, or undefined when its targets or its effect are beyond the engine. */
 function saveAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
   const name = baseName(ability.name);
-  if (UNPLAYED_ACTIONS.includes(name)) return undefined;
+  if (name === 'Swallow') return swallowAction(ability, time);
   const match = /([A-Z][a-z]+) Saving Throw: DC (\d+), ([^.]*)\.\s*(.*)$/s.exec(ability.description);
   if (!match) return undefined;
-  const target = targetOf(match[3]!);
+  const target = typedTarget(match[3]!);
   const failure = /\bFailure: (.*?)(?=\s*(?:Success|Failure or Success|Second Failure|Failure by 5 or More):|$)/s.exec(match[4]!)?.[1];
   if (!target || !failure || UNPLAYABLE.test(failure)) return undefined;
   const first = sentences(failure)[0] ?? '';
   const drops = /If the target has (\d+) Hit Points or fewer, it drops to 0 Hit Points/.exec(failure);
   const damage = drops ? rolls(/Otherwise, [^.]*\./.exec(failure)?.[0] ?? '') : rolls(first.replace(/takes an extra[^.]*/, '').replace(/[^,.]*at the start of each[^.]*/, ''));
-  const effects = parseEffects(match[4]!.slice(match[4]!.indexOf('Failure: ')));
+  const turned = dominion(failure);
+  const effects = turned ? [turned] : parseEffects(match[4]!.slice(match[4]!.indexOf('Failure: ')));
   if (damage.length === 0 && !effects) return undefined;
   const onceEach = /Success: The target is immune/.test(match[4]!) && ability.rechargeOn === undefined && ability.usesPerDay === undefined;
   return {

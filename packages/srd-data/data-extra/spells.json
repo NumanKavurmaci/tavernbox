@@ -2281,5 +2281,65 @@
     "duration": "10 minutes",
     "concentration": false,
     "description": "A cauldron of bubbling liquid appears in an empty space on the ground within range. It can't be moved, and it vanishes with its contents when the spell ends.\n  Pick a Common or Uncommon potion, such as a Potion of Healing; the liquid works just like it. You or an ally can draw one such potion with a Bonus Action. There are as many as your spellcasting ability modifier (minimum 1), and taking the last one ends the spell.\n  Potions nobody has drunk are lost when you cast this spell again."
+  },
+  {
+    "index": "power-word-fortify",
+    "name": "Power Word Fortify",
+    "level": 7,
+    "school": {
+      "index": "enchantment",
+      "name": "Enchantment",
+      "url": "/api/2024/magic-schools/enchantment"
+    },
+    "classes": [
+      {
+        "index": "bard",
+        "name": "Bard",
+        "url": "/api/2024/classes/bard"
+      },
+      {
+        "index": "cleric",
+        "name": "Cleric",
+        "url": "/api/2024/classes/cleric"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "60 feet",
+    "components": [
+      "V"
+    ],
+    "duration": "Instantaneous",
+    "concentration": false,
+    "description": "You strengthen up to six creatures you can see within range with a word. The spell gives 120 Temporary Hit Points, which you divide among them as you choose."
+  },
+  {
+    "index": "telepathy",
+    "name": "Telepathy",
+    "level": 8,
+    "school": {
+      "index": "divination",
+      "name": "Divination",
+      "url": "/api/2024/magic-schools/divination"
+    },
+    "classes": [
+      {
+        "index": "wizard",
+        "name": "Wizard",
+        "url": "/api/2024/classes/wizard"
+      }
+    ],
+    "casting_time": "Action",
+    "ritual": false,
+    "range": "Unlimited",
+    "components": [
+      "V",
+      "S",
+      "M"
+    ],
+    "material": "a pair of linked silver rings",
+    "duration": "24 hours",
+    "concentration": false,
+    "description": "You form a telepathic link with a willing creature you are familiar with. It can be anywhere on the same plane of existence as you, and the spell ends if you are no longer on the same plane. Until the spell ends, the two of you can share words, images, sounds and other sensory messages through the link at once. The target knows that it is you it is communicating with, and it understands your words and the sensory messages you send."
   }
 ]

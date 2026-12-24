@@ -34,6 +34,8 @@ const kinds = <K extends string>(family: string, each: Record<K, Mechanics>): Re
 
 /** The damage types an Armor or a Ring of Resistance comes in. */
 const RESISTED: readonly DamageType[] = ['acid', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'];
+/** The damage a weapon's blow deals: the kinds an Armor of Vulnerability comes in. */
+const BLOWS: readonly DamageType[] = ['bludgeoning', 'piercing', 'slashing'];
 const byType = (family: string, types: readonly DamageType[]): Record<string, Mechanics> => kinds(family, Object.fromEntries(types.map((type) => [type, resists(type)])));
 
 /** Dice a magic weapon's hit deals on top; of the weapon's own damage type when none is named. */
@@ -129,7 +131,8 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   // Resistance and Immunity.
   ...byType('armor-of-resistance', RESISTED),
   ...byType('ring-of-resistance', RESISTED),
-  ...byType('armor-of-vulnerability', ['bludgeoning', 'piercing', 'slashing']),
+  // Cursed: Resistance to one of the three, and Vulnerability to the other two for as long as the bond holds.
+  ...kinds('armor-of-vulnerability', Object.fromEntries(BLOWS.map((type) => [type, { curse: true, mods: { resistances: [type], vulnerabilities: BLOWS.filter((other) => other !== type) } }]))),
   ...kinds('dragon-scale-mail', Object.fromEntries(Object.entries(DRAGONS).map(([dragon, type]) => [dragon, { mods: { ac: 1, resistances: [type] } }]))),
   'armor-of-invulnerability': resists('bludgeoning', 'piercing', 'slashing'),
   'boots-of-the-winterlands': resists('cold'),
@@ -141,7 +144,8 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   'mithral-armor': { armor: { light: true } },
   'elven-chain': { armor: { trained: true }, mods: { ac: 1 } },
   'glamoured-studded-leather': plus(1).armor,
-  'demon-armor': plus(1).armor,
+  // Cursed: it does not come off. Its claws and its Disadvantage against demons are the GM's to tell.
+  'demon-armor': { ...plus(1).armor, curse: true },
   'bracers-of-defense': { bare: true, mods: { ac: 2 } },
   'scarab-of-protection': { mods: { ac: 1, edges: [AGAINST_MAGIC] } },
   'sentinel-shield': { mods: { edges: ALERT } },
@@ -167,7 +171,8 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   'talisman-of-ultimate-evil': { mods: { spellAttack: 2 } },
 
   // Magic weapons with more to them than their bonus: what they do on a hit comes with them, here is what they add to every roll.
-  'berserker-axe': plus(1).weapon,
+  // Cursed: its bearer will not part with it. The berserk state is the GM's to tell.
+  'berserker-axe': { ...plus(1).weapon, curse: true },
   'dagger-of-venom': plus(1).weapon,
   defender: plus(3).weapon,
   'dragon-slayer': { weapon: { bonus: 1, riders: [{ types: ['dragon'], ...more('3d6') }] } },
@@ -358,8 +363,8 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   'necklace-of-adaptation': { mods: { edges: [{ mode: 'advantage', on: 'save', against: 'poisoned' }] } },
   'gloves-of-thievery': { mods: { checkOf: { 'sleight-of-hand': 5 } } },
   'cloak-of-the-bat': { mods: { edges: [STEALTHY] }, casts: [daily('polymorph', { self: true })] },
-  // Six beads, of the 1d6 + 3 it is found with; each one more than the first makes the Fireball a level higher, to 12d6.
-  'necklace-of-fireballs': charged(6, '0', [spell('fireball', 1, { level: 3, upTo: 5, dc: 15 })]),
+  // Six beads, of the 1d6 + 3 it is found with; each one more than the first adds 1d6 to a Fireball that stays at level 3, to 12d6.
+  'necklace-of-fireballs': charged(6, '0', [spell('fireball', 1, { level: 3, upTo: 5, sameLevel: true, range: 60, dc: 15 })]),
 
   // The last of them: what the rules can count, and the rest for the story.
   // Ten uses, and none come back.
@@ -383,7 +388,9 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   // Weapons and shields like any other of their make; what else they do is told.
   'dancing-sword': { weapon: {}, narrative: true },
   oathbow: { weapon: {}, narrative: true },
-  ...told('animated-shield', 'arrow-catching-shield', 'shield-of-missile-attraction'),
+  ...told('animated-shield', 'arrow-catching-shield'),
+  // Cursed: the bond holds, and what the curse does with arrows is the GM's to tell.
+  'shield-of-missile-attraction': { narrative: true, curse: true },
   // Magic ammunition comes with the rule for ammunition.
   ...told('ammunition-1', 'ammunition-2', 'ammunition-3', 'ammunition-of-slaying'),
   // What calls a creature to its owner's side comes with the creatures a character commands.
@@ -399,7 +406,7 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   // Drunk or set off like any potion, and then the GM tells what it does (`ITEM_USES` in the rules engine has them).
   ...told(
     'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-diminution', 'potion-of-gaseous-form', 'potion-of-growth', 'potion-of-longevity',
-    'potion-of-mind-reading', 'potion-of-water-breathing', 'philter-of-love', 'bead-of-force', 'bead-of-nourishment', 'dust-of-disappearance', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
+    'potion-of-mind-reading', 'philter-of-love', 'bead-of-force', 'bead-of-nourishment', 'dust-of-disappearance', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
   ),
   ...told(...Object.keys(GIANTS).map((kind) => `potion-of-giant-strength-${kind}`)),
   // What a journey, a door or a conversation is helped by: nothing a fight or a sheet has a number for.

@@ -292,8 +292,8 @@ describe('species, backgrounds and feats', () => {
 describe('spells', () => {
   it('converts every spell', () => {
     const spells = allSpells();
-    // 339 from the SRD and 50 from data-extra.
-    expect(spells).toHaveLength(389);
+    // 339 from the SRD and 52 from data-extra.
+    expect(spells).toHaveLength(391);
     for (const spell of spells) {
       expect(spell.level, spell.index).toBeGreaterThanOrEqual(0);
       expect(spell.level, spell.index).toBeLessThanOrEqual(9);

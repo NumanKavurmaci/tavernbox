@@ -401,5 +401,80 @@
     "name": "Unarmed Fighting",
     "type": "fighting-style",
     "description": "When you hit with an Unarmed Strike and deal damage, you can deal 1d6 + your Strength modifier Bludgeoning damage instead of its normal damage; the d6 is a d8 if you aren't holding any weapons or a Shield when you make the attack roll. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature Grappled by you."
+  },
+  {
+    "index": "boon-of-energy-resistance",
+    "name": "Boon of Energy Resistance",
+    "type": "epic-boon",
+    "minLevel": 19,
+    "abilityIncrease": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha"
+    ],
+    "description": "**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.\n**Energy Resistances.** Choose two of these damage types: Acid, Cold, Fire, Lightning, Necrotic, Poison, Psychic, Radiant or Thunder. You have Resistance to them, and you can change the choices whenever you finish a Long Rest.\n**Energy Redirection.** When you take damage of one of the chosen types, you can take a Reaction to direct it at another creature you can see within 60 feet of you that isn't behind Total Cover. That creature must succeed on a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus) or take damage of that type equal to 2d12 plus your Constitution modifier."
+  },
+  {
+    "index": "boon-of-fortitude",
+    "name": "Boon of Fortitude",
+    "type": "epic-boon",
+    "minLevel": 19,
+    "abilityIncrease": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha"
+    ],
+    "description": "**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.\n**Fortified Health.** Your Hit Point maximum increases by 40. In addition, whenever you regain Hit Points, you can regain additional Hit Points equal to your Constitution modifier. Once you've regained these additional Hit Points, you can't do so again until the start of your next turn."
+  },
+  {
+    "index": "boon-of-recovery",
+    "name": "Boon of Recovery",
+    "type": "epic-boon",
+    "minLevel": 19,
+    "abilityIncrease": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha"
+    ],
+    "description": "**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.\n**Last Stand.** When you would be reduced to 0 Hit Points, you can drop to 1 Hit Point instead and regain Hit Points equal to half your Hit Point maximum. Once you use this benefit, you can't use it again until you finish a Long Rest.\n**Recover Vitality.** You have a pool of ten d10s. As a Bonus Action, you can expend dice from the pool, roll them and regain Hit Points equal to the total. You regain all the expended dice when you finish a Long Rest."
+  },
+  {
+    "index": "boon-of-skill",
+    "name": "Boon of Skill",
+    "type": "epic-boon",
+    "minLevel": 19,
+    "abilityIncrease": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha"
+    ],
+    "description": "**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.\n**All-Around Adept.** You gain proficiency in all skills.\n**Expertise.** Choose one skill in which you lack Expertise. You gain Expertise in that skill."
+  },
+  {
+    "index": "boon-of-speed",
+    "name": "Boon of Speed",
+    "type": "epic-boon",
+    "minLevel": 19,
+    "abilityIncrease": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha"
+    ],
+    "description": "**Ability Score Increase.** Increase one ability score of your choice by 1, to a maximum of 30.\n**Escape Artist.** As a Bonus Action, you can take the Disengage action, which also ends the Grappled condition on you.\n**Quickness.** Your Speed increases by 30 feet."
   }
 ]
