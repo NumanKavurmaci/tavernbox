@@ -100,7 +100,7 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 - Dövüşler bulundukları bölgenin seviyelerine göre dengelenir. Farklıysa karşılaşmaya `levels` yazılır (`encounterLevels`).
 - `rewards[].region`: ödül hangi bölgeye ait. Yazılmazsa her bölgede görünür.
 - `openWorld`: GM'in yeni yer kurarken izleyeceği ilkeler, yer başına cevaplayacağı sorular (`steps`) ve seviyeye göre canavar paletleri. Yazılı yerler başlangıçtır.
-- **Kayıt** (`src/chronicle.ts`): GM'in uydurduğu yerler, kişiler, gruplar ve açık konular `ChronicleEntry` olarak tutulur, yoksa sohbet geçmişi kısalınca unutulurlar. `recordEntry` ekler ya da günceller, `findPlace` yazılı ve uydurulmuş yerleri birlikte arar, `renderChronicle` GM'e verilecek metni üretir.
+- **Kayıt** (`src/chronicle.ts`): GM'in uydurduğu yerler, kişiler, gruplar ve açık konular `ChronicleEntry` olarak tutulur, yoksa sohbet geçmişi kısalınca unutulurlar. `recordEntry` ekler ya da günceller, `findPlace` yazılı ve uydurulmuş yerleri birlikte arar, `renderChronicle` GM'e verilecek metni üretir. `note` yalnız GM içindir; oyuncuların Günlük'te okuduğu tek satır `told` alanıdır.
 
 ## Yazım kuralları
 

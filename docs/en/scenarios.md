@@ -100,7 +100,7 @@ A draw makes the same scenario play differently each time. It lists more items t
 - Fights are balanced for the levels of the region they are in. If one differs, `levels` is written on the encounter (`encounterLevels`).
 - `rewards[].region`: which region the reward belongs to. If it is left out, the reward is visible in every region.
 - `openWorld`: the principles the GM follows when making a new place, the questions to answer for each place (`steps`), and monster palettes by level. The written places are the beginning.
-- **The record** (`src/chronicle.ts`): places, people, groups and open matters the GM makes up are kept as `ChronicleEntry`; otherwise they would be forgotten when the history gets shortened. `recordEntry` adds or updates, `findPlace` searches written and made-up places together, and `renderChronicle` produces the text given to the GM.
+- **The record** (`src/chronicle.ts`): places, people, groups and open matters the GM makes up are kept as `ChronicleEntry`; otherwise they would be forgotten when the history gets shortened. `recordEntry` adds or updates, `findPlace` searches written and made-up places together, and `renderChronicle` produces the text given to the GM. `note` is for the GM alone; `told` is the one line the players read in their journal.
 
 ## Writing rules
 

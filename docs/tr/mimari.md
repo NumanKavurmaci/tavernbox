@@ -59,6 +59,11 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 turlarını, GM bir oyuncu değilse, sunucu kendi taktiğiyle oynar. GM savaşın başını ve sonunu anlatır. Dövüşler 5 feet'lik
 karelerden oluşan bir haritada geçer; siper, yükseklik ve zorlu zemin hesaba katılır.
 
+Bir karakterin başkasının turunda yaptıklarını (Shield, Opportunity Attack) motor, işe yaradığı anda
+kendiliğinden kullanır. Oyuncu bunların her biri için oyunun önce sormasını isteyebilir; dövüş o zaman
+zar bekler gibi yanıtı bekler. Masa, sırada yan yana duran dostların turlarını istedikleri sırayla
+oynamasına da izin verebilir (`sharedTurns`, varsayılanı kapalı); araya girilen tur kaldığı yerden sürer.
+
 **Satıcının yanında** GM, satıcının adı ve türüyle (bakkal, demirci, simyacı, büyü dükkânı, tapınak
 ya da gezgin satıcı) `show_wares` çağırır. Malları ve fiyatları sunucu çıkarır: sıradan mallar liste
 fiyatından, birkaç özel eşya da o satıcı için bir kez, partinin seviyesine göre çekilir. Oyuncular
@@ -77,7 +82,9 @@ GM bütün geçmişi görmez. Ona son olaylar gider; kalıcı olması gerekenler
 kişi, verilen bir söz) `record_world` ile kayda geçer. Partinin neleri başardığını oyunun kendisi
 tutar (`apps/server/src/journal.ts`): kazanılan ve kaybedilen dövüşler, gerçekleşen bayraklar, gidilen
 yerler. Bu liste GM'e her turda gider, uzun oyunda düşmez; oyuncular da onu Günlük sekmesinde görür.
-Yalnız olmuş olanları içerir. Senaryoların biçimi
+Yalnız olmuş olanları içerir. Oyuncular tanıştıkları kişileri, buldukları ipuçlarını (`mark_flag`
+ipucu da alır) ve açık işlerini de görür; GM'in bunlar için tuttuğu notlar sunucudan çıkmaz, yalnız
+oyuncular için yazılmış satır (`told`) gider. Senaryoların biçimi
 [senaryolar](senaryolar.md) belgesindedir.
 
 ## GM bağlantısı

@@ -60,6 +60,11 @@ browser.
 server plays the enemies' turns with its own tactics, unless a player is the GM. The GM narrates the beginning and the end of the
 fight. Fights take place on a map of 5-foot squares, with cover, height and difficult ground.
 
+What a character does on another creature's turn (Shield, an Opportunity Attack) is used by the engine
+as soon as it helps. A player can have the game ask first, one by one: the fight then waits for the
+answer the way it waits for a die. A table can also let friends whose turns follow each other take them
+in any order (`sharedTurns`, off by default); a turn somebody steps into goes on where it stopped.
+
 **At a seller** the GM calls `show_wares` with the seller's name and kind (general store, smith,
 alchemist, magic shop, temple or peddler). The server lays out the wares and the prices: plain goods
 at their list price, and a few special things drawn once for that seller to fit the party's level.
@@ -79,7 +84,9 @@ The GM does not see the whole past. It gets the most recent events, and what sho
 a named person, a promise) is written to the record with `record_world`. What the party has done is
 kept by the game itself (`apps/server/src/journal.ts`): fights won and lost, flags that came true,
 places reached. The GM gets this list with every turn, so it does not fall out of a long game, and the
-players see it in the Log tab. It holds only what has happened. The format of the scenarios
+players see it in the Log tab. It holds only what has happened. The players also see the people they
+met, the clues they found (`mark_flag` takes a clue too) and the matters that are open to them; the GM's
+own notes on these never leave the server, only the line written for the players (`told`). The format of the scenarios
 is in [scenarios](scenarios.md).
 
 ## The GM connection
