@@ -9,6 +9,8 @@ export interface TableRules {
   heroicInspirationLimit: number;
   /** The d20s the players roll for their own characters. One left out is rolled for them at once. */
   playerRolls: readonly PlayerRoll[];
+  /** Food and water are counted: each day a character eats and drinks from its pack, or risks Exhaustion (`turnOfDay`). Off unless the table asks for it. */
+  provisions: boolean;
 }
 
-export const DEFAULT_TABLE_RULES: Readonly<TableRules> = { heroicInspirationLimit: 1, playerRolls: PLAYER_ROLLS };
+export const DEFAULT_TABLE_RULES: Readonly<TableRules> = { heroicInspirationLimit: 1, playerRolls: PLAYER_ROLLS, provisions: false };

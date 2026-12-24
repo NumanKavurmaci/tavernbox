@@ -1,6 +1,6 @@
-import type { Character } from './character.ts';
+import type { Character, CharacterSheet } from './character.ts';
 import type { InventoryItem } from './classes.ts';
-import type { ArmorDef, Content, ItemCast, ItemPower, MagicItemDef, MagicSlot, StoredSpell, WeaponDef, WeaponMagic, WeaponRider } from './content.ts';
+import { SIZES, type ArmorDef, type Content, type ItemCast, type ItemPower, type MagicItemDef, type MagicSlot, type Size, type StoredSpell, type WeaponDef, type WeaponMagic, type WeaponRider } from './content.ts';
 import { ABILITY_NAMES, type Ability } from './abilities.ts';
 import { rollDice } from './dice.ts';
 import { itemUse } from './items.ts';
@@ -92,11 +92,29 @@ export function itemTitle(ref: ItemRef | string, content: Content): string {
   return (weaponOf(item, content) ?? armorOf(item, content))?.name ?? content.itemName?.(item.index) ?? itemUse(item.index)?.name ?? item.index;
 }
 
+/* ------------------------------ Carrying Capacity ------------------------------ */
+
+/** The pounds a creature carries for each point of its Strength, by its size. */
+const CARRIED_PER_STRENGTH: Readonly<Record<Size, number>> = { tiny: 7.5, small: 15, medium: 15, large: 30, huge: 60, gargantuan: 120 };
+const COINS_PER_POUND = 50;
+
+/** What the character can carry, in pounds: Strength times 15 for a Small or Medium one. Powerful Build counts as a size larger. */
+export function carryingCapacity(sheet: Pick<CharacterSheet, 'abilities' | 'size' | 'traits'>): number {
+  const size = SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(sheet.size) + (sheet.traits.includes('powerful-build') ? 1 : 0))]!;
+  return sheet.abilities.str * CARRIED_PER_STRENGTH[size];
+}
+
+/** What the character carries, in pounds: everything in the pack and on the body, and the coins. A magic item made from a plain piece weighs what the piece does; a thing the rule data gives no weight has none. */
+export function carriedWeight(character: Pick<Character, 'inventory' | 'gp'>, content: Content): number {
+  const things = character.inventory.reduce((sum, item) => sum + item.count * (content.gear?.(item.base ?? item.index)?.weight ?? 0), 0);
+  return Math.round((things + Math.max(0, character.gp) / COINS_PER_POUND) * 10) / 10;
+}
+
 /** Who carries things: the part of a character this file reads. */
 type Carrier = Pick<Character, 'inventory' | 'equipped' | 'attuned' | 'stored'>;
 
-/** The most magic items one creature can be attuned to. */
-export const ATTUNEMENT_LIMIT = 3;
+/** The most magic items one creature can be attuned to: three, and four for a Thief with Use Magic Device. */
+export const attunementLimit = (features: readonly string[]): number => (features.includes('use-magic-device') ? 4 : 3);
 
 /** How many items of a kind a body has room for. A slot that is not here is not worn: the item works from the bag or the hand. */
 export const WORN_ROOM: Partial<Record<MagicSlot, number>> = { ring: 2, cloak: 1, boots: 1, head: 1, hands: 1, neck: 1, waist: 1, body: 1 };
@@ -376,7 +394,8 @@ function castLine(cast: ItemCast): string {
   const how = [
     ...(cast.level !== undefined ? [`level ${cast.level}`] : []),
     ...(cast.charges ? [`${cast.charges} charge${cast.charges === 1 ? '' : 's'}`] : []),
-    ...(cast.upTo !== undefined ? [`up to ${cast.upTo} for a higher level`] : []),
+    ...(cast.upTo !== undefined ? [`up to ${cast.upTo} for ${cast.sameLevel ? 'more damage' : 'a higher level'}`] : []),
+    ...(cast.range !== undefined ? [`range ${cast.range} feet`] : []),
     ...(cast.daily !== undefined ? [cast.daily === 1 ? 'once a day' : `${cast.daily} times a day`] : []),
     ...(cast.dc !== undefined ? [`save DC ${cast.dc}`] : []),
     ...(cast.attack !== undefined ? [`${signed(cast.attack)} to hit`] : []),

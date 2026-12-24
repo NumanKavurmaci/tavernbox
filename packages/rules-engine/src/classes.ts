@@ -1,7 +1,8 @@
 import type { Ability, Skill } from './abilities.ts';
 
 /**
- * Classes and subclasses, levels 1 to 12. The tables are code rather than data
+ * Classes and subclasses. The tables go to level 20 and a character goes to
+ * MAX_LEVEL: a level is opened once every feature it brings has its rule. The tables are code rather than data
  * because every feature listed here has an effect programmed somewhere in the
  * engine. Feature ids follow the SRD names without the class prefix.
  */
@@ -10,9 +11,11 @@ export const CLASS_IDS = ['fighter', 'rogue', 'cleric', 'wizard', 'barbarian', '
 export type ClassId = (typeof CLASS_IDS)[number];
 
 /** Highest character level the engine supports so far. */
-export const MAX_LEVEL = 12;
-/** Experience Points needed to reach each level; index is the level. */
-export const XP_FOR_LEVEL = [0, 0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000] as const;
+export const MAX_LEVEL = 16;
+/** Experience Points needed to reach each level a character can have; index is the level. */
+export const XP_FOR_LEVEL: readonly number[] = [
+  0, 0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000,
+].slice(0, MAX_LEVEL + 1);
 /** The level at which every class chooses its subclass. */
 export const SUBCLASS_LEVEL = 3;
 
@@ -91,7 +94,7 @@ export const METAMAGIC_IDS = Object.keys(METAMAGIC) as MetamagicId[];
 export const SLOT_COST = [2, 3, 5, 6, 7] as const;
 
 /**
- * Warlock: Eldritch Invocations up to level 12. `minLevel` is the Warlock level
+ * Warlock: Eldritch Invocations. `minLevel` is the Warlock level
  * that can take it, `requires` another invocation, `spell` a spell the
  * invocation lets the Warlock cast without a slot, `cantrip` that it is bound
  * to one Warlock cantrip that deals damage, and `repeatable` that it can be
@@ -132,6 +135,7 @@ export const INVOCATIONS = {
   'thirsting-blade': { minLevel: 5, requires: 'pact-of-the-blade' },
   'visions-of-distant-realms': { minLevel: 9, spell: 'arcane-eye' },
   'whispers-of-the-grave': { minLevel: 7, spell: 'speak-with-dead' },
+  'witch-sight': { minLevel: 15 },
 } as const satisfies Record<string, { minLevel: number; requires?: string; spell?: string; cantrip?: boolean; repeatable?: boolean }>;
 export type InvocationId = keyof typeof INVOCATIONS;
 export const INVOCATION_IDS = Object.keys(INVOCATIONS) as InvocationId[];
@@ -200,10 +204,12 @@ export const FEATURE_IDS = [
   'tactical-mind',
   'tactical-shift',
   'indomitable',
+  'studied-attacks',
   'tactical-master',
   'two-extra-attacks',
   // Champion
   'improved-critical',
+  'superior-critical',
   'remarkable-athlete',
   'additional-fighting-style',
   'heroic-warrior',
@@ -216,6 +222,9 @@ export const FEATURE_IDS = [
   'uncanny-dodge',
   'reliable-talent',
   'improved-cunning-strike',
+  'devious-strikes',
+  'slippery-mind',
+  'use-magic-device',
   // Thief
   'fast-hands',
   'second-story-work',
@@ -250,6 +259,9 @@ export const FEATURE_IDS = [
   'instinctive-pounce',
   'brutal-strike',
   'relentless-rage',
+  'improved-brutal-strike',
+  'persistent-rage',
+  'intimidating-presence',
   // Path of the Berserker
   'frenzy',
   'mindless-rage',
@@ -266,6 +278,9 @@ export const FEATURE_IDS = [
   'acrobatic-movement',
   'heightened-focus',
   'self-restoration',
+  'deflect-energy',
+  'disciplined-survivor',
+  'perfect-focus',
   // Warrior of the Open Hand
   'open-hand-technique',
   'wholeness-of-body',
@@ -343,6 +358,8 @@ export const FEATURE_IDS = [
   'warrior-of-the-gods',
   'fanatical-focus',
   'zealous-presence',
+  'rage-of-the-gods',
+  'power-of-the-wilds',
   // Light Domain, War Domain
   'radiance-of-the-dawn',
   'warding-flare',
@@ -363,12 +380,47 @@ export const FEATURE_IDS = [
   // Assassin
   'assassinate',
   'infiltration-expertise',
+  'envenom-weapons',
+  'psychic-veil',
+  'versatile-trickster',
   // Battle Master, Eldritch Knight
   'combat-superiority',
   'student-of-war',
   'improved-combat-superiority',
+  'relentless',
   'war-magic',
   'eldritch-strike',
+  'arcane-charge',
+  // Levels 13 to 16 of the Paladin, the Ranger, the Cleric, the Druid and the Bard, and of their subclasses
+  'restoring-touch',
+  'smite-of-protection',
+  'soul-of-vengeance',
+  'undying-sentinel',
+  'relentless-hunter',
+  'natures-veil',
+  'superior-hunters-defense',
+  'share-spells',
+  'shadowy-dodge',
+  'improved-blessed-strikes',
+  'improved-elemental-fury',
+  'natures-sanctuary',
+  'lunar-form',
+  'oceanic-gift',
+  'full-of-stars',
+  'peerless-skill',
+  'battle-magic',
+  'unbreakable-majesty',
+  'dragon-wings',
+  'controlled-chaos',
+  'trance-of-order',
+  'shadow-walk',
+  'hurl-through-hell',
+  'bewitching-magic',
+  'create-thrall',
+  'searing-vengeance',
+  'overchannel',
+  'spell-resistance',
+  'greater-portent',
   // Arcane Trickster
   'magical-ambush',
   // College of Valor, College of Glamour
@@ -619,11 +671,21 @@ const FULL_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [
   [4, 3, 3, 3, 2],
   [4, 3, 3, 3, 2, 1],
   [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
-/** Prepared spells of the Cleric and the Wizard by class level. */
-const FULL_CASTER_PREPARED = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16] as const;
+/** Prepared spells of the Bard, the Cleric and the Druid by class level. */
+const FULL_CASTER_PREPARED = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22] as const;
+/** Prepared spells of the Wizard by class level: the same to level 12, more after it. */
+const WIZARD_PREPARED = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25] as const;
 
-/** Builds the twelve rows of a class from its features and the columns of its table. */
+/** Builds the rows of a class, one for each level a character can have, from its features and the columns of its table. */
 function rows(
   features: ReadonlyArray<readonly FeatureId[]>,
   column: (level: number) => Omit<ClassLevel, 'features'>,
@@ -632,9 +694,30 @@ function rows(
 }
 
 /** Spell slots of a half caster (Paladin, Ranger) by class level. */
-const HALF_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3]];
+const HALF_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [
+  [2],
+  [2],
+  [3],
+  [3],
+  [4, 2],
+  [4, 2],
+  [4, 3],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 1],
+  [4, 3, 3, 2],
+  [4, 3, 3, 2],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2],
+];
 /** Prepared spells of the Paladin and the Ranger by class level. */
-const HALF_CASTER_PREPARED = [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10] as const;
+const HALF_CASTER_PREPARED = [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15] as const;
 
 const halfCaster = (level: number): Omit<ClassLevel, 'features'> => ({
   cantrips: 0,
@@ -649,11 +732,32 @@ const fullCaster = (level: number): Omit<ClassLevel, 'features'> => ({
 });
 
 /** Spell slots of the Warlock by class level: all of one level. */
-const PACT_SLOTS: ReadonlyArray<readonly number[]> = [[1], [2], [0, 2], [0, 2], [0, 0, 2], [0, 0, 2], [0, 0, 0, 2], [0, 0, 0, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 3], [0, 0, 0, 0, 3]];
-const PACT_PREPARED = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11] as const;
-const INVOCATIONS_KNOWN = [1, 3, 3, 3, 5, 5, 6, 6, 7, 7, 7, 8] as const;
+const PACT_SLOTS: ReadonlyArray<readonly number[]> = [
+  [1],
+  [2],
+  [0, 2],
+  [0, 2],
+  [0, 0, 2],
+  [0, 0, 2],
+  [0, 0, 0, 2],
+  [0, 0, 0, 2],
+  [0, 0, 0, 0, 2],
+  [0, 0, 0, 0, 2],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 4],
+  [0, 0, 0, 0, 4],
+  [0, 0, 0, 0, 4],
+  [0, 0, 0, 0, 4],
+];
+const PACT_PREPARED = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15] as const;
+const INVOCATIONS_KNOWN = [1, 3, 3, 3, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10] as const;
 /** Prepared spells of the Sorcerer by class level. */
-const SORCERER_PREPARED = [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16] as const;
+const SORCERER_PREPARED = [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22] as const;
 
 /** Every skill: the Bard's list, and what College of Lore's Bonus Proficiencies choose from. */
 export const ALL_SKILLS: readonly Skill[] = [
@@ -694,8 +798,29 @@ export const FIGHTER_SKILLS: readonly Skill[] = [
  * A subclass with a third of a caster's magic: slots and prepared spells by
  * class level, two cantrips of its own and a third at level 10.
  */
-const THIRD_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [[], [], [2], [3], [3], [3], [4, 2], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3]];
-const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8] as const;
+const THIRD_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [
+  [],
+  [],
+  [2],
+  [3],
+  [3],
+  [3],
+  [4, 2],
+  [4, 2],
+  [4, 2],
+  [4, 3],
+  [4, 3],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 2],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 1],
+];
+const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13] as const;
 const thirdCaster = (ability: Ability, list: ClassId): NonNullable<SubclassDef['casting']> => ({
   ability,
   list,
@@ -740,9 +865,9 @@ export const MANEUVER_IDS = Object.keys(MANEUVERS) as ManeuverId[];
 
 /** Combat Superiority by Fighter level: maneuvers known, Superiority Dice and the sides of one. */
 export const combatSuperiority = (level: number): { maneuvers: number; dice: number; die: number } => ({
-  maneuvers: level >= 10 ? 7 : level >= 7 ? 5 : 3,
-  dice: level >= 7 ? 5 : 4,
-  die: level >= 10 ? 10 : 8,
+  maneuvers: level >= 15 ? 9 : level >= 10 ? 7 : level >= 7 ? 5 : 3,
+  dice: level >= 15 ? 6 : level >= 7 ? 5 : 4,
+  die: level >= 18 ? 12 : level >= 10 ? 10 : 8,
 });
 
 /** The Barbarian's skill list, also what Primal Knowledge chooses from. */
@@ -758,26 +883,26 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     armorTraining: ['light', 'medium', 'heavy', 'shield'],
     weaponTraining: ['simple', 'martial'],
     tools: [],
-    featLevels: [4, 6, 8, 12],
+    featLevels: [4, 6, 8, 12, 14, 16],
     subclasses: [
       {
         id: 'champion',
         name: 'Champion',
         srdPrefix: 'champion',
-        features: { 3: ['improved-critical', 'remarkable-athlete'], 7: ['additional-fighting-style'], 10: ['heroic-warrior'] },
+        features: { 3: ['improved-critical', 'remarkable-athlete'], 7: ['additional-fighting-style'], 10: ['heroic-warrior'], 15: ['superior-critical'] },
       },
       {
         id: 'battle-master',
         name: 'Battle Master',
         srdPrefix: 'battle-master',
-        features: { 3: ['combat-superiority', 'student-of-war'], 10: ['improved-combat-superiority'] },
+        features: { 3: ['combat-superiority', 'student-of-war'], 10: ['improved-combat-superiority'], 15: ['relentless'] },
         passive: { 7: ['know-your-enemy'] },
       },
       {
         id: 'eldritch-knight',
         name: 'Eldritch Knight',
         srdPrefix: 'eldritch-knight',
-        features: { 7: ['war-magic'], 10: ['eldritch-strike'] },
+        features: { 7: ['war-magic'], 10: ['eldritch-strike'], 15: ['arcane-charge'] },
         passive: { 3: ['spellcasting', 'war-bond'] },
         casting: thirdCaster('int', 'wizard'),
       },
@@ -823,10 +948,11 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         [],
         ['two-extra-attacks'],
         [],
+        ['studied-attacks'],
       ],
       (level) => ({
         secondWindUses: level >= 10 ? 4 : level >= 4 ? 3 : 2,
-        weaponMasteries: level >= 10 ? 5 : level >= 4 ? 4 : 3,
+        weaponMasteries: level >= 16 ? 6 : level >= 10 ? 5 : level >= 4 ? 4 : 3,
       }),
     ),
   },
@@ -853,7 +979,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     armorTraining: ['light'],
     weaponTraining: ['simple', 'martial-finesse-or-light'],
     tools: ['thieves-tools'],
-    featLevels: [4, 8, 10, 12],
+    featLevels: [4, 8, 10, 12, 16],
     expertise: [
       [1, 2],
       [6, 4],
@@ -863,13 +989,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'thief',
         name: 'Thief',
         srdPrefix: 'thief',
-        features: { 3: ['fast-hands', 'second-story-work'], 9: ['supreme-sneak'] },
+        features: { 3: ['fast-hands', 'second-story-work'], 9: ['supreme-sneak'], 13: ['use-magic-device'] },
       },
       {
         id: 'assassin',
         name: 'Assassin',
         srdPrefix: 'assassin',
-        features: { 3: ['assassinate'], 9: ['infiltration-expertise'] },
+        features: { 3: ['assassinate'], 9: ['infiltration-expertise'], 13: ['envenom-weapons'] },
         passive: { 3: ['assassins-tools'] },
         tools: { 3: ['disguise-kit', 'poisoners-kit'] },
       },
@@ -877,13 +1003,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'soulknife',
         name: 'Soulknife',
         srdPrefix: 'soulknife',
-        features: { 3: ['psionic-power', 'psychic-blades'], 9: ['soul-blades'] },
+        features: { 3: ['psionic-power', 'psychic-blades'], 9: ['soul-blades'], 13: ['psychic-veil'] },
       },
       {
         id: 'arcane-trickster',
         name: 'Arcane Trickster',
         srdPrefix: 'arcane-trickster',
-        features: { 9: ['magical-ambush'] },
+        features: { 9: ['magical-ambush'], 13: ['versatile-trickster'] },
         passive: { 3: ['spellcasting', 'mage-hand-legerdemain'] },
         spells: { 3: ['mage-hand'] },
         casting: thirdCaster('int', 'wizard'),
@@ -920,6 +1046,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         [],
         ['improved-cunning-strike'],
         [],
+        [],
+        ['devious-strikes'],
+        ['slippery-mind'],
       ],
       (level) => ({ sneakAttackDice: Math.ceil(level / 2), weaponMasteries: 2 }),
     ),
@@ -934,7 +1063,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple'],
     tools: [],
     spellcastingAbility: 'wis',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     subclasses: [
       {
         id: 'life-domain',
@@ -1016,8 +1145,10 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         ['divine-intervention'],
         [],
         [],
+        [],
+        ['improved-blessed-strikes'],
       ],
-      (level) => ({ ...fullCaster(level), ...(level >= 2 ? { channelDivinityUses: level >= 6 ? 3 : 2 } : {}) }),
+      (level) => ({ ...fullCaster(level), ...(level >= 2 ? { channelDivinityUses: level >= 18 ? 4 : level >= 6 ? 3 : 2 } : {}) }),
     ),
   },
   wizard: {
@@ -1033,19 +1164,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple'],
     tools: [],
     spellcastingAbility: 'int',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     subclasses: [
       {
         id: 'evoker',
         name: 'Evoker',
         srdPrefix: 'evoker',
-        features: { 3: ['evocation-savant', 'potent-cantrip'], 6: ['sculpt-spells'], 10: ['empowered-evocation'] },
+        features: { 3: ['evocation-savant', 'potent-cantrip'], 6: ['sculpt-spells'], 10: ['empowered-evocation'], 14: ['overchannel'] },
       },
       {
         id: 'abjurer',
         name: 'Abjurer',
         srdPrefix: 'abjurer',
-        features: { 3: ['abjuration-savant', 'arcane-ward'], 6: ['projected-ward'] },
+        features: { 3: ['abjuration-savant', 'arcane-ward'], 6: ['projected-ward'], 14: ['spell-resistance'] },
         // Counterspell and Dispel Magic have no mechanics of their own: Spell Breaker is the Game Master's to apply.
         passive: { 10: ['spell-breaker'] },
         spells: { 10: ['counterspell', 'dispel-magic'] },
@@ -1055,8 +1186,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         name: 'Illusionist',
         srdPrefix: 'illusionist',
         features: { 3: ['illusion-savant'], 6: ['phantasmal-creatures'], 10: ['illusory-self'] },
-        // Longer, silent illusions and the two-in-one Minor Illusion are the Game Master's to tell.
-        passive: { 3: ['improved-illusions'] },
+        // Longer, silent illusions, the two-in-one Minor Illusion and the object made real are the Game Master's to tell.
+        passive: { 3: ['improved-illusions'], 14: ['illusory-reality'] },
         spells: { 3: ['minor-illusion'], 6: ['summon-beast', 'summon-fey'] },
         freeCasts: { 'summon-beast': 'free-cast:summon-beast', 'summon-fey': 'free-cast:summon-fey' },
       },
@@ -1064,7 +1195,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'diviner',
         name: 'Diviner',
         srdPrefix: 'diviner',
-        features: { 3: ['divination-savant', 'portent'], 6: ['expert-divination'] },
+        features: { 3: ['divination-savant', 'portent'], 6: ['expert-divination'], 14: ['greater-portent'] },
         passive: { 10: ['the-third-eye'] },
       },
     ],
@@ -1084,7 +1215,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     ],
     levels: rows(
       [['spellcasting', 'ritual-adept', 'arcane-recovery'], ['scholar'], [], [], ['memorize-spell'], [], [], [], [], [], [], []],
-      fullCaster,
+      (level) => ({ ...fullCaster(level), preparedSpells: WIZARD_PREPARED[level - 1]! }),
     ),
   },
   barbarian: {
@@ -1096,26 +1227,26 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     armorTraining: ['light', 'medium', 'shield'],
     weaponTraining: ['simple', 'martial'],
     tools: [],
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     subclasses: [
       {
         id: 'path-of-the-berserker',
         name: 'Path of the Berserker',
         srdPrefix: 'berserker',
-        features: { 3: ['frenzy'], 6: ['mindless-rage'], 10: ['retaliation'] },
+        features: { 3: ['frenzy'], 6: ['mindless-rage'], 10: ['retaliation'], 14: ['intimidating-presence'] },
       },
       {
         id: 'path-of-the-wild-heart',
         name: 'Path of the Wild Heart',
         srdPrefix: 'wild-heart',
-        features: { 3: ['rage-of-the-wilds', 'animal-speaker'], 10: ['nature-speaker'] },
+        features: { 3: ['rage-of-the-wilds', 'animal-speaker'], 10: ['nature-speaker'], 14: ['power-of-the-wilds'] },
         passive: { 6: ['aspect-of-the-wilds'] },
       },
       {
         id: 'path-of-the-zealot',
         name: 'Path of the Zealot',
         srdPrefix: 'zealot',
-        features: { 3: ['divine-fury', 'warrior-of-the-gods'], 6: ['fanatical-focus'], 10: ['zealous-presence'] },
+        features: { 3: ['divine-fury', 'warrior-of-the-gods'], 6: ['fanatical-focus'], 10: ['zealous-presence'], 14: ['rage-of-the-gods'] },
       },
     ],
     kits: [
@@ -1144,10 +1275,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         [],
         ['relentless-rage'],
         [],
+        ['improved-brutal-strike'],
+        [],
+        ['persistent-rage'],
       ],
       (level) => ({
-        rages: level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2,
-        rageDamage: level >= 9 ? 3 : 2,
+        rages: level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2,
+        rageDamage: level >= 16 ? 4 : level >= 9 ? 3 : 2,
         weaponMasteries: level >= 10 ? 4 : level >= 4 ? 3 : 2,
       }),
     ),
@@ -1162,7 +1296,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple', 'martial-light'],
     tools: [],
     toolChoices: { choose: 1, from: [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS] },
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     subclasses: [
       {
         id: 'warrior-of-the-open-hand',
@@ -1222,11 +1356,14 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         ['heightened-focus', 'self-restoration'],
         [],
         [],
+        ['deflect-energy'],
+        ['disciplined-survivor'],
+        ['perfect-focus'],
       ],
       (level) => ({
-        martialArtsDie: level >= 11 ? 10 : level >= 5 ? 8 : 6,
+        martialArtsDie: level >= 17 ? 12 : level >= 11 ? 10 : level >= 5 ? 8 : 6,
         focusPoints: level >= 2 ? level : 0,
-        unarmoredMovement: level >= 10 ? 20 : level >= 6 ? 15 : level >= 2 ? 10 : 0,
+        unarmoredMovement: level >= 18 ? 30 : level >= 14 ? 25 : level >= 10 ? 20 : level >= 6 ? 15 : level >= 2 ? 10 : 0,
       }),
     ),
   },
@@ -1241,35 +1378,36 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tools: [],
     spellcastingAbility: 'cha',
     preparation: 'long-rest-one',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     spells: { 2: ['divine-smite'], 5: ['find-steed'] },
     subclasses: [
       {
         id: 'oath-of-devotion',
         name: 'Oath of Devotion',
         srdPrefix: 'devotion',
-        features: { 3: ['oath-of-devotion-spells', 'sacred-weapon'], 7: ['aura-of-devotion'] },
+        features: { 3: ['oath-of-devotion-spells', 'sacred-weapon'], 7: ['aura-of-devotion'], 15: ['smite-of-protection'] },
         spells: {
           3: ['protection-from-evil-and-good', 'shield-of-faith'],
           5: ['aid', 'zone-of-truth'],
           9: ['beacon-of-hope', 'dispel-magic'],
+          13: ['freedom-of-movement', 'guardian-of-faith'],
         },
       },
       {
         id: 'oath-of-vengeance',
         name: 'Oath of Vengeance',
         srdPrefix: 'vengeance',
-        features: { 3: ['vow-of-enmity'], 7: ['relentless-avenger'] },
+        features: { 3: ['vow-of-enmity'], 7: ['relentless-avenger'], 15: ['soul-of-vengeance'] },
         passive: { 3: ['oath-of-vengeance-spells'] },
-        spells: { 3: ['bane', 'hunters-mark'], 5: ['hold-person', 'misty-step'], 9: ['haste', 'protection-from-energy'] },
+        spells: { 3: ['bane', 'hunters-mark'], 5: ['hold-person', 'misty-step'], 9: ['haste', 'protection-from-energy'], 13: ['banishment', 'dimension-door'] },
       },
       {
         id: 'oath-of-the-ancients',
         name: 'Oath of the Ancients',
         srdPrefix: 'ancients',
-        features: { 3: ['natures-wrath'], 7: ['aura-of-warding'] },
+        features: { 3: ['natures-wrath'], 7: ['aura-of-warding'], 15: ['undying-sentinel'] },
         passive: { 3: ['oath-of-the-ancients-spells'] },
-        spells: { 3: ['ensnaring-strike', 'speak-with-animals'], 5: ['misty-step', 'moonbeam'], 9: ['plant-growth', 'protection-from-energy'] },
+        spells: { 3: ['ensnaring-strike', 'speak-with-animals'], 5: ['misty-step', 'moonbeam'], 9: ['plant-growth', 'protection-from-energy'], 13: ['ice-storm', 'stoneskin'] },
       },
     ],
     kits: [
@@ -1301,6 +1439,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         ['aura-of-courage'],
         ['radiant-strikes'],
         [],
+        [],
+        ['restoring-touch'],
       ],
       (level) => ({
         ...halfCaster(level),
@@ -1323,7 +1463,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tools: [],
     spellcastingAbility: 'wis',
     preparation: 'long-rest-one',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     expertise: [
       [2, 1],
       [9, 3],
@@ -1334,21 +1474,21 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'hunter',
         name: 'Hunter',
         srdPrefix: 'hunter',
-        features: { 3: ['hunters-lore', 'hunters-prey'], 7: ['defensive-tactics'], 11: ['superior-hunters-prey'] },
+        features: { 3: ['hunters-lore', 'hunters-prey'], 7: ['defensive-tactics'], 11: ['superior-hunters-prey'], 15: ['superior-hunters-defense'] },
       },
       {
         id: 'beast-master',
         name: 'Beast Master',
         srdPrefix: 'beast-master',
-        features: { 3: ['primal-companion'], 7: ['exceptional-training'], 11: ['bestial-fury'] },
+        features: { 3: ['primal-companion'], 7: ['exceptional-training'], 11: ['bestial-fury'], 15: ['share-spells'] },
       },
       {
         id: 'gloom-stalker',
         name: 'Gloom Stalker',
         srdPrefix: 'gloom-stalker',
-        features: { 3: ['dread-ambusher', 'umbral-sight'], 7: ['iron-mind'], 11: ['stalkers-flurry'] },
+        features: { 3: ['dread-ambusher', 'umbral-sight'], 7: ['iron-mind'], 11: ['stalkers-flurry'], 15: ['shadowy-dodge'] },
         passive: { 3: ['spells'] },
-        spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'] },
+        spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'], 13: ['greater-invisibility'] },
       },
     ],
     kits: [
@@ -1382,11 +1522,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         ['tireless'],
         [],
         [],
+        ['relentless-hunter'],
+        ['natures-veil'],
       ],
       (level) => ({
         ...halfCaster(level),
         weaponMasteries: 2,
-        favoredEnemy: level >= 9 ? 4 : level >= 5 ? 3 : 2,
+        favoredEnemy: level >= 17 ? 6 : level >= 13 ? 5 : level >= 9 ? 4 : level >= 5 ? 3 : 2,
       }),
     ),
   },
@@ -1403,7 +1545,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     spellcastingAbility: 'cha',
     preparation: 'level-up',
     secrets: { level: 10, lists: ['cleric', 'druid', 'wizard'] },
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     expertise: [
       [2, 2],
       [9, 4],
@@ -1413,20 +1555,20 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'college-of-lore',
         name: 'College of Lore',
         srdPrefix: 'lore',
-        features: { 3: ['bonus-proficiencies', 'cutting-words'], 6: ['magical-discoveries'] },
+        features: { 3: ['bonus-proficiencies', 'cutting-words'], 6: ['magical-discoveries'], 14: ['peerless-skill'] },
       },
       {
         id: 'college-of-valor',
         name: 'College of Valor',
         srdPrefix: 'valor',
-        features: { 3: ['combat-inspiration', 'martial-training'], 6: ['extra-attack'] },
+        features: { 3: ['combat-inspiration', 'martial-training'], 6: ['extra-attack'], 14: ['battle-magic'] },
         training: { armor: ['medium', 'shield'], weapons: ['martial'] },
       },
       {
         id: 'college-of-glamour',
         name: 'College of Glamour',
         srdPrefix: 'glamour',
-        features: { 3: ['beguiling-magic', 'mantle-of-inspiration'], 6: ['mantle-of-majesty'] },
+        features: { 3: ['beguiling-magic', 'mantle-of-inspiration'], 6: ['mantle-of-majesty'], 14: ['unbreakable-majesty'] },
         spells: { 3: ['charm-person', 'mirror-image'], 6: ['command'] },
       },
     ],
@@ -1461,7 +1603,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       (level) => ({
         ...fullCaster(level),
         cantrips: level >= 10 ? 4 : level >= 4 ? 3 : 2,
-        inspirationDie: level >= 10 ? 10 : level >= 5 ? 8 : 6,
+        inspirationDie: level >= 15 ? 12 : level >= 10 ? 10 : level >= 5 ? 8 : 6,
       }),
     ),
   },
@@ -1475,7 +1617,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple'],
     tools: ['herbalism-kit'],
     spellcastingAbility: 'wis',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     spells: { 1: ['speak-with-animals'] },
     plainClassSpells: true,
     subclasses: [
@@ -1484,13 +1626,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         name: 'Circle of the Land',
         srdPrefix: 'land',
         // The circle's spells depend on the land the Druid chose: see LANDS.
-        features: { 3: ['circle-of-the-land-spells', 'lands-aid'], 6: ['natural-recovery'], 10: ['natures-ward'] },
+        features: { 3: ['circle-of-the-land-spells', 'lands-aid'], 6: ['natural-recovery'], 10: ['natures-ward'], 14: ['natures-sanctuary'] },
       },
       {
         id: 'circle-of-the-moon',
         name: 'Circle of the Moon',
         srdPrefix: 'moon',
-        features: { 3: ['circle-forms'], 6: ['improved-circle-forms'], 10: ['moonlight-step'] },
+        features: { 3: ['circle-forms'], 6: ['improved-circle-forms'], 10: ['moonlight-step'], 14: ['lunar-form'] },
         passive: { 3: ['circle-of-the-moon-spells'] },
         spells: { 3: ['cure-wounds', 'moonbeam', 'starry-wisp'], 5: ['conjure-animals'], 7: ['fount-of-moonlight'], 9: ['mass-cure-wounds'] },
       },
@@ -1498,7 +1640,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'circle-of-the-stars',
         name: 'Circle of the Stars',
         srdPrefix: 'stars',
-        features: { 3: ['star-map', 'starry-form'], 6: ['cosmic-omen'], 10: ['twinkling-constellations'] },
+        features: { 3: ['star-map', 'starry-form'], 6: ['cosmic-omen'], 10: ['twinkling-constellations'], 14: ['full-of-stars'] },
         spells: { 3: ['guidance', 'guiding-bolt'] },
         freeCasts: { 'guiding-bolt': 'star-map' },
       },
@@ -1506,7 +1648,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'circle-of-the-sea',
         name: 'Circle of the Sea',
         srdPrefix: 'sea',
-        features: { 3: ['wrath-of-the-sea'], 6: ['aquatic-affinity'], 10: ['stormborn'] },
+        features: { 3: ['wrath-of-the-sea'], 6: ['aquatic-affinity'], 10: ['stormborn'], 14: ['oceanic-gift'] },
         passive: { 3: ['circle-of-the-sea-spells'] },
         spells: {
           3: ['fog-cloud', 'gust-of-wind', 'ray-of-frost', 'shatter', 'thunderwave'],
@@ -1545,12 +1687,15 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         [],
         [],
         [],
+        [],
+        [],
+        ['improved-elemental-fury'],
       ],
       (level) => ({
         ...fullCaster(level),
         cantrips: level >= 10 ? 4 : level >= 4 ? 3 : 2,
         ...(level >= 2
-          ? { wildShapes: level >= 6 ? 3 : 2, wildShapeForms: level >= 8 ? 8 : level >= 4 ? 6 : 4, wildShapeCr: level >= 8 ? 1 : level >= 4 ? 0.5 : 0.25 }
+          ? { wildShapes: level >= 17 ? 4 : level >= 6 ? 3 : 2, wildShapeForms: level >= 8 ? 8 : level >= 4 ? 6 : 4, wildShapeCr: level >= 8 ? 1 : level >= 4 ? 0.5 : 0.25 }
           : {}),
       }),
     ),
@@ -1566,13 +1711,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tools: [],
     spellcastingAbility: 'cha',
     preparation: 'level-up',
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     subclasses: [
       {
         id: 'draconic-sorcery',
         name: 'Draconic Sorcery',
         srdPrefix: 'draconic-sorcery',
-        features: { 3: ['draconic-resilience', 'draconic-spells'], 6: ['elemental-affinity'] },
+        features: { 3: ['draconic-resilience', 'draconic-spells'], 6: ['elemental-affinity'], 14: ['dragon-wings'] },
         spells: {
           3: ['alter-self', 'chromatic-orb', 'command', 'dragons-breath'],
           5: ['fear', 'fly'],
@@ -1584,7 +1729,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'shadow-sorcery',
         name: 'Shadow Sorcery',
         srdPrefix: 'shadow-sorcery',
-        features: { 3: ['power-of-shadow'], 6: ['beasts-of-ill-omen'] },
+        features: { 3: ['power-of-shadow'], 6: ['beasts-of-ill-omen'], 14: ['shadow-walk'] },
         passive: { 3: ['shadow-spells'] },
         spells: {
           3: ['bane', 'darkness', 'inflict-wounds', 'pass-without-trace'],
@@ -1597,13 +1742,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'wild-magic-sorcery',
         name: 'Wild Magic Sorcery',
         srdPrefix: 'wild-magic',
-        features: { 3: ['wild-magic-surge', 'tides-of-chaos'], 6: ['bend-luck'] },
+        features: { 3: ['wild-magic-surge', 'tides-of-chaos'], 6: ['bend-luck'], 14: ['controlled-chaos'] },
       },
       {
         id: 'clockwork-sorcery',
         name: 'Clockwork Sorcery',
         srdPrefix: 'clockwork-sorcery',
-        features: { 3: ['restore-balance'], 6: ['bastion-of-law'] },
+        features: { 3: ['restore-balance'], 6: ['bastion-of-law'], 14: ['trance-of-order'] },
         passive: { 3: ['clockwork-spells'] },
         spells: {
           3: ['aid', 'alarm', 'lesser-restoration', 'protection-from-evil-and-good'],
@@ -1645,7 +1790,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         cantrips: level >= 10 ? 6 : level >= 4 ? 5 : 4,
         preparedSpells: SORCERER_PREPARED[level - 1]!,
         spellSlots: FULL_CASTER_SLOTS[level - 1]!,
-        ...(level >= 2 ? { sorceryPoints: level, metamagic: level >= 10 ? 4 : 2 } : {}),
+        ...(level >= 2 ? { sorceryPoints: level, metamagic: level >= 17 ? 6 : level >= 10 ? 4 : 2 } : {}),
       }),
     ),
   },
@@ -1661,14 +1806,14 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     spellcastingAbility: 'cha',
     preparation: 'level-up',
     pactMagic: true,
-    featLevels: [4, 8, 12],
+    featLevels: [4, 8, 12, 16],
     spells: { 9: ['contact-other-plane'] },
     subclasses: [
       {
         id: 'fiend-patron',
         name: 'Fiend Patron',
         srdPrefix: 'fiend-patron',
-        features: { 3: ['dark-ones-blessing', 'fiend-spells'], 6: ['dark-ones-own-luck'], 10: ['fiendish-resilience'] },
+        features: { 3: ['dark-ones-blessing', 'fiend-spells'], 6: ['dark-ones-own-luck'], 10: ['fiendish-resilience'], 14: ['hurl-through-hell'] },
         spells: {
           3: ['burning-hands', 'command', 'scorching-ray', 'suggestion'],
           5: ['fireball', 'stinking-cloud'],
@@ -1680,7 +1825,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'celestial-patron',
         name: 'Celestial Patron',
         srdPrefix: 'celestial-patron',
-        features: { 3: ['healing-light'], 6: ['radiant-soul'], 10: ['celestial-resilience'] },
+        features: { 3: ['healing-light'], 6: ['radiant-soul'], 10: ['celestial-resilience'], 14: ['searing-vengeance'] },
         passive: { 3: ['celestial-spells'] },
         spells: {
           3: ['aid', 'cure-wounds', 'guiding-bolt', 'lesser-restoration', 'light', 'sacred-flame'],
@@ -1693,7 +1838,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'archfey-patron',
         name: 'Archfey Patron',
         srdPrefix: 'archfey-patron',
-        features: { 3: ['steps-of-the-fey'], 6: ['misty-escape'], 10: ['beguiling-defenses'] },
+        features: { 3: ['steps-of-the-fey'], 6: ['misty-escape'], 10: ['beguiling-defenses'], 14: ['bewitching-magic'] },
         freeCasts: { 'misty-step': 'steps-of-the-fey' },
         passive: { 3: ['archfey-spells'] },
         spells: {
@@ -1707,7 +1852,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         id: 'great-old-one-patron',
         name: 'Great Old One Patron',
         srdPrefix: 'great-old-one-patron',
-        features: { 3: ['awakened-mind', 'psychic-spells'], 6: ['clairvoyant-combatant'], 10: ['eldritch-hex', 'thought-shield'] },
+        features: { 3: ['awakened-mind', 'psychic-spells'], 6: ['clairvoyant-combatant'], 10: ['eldritch-hex', 'thought-shield'], 14: ['create-thrall'] },
         passive: { 3: ['great-old-one-spells'] },
         spells: {
           3: ['detect-thoughts', 'dissonant-whispers', 'hideous-laughter', 'phantasmal-force'],
@@ -1837,17 +1982,37 @@ export type Constellation = (typeof CONSTELLATIONS)[number];
 
 /** A Soulknife's Psionic Energy Dice at a Rogue level: how many, and the sides of one. */
 export function psionicDice(level: number): { dice: number; sides: number } {
-  return { dice: level >= 9 ? 8 : level >= 5 ? 6 : 4, sides: level >= 11 ? 10 : level >= 5 ? 8 : 6 };
+  return { dice: level >= 17 ? 12 : level >= 13 ? 10 : level >= 9 ? 8 : level >= 5 ? 6 : 4, sides: level >= 17 ? 12 : level >= 11 ? 10 : level >= 5 ? 8 : 6 };
 }
 
-/** A Beast Master's Primal Companion: the reach, the dice and the damage types of its Beast's Strike. */
-export const COMPANIONS = {
-  land: { name: 'Beast of the Land', dice: '1d8', bonus: 2, types: ['bludgeoning', 'piercing', 'slashing'], flies: false },
-  sea: { name: 'Beast of the Sea', dice: '1d6', bonus: 2, types: ['bludgeoning', 'piercing'], flies: false },
-  sky: { name: 'Beast of the Sky', dice: '1d4', bonus: 3, types: ['slashing'], flies: true },
-} as const;
-export type CompanionId = keyof typeof COMPANIONS;
-export const COMPANION_IDS = Object.keys(COMPANIONS) as CompanionId[];
+export const COMPANION_IDS = ['land', 'sea', 'sky'] as const;
+export type CompanionId = (typeof COMPANION_IDS)[number];
+
+/**
+ * A Beast Master's Primal Companion, as its stat block has it. `hp`: its Hit
+ * Points for each Ranger level, and as many again on top. `abilities`: in the
+ * order of a stat block. `dice`, `bonus` and `types`: its Beast's Strike, which
+ * adds the Ranger's Wisdom modifier and deals whichever type gets through best.
+ */
+export interface PrimalBeast {
+  name: string;
+  size: 'small' | 'medium';
+  hp: number;
+  speed: number;
+  swim?: number;
+  fly?: number;
+  abilities: readonly [number, number, number, number, number, number];
+  dice: string;
+  bonus: number;
+  types: readonly ('bludgeoning' | 'piercing' | 'slashing')[];
+  flies: boolean;
+}
+
+export const COMPANIONS: Record<CompanionId, PrimalBeast> = {
+  land: { name: 'Beast of the Land', size: 'medium', hp: 5, speed: 40, abilities: [14, 14, 15, 8, 14, 11], dice: '1d8', bonus: 2, types: ['bludgeoning', 'piercing', 'slashing'], flies: false },
+  sea: { name: 'Beast of the Sea', size: 'medium', hp: 5, speed: 5, swim: 60, abilities: [14, 14, 15, 8, 14, 11], dice: '1d6', bonus: 2, types: ['bludgeoning', 'piercing'], flies: false },
+  sky: { name: 'Beast of the Sky', size: 'small', hp: 4, speed: 10, fly: 60, abilities: [6, 16, 13, 8, 14, 11], dice: '1d4', bonus: 3, types: ['slashing'], flies: true },
+};
 
 /** Features that add skills of the player's choice, kept in the build's `bonusSkills`. */
 export const SKILL_FEATURES: Partial<Record<FeatureId, { choose: number; from: readonly Skill[] }>> = {
@@ -1909,12 +2074,13 @@ export interface ImplementedFeature {
 }
 
 /** Engine ids that differ from the SRD index after the class or subclass prefix. */
-const SRD_SUFFIX: Partial<Record<FeatureId, string>> = { 'life-domain-spells': 'domain-spells', 'open-hand-technique': 'technique' };
+const SRD_SUFFIX: Partial<Record<FeatureId, string>> = { 'life-domain-spells': 'domain-spells', 'open-hand-technique': 'technique', 'improved-brutal-strike': 'improved-brutal-strike-1' };
 
 
 /**
- * Every class and subclass feature the engine implements, with the level that
- * grants it. The data package checks its descriptions against this list.
+ * Every class and subclass feature a character can have, with the level that
+ * grants it: what the tables hold above MAX_LEVEL is not open yet. The data
+ * package checks its descriptions against this list.
  */
 export function implementedFeatures(): ImplementedFeature[] {
   const list: ImplementedFeature[] = [];
@@ -1927,11 +2093,13 @@ export function implementedFeatures(): ImplementedFeature[] {
     });
     for (const subclass of cls.subclasses) {
       for (const [at, features] of Object.entries(subclass.features)) {
+        if (Number(at) > MAX_LEVEL) continue;
         for (const feature of features) {
           list.push({ classId, subclassId: subclass.id, level: Number(at), feature, srdIndex: `${subclass.srdPrefix}-${SRD_SUFFIX[feature] ?? feature}` });
         }
       }
       for (const [at, suffixes] of Object.entries(subclass.passive ?? {})) {
+        if (Number(at) > MAX_LEVEL) continue;
         for (const suffix of suffixes) list.push({ classId, subclassId: subclass.id, level: Number(at), srdIndex: `${subclass.srdPrefix}-${suffix}` });
       }
     }

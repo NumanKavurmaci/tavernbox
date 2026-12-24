@@ -2,7 +2,7 @@ import type { KnownSpell } from '../../character.ts';
 import type { AreaShape, DamageType } from '../../content.ts';
 import type { Ctx } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
-import type { Combatant, EffectId } from '../types.ts';
+import type { Aim, Combatant, EffectId, Encounter } from '../types.ts';
 import type { LEAPS } from './helpers.ts';
 
 /**
@@ -50,6 +50,8 @@ export type SpellTarget =
        * without a map.
        */
       shape?: AreaShape;
+      /** The shape one of the spell's `choices` gives the area in place of `shape` (the box of Forcecage). */
+      shapeOf?: Readonly<Record<string, AreaShape>>;
       /** The caster picks whom the spell works on among those in the shape (Sleep, Slow), up to `max`. */
       choose?: boolean;
       /** What stays behind harms only the creatures its caster wants harmed (Conjure Animals). */
@@ -75,6 +77,8 @@ export interface CastContext {
   at?: Point;
   /** On a battle map: the squares the spell's area covers as it was aimed. */
   area?: Cell[];
+  /** On a battle map: how the spell's area was aimed in the end, whether the command aimed it or named creatures. */
+  aim?: Aim;
   /** The spell's caster picks whom the area it leaves behind harms (`spares` of its target). */
   spares?: true;
   /** Things that happen once per casting. */
@@ -110,13 +114,20 @@ export interface SpellMechanics {
   againTarget?: SpellTarget;
   /** The target gains nothing from cover against the spell (Sacred Flame). */
   noCover?: true;
-  againFits?(target: Combatant, caster: Combatant): boolean;
+  againFits?(target: Combatant, caster: Combatant, enc: Encounter): boolean;
   /** The repeated action is for later turns: not in the turn the spell was cast (Witch Bolt, Heat Metal). */
   later?: true;
   /** True Strike: the spell is an attack with a carried weapon. */
   weapon?: boolean;
   /** The spell teleports its caster: 30 feet to a place in sight ('near'), or anywhere ('any'). */
   leap?: keyof typeof LEAPS;
+  /**
+   * The spell calls a creature, or sets down what stands on a square as one
+   * does (Faithful Hound), on a free square this many feet away at most, in its
+   * caster's sight: the one the command names with `at`, or one beside the
+   * caster when it names none.
+   */
+  calls?: number;
   /** A limit on who the spell can target beyond range and side; `cast` still refuses the rest. */
   fits?(target: Combatant): boolean;
   /**

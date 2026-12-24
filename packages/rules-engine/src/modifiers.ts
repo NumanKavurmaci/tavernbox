@@ -125,6 +125,7 @@ export interface Modifiers {
    */
   scores?: ScoreChange[];
   resistances?: DamageType[];
+  vulnerabilities?: DamageType[];
   immunities?: DamageType[];
   conditionImmunities?: ConditionId[];
   /** A Swim Speed: water does not slow the creature. */
@@ -136,7 +137,7 @@ export interface Modifiers {
 const LISTS = ['ac', 'attack', 'saves', 'checks', 'speed', 'd20', 'spellAttack', 'spellDc', 'darkvision'] as const;
 const BY_KEY = ['saveOf', 'checkOf'] as const;
 /** Lists in which a thing is there or not: twice is once. */
-const SETS = ['resistances', 'immunities', 'conditionImmunities'] as const;
+const SETS = ['resistances', 'vulnerabilities', 'immunities', 'conditionImmunities'] as const;
 
 /** The name Exhaustion carries in every breakdown of a roll. */
 export const EXHAUSTION = 'Exhaustion';
@@ -181,6 +182,8 @@ export interface Bonuses {
   critProof?: true;
   scores?: ReadonlyArray<Omit<ScoreChange, 'label'>>;
   resistances?: readonly DamageType[];
+  /** Damage the wearer takes twice of: a curse. Nothing lists it for the player before the item works. */
+  vulnerabilities?: readonly DamageType[];
   immunities?: readonly DamageType[];
   conditionImmunities?: readonly ConditionId[];
   swims?: true;

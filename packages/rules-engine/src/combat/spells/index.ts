@@ -17,7 +17,8 @@ import { UTILITY_SPELLS } from './story.ts';
 
 export * from './types.ts';
 export { type UtilitySpell, UTILITY_SPELLS, spellRule } from './story.ts';
-export { FEY_STEPS, LEAPS, beamCount, sculpted, sparedTargets, spiritualWeaponAttack, teleport } from './helpers.ts';
+export { type Summoner, spirit, spiritForms } from './spirits.ts';
+export { FEY_STEPS, LEAPS, beamCount, sculpted, sparedTargets, spiritualWeaponAttack, standing, teleport } from './helpers.ts';
 export { type AreaHit, type AreaSpec, JOINING_METAMAGIC, METAMAGIC_ON_USE, aimArea, areaReach, areaWorth, inSightFor, metamagicFits, metamagicLimit, resolveArea, resolveTargets, spellChoices, targetSpec } from './targeting.ts';
 
 /** One table out of the files. A spell with a record in two of them is a mistake that must not pass quietly. */

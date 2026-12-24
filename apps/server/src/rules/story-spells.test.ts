@@ -3,9 +3,9 @@ import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { content } from './helpers.ts';
 
-/** The spells of the levels the game plays (0 to 6), as the engine reads them. */
+/** The spells of the levels that are sorted out (0 to 7), as the engine reads them: each is the engine's or the story's. */
 const playable = allSpells()
-  .filter((spell) => spell.level <= 6)
+  .filter((spell) => spell.level <= 8)
   .map((spell) => content.spell(spell.index)!);
 
 describe('spells that are resolved in the story', () => {
@@ -27,11 +27,8 @@ describe('spells that are resolved in the story', () => {
     for (const record of Object.values(UTILITY_SPELLS)) expect(record.rule).toMatch(/^[A-Z].*\.$/);
   });
 
-  it('leave fewer spells unclassified with every wave of stage 4', () => {
+  it('leave no spell unclassified', () => {
     const open = playable.filter((spell) => !Object.hasOwn(SPELLS, spell.index) && !Object.hasOwn(UTILITY_SPELLS, spell.index)).map((spell) => spell.index);
-    // The number only goes down: at the end of the sixth wave it is 0, and this becomes `toEqual([])`.
-    // It rose once, in wave 2, when the 38 spells of the Player's Handbook that the rule data lacked were added to it.
-    expect(open.length).toBeLessThanOrEqual(109);
-    expect(open).not.toContain('detect-magic');
+    expect(open).toEqual([]);
   });
 });

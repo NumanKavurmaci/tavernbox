@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
   JOINING_METAMAGIC,
+  MAX_LEVEL,
   RestError,
   RuleError,
   aimOf,
@@ -10,11 +11,13 @@ import {
   canStand,
   cellsOf,
   changePreparedSpells,
+  companionBodies,
   characterCheck,
   characterView,
   currentId,
   feetBetween,
   fixedRng,
+  flying,
   footprint,
   freeEncounter,
   isActive,
@@ -23,8 +26,10 @@ import {
   levelUpChoices,
   longRest,
   makeBoard,
+  pointFeet,
   regionAt,
   seededRng,
+  shapeOrigin,
   shortRest,
   startEncounter,
   turnOptions,
@@ -556,15 +561,28 @@ describe('whole fights at higher levels', () => {
   /** Zone names that give the map high ground, water, mud, trees and clutter in turn. */
   const BOARD_NAMES = ['Open ground', 'Rock terrace', 'Lake shore', 'Muddy field', 'Oak grove', 'Storeroom with crates', 'Upper landing'];
 
-  /** On a board everyone stands on squares of its own, inside the map, in the zone its square lies in. */
+  /** On a board everyone stands on squares of its own, inside the map, in the zone its square lies in. A rider is on its mount's squares, and a swallowed creature on those of what swallowed it. */
   function standsWell(encounter: Encounter, when: string): void {
     const board = encounter.board!;
     const taken = new Map<string, string>();
     for (const c of Object.values(encounter.combatants)) {
       if (!c.at) expect.fail(`${c.id} has no square ${when}`);
-      expect(regionAt(board, c.at, footprint(c.size)).id, `${c.id} ${when}`).toBe(c.zone);
-      if (c.dead || c.effects.some((state) => state.id === 'banished')) continue;
-      expect(canStand(board, c.at, footprint(c.size), c.flies || c.effects.some((state) => state.id === 'fly') ? { fly: true } : {}), `${c.id} cannot stand on ${c.at.x},${c.at.y} ${when}`).toBe(true);
+      const mount = c.riding ? encounter.combatants[c.riding.on] : undefined;
+      expect(regionAt(board, c.at, footprint((c.riding ?? c.inside)?.size ?? c.size)).id, `${c.id} ${when}`).toBe(c.zone);
+      // A banished creature and a ghost that is in a body are nowhere on the map.
+      if (c.dead || c.effects.some((state) => state.id === 'banished' || state.id === 'possessing')) continue;
+      if (c.inside) {
+        const host = encounter.combatants[c.inside.on];
+        expect(host?.dead, `${c.id} is inside a dead creature ${when}`).toBe(false);
+        expect(c.at, `${c.id} is not where the creature that swallowed it is ${when}`).toEqual(host!.at);
+        continue;
+      }
+      if (c.riding) {
+        expect(mount?.dead, `${c.id} rides a dead mount ${when}`).toBe(false);
+        expect(c.at, `${c.id} is not where its mount is ${when}`).toEqual(mount!.at);
+        continue;
+      }
+      expect(canStand(board, c.at, footprint(c.size), flying(c) ? { fly: true } : {}), `${c.id} cannot stand on ${c.at.x},${c.at.y} ${when}`).toBe(true);
       for (const { x, y } of cellsOf(c.at, footprint(c.size))) {
         const other = taken.get(`${x},${y}`);
         if (other) expect.fail(`${c.id} and ${other} share ${x},${y} ${when}`);
@@ -579,7 +597,10 @@ describe('whole fights at higher levels', () => {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
-    const party = members.map((id) => pc(hero(id, level)));
+    const party = members.flatMap((id) => {
+      const member = pc(hero(id, level));
+      return [member, ...companionBodies(member, content)];
+    });
     const foes = enemies.map((index, n) => monster(index, `e${n + 1}`, n % 2 === 0 ? 'near' : 'far'));
     // The map has dice of its own, so that it does not shift those of the fight.
     const board = makeBoard({ zones: [{ id: 'near', name: BOARD_NAMES[seed % BOARD_NAMES.length]! }, { id: 'far', name: BOARD_NAMES[(seed + 3) % BOARD_NAMES.length]! }] }, seededRng(seed + 1000));
@@ -658,6 +679,11 @@ describe('whole fights at higher levels', () => {
           const toward = target ? { x: from.x + 0.5, y: from.y + 0.5 } : { x: from.x + 3.5, y: from.y + 1.5 };
           return { ...(how.at ? { at: from } : {}), ...(how.toward ? { toward: how.at && target ? { x: from.x + 3.5, y: from.y + 0.5 } : toward } : {}) };
         };
+        /** Behind a wall a creature's own square is no point to set an area down on: the aim is then left to the rules. */
+        const walled = (area: AreaOption, target?: string): boolean => {
+          const origin = target !== undefined ? shapeOrigin(area.shape, { at: encounter.combatants[target]!.at! }) : undefined;
+          return origin !== undefined && typeof area.range === 'number' && pointFeet(encounter, encounter.combatants[id]!, origin, area.range) > area.range;
+        };
         /** On a board a teleport lands on a square: one of those it can, `beside` this creature when it ends in a strike. */
         const landing = (leap: Leap | undefined, beside?: string): { at?: Cell } | undefined => {
           if (!leap) return {};
@@ -678,7 +704,7 @@ describe('whole fights at higher levels', () => {
           const zone = wanted[0] ? encounter.combatants[wanted[0]]!.zone : undefined;
           // On a board an area is aimed: at one of those it could catch, or at nobody.
           const targets = spell.target?.type === 'area' && !spell.area ? wanted.filter((target) => encounter.combatants[target]!.zone === zone).slice(0, spell.target.max) : wanted.slice(0, 1);
-          const aim = spell.area && (targets.length === 0 || coin()) ? aimAt(spell.area, targets[0]) : {};
+          const aim = spell.area && (targets.length === 0 || coin()) && !walled(spell.area, targets[0]) ? aimAt(spell.area, targets[0]) : {};
           if (spell.target?.type !== 'self' && targets.length === 0 && (!spell.area || spell.area.choose)) continue;
           // Metamagic: as many options as one spell takes, those that join any other on top, while the points last.
           const metamagic: MetamagicId[] = [];
@@ -710,6 +736,10 @@ describe('whole fights at higher levels', () => {
             ...(metamagic.length > 0 ? { metamagic } : {}),
             ...(metamagic.includes('transmuted-spell') ? { transmute: pick(options.metamagic!.transmute) } : {}),
           });
+          // Overchannel: the same spell with its dice at their highest, from a slot of level 5 or lower.
+          if (spell.overchannel) {
+            commands.push({ type: 'cast', actorId: id, spell: spell.spell, slotLevel: pick(spell.slotLevels.filter((level) => level <= 5)), overchannel: true, ...(spell.target?.type !== 'self' ? { targets } : {}), ...aim, ...(spell.choices ? { choice: pick(spell.choices) } : {}), ...land });
+          }
         }
         // What else a magic item does: on its user, on those it picks, or over an area it aims.
         for (const power of options.powers ?? []) {
@@ -737,7 +767,7 @@ describe('whole fights at higher levels', () => {
             ...(feature.maneuver ? { maneuver: feature.maneuver } : {}),
             ...targets,
             // An area on a board is aimed: at the one named of those it could catch, or at nobody.
-            ...(area ? aimAt(area, targets.targets?.[0]) : {}),
+            ...(area && !walled(area, targets.targets?.[0]) ? aimAt(area, targets.targets?.[0]) : {}),
             ...(choice !== undefined ? { choice } : {}),
             ...land,
           });
@@ -750,6 +780,12 @@ describe('whole fights at higher levels', () => {
         for (const standard of options.standardActions) commands.push({ type: 'action', actorId: id, ...standard });
         if (options.canEscape) commands.push({ type: 'escape', actorId: id });
         if (options.canStand) commands.push({ type: 'stand', actorId: id });
+        // Getting on a mount twice, so that it happens; then its three actions, and getting off.
+        for (const mount of options.mounts ?? []) commands.push({ type: 'mount', actorId: id, targetId: mount }, { type: 'mount', actorId: id, targetId: mount });
+        for (const action of options.riding?.actions ?? []) commands.push({ type: 'action', actorId: id, action, mount: true });
+        if (options.riding?.dismount) commands.push({ type: 'dismount', actorId: id });
+        // Letting go of a spell whose end does something: the bead bursts, what hung in the air falls, the prison opens.
+        if (options.drops && ENDED_AT_WILL.includes(options.drops)) commands.push({ type: 'drop_concentration', actorId: id });
         if (commands.length === 0) break;
         const command = pick(commands);
         try {
@@ -764,6 +800,8 @@ describe('whole fights at higher levels', () => {
     }
     return { encounter, refused };
   }
+
+  const ENDED_AT_WILL = ['delayed-blast-fireball', 'reverse-gravity', 'forcecage'];
 
   const LINEUPS: Array<[number, string[]]> = [
     [5, ['ogre', 'ogre', 'wight', 'ghoul', 'ghoul']],
@@ -810,7 +848,11 @@ describe('whole fights at higher levels', () => {
   const VEILED: readonly HeroId[] = ['tavi-lamplighter', 'maren-dawn', 'yaren-mist', 'zehra-dusk'];
   // The party with the last spells the engine resolves: auras, a duel, a crown and a shell.
   const LATE: readonly HeroId[] = ['tavi-warder', 'aldric-duelist', 'maren-calm', 'yaren-shell'];
-  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING, VEILED, LATE];
+  // The party of stage 6: creatures that fight beside whoever called them.
+  const CALLING: readonly HeroId[] = ['tavi-keeper', 'maren-exorcist', 'yaren-caller', 'lira'];
+  // The party that brings its companions along: two familiars and a Paladin's steed.
+  const ATTENDED: readonly HeroId[] = ['tavi-owl', 'zehra-cat', 'aldric-rider', 'maren-raiser'];
+  const TRIED = [...PARTIES, GEARED, KINDRED, WARDED, BLIGHTED, STRUCK, UNDOING, VEILED, LATE, CALLING, ATTENDED];
 
   /** Where everyone stood, for a fight that did not end: the stalemate can be read off the failure. */
   const standing = (encounter: Encounter): string =>
@@ -842,6 +884,33 @@ describe('whole fights at higher levels', () => {
     }
   }, 60_000 + SEEDS.length * TRIED.length * 3000);
 
+  // Levels 13 to 16, with the spells of levels 7 and 8. These fights are kept apart so that the ones above stay as they were.
+  const HIGH_LINEUPS: Array<[number, string[]]> = [
+    [13, ['stone-giant', 'young-black-dragon', 'vampire-spawn', 'wraith', 'bandit-captain']],
+    [15, ['glabrezu', 'archmage', 'ghoul', 'ghoul', 'mage']],
+    [16, ['cloud-giant', 'young-blue-dragon', 'vampire-spawn', 'bandit-captain']],
+    [16, ['frost-giant', 'young-red-dragon', 'troll', 'imp', 'imp']],
+  ];
+  const HIGH_PARTIES: ReadonlyArray<readonly HeroId[]> = [
+    ['tavi-archmage', 'maren-herald', 'kaan-storm', 'melis-word'],
+    ['tavi-prism', 'yaren-quake', 'zehra-warden', 'lira'],
+    ['korg', 'suna', 'aldric', 'nira'],
+    ['doran', 'lira-battle-master', 'aldric-vengeance', 'zehra'],
+    ['kaan-clockwork', 'zehra-archfey', 'tavi-illusionist', 'maren-trickery'],
+    ['yaren-moon', 'melis-glamour', 'korg-zealot', 'nira-gloom'],
+  ];
+
+  it('plays to the end at levels 13 to 16 as well', () => {
+    for (const members of HIGH_PARTIES) {
+      HIGH_LINEUPS.forEach(([level, enemies], lineup) => {
+        for (const seed of SEEDS) {
+          const { encounter, refused } = runFight(seed * 31 + level + lineup, level, enemies, members);
+          endedWell(`${members.join(', ')} at level ${level} against ${enemies[0]}, seed ${seed}`, encounter, refused);
+        }
+      });
+    }
+  }, 60_000 + SEEDS.length * HIGH_PARTIES.length * 12_000);
+
   it('plays to the end in Dim Light and in Darkness, where half the party sees nothing', () => {
     for (const light of ['dim', 'dark'] as const) {
       for (const members of [PARTIES[0]!, PARTIES[1]!, UNDOING, VEILED]) {
@@ -860,7 +929,7 @@ describe('whole fights at higher levels', () => {
     expect(special.length).toBeGreaterThan(150);
     special.forEach((entry, position) => {
       if (position % sample !== 0) return;
-      const level = Math.min(12, Math.max(1, Math.round(entry.challengeRating)));
+      const level = Math.min(MAX_LEVEL, Math.max(1, Math.round(entry.challengeRating)));
       const members = PARTIES[position % PARTIES.length]!;
       const { encounter, refused } = runFight(17 + position, level, [entry.index, entry.index], members);
       endedWell(`${entry.index} against ${members.join(', ')} at level ${level}`, encounter, refused);

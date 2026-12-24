@@ -1041,7 +1041,6 @@ describe('Great Old One Patron', () => {
 
 describe('Beast Master', () => {
   const me = 'nira-beast';
-  const strikes = (enc: Encounter, id: string) => turnOptions(enc, id).features.filter((feature) => feature.feature === 'beasts-strike');
 
   it('asks for a Primal Companion, which can change after a Long Rest', () => {
     expect(levelUpChoices({ ...hero('nira', 2).build, subclassId: 'beast-master' })).toEqual(expect.arrayContaining(['subclassId', 'companion']));
@@ -1054,65 +1053,7 @@ describe('Beast Master', () => {
     expect(changeRestChoices(rested, content, { companion: 'sky' })).toMatchObject({ build: { companion: 'sky' } });
   });
 
-  it("Beast's Strike uses the Ranger's spell attack modifier, as a Bonus Action or in place of an attack", () => {
-    const enc = pit(me, 5);
-    expect(strikes(enc, me)).toMatchObject([
-      { cost: 'bonus', targets: ['o1', 'o2'], maxTargets: 1 },
-      { cost: 'action', targets: ['o1', 'o2'], maxTargets: 1, choices: ['attack'] },
-    ]);
-    // Proficiency Bonus 3 + Wisdom 2. The Beast of the Land charges a creature it was not yet fighting.
-    const first = act(enc, use(me, 'beasts-strike', { targets: ['o1'] }), d20s([15], 3));
-    expect(eventsOf(first.events, 'attack')[0]!.roll).toMatchObject({ modifier: 5, total: 20 });
-    expect(parts(first)).toEqual(['Beast of the Land 1d8+4 bludgeoning', 'Charge 1d6 bludgeoning']);
-    expect(eventsOf(first.events, 'damage')[0]!.amount).toBe(3 + 4 + 3);
-    expect(ids(first.encounter.combatants['o1']!.conditions)).toContain('prone');
-    expect(first.encounter.combatants[me]!.turn).toMatchObject({ bonusUsed: true, actions: 1 });
-    // In place of one attack of the Attack action; the beast is already at that creature, so no Charge.
-    const second = act(first.encounter, use(me, 'beasts-strike', { targets: ['o1'], choice: 'attack' }), d20s([15, 15], 3));
-    expect(parts(second)).toEqual(['Beast of the Land 1d8+4 bludgeoning']);
-    expect(second.encounter.combatants[me]!.turn).toMatchObject({ actions: 0, attacksLeft: 1 });
-    expect(strikes(second.encounter, me)).toMatchObject([{ cost: 'action' }]);
-    expect(parts(act(second.encounter, use(me, 'beasts-strike', { targets: ['o2'], choice: 'attack' }), d20s([15], 3)))).toHaveLength(2);
-    expect(code(() => act(enc, use(me, 'beasts-strike', { targets: ['o1'], choice: 'bite' }), noDice))).toBe('invalid-choice');
-    expect(code(() => act(enc, use(me, 'beasts-strike'), noDice))).toBe('no-target');
-    expect(code(() => act(pit('nira', 5), use('nira', 'beasts-strike', { targets: ['o1'] }), noDice))).toBe('no-feature');
-  });
-
-  it('the Beast of the Sea holds one creature, and the Beast of the Sky reaches the next zone', () => {
-    const sea = act(pit('nira-sea', 3), use('nira-sea', 'beasts-strike', { targets: ['o1'] }), d20s([15], 3));
-    expect(parts(sea)).toEqual(['Beast of the Sea 1d6+4 bludgeoning']);
-    expect(sea.encounter.combatants['o1']!.conditions.find((state) => state.id === 'grappled')).toMatchObject({ source: 'beasts-strike', escapeDc: 12 });
-    const next = turnOf(act(sea.encounter, { type: 'end_turn', actorId: 'nira-sea' }, noDice).encounter, 'nira-sea');
-    const other = act(next, use('nira-sea', 'beasts-strike', { targets: ['o2'] }), d20s([15], 3)).encounter;
-    expect(ids(other.combatants['o1']!.conditions)).not.toContain('grappled');
-    expect(ids(other.combatants['o2']!.conditions)).toContain('grappled');
-
-    const far = (id: HeroId): Encounter => arena([pc(hero(id, 3)), monster('ogre', 'o1', 'far')]);
-    expect(strikes(far(me), me)).toEqual([]);
-    expect(code(() => act(far(me), use(me, 'beasts-strike', { targets: ['o1'] }), noDice))).toBe('out-of-range');
-    expect(parts(act(far('nira-sky'), use('nira-sky', 'beasts-strike', { targets: ['o1'] }), d20s([15], 3)))).toEqual(['Beast of the Sky 1d4+5 slashing']);
-  });
-
-  it('Exceptional Training turns the damage to Force, and Bestial Fury strikes twice', () => {
-    const tough = (level: number): Encounter => {
-      const enc = pit(me, level);
-      enc.combatants['o1']!.resistances = ['bludgeoning', 'piercing', 'slashing'];
-      return enc;
-    };
-    expect(parts(act(tough(3), use(me, 'beasts-strike', { targets: ['o1'] }), d20s([15], 3)))[0]).toBe('Beast of the Land 1d8+4 bludgeoning');
-    expect(parts(act(tough(7), use(me, 'beasts-strike', { targets: ['o1'] }), d20s([15], 3)))[0]).toBe('Beast of the Land 1d8+4 force');
-
-    const enc = pit(me, 11);
-    expect(strikes(enc, me)[0]).toMatchObject({ maxTargets: 2 });
-    const marked = act(enc, cast(me, 'hunters-mark', { targets: ['o1'], free: true }), noDice).encounter;
-    const fury = act(turnOf(act(marked, { type: 'end_turn', actorId: me }, noDice).encounter, me), use(me, 'beasts-strike', { targets: ['o1'] }), d20s([15, 15, 15], 3));
-    // Two strikes at the quarry, the second at a creature the Charge knocked Prone: Hunter's Mark's damage rides on the first hit only.
-    expect(eventsOf(fury.events, 'attack')).toHaveLength(2);
-    expect(parts(fury, 0)).toEqual(['Beast of the Land 1d8+4 bludgeoning', 'Charge 1d6 bludgeoning', 'Bestial Fury 1d6 force']);
-    expect(parts(fury, 1)).toEqual(['Beast of the Land 1d8+4 bludgeoning']);
-    const split = act(enc, use(me, 'beasts-strike', { targets: ['o1', 'o2'] }), d20s([15, 15], 3));
-    expect(eventsOf(split.events, 'damage').map((event) => event.targetId)).toEqual(['o1', 'o2']);
-  });
+  // The beast itself, its Beast's Strike and what its Ranger's later features add to it: companions.test.ts.
 });
 
 describe('Wild Magic Sorcery', () => {

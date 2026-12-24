@@ -30,6 +30,8 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
   },
   // Heroes' Feast: the Hit Points are added where the spell is cast.
   'heroes-feast': { label: "Heroes' Feast", gives: () => ({ conditionImmunities: ['frightened', 'poisoned'], resistances: ['poison'] }) },
+  // Mind Blank.
+  'mind-blank': { label: 'Mind Blank', gives: () => ({ immunities: ['psychic'], conditionImmunities: ['charmed'] }) },
   // Protection from Poison.
   'poison-ward': { label: 'Protection from Poison', gives: () => ({ edges: [{ mode: 'advantage', on: 'save', against: 'poisoned' }], resistances: ['poison'] }) },
   // The cantrip takes 1d4 off damage of the type chosen at the casting, once a turn.

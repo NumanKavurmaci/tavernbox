@@ -1,7 +1,7 @@
 import type { Ability, AbilityScores } from '../abilities.ts';
-import type { CharacterSettings, CharacterSheet, ConditionSpan, KnownSpell, LastingCondition } from '../character.ts';
+import type { CharacterSettings, CharacterSheet, CompanionKind, CompanionState, ConditionSpan, CurseState, KnownSpell, LastingCondition } from '../character.ts';
 import type { ManeuverId, MetamagicId } from '../classes.ts';
-import type { AreaShape, ConditionId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Senses, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
+import type { AreaShape, ConditionId, CurseId, DamageType, MonsterAction, MonsterAttack, MonsterDef, MonsterLegendary, MonsterPassives, MonsterSpellcasting, Senses, Size, SpellDice, StoredSpell, WeaponDef } from '../content.ts';
 import type { RollMode } from '../d20.ts';
 import type { Lamp } from '../items.ts';
 import type { Modifiers } from '../modifiers.ts';
@@ -57,8 +57,8 @@ export interface ConditionState {
   damage?: { dice: string; type: DamageType };
   /** Failing the repeat save turns the condition into this one, which has no save of its own (Sleep, Flesh to Stone). */
   becomes?: ConditionId;
-  /** Damage makes the creature repeat `save` at once (Dominate Person); with "advantage", with Advantage (Hideous Laughter). */
-  saveOnDamage?: 'normal' | 'advantage';
+  /** Damage makes the creature repeat `save` at once; with "advantage", with Advantage (Hideous Laughter); with "alone", it repeats it at no other time (Dominate Person). */
+  saveOnDamage?: 'normal' | 'advantage' | 'alone';
   /** Lasts only while this creature holds the bearer in a grapple (a monster's "until the grapple ends"). */
   whileGrappledBy?: string;
   /** What the log calls `damage`, when `source` is not a name. */
@@ -87,6 +87,8 @@ export const EFFECT_IDS = [
   'steady-aim',
   'sapped',
   'vexed',
+  /** Studied Attacks: the Fighter this creature's guard has shown itself to has Advantage on its next attack roll against it. */
+  'studied',
   'marked',
   'slowed',
   'no-reactions',
@@ -112,6 +114,43 @@ export const EFFECT_IDS = [
   'rage',
   'reckless',
   'hamstrung',
+  /** Staggering Blow: no Opportunity Attacks, and Disadvantage on the next saving throw while `value` is 1. */
+  'reeling',
+  /** Sundering Blow: the next attack roll another creature makes against this one has +5. */
+  'sundered',
+  /** Cunning Strike, Daze: on its next turn the creature moves, takes an action or takes a Bonus Action, one of the three. */
+  'dazed',
+  /** Rage of the Gods: a Fly Speed, and Resistance to Necrotic, Psychic and Radiant damage. */
+  'rage-of-the-gods',
+  /** Smite of Protection: Half Cover for the Paladin and its allies in its Aura of Protection, until its next turn starts. */
+  'smite-of-protection',
+  /** Superior Hunter's Defense: Resistance to `damageType` until the turn that is on ends. */
+  'hunters-defense',
+  /** Nature's Sanctuary: a 15-foot Cube around the square `at`; the Druid and its allies have Half Cover in it, and the allies the Resistance of Nature's Ward. */
+  'natures-sanctuary',
+  /** Unbreakable Majesty: the first creature to hit the Bard on a turn makes a Charisma save, or misses. `value` is the round and turn it last worked. */
+  'unbreakable-majesty',
+  /** Dragon Wings: a Fly Speed of 60 feet. */
+  'dragon-wings',
+  /** Trance of Order: no attack roll against the Sorcerer has Advantage, and a d20 of its own that shows 9 or lower counts as a 10. */
+  'trance-of-order',
+  /** Arcane Sword: the sword is out, and strikes again with a Bonus Action. `value` is the slot level. */
+  'arcane-sword',
+  /** Delayed Blast Fireball: the bead waits on the square `at` with `value` d6 of Fire damage, one more after each of its caster's turns, and bursts when the spell ends (`removeEffects`). */
+  'delayed-blast-fireball',
+  /** Forcecage: the creature is shut in. `choice` is 'cage' (it stays where it stands, and everything else passes the bars) or 'box' (nothing passes in or out); `dc` is for the magic that would carry it out. */
+  'forcecage',
+  /** Reverse Gravity: the creature hangs `value` feet up, and falls when the spell ends. */
+  'reverse-gravity',
+  /** The violet ray of Prismatic Spray: at the start of its caster's next turn the creature saves or is gone to another plane. */
+  'prismatic-spray',
+  /** Regenerate: 1 Hit Point at the start of each of the creature's turns. `value` is the minute of the clock its healing between fights is counted up to. */
+  'regenerate',
+  // Spells of level 8. Antimagic Field and Holy Aura lie on their caster and work around it (`antimagic`, `inSpellAura`).
+  'antimagic-field',
+  'befuddled',
+  'holy-aura',
+  'mind-blank',
   'staggered',
   'guarded',
   'abjured',
@@ -143,6 +182,8 @@ export const EFFECT_IDS = [
   'compelled-duel',
   'crown-of-madness',
   'antilife-shell',
+  'dispel-evil-and-good',
+  'faithful-hound',
   'enlarged',
   'reduced',
   'jump',
@@ -163,6 +204,8 @@ export const EFFECT_IDS = [
   'gaseous-form',
   'blink',
   'ethereal',
+  /** A ghost that has gone into a body: it is nowhere to be found until the possession ends. `sourceId` is the body. */
+  'possessing',
   'resilient-sphere',
   'inspired',
   'wild-shape',
@@ -222,7 +265,6 @@ export const EFFECT_IDS = [
   'tides-of-chaos',
   'surge-resistance',
   'surge-shield',
-  'beast-near',
   'invoke-duplicity',
   'ill-omen',
   'starry-form',
@@ -243,6 +285,8 @@ export const EFFECT_IDS = [
   'boots-of-speed',
   // Spells that sharpen the eye (`sight.ts`) and one that muffles the step.
   'darkvision',
+  // Water Breathing: a day of breathing under water as well (`airless`).
+  'water-breathing',
   'see-invisibility',
   'true-seeing',
   'pass-without-trace',
@@ -255,6 +299,8 @@ export type ShieldBash = (typeof SHIELD_BASHES)[number];
 
 export interface EffectState {
   id: EffectId;
+  /** For what came into the fight from the character's record (`LongEffect`): the minute of the game's clock it runs out at. */
+  endsAt?: number;
   origin?: SpellOrigin;
   sourceId?: string;
   until?: Expiry;
@@ -271,7 +317,9 @@ export interface EffectState {
   damage?: { dice: string; type: DamageType };
   /** What was chosen when the effect began: the animal of Rage of the Wilds. */
   choice?: string;
-  /** The square of the battle map the effect stands on: the illusion of Invoke Duplicity. */
+  /** A second thing chosen for the effect: the Power of the Wilds of a Rage, the Stormborn that an Oceanic Gift carries. */
+  power?: string;
+  /** The square of the battle map the effect stands on: the illusion of Invoke Duplicity, the watchdog of Faithful Hound. */
   at?: Cell;
 }
 
@@ -289,6 +337,8 @@ export interface TurnState {
   movement: number;
   /** Feet of movement spent this turn. */
   walked?: number;
+  /** This turn was given to the creature in another's turn (a Ranger's beast, a mount that is ridden): it has what is left of it at its own place in the order. */
+  shared?: boolean;
   moved: boolean;
   /** Step of the Wind: the creature leaps twice as far this turn. */
   farLeaps?: true;
@@ -436,6 +486,16 @@ export interface Combatant {
   conditions: ConditionState[];
   /** Levels of Exhaustion. What they take is in `mods`; changed through `tire` only. */
   exhaustion?: number;
+  /** The curses on it (`CURSES`): those it came with and those the fight laid. Laid through `curse`, lifted through `uncurse` only. */
+  curses?: CurseState[];
+  /** A character's bonds with cursed items, by item key and name: Remove Curse breaks them. */
+  cursedBonds?: Array<{ key: string; name: string }>;
+  /** The keys of the cursed items whose bond was broken in the fight: `applyCombatant` ends the Attunement. */
+  unbound?: string[];
+  /** Under water without air: the turns it has ended holding its breath in this fight (`suffocate`). */
+  breath?: number;
+  /** The levels of Exhaustion suffocating gave it: they go when it breathes again. */
+  choked?: number;
   /** Knocked out by a melee attack that spared it: at 1 Hit Point, Unconscious and out of the fight until it regains Hit Points. Set through `subdue` only. */
   subdued?: true;
   effects: EffectState[];
@@ -443,6 +503,45 @@ export interface Combatant {
   reactionUsed: boolean;
   deathSaves: { successes: number; failures: number };
   dead: boolean;
+  /**
+   * The creature that called this one into the fight, or that it follows: it
+   * is on its master's side, plays right after it, and its master's player
+   * speaks for it (`controllerOf`). Set through `join`, and by
+   * `companionBodies` for those a character brings into the fight.
+   */
+  masterId?: string;
+  /** The creatures that stay with this character between fights, as its record keeps them (`Character.companions`). */
+  companions?: CompanionState[];
+  /** This creature is one of its master's `companions`: which kind, and which one of several of that kind (`CompanionState.nth`). */
+  companion?: CompanionKind;
+  nth?: number;
+  /** The mount this creature rides (`on`), and the size of the space it shares with it: it stands where its mount stands and goes where its mount goes. */
+  riding?: { on: string; size: Size };
+  /**
+   * The creature that swallowed this one (`on`), and the size of the space it is in with it: it is where that creature
+   * is, and Total Cover lies between it and everything outside. `fresh` until the end of the turn it was swallowed on.
+   */
+  inside?: { on: string; size: Size; fresh?: true };
+  /**
+   * Dominated: the creature fights for another (`by`), on that one's side and at its word, while the Charmed condition
+   * `source` put on it lasts. `from` is the side it goes back to, and `master` whom it followed before. Set through
+   * `dominate` only.
+   */
+  swayed?: { by: string; from: Side; source: string; master?: string };
+  /** Damage this monster took this turn from creatures it swallowed: enough of it and it may have to bring them up. */
+  gnawed?: number;
+  /**
+   * What holds a called creature in the fight: it is gone when it drops to 0
+   * Hit Points, when the Concentration named here ends, and when the spell
+   * that called it (`origin`) is dispelled.
+   */
+  summoned?: { origin?: SpellOrigin; concentrationOf?: string };
+  /**
+   * A called creature that has left the fight (`dismiss`). It keeps its entry,
+   * so that the log can still name it, and is dead to everything else: it is
+   * not on the map, takes no turn and cannot be raised.
+   */
+  gone?: true;
   /** At 0 Hit Points but no longer rolling Death Saving Throws. */
   stable: boolean;
   /** Spell index the combatant is concentrating on. */
@@ -473,6 +572,8 @@ export interface Combatant {
   gear?: string[];
   /** How many the character has left of each item it can use in a fight (items.ts), by index. */
   items?: Record<string, number>;
+  /** What a spell made in this fight, by index and count: new in the pack when the fight is over. Things to use (Goodberry) are in `items` as well; others (the Rations of Create Food and Water) only here. */
+  made?: Record<string, number>;
   /**
    * Ammunition: how many arrows, bolts and the like the character has left, by
    * index. Left out for whoever shoots without counting: a monster, and
@@ -489,6 +590,8 @@ export interface Combatant {
   spellDice?: Record<string, SpellDice>;
   /** Druid: the Beast forms Wild Shape can take. */
   forms?: BeastForm[];
+  /** Druid: the stat blocks of the familiars Wild Companion can call, for a fight has no rules data to look them up in. */
+  familiars?: MonsterDef[];
   /** Druid: the form it is in, with its own numbers kept to come back to. While it lasts, `attacks` are the Beast's. */
   form?: {
     index: string;
@@ -596,10 +699,14 @@ export interface Hazard {
   shots?: number;
   /** No save: whoever it catches takes the damage (Cloud of Daggers). */
   sure?: true;
+  /** What it does for the caster's friends in it, where it harms the enemies: Hit Points when they walk in or end a turn there (Conjure Celestial). */
+  mends?: { dice: string; modifier: number };
   /** A second kind of damage, rolled and halved with the first (Jallarzi's Storm of Radiance). */
   also?: { dice: string; type: DamageType };
   /** Its squares are Difficult Terrain (`moveRules`). */
   rough?: true;
+  /** The ground itself shakes: what flies is left alone, and whoever fails the save loses its Concentration as well (Earthquake). */
+  quake?: true;
   /** It works at the start of a creature's turn instead of the end. */
   atStart?: boolean;
   /** Lasts until this moment without Concentration (Grease). */
@@ -666,6 +773,8 @@ export interface LastingArea {
   wall?: Barrier['kind'];
   /** What the area does to the senses (`Hazard.veil`). */
   veil?: Veil;
+  /** It harms nobody: its creature's side has Half Cover in it (Nature's Sanctuary). */
+  shelter?: true;
 }
 
 export interface Encounter {
@@ -693,6 +802,10 @@ export interface Encounter {
   lights?: LightSource[];
   /** The table plays without the high ground rule: standing above or below a target does nothing to a ranged attack. */
   levelGround?: true;
+  /** The fight is under water: weapons are impeded (`attackModes`, `carries`), Fire damage is halved and whoever needs air holds its breath (`suffocate`). */
+  underwater?: true;
+  /** The table's limit on the creatures one creature keeps called at a time (`callRoom`); none when left out, as in the rulebook. */
+  controlLimit?: number;
   round: number;
   /** Combatant ids in initiative order. */
   order: string[];
@@ -702,7 +815,7 @@ export interface Encounter {
   hazards?: Hazard[];
   /** The walls spells have raised on the map. */
   barriers?: Barrier[];
-  over?: { winner: Side | 'none'; xp: number; spared?: string[] };
+  over?: { winner: Side | 'none'; xp: number; spared?: string[]; swayed?: string[] };
 }
 
 /* ------------------------------------------------------------------ */
@@ -774,8 +887,20 @@ export const FEATURE_COMMANDS = [
   'magical-cunning',
   'dragons-breath',
   'rage-of-the-wilds',
+  'power-of-the-wilds',
+  'intimidating-presence',
   'warrior-of-the-gods',
   'zealous-presence',
+  'rage-of-the-gods',
+  'arcane-charge',
+  'psychic-veil',
+  'natures-veil',
+  'natures-sanctuary',
+  'unbreakable-majesty',
+  'dragon-wings',
+  'trance-of-order',
+  'shadow-walk',
+  'hurl-through-hell',
   'vow-of-enmity',
   'natures-wrath',
   'radiance-of-the-dawn',
@@ -807,8 +932,8 @@ export const FEATURE_COMMANDS = [
 ] as const;
 export type FeatureCommand = (typeof FEATURE_COMMANDS)[number];
 
-/** Barbarian level 9: what a Brutal Strike does besides its extra damage. */
-export const BRUTAL_STRIKES = ['forceful', 'hamstring'] as const;
+/** Barbarian level 9: what a Brutal Strike does besides its extra damage. The last two come with Improved Brutal Strike at level 13. */
+export const BRUTAL_STRIKES = ['forceful', 'hamstring', 'staggering', 'sundering'] as const;
 export type BrutalStrike = (typeof BRUTAL_STRIKES)[number];
 
 /** Warrior of the Open Hand: what a Flurry of Blows hit can also do. */
@@ -824,8 +949,10 @@ export interface OnHitSpell {
   free?: boolean;
 }
 
-export const CUNNING_STRIKES = ['poison', 'trip', 'withdraw', 'stealth'] as const;
+export const CUNNING_STRIKES = ['poison', 'trip', 'withdraw', 'stealth', 'daze', 'knock-out', 'obscure'] as const;
 export type CunningStrike = (typeof CUNNING_STRIKES)[number];
+/** The Sneak Attack dice each Cunning Strike effect is paid for with. The dear ones come with Devious Strikes at level 14. */
+export const CUNNING_COSTS: Record<CunningStrike, number> = { poison: 1, trip: 1, withdraw: 1, stealth: 1, daze: 2, 'knock-out': 6, obscure: 3 };
 
 /** What an Unarmed Strike does: damage, a grapple, or a shove that pushes away or knocks Prone. */
 export const UNARMED_MODES = ['damage', 'grapple', 'shove-push', 'shove-prone'] as const;
@@ -836,6 +963,8 @@ export type TacticalMastery = (typeof TACTICAL_MASTERIES)[number];
 
 /** The animals of Rage of the Wilds: a choice each time the Rage begins. */
 export const RAGE_ANIMALS = ['bear', 'eagle', 'wolf'] as const;
+/** Path of the Wild Heart level 14, Power of the Wilds: a second choice for each Rage. */
+export const RAGE_POWERS = ['falcon', 'lion', 'ram'] as const;
 
 /** What a Dreadful Strike does besides its damage: nothing, or one effect of Stalker's Flurry. */
 export const DREADFUL_STRIKES = ['strike', 'sudden-strike', 'mass-fear'] as const;
@@ -955,6 +1084,8 @@ export type CombatCommand =
       choice?: string;
       /** Cleric level 10, Divine Intervention: cast any Cleric spell of level 5 or lower without a slot. */
       divine?: boolean;
+      /** Evoker level 14, Overchannel: the spell's damage dice show their highest faces this turn (`SpellOption.overchannel`). */
+      overchannel?: boolean;
     }
   /**
    * Walk. `to` is the square to end on (the top-left one of a big creature),
@@ -973,10 +1104,17 @@ export type CombatCommand =
   | { type: 'item'; actorId: string; item: string; targetId?: string; power?: string; targets?: string[]; at?: Cell; toward?: Cell }
   /** The Help action. What it does follows from the target: see `helpTargets`. */
   | { type: 'help'; actorId: string; targetId: string }
+  /** Getting on a mount within 5 feet, or off the mount one rides: each costs half the rider's Speed. */
+  | { type: 'mount'; actorId: string; targetId: string }
+  | { type: 'dismount'; actorId: string }
+  /** Lets go of the spell the actor concentrates on (`TurnOptions.drops`): no action, and the spell ends. */
+  | { type: 'drop_concentration'; actorId: string }
   | {
       type: 'action';
       actorId: string;
       action: StandardAction;
+      /** The mount the actor rides takes it, with its own action: Dash, Disengage or Dodge. */
+      mount?: boolean;
       /** Take it as a Bonus Action (Rogue's Cunning Action). */
       bonus?: boolean;
       /** Use the extra action of Haste. */
@@ -1121,8 +1259,25 @@ export type CombatEvent =
   /** Knocking Out: the creature was spared at 1 Hit Point and lies Unconscious. */
   | { type: 'knocked_out'; combatantId: string }
   | { type: 'death'; combatantId: string }
+  /** A creature joined the fight for `combatantId`, its master: `creatureId` is in the order right after it. */
+  | { type: 'summon'; combatantId: string; creatureId: string }
+  /** A called creature left the fight with what held it there. One that drops to 0 Hit Points has a `death` instead. */
+  | { type: 'vanish'; combatantId: string }
+  /** A creature gets on a mount, or comes off it: by its own choice, or thrown (`fell`). */
+  | { type: 'mount'; combatantId: string; mountId: string }
+  | { type: 'dismount'; combatantId: string; mountId: string; at?: Cell; fell?: true }
+  /** A creature comes under another's control and fights for it (`dominate`), or is its own again (`free`). */
+  | { type: 'dominate'; combatantId: string; targetId: string }
+  | { type: 'free'; combatantId: string }
+  /** A monster swallows a creature, or the creature comes out of it again (`at`: where it lands). */
+  | { type: 'swallow'; combatantId: string; targetId: string }
+  | { type: 'disgorge'; combatantId: string; targetId: string; at?: Cell }
   /** The creature's Exhaustion changed: `level` is what it has now. */
-  | { type: 'exhaustion'; combatantId: string; level: number }
+  | { type: 'exhaustion'; combatantId: string; level: number; from?: 'suffocation' }
+  /** A curse was laid on the creature; `source` is who laid it. */
+  | { type: 'curse'; combatantId: string; curse: CurseId; source: string }
+  /** What cursed the creature was lifted: the curses and the bonds with cursed items, by name. */
+  | { type: 'uncurse'; combatantId: string; lifted: string[] }
   | {
       type: 'spell';
       casterId: string;
@@ -1143,6 +1298,8 @@ export type CombatEvent =
       narrative: boolean;
       /** Metamagic used on the spell. */
       metamagic?: string[];
+      /** Not a casting: a spell cast earlier goes off as it ends (the bead of Delayed Blast Fireball), on the squares of `area`. */
+      burst?: true;
     }
   | {
       type: 'feature';
@@ -1159,9 +1316,10 @@ export type CombatEvent =
   | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string; narrative?: true; /** A Torch or a Lamp: it was lit, or put out. */ lit?: boolean }
   /** The Help action. `success` is the Wisdom (Medicine) check of 'stabilize', whose event comes just before. */
   | { type: 'help'; combatantId: string; targetId: string; how: HelpKind; success?: boolean }
-  | { type: 'concentration'; combatantId: string; spell: string; kept: boolean }
-  /** `spared`: the enemies that were knocked out and lie alive as the fight ends. */
-  | { type: 'combat_end'; winner: Side | 'none'; xp: number; spared?: string[] };
+  /** `dropped`: its keeper let go of the spell of its own will. */
+  | { type: 'concentration'; combatantId: string; spell: string; kept: boolean; dropped?: true }
+  /** `spared`: the enemies that were knocked out and lie alive as the fight ends. `swayed`: those that stood dominated on the party's side. */
+  | { type: 'combat_end'; winner: Side | 'none'; xp: number; spared?: string[]; swayed?: string[] };
 
 export interface CommandResult {
   encounter: Encounter;

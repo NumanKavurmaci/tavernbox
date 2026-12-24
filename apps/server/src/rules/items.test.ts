@@ -1,8 +1,8 @@
-import { ITEM_USES, applyCombatant, autoTurn, characterView, fixedRng, seededRng, startEncounter, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { ITEM_USES, applyCombatant, autoTurn, characterView, fixedRng, longRest, seededRng, startEncounter, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { findEquipment, findSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { field as onBoard, ground, on, who } from './board-helpers.ts';
-import { ZONES, act, arena, code, content, custom, d20s, engaged, eventsOf, hero, hit, monster, parts, pc, saveOf, turnOf, use, withMagic, type HeroId } from './helpers.ts';
+import { ZONES, act, arena, cast, code, content, custom, d20s, engaged, eventsOf, hero, hit, knowing, monster, parts, pc, saveOf, turnOf, use, withMagic, type HeroId } from './helpers.ts';
 
 /** A sample character with these items in the pack. */
 const carrying = (id: HeroId, level: number, items: Record<string, number>): Character => {
@@ -19,10 +19,10 @@ const field = (heroes: Character[], near = 'ogre', far = 'ogre'): Encounter =>
   arena([...heroes.map((one) => pc(one)), monster(near, 'o1', 'near'), monster(far, 'o2', 'far')]);
 
 describe('items: the list', () => {
-  it('names only things the rule data knows, or grades of the Potion of Healing', () => {
+  it('names only things the rule data knows, grades of the Potion of Healing, or what a spell makes', () => {
     for (const [index, use] of Object.entries(ITEM_USES)) {
       const known = findEquipment(index)?.name ?? (findSrd('magic-items', index) as { name?: string } | undefined)?.name;
-      if (index.startsWith('potion-of-healing-')) continue;
+      if (index.startsWith('potion-of-healing-') || 'fades' in use) continue;
       expect(known, index).toBe(use.name);
     }
   });
@@ -407,6 +407,39 @@ describe('Loading', () => {
     expect(who(first, 'lira').turn.loaded).toBeUndefined();
     expect(option(first, 'heavy-crossbow')).not.toHaveProperty('reloading');
     expect(who(act(first, shot('heavy-crossbow'), d20s([15])).encounter, 'lira').ammo!.bolts).toBe(18);
+  });
+});
+
+describe('Goodberry', () => {
+  const berries = (character: Character) => character.inventory.find((entry) => entry.index === 'goodberry');
+
+  it('makes ten berries for its caster: a Bonus Action and 1 Hit Point each, and what is left is in the pack after the fight', () => {
+    const yaren = knowing(hero('yaren', 3), 'goodberry');
+    const made = act(field([yaren]), cast('yaren', 'goodberry')).encounter;
+    expect(made.combatants.yaren!.items).toMatchObject({ goodberry: 10 });
+    expect(made.combatants.yaren!.turn.actions).toBe(0);
+    // Unhurt, she has no use for one.
+    expect(offered(made, 'yaren', 'goodberry')).toBeUndefined();
+    made.combatants.yaren!.hp -= 5;
+    expect(offered(made, 'yaren', 'goodberry')).toMatchObject({ name: 'Goodberry', count: 10, cost: 'bonus', rolls: { healing: '1' } });
+    const hp = made.combatants.yaren!.hp;
+    const eaten = act(made, item('yaren', 'goodberry'));
+    expect(eventsOf(eaten.events, 'heal')[0]).toMatchObject({ targetId: 'yaren', amount: 1 });
+    expect(eaten.encounter.combatants.yaren).toMatchObject({ hp: hp + 1, items: { goodberry: 9 } });
+    expect(eaten.encounter.combatants.yaren!.turn.bonusUsed).toBe(true);
+    const after = applyCombatant(yaren, eaten.encounter.combatants.yaren!);
+    expect(berries(after)).toEqual({ index: 'goodberry', count: 9 });
+    // The day ends with a Long Rest, and the berries with it.
+    expect(berries(longRest(after, content).character)).toBeUndefined();
+  });
+
+  it('adds to the berries already in the pack', () => {
+    const yaren = knowing(carrying('yaren', 3, { goodberry: 3 }), 'goodberry');
+    const made = act(field([yaren]), cast('yaren', 'goodberry')).encounter;
+    expect(made.combatants.yaren!.items).toMatchObject({ goodberry: 13 });
+    expect(berries(applyCombatant(yaren, made.combatants.yaren!))).toEqual({ index: 'goodberry', count: 13 });
+    // A fight in which nothing was made leaves the pack as it was.
+    expect(berries(applyCombatant(yaren, field([yaren]).combatants.yaren!))).toEqual({ index: 'goodberry', count: 3 });
   });
 });
 

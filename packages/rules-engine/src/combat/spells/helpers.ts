@@ -4,7 +4,7 @@ import type { KnownSpell } from '../../character.ts';
 import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
-import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx } from '../core.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, effect, endOn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx, unsaddle } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
 import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells } from '../space.ts';
 import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
@@ -26,9 +26,14 @@ export function touch(c: CastContext, target: Combatant): void {
 export const bound = (caster: Combatant, id: 'agonizing-blast' | 'eldritch-spear' | 'repelling-blast', spell: string): boolean =>
   caster.sheet?.invocations.some((entry) => entry.id === id && entry.cantrip === spell) ?? false;
 
-/** The range of a spell in feet, with Eldritch Spear (30 feet per Warlock level) and Distant Spell. */
+/**
+ * The range of a spell in feet, with Eldritch Spear (30 feet per Warlock level), Distant Spell, and the 300 feet that
+ * Improved Elemental Fury adds to a Druid cantrip that reaches 10 feet or more (Potent Spellcasting).
+ */
 export function spellRange(caster: Combatant, spell: KnownSpell, feet: number, distant: boolean): number {
-  return (feet + (bound(caster, 'eldritch-spear', spell.index) ? 30 * caster.level : 0)) * (distant ? 2 : 1);
+  const reach = spell.range ?? feet;
+  const potent = spell.level === 0 && reach >= 10 && ownSpell(spell) && caster.sheet?.elementalFury === 'potent-spellcasting' && hasFeature(caster, 'improved-elemental-fury');
+  return (reach + (bound(caster, 'eldritch-spear', spell.index) ? 30 * caster.level : 0) + (potent ? 300 : 0)) * (distant ? 2 : 1);
 }
 
 /** Pays for a Metamagic option that is used after a roll. */
@@ -143,10 +148,15 @@ export function saveForDamage(
   onSuccess: 'none' | 'half',
 ): boolean {
   const saved = rollSave(c.ctx, target, ability, c.dc, { source: c.spell.index });
+  damageAfterSave(c, target, ability, saved, dice, type, onSuccess);
+  return saved;
+}
+
+/** The damage a saving throw was for, once the save is made: all of it, half, or none. */
+export function damageAfterSave(c: CastContext, target: Combatant, ability: Ability, saved: boolean, dice: string, type: DamageType, onSuccess: 'none' | 'half'): void {
   const nimble = onSuccess === 'half' && evades(target, ability);
   if (!saved) damage(c, target, dice, type, nimble ? { halved: true } : {});
   else if ((onSuccess === 'half' && !nimble && !circled(c.ctx, target)) || potent(c)) damage(c, target, dice, type, { halved: true });
-  return saved;
 }
 
 /**
@@ -218,10 +228,11 @@ export function bind(c: CastContext, target: Combatant): void {
  * Sphere, it stays on its square. Either way nothing reaches it and it does
  * nothing (`beyond`).
  */
-export function banish(c: CastContext, target: Combatant, id: 'banished' | 'resilient-sphere' = 'banished'): void {
+export function banish(c: CastContext, target: Combatant, id: 'banished' | 'resilient-sphere' = 'banished', more: Pick<EffectState, 'dc'> = {}): void {
   const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
+  unsaddle(c.ctx, target);
   addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
-  addEffect(c.ctx, target, { id, ...state });
+  addEffect(c.ctx, target, { id, ...state, ...more });
 }
 
 export function concentrate(c: CastContext): void {
@@ -233,6 +244,16 @@ export const held = (c: CastContext): Pick<EffectState, 'until'> | Pick<EffectSt
   c.unbound ? { until: forOneMinute(c.caster) } : { concentrationOf: c.caster.id };
 
 export const dice = (count: number, sides: number): string => `${count}d${sides}`;
+
+/**
+ * Where a spell sets down what it calls: a free square so many feet away at
+ * most that its caster sees. What already stands on a square of its own, kept
+ * by the `running` effect (the watchdog of Faithful Hound), moves from there.
+ */
+export const standing = (caster: Combatant, feet: number, running?: EffectId): Leap => {
+  const from = running ? caster.effects.find((state) => state.id === running)?.at : undefined;
+  return { feet, sight: true, ...(from ? { from } : {}) };
+};
 
 /** Beams of Eldritch Blast by character level. */
 export const beamCount = (caster: Combatant): number => (caster.level >= 17 ? 4 : caster.level >= 11 ? 3 : caster.level >= 5 ? 2 : 1);
@@ -348,6 +369,12 @@ export function teleport(ctx: Ctx, actor: Combatant, at: Point | undefined, leap
   const to = squareOf(at);
   if (!canLandOn(ctx.enc, actor, to, leap)) {
     throw new RuleError('out-of-range', `${actor.name} teleports to a free square within ${leap.feet} feet${leap.sight ? ' that it can see' : ''}`);
+  }
+  // Forcecage: magic carries a creature out of the prison only on a Charisma save; a failure wastes it.
+  const cage = effect(actor, 'forcecage');
+  if (cage) {
+    if (!rollSave(ctx, actor, 'cha', cage.dc ?? 10, { source: 'forcecage' })) return;
+    endOn(ctx, actor, (state) => state === cage);
   }
   boardWalk.carry?.(ctx, actor, [to], 'teleport');
 }

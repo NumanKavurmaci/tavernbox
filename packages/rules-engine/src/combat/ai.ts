@@ -3,8 +3,8 @@ import type { Rng } from '../rng.ts';
 import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
 import { all, currentId, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
 import { sees, sought } from './sight.ts';
-import { closeCost, longWayRound, reachOf, routeInSight } from './space.ts';
-import { planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
+import { closeCost, longWayRound, reachOf, riderOf, routeInSight, within } from './space.ts';
+import { gulpOf, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
 
 /**
@@ -65,7 +65,7 @@ function specialCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bon
       const damage = (action.damage ?? []).reduce((total, roll) => total + averageDamage(roll.dice), 0);
       const conditions = (action.effects ?? []).reduce((total, entry) => total + (entry.conditions?.length ?? 0), 0);
       const scarce = action.recharge !== undefined || action.perDay !== undefined;
-      return { action, targets, worth: targets.length * (damage * 0.75 + conditions * 10) + (scarce || time === 'bonus' ? 1000 : 0) };
+      return { action, targets, worth: targets.length * (damage * 0.75 + conditions * 10) + (scarce || time === 'bonus' || gulpOf(action) ? 1000 : 0) };
     })
     .filter((entry) => entry.targets.length > 0 && entry.worth > (time === 'bonus' ? 0 : plain))
     .sort((a, b) => b.worth - a.worth)
@@ -91,6 +91,9 @@ function spellCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bonus
     .sort((a, b) => b.entry.level - a.entry.level)
     .map((plan): CombatCommand => planCast(actor, plan));
 }
+
+/** How far a Ranger's beast lets its master get before it follows. */
+const HEEL_FEET = 30;
 
 /** Plays the current combatant's whole turn. Does nothing if the fight is over. */
 export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions): CommandResult {
@@ -142,9 +145,21 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     return attempt({ type: 'move', actorId: id, toward: target.id }) && stillThisTurn() && special('action');
   };
 
-  for (let guard = 0; guard < 12 && stillThisTurn() && (me().turn.actions > 0 || me().turn.attacksLeft > 0); guard++) {
+  // A mount that is ridden goes where its rider takes it, and of its own does no more than keep its guard up.
+  const ridden = riderOf(enc, me()) !== undefined;
+  if (ridden && stillThisTurn() && me().turn.actions > 0) attempt({ type: 'action', actorId: id, action: 'dodge' });
+
+  for (let guard = 0; guard < 12 && !ridden && stillThisTurn() && (me().turn.actions > 0 || me().turn.attacksLeft > 0); guard++) {
     // It sees none of its enemies and one of them is hiding: it looks for that one first.
     if (me().turn.actions > 0 && sought(enc, me()).length > 0 && !all(enc).some((c) => hostile(me(), c) && isActive(c) && present(c) && sees(enc, me(), c)) && attempt({ type: 'action', actorId: id, action: 'search' })) continue;
+    // A Ranger's beast goes at an enemy only at its master's word: left to itself it keeps near its master and its
+    // guard up. With its master unable to give that word, it fights as it sees fit.
+    const master = me().companion === 'primal' ? enc.combatants[me().masterId ?? ''] : undefined;
+    if (master && present(master) && isActive(master) && !isIncapacitated(master)) {
+      if (!within(enc, me(), master, HEEL_FEET)) attempt({ type: 'move', actorId: id, toward: master.id });
+      if (stillThisTurn() && me().turn.actions > 0) attempt({ type: 'action', actorId: id, action: 'dodge' });
+      break;
+    }
     const target = pickTarget(enc, me());
     if (!target) {
       // Enemies stand before it and it may harm none of them (Charmed by each): it keeps its guard up.
@@ -165,6 +180,15 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     if (!stillThisTurn()) break;
     if (me().turn.actions > 0 && special('action')) continue;
     if (attackCommands(me(), target, sameZone).some(attempt)) continue;
+    // A creature that cannot attack (a familiar) distracts the enemy it came up to, for whoever strikes next;
+    // one that flies by untouched goes back to its master's side afterwards.
+    if (me().turn.actions > 0 && me().companion === 'familiar') {
+      attempt({ type: 'move', actorId: id, toward: target.id });
+      if (stillThisTurn() && attempt({ type: 'help', actorId: id, targetId: target.id })) {
+        if (me().passives?.flyby && me().masterId) attempt({ type: 'move', actorId: id, toward: me().masterId! });
+        continue;
+      }
+    }
     // Nothing between an archer and its mark, and the mark in range: it looks for the spot before it gives up the shot.
     if (takeAim(target)) continue;
     // Out of reach of its attacks: a spell it would otherwise not spend the turn on.
@@ -174,7 +198,7 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     attempt({ type: 'move', actorId: id, toward: target.id });
   }
 
-  if (!me().turn.bonusUsed) special('bonus');
+  if (!ridden && !me().turn.bonusUsed) special('bonus');
   if (stillThisTurn()) attempt({ type: 'end_turn', actorId: id });
   return { encounter: enc, events };
 }

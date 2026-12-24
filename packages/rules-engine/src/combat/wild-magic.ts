@@ -69,6 +69,10 @@ const SURGE_EFFECTS: Partial<Record<WildSurge, (ctx: Ctx, sorcerer: Combatant) =
   'lightning-strike': (ctx, sorcerer) => void lash(ctx, sorcerer, '4d10', 'lightning'),
 };
 
+/** How welcome a surge is: one the engine plays out for the Sorcerer, one the Game Master tells, or the one that frightens it. */
+const welcome = (roll: number): number => (wildSurge(roll) === 'sudden-fear' ? 0 : SURGE_EFFECTS[wildSurge(roll)] ? 2 : 1);
+const better = (a: number, b: number): number => (welcome(b) > welcome(a) ? b : a);
+
 /**
  * Wild Magic Surge, right after a Sorcerer spell cast with a spell slot: once
  * per turn a d20, and a roll on the table on a 20. A Sorcerer who has spent
@@ -79,7 +83,9 @@ export function wildMagicSurge(ctx: Ctx, sorcerer: Combatant): void {
   const owed = hasFeature(sorcerer, 'tides-of-chaos') && resource(sorcerer, 'tides-of-chaos') < 1;
   if (owed) sorcerer.resources!['tides-of-chaos'] = 1;
   else if (!oncePerTurn(sorcerer, 'wild-magic-surge') || ctx.rng.die(20) < 20) return;
-  const roll = ctx.rng.die(100);
+  const first = ctx.rng.die(100);
+  // Controlled Chaos: two rolls on the table, and the one that serves the Sorcerer better.
+  const roll = hasFeature(sorcerer, 'controlled-chaos') ? better(first, ctx.rng.die(100)) : first;
   ctx.events.push({ type: 'feature', combatantId: sorcerer.id, feature: 'wild-magic-surge', targets: [], roll });
   SURGE_EFFECTS[wildSurge(roll)]?.(ctx, sorcerer);
 }

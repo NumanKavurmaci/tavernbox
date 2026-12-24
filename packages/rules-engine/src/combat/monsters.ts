@@ -1,6 +1,6 @@
 import type { Ability } from '../abilities.ts';
 import { spanOf } from '../character.ts';
-import type { ConditionId, DamageRoll, LegendaryAction, MonsterAction, MonsterAttack, MonsterCondition, MonsterDuration, MonsterEffect, MonsterMark, MonsterSpell } from '../content.ts';
+import type { ConditionId, DamageRoll, LegendaryAction, MonsterAction, MonsterAttack, MonsterCondition, MonsterDuration, MonsterEffect, MonsterMark, MonsterSpell, Swallow } from '../content.ts';
 import {
   LEGENDARY_ACTIONS,
   addCondition,
@@ -34,8 +34,15 @@ import {
   present,
   type Ctx,
   castingBlocked,
+  curse,
+  SWALLOWED,
+  disgorge,
+  dominate,
+  removeConditions,
+  swallowOf,
+  unsaddle,
 } from './core.ts';
-import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, inGrip, neighbours, placeOf, rangeFeet, within } from './space.ts';
+import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, engulf, inGrip, neighbours, placeOf, rangeFeet, swallowedBy, within } from './space.ts';
 import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
 import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry } from './types.ts';
 
@@ -71,6 +78,7 @@ const MARK_EFFECTS: Record<MonsterMark, EffectId> = {
   'no-healing': 'no-healing',
   burning: 'burning',
   edge: 'vexed',
+  halted: 'halted',
 };
 
 /** Feet a monster's blow pushes when its stat block names no distance. */
@@ -100,11 +108,54 @@ function missedBy(ctx: Ctx, target: Combatant): number {
   return made?.type === 'save' && made.roll && !made.success ? made.dc - made.roll.total : 0;
 }
 
+/** The living creatures a monster has inside it. */
+const held = (enc: Encounter, monster: Combatant): Combatant[] => swallowedBy(enc, monster).filter((c) => !c.dead);
+
+/** The swallowing an action does, when it does any. */
+export const gulpOf = (action: MonsterAction): Swallow | undefined => action.effects?.find((entry) => entry.swallow)?.swallow;
+
+/** The monster swallows a creature it holds: the grapple is over, and the creature is inside it, Blinded and Restrained. */
+function swallow(ctx: Ctx, actor: Combatant, target: Combatant, spec: Swallow): void {
+  if (held(ctx.enc, actor).length >= spec.max) return;
+  unsaddle(ctx, target);
+  removeConditions(ctx, target, (state) => state.sourceId === actor.id && (state.source === 'grapple' || state.whileGrappledBy === actor.id));
+  engulf(ctx.enc, target, actor);
+  ctx.events.push({ type: 'swallow', combatantId: actor.id, targetId: target.id });
+  for (const id of spec.sighted ? (['restrained'] as const) : (['blinded', 'restrained'] as const)) addCondition(ctx, target, { id, source: SWALLOWED, sourceId: actor.id });
+}
+
+/** The monster's insides eat at what it swallowed, at the start or the end of its turn as its stat block has it. */
+function digest(ctx: Ctx, c: Combatant, when: Swallow['at']): void {
+  const spec = swallowOf(c);
+  if (!spec || c.dead) return;
+  for (const inside of held(ctx.enc, c)) {
+    // Giant Frog: nothing on the turn it swallowed, then one dose, and what is still up after it comes out again.
+    const waits = spec.once && inside.inside?.fresh;
+    if (when === 'end') delete inside.inside?.fresh;
+    if (spec.at !== when || waits) continue;
+    const parts = spec.damage.map((roll) => rollDamage(ctx, { dice: roll.dice, type: roll.type, label: SWALLOWED }));
+    applyDamage(ctx, inside, parts, { source: SWALLOWED, sourceId: c.id });
+    if (spec.once && inside.hp > 0) disgorge(ctx, c);
+  }
+}
+
+/** End of a turn: a monster hurt enough from inside during it saves or brings up everything it swallowed. */
+export function heave(ctx: Ctx): void {
+  for (const c of all(ctx.enc)) {
+    if (c.gnawed === undefined) continue;
+    const out = swallowOf(c)?.out;
+    const hurt = c.gnawed;
+    delete c.gnawed;
+    if (out && !c.dead && hurt >= out.damage && !rollSave(ctx, c, 'con', out.dc, { source: SWALLOWED })) disgorge(ctx, c);
+  }
+}
+
 /** What a monster's hit or special action does to one creature besides its plain damage. */
 export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatant, effects: readonly MonsterEffect[], from: EffectOrigin): void {
   for (const entry of effects) {
     if (!isActive(target) || !fits(target, entry) || (entry.charge && !actor.turn.traveled)) continue;
     if (entry.hpAtMost !== undefined && target.hp > entry.hpAtMost) continue;
+    if (entry.needs && !has(target, entry.needs)) continue;
     const repeat = entry.save ?? from.save;
     /** Gives one condition of the effect; false when the creature cannot have it. */
     const give = (condition: MonsterCondition): boolean => {
@@ -142,11 +193,21 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
       target.hp = Math.min(target.hp, target.hpMax);
       if (target.hpMax === 0) kill(ctx, target);
     }
+    if (entry.curse) curse(ctx, target, entry.curse, actor.name);
     if (entry.slays && !target.dead) {
       // Legendary Resistance turns aside a death that came without a save to spend it on.
       if (entry.save || !legendaryResistance(ctx, target)) kill(ctx, target);
     }
     if (!isActive(target)) continue;
+    if (entry.swallow) swallow(ctx, actor, target, entry.swallow);
+    if (entry.dominates) {
+      const charm = { source: from.name, ...(entry.dominates.hurt && repeat ? { save: repeat, saveOnDamage: 'alone' as const } : {}) };
+      // A ghost that has a body is in it: gone from the field, with nothing to do but ride along.
+      if (dominate(ctx, actor, target, charm) && target.swayed?.by === actor.id && entry.dominates.possession) {
+        addEffect(ctx, actor, { id: 'possessing', sourceId: target.id });
+        addCondition(ctx, actor, { id: 'incapacitated', source: from.name, sourceId: actor.id });
+      }
+    }
     if (entry.move === 'push') shove(ctx, target, actor, entry.distance ?? PUSH_FEET);
     if (entry.move === 'pull') pull(ctx, actor, target, entry.distance);
     for (const condition of entry.conditions ?? []) {
@@ -210,6 +271,10 @@ function canCatch(enc: Encounter, actor: Combatant, target: Combatant, action: M
     // Nothing reaches behind Total Cover. What the monster has to touch, it walks up to first.
     (action.target.adjacent || !aimedFrom(action) || clearTo(enc, actor, target)) &&
     (needs !== 'grappled' || grappledBy(enc, actor).includes(target)) &&
+    // Nobody is turned on its friends when it is the last of them standing: the monster has no use for it then.
+    (!action.effects?.some((entry) => entry.dominates) || all(enc).some((c) => c !== target && c.side === target.side && isActive(c) && present(c))) &&
+    // A full belly takes no more.
+    (!gulpOf(action) || held(enc, actor).length < gulpOf(action)!.max) &&
     (needs !== 'frightened' || has(target, 'frightened'))
   );
 }
@@ -375,7 +440,7 @@ export function spellPlan(enc: Encounter, actor: Combatant, entry: MonsterSpell)
   }
   if (spec.type === 'creatures' && (spec.who === 'ally' || (spec.who === 'any' && !harms))) return undefined;
   const foes = all(enc).filter(
-    (c) => hostile(actor, c) && isActive(c) && present(c) && (spec.type === 'area' || mayHarm(enc, actor, c) === undefined) && reaches(c) && (mechanics.fits?.(c) ?? true) && (!again || (mechanics.againFits?.(c, actor) ?? true)),
+    (c) => hostile(actor, c) && isActive(c) && present(c) && (spec.type === 'area' || mayHarm(enc, actor, c) === undefined) && reaches(c) && (mechanics.fits?.(c) ?? true) && (!again || (mechanics.againFits?.(c, actor, enc) ?? true)),
   );
   if (spec.type === 'self') {
     // On itself: an aura once enemies stand in it, or a ward the stat block lets it raise with a Bonus Action a few times a day.
@@ -411,6 +476,7 @@ export function monsterTurnStart(ctx: Ctx, c: Combatant): void {
     if (action.recharge === undefined || specialReady(c, action)) continue;
     if (ctx.rng.die(6) >= action.recharge) c.resources![specialKey(action.name)] = 1;
   }
+  digest(ctx, c, 'start');
   const regeneration = c.passives?.regeneration;
   if (regeneration && c.hp > 0 && c.hp < c.hpMax && !effect(c, 'no-regeneration')) heal(ctx, c, regeneration.amount, { source: 'Regeneration' });
 }
@@ -440,6 +506,7 @@ function automatic(ctx: Ctx, c: Combatant, time: MonsterAction['time'], near: re
 /** End of a monster's turn: its auras burn whoever stands in them. */
 export function monsterTurnEnd(ctx: Ctx, c: Combatant): void {
   if (!isIncapacitated(c)) automatic(ctx, c, 'turn-end', neighbours(ctx.enc, c).map((other) => other.id));
+  digest(ctx, c, 'end');
 }
 
 /** Monsters that died since the last call go out the way their stat block says: a Death Burst. */

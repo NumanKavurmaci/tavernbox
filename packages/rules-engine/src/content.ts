@@ -166,6 +166,10 @@ export interface ItemCast {
   charges?: number;
   /** The charges one casting can take in all: each one over `charges` casts the spell a level higher (Wand of Fireballs: 3). */
   upTo?: number;
+  /** The charges over the first only add to what the spell does: it stays at its own level (Necklace of Fireballs). */
+  sameLevel?: true;
+  /** How far the item takes the spell, in feet, where that is not the spell's own range. */
+  range?: number;
   /** Castings from one dawn to the next, for an item that counts those instead of charges (Circlet of Blasting: 1). */
   daily?: number;
   /** The level it is cast at, when that is higher than the spell's own (Robe of Stars: Magic Missile at level 5). */
@@ -275,6 +279,12 @@ export interface MagicItemDef {
    * with this is still the piece it is made from.
    */
   narrative?: true;
+  /**
+   * The item is cursed. Nothing shows it until a creature is attuned to it;
+   * from then on the bond does not end and the item does not come off, until
+   * Remove Curse or the like breaks the bond (`cursedBonds`, `liftCurses`).
+   */
+  curse?: true;
   /** It holds spells that are cast into it, this many levels of them at a time, until the one it works for casts them (Ring of Spell Storing: 5). */
   stores?: number;
   /**
@@ -323,10 +333,37 @@ export interface MonsterCondition {
  * Short-lived handicaps the engine knows by name. `exposed`: the next attack
  * against the creature has Advantage. `sapped`: its own next attack has
  * Disadvantage. `burning`: 1d4 Fire damage at the start of its next turn.
- * `edge`: the monster's next attack against it has Advantage.
+ * `edge`: the monster's next attack against it has Advantage. `halted`: its
+ * Speed is 0.
  */
-export const MONSTER_MARKS = ['no-reactions', 'slowed', 'sapped', 'exposed', 'no-healing', 'burning', 'edge'] as const;
+/** The curses the rules follow on a creature (`CURSES` says what each does). Any other curse is the GM's to tell. */
+export const CURSE_IDS = ['mummy-rot', 'lycanthropy', 'restless'] as const;
+export type CurseId = (typeof CURSE_IDS)[number];
+
+export const MONSTER_MARKS = ['no-reactions', 'slowed', 'sapped', 'exposed', 'no-healing', 'burning', 'edge', 'halted'] as const;
 export type MonsterMark = (typeof MONSTER_MARKS)[number];
+
+/**
+ * Swallow: the creature is inside the monster, Blinded and Restrained, with
+ * Total Cover between it and everything outside, and the monster's insides
+ * eat at it turn after turn.
+ */
+export interface Swallow {
+  /** Creatures the monster holds inside it at a time. */
+  max: number;
+  /** What a swallowed creature takes on each of the monster's turns. */
+  damage: readonly DamageRoll[];
+  /** When it takes it: at the start or at the end of the monster's turn. */
+  at: 'start' | 'end';
+  /** Damage from inside in a single turn that makes the monster save (Constitution) or bring up everything it swallowed. */
+  out?: { damage: number; dc: number };
+  /** Giant Frog: the damage comes once, at the end of its next turn, and what lives through it is brought up. */
+  once?: true;
+  /** An attack the monster cannot make while its mouth is full: "Bite". */
+  bars?: string;
+  /** Kraken: whoever is inside it is Restrained and not Blinded. */
+  sighted?: true;
+}
 
 /** What an attack or a special action does to a creature besides its plain damage. */
 export interface MonsterEffect {
@@ -340,6 +377,8 @@ export interface MonsterEffect {
   types?: readonly string[];
   /** Only a creature that has this many Hit Points or fewer when the effect comes to it. */
   hpAtMost?: number;
+  /** Only a creature that has this condition already: "If the target is Poisoned, it is Paralyzed". */
+  needs?: ConditionId;
   /** A saving throw that avoids all of it. A special action has its own save and leaves this out. */
   save?: { ability: Ability; dc: number };
   damage?: readonly DamageRoll[];
@@ -358,6 +397,15 @@ export interface MonsterEffect {
   marks?: ReadonlyArray<{ id: MonsterMark; until?: MonsterDuration; repeat?: boolean }>;
   /** The creature's Hit Point maximum drops by the damage it just took from the attack or action. */
   drain?: boolean;
+  /** The creature is cursed, until Remove Curse or the like lifts it. */
+  curse?: CurseId;
+  /** The monster swallows the creature. */
+  swallow?: Swallow;
+  /**
+   * The creature is Charmed by the monster and fights for it. `hurt`: it repeats the save whenever it takes damage.
+   * `possession`: the monster goes into the creature and is nowhere to be found until that body drops to 0 Hit Points.
+   */
+  dominates?: { hurt?: true; possession?: true };
 }
 
 /** Damage an attack deals only sometimes: on top of its own, or in place of its first roll. */
@@ -376,6 +424,8 @@ export interface MonsterAttack {
   range?: RangeBand;
   /** Damage dealt on every hit. Conditional extra damage does not belong here. */
   damage: readonly DamageRoll[];
+  /** Other damage types the attack can deal in place of its own: each hit deals whichever gets through best. */
+  types?: readonly DamageType[];
   conditional?: readonly ConditionalDamage[];
   /** What a hit does besides damage: conditions, pushes, saves. */
   effects?: readonly MonsterEffect[];
@@ -417,6 +467,8 @@ export interface MonsterAction {
     needs?: 'grappled' | 'frightened';
     maxSize?: Size;
     notTypes?: readonly string[];
+    /** Only creatures of these types: "humanoid". */
+    types?: readonly string[];
     /** The area's shape: on a battle map it is laid as the monster aims it and catches whoever stands in it, and `max` no longer counts. */
     shape?: AreaShape;
     /** "Each creature of its choice": the area leaves the user's own side alone. */
@@ -465,6 +517,8 @@ export interface MonsterPassives {
   sunlight?: 'sensitivity' | 'weakness';
   /** Its Darkvision sees through the Darkness a spell makes. */
   unimpeded?: boolean;
+  /** Heated Body: a creature that hits it with a melee attack takes this damage. */
+  heated?: DamageRoll;
 }
 
 export interface MonsterDef {
@@ -494,6 +548,8 @@ export interface MonsterDef {
   conditionImmunities: readonly ConditionId[];
   challengeRating: number;
   xp: number;
+  /** For a stat block with a lair: the Experience Points it is worth there, where it also has one more Legendary Resistance and one more Legendary Action. */
+  lairXp?: number;
   /** The special senses of its stat block, in feet. */
   senses?: Senses;
   attacks: readonly MonsterAttack[];
@@ -722,6 +778,15 @@ export interface Content {
   poison?(name: string): PoisonDef | undefined;
   /** What a magic item does, where the engine knows it. */
   magicItem?(index: string): MagicItemDef | undefined;
+  /** What the rules need to know of a piece of adventuring gear. */
+  gear?(index: string): GearDef | undefined;
+}
+
+export interface GearDef {
+  /** What one of it weighs, in pounds: one arrow, not the bundle it is sold in. */
+  weight: number;
+  /** What an equipment pack holds. */
+  contents?: ReadonlyArray<{ index: string; count: number }>;
 }
 
 /** A `Content` over plain lists, for tests and for adapters that load everything up front. */

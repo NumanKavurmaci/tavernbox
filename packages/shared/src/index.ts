@@ -133,6 +133,20 @@ export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
   characterName: string;
   /** Whose move or turn the roll came up in. */
   actor?: string;
+  /** An Initiative roll: the enemies the party sees as the fight begins. */
+  foes?: FoeView[];
+}
+
+/**
+ * Enemies of one kind as a fight begins, before there is a view of the fight:
+ * the SRD monster index for art, the name the kind or the person goes by, and
+ * how many of them. `look`: what the scenario says one of its people looks like.
+ */
+export interface FoeView {
+  ref: string;
+  name: string;
+  count: number;
+  look?: string;
 }
 
 const DiceTermRollSchema = z.object({
@@ -316,6 +330,19 @@ export type NewGameEvent = DistributiveOmit<GameEvent, 'seq' | 'at'>;
 /** How hurt a creature looks. Exact Hit Points are shown only for the party. */
 export type Health = 'healthy' | 'wounded' | 'bloodied' | 'down' | 'dead';
 
+/** Whose doing a condition or an effect is and how long it lasts, as far as the party can know. */
+export interface StateView {
+  id: ConditionId | EffectId;
+  /** The creature it comes from. Left out for the bearer itself and for an enemy nobody of the party sees. */
+  by?: string;
+  /** It ends when this creature's turn has started or ended so many times. */
+  until?: { at: 'start' | 'end'; of: string; turns: number };
+  /** The spell ends with the Concentration of the one it comes from. */
+  concentration?: true;
+  /** The bearer repeats this saving throw at the end of its turns. */
+  save?: (typeof ABILITIES)[number];
+}
+
 export interface CombatantView {
   id: string;
   name: string;
@@ -328,19 +355,36 @@ export interface CombatantView {
   engaged: string[];
   /** On a map: the top-left square of the space the creature takes up. Left out for an enemy nobody of the party sees. */
   at?: Cell;
-  /** An enemy that nobody of the party sees right now: it is in the fight, and where it is, is not told (`at`, `feet` and `engaged` are empty). */
+  /**
+   * An enemy that nobody of the party sees right now: it is in the fight, and where it is, is not told (`at`, `feet` and
+   * `engaged` are empty). At a table that shows such enemies as shadows (`unseenFoes`) the three are there all the same.
+   */
   unseen?: true;
   size?: Size;
+  /** What the scenario says one of its people looks like, when this is one of them. */
+  look?: string;
+  /** The creature that called this one into the fight, or that it follows: it is on that creature's side and plays right after it. */
+  masterId?: string;
+  /** The mount this creature rides: it stands on its mount's squares and goes where its mount goes. */
+  riding?: string;
+  /** The id of the creature that swallowed this one: it is inside it, on its square, out of reach of everything outside. */
+  inside?: string;
+  /** The id of the creature that dominates this one: while it does, this one is on that creature's `side` and fights for it. */
+  swayedBy?: string;
   /** Feet from the creature whose turn it is. */
   feet?: number;
   initiative?: number;
   conditions: ConditionId[];
   effects: EffectId[];
+  /** What is known about some of the `conditions` and `effects`; left out when there is nothing to tell. */
+  states?: StateView[];
   health: Health;
   /** Spell the creature is concentrating on. */
   concentration?: string;
   /** Wild Shape: the Beast a Druid has turned into, as an SRD monster index and its name. */
   form?: { index: string; name: string };
+  /** Party members only, under water without a way to breathe there: the turns of held breath it has left. At 0 every turn's end gives it a level of Exhaustion. */
+  breath?: number;
   /** Party members only. */
   hp?: number;
   hpMax?: number;
@@ -359,6 +403,8 @@ export interface CombatView {
   board?: Board;
   /** Areas that stay on the battle map: Wall of Fire on its squares, Spirit Guardians around its caster. Left out when there are none. */
   areas?: LastingArea[];
+  /** The fight is under water: weapons are impeded, Fire damage is halved, and whoever cannot breathe there holds its breath (`CombatantView.breath`). */
+  underwater?: true;
   /** The light of the place, where that is not Bright Light. */
   light?: Gloom;
   /** With `light`: the light on every square, one string for each row of the map and one digit for each square: 0 Bright Light, 1 Dim Light, 2 Darkness. */
@@ -381,6 +427,35 @@ export interface ScenarioView {
   locationName: string;
   /** The kind of place, for picking a background picture: one of the scenario package's SCENE_TAGS. */
   scene: string;
+  /** What the party has done so far. A server from before it was kept sends none. */
+  journal?: ScenarioJournal;
+}
+
+/** What the party has done in a scenario, kept by the game itself. It holds nothing that has not happened. */
+export interface ScenarioJournal {
+  /** Oldest first. A fight is `won`, `lost`, `left` (ended without a winner) or `unwon` (fought, the result was not kept). */
+  done: Array<{ kind: 'won' | 'lost' | 'left' | 'unwon' | 'fact' | 'place' | 'settled'; text: string; /** How often, when more than once. */ times?: number }>;
+  /** The fights the scenario offers openly again and again, such as the gates of an arena, and whether each was won. */
+  ready?: Array<{ name: string; won: boolean }>;
+}
+
+/** The time of day in the story: the game keeps a clock that rests and journeys move. */
+export interface TimeView {
+  /** The first day of a party is day 1. */
+  day: number;
+  hour: number;
+  minute: number;
+  part: 'night' | 'morning' | 'afternoon' | 'evening';
+  /** Minutes until the party can begin a Long Rest again: sixteen hours lie between two. Absent when it can now. */
+  longRestIn?: number;
+}
+
+/** A scenario the party left before its end, and where it goes on. */
+export interface ShelvedScenarioView {
+  id: string;
+  locationName: string;
+  /** When the party left it, as an ISO time. */
+  leftAt: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -474,6 +549,7 @@ const buildShape = {
   elementalAffinity: z.enum(ELEMENTAL_AFFINITIES).optional(),
   invocations: z.array(InvocationChoiceSchema).max(10).optional(),
   mysticArcanum: index.optional(),
+  mysticArcana: z.array(index).max(3).optional(),
   fiendishResilience: DamageTypeSchema.optional(),
   feats: z.array(LevelFeatSchema).max(8).optional(),
   cantrips: z.array(index).max(8).optional(),
@@ -520,6 +596,7 @@ export const LevelUpChoicesSchema = z
     elementalAffinity: true,
     invocations: true,
     mysticArcanum: true,
+    mysticArcana: true,
     fiendishResilience: true,
     weaponMasteries: true,
     cantrips: true,
@@ -600,6 +677,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     targets,
     choice: z.string().max(32).optional(),
     divine: z.boolean().optional(),
+    // An Evoker's Overchannel (`SpellOption.overchannel`).
+    overchannel: z.boolean().optional(),
     // An area on a battle map: the point it is set down on and the point it runs toward (see `Aim`).
     at: point.optional(),
     toward: point.optional(),
@@ -611,10 +690,17 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   // `power`, `targets`, `at` and `toward` are for a power of a magic item, whose `item` is the key of its bag entry.
   z.object({ type: z.literal('item'), actorId: id, item: itemKey, targetId: id.optional(), power: id.optional(), targets, at: point.optional(), toward: point.optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
+  // Getting on one of `mounts`, and off the mount one rides.
+  z.object({ type: z.literal('mount'), actorId: id, targetId: id }),
+  z.object({ type: z.literal('dismount'), actorId: id }),
+  // Letting go of the spell in `drops`.
+  z.object({ type: z.literal('drop_concentration'), actorId: id }),
   z.object({
     type: z.literal('action'),
     actorId: id,
     action: z.enum(STANDARD_ACTIONS),
+    // The mount the actor rides takes the action (`riding.actions`).
+    mount: z.boolean().optional(),
     bonus: z.boolean().optional(),
     haste: z.boolean().optional(),
   }),
@@ -742,8 +828,12 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * many pieces (one without it). The rules pay what the shop's `offers` say.
    */
   z.object({ type: z.literal('sell'), characterId: id, item: itemKey, count: z.number().int().min(1).max(999).optional() }),
-  /** Start a scenario at its opening scene, or go back to free play with null. Characters are kept. */
-  z.object({ type: z.literal('start_scenario'), id: id.nullable() }),
+  /**
+   * Start a scenario at its opening scene, or go back to free play with null.
+   * Characters are kept, and so is the place in the scenario that is left:
+   * `resume` goes back to one of those, without it the scenario starts anew.
+   */
+  z.object({ type: z.literal('start_scenario'), id: id.nullable(), resume: z.boolean().optional() }),
   /**
    * Before a scenario above the party's level: give each living character below
    * its lowest level the Experience Points for that level. The players level up
@@ -841,6 +931,19 @@ export const TableSettingsSchema = z.object({
   attunement: z.enum(['short-rest', 'anytime']),
   /** Ammunition: 'tracked' counts every arrow and bolt and gives half of them back after a fight, as the rulebook does; 'free' never runs out. */
   ammunition: z.enum(['tracked', 'free']),
+  /** How many creatures one character can keep called into a fight at a time: null sets no limit, as the rulebook does; 4 keeps a crowd of them from slowing the game. */
+  controlledLimit: z.union([z.literal(4), z.null()]),
+  /** Food and water are counted: at each midnight of the game's clock a character eats one Rations (or a Goodberry) and needs a Waterskin, or risks Exhaustion. Off unless the table asks for it. */
+  provisions: z.boolean(),
+  /** Carrying Capacity is counted: a character carries its Strength times 15 in pounds, and what would go over is refused. Off unless the table asks for it. */
+  encumbrance: z.boolean(),
+  /**
+   * An enemy that nobody of the party sees: 'hidden' leaves it off the map, as the rulebook does (the players know that
+   * it is there, and not where); 'shadow' shows where it is, as a shadow. What may be aimed at it is the same either way.
+   */
+  unseenFoes: z.enum(['hidden', 'shadow']),
+  /** What every gain of Experience Points is multiplied by: those of a fight, of a scenario's reward and the ones the GM awards. 1 is the rulebook's pace. */
+  xpMultiplier: z.union([z.literal(0.5), z.literal(1), z.literal(1.5), z.literal(2), z.literal(3)]),
   /** How fast the screens play: 'standard' gives every animation and sound its time; 'fast' cuts them short, for testing and for those who like a quick game. */
   gameSpeed: z.enum(['standard', 'fast']),
   /** What enemies let out in a fight: 'speech' has those who can speak say things and the rest growl; 'sounds' has all of them only growl and scream; 'off' keeps them quiet. */
@@ -861,6 +964,11 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   finds: 'normal',
   attunement: 'short-rest',
   ammunition: 'tracked',
+  controlledLimit: null,
+  unseenFoes: 'hidden',
+  provisions: false,
+  encumbrance: false,
+  xpMultiplier: 1,
   gameSpeed: 'standard',
   voices: 'speech',
 };
@@ -885,6 +993,11 @@ export function tableSettings(saved: unknown): TableSettings {
     finds: read('finds'),
     attunement: read('attunement'),
     ammunition: read('ammunition'),
+    controlledLimit: read('controlledLimit'),
+    unseenFoes: read('unseenFoes'),
+    provisions: read('provisions'),
+    encumbrance: read('encumbrance'),
+    xpMultiplier: read('xpMultiplier'),
     gameSpeed: read('gameSpeed'),
     voices: read('voices'),
   };
@@ -944,6 +1057,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** What the GM last offered as next steps. */
     suggestions: z.array(z.string()),
     scenario: typed<ScenarioView>().nullable(),
+    /** The scenarios the party left and can go back to, the one left last first. */
+    shelved: typed<ShelvedScenarioView[]>().optional(),
     /** The language the game is played in. */
     language: z.enum(['tr', 'en']).optional(),
     /** The roll the game waits for, if any, and when it is made without the player (milliseconds since 1970). */
@@ -955,9 +1070,11 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     settings: typed<TableSettingsView>().optional(),
     /** The seller whose wares are laid out, if any. */
     shop: typed<ShopView>().nullable().optional(),
+    /** The time of day in the story. A server from before the clock sends none. */
+    time: typed<TimeView>().optional(),
   }),
   /** The scenario in play or the party's place in it changed. */
-  z.object({ type: z.literal('scenario'), scenario: typed<ScenarioView>().nullable() }),
+  z.object({ type: z.literal('scenario'), scenario: typed<ScenarioView>().nullable(), shelved: typed<ShelvedScenarioView[]>().optional() }),
   z.object({ type: z.literal('event'), event: GameEventSchema }),
   /** The party after any change to a character. */
   z.object({
@@ -987,6 +1104,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
    * sale, a new price), or with null the party has left the seller.
    */
   z.object({ type: z.literal('shop'), shop: typed<ShopView>().nullable() }),
+  /** Time went by in the story. */
+  z.object({ type: z.literal('time'), time: typed<TimeView>() }),
   /** The table's settings changed, or a change waits for the fight to end. */
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */

@@ -1,4 +1,4 @@
-import { SIZES, type AreaShape } from '../content.ts';
+import { SIZES, type AreaShape, type Size } from '../content.ts';
 import { aimOf, canLand, coverFromPoint, cubeSide, feetToPoint, shapeCells, shapeOrigin, type Leap } from './areas.ts';
 import {
   CELL_FEET,
@@ -23,7 +23,7 @@ import {
   type Point,
   type Step,
 } from './grid.ts';
-import { INCAPACITATING, type Aim, type Barrier, type Combatant, type Encounter, type Hazard, type LightSource, type Veil } from './types.ts';
+import { INCAPACITATING, type Aim, type Barrier, type Combatant, type EffectId, type Encounter, type Hazard, type LightSource, type Veil } from './types.ts';
 import { traitOf } from '../modifiers.ts';
 import { modsOf } from './bonuses.ts';
 
@@ -68,7 +68,30 @@ export function reachOf(c: Combatant): number {
   return Math.max(REACH, ...held.map((carried) => weaponReach(carried.def.properties)));
 }
 
-const side = (c: Combatant): number => footprint(c.size);
+/** The same square of the board. */
+export const sameSquare = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
+
+/** What has a creature in its own space and takes it along: the mount it rides, or the creature that swallowed it. */
+const borne = (c: Combatant): { on: string; size: Size } | undefined => c.riding ?? c.inside;
+
+/** Squares along one side of the space a creature takes up: its mount's while it rides, and that of whatever swallowed it. */
+const side = (c: Combatant): number => footprint(borne(c)?.size ?? c.size);
+
+/** Whoever's legs carry a creature across the board: its mount's while it rides, its own otherwise. */
+export const legsOf = (enc: Encounter, c: Combatant): Combatant => (c.riding ? enc.combatants[c.riding.on] : undefined) ?? c;
+
+/** A rider and the mount under it, a creature and what it swallowed: they are in the same space. */
+const paired = (a: Combatant, b: Combatant): boolean => (borne(a)?.on ?? a.id) === (borne(b)?.on ?? b.id);
+
+/** Total Cover lies between a swallowed creature and everything outside the creature that swallowed it. */
+export const sealed = (a: Combatant, b: Combatant): boolean =>
+  (a.inside !== undefined || b.inside !== undefined) && a.id !== b.id && (a.inside?.on ?? a.id) !== (b.inside?.on ?? b.id);
+
+/** The creatures inside this one, the dead among them too. */
+export const swallowedBy = (enc: Encounter, c: Combatant): Combatant[] => Object.values(enc.combatants).filter((other) => other.inside?.on === c.id);
+
+/** Who rides this creature, if anyone does. */
+export const riderOf = (enc: Encounter, mount: Combatant): Combatant | undefined => Object.values(enc.combatants).find((c) => c.riding?.on === mount.id && !c.dead);
 
 /* ------------------------------- the map ------------------------------- */
 
@@ -126,15 +149,18 @@ export const squaresOf = (c: Combatant): Cell[] => (c.at ? cellsOf(c.at, side(c)
 
 /** In the way on the board: the dead are not, nor is a creature that a spell sent elsewhere. */
 /** On another plane for now: banished, or blinked to the Ethereal Plane. Nothing here reaches the creature, and it holds no square. */
-export const elsewhere = (c: Pick<Combatant, 'effects'>): boolean => c.effects.some((state) => state.id === 'banished' || state.id === 'ethereal');
+export const elsewhere = (c: Pick<Combatant, 'effects'>): boolean => c.effects.some((state) => state.id === 'banished' || state.id === 'ethereal' || state.id === 'possessing');
 
 const present = (c: Combatant): boolean => c.at !== undefined && !c.dead && !elsewhere(c);
 
 /** Cannot act: such a creature lets others squeeze past and threatens nobody. */
 const helpless = (c: Combatant): boolean => c.hp <= 0 || c.conditions.some((state) => INCAPACITATING.includes(state.id));
 
-/** Feet a spell holds a creature above the ground it is over: Levitate. */
-const aloft = (c: Combatant): number => c.effects.find((state) => state.id === 'levitate')?.value ?? 0;
+/** The effects that hold a creature in the air where it is: it does not move from there, and `value` feet are between it and the ground. */
+export const HELD_ALOFT: readonly EffectId[] = ['levitate', 'reverse-gravity'];
+
+/** Feet a spell holds a creature above the ground it is over: Levitate, Reverse Gravity. */
+const aloft = (c: Combatant): number => c.effects.find((state) => HELD_ALOFT.includes(state.id))?.value ?? 0;
 
 /**
  * Feet of height between two creatures that the map does not show. Wings
@@ -144,7 +170,7 @@ const lift = (a: Combatant, b: Combatant): number => (flying(a) || flying(b) ? 0
 
 /** Feet between two creatures. Outside a fight, with no map, everyone is a step from everyone else. */
 const apart = (enc: Encounter, a: Combatant, b: Combatant): number =>
-  a.id === b.id ? 0 : mapOf(enc) && a.at && b.at ? Math.max(feetBetween(mapOf(enc)!, a.at, side(a), b.at, side(b)), lift(a, b)) : REACH;
+  a.id === b.id ? 0 : sealed(a, b) ? Infinity : mapOf(enc) && a.at && b.at ? Math.max(feetBetween(mapOf(enc)!, a.at, side(a), b.at, side(b)), lift(a, b)) : REACH;
 
 /** Whether a creature is there to be next to: on the map, or anyone at all where there is none. */
 const about = (enc: Encounter, c: Combatant): boolean => !mapOf(enc) || present(c);
@@ -156,8 +182,20 @@ const feetFrom = (enc: Encounter, c: Combatant, at: Cell, other: Combatant): num
 /** Stands a creature on a square of the board. Nothing else writes where a creature is on the map. */
 export function put(enc: Encounter, c: Combatant, at: Cell): void {
   if (!mapOf(enc)) throw new Error('This fight has no board to stand on');
+  // A rider set down anywhere but where its mount stands is no longer in the saddle, and a swallowed creature set down elsewhere is out.
+  const bearer = enc.combatants[borne(c)?.on ?? ''];
+  if (borne(c) && !(bearer?.at && sameSquare(bearer.at, at))) {
+    delete c.riding;
+    delete c.inside;
+  }
   c.at = { x: at.x, y: at.y };
   c.zone = regionAt(mapOf(enc)!, at, side(c)).id;
+  // Whoever rides the creature goes where it goes, and so does what it swallowed.
+  for (const other of Object.values(enc.combatants)) {
+    if (borne(other)?.on !== c.id) continue;
+    other.at = { x: at.x, y: at.y };
+    other.zone = c.zone;
+  }
 }
 
 /** Enemies that could strike a creature if it stood on this square: it is within the reach of each. */
@@ -180,7 +218,7 @@ export function comers(enc: Encounter, mover: Combatant, from: Cell, to: Cell): 
 
 /** The squares other creatures take up: each can give Half Cover to whoever stands behind it. */
 const bodies = (enc: Encounter, ...except: Combatant[]): Cell[] =>
-  Object.values(enc.combatants).flatMap((c) => (present(c) && !except.includes(c) ? cellsOf(c.at!, side(c)) : []));
+  Object.values(enc.combatants).flatMap((c) => (present(c) && !except.some((other) => other === c || paired(other, c)) ? cellsOf(c.at!, side(c)) : []));
 
 /**
  * The cover one creature has from another, each on a square it stands on or
@@ -189,6 +227,7 @@ const bodies = (enc: Encounter, ...except: Combatant[]): Cell[] =>
  */
 function coverAt(enc: Encounter, attacker: Combatant, from: Cell | undefined, target: Combatant, to: Cell | undefined, passing: Passing = 'way'): Cover {
   const board = mapOf(enc, passing);
+  if (sealed(attacker, target)) return 'total';
   if (!board || !from || !to || attacker.id === target.id) return 'none';
   const close = feetBetween(board, from, side(attacker), to, side(target)) <= REACH;
   const cover = coverBetween(board, from, side(attacker), to, side(target), close ? [] : bodies(enc, attacker, target));
@@ -199,7 +238,7 @@ function coverAt(enc: Encounter, attacker: Combatant, from: Cell | undefined, ta
 export function screened(enc: Encounter, viewer: Combatant, target: Combatant): boolean {
   const board = mapOf(enc, 'sight');
   if (!board || !viewer.at || !target.at) return false;
-  const bigger = Object.values(enc.combatants).filter((c) => present(c) && c.id !== viewer.id && c.id !== target.id && SIZES.indexOf(c.size) > SIZES.indexOf(target.size));
+  const bigger = Object.values(enc.combatants).filter((c) => present(c) && c.id !== viewer.id && c.id !== target.id && !paired(c, target) && SIZES.indexOf(c.size) > SIZES.indexOf(target.size));
   if (bigger.length === 0) return false;
   const cover = (bodies: Cell[]): Cover => coverBetween(board, viewer.at!, side(viewer), target.at!, side(target), bodies);
   return cover(bigger.flatMap((c) => cellsOf(c.at!, side(c)))) !== cover([]);
@@ -266,12 +305,15 @@ export const lightFeetTo = (enc: Encounter, light: LightSource, c: Combatant): n
 /** The light shines on one of these squares. */
 export const shinesOn = (enc: Encounter, light: LightSource, cells: readonly Cell[]): boolean => cells.some((cell) => Number.isFinite(lightFeet(enc, light, cell)));
 
-/** Everyone who stands on one of these squares, the dead and the banished left out. */
-export const standingOn = (enc: Encounter, cells: readonly Cell[]): Combatant[] =>
-  Object.values(enc.combatants).filter((c) => present(c) && isIn(cells, c.at!, side(c)));
+/** Everyone who stands on one of these squares, the dead and the banished left out. What a creature swallowed stands on none. */
+export const standingOn = (enc: Encounter, cells: readonly Cell[]): Combatant[] => Object.values(enc.combatants).filter((c) => standsOn(c, cells));
 
 /** Whether a creature stands on one of these squares. */
-export const standsOn = (c: Combatant, cells: readonly Cell[]): boolean => present(c) && isIn(cells, c.at!, side(c));
+/** The squares of a Cube set down around one square: 15 feet across with one square on every side of it. */
+export const blockAround = (at: Cell, squares = 1): Cell[] =>
+  Array.from({ length: (2 * squares + 1) ** 2 }, (_, n) => ({ x: at.x - squares + (n % (2 * squares + 1)), y: at.y - squares + Math.floor(n / (2 * squares + 1)) }));
+
+export const standsOn = (c: Combatant, cells: readonly Cell[]): boolean => present(c) && !c.inside && isIn(cells, c.at!, side(c));
 
 /** The cover a creature has from the point where an area starts. */
 export const coverFrom = (enc: Encounter, point: Cell, target: Combatant): Cover =>
@@ -435,8 +477,13 @@ function dreaded(enc: Encounter, mover: Combatant): Cell[] {
 }
 
 /** How the creatures on the board stand in the way of one that moves. Those it drags along do not. `shut` squares are closed to it as well. */
-/** In the air by its own wings or by the Fly spell: ground, water and drops are nothing to it. */
-export const flying = (c: Combatant): boolean => c.flies === true || c.effects.some((state) => state.id === 'fly');
+/**
+ * In the air by its own wings, by the Fly spell, or by what a Rage gives its
+ * Barbarian: the divine form of Rage of the Gods, or the falcon of Power of the
+ * Wilds, which carries no armor. Ground, water and drops are nothing to it.
+ */
+export const flying = (c: Combatant): boolean =>
+  c.flies === true || c.effects.some((state) => state.id === 'fly' || state.id === 'dragon-wings' || state.id === 'rage-of-the-gods' || (state.id === 'rage' && state.power === 'falcon' && !c.armored));
 
 /** Freedom of Movement, cast on the creature or worn by it: nothing holds it or slows it, and Difficult Terrain costs it nothing extra. */
 export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(modsOf(c), 'free-moving') !== undefined;
@@ -445,7 +492,8 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
   const { width } = mapOf(enc)!;
   const taken = new Map<number, Passage>();
   for (const other of Object.values(enc.combatants)) {
-    if (other.id === mover.id || !present(other) || ignore.includes(other)) continue;
+    // A rider and its mount are in each other's space, and in nobody's way there.
+    if (other.id === mover.id || !present(other) || ignore.includes(other) || paired(other, mover)) continue;
     const passage = passageBy(mover, other);
     for (const { x, y } of cellsOf(other.at!, side(other))) taken.set(y * width + x, passage);
   }
@@ -492,6 +540,47 @@ export function settle(enc: Encounter, c: Combatant): boolean {
   return spot !== undefined;
 }
 
+/**
+ * A creature joins the fight beside another: on the free square nearest to
+ * `near`, or to that creature when no square is named. Where none is free it
+ * is in that creature's part of the field all the same.
+ */
+export function arrive(enc: Encounter, c: Combatant, beside: Combatant, near: Cell | undefined = beside.at): void {
+  c.zone = beside.zone;
+  const spot = mapOf(enc) && near ? spotNear(enc, c, near) : undefined;
+  if (spot) put(enc, c, spot);
+}
+
+/** Seats a creature on a mount: from then on it is where its mount is. */
+export function seat(enc: Encounter, rider: Combatant, mount: Combatant): void {
+  rider.riding = { on: mount.id, size: mount.size };
+  if (mount.at) put(enc, rider, mount.at);
+}
+
+/** Puts a creature inside the one that swallowed it: from then on it is where that creature is. */
+export function engulf(enc: Encounter, c: Combatant, by: Combatant): void {
+  delete c.riding;
+  c.inside = { on: by.id, size: by.size, fresh: true };
+  if (by.at) put(enc, c, by.at);
+}
+
+/** Brings a swallowed creature out, onto the free square nearest to the one it was in. Returns that one. */
+export function emerge(enc: Encounter, c: Combatant): Combatant | undefined {
+  const by = enc.combatants[c.inside?.on ?? ''];
+  delete c.inside;
+  if (by) arrive(enc, c, by);
+  return by;
+}
+
+/** Takes a rider out of the saddle, onto the free square nearest to its mount. Returns the mount it was on. */
+export function alight(enc: Encounter, rider: Combatant): Combatant | undefined {
+  const mount = legsOf(enc, rider);
+  if (mount === rider) return undefined;
+  delete rider.riding;
+  arrive(enc, rider, mount);
+  return mount;
+}
+
 /** Nobody is left sharing a square. */
 export function untangle(enc: Encounter): void {
   if (mapOf(enc)) for (const c of Object.values(enc.combatants)) settle(enc, c);
@@ -500,11 +589,14 @@ export function untangle(enc: Encounter): void {
 /* ------------------------------- ways ------------------------------- */
 
 /** Feet of the map a creature can still cover this turn; outside a fight nothing limits it. */
-const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'combat' ? Math.floor(mover.turn.movement / footCost(enc, mover)) : Infinity);
+const stride = (enc: Encounter, mover: Combatant): number => (enc.mode === 'combat' ? Math.floor(legsOf(enc, mover).turn.movement / footCost(enc, legsOf(enc, mover))) : Infinity);
 
 /** Every square the creature can get to with so many feet, nearest first. */
 function ways(enc: Encounter, mover: Combatant, feet: number, shut: readonly Cell[] = []): Step[] {
-  return mapOf(enc) && mover.at ? reachable(mapOf(enc)!, mover.at, side(mover), feet, moveRules(enc, mover, grappledBy(enc, mover), [...shut, ...dreaded(enc, mover)])) : [];
+  // A rider goes on its mount's legs: by its mount's gait, wherever its mount can go.
+  const legs = legsOf(enc, mover);
+  const feared = legs === mover ? dreaded(enc, mover) : [...dreaded(enc, mover), ...dreaded(enc, legs)];
+  return mapOf(enc) && legs.at ? reachable(mapOf(enc)!, legs.at, side(legs), feet, moveRules(enc, legs, grappledBy(enc, legs), [...shut, ...feared])) : [];
 }
 
 /**
@@ -548,7 +640,7 @@ function provoked(enc: Encounter, mover: Combatant, path: readonly Step[]): numb
 
 /** The squares a creature can walk to and stop on this turn, with the feet each costs it: `[x, y, feet]`, nearest first. */
 export function walkable(enc: Encounter, mover: Combatant): Array<[number, number, number]> {
-  const factor = footCost(enc, mover);
+  const factor = footCost(enc, legsOf(enc, mover));
   // The feet are those of the way the creature will be walked: around a lasting area where it can be.
   const seen = new Set<string>();
   return waysBy(enc, mover, stride(enc, mover))
@@ -680,6 +772,10 @@ export function shiftOf(enc: Encounter, c: Combatant, from: Combatant | Point, f
 export const squareBeside = (enc: Encounter, c: Combatant, cell: Cell): boolean =>
   mapOf(enc) !== undefined && c.at !== undefined && feetBetween(mapOf(enc)!, c.at, side(c), cell, 1) <= REACH;
 
+/** The square nearest to where a teleport starts that it can set down on. */
+export const landingNear = (enc: Encounter, c: Combatant, leap: Leap): Cell | undefined =>
+  mapOf(enc) && c.at ? spotNear(enc, c, leap.from ?? c.at, (at) => canLandOn(enc, c, at, leap)) : undefined;
+
 /** Whether a teleport can set the creature down on this square of the board. */
 export const canLandOn = (enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean =>
   mapOf(enc) !== undefined && c.at !== undefined && canLand(mapOf(enc)!, c.at, side(c), to, leap, bodies(enc, c));
@@ -725,6 +821,12 @@ export const inMelee = (enc: Encounter, c: Combatant): boolean => neighbours(enc
 /** Two creatures of one side within 5 feet of each other. */
 export const beside = adjacent;
 
+/** Whether it is the creature's turn to move: its own, its Ranger's for a Primal Companion, which acts in its master's turn, or its rider's for a mount. */
+export const onTurn = (enc: Encounter, mover: Combatant): boolean => {
+  const turn = enc.order[enc.turnIndex];
+  return turn === mover.id || (mover.companion === 'primal' && mover.masterId === turn) || enc.combatants[turn ?? '']?.riding?.on === mover.id;
+};
+
 /**
  * Feet of movement it takes one creature to step next to another: nothing when
  * it is there already, Infinity when the other is too far to close in on. That
@@ -743,11 +845,11 @@ export function closeCosts(enc: Encounter, mover: Combatant): (target: Combatant
   return (target, reach = REACH) => {
     if (!mapOf(enc) || !mover.at || !target.at) return adjacent(enc, mover, target) ? 0 : Infinity;
     if (strikesFrom(enc, mover, mover.at, target, reach)) return 0;
-    if (enc.mode === 'combat' && enc.order[enc.turnIndex] !== mover.id) return Infinity;
+    if (enc.mode === 'combat' && !onTurn(enc, mover)) return Infinity;
     steps ??= ways(enc, mover, stride(enc, mover));
     // Nearest first: the first square within reach of the target is the cheapest.
     const end = steps.find((step) => !step.through && strikesFrom(enc, mover, step, target, reach));
-    return end ? end.cost * footCost(enc, mover) : Infinity;
+    return end ? end.cost * footCost(enc, legsOf(enc, mover)) : Infinity;
   };
 }
 

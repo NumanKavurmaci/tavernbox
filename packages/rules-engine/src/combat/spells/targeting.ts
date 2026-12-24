@@ -5,7 +5,8 @@ import { shapeOrigin } from '../areas.ts';
 import { beyond, effect, hasFeature, hostile, isActive, isSorcery, mayHarm, type Ctx } from '../core.ts';
 import type { Cell } from '../grid.ts';
 import { sees } from '../sight.ts';
-import { adjacent, aimsAt, areaCells, clearTo, distanceFeet, OWN_AREA_FEET, pointFeet, rangeFeet, standingOn, within } from '../space.ts';
+import { adjacent, aimsAt, areaCells, clearTo, distanceFeet, OWN_AREA_FEET, pointFeet, rangeFeet, standingOn, sealed, within } from '../space.ts';
+import { touchBearer } from '../summons.ts';
 import { RuleError, type Aim, type Combatant, type Encounter } from '../types.ts';
 import { beamCount, spellRange } from './helpers.ts';
 import type { SpellMechanics, SpellTarget } from './types.ts';
@@ -85,8 +86,8 @@ export function areaHit(enc: Encounter, caster: Combatant, spec: AreaSpec, aim: 
   const range = spec.range === 'self' ? 0 : spec.range;
   if (origin && pointFeet(enc, caster, origin, range) > range) return undefined;
   const cells = areaCells(enc, caster, shape, aim);
-  // Whoever is shut in a Resilient Sphere stands there and is not caught.
-  return { targets: standingOn(enc, cells).filter((c) => !beyond(c)), cells, aim, ...(origin ? { origin } : {}) };
+  // Whoever is shut in a Resilient Sphere stands there and is not caught, and what a swallowed creature lets loose stays inside with it.
+  return { targets: standingOn(enc, cells).filter((c) => !beyond(c) && !sealed(caster, c)), cells, aim, ...(origin ? { origin } : {}) };
 }
 
 /** Ways of aiming an area at somebody from where its caster stands; `fine` looks for the aim that leaves others out. */
@@ -181,7 +182,7 @@ export function resolveTargets(
   const targets = ids.map((id) => {
     const target = ctx.enc.combatants[id];
     if (!target) throw new RuleError('unknown-combatant', `There is no combatant "${id}" in this encounter`);
-    if (target.dead !== raising) throw new RuleError('invalid-target', raising ? `${target.name} is not dead` : `${target.name} is dead`);
+    if (target.dead !== raising || target.gone) throw new RuleError('invalid-target', raising && !target.gone ? `${target.name} is not dead` : `${target.name} is dead`);
     if (beyond(target)) throw new RuleError('invalid-target', `${target.name} is out of reach of everything`);
     // What is aimed at an enemy is meant to harm it; an area asks nobody.
     const barred = spec.type !== 'area' && !raising && hostile(caster, target) ? mayHarm(ctx.enc, caster, target) : undefined;
@@ -215,12 +216,15 @@ export function resolveTargets(
     if (spec.other && target.id === caster.id) throw new RuleError('invalid-target', `${spellName} is cast on another creature`);
     if (spec.who === 'ally' && hostile(caster, target)) throw new RuleError('invalid-target', `${spellName} needs a willing target`);
     if (spec.who === 'enemy' && !hostile(caster, target)) throw new RuleError('invalid-target', `${spellName} needs an enemy target`);
+    // A familiar gives its Reaction to carry a touch to someone its master cannot reach.
+    const bearer = spec.range === 'touch' && !within(ctx.enc, target, caster, 5) ? touchBearer(ctx.enc, caster, target) : undefined;
     if (spec.range === 'touch') {
-      if (!within(ctx.enc, target, caster, 5)) throw new RuleError('out-of-range', `${target.name} is too far away to touch`);
+      if (!within(ctx.enc, target, caster, 5) && !bearer) throw new RuleError('out-of-range', `${target.name} is too far away to touch`);
     } else if (distanceFeet(ctx.enc, caster, target) > spec.range) {
       throw new RuleError('out-of-range', `${target.name} is out of range of ${spellName}`);
     }
-    needClearPath(ctx.enc, caster, target, spellName);
+    if (bearer) bearer.reactionUsed = true;
+    else needClearPath(ctx.enc, caster, target, spellName);
     if (!inSightFor(ctx.enc, caster, target, spec)) throw new RuleError('unseen-target', `${caster.name} cannot see ${target.name}, and ${spellName} needs a target its caster sees`);
   }
   return targets;

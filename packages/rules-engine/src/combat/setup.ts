@@ -17,8 +17,10 @@ import {
   type KnownSpell,
   type LongEffect,
   PSYCHIC_BLADE,
+  cursedBonds,
+  wastedOf,
 } from '../character.ts';
-import { armorOf, carriedWeapons } from '../gear.ts';
+import { armorOf, carriedWeapons, itemTitle } from '../gear.ts';
 import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
@@ -36,8 +38,9 @@ import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { specialKey } from './monsters.ts';
+import { FAMILIAR_FORMS, familiarDef } from './summons.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
-import type { BeastForm, Combatant, CommandResult, Encounter, Light, Shape, Side, Zone } from './types.ts';
+import type { BeastForm, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
 export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
@@ -53,7 +56,13 @@ export function characterCombatant(character: Character, content: Content, zone:
     return def ? [beastForm(def)] : [];
   });
   const down = character.hp <= 0 && !character.dead;
+  // A Beast Master's Primal Companion is with the Ranger without a spell: the beast the sheet names, as the record left it.
+  const beside = structuredClone(character.companions ?? []);
+  const primal = sheet.companion ? [beside.find((kept) => kept.kind === 'primal' && kept.form === sheet.companion) ?? { kind: 'primal' as const, form: sheet.companion }] : [];
+  const companions = [...beside.filter((kept) => kept.kind !== 'primal'), ...primal];
+  const bonds = cursedBonds(character, content);
   const lamp = bestLight(character.inventory.filter((item) => item.count > 0).map((item) => item.index));
+  const witchSight = sheet.invocations.some((entry) => entry.id === 'witch-sight');
   const combatant: Combatant = {
     id: character.id,
     name: sheet.name,
@@ -72,12 +81,12 @@ export function characterCombatant(character: Character, content: Content, zone:
     hitDice: Math.max(0, sheet.level - character.hitDiceSpent),
     hp: Math.max(0, character.hp),
     ...(character.exhaustion ? { exhaustion: character.exhaustion } : {}),
-    hpMax: hitPointMaximum(sheet, character.longEffects),
+    hpMax: Math.max(0, hitPointMaximum(sheet, character.longEffects) - wastedOf(character)),
     tempHp: character.tempHp,
     speed: walkingSpeed(sheet, character.equipped, content, mods),
     initiativeBonus: sheet.initiativeBonus,
     resistances: [...sheet.resistances],
-    vulnerabilities: [],
+    vulnerabilities: [...(sheet.vulnerabilities ?? [])],
     immunities: [...(sheet.immunities ?? [])],
     conditionImmunities: [...sheet.conditionImmunities],
     ...(sheet.swims ? { swims: true } : {}),
@@ -89,9 +98,15 @@ export function characterCombatant(character: Character, content: Content, zone:
     ],
     // A poison that waits for midnight: it does nothing in the fight, and a cure in the fight still undoes it.
     ...(character.conditions?.some((condition) => condition.latent) ? { dormant: character.conditions.filter((condition) => condition.latent) } : {}),
-    effects: character.longEffects.map((effect) =>
-      'hpBonus' in effect ? { id: effect.id, value: effect.hpBonus } : effect.id === 'inspired' ? { id: effect.id, value: effect.die } : { id: effect.id },
-    ),
+    ...(character.curses?.length ? { curses: structuredClone(character.curses) } : {}),
+    ...(bonds.length > 0 ? { cursedBonds: bonds.map((key) => ({ key, name: itemTitle(key, content) })) } : {}),
+    ...(companions.length > 0 ? { companions } : {}),
+    ...(sheet.features.includes('wild-companion') ? { familiars: FAMILIAR_FORMS.flatMap((form) => familiarDef(form, content) ?? []) } : {}),
+    effects: character.longEffects.map((effect) => ({
+      id: effect.id,
+      ...('hpBonus' in effect ? { value: effect.hpBonus } : effect.id === 'inspired' ? { value: effect.die } : effect.id === 'regenerate' && effect.counted !== undefined ? { value: effect.counted } : {}),
+      ...(effect.endsAt !== undefined ? { endsAt: effect.endsAt } : {}),
+    })),
     turn: undefined as never,
     reactionUsed: false,
     deathSaves: { ...character.deathSaves },
@@ -118,7 +133,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
     ...([...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => known.index === 'polymorph') ? { shapes: shapesOf(content) } : {}),
-    ...(sheet.darkvision > 0 ? { senses: { darkvision: sheet.darkvision } } : {}),
+    // Witch Sight: Truesight out to 30 feet.
+    ...(sheet.darkvision > 0 || witchSight ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(witchSight ? { truesight: 30 } : {}) } } : {}),
     ...(lamp ? { lamp } : {}),
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
@@ -225,6 +241,8 @@ export interface MonsterOptions {
   side?: Side;
   /** Roll Hit Points from the Hit Dice instead of using the average. */
   rollHitPoints?: Rng;
+  /** The fight is in this monster's lair, when its stat block has one (`MonsterDef.lairXp`). */
+  lair?: boolean;
 }
 
 /** The special senses of a stat block, when it has any. */
@@ -236,6 +254,8 @@ function sensesOf(def: MonsterDef): Senses | undefined {
 export function monsterCombatant(def: MonsterDef, options: MonsterOptions): Combatant {
   const saveBonuses = monsterSaves(def);
   const hp = options.rollHitPoints ? Math.max(1, rollDice(def.hitDice, options.rollHitPoints).total) : def.hitPoints;
+  /** At home it has one more Legendary Resistance and one more Legendary Action, and is worth more. */
+  const home = options.lair === true && def.lairXp !== undefined ? 1 : 0;
   const combatant: Combatant = {
     id: options.id,
     name: options.name ?? def.name,
@@ -267,23 +287,23 @@ export function monsterCombatant(def: MonsterDef, options: MonsterOptions): Comb
     deathSaves: { successes: 0, failures: 0 },
     dead: false,
     stable: false,
-    xp: def.xp,
+    xp: home ? def.lairXp! : def.xp,
     attacks: def.attacks.map((attack) => ({ ...attack, damage: attack.damage.map((roll) => ({ ...roll })) })),
     ...(def.multiattack ? { multiattack: def.multiattack.map((entry) => ({ ...entry, options: [...entry.options] })) } : {}),
     skillBonuses: { ...def.skills },
     ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}),
     ...(def.passives ? { passives: structuredClone(def.passives) } : {}),
     ...(def.spellcasting ? { spellcasting: structuredClone(def.spellcasting) as MonsterSpellcasting } : {}),
-    ...(def.legendary ? { legendary: structuredClone(def.legendary) as MonsterLegendary } : {}),
+    ...(def.legendary ? { legendary: { ...(structuredClone(def.legendary) as MonsterLegendary), uses: def.legendary.uses + home } } : {}),
     ...(sensesOf(def) ? { senses: sensesOf(def) } : {}),
   };
   // Limited special actions start ready; Legendary Resistance has its uses for the day.
   const uses: Record<string, number> = Object.fromEntries(
     (def.actions ?? []).filter((action) => action.recharge !== undefined || action.perDay !== undefined).map((action) => [specialKey(action.name), action.perDay ?? 1]),
   );
-  if (def.passives?.legendaryResistance) uses['legendary-resistance'] = def.passives.legendaryResistance;
+  if (def.passives?.legendaryResistance) uses['legendary-resistance'] = def.passives.legendaryResistance + home;
   for (const entry of def.spellcasting?.spells ?? []) if (entry.perDay !== undefined) uses[innateKey(entry)] = entry.perDay;
-  if (def.legendary) uses[LEGENDARY_ACTIONS] = def.legendary.uses;
+  if (combatant.legendary) uses[LEGENDARY_ACTIONS] = combatant.legendary.uses;
   if (Object.keys(uses).length > 0) combatant.resources = uses;
   if (def.passives?.invisible) combatant.conditions.push({ id: 'invisible', source: 'trait' });
   combatant.turn = freshTurn(combatant);
@@ -303,6 +323,10 @@ export interface EncounterSetup {
   levelGround?: boolean;
   /** The table does not count Ammunition: nobody runs out of arrows (see `Combatant.ammo`). */
   freeAmmunition?: boolean;
+  /** The fight is under water (see `Encounter.underwater`). */
+  underwater?: boolean;
+  /** The table's limit on the creatures one creature keeps called at a time (see `Encounter.controlLimit`). */
+  controlLimit?: number;
   /** A surprised side rolls Initiative with Disadvantage. */
   surprised?: Side;
   /**
@@ -380,6 +404,8 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     ...(setup.light && setup.light !== 'bright' ? { light: setup.light } : {}),
     ...(lights.length > 0 ? { lights } : {}),
     ...(setup.levelGround ? { levelGround: true as const } : {}),
+    ...(setup.underwater ? { underwater: true as const } : {}),
+    ...(setup.controlLimit !== undefined ? { controlLimit: setup.controlLimit } : {}),
     round: 1,
     order: [],
     turnIndex: 0,
@@ -395,6 +421,9 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
   return enc;
 }
 
+/** The fight as it stands before anyone has rolled Initiative: who is there, and where. */
+export const beforeInitiative = (setup: FightSetup): Encounter => buildEncounter(setup, 'combat');
+
 const INITIATIVE: D20Kind = { on: 'initiative' };
 
 /** Class features that give Advantage on Initiative. */
@@ -404,7 +433,9 @@ const INITIATIVE_EDGES = ['remarkable-athlete', 'feral-instinct'] as const;
 export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decisions): CommandResult {
   const enc = buildEncounter(setup, 'combat');
   const ctx: Ctx = { enc, rng, events: [], ...(decisions ? { decisions } : {}) };
-  const rolls = Object.values(enc.combatants).map((c) => {
+  // Whoever follows a master in this fight rolls nothing: it plays right after its master.
+  const followers = (id: string): Combatant[] => Object.values(enc.combatants).filter((c) => c.masterId === id);
+  const rolls = Object.values(enc.combatants).filter((c) => !c.masterId || !enc.combatants[c.masterId]).map((c) => {
     const edges = edgesFor(modsOf(c), INITIATIVE);
     const outside = partsFor(modsOf(c), INITIATIVE);
     const advantage = [...INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title), ...edges.advantage];
@@ -431,11 +462,12 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
       b.c.abilities.dex - a.c.abilities.dex ||
       (a.c.side === b.c.side ? a.c.id.localeCompare(b.c.id) : a.c.side === 'party' ? -1 : 1),
   );
-  enc.order = rolls.map((entry) => entry.c.id);
-  for (const entry of rolls) enc.initiative[entry.c.id] = entry.total;
+  const turns = rolls.flatMap((entry) => [entry, ...followers(entry.c.id).map((c) => ({ ...entry, c }))]);
+  enc.order = turns.map((entry) => entry.c.id);
+  for (const entry of turns) enc.initiative[entry.c.id] = entry.total;
   ctx.events.push({
     type: 'combat_start',
-    order: rolls.map((entry) => ({
+    order: turns.map((entry) => ({
       id: entry.c.id,
       name: entry.c.name,
       side: entry.c.side,
@@ -443,12 +475,31 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
       natural: entry.natural,
     })),
   });
+  // Persistent Rage: a Barbarian with no Rage left has them all again as Initiative is rolled, once per Long Rest.
+  for (const c of Object.values(enc.combatants)) {
+    if (!c.sheet?.features.includes('persistent-rage') || (c.resources?.['persistent-rage'] ?? 0) < 1 || (c.resources?.['rage'] ?? 0) > 0 || c.dead) continue;
+    c.resources!['persistent-rage'] = 0;
+    c.resources!['rage'] = c.sheet.resourcesMax['rage'] ?? 0;
+    ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'persistent-rage', targets: [] });
+  }
   // Uncanny Metabolism: a Monk running low gets its Focus Points back as Initiative is rolled, once per Long Rest.
   for (const c of Object.values(enc.combatants)) {
     const focusMax = c.sheet?.resourcesMax['focus'] ?? 0;
     const focus = c.resources?.['focus'] ?? 0;
-    if (!c.sheet?.features.includes('uncanny-metabolism') || (c.resources?.['uncanny-metabolism'] ?? 0) < 1 || c.dead || c.hp <= 0) continue;
-    if (focus * 2 > focusMax && !(focus < focusMax && c.hp * 2 <= c.hpMax)) continue;
+    // Perfect Focus: without Uncanny Metabolism, a Monk with 3 Focus Points or fewer starts the fight with 4.
+    const topUp = (): void => {
+      if (!c.sheet?.features.includes('perfect-focus') || focus > 3 || c.dead) return;
+      c.resources!['focus'] = Math.min(focusMax, 4);
+      ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'perfect-focus', targets: [] });
+    };
+    if (!c.sheet?.features.includes('uncanny-metabolism') || (c.resources?.['uncanny-metabolism'] ?? 0) < 1 || c.dead || c.hp <= 0) {
+      topUp();
+      continue;
+    }
+    if (focus * 2 > focusMax && !(focus < focusMax && c.hp * 2 <= c.hpMax)) {
+      topUp();
+      continue;
+    }
     c.resources!['uncanny-metabolism'] = 0;
     c.resources!['focus'] = focusMax;
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'uncanny-metabolism', targets: [] });
@@ -467,9 +518,9 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
  * An encounter without turns, for what characters do outside a fight: casting
  * Cure Wounds after the battle, Mage Armor in the morning, Second Wind on the road.
  */
-export function freeEncounter(combatants: Combatant[]): Encounter {
+export function freeEncounter(combatants: Combatant[], controlLimit?: number): Encounter {
   const zone = combatants[0]?.zone ?? 'here';
-  return buildEncounter({ zones: [{ id: zone, name: zone }], combatants: combatants.map((c) => ({ ...c, zone })) }, 'free');
+  return buildEncounter({ zones: [{ id: zone, name: zone }], combatants: combatants.map((c) => ({ ...c, zone })), ...(controlLimit !== undefined ? { controlLimit } : {}) }, 'free');
 }
 
 /**
@@ -501,35 +552,52 @@ export function withUsesOutside(views: readonly CharacterView[], party: readonly
   });
 }
 
-/** The whole party in an encounter without turns: the fallen too, for the spells that are for them. */
-export function partyAtRest(party: readonly Character[], content: Content): Encounter {
-  return freeEncounter(party.map((character) => characterCombatant(character, content, 'here')));
+/** The whole party in an encounter without turns: the fallen too, for the spells that are for them. `controlLimit` is the table's limit on the creatures one character keeps. */
+export function partyAtRest(party: readonly Character[], content: Content, controlLimit?: number): Encounter {
+  return freeEncounter(party.map((character) => characterCombatant(character, content, 'here')), controlLimit);
 }
 
-/** Writes what a fight changed back to the character record. Returns a new character. */
-export function applyCombatant(character: Character, combatant: Combatant): Character {
+/** The effects of a fight that outlast it, as the character's record keeps each (how long: `LONG_EFFECT_MINUTES`). */
+const OUTLASTING: Partial<Record<EffectId, (effect: EffectState) => LongEffect>> = {
+  'mage-armor': () => ({ id: 'mage-armor' }),
+  aid: (effect) => ({ id: 'aid', hpBonus: effect.value ?? 5 }),
+  'heroes-feast': (effect) => ({ id: 'heroes-feast', hpBonus: effect.value ?? 0 }),
+  'death-ward': () => ({ id: 'death-ward' }),
+  'mind-blank': () => ({ id: 'mind-blank' }),
+  inspired: (effect) => ({ id: 'inspired', die: effect.value ?? 6 }),
+  antitoxin: () => ({ id: 'antitoxin' }),
+  darkvision: () => ({ id: 'darkvision' }),
+  'water-breathing': () => ({ id: 'water-breathing' }),
+  regenerate: (effect) => ({ id: 'regenerate', ...(effect.value !== undefined ? { counted: effect.value } : {}) }),
+};
+
+/**
+ * Writes what a fight changed back to the character record. Returns a new
+ * character. `followers` are the creatures that followed it in the fight: its
+ * companions among them have their Hit Points written back.
+ */
+export function applyCombatant(character: Character, combatant: Combatant, followers: readonly Combatant[] = []): Character {
   const sheet = combatant.sheet;
   if (!sheet) throw new Error(`${combatant.name} is not a character`);
-  const longEffects: LongEffect[] = [];
-  for (const effect of combatant.effects) {
-    if (effect.id === 'mage-armor') longEffects.push({ id: 'mage-armor' });
-    if (effect.id === 'aid') longEffects.push({ id: 'aid', hpBonus: effect.value ?? 5 });
-    // Heroes' Feast lasts a day.
-    if (effect.id === 'heroes-feast') longEffects.push({ id: 'heroes-feast', hpBonus: effect.value ?? 0 });
-    // Death Ward lasts 8 hours and needs no Concentration, so it outlives the fight.
-    if (effect.id === 'death-ward') longEffects.push({ id: 'death-ward' });
-    // A Bardic Inspiration die keeps for an hour.
-    if (effect.id === 'inspired') longEffects.push({ id: 'inspired', die: effect.value ?? 6 });
-    // Antitoxin works for an hour.
-    if (effect.id === 'antitoxin') longEffects.push({ id: 'antitoxin' });
-    // The Darkvision spell lasts 8 hours and needs no Concentration.
-    if (effect.id === 'darkvision') longEffects.push({ id: 'darkvision' });
-  }
+  // One that the fight began with keeps the hour it runs out at; one cast in it has none yet.
+  const longEffects = combatant.effects.flatMap((effect): LongEffect[] => {
+    const lasting = OUTLASTING[effect.id]?.(effect);
+    return lasting ? [{ ...lasting, ...(effect.endsAt !== undefined ? { endsAt: effect.endsAt } : {}) }] : [];
+  });
   const slotsMax = sheet.spellcasting?.slotsMax ?? [];
   const slotsUsed = slotsMax.map((max, index) => max - (combatant.slots?.[index] ?? max));
   // Spending a spell slot ends the chance a rest gave to change prepared spells.
   const cast = slotsUsed.some((used, index) => used > (character.slotsUsed[index] ?? 0));
-  const { spellChange, conditions: _before, exhaustion: _tired, ...kept } = structuredClone(character);
+  const { spellChange, conditions: _before, exhaustion: _tired, companions: _beside, curses: _cursed, attuned: bound, ...kept } = structuredClone(character);
+  // A bond with a cursed item that Remove Curse broke is over.
+  const attuned = (bound ?? []).filter((key) => !combatant.unbound?.includes(key));
+  // The companions as the fight left them: one that dropped to 0 Hit Points is no longer in the combatant's record.
+  const companions = (combatant.companions ?? []).map(({ hp: before, ...companion }) => {
+    const body = followers.find((c) => c.companion === companion.kind && c.nth === companion.nth && !c.gone);
+    const hp = body ? (body.hp < body.hpMax ? body.hp : undefined) : before;
+    return { ...companion, ...(hp !== undefined ? { hp } : {}) };
+  });
+  const tired = (combatant.exhaustion ?? 0) - (combatant.dead ? 0 : (combatant.choked ?? 0));
   const next: Character = {
     ...kept,
     ...(spellChange && !cast ? { spellChange } : {}),
@@ -546,7 +614,11 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
     heroicInspiration: Number(combatant.heroicInspiration ?? character.heroicInspiration),
     hitDiceSpent: combatant.hitDice === undefined ? character.hitDiceSpent : Math.max(0, sheet.level - combatant.hitDice),
     longEffects,
-    ...(combatant.exhaustion ? { exhaustion: combatant.exhaustion } : {}),
+    ...(attuned.length > 0 ? { attuned } : {}),
+    ...(combatant.curses?.length ? { curses: structuredClone(combatant.curses) } : {}),
+    // Out of the fight it breathes again: what suffocating gave goes, unless it killed.
+    ...(tired > 0 ? { exhaustion: tired } : {}),
+    ...(companions.length > 0 ? { companions } : {}),
   };
   // Conditions that outlast the fight stay; whatever was cured in it is gone.
   for (const waiting of combatant.dormant ?? []) afflict(next, sheet, waiting);
@@ -557,7 +629,14 @@ export function applyCombatant(character: Character, combatant: Combatant): Char
   // What was drunk or thrown is gone from the pack, and so is what was shot, less the half that is found again after the fight.
   const found = Object.entries(combatant.ammo ?? {}).map(([index, count]) => [index, count + Math.floor((combatant.shot?.[index] ?? 0) / 2)]);
   const left: Record<string, number> | undefined = combatant.items || found.length > 0 ? { ...combatant.items, ...Object.fromEntries(found) } : undefined;
-  if (left) next.inventory = next.inventory.map((item) => (item.index in left ? { ...item, count: Math.min(item.count, left[item.index]!) } : item)).filter((item) => item.count > 0 || !(item.index in left));
+  // What a spell made in the fight came on top of what was carried into it.
+  const made = combatant.made ?? {};
+  for (const index of Object.keys(made)) if (!next.inventory.some((item) => item.index === index)) next.inventory.push({ index, count: 0 });
+  // What is used in a fight is counted in it (`left`); what is not simply grows by what was made.
+  const counted = left ?? {};
+  next.inventory = next.inventory
+    .map((item) => ({ ...item, count: item.index in counted ? Math.min(item.count + (made[item.index] ?? 0), counted[item.index]!) : item.count + (made[item.index] ?? 0) }))
+    .filter((item) => item.count > 0 || !(item.index in counted || item.index in made));
   // The spells that wait in the character's items: what was cast into them, less what was cast out.
   const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));
   if (Object.keys(stored).length > 0) next.stored = stored;

@@ -24,6 +24,8 @@ export interface ItemUse {
   kept?: true;
   /** What it does is told in the story: the rules take the item and the action, and the GM says what comes of it. */
   told?: true;
+  /** A spell made it, and it is gone with the day: midnight takes what is left of it, or the Long Rest where no clock runs. */
+  fades?: true;
 }
 
 /** Drinking a potion, or giving it to someone within 5 feet, is a Bonus Action. */
@@ -50,6 +52,7 @@ const PLAYED_USES = {
   'potion-of-flying': potion('Potion of Flying'),
   'potion-of-poison': potion('Potion of Poison'),
   'potion-of-vitality': potion('Potion of Vitality'),
+  'potion-of-water-breathing': potion('Potion of Water Breathing'),
   'elixir-of-health': potion('Elixir of Health'),
   antitoxin: { name: 'Antitoxin', cost: 'bonus', aim: 'self' },
   'poison-basic': { name: 'Poison, Basic', cost: 'bonus', aim: 'self' },
@@ -59,6 +62,8 @@ const PLAYED_USES = {
   oil: thrown('Oil'),
   net: thrown('Net', 15),
   'healers-kit': { name: "Healer's Kit", cost: 'action', aim: 'tend', kept: true },
+  // A berry of the Goodberry spell: whoever holds it eats it with a Bonus Action.
+  goodberry: { name: 'Goodberry', cost: 'bonus', aim: 'self', fades: true },
 } as const satisfies Record<string, ItemUse>;
 
 /** What the rules do not play: drunk or set off, it is gone, and the GM tells what it does. */
@@ -71,7 +76,6 @@ const TOLD_USES = {
   'potion-of-growth': toldPotion('Potion of Growth'),
   'potion-of-longevity': toldPotion('Potion of Longevity'),
   'potion-of-mind-reading': toldPotion('Potion of Mind Reading'),
-  'potion-of-water-breathing': toldPotion('Potion of Water Breathing'),
   'philter-of-love': toldPotion('Philter of Love'),
   ...giants('hill', 'frost', 'stone', 'fire', 'cloud', 'storm'),
   'bead-of-force': toldUse('Bead of Force'),

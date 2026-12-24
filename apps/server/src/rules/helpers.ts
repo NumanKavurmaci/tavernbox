@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   RuleError,
   addItems,
@@ -36,6 +37,7 @@ import {
   type ManeuverId,
   type Rng,
 } from '@dnd/rules-engine';
+import { CombatCommandSchema } from '@dnd/shared';
 import { srdContent } from '@dnd/srd-data';
 import { SAMPLE_BUILDS } from '../sample-party.ts';
 
@@ -217,6 +219,10 @@ const TAVI_BOOK = growing(SAMPLE_BUILDS.tavi.spellbook!, {
   10: ['stoneskin', 'fear'],
   11: ['disintegrate', 'circle-of-death', 'chain-lightning'],
   12: ['sunbeam', 'freezing-sphere'],
+  13: ['vitriolic-sphere', 'synaptic-static'],
+  14: ['steel-wind-strike', 'wall-of-force'],
+  15: ['blight', 'fly'],
+  16: ['polymorph', 'confusion'],
 });
 const TAVI_PREPARED = growing(['magic-missile', 'shield', 'mage-armor'], {
   2: ['sleep', 'burning-hands'],
@@ -229,6 +235,10 @@ const TAVI_PREPARED = growing(['magic-missile', 'shield', 'mage-armor'], {
   9: ['hold-monster', 'cone-of-cold'],
   10: ['stoneskin'],
   11: ['chain-lightning'],
+  13: ['vitriolic-sphere'],
+  14: ['steel-wind-strike'],
+  15: ['synaptic-static'],
+  16: ['wall-of-force', 'fly'],
 });
 // Bless and Cure Wounds become Life Domain spells at level 3, so the list starts again there.
 const MAREN_PREPARED = growing(['healing-word', 'guiding-bolt', 'bane'], {
@@ -241,6 +251,8 @@ const MAREN_PREPARED = growing(['healing-word', 'guiding-bolt', 'bane'], {
   9: ['flame-strike', 'insect-plague'],
   10: ['raise-dead'],
   11: ['heal'],
+  13: ['harm'],
+  15: ['blade-barrier'],
 });
 
 // Divine Smite, Find Steed and the Oath of Devotion spells are always prepared and are not on this list.
@@ -252,6 +264,8 @@ const ALDRIC_PREPARED = growing(['bless', 'cure-wounds'], {
   7: ['magic-weapon'],
   9: ['lesser-restoration', 'revivify'],
   11: ['prayer-of-healing'],
+  13: ['death-ward'],
+  15: ['staggering-smite'],
 });
 // Hunter's Mark is always prepared.
 const NIRA_PREPARED = growing(['cure-wounds', 'ensnaring-strike'], {
@@ -262,6 +276,8 @@ const NIRA_PREPARED = growing(['cure-wounds', 'ensnaring-strike'], {
   7: ['lesser-restoration'],
   9: ['conjure-animals', 'revivify'],
   11: ['magic-weapon'],
+  13: ['conjure-barrage'],
+  15: ['grasping-vine'],
 });
 
 // The College of Lore's Magical Discoveries are a list of their own; Cone of Cold at level 10 is a Magical Secret.
@@ -276,6 +292,8 @@ const MELIS_PREPARED = growing(EXTRA_BUILDS.melis.preparedSpells, {
   9: ['hold-monster', 'dominate-person'],
   10: ['cone-of-cold'],
   11: ['eyebite'],
+  13: ['synaptic-static'],
+  15: ['mass-suggestion'],
 });
 // Speak with Animals and the spells of the land are always prepared.
 const YAREN_PREPARED = growing(EXTRA_BUILDS.yaren.preparedSpells, {
@@ -289,6 +307,8 @@ const YAREN_PREPARED = growing(EXTRA_BUILDS.yaren.preparedSpells, {
   9: ['conjure-elemental', 'contagion'],
   10: ['mass-cure-wounds'],
   11: ['sunbeam'],
+  13: ['ice-storm'],
+  15: ['cone-of-cold'],
 });
 const YAREN_FORMS = growing(['wolf', 'panther', 'giant-badger', 'constrictor-snake'], {
   4: ['black-bear', 'crocodile'],
@@ -306,6 +326,8 @@ const KAAN_PREPARED = growing(EXTRA_BUILDS.kaan.preparedSpells, {
   9: ['cone-of-cold', 'hold-monster'],
   10: ['telekinesis'],
   11: ['chain-lightning'],
+  13: ['disintegrate'],
+  15: ['cloudkill'],
 });
 // The Fiend spells are always prepared.
 const ZEHRA_PREPARED = growing(EXTRA_BUILDS.zehra.preparedSpells, {
@@ -318,6 +340,8 @@ const ZEHRA_PREPARED = growing(EXTRA_BUILDS.zehra.preparedSpells, {
   8: ['blight'],
   9: ['hold-monster'],
   11: ['mislead'],
+  13: ['hunger-of-hadar'],
+  15: ['synaptic-static'],
 });
 const ZEHRA_INVOCATIONS = growing<InvocationChoice>(EXTRA_BUILDS.zehra.invocations, {
   2: [{ id: 'agonizing-blast', cantrip: 'eldritch-blast' }, { id: 'armor-of-shadows' }],
@@ -325,6 +349,7 @@ const ZEHRA_INVOCATIONS = growing<InvocationChoice>(EXTRA_BUILDS.zehra.invocatio
   7: [{ id: 'repelling-blast', cantrip: 'eldritch-blast' }],
   9: [{ id: 'lifedrinker' }],
   12: [{ id: 'devouring-blade' }],
+  15: [{ id: 'eldritch-mind' }],
 });
 
 function levels(choices: (level: number) => Partial<CharacterBuild>): Record<number, Partial<CharacterBuild>> {
@@ -345,8 +370,10 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [6, { id: 'grappler', ability: 'str' }],
       [8, asi({ con: 2 })],
       [12, asi({ dex: 1, con: 1 })],
+      [14, asi({ wis: 2 })],
+      [16, asi({ cha: 2 })],
     ]),
-    weaponMasteries: ['greatsword', 'javelin', 'flail', ...(level >= 4 ? ['longsword'] : []), ...(level >= 10 ? ['longbow'] : [])],
+    weaponMasteries: ['greatsword', 'javelin', 'flail', ...(level >= 4 ? ['longsword'] : []), ...(level >= 10 ? ['longbow'] : []), ...(level >= 16 ? ['halberd'] : [])],
     ...(level >= 7 ? { additionalFightingStyle: 'great-weapon-fighting' as const } : {}),
   })),
   doran: levels((level) => ({
@@ -355,6 +382,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [8, asi({ dex: 1, con: 1 })],
       [10, { id: 'skilled', skills: ['athletics', 'insight', 'persuasion'] }],
       [12, asi({ con: 2 })],
+      [16, asi({ wis: 2 })],
     ]),
     ...(level >= 6 ? { expertise: ['stealth', 'perception', 'acrobatics', 'deception'] } : {}),
   })),
@@ -363,6 +391,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ wis: 2 })],
       [8, asi({ wis: 1, con: 1 })],
       [12, { id: 'alert' }],
+      [16, asi({ str: 2 })],
     ]),
     cantrips: ['sacred-flame', 'guidance', 'spare-the-dying', ...(level >= 4 ? ['resistance'] : []), ...(level >= 10 ? ['mending'] : [])],
     preparedSpells: level === 2 ? ['bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'bane'] : MAREN_PREPARED[level]!,
@@ -373,6 +402,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ int: 2 })],
       [8, asi({ int: 1, con: 1 })],
       [12, { id: 'alert' }],
+      [16, asi({ wis: 2 })],
     ]),
     scholarSkill: 'arcana',
     cantrips: ['fire-bolt', 'ray-of-frost', 'light', ...(level >= 4 ? ['chill-touch'] : []), ...(level >= 10 ? ['poison-spray'] : [])],
@@ -384,6 +414,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ str: 2 })],
       [8, asi({ str: 1, con: 1 })],
       [12, asi({ con: 2 })],
+      [16, asi({ wis: 2 })],
     ]),
     weaponMasteries: ['greataxe', 'handaxe', ...(level >= 4 ? ['javelin'] : []), ...(level >= 10 ? ['longsword'] : [])],
     ...(level >= 3 ? { primalSkill: 'nature' as const } : {}),
@@ -393,6 +424,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ dex: 2 })],
       [8, asi({ dex: 1, wis: 1 })],
       [12, asi({ wis: 2 })],
+      [16, asi({ con: 2 })],
     ]),
   })),
   aldric: levels((level) => ({
@@ -400,6 +432,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ str: 2 })],
       [8, asi({ str: 1, cha: 1 })],
       [12, asi({ cha: 2 })],
+      [16, asi({ con: 2 })],
     ]),
     fightingStyle: 'defense',
     preparedSpells: ALDRIC_PREPARED[level]!,
@@ -409,6 +442,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ dex: 2 })],
       [8, asi({ dex: 1, wis: 1 })],
       [12, asi({ wis: 2 })],
+      [16, asi({ con: 2 })],
     ]),
     fightingStyle: 'archery',
     expertise: level >= 9 ? ['stealth', 'perception', 'survival'] : ['stealth'],
@@ -421,6 +455,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ cha: 2 })],
       [8, asi({ cha: 1, dex: 1 })],
       [12, asi({ dex: 2 })],
+      [16, asi({ con: 2 })],
     ]),
     expertise: ['performance', 'persuasion', ...(level >= 9 ? (['deception', 'stealth'] as const) : [])],
     cantrips: ['vicious-mockery', 'starry-wisp', ...(level >= 4 ? ['true-strike'] : []), ...(level >= 10 ? ['light'] : [])],
@@ -433,6 +468,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ wis: 2 })],
       [8, asi({ wis: 1, con: 1 })],
       [12, asi({ con: 2 })],
+      [16, asi({ dex: 2 })],
     ]),
     cantrips: ['produce-flame', 'shillelagh', 'starry-wisp', ...(level >= 4 ? ['poison-spray'] : []), ...(level >= 10 ? ['spare-the-dying'] : [])],
     preparedSpells: YAREN_PREPARED[level]!,
@@ -445,6 +481,7 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ cha: 2 })],
       [8, asi({ cha: 1, con: 1 })],
       [12, asi({ con: 2 })],
+      [16, asi({ dex: 2 })],
     ]),
     cantrips: ['fire-bolt', 'ray-of-frost', 'sorcerous-burst', 'true-strike', ...(level >= 4 ? ['shocking-grasp'] : []), ...(level >= 10 ? ['acid-splash'] : [])],
     preparedSpells: KAAN_PREPARED[level]!,
@@ -456,12 +493,14 @@ const LEVEL_CHOICES: Record<SampleId, Record<number, Partial<CharacterBuild>>> =
       [4, asi({ cha: 2 })],
       [8, asi({ cha: 2 })],
       [12, asi({ cha: 1, con: 1 })],
+      [16, asi({ dex: 2 })],
     ]),
     cantrips: ['eldritch-blast', 'chill-touch', ...(level >= 4 ? ['true-strike'] : []), ...(level >= 10 ? ['poison-spray'] : [])],
     preparedSpells: ZEHRA_PREPARED[level]!,
     invocations: ZEHRA_INVOCATIONS[level]!,
     ...(level >= 10 ? { fiendishResilience: 'fire' as const } : {}),
     ...(level >= 11 ? { mysticArcanum: 'eyebite' } : {}),
+    ...(level >= 13 ? { mysticArcana: ['finger-of-death', ...(level >= 15 ? ['dominate-monster'] : [])] } : {}),
   })),
 };
 
@@ -490,6 +529,8 @@ interface Variant {
   magic?: readonly InventoryItem[];
   /** The spells that wait in those of them that hold spells. */
   stored?: Character['stored'];
+  /** The creatures a spell cast before the fight keeps at the character's side, each from the level given. */
+  companions?: ReadonlyArray<readonly [number, NonNullable<Character['companions']>[number]]>;
 }
 
 /** A Battle Master's picks: three maneuvers at level 3, five at 7 and seven at 10, in this order. */
@@ -501,7 +542,7 @@ function battleMaster(maneuvers: ManeuverId[]): (level: number) => Partial<Chara
 const withoutLore = (level: number): Partial<CharacterBuild> => (level >= 9 ? { expertise: ['performance', 'persuasion', 'deception', 'insight'] } : {});
 
 /** Wizard spells for an Eldritch Knight or an Arcane Trickster, in the order they are learned. */
-const THIRD_CASTER_SPELLS = ['shield', 'magic-missile', 'burning-hands', 'thunderwave', 'hold-person', 'misty-step', 'scorching-ray', 'mirror-image'];
+const THIRD_CASTER_SPELLS = ['shield', 'magic-missile', 'burning-hands', 'thunderwave', 'hold-person', 'misty-step', 'scorching-ray', 'mirror-image', 'fireball', 'haste', 'blur'];
 
 function thirdCaster(cantrips: string[]): (level: number) => Partial<CharacterBuild> {
   return (level) => {
@@ -530,8 +571,8 @@ const VARIANTS = {
   'aldric-ancients': { base: 'aldric', subclassId: 'oath-of-the-ancients' },
   'nira-gloom': { base: 'nira', subclassId: 'gloom-stalker', without: ['huntersPrey', 'defensiveTactics'] },
   'doran-assassin': { base: 'doran', subclassId: 'assassin' },
-  'lira-battle-master': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['precision-attack', 'riposte', 'trip-attack', 'menacing-attack', 'commanders-strike', 'sweeping-attack', 'rally']) },
-  'lira-tactician': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['parry', 'feinting-attack', 'lunging-attack', 'evasive-footwork', 'bait-and-switch', 'maneuvering-attack', 'goading-attack']) },
+  'lira-battle-master': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['precision-attack', 'riposte', 'trip-attack', 'menacing-attack', 'commanders-strike', 'sweeping-attack', 'rally', 'pushing-attack', 'disarming-attack']) },
+  'lira-tactician': { base: 'lira', subclassId: 'battle-master', without: ['additionalFightingStyle'], choices: battleMaster(['parry', 'feinting-attack', 'lunging-attack', 'evasive-footwork', 'bait-and-switch', 'maneuvering-attack', 'goading-attack', 'distracting-strike', 'pushing-attack']) },
   'lira-eldritch': { base: 'lira', subclassId: 'eldritch-knight', without: ['additionalFightingStyle'], choices: thirdCaster(['fire-bolt', 'ray-of-frost', 'shocking-grasp']) },
   'doran-trickster': { base: 'doran', subclassId: 'arcane-trickster', choices: thirdCaster(['fire-bolt', 'minor-illusion', 'ray-of-frost']) },
   'melis-valor': { base: 'melis', subclassId: 'college-of-valor', without: ['bonusSkills', 'magicalDiscoveries'], choices: withoutLore },
@@ -684,6 +725,27 @@ const VARIANTS = {
   'aldric-duelist': { base: 'aldric', prepared: [[2, 'compelled-duel'], [9, 'aura-of-vitality'], [9, 'elemental-weapon'], [9, 'remove-curse']] },
   'maren-calm': { base: 'maren', prepared: [[3, 'calm-emotions'], [5, 'aura-of-vitality'], [5, 'remove-curse'], [7, 'aura-of-purity'], [9, 'circle-of-power']] },
   'yaren-shell': { base: 'yaren', prepared: [[5, 'elemental-weapon'], [5, 'aura-of-vitality'], [7, 'fount-of-moonlight'], [9, 'antilife-shell']] },
+  // Stage 6: creatures that are called, a watchdog that is set down, and what sends such creatures away.
+  'tavi-keeper': { base: 'tavi', prepared: [[5, 'summon-undead'], [7, 'faithful-hound'], [9, 'animate-objects']] },
+  'maren-exorcist': { base: 'maren', prepared: [[9, 'dispel-evil-and-good']] },
+  'yaren-caller': { base: 'yaren', prepared: [[3, 'summon-beast'], [7, 'giant-insect']] },
+  // Levels 13 to 16: the spells of level 7 from 13, those of level 8 from 15.
+  'tavi-archmage': { base: 'tavi', prepared: [[13, 'finger-of-death'], [13, 'forcecage'], [13, 'reverse-gravity'], [15, 'maze'], [15, 'power-word-stun'], [15, 'antimagic-field']] },
+  'tavi-prism': { base: 'tavi', prepared: [[13, 'prismatic-spray'], [13, 'delayed-blast-fireball'], [13, 'arcane-sword'], [15, 'sunburst'], [15, 'incendiary-cloud'], [15, 'mind-blank'], [15, 'befuddlement']] },
+  'maren-herald': { base: 'maren', prepared: [[13, 'fire-storm'], [13, 'divine-word'], [13, 'conjure-celestial'], [13, 'regenerate'], [13, 'power-word-fortify'], [15, 'earthquake'], [15, 'holy-aura'], [15, 'antimagic-field']] },
+  'yaren-quake': { base: 'yaren', prepared: [[13, 'fire-storm'], [13, 'reverse-gravity'], [13, 'regenerate'], [15, 'earthquake'], [15, 'sunburst'], [15, 'incendiary-cloud'], [15, 'befuddlement']] },
+  'kaan-storm': { base: 'kaan', prepared: [[13, 'finger-of-death'], [13, 'prismatic-spray'], [13, 'delayed-blast-fireball'], [15, 'dominate-monster'], [15, 'power-word-stun'], [15, 'earthquake']] },
+  'melis-word': { base: 'melis', prepared: [[13, 'forcecage'], [13, 'arcane-sword'], [13, 'resurrection'], [13, 'power-word-fortify'], [15, 'dominate-monster'], [15, 'befuddlement'], [15, 'mind-blank']] },
+  'zehra-warden': { base: 'zehra', choices: (level) => (level >= 13 ? { mysticArcana: ['forcecage', ...(level >= 15 ? ['power-word-stun'] : [])] } : {}) },
+  // Those who walk into the fight with a creature already at their side.
+  'tavi-owl': { base: 'tavi', prepared: [[1, 'jump'], [3, 'darkvision']], companions: [[1, { kind: 'familiar', form: 'owl' }]] },
+  'zehra-cat': { base: 'zehra', companions: [[1, { kind: 'familiar', form: 'cat' }]] },
+  'aldric-rider': { base: 'aldric', companions: [[5, { kind: 'steed', form: 'fiend', level: 2 }]] },
+  'maren-raiser': {
+    base: 'maren',
+    prepared: [[5, 'animate-dead'], [11, 'create-undead']],
+    companions: [[5, { kind: 'undead', form: 'skeleton', nth: 1, untilRest: true }], [5, { kind: 'undead', form: 'zombie', nth: 2, untilRest: true }], [7, { kind: 'undead', form: 'skeleton', nth: 3, untilRest: true }], [11, { kind: 'undead', form: 'ghoul', nth: 4, untilRest: true }]],
+  },
 } satisfies Record<string, Variant>;
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
@@ -746,6 +808,7 @@ function raise(id: string, variant: Variant, level: number): Character {
     inventory: [...character.inventory, ...(variant.gear ?? []).map((index) => ({ index, count: 1 }))],
     equipped: { ...character.equipped, ...variant.equipped },
     ...(variant.stored ? { stored: structuredClone(variant.stored) } : {}),
+    ...(variant.companions ? { companions: variant.companions.flatMap(([from, companion]) => (level >= from ? [{ ...companion }] : [])) } : {}),
   };
   const prepared = (variant.prepared ?? []).flatMap(([from, spell]) => (level >= from ? [spell] : []));
   const cantrips = variant.cantrips ?? [];
@@ -840,7 +903,7 @@ export function drawnUp(combatants: Combatant[]): Combatant[] {
  * Starts a fight on open ground. The first combatant listed acts first: it
  * rolls a 20 for Initiative and everyone else rolls a 1.
  */
-export function arena(combatants: Combatant[], options: { canHide?: boolean } = {}): Encounter {
+export function arena(combatants: Combatant[], options: { canHide?: boolean; underwater?: boolean } = {}): Encounter {
   const faces = combatants.map((_, index) => (index === 0 ? 20 : 1));
   // Halfling Luck rerolls a 1, so give each of those a second face.
   const padded = [...faces, ...combatants.map(() => 1)];
@@ -886,7 +949,21 @@ export interface Step {
 
 /** Applies a command with exactly the given dice faces, or with the given dice. */
 export function act(encounter: Encounter, command: CombatCommand, faces: readonly number[] | Rng = []): Step {
+  reaches(command);
   return applyCommand(encounter, command, 'die' in faces ? faces : fixedRng(faces));
+}
+
+/**
+ * A command a screen sends passes the protocol's schema on its way to the
+ * rules, and the schema drops whatever field it does not name. So every
+ * command a test plays is held against it: what the schema lets through has
+ * to arrive whole.
+ */
+export function reaches(command: CombatCommand): void {
+  const sent = CombatCommandSchema.safeParse(command);
+  if (sent.success && !isDeepStrictEqual(sent.data, JSON.parse(JSON.stringify(command)))) {
+    throw new Error(`The protocol drops part of this command: ${JSON.stringify(command)} arrives as ${JSON.stringify(sent.data)}`);
+  }
 }
 
 /** Ends turns, without dice, until it is the given combatant's turn. */

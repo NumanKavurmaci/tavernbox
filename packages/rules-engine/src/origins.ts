@@ -91,6 +91,7 @@ export const SPECIES_TRAITS = [
   'dwarven-resilience',
   'dwarven-toughness',
   'fey-ancestry',
+  'trance',
   'gnomish-cunning',
   'brave',
   'luck',
@@ -133,8 +134,6 @@ export const SPECIES_TRAITS_ELSEWHERE: Readonly<Record<string, 'table' | 'later'
   skillful: 'table',
   versatile: 'table',
   'wood-elf-speed-increase': 'table',
-  // The four-hour Long Rest comes with the game clock.
-  trance: 'later',
 };
 
 export interface LineageDef {
@@ -252,7 +251,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     sizes: ['medium'],
     speed: 30,
     darkvision: 60,
-    traits: ['fey-ancestry'],
+    traits: ['fey-ancestry', 'trance'],
     conditionSaveAdvantage: ['charmed'],
     skillChoice: ['insight', 'perception', 'survival'],
     needsSpellAbility: true,

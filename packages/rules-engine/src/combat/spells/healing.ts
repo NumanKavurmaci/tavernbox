@@ -1,7 +1,7 @@
 /** Spells that restore Hit Points, end conditions and bring back the dead. */
 import type { ConditionId } from '../../content.ts';
 import { DEADLY_EXHAUSTION } from '../../modifiers.ts';
-import { addEffect, endOn, forOneMinute, hasFeat, hasFeature, heal, removeConditions, rollDamage, rollHealing, steady, tire, vitalize, type Ctx } from '../core.ts';
+import { accursed, addEffect, endOn, forOneMinute, hasFeat, hasFeature, heal, removeConditions, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
 import { anyone, concentrate, dice } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
@@ -13,36 +13,51 @@ const suffering =
   (target: Combatant): boolean =>
     target.conditions.some((state) => ids.includes(state.id));
 
-function healing(c: CastContext, target: Combatant, dice: string): void {
+/** Hit Points from a spell's dice: with the caster's spellcasting modifier on top, or what the spell says in its place (`plus`). */
+export function healing(c: CastContext, target: Combatant, dice: string, plus = c.abilityModifier): void {
   // Healer: a healing die that shows a 1 is rolled again.
   const rolled = rollHealing(c.ctx, target, dice, c.spell.name, hasFeat(c.caster, 'healer'));
   // Disciple of Life: 2 + the slot level on top of healing from a spell slot.
   const disciple = c.usedSlot && hasFeature(c.caster, 'disciple-of-life') ? 2 + c.castLevel : 0;
-  heal(c.ctx, target, rolled + c.abilityModifier + disciple, { source: c.spell.name, sourceId: c.caster.id });
+  heal(c.ctx, target, rolled + plus + disciple, { source: c.spell.name, sourceId: c.caster.id });
 }
 
-/** What a curse leaves on its victim: Bestow Curse and Hex. */
-const CURSES: readonly EffectId[] = ['cursed', 'hex'];
-const accursed = (target: Combatant): boolean => target.effects.some((state) => CURSES.includes(state.id));
+/** What a spell's curse leaves on its victim: Bestow Curse and Hex. */
+const CURSE_EFFECTS: readonly EffectId[] = ['cursed', 'hex'];
+/** Something for Remove Curse to lift: a spell's curse, a curse the creature bears, or its bond with a cursed item. */
+const underCurse = (target: Combatant): boolean => target.effects.some((state) => CURSE_EFFECTS.includes(state.id)) || accursed(target);
 
 const RESTORABLE: readonly ConditionId[] = ['paralyzed', 'blinded', 'poisoned', 'deafened'];
 
 const GREATLY_RESTORABLE: readonly ConditionId[] = ['charmed', 'petrified'];
 
-/** What Greater Restoration can be asked for: one level of Exhaustion, or one of its conditions. */
-const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE];
+/** What Greater Restoration can be asked for: one level of Exhaustion, one of its conditions, or what curses the creature. */
+const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE, 'curse'];
 
-/** Brings a dead creature back with 1 Hit Point. */
-function revive(ctx: Ctx, target: Combatant, source: string): void {
+/** Brings a dead creature back with 1 Hit Point, or with as many as the spell gives. */
+function revive(ctx: Ctx, target: Combatant, source: string, hp = 1): void {
   target.dead = false;
   // One who died of Exhaustion comes back a level short of dying of it again.
   if ((target.exhaustion ?? 0) >= DEADLY_EXHAUSTION) tire(ctx, target, -1);
   target.stable = false;
-  target.hp = 1;
+  target.hp = hp;
   target.deathSaves = { successes: 0, failures: 0 };
   target.conditions = [];
-  ctx.events.push({ type: 'heal', targetId: target.id, source, amount: 1, hp: 1, hpMax: target.hpMax });
+  ctx.events.push({ type: 'heal', targetId: target.id, source, amount: hp, hp, hpMax: target.hpMax });
 }
+
+/** A spell that takes an hour and brings back one who is dead and was not Undead: with 1 Hit Point, or `whole`. */
+const raisingDead = (whole: boolean): SpellMechanics => ({
+  time: 'minutes',
+  target: { type: 'creatures', count: 1, who: 'any', range: 'touch', dead: true },
+  fits: (target) => target.creatureType !== 'undead',
+  outside: anyone,
+  cast(c) {
+    const target = c.targets[0]!;
+    if (target.creatureType === 'undead') throw new RuleError('invalid-target', `${c.spell.name} does not work on a creature that was Undead`);
+    revive(c.ctx, target, c.spell.name, whole ? target.hpMax : 1);
+  },
+});
 
 export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'spare-the-dying': {
@@ -85,6 +100,26 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       heal(c.ctx, c.caster, rolled + c.abilityModifier, { source: c.spell.name, sourceId: c.caster.id });
     },
   },
+  // Ten berries in the caster's pack (`ITEM_USES`): each is a Bonus Action to eat and gives 1 Hit Point. The day's turn takes those that are left (`turnOfDay`).
+  goodberry: {
+    time: 'action',
+    target: { type: 'self' },
+    outside: anyone,
+    cast(c) {
+      const berries = 10;
+      c.caster.items = { ...c.caster.items, goodberry: (c.caster.items?.goodberry ?? 0) + berries };
+      c.caster.made = { ...c.caster.made, goodberry: (c.caster.made?.goodberry ?? 0) + berries };
+    },
+  },
+  // A day's food for up to fifteen: one Rations in the pack of each character it is cast for. Water is where a Waterskin is (`turnOfDay`).
+  'create-food-and-water': {
+    time: 'action',
+    target: { type: 'creatures', count: 15, who: 'ally', range: 30 },
+    outside: anyone,
+    cast(c) {
+      for (const target of c.targets) if (target.sheet) target.made = { ...target.made, rations: (target.made?.rations ?? 0) + 1 };
+    },
+  },
   // 2d6 Hit Points for one creature within 30 feet when the spell is cast and as each of the caster's turns starts: the one that needs them most (`vitalize`).
   'aura-of-vitality': {
     time: 'action',
@@ -95,13 +130,15 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       vitalize(c.ctx, c.caster);
     },
   },
-  // Ends what Bestow Curse and Hex laid on the creature. A cursed item keeps its curse, which is the story's to tell.
+  // Ends every curse on the creature: what Bestow Curse and Hex laid, a curse it bears, and its bond with a cursed item (the item keeps its curse).
   'remove-curse': {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
-    fits: accursed,
+    fits: underCurse,
+    outside: underCurse,
     cast(c) {
-      endOn(c.ctx, c.targets[0]!, (state) => CURSES.includes(state.id));
+      endOn(c.ctx, c.targets[0]!, (state) => CURSE_EFFECTS.includes(state.id));
+      uncurse(c.ctx, c.targets[0]!);
     },
   },
   'lesser-restoration': {
@@ -158,24 +195,29 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
     choices: GREAT_CHOICES,
-    outside: (target) => (target.exhaustion ?? 0) > 0 || suffering(GREATLY_RESTORABLE)(target),
+    outside: (target) => (target.exhaustion ?? 0) > 0 || suffering(GREATLY_RESTORABLE)(target) || accursed(target),
     cast(c) {
       const target = c.targets[0]!;
       const wanted = GREATLY_RESTORABLE.find((id) => id === c.choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
+      // Asked for, or the one thing there is to lift: a curse.
+      if (c.choice === 'curse' || (!c.choice && !wanted && !target.exhaustion && accursed(target))) return uncurse(c.ctx, target);
       // Asked for, or the one thing there is to lift: a level of Exhaustion.
       if (c.choice === 'exhaustion' || (!c.choice && !wanted)) return tire(c.ctx, target, -1);
       if (wanted) removeConditions(c.ctx, target, (s) => s.id === wanted || (wanted === 'charmed' && s.source === 'hypnotic-pattern'));
     },
   },
-  'raise-dead': {
+  'raise-dead': raisingDead(false),
+  resurrection: raisingDead(true),
+  // 4d8 + 15 Hit Points at once, and for an hour 1 more at the start of each of the creature's turns (`startOfTurnEffects`): between
+  // fights that is 10 a minute by the game's clock (`timePasses`). A minute's casting, so never in a fight.
+  regenerate: {
     time: 'minutes',
-    target: { type: 'creatures', count: 1, who: 'any', range: 'touch', dead: true },
-    fits: (target) => target.creatureType !== 'undead',
-    outside: anyone,
+    target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    outside: (target) => !target.effects.some((state) => state.id === 'regenerate'),
     cast(c) {
       const target = c.targets[0]!;
-      if (target.creatureType === 'undead') throw new RuleError('invalid-target', 'Raise Dead does not work on a creature that was Undead');
-      revive(c.ctx, target, c.spell.name);
+      healing(c, target, '4d8', 15);
+      addEffect(c.ctx, target, { id: 'regenerate', sourceId: c.caster.id });
     },
   },
   heal: {

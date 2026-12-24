@@ -9,6 +9,9 @@ import {
   sheetOf,
   fastCraftingOptions,
   hitPointMaximum,
+  CURSES,
+  bears,
+  wastedOf,
   exhaust,
   relieve,
   shortRestRecovery,
@@ -17,12 +20,15 @@ import {
   type Character,
   type CharacterBuild,
   type CharacterSheet,
+  type CompanionState,
   type ConditionSpan,
+  type LongEffect,
   type RestChoice,
 } from './character.ts';
 import { CLASSES, TOOLS, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
 import { armorOf, isGearUse, itemTitle, regainCharges } from './gear.ts';
+import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
 import { rollDice } from './dice.ts';
@@ -66,6 +72,8 @@ export interface RestResult {
   recharged?: Record<string, number>;
   /** After a Long Rest: the saves the turning day asked for, from a poison that lingers or one that waited for midnight. */
   lingering?: LingeringSave[];
+  /** The curse that kept the rest from giving Hit Points, or from giving anything at all, by its name. */
+  cursed?: string;
 }
 
 /** A saving throw a poison in the blood asked for when the day turned. The rules roll it: the character sleeps. */
@@ -80,6 +88,107 @@ export interface LingeringSave {
   damage?: { taken: number; type?: DamageType; hp: number; down: boolean; dead: boolean };
   /** The poison is over. */
   ended: boolean;
+}
+
+/* ------------------------------ the game's clock ------------------------------ */
+
+/** Minutes in a day of the game's clock, and the minute a new game begins at: eight in the morning of the first day. */
+export const DAY_MINUTES = 24 * 60;
+export const FIRST_MINUTE = 8 * 60;
+/** What the two rests take, and how long after a Long Rest the next one can begin. */
+export const SHORT_REST_MINUTES = 60;
+export const LONG_REST_MINUTES = 8 * 60;
+export const TRANCE_MINUTES = 4 * 60;
+export const BETWEEN_LONG_RESTS = 16 * 60;
+
+export const DAY_PARTS = ['night', 'morning', 'afternoon', 'evening'] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+/** The hour each part of the day begins at; the night runs over midnight. */
+const PART_FROM: ReadonlyArray<readonly [number, DayPart]> = [
+  [21, 'night'],
+  [17, 'evening'],
+  [12, 'afternoon'],
+  [5, 'morning'],
+];
+
+/** A minute of the game's clock as the table reads it: the first day is day 1. */
+export function timeOfDay(time: number): { day: number; hour: number; minute: number; part: DayPart } {
+  const hour = Math.floor((time % DAY_MINUTES) / 60);
+  return { day: Math.floor(time / DAY_MINUTES) + 1, hour, minute: time % 60, part: PART_FROM.find(([from]) => hour >= from)?.[1] ?? 'night' };
+}
+
+/** How often midnight comes between two minutes of the clock. */
+export const midnightsBetween = (from: number, to: number): number => Math.floor(to / DAY_MINUTES) - Math.floor(from / DAY_MINUTES);
+
+/** What a Long Rest takes those who rest together: four hours only where every one of them has Trance. */
+export function longRestMinutes(party: readonly Character[], content: Content): number {
+  return party.length > 0 && party.every((character) => sheetOf(character, content).traits.includes('trance')) ? TRANCE_MINUTES : LONG_REST_MINUTES;
+}
+
+/** How long each effect that outlasts a fight lasts. */
+export const LONG_EFFECT_MINUTES: Readonly<Record<LongEffect['id'], number>> = {
+  'mage-armor': 8 * 60,
+  'death-ward': 8 * 60,
+  aid: 8 * 60,
+  'heroes-feast': DAY_MINUTES,
+  'mind-blank': DAY_MINUTES,
+  inspired: 60,
+  antitoxin: 60,
+  darkvision: 8 * 60,
+  'water-breathing': DAY_MINUTES,
+  regenerate: 60,
+};
+
+/** Hit Points Regenerate gives back in a minute: 1 at the start of each turn of six seconds. */
+const REGENERATE_A_MINUTE = 10;
+/** The dead a spell raised obey for a day, and for a day more from when the spell is cast again. */
+const RAISED_MINUTES = DAY_MINUTES;
+
+/**
+ * Sets the clock on what the character has that runs by it and has no end
+ * yet: the effects that outlast a fight, and raised undead. A spell cast again
+ * to keep the undead (`renewed`) gives them a day from now.
+ */
+export function clocked(character: Character, now: number): Character {
+  // One that is its master's for good (no `untilRest`) runs by no clock.
+  const unset = (kept: CompanionState): boolean => kept.kind === 'undead' && kept.untilRest === true && (kept.endsAt === undefined || kept.renewed === true);
+  if (!character.longEffects.some((effect) => effect.endsAt === undefined) && !character.companions?.some(unset)) return character;
+  const companions = character.companions?.map((kept) => {
+    if (!unset(kept)) return kept;
+    const { renewed: _again, ...raised } = kept;
+    return { ...raised, endsAt: now + RAISED_MINUTES };
+  });
+  return {
+    ...character,
+    longEffects: character.longEffects.map((effect) => (effect.endsAt === undefined ? { ...effect, endsAt: now + LONG_EFFECT_MINUTES[effect.id] } : effect)),
+    ...(companions ? { companions } : {}),
+  };
+}
+
+/** The character when the clock stands at `now`: what has run out is gone, and Hit Points above a maximum that fell with it. */
+export function timePasses(earlier: Character, now: number, content: Content): Character {
+  const character = regrown(earlier, now, content);
+  const over = (endsAt: number | undefined): boolean => endsAt !== undefined && endsAt <= now;
+  if (!character.longEffects.some((effect) => over(effect.endsAt)) && !character.companions?.some((kept) => over(kept.endsAt))) return character;
+  const { companions: before, ...rest } = character;
+  const companions = (before ?? []).filter((kept) => !over(kept.endsAt));
+  const next: Character = { ...rest, longEffects: character.longEffects.filter((effect) => !over(effect.endsAt)), ...(companions.length > 0 ? { companions } : {}) };
+  next.hp = Math.min(next.hp, hitPointMaximum(sheetOf(next, content), next.longEffects));
+  return next;
+}
+
+/**
+ * Regenerate between fights: the Hit Points of the minutes that have passed
+ * since they were last counted, up to the end of the spell's hour.
+ */
+function regrown(character: Character, now: number, content: Content): Character {
+  const running = character.longEffects.find((effect) => effect.id === 'regenerate');
+  if (running?.id !== 'regenerate' || running.endsAt === undefined) return character;
+  const from = running.counted ?? running.endsAt - LONG_EFFECT_MINUTES.regenerate;
+  const upTo = Math.min(now, running.endsAt);
+  if (upTo <= from) return character;
+  const { character: healed } = mend(character, content, (upTo - from) * REGENERATE_A_MINUTE);
+  return { ...healed, longEffects: healed.longEffects.map((effect) => (effect.id === 'regenerate' ? { ...effect, counted: upTo } : effect)) };
 }
 
 /** A rest ends what lasts no longer than the rest: conditions of that span, and Antitoxin. */
@@ -135,6 +244,8 @@ export function suggestSlotRecovery(character: Character, content: Content): num
 
 /** Dice a feature rolls at the end of a Long Rest and keeps for the day: the feature and the sides of each die. */
 const DAY_DICE: ReadonlyArray<readonly [FeatureId, readonly number[]]> = [
+  // Greater Portent: a third die.
+  ['greater-portent', [20, 20, 20]],
   ['portent', [20, 20]],
   ['cosmic-omen', [6]],
 ];
@@ -238,11 +349,18 @@ export function fastCraft(character: Character, content: Content, item: string):
   return next;
 }
 
+/** Takes one of an item out of the pack, if there is one. */
+function takeOne(next: Character, index: string | undefined): boolean {
+  const held = next.inventory.find((entry) => entry.index === index && entry.count > 0);
+  if (!held) return false;
+  held.count -= 1;
+  next.inventory = next.inventory.filter((entry) => entry.count > 0);
+  return true;
+}
+
 /** Yesterday's Fast Crafting item falls apart, and a Crafter can make another. */
 function openCrafting(next: Character, sheet: CharacterSheet): void {
-  const made = next.inventory.find((entry) => entry.index === next.crafting?.item);
-  if (made) made.count -= 1;
-  next.inventory = next.inventory.filter((entry) => entry.count > 0);
+  takeOne(next, next.crafting?.item);
   if (sheet.feats.includes('crafter')) next.crafting = { open: true };
   else delete next.crafting;
 }
@@ -285,8 +403,12 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   const sheet = sheetOf(character, content);
   const next = structuredClone(character);
   wake(next);
+  const barren = unrested(character);
+  if (barren) return barren;
   const attuned = settleAttunement(next).map((key) => itemTitle(key, content));
-  const hpMax = hitPointMaximum(sheet, next.longEffects);
+  // One that regains no Hit Points spends no Hit Point Dice either.
+  const withered = cursedBy(next, 'noHealing');
+  const hpMax = withered ? next.hp : hitPointMaximum(sheet, next.longEffects);
 
   const wanted = choices.hitDice ?? 0;
   if (!Number.isInteger(wanted) || wanted < 0) throw new RestError('bad-hit-dice', 'Hit Dice to spend must be a whole number');
@@ -362,7 +484,19 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
   openRestChoices(next, sheet, 'short');
   celestialResilience(next, sheet);
 
-  return { character: next, hitDiceRolls, hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short']), ...(attuned.length > 0 ? { attuned } : {}) };
+  return { character: next, hitDiceRolls, hpRegained: next.hp - hpBefore, slotsRecovered, resourcesRecovered, conditionsEnded: sleepOff(next, ['short']), ...(attuned.length > 0 ? { attuned } : {}), ...(withered ? { cursed: withered } : {}) };
+}
+
+/** The name of the curse on the character that does this, when one does. */
+const cursedBy = (character: Pick<Character, 'curses'>, what: 'noHealing' | 'noRest'): string | undefined => {
+  const curse = character.curses?.find((held) => CURSES[held.id][what]);
+  return curse && CURSES[curse.id].name;
+};
+
+/** A rest that gives nothing, for one under a curse that takes rests away: the character as it was. */
+function unrested(character: Character): RestResult | undefined {
+  const cursed = cursedBy(character, 'noRest');
+  return cursed ? { character: structuredClone(character), hitDiceRolls: [], hpRegained: 0, slotsRecovered: [], resourcesRecovered: {}, conditionsEnded: [], cursed } : undefined;
 }
 
 /**
@@ -372,18 +506,30 @@ export function shortRest(character: Character, content: Content, rng: Rng, choi
  * (`changePreparedSpells`): all of them, one for a Paladin or a Ranger, none
  * for the classes that change a spell when they gain a level.
  */
-export function longRest(character: Character, content: Content, rng: Rng = cryptoRng(), rules: TableRules = DEFAULT_TABLE_RULES): RestResult {
+export function longRest(character: Character, content: Content, rng: Rng = cryptoRng(), rules: TableRules = DEFAULT_TABLE_RULES, until?: number): RestResult {
   if (character.dead) throw new RestError('dead', 'A dead character cannot rest');
   const sheet = sheetOf(character, content);
   const next = structuredClone(character);
   wake(next);
+  const barren = unrested(character);
+  if (barren) return barren;
+  const withered = cursedBy(next, 'noHealing');
   const attuned = settleAttunement(next).map((key) => itemTitle(key, content));
   const hpBefore = next.hp;
   const slotsRecovered = next.slotsUsed.flatMap((used, index) => Array.from({ length: Math.max(0, used) }, () => index + 1));
   const resourcesRecovered = Object.fromEntries(Object.entries(next.resourcesUsed).filter(([id, used]) => used > 0 && !isGearUse(id)));
-  next.longEffects = [];
+  // Where a clock runs (`until`: the minute the rest is over), what has not run out by then stays: Heroes' Feast lasts a day.
+  next.longEffects = until === undefined ? [] : next.longEffects.filter((effect) => effect.endsAt !== undefined && effect.endsAt > until);
+  // Without a clock the Long Rest ends the day, and what a spell made for it is gone: the berries of Goodberry.
+  if (until === undefined) next.inventory = next.inventory.filter((item) => !fades(item));
+  // A night mends the creatures that stay with the character.
+  // Companions are whole again, a Primal Companion that died too. What was there for a day is gone: the familiar of
+  // Wild Companion, and the undead of a spell that was not cast again to keep them.
+  const companions = (next.companions ?? []).flatMap(({ hp: _hurt, renewed, ...companion }) => (companion.untilRest && !renewed && companion.endsAt === undefined ? [] : [companion]));
+  if (companions.length > 0) next.companions = companions;
+  else delete next.companions;
   next.tempHp = 0;
-  next.hp = sheet.hpMax;
+  if (!withered) next.hp = hitPointMaximum(sheet, next.longEffects);
   next.hitDiceSpent = 0;
   next.slotsUsed = [];
   // Dawn comes with the rest: a magic item regains the charges its dice give, not all of them.
@@ -402,9 +548,10 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
   celestialResilience(next, sheet);
   const hpRegained = next.hp - hpBefore;
   const conditionsEnded = sleepOff(next, ['short', 'long']);
-  // A Long Rest takes one level of Exhaustion off.
-  const exhaustion = next.exhaustion ? exhaust(next, -1) : undefined;
-  const lingering = dayTurns(next, sheet, rng);
+  // A Long Rest takes one level of Exhaustion off, but none from one who has not eaten or drunk since.
+  const exhaustion = next.exhaustion && !(rules.provisions && (next.hunger || next.thirst)) ? exhaust(next, -1) : undefined;
+  // Without a clock the Long Rest is the turn of the day; with one, midnight is (`turnOfDay`).
+  const lingering = until === undefined ? dayTurns(next, sheet, rng) : [];
   return {
     character: next,
     hitDiceRolls: [],
@@ -416,23 +563,131 @@ export function longRest(character: Character, content: Content, rng: Rng = cryp
     ...(attuned.length > 0 ? { attuned } : {}),
     ...(Object.keys(charges.back).length > 0 ? { recharged: charges.back } : {}),
     ...(lingering.length > 0 ? { lingering } : {}),
+    ...(withered ? { cursed: withered } : {}),
+  };
+}
+
+/** A day that ended without food or without water, where the table counts provisions. */
+export interface WentWithout {
+  /** No food: the days in a row, and the save rolled against the hunger. From the fifth day there is none: the level comes by itself. */
+  food?: { days: number; save?: { natural: number; total: number; success: boolean } };
+  water?: true;
+  /** The level of Exhaustion the day left the character with, where it gave any. */
+  exhaustion?: number;
+  dead?: true;
+}
+
+export interface DayTurn {
+  character: Character;
+  lingering: LingeringSave[];
+  went?: WentWithout;
+  /** Mummy Rot: what the day took off the Hit Point maximum, and the maximum that is left. */
+  wasted?: { curse: string; lost: number; hpMax: number };
+}
+
+/** What a day's food is taken from, in this order: the berries of Goodberry are gone with the day anyway. */
+const FOOD = ['goodberry', 'rations'] as const;
+/** Who carries one has water for the day: it is filled along the way. */
+const WATER = 'waterskin';
+const HUNGER_DC = 10;
+/** From this day without food on, Exhaustion comes without a save. */
+const STARVING_DAYS = 5;
+
+const fades = (item: { index: string }): boolean => itemUse(item.index)?.fades === true;
+
+/**
+ * Midnight on the game's clock for one character. A poison in the blood asks
+ * for its save. Where the table counts provisions, the character eats and
+ * drinks from its pack: a day without food asks for a DC 10 Constitution
+ * save or gives a level of Exhaustion (from the fifth day without a save), a
+ * day without water gives one. What a spell made for the day is gone with it.
+ */
+export function turnOfDay(character: Character, content: Content, rng: Rng = cryptoRng(), rules: TableRules = DEFAULT_TABLE_RULES): DayTurn {
+  const owes = character.conditions?.some((held) => held.latent ?? held.daily) ?? false;
+  const counted = rules.provisions || character.hunger !== undefined || character.thirst !== undefined;
+  const wasting = character.curses?.some((curse) => CURSES[curse.id].wastes) ?? false;
+  if (character.dead || !(owes || counted || wasting || character.inventory.some(fades))) return { character, lingering: [] };
+  const next = structuredClone(character);
+  const sheet = sheetOf(next, content);
+  const lingering = dayTurns(next, sheet, rng);
+  const went = rules.provisions && !next.dead ? dayFare(next, sheet, content, rng) : undefined;
+  // A table that stopped counting forgets who went without.
+  if (!rules.provisions) {
+    delete next.hunger;
+    delete next.thirst;
+  }
+  next.inventory = next.inventory.filter((item) => !fades(item));
+  const wasted = next.dead ? undefined : waste(next, sheet, rng);
+  return { character: next, lingering, ...(went ? { went } : {}), ...(wasted ? { wasted } : {}) };
+}
+
+/** A curse that wastes, as a day turns: its dice come off the Hit Point maximum, and the Hit Points follow the maximum down. */
+function waste(next: Character, sheet: CharacterSheet, rng: Rng): DayTurn['wasted'] {
+  let wasted: DayTurn['wasted'];
+  for (const curse of next.curses ?? []) {
+    const dice = CURSES[curse.id].wastes;
+    if (!dice) continue;
+    const lost = rollDice(dice, rng).total;
+    curse.lost = (curse.lost ?? 0) + lost;
+    const hpMax = Math.max(0, hitPointMaximum(sheet, next.longEffects) - wastedOf(next));
+    next.hp = Math.min(next.hp, hpMax);
+    wasted = { curse: CURSES[curse.id].name, lost, hpMax };
+  }
+  return wasted;
+}
+
+/** A save the rules roll for a character that is not asked: it sleeps, or the hour simply comes. */
+function quietSave(next: Character, sheet: CharacterSheet, ability: Ability, dc: number, rng: Rng, against: readonly ConditionId[] = []): { natural: number; total: number; success: boolean } {
+  const { advantage, disadvantage } = saveEdges(next, sheet, ability, against);
+  const roll = rollD20(combineRollModes(advantage.length > 0, disadvantage.length > 0), rng, { rerollOnes: sheet.traits.includes('luck') });
+  const total = roll.natural + sheet.savingThrows[ability];
+  return { natural: roll.natural, total, success: total >= dc };
+}
+
+/** Opens the equipment packs that hold one of the things looked for: each becomes what was in it. */
+function unpack(next: Character, content: Content, wanted: readonly string[]): void {
+  for (const pack of [...next.inventory]) {
+    const holds = content.gear?.(pack.index)?.contents;
+    if (!holds?.some((item) => wanted.includes(item.index))) continue;
+    next.inventory = next.inventory.filter((item) => item !== pack);
+    addItems(next.inventory, holds.map(({ index, count }) => ({ index, count: count * pack.count })));
+  }
+}
+
+/** The day's food and water out of the pack, and what going without costs. */
+function dayFare(next: Character, sheet: CharacterSheet, content: Content, rng: Rng): WentWithout | undefined {
+  const carries = (index: string): boolean => next.inventory.some((item) => item.index === index && item.count > 0);
+  // An Explorer's Pack still tied up is opened when its Rations or its Waterskin are needed.
+  if (!FOOD.some(carries) || !carries(WATER)) unpack(next, content, [...FOOD, WATER]);
+  const ate = FOOD.some((index) => takeOne(next, index));
+  const drank = carries(WATER);
+  if (ate) delete next.hunger;
+  else next.hunger = (next.hunger ?? 0) + 1;
+  if (drank) delete next.thirst;
+  else next.thirst = true;
+  if (ate && drank) return undefined;
+  const save = ate || next.hunger! >= STARVING_DAYS ? undefined : quietSave(next, sheet, 'con', HUNGER_DC, rng);
+  const levels = (drank ? 0 : 1) + (ate || save?.success ? 0 : 1);
+  const exhaustion = levels > 0 ? exhaust(next, levels) : undefined;
+  return {
+    ...(ate ? {} : { food: { days: next.hunger!, ...(save ? { save } : {}) } }),
+    ...(drank ? {} : { water: true as const }),
+    ...(exhaustion !== undefined ? { exhaustion } : {}),
+    ...(next.dead ? { dead: true as const } : {}),
   };
 }
 
 /**
- * The day turns over a Long Rest. A poison that waited for midnight asks for
- * its save now, and one that lingers asks for the day's: enough successes end
- * it, a failure costs Hit Points the rest had just given back.
+ * The day turns. A poison that waited for midnight asks for its save now, and
+ * one that lingers asks for the day's: enough successes end it, a failure
+ * costs Hit Points, also those a rest had just given back.
  */
 function dayTurns(next: Character, sheet: CharacterSheet, rng: Rng): LingeringSave[] {
   const saves: LingeringSave[] = [];
   for (const held of [...(next.conditions ?? [])]) {
     const owed = held.latent ?? held.daily;
     if (!owed || next.dead || !next.conditions?.includes(held)) continue;
-    const { advantage, disadvantage } = saveEdges(next, sheet, owed.ability, [held.id]);
-    const roll = rollD20(combineRollModes(advantage.length > 0, disadvantage.length > 0), rng, { rerollOnes: sheet.traits.includes('luck') });
-    const total = roll.natural + sheet.savingThrows[owed.ability];
-    const success = total >= owed.dc;
+    const { natural, total, success } = quietSave(next, sheet, owed.ability, owed.dc, rng, [held.id]);
     const dealt = owed.damage && (!success || owed.damage.half) ? harm(next, sheet, owed.damage, success, rng) : undefined;
     if (held.daily && success) held.daily.left -= 1;
     const ended = held.latent !== undefined || (held.daily?.left ?? 1) <= 0;
@@ -441,7 +696,7 @@ function dayTurns(next: Character, sheet: CharacterSheet, rng: Rng): LingeringSa
       source: held.source,
       ability: owed.ability,
       dc: owed.dc,
-      natural: roll.natural,
+      natural,
       total,
       success,
       ...(dealt ? { damage: { taken: dealt.taken, ...(owed.damage?.type ? { type: owed.damage.type } : {}), hp: next.hp, down: dealt.down, dead: next.dead } } : {}),
@@ -455,6 +710,24 @@ function dayTurns(next: Character, sheet: CharacterSheet, rng: Rng): LingeringSa
 /* Ability checks and saving throws outside combat                      */
 /* ------------------------------------------------------------------ */
 
+/**
+ * What the rules themselves give a check Advantage or Disadvantage for, where
+ * whoever asks for the check names it: the attitude of the creature being
+ * influenced, or the pace the party travels at.
+ */
+export const CHECK_GIVENS = ['friendly', 'hostile', 'fast-pace', 'normal-pace', 'slow-pace'] as const;
+export type CheckGiven = (typeof CHECK_GIVENS)[number];
+
+/** The skills of the Influence action. */
+const INFLUENCE_SKILLS: readonly Skill[] = ['deception', 'intimidation', 'performance', 'persuasion', 'animal-handling'];
+const GIVEN_RULES: Readonly<Record<CheckGiven, { skills: readonly Skill[]; edge: 'advantage' | 'disadvantage'; label: string }>> = {
+  friendly: { skills: INFLUENCE_SKILLS, edge: 'advantage', label: 'Friendly' },
+  hostile: { skills: INFLUENCE_SKILLS, edge: 'disadvantage', label: 'Hostile' },
+  'fast-pace': { skills: ['perception', 'survival', 'stealth'], edge: 'disadvantage', label: 'Fast pace' },
+  'normal-pace': { skills: ['stealth'], edge: 'disadvantage', label: 'Normal pace' },
+  'slow-pace': { skills: ['perception', 'survival'], edge: 'advantage', label: 'Slow pace' },
+};
+
 export interface SheetCheckInput {
   /** Defaults to the skill's own ability. */
   ability?: Ability;
@@ -464,6 +737,8 @@ export interface SheetCheckInput {
   dc: number;
   /** Advantage or Disadvantage the GM grants for the circumstances. */
   mode?: RollMode;
+  /** A rule for the circumstances: it counts only for the skills it speaks of. */
+  given?: CheckGiven;
   /** Spend Heroic Inspiration to reroll the d20 if the check fails, when there is no player to ask. */
   useInspiration?: boolean;
   /** What the roll is for, shown to the player who rolls it. */
@@ -591,6 +866,8 @@ export function characterCheck(character: Character, content: Content, input: Sh
 
   const { advantage, disadvantage } = edgesFor(outside, kind);
   gmMode(input.mode, advantage, disadvantage);
+  const rule = input.given ? GIVEN_RULES[input.given] : undefined;
+  if (rule && input.skill && rule.skills.includes(input.skill)) (rule.edge === 'advantage' ? advantage : disadvantage).push(rule.label);
   if (tool?.advantage) advantage.push(tool.name);
   if (input.skill === 'athletics' && sheet.features.includes('remarkable-athlete')) advantage.push('Remarkable Athlete');
   const armor = next.equipped.armor ? armorOf(next.equipped.armor, content) : undefined;
@@ -922,7 +1199,7 @@ export function raiseDead(character: Character): Character {
 export function mend(character: Character, content: Content, amount: number): { character: Character; healed: number } {
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Healing must be a whole number of 0 or more');
   const next = structuredClone(character);
-  if (next.dead) return { character: next, healed: 0 };
+  if (next.dead || bears(next, 'noHealing')) return { character: next, healed: 0 };
   const hpMax = hitPointMaximum(sheetOf(next, content), next.longEffects);
   const before = next.hp;
   next.hp = Math.min(hpMax, next.hp + amount);

@@ -1,11 +1,16 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { squareOf } from '../areas.ts';
 import { engagePair, neighbours, within } from '../space.ts';
+import { raise } from '../summons.ts';
 import { RuleError, type Combatant } from '../types.ts';
-import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
+import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageAfterSave, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
+
+/** The rays of Prismatic Spray that deal damage, by the d8 that picks them: red, orange, yellow, green, blue. */
+const PRISMATIC_RAYS: readonly DamageType[] = ['fire', 'acid', 'lightning', 'poison', 'cold'];
 
 /** Cantrip damage grows at character levels 5, 11 and 17. */
 function cantripDice(caster: Combatant, sides: number): string {
@@ -40,7 +45,7 @@ function attackForDamage(
   if (outcome.hit) {
     damage(c, target, dice, type, { critical: outcome.critical, attackRoll: true });
     // Repelling Blast pushes a Large or smaller creature away.
-    if (!target.dead && bound(c.caster, 'repelling-blast', c.spell.index) && SIZES.indexOf(target.size) <= SIZES.indexOf('large')) shove(c.ctx, target, c.caster, 10);
+    if (present(target) && bound(c.caster, 'repelling-blast', c.spell.index) && SIZES.indexOf(target.size) <= SIZES.indexOf('large')) shove(c.ctx, target, c.caster, 10);
   } else if (potent(c)) damage(c, target, dice, type, { halved: true });
   return outcome;
 }
@@ -687,6 +692,85 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       }
     },
   },
+  // 7d8 + 30 Necrotic damage, half on a save. A Humanoid the spell kills rises as a Zombie that is its caster's for good (`raise`):
+  // in the caster's record, and beside it from the next fight on.
+  'finger-of-death': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      saveForDamage(c, target, 'con', '7d8+30', 'necrotic', 'half');
+      if (target.dead && target.creatureType === 'humanoid' && !target.sheet && c.caster.sheet) raise(c.ctx, c.caster, 'zombie', 1, true);
+    },
+  },
+  // Ten 10-foot Cubes laid as the caster likes: here nine of them, as one block 30 feet on a side.
+  'fire-storm': {
+    time: 'action',
+    target: { type: 'area', max: 8, range: 150, shape: { kind: 'cube', feet: 30 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', '7d10', 'fire', 'half');
+    },
+  },
+  // Sunlight in a 60-foot Sphere: 12d6 Radiant damage, half on a Constitution save, and whoever fails is Blinded for a minute, with a
+  // save at the end of each of its turns. The Darkness of a spell in the area is gone.
+  sunburst: {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 150, shape: { kind: 'sphere', feet: 60 } },
+    cast(c) {
+      for (const target of areaDamage(c, c.targets, 'con', '12d6', 'radiant', 'half')) {
+        if (!target.dead) addCondition(c.ctx, target, { id: 'blinded', source: c.spell.index, sourceId: c.caster.id, until: forOneMinute(c.caster), save: { ability: 'con', dc: c.dc } });
+      }
+      const lit = c.area ?? [];
+      clearHazards(c.ctx, (entry) => entry.veil === 'darkness' && entry.cells.some((cell) => lit.some((other) => other.x === cell.x && other.y === cell.y)));
+    },
+  },
+  // A cloud of embers no eye gets through: 10d8 Fire damage, half on a Dexterity save, when it appears and for whoever walks in or ends a turn there.
+  'incendiary-cloud': {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      areaDamage(c, c.targets, 'dex', '10d8', 'fire', 'half');
+      hazard(c, 'dex', '10d8', 'fire', 'all', false, { veil: 'fog' });
+    },
+  },
+  // One ray for each creature in the Cone, by a d8, and two for an 8: 12d6 of the ray's damage (half on the Dexterity save), or on a failure
+  // what the indigo ray (Restrained, then stone: the tallies of three are one more save, as for Flesh to Stone) and the violet one do
+  // (Blinded, and at the start of the caster's next turn a Wisdom save or gone to another plane: `startOfTurnEffects`).
+  'prismatic-spray': {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 'self', shape: { kind: 'cone', feet: 60 } },
+    cast(c) {
+      for (const target of c.targets) {
+        if (target.dead || c.ctx.spared?.ids.includes(target.id)) continue;
+        const saved = rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index });
+        const first = c.ctx.rng.die(8);
+        // An 8 is two rays, and neither of them is an 8 again.
+        for (const ray of first === 8 ? [c.ctx.rng.die(7), c.ctx.rng.die(7)] : [first]) {
+          if (target.dead) break;
+          const type = PRISMATIC_RAYS[ray - 1];
+          if (type) damageAfterSave(c, target, 'dex', saved, '12d6', type, 'half');
+          else if (saved) continue;
+          else if (ray === 6) addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc }, becomes: 'petrified' });
+          else {
+            addCondition(c.ctx, target, { id: 'blinded', source: c.spell.index, sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+            addEffect(c.ctx, target, { id: 'prismatic-spray', sourceId: c.caster.id, dc: c.dc });
+          }
+        }
+      }
+    },
+  },
+  // The bead waits where it was set down, a d6 stronger after each of its caster's turns (`endOfTurn`), and bursts when the spell
+  // ends: its caster lets go of it (`drop_concentration`), loses it, or the minute is over (`blast`). Nobody picks the bead up.
+  'delayed-blast-fireball': {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 150, shape: { kind: 'sphere', feet: 20 } },
+    cast(c) {
+      concentrate(c);
+      if (!c.aim?.at) return;
+      addEffect(c.ctx, c.caster, { id: 'delayed-blast-fireball', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: 12 + c.up, dc: c.dc, at: squareOf(c.aim.at) });
+    },
+  },
   'circle-of-death': {
     time: 'action',
     target: { type: 'area', max: 12, range: 150, shape: { kind: 'sphere', feet: 60 } },
@@ -708,7 +792,8 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'any', range: 120, repeat: true, beams: true, unseen: true },
     cast(c) {
       for (const target of assign(c.targets, beamCount(c.caster))) {
-        if (!target.dead) attackForDamage(c, target, { melee: false, range: 120 }, '1d10', 'force');
+        // A beam is not thrown at a creature an earlier one killed or sent away (Hurl Through Hell).
+        if (present(target)) attackForDamage(c, target, { melee: false, range: 120 }, '1d10', 'force');
       }
     },
   },

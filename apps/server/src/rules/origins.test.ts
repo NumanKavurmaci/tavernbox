@@ -292,6 +292,12 @@ describe('species traits in a fight', () => {
       // And again on its next turn.
       const later = act(turnOf(act(first.encounter, { type: 'end_turn', actorId: 'korg' }, noDice).encounter, 'korg'), hit, d20s([15], 3));
       expect(parts(later)).toContainEqual('Celestial Revelation 3 radiant');
+      // A minute: the wings and the light count their ten turns each, not five between them.
+      let turns = winged;
+      for (let n = 0; n < 9; n += 1) turns = turnOf(act(turns, { type: 'end_turn', actorId: 'korg' }, noDice).encounter, 'korg');
+      expect(who(turns, 'korg').effects.map((state) => state.id)).toEqual(expect.arrayContaining(['celestial-revelation', 'fly']));
+      turns = turnOf(act(turns, { type: 'end_turn', actorId: 'korg' }, noDice).encounter, 'korg');
+      expect(who(turns, 'korg').effects.map((state) => state.id)).not.toEqual(expect.arrayContaining(['fly']));
     });
 
     it('sears everyone within 10 feet with Inner Radiance as its turn ends, friend and foe', () => {

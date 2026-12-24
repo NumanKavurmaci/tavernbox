@@ -1,13 +1,29 @@
 /** Spells that take a creature out of the fight or bend what it does: conditions, charms, curses and the areas that hold. */
 import type { Ability } from '../../abilities.ts';
-import { SIZES, type ConditionId } from '../../content.ts';
-import { GUST_FEET, addCondition, dispel, enchanted, addEffect, flee, forOneMinute, grantTempHp, hostile, removeConditions, rollSave, shove, sizeRank, takeForm, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
-import { settle } from '../space.ts';
+import { SIZES, type AreaShape, type ConditionId } from '../../content.ts';
+import { GUST_FEET, addCondition, breakConcentration, dispel, dominate, enchanted, addEffect, exile, fall, flee, forOneMinute, grantTempHp, hostile, kill, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
+import { flying, settle } from '../space.ts';
 import { RuleError, type Combatant, type ConditionState, type Shape } from '../types.ts';
 import { areaDamage, banish, bind, concentrate, dice, hazard, held, keepRunning, saveForDamage, touch, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const humanoid = (target: Combatant): boolean => target.creatureType === 'humanoid';
+
+/** The creatures Divine Word sends back to their own plane. */
+const OUTSIDERS: readonly string[] = ['celestial', 'elemental', 'fey', 'fiend'];
+
+/** The prisons of Forcecage: a cage of bars 20 feet on a side, or a solid box of 10. */
+const PRISONS = ['cage', 'box'] as const;
+const BOX: AreaShape = { kind: 'cube', feet: 10 };
+
+/** How high Reverse Gravity lifts what it catches. */
+const REVERSED_FEET = 100;
+
+/** Maze: the Intelligence (Investigation) check that finds the way out. */
+const MAZE_DC = 20;
+
+/** Power Word Stun: the most Hit Points a creature it stuns has left. */
+const STUNNED_BELOW = 150;
 
 /** A save against falling Prone. */
 function trip(c: CastContext, target: Combatant, ability: Ability): void {
@@ -20,6 +36,23 @@ function snare(c: CastContext, target: Combatant, ability: Ability): void {
   if (!rollSave(c.ctx, target, ability, c.dc, { source: c.spell.index, against: ['restrained'] })) bind(c, target);
 }
 
+/** The save against a spell that charms: with Advantage for a creature the caster's side is fighting. */
+function resistsCharm(c: CastContext, target: Combatant): boolean {
+  const fighting = c.ctx.enc.mode === 'combat' && hostile(c.caster, target) && c.spell.index !== 'suggestion' && c.spell.index !== 'mass-suggestion';
+  return rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'], ...(fighting ? { advantage: 'in a fight' } : {}) });
+}
+
+/**
+ * Dominate Person and its like: a creature that fails its save fights for
+ * the caster while the caster concentrates, and repeats the save whenever it
+ * takes damage.
+ */
+function enthrall(c: CastContext, target: Combatant): void {
+  concentrate(c);
+  if (resistsCharm(c, target)) return;
+  dominate(c.ctx, c.caster, target, { source: c.spell.index, concentrationOf: c.caster.id, until: forOneMinute(c.caster), save: { ability: 'wis', dc: c.dc }, saveOnDamage: 'alone' });
+}
+
 /**
  * Charms a creature that fails its save, until it is hurt or the spell ends:
  * it cannot harm its charmer (`mayHarm`) and fights on against everyone else
@@ -27,8 +60,7 @@ function snare(c: CastContext, target: Combatant, ability: Ability): void {
  * whatever else the spell gives with it; nothing when the creature saved.
  */
 function charm(c: CastContext, target: Combatant, how: { concentration: boolean; freeOnDamage: boolean }): Pick<ConditionState, 'source' | 'sourceId' | 'concentrationOf' | 'until' | 'endsOnDamage'> | undefined {
-  const fighting = c.ctx.enc.mode === 'combat' && hostile(c.caster, target) && c.spell.index !== 'suggestion' && c.spell.index !== 'mass-suggestion';
-  if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'], ...(fighting ? { advantage: 'in a fight' } : {}) })) return undefined;
+  if (resistsCharm(c, target)) return undefined;
   const state = {
     source: c.spell.index,
     sourceId: c.caster.id,
@@ -42,7 +74,7 @@ function charm(c: CastContext, target: Combatant, how: { concentration: boolean;
 /**
  * Takes a creature out of the fight by charming it: Charmed and Incapacitated,
  * until it is hurt or the spell ends. It stands for spells that turn an enemy
- * into someone who no longer fights (Suggestion, Dominate Person).
+ * into someone who no longer fights (Suggestion, Mass Suggestion).
  */
 function pacify(c: CastContext, target: Combatant, how: { concentration: boolean; freeOnDamage: boolean }): boolean {
   const state = charm(c, target, how);
@@ -569,8 +601,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       const target = c.targets[0]!;
       if (target.creatureType !== 'beast') throw new RuleError('invalid-target', `${target.name} is not a Beast`);
-      concentrate(c);
-      pacify(c, target, { concentration: true, freeOnDamage: false });
+      enthrall(c, target);
     },
   },
   compulsion: {
@@ -593,8 +624,64 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       const target = c.targets[0]!;
       if (target.creatureType !== 'humanoid') throw new RuleError('invalid-target', `${target.name} is not a Humanoid`);
+      enthrall(c, target);
+    },
+  },
+  'dominate-monster': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    cast: (c) => enthrall(c, c.targets[0]!),
+  },
+  // No save: Stunned at 150 Hit Points or fewer, with a Constitution save at the end of each of its turns; above that, its Speed is 0 until the caster's next turn.
+  'power-word-stun': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (target.hp <= STUNNED_BELOW) addCondition(c.ctx, target, { id: 'stunned', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc } });
+      else addEffect(c.ctx, target, { id: 'halted', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
+    },
+  },
+  // No save either: the creature is gone into the maze, and looks for the way out at the start of each of its turns (`startOfTurnEffects`).
+  maze: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    cast(c) {
       concentrate(c);
-      pacify(c, target, { concentration: true, freeOnDamage: false });
+      banish(c, c.targets[0]!, 'banished', { dc: MAZE_DC });
+    },
+  },
+  // 10d12 Psychic damage, half on an Intelligence save; whoever fails casts no more spells (`castingBlocked`).
+  befuddlement: {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 150 },
+    cast(c) {
+      const target = c.targets[0]!;
+      if (saveForDamage(c, target, 'int', '10d12', 'psychic', 'half') || target.dead) return;
+      addEffect(c.ctx, target, { id: 'befuddled', sourceId: c.caster.id });
+    },
+  },
+  // The ground shakes in a 100-foot circle, far wider than a battle map: its caster lays it from beyond the map's edge, so that it takes
+  // in its enemies and leaves its own side out (`spares`). Difficult Terrain, and a Dexterity save for whoever stands on it, at the casting
+  // and at the end of each of its turns there, or it falls Prone and loses its Concentration (`Hazard.quake`). Fissures open under 1d6
+  // of them as well, 1d10 × 10 feet deep: another save, or the creature falls in.
+  earthquake: {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 500, shape: { kind: 'sphere', feet: 100 }, spares: true },
+    cast(c) {
+      concentrate(c);
+      const grounded = c.targets.filter((target) => !flying(target));
+      for (const target of grounded) {
+        if (rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index, against: ['prone'] })) continue;
+        addCondition(c.ctx, target, { id: 'prone', source: c.spell.index, sourceId: c.caster.id });
+        breakConcentration(c.ctx, target);
+      }
+      const fissures = c.ctx.rng.die(6);
+      for (const target of grounded.slice(0, fissures)) {
+        const depth = c.ctx.rng.die(10) * 10;
+        if (!target.dead && !rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index })) fall(c.ctx, target, depth);
+      }
+      hazard(c, 'dex', '', 'bludgeoning', 'enemies', true, { causes: 'prone', rough: true, quake: true });
     },
   },
   contagion: {
@@ -668,6 +755,59 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       }
       // Two tallies of three saves are shortened to one more failure: the save at the end of a turn frees it or turns it to stone.
       addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, save: { ability: 'con', dc: c.dc }, becomes: 'petrified' });
+    },
+  },
+  // Each enemy named within 30 feet saves or suffers by the Hit Points it has left: dead at 20 or fewer, Deafened up to 50, Blinded as
+  // well up to 40, Stunned on top up to 30. A Celestial, an Elemental, a Fey or a Fiend that fails goes back where it came from (`exile`).
+  'divine-word': {
+    time: 'bonus',
+    target: { type: 'creatures', count: 12, who: 'enemy', range: 30 },
+    cast(c) {
+      const from = { source: c.spell.index, sourceId: c.caster.id };
+      for (const target of c.targets) {
+        if (rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) continue;
+        if (OUTSIDERS.includes(target.creatureType)) exile(c.ctx, target, c.spell.index);
+        else if (target.hp <= 20) kill(c.ctx, target);
+        else {
+          if (target.hp <= 50) addCondition(c.ctx, target, { id: 'deafened', ...from, ...(target.hp > 40 ? { until: forOneMinute(c.caster) } : {}) });
+          if (target.hp <= 40) addCondition(c.ctx, target, { id: 'blinded', ...from });
+          if (target.hp <= 30) addCondition(c.ctx, target, { id: 'stunned', ...from });
+        }
+      }
+    },
+  },
+  // No save: whoever the prison closes on is held for as long as the caster concentrates, and Dispel Magic does not open it. The bars
+  // of the cage hold a creature where it stands and let everything else through; in the box, 10 feet on a side where the area was
+  // aimed, nothing passes in or out (`beyond`). Magic that would carry a creature out works only on a Charisma save (`teleport`).
+  forcecage: {
+    time: 'action',
+    target: { type: 'area', max: 4, range: 100, shape: { kind: 'cube', feet: 20 }, shapeOf: { box: BOX } },
+    choices: PRISONS,
+    cast(c) {
+      concentrate(c);
+      const box = c.choice === 'box';
+      const state = { sourceId: c.caster.id, concentrationOf: c.caster.id };
+      for (const target of c.targets) {
+        if (target.dead || sizeRank(target.size) > sizeRank(box ? 'large' : 'huge')) continue;
+        unsaddle(c.ctx, target);
+        addEffect(c.ctx, target, { id: 'forcecage', ...state, dc: c.dc, choice: box ? 'box' : 'cage' });
+        if (box) addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, ...state });
+      }
+    },
+  },
+  // Everyone in the area that nothing holds down falls 100 feet up and hangs there for as long as the caster concentrates: its Speed
+  // is 0 and that height is between it and the ground (`HELD_ALOFT`). A Dexterity save holds on to something, and what flies is not
+  // caught. They fall when the spell ends (`removeEffects`). No ceiling is in the way.
+  'reverse-gravity': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 100, shape: { kind: 'sphere', feet: 50 } },
+    cast(c) {
+      concentrate(c);
+      for (const target of c.targets) {
+        if (target.dead || flying(target) || rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index })) continue;
+        unsaddle(c.ctx, target);
+        addEffect(c.ctx, target, { id: 'reverse-gravity', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: REVERSED_FEET });
+      }
     },
   },
   'mass-suggestion': {

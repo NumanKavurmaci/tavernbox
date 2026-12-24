@@ -76,8 +76,8 @@ import {
 import { effectMods } from './combat/bonuses.ts';
 import type { PowerOption, StoreOption } from './combat/options.ts';
 import type { RollPreview } from './combat/types.ts';
-import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
-import { ATTUNEMENT_LIMIT, WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
+import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type CurseId, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
+import { WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, attunementLimit, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers, type Named } from './modifiers.ts';
 import { title } from './names.ts';
@@ -215,6 +215,8 @@ export interface CharacterBuild {
   invocations?: InvocationChoice[];
   /** Warlock level 11, Mystic Arcanum: one level 6 Warlock spell. */
   mysticArcanum?: string;
+  /** Warlock levels 13, 15 and 17, Mystic Arcanum: one Warlock spell of level 7, then one of level 8, then one of level 9, in that order. */
+  mysticArcana?: string[];
   /** Fiend Patron level 10: the damage type Fiendish Resilience resists. */
   fiendishResilience?: DamageType;
   /** One feat for each class level that grants one, in the order they were taken. */
@@ -314,6 +316,8 @@ export interface KnownSpell {
    * modifier of the one who cast a spell into the item.
    */
   fixed?: { dc?: number; attack?: number; mod?: number };
+  /** The range in feet, where the magic item it is cast from has one of its own. */
+  range?: number;
 }
 
 /**
@@ -333,6 +337,8 @@ export interface GearSpell extends KnownSpell {
   /** The level the item casts the spell at, and how many levels higher more charges take it, one each. */
   castLevel: number;
   higher: number;
+  /** The charges over the first only add to what the spell does: it stays at `castLevel`. */
+  sameLevel?: true;
   /** It works on the bearer alone. */
   self?: true;
   /** It was cast into the item and waits there: casting it takes it out. */
@@ -421,6 +427,8 @@ export interface CharacterSheet {
   darkvision: number;
   initiativeBonus: number;
   resistances: DamageType[];
+  /** Damage the character takes twice of (a cursed magic item). */
+  vulnerabilities?: DamageType[];
   /** Damage the character takes none of (a magic item). */
   immunities?: DamageType[];
   /** A Swim Speed (a magic item): water does not slow the character. */
@@ -496,6 +504,7 @@ export const SHORT_REST_RECOVERY: Readonly<Record<string, number | 'all'>> = {
   'illusory-self': 'all',
   'psionic-dice': 1,
   'guarded-mind': 'all',
+  'unbreakable-majesty': 'all',
 };
 
 /** Resources a feature of a higher level brings back on a Short Rest as well: [feature, resource]. */
@@ -616,6 +625,14 @@ function proficientSkills(build: CharacterBuild): Skill[] {
 /** Highest spell level a class has slots for at a level; 0 for non-casters. */
 /** The level of the spell a Warlock picks as its Mystic Arcanum at level 11: above what its slots reach. */
 export const MYSTIC_ARCANUM_LEVEL = 6;
+/**
+ * Overchannel: how often an Evoker can use it between Long Rests. The resource
+ * counts down from here: the first use is safe, and each one after it burns
+ * the Wizard with one d12 more for each level of the slot (2d12, 3d12, ...).
+ */
+export const OVERCHANNEL_USES = 5;
+/** The levels of the spells a Warlock of this level has picked as further arcana: level 7 at Warlock level 13, 8 at 15, 9 at 17. */
+export const mysticArcanaLevels = (level: number): number[] => [7, 8, 9].filter((spell) => level >= 2 * spell - 1);
 
 export function maxSpellLevel(classId: ClassId, level: number, subclassId?: string): number {
   const slots = castingAt(classId, level, subclassId)?.spellSlots ?? [];
@@ -737,10 +754,13 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   }
 
   // Iron Mind: Wisdom saving throws on top of the class's own two.
+  // Slippery Mind: Wisdom and Charisma. Disciplined Survivor: every saving throw.
   // Resilient: the saving throw of the ability the feat raised.
   const savingThrowProficiencies: Ability[] = unique([
     ...cls.savingThrows,
     ...(features.includes('iron-mind') ? (['wis'] as const) : []),
+    ...(features.includes('slippery-mind') ? (['wis', 'cha'] as const) : []),
+    ...(features.includes('disciplined-survivor') ? ABILITIES : []),
     ...general.flatMap((feat) => (feat.id === 'resilient' ? [feat.ability] : [])),
   ]);
   const savingThrows = {} as AbilityScores;
@@ -837,8 +857,9 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     if (features.includes('magical-discoveries')) {
       for (const index of (build.magicalDiscoveries ?? []).slice(0, 2)) addSpell(index, ability, 'subclass');
     }
-    if (features.includes('mystic-arcanum') && build.mysticArcanum) {
-      addSpell(build.mysticArcanum, ability, 'class', `free-cast:${build.mysticArcanum}`);
+    if (features.includes('mystic-arcanum')) {
+      const arcana = [build.mysticArcanum, ...(build.mysticArcana ?? []).slice(0, mysticArcanaLevels(level).length)];
+      for (const index of arcana) if (index) addSpell(index, ability, 'class', `free-cast:${index}`);
     }
     for (const entry of invocations) {
       const def: InvocationDef = INVOCATIONS[entry.id];
@@ -897,6 +918,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
         cost: cast.charges ?? (cast.daily !== undefined ? 1 : 0),
         castLevel: cast.level ?? known.level,
         higher: cast.upTo !== undefined ? cast.upTo - (cast.charges ?? 0) : 0,
+        ...(cast.sameLevel ? { sameLevel: true as const } : {}),
+        ...(cast.range !== undefined ? { range: cast.range } : {}),
         ...(cast.self ? { self: true as const } : {}),
       },
     ];
@@ -909,7 +932,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('action-surge')) resourcesMax['action-surge'] = 1;
   if (features.includes('channel-divinity')) resourcesMax['channel-divinity'] = row.channelDivinityUses ?? 2;
   if (features.includes('arcane-recovery')) resourcesMax['arcane-recovery'] = 1;
-  if (features.includes('indomitable')) resourcesMax['indomitable'] = 1;
+  if (features.includes('indomitable')) resourcesMax['indomitable'] = level >= 17 ? 3 : level >= 13 ? 2 : 1;
   if (features.includes('divine-intervention')) resourcesMax['divine-intervention'] = 1;
   if (traits.includes('adrenaline-rush')) resourcesMax['adrenaline-rush'] = pb;
   if (traits.includes('breath-weapon')) resourcesMax['breath-weapon'] = pb;
@@ -937,9 +960,14 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('dark-ones-own-luck')) resourcesMax['dark-ones-own-luck'] = Math.max(1, mods.cha);
   if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = level >= 12 ? 6 : level >= 6 ? 5 : 4;
   if (features.includes('zealous-presence')) resourcesMax['zealous-presence'] = 1;
-  for (const feature of ['warding-flare', 'war-priest', 'dread-ambusher', 'star-map', 'cosmic-omen', 'flurry-of-healing-and-harm'] as const) {
+  // Once each per Long Rest (Unbreakable Majesty: per Short Rest): the uses a Rage or a Psionic Energy Die buys back are bought in the fight.
+  for (const once of ['intimidating-presence', 'rage-of-the-gods', 'persistent-rage', 'psychic-veil', 'undying-sentinel', 'unbreakable-majesty', 'dragon-wings', 'trance-of-order', 'hurl-through-hell', 'searing-vengeance'] as const) {
+    if (features.includes(once)) resourcesMax[once] = 1;
+  }
+  for (const feature of ['warding-flare', 'war-priest', 'dread-ambusher', 'star-map', 'cosmic-omen', 'flurry-of-healing-and-harm', 'natures-veil'] as const) {
     if (features.includes(feature)) resourcesMax[feature] = Math.max(1, mods.wis);
   }
+  if (features.includes('overchannel')) resourcesMax['overchannel'] = OVERCHANNEL_USES;
   const superiority = features.includes('combat-superiority') ? combatSuperiority(level) : undefined;
   if (superiority) resourcesMax['superiority-dice'] = superiority.dice;
   for (const feature of ['beguiling-magic', 'mantle-of-majesty', 'beguiling-defenses', 'clairvoyant-combatant'] as const) if (features.includes(feature)) resourcesMax[feature] = 1;
@@ -1029,6 +1057,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     // Dread Ambusher adds the Wisdom modifier.
     initiativeBonus: mods.dex + (featIds.includes('alert') ? pb : 0) + (features.includes('dread-ambusher') ? Math.max(0, mods.wis) : 0),
     resistances,
+    ...(gear.vulnerabilities?.length ? { vulnerabilities: [...gear.vulnerabilities] } : {}),
     ...(gear.immunities?.length ? { immunities: [...gear.immunities] } : {}),
     ...(gear.swims ? { swims: true as const } : {}),
     ...(Object.keys(lent.uses ?? {}).length > 0 ? { gearUses: { ...lent.uses } } : {}),
@@ -1572,6 +1601,11 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     } else if (build.mysticArcanum !== undefined) {
       issue('mysticArcanum', 'mystic-arcanum-unused', 'Mystic Arcanum comes at Warlock level 11');
     }
+    const higher = features.includes('mystic-arcanum') ? mysticArcanaLevels(build.level) : [];
+    const arcana = build.mysticArcana ?? [];
+    if (arcana.length !== higher.length || higher.some((spellLevel, at) => !onList(arcana[at]!) || levelOf(arcana[at]!) !== spellLevel)) {
+      issue('mysticArcana', higher.length > 0 ? 'mystic-arcana' : 'mystic-arcana-unused', higher.length > 0 ? `Mystic Arcanum: choose one Warlock spell of level ${higher.join(', then one of level ')}` : 'More arcana come at Warlock level 13');
+    }
   }
   validateInvocations(build, content, issue);
 
@@ -1701,8 +1735,12 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
 /* Character: a build plus everything that changes during play          */
 /* ------------------------------------------------------------------ */
 
-/** Effects that outlast an encounter and end on a Long Rest at the latest. */
-export type LongEffect =
+/**
+ * Effects that outlast an encounter. `endsAt` is the minute of the game's
+ * clock one runs out at (`rest.ts`, `clocked`); one without it ends with the
+ * next Long Rest.
+ */
+export type LongEffect = { endsAt?: number } & (
   | { id: 'mage-armor' }
   | { id: 'death-ward' }
   | { id: 'aid'; hpBonus: number }
@@ -1713,7 +1751,14 @@ export type LongEffect =
   /** Antitoxin: Advantage on saving throws against the Poisoned condition, until the next rest. */
   | { id: 'antitoxin' }
   /** The Darkvision spell: eight hours of seeing in the dark, 150 feet far (`sight.ts`). */
-  | { id: 'darkvision' };
+  | { id: 'darkvision' }
+  /** The Water Breathing spell: a day of breathing under water. */
+  | { id: 'water-breathing' }
+  /** The Mind Blank spell: a day of Immunity to Psychic damage and to the Charmed condition (`EFFECT_BONUSES`). */
+  | { id: 'mind-blank' }
+  /** The Regenerate spell: an hour of Hit Points coming back. `counted` is the minute of the clock they are given up to (`timePasses`). */
+  | { id: 'regenerate'; counted?: number }
+);
 
 /**
  * How long a condition stays on a character between fights. The game keeps no
@@ -1752,6 +1797,44 @@ export interface LastingCondition {
   /** Nothing is felt yet: the save comes at midnight, unless the condition is ended first. Nobody sees it on the character until then. */
   latent?: OwedSave;
 }
+
+/** A curse on a creature, in a fight and between fights. */
+export interface CurseState {
+  id: CurseId;
+  /** What laid it, as the players know it: "Mummy", "Werewolf". */
+  source: string;
+  /** Mummy Rot: the Hit Points it has taken off the maximum so far. */
+  lost?: number;
+}
+
+/** What a curse does to the creature that bears it. */
+interface CurseRule {
+  name: string;
+  /** The creature regains no Hit Points. */
+  noHealing?: true;
+  /** With every day that turns, the dice come off its Hit Point maximum. */
+  wastes?: string;
+  /** A Short Rest and a Long Rest give it nothing. */
+  noRest?: true;
+  /** What the rules do not play of it, for the Game Master to tell. */
+  told?: string;
+}
+
+/**
+ * The curses the rules follow. Each lasts until Remove Curse, Greater
+ * Restoration or the Game Master lifts it (`liftCurses`, `uncurse`).
+ */
+export const CURSES: Readonly<Record<CurseId, CurseRule>> = {
+  'mummy-rot': { name: 'Mummy Rot', noHealing: true, wastes: '3d6' },
+  lycanthropy: { name: 'Lycanthropy', told: 'if it drops to 0 Hit Points it becomes a lycanthrope like the one that bit it, with 10 Hit Points and under your control' },
+  restless: { name: 'Cursed Touch', noRest: true },
+};
+
+/** The Hit Points that curses have taken off the creature's maximum. */
+export const wastedOf = (creature: { curses?: readonly CurseState[] }): number => (creature.curses ?? []).reduce((total, curse) => total + (curse.lost ?? 0), 0);
+
+/** Whether a curse on the creature does this to it: "regains no Hit Points", "gains nothing from a rest". */
+export const bears = (creature: { curses?: readonly CurseState[] }, what: 'noHealing' | 'noRest'): boolean => creature.curses?.some((curse) => CURSES[curse.id][what]) ?? false;
 
 /** What a condition that lasts does to a character between fights. */
 interface LastingRule {
@@ -1844,7 +1927,7 @@ export function relieve(character: Character, match: (condition: LastingConditio
  * Parry and Riposte, and the Defense of College of Valor's Combat Inspiration,
  * which the creature holding the die decides.
  */
-export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell'] as const;
+export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
 export interface CharacterSettings {
@@ -1921,6 +2004,11 @@ const AUTO_SOURCES: Record<AutoSetting | AutoReaction, AutoSource> = {
   'interpose-shield': { feat: 'shield-master' },
   'feather-fall': { spell: 'feather-fall' },
   counterspell: { spell: 'counterspell' },
+  'disciplined-survivor': { feature: 'disciplined-survivor' },
+  'shadowy-dodge': { feature: 'shadowy-dodge' },
+  'superior-hunters-defense': { feature: 'superior-hunters-defense' },
+  'peerless-skill': { feature: 'peerless-skill' },
+  'searing-vengeance': { feature: 'searing-vengeance' },
 };
 
 export interface AutomaticView {
@@ -1951,6 +2039,36 @@ export function automatics(sheet: CharacterSheet, settings: CharacterSettings, p
     .map((id) => ({ id, on: (isAutoReaction(id) ? settings.reactions?.[id] : settings[id]) !== false }));
 }
 
+/** The creatures that stay with a character between fights: one of each kind at most. */
+export const COMPANION_KINDS = ['familiar', 'steed', 'primal', 'undead'] as const;
+export type CompanionKind = (typeof COMPANION_KINDS)[number];
+
+/** A creature that stays with a character between fights, as the character's record keeps it. */
+export interface CompanionState {
+  kind: CompanionKind;
+  /** What it is: the Beast whose form a familiar has (a monster index), the creature type of an Otherworldly Steed, which Primal Companion a Beast Master has, the monster a raised corpse is. */
+  form: string;
+  /** Which one, where a character can keep several of a kind (the undead of Animate Dead and Create Undead). */
+  nth?: number;
+  /** The slot level of the spell that called it, for a creature whose stat block grows with that (a steed). */
+  level?: number;
+  /** The Hit Points it has left; left out while it is unhurt. A Primal Companion at 0 is dead until its Ranger's next Long Rest. */
+  hp?: number;
+  /** It disappears when its master finishes a Long Rest: the familiar of Wild Companion, and the undead a spell raised for a day. */
+  untilRest?: true;
+  /** Its master cast the spell again to keep control of it: it stays through the next Long Rest, once. */
+  renewed?: true;
+  /** The minute of the game's clock it is gone at, where a clock runs (`rest.ts`, `clocked`): then the Long Rest leaves it be. */
+  endsAt?: number;
+}
+
+/** A companion as the player is shown it on the character's sheet. */
+export interface CompanionView extends CompanionState {
+  name: string;
+  hp: number;
+  hpMax: number;
+}
+
 export interface Character {
   id: string;
   build: CharacterBuild;
@@ -1969,7 +2087,7 @@ export interface Character {
    * them).
    */
   equipped: { armor?: string; shield: boolean; worn?: string[] };
-  /** The keys of the magic items the character is attuned to, three at most. */
+  /** The keys of the magic items the character is attuned to, as many as `attunementLimit` allows. */
   attuned?: string[];
   /** Bonds that are still forming: the next Short Rest or Long Rest completes them. */
   attuning?: string[];
@@ -1986,6 +2104,17 @@ export interface Character {
   conditions?: LastingCondition[];
   /** Levels of Exhaustion, 1 to 6; the sixth kills. Changed through `exhaust` only. */
   exhaustion?: number;
+  /**
+   * Where the table counts provisions: the days in a row that ended without
+   * food, and whether the last one ended without water. No Exhaustion leaves
+   * over a Long Rest while either is set (`rest.ts`, `turnOfDay`).
+   */
+  hunger?: number;
+  thirst?: true;
+  /** The curses on the character, until Remove Curse or the like lifts them (`CURSES`). */
+  curses?: CurseState[];
+  /** The familiar and the steed that spells called to the character's side; they are in its fights, and gone once they drop to 0 Hit Points. */
+  companions?: CompanionState[];
   settings: CharacterSettings;
   /**
    * A rest lets the character change prepared spells once: all of them after
@@ -2221,8 +2350,48 @@ export class CharacterError extends Error {
  * the character in place.
  */
 export function wear(character: Character, key: string, on: boolean, content: Content): void {
+  holdFast(character, parted(character, key, on, content), content);
   putOn(character, key, on, content);
   fitHitPoints(character, content);
+}
+
+/** The cursed items the character is attuned to: none of them is let go of until the curse is broken (`liftCurses`). */
+export const cursedBonds = (character: Pick<Character, 'attuned'>, content: Content): string[] =>
+  (character.attuned ?? []).filter((key) => content.magicItem?.(itemRef(key).index)?.curse);
+
+/** What the character would have on no longer after putting this on or taking it off: the thing itself, or the armor or the shield it takes the place of. */
+function parted(character: Character, key: string, on: boolean, content: Content): string | undefined {
+  if (!on) return key;
+  const armor = armorOf(key, content);
+  if (!armor) return undefined;
+  const worn = armor.category === 'shield' ? magicShield(character, content) : character.equipped.armor;
+  return worn === key ? undefined : worn;
+}
+
+/** Refuses to part the character from a cursed item it is attuned to. */
+function holdFast(character: Character, key: string | undefined, content: Content): void {
+  if (key === undefined || !cursedBonds(character, content).includes(key)) return;
+  const name = itemTitle(key, content);
+  throw new CharacterError('cursed', `${name} is cursed: ${character.build.name} cannot take it off or end the bond with it until Remove Curse or the like breaks the curse`);
+}
+
+/**
+ * Lifts what curses the character: the curses it bears, and the bond with
+ * every cursed item it is attuned to (the item keeps its curse, and can now
+ * be taken off and given away). Changes the character in place; returns the
+ * names of what was lifted, empty when nothing was.
+ */
+export function liftCurses(character: Character, content: Content): string[] {
+  const bonds = cursedBonds(character, content);
+  const lifted = [...(character.curses ?? []).map((curse) => CURSES[curse.id].name), ...bonds.map((key) => itemTitle(key, content))];
+  delete character.curses;
+  if (bonds.length > 0) {
+    const left = (character.attuned ?? []).filter((key) => !bonds.includes(key));
+    if (left.length > 0) character.attuned = left;
+    else delete character.attuned;
+    fitHitPoints(character, content);
+  }
+  return lifted;
 }
 
 function putOn(character: Character, key: string, on: boolean, content: Content): void {
@@ -2263,8 +2432,10 @@ function putOn(character: Character, key: string, on: boolean, content: Content)
 
 /** Wears armor or a shield from the inventory, or takes it off: the message players have always sent. */
 export function equip(character: Character, change: { armor?: string | null; shield?: boolean }, content: Content): void {
-  if (change.armor === null) delete character.equipped.armor;
-  else if (change.armor !== undefined) {
+  if (change.armor === null) {
+    holdFast(character, character.equipped.armor, content);
+    delete character.equipped.armor;
+  } else if (change.armor !== undefined) {
     if (armorOf(change.armor, content)?.category === 'shield' || !armorOf(change.armor, content)) throw new CharacterError('not-armor', `"${change.armor}" is not armor`);
     wear(character, change.armor, true, content);
   }
@@ -2296,6 +2467,7 @@ export function attune(character: Character, key: string, on: boolean, content: 
   };
   const attuned = others(character.attuned);
   const attuning = others(character.attuning);
+  if (!on) holdFast(character, key, content);
   if (on) {
     const name = itemTitle(key, content);
     const index = itemRef(key).index;
@@ -2305,7 +2477,8 @@ export function attune(character: Character, key: string, on: boolean, content: 
     const barred = bondBar(character, sheetOf(character, content), need, content);
     if (barred) throw new CharacterError(barred.code, `${name} binds only to ${barred.whom}`);
     if ([...attuned, ...attuning].some((other) => itemRef(other).index === index)) throw new CharacterError('same-item', `${character.build.name} is already attuned to another ${content.itemName?.(index) ?? index}`);
-    if (attuned.length + attuning.length >= ATTUNEMENT_LIMIT) throw new CharacterError('attunement-full', `${character.build.name} is attuned to ${ATTUNEMENT_LIMIT} magic items already: end one bond first`);
+    const limit = attunementLimit(sheetOf(character, content).features);
+    if (attuned.length + attuning.length >= limit) throw new CharacterError('attunement-full', `${character.build.name} is attuned to ${limit} magic items already: end one bond first`);
     // A bond that stands is not made again.
     if (character.attuned?.includes(key)) return;
     (when === 'rest' ? attuning : attuned).push(key);
@@ -2478,6 +2651,7 @@ export function levelUpChoices(build: CharacterBuild): Array<keyof CharacterBuil
   if (gained.includes('fiendish-resilience')) fields.push('fiendishResilience');
   if (gained.includes('magical-discoveries')) fields.push('magicalDiscoveries');
   if (gained.includes('mystic-arcanum')) fields.push('mysticArcanum');
+  if (build.classId === 'warlock' && mysticArcanaLevels(next).length > mysticArcanaLevels(build.level).length) fields.push('mysticArcana');
   // More forms, or stronger ones: a Moon Druid's Challenge Rating limit rises at levels 3, 6, 9 and 12.
   const stronger = build.classId === 'druid' && (after.wildShapeForms ?? 0) > 0 && wildShapeCr(next, build.subclassId) > wildShapeCr(build.level, build.subclassId);
   if ((after.wildShapeForms ?? 0) > (before.wildShapeForms ?? 0) || stronger) fields.push('wildShapeForms');
@@ -2669,9 +2843,18 @@ export interface CharacterView {
   dead: boolean;
   /** Levels of Exhaustion the character has; not there without any. */
   exhaustion?: number;
+  /** Days in a row without food, and a last day without water; not there where the character ate and drank, or the table does not count. */
+  hunger?: number;
+  thirst?: true;
+  /** The curses on the character, each by its name and by what laid it; `lost` is what Mummy Rot has taken off the Hit Point maximum so far. Not there without any. */
+  curses?: Array<CurseState & { name: string }>;
+  /** Where the table counts Carrying Capacity: the pounds carried and the most the character can carry. Whoever shows the view adds it. */
+  load?: { carried: number; capacity: number };
   heroicInspiration: number;
   portent?: number[];
   /** Outside a fight: the spells the character can cast, each with how. Filled in by `withUsesOutside`. */
+  /** The creatures that stay with the character between fights; left out when it has none. */
+  companions?: CompanionView[];
   casts?: OutsideCast[];
   /** Outside a fight: the spells the character's magic items can cast, each with the item in `from`. Filled in by `withUsesOutside`. */
   itemCasts?: OutsideCast[];
@@ -2760,6 +2943,8 @@ export interface ItemSource {
   level: number;
   /** For an item with charges: those it has left, and what the casting takes at its lowest level; each level higher takes one more. */
   charges?: { left: number; cost: number };
+  /** The charges over the lowest only add to what the spell does: whatever is chosen, it is cast at `level`. */
+  sameLevel?: true;
   /** The spell was cast into the item and waits there: casting it takes it out. A command names `level` as its `slotLevel`, which tells two castings of one spell apart. */
   stored?: true;
   /** For a casting the item gives so many times between two dawns: those left today. */
@@ -2784,6 +2969,8 @@ export interface MagicItemView {
   active: boolean;
   /** What makes it magic is told in the story: the rules apply none of it. `summary` has what they do apply, if anything. */
   narrative?: true;
+  /** The character is attuned to it and it turned out to be cursed: the bond does not end and the item does not come off until the curse is broken. Not there before. */
+  cursed?: true;
   /** What it gives while it works, in the rulebook's words: "Armor Class +1". Empty when the rules engine applies nothing of it and the GM tells what it does. */
   summary: string[];
 }
@@ -2832,6 +3019,7 @@ function magicView(character: Character, sheet: CharacterSheet, key: string, def
     ...(WORN_ROOM[def.slot] ? { worn: true } : {}),
     active,
     ...(def.narrative ? { narrative: true as const } : {}),
+    ...(def.curse && bond === 'attuned' ? { cursed: true as const } : {}),
     summary: gearSummary(def),
   };
 }
@@ -2910,7 +3098,7 @@ export function characterView(character: Character, content: Content, party: rea
     ...(bare.length > 0 ? { unarmored: bare } : {}),
     speed: Math.max(0, walkingSpeed(sheet, character.equipped, content, mods) + totalOf(mods.speed)),
     hp: character.hp,
-    hpMax: hitPointMaximum(sheet, character.longEffects),
+    hpMax: Math.max(0, hitPointMaximum(sheet, character.longEffects) - wastedOf(character)),
     tempHp: character.tempHp,
     hitDiceLeft: Math.max(0, sheet.level - character.hitDiceSpent),
     slots: remainingSlots(sheet, character.slotsUsed),
@@ -2919,7 +3107,7 @@ export function characterView(character: Character, content: Content, party: rea
     inventory: inventoryView(character, sheet, content),
     gp: character.gp,
     equipped: { ...character.equipped },
-    attunement: { attuned: [...(character.attuned ?? [])], forming: [...(character.attuning ?? [])], limit: ATTUNEMENT_LIMIT },
+    attunement: { attuned: [...(character.attuned ?? [])], forming: [...(character.attuning ?? [])], limit: attunementLimit(sheet.features) },
     xp: character.xp,
     ...(next !== undefined ? { xpForNextLevel: next } : {}),
     canLevelUp: canLevelUp(character),
@@ -2931,6 +3119,9 @@ export function characterView(character: Character, content: Content, party: rea
     ...(stored.length > 0 ? { stored: Object.fromEntries(stored) } : {}),
     longEffects: character.longEffects.map((effect) => ({ ...effect })),
     ...(character.exhaustion ? { exhaustion: character.exhaustion } : {}),
+    ...(character.hunger ? { hunger: character.hunger } : {}),
+    ...(character.thirst ? { thirst: character.thirst } : {}),
+    ...(character.curses?.length ? { curses: character.curses.map((curse) => ({ ...curse, name: CURSES[curse.id].name })) } : {}),
     ...(felt.length > 0 ? { conditions: felt.map(({ id, source, ends, rides, wakes, slows }) => ({ id, source, ends, ...(rides ? { rides } : {}), ...(wakes ? { wakes } : {}), ...(slows ? { slows } : {}) })) } : {}),
     settings: { ...character.settings },
     automatic: automatics(

@@ -1002,6 +1002,13 @@ describe('what a magic item does by itself while it is worn', () => {
     const blast = act(enc, cast('korg', 'fireball', { from: 'necklace-of-fireballs', slotLevel: 7, targets: ['o1'] }), d20s([3], 2));
     expect(saveOf(blast).dc).toBe(15);
     expect(eventsOf(blast.events, 'damage')[0]!.parts[0]!.dice).toBe('12d6');
+    // The beads add damage, not levels, and fly no farther than a throw: a Wand of Fireballs does both the spell's own way.
+    expect(eventsOf(blast.events, 'spell')[0]!.item).toEqual({ name: 'Necklace of Fireballs', level: 3, charges: 5 });
+    expect(turnOptions(enc, 'korg').itemSpells).toMatchObject([{ level: 3, range: 60, from: { level: 3, sameLevel: true } }]);
+    const tavi = holding('tavi', 5, 'wand-of-fireballs');
+    const wand = turnOf(arena([characterCombatant(tavi, content, 'near'), monster('ogre', 'o1', 'far')]), 'tavi');
+    expect(turnOptions(wand, 'tavi').itemSpells).toMatchObject([{ range: 150 }]);
+    expect(eventsOf(act(wand, cast('tavi', 'fireball', { from: 'wand-of-fireballs', slotLevel: 5, targets: ['o1'] }), d20s([3], 2)).events, 'spell')[0]!.item).toMatchObject({ level: 5, charges: 3 });
     const after = applyCombatant(korg, blast.encounter.combatants.korg!);
     expect(after.resourcesUsed['charges:necklace-of-fireballs']).toBe(5);
     expect(longRest(after, content, fixedRng([6])).character.resourcesUsed['charges:necklace-of-fireballs']).toBe(5);

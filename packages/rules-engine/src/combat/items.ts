@@ -5,6 +5,7 @@ import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type Lamp, type ToldItem
 import {
   addCondition,
   addEffect,
+  breatheWater,
   all,
   applyDamage,
   forOneMinute,
@@ -93,6 +94,8 @@ const TOLD: ItemEffect = { use: () => undefined };
 
 const EFFECTS: Record<UsableItem, ItemEffect> = {
   ...(Object.fromEntries(TOLD_ITEMS.map((index) => [index, TOLD])) as Record<ToldItem, ItemEffect>),
+  // 1 Hit Point. That it also feeds its eater for a day is the story's to tell.
+  goodberry: { fits: hurt, rolls: () => ({ healing: '1' }), use: (ctx, user, target, name) => void heal(ctx, target, 1, { source: name, sourceId: user.id }) },
   'potion-of-healing': healing('2d4+2'),
   'potion-of-healing-greater': healing('4d4+4'),
   'potion-of-healing-superior': healing('8d4+8'),
@@ -129,6 +132,7 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
       if (!target.dead && !rollSave(ctx, target, 'con', 13, { source: name, against: ['poisoned'] })) addCondition(ctx, target, { id: 'poisoned', source: name });
     },
   },
+  'potion-of-water-breathing': { use: (ctx, _user, target) => breatheWater(ctx, target, target) },
   // Exhaustion and the Hit Point Dice of the day after are not counted; the poison goes.
   'potion-of-vitality': ends('poisoned'),
   'elixir-of-health': ends('blinded', 'deafened', 'paralyzed', 'poisoned'),
@@ -270,7 +274,7 @@ export function powerRolls(power: GearPower): RollPreview | undefined {
 export function usePower(ctx: Ctx, user: Combatant, power: GearPower, ids: readonly string[], aim: Aim): void {
   if (!powerPaid(user, power)) throw new RuleError('no-charges', `${power.item} has nothing left for that today`);
   if (!powerFits(ctx.enc, user, power)) throw new RuleError('invalid-target', `${power.title} would do nothing right now`);
-  payPower(user, power);
+  payPower(ctx, user, power);
   const action = powerAction(power);
   if (action) {
     // What is turned on an enemy gives its user away.

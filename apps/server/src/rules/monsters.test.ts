@@ -1,6 +1,11 @@
-import { autoTurn, currentId, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { autoTurn, currentId, monsterCombatant, seededRng, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
-import { act, arena, cast, code, d20s, engaged, eventsOf, hero, hit, melee, monster, parts, pc, saveOf, turnOf, used } from './helpers.ts';
+import { EventLog } from '../event-log.ts';
+import { Game } from '../game.ts';
+import { buildGmTools } from '../gm/tools.ts';
+import { unsavedParty } from '../party-save.ts';
+import { GameStore } from '../store.ts';
+import { act, arena, cast, code, content, d20s, engaged, eventsOf, hero, hit, melee, monster, parts, pc, saveOf, turnOf, used } from './helpers.ts';
 
 /**
  * What monsters do besides plain attack rolls, read from the SRD stat blocks:
@@ -447,13 +452,17 @@ describe('the enemy turn', () => {
   });
 
   it('keeps an at-will spell for when it catches several, and attacks a lone enemy', () => {
+    // Its highest spell first: Finger of Death, then Chain Lightning, each once a day.
     const together = autoTurn(arena([monster('lich', 'm', 'far'), lira(), korg()]), plenty(8));
-    expect(eventsOf(together.events, 'spell').map((event) => event.spell)).toEqual(['chain-lightning']);
-    const spent = structuredClone(arena([monster('lich', 'm', 'far'), lira(), korg()]));
-    spent.combatants.m!.resources!['spell:chain-lightning'] = 0;
-    expect(eventsOf(autoTurn(spent, plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['fireball']);
-    const alone = structuredClone(arena([monster('lich', 'm', 'far'), lira()]));
-    alone.combatants.m!.resources!['spell:chain-lightning'] = 0;
+    expect(eventsOf(together.events, 'spell').map((event) => event.spell)).toEqual(['finger-of-death']);
+    const without = (...spells: string[]): Encounter => {
+      const enc = structuredClone(arena([monster('lich', 'm', 'far'), lira(), ...(spells.includes('alone') ? [] : [korg()])]));
+      for (const spell of ['finger-of-death', 'chain-lightning']) if (spells.includes(spell)) enc.combatants.m!.resources![`spell:${spell}`] = 0;
+      return enc;
+    };
+    expect(eventsOf(autoTurn(without('finger-of-death'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['chain-lightning']);
+    expect(eventsOf(autoTurn(without('finger-of-death', 'chain-lightning'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['fireball']);
+    const alone = without('finger-of-death', 'chain-lightning', 'alone');
     const turn = autoTurn(alone, plenty(8));
     expect(eventsOf(turn.events, 'spell')).toHaveLength(0);
     expect(eventsOf(turn.events, 'attack').map((event) => event.attack)).toEqual(['Eldritch Burst', 'Eldritch Burst', 'Eldritch Burst']);
@@ -476,5 +485,35 @@ describe('the enemy turn', () => {
     // A satyr's Mockery from afar, its hooves up close.
     const apart = autoTurn(arena([monster('satyr', 'm', 'far'), lira()]), plenty(8));
     expect(eventsOf(apart.events, 'feature').map((event) => event.feature)).toEqual(['Mockery']);
+  });
+});
+
+describe('a monster in its lair', () => {
+  it('has one more Legendary Resistance and one more Legendary Action, and is worth more', () => {
+    const dragon = content.monster('adult-black-dragon')!;
+    const abroad = monsterCombatant(dragon, { id: 'd', zone: 'far' });
+    const home = monsterCombatant(dragon, { id: 'd', zone: 'far', lair: true });
+    expect([abroad.resources!['legendary-resistance'], abroad.legendary!.uses, abroad.xp]).toEqual([3, 3, 11500]);
+    expect([home.resources!['legendary-resistance'], home.legendary!.uses, home.xp]).toEqual([4, 4, 13000]);
+    // A monster without a lair is the same anywhere.
+    expect(monsterCombatant(content.monster('ogre')!, { id: 'o', zone: 'far', lair: true })).toEqual(monsterCombatant(content.monster('ogre')!, { id: 'o', zone: 'far' }));
+  });
+
+  it('is there at the word of the Game Master', async () => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(3), store: new GameStore(save), seedParty: true, language: 'en' });
+    const start = buildGmTools(game).find((entry) => entry.name === 'start_combat')!;
+    const begun = await start.handler({ monsters: [{ monster: 'adult-black-dragon' }], lair: true, deadly: true } as never, {} as never);
+    expect((begun.content[0] as { text: string }).text).toContain('worth 13000 XP');
+    expect(game.rateFight([{ monster: 'adult-black-dragon' }]).xp).toBe(11500);
+  });
+
+  it("is there by itself where the scenario's map says the place is its lair", () => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(3), store: new GameStore(save), seedParty: true, language: 'en' });
+    game.startScenario('adsiz-derin');
+    game.startScenarioEncounter('derinin-teklifi');
+    const aboleth = Object.values((game as unknown as { encounter: Encounter }).encounter.combatants).find((c) => c.ref === 'aboleth')!;
+    expect([aboleth.legendary!.uses, aboleth.xp]).toEqual([4, 7200]);
   });
 });

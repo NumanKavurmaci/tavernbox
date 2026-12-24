@@ -1,16 +1,20 @@
 /** Spells that help and protect: bonuses to rolls, Armor Class and Speed, Temporary Hit Points, and what hides a creature. */
 import { SKILLS, type Ability } from '../../abilities.ts';
 import { SIZES, type DamageType } from '../../content.ts';
-import { addCondition, addEffect, all, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
+import { DISPELLED_TYPES, addCondition, addEffect, all, breakConcentration, breatheWater, dismiss, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
 import { clearEngagements, settle } from '../space.ts';
-import { RuleError, type Combatant, type EffectId } from '../types.ts';
-import { anyone, concentrate, held, shine, wall } from './helpers.ts';
+import { RuleError, type Combatant, type ConditionState, type EffectId, type Encounter } from '../types.ts';
+import { anyone, concentrate, held, keepRunning, shine, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const without =
   (id: EffectId) =>
   (target: Combatant): boolean =>
     !target.effects.some((effect) => effect.id === id);
+
+/** Charmed or Frightened by a creature of the types Dispel Evil and Good works against. */
+const enthralled = (enc: Encounter, state: ConditionState): boolean =>
+  (state.id === 'charmed' || state.id === 'frightened') && DISPELLED_TYPES.includes(enc.combatants[state.sourceId ?? '']?.creatureType ?? '');
 
 const ENERGY_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'thunder'];
 /** The damage types the Resistance cantrip can be cast against. */
@@ -24,12 +28,12 @@ const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'c
 const MIST_SPEED = 10;
 
 /** An aura the caster carries for as long as it concentrates: what it does is where the rules ask who stands in it (`inSpellAura`, `keptOut`). */
-const aura = (id: SpellAura | 'antilife-shell'): SpellMechanics => ({
+const aura = (id: SpellAura | 'antilife-shell' | 'antimagic-field'): SpellMechanics => ({
   time: 'action',
   target: { type: 'self' },
   cast(c) {
     concentrate(c);
-    addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id });
+    addEffect(c.ctx, c.caster, { id, sourceId: c.caster.id, concentrationOf: c.caster.id, dc: c.dc });
   },
 });
 
@@ -192,6 +196,15 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       addEffect(c.ctx, target, { id: 'mage-armor', sourceId: c.caster.id });
     },
   },
+  // 120 Temporary Hit Points for up to six creatures, shared out evenly among those named.
+  'power-word-fortify': {
+    time: 'action',
+    target: { type: 'creatures', count: 6, who: 'ally', range: 60 },
+    outside: anyone,
+    cast(c) {
+      for (const target of c.targets) grantTempHp(c.ctx, target, Math.floor(120 / c.targets.length), c.spell.name);
+    },
+  },
   'false-life': {
     time: 'action',
     target: { type: 'self' },
@@ -242,6 +255,24 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       addEffect(c.ctx, c.targets[0]!, { id: 'protection-from-evil', sourceId: c.caster.id, concentrationOf: c.caster.id });
+    },
+  },
+  // The Disadvantage of those creatures' attacks is in `rollAttack`. The repeated action touches a creature and ends the spell:
+  // Dismissal sends an enemy of those types away for good unless it makes a Charisma save, Break Enchantment frees anyone else
+  // of what such creatures charmed or frightened it with.
+  'dispel-evil-and-good': {
+    time: 'action',
+    target: { type: 'self' },
+    again: 'dispel-evil-and-good',
+    againTarget: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    againFits: (target, caster, enc) =>
+      hostile(caster, target) ? DISPELLED_TYPES.includes(target.creatureType) : target.conditions.some((state) => enthralled(enc, state)),
+    cast(c) {
+      if (!c.again) return keepRunning(c, 'dispel-evil-and-good');
+      const target = c.targets[0]!;
+      if (!hostile(c.caster, target)) removeConditions(c.ctx, target, (state) => enthralled(c.ctx.enc, state));
+      else if (!rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) dismiss(c.ctx, target);
+      breakConcentration(c.ctx, c.caster);
     },
   },
   longstrider: {
@@ -354,6 +385,15 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       addEffect(c.ctx, c.targets[0]!, { id: 'darkvision', sourceId: c.caster.id });
     },
   },
+  // A day of breathing under water for up to ten: whoever was out of breath has it back.
+  'water-breathing': {
+    time: 'action',
+    target: { type: 'creatures', count: 10, who: 'ally', range: 30 },
+    outside: anyone,
+    cast(c) {
+      for (const target of c.targets) breatheWater(c.ctx, target, c.caster);
+    },
+  },
   // An hour of seeing whoever a spell made Invisible.
   'see-invisibility': {
     time: 'action',
@@ -408,6 +448,17 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     outside: without('death-ward'),
     cast: (c) => addEffect(c.ctx, c.targets[0]!, { id: 'death-ward', sourceId: c.caster.id }),
   },
+  // A day of Immunity to Psychic damage and to the Charmed condition (`EFFECT_BONUSES`).
+  'mind-blank': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    outside: without('mind-blank'),
+    cast: (c) => addEffect(c.ctx, c.targets[0]!, { id: 'mind-blank', sourceId: c.caster.id }),
+  },
+  // No spell is cast within 10 feet of the caster, its own included, and none reaches anyone there (`antimagic`).
+  'antimagic-field': aura('antimagic-field'),
+  // Advantage on every save for the caster's side within 30 feet, Disadvantage on attacks against them, and a blinding light for the Fiend or Undead that strikes one (`rollSave`, `attackModes`, `rollAttack`).
+  'holy-aura': aura('holy-aura'),
   'aura-of-life': aura('aura-of-life'),
   // Resistance to Poison damage and Advantage on saves against seven conditions, for the caster and its allies within 30 feet (`inSpellAura`).
   'aura-of-purity': aura('aura-of-purity'),
