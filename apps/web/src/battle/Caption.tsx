@@ -24,7 +24,7 @@ function resultOf({ kind, amount, critical }: Mark, damage: string | undefined):
         {critical && 'Critical Hit! '}−{amount} HP{damage && <small> {termName(damage)}</small>}
       </b>
     );
-  return <b className="caption-heal">{kind === 'heal' ? `+${amount} HP` : `+${amount} Temporary HP`}</b>;
+  return <b className="caption-heal">{kind === 'heal' ? t('+{amount} Sağlık Puanı', { amount }) : t('+{amount} Geçici Sağlık Puanı', { amount })}</b>;
 }
 
 /** Names more than these would run off the map. */

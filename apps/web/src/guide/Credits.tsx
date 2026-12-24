@@ -28,7 +28,7 @@ export function Credits({ spells, items, monsters }: GuideData) {
       {PAINTED.length > 0 && (
         <section>
           <h2>{t('Tablolar')}</h2>
-          <p>{t('Class, subclass ve species sayfalarındaki tablolar kamu malıdır, Wikimedia Commons’tan alındı.')}</p>
+          <p>{t('Sınıf, alt sınıf ve ırk sayfalarındaki tablolar kamu malıdır, Wikimedia Commons’tan alındı.')}</p>
           <ul className="guide-credits">
             {PAINTED.map((id) => {
               const picture = painting(id);

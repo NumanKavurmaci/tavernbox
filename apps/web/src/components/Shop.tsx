@@ -16,19 +16,19 @@ const KIND_NAMES: Readonly<Record<ShopKind, string>> = {
   general: t('Genel dükkân'),
   smith: t('Demirci'),
   alchemist: t('Simyacı'),
-  magic: t('Magic item satıcısı'),
+  magic: t('Büyülü eşya satıcısı'),
   temple: t('Tapınak'),
   peddler: t('Gezgin satıcı'),
 };
 const GROUP_NAMES: Readonly<Record<WareGroup, string>> = {
-  magic: 'Magic items',
-  potion: 'Potions',
-  weapon: 'Weapons',
-  armor: 'Armor',
-  ammunition: 'Ammunition',
-  gear: 'Adventuring Gear',
-  tool: 'Tools',
-  pack: 'Packs',
+  magic: t('Büyülü eşyalar'),
+  potion: t('İksirler'),
+  weapon: t('Silahlar'),
+  armor: t('Zırh'),
+  ammunition: t('Cephane'),
+  gear: t('Macera eşyaları'),
+  tool: t('Aletler'),
+  pack: t('Hazır çantalar'),
 };
 /** From this many wares on a search is worth its room. */
 const MANY = 12;
@@ -83,7 +83,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
       key={ware.key}
       ware={ware}
       book={book}
-      trouble={down ? t('0 HP’de alışveriş yapılamaz') : gp < ware.price ? t('GP yetmiyor') : null}
+      trouble={down ? t('0 Sağlık Puanında alışveriş yapılamaz') : gp < ware.price ? t('GP yetmiyor') : null}
       most={Math.min(99, ware.left ?? 99, ware.price > 0 ? Math.floor(gp / ware.price) : 99)}
       onBuy={(count) => trade('buy', customer.id, ware.key, count)}
     />

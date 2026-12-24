@@ -8,7 +8,7 @@ import { Icon } from './Icon.tsx';
 function stateText({ on, blockedBy = [] }: NonNullable<PartyMember['unarmored']>[number]): string {
   if (on) return t('açık');
   if (blockedBy.length > 1) return t('kapalı: zırh giyiyor ve Shield taşıyorsun');
-  if (blockedBy.length === 0) return t('kullanılmıyor: şu anki AC daha yüksek');
+  if (blockedBy.length === 0) return t('kullanılmıyor: şu anki Zırh Sınıfı daha yüksek');
   return blockedBy[0] === 'armor' ? t('kapalı: zırh giyiyorsun') : t('kapalı: Shield taşıyorsun');
 }
 
@@ -19,7 +19,7 @@ export function ArmorClass({ member }: { member: PartyMember }) {
     <div {...(told ? { className: 'ac-vital', tabIndex: 0, 'aria-describedby': 'ac-from' } : {})}>
       <dt>
         <Icon name="ac" />
-        AC
+        {t('Zırh Sınıfı')}
       </dt>
       <dd>
         {member.armorClass}
@@ -36,7 +36,7 @@ function ArmorClassFrom({ member }: { member: PartyMember }) {
     <div id="ac-from" className="ac-from" role="tooltip">
       {from && (
         <p>
-          <strong>AC {member.armorClass}</strong> ={' '}
+          <strong>{t('Zırh Sınıfı')} {member.armorClass}</strong> ={' '}
           {from.parts.map(({ label, value }, index) => (
             // The space between two parts is where the line may break.
             <Fragment key={label}>

@@ -18,8 +18,36 @@
 }
 
 .move-bar {
-  display: flex;
   flex: 1 0 100%;
+  min-width: 0;
+}
+
+.move-tabs {
+  display: flex;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.move-tabs button.tab {
+  margin-bottom: -1px;
+  padding: 0.3rem 0.7rem 0.4rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 700px) {
+  .move-tabs button.tab {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.3rem 0.05rem;
+    font-size: 0.75rem;
+  }
+}
+
+.move-groups {
+  display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.6rem 0.65rem;

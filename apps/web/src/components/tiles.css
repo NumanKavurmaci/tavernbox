@@ -161,13 +161,19 @@ button.tile.picked:hover:not(:disabled) {
   height: 2rem;
 }
 
-.move-tip header:has(.icon) {
+.move-tip header:has(.icon, .cost) {
   justify-content: flex-start;
   gap: 0.6rem;
 }
 
-.move-tip header:has(.icon) small {
+.move-tip header:has(.icon, .cost) small {
   margin-left: auto;
+}
+
+.move-tip header .cost {
+  align-self: center;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .move-tip-why {

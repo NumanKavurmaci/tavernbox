@@ -42,7 +42,7 @@ export function ItemList({ items, search, filter: show }: { items: readonly Guid
           label={t('Büyülü mü')}
           value={filter.magic}
           onChange={(magic) => change({ magic })}
-          options={[['plain', t('Büyülü olmayanlar')], ['magic', t('Bütün magic item’lar')], ...RARITIES.map((rarity) => [rarity, termName(rarity)] as const)]}
+          options={[['plain', t('Büyülü olmayanlar')], ['magic', t('Bütün büyülü eşyalar')], ...RARITIES.map((rarity) => [rarity, termName(rarity)] as const)]}
         />
         <Toggle label={t('Motorun hesapladıkları')} on={filter.engine} onChange={(engine) => change({ engine })} />
       </div>

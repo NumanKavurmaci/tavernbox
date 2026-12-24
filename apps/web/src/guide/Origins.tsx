@@ -2,7 +2,7 @@ import { Icon } from '../components/Icon.tsx';
 import { featureIcon } from '../featureIcons.ts';
 import type { IconName } from '../iconPaths.ts';
 import { t } from '../i18n.ts';
-import { abilityFullName, termName } from '../labels.ts';
+import { abilityFullName, sizeName, termName } from '../labels.ts';
 import { originIcon } from '../originIcons.ts';
 import type { GuideBackground, GuideFeat, GuideSpecies } from './api.ts';
 import { Banner } from './Banner.tsx';
@@ -12,7 +12,7 @@ import { Facts, type Fact } from './Facts.tsx';
 import { FeatureList } from './Features.tsx';
 import { guideHref } from './route.ts';
 import { useTexts } from './texts.ts';
-import { kitText, sizeText } from './words.ts';
+import { kitText } from './words.ts';
 
 const Emblem = ({ icon }: { icon: IconName }) => (
   <span className="guide-emblem">
@@ -39,14 +39,14 @@ export function SpeciesPage({ species: { id, name, sizes, speed, darkvision, tra
   const traitTexts = useTexts('traits');
   const lineageTexts = useTexts('lineages');
   const facts: Fact[] = [
-    [t('Boy'), sizes.map(sizeText).join(t(' ya da '))],
+    [t('Boy'), sizes.map(sizeName).join(t(' ya da '))],
     ['Speed', `${speed} ft`],
     ['Darkvision', darkvision !== undefined && darkvision > 0 && `${darkvision} ft`],
   ];
   return (
     <article className="guide-entry guide-entry-wide">
       <a className="guide-back" href={guideHref(['species'])}>
-        {t('Bütün species’ler')}
+        {t('Bütün ırklar')}
       </a>
       <Banner id={id} name={name} icon={originIcon(id)}>
         <p>{about?.[id]}</p>
@@ -81,7 +81,7 @@ export function BackgroundList({ backgrounds, feats, open }: { backgrounds: read
           <Entry key={id} id={id} open={open} art={<Emblem icon={originIcon(id)} />} name={name} text={texts?.[id]}>
             <dl className="guide-small-facts">
               <div>
-                <dt>{t('Ability’ler')}</dt>
+                <dt>{t('Kabiliyetler')}</dt>
                 <dd>{abilities.map(abilityFullName).join(', ')}</dd>
               </div>
               <div>

@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import { termName } from '../labels.ts';
+import { termName, abilityFullName } from '../labels.ts';
 import type { GuideItem, GuideSpell } from './api.ts';
 import { Facts, type Fact } from './Facts.tsx';
 import { ItemArt } from './ItemArt.tsx';
@@ -15,15 +15,15 @@ export function ItemPage({ item, spells }: { item: GuideItem; spells: readonly G
   const facts: Fact[] = [
     [t('Hasar'), weapon && `${weapon.damageDice} ${termName(weapon.damageType)}${weapon.versatileDice ? ` (${t('iki elle {dice}', { dice: weapon.versatileDice })})` : ''}`],
     [t('Büyü bonusu'), weapon?.bonus !== undefined && t('+{n} saldırı ve hasar', { n: weapon.bonus })],
-    [t('Silah türü'), weapon && `${trainingText(weapon.category)} ${weapon.ranged ? 'Ranged' : 'Melee'}`],
+    [t('Silah türü'), weapon && `${trainingText(weapon.category)} ${weapon.ranged ? t('menzilli') : t('yakın dövüş')}`],
     [t('Menzil'), weapon?.range && `${weapon.range.normal}/${weapon.range.long} ft`],
-    ['Armor Class', armor && armorClassText(armor)],
+    [t('Zırh Sınıfı'), armor && armorClassText(armor)],
     [t('Zırh türü'), armor && trainingText(armor.category)],
-    ['Strength', armor && armor.strMinimum > 0 && t('en az {n}', { n: armor.strMinimum })],
-    ['Stealth', armor?.stealthDisadvantage && 'Disadvantage'],
+    [abilityFullName('str'), armor && armor.strMinimum > 0 && t('en az {n}', { n: armor.strMinimum })],
+    [termName('stealth'), armor?.stealthDisadvantage && t('Dezavantaj')],
     [t('Nadirlik'), item.magic && (item.rarity ? termName(item.rarity) : t('Değişir'))],
     ['Attunement', item.attunement && attunementText(item.attunement)],
-    ['Charge', item.charges ? String(item.charges) : null],
+    [t('Yük'), item.charges ? String(item.charges) : null],
     [t('Fiyat'), item.costGp !== undefined && priceText(item.costGp)],
     [t('Ağırlık'), item.weight !== undefined && item.weight > 0 && `${item.weight} lb`],
   ];

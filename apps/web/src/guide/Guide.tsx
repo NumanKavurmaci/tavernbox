@@ -87,23 +87,23 @@ function pageAt({ parts, search }: GuidePlace, data: GuideData, filter: (href: s
   if (section === 'credits' && !index) return [t('Görsellerin kaynakları'), <Credits key="credits" {...data} />];
   if (section === 'how-to-play' && !index) return [t('Nasıl oynanır'), <HowToPlay key="how-to-play" />];
   if (section === 'spells' && !part) {
-    if (!index) return ['Spells', <SpellList key="spells" spells={spells} search={search} filter={filter} />];
+    if (!index) return [t('Büyüler'), <SpellList key="spells" spells={spells} search={search} filter={filter} />];
     const spell = spells.find((entry) => entry.index === index);
     return spell ? [spell.name, <SpellPage key={index} spell={spell} />] : null;
   }
   if (section === 'items' && !part) {
-    if (!index) return ['Items', <ItemList key="items" items={items} search={search} filter={filter} />];
+    if (!index) return [t('Eşya listesi'), <ItemList key="items" items={items} search={search} filter={filter} />];
     const item = items.find((entry) => entry.index === index);
     return item ? [item.name, <ItemPage key={index} item={item} spells={spells} />] : null;
   }
   if (section === 'species' && !part) {
-    if (!index) return ['Species', <SpeciesList key="species" species={species} />];
+    if (!index) return [t('Irklar'), <SpeciesList key="species" species={species} />];
     const own = species.find(({ id }) => id === index);
     return own ? [own.name, <SpeciesPage key={index} species={own} />] : null;
   }
-  if (section === 'backgrounds' && !part) return ['Backgrounds', <BackgroundList key="backgrounds" backgrounds={backgrounds} feats={feats} open={index} />];
-  if (section === 'feats' && !part) return ['Feats', <FeatList key="feats" feats={feats} open={index} />];
-  if (section === 'monsters' && !part) return ['Monsters', <MonsterList key="monsters" monsters={monsters} search={search} filter={filter} open={index} />];
+  if (section === 'backgrounds' && !part) return [t('Geçmişler'), <BackgroundList key="backgrounds" backgrounds={backgrounds} feats={feats} open={index} />];
+  if (section === 'feats' && !part) return [t('Marifetler'), <FeatList key="feats" feats={feats} open={index} />];
+  if (section === 'monsters' && !part) return [t('Canavarlar'), <MonsterList key="monsters" monsters={monsters} search={search} filter={filter} open={index} />];
   if (section === 'rules' && !index) return [t('Kurallar'), <Rules key="rules" />];
   if (section === 'classes') {
     if (!index) return ['Classes', <ClassList key="classes" classes={classes} />];

@@ -65,7 +65,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
     ['party', t('Parti')],
     ...(fighting ? ([['fight', t('Savaş')]] as Array<[Tab, string]>) : []),
     ['notes', gm.notes.length > 0 ? t('Notlarım ({count})', { count: gm.notes.length }) : t('Notlarım')],
-    ['history', t('Geçmiş')],
+    ['history', t('Olay geçmişi')],
     ['actions', t('İşlemler')],
     ['table', t('Masa')],
   ];
@@ -238,7 +238,7 @@ function CheckLine({ check, onForm }: { check: Check; onForm: (name: string, pre
   return (
     <div className="gm-check-line">
       <p>
-        {check.purpose} <strong>{[check.skill, ...(check.alternatives ?? [])].join(' / ')}, DC {check.dc}</strong>
+        {check.purpose} <strong>{[check.skill, ...(check.alternatives ?? [])].join(' / ')}, {t('Zorluk Derecesi {dc}', { dc: check.dc })}</strong>
       </p>
       <p className="hint">
         {t('Başarı')}: {check.onSuccess} {t('Başarısızlık')}: {check.onFailure}
@@ -260,6 +260,7 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
   const placeName = (id: string) => notes.locations.find((location) => location.id === id)?.name ?? id;
   const people = notes.npcs.filter((npc) => npc.location === state.locationId);
   const fights = notes.encounters.filter((encounter) => encounter.location === state.locationId);
+  const found = new Set(state.clues);
   const clues = notes.clues.filter((clue) => clue.foundAt.includes(state.locationId) || people.some((npc) => clue.foundAt.includes(npc.id)));
   const hits = searchNotes(notes, sought, (words) => words.toLocaleLowerCase(locale()));
   return (
@@ -396,8 +397,11 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
       {clues.length > 0 && (
         <Block title={t('İpuçları')}>
           {clues.map((clue) => (
-            <div key={clue.id} className="gm-item">
+            <div key={clue.id} className={`gm-item gm-toggle${found.has(clue.id) ? ' gm-on' : ''}`}>
               <p>{clue.text}</p>
+              <button type="button" className="ghost small" onClick={() => (found.has(clue.id) ? onRun('amend_scenario', { clue: { id: clue.id, on: false } }) : onRun('mark_flag', { flag: clue.id }))}>
+                {found.has(clue.id) ? t('Geri al') : t('Buldular')}
+              </button>
               <Secret label={t('Gösterdiği')} text={clue.pointsTo} />
             </div>
           ))}
@@ -491,7 +495,7 @@ function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; 
             {member.player ? ` · ${member.player}` : ''}
           </summary>
           <p className="hint">
-            {member.className} {member.level} · AC {member.armorClass}
+            {member.className} {member.level} · {t('Zırh Sınıfı')} {member.armorClass}
             {member.conditions.length > 0 ? ` · ${member.conditions.join(', ')}` : ''}
           </p>
           <div className="gm-buttons">
@@ -549,8 +553,8 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
         <thead>
           <tr>
             <th>{t('Yaratık')}</th>
-            <th>HP</th>
-            <th>AC</th>
+            <th>{t('Sağlık Puanı')}</th>
+            <th>{t('Zırh Sınıfı')}</th>
             <th>{t('Durum')}</th>
             <th />
           </tr>

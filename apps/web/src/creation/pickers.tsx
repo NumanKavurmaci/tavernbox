@@ -10,7 +10,7 @@ import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { dealtType } from '../ruleWords.ts';
 import { useGlossary } from '../useGlossary.ts';
-import { SKILL_ABILITY, abilityName, termName } from '../labels.ts';
+import { SKILL_ABILITY, abilityName, spellLevelName, termName } from '../labels.ts';
 import type { ClassOption, CreationData, GeneralFeatOption, SpellOption, WeaponOption } from './api.ts';
 import { describe, issueText } from './tr.ts';
 
@@ -53,7 +53,7 @@ function PickedFeat({ id, onReopen }: { id: string; onReopen: () => void }) {
       <Icon name={featureIcon(id)} />
       <strong>{termName(id)}</strong>
       <button type="button" className="ghost small" onClick={onReopen}>
-        {t('Başka feat seç')}
+        {t('Başka marifet seç')}
       </button>
     </div>
   );
@@ -190,8 +190,6 @@ export function PickRows(props: { options: readonly Option[]; value: readonly st
   );
 }
 
-const levelName = (level: number): string => (level === 0 ? 'Cantrip' : `Level ${level}`);
-
 /** What the picture of a spell shows and says. */
 export function useSpellTile(): (spell: SpellOption) => TileOption {
   const glossary = useGlossary();
@@ -203,9 +201,9 @@ export function useSpellTile(): (spell: SpellOption) => TileOption {
       name: spell.name,
       spell: { index: spell.index, tone: dealtType(text, glossary?.read) },
       about: {
-        kind: [levelName(spell.level), termName(spell.school)].join(' · '),
+        kind: [spellLevelName(spell.level), termName(spell.school)].join(' · '),
         cost: minutes ? null : (spell.castingTime as 'action' | 'bonus' | 'reaction'),
-        price: [minutes && t('Yapması bir dakika ya da daha uzun sürer'), spell.concentration && 'Concentration', spell.ritual && 'Ritual'].filter(Boolean).join(' · ') || null,
+        price: [minutes && t('Yapması bir dakika ya da daha uzun sürer'), spell.concentration && t('Konsantrasyon'), spell.ritual && t('Ritüel')].filter(Boolean).join(' · ') || null,
       },
       description: `${text}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
     };
@@ -237,7 +235,7 @@ export function SpellList(props: {
     <IconPicks
       {...rest}
       groups={levels.map((level) => ({
-        ...(levels.length > 1 ? { title: levelName(level) } : {}),
+        ...(levels.length > 1 ? { title: spellLevelName(level) } : {}),
         options: spells
           .filter((spell) => spell.level === level)
           .sort((a, b) => kept(a) - kept(b))
@@ -283,7 +281,7 @@ export function FeatPicker(props: {
       {!fixedId && id && !open && <PickedFeat id={id} onReopen={() => setOpen(true)} />}
       {!fixedId && (open || !id) && (
         <IconChoice
-          options={FEAT_IDS.map((featId) => ({ id: featId, name: termName(featId), icon: featureIcon(featId), description: describe.feat(featId), why: isTaken(data, featId, held) ? t('Bu feat’i zaten aldın.') : undefined }))}
+          options={FEAT_IDS.map((featId) => ({ id: featId, name: termName(featId), icon: featureIcon(featId), description: describe.feat(featId), why: isTaken(data, featId, held) ? t('Bu marifeti zaten aldın.') : undefined }))}
           value={open ? undefined : id}
           onChange={start}
         />
@@ -291,7 +289,7 @@ export function FeatPicker(props: {
       {id && !open && <p className="cc-desc"><RuleText text={describe.feat(id) ?? ''} /></p>}
 
       {id === 'skilled' && (
-        <Field title={t('Skilled: üç skill')}>
+        <Field title={t('Skilled: üç beceri')}>
           <Chips
             options={ALL_SKILLS.map((skill) => skillOption(skill, held.skills.includes(skill)))}
             value={value?.id === 'skilled' ? value.skills : []}
@@ -313,7 +311,7 @@ export function FeatPicker(props: {
       )}
 
       {id === 'crafter' && (
-        <Field title={t('Crafter: üç Artisan’s Tools')} count={[value?.id === 'crafter' ? value.tools.length : 0, 3]} hint={t('Her Long Rest sonunda bu aletlerden biriyle küçük bir eşya yaparsın.')}>
+        <Field title={t('Crafter: üç Artisan’s Tools')} count={[value?.id === 'crafter' ? value.tools.length : 0, 3]} hint={t('Her Uzun Dinlenme sonunda bu aletlerden biriyle küçük bir eşya yaparsın.')}>
           <IconPicks
             groups={[
               {
@@ -350,7 +348,7 @@ export function FeatPicker(props: {
               />
             </Field>
           )}
-          <Field title={t('Büyü ability’si')} hint={t('Bu feat’in büyüleri hangi ability ile yapılacak?')}>
+          <Field title={t('Büyü kabiliyeti')} hint={t('Bu marifetin büyüleri hangi kabiliyet ile yapılacak?')}>
             <Chips
               options={MENTAL_ABILITIES.map((ability) => ({
                 id: ability,
@@ -362,7 +360,7 @@ export function FeatPicker(props: {
               onChange={([ability]) => ability && onChange({ ...initiate, ability: ability as MagicInitiate['ability'] })}
             />
           </Field>
-          <Field title={t('İki {list} cantrip’i', { list: termName(initiate.list) })} count={[initiate.cantrips.length, 2]}>
+          <Field title={t('İki {list} Bazbüyüsü', { list: termName(initiate.list) })} count={[initiate.cantrips.length, 2]}>
             <SpellList
               spells={initiateSpells.filter((spell) => spell.level === 0)}
               value={initiate.cantrips}
@@ -426,12 +424,12 @@ function GeneralFeatFields(props: {
   const proficient = [...new Set([...held.skills.filter((skill) => skill !== value.skill), ...(value.skill ? [value.skill] : [])])];
   return (
     <>
-      <Field title={value.id === 'resilient' ? t('Hangi ability ve saving throw?') : t('Hangi ability 1 artsın?')}>
+      <Field title={value.id === 'resilient' ? t('Hangi kabiliyet ve Kurtarma Atışı?') : t('Hangi kabiliyet 1 artsın?')}>
         <Chips
           options={def.abilities.map((ability) => ({
             id: ability,
             name: abilityName(ability),
-            note: saves.includes(ability) && ability !== value.ability ? t('zaten proficient') : `${scores[ability] ?? ''}`,
+            note: saves.includes(ability) && ability !== value.ability ? t('zaten Yeterlisin') : `${scores[ability] ?? ''}`,
             description: describe.ability(ability),
             disabled: (scores[ability] ?? 0) >= maxScore(def) || saves.includes(ability),
           }))}
@@ -472,7 +470,7 @@ function GeneralFeatFields(props: {
         </Field>
       )}
       {value.id === 'boon-of-skill' && (
-        <Field title={t('Expertise alacağın skill')} hint={t('Bu boon bütün skill’lerde proficiency verir; birinde Expertise’in de olur.')}>
+        <Field title={t('Uzmanlık alacağın beceri')} hint={t('Bu boon bütün becerilerde Yeterlilik verir; birinde Uzmanlığın da olur.')}>
           <Chips
             options={ALL_SKILLS.map((skill) => skillOption(skill, experts.includes(skill) && skill !== value.expertise))}
             value={value.expertise ? [value.expertise] : []}
@@ -483,7 +481,7 @@ function GeneralFeatFields(props: {
       )}
       {value.id === 'skill-expert' && (
         <>
-          <Field title={t('Yeni bir skill')}>
+          <Field title={t('Yeni bir beceri')}>
             <Chips
               options={ALL_SKILLS.map((skill) => skillOption(skill, held.skills.includes(skill)))}
               value={value.skill ? [value.skill] : []}
@@ -491,7 +489,7 @@ function GeneralFeatFields(props: {
               onChange={([skill]) => onChange({ ...value, skill, ...(value.expertise === value.skill ? { expertise: undefined } : {}) })}
             />
           </Field>
-          <Field title={t('Expertise alacağın skill')} hint={t('Proficient olduğun bir skill; yeni seçtiğin de olur.')}>
+          <Field title={t('Uzmanlık alacağın beceri')} hint={t('Yeterliliğin olan bir beceri; yeni seçtiğin de olur.')}>
             <Chips
               options={proficient.map((skill) => skillOption(skill, experts.includes(skill)))}
               value={value.expertise ? [value.expertise] : []}
@@ -545,14 +543,14 @@ export function LevelFeatPicker(props: {
   const optionOf = (id: string): TileOption => {
     const def = data.generalFeatDefs[id];
     const needs = prerequisiteOf(def);
-    const unmet = needs ? t('Gereken: {needs}.', { needs }) : t('Artıracağı ability zaten en yüksek değerinde.');
+    const unmet = needs ? t('Gereken: {needs}.', { needs }) : t('Artıracağı kabiliyet zaten en yüksek değerinde.');
     return {
       id,
       name: termName(id),
       icon: featureIcon(id),
       about: { price: needs },
       description: describe.feat(id),
-      why: isTaken(data, id, held) ? t('Bu feat’i zaten aldın.') : isMet(def) ? undefined : unmet,
+      why: isTaken(data, id, held) ? t('Bu marifeti zaten aldın.') : isMet(def) ? undefined : unmet,
     };
   };
   if (open) {
@@ -561,8 +559,8 @@ export function LevelFeatPicker(props: {
         <IconPicks
           groups={[
             ...(boons.length > 0 ? [{ title: 'Epic Boon', options: boons.map(optionOf) }] : []),
-            { title: t('General feat’ler'), options: data.generalFeats.map(optionOf) },
-            { title: t('Origin feat’leri'), options: data.originFeats.map(optionOf) },
+            { title: t('General marifetler'), options: data.generalFeats.map(optionOf) },
+            { title: t('Origin marifetleri'), options: data.originFeats.map(optionOf) },
           ]}
           value={[value.id]}
           max={1}

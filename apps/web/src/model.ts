@@ -222,6 +222,10 @@ export type ItemChange = Omit<Extract<ClientMessage, { type: 'attune' }>, 'type'
 
 /** Something the rules engine does for a character without asking, as the player can switch it on and off. */
 export type AutomaticId = CharacterView['automatic'][number]['id'];
+/** When: as soon as it helps, once the player has said yes to it, or not at all. */
+export type AutomaticUse = 'always' | 'ask' | 'never';
+/** What a player is asked before one of them is used. */
+export type { ReactionAsked } from '@dnd/shared';
 
 export interface PartyMember {
   id: string;
@@ -332,6 +336,8 @@ export type RollRequest = Omit<RollRequestView, 'kind' | 'roll'> & {
 export interface Suggestion {
   id: string;
   text: string;
+  /** Meant for this player's character: no other player sees it. */
+  own?: boolean;
 }
 
 /** Actions being collected from the party before the GM resolves them together. */
@@ -482,6 +488,8 @@ export interface GameView {
   scene: string | null;
   /** What the party has done in the scenario being played. */
   journal?: ScenarioJournal;
+  /** What food and fuel is left, in a scenario that counts them. */
+  supplies?: { food: number; fuel: number };
   /** The time of day in the story; absent when the server keeps no clock. */
   time?: TimeView;
   /** A picture of that place to set the mood behind the story, when there is one. */
@@ -506,12 +514,14 @@ export interface GameView {
   shop?: ShopView | null;
   /** Buy or sell there: `item` is the key of the ware or of the thing in the bag. */
   trade?: (kind: 'buy' | 'sell', characterId: string, item: string, count: number) => void;
+  /** Hand something from the bag to a friend, by its key, outside a fight. */
+  give?: (characterId: string, item: string, to: string, count: number) => void;
   /** Put something on or take it off, outside a fight. */
   equip?: (characterId: string, change: ItemChange) => void;
   /** Attune to a magic item or end the bond, outside a fight. */
   attune?: (characterId: string, change: ItemChange) => void;
   /** Let the rules engine use something by itself, or keep it from doing so. */
-  setAutomatic?: (characterId: string, id: AutomaticId, on: boolean) => void;
+  setAutomatic?: (characterId: string, id: AutomaticId, use: AutomaticUse) => void;
   /** Make a build choice that a rest opened again. */
   chooseAfterRest?: (characterId: string, choices: RestChoices) => void;
   /** Crafter: make one of the items the last Long Rest offers. */

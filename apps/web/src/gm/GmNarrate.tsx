@@ -5,9 +5,9 @@ import { locale, t } from '../i18n.ts';
 import type { GameView, GmDesk } from '../model.ts';
 import { useDictation } from '../useDictation.ts';
 
-const MOST_OPTIONS = 4;
+const MOST_OPTIONS = 8;
 
-/** The Game Master's box under the story: what is told goes to everyone, with up to four next steps for the players. */
+/** The Game Master's box under the story: what is told goes to everyone, with next steps for the players: a line that starts with a character's name and a colon goes to that player alone. */
 export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /** Kept while a fight or a side screen takes the box away. */ typed: { current: string } }) {
   const [text, setTextState] = useState(typed.current);
   const [offering, setOffering] = useState(false);
@@ -76,10 +76,10 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
       {offering && game.combat === null && (
         <textarea
           className="gm-options"
-          rows={2}
+          rows={3}
           value={options}
           aria-label={t('Oyunculara öneriler')}
-          placeholder={t('Oyunculara öneriler: her satıra bir tane, en çok dört')}
+          placeholder={t('Her satıra bir öneri. “{name}: Kapıyı dinle” yazarsan yalnız onun oyuncusu görür', { name: game.party[0]?.name ?? 'Lira' })}
           onChange={(event) => setOptions(event.target.value)}
         />
       )}

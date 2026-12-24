@@ -14,15 +14,15 @@ const PILLARS: readonly { icon: IconName; title: string; text: string }[] = [
 
 const WORDS: readonly [string, string][] = [
   ['GM', t('Game Master: hikâyeyi anlatan ve dünyayı yöneten. Bu masada yapay zekâ.')],
-  ['HP', t('Hit Points: canın. Hasar aldıkça azalır.')],
-  ['AC', t('Armor Class: sana vurmanın ne kadar zor olduğu. Saldıranın toplamı buna ulaşamazsa ıskalar.')],
-  ['DC', t('Difficulty Class: zarda ulaşman gereken sayı.')],
+  ['HP', t('Sağlık Puanı: canın. Hasar aldıkça azalır.')],
+  ['AC', t('Zırh Sınıfı: sana vurmanın ne kadar zor olduğu. Saldıranın toplamı buna ulaşamazsa ıskalar.')],
+  ['DC', t('Zorluk Derecesi: zarda ulaşman gereken sayı.')],
   ['d20', t('20 yüzlü zar. “2d6” ise iki tane 6 yüzlü zar demek.')],
   ['Check', t('Bir işi başarıp başaramadığını görmek için attığın zar.')],
   ['Saving Throw', t('Bir tehlikeden kaçmak ya da ona dayanmak için attığın zar.')],
-  ['Advantage', t('İki d20 atıp yükseğini alırsın. Disadvantage tersi: düşük olan sayılır.')],
-  ['Spell slot', t('Büyü yapma hakkın. Çoğu büyü bir slot harcar, dinlenince geri gelir.')],
-  ['Cantrip', t('Slot harcamayan küçük büyü. İstediğin kadar yaparsın.')],
+  ['Advantage', t('İki d20 atıp yükseğini alırsın. Dezavantaj tersi: düşük olan sayılır.')],
+  ['Spell slot', t('Büyü yapma hakkın. Çoğu büyü bir Büyü Hanesi harcar, dinlenince geri gelir.')],
+  ['Cantrip', t('Büyü Hanesi harcamayan küçük büyü. İstediğin kadar yaparsın.')],
 ];
 
 const HELP = [
@@ -103,7 +103,7 @@ export function HowToPlay() {
         }
       >
         <p>{t('Yaptığın şeyin sonucu belli değilse ekranına bir zar kartı gelir. Zarın üstüne bas, oyun karakterinin bonuslarını kendisi ekler.')}</p>
-        <p>{t('Toplam, hedef sayıya (DC) ulaşırsa başarırsın. Buradaki örnekte zar 14 geldi, bonuslarla 17 oldu. Hedef 12 olduğu için iş tamam.')}</p>
+        <p>{t('Toplam, hedef sayıya (Zorluk Derecesi) ulaşırsa başarırsın. Buradaki örnekte zar 14 geldi, bonuslarla 17 oldu. Hedef 12 olduğu için iş tamam.')}</p>
         <Tip>{t('Başarısız olmak oyunu bitirmez. Hikâye başka bir yöne döner, çoğu zaman da daha eğlenceli olur.')}</Tip>
       </Step>
 
@@ -124,18 +124,18 @@ export function HowToPlay() {
         <ol className="howto-moves">
           <li>{t('Silahına tıkla. Vurabileceğin düşmanlar haritada parlar.')}</li>
           <li>{t('Düşmana tıkla. Çevresi kesik çizgiliyse önce yanına yürürsün.')}</li>
-          <li>{t('Zarı at. Toplam, düşmanın Armor Class’ına ulaşırsa vurursun.')}</li>
+          <li>{t('Zarı at. Toplam, düşmanın Zırh Sınıfına ulaşırsa vurursun.')}</li>
           <li>{t('Hâlâ hareketin varsa yürüyebilirsin. Sonra turunu bitir.')}</li>
         </ol>
         <p>{tx('Büyü yaparken de hedefini ya da alanı seç, sonra {confirm} düğmesine bas.', { confirm: <b>{t('Büyüyü onayla')}</b> })}</p>
-        <Tip>{t('Düşmanın dibinden yürüyüp uzaklaşırsan sana bedava bir vuruş yapabilir. Güvenle çekilmek için önce Disengage seç.')}</Tip>
+        <Tip>{t('Düşmanın dibinden yürüyüp uzaklaşırsan sana bedava bir vuruş yapabilir. Güvenle çekilmek için önce Geri Çekilme seç.')}</Tip>
       </Step>
 
       <Step n={9} title={t('Canın azalırsa')}>
         <ul className="howto-list">
           <li>{t('Çantanda iksir varsa iç ya da büyüsü olan bir arkadaşından yardım iste.')}</li>
-          <li>{t('Dövüş bitince “Burada biraz dinlenelim” yaz. Short Rest kısa bir moladır, Long Rest bir gecelik uykudur ve canını doldurur.')}</li>
-          <li>{t('HP’n 0 olursa yere düşersin ama hemen ölmezsin. Sıran geldikçe Death Saving Throw atarsın. Bir arkadaşın seni iyileştirirse ayağa kalkarsın.')}</li>
+          <li>{t('Dövüş bitince “Burada biraz dinlenelim” yaz. Kısa Dinlenme kısa bir moladır, Uzun Dinlenme bir gecelik uykudur ve canını doldurur.')}</li>
+          <li>{t('Sağlık Puanın 0 olursa yere düşersin ama hemen ölmezsin. Sıran geldikçe Ölüm Kurtarma Atışı yaparsın. Bir arkadaşın seni iyileştirirse ayağa kalkarsın.')}</li>
         </ul>
       </Step>
 
@@ -205,7 +205,7 @@ function Marks({ items }: { items: readonly (readonly [string, ReactNode])[] }) 
 }
 
 function Rights() {
-  return tx('{action} Action: asıl hamlen, çoğunlukla saldırı ya da büyü. {bonus} Bonus Action: varsa küçük bir ek hamle. {reaction} Reaction: sıra sende değilken verdiğin karşılık. {movement} Yürüyüş: her kutu bir kare.', {
+  return tx('{action} Aksiyon: asıl hamlen, çoğunlukla saldırı ya da büyü. {bonus} Bonus Aksiyon: varsa küçük bir ek hamle. {reaction} Reaksiyon: sıra sende değilken verdiğin karşılık. {movement} Yürüyüş: her kutu bir kare.', {
     action: <CostMark cost="action" />,
     bonus: <CostMark cost="bonus" />,
     reaction: <CostMark cost="reaction" />,

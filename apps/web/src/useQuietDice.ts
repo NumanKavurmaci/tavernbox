@@ -11,8 +11,8 @@ export const isFightRoll = ({ combat }: Pick<GameView, 'combat'>, request: RollR
 export const isMyRoll = ({ party, answerRoll }: Asked, request: RollRequest): boolean =>
   answerRoll !== undefined && party.some((member) => member.id === request.characterId && (member.mine || member.isMe));
 
-/** A roll that can be made without the player: whether to spend Heroic Inspiration is theirs to say. */
-export const rollsItself = (game: Asked, request: RollRequest): boolean => request.kind !== 'inspiration' && isFightRoll(game, request) && isMyRoll(game, request);
+/** A roll that can be made without the player: whether to spend Heroic Inspiration or a Reaction is theirs to say. */
+export const rollsItself = (game: Asked, request: RollRequest): boolean => request.kind !== 'inspiration' && request.kind !== 'reaction' && isFightRoll(game, request) && isMyRoll(game, request);
 
 /**
  * For a player who wants no dice screen in a fight: their rolls are made as soon as they are asked

@@ -31,18 +31,18 @@ export function ClassPage({ cls, spells }: { cls: GuideClass; spells: readonly G
   const subclassTexts = useTexts('subclasses');
   const known = spells.filter((spell) => spell.classes.includes(cls.id)).length;
   const facts: Fact[] = [
-    [t('Ana ability'), cls.primaryAbilities.map(abilityFullName).join(cls.primaryAbilityMode === 'any' ? t(' ya da ') : ', ')],
-    ['Hit Point Die', `d${cls.hitDie}`],
-    ['Saving Throws', cls.savingThrows.map(abilityFullName).join(', ')],
+    [t('Ana kabiliyet'), cls.primaryAbilities.map(abilityFullName).join(cls.primaryAbilityMode === 'any' ? t(' ya da ') : ', ')],
+    [t('Sağlık Zarı'), `d${cls.hitDie}`],
+    [t('Kurtarma Atışları'), cls.savingThrows.map(abilityFullName).join(', ')],
     [t('Zırh'), cls.armorTraining.map(trainingText).join(', ') || t('Yok')],
     [t('Silah'), cls.weaponTraining.map(trainingText).join(', ')],
     [t('Aletler'), [...cls.tools, cls.toolChoices && t('{n} tane seçersin', { n: cls.toolChoices })].filter(Boolean).join(', ')],
-    [t('Skill’ler ({n} tane seçersin)', { n: cls.skillChoices.choose }), cls.skillChoices.from.map(termName).join(', ')],
+    [t('Beceriler ({n} tane seçersin)', { n: cls.skillChoices.choose }), cls.skillChoices.from.map(termName).join(', ')],
   ];
   return (
     <article className="guide-entry guide-entry-wide">
       <a className="guide-back" href={guideHref(['classes'])}>
-        {t('Bütün class’lar')}
+        {t('Bütün sınıflar')}
       </a>
       <Banner id={cls.id} name={cls.name} icon={classIcon(cls.name)}>
         <p>{about?.[cls.id]}</p>

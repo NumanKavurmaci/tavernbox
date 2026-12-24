@@ -19,14 +19,14 @@ function notesOf({ by, until, concentration, save }: Known, nameOf: (id: string)
   const turn = until && nameOf(until.of);
   const end =
     !until || !turn ? null
-    : until.turns > 1 ? t('en çok {turns} round daha', { turns: until.turns })
+    : until.turns > 1 ? t('en çok {turns} raunt daha', { turns: until.turns })
     : until.at === 'start' ? t('{name} sırası gelince biter', { name: turn })
     : t('{name} turunu bitirince biter', { name: turn });
   return [
     source && t('Kimden: {name}', { name: source }),
     end,
-    save && t('turunun sonunda {ability} save ile kurtulabilir', { ability: abilityFullName(save) }),
-    concentration && t('Concentration bozulursa biter'),
+    save && t('turunun sonunda {ability} Kurtarma Atışıyla kurtulabilir', { ability: abilityFullName(save) }),
+    concentration && t('Konsantrasyon bozulursa biter'),
   ].filter((note) => typeof note === 'string');
 }
 
@@ -43,7 +43,7 @@ export function statesOf(fighter: Creature, everybody: readonly Creature[]): Sta
   for (const id of fighter.conditions) add(id, termName(id));
   for (const id of fighter.effects) add(id, effectName(id));
   const spell = fighter.concentration && termName(fighter.concentration);
-  if (spell && !found.has(spell)) found.set('concentration', { id: 'concentration', name: `Concentration: ${spell}`, notes: [] });
+  if (spell && !found.has(spell)) found.set('concentration', { id: 'concentration', name: `${t('Konsantrasyon')}: ${spell}`, notes: [] });
   return [...found.values()];
 }
 

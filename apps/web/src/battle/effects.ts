@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { Fighter } from './contract.ts';
 
@@ -123,8 +124,8 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   turned: null,
   abjured: 'Abjure Foes',
   'acid-arrow': null,
-  lethargy: 'Speed 0',
-  halted: 'Speed 0',
+  lethargy: t('Hareket Hızı 0'),
+  halted: t('Hareket Hızı 0'),
   reckless: 'Reckless Attack',
   'searing-smite': null,
   'blade-ward': null,

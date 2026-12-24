@@ -1,11 +1,26 @@
 import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent, type TableSettings, type TimeView } from '@dnd/shared';
-import { locale, t } from './i18n.ts';
+import { locale, ruleTerm, t } from './i18n.ts';
 import type { D20Event, FightRoll, LandedRoll, LastingCondition, RollRequest } from './model.ts';
 
 /**
- * D&D terms stay in English everywhere (abilities, skills, classes, conditions,
- * DC, Advantage and so on); only the surrounding interface text is Turkish.
+ * Names stay in English everywhere (spells, classes, monsters, items, features). Rules terms
+ * (abilities, skills, conditions, damage types, DC, Advantage and so on) are in the table's language.
  */
+
+const SKILLS = ['acrobatics', 'animal-handling', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight-of-hand', 'stealth', 'survival'];
+const SAME_ID = [
+  ...['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'bloodied', 'advantage', 'disadvantage'],
+  ...['fire', 'cold', 'lightning', 'thunder', 'acid', 'poison', 'necrotic', 'radiant', 'force', 'psychic', 'bludgeoning', 'piercing', 'slashing'],
+];
+const ABILITY_IDS: Readonly<Record<string, string>> = { str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' };
+
+/** The indexes that are rules terms and not names, with their entry in the glossary. */
+const RULE_TERMS: Readonly<Record<string, string>> = Object.fromEntries([
+  ...SKILLS.map((skill) => [skill, `skill-${skill}`]),
+  ...SAME_ID.map((id) => [id, id]),
+  ...Object.entries(ABILITY_IDS),
+  ...Object.values(ABILITY_IDS).map((id) => [id, id]),
+]);
 
 const LOWERCASE_WORDS = new Set(['of', 'the', 'and', 'on', 'from']);
 
@@ -51,6 +66,8 @@ const NAMES: Readonly<Record<string, string>> = {
 
 /** "sleight-of-hand" becomes "Sleight of Hand". */
 export function termName(index: string): string {
+  const rule = RULE_TERMS[index] && ruleTerm(RULE_TERMS[index]);
+  if (rule) return rule;
   const known = NAMES[index];
   if (known) return known;
   return index
@@ -61,6 +78,10 @@ export function termName(index: string): string {
     .join(' ');
 }
 
+const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: t('Minicik'), small: t('Küçük'), medium: t('Orta'), large: t('Büyük'), huge: t('Kocaman'), gargantuan: t('Devasa') };
+
+export const sizeName = (size: string): string => SIZE_NAMES[size.toLowerCase()] ?? termName(size);
+
 /** One of the options a feature offers, by the build field the pick goes into: a Primal Companion's "land" is a Beast of the Land. */
 export function optionName(field: string, option: string): string {
   return field === 'companion' ? `Beast of the ${termName(option)}` : termName(option);
@@ -68,12 +89,14 @@ export function optionName(field: string, option: string): string {
 
 /** A limited feature as the sheet lists it; "free-cast:divine-smite" is the casting of that spell without a slot. */
 export function resourceName(key: string): string {
-  return key.startsWith('free-cast:') ? t('{length} (slot harcamadan)', { length: termName(key.slice('free-cast:'.length)) }) : termName(key);
+  return key.startsWith('free-cast:') ? t('{length} (Büyü Hanesi harcamadan)', { length: termName(key.slice('free-cast:'.length)) }) : termName(key);
 }
 
-/** "str" becomes "STR". */
+const ABILITY_SHORT: Readonly<Record<string, string>> = { str: t('KUV'), dex: t('ÇEV'), con: t('DAY'), int: t('ZEK'), wis: t('İRF'), cha: t('KAR') };
+
+/** "str" becomes "KUV", in English "STR". */
 export function abilityName(index: string): string {
-  return index.toUpperCase();
+  return ABILITY_SHORT[index] ?? index.toUpperCase();
 }
 
 const ABILITY_NAMES: Readonly<Record<string, string>> = {
@@ -85,9 +108,9 @@ const ABILITY_NAMES: Readonly<Record<string, string>> = {
   cha: 'Charisma',
 };
 
-/** "str" becomes "Strength". */
+/** "str" becomes "Kuvvet", in English "Strength". */
 export function abilityFullName(index: string): string {
-  return ABILITY_NAMES[index] ?? abilityName(index);
+  return ruleTerm(ABILITY_IDS[index] ?? '') ?? ABILITY_NAMES[index] ?? abilityName(index);
 }
 
 /** The ability each skill normally uses, for the icon and the label beside a skill. */
@@ -102,8 +125,8 @@ export const SKILL_ABILITY: Readonly<Record<string, string>> = RULES_SKILL_ABILI
 
 const MODE_LABELS: Record<D20Event['mode'], string> = {
   normal: '',
-  advantage: 'Advantage',
-  disadvantage: 'Disadvantage',
+  advantage: t('Avantaj'),
+  disadvantage: t('Dezavantaj'),
 };
 
 export function signed(value: number): string {
@@ -114,15 +137,20 @@ function spacedSigned(value: number): string {
   return value < 0 ? `− ${Math.abs(value)}` : `+ ${value}`;
 }
 
+/** What the rules engine calls these rolls, as it names them in a roll's source. */
+const ENGINE_ROLLS: Readonly<Record<FightRoll['roll'], string>> = { attack: 'Attack roll', death: 'Death Saving Throw', initiative: 'Initiative' };
+
 const FIGHT_ROLLS: Readonly<Record<FightRoll['roll'], string>> = {
-  attack: 'Attack roll',
-  death: 'Death Saving Throw',
-  initiative: 'Initiative',
+  attack: t('Saldırı Zarı'),
+  death: t('Ölüm Kurtarma Atışı'),
+  initiative: t('Öncelik'),
 };
 
-/** "Athletics (STR) check"; a fight names the skill alone, or neither. */
+/** "Atletizm (KUV) Denemesi", in English "Athletics (STR) check"; a fight names the skill alone, or neither. */
 const checkName = (skill: string | undefined, ability: string): string =>
-  skill ? `${termName(skill)}${ability && ` (${ability})`} check` : `${ability || 'Ability'} check`;
+  skill ? t('{subject} Denemesi', { subject: `${termName(skill)}${ability && ` (${ability})`}` }) : ability ? t('{subject} Denemesi', { subject: ability }) : t('Kabiliyet Denemesi');
+
+const saveName = (ability: string): string => t('{ability} Kurtarma Atışı', { ability }).trim();
 
 /** What is being rolled, without the character: "Athletics (STR) check, Advantage" or "DEX saving throw". */
 export function checkSubject(event: LandedRoll): string {
@@ -131,7 +159,7 @@ export function checkSubject(event: LandedRoll): string {
     event.type === 'fight_roll'
       ? FIGHT_ROLLS[event.roll]
       : event.type === 'saving_throw'
-        ? `${abilityName(event.ability)} saving throw`
+        ? saveName(abilityName(event.ability))
         : [checkName(event.skill, abilityName(event.ability)), event.tool && termName(event.tool)].filter(Boolean).join(', ');
   return `${subject}${mode ? `, ${mode}` : ''}`;
 }
@@ -154,12 +182,12 @@ export function checkMath(event: D20Event): string {
   if (none) return none;
   const dice = event.rolls.length > 1 ? `[${event.rolls.join(', ')}] ${event.natural}` : `${event.natural}`;
   const extra = (event.extra ?? []).map((part) => extraMath(part)).join('');
-  return `${dice} ${spacedSigned(event.modifier)}${extra} = ${event.total}${event.dc > 0 ? `, DC ${event.dc}` : ''}`;
+  return `${dice} ${spacedSigned(event.modifier)}${extra} = ${event.total}${event.dc > 0 ? `, ${t('Zorluk Derecesi {dc}', { dc: event.dc })}` : ''}`;
 }
 
 const CONDITION_ENDS: Readonly<Record<LastingCondition['ends'], string>> = {
-  short: t('Short ya da Long Rest ile geçer'),
-  long: t('Long Rest ile geçer'),
+  short: t('Kısa ya da Uzun Dinlenme ile geçer'),
+  long: t('Uzun Dinlenme ile geçer'),
   cure: t('Tedavi edilene kadar sürer'),
 };
 
@@ -171,13 +199,22 @@ export function conditionNote({ source, ends, rides, wakes, slows }: LastingCond
     source,
     rides ? t('{condition} geçince biter', { condition: termName(rides) }) : conditionEnds(ends),
     wakes && t('Hasar alınca biter'),
-    slows && t('Speed yarıya iner'),
+    slows && t('Hareket Hızı yarıya iner'),
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
-export const exhaustionName = (level: number): string => `Exhaustion ${level}`;
+/** "7 Ateş hasarı", in English "7 Fire damage"; without a type "7 hasar". */
+export const damageText = (amount: number | string, type?: string): string => (type ? t('{amount} {type} hasarı', { amount, type: termName(type) }) : t('{amount} hasar', { amount }));
+
+/** The Hit Points of a creature beside its name. */
+export const healthText = ({ hp, hpMax, tempHp }: { hp?: number | undefined; hpMax?: number | undefined; tempHp?: number | undefined }): string => t('Sağlık {hp}', { hp: `${hp}/${hpMax}${tempHp ? ` +${tempHp}` : ''}` });
+
+/** "Bazbüyü" or "3. seviye", in English "Cantrip" or "Level 3". */
+export const spellLevelName = (level: number): string => (level === 0 ? t('Bazbüyü') : t('{level}. seviye', { level }));
+
+export const exhaustionName = (level: number): string => `${termName('exhaustion')} ${level}`;
 
 /** What a roll led to, a line for each: the damage taken, the condition that stays, the Death Saving Throws so far. */
 export function rollOutcome(event: LandedRoll): string[] {
@@ -187,22 +224,22 @@ export function rollOutcome(event: LandedRoll): string[] {
   const { damage, condition, also = [], played, exhaustion } = event.outcome;
   const lines: string[] = [];
   if (damage) {
-    lines.push([`${damage.taken} ${damage.type ? `${termName(damage.type)} ` : ''}damage`, damage.resisted && 'Resistance', damage.dead ? t('öldü') : damage.down && '0 HP'].filter(Boolean).join(' · '));
+    lines.push([damageText(damage.taken, damage.type), damage.resisted && t('Direnç'), damage.dead ? t('öldü') : damage.down && t('0 Sağlık Puanı')].filter(Boolean).join(' · '));
   }
   if (condition?.applied) {
     const names = [condition.id, ...also].map(termName).join(', ');
     lines.push(`${names} · ${condition.hours === undefined ? conditionEnds(condition.ends) : t('{hours} saat', { hours: condition.hours })}`);
   }
-  if (condition?.immune) lines.push(`${termName(condition.id)} · Immunity`);
+  if (condition?.immune) lines.push(`${termName(condition.id)} · ${t('Bağışıklık')}`);
   if (exhaustion) lines.push([exhaustionName(exhaustion.level), exhaustion.dead && t('öldü')].filter(Boolean).join(' · '));
   // Someone already down plays no rounds.
   if (played && played.rounds > 0) {
     lines.push(
       [
         played.conditions.map(termName).join(', '),
-        t('{rounds} round sürdü', { rounds: played.rounds }),
-        played.damage > 0 && `${played.damage} damage`,
-        played.dead ? t('öldü') : played.down && '0 HP',
+        t('{rounds} raunt sürdü', { rounds: played.rounds }),
+        played.damage > 0 && damageText(played.damage),
+        played.dead ? t('öldü') : played.down && t('0 Sağlık Puanı'),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -260,7 +297,7 @@ export function rollSubject(request: RollRequest): string {
   const ability = request.ability ? abilityName(request.ability) : '';
   const mode = MODE_LABELS[request.mode];
   const kinds = {
-    save: `${ability} saving throw`,
+    save: saveName(ability),
     check: checkName(request.skill, ability),
     ...FIGHT_ROLLS,
   };
@@ -269,18 +306,18 @@ export function rollSubject(request: RollRequest): string {
 
 /** What the roll is for: "Longsword → Goblin 2", or nothing where the source only repeats the subject. */
 export function rollReason({ roll, source, target }: RollRequest): string {
-  const named = source && !(roll in FIGHT_ROLLS && source === FIGHT_ROLLS[roll as FightRoll['roll']]) ? reasonName(source) : '';
+  const named = source && !(roll in ENGINE_ROLLS && source === ENGINE_ROLLS[roll as FightRoll['roll']]) ? reasonName(source) : '';
   return [named, target].filter(Boolean).join(' → ');
 }
 
 const VERDICTS: Readonly<Record<NonNullable<FightRoll['result']>, { text: string; good: boolean }>> = {
-  critical: { text: 'Critical Hit', good: true },
+  critical: { text: t('Kritik Vuruş'), good: true },
   hit: { text: t('İsabet'), good: true },
   miss: { text: t('Iska'), good: false },
   success: { text: t('Başarılı'), good: true },
   failure: { text: t('Başarısız'), good: false },
   stable: { text: t('Durumu stabil'), good: true },
-  revived: { text: t('1 Hit Point ile ayağa kalktı'), good: true },
+  revived: { text: t('1 Sağlık Puanı ile ayağa kalktı'), good: true },
   dead: { text: t('Öldü'), good: false },
 };
 
@@ -295,14 +332,14 @@ const CIRCUMSTANCES: Readonly<Record<string, string>> = {
   'enemy within 5 feet': t('5 ft içinde düşman var'),
   'long range': t('Uzun menzil'),
   underwater: t('Su altı'),
-  'species trait': t('Species özelliği'),
-  'target Blinded': t('Hedef Blinded'),
-  'target Restrained': t('Hedef Restrained'),
+  'species trait': t('Irk özelliği'),
+  'target Blinded': t('Hedef Kör'),
+  'target Restrained': t('Hedef Zapt Edilmiş'),
   'target dancing': t('Hedef dans ediyor'),
   'target helpless': t('Hedef kendini koruyamıyor'),
   'target reckless': t('Hedef Reckless Attack yaptı'),
   'unseen attacker': t('Hedef saldıranı görmüyor'),
-  'Heavy weapon': t('Heavy silah'),
+  'Heavy weapon': t('Ağır silah'),
 };
 
 /** A reason the rules engine or the GM gives: an index such as "shield-bash" gets its name, a sentence stays. */

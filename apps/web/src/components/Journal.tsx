@@ -13,8 +13,8 @@ const RESULT: Partial<Record<Entry['kind'], string>> = {
 
 const result = ({ kind, times }: Entry): string => `${RESULT[kind]}${times ? ` × ${times}` : ''}`;
 
-/** What the party has done in the scenario, as the game itself recorded it. */
-export function Journal({ title, journal: { done, ready } }: { title: string; journal: ScenarioJournal }) {
+/** What the party knows and has done in the scenario, as the game itself recorded it. */
+export function Journal({ title, journal: { done, ready, people = [], matters = [], clues = [] } }: { title: string; journal: ScenarioJournal }) {
   const events = done.filter(({ kind }) => kind === 'fact' || kind === 'settled');
   // The fights that stand ready have a list of their own.
   const fights = done.filter(({ kind, text }) => kind in RESULT && !ready?.some(({ name }) => name === text));
@@ -25,7 +25,7 @@ export function Journal({ title, journal: { done, ready } }: { title: string; jo
     <details className="journal" open>
       <summary>{t('Hikâyede ilerleme')}</summary>
       <p className="journal-scene">{title}</p>
-      {done.length === 0 && !ready && <p className="empty">{t('Henüz kayda geçen bir şey yok.')}</p>}
+      {done.length + people.length + matters.length + clues.length === 0 && !ready && <p className="empty">{t('Henüz kayda geçen bir şey yok.')}</p>}
       {ready && (
         <>
           <h3>{t('Kazanılan: {won} / {all}', { won, all: ready.length })}</h3>
@@ -39,6 +39,45 @@ export function Journal({ title, journal: { done, ready } }: { title: string; jo
               </li>
             ))}
           </ul>
+        </>
+      )}
+      {matters.length > 0 && (
+        <>
+          <h3>{t('Açık işler')}</h3>
+          <dl className="journal-known">
+            {matters.map(({ name, text }) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {clues.length > 0 && (
+        <>
+          <h3>{t('Bulduğunuz ipuçları')}</h3>
+          <ul>
+            {clues.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {people.length > 0 && (
+        <>
+          <h3>{t('Tanıdığınız kişiler')}</h3>
+          <dl className="journal-known">
+            {people.map(({ name, text, place }) => (
+              <div key={name}>
+                <dt>
+                  {name}
+                  {place && <small>{place}</small>}
+                </dt>
+                {text && <dd>{text}</dd>}
+              </div>
+            ))}
+          </dl>
         </>
       )}
       {events.length > 0 && (

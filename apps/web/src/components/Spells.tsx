@@ -4,7 +4,7 @@ import { RollLines } from '../battle/RollPreview.tsx';
 import { useMoveText } from '../battle/useMoveText.ts';
 import { castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, levelName, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
-import { abilityName, signed, termName } from '../labels.ts';
+import { abilityName, signed, termName, spellLevelName, abilityFullName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
 import { RuleText } from './RuleText.tsx';
 import { SpellIcon } from './SpellIcon.tsx';
@@ -35,7 +35,7 @@ export function Spells(props: {
         <button type="button" className="spell-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
           <SpellIcon spell={spell.key} />
           {spell.name}
-          <small>{spell.level === 0 ? 'Cantrip' : spell.ritualOnly ? 'Ritual' : `Lv ${spell.level}`}</small>
+          <small>{spell.ritualOnly ? t('Ritüel') : spellLevelName(spell.level)}</small>
         </button>
         {open === id && (
           <SpellBody
@@ -77,9 +77,9 @@ export function Spells(props: {
         </p>
       )}
       {member.spellSlots.length > 0 && (
-        <p className="spell-slots" lang="en">
+        <p className="spell-slots">
           {member.spellSlots.map((slot) => (
-            <span key={slot.level} title={`Level ${slot.level} spell slot: ${slot.left}/${slot.max}`}>
+            <span key={slot.level} title={t('{level}. seviye Büyü Hanesi: {left}/{max}', { level: slot.level, left: slot.left, max: slot.max })}>
               <b>{slot.level}</b>
               <SlotStars slot={slot} />
             </span>
@@ -105,14 +105,14 @@ export function Spells(props: {
       ))}
       {member.spellcasting && (
         <p className="hint spell-line" lang="en">
-          {abilityName(member.spellcasting.ability)} · Save DC {member.spellcasting.saveDc} · Attack {signed(member.spellcasting.attackBonus)}
+          {abilityFullName(member.spellcasting.ability)} · {t('Büyü Zorluk Derecesi')} {member.spellcasting.saveDc} · {t('Saldırı')} {signed(member.spellcasting.attackBonus)}
         </p>
       )}
     </div>
   );
 }
 
-const emptied = ({ charges }: SpellItem) => (charges ? t('Bu büyüye yetecek charge kalmadı.') : t('Bugünkü hakkı bitti.'));
+const emptied = ({ charges }: SpellItem) => (charges ? t('Bu büyüye yetecek yük kalmadı.') : t('Bugünkü hakkı bitti.'));
 
 function SpellBody(props: {
   spell: SpellStat;
@@ -133,14 +133,14 @@ function SpellBody(props: {
   const pointless = option?.targets?.useful.length === 0;
   const stores = option && plan && !option.from ? storesFor(member.storing, option.slotLevels, plan.pay) : [];
   // What the casting costs already says that it is a Ritual.
-  const marks = [spell.concentration && 'Concentration', spell.ritual && !option?.ritual && 'Ritual'].filter(Boolean).join(' · ');
+  const marks = [spell.concentration && t('Konsantrasyon'), spell.ritual && !option?.ritual && t('Ritüel')].filter(Boolean).join(' · ');
   return (
     <div className="spell-body">
       {text && <p><RuleText text={text} /></p>}
       {marks && <small lang="en">{marks}</small>}
       {rolls && <RollLines rolls={rolls} />}
       {without && <p>{without}</p>}
-      {broke && <p>{t('Bu büyüye yetecek slot kalmadı.')}</p>}
+      {broke && <p>{t('Bu büyüye yetecek Büyü Hanesi kalmadı.')}</p>}
       {option?.fightOnly && !broke && <p>{t('Savaş dışında ne işe yaradığına GM karar verir; mesajında ne yaptığını yaz.')}</p>}
       {option && plan && !broke && (
         <>
@@ -220,7 +220,7 @@ export function CastTargets(props: { option: CastOption; plan: CastPlan; casterI
                 >
                   {id === casterId ? t('Kendim') : name}
                   <small>
-                    {hp.current}/{hp.max} HP
+                    {hp.current}/{hp.max} {t('Sağlık Puanı')}
                   </small>
                 </button>
               );
@@ -255,10 +255,10 @@ function CastPayment({ option, plan, onChange }: { option: CastOption; plan: Cas
 
 function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastPlan; onChange: (plan: CastPlan) => void }) {
   return (
-    <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç charge?') : t('Hangi seviyede?')) : t('Hangi slot?')}>
+    <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç yük?') : t('Hangi seviyede?')) : t('Hangi Büyü Hanesi?')}>
       {paymentsOf(option).map((pay) => (
         <button key={pay ?? 0} type="button" className={`ghost small${plan.pay === pay ? ' armed' : ''}`} aria-pressed={plan.pay === pay} onClick={() => onChange(payWith(option, plan, pay))}>
-          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} charge', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
+          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} yük', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
         </button>
       ))}
     </div>
@@ -283,7 +283,7 @@ export function CastChip(props: {
   const asks = !trouble && lacksTarget(option, plan);
   const choices = choicesOf(option, plan, party);
   const settled = paymentsOf(option).length < 2 && (targetsOf(option, plan.pay)?.useful.length ?? 0) < 2 && choices.length < 2;
-  const price = isFree(option, plan) && !option.ritual ? t('slot harcamaz') : castPrice(option, plan.pay);
+  const price = isFree(option, plan) && !option.ritual ? t('Büyü Hanesi harcamaz') : castPrice(option, plan.pay);
   return (
     <>
       {!trouble && (changing || asks) && (

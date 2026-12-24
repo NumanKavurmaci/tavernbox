@@ -163,9 +163,8 @@ export default function Scenarios(props: {
                     <div>
                       <h2 className="cc-name">{scenario.title}</h2>
                       <p className="cc-sub">
-                        <span lang="en">
-                          Level {scenario.levels.min}
-                          {scenario.levels.max > scenario.levels.min ? `-${scenario.levels.max}` : ''}
+                        <span>
+                          {t('{level}. seviye', { level: `${scenario.levels.min}${scenario.levels.max > scenario.levels.min ? `-${scenario.levels.max}` : ''}` })}
                         </span>
                         {scenario.estimatedMinutes ? t(' · yaklaşık {estimatedMinutes}', { estimatedMinutes: duration(scenario.estimatedMinutes) }) : ''}
                         {scenario.id === currentId ? t(' · şu an oynanıyor') : ''}
@@ -258,7 +257,7 @@ function LevelWarning(props: {
   return (
     <dialog ref={dialogRef} className="level-warning panel" aria-labelledby="level-warning-title" onCancel={onBack}>
       <h3 id="level-warning-title">{t('Seviyeniz bu senaryo için düşük')}</h3>
-      <p>{tx('{title} Level {min}{max} karakterler için yazıldı. Düşük kalanlar: {join}.', { title: <strong>{scenario.title}</strong>, min, max: max > min ? `-${max}` : '', join: low.map((member) => `${member.name} (Level ${member.level})`).join(', ') })}</p>
+      <p>{tx('{title} {min}{max}. seviye karakterler için yazıldı. Düşük kalanlar: {join}.', { title: <strong>{scenario.title}</strong>, min, max: max > min ? `-${max}` : '', join: low.map((member) => `${member.name} (Level ${member.level})`).join(', ') })}</p>
       <div className="level-warning-options">
         <button type="button" className="cc-card" disabled={blocked} onClick={onEnter}>
           <strong>{t('Mevcut seviyende gir')}</strong>
@@ -267,7 +266,7 @@ function LevelWarning(props: {
         {canRaise && (
           <button type="button" className="cc-card" disabled={blocked} onClick={onRaise}>
             <strong>{t('Önerilen seviyeye yükselt')}</strong>
-            <span className="cc-desc">{tx('Level {min} için gereken XP verilir. Seviye seçimlerini yaparsın, macera ondan sonra başlar.', { min })}</span>
+            <span className="cc-desc">{tx('{min}. seviye için gereken XP verilir. Seviye seçimlerini yaparsın, macera ondan sonra başlar.', { min })}</span>
           </button>
         )}
         <button type="button" className="cc-card" onClick={onBack}>

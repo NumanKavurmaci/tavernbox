@@ -3,7 +3,8 @@ import { Fragment, createElement, type ReactNode } from 'react';
 /**
  * The table's language. The host picks it when setting Tavernbox up and the server says which one it is,
  * so nothing here asks the player. The Turkish text itself is the key; en.json holds the English for it.
- * D&D terms stay English in both.
+ * Names (spells, classes, monsters, items, features) are English in both; rules terms are Turkish in Turkish,
+ * as the glossary of srd-data names them.
  */
 export type Language = 'tr' | 'en';
 
@@ -11,6 +12,7 @@ const REMEMBERED = 'dnd.language';
 
 let language: Language = 'tr';
 let texts: Readonly<Record<string, string>> = {};
+let ruleNames: Readonly<Record<string, string>> = {};
 
 export const currentLanguage = (): Language => language;
 
@@ -22,8 +24,11 @@ export async function loadLanguage(next: Language): Promise<void> {
   if (next === 'en') {
     const files = await Promise.all(Object.values(import.meta.glob<Record<string, string>>(['./en.json', './battle/en.json', './gm/en.json', './guide/en.json'], { import: 'default' })).map((load) => load()));
     texts = Object.assign({}, ...files) as Record<string, string>;
+    ruleNames = {};
   } else {
     texts = {};
+    const { default: glossary } = await import('@dnd/srd-data/tr/glossary.json');
+    ruleNames = Object.fromEntries(Object.entries(glossary).flatMap(([id, { name, english }]) => [[id, name], [`en:${english}`, name]]));
   }
   language = next;
   document.documentElement.lang = next;
@@ -46,6 +51,12 @@ export function switchLanguage(next: Language): void {
   localStorage.setItem(REMEMBERED, next);
   window.location.reload();
 }
+
+/** What the table's language calls a rules term of the glossary: "prone" is "Düşmüş". Nothing where the rulebook's own word is used. */
+export const ruleTerm = (id: string): string | undefined => ruleNames[id];
+
+/** The same for a term known by what the rulebooks call it: "Difficulty Class" is "Zorluk Derecesi". */
+export const ruleTermOf = (english: string): string => ruleNames[`en:${english}`] ?? english;
 
 type Values = Readonly<Record<string, string | number | null | undefined>>;
 

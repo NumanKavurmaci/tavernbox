@@ -94,8 +94,8 @@ describe('a casting in the story', () => {
   const heal = { type: 'heal', targetId: 'lira', source: 'Cure Wounds', amount: 13, hp: 30, hpMax: 40 };
 
   it('says what it did, and who cast it unless their own words stand above', () => {
-    expect(castSummary(cast(['lira'], heal), party, 'mira')).toBe('Cure Wounds: Lira +13 HP');
-    expect(castSummary(cast(['lira'], heal), party, null)).toBe('Mira, Cure Wounds: Lira +13 HP');
+    expect(castSummary(cast(['lira'], heal), party, 'mira')).toBe('Cure Wounds: Lira +13 Sağlık Puanı');
+    expect(castSummary(cast(['lira'], heal), party, null)).toBe('Mira, Cure Wounds: Lira +13 Sağlık Puanı');
     expect(castSummary(cast(['mira']), party, 'mira')).toBe('Cure Wounds');
     expect(castSummary(cast(['doran'], { type: 'condition', targetId: 'doran', condition: 'poisoned', added: false, source: 'x' }), party, 'mira')).toBe('Cure Wounds: Doran Poisoned geçti');
   });
@@ -117,7 +117,7 @@ describe('a spell from a magic item', () => {
   });
 
   it('takes one more charge for each level above the lowest', () => {
-    expect([3, 4].map((pay) => castPrice(wand, pay))).toEqual(['1 charge harcar', '2 charge harcar']);
+    expect([3, 4].map((pay) => castPrice(wand, pay))).toEqual(['1 yük harcar', '2 yük harcar']);
     expect(castPrice(circlet, null)).toBe('1 günlük hak harcar');
   });
 

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PartyMember } from '../../model.ts';
 import { t } from '../../i18n.ts';
+import { sizeName } from '../../labels.ts';
 import { fighterIcon } from '../BattleMap.tsx';
-import { SIZE_NAMES } from '../BattleSides.tsx';
 import type { Creature } from '../contract.ts';
 import { challengeOf, kindOf, measuresOf, useLook } from './looks.ts';
 import { usePictures } from './usePictures.ts';
@@ -48,7 +48,7 @@ export function LookCard({ fighter, everybody, party, box }: { fighter: Creature
     if (card.current) setPlace(placeOf(box, card.current.offsetWidth, card.current.offsetHeight));
   }, [box, look, texts, lines, picture]);
   const challenge = index && challengeOf(index);
-  const size = SIZE_NAMES[fighter.size ?? ''];
+  const size = fighter.size && sizeName(fighter.size);
   return (
     <div ref={card} className={`look-card look-${fighter.side}`} role="tooltip" style={place ?? { left: 0, top: 0, visibility: 'hidden' }}>
       <header>
@@ -63,7 +63,7 @@ export function LookCard({ fighter, everybody, party, box }: { fighter: Creature
         <ul className="look-states">
           {states.slice(0, MOST).map(({ id, name, notes }) => (
             <li key={name}>
-              <b lang="en">{name}</b> {texts[id]}
+              <b>{name}</b> {texts[id]}
               {notes.length > 0 && <small>{notes.join(' · ')}</small>}
             </li>
           ))}
@@ -76,14 +76,14 @@ export function LookCard({ fighter, everybody, party, box }: { fighter: Creature
         <dl>
           {challenge && (
             <div>
-              <dt lang="en">Challenge Rating</dt>
+              <dt>{t('Tehlike Derecesi')}</dt>
               <dd>{challenge}</dd>
             </div>
           )}
           {size && (
             <div>
-              <dt lang="en">Size</dt>
-              <dd lang="en">{size}</dd>
+              <dt>{t('Büyüklük')}</dt>
+              <dd>{size}</dd>
             </div>
           )}
           {measuresOf(index).map(([name, value]) => (

@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import { termName } from '../labels.ts';
+import { sizeName, termName } from '../labels.ts';
 import type { GuideMonster } from './api.ts';
 import { monsterPicture } from './art.ts';
 import { Entries, Entry } from './Entries.tsx';
@@ -8,7 +8,6 @@ import { Pick } from './Pick.tsx';
 import { guideHref } from './route.ts';
 import { nameHas } from './spells.ts';
 import { useTexts } from './texts.ts';
-import { sizeText } from './words.ts';
 
 /** "swarm of tiny beasts" counts as a beast. */
 const typeOf = ({ type }: GuideMonster): string => /^swarm of tiny (\w+?)s?$/.exec(type)?.[1] ?? type;
@@ -46,7 +45,7 @@ export function MonsterList({ monsters, search, filter, open }: { monsters: read
               </span>
             }
             name={monster.name}
-            kind={`${sizeText(monster.size)} ${termName(typeOf(monster))}`}
+            kind={`${sizeName(monster.size)} ${termName(typeOf(monster))}`}
             text={texts?.[monster.index]}
           />
         ))}

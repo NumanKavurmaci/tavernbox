@@ -2,6 +2,7 @@ import {
   LEFT_TABLE,
   PROTOCOL_VERSION,
   ServerMessageSchema,
+  isAskedReaction,
   mayRule,
   type CharacterBuild,
   type ClientMessage,
@@ -28,7 +29,7 @@ import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, ConnectionStatus, GameView, GmDesk, GmFound, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
+import type { AutomaticId, AutomaticUse, ConnectionStatus, GameView, GmDesk, GmFound, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
@@ -106,6 +107,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [settings, setSettings] = useState<TableSettingsView | null>(null);
   const [combat, setCombat] = useState<CombatView | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [ownSuggestions, setOwnSuggestions] = useState(0);
   const [shop, setShop] = useState<ShopView | null>(null);
   const [time, setTime] = useState<TimeView | null>(null);
   const [scenario, setScenario] = useState<ScenarioView | null>(null);
@@ -173,6 +175,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             if (message.characterId) storeCharacterId(partyId, message.characterId);
             setCombat(message.combat);
             setSuggestions(message.suggestions);
+            setOwnSuggestions(message.ownSuggestions ?? 0);
             setShop(message.shop ?? null);
             setTime(message.time ?? null);
             setScenario(message.scenario);
@@ -240,6 +243,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'suggestions':
             setSuggestions(message.actions);
+            setOwnSuggestions(message.own ?? 0);
             return;
           case 'gm_status':
             setGmBusy(message.busy);
@@ -389,8 +393,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const answerRoll = useCallback(
     (characterId: string, accept: boolean) => {
       const request = pendingRoll?.request;
-      // A roll left as it was has been seen already.
-      rolledRef.current = request && (accept || request.kind !== 'inspiration') ? request : null;
+      // A roll left as it was has been seen already, and a Reaction is no roll of theirs.
+      rolledRef.current = request && request.kind !== 'reaction' && (accept || request.kind !== 'inspiration') ? request : null;
       send({ type: 'answer_roll', characterId, accept });
     },
     [send, pendingRoll],
@@ -454,6 +458,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const give = useCallback(
+    (characterId: string, item: string, to: string, count: number) => {
+      send({ type: 'give', characterId, item, to, count });
+    },
+    [send],
+  );
   const attune = useCallback(
     (characterId: string, change: ItemChange) => {
       send({ type: 'attune', characterId, ...change });
@@ -461,8 +471,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const setAutomatic = useCallback(
-    (characterId: string, id: AutomaticId, on: boolean) => {
-      send({ type: 'settings', characterId, settings: id.startsWith('auto') ? { [id]: on } : { reactions: { [id]: on } } });
+    (characterId: string, id: AutomaticId, use: AutomaticUse) => {
+      const on = use !== 'never';
+      const ask = isAskedReaction(id) && on ? { ask: { [id]: use === 'ask' } } : {};
+      send({ type: 'settings', characterId, settings: { ...(id.startsWith('auto') ? { [id]: on } : { reactions: { [id]: on } }), ...ask } });
     },
     [send],
   );
@@ -568,8 +580,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [table, room, combat, myCharacterId, username],
   );
   const suggestionList = useMemo(
-    () => suggestions.map((text, index) => ({ id: `${index}:${text}`, text })),
-    [suggestions],
+    () => suggestions.map((text, index) => ({ id: `${index}:${text}`, text, ...(index < ownSuggestions ? { own: true } : {}) })),
+    [suggestions, ownSuggestions],
   );
 
   return {
@@ -607,6 +619,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     sceneImage: sceneImage(scenario?.scene),
     ...(time ? { time } : {}),
     ...(scenario?.journal ? { journal: scenario.journal } : {}),
+    ...(scenario?.supplies ? { supplies: scenario.supplies } : {}),
     party,
     // The Game Master plays no character.
     ...(isGm ? {} : { claim, createCharacter }),
@@ -618,6 +631,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     craft,
     shop,
     trade,
+    give,
     equip,
     attune,
     setAutomatic,

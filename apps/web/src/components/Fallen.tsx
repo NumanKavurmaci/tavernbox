@@ -29,7 +29,7 @@ export function Fallen({ game, me, onRejoin }: { game: GameView; me: PartyMember
         {mayRejoin(game) && (
           <small>
             {onRejoin
-              ? t('Yeni karakterin Level {level} olur. {name}, “Karakterlerim” listende kalır.', { level: me.level, name: me.name })
+              ? t('Yeni karakterin {level}. seviye olur. {name}, “Karakterlerim” listende kalır.', { level: me.level, name: me.name })
               : t('Yeni karakter savaş bitince katılabilir.')}
           </small>
         )}

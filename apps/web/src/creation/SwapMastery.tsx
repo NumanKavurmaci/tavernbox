@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Chips, type Option } from '../components/choices.tsx';
 import { RuleText } from '../components/RuleText.tsx';
 import { t } from '../i18n.ts';
+import { spellLevelName } from '../labels.ts';
 import type { PartyMember } from '../model.ts';
 import { loadCreation, type ClassOption, type CreationData } from './api.ts';
 import { MASTERED_LEVELS, masterable, masteryOptions } from './pickers.tsx';
@@ -33,7 +34,7 @@ const SWAPS: Readonly<Record<'weaponMasteries' | 'spellMastery', Swap>> = {
       MASTERED_LEVELS.flatMap((level) => masterable(data.spells[cls.id] ?? [], spellbook, level)).map(({ index, name, level }) => ({
         id: index,
         name,
-        note: `Level ${level}`,
+        note: spellLevelName(level),
         description: describe.spell(index),
       })),
     fits: (options, comes, leaves) => noteOf(options, comes) === noteOf(options, leaves),

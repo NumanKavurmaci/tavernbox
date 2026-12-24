@@ -35,7 +35,7 @@ export function FightOpening({ foes, onClose }: { foes: readonly FoeView[]; onCl
             })}
           </span>
         )}
-        <span className="hint">{t('Hamle sırasını Initiative belirler.')}</span>
+        <span className="hint">{t('Hamle sırasını Öncelik belirler.')}</span>
       </button>
     </div>
   );

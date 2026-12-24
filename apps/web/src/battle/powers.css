@@ -205,7 +205,16 @@
   border-top: 1px solid var(--border);
 }
 
+.move-tip dt .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent-strong);
+}
+
 .move-tip dt {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
   color: var(--muted);
   font-size: 0.75rem;
 }

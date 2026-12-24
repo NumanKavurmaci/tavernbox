@@ -432,6 +432,30 @@
   margin: 0 0 0.5rem;
 }
 
+.fight-end-tale {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0 0;
+  text-align: left;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.fight-end-tale li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.fight-end-card .fight-end-tale svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+
 @media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {
   /* The whole screen: here the story lies under the map, out of sight. */
   .fight-end {
@@ -480,6 +504,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+.bt-level {
+  color: var(--accent-strong);
+}
+
+.bt-level + .bt-state::before {
+  content: ' · ';
 }
 
 button.bt-row {
@@ -661,6 +693,62 @@ button.bt-row.bt-now {
   color: var(--muted);
 }
 
+/* The whole header is the button that folds the ground away and brings it back. */
+.bt-arena h2 {
+  margin: 0;
+}
+
+.bt-arena dl,
+.bt-arena .hint {
+  margin-top: 0.4rem;
+}
+
+.bt-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.bt-fold-gist {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-fold-word {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bt-fold-mark {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
+}
+
+.bt-fold[aria-expanded='true'] .bt-fold-mark {
+  transform: rotate(180deg);
+}
+
+.bt-folded {
+  padding-block: 0.45rem;
+}
+
 .bt-card-head {
   display: flex;
   align-items: center;
@@ -718,7 +806,8 @@ button.bt-row.bt-now {
 
   .bt-order h2,
   .bt-roll,
-  .bt-order .bt-who small,
+  .bt-order .bt-who small:not(:has(.bt-level)),
+  .bt-order .bt-state,
   .bt-feet {
     display: none;
   }
@@ -741,6 +830,11 @@ button.bt-row.bt-now {
 
   .bt-who b {
     font-size: 0.7rem;
+  }
+
+  .bt-level {
+    font-size: 0.65rem;
+    white-space: nowrap;
   }
 
   .map-frame {
@@ -772,7 +866,7 @@ button.bt-row.bt-now {
   }
 
   /* Scrolled into view, the open move stops above that bar. */
-  .bt-main :is(.turn-target, .spell-picker),
+  .bt-main :is(.turn-target, .move-bar, .spell-picker),
   .bt-main :is(.turn-target, .spell-picker) button {
     scroll-margin-bottom: 4.5rem;
     /* The map waits above, 48dvh high. */

@@ -85,7 +85,7 @@ export function IconPicks(props: {
             {pictureOf(only)}
             <strong lang="en">{only.name}</strong>
           </p>
-          {only.facts && <p className="cc-facts" lang="en">{only.facts.join(' · ')}</p>}
+          {only.facts && <p className="cc-facts">{only.facts.join(' · ')}</p>}
           {only.description && <p className="cc-desc"><RuleText text={only.description} /></p>}
         </div>
       )}

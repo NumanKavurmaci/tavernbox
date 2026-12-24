@@ -1,0 +1,74 @@
+import { t } from '../i18n.ts';
+import type { ReactionAsked, RollRequest } from '../model.ts';
+import { automaticLook } from './Automatics.tsx';
+import { Icon } from './Icon.tsx';
+import { RuleText } from './RuleText.tsx';
+
+/** What is used without a Reaction: it only takes a use of the feature. */
+const FREE: ReadonlySet<string> = new Set(['autoIndomitable', 'autoDarkOnesLuck', 'fanatical-focus', 'disciplined-survivor', 'guarded-mind', 'lucky', 'peerless-skill', 'stroke-of-luck', 'searing-vengeance']);
+
+/** What just happens, told to the player `me` is played by. */
+export function momentText({ when, by = '', target, amount }: ReactionAsked, me: string): string {
+  const mine = target === me;
+  const other = target ?? '';
+  switch (when) {
+    case 'attack':
+      return mine ? t('{by} sana saldırıyor.', { by }) : t('{by} saldırıyor. Hedefi: {target}.', { by, target: other });
+    case 'hit':
+      if (target === undefined) return t('{by} yanında başkasına vurdu ya da geri çekiliyor.', { by });
+      return mine ? t('{by} sana isabet ettirmek üzere.', { by }) : t('{by} isabet ettirmek üzere. Hedefi: {target}.', { by, target: other });
+    case 'miss':
+      if (by === me) return t('Saldırın ıskalamak üzere. Hedefin: {target}.', { target: other });
+      return mine ? t('{by} seni ıskaladı.', { by }) : t('{by} ıskalamak üzere. Hedefi: {target}.', { by, target: other });
+    case 'damage':
+      return mine ? t('{amount} hasar almak üzeresin.', { amount: amount ?? 0 }) : t('{target} {amount} hasar almak üzere.', { target: other, amount: amount ?? 0 });
+    case 'hurt':
+      return by && amount !== undefined ? t('{by} sana {amount} hasar verdi.', { by, amount }) : t('Hasar aldın.');
+    case 'leave':
+      return t('{by} yanından uzaklaşıyor.', { by });
+    case 'near':
+      return t('{by} silahının menziline girdi.', { by });
+    case 'spell':
+      return t('{by} bir büyü yapıyor.', { by });
+    case 'fall':
+      return mine ? t('{amount} ft düşüyorsun.', { amount: amount ?? 0 }) : t('{target} {amount} ft düşüyor.', { target: other, amount: amount ?? 0 });
+    case 'failed':
+      return mine ? t('Zarın yetmedi.') : t('Zarı yetmedi: {target}.', { target: other });
+    case 'dying':
+      return mine ? t('Ölüm Kurtarma Atışı yapmak üzeresin.') : t('{target} Ölüm Kurtarma Atışı yapmak üzere.', { target: other });
+  }
+}
+
+/** What saying yes spends. */
+function price({ id, by, slot, left }: ReactionAsked, me: string): string {
+  const reaction = !FREE.has(id) && !(id === 'guided-strike' && by === me);
+  return [reaction ? t('Reaksiyonunu harcar') : '', slot !== undefined ? t('{slot}. seviye bir Büyü Hanesi harcar', { slot }) : '', left !== undefined ? t('kalan hakkın: {left}', { left }) : ''].filter(Boolean).join(' · ');
+}
+
+/** The question before a Reaction or a feature is used for the player's character. */
+export function ReactionQuestion({ request, reaction, closed, onAnswer }: { request: RollRequest; reaction: ReactionAsked; closed: boolean; onAnswer: (accept: boolean) => void }) {
+  const { name, icon, text } = automaticLook(reaction.id);
+  const cost = price(reaction, request.characterName);
+  return (
+    <>
+      <span className="dice-who">{request.characterName}</span>
+      <span className="dice-subject">{momentText(reaction, request.characterName)}</span>
+      <div className="reaction-asked">
+        <Icon name={icon} />
+        <span>
+          <strong lang="en">{name}</strong>
+          {text && <small><RuleText plain text={text} /></small>}
+          {cost && <small className="reaction-cost">{cost}</small>}
+        </span>
+      </div>
+      <div className="roll-answers">
+        <button type="button" disabled={closed} onClick={() => onAnswer(true)} autoFocus>
+          {t('Kullan')}
+        </button>
+        <button type="button" className="ghost" disabled={closed} onClick={() => onAnswer(false)}>
+          {t('Şimdi kullanma')}
+        </button>
+      </div>
+    </>
+  );
+}

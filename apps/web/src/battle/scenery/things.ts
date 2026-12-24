@@ -128,9 +128,9 @@ export function aboutGround(board: Board, things: readonly Thing[], x: number, y
       return { name: thing ? NAMES[thing.kind]() : t('Duvar'), text: t('Geçilmez, arkası görünmez.') };
     case 'T':
     case 'o':
-      return thing ? { name: NAMES[thing.kind](), text: t('Üstünden geçilmez. Arkasında duran Half Cover alır (+2 AC).') } : null;
+      return thing ? { name: NAMES[thing.kind](), text: t('Üstünden geçilmez. Arkasında duran Yarım Siper alır (+2 Zırh Sınıfı).') } : null;
     case '~':
-      return { name: (ROUGH[theme] ?? ROUGH['grass']!)(), text: t('Difficult Terrain: her kare 10 ft sayılır.') };
+      return { name: (ROUGH[theme] ?? ROUGH['grass']!)(), text: t('Zorlu Arazi: her kare 10 ft sayılır.') };
     case 'w':
       return { name: theme === 'lava' ? t('Lav') : t('Derin su'), text: t('Yürüyerek geçilmez. Dar yerinden koşup atlanabilir.') };
     case 'v':

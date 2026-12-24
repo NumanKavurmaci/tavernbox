@@ -58,6 +58,12 @@ export function challengeOf(index: string): string | null {
   return rating === undefined ? null : (FRACTIONS[rating] ?? String(rating));
 }
 
+/** How dangerous an enemy is, for the turn order; the party's own creatures have no need of it. */
+export function challengeText(fighter: Creature): string | null {
+  const index = fighter.side === 'enemy' ? kindOf(fighter) : null;
+  return index && challengeOf(index);
+}
+
 let texts: Promise<Readonly<Record<string, string>>> | undefined;
 
 /** Loaded with the first creature somebody looks at. */

@@ -8,6 +8,26 @@ export interface Trade {
   onSell: (item: string, count: number) => void;
 }
 
+/** How many of a thing, one step at a time; with `all`, the whole lot at a press. */
+export function HowMany({ count, most, all = true, onChange }: { count: number; most: number; all?: boolean; onChange: (count: number) => void }) {
+  return (
+    <span className="deal-count">
+      <button type="button" className="ghost small" aria-label={t('Azalt')} disabled={count <= 1} onClick={() => onChange(count - 1)}>
+        −
+      </button>
+      <strong aria-live="polite">{count}</strong>
+      <button type="button" className="ghost small" aria-label={t('Artır')} disabled={count >= most} onClick={() => onChange(count + 1)}>
+        +
+      </button>
+      {all && count < most && (
+        <button type="button" className="link" onClick={() => onChange(most)}>
+          {t('Hepsi')}
+        </button>
+      )}
+    </span>
+  );
+}
+
 /** A button with a price; pressed, it asks how many and for how much in all before anything changes hands. Stands in a row that wraps. */
 export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number; most: number; /** Why it cannot be done now. */ trouble?: string | null; onDeal: (count: number) => void }) {
   const { kind, name, price, most, trouble = null, onDeal } = props;
@@ -34,22 +54,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
       </button>
       {open && (
         <div className="deal" role="group" aria-label={`${verb}: ${name}`}>
-          {most > 1 && (
-            <span className="deal-count">
-              <button type="button" className="ghost small" aria-label={t('Azalt')} disabled={count <= 1} onClick={() => setWanted(count - 1)}>
-                −
-              </button>
-              <strong aria-live="polite">{count}</strong>
-              <button type="button" className="ghost small" aria-label={t('Artır')} disabled={count >= most} onClick={() => setWanted(count + 1)}>
-                +
-              </button>
-              {kind === 'sell' && count < most && (
-                <button type="button" className="link" onClick={() => setWanted(most)}>
-                  {t('Hepsi')}
-                </button>
-              )}
-            </span>
-          )}
+          {most > 1 && <HowMany count={count} most={most} all={kind === 'sell'} onChange={setWanted} />}
           <button
             type="button"
             className="small"

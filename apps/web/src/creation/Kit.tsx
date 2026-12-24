@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon.tsx';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
-import { termName } from '../labels.ts';
+import { abilityName, termName } from '../labels.ts';
 import type { CreationData } from './api.ts';
 import { describe } from './tr.ts';
 
@@ -18,8 +18,8 @@ function itemFacts(data: CreationData, index: string): string | null {
   if (weapon) return `${weapon.damageDice} ${termName(weapon.damageType)}`;
   const armor = data.itemDetails?.[index]?.armor;
   if (!armor) return null;
-  if (armor.category === 'shield') return `AC +${armor.baseAc}`;
-  return `AC ${armor.baseAc}${armor.dexBonus ? ` + DEX${armor.maxDexBonus ? t(' (en çok {maxDexBonus})', { maxDexBonus: armor.maxDexBonus }) : ''}` : ''}`;
+  if (armor.category === 'shield') return `${t('Zırh Sınıfı')} +${armor.baseAc}`;
+  return `${t('Zırh Sınıfı')} ${armor.baseAc}${armor.dexBonus ? ` + ${abilityName('dex')}${armor.maxDexBonus ? t(' (en çok {maxDexBonus})', { maxDexBonus: armor.maxDexBonus }) : ''}` : ''}`;
 }
 
 /** What a starting kit holds, item by item. It sits inside a card that is a button, so it is made of spans. */

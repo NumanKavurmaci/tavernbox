@@ -1,6 +1,7 @@
 import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { MoveBar, MoveTile, type Move, type MoveGroup } from '../battle/MoveBar.tsx';
+import { HEALTH_NAMES } from '../battle/BattleSides.tsx';
+import { MoveBar, MoveTile, type Move, type MoveGroup, type MoveTab } from '../battle/MoveBar.tsx';
 import { MoveWords, useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
 import { mainPool, Powers, SlotStars } from '../battle/Powers.tsx';
 import { SpellPicker } from '../battle/SpellPicker.tsx';
@@ -16,11 +17,12 @@ import { surgeText } from '../battle/moveTexts.ts';
 import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
 import { castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
-import { currentLanguage, t, tx } from '../i18n.ts';
-import { plainDamage, signed, termName } from '../labels.ts';
+import { currentLanguage, ruleTermOf, t, tx } from '../i18n.ts';
+import { abilityName, healthText, plainDamage, signed, spellLevelName, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import { magicIcon } from '../itemIcons.ts';
 import type { GameView, PartyMember, PlayerCommand, PowerOption, StoreOption } from '../model.ts';
+import { StepIn } from './StepIn.tsx';
 import { Icon } from './Icon.tsx';
 import { SpellIcon } from './SpellIcon.tsx';
 import { StoreButtons } from './Spells.tsx';
@@ -33,14 +35,6 @@ type ItemOption = TurnOptions['items'][number];
 /** What the form a creature is in can do, by the name of the action: a dragon's breath. It is aimed as the power of an item is. */
 type FormPower = NonNullable<TurnOptions['specials']>[number] & { name: string; charges?: undefined; daily?: undefined };
 type Escape = NonNullable<TurnOptions['escapes']>[number];
-
-const HEALTH_LABELS: Record<Combatant['health'], string> = {
-  healthy: t('Sağlam'),
-  wounded: t('Yaralı'),
-  bloodied: 'Bloodied',
-  down: t('Yerde'),
-  dead: t('Öldü'),
-};
 
 type UnarmedMode = NonNullable<AttackOption['unarmedModes']>[number];
 type Mastery = NonNullable<AttackOption['masteries']>[number];
@@ -75,7 +69,7 @@ const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: bo
     key: 'quivering',
     label: 'Quivering Palm (4 Focus)',
     damageOnly: true,
-    hint: t('İsabet ederse hedefte titreşim başlar. Onu sonra Özellikler’den bitirip 10d12 Force hasar verirsin. Aynı anda tek yaratıkta durur.'),
+    hint: t('İsabet ederse hedefte titreşim başlar. Onu sonra Özellikler’den bitirip 10d12 Güç hasarı verirsin. Aynı anda tek yaratıkta durur.'),
   },
   { key: 'smite', label: 'Eldritch Smite (1 Pact slot)' },
   { key: 'inspired', label: 'Combat Inspiration' },
@@ -84,7 +78,7 @@ const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: bo
   {
     key: 'rend',
     label: 'Rend Mind',
-    hint: t('Sneak Attack hasarı verirsen hedef Wisdom save atar; başaramazsa Stunned olur. Long Rest’e kadar bir kez bedava, sonrası 3 Psionic Energy Die.'),
+    hint: t('Sneak Attack hasarı verirsen hedef İrfan Kurtarma Atışı yapar; başaramazsa Sersemlemiş olur. Uzun Dinlenmeye kadar bir kez bedava, sonrası 3 Psionic Energy Die.'),
   },
 ];
 
@@ -126,14 +120,14 @@ const SECOND_TARGET: Partial<Record<Maneuver, string>> = {
 
 const CHOICE_NAMES: Readonly<Record<string, string>> = {
   revert: t('Kendi biçimine dön'),
-  slot: t('Spell slot kazan'),
+  slot: t('Büyü Hanesi kazan'),
   shape: t('Wild Shape hakkı kazan'),
   strike: t('Ek hasar'),
   toward: t('Kendine çek'),
   away: t('Uzağa it'),
   focus: '1 Focus',
-  self: t('AC bonusu bana'),
-  ally: t('AC bonusu ona'),
+  self: t('Zırh Sınıfı bonusu bana'),
+  ally: t('Zırh Sınıfı bonusu ona'),
   swap: t('yer değiştir'),
   gift: t('dostuna ver'),
   both: t('ikinize de'),
@@ -161,20 +155,20 @@ const CHOICE_NAMES: Readonly<Record<string, string>> = {
 
 /** What the choice of a spell is about, where the names alone do not say it. */
 const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
-  hex: t('Eldritch Hex: hedef hangi saving throw’larda Disadvantage alsın?'),
+  hex: t('Eldritch Hex: hedef hangi Kurtarma Atışlarında Dezavantaj alsın?'),
   'misty-step': t('Steps of the Fey: ışınlanmaya eklenen etki'),
-  guidance: t('Hangi skill ile atacağı check’lere 1d4 eklensin?'),
+  guidance: t('Hangi beceriyle yapacağı Denemelere 1d4 eklensin?'),
   resistance: t('Hangi hasar türü 1d4 azalsın?'),
-  'enhance-ability': t('Hangi ability’nin check’lerinde Advantage alsın?'),
-  'destructive-wave': t('Thunder hasarının yanında hangisi olsun?'),
-  'summon-dragon': t('Nefesi hangi hasar türünden olsun? Sen de o türe Resistance kazanırsın.'),
+  'enhance-ability': t('Hangi kabiliyetin Denemelerinde Avantaj alsın?'),
+  'destructive-wave': t('Gök Gürültüsü hasarının yanında hangisi olsun?'),
+  'summon-dragon': t('Nefesi hangi hasar türünden olsun? Sen de o türe Direnç kazanırsın.'),
   ...Object.fromEntries(
     ['summon-beast', 'summon-undead', 'summon-aberration', 'summon-construct', 'summon-elemental', 'summon-celestial', 'summon-fiend', 'giant-insect', 'find-steed'].map((spell) => [spell, t('Hangi biçimde gelsin?')]),
   ),
   forcecage: t('Kafes 20 ft’lik: içindekiler çıkamaz ama iki taraf birbirine saldırabilir. Kapalı kutu 10 ft’lik: içindekiler hiçbir şey yapamaz, onlara da bir şey ulaşmaz.'),
-  'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için save atar.'),
-  shapechange: t('Aklın, HP’n ve büyülerin sende kalır; formun HP’si Temporary HP olur. Büyü sürerken yeni forma slot harcamadan geçersin.'),
-  'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Challenge Rating’inden (karakterse seviyesinden) güçlü bir form alamaz.'),
+  'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için Kurtarma Atışı yapar.'),
+  shapechange: t('Aklın, Sağlık Puanın ve büyülerin sende kalır; formun Sağlık Puanı Geçici Sağlık Puanı olur. Büyü sürerken yeni forma Büyü Hanesi harcamadan geçersin.'),
+  'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Tehlike Derecesinden (karakterse seviyesinden) güçlü bir form alamaz.'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
 
@@ -186,66 +180,66 @@ const WORDS_OF_CREATION: ReadonlySet<string> = new Set(['power-word-heal', 'powe
 
 /** What naming a target does, where the feature's name does not say it. */
 const TARGET_HINTS: Readonly<Record<string, string>> = {
-  'battle-medic': t('Healer’s Kit’in bir kullanımını harcar; hedef bir Hit Point Die atıp iyileşir.'),
+  'battle-medic': t('Healer’s Kit’in bir kullanımını harcar; hedef bir Sağlık Zarı atıp iyileşir.'),
   portent: t('Seçtiğin yaratığın sıradaki d20’si bu zar olur.'),
-  'shadow-step': t('İstersen vardığın yerde bir Unarmed Strike için hedef seç.'),
+  'shadow-step': t('İstersen vardığın yerde bir Silahsız Saldırı için hedef seç.'),
   'wrath-of-the-sea': t('İstersen ilk dalganın vuracağı hedefi de seç.'),
   'starry-form': t('İstersen biçime girerken yapılacak ilk atış için hedef seç.'),
   'moonlight-step': t('Seçtiğin dostun da vardığın yerin yakınına gelir.'),
-  'clockwork-cavalcade': t('30 ft içindeki dostlara toplam 100 HP dağılır. İstersen üstündeki 6. seviye ve altı büyüler bitecek yaratıkları da seç.'),
-  'quivering-palm': t('Titreşimi bitirirsin: hedef Constitution save atar, 10d12 Force hasar alır; başarırsa yarısını.'),
-  'inspiring-smite': t('2d8 + Paladin seviyen kadar Temporary Hit Points, seçtiklerine eşit bölünür. Kimseyi seçmezsen hepsi senin olur.'),
-  'bulwark-of-force': t('Seçtiklerin 1 dakika Half Cover alır. Kimseyi seçmezsen yalnız sen alırsın.'),
+  'clockwork-cavalcade': t('30 ft içindeki dostlara toplam 100 Sağlık Puanı dağılır. İstersen üstündeki 6. seviye ve altı büyüler bitecek yaratıkları da seç.'),
+  'quivering-palm': t('Titreşimi bitirirsin: hedef Dayanıklılık Kurtarma Atışı yapar, 10d12 Güç hasarı alır; başarırsa yarısını.'),
+  'inspiring-smite': t('2d8 + Paladin seviyen kadar Geçici Sağlık Puanı, seçtiklerine eşit bölünür. Kimseyi seçmezsen hepsi senin olur.'),
+  'bulwark-of-force': t('Seçtiklerin 1 dakika Yarım Siper alır. Kimseyi seçmezsen yalnız sen alırsın.'),
   'telekinetic-movement': t('Önce dostunu seç, sonra konacağı kareyi. Durduğu yerden en çok 30 ft uzağa gider.'),
-  'hand-of-ultimate-mercy': t('Ölen dostun 4d10 + Wisdom modifier HP ile dirilir. Long Rest’e kadar bir kez.'),
+  'hand-of-ultimate-mercy': t('Ölen dostun 4d10 + İrfan Bonusu Sağlık Puanı ile dirilir. Uzun Dinlenmeye kadar bir kez.'),
 };
 /** What a feature does as a whole, where its name does not say it. */
 const FEATURE_HINTS: Readonly<Record<string, string>> = {
-  'nature-magician': t('Wild Shape haklarını tek bir spell slot’a çevirirsin. Long Rest’e kadar bir kez.'),
-  'elemental-epitome': t('Seçtiğin hasar türüne Resistance kazanırsın; önceki biter.'),
-  'warping-implosion': t('Ayrıldığın yerin 30 ft çevresindeki herkes, dostların da, Strength save atar: başaramayan 3d10 Force hasar alıp oraya çekilir, başaran yarısını alır.'),
+  'nature-magician': t('Wild Shape haklarını tek bir Büyü Hanesine çevirirsin. Uzun Dinlenmeye kadar bir kez.'),
+  'elemental-epitome': t('Seçtiğin hasar türüne Direnç kazanırsın; önceki biter.'),
+  'warping-implosion': t('Ayrıldığın yerin 30 ft çevresindeki herkes, dostların da, Kuvvet Kurtarma Atışı yapar: başaramayan 3d10 Güç hasarı alıp oraya çekilir, başaran yarısını alır.'),
   'revelation-in-flesh': t('Her biri 1 Sorcery Point. Birden çok seçebilirsin; 10 dakika sürer.'),
 };
 /** What each form of a feature does, where picking one is the whole question. */
 const CHOICE_HINTS: Readonly<Record<string, string>> = {
-  'heavenly-wings': t('Uçarsın: Fly Speed’in Speed’in kadar olur.'),
-  'inner-radiance': t('Her turunun sonunda 10 ft içindeki herkes Radiant hasar alır, dostların da.'),
-  'necrotic-shroud': t('10 ft içindeki düşmanlar Charisma save atar; başaramayan Frightened olur.'),
-  gift: t('Deniz püskürtüsü dostunu sarar; o da kendi Bonus Action’ı ile vurur. 1 Wild Shape harcar.'),
+  'heavenly-wings': t('Uçarsın: Uçma Hızın Hareket Hızın kadar olur.'),
+  'inner-radiance': t('Her turunun sonunda 10 ft içindeki herkes Işıltı hasarı alır, dostların da.'),
+  'necrotic-shroud': t('10 ft içindeki düşmanlar Karizma Kurtarma Atışı yapar; başaramayan Korkmuş olur.'),
+  gift: t('Deniz püskürtüsü dostunu sarar; o da kendi Bonus Aksiyonuyla vurur. 1 Wild Shape harcar.'),
   both: t('Püskürtü ikinizi de sarar. 2 Wild Shape harcar.'),
-  restore: t('Blinded, Charmed, Deafened, Frightened, Paralyzed ve Stunned kalkar. Havuzdan her biri için 5 HP gider.'),
-  falcon: t('Zırh giymiyorsan Fly Speed’in Speed’in kadar olur.'),
-  lion: t('5 ft yakınındaki düşmanlar, senden başkasına saldırırken Disadvantage alır.'),
+  restore: t('Kör, Cezbedilmiş, Sağır, Korkmuş, Felç ve Sersemlemiş kalkar. Havuzdan her biri için 5 Sağlık Puanı gider.'),
+  falcon: t('Zırh giymiyorsan Uçma Hızın Hareket Hızın kadar olur.'),
+  lion: t('5 ft yakınındaki düşmanlar, senden başkasına saldırırken Dezavantaj alır.'),
   far: t('Rage başına bir kez. 10 ft içindeki en çok altı dostunu da yanında götürebilirsin; haritadan seç.'),
-  fly: t('Speed’in kadar Fly Speed.'),
-  swim: t('Speed’inin iki katı kadar Swim Speed; su altında nefes alırsın.'),
-  see: t('60 ft içindeki Invisible yaratıkları görürsün.'),
-  worm: t('Dar aralıklardan geçer, 5 ft hareketle bağlardan ve Grappled’dan kurtulursun.'),
-  ram: t('Yakın dövüşte vurduğun Large ya da daha küçük yaratık Prone olur.'),
+  fly: t('Hareket Hızın kadar Uçma Hızı.'),
+  swim: t('Hareket Hızının iki katı kadar Yüzme Hızı; su altında nefes alırsın.'),
+  see: t('60 ft içindeki Görünmez yaratıkları görürsün.'),
+  worm: t('Dar aralıklardan geçer, 5 ft hareketle bağlardan ve Yakalanmış durumundan kurtulursun.'),
+  ram: t('Yakın dövüşte vurduğun Büyük ya da daha küçük yaratık Düşmüş olur.'),
 };
 /** What the ways of a Brutal Strike and a Cunning Strike do to the one who is hit. */
 const STRIKE_HINTS: Readonly<Record<string, string>> = {
   forceful: t('Hedefi 15 ft uzağa iter.'),
-  hamstring: t('Hedefin Speed’i sonraki turuna kadar 15 ft düşer.'),
-  staggering: t('Hedef sonraki saving throw’unda Disadvantage alır ve Opportunity Attack yapamaz.'),
+  hamstring: t('Hedefin Hareket Hızı sonraki turuna kadar 15 ft düşer.'),
+  staggering: t('Hedef sonraki Kurtarma Atışında Dezavantaj alır ve Fırsat Saldırısı yapamaz.'),
   sundering: t('Bir dostunun hedefe sıradaki saldırısı +5 alır.'),
-  poison: t('Hedef Constitution save atar; başaramazsa Poisoned olur.'),
-  trip: t('Hedef Dexterity save atar; başaramazsa Prone olur.'),
-  withdraw: t('Vurunca Speed’inin yarısı kadar yürürsün; Opportunity Attack almazsın.'),
+  poison: t('Hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa Zehirlenmiş olur.'),
+  trip: t('Hedef Çeviklik Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
+  withdraw: t('Vurunca Hareket Hızının yarısı kadar yürürsün; Fırsat Saldırısı almazsın.'),
   stealth: t('Bu saldırı saklandığın yeri belli etmez.'),
-  daze: t('Hedef Constitution save atar; başaramazsa sonraki turunda yürüme, Action ve Bonus Action’dan yalnız birini yapar.'),
-  'knock-out': t('Hedef Constitution save atar; başaramazsa hasar alana kadar Unconscious olur.'),
-  obscure: t('Hedef Dexterity save atar; başaramazsa Blinded olur.'),
+  daze: t('Hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa sonraki turunda yürüme, Aksiyon ve Bonus Aksiyondan yalnız birini yapar.'),
+  'knock-out': t('Hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa hasar alana kadar Bilinçsiz olur.'),
+  obscure: t('Hedef Çeviklik Kurtarma Atışı yapar; başaramazsa Kör olur.'),
 };
 /** What a Psionic Energy Die and the roots of the World Tree add to a hit. */
 const PSIONIC_HINTS: Readonly<Record<string, string>> = {
-  strike: t('İsabet ederse 1 Psionic Energy Die + Intelligence modifier kadar Force hasar. Iskada zar harcanmaz.'),
-  prone: t('Force hasarın yanında hedef Strength save atar; başaramazsa Prone olur.'),
-  push: t('Force hasarın yanında hedef Strength save atar; başaramazsa 10 ft itilir.'),
+  strike: t('İsabet ederse 1 Psionic Energy Die + Zekâ Bonusu kadar Güç hasarı. Iskada zar harcanmaz.'),
+  prone: t('Güç hasarının yanında hedef Kuvvet Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
+  push: t('Güç hasarının yanında hedef Kuvvet Kurtarma Atışı yapar; başaramazsa 10 ft itilir.'),
 };
 const ROOT_HINTS: Readonly<Record<string, string>> = {
-  push: t('Silahın kendi mastery’sine ek: Large ya da daha küçük hedef 10 ft itilir.'),
-  topple: t('Silahın kendi mastery’sine ek: hedef Constitution save atar; başaramazsa Prone olur.'),
+  push: t('Silahın kendi ustalığına ek: Büyük ya da daha küçük hedef 10 ft itilir.'),
+  topple: t('Silahın kendi ustalığına ek: hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
 };
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form', 'natures-sanctuary']);
@@ -267,10 +261,10 @@ function choiceName(choice: string, feature?: string): string {
   const healingDie = HEALING_DICE[feature ?? ''];
   if (healingDie) return t('{choice}{healingDie} iyileş', { choice, healingDie });
   if (feature === 'portent') return t('Zar {choice}', { choice });
-  if (feature === 'nature-magician') return t('{choice} Wild Shape · Lv {level} slot', { choice, level: Number(choice) * 2 });
+  if (feature === 'nature-magician') return t('{choice} Wild Shape · {level}. seviye Büyü Hanesi', { choice, level: Number(choice) * 2 });
   if (feature === 'bastion-of-law') return t('{choice} Sorcery Point · {choice}d8 koruma', { choice });
   const [, kind, level] = /^(points-|slot-|)(\d)$/.exec(choice) ?? [];
-  if (level) return kind === 'points-' ? t('Lv {level} slot’u puana çevir', { level }) : kind === 'slot-' ? t('Lv {level} slot yap', { level }) : t('Lv {level} slot harca', { level });
+  if (level) return kind === 'points-' ? t('{level}. seviye Büyü Hanesini puana çevir', { level }) : kind === 'slot-' ? t('{level}. seviye Büyü Hanesi yap', { level }) : t('{level}. seviye Büyü Hanesi harca', { level });
   return CHOICE_NAMES[choice] ?? termName(choice);
 }
 
@@ -383,7 +377,7 @@ const PART_OF: Readonly<Record<string, string>> = {
 /** What a feature spends once its own uses are gone and the server still offers it. */
 const WITHOUT_USES: Readonly<Record<string, string>> = {
   'beguiling-magic': ' · 1 Bardic Inspiration',
-  'moonlight-step': t(' · Lv 2+ slot harcar'),
+  'moonlight-step': t(' · 2. seviye ve üstü Büyü Hanesi harcar'),
   'awakened-mind': ' · 1 Pact slot',
   'dragon-wings': ' · 3 Sorcery Point',
   'trance-of-order': ' · 5 Sorcery Point',
@@ -394,11 +388,11 @@ const WITHOUT_USES: Readonly<Record<string, string>> = {
   'telekinetic-movement': ' · 1 Psionic Energy Die',
   'psi-powered-leap': ' · 1 Psionic Energy Die',
   'bulwark-of-force': ' · 1 Psionic Energy Die',
-  'living-legend': t(' · Lv {level} slot harcar', { level: 5 }),
-  'illusory-self': t(' · slot ile yenile'),
-  'holy-nimbus': t(' · Lv {level} slot harcar', { level: 5 }),
-  'avenging-angel': t(' · Lv {level} slot harcar', { level: 5 }),
-  'elder-champion': t(' · Lv {level} slot harcar', { level: 5 }),
+  'living-legend': t(' · {level}. seviye Büyü Hanesi harcar', { level: 5 }),
+  'illusory-self': t(' · Büyü Hanesiyle yenile'),
+  'holy-nimbus': t(' · {level}. seviye Büyü Hanesi harcar', { level: 5 }),
+  'avenging-angel': t(' · {level}. seviye Büyü Hanesi harcar', { level: 5 }),
+  'elder-champion': t(' · {level}. seviye Büyü Hanesi harcar', { level: 5 }),
 };
 
 /** Monk features without uses of their own: what each takes from the Focus Points that the server counts as its uses. */
@@ -439,15 +433,15 @@ function Token({ combatant, current, names }: { combatant: Combatant; current: b
       </span>
       <span className="token-state">
         {combatant.hp !== undefined && combatant.hpMax !== undefined
-          ? `HP ${combatant.hp}/${combatant.hpMax}${combatant.tempHp ? ` +${combatant.tempHp}` : ''}`
-          : HEALTH_LABELS[combatant.health]}
+          ? healthText(combatant)
+          : HEALTH_NAMES[combatant.health]}
       </span>
       {(combatant.conditions.length > 0 || combatant.concentration) && (
         <span className="token-tags" lang="en">
           {combatant.conditions.map((condition) => (
             <span key={condition}>{termName(condition)}</span>
           ))}
-          {combatant.concentration && <span>Concentration: {termName(combatant.concentration)}</span>}
+          {combatant.concentration && <span>{t('Konsantrasyon')}: {termName(combatant.concentration)}</span>}
         </span>
       )}
       {engaged.length > 0 && <span className="token-engaged">{tx('Yakın dövüşte: {join}', { join: engaged.join(', ') })}</span>}
@@ -457,11 +451,11 @@ function Token({ combatant, current, names }: { combatant: Combatant; current: b
 
 /** A shape as the rules write it. */
 const SHAPE_NAMES: Readonly<Record<AreaOption['shape']['kind'], (shape: AreaOption['shape']) => string>> = {
-  sphere: ({ feet }) => `${feet} ft Sphere`,
-  cube: ({ feet }) => `${feet} ft Cube`,
-  cone: ({ feet }) => `${feet} ft Cone`,
-  line: ({ feet, width }) => `${feet} × ${width ?? 5} ft Line`,
-  emanation: ({ feet }) => `${feet} ft Emanation`,
+  sphere: ({ feet }) => `${feet} ft ${ruleTermOf('Sphere')}`,
+  cube: ({ feet }) => `${feet} ft ${ruleTermOf('Cube')}`,
+  cone: ({ feet }) => `${feet} ft ${ruleTermOf('Cone')}`,
+  line: ({ feet, width }) => `${feet} × ${width ?? 5} ft ${ruleTermOf('Line')}`,
+  emanation: ({ feet }) => `${feet} ft ${ruleTermOf('Emanation')}`,
 };
 
 /** Why the weapon itself cannot shoot now, whoever is in range. */
@@ -509,9 +503,9 @@ function chargeDamage({ charges }: AttackOption, count: number): NonNullable<Rol
 
 /** What the Help action does for each kind of target. */
 const HELP_NOTES: Readonly<Record<HelpTarget['how'], string>> = {
-  distract: t('Bir dostunun ona yapacağı ilk saldırı Advantage ile.'),
-  stabilize: t('DC 10 Medicine check ile stabil hale getirirsin.'),
-  assist: t('Kurtulmak için atacağı ilk check Advantage ile.'),
+  distract: t('Bir dostunun ona yapacağı ilk saldırı Avantajla.'),
+  stabilize: t('Zorluk Derecesi 10 Sıhhiye Denemesiyle stabil hale getirirsin.'),
+  assist: t('Kurtulmak için atacağı ilk Deneme Avantajla yapılır.'),
 };
 
 /** The dice the chosen option rolls, at one target or in general; null when the engine names none. */
@@ -588,12 +582,15 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const mayAct = (currentMember !== undefined && (currentMember.isMe || currentMember.player === null)) || (game.gm !== undefined && current?.side === 'enemy' && combat.options !== undefined);
   const options = combat.options && mayAct && game.command ? combat.options : null;
 
+  const stepIn = <StepIn game={game} combat={combat} />;
   // Once it is over nobody is waited for.
   const waiting = game.fightOver ? <p className="combat-wait">{t('Savaş bitti.')}</p> : (
     <p className="combat-wait" role="status">
       {current
-        ? current.side === 'enemy' && game.gmName && !game.gm
-          ? t('Sıra {current} yaratığında: {gm} oynuyor.', { current: current.name, gm: game.gmName })
+        ? current.side === 'enemy'
+          ? game.gmName && !game.gm && game.settings?.current.enemies !== 'server'
+            ? t('Sıra {current} yaratığında: {gm} oynuyor.', { current: current.name, gm: game.gmName })
+            : t('Sıra {current} yaratığında.', { current: current.name })
           : currentMember?.player && !currentMember.isMe
           ? t('Sıra {current} karakterinde ({player}).', { current: current.name, player: currentMember.player })
           : t('Sıra {current} karakterinde.', { current: current.name })
@@ -604,6 +601,7 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
           {t('Atla')}
         </button>
       )}
+      {stepIn}
     </p>
   );
   // While the game waits for somebody's die, the server takes no other move.
@@ -611,7 +609,7 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const shown = mayAct ? currentMember : game.party.find((member) => member.isMe);
   /** Whether nobody else at the table could be moving the same character. */
   const alone = currentMember?.isMe === true || !game.party.some((member) => member.player && !member.isMe && member.connected);
-  const shared = { alone, combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
+  const shared = { stepIn, alone, combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
 
   // On the map the controls stay in place when the turn passes on, so that the map does too.
   if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
@@ -620,8 +618,8 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
     <section className="combat" aria-label={t('Savaş')}>
       <header className="combat-head">
         <strong>{t('Savaş')}</strong>
-        <span className="combat-round">Round {combat.round}</span>
-        <ol className="initiative" aria-label={t('Initiative sırası')}>
+        <span className="combat-round">{t('Raunt {round}', { round: combat.round })}</span>
+        <ol className="initiative" aria-label={t('Öncelik sırası')}>
           {combat.order.map((id) => {
             const combatant = byId.get(id);
             if (!combatant) return null;
@@ -699,12 +697,12 @@ function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolea
 const factsOf = (rolls: RollPreview | null | undefined, reach: string | null, area?: AreaOption | null): NonNullable<MoveInfo['facts']> => [
   [t('Menzil'), reach],
   [t('Alan'), area && SHAPE_NAMES[area.shape.kind](area.shape)],
-  [t('İsabet zarı'), rolls?.attack !== undefined && `d20${signed(rolls.attack)}`],
-  [t('Hasar'), rolls?.damage?.map(({ dice, type }) => `${plainDamage(dice)}${type ? ` ${termName(type)}` : ''}`).join(' + ')],
-  [t('İyileştirme'), rolls?.healing && `${rolls.healing} HP`],
-  ['Save', rolls?.save && `${rolls.save.ability.toUpperCase()}, DC ${rolls.save.dc}${rolls.save.half ? ` (${t('başarırsa yarısı')})` : ''}`],
+  [t('İsabet zarı'), rolls?.attack !== undefined && `d20${signed(rolls.attack)}`, 'dice-twenty-faces-twenty'],
+  [t('Hasar zarı'), rolls?.damage?.map(({ dice, type }) => `${plainDamage(dice)}${type ? ` ${termName(type)}` : ''}`).join(' + '), 'rolling-dices'],
+  [t('İyileştirme'), rolls?.healing && `${rolls.healing} ${t('Sağlık Puanı')}`, 'healing'],
+  [t('Kurtarma Atışı'), rolls?.save && `${abilityName(rolls.save.ability)}, ${t('Zorluk Derecesi {dc}', { dc: rolls.save.dc })}${rolls.save.half ? ` (${t('başarırsa yarısı')})` : ''}`],
 ];
-const reachOf = (feet: number | undefined): string | null => (!feet ? null : feet <= 5 ? 'Touch' : `${feet} ft`);
+const reachOf = (feet: number | undefined): string | null => (!feet ? null : feet <= 5 ? t('Dokunma') : `${feet} ft`);
 
 function attackInfo(option: AttackOption): MoveInfo {
   const { reach, range } = option;
@@ -731,11 +729,11 @@ function spellInfo(option: SpellOption): MoveInfo {
   const own = option.area?.origin === 'self';
   return {
     name: option.name,
-    kind: [option.level === 0 ? 'Cantrip' : `Lv ${option.level}`, option.concentration && 'Concentration'].filter(Boolean).join(' · '),
+    kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
-    price: option.again ? t('Slot harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Slot harcamaz') : null,
-    facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
+    price: option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
+    facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
     text: { table: 'spell', key: option.spell },
   };
 }
@@ -755,7 +753,7 @@ const powerInfo = (option: PowerOption | FormPower, item?: string): MoveInfo => 
   name: option.name,
   cost: option.cost,
   price: usePrice(option),
-  facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? 'Self' : 'teleport' in option && option.teleport ? reachOf(option.teleport.feet) : reachOf(option.area?.range ?? option.range), option.area),
+  facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? t('Kendisi') : 'teleport' in option && option.teleport ? reachOf(option.teleport.feet) : reachOf(option.area?.range ?? option.range), option.area),
   ...(item ? { text: { table: 'item', key: item } } : {}),
 });
 
@@ -772,16 +770,20 @@ function TurnControls(props: {
   wrap?: (controls: MapControls, turn: ReactNode) => ReactNode;
   /** Shown in place of the choices while it is not this player's turn. */
   waiting?: ReactNode;
+  /** Buttons for this player's other characters who could go now. */
+  stepIn: ReactNode;
   /** The character whose spell slots and points this player may see here. */
   member: PartyMember | null;
 }) {
-  const { alone, combat, options, member, names, actorName, disabled, send, wrap, waiting } = props;
+  const { alone, combat, options, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
   /** A move with nothing more to ask, which waits for its button. */
   const [ready, setReady] = useState<{ info: MoveInfo; picture: ReactNode; go: () => void } | null>(null);
   /** The key of the icon last pressed. */
   const [held, setHeld] = useState<string | null>(null);
+  /** The kind of move last looked at, which stays open from turn to turn. */
+  const [tab, setTab] = useState<string | null>(null);
   const tip = useMoveTip();
   const sides = new Map(combat.combatants.map((combatant) => [combatant.id, combatant.side]));
   const nameOf = (id: string) => names.get(id) ?? id;
@@ -1141,7 +1143,7 @@ function TurnControls(props: {
       kind: placeOf(option),
       cost: featureCost(option),
       price: [priceOf(option), runs(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
-      facts: factsOf(option.rolls, area?.origin === 'self' ? 'Self' : reachOf(area?.range ?? option.range), area),
+      facts: factsOf(option.rolls, area?.origin === 'self' ? t('Kendisi') : reachOf(area?.range ?? option.range), area),
       text: { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
     };
   };
@@ -1177,7 +1179,7 @@ function TurnControls(props: {
       const kinds = kindsOf(option);
       return {
         key: ['attack', option.weapon, ...kinds.map(({ key }) => key)].join(':'),
-        group: 'acts',
+        group: 'attacks',
         info: { ...attackInfo(option), price: option.ammo === undefined ? null : t('{count} cephane', { count: option.ammo }) },
         picture: <Icon name={weaponIcon(option.made ?? option.weapon)} />,
         cost: markOf(option.cost),
@@ -1211,7 +1213,7 @@ function TurnControls(props: {
     ...outOfReach.map(
       (option): Move => ({
         key: `attack:${option.weapon}`,
-        group: 'acts',
+        group: 'attacks',
         info: attackInfo(option),
         picture: <Icon name={weaponIcon(option.made ?? option.weapon)} />,
         cost: markOf(option.cost),
@@ -1223,7 +1225,7 @@ function TurnControls(props: {
       const option: FormPower = { ...special, name: special.action };
       return {
         key: `special:${option.action}`,
-        group: 'acts',
+        group: 'attacks',
         info: powerInfo(option),
         picture: <Icon name={spellIcon(option.action.toLowerCase().replaceAll(' ', '-'))} />,
         cost: option.cost,
@@ -1274,7 +1276,7 @@ function TurnControls(props: {
           plainMove(
             'drop',
             {
-              name: options.drops === 'delayed-blast-fireball' ? t('Patlat') : t('Concentration’ı bırak'),
+              name: options.drops === 'delayed-blast-fireball' ? t('Patlat') : t('Konsantrasyonu bırak'),
               kind: termName(options.drops),
               text: { table: 'action', key: options.drops === 'delayed-blast-fireball' ? 'drop-blast' : 'drop-concentration' },
             },
@@ -1293,7 +1295,7 @@ function TurnControls(props: {
       group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
       info: {
         ...info,
-        kind: [info.kind, option.divine && option.wish && '2d4 Long Rest', option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+        kind: [info.kind, option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
       cost: option.costless ? null : option.time,
@@ -1356,24 +1358,34 @@ function TurnControls(props: {
   const slots = member?.spellSlots.filter(({ max }) => max > 0) ?? [];
   const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
   const groups: MoveGroup[] = [
-    { id: 'acts', name: t('Eylem') },
-    { id: 'level:0', name: 'Cantrip' },
+    { id: 'attacks', tab: 'attacks', name: t('Saldırı') },
+    { id: 'level:0', tab: 'spells', name: t('Bazbüyü') },
     ...levels.map((level) => {
       const slot = slots.find((one) => one.level === level);
-      return { id: `level:${level}`, name: `Level ${level}`, left: slot && <SlotStars slot={slot} spend={spending.slot === level ? 1 : 0} /> };
+      return { id: `level:${level}`, tab: 'spells', name: spellLevelName(level), left: slot && <SlotStars slot={slot} spend={spending.slot === level ? 1 : 0} /> };
     }),
     ...lent.map(([first]) => ({
       id: `item:${first?.from?.key}`,
-      name: [first?.from?.name, first?.from?.charges && t('{count} charge', { count: first.from.charges.left })].filter(Boolean).join(' · '),
+      tab: 'spells',
+      name: [first?.from?.name, first?.from?.charges && t('{count} yük', { count: first.from.charges.left })].filter(Boolean).join(' · '),
     })),
-    { id: 'features', name: t('Özellik'), left: member && mainPool(member, spending.points) },
-    { id: 'items', name: t('Eşya') },
+    { id: 'features', tab: 'features', name: t('Özellik'), left: member && mainPool(member, spending.points) },
+    { id: 'items', tab: 'items', name: t('Eşya') },
+    { id: 'acts', tab: 'acts', name: t('Diğer') },
+  ];
+  const main = usable[0] ?? options.attacks[0];
+  const tabs: MoveTab[] = [
+    { id: 'attacks', name: t('Saldırı'), icon: main ? weaponIcon(main.made ?? main.weapon) : 'attack' },
+    { id: 'spells', name: t('Büyü'), icon: 'spell' },
+    { id: 'features', name: t('Özellik'), icon: 'feature' },
+    { id: 'items', name: t('Eşya'), icon: 'round-potion' },
+    { id: 'acts', name: t('Diğer'), icon: 'sprint' },
   ];
   const spentWhy = ({ cost, group }: Move): string => {
     const gone = (cost === 'action' && options.actions === 0) || (cost === 'bonus' && !options.bonusAction);
     if (gone) return t('{cost} bu tur harcandı.', { cost: COST_NAMES[cost!] });
     const slot = slots.find(({ level }) => group === `level:${level}`);
-    return slot?.left === 0 ? t('Spell slot kalmadı.') : t('Şu an yapılamaz.');
+    return slot?.left === 0 ? t('Büyü Hanesi kalmadı.') : t('Şu an yapılamaz.');
   };
   const chosenKey = armed || ready ? held : null;
   const letGo = () => {
@@ -1422,9 +1434,10 @@ function TurnControls(props: {
                 <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
               </button>
             )}
-            {prone && steps.length > 0 && <span className="hint">{t('Yerdesin. Sürünmek iki kat Speed harcar.')}</span>}
+            {prone && steps.length > 0 && <span className="hint">{t('Yerdesin. Sürünmek iki kat Hareket Hızı harcar.')}</span>}
           </span>
           <span className="turn-ends">
+            {stepIn}
             {ending.seconds !== null && (
               <button type="button" className="ghost small turn-hold" onClick={ending.wait}>
                 {t('Bekle')}
@@ -1688,7 +1701,7 @@ function TurnControls(props: {
                   choices={Array.from({ length: armed.option.charges.most / armed.option.charges.each }, (_, index) => String((index + 1) * (armed.option.charges?.each ?? 1)))}
                   nameOf={(count) => {
                     const more = chargeDamage(armed.option, Number(count));
-                    return [t('{count} charge', { count: Number(count) }), more && `+${more.dice}${more.type ? ` ${termName(more.type)}` : ''}`].filter(Boolean).join(' · ');
+                    return [t('{count} yük', { count: Number(count) }), more && `+${more.dice}${more.type ? ` ${termName(more.type)}` : ''}`].filter(Boolean).join(' · ');
                   }}
                   value={armed.charges > 0 ? String(armed.charges) : null}
                   onPick={(count) => setArmed({ ...armed, charges: Number(count ?? 0) })}
@@ -1697,7 +1710,7 @@ function TurnControls(props: {
               {armed.option.onHit && armed.option.onHit.length > 0 && (
                 <div className="turn-buttons" lang="en">
                   <span className="hint" lang={currentLanguage()}>
-                    {t('İsabet ederse (Bonus Action):')}
+                    {t('İsabet ederse (Bonus Aksiyon):')}
                   </span>
                   <button
                     type="button"
@@ -1718,7 +1731,7 @@ function TurnControls(props: {
                             onClick={() => setArmed({ ...armed, onHit: { option: spell, slotLevel: null } })}
                           >
                             {spell.name}
-                            <small lang={currentLanguage()}>{t('Slot harcamadan')}</small>
+                            <small lang={currentLanguage()}>{t('Büyü Hanesi harcamadan')}</small>
                           </button>,
                         ]
                       : []),
@@ -1732,7 +1745,7 @@ function TurnControls(props: {
                       >
                         {spell.name}
                         <small>
-                          Lv {level} {starsOf(level, false)}
+                          {spellLevelName(level)} {starsOf(level, false)}
                         </small>
                       </button>
                     )),
@@ -1749,7 +1762,7 @@ function TurnControls(props: {
                     onClick={() => attack(armed, target)}
                   >
                     {nameOf(target.id)}
-                    {target.longRange && <small lang="en">Long range · Disadvantage</small>}
+                    {target.longRange && <small>{t('Uzun menzil')} · {t('Dezavantaj')}</small>}
                   </button>
                 ))}
               </div>}
@@ -1812,7 +1825,7 @@ function TurnControls(props: {
               )}
               {armed.option.feature === 'lay-on-hands' && armed.choice === 'heal' && (
                 <label className="check-line">
-                  {t('Kaç HP:')}
+                  {t('Kaç Sağlık Puanı:')}
                   <input
                     type="number"
                     className="amount"
@@ -1822,7 +1835,7 @@ function TurnControls(props: {
                     placeholder={t('eksiği kadar')}
                     onChange={(event) => setArmed({ ...armed, amount: event.target.value })}
                   />
-                  <span className="hint">{t('Havuzda {uses} HP var.', { uses: armed.option.uses ?? 0 })}</span>
+                  <span className="hint">{t('Havuzda {uses} Sağlık Puanı var.', { uses: armed.option.uses ?? 0 })}</span>
                 </label>
               )}
               <div className="turn-buttons">
@@ -1851,7 +1864,7 @@ function TurnControls(props: {
           {rolls && <RollLines rolls={rolls} />}
           {area && (
             <span className="area-note" role="status">
-              <b lang="en">{SHAPE_NAMES[area.shape.kind](area.shape)}</b>
+              <b>{SHAPE_NAMES[area.shape.kind](area.shape)}</b>
               {lying?.outside ? (
                 <span className="hint">{t('Burası menzilin dışında ya da görünmüyor.')}</span>
               ) : !shown || (askedOf(area.shape).length === 2 && !isPlaced(area.shape, shown)) ? (
@@ -1892,7 +1905,7 @@ function TurnControls(props: {
                   : ghostly
                     ? landing ? t('Aynı kareye bir daha tıklarsan illüzyon orada belirir.') : t('İllüzyonun duracağı kareyi haritadan seç.')
                     : cubed
-                      ? landing ? t('Aynı kareye bir daha tıklarsan koruluk orada kurulur. İçindeki dostların Half Cover alır.') : t('Koruluğun orta karesini haritadan seç.')
+                      ? landing ? t('Aynı kareye bir daha tıklarsan koruluk orada kurulur. İçindeki dostların Yarım Siper alır.') : t('Koruluğun orta karesini haritadan seç.')
                     : landing ? armed.kind === 'spell' ? t('Başka bir kareye basarak yerini değiştirebilirsin.') : t('Aynı kareye bir daha tıklarsan ışınlanırsın.') : t('Işınlanacağın kareyi haritadan seç.')}
             </span>
           )}
@@ -1930,17 +1943,17 @@ function TurnControls(props: {
         </div>
       )}
 
-      <MoveBar key={`${combat.round}:${actorId}`} groups={groups} moves={moves} spent={spentWhy} held={chosenKey} disabled={disabled} about={tip.about} onPick={choose} />
+      <MoveBar key={`${combat.round}:${actorId}`} tabs={tabs} tab={tab} onTab={setTab} groups={groups} moves={moves} spent={spentWhy} held={chosenKey} disabled={disabled} about={tip.about} onPick={choose} />
       {granted.length > 0 && (
         <SpellPicker
           icon={featureIcon('divine-intervention')}
           title="Divine Intervention"
-          hint={granted.some(({ wish }) => wish) ? t('Slot harcamaz. “2d4 Long Rest” yazan büyülerden sonra tanrın o kadar Long Rest boyunca yanıt vermez.') : t('Slot harcamaz.')}
+          hint={granted.some(({ wish }) => wish) ? t('Büyü Hanesi harcamaz. “2d4 Uzun Dinlenme” yazan büyülerden sonra tanrın o kadar Uzun Dinlenme boyunca yanıt vermez.') : t('Büyü Hanesi harcamaz.')}
           spells={granted}
           button={spellTile}
         />
       )}
-      {wished.length > 0 && <SpellPicker icon={spellIcon('wish')} title={t('Wish ile büyü kopyala')} hint={t('9. seviye slot harcar; büyü kendi seviyesinde işler.')} spells={wished} button={spellTile} />}
+      {wished.length > 0 && <SpellPicker icon={spellIcon('wish')} title={t('Wish ile büyü kopyala')} hint={t('9. seviye Büyü Hanesi harcar; büyü kendi seviyesinde işler.')} spells={wished} button={spellTile} />}
       {tip.note}
     </div>
   );
@@ -2089,7 +2102,7 @@ function SurgeRow({ surges, value, onPick }: { surges: readonly Surge[]; value: 
           ))}
         </select>
       </label>
-      <span className="hint">{text ?? t('Büyüye Wild Magic Surge tablosundan seçtiğin etkiyi eklersin. Long Rest’e kadar bir kez.')}</span>
+      <span className="hint">{text ?? t('Büyüye Wild Magic Surge tablosundan seçtiğin etkiyi eklersin. Uzun Dinlenmeye kadar bir kez.')}</span>
     </>
   );
 }
@@ -2206,7 +2219,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === null && !state.points}
               onClick={() => change({ ...state, slotLevel: null, points: false })}
             >
-              {option.from ? castPrice(option, null) : t('Slot harcamadan')}
+              {option.from ? castPrice(option, null) : t('Büyü Hanesi harcamadan')}
             </button>
           )}
           {option.points && (
@@ -2228,7 +2241,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === level}
               onClick={() => change({ ...state, slotLevel: level, points: false })}
             >
-              {option.from ? [levelName(option, level), t('{count} charge', { count: chargesFor(option.from, level) })].filter(Boolean).join(' · ') : <>Lv {level} {starsOf(level, state.slotLevel === level)}</>}
+              {option.from ? [levelName(option, level), t('{count} yük', { count: chargesFor(option.from, level) })].filter(Boolean).join(' · ') : <>{spellLevelName(level)} {starsOf(level, state.slotLevel === level)}</>}
             </button>
           ))}
         </div>
@@ -2271,8 +2284,8 @@ function SpellChoice(props: {
           {state.overchannel && (
             <span className="hint">
               {option.overchannel?.backlash
-                ? t('Hasar zarları en yüksek yüzlerini gösterir. Sen de slot seviyesi başına {backlash} Necrotic hasar alırsın.', { backlash: option.overchannel.backlash })
-                : t('Hasar zarları en yüksek yüzlerini gösterir. Bu Long Rest’e kadar ilk kullanımın, sana zarar vermez.')}
+                ? t('Hasar zarları en yüksek yüzlerini gösterir. Sen de Büyü Hanesi seviyesi başına {backlash} Çürüme hasarı alırsın.', { backlash: option.overchannel.backlash })
+                : t('Hasar zarları en yüksek yüzlerini gösterir. Bu Uzun Dinlenmeye kadar ilk kullanımın, sana zarar vermez.')}
             </span>
           )}
         </>

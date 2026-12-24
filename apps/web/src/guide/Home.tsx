@@ -42,13 +42,13 @@ interface Other {
 
 const others = ({ classes, species, backgrounds, feats, monsters }: GuideData): Other[] => [
   ...classes.flatMap(({ id, name, subclasses }) => [
-    { id, name, icon: classIcon(name), path: ['classes', id], kind: 'Class' },
-    ...subclasses.map((subclass) => ({ id: subclass.id, name: subclass.name, icon: subclassIcon(subclass.id), path: ['classes', id, subclass.id], kind: `${name} subclass` })),
+    { id, name, icon: classIcon(name), path: ['classes', id], kind: t('Sınıf') },
+    ...subclasses.map((subclass) => ({ id: subclass.id, name: subclass.name, icon: subclassIcon(subclass.id), path: ['classes', id, subclass.id], kind: t('{name} alt sınıfı', { name }) })),
   ]),
-  ...species.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['species', id], kind: 'Species' })),
-  ...backgrounds.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['backgrounds', id], kind: 'Background' })),
-  ...feats.map(({ index, name }) => ({ id: index, name, icon: featureIcon(index), path: ['feats', index], kind: 'Feat' })),
-  ...monsters.map(({ index, name }) => ({ id: index, name, icon: 'raise-skeleton' as const, drawing: monsterPicture(index), path: ['monsters', index], kind: 'Monster' })),
+  ...species.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['species', id], kind: t('Irk') })),
+  ...backgrounds.map(({ id, name }) => ({ id, name, icon: originIcon(id), path: ['backgrounds', id], kind: t('Geçmiş') })),
+  ...feats.map(({ index, name }) => ({ id: index, name, icon: featureIcon(index), path: ['feats', index], kind: t('Marifet') })),
+  ...monsters.map(({ index, name }) => ({ id: index, name, icon: 'raise-skeleton' as const, drawing: monsterPicture(index), path: ['monsters', index], kind: t('Canavar') })),
 ];
 
 export function Home(data: GuideData) {

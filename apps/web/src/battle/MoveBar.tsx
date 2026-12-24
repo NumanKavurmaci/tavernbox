@@ -1,5 +1,7 @@
 import { useRef, type ReactNode } from 'react';
+import { Icon } from '../components/Icon.tsx';
 import { t } from '../i18n.ts';
+import type { IconName } from '../iconPaths.ts';
 import type { MoveInfo } from './MoveTip.tsx';
 import { COST_NAMES, CostMark, type TurnCost } from './TurnCosts.tsx';
 import '../components/tiles.css';
@@ -24,8 +26,16 @@ export interface Move {
 export interface MoveGroup {
   id: string;
   name: ReactNode;
+  /** The tab it is kept in. */
+  tab: string;
   /** What pays for the moves under this heading: slots, points. */
   left?: ReactNode;
+}
+
+export interface MoveTab {
+  id: string;
+  name: string;
+  icon: IconName;
 }
 
 type About = (info: MoveInfo) => object;
@@ -50,28 +60,60 @@ export function MoveTile({ move, held, disabled, about, onPick }: { move: Move; 
   );
 }
 
+interface MoveBarProps {
+  tabs: readonly MoveTab[];
+  /** The tab last looked at; the first one with something in it stands in where that one is empty. */
+  tab: string | null;
+  onTab: (id: string) => void;
+  groups: readonly MoveGroup[];
+  moves: readonly Move[];
+  spent: (move: Move) => string;
+  held: string | null;
+  disabled: boolean;
+  about: About;
+  onPick: (move: Move) => void;
+}
+
 /**
- * Everything a turn offers at once, a picture for each move. What has been used up this turn keeps
- * its place and fades, so that the hand finds the others where they were.
+ * What a turn offers, a tab for each kind and a picture for each move. What has been used up this
+ * turn keeps its place and fades, so that the hand finds the others where they were.
  */
-export function MoveBar(props: { groups: readonly MoveGroup[]; moves: readonly Move[]; spent: (move: Move) => string; held: string | null; disabled: boolean; about: About; onPick: (move: Move) => void }) {
-  const { groups, moves, spent, held, disabled, about, onPick } = props;
+export function MoveBar({ tabs, tab, onTab, groups, moves, spent, held, disabled, about, onPick }: MoveBarProps) {
   // The bar belongs to one turn, so this holds what that turn has offered so far.
   const seen = useRef(new Map<string, Move>());
   const now = new Map(moves.map((move) => [move.key, move]));
   for (const move of moves) seen.current.set(move.key, move);
+  const bar = useRef<HTMLDivElement>(null);
+  const show = (id: string) => {
+    onTab(id);
+    // On a phone what the tab opens can lie below the screen.
+    requestAnimationFrame(() => bar.current?.scrollIntoView({ block: 'nearest' }));
+  };
   const all = [...seen.current.values()].map((move) => now.get(move.key) ?? { ...move, off: spent(move) });
+  const filled = groups.map((group) => ({ ...group, own: all.filter((move) => move.group === group.id) })).filter(({ own, left }) => own.length > 0 || left);
+  const shown = tabs.filter(({ id }) => filled.some((group) => group.tab === id && group.own.length > 0));
+  const open = (shown.find(({ id }) => id === tab) ?? shown[0])?.id;
+  const inside = filled.filter((group) => group.tab === open);
   return (
-    <div className="move-bar" role="group" aria-label={t('Hamleler')}>
-      {groups.map(({ id, name, left }) => {
-        const own = all.filter(({ group }) => group === id);
-        if (own.length === 0 && !left) return null;
-        return (
+    <div ref={bar} className="move-bar">
+      <div className="move-tabs" role="tablist" aria-label={t('Hamleler')}>
+        {shown.map(({ id, name, icon }) => (
+          <button key={id} type="button" role="tab" className="tab" aria-selected={id === open} onClick={() => show(id)}>
+            <Icon name={icon} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="move-groups" role="tabpanel" aria-label={shown.find(({ id }) => id === open)?.name}>
+        {inside.map(({ id, name, left, own }) => (
           <section key={id} className="move-group">
-            <h3>
-              {name}
-              {left}
-            </h3>
+            {/* The tab has said it already where nothing else is in it. */}
+            {(inside.length > 1 || left) && (
+              <h3>
+                {inside.length > 1 && name}
+                {left}
+              </h3>
+            )}
             {own.length > 0 && (
               <div className="tiles">
                 {own.map((move) => (
@@ -80,8 +122,8 @@ export function MoveBar(props: { groups: readonly MoveGroup[]; moves: readonly M
               </div>
             )}
           </section>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

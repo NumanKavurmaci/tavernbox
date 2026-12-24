@@ -14,6 +14,8 @@ import { playSound } from '../sound.ts';
 import { isMyRoll, rollsItself } from '../useQuietDice.ts';
 import { ThrownRoll } from './DiceMoment.tsx';
 import { Icon } from './Icon.tsx';
+import { automaticLook } from './Automatics.tsx';
+import { ReactionQuestion } from './ReactionPrompt.tsx';
 import { RollHead, RollReasons } from './RollWords.tsx';
 
 const READY = [{ sides: 20, value: 20 }];
@@ -88,11 +90,16 @@ export function RollPrompt({ game }: { game: GameView }) {
 }
 
 function Waiting({ game, request }: { game: GameView; request: RollRequest }) {
+  const { reaction } = request;
   return (
     <div className="roll-wait">
       <p role="status">
-        <Icon name="dice" />
-        <span>{tx('{characterName} zar atıyor: {request}', { characterName: <strong>{request.characterName}</strong>, request: rollSubject(request) })}</span>
+        <Icon name={reaction ? automaticLook(reaction.id).icon : 'dice'} />
+        <span>
+          {reaction
+            ? tx('{characterName} karar veriyor: {feature}', { characterName: <strong>{request.characterName}</strong>, feature: automaticLook(reaction.id).name })
+            : tx('{characterName} zar atıyor: {request}', { characterName: <strong>{request.characterName}</strong>, request: rollSubject(request) })}
+        </span>
       </p>
       <HelpButtons game={game} />
     </div>
@@ -152,14 +159,24 @@ function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; r
   }, [rolling]);
   const answer = (accept: boolean) => {
     // Without a dice screen no result comes back to this card.
-    if (accept && !game.quietDice) onThrow(request);
+    if (accept && !game.quietDice && !request.reaction) onThrow(request);
     else setAnswered(true);
-    rememberBonuses(request);
+    if (!request.reaction) rememberBonuses(request);
     game.answerRoll?.(request.characterId, accept);
   };
   // Where there are reasons for both, they cancel out and one die is rolled.
   const contest = request.advantage.length > 0 === request.disadvantage.length > 0 ? null : request.advantage.length > 0 ? 'advantage' : 'disadvantage';
   const parts = askedParts(request);
+  if (request.reaction) {
+    return (
+      <div className="dice-moment roll-prompt">
+        <section className="dice-card" role="dialog" aria-label={automaticLook(request.reaction.id).name}>
+          <ReactionQuestion request={request} reaction={request.reaction} closed={closed} onAnswer={answer} />
+          <small className="roll-left">{left === null ? '\u00a0' : t('{left} saniye içinde seçmezsen oyun kullanır.', { left })}</small>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="dice-moment roll-prompt">

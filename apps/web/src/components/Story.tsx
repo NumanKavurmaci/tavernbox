@@ -195,7 +195,7 @@ export function Story(props: {
         style={picture ? { backgroundImage: `url("${picture}")` } : undefined}
         aria-hidden="true"
       />
-      {game.time && hasCharacter && <StoryTime time={game.time} />}
+      {game.time && hasCharacter && <StoryTime time={game.time} supplies={game.supplies} />}
       {/* Read out once the GM has finished, not word by word. */}
       <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
         <Fight value={fight}>
@@ -486,7 +486,7 @@ function useCasting(game: GameView, text: string, { cast: draft, setCast }: Draf
   const set = draft?.spell === its.spell && draft.item === its.item ? draft : null;
   if (set?.declined) return null;
   const plan = planOf(option, set, game.party, me.id, namedInText(text, game.party));
-  const trouble = paymentsOf(option).length === 0 ? t('slot kalmadı') : option.targets?.useful.length === 0 ? t('şu an kimsenin işine yaramaz') : undefined;
+  const trouble = paymentsOf(option).length === 0 ? t('Büyü Hanesi kalmadı') : option.targets?.useful.length === 0 ? t('şu an kimsenin işine yaramaz') : undefined;
   const now = { ...its, plan };
   return {
     chip: (
@@ -642,11 +642,13 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
                 <button
                   key={suggestion.id}
                   type="button"
-                  className="suggestion"
+                  className={`suggestion${suggestion.own ? ' suggestion-own' : ''}`}
+                  title={suggestion.own ? t('Bu öneri yalnız sana') : undefined}
                   disabled={!canAct}
                   onClick={() => follow(suggestion.text)}
                 >
                   {keys && <kbd aria-hidden="true">{index + 1}</kbd>}
+                  {suggestion.own && <span className="suggestion-you">{t('Sana')}</span>}
                   {suggestion.text}
                 </button>
               ))}

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../components/Icon.tsx';
 import { RuleText } from '../components/RuleText.tsx';
+import { t } from '../i18n.ts';
+import type { IconName } from '../iconPaths.ts';
 import type { MoveText } from './moveTexts.ts';
 import { useMoveText } from './useMoveText.ts';
 import { SlotStars } from './Powers.tsx';
@@ -17,7 +20,8 @@ export interface MoveInfo {
   slot?: number | null;
   /** Anything else it is paid with, or how much of it is left. */
   price?: string | null;
-  facts?: ReadonlyArray<readonly [string, string | null | undefined | false]>;
+  /** A name, what it is, and for a roll its picture. */
+  facts?: ReadonlyArray<readonly [string, string | null | undefined | false, IconName?]>;
   /** Left out where the rule data has no words of its own for it. */
   text?: MoveText;
   /** Its picture, before the name. */
@@ -30,6 +34,8 @@ export interface MoveInfo {
 
 interface Shown {
   info: MoveInfo;
+  /** The button it is about. */
+  from: Element;
   box: DOMRect;
   touch: boolean;
 }
@@ -55,11 +61,15 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const touching = shown?.touch === true;
+  const touching = shown?.touch === true ? shown.from : null;
   useEffect(() => {
     if (!touching) return;
     // Reading goes on after the finger lifts; the next touch elsewhere, or moving on, ends it.
-    const away = (event: Event) => !(event.target as Element | null)?.closest?.('.move-tip') && setShown(null);
+    const away = (event: Event) => {
+      const at = event.target as Element | null;
+      // The story scrolls by itself while it is being told; that moves no button outside it.
+      if (!at?.closest?.('.move-tip') && (event.type !== 'scroll' || at?.contains(touching))) setShown(null);
+    };
     document.addEventListener('pointerdown', away);
     document.addEventListener('scroll', away, true);
     return () => {
@@ -72,7 +82,7 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       held.current = touch;
-      setShown({ info, box: element.getBoundingClientRect(), touch });
+      setShown({ info, from: element, box: element.getBoundingClientRect(), touch });
     }, wait);
   };
 
@@ -141,7 +151,7 @@ function MoveTip({ info, box, touch }: Shown) {
           )}
           {info.slot && (
             <>
-              <SlotStars slot={{ level: info.slot, left: 1, max: 1 }} /> Lv {info.slot} slot
+              <SlotStars slot={{ level: info.slot, left: 1, max: 1 }} /> {t('{level}. seviye Büyü Hanesi', { level: info.slot })}
             </>
           )}
           {info.price && <span>{info.price}</span>}
@@ -149,9 +159,12 @@ function MoveTip({ info, box, touch }: Shown) {
       )}
       {facts.length > 0 && (
         <dl>
-          {facts.map(([name, value]) => (
+          {facts.map(([name, value, icon]) => (
             <div key={name}>
-              <dt>{name}</dt>
+              <dt>
+                {icon && <Icon name={icon} />}
+                {name}
+              </dt>
               <dd>{value}</dd>
             </div>
           ))}

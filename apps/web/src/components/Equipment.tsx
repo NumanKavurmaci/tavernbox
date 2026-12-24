@@ -8,6 +8,7 @@ import { usePrice } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Deal, type Trade } from './Deal.tsx';
+import { Give, GivingTo, type Giving } from './Give.tsx';
 import { Icon } from './Icon.tsx';
 import { ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
 
@@ -52,6 +53,7 @@ function ItemRow(props: { item: EquipmentItem; icon: IconName; book: ItemBook | 
       {action}
       {sale ?? (action ? null : <small className="coins">{worthOf(item, book)}</small>)}
       {open && <ItemInfo item={item} book={book} worth={Boolean(action || sale)} />}
+      {open && <Give item={item} />}
       {children}
     </li>
   );
@@ -70,8 +72,8 @@ function saleOf(item: EquipmentItem, trade: Trade | undefined): ReactNode {
  * to. Inventory: what is in the bag. The Armor Class of each piece, what can be used and what an
  * item gives come from the server.
  */
-export function Equipment(props: { member: PartyMember; inCombat: boolean; itemCare?: ItemCare; itemUse?: ItemUse; trade?: Trade }) {
-  const { member, inCombat, itemCare, itemUse, trade } = props;
+export function Equipment(props: { member: PartyMember; inCombat: boolean; itemCare?: ItemCare; itemUse?: ItemUse; trade?: Trade; giving?: Giving }) {
+  const { member, inCombat, itemCare, itemUse, trade, giving } = props;
   const { equipment } = member;
   const book = useItemBook(true);
   if (!equipment) return null;
@@ -108,7 +110,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
       item={item}
       icon={itemIcon(item.index)}
       book={book}
-      note={item.worn ? t('Üzerinde') : t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}
+      note={item.worn ? t('Üzerinde') : t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}
       trade={trade}
       action={
         care && (item.worn || !stuck.has(item.wear)) ? (
@@ -121,14 +123,12 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
   );
   const spare = armor.filter((item) => !item.worn);
   return (
-    <>
+    <GivingTo.Provider value={giving ?? null}>
       <section className="gear">
-        <h3 lang="en">
-          Equipment <small className="coins">AC {member.armorClass}</small>
+        <h3>
+          {t('Üzerindekiler')} <small className="coins">{t('Zırh Sınıfı')} {member.armorClass}</small>
         </h3>
-        <h4 className="magic-title" lang="en">
-          Armor
-        </h4>
+        <h4 className="magic-title">{t('Zırh')}</h4>
         <ul className="skills">
           {armor.filter((item) => item.worn).map(armorRow)}
           {!wears('armor') && <Nothing icon="shoulder-armor" text={t('Zırh giymiyor')} />}
@@ -138,7 +138,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
         {weapons.length > 0 && (
           <>
             <h4 className="magic-title">
-              <span lang="en">Weapons</span>
+              {t('Silahlar')}
               <small>{t('hepsi elinin altında')}</small>
             </h4>
             <ul className="skills">
@@ -151,17 +151,15 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
         {magicItems(held, true)}
       </section>
       <section className="gear">
-        <h3 lang="en">
-          Inventory{' '}
+        <h3>
+          {t('Çanta')}{' '}
           <small className="coins">
             <Load load={equipment.load} /> {equipment.gp} GP
           </small>
         </h3>
         {spare.length > 0 && (
           <>
-            <h4 className="magic-title" lang="en">
-              Armor
-            </h4>
+            <h4 className="magic-title">{t('Zırh')}</h4>
             <ul className="skills">{spare.map(armorRow)}</ul>
           </>
         )}
@@ -188,8 +186,9 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
         )}
         {spare.length + packed.length + usable.length + rest.length === 0 && <p className="empty">{t('Çantada bir şey yok.')}</p>}
         {itemCare && !trade && rest.length > 0 && <p className="hint">{t('Satmak için hikâyede bir satıcı bul: orada her eşyanın yanında “Sat” çıkar. Bir eşyayı kullanmak için ne yaptığını hikâyeye yaz.')}</p>}
+        {giving && giving.friends.length > 0 && spare.length + packed.length + usable.length + rest.length > 0 && <p className="hint">{t('Bir eşyayı arkadaşına vermek için adına bas, sonra “Ver”i seç.')}</p>}
       </section>
-    </>
+    </GivingTo.Provider>
   );
 }
 
@@ -230,8 +229,8 @@ function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: n
   const bonds = props.bonds && items.some(({ magic }) => magic.attunement);
   return (
     <>
-      <h4 className="magic-title" lang="en">
-        Magic items
+      <h4 className="magic-title">
+        {t('Büyülü eşyalar')}
         {bonds && (
           <small>
             Attunement {attunement.taken}/{attunement.limit}
@@ -285,8 +284,8 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {item.note && <p>{item.note}</p>}
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
       {(magic.narrative || magic.summary.length === 0) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
-      {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (Lv ${level})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
-      {item.wear && !worn && <p>{t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}</p>}
+      {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (${t('{level}. seviye', { level })})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
+      {item.wear && !worn && <p>{t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}</p>}
       {itemCare && crowded && (
         <p>
           {item.inTheWay.length > 1
@@ -295,8 +294,8 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
         </p>
       )}
       {magic.cursed && <p className="cursed">{t('Lanetli: lanet kalkana kadar çıkmaz, bağı bitmez ve elden çıkarılamaz. Remove Curse kaldırır.')}</p>}
-      {bond === 'forming' && <p>{t('Bağ, bir sonraki Short Rest’te kurulur.')}</p>}
-      {bond === 'barred' && <p>{t('Bu eşya senin class’ına bağlanmaz.')}</p>}
+      {bond === 'forming' && <p>{t('Bağ, bir sonraki Kısa Dinlenmede kurulur.')}</p>}
+      {bond === 'barred' && <p>{t('Bu eşya senin sınıfına bağlanmaz.')}</p>}
       {bond === 'open' && full && <p>{t('Attunement’ların dolu. Önce birini bitir.')}</p>}
       {itemUse && powers.length > 0 && (
         <div className="magic-actions">
@@ -320,10 +319,11 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
               {bound ? t('Attunement’ı bitir') : t('Attunement kur')}
             </button>
           )}
-          {bindable && !bound && itemCare?.bondWaits && <small>{t('Short Rest’te tamamlanır')}</small>}
+          {bindable && !bound && itemCare?.bondWaits && <small>{t('Kısa Dinlenmede tamamlanır')}</small>}
           {sale}
         </div>
       )}
+      <Give item={item} />
     </div>
   );
 }
@@ -363,7 +363,7 @@ function Consumable({ item, owner, itemUse, book, trade }: { item: EquipmentItem
               {drinker.id === owner.id ? t('Kendim') : drinker.name}
               <small>
                 {' '}
-                {drinker.hp.current}/{drinker.hp.max} HP
+                {drinker.hp.current}/{drinker.hp.max} {t('Sağlık Puanı')}
               </small>
             </button>
           ))}

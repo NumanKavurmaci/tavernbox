@@ -96,7 +96,7 @@ export function ThrownRoll(props: { check: LandedRoll; asked: RollRequest | null
         </button>
         {!unrolled && <Tally base={check.natural} parts={parts} counted={counted} total={check.total} landed={landed} />}
         {asked && <RollReasons request={asked} />}
-        {'dc' in check && check.dc > 0 && !unrolled && <span className="dice-math">DC {check.dc}</span>}
+        {'dc' in check && check.dc > 0 && !unrolled && <span className="dice-math">{t('Zorluk Derecesi {dc}', { dc: check.dc })}</span>}
         <span className="dice-outcome" role="status">
           {done && !unrolled && 'dc' in check && <span className="visually-hidden">{checkMath(check)}</span>}
           {(done && verdict?.text) || '\u00a0'}
