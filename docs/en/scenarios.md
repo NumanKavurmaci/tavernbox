@@ -48,7 +48,7 @@ Long scenarios last several levels and are divided into regions; the party visit
 | --- | --- | --- | --- | --- |
 | `kirk-gun` | Forty Days (Kırk Gün) | 1-5 | 18 hours | 5 regions, 13 places |
 | `dort-vergi` | The Four Tributes (Dört Vergi) | 5-10 | 22 hours | 7 regions, 16 places |
-| `gulumseyen-ada` | The Smiling Island (Gülümseyen Ada); some items are drawn for each game | 6-8 | 15 hours | 3 regions, 13 places |
+| `gulumseyen-ada` | The Smiling Island (Gülümseyen Ada); some items are drawn for each game | 6-8 | 17 hours | 3 regions, 14 places |
 | `susmayan-oluler` | The Dead Won't Fall Silent (Susmayan Ölüler) | 10-12 | 16 hours | 5 regions, 12 places |
 | `haritasiz-deniz` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
 | `gunese-alismak` | Getting Used to the Sun (Güneşe Alışmak); some items are drawn for each game | 1-12 | 45 hours | 7 regions, 22 places |

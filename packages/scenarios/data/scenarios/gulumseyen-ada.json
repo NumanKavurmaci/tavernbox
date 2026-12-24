@@ -1,18 +1,13 @@
 {
   "id": "gulumseyen-ada",
   "title": "Gülümseyen Ada",
-  "teaser": "Zenginlerin gizli adasında bir köy var. Evlerinin arka duvarı yok, sokakları her sabah süpürülüyor ve içindeki herkes gülümsüyor. Köylüler oraya kendi istekleriyle gelmedi; siz de öyle. On gün sonra misafirler köyün sonunu seçecek. O zamana kadar bu adayla ne yapacağınız size kalmış.",
+  "teaser": "Zenginlerin gizli adasında bir köy var. Evlerinin arka duvarı yok, sokakları her sabah süpürülüyor ve içindeki herkes gülümsüyor. Köylüler oraya kendi istekleriyle gelmedi; siz de öyle. On gün sonra misafirler köyün sonunu seçecek. O zamana kadar bu adayla ne yapacağınız size kalmış. Misafirlerin adı ana karada saygıyla anılır ve kimse bu adayı duymamıştır.",
   "levels": {
     "min": 6,
     "max": 8
   },
-  "estimatedMinutes": 900,
-  "kinds": [
-    "open-world",
-    "drama",
-    "intrigue",
-    "adventure"
-  ],
+  "estimatedMinutes": 1020,
+  "kinds": ["open-world", "drama", "intrigue", "adventure"],
   "tags": [
     "ada",
     "sandbox",
@@ -20,7 +15,7 @@
     "zor seçim"
   ],
   "standalone": true,
-  "premise": "Lord Sarp Erguvan her sonbahar otuz sekiz zengin misafiri adasında ağırlar. Eğlence, kopya bir köydür. İçinde iki yüz on iki gerçek köylü yaşar: borç senetleriyle, sahte iş sözleriyle ya da geceleyin teknelerle toplanmış aileler. Ev onlara 'kadro' der. Misafirler her sabah kutuya dilek kartı atar, köy o gün o dileği yaşar: bir kavga, bir bolluk şenliği, yaşayan birinin cenazesi. Teraslardan bakan varken gülümsemek kuraldır. Çocuklar tepedeki okulda, sevilmeyenler tuzlada tutulur; kaçanın bedelini ailesi öder. En sevilen on iki kişi Altın Kayık'la 'evine' yollanır; gerçekte misafirlerin konaklarına hizmetçi satılırlar. Onuncu gece misafirler köyün sonunu üç kart arasından seçer: Şenlik, Göç, Ateş. On bir yıldır Ateş çıkıyor. Köy yanar, tünele yetişemeyen ölür. Kopya köy, Lord'un doğduğu köydür. Asıl köy kırk yıl önce, bu adanın arka yüzünde yandı. Lord dokuz yaşındaydı, yangını kendi fenerinin çıkardığına inanıyor. İçinden bir yemin etti: misafirler bir kez olsun başka bir son seçerse herkesi bırakacak. Bilmediği iki şey var. Yangın onun fenerinden çıkmadı ve ablası Hatçe yaşıyor. Düzeni asıl yürüten Kâhya Muallâ ise yemini de ablayı da biliyor. Lord düşse de adayı sürdürmeye, başka kıyılarda yenilerini açmaya hazır.",
+  "premise": "Lord Sarp Erguvan her sonbahar otuz sekiz zengin misafiri adasında ağırlar. Eğlence, kopya bir köydür. İçinde iki yüz on iki gerçek köylü yaşar: borç senetleriyle, sahte iş sözleriyle ya da geceleyin teknelerle toplanmış aileler. Ev onlara 'kadro' der. Misafirler her sabah kutuya dilek kartı atar, köy o gün o dileği yaşar: bir kavga, bir bolluk şenliği, yaşayan birinin cenazesi. Teraslardan bakan varken gülümsemek kuraldır. Çocuklar tepedeki okulda, sevilmeyenler tuzlada tutulur; kaçanın bedelini ailesi öder. En sevilen on iki kişi Altın Kayık'la 'evine' yollanır; gerçekte misafirlerin konaklarına hizmetçi satılırlar. Onuncu gece misafirler köyün sonunu üç kart arasından seçer: Şenlik, Göç, Ateş. On bir yıldır Ateş çıkıyor. Köy yanar, tünele yetişemeyen ölür. Kopya köy, Lord'un doğduğu köydür. Asıl köy kırk yıl önce, bu adanın arka yüzünde yandı. Lord dokuz yaşındaydı, yangını kendi fenerinin çıkardığına inanıyor. İçinden bir yemin etti: misafirler bir kez olsun başka bir son seçerse herkesi bırakacak. Bilmediği iki şey var. Yangın onun fenerinden çıkmadı ve ablası Hatçe yaşıyor. Düzeni asıl yürüten Kâhya Muallâ ise yemini de ablayı da biliyor. Lord düşse de adayı sürdürmeye, başka kıyılarda yenilerini açmaya hazır. Misafirler sıradan zenginler değil: bir liman yargıcı, tahıl tüccarları, büyük ev sahipleri. Ada onları yalnız eğlendirmez, birbirine ve Ev'e bağlar. Konakta her misafirin odasını dinleyen sedef kabukları vardır; verdikleri emirler, bahisler, attıkları oylar Muallâ'nın gizli odasında durur. Bu yüzden kimse konuşmaz, kayıp dosyaları kapanır, ana karada ada diye bir yer yoktur. İnsanları adaya Gülizar Hanım getirir: iyi iş, burs, hasta bakımı sözleriyle. Ev sahibi konuşacak olursa Muallâ onun susmasını da hazırlamıştır.",
   "guidance": [
     "Bu bir açık oyun alanı, yazılmış bir yol değil. Oyuncular adayı yıkabilir, kaçabilir, köylü olarak yaşayabilir, misafir olabilir, Ev'le çalışabilir, adayı ele geçirip kendi düzenlerini kurabilir ya da kimsenin aklına gelmeyen bir şey yapabilir. Onlara seçenek listesi okuma, bir yöne itme, 'asıl görev' ilan etme. Planları ne ise senaryo odur.",
     "Ada beş dişli üstünde döner: kadronun korkusu, muhafızların maaşı, misafirlerin parası, Kâhya'nın defteri, Final gecesi. Oyuncular bir dişliye dokununca ötekilerin nasıl tepki verdiğini göster. Hiçbir dişli dokunulmaz değildir, hiçbiri tek başına düzeni bitirmez.",
@@ -30,7 +25,9 @@
     "Konu ağır. Zulmü anlat ama seyirlik yapma: acının ayrıntısını değil, insanların birbirine tuttuğu eli göster. Çocuklara şiddet sahneye girmez. Cinsellik ve cinsel şiddet bu hikâyede yoktur, ima da edilmez. Bir oyuncu bir konuyu istemezse o konu kapanır.",
     "Kadro kurtarılmayı bekleyen bir kalabalık değil. Kimi isyan ister, kimi Altın Kayık'a inanır, kimi rolünü eski hayatından çok sever. Herkesi aynı anda memnun eden bir karar olmasın.",
     "Gülümsemeyi işaret olarak kullan: terasta beyaz bayrak varsa izleniyorlardır ve herkes gülümser. Bayrak inince yüzlerin değişmesi, uzun bir açıklamadan daha çok şey söyler.",
-    "Lord ortadan kalkınca hikâye bitmez: iki yüz on iki kişi acıkır, anahtarlar birinde kalır, misafirlerin aileleri sorular sorar. Grup kalırsa ada yeni sahibine göre değişsin."
+    "Lord ortadan kalkınca hikâye bitmez: iki yüz on iki kişi acıkır, anahtarlar birinde kalır, misafirlerin aileleri sorular sorar. Grup kalırsa ada yeni sahibine göre değişsin.",
+    "Güç ağı: Ada'yı ayakta tutan yalnız muhafızlar değil, susmaktan çıkarı olan insanlardır. Kanıt ortaya çıkınca karşılık hemen gelsin: kibar bir teklif, bir iftira, kaybolan bir tanık, 'dosya kapandı' yazan bir kâğıt. Ama her seferinde grubun yapabileceği bir şey bırak; güçlüler dokunulmaz değildir.",
+    "Sedef kabuklarında yalnız emirler, bahisler, pazarlıklar ve oylar vardır. Cinsel bir kayıt, sahne ya da ima yoktur. Kurbanların seslerini eğlence gibi dinletme; bir cümle yeter."
   ],
   "start": {
     "location": "meydan",
@@ -70,7 +67,8 @@
         "teraslar",
         "konak",
         "kayit-odasi",
-        "ejder-ocagi"
+        "ejder-ocagi",
+        "sedef-odasi"
       ]
     },
     {
@@ -102,7 +100,8 @@
       "Grup kaçarsa ada peşlerinden gelsin: ödül avcısı, özür mektubu, onların yerine cezalandırılan birinin kardeşi. Dönmek ya da dönmemek yine onların kararı.",
       "Kişiler oyuncuları beklemez. Döndü'nün, Muallâ'nın, Belkıs'ın kendi planı vardır; grup oyalanırsa biri ilk adımı atar.",
       "Kötülüğün bir adresi yoktur, bir zinciri vardır: seneti yazan, gemiyi yanaştıran, alkışlayan, bilip susan. Grup zincirin hangi halkasını kırarsa kırsın öteki halkalar ses versin.",
-      "Sahnelerin en çok üçte biri dövüş olsun. Muhafızlar maaşlı insanlardır; ölmek için para almıyorlar."
+      "Sahnelerin en çok üçte biri dövüş olsun. Muhafızlar maaşlı insanlardır; ölmek için para almıyorlar.",
+      "Grup düzeni açığa çıkarırsa soru 'kim inanır?' olur. Tek kanıt susturulur; defter, kabuklar ve canlı tanık birlikte olunca susturmak zorlaşır. Kanıtı ana karada kime, nasıl gösterecekleri oyuncuların kararıdır."
     ],
     "steps": [
       {
@@ -259,7 +258,7 @@
       "id": "misafirler",
       "name": "Misafirler",
       "goal": "Başka hiçbir yerde görülmeyen bir şey görmek ve gördüğünü ötekilere kaptırmamak.",
-      "methods": "Dilek kartı, bahis, hediye, dedikodu. Kimse 'esir' demez; 'kadro' der, 'sözleşme' der.",
+      "methods": "Dilek kartı, bahis, hediye, dedikodu. Kimse 'esir' demez; 'kadro' der, 'sözleşme' der. Ana karada birbirlerinin arkasını toplarlar: biri dosyayı kapatır, biri tanığı satın alır.",
       "leverage": "Adlarının duyulmasından ölümden çok korkarlar. Aralarında gerçek dost yoktur."
     },
     {
@@ -308,7 +307,8 @@
       "secret": "Lord'un yeminini ve ablasını biliyor. Oyları her yıl o değiştiriyor: iki yıl Göç kazanmıştı.",
       "knows": [
         "Her kişinin fiyatını, borcunu ve kime söz verildiğini.",
-        "Lord'suz da yürüyecek planı: Leydi Belkıs ile yazılmış, daha imzalanmamış bir ortaklık."
+        "Lord'suz da yürüyecek planı: Leydi Belkıs ile yazılmış, daha imzalanmamış bir ortaklık.",
+        "Sedef odasının yerini ve hangi kabuğun hangi misafiri susturduğunu."
       ],
       "faction": "ev",
       "location": "kayit-odasi",
@@ -526,6 +526,60 @@
         "Kilit Akıntı'nın saatini babasından öğrendiğini."
       ],
       "location": "yanik-koy",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "gulizar",
+      "name": "Gülizar Hanım",
+      "role": "Adaya insan bulan aracı; ana karada iyiliksever diye bilinir.",
+      "appearance": "Güler yüzlü, orta yaşlı, lavanta kokulu bir şal. Herkese yanında getirdiği kurabiyelerden uzatır.",
+      "voice": "Sıcak, anaç; adları hemen ezberler ve sık tekrarlar.",
+      "line": "Ben kapı açarım yavrum. İçeri giren kendi ayağıyla girer.",
+      "wants": "Bu mevsim de ücretini alıp gelecek yılın listesini hazırlamak.",
+      "fears": "Getirdiklerinden birinin yakınlarıyla yüz yüze kalmak.",
+      "secret": "Kendi kız kardeşi de ilk yıl bu yoldan geldi ve bir daha dönmedi; bunu 'iyi bir yere gitti' diye anlatır.",
+      "knows": [
+        "Hangi ana kara kasabasında hangi ilanın asıldığını.",
+        "Ücretini kimin, hangi mühürle ödediğini."
+      ],
+      "faction": "ev",
+      "location": "beyaz-iskele",
+      "statBlock": "noble"
+    },
+    {
+      "id": "vedat",
+      "name": "Kadı Vedat",
+      "role": "Liman yargıcı; misafirlerden biri. Kayıp başvurularını o kapatır.",
+      "appearance": "İnce boyunlu, yaka broşunda terazi. Kadehini hiç bitirmez.",
+      "voice": "Ağır ve resmi; her cümlesine bir 'usulen' sıkıştırır.",
+      "line": "Usulen, şikâyetçi yoksa kayıp da yoktur.",
+      "wants": "Kendi adının hiçbir yerde geçmemesi.",
+      "fears": "Sedef kabuğunun açılması.",
+      "secret": "İlk yıl yalnız bir kez geldiğini sanıyordu; Muallâ'nın elindeki kabuk yüzünden on bir yıldır dosya kapatıyor. Korunacağına inanırsa tanıklık eder.",
+      "knows": [
+        "Kapattığı dosyaların numaralarını ve aynı ay içinde kaç aile geldiğini.",
+        "Ana karada bu işe inanmaya hazır tek kişinin, kendi kâtibi Sevim'in, adını."
+      ],
+      "faction": "misafirler",
+      "location": "teraslar",
+      "statBlock": "noble"
+    },
+    {
+      "id": "rifat",
+      "name": "Uşak Rıfat",
+      "role": "On bir mevsimdir konakta çay taşıyan baş uşak.",
+      "appearance": "Beyaz eldiven, dik sırt, yorgun gözler. Cebinde bütün misafirlerin şeker ölçüsünü yazdığı bir defter.",
+      "voice": "Kusursuz nezaket; zor sorulara servisle cevap verir.",
+      "line": "Ben bir şey görmedim efendim. On bir yıldır, büyük bir dikkatle görmedim.",
+      "wants": "Sessizce emekli olmak.",
+      "fears": "Gördüklerinden hesap sorulması; kimsenin sormaması.",
+      "secret": "Şeker defterinin kenarında her mevsimin tarihleri ve gelen misafirlerin adları var.",
+      "knows": [
+        "Sedef odasının anahtarının Muallâ'nın belindeki en küçük anahtar olduğunu.",
+        "Muallâ'nın Lord için ayrı bir çay kavanozu sakladığını."
+      ],
+      "faction": "ev",
+      "location": "konak",
       "statBlock": "commoner"
     }
   ],
@@ -869,6 +923,10 @@
           "to": "ejder-ocagi",
           "description": "Şarap mahzeninin sıcak duvarı.",
           "obstacle": "Lord'un her gece kullandığı gizli kapı."
+        },
+        {
+          "to": "sedef-odasi",
+          "description": "Soluk dikdörtgenlerden birinin ardındaki gizli kapı."
         }
       ]
     },
@@ -1188,6 +1246,38 @@
           "description": "Balıkçı basamaklarına."
         }
       ]
+    },
+    {
+      "id": "sedef-odasi",
+      "name": "Sedef odası",
+      "scene": "vault",
+      "description": "Salondaki soluk dikdörtgenlerden biri aslında bir kapı. Arkasında dar, penceresiz bir oda: raflarda yumruk kadar sedef kabukları, her birinin altında bir ad kartı. Yaklaşınca kimi fısıldıyor, kimi gülüyor. Bir rafta kartların üstüne kırmızı mühür basılmış.",
+      "gmNotes": "Muallâ'nın şantaj arşivi. Kabuklar yalnız emir, bahis, pazarlık ve oy saklar. Kırmızı mühürlüler artık Muallâ'ya borçlu olanlar. Kabukları almak, kırmak, kopyalamak ya da sahibine satmak oyuncuların seçimi.",
+      "features": [
+        {
+          "id": "ad-kartlari",
+          "name": "Ad kartları",
+          "description": "Adlar ana karadan tanıdık: tüccarlar, ev sahipleri, bir yargıç.",
+          "hidden": "Bir rafta boş kartlar da var; üzerlerinde grubun adları kurşun kalemle yazılmış.",
+          "check": {
+            "purpose": "Hangi kabukların en çok iş göreceğini ayırmak",
+            "skill": "investigation",
+            "alternatives": [
+              "insight",
+              "history"
+            ],
+            "dc": 15,
+            "onSuccess": "Üç kabuk yeter: yargıcın, Nafiz'in ve satış gecesinin. Cebe sığarlar.",
+            "onFailure": "Hepsini ayıramazlar; çuvalla taşımak gerekir ve çuval fısıldar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "konak",
+          "description": "Resim boyundaki kapı."
+        }
+      ]
     }
   ],
   "clues": [
@@ -1323,6 +1413,46 @@
         "dondu",
         "teraslar",
         "kayit-odasi"
+      ]
+    },
+    {
+      "id": "sedef-kabuklar",
+      "text": "Konakta her misafir odasının başucunda aynı sedef kabuğu duruyor ve dolu olanlar gece değiştiriliyor.",
+      "pointsTo": "Ev misafirlerini de tutsak ediyor; kabuklar bir yerde saklanıyor.",
+      "foundAt": [
+        "konak",
+        "rifat",
+        "nakkas",
+        "tekin"
+      ]
+    },
+    {
+      "id": "kapanan-dosyalar",
+      "text": "Kayıp aileler için verilen dilekçelerin hepsinde aynı mühür ve aynı tek cümle var: 'Kendi isteğiyle ayrılmıştır.'",
+      "pointsTo": "Ana karada yargıç bu işin içinde.",
+      "foundAt": [
+        "kayit-odasi",
+        "vedat",
+        "dondu"
+      ]
+    },
+    {
+      "id": "is-ilani",
+      "text": "Kadrodan birbirini hiç tanımayan üç aile aynı lavanta kokulu kadını ve aynı kurabiyeyi anlatıyor.",
+      "pointsTo": "İnsanları adaya tek bir aracı topluyor: Gülizar Hanım.",
+      "foundAt": [
+        "meydan",
+        "duvarsiz-evler",
+        "gulizar"
+      ]
+    },
+    {
+      "id": "ayri-kavanoz",
+      "text": "Kilerde bir çay kavanozunun üstünde yalnızca 'ev sahibi' yazıyor ve kapağı mühürlü.",
+      "pointsTo": "Lord konuşacak olursa susturulacak.",
+      "foundAt": [
+        "konak",
+        "rifat"
       ]
     }
   ],
@@ -2259,6 +2389,40 @@
         }
       ],
       "aftermath": "Grubun adaya verdiği yeni düzen ilk kez dışarıdan sınanmıştır. Ana karada artık bir hikâye dolaşır ve onu kimin anlattığına göre değişir."
+    },
+    {
+      "id": "son-cay",
+      "name": "Son çay",
+      "kind": "hazard",
+      "location": "konak",
+      "trigger": "Lord yakalandığında, teslim olduğunda ya da konuşmaya karar verdiğinde ve Muallâ'nın eli hâlâ konaktayken.",
+      "situation": "Lord ilk kez her şeyi anlatacağını söylüyor. Uşak Rıfat, kimse istemeden, tepsiyle giriyor. Tek fincan, ayrı kavanozdan. Elleri titriyor. Camın dışında bir misafir teknesi demir alıyor.",
+      "zones": [
+        "Uzun masa",
+        "Kapı ağzı",
+        "Cam kenarı"
+      ],
+      "creatures": [],
+      "tactics": "Kimse saldırmaz. Fincan Lord'un dudağına varırsa bir saat içinde uykuya dalar ve uyanmaz; grup fark etmezse öyle olur. Zehri sonradan Lesser Restoration ya da başarılı bir Medicine kontrolü de durdurabilir.",
+      "otherWays": [
+        "Rıfat'a adıyla seslenip ne taşıdığını sormak; on bir yıl sonra ilk kez 'gördüm' diyebilir.",
+        "Fincanı devirmek, değiştirmek ya da Muallâ'ya ikram etmek.",
+        "Lord'un anlattıklarını o anda birden fazla kişiye yazdırmak; susturmanın anlamı kalmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Fincanı zamanında fark etmek",
+          "skill": "insight",
+          "alternatives": [
+            "perception",
+            "medicine"
+          ],
+          "dc": 15,
+          "onSuccess": "Rıfat'ın gözlerini ya da fincandaki acı kokuyu yakalarlar.",
+          "onFailure": "Lord bir yudum alır. Anlatacak bir saati, grubun da panzehir için bir saati var."
+        }
+      ],
+      "aftermath": "Lord yaşar ve konuşursa ana karada susturulması zor bir tanık olur; istemezse de odur. Ölürse defter, kabuklar ve başka tanıklar kalır."
     }
   ],
   "clocks": [
@@ -2374,6 +2538,14 @@
     {
       "id": "adanin-yeni-yuzu",
       "description": "Adanın kaderi grubun bir kararıyla kalıcı olarak değişti; nasıl olduğu fark etmez."
+    },
+    {
+      "id": "kabuklar-elde",
+      "description": "Sedef kabukları ya da en önemlileri grubun elinde."
+    },
+    {
+      "id": "tanik-yasiyor",
+      "description": "Lord ya da içeriden biri konuşmaya hazır ve sağ."
     }
   ],
   "draws": [
@@ -2617,6 +2789,17 @@
       "xp": 2000
     },
     {
+      "id": "sedef-arsivi",
+      "when": "Sedef odası bulunup kabuklar ele geçirildiğinde",
+      "follows": {
+        "flags": [
+          "kabuklar-elde"
+        ]
+      },
+      "description": "Artık güçlü insanların uykusunu kaçıracak bir şey grubun çantasında.",
+      "xp": 2000
+    },
+    {
       "id": "adanin-kaderi",
       "when": "Adanın kaderi grubun elinden geçtiğinde, hangi yöne olursa olsun",
       "follows": {
@@ -2655,6 +2838,26 @@
         "kadro-ozgur"
       ],
       "followUp": "Nafiz Bey'in başka ambarları, Kâhya'nın başka kıyılar için hazırladığı planları var."
+    },
+    {
+      "id": "adlar-okunur",
+      "title": "Adlar okunur",
+      "when": "Grup kanıtı ve tanığı ana karada herkesin önüne çıkardı.",
+      "outcome": "Pazar yerinde adlar tek tek okunur. Kimi misafir şehirden kaçar, kimi 'oradaydım ama görmedim' der, biri gerçekten cezalandırılır, biri cezasız kalır. Kadrodan bir kadın listeyi sonuna kadar dinler ve sonra ekmeğini almaya gider.",
+      "sets": [
+        "kadro-ozgur"
+      ],
+      "followUp": "Adı okunanlardan birinin adamları grubun peşinde; adı okunmayan biri de teşekkür için kapıyı çalıyor."
+    },
+    {
+      "id": "kapanan-dosya",
+      "title": "Dosya kapandı",
+      "when": "Ada dağıldı ama kanıt kayboldu, satıldı ya da geri verildi.",
+      "outcome": "Ana karada bir duyuru asılır: adada bir yangın çıkmış, hiçbir kusur bulunmamıştır. Misafirler evlerine döner. Kurtulanlar gerçeği bilir ve birbirlerini bulur.",
+      "sets": [
+        "adanin-yeni-yuzu"
+      ],
+      "followUp": "Bir ay sonra bir kasabada lavanta kokulu bir kadın yeni bir ilan asar."
     },
     {
       "id": "otuz-kayik",

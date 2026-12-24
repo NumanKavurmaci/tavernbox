@@ -48,7 +48,7 @@ Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri i
 | --- | --- | --- | --- | --- |
 | `kirk-gun` | Kırk Gün | 1-5 | 18 saat | 5 bölge, 13 yer |
 | `dort-vergi` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
-| `gulumseyen-ada` | Gülümseyen Ada; eşyaların bir bölümü her oyunda çekilir | 6-8 | 15 saat | 3 bölge, 13 yer |
+| `gulumseyen-ada` | Gülümseyen Ada; eşyaların bir bölümü her oyunda çekilir | 6-8 | 17 saat | 3 bölge, 14 yer |
 | `susmayan-oluler` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
 | `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
 | `gunese-alismak` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
