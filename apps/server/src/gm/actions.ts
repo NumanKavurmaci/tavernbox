@@ -207,6 +207,30 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       },
     ),
     action(
+      'group_roll',
+      'Outside a fight, the same ability check or saving throw for the whole party at once: stealth as a group, everyone caught in the same hazard, who notices something. The rules engine rolls for every character at the same moment, each with its own numbers, and nobody waits. take says which roll decides for the group: "lowest" when the weakest link gives the party away, "highest" when one success is enough, "each" when everyone stands or falls alone.',
+      {
+        kind: z.enum(['check', 'save']),
+        skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional().describe('For a check'),
+        ability: z.enum(ABILITIES).optional().describe('Required for a save, and for a check without a skill'),
+        dc,
+        take: z.enum(['each', 'lowest', 'highest']).optional().describe('"each" without it'),
+        mode,
+        reason,
+      },
+      (args) => {
+        if (args.kind === 'save' && !args.ability) throw new Error('A saving throw needs an ability');
+        if (args.kind === 'check' && !args.skill && !args.ability) throw new Error('Give a skill, an ability or both');
+        const shared = { dc: args.dc, reason: args.reason, ...(args.mode ? { mode: args.mode } : {}) };
+        const { rolls, taken } = game.groupRoll(
+          args.kind === 'save' ? { kind: 'save', ability: args.ability!, ...shared } : { kind: 'check', ...(args.skill ? { skill: args.skill } : {}), ...(args.ability ? { ability: args.ability } : {}), ...shared },
+          args.take ?? 'each',
+        );
+        const what = (event: (typeof rolls)[number]): string => (event.type === 'saving_throw' ? `${event.ability} saving throw` : `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check`);
+        return [...rolls.map((event) => describeD20(event, what(event))), ...(taken ? [`For the party the ${args.take} roll counts: ${taken.characterName} with ${taken.total}, ${taken.success ? 'SUCCESS' : 'FAILURE'}. Narrate one outcome for the whole group.`] : [])].join('\n');
+      },
+    ),
+    action(
       'roll_dice',
       'Roll dice that are not an ability check or a saving throw, such as hazard damage or a random table. Returns every die and the total.',
       { expression: z.string().max(60).describe('Dice expression such as "2d6+3" or "1d8"'), reason },
@@ -421,31 +445,6 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   ];
   // For a player in the GM's seat alone: setting right what a wrong click did. The AI is not offered them.
   const amending = [
-    // For the player in the seat only, until the AI's tool list is extended and tried with a real model.
-    action(
-      'group_roll',
-      'Outside a fight, the same ability check or saving throw for the whole party at once: stealth as a group, everyone caught in the same hazard, who notices something. The rules engine rolls for every character at the same moment, each with its own numbers, and nobody waits. take says which roll decides for the group: "lowest" when the weakest link gives the party away, "highest" when one success is enough, "each" when everyone stands or falls alone.',
-      {
-        kind: z.enum(['check', 'save']),
-        skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional().describe('For a check'),
-        ability: z.enum(ABILITIES).optional().describe('Required for a save, and for a check without a skill'),
-        dc,
-        take: z.enum(['each', 'lowest', 'highest']).optional().describe('"each" without it'),
-        mode,
-        reason,
-      },
-      (args) => {
-        if (args.kind === 'save' && !args.ability) throw new Error('A saving throw needs an ability');
-        if (args.kind === 'check' && !args.skill && !args.ability) throw new Error('Give a skill, an ability or both');
-        const shared = { dc: args.dc, reason: args.reason, ...(args.mode ? { mode: args.mode } : {}) };
-        const { rolls, taken } = game.groupRoll(
-          args.kind === 'save' ? { kind: 'save', ability: args.ability!, ...shared } : { kind: 'check', ...(args.skill ? { skill: args.skill } : {}), ...(args.ability ? { ability: args.ability } : {}), ...shared },
-          args.take ?? 'each',
-        );
-        const what = (event: (typeof rolls)[number]): string => (event.type === 'saving_throw' ? `${event.ability} saving throw` : `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check`);
-        return [...rolls.map((event) => describeD20(event, what(event))), ...(taken ? [`For the party the ${args.take} roll counts: ${taken.characterName} with ${taken.total}, ${taken.success ? 'SUCCESS' : 'FAILURE'}. Narrate one outcome for the whole group.`] : [])].join('\n');
-      },
-    ),
     action(
       'grant',
       'Outside a fight, give a player character something by the Game Master\'s word: every spell slot back, every use of its class features back, or the next level.',

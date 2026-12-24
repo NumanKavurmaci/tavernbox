@@ -32,6 +32,7 @@ export function buildGmTools(game: Game) {
 const CORE_TOOLS = [
   'ability_check',
   'saving_throw',
+  'group_roll',
   'roll_dice',
   'grant_inspiration',
   'start_combat',

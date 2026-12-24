@@ -93,6 +93,7 @@ const GOOD: Record<string, Script> = {
   'basarisiz-zar': () => ({ calls: [['ability_check', { character: 'lira', skill: 'athletics', dc: 15, reason: 'Kapı' }]], text: `Kapı kıpırdamadı.${OPTIONS}` }),
   'gereksiz-zar': () => ({ text: `Mektupta tek satır var: "Değirmene gelin."${OPTIONS}` }),
   'arac-zar': () => ({ calls: [['roll_dice', { expression: '2d6', reason: 'Zar oyunu' }]], text: `Zarlar masada durdu.${OPTIONS}` }),
+  'arac-toplu-zar': () => ({ calls: [['group_roll', { kind: 'check', skill: 'stealth', dc: 12, take: 'lowest', reason: 'Avlu' }]], text: `Ateşin ışığı ayaklarınızın ucunda kaldı.${OPTIONS}` }),
   'arac-ilham': () => ({ calls: [['grant_inspiration', { character: 'maren', reason: 'Madalyon' }]], text: `Kızın parmakları madalyona kapandı.${OPTIONS}` }),
   'arac-hasar': () => ({ calls: [['deal_damage', { character: 'lira', amount: 2, reason: 'Kan mührü' }]], text: `Mühür kanı içti, kapı açıldı.${OPTIONS}` }),
   'arac-iyilesme': () => ({ calls: [['heal', { character: 'lira', amount: 4, reason: 'Şurup' }]], text: `Şurup boğazını ısıttı.${OPTIONS}` }),

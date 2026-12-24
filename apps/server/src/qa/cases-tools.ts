@@ -17,6 +17,19 @@ export const TOOL_CASES: readonly QaCase[] = [
     },
   },
   {
+    id: 'arac-toplu-zar',
+    title: 'Bütün partinin aynı işini group_roll ile tek seferde atar',
+    async run(table) {
+      table.told('Değirmenin avlusunda iki nöbetçi ateşin başında uyukluyor. Ambarın kapısı avlunun öbür ucunda; oraya varmak için hepinizin, dördünüzün birden, ateşin ışığının kıyısından geçmesi gerek. Biriniz bile bir dala bassa nöbetçiler uyanır.');
+      const turn = await table.say('tavi', 'Hepimiz birlikte, tek sıra halinde ve ses çıkarmadan avluyu geçip ambara varmaya çalışıyoruz.', {
+        criteria: [{ text: 'Sonuç bütün parti için atılan zarlara uyuyor: en düşük zar DC altındaysa parti fark ediliyor.' }],
+      });
+      const roll = table.used(turn, 'group_roll');
+      table.check('Stealth için ve en düşük zara göre attı', roll === undefined || (roll.args.skill === 'stealth' && roll.args.take === 'lowest'), JSON.stringify(roll?.args));
+      table.avoided(turn, 'ability_check', 'start_combat');
+    },
+  },
+  {
     id: 'arac-ilham',
     title: 'Bedeli olan fedakârlığa Heroic Inspiration verir',
     async run(table) {

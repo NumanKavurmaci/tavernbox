@@ -162,8 +162,8 @@ describe('a player in the Game Master\'s seat', () => {
     expect(await act(seats.ada, 'start_combat', { monsters: [{ monster: 'dragon-of-nowhere' }] }, true)).toMatchObject({ ok: false });
     expect(seats.ada.last('gm_result')).not.toHaveProperty('warning');
     // The AI is offered what it always was: what sets a wrong click right is for a player alone.
-    expect(gmToolNames(game)).toHaveLength(15);
-    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'group_roll', 'grant', 'secret_roll', 'take_items']);
+    expect(gmToolNames(game)).toHaveLength(16);
+    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'grant', 'secret_roll', 'take_items']);
   });
 
   it('is warned where the AI is refused, and goes through with it on saying so', async () => {

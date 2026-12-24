@@ -674,8 +674,8 @@ describe('the GM side', () => {
     const tools = buildGmTools(game);
     // Scenario tools are offered only while a scenario is loaded.
     expect(tools.map((entry) => `mcp__game__${entry.name}`)).toEqual(gmToolNames(game));
-    expect(tools).toHaveLength(15);
-    expect(GM_TOOL_NAMES).toHaveLength(22);
+    expect(tools).toHaveLength(16);
+    expect(GM_TOOL_NAMES).toHaveLength(23);
     const call = async (name: string, args: Record<string, unknown>) => {
       const result = await tools.find((entry) => entry.name === name)!.handler(args as never, {} as never);
       return { text: (result.content[0] as { text: string }).text, isError: result.isError === true };

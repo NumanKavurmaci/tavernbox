@@ -50,7 +50,9 @@ console.log(`Oyuncu: ${action}\n`);
 
 const started = Date.now();
 try {
-  const result = await runGmTurn(game, (text) => process.stdout.write(text));
+  // Which tools the AI called: two tools can leave the same lines in the log. The Agent SDK path does not report its calls.
+  const called: string[] = [];
+  const result = await runGmTurn(game, (text) => process.stdout.write(text), config.gm, { usage: () => {}, tool: (call) => called.push(call.name) });
   const rolls = log.recent(50).filter((e) => e.type === 'ability_check' || e.type === 'dice_roll' || e.type === 'saving_throw' || e.type === 'combat').length;
   console.log(`\n\nÖneriler (${result.suggestions.length}): ${result.suggestions.join(' | ') || 'yok'}`);
   console.log('\n\n--- Ölçüm ---');
@@ -60,6 +62,7 @@ try {
   const fresh = result.inputTokens - result.cacheReadTokens - result.cacheWriteTokens;
   console.log(`Token: ${result.inputTokens} girdi (${fresh} yeni, ${result.cacheWriteTokens} önbelleğe yazıldı, ${result.cacheReadTokens} önbellekten okundu), ${result.outputTokens} çıktı`);
   console.log(`API fiyatıyla karşılığı: ${result.costKnown === false ? 'bu modelin fiyatı tabloda yok' : `$${result.costUsd.toFixed(4)}`}`);
+  if (called.length > 0) console.log(`Çağrılan araçlar (${called.length}): ${called.join(', ')}`);
   console.log(`Oturumdaki araçlar (${result.sessionTools.length}): ${result.sessionTools.join(', ')}`);
   console.log(`Oturumdaki MCP sunucuları (${result.sessionMcpServers.length}): ${result.sessionMcpServers.join(', ') || 'yok'}`);
   console.log('Araç denetimi: oturumda yalnızca oyunun kendi araçları var.');
