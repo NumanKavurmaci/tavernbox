@@ -315,5 +315,15 @@
   "encounters.dev-kapisi.told.won.2": "The bell strikes twice; the biggest thing in the yard is now your shadow.",
   "encounters.dev-kapisi.told.lost.0": "The sand scatters before it can crush you; Safran shoulders the fallen and carries them to the arcade.",
   "encounters.dev-kapisi.told.lost.1": "The ground goes quiet and the gate comes down. In the arcade the cauldron simmers and the beds are ready.",
-  "encounters.kum-kapisi.name": "The Sand Gate: Hand to Hand"
+  "encounters.kum-kapisi.name": "The Sand Gate: Hand to Hand",
+  "encounters.yedinci-kapi.creatures.21.name": "Goktug",
+  "encounters.yedinci-kapi.creatures.22.name": "Goktug",
+  "encounters.yedinci-kapi.creatures.23.name": "Apprentice of Sand",
+  "encounters.yedinci-kapi.creatures.24.name": "Apprentice of Sand",
+  "encounters.yedinci-kapi.creatures.25.name": "Goktug",
+  "encounters.yedinci-kapi.creatures.26.name": "Goktug",
+  "encounters.yedinci-kapi.creatures.27.name": "Apprentice of Sand",
+  "openWorld.palettes.8.name": "Master duellists",
+  "openWorld.palettes.9.name": "From down below",
+  "openWorld.palettes.10.name": "As big as a mountain"
 }

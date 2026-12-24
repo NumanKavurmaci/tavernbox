@@ -11,7 +11,7 @@ Paths in this document are relative to `packages/scenarios`.
 | Path | What is there |
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
-| `data/scenarios/*.json` | Independent scenarios, from level 1 to 12 (tables below) |
+| `data/scenarios/*.json` | Independent scenarios, from level 1 to 16 (tables below) |
 | `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light, whether it is under water or in a lair and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
@@ -40,7 +40,7 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 | `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 3 hours |
 | `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 130 min |
 | `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 150 min |
-| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-12 | as long as you like |
+| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-16 | as long as you like |
 
 Long scenarios last several levels and are divided into regions; the party visits the regions in any order:
 
@@ -53,11 +53,14 @@ Long scenarios last several levels and are divided into regions; the party visit
 | `haritasiz-deniz` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
 | `gunese-alismak` | Getting Used to the Sun (Güneşe Alışmak); some items are drawn for each game | 1-12 | 45 hours | 7 regions, 22 places |
 | `tek-yol-asagi` | The Only Way Is Down (Tek Yol Aşağı), a dungeon crawl; some items are drawn for each game | 1-12 | 45 hours | 7 regions, 25 places |
+| `yarin-olen-kral` | The King Who Dies Tomorrow (Yarın Ölen Kral), mystery and intrigue; some items are drawn for each game | 10-13 | 25 hours | 4 regions, 14 places |
+| `ejderhanin-vasiyeti` | The Dragon's Last Will (Ejderhanın Vasiyeti), adventure and drama; some items are drawn for each game | 10-16 | 50 hours | 6 regions, 15 places |
+| `gece-uzuyor` | The Night Grows Longer (Gece Uzuyor), horror and survival; some items are drawn for each game | 12-16 | 35 hours | 5 regions, 15 places |
 
 Two rules protected by tests make carrying a character over work:
 
 - The XP rewards of a scenario add up to at least the most expensive level-up in its level range. A character who finishes the scenario leaves it at least one level higher. The rewards of a scenario with regions carry characters from the start of the range to its end. `openWorld` scenarios are the exception: there the GM gives most of the XP (`milestoneXp`).
-- At every level from 1 to 12 there is at least one scenario that can be played, and a level 1 character reaches level 12 without repeating any scenario.
+- At every level from 1 to 16 there is at least one scenario that can be played, and a level 1 character reaches level 16 without repeating any scenario.
 
 `suggestScenarios({ level, completed })` returns the scenarios a character can play at that level; a scenario that starts at the character's level comes first.
 

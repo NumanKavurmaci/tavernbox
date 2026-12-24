@@ -1,0 +1,2429 @@
+{
+  "id": "gece-uzuyor",
+  "title": "Gece Uzuyor",
+  "teaser": "Dokuzçoban Vadisi'nde gece her gün biraz daha uzuyor. Bugün güneş yalnızca bir saat göründü. Karanlıkla birlikte ısı, ekmek ve komşular azalıyor; vadinin eski şatosunda ise bir düğün hazırlığı var. Yakacak on günlük. Sonra ne gelirse karanlıkta gelecek.",
+  "levels": {
+    "min": 12,
+    "max": 16
+  },
+  "estimatedMinutes": 2100,
+  "kinds": [
+    "horror",
+    "survival",
+    "mystery"
+  ],
+  "tags": [
+    "uzun gece",
+    "vampir",
+    "hayatta kalma",
+    "soğuk",
+    "dev"
+  ],
+  "standalone": true,
+  "premise": "Geceyi uzatan şey gece değil, bir gölge. Vadinin doğu duvarı sandıkları Yatık Dağ, on bin yıldır yan yatıp uyuyan bir dev ve ayağa kalkıyor. Her gün biraz daha doğruldukça gölgesi vadinin üstünde biraz daha uzun kalıyor. Dağın öte yanında öğlen güneşi her zamanki gibi parlıyor. Onu uyutan bir ninniydi: vadinin çobanları bunu her akşam yamaçta söylerdi, kimse nedenini hatırlamazdı. Uzun Gece Şatosu'nun beyi Harun, bir vampir, bunu eski bir kitaptan öğrendi. Son ninnicileri bir düğüne çağırdı ve bir daha evlerine göndermedi. Ayrıca devin omzuna remorhaz yumurtaları bıraktı; kaşıntı uyutmuyor. Harun devin tam ayağa kalkmasını istiyor: vadide bir daha sabah olmayacak. Hesap etmediği bir şey var. Dev kötü değil, yalnızca güneşi görmek istiyor. Ama bir adımı üç köy demek.",
+  "guidance": [
+    "Bu bir hayatta kalma ve korku öyküsü. Korku canavardan değil eksilmeden gelsin: bir mum daha az, bir ses daha az, dün sayılan on kişinin bugün dokuz olması.",
+    "Yakacak bir sayıdır. Son Ocak'ta 'Yakacak' saati işler. Her uzun dinlenme bir gün, her gün bir ölçü odun. Oyuncular odun için ne feda edeceklerini seçsin: kapılar, kemanlar, kitaplar, tabutlar.",
+    "Gerçeği parça parça ver. Gökyüzünde omuz biçiminde yıldızsız bir boşluk. Yerin çok yavaş yükselip alçalması. Rüzgârın soluk almaya benzer düzeni. 'Dağ ayağa kalkıyor' cümlesini sen söyleme; onlar söylesin.",
+    "Vampirler davetsiz bir eve giremez. Korku kapının iki yanında dursun: dışarıdaki, içeridekinin annesinin sesini bilir. Kapıyı kimin açacağı her gece yeni bir sorudur.",
+    "Uzaklık hissi önemli. Karanlıkta yürümek için ışık, yön ve sıcak gerekir; üçünden biri eksikse yol iki kat uzasın ve bir şey peşlerine düşsün. Ceza verme, bedel iste.",
+    "Dev insan boyunda düşünmez. Bir cümlesi bir saat sürer. Onunla konuşmanın yolları: kulağında söylenen söz, göz kapağına tutulan ışık, omzuna çizilen büyük bir yazı, kalbinin ritmine uydurulan davul.",
+    "Çözüm serbesttir: yeniden uyutmak, oturtmak, yürütüp götürmek, vadiyi boşaltmak, gölgede yaşamayı öğrenmek. Devi öldürmek de mümkün, ama ölü bir dağ da gölge yapar.",
+    "Uzun dinlenme ancak rests listesindeki yerlerde güvenlidir. Başka yerde uyuyan grubun nöbet sırası olsun ve gece onlara bir soru sorsun.",
+    "Çocuklara ve hayvanlara zarar gösterme; yokluklarını göster: boş bir beşik değil, ısıtılmış ve bekleyen bir süt."
+  ],
+  "start": {
+    "location": "son-ocak-hani",
+    "opening": "Saat öğleni gösteriyor ve pencerede yıldızlar var. Son Ocak Hanı'nda kırk yedi kişi ateşin çevresine sıkışmış; hancı kadın listeye bakarak adları okuyor, her ad bir 'burada' alıyor. Kırk yedinci addan sonra bir an durup bir kez daha sayıyor. Kırk sekiz kişi var. Ateş çıtırdıyor. Kimse yanındakine bakmak istemiyor. Kapının sürgüsü hâlâ kapalı, içeriden.",
+    "hooks": [
+      "Vadinin öbür ucundaki başkentten geliyorsunuz. Orada güneş zamanında doğuyor; burada doğmuyor ve bunu kimse açıklayamadı.",
+      "Bir düğün davetiyesi aldınız. Altın yaldızlı, isminizle yazılmış, tarihi yok: 'Sabah olmadan önce.'",
+      "Kervanın on iki arabası un ve yağ taşıyordu. Yollar karardı; arabaları bulana servet ödenecek.",
+      "Birinizin ninesi bu vadiliydi. Size yarım bir ninni öğretti ve ikinci yarısını hiç sormamanızı istedi."
+    ]
+  },
+  "regions": [
+    {
+      "id": "son-ocak",
+      "name": "Son Ocak kasabası",
+      "levels": {
+        "min": 12,
+        "max": 13
+      },
+      "situation": "Vadide ateşi sönmemiş son yer. Han, ambar ve kule duvarla çevrili; dışarıdaki evler karanlık. Grup yokken her gece biri kapıyı çalar ve her gece birinin aklı biraz daha çelinir.",
+      "locations": [
+        "son-ocak-hani",
+        "odun-ambari",
+        "behramin-kulesi",
+        "sessiz-mezarlik"
+      ]
+    },
+    {
+      "id": "karanlik-ova",
+      "name": "Karanlık Ova",
+      "levels": {
+        "min": 12,
+        "max": 14
+      },
+      "situation": "Kar yağmıyor ama her şey donmuş. Değirmen durmuş, kervan yolda kalmış, bataklıkta kavanozla ışık satan biri var. Grup yokken Pazarcı üç kişinin daha gölgesini satın alır.",
+      "locations": [
+        "kervan-yolu",
+        "donmus-degirmen",
+        "isik-pazari"
+      ]
+    },
+    {
+      "id": "uzun-gece-satosu",
+      "name": "Uzun Gece Şatosu",
+      "levels": {
+        "min": 13,
+        "max": 14
+      },
+      "situation": "Şatonun her penceresi ışıl ışıl ve hiçbiri ısıtmıyor. Konuklar üç haftadır aynı düğünde dans ediyor. Grup yokken Harun ninnicilerden birine son kez 'hayır' dedirtir.",
+      "locations": [
+        "sato-avlusu",
+        "dugun-salonu",
+        "kadife-mahzen"
+      ]
+    },
+    {
+      "id": "dagin-omzu",
+      "name": "Yatık Dağ",
+      "levels": {
+        "min": 14,
+        "max": 15
+      },
+      "situation": "Dağ yan yatmış bir omuz biçiminde ve toprak sıcak. Tepenin arkasında ince bir çizgi hâlinde gün ışığı duruyor. Grup yokken omuz üç arşın daha yükselir ve yamaçta bir köy kayar.",
+      "locations": [
+        "terleyen-yamac",
+        "gunun-kenari",
+        "kulak-magarasi"
+      ]
+    },
+    {
+      "id": "dagin-ici",
+      "name": "Uyuyanın içi",
+      "levels": {
+        "min": 15,
+        "max": 16
+      },
+      "situation": "Taştan damarlar, yavaş bir gümbürtü, yılda bir çekilen soluk. İçeride sıcak, dışarıda felaket var. Harun burada kalbin yanına son davetiyesini bırakmaya geliyor.",
+      "locations": [
+        "goz-kapagi",
+        "kalp-odasi"
+      ]
+    }
+  ],
+  "rests": [
+    {
+      "location": "son-ocak-hani",
+      "kind": "long"
+    },
+    {
+      "location": "gunun-kenari",
+      "kind": "long"
+    },
+    {
+      "location": "donmus-degirmen",
+      "kind": "short"
+    },
+    {
+      "location": "kulak-magarasi",
+      "kind": "short"
+    }
+  ],
+  "factions": [
+    {
+      "id": "ocak",
+      "name": "Son Ocak halkı",
+      "goal": "Kırk yedi kişiyi sabaha çıkarmak.",
+      "methods": "Nöbet, liste, paylaşma, bazen sert oylamalar.",
+      "leverage": "Hancının listesi: herkes adının okunmasını bekler."
+    },
+    {
+      "id": "sato",
+      "name": "Uzun Gece Şatosu",
+      "goal": "Güneşin bir daha doğmaması.",
+      "methods": "Davetiyeler, ödünç sesler, unutulmuş hısımlıklar.",
+      "leverage": "Harun ev sahibi olmaya düşkündür. Konuk hakkını çiğnemekten utanır."
+    },
+    {
+      "id": "ninniciler",
+      "name": "Ninniciler",
+      "goal": "Ninniyi sonuna kadar söyleyebilmek.",
+      "methods": "Her biri bir dizeyi bilir, hiçbiri tamamını.",
+      "leverage": "Dizelerinin ne işe yaradığını öğrenmek onlara cesaret verir."
+    },
+    {
+      "id": "gun-kapisi",
+      "name": "Gün Kapısı bölüğü",
+      "goal": "Karanlıktan hiçbir şeyin aydınlık yana geçmemesi.",
+      "methods": "Ok, ateş, duvar. Önce vurur, sonra ışığa çekip bakarlar.",
+      "leverage": "Komutanları ablasını karanlık tarafta bıraktı."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "menekse",
+      "name": "Menekşe",
+      "role": "Son Ocak'ın sahibi ve kasabanın son yetkilisi.",
+      "appearance": "Kısa boylu, geniş omuzlu, boynunda üç anahtar ve bir kurşun kalem.",
+      "voice": "Sayarak konuşur. Sayı bilmediği bir şeye rastlayınca susar.",
+      "line": "Kırk yedi tabak, kırk yedi battaniye, on ölçü odun. Bana sayılamayan bir şey anlatmayın bu gece.",
+      "wants": "Listede üstü çizilen bir ad daha olmaması.",
+      "fears": "Bir gün listeyi okuduğunda kimsenin yanıt vermemesi.",
+      "secret": "Kırk sekizinci kişinin kim olduğunu biliyor: iki hafta önce gömdüğü kocası. Ona bir çorba koydu.",
+      "knows": [
+        "Ninnicilerin yedisinin düğüne gittiğini ve hiçbirinin dönmediğini.",
+        "Kocasının çorbayı içmediğini, yalnızca elini ısıttığını."
+      ],
+      "faction": "ocak",
+      "location": "son-ocak-hani",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "behram",
+      "name": "Müneccim Behram",
+      "role": "Kuledeki yaşlı gökbilimci.",
+      "appearance": "İki gözlük üst üste, parmaklarında mum yanıkları, cebinde yıldız haritaları.",
+      "voice": "Heyecanlanınca cümlenin sonunu baştan önce söyler.",
+      "line": "Yıldızlar kaybolmuyor, önlerine bir şey geçiyor! Bakın, şu eğri. Omuz değilse ben de aşçıyım.",
+      "wants": "Gördüğünü bir kişiye inandırmak.",
+      "fears": "Haklı olduğu için sevinirken yakalanmak.",
+      "secret": "Harun'a kitabı o sattı. İçinde ninninin ne işe yaradığı yazılıydı; okumadan sattı.",
+      "knows": [
+        "Yıldızsız boşluğun her gece büyüdüğünü ve bir omuzla bir başa benzediğini.",
+        "Kuzeydeki kulede ayna tutulsa dağın arkasından gerçek gün ışığı çalınabileceğini."
+      ],
+      "faction": "ocak",
+      "location": "behramin-kulesi",
+      "statBlock": "mage"
+    },
+    {
+      "id": "filiz",
+      "name": "Filiz",
+      "role": "On iki yaşında; ninnicilerin en küçüğü ve düğüne gitmeyen tek kişi.",
+      "appearance": "Üç beden büyük bir palto, tek eldiven, kucağında uyuklayan bir keçi.",
+      "voice": "Doğrudan sorar. Yalan duyunca keçiye bakar.",
+      "line": "Annem son dizeyi bana öğretmedi. 'Onu söyleme, yalnız ezberle,' dedi. Ama ezberletmeyi de unuttu.",
+      "wants": "Annesinin sesini kapının dışından değil, içeriden duymak.",
+      "fears": "Kapıda her gece kendisini çağıran sesin gerçekten annesi olması.",
+      "knows": [
+        "Ninninin ilk dizesini: 'Yat, büyüğüm, sabah küçük.'",
+        "Keçilerin dağa artık çıkmadığını; toprağın terlediğini."
+      ],
+      "faction": "ninniciler",
+      "location": "son-ocak-hani",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "sungur",
+      "name": "Avcı Sungur",
+      "role": "Ovayı karanlıkta bilen iz sürücü.",
+      "appearance": "Kulağının biri yok, kar rengi bir kurt kürkü, hiç ses çıkarmayan botlar.",
+      "voice": "Az konuşur; rüzgâr değişince cümlesini yarıda bırakır.",
+      "line": "Bu iz bir kervanın. Şu da onu izleyenin. Üçüncüsü bizim, ama biz daha buradan geçmedik.",
+      "wants": "Kaybettiği köpeği Boz'u bulmak; aslında kervandaki kardeşini.",
+      "fears": "Karanlığa alışmak. Dün gece feneri yakmayı unuttu ve fark etmedi.",
+      "knows": [
+        "Ovanın her sabah birkaç karış eğildiğini; donmuş suyun artık batıya aktığını.",
+        "Şatoya giden yolun üstünde kar tutmadığını; altında bir tünel olduğunu."
+      ],
+      "faction": "ocak",
+      "location": "kervan-yolu",
+      "statBlock": "scout"
+    },
+    {
+      "id": "nedim",
+      "name": "Işık Satan Nedim",
+      "role": "Bataklıkta kavanozla ışık satan pazarcı.",
+      "appearance": "İnce uzun, şapkası lambalarla dolu; kendi gölgesi yok, tezgâhında yirmi gölge asılı.",
+      "voice": "Bir tellal kadar neşeli; fiyat söylerken fısıldar.",
+      "line": "Bir kavanoz ikindi, iki kavanoz kuşluk! Para istemem. Gölgenizi zaten kullanmıyorsunuz, bakın, gece.",
+      "wants": "Yanında çalıştığı karanlık ortağından kurtulmak.",
+      "fears": "Son müşterinin kendisi olması.",
+      "secret": "Ortağı bir night hag. Kavanozdakiler ışık değil, insanların güneşli bir günü; satılınca o gün unutuluyor.",
+      "knows": [
+        "Şatonun en iyi müşterisi olduğunu: Harun bir gündoğumunu altın dolu bir kutuya aldı ve hiç açmadı.",
+        "Satılan gölgelerin geri alınabileceğini; sahibi o günü anlatırsa yeter."
+      ],
+      "location": "isik-pazari",
+      "statBlock": "bandit-captain"
+    },
+    {
+      "id": "harun",
+      "name": "Harun Bey",
+      "role": "Uzun Gece Şatosu'nun sahibi.",
+      "appearance": "Eski moda siyah bir ceket, solmuş bir çiçek, aynalarda boş bir yaka.",
+      "voice": "İnce ve dikkatli. Konuklarının adını hiç unutmaz, ölenlerinkini de.",
+      "line": "Hoş geldiniz. Buraya gelirken üşüdünüz, biliyorum. Bir daha hiç üşümemenin bir yolu var. Önce dans edelim.",
+      "wants": "Bir sabah daha yanmaktan korkmadan pencere açmak.",
+      "fears": "Yalnız kalmak. Üç yüz konuğun hiçbiri onu dinlemiyor.",
+      "secret": "Kutudaki gündoğumu insan olduğu son sabah. Açarsa kül olacak; yine de her gece kutuya elini koyuyor.",
+      "knows": [
+        "Dağın ne olduğunu, ninninin ne yaptığını, omza ne koyduğunu. Sofrada, soru kibar sorulursa anlatır.",
+        "Devin tam kalkarsa yürüyeceğini bilmiyor. Bunu duyunca kadehi elinden düşer."
+      ],
+      "faction": "sato",
+      "location": "dugun-salonu",
+      "statBlock": "vampire-vampire"
+    },
+    {
+      "id": "sirma",
+      "name": "Gelin Sırma",
+      "role": "Üç haftadır bitmeyen düğünün gelini; Harun'un yetiştirdiği vampir.",
+      "appearance": "İnce tül, çamurlu botlar, saçında hâlâ taze bir papatya.",
+      "voice": "Kısa gülüşler. Yalnızken köylü ağzıyla konuşur.",
+      "line": "Evet demedim daha. Her gece sorar, her gece susarım. Bir düğün, gelin susarsa bitmez.",
+      "wants": "Yedi ninniciyi sağ çıkarmak ve sonra ne olacağını düşünmek.",
+      "fears": "Kana alışması. İlk hafta ağlıyordu.",
+      "secret": "Filiz'in annesi. Ninninin son dizesini yalnız o biliyor ve Harun bunu henüz bilmiyor.",
+      "knows": [
+        "Ninnicilerin kadife mahzende tutulduğunu ve dilsiz bırakılmadıklarını, yalnızca korktuklarını.",
+        "Kapıda kızını çağıran sesin kendisine ait olmadığını; Harun'un sesini ödünç aldığını."
+      ],
+      "faction": "sato",
+      "location": "dugun-salonu",
+      "statBlock": "vampire-spawn"
+    },
+    {
+      "id": "ihtiyar-coban",
+      "name": "Çoban Mestan",
+      "role": "Ninnicilerin en yaşlısı; mahzende tutsak.",
+      "appearance": "Bembeyaz kaşlar, sopasız bir el, cebinde kurumuş peynir.",
+      "voice": "Her öğüdü bir koyun hikâyesiyle verir.",
+      "line": "Bir koyunum vardı, adı Dağ. Kaldıramazdın yatınca. Ne yapardık? Karşısına oturur, onu da oturturduk.",
+      "wants": "Ninniyi bir kez daha yamaçta, yedi ağızdan söylemek.",
+      "fears": "Dizesini unuttuğunu itiraf etmek. Yedi kişiden biri artık bilmiyor.",
+      "knows": [
+        "Ninninin bir de 'oturtma' ezgisi olduğunu; onu en son dedesinin söylediğini.",
+        "Devin adının ilk hecesini: 'Yer'."
+      ],
+      "faction": "ninniciler",
+      "location": "kadife-mahzen",
+      "statBlock": "druid"
+    },
+    {
+      "id": "gunes-komutan",
+      "name": "Komutan Bedia",
+      "role": "Gün Kapısı bölüğünün başı.",
+      "appearance": "Güneşten yanmış bir yüz, gözünde koyu cam, elinde hep dolu bir arbalet.",
+      "voice": "Emir verir gibi sorar.",
+      "line": "Işığa çık. Elini kaldır. Gölgen var mı? Olduğun yerde dön. Şimdi adını söyleyebilirsin.",
+      "wants": "Karanlık tarafta kalan ablası Menekşe'den bir haber.",
+      "fears": "Bir gün çizgiden kaçan gerçek bir insanı vurduğunu öğrenmek. Olmuş olabilir.",
+      "knows": [
+        "Buradan bakınca dağın profilinin bir yüz olduğunu; bölüğün buna 'İhtiyar' dediğini.",
+        "İhtiyarın iki gün önce göz kapağını oynattığını."
+      ],
+      "faction": "gun-kapisi",
+      "location": "gunun-kenari",
+      "statBlock": "guard-captain"
+    },
+    {
+      "id": "yergok",
+      "name": "Yergök",
+      "role": "Yatık Dağ'ın kendisi; uyanmakta olan dev.",
+      "appearance": "Ormandan bir kaş, taş bir göz kapağı, soluğunda bulut.",
+      "voice": "Kelimeleri arasında rüzgâr eser. Bir cümleyi akşamdan sabaha söyler.",
+      "line": "Küçük sesler sustu. Merak ettim. Sabah hâlâ sarı mı?",
+      "wants": "Doğduğu gün gördüğü güneşi bir kez daha görmek.",
+      "fears": "Küçükleri ezmek. Bir kez yaptı ve o yüzden yattı.",
+      "secret": "Ninni onu zorla uyutmuyordu. Kendisi istemişti: 'Kalkmak istersem bana şarkı söyleyin.'",
+      "knows": [
+        "Kaşıntının nereden geldiğini gösterebilir.",
+        "Otururken gölgesinin vadiye değmediğini; bunu hiç denemediğini."
+      ],
+      "location": "kulak-magarasi"
+    },
+    {
+      "id": "kervan-mustu",
+      "name": "Kervancı Müştak",
+      "role": "Yolda kalmış on iki arabanın başındaki adam.",
+      "appearance": "Buz tutmuş sakal, iki palto, elinde sönmüş bir çan.",
+      "voice": "Kötü haberi pazarlık yaparcasına parça parça söyler.",
+      "line": "On iki araba unumuz var. On bir diyelim. Dokuz kesin. Yedisinin yerini de biliyorum sayılır.",
+      "wants": "Adamlarını sıcak bir yere sokmak.",
+      "fears": "Kurtları susturan şeyin kurtlardan büyük olması.",
+      "secret": "İki arabada un değil, şatoya giden şarap fıçıları var; içindeki şarap değil.",
+      "knows": [
+        "Kervanı durduran devlerin de kaçtığını; doğudan, telaşla geldiklerini."
+      ],
+      "faction": "ocak",
+      "location": "kervan-yolu",
+      "statBlock": "bandit-captain"
+    }
+  ],
+  "locations": [
+    {
+      "id": "son-ocak-hani",
+      "name": "Son Ocak Hanı",
+      "scene": "mountain-inn",
+      "description": "Büyük ocak bütün duvarı kaplıyor ve salon yalnızca onun önünde sıcak. Masalar pencerelere çivilenmiş. Kapının yanında bir tebeşir tahtası asılı: üstte 47, altta 10. Alttaki sayı her sabah siliniyor, bir eksiği yazılıyor. Köşedeki sandalyede biri çorbasına dokunmadan oturuyor.",
+      "gmNotes": "Kırk sekizinci kişi Menekşe'nin kocası, bir vampire spawn; onu içeri karısı davet etti. Aç ama kimseye dokunmadı.",
+      "features": [
+        {
+          "id": "kirk-sekizinci",
+          "name": "Kırk sekizinci kişi",
+          "description": "Elleri kasenin iki yanında, buğu yüzüne vurmuyor.",
+          "hidden": "Adı İlyas. Güneş doğana kadar oturmak istiyor. Harun'un sesini duyarsa direnemez.",
+          "check": {
+            "purpose": "Aralarındaki yabancıyı bulmak",
+            "skill": "insight",
+            "alternatives": [
+              "perception",
+              "medicine"
+            ],
+            "dc": 16,
+            "onSuccess": "Soluk almıyor. Bunu gizlemeye de çalışmıyor; yalnızca utanıyor.",
+            "onFailure": "Yanlış kişiye yaklaştınız. Salon ikiye bölünüyor ve bir sandalye devriliyor."
+          }
+        },
+        {
+          "id": "tebesir-tahtasi",
+          "name": "Tebeşir tahtası",
+          "description": "47 ve 10.",
+          "hidden": "Yakacak saatinin göstergesi. İkinci sayı sıfıra inerse han artık güvenli dinlenme yeri değildir."
+        }
+      ],
+      "exits": [
+        {
+          "to": "odun-ambari",
+          "description": "Avlunun karşısındaki alçak kapı."
+        },
+        {
+          "to": "behramin-kulesi",
+          "description": "Tepedeki kule; penceresinde iki mum."
+        },
+        {
+          "to": "sessiz-mezarlik",
+          "description": "Kasabanın arka yolu.",
+          "obstacle": "Işıksız yürüyen yolu iki kez bulamaz."
+        },
+        {
+          "to": "kervan-yolu",
+          "description": "Doğu kapısı ve ötesindeki karanlık."
+        }
+      ]
+    },
+    {
+      "id": "odun-ambari",
+      "name": "Odun Ambarı",
+      "scene": "cellar",
+      "description": "Kapı açılınca talaş ve soğuk kokuyor. Duvar boyunca on ölçü odun istiflenmiş; aralarında bir kemanın sapı, bir beşiğin ayağı, bir kapının tokmağı seçiliyor. Yerdeki toz bir yerden sonra dümdüz. Birisi orayı süpürmüş, ama yalnızca duvardan duvara tek bir çizgi hâlinde.",
+      "gmNotes": "Çizgi, davetsiz giremeyenlerin açtığı bir hile: taşların altından tünel. Ambar ev sayılmaz.",
+      "features": [
+        {
+          "id": "supurulmus-cizgi",
+          "name": "Süpürülmüş çizgi",
+          "description": "Bir ayak genişliğinde, tozsuz.",
+          "hidden": "Altında yeni kazılmış bir tünel var. Mezarlığa çıkıyor.",
+          "check": {
+            "purpose": "Çizginin anlamını çözmek",
+            "skill": "investigation",
+            "alternatives": [
+              "survival"
+            ],
+            "dc": 16,
+            "onSuccess": "Taşlar gevşek. Alttan ılık değil, buz gibi bir hava geliyor.",
+            "onFailure": "Taş ayağınızın altında dönüyor. Aşağıdan bir el onu nazikçe yerine koyuyor."
+          }
+        },
+        {
+          "id": "yakilacaklar",
+          "name": "Yakılacaklar yığını",
+          "description": "Kitaplar, keman, bir sandık mektup.",
+          "hidden": "Herkes en değerli şeyini buraya bırakmış. Kitaplardan birinin arasında ninninin bir dizesi yazılı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-ocak-hani",
+          "description": "Avlu, yirmi adım."
+        },
+        {
+          "to": "sessiz-mezarlik",
+          "description": "Çizginin altındaki tünel.",
+          "obstacle": "Dar; zırhlı biri yan yürür."
+        }
+      ]
+    },
+    {
+      "id": "behramin-kulesi",
+      "name": "Behram'ın Kulesi",
+      "scene": "ruined-tower",
+      "description": "Kulenin tepesinde çatı yok, yerine gökyüzü var. Pirinç bir teleskop doğuya dönük. Duvarlar baştan aşağı çizimlerle dolu; her gecenin yıldızları ayrı bir kâğıtta. Kâğıtlar hızla çevrilince ortadaki karanlık leke büyüyor, büyüyor, başını kaldırıyor.",
+      "features": [
+        {
+          "id": "cizim-destesi",
+          "name": "Yüz gecelik çizim",
+          "description": "Parmakla çevrilebilir bir deste.",
+          "hidden": "Leke bir omuz ve bir baş. Yüz gecede dirseğinin üstüne doğrulmuş.",
+          "check": {
+            "purpose": "Lekenin ne olduğunu görmek",
+            "skill": "arcana",
+            "alternatives": [
+              "nature",
+              "perception"
+            ],
+            "dc": 16,
+            "onSuccess": "Ortadaki şey yaklaşmıyor. Kalkıyor.",
+            "onFailure": "Göz yoruluyor. Teleskobun camı buğulandı; içeriden."
+          }
+        },
+        {
+          "id": "buyuk-ayna",
+          "name": "Örtülü ayna",
+          "description": "İki adam boyunda, gümüş kaplı.",
+          "hidden": "Doğru yere taşınırsa dağın arkasındaki güneşi vadiye yansıtır. Ağır, kırılgan ve şatonun bildiği bir şey."
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-ocak-hani",
+          "description": "Donmuş basamaklar."
+        },
+        {
+          "to": "terleyen-yamac",
+          "description": "Kuzey patikası; dağa giden en kısa yol.",
+          "obstacle": "Soğuk, dik ve ışıksız. Grup yakacak taşımazsa bir gün kaybeder."
+        }
+      ]
+    },
+    {
+      "id": "sessiz-mezarlik",
+      "name": "Sessiz Mezarlık",
+      "scene": "crypt",
+      "description": "Taşların önünde kar yok. Her mezarın üstünde toprak yumuşak ve düzgünce taranmış, bir bahçe kadar bakımlı. Demir kapı ardına kadar açık. Ortadaki kubbeli mezarın içinden fincan sesi geliyor: porselenin porselene değmesi, sonra biri şeker istiyor.",
+      "gmNotes": "Harun ölüleri tek tek uyandırıyor ve onlara çay ikram ediyor. Uyanan, davet edilmiş sayılır.",
+      "features": [
+        {
+          "id": "taranmis-toprak",
+          "name": "Taranmış mezarlar",
+          "description": "On dört mezar boş, üçü hazırlanmış.",
+          "hidden": "Üç hazırlanmış mezarın taşında yaşayan kasabalıların adı var: Menekşe, Behram, Filiz.",
+          "check": {
+            "purpose": "Mezarların sırasını okumak",
+            "skill": "religion",
+            "alternatives": [
+              "history",
+              "investigation"
+            ],
+            "dc": 16,
+            "onSuccess": "Hepsi ninnici ailelerinden. Sıra rastgele değil.",
+            "onFailure": "Bir taşa yaslandınız. Taş 'Buyurun,' diyor, içeriden."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-ocak-hani",
+          "description": "Kasabaya dönen yol."
+        },
+        {
+          "to": "odun-ambari",
+          "description": "Dar tünel."
+        },
+        {
+          "to": "sato-avlusu",
+          "description": "Kubbeli mezarın altındaki uzun, halı döşeli koridor.",
+          "obstacle": "Yalnızca davetiyesi olana kapanmaz; ötekiler yolunu dövüşerek bulur."
+        }
+      ]
+    },
+    {
+      "id": "kervan-yolu",
+      "name": "Donmuş Kervan Yolu",
+      "scene": "mountain-pass",
+      "description": "On iki araba yolun ortasında bir çember olmuş. Öküzlerin buharı fener ışığında asılı duruyor. Çemberin dışında, tam ışığın bittiği yerde, bir sıra göz parlıyor; hiçbiri kımıldamıyor. Onlar arabalara değil doğuya bakıyor. Yer çok yavaş yükseliyor. Sonra alçalıyor.",
+      "gmNotes": "Kurtlar da kaçıyor. Yerin inip kalkması devin soluğu.",
+      "features": [
+        {
+          "id": "soluyan-yer",
+          "name": "Soluyan yer",
+          "description": "Fenerlerin hepsi aynı anda aynı yöne sallanıyor.",
+          "check": {
+            "purpose": "Ritmi saymak",
+            "skill": "nature",
+            "alternatives": [
+              "medicine",
+              "survival"
+            ],
+            "dc": 16,
+            "onSuccess": "Bir yükseliş bir saat sürüyor. Deprem değil. Göğüs.",
+            "onFailure": "Başınız dönüyor ve yön kayboluyor. Yakacak saati ilerler."
+          }
+        },
+        {
+          "id": "sizan-fici",
+          "name": "Sızan fıçı",
+          "description": "Kara, altında koyu bir leke.",
+          "hidden": "Fıçıdaki kan şatoya gidiyor. Müştak ne taşıdığını artık biliyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "son-ocak-hani",
+          "description": "Batıya, ocak dumanına doğru."
+        },
+        {
+          "to": "donmus-degirmen",
+          "description": "Dere boyunca güneye."
+        },
+        {
+          "to": "isik-pazari",
+          "description": "Bataklıkta görünen renkli ışıklar."
+        },
+        {
+          "to": "sato-avlusu",
+          "description": "Üstünde kar tutmayan yol."
+        }
+      ]
+    },
+    {
+      "id": "donmus-degirmen",
+      "name": "Donmuş Değirmen",
+      "scene": "watermill",
+      "description": "Çark dönerken donmuş. Sular havada cam bir perde olmuş, içinde bir balık asılı. Değirmenin kapısı açık; içeride masa kurulu ve süt hâlâ ılık. Buzun altından bir ses geliyor. Yavaş, derin ve düzenli: çark durmuş, ama ses durmamış.",
+      "gmNotes": "Dere, devin koluna yaslanıyordu; kol kalkınca su donarak ters aktı. Değirmenciler sağ, tavan arasında saklanıyor.",
+      "features": [
+        {
+          "id": "ilik-sut",
+          "name": "Ilık süt",
+          "description": "Üç bardak, üç sandalye.",
+          "hidden": "Aile yukarıda, soluğunu tutuyor. Kendi seslerini taklit eden biri dün geceden beri kapıda.",
+          "check": {
+            "purpose": "Saklananları ürkütmeden bulmak",
+            "skill": "insight",
+            "alternatives": [
+              "persuasion",
+              "stealth"
+            ],
+            "dc": 15,
+            "onSuccess": "Tavan arasından küçük bir el uzanıyor. Un kokuyor.",
+            "onFailure": "Yukarıda biri çığlığını yutuyor. Dışarıdaki ses hemen ardından susuyor; dinliyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kervan-yolu",
+          "description": "Dere boyunca geri."
+        },
+        {
+          "to": "isik-pazari",
+          "description": "Buz tutmuş sazlık."
+        },
+        {
+          "to": "terleyen-yamac",
+          "description": "Derenin eski yatağı yukarı tırmanıyor.",
+          "obstacle": "Buz perdenin altından geçilir; perde ince."
+        }
+      ]
+    },
+    {
+      "id": "isik-pazari",
+      "name": "Işık Pazarı",
+      "scene": "swamp-hut",
+      "description": "Bataklığın ortasında bir tente, tentenin altında yüzlerce kavanoz. Her birinde ayrı bir ışık var: bal rengi bir ikindi, mavi bir şafak, bir yaz öğlesi. Yaklaşınca bal renginin içinden çocuk sesleri duyuluyor. İpe mandallanmış gölgeler rüzgâr olmadan sallanıyor.",
+      "gmNotes": "Her kavanoz satılmış bir gün. Sahibi o günü hatırlamaz.",
+      "features": [
+        {
+          "id": "gundogumu-kutusu",
+          "name": "Boş raf",
+          "description": "Etiket: Bir gündoğumu. Alıcı: H.",
+          "hidden": "Harun'un kutusu. Neden aldığı sorulursa Nedim ilk kez pazarlık yapmaz, susar."
+        },
+        {
+          "id": "asili-golgeler",
+          "name": "Mandallı gölgeler",
+          "description": "Biri ötekilerden küçük, elinde bir keçi ipi var.",
+          "hidden": "Filiz, annesinin sesini duymamak için gölgesini satmış.",
+          "check": {
+            "purpose": "Bir gölgeyi geri almak",
+            "skill": "persuasion",
+            "alternatives": [
+              "sleight-of-hand",
+              "performance"
+            ],
+            "dc": 16,
+            "onSuccess": "O günü birlikte anlatıyorsunuz. Gölge mandaldan kendi atlıyor.",
+            "onFailure": "Gölge parmağınızın arasından akıyor. Çalan zil Nedim'in zili değil."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kervan-yolu",
+          "description": "Kalaslar boyunca yola dönüş."
+        },
+        {
+          "to": "donmus-degirmen",
+          "description": "Sazlık geçidi."
+        }
+      ]
+    },
+    {
+      "id": "sato-avlusu",
+      "name": "Şato Avlusu",
+      "scene": "mansion",
+      "description": "Her pencerede ışık, her basamakta bir fener. Avluda kırk araba duruyor; atları yok, okları hâlâ yukarıda. Müzik taşlara kadar işlemiş. Kapıda bir kâhya listeye bakıp adınızı buluyor. Mürekkep yaş. Biraz önce yazılmış.",
+      "gmNotes": "Davetiyeyi kabul eden konuk hakkı kazanır: Harun ilk vuran olmaz. Konuk hakkı, dans üçüncü kez değişince biter.",
+      "features": [
+        {
+          "id": "atsiz-arabalar",
+          "name": "Atsız arabalar",
+          "description": "Yedisinde çoban heybesi var.",
+          "hidden": "Ninnicilerin eşyası. Heybelerden birinde Sırma'nın Filiz'e yazdığı, gönderilmemiş mektup duruyor."
+        },
+        {
+          "id": "aynasiz-kapi",
+          "name": "Aynasız giriş",
+          "description": "Duvarda aynaların yeri belli, kendileri yok.",
+          "check": {
+            "purpose": "Kapıdaki kâhyayı okumak",
+            "skill": "insight",
+            "alternatives": [
+              "deception",
+              "history"
+            ],
+            "dc": 17,
+            "onSuccess": "Kâhya sizi uyarmak istiyor. Listede adınızın yanına küçük bir çarpı koyuyor ve eliyle üstünü örtüyor.",
+            "onFailure": "'Ne hoş,' diyor. 'Bey dürüst konukları sever.' Dürüst olmadığınızı anlamış."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "dugun-salonu",
+          "description": "Ana merdiven."
+        },
+        {
+          "to": "kervan-yolu",
+          "description": "Karsız yol."
+        },
+        {
+          "to": "sessiz-mezarlik",
+          "description": "Halı döşeli koridor."
+        }
+      ]
+    },
+    {
+      "id": "dugun-salonu",
+      "name": "Bitmeyen Düğün",
+      "scene": "mansion",
+      "description": "Üç yüz çift dönüyor. Ayakkabıların çoğu delinmiş, kemancının parmakları sarılı, kimse durmuyor. Masadaki pasta bütün, üstündeki şeker çift birbirine sırtını dönmüş. Gelin tahtta tek başına. Damat size doğru yürüyor ve kalabalık ona bakmadan yol veriyor.",
+      "gmNotes": "Dansçıların çoğu canlı ve büyülü. Müzik durursa uyanırlar.",
+      "features": [
+        {
+          "id": "gundogumu",
+          "name": "Altın kutu",
+          "description": "Damadın koltuğunun yanında, kapağı parmak izi dolu.",
+          "hidden": "Gerçek bir gündoğumu. Açılırsa bir dakika sürer ve salondaki her vampir için gerçek güneştir. Harun da dahil."
+        },
+        {
+          "id": "sarili-parmaklar",
+          "name": "Kemancı",
+          "description": "Dudakları kımıldıyor, sesi yok.",
+          "hidden": "Çaldığı ezgi ninninin tersten hâli. Doğru çalınırsa salon uykuya dalar.",
+          "check": {
+            "purpose": "Ezgiyi çevirmek",
+            "skill": "performance",
+            "alternatives": [
+              "arcana",
+              "sleight-of-hand"
+            ],
+            "dc": 17,
+            "onSuccess": "Yayı siz çekiyorsunuz. Üç yüz çift bir adımda duruyor ve esniyor.",
+            "onFailure": "Bir tel kopuyor. Müzik sürüyor, ama artık herkes kimin çaldığını biliyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "sato-avlusu",
+          "description": "Ana merdiven."
+        },
+        {
+          "to": "kadife-mahzen",
+          "description": "Tahtın arkasındaki kadife perde.",
+          "obstacle": "Gelin isterse perdeyi tutar."
+        }
+      ]
+    },
+    {
+      "id": "kadife-mahzen",
+      "name": "Kadife Mahzen",
+      "scene": "cellar",
+      "description": "Duvarlar, yer, tavan kırmızı kadife. Ses burada ölüyor; kendi adımınızı duymuyorsunuz. Yedi yatakta altı kişi oturuyor. Her birinin önünde sıcak yemek ve bir kâğıt var. Kâğıtlarda aynı soru: Senin dizen hangisi? Hiçbiri doldurulmamış.",
+      "gmNotes": "Harun onlara işkence etmedi. Yalnızca susturdu ve bekliyor. Mestan dizesini unuttuğunu saklıyor.",
+      "features": [
+        {
+          "id": "bos-kagitlar",
+          "name": "Doldurulmamış kâğıtlar",
+          "description": "Altısı boş, yedincisinde tek bir kelime: Hayır.",
+          "hidden": "Yedinci yatak Sırma'nınmış."
+        },
+        {
+          "id": "kadife-duvar",
+          "name": "Yutan duvar",
+          "description": "Kadife soluk alıyor.",
+          "hidden": "Duvarın bir kısmı kumaş değil. Mahzenin gardiyanı orada bekliyor.",
+          "check": {
+            "purpose": "Kumaşla deriyi ayırmak",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "nature"
+            ],
+            "dc": 17,
+            "onSuccess": "Perdenin kıvrımında kapalı bir göz var.",
+            "onFailure": "Elinizi üstüne koydunuz. Ilık."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "dugun-salonu",
+          "description": "Perde ve basamaklar."
+        },
+        {
+          "to": "terleyen-yamac",
+          "description": "Şarap kaçakçılarının eski tüneli.",
+          "obstacle": "Müştak'ın adamları yolunu bilir; içerisi yarı donmuş."
+        }
+      ]
+    },
+    {
+      "id": "terleyen-yamac",
+      "name": "Terleyen Yamaç",
+      "scene": "cliff-path",
+      "description": "Burada kar eriyor. Toprak ılık ve hafifçe titriyor; ağaçlar bir yöne taranmış, tüy gibi. Yamaçta araba büyüklüğünde yuvarlak delikler var ve kenarları kıpkırmızı. Birinden buhar çıkıyor. Dağ kımıldıyor, bütün orman ayağınızın altında yana kayıyor ve yeniden yerleşiyor.",
+      "gmNotes": "Omuz burası. Delikler remorhaz tünelleri; kırmızılık devin derisinin iltihabı.",
+      "features": [
+        {
+          "id": "kizarmis-delikler",
+          "name": "Kızarmış delikler",
+          "description": "Kenarları pürüzsüz, sıcak.",
+          "hidden": "Yumurtalar dizilerek bırakılmış. Kabuklarında şatonun mührü.",
+          "check": {
+            "purpose": "Yarayı anlamak",
+            "skill": "medicine",
+            "alternatives": [
+              "nature",
+              "survival"
+            ],
+            "dc": 17,
+            "onSuccess": "Bu bir dağ değil, bir omuz. Kaşınıyor.",
+            "onFailure": "Delik geri çekiliyor. Yirmi arşın öteden kocaman bir şey aynı anda ürperiyor."
+          }
+        },
+        {
+          "id": "buyuk-yazi",
+          "name": "Açık düzlük",
+          "description": "Bir köy büyüklüğünde, dümdüz toprak.",
+          "hidden": "Buraya ateşle ya da kazmayla yazılan bir kelimeyi dev derisinde hisseder."
+        }
+      ],
+      "exits": [
+        {
+          "to": "behramin-kulesi",
+          "description": "Kuzey patikası."
+        },
+        {
+          "to": "donmus-degirmen",
+          "description": "Eski dere yatağı."
+        },
+        {
+          "to": "gunun-kenari",
+          "description": "Omzun tepesindeki parlak çizgi.",
+          "obstacle": "Dağ kımıldadıkça yol da kımıldar."
+        },
+        {
+          "to": "kulak-magarasi",
+          "description": "Yosunlu, dar bir vadi; uğulduyor."
+        }
+      ]
+    },
+    {
+      "id": "gunun-kenari",
+      "name": "Günün Kenarı",
+      "scene": "mountain-pass",
+      "description": "Bir adım atıyorsunuz ve öğlen oluyor. Güneş, kuş sesi, çiğnenmiş ot. Çizgi yerde bıçakla çekilmiş kadar keskin: bir çizmeniz karda, öteki papatyada. Önünüzde tahta bir duvar, duvarda otuz arbalet. Hepsi ışığın içinden size bakıyor.",
+      "gmNotes": "Güneşli yan güvenli dinlenme yeridir. Buradan bakınca dağın profili açıkça bir yüz.",
+      "features": [
+        {
+          "id": "ihtiyarin-yuzu",
+          "name": "İhtiyar'ın yüzü",
+          "description": "Alın, burun, kapalı bir göz; hepsi orman ve kaya.",
+          "hidden": "Gözün altında bir akarsu var. Yeni."
+        },
+        {
+          "id": "vurulanlar",
+          "name": "Çizgideki eşyalar",
+          "description": "Karın içinde yarım kalmış ayak izleri.",
+          "hidden": "Kaçanlardan üçü burada vurulmuş; ikisi vampir, biri değil. Bedia bilmek istemiyor.",
+          "check": {
+            "purpose": "Üçüncü izin sahibini anlamak",
+            "skill": "survival",
+            "alternatives": [
+              "medicine",
+              "investigation"
+            ],
+            "dc": 17,
+            "onSuccess": "Yaralı biri, sürünerek geri dönmüş. Yaşıyor olabilir: iz değirmene gidiyor.",
+            "onFailure": "İzler karışmış. Bedia'nın yüzünden okuyorsunuz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "terleyen-yamac",
+          "description": "Karanlığa bir adım."
+        },
+        {
+          "to": "goz-kapagi",
+          "description": "Yanağın kenarından inen keçi yolu.",
+          "obstacle": "Bölüğün izni ya da karanlık gerekir."
+        }
+      ]
+    },
+    {
+      "id": "kulak-magarasi",
+      "name": "Kulak",
+      "scene": "tunnel",
+      "description": "Tünel bir salyangoz kabuğu gibi dönüyor. Duvarlar yumuşak yosunla kaplı ve her fısıltı kocaman olup geri geliyor. Yerde binlerce yıllık küçük şeyler var: kavallar, çanlar, bir bebek patiği. Ninniciler armağanlarını buraya bırakırmış. En dipte ince, gergin bir zar titriyor.",
+      "gmNotes": "Burada söylenen her şeyi Yergök duyar. Bağırılırsa canı yanar.",
+      "features": [
+        {
+          "id": "gergin-zar",
+          "name": "Titreyen zar",
+          "description": "Dokununca bütün dağ duraksıyor.",
+          "hidden": "Konuşmanın en kısa yolu.",
+          "check": {
+            "purpose": "Bir devin duyacağı hızda konuşmak",
+            "skill": "performance",
+            "alternatives": [
+              "persuasion",
+              "nature"
+            ],
+            "dc": 17,
+            "onSuccess": "Heceyi yüz soluk boyunca uzatıyorsunuz. Yanıt ayak tabanlarınızdan geliyor: 'Evet?'",
+            "onFailure": "Fazla hızlı. Dev başını iki yana sallıyor ve tünel yan dönüyor."
+          }
+        },
+        {
+          "id": "armaganlar",
+          "name": "Eski armağanlar",
+          "description": "Kavalların her birinde bir dizenin notası.",
+          "hidden": "Yedi kavalda yedi dize. Sekizincisi oturtma ezgisi; ona yalnızca toz konmuş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "terleyen-yamac",
+          "description": "Uğultulu vadi."
+        },
+        {
+          "to": "kalp-odasi",
+          "description": "Zarın altındaki yarık; sıcak hava yukarı esiyor.",
+          "obstacle": "İnmek bir gün sürer. Soluk alırken yol açılır, verirken daralır."
+        }
+      ]
+    },
+    {
+      "id": "goz-kapagi",
+      "name": "Göz Kapağı",
+      "scene": "ice-cave",
+      "description": "Buzdan bir uçurumun üstünde duruyorsunuz. Buz değil bu, bir kapak; altında ay büyüklüğünde bir şey yavaşça sağa sola kayıyor. Kirpiklerin her biri donmuş bir çam. Işığınız yüzeye değince aşağıdaki hareket duruyor ve size dönüyor.",
+      "gmNotes": "Işık tutulursa Yergök onu sabah sanır. Uyanmayı hızlandırır, ama gözünü grupla paylaşır: ne gördüğünü grup da görür.",
+      "features": [
+        {
+          "id": "ruya-gormek",
+          "name": "Paylaşılan rüya",
+          "description": "Buzun içinde görüntüler: sarı bir ova, küçük insanlar, bir adım.",
+          "hidden": "Yergök'ün yatmaya karar verdiği gün. Bir adımının altında kalan köyü gördü ve yattı.",
+          "check": {
+            "purpose": "Rüyayı sonuna kadar izlemek",
+            "skill": "insight",
+            "alternatives": [
+              "arcana",
+              "religion"
+            ],
+            "dc": 18,
+            "onSuccess": "Yatarken küçük bir kıza soruyor: 'Kalkmak istersem bana şarkı söyler misin?' Kız ninnicilerin ilki.",
+            "onFailure": "Rüya sizi geri itiyor. Bir an kendi evinizi ayağınızın altında görüyorsunuz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "gunun-kenari",
+          "description": "Keçi yolu."
+        },
+        {
+          "to": "kalp-odasi",
+          "description": "Gözyaşı kanalı; ılık ve kaygan.",
+          "obstacle": "Ancak göz yaşarınca açılır."
+        }
+      ]
+    },
+    {
+      "id": "kalp-odasi",
+      "name": "Kalp Odası",
+      "scene": "lava-cavern",
+      "description": "Oda bir şehir meydanı kadar büyük ve ortasında bir dağ daha var; kırmızı, sıcak, sessiz. Bekliyorsunuz. Bir dakika. İki. Sonra o tek vuruş geliyor ve dizleriniz çözülüyor. Karşı yamaçta siyah ceketli biri duruyor. Koltuğunun altında altın bir kutu var.",
+      "gmNotes": "Harun kalbe kendi kanını vermeye geldi. Başarırsa ayağa kalkan şey güneşten korkan bir dev olur.",
+      "features": [
+        {
+          "id": "iki-vurus-arasi",
+          "name": "İki vuruş arası",
+          "description": "Tam üç dakika.",
+          "hidden": "Kalbe dokunulabilecek süre. Ninni burada söylenirse kan bütün gövdeye taşır.",
+          "check": {
+            "purpose": "Vuruşu saymak",
+            "skill": "medicine",
+            "alternatives": [
+              "performance",
+              "insight"
+            ],
+            "dc": 18,
+            "onSuccess": "Üç dakikanız var ve her saniyesini biliyorsunuz.",
+            "onFailure": "Vuruş erken geliyor. Oda bir davulun içi oluyor: 8d8 Thunder hasar."
+          }
+        },
+        {
+          "id": "eski-yara",
+          "name": "Eski yara izi",
+          "description": "Bir ev boyunda, kabuk bağlamış.",
+          "hidden": "Eski bir kahraman bir kez onu öldürmeyi denemiş. Kılıcı hâlâ içeride."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kulak-magarasi",
+          "description": "Sıcak havanın yükseldiği yarık."
+        },
+        {
+          "to": "goz-kapagi",
+          "description": "Gözyaşı kanalı."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "yildizsiz-omuz",
+      "text": "Gökyüzünde yıldızsız bir boşluk var, her gece büyüyor ve omuzla başa benziyor.",
+      "pointsTo": "Geceyi uzatan, doğuda ayağa kalkan bir şeyin gölgesi.",
+      "foundAt": [
+        "behramin-kulesi",
+        "behram",
+        "goz-kapagi"
+      ]
+    },
+    {
+      "id": "soluyan-toprak",
+      "text": "Yer saatte bir yükselip alçalıyor, yamaç terliyor, dere ters akıyor.",
+      "pointsTo": "Yatık Dağ canlı.",
+      "foundAt": [
+        "kervan-yolu",
+        "terleyen-yamac",
+        "filiz",
+        "sungur"
+      ]
+    },
+    {
+      "id": "obur-yanda-ogle",
+      "text": "Dağın arkasında öğlen güneşi parlıyor ve çizgi yerde bıçak gibi keskin.",
+      "pointsTo": "Güneşe bir şey olmadı; vadi yalnızca gölgede.",
+      "foundAt": [
+        "gunun-kenari",
+        "gunes-komutan"
+      ]
+    },
+    {
+      "id": "bedia-raporu",
+      "text": "Bölüğün defterinde dağın çizimleri var: her gün başı biraz daha yukarıda.",
+      "pointsTo": "Dev birkaç gün içinde ayağa kalkmış olacak.",
+      "foundAt": [
+        "gunun-kenari",
+        "behramin-kulesi"
+      ]
+    },
+    {
+      "id": "yedi-ninnici",
+      "text": "Yedi ninnici aynı gün düğüne çağrıldı. Mezarlıkta hazırlanan üç taş da ninnici ailelerinden.",
+      "pointsTo": "Harun ninniyi susturmak istiyor.",
+      "foundAt": [
+        "son-ocak-hani",
+        "sessiz-mezarlik",
+        "sato-avlusu",
+        "menekse"
+      ]
+    },
+    {
+      "id": "muhurlu-yumurtalar",
+      "text": "Omuzdaki deliklerde şatonun mührünü taşıyan remorhaz yumurtaları var.",
+      "pointsTo": "Devi uyutmayan kaşıntıyı Harun başlattı.",
+      "foundAt": [
+        "terleyen-yamac",
+        "harun"
+      ]
+    },
+    {
+      "id": "kendi-istegi",
+      "text": "Rüyada dev, küçük bir kızdan kalkmak isterse kendisine şarkı söylemesini istiyor.",
+      "pointsTo": "Ninni bir zincir değil, bir söz. Onunla konuşulabilir.",
+      "foundAt": [
+        "goz-kapagi",
+        "yergok"
+      ]
+    },
+    {
+      "id": "oturtma-ezgisi",
+      "text": "Kulaktaki sekizinci kaval ve Mestan'ın koyun hikâyesi aynı şeyi anlatıyor: oturtmanın da bir ezgisi var.",
+      "pointsTo": "Dev oturursa gölgesi vadiye düşmez.",
+      "foundAt": [
+        "kulak-magarasi",
+        "ihtiyar-coban",
+        "yergok"
+      ]
+    },
+    {
+      "id": "susan-gelin",
+      "text": "Gelin üç haftadır evet demiyor. Heybedeki mektup Filiz'e yazılmış.",
+      "pointsTo": "Sırma, Filiz'in annesi; son dizeyi biliyor ve grubun yanında olabilir.",
+      "foundAt": [
+        "sato-avlusu",
+        "dugun-salonu",
+        "sirma"
+      ]
+    },
+    {
+      "id": "altin-kutu",
+      "text": "Harun bir gündoğumu satın almış ve hiç açmamış.",
+      "pointsTo": "Kutu salondaki her vampiri yakar; Harun için ise bir özlem, dolayısıyla bir pazarlık konusu.",
+      "foundAt": [
+        "isik-pazari",
+        "dugun-salonu",
+        "nedim"
+      ]
+    },
+    {
+      "id": "yuruyecek",
+      "text": "Rüyada ayağa kalkan devin ilk yaptığı şey bir adım atmak.",
+      "pointsTo": "Harun'un planı şatosunu da ezer. Bunu bilmiyor.",
+      "foundAt": [
+        "goz-kapagi",
+        "yergok",
+        "harun"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kapidaki-sesler",
+      "name": "Kapıdaki sesler",
+      "kind": "combat",
+      "location": "son-ocak-hani",
+      "trigger": "İlk gece, herkes uyuduktan sonra kapı çalınır.",
+      "situation": "Dışarıdan her uyuyanın en çok özlediği ses geliyor. Biri kalkıp sürgüyü çekiyor. 'Buyurun' kelimesi ağızdan çıktığı an içeri kar, sonra ötekiler giriyor. Köşedeki sessiz adam çorbasını bırakıp ayağa kalkıyor; kimin yanında duracağına daha karar vermedi.",
+      "zones": [
+        "Kapı önü",
+        "Masaların arası",
+        "Ocak başı"
+      ],
+      "creatures": [
+        {
+          "monster": "vampire-spawn",
+          "name": "Davetli Ölü",
+          "count": [
+            1,
+            3,
+            5,
+            6
+          ],
+          "zone": 0,
+          "notes": "Sıcağa koşar, ısınamaz."
+        },
+        {
+          "monster": "shadow",
+          "name": "Ödünç Ses",
+          "count": [
+            3,
+            3,
+            6,
+            6
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Ölüler insanları dışarı çekmeye çalışır, öldürmeye değil. Ocaktan bir kucak kor atılırsa geri basarlar.",
+      "otherWays": [
+        "Eve davet geri alınabilir. Menekşe yüksek sesle 'Çıkın evimden,' derse ölüler eşiğe kadar sürüklenir.",
+        "İlyas'a adıyla seslenmek; o sırada kocası olduğunu hatırlayan bir vampir kasabanın yanında durur.",
+        "Ateşe bir ölçü odun birden atmak: parlak ışık Ödünç Sesler'i dağıtır, yakacak saati ilerler."
+      ],
+      "checks": [
+        {
+          "purpose": "Uyuyanları aynı anda uyandırmak",
+          "skill": "performance",
+          "alternatives": [
+            "intimidation",
+            "athletics"
+          ],
+          "dc": 16,
+          "onSuccess": "Kırk yedi kişi kalkıyor. Sayı bu kez kalabalık bir ses.",
+          "onFailure": "Yarısı uyanıyor, yarısı kapıya yürüyor."
+        }
+      ],
+      "aftermath": "Sürgü yeniden çekilir. Menekşe listeyi okur. İlyas'ın adı geri mi yazılacak, grup da oy kullanır."
+    },
+    {
+      "id": "ambarin-alti",
+      "name": "Ambarın altı",
+      "kind": "combat",
+      "location": "odun-ambari",
+      "trigger": "Grup süpürülmüş çizgiyi açar ya da gece ambarda nöbet tutar.",
+      "situation": "Odunları kimse çalmıyor; biri onları ıslatıyor. Tünelden gelenler soğuğu yanlarında getiriyor ve her dokundukları istif buz tutuyor. Beklerlerse üç gecede bütün yakacak bitecek. Aralarından biri görünmüyor, yalnızca talaş onun çevresinden dolanıyor.",
+      "zones": [
+        "Tünel ağzı",
+        "Odun istifleri",
+        "Yakılacaklar yığını"
+      ],
+      "creatures": [
+        {
+          "monster": "wraith",
+          "name": "Soğuk Getiren",
+          "count": [
+            1,
+            0,
+            2,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "invisible-stalker",
+          "name": "Talaştaki Boşluk",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "specter",
+          "name": "Islatan El",
+          "count": [
+            2,
+            3,
+            3,
+            4
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Soğuk Getiren en çok ışığı söndürmek ister. Hepsi tünele yakın durur. Tünel çökertilirse kalanlar dağılır.",
+      "otherWays": [
+        "Tüneli çökertmek; bir omuz ya da iyi yerleştirilmiş bir büyü yeter.",
+        "Bir ölçü odunu ambarın ortasında yakmak. Riskli, etkili ve pahalı.",
+        "Islatan Eller'e ne yakıldığını göstermek: kemanı, beşiği. İkisi kendi eşyasını tanır ve durur."
+      ],
+      "checks": [
+        {
+          "purpose": "Islanan istifi kurtarmak",
+          "skill": "athletics",
+          "alternatives": [
+            "survival",
+            "sleight-of-hand"
+          ],
+          "dc": 16,
+          "onSuccess": "İki ölçü odun kuru çıkıyor. Tahtadaki sayı bu gece silinmeyecek.",
+          "onFailure": "Buz ellerinizden hızlı. Yakacak saati bir adım ilerler."
+        }
+      ],
+      "aftermath": "Tünelin öbür ucunda halı serili bir koridor ve bir çay daveti var."
+    },
+    {
+      "id": "mezar-cayi",
+      "name": "Mezarlıkta çay",
+      "kind": "social",
+      "location": "sessiz-mezarlik",
+      "trigger": "Grup kubbeli mezara girer.",
+      "situation": "Bir masa, yedi ölü ve bir çay takımı. Yeni uyananlara sofra adabı öğretiliyor. Ev sahibesi, iki yüzyıl önce ölmüş bir öğretmen, size de sandalye gösteriyor. Kaba davranan konuk, konuk sayılmaz; sayılmayan ise yemek olur.",
+      "zones": [
+        "Çay masası",
+        "Boş mezarlar",
+        "Demir kapı"
+      ],
+      "creatures": [
+        {
+          "monster": "ghost",
+          "name": "Öğretmen Hanım",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0,
+          "notes": "Dövüşü sevmez. Cümle hatasını düzeltir."
+        },
+        {
+          "monster": "vampire-spawn",
+          "name": "Yeni Öğrenci",
+          "count": [
+            1,
+            4,
+            7,
+            10
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Öğrenciler öğretmen susunca saldırır, konuşunca oturur. Öğretmen Hanım üç kaba söze kadar dayanır.",
+      "otherWays": [
+        "Çayı uygun biçimde içmek ve teşekkür etmek.",
+        "Öğretmen Hanım'a son öğrencisinin ne olduğunu anlatmak: o, Filiz'in büyükninesiydi.",
+        "Hazırlanmış üç mezarın taşını çevirmek; adı yazılmayan davet edilemez."
+      ],
+      "checks": [
+        {
+          "purpose": "Ölülerin sofrasında adap",
+          "skill": "persuasion",
+          "alternatives": [
+            "history",
+            "deception"
+          ],
+          "dc": 16,
+          "onSuccess": "Öğretmen Hanım size bir şeker uzatıyor. Şeker iki yüz yıllık. Saygı öyle.",
+          "onFailure": "Fincan elinizde çatlıyor. Yedi baş aynı anda dönüyor."
+        }
+      ],
+      "aftermath": "Öğretmen Hanım şatoya giden koridorun kurallarını anlatır: üç dans, üç yalan, hiç kan."
+    },
+    {
+      "id": "kacan-devler",
+      "name": "Kaçan devler",
+      "kind": "combat",
+      "location": "kervan-yolu",
+      "trigger": "Grup kervan çemberine ulaşır; doğudan ağır adımlar gelir.",
+      "situation": "Frost giant'lar dağdan kaçıyor ve kervan yollarının üstünde. Korkuyorlar, bunu da utançtan öfkeye çevirmişler. Arabaları alıp batıya gitmek istiyorlar. Arkalarında ne olduğunu söylemeyecekler; sorulursa sesleri çatlıyor.",
+      "zones": [
+        "Araba çemberi",
+        "Donmuş yol",
+        "Karanlığın kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "frost-giant",
+          "name": "Kaçan Dev",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "winter-wolf",
+          "name": "Ürkmüş Kurt",
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hill-giant",
+          "name": "Genç Kaçan Dev",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Devler arabaları kaldırıp siper yapar. Biri düşünce ötekiler onu taşımaya çalışır ve dövüş kendiliğinden yavaşlar.",
+      "otherWays": [
+        "Neden kaçtıklarını doğru tahmin etmek; dev oturur ve anlatır: 'Büyük Baba uyanıyor.'",
+        "İki araba un vermek. Karşılığında kervanı batıya kadar onlar çeker.",
+        "Kurtları beslemek; kurtlar kimin yanındaysa ova onun."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir devin korkusunu ağzından almak",
+          "skill": "insight",
+          "alternatives": [
+            "intimidation",
+            "persuasion"
+          ],
+          "dc": 16,
+          "onSuccess": "'Atalarımızın atası,' diyor. 'Kalkarsa basar. Bilerek değil.'",
+          "onFailure": "Dev güldüğünü sanmanızı istiyor. Gülmüyor."
+        }
+      ],
+      "aftermath": "Kervan kurtulursa Son Ocak'ın yakacak saati iki adım geri gelir ve un biter bitmez tartışması kapanır."
+    },
+    {
+      "id": "cam-perde",
+      "name": "Cam perde",
+      "kind": "hazard",
+      "location": "donmus-degirmen",
+      "trigger": "Grup buz perdenin altından geçer ya da dağ o sırada kımıldar.",
+      "situation": "Değirmenin üstünde yüz ton su duruyor ve su yalnızca soğuk olduğu için orada. Yer yükselince ilk çatlak sesi geliyor. Tavan arasında üç kişi, altta tek bir merdiven, arada da herkesin aklında aynı hesap var.",
+      "zones": [
+        "Çarkın altı",
+        "Tavan arası"
+      ],
+      "checks": [
+        {
+          "purpose": "Buz inmeden aileyi çıkarmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "survival"
+          ],
+          "dc": 16,
+          "onSuccess": "Üç kişi, bir keçi ve nedense bir kaşık takımı. Hepsi dışarıda. Perde arkanızda iniyor.",
+          "onFailure": "Herkes çıkıyor, sonuncu siz oluyorsunuz. 10d8 Cold hasar ve eşyanızdan biri buzun içinde kalıyor."
+        },
+        {
+          "purpose": "Çarkı çevirip suyu yana akıtmak",
+          "skill": "arcana",
+          "alternatives": [
+            "nature",
+            "athletics"
+          ],
+          "dc": 17,
+          "onSuccess": "Çark bir kez dönüyor. Su başka yere düşmeye karar veriyor ve değirmen ayakta kalıyor.",
+          "onFailure": "Çark dönüyor ama durmuyor. Bir kol, bir çanta, bir kapı: çark birini alacak."
+        }
+      ],
+      "aftermath": "Değirmenciler hana giderse yakacak iki ölçü artar: değirmenin yedek kirişleri kuru."
+    },
+    {
+      "id": "kavanozdaki-gun",
+      "name": "Kavanozdaki gün",
+      "kind": "social",
+      "location": "isik-pazari",
+      "trigger": "Grup pazardan ışık almak ya da satılmış bir günü geri istemek ister.",
+      "situation": "Nedim pazarlığı sever; ortağı sevmez. Tentenin arkasındaki kulübede bir night hag oturuyor ve ipteki gölgeleri yamıyor. Satış serbest. İade yok. İade isteyen, bir günü bırakıp gider: en mutlu olanını.",
+      "zones": [
+        "Kavanoz rafları",
+        "Gölge ipi",
+        "Arka kulübe"
+      ],
+      "creatures": [
+        {
+          "monster": "night-hag",
+          "name": "Yamacı Hag",
+          "count": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "zone": 2,
+          "notes": "Pazarlığı yalnızca en yaşlısı, Yamacı Ana yapar; ötekiler dikiş diker."
+        },
+        {
+          "monster": "shadow",
+          "name": "Satılmış Gölge",
+          "count": [
+            0,
+            0,
+            7,
+            7
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Gölgeler sahibine benzeyen kişiye vurmaz. Yamacı Ana en değerli kavanozu kalkan yapar, çünkü grup onu kırmak istemez.",
+      "otherWays": [
+        "Bir günü karşılıklı değiştirmek: kötü bir günü mutlu bir günün yanına koyup ikisini birden geri almak.",
+        "Nedim'i ortağına karşı çevirmek; onun da rafta bir günü var ve etiketi 'Satılık Değil'.",
+        "Bütün kavanozları birden açmak. Bataklık bir dakika yaz olur ve gölgeler evlerine koşar."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir hag ile pazarlık",
+          "skill": "deception",
+          "alternatives": [
+            "persuasion",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Kâğıdı ters çevirip kendi maddesini ona okutuyorsunuz. İğnesi eline batıyor.",
+          "onFailure": "Bir şey imzaladınız. Bugün öğlen ne yediğinizi hatırlamıyorsunuz. Küçük bir şey. Şimdilik."
+        }
+      ],
+      "aftermath": "Işık kavanozu alan grup karanlıkta bir gün yönünü kaybetmez. Kurtarılan gölgeler Son Ocak'ta sahiplerinin ayağına dolanır."
+    },
+    {
+      "id": "uc-dans",
+      "name": "Üç dans",
+      "kind": "social",
+      "location": "dugun-salonu",
+      "trigger": "Grup davetiyeyle ya da davetiyesiz salona girer ve müzik değişir.",
+      "situation": "Harun dans eder, konuşur, sorulara doğru yanıt verir. Üç dans boyunca kimse kimseye dokunmaz. Birincide sizi tanır, ikincide size bir iş önerir, üçüncüde ninniyi sorar. Müzik susunca konukluk da susar.",
+      "zones": [
+        "Dans pisti",
+        "Pasta masası",
+        "Gelinin tahtı"
+      ],
+      "creatures": [
+        {
+          "monster": "vampire-spawn",
+          "name": "Dans Eşi",
+          "count": [
+            2,
+            5,
+            5,
+            7
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "mage",
+          "name": "Saray Kemancısı",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dans Eşleri konuğunu piste kilitler. Harun bu dövüşe katılmaz; ayıplar. Müzik doğru çalınırsa salonun yarısı uyur.",
+      "otherWays": [
+        "Üç dansı da kurallara göre bitirmek ve hiçbir soruya yalan söylememek.",
+        "Sırma'nın sonunda konuşması: 'Hayır.' Düğün hukuken biter, konuklar uyanır.",
+        "Altın kutuyu açmak ya da açmakla korkutmak.",
+        "Harun'a devin yürüyeceğini kanıtlamak; planını o akşam askıya alır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir vampirle dans edip adımı kaptırmamak",
+          "skill": "performance",
+          "alternatives": [
+            "acrobatics",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Onu siz döndürüyorsunuz. Bir an gülüyor ve kaç yaşında olduğunu unutuyor.",
+          "onFailure": "Nabzınızı saymış. Ninniyi bildiğinizi de."
+        }
+      ],
+      "aftermath": "Harun grubu öldürmek yerine ikna etmek ister. Olmazsa kutusunu alıp dağa gider ve son sahne orada kurulur."
+    },
+    {
+      "id": "kadifenin-gozu",
+      "name": "Kadifenin gözü",
+      "kind": "combat",
+      "location": "kadife-mahzen",
+      "trigger": "Grup ninnicileri çıkarmaya kalkar.",
+      "situation": "Kumaşlardan üçü açılıyor ve oda daralıyor. Mahzenin gardiyanları sesi yer: çığlık, büyü sözü, çan. Altı ninnici yataklarında donup kalmış. Burada bir şey söyleyebilen kazanır; söylemek ise odanın yemek saati demek.",
+      "zones": [
+        "Yatakların arası",
+        "Kadife duvar",
+        "Basamaklar"
+      ],
+      "creatures": [
+        {
+          "monster": "cloaker",
+          "name": "Soluyan Perde",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "assassin",
+          "name": "Kadife Eldiven",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "vampire-spawn",
+          "name": "Mahzen Uşağı",
+          "count": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Perdeler en çok ses çıkaranı sarar. Kadife Eldiven ninnicileri rehin almaz; Harun bunu yasakladı.",
+      "otherWays": [
+        "Altı ninnicinin aynı anda kendi dizesini mırıldanması: perdeler hangisini yiyeceğini şaşırır ve uyur.",
+        "Kadifeyi yakmak. Duman herkesi zorlar, tavanı da açar.",
+        "Sırma'nın kapıyı arkadan tutması ve uşaklara 'Çıkın,' demesi."
+      ],
+      "checks": [
+        {
+          "purpose": "Korkmuş altı kişiye tek bir nota verdirmek",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Mestan başlıyor. Dizesi yok, ama sesi var. Ötekiler ona tutunuyor.",
+          "onFailure": "Beş ses çıkıyor. Altıncısı ağlıyor. Perdenin biri hâlâ uyanık."
+        }
+      ],
+      "aftermath": "Ninniciler serbest kalırsa ninni yeniden söylenebilir. Mestan yolda itiraf eder: dizesini unuttu."
+    },
+    {
+      "id": "kasinti",
+      "name": "Kaşıntı",
+      "kind": "combat",
+      "location": "terleyen-yamac",
+      "trigger": "Grup kırmızı deliklerden birine yaklaşır.",
+      "situation": "Yumurtalar çatlamış. Remorhaz'lar devin derisini kazıyor ve her ısırıkta bütün yamaç silkiniyor. Dövüş, atın sırtındaki sineklerle dövüşmeye benziyor; tek fark, bu at vadinin yarısı. Silkinme sırasında ağaçlar kökünden sökülüp yuvarlanıyor.",
+      "zones": [
+        "Kızarmış delik",
+        "Taranmış orman",
+        "Kayan toprak"
+      ],
+      "creatures": [
+        {
+          "monster": "remorhaz",
+          "name": "Omuz Kurdu",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "salamander",
+          "name": "Genç Omuz Kurdu",
+          "count": [
+            1,
+            2,
+            1,
+            4
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Omuz Kurdu yaralanınca deriye gömülüp başka yerden çıkar. Deriden çıkarılırsa soğukta yavaşlar ve kaçar.",
+      "otherWays": [
+        "Kar ve suyla deliği soğutmak; kurt sıcağı ovada aramaya gider.",
+        "Devin kendi kaşınmasını sağlamak: doğru yere yakılan ateş, doğru yere inen bir el demek.",
+        "Yumurtaları şatonun mahzenine geri göndermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Silkinen bir dağda ayakta kalmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "survival"
+          ],
+          "dc": 17,
+          "onSuccess": "Bir çamın köküne tutunuyorsunuz ve orman üstünüzden bir dalga halinde geçiyor.",
+          "onFailure": "Yirmi arşın kayıyorsunuz. 6d10 Bludgeoning hasar ve artık başka bir deliğin önündesiniz."
+        }
+      ],
+      "aftermath": "Kaşıntı azalırsa 'Dev doğruluyor' saati bir adım geri gelir. Yergök uykusunda içini çeker; vadi bir saat ılır."
+    },
+    {
+      "id": "otuz-arbalet",
+      "name": "Otuz arbalet",
+      "kind": "social",
+      "location": "gunun-kenari",
+      "trigger": "Grup karanlıktan ışığa çıkar.",
+      "situation": "Bedia'nın emri açık: gölgeden gelen önce durur, sonra döner, sonra konuşur. Askerler haftalardır uyumadı. Birinin parmağı tetikte titriyor. Arkanızda ise çizgiyi sizinle birlikte geçmek isteyen bir şey daha var ve sessizce yürüyor.",
+      "zones": [
+        "Papatyalı düzlük",
+        "Tahta duvar",
+        "Çizginin karanlık yanı"
+      ],
+      "creatures": [
+        {
+          "monster": "guard-captain",
+          "name": "Komutan Bedia",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "name": "Kapı Eri",
+          "count": [
+            0,
+            2,
+            4,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Işık Kâhini",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Bölük öldürmek için değil durdurmak için dövüşür. Grup silah bırakırsa Bedia da bırakır.",
+      "otherWays": [
+        "Üç adımı sırayla yapmak: durmak, dönmek, konuşmak.",
+        "Menekşe'nin listesini göstermek; Bedia ablasının yazısını tanır.",
+        "Arkadan geleni ele vermek. Bölük doğru hedefi görünce taraf bellidir."
+      ],
+      "checks": [
+        {
+          "purpose": "Titreyen bir parmağı sakinleştirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance"
+          ],
+          "dc": 17,
+          "onSuccess": "Asker arbaletini indiriyor ve ağlamaya başlıyor. Yanındaki de indiriyor.",
+          "onFailure": "Ok kulağınızın yanından geçiyor. Bedia askere değil kendine küfrediyor."
+        }
+      ],
+      "aftermath": "Bölük ikna olursa vadinin boşaltılması mümkün olur: kapı açılır, arabalar bekler."
+    },
+    {
+      "id": "kulaktaki-uguldu",
+      "name": "Kulaktaki uğultu",
+      "kind": "combat",
+      "location": "kulak-magarasi",
+      "trigger": "Grup zara doğru ilerler.",
+      "situation": "Ninni susunca kulağa başka sesler yerleşmiş. Yankılar et bulmuş: söylenmemiş ninnilerden doğan rüzgârlar ve armağanların üstüne yuva yapmış uzun bir behir. Behir devi seviyor. Kulağa giren herkesi iğne sanıyor.",
+      "zones": [
+        "Armağan birikintisi",
+        "Salyangozun dönemeci",
+        "Zarın önü"
+      ],
+      "creatures": [
+        {
+          "monster": "behir",
+          "name": "Kulak Bekçisi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1,
+          "notes": "Bir ya da iki kişi gelirse bekçi uyur, yalnızca yankılar uyanır."
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Yankı",
+          "count": [
+            1,
+            2,
+            1,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Behir zardan uzağa dövüşür, zarar vermekten korkar. Yankılar her bağırışı güçlendirip geri yollar.",
+      "otherWays": [
+        "Fısıldayarak konuşmak; fısıltı yankı yapmaz ve bekçi merak eder.",
+        "Bir kaval bulup ilk dizeyi çalmak. Behir kıvrılır, dinler, üç yüz yıllık bir iç çeker.",
+        "Bekçiye omuzdaki kaşıntıyı anlatmak; öfkesini doğru yere götürür."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçinin neyi koruduğunu anlamak",
+          "skill": "animal-handling",
+          "alternatives": [
+            "nature",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Pençesinin altında bir bebek patiği var. Onu size gösteriyor, vermiyor.",
+          "onFailure": "Yankı sözünüzü yanlış söylüyor. Bekçi yanlış duyuyor."
+        }
+      ],
+      "aftermath": "Bekçi dost olursa kalbe inen yarıkta grubu sırtında taşır."
+    },
+    {
+      "id": "goz-acilinca",
+      "name": "Göz açılınca",
+      "kind": "exploration",
+      "location": "goz-kapagi",
+      "trigger": "Grup göz kapağına ışık tutar ya da rüyayı izler.",
+      "situation": "Kapak aralanıyor. Altındaki göz bir göl kadar büyük ve içinde siz varsınız, çok küçük, çok parlak. Dev size odaklanmaya çalışıyor. Bakışının bir ağırlığı var: dikkat ettiği şey ezilebilir, dikkat etmediği şey de.",
+      "zones": [
+        "Kirpiklerin dibi",
+        "Gözyaşı kanalı"
+      ],
+      "checks": [
+        {
+          "purpose": "Bir devin dikkatini tutmak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "arcana"
+          ],
+          "dc": 18,
+          "onSuccess": "Göz kısılıyor. Gülümsüyor olmalı; ufuk çizgisi değişiyor.",
+          "onFailure": "Göz kırpıyor. Kirpikler iniyor, bir orman kapanıyor: 8d10 Bludgeoning hasar ve kanaldan aşağı kayış."
+        },
+        {
+          "purpose": "Ona vadiyi küçük olduğu gibi göstermek",
+          "skill": "insight",
+          "alternatives": [
+            "nature",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "Hanın penceresini görüyor. İçerideki listeyi, listenin başındaki kadını. Soluğunu tutuyor.",
+          "onFailure": "Yalnızca ışık görüyor ve ona uzanıyor. Bir dirsek daha doğruluyor."
+        }
+      ],
+      "aftermath": "Yergök grubu gördüyse adlarını sorar. Adını veren herkes, onun ömrü boyunca hatırlanır."
+    },
+    {
+      "id": "son-davetiye",
+      "name": "Son davetiye",
+      "kind": "combat",
+      "location": "kalp-odasi",
+      "trigger": "Harun kalbin yanına varır ya da grup onu orada bulur.",
+      "situation": "Kalp üç dakikada bir atıyor. Harun kanını iki vuruş arasında vermek zorunda. Ceketini çıkarıp katlıyor, kutuyu üstüne koyuyor. Dövüşten hoşlanmıyor ve bunda çok iyi. Her vuruşta herkes yere yakın duruyor.",
+      "zones": [
+        "Kalbin eteği",
+        "Taş damarlar",
+        "Sıcak yarık"
+      ],
+      "creatures": [
+        {
+          "monster": "assassin",
+          "name": "Harun Bey",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Tek kişiye karşı dövüşü bir düello sayar ve dönüşmez."
+        },
+        {
+          "monster": "vampire-vampire",
+          "name": "Harun Bey",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "vampire-spawn",
+          "name": "Son Konuk",
+          "count": [
+            0,
+            1,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "wraith",
+          "name": "Düğün Gölgesi",
+          "count": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kalp her üçüncü roundun sonunda atar; o an ayakta duran sendeler. Harun kutuya yaklaşanı öncelikle durdurur. Yarı canda sorar: 'Yürüyecek mi, gerçekten?'",
+      "otherWays": [
+        "Kutuyu açıp içindeki sabahı Harun'la birlikte izlemek. İsterse kalır. Kül olurken teşekkür eder.",
+        "Devin yürüyeceğini göstermek: şatosu ilk adımın altında.",
+        "Sırma'nın ona sonunda yanıt vermesi: 'Hayır. Ama yalnız değilsin.'",
+        "Ninniyi kalpte söylemek; Son Konuklar oldukları yerde uyur."
+      ],
+      "checks": [
+        {
+          "purpose": "Kalbin vuruşunu silah yapmak",
+          "skill": "medicine",
+          "alternatives": [
+            "acrobatics",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "Siz eğiliyorsunuz, onlar eğilmiyor. Oda bir davul, onlar derisi.",
+          "onFailure": "Vuruş herkesi yere seriyor. İlk kalkan Harun."
+        }
+      ],
+      "aftermath": "Harun durursa geriye asıl soru kalır: uyanmış bir dev ve onunla ne konuşulacağı."
+    },
+    {
+      "id": "devle-soz",
+      "name": "Devle söz",
+      "kind": "social",
+      "location": "kulak-magarasi",
+      "trigger": "Grup Yergök'e seslenir ve o yanıt verir.",
+      "situation": "Kelimeler yavaş geliyor. Arada bir gün geçebilir. Üç şey soruyor: 'Kim sustu? Sabah hâlâ sarı mı? Kalkarsam kırılan olur mu?' Yalan söylemek mümkün. Doğru söylemek de. Karar onun, ama sizi dinliyor.",
+      "zones": [
+        "Zarın önü",
+        "Armağan birikintisi"
+      ],
+      "checks": [
+        {
+          "purpose": "Dağa bir şey istetmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance",
+            "nature"
+          ],
+          "dc": 18,
+          "onSuccess": "'Olur,' diyor. Kelime bir akşamüstü boyunca sürüyor.",
+          "onFailure": "'Düşüneceğim,' diyor. Düşünürken bir karış daha doğruluyor."
+        },
+        {
+          "purpose": "Yarım kalan ninniyi tamamlamak",
+          "skill": "performance",
+          "alternatives": [
+            "history",
+            "religion"
+          ],
+          "dc": 18,
+          "onSuccess": "Eksik dizeyi siz yazıyorsunuz. Kötü bir dize. Tutuyor.",
+          "onFailure": "Ezgi yarıda kopuyor. Aşağıdan bir çocuk sesi, Filiz'inki, kaldığınız yerden alıyor."
+        }
+      ],
+      "aftermath": "Uyur, oturur, yürür ya da gider. Vadinin haritası hangisini seçtiğine göre yeniden çizilir."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "yakacak",
+      "name": "Yakacak",
+      "advancesWhen": "Grup uzun dinlenir, ambar zarar görür ya da hana yeni insanlar getirilir. Odun bulunursa geri alınabilir.",
+      "steps": [
+        "On ölçü: sofrada hâlâ şarkı söyleniyor.",
+        "Yedi ölçü: masalar yakılır. Yemek yerde yenir.",
+        "Dört ölçü: kapılar yakılır. Odası olan kimse kalmaz.",
+        "İki ölçü: kitaplar ve keman. Son şarkı.",
+        "Sıfır: han soğur. Halk ya yürüyecek ya davetiyeleri kabul edecek; burası artık dinlenme yeri değil."
+      ]
+    },
+    {
+      "id": "dev-dogruluyor",
+      "name": "Dev doğruluyor",
+      "advancesWhen": "Üç oyun günü geçer, remorhaz'lar omuzda kalır ya da biri devi korkutur.",
+      "steps": [
+        "Güneş günde bir saat görünür.",
+        "Güneş yalnızca bir çizgi. Dereler ters akar.",
+        "Hiç sabah olmaz. Şatonun müziği vadinin her yerinden duyulur.",
+        "Yatık Dağ oturur gibi görünür, ama durmaz. İki yamaç köyü boş, neyse ki.",
+        "Ayağa kalkar. İlk adımı atmadan önce aşağı bakar; grubun son bir sözlük vakti var."
+      ]
+    },
+    {
+      "id": "davetiyeler",
+      "name": "Davetiyeler",
+      "advancesWhen": "Grup şatoya gitmeyi erteler ya da Harun reddedilir.",
+      "steps": [
+        "Her yastığın altında bir davetiye bulunur.",
+        "Üç kişi gece gider. İkisi kendi isteğiyle.",
+        "Filiz'in annesinin sesi artık içeriden gelir.",
+        "Harun hana kendisi gelir, kapıda durur ve kibarca izin ister."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "ilyas-kaldi",
+      "description": "Menekşe'nin kocası İlyas handa kaldı ve kasabanın yanında durdu."
+    },
+    {
+      "id": "dag-anlasildi",
+      "description": "Geceyi uzatan şeyin uyanan bir dev olduğu öğrenildi."
+    },
+    {
+      "id": "kervan-geldi",
+      "description": "Un ve yağ Son Ocak'a ulaştı."
+    },
+    {
+      "id": "gunler-iade",
+      "description": "Satılmış günler sahiplerine döndü."
+    },
+    {
+      "id": "sirma-konustu",
+      "description": "Sırma düğüne hayır dedi."
+    },
+    {
+      "id": "ninniciler-ozgur",
+      "description": "Altı ninnici mahzenden çıktı."
+    },
+    {
+      "id": "kasinti-bitti",
+      "description": "Remorhaz'lar devin omzundan çıkarıldı."
+    },
+    {
+      "id": "gun-kapisi-acildi",
+      "description": "Gün Kapısı bölüğü vadililere yol verdi."
+    },
+    {
+      "id": "yergok-konustu",
+      "description": "Dev grupla konuştu."
+    },
+    {
+      "id": "harun-durdu",
+      "description": "Harun planından vazgeçti ya da yok oldu."
+    },
+    {
+      "id": "dev-oturdu",
+      "description": "Yergök oturdu ve gölgesi vadiden çekildi."
+    },
+    {
+      "id": "dev-yurudu",
+      "description": "Yergök ayağa kalktı ve yürüdü."
+    }
+  ],
+  "draws": [
+    {
+      "id": "kervan-sandigi",
+      "name": "kervanın özel yükü",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "staff-of-fire",
+          "note": "Un arabasının dibinde, 'ısıtıcı' diye yazılmış."
+        },
+        {
+          "index": "ring-of-resistance-cold",
+          "note": "Müştak'ın dedesinden; hiç üşümeyen bir aile."
+        },
+        {
+          "index": "boots-of-speed",
+          "note": "Sahibi kurtlardan hızlıydı, yolu bilmiyordu."
+        },
+        {
+          "index": "flame-tongue",
+          "base": "longsword",
+          "note": "Fenerci loncasının yolda kalan siparişi."
+        },
+        {
+          "index": "instant-fortress",
+          "note": "Ambalajında: 'Kar üstüne kurmayınız.'"
+        }
+      ]
+    },
+    {
+      "id": "satilmamis-raf",
+      "name": "Nedim'in satılık olmayan rafı",
+      "count": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "helm-of-brilliance",
+          "note": "İçinde kırk ayrı öğlen saklı."
+        },
+        {
+          "index": "dragon-scale-mail-gold",
+          "note": "Bir güneşli günün karşılığında alınmış; satan pişman."
+        },
+        {
+          "index": "sun-blade",
+          "note": "Kabzası sıcak, kör bir kılıç sanılmış."
+        },
+        {
+          "index": "mantle-of-spell-resistance",
+          "note": "Yamacı Ana'nın iyi günlük şalı."
+        },
+        {
+          "index": "ring-of-x-ray-vision",
+          "note": "Nedim müşterilerinin cebine bununla bakarmış."
+        }
+      ]
+    },
+    {
+      "id": "dugun-hediyeleri",
+      "name": "düğün hediyeleri masası",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "dancing-sword",
+          "base": "rapier",
+          "note": "Üç haftadır tek başına vals yapıyor."
+        },
+        {
+          "index": "mace-of-disruption",
+          "note": "Damada göndermişler. Birinin şakası."
+        },
+        {
+          "index": "robe-of-scintillating-colors",
+          "note": "Gelinin giymeyi reddettiği ikinci kıyafet."
+        },
+        {
+          "index": "rod-of-alertness",
+          "note": "Uyumayan bir konuğun armağanı."
+        },
+        {
+          "index": "ring-of-regeneration",
+          "note": "Harun'un ilk eşinden; içinde iki tarih var."
+        },
+        {
+          "index": "nine-lives-stealer",
+          "base": "longsword",
+          "note": "Kâhya bunu bir örtünün altına saklamış."
+        }
+      ]
+    },
+    {
+      "id": "kulaktaki-armaganlar",
+      "name": "kulaktaki armağanlar",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "staff-of-the-woodlands",
+          "note": "İlk ninnicinin çoban değneği."
+        },
+        {
+          "index": "horn-of-valhalla-3",
+          "note": "Bağırmak yasak olan yerde bulunan bir boru."
+        },
+        {
+          "index": "cloak-of-the-bat",
+          "note": "Bir vampir de bir zamanlar ninni söylemiş."
+        },
+        {
+          "index": "ioun-stone-absorption",
+          "note": "Devin kulağında dönüp duran küçük taş; kaşıntının birazı buymuş."
+        },
+        {
+          "index": "manual-of-bodily-health",
+          "note": "Kapağında: 'Dağlar için değil.'"
+        }
+      ]
+    },
+    {
+      "id": "kalpteki-kilic",
+      "name": "eski kahramanın kılıcı ve eşyası",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "holy-avenger",
+          "base": "longsword",
+          "note": "Bin yıldır bir kalbin içinde, hâlâ parlak."
+        },
+        {
+          "index": "ring-of-elemental-command-fire",
+          "note": "Kahramanın sol eli bunu bırakmamış."
+        },
+        {
+          "index": "staff-of-the-magi",
+          "note": "Yanındaki büyücünün; o, vurmamasını söylemişti."
+        },
+        {
+          "index": "plate-armor-of-etherealness",
+          "note": "Kaçmayı düşünmüş, kaçmamış."
+        },
+        {
+          "index": "luck-blade",
+          "base": "longsword",
+          "note": "Dileklerinden biri kullanılmış: 'Uyumaya devam etsin.'"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-gece",
+      "when": "Han ilk geceyi atlatır.",
+      "description": "Menekşe tahtadaki 47'yi silmez, altını çizer. Çorbanın dibini size bırakır.",
+      "xp": 6000,
+      "items": [
+        {
+          "index": "potion-of-heroism",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "kuru-odun",
+      "when": "Ambarın altındaki tünel kapanır.",
+      "description": "Kuru odunun sesi başkadır. Salonda herkes bir an susup onu dinliyor.",
+      "xp": 5500
+    },
+    {
+      "id": "ogretmen-hanim",
+      "when": "Mezarlıktaki çay sofrasından kan dökülmeden ya da galip çıkılır.",
+      "description": "Defterinize bir not düşülmüş: 'Terbiyeli. Dirseklerine dikkat etmeli.'",
+      "xp": 5000,
+      "items": [
+        {
+          "index": "potion-of-gaseous-form"
+        }
+      ]
+    },
+    {
+      "id": "kervan-kurtulur",
+      "when": "Kervan Son Ocak'a ulaşır.",
+      "follows": {
+        "flags": [
+          "kervan-geldi"
+        ]
+      },
+      "description": "On iki araba değil, dokuz. Kimse saymıyor. Ekmek kokusu avluyu geçiyor.",
+      "xp": 7000,
+      "gp": 3000,
+      "draws": [
+        "kervan-sandigi"
+      ]
+    },
+    {
+      "id": "degirmenci-ailesi",
+      "when": "Değirmendeki aile kurtulur.",
+      "description": "Küçük kız size ılık sütünden bir yudum bırakmış. Üstünde kaymağı var.",
+      "xp": 4500
+    },
+    {
+      "id": "gunler-doner",
+      "when": "Işık Pazarı'ndaki günler geri alınır.",
+      "follows": {
+        "flags": [
+          "gunler-iade"
+        ]
+      },
+      "description": "Bir ihtiyar meydanda durup gülmeye başlıyor. 'Hatırladım,' diyor. 'Sarıydı.'",
+      "xp": 6500,
+      "draws": [
+        "satilmamis-raf"
+      ]
+    },
+    {
+      "id": "dag-degil",
+      "when": "Grup Yatık Dağ'ın ne olduğunu anlar.",
+      "follows": {
+        "flags": [
+          "dag-anlasildi"
+        ]
+      },
+      "description": "Behram bir sandalyeye oturuyor. Haklı çıkmak bu kadar ağır mıydı, bilmiyordu.",
+      "xp": 6000
+    },
+    {
+      "id": "dugun-biter",
+      "when": "Bitmeyen düğün biter.",
+      "follows": {
+        "flags": [
+          "sirma-konustu"
+        ]
+      },
+      "description": "Üç yüz çift ayakkabılarını çıkarır. Kimse kimin evinde olduğunu bilmiyor; biri kahve yapmaya gidiyor.",
+      "xp": 8000,
+      "draws": [
+        "dugun-hediyeleri"
+      ]
+    },
+    {
+      "id": "ninniciler-doner",
+      "when": "Ninniciler mahzenden çıkar.",
+      "follows": {
+        "flags": [
+          "ninniciler-ozgur"
+        ]
+      },
+      "description": "Mestan ilk nefesini dışarıda alıyor ve hemen öksürüyor. Sonra gülüyor. Sonra bir koyunu anlatmaya başlıyor.",
+      "xp": 8000
+    },
+    {
+      "id": "omuz-iyilesir",
+      "when": "Omuzdaki kaşıntı biter.",
+      "follows": {
+        "flags": [
+          "kasinti-bitti"
+        ]
+      },
+      "description": "Dağ içini çekiyor. Bütün ormandan kar düşüyor, aynı anda, yumuşakça.",
+      "xp": 8500
+    },
+    {
+      "id": "kapi-acilir",
+      "when": "Gün Kapısı bölüğü yol verir.",
+      "follows": {
+        "flags": [
+          "gun-kapisi-acildi"
+        ]
+      },
+      "description": "Bedia kapıyı kendisi açar. Karanlıktan ilk çıkan bir keçi olur. Kimse vurmaz.",
+      "xp": 6500,
+      "gp": 2500
+    },
+    {
+      "id": "bekci-dost",
+      "when": "Kulağın bekçisi geçilir.",
+      "description": "Uzun gövde yana çekiliyor. Altında bin yıllık küçük şeyler, her biri birinin en değerlisi.",
+      "xp": 7000,
+      "draws": [
+        "kulaktaki-armaganlar"
+      ]
+    },
+    {
+      "id": "dev-duyar",
+      "when": "Yergök grupla konuşur.",
+      "follows": {
+        "flags": [
+          "yergok-konustu"
+        ]
+      },
+      "description": "Adınızı söylüyor. Doğru söylemesi yarım gün sürüyor ve vadideki herkes duyuyor.",
+      "xp": 8000
+    },
+    {
+      "id": "harunun-sabahi",
+      "when": "Harun durdurulur ya da vazgeçer.",
+      "follows": {
+        "flags": [
+          "harun-durdu"
+        ]
+      },
+      "description": "Ceketi katlı duruyor. Yakasındaki çiçek, üç yüz yıldan sonra, açmış.",
+      "xp": 9000,
+      "gp": 9000,
+      "draws": [
+        "kalpteki-kilic"
+      ]
+    },
+    {
+      "id": "ilk-sabah",
+      "when": "Vadinin yeni düzeni belli olur; sabah gelsin ya da gelmesin.",
+      "description": "Menekşe listeyi okur. Kırk yedi ad, kırk yedi 'burada'. Sonra kendi adını da ekler.",
+      "xp": 8000,
+      "gp": 4000
+    }
+  ],
+  "endings": [
+    {
+      "id": "oturan-dag",
+      "title": "Oturan dağ",
+      "when": "Yergök oturur; gölgesi vadinin arkasına düşer.",
+      "outcome": "Oturması üç gün sürer. Vadililer battaniyelerini alıp tepeye çıkar ve izler. Dördüncü sabah güneş önce onun dizine, sonra hanın penceresine vurur. Yergök bir kelime söyler. Uzun, sarı bir kelime. O akşam çocuklar ona yeni bir ninni yazar; uyutmak için değil.",
+      "sets": [
+        "dev-oturdu"
+      ],
+      "followUp": "Oturan bir dağın görüş alanı geniştir. Uzakta bir şey gördü ve merak ediyor."
+    },
+    {
+      "id": "yeniden-uyku",
+      "title": "Son dize",
+      "when": "Ninni tamamlanır ve dev isteyerek uyur.",
+      "outcome": "Yedi ses, sonra sekizinci. Dağ yavaşça yan yatar ve kuşlar kalkmaz bile. Sabah zamanında gelir. Filiz her akşam yamaca çıkar; artık herkes nedenini biliyor ve kimse geç kalmıyor. Rüyasında dev kocaman bir papatya görüyor.",
+      "sets": [
+        "yergok-konustu"
+      ],
+      "followUp": "Ninniyi bilen yalnızca on beş kişi var. Bir okul gerekiyor."
+    },
+    {
+      "id": "yuruyen-dag",
+      "title": "Batıya yürüyen",
+      "when": "Yergök kalkar ve kimseye basmadan vadiden çıkar.",
+      "outcome": "Üç köy, bir şato ve bir değirmen boşaltılır. Grup önünde fenerle yürür ve bastığı yeri gösterir: buraya, şimdi buraya. Güneşin battığı yere kadar gitmek istiyor. Ardında dağ biçiminde bir ova ve ömründe ilk kez doğuya bakan bir pencere kalıyor.",
+      "sets": [
+        "dev-yurudu"
+      ],
+      "followUp": "Yolu üzerinde başka vadiler var ve önden haber götürecek birileri gerekli."
+    },
+    {
+      "id": "golgede-yasamak",
+      "title": "Uzun gecenin barışı",
+      "when": "Vadi gölgede kalır; canlılar ve ölüler bir anlaşma yapar.",
+      "outcome": "Şatonun kapısı açık kalır, hanın kapısı da. Kanın bir fiyatı, ışığın bir saati vardır. Behram'ın aynası her öğlen meydana bir avuç güneş indirir ve herkes sıraya girer. Harun da gelir, uzakta durur, bakar.",
+      "sets": [
+        "harun-durdu"
+      ],
+      "followUp": "Komşu ülkeler ölülerle imzalanan bir antlaşmayı tanımıyor."
+    },
+    {
+      "id": "sabahi-olmayan",
+      "title": "Sabahı olmayan vadi",
+      "when": "Dev Harun'un istediği gibi kalkar ya da durdurulamaz.",
+      "outcome": "Kalbin vuruşu artık soğuk. Ayağa kalkan şey güneşe bakmıyor. Vadi boşalır; arabalar çizgiyi geçerken arkalarında müzik yeniden başlar. Menekşe listeyi ışıkta okur. Yanıt vermeyenlerin adını silmez, yeni sayfaya geçirir.",
+      "sets": [
+        "dev-yurudu"
+      ],
+      "followUp": "Güneşten korkan bir dağ batıya yürüyor. Yanında üç yüz davetli var."
+    },
+    {
+      "id": "agir-golge",
+      "title": "Ağır gölge",
+      "when": "Grup devi öldürür.",
+      "outcome": "Kalp bir kez daha vurur, sonra vurmaz. Dağ yavaş düşer, ama düşer. Vadi artık yok; yerinde uzun, güneşli bir tepe var. Üstünde ilk bahar çok güzel oluyor. Ninniciler oraya her akşam çıkar ve hiçbir şey söylemeden iner.",
+      "followUp": "Frost giant'lar Büyük Baba'nın adını soruyor. Kimin yaptığını da."
+    },
+    {
+      "id": "baska-sabah",
+      "title": "Başka bir sabah",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Güneşin nereye vurduğunu ve nereye vurmadığını anlat. Hanın tahtasındaki iki sayıyı söyle. Kapıyı kimin çaldığını ve bu kez kimin açtığını göster. Son görüntü bir kâsenin üstünde tüten buğu olsun.",
+      "followUp": "Vadinin yeni gününün ne kadar süreceğini oyuncuların kararı belirler."
+    }
+  ]
+}

@@ -959,7 +959,7 @@
     {
       "id": "sorunun-ici",
       "name": "Sorunun içi",
-      "scene": "abyss",
+      "scene": "astral-void",
       "description": "Yukarı yok, aşağı yok. Adım atınca yer oluyor, geçince olmuyor. Uzakta gittiğiniz bütün yerler var; küçücük, ışıkları yanık, hepsi aynı anda. Bir ses duyuluyor. Çocukken sizi eve çağıran sesin aynısı. Hiçbir şey istemiyor. Yalnızca soruyor.",
       "gmNotes": "Denizin sonu burada belirlenir. Sis, grubun bugüne kadar verdiği bütün cevapları hatırlar; kayıttaki yerleri, kişileri, tutulmuş ve tutulmamış sözleri sahneye çağır. Burada söylenen son cevap ya da sorulan ilk soru denizi yeniden yazar.",
       "features": [

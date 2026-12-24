@@ -122,6 +122,14 @@ export const SCENE_TAGS = [
   'sky-castle',
   'drowned-city',
   'abyss',
+  'dragon-lair',
+  'giant-throne',
+  'hell',
+  'heaven-gate',
+  'astral-void',
+  'elemental-plane',
+  'dead-city',
+  'battlefield',
 ] as const;
 export type SceneTag = (typeof SCENE_TAGS)[number];
 

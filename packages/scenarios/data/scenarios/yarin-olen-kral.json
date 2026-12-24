@@ -1,0 +1,2455 @@
+{
+  "id": "yarin-olen-kral",
+  "title": "Yarın Ölen Kral",
+  "teaser": "Sarayın tarih kitabı kendi kendini yazar ve hep bir gün önden gider. Yarının sayfasında tek bir cümle var: kral akşam çanında öldü. Otuz yıldır hiç yanılmadı. Kral sizi katilini bulmanız için çağırıyor. Akşam çanına altı saat kaldı.",
+  "levels": {
+    "min": 10,
+    "max": 13
+  },
+  "estimatedMinutes": 1500,
+  "kinds": [
+    "mystery",
+    "intrigue",
+    "drama",
+    "action"
+  ],
+  "tags": [
+    "saray",
+    "suikast",
+    "gizem",
+    "ahlaki seçim",
+    "şehir"
+  ],
+  "standalone": true,
+  "premise": "Kandilova'nın ilk kralı Tarhan yüz yıl önce kuşatmayı bitirmek için tacirden borç aldı. Tacir, Elçi Zerdüz adıyla bugün hâlâ sarayda oturan bir rakshasa. Senette tek şart var: tacı takan onuncu hükümdar öldüğünde taht alacaklıya geçer. Tarhan on kralı üç yüz yıl saymıştı. Beş kral eceliyle öldü. Kitap bir hafta önce Kral Alaz'ın öleceğini yazınca Vezir Süreyya çareyi buldu: her akşamüstü tacı idam mahkûmu bir gönüllüye giydirip onu kral ilan etti. Dört akşam, dört ölü. Taç giyen herkes yasaca kraldır, yani dokuz kral öldü. Bu hileyi Süreyya'ya Zerdüz fısıldamıştı. Bu akşam onuncusu. Kitabı yazan ise düşman değil: Tarhan'ın yazıcısı Emin, yüz yıldır uyarmaya çalışan bir hayalet. Yalnızca bir gün sonrasını görebiliyor ve yalnızca olanı yazabiliyor. Tahtta bu öğleden beri oturan adam da Alaz değil, bir oyuncu: Perdeci Kerem. Gerçek Alaz mutfakta soğan soyuyor ve hayatında ilk kez uyuyabiliyor.",
+  "guidance": [
+    "Bu bir saray gizemi: her sahnede birinin sakladığı bir şey olsun ve oyuncular onu üç ayrı yoldan öğrenebilsin. İpucunu zara bağlama; zar yalnızca bedelini belirlesin.",
+    "Kitabın kuralı kesindir. Her gece yarısı ertesi günün tek bir cümlesi yazılır ve o cümle gerçekleşir. Ama cümle ne diyorsa yalnızca odur: 'kral öldü' der, hangi kral olduğunu söylemez. Oyuncular bu boşluğu kullanabilsin.",
+    "Akşam çanı oyunun kalbidir. Her oyun günü çanda taç kimin başındaysa ona saldırılır. Yöntem hep değişsin: tabaktaki zehir, avizenin zinciri, bir dansçı, bir bebek arabası. Grup o akşamı kurtarırsa kitap gece yarısı aynı cümleyi yeniden yazar.",
+    "Dört ölü gönüllünün adı var: Fırıncı çırağı Lodos, dilenci Hıdır, asker kaçağı Selman, yankesici Peri. Saray adlarını anmaz. Anan ilk kişi grup olursa zindan kapıları kendiliğinden açılmaya başlar.",
+    "Vezir Süreyya kötü biri değil. Dört insanı öldürdüğünü biliyor ve hesabını tutuyor. Onu suçlamak kolay, yerine bir çare koymak zor olsun.",
+    "Zerdüz nazik, eğlenceli ve dürüsttür: yalan söylemez, eksik söyler. Grup ona doğru soruyu sorarsa senedin tamamını bile okur. Onu erken öldürmek isterlerse dene; bir hafta içinde yeni bir elçi, aynı ses ve aynı yüzükle gelir.",
+    "Senedin çıkış yolları açıktır ve hepsi işler: tacı hiç kimsenin takmaması, onuncu kralın alacaklının kendisi olması, ilk kralın 'kral' unvanından vazgeçmesi, kefilin borcu bağışlaması. Oyuncuların bulduğu beşinci yol mantıklıysa o da işlesin.",
+    "Onuncu kral ölürse oyun bitmez. Aynadaki saray ile gerçek saray yer değiştirir ve son bölge şehrin kendisi olur."
+  ],
+  "start": {
+    "location": "kandil-salonu",
+    "opening": "Kralın elleri titriyor, ama sesi hiç titremiyor. Bin kandilli salonda yalnızca siz, o ve açık bir kitap var. Sayfadaki mürekkep hâlâ ıslak; tarih yarının tarihi. 'Akşam çanında kral öldü,' diye okuyor. 'Dün de aynısı yazıyordu. Ondan önceki gün de.' Kapının ötesinde sofra kuruluyor, birisi çatalları sayıyor. Kral tacını düzeltiyor; taç ona bir parmak büyük. 'Altı saatimiz var. Kimden başlamak istersiniz?'",
+    "hooks": [
+      "Kral sizi adınızla çağırttı. Mektupta tek cümle vardı: 'Yarın öleceğim, bugün gelin.'",
+      "Kardeşiniz Selman, Kandilova zindanında yatıyordu. Üç gün önce serbest bırakıldığını yazdılar. Eve dönmedi.",
+      "Elçilikte bir alacağınız var. Elçi, borcunu akşam yemeğinde ödeyeceğini söyledi.",
+      "Bir tiyatro topluluğunun koruması olarak geldiniz. Başrol oyuncusu öğleden beri kayıp."
+    ]
+  },
+  "regions": [
+    {
+      "id": "saray",
+      "name": "Bin Kandil Sarayı",
+      "levels": {
+        "min": 10,
+        "max": 11
+      },
+      "situation": "Saray her akşam bir cenazeyi saklıyor. Mutfak iki kişilik yemek pişiriyor, terziler aynı tören giysisini beşinci kez dikiyor. Grup yokken Süreyya bir sonraki gönüllüyle konuşur ve kitap bir sayfa daha ilerler.",
+      "locations": [
+        "kandil-salonu",
+        "vakayiname-odasi",
+        "mutfak-dehlizi",
+        "valide-bahcesi"
+      ]
+    },
+    {
+      "id": "sehir",
+      "name": "Kandilova sokakları",
+      "levels": {
+        "min": 10,
+        "max": 12
+      },
+      "situation": "Şehir kralın hasta olduğunu sanıyor ve bahis oynuyor. Zindan boşalıyor, tiyatro oyuncusunu arıyor, elçilikte her gece ışık yanıyor. Grup yokken Görkem Paşa askerlerini surdan saraya kaydırır.",
+      "locations": [
+        "perde-tiyatrosu",
+        "suskun-zindan",
+        "elcilik-konagi",
+        "can-kulesi"
+      ]
+    },
+    {
+      "id": "mezarlar",
+      "name": "Krallar Yokuşu",
+      "levels": {
+        "min": 11,
+        "max": 12
+      },
+      "situation": "Şehrin üstündeki tepede beş kral lahdinde yatıyor, dört yeni mezar ise adsız. İlk Kral Tarhan'ın lahdi boş; kendisi ayakta ve borcunu bekliyor. Grup yokken Paşa'nın adamları senedi bulmak için kazıyor.",
+      "locations": [
+        "krallar-yokusu",
+        "dokuz-lahit",
+        "bos-lahit"
+      ]
+    },
+    {
+      "id": "ters-saray",
+      "name": "Aynadaki Saray",
+      "levels": {
+        "min": 12,
+        "max": 13
+      },
+      "situation": "Kandil salonundaki büyük aynanın içinde sarayın tersi durur: sol sağdır, konuk ev sahibidir, borçlu alacaklıdır. Zerdüz orada kiracı değildir. Her ölen kralla ayna biraz daha incelir.",
+      "locations": [
+        "ayna-esigi",
+        "ters-salon",
+        "senet-odasi"
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "divan",
+      "name": "Vezir ve divan",
+      "goal": "Kralı bir gün daha yaşatmak ve savaşı önlemek.",
+      "methods": "Gizli taç törenleri, susturulan doktorlar, kusursuz bir takvim.",
+      "leverage": "Süreyya'nın defteri: dört ad, dört imza, bir özür. Kendi eliyle yazdı."
+    },
+    {
+      "id": "elcilik",
+      "name": "Elçilik",
+      "goal": "Onuncu kralın ölmesi ve senedin kendiliğinden işlemesi.",
+      "methods": "Hediye, davet, doğru söylenen yarım cümleler. Kan dökmeyi başkasına yaptırır.",
+      "leverage": "Zerdüz yazıya bağlıdır. Senette yazan ne varsa kendisi de uymak zorundadır."
+    },
+    {
+      "id": "ordu",
+      "name": "Görkem Paşa'nın surları",
+      "goal": "Taht boşalırsa onu dolduracak kişinin asker olması.",
+      "methods": "Devriye, sorgu, gece kazısı. Komplo kurmayı küçümser, ama iyi kurar.",
+      "leverage": "Paşa krala değil şehre yemin etmiştir ve yeminini ciddiye alır."
+    },
+    {
+      "id": "perde",
+      "name": "Perde topluluğu",
+      "goal": "Oyuncularını geri almak ve perdeyi açmak.",
+      "methods": "Kılık, taklit, şarkı, gizli kapaklar. Saraydaki herkesin yürüyüşünü bilirler.",
+      "leverage": "Alkış. Bir de Kerem'in sağ salim dönmesi."
+    },
+    {
+      "id": "mahkumlar",
+      "name": "Zindandakiler",
+      "goal": "Bir sonraki gönüllünün kim olacağını seçebilmek.",
+      "methods": "Fısıltı zinciri; duvardan duvara haber bir dakikada yayılır.",
+      "leverage": "Ölen dördünün adının yüksek sesle okunması."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "kerem",
+      "name": "Perdeci Kerem",
+      "role": "Tahtta oturan adam; aslında tiyatronun başrol oyuncusu.",
+      "appearance": "Kusursuz bir duruş, boyanmış şakaklar, büyük gelen bir taç. Tek başınayken omuzları iner.",
+      "voice": "Sahnede konuşur gibi yuvarlak; korkunca doğduğu mahallenin ağzı çıkar.",
+      "line": "Kral nasıl ölür, çok çalıştım. Elini göğsüne koyar, iki adım. Üçüncü adımı hiç prova etmedim.",
+      "wants": "Bir kez alkışı duyup sağ çıkmak.",
+      "fears": "Rolünü iyi oynadığı için ölmek.",
+      "secret": "Kral değil. Süreyya ona ailesine bakılacağını söyledi; ailesi yok, topluluğu var. Bu öğlen gerçekten taç giydi.",
+      "knows": [
+        "Tacı ona öğlen giydirdiklerini, törende gerçek bir rahibin durduğunu.",
+        "Kendisinden önce dört kişinin daha aynı giysiyi giydiğini; koltuk altında dört ayrı dikiş var.",
+        "Gerçek kralın yüzünü hiç görmediğini."
+      ],
+      "faction": "perde",
+      "location": "kandil-salonu",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "sureyya",
+      "name": "Vezir Süreyya",
+      "role": "Krallığı on iki yıldır yöneten kadın; taç giydirme hilesinin sahibi.",
+      "appearance": "Dümdüz saçlar, mürekkepli parmaklar, dört gündür aynı gömlek. Cebinde küçük siyah bir defter.",
+      "voice": "Cümleleri kısa ve numaralı: birincisi, ikincisi.",
+      "line": "Birincisi, bunu ben yaptım. İkincisi, daha iyi bir fikriniz varsa çanlara dört saat var.",
+      "wants": "Bu işin bir gün mahkemede konuşulması ve yargıcın kendisini beraat ettirmemesi.",
+      "fears": "Beşinci adı deftere yazmak.",
+      "secret": "Fikri ona Elçi Zerdüz bir satranç oyununda verdi. Kendi buluşu sanıyor.",
+      "knows": [
+        "Dört gönüllünün adını, suçunu ve son isteğini.",
+        "Gerçek Alaz'ın mutfakta olduğunu. Bunu yalnızca hayatı söz konusuysa söyler.",
+        "Senedin varlığını bilmez; hazine kayıtlarında 'T. borcu' diye bir satır onu yıllardır rahatsız eder."
+      ],
+      "faction": "divan",
+      "location": "kandil-salonu",
+      "statBlock": "mage"
+    },
+    {
+      "id": "alaz",
+      "name": "Kral Alaz",
+      "role": "Gerçek kral; mutfakta soğan soyan adam.",
+      "appearance": "Otuzunda, kızarmış gözler, tırnağının altında toprak. Önlüğü ters bağlanmış.",
+      "voice": "Alçak sesle konuşur, emir vermemek için cümlelerini soruya çevirir.",
+      "line": "Soğan soyarken herkes ağlar, kimse sebebini sormaz. Bu evde başka böyle iş yok.",
+      "wants": "Kral olmamak. Bunu söylemeye de utanıyor.",
+      "fears": "Birinin kendi yerine öldüğünü duymak. Kimse ona söylemedi.",
+      "secret": "Dört ölüden haberi yok. Öğrenirse tacı kapıp salona koşar ve onuncu kral olur; saygıdeğer ama felaket bir fikir.",
+      "knows": [
+        "Dedesinin ona anlattığı tekerlemeyi: 'On taç bir yular.'",
+        "Aynadaki yansımasının bir hafta önce göz kırptığını."
+      ],
+      "location": "mutfak-dehlizi",
+      "statBlock": "noble"
+    },
+    {
+      "id": "emin",
+      "name": "Vakanüvis Emin",
+      "role": "Tarih kitabını yazan hayalet; ilk kralın yazıcısı.",
+      "appearance": "Kalemi var, eli yok. Sayfanın üstünde mürekkepten bir omuz beliriyor.",
+      "voice": "Yalnızca yazıyla konuşur; mürekkebi azalınca kelime tasarruf eder.",
+      "line": "Olanı yazarım. Olacak olan da bir gün olmuş olur. Size bağıramıyorum. Virgül koyuyorum.",
+      "wants": "Bir kez olsun yanılmak.",
+      "fears": "Son sayfa. Kitapta tek bir boş yaprak kaldı.",
+      "secret": "Senedi yüz yıl önce o yazdı. Bir cümleyi bilerek belirsiz bıraktı: 'taç takan' yazdı, 'insan' yazmadı.",
+      "knows": [
+        "Kitabın yalnızca bir gün sonrasını gösterdiğini ve olanı yazmak zorunda olduğunu.",
+        "İlk Kral'ın lahdinin boş olduğunu.",
+        "Alacaklının adını yazamadığını; her denemesinde mürekkep geri çekiliyor."
+      ],
+      "location": "vakayiname-odasi",
+      "statBlock": "ghost"
+    },
+    {
+      "id": "zerduz",
+      "name": "Elçi Zerdüz",
+      "role": "Uzak bir ülkenin sevilen elçisi; şehirdeki en iyi sofranın sahibi.",
+      "appearance": "İpek kaftan, yedi yüzük, sıcak bir gülümseme. Kadehi tutarken eli hep eldivenli.",
+      "voice": "Tatlı ve sabırlı. Her soruya bir ikramla başlar.",
+      "line": "Ben hiç yalan söylemem, sevgili dostlar. Söylemediklerimi sormayı unuturlar, hepsi bu. Bir incir daha?",
+      "wants": "Yüz yıldır beklediği imzanın karşılığını almak.",
+      "fears": "Senedin yüksek sesle, sonuna kadar, tanık önünde okunması.",
+      "secret": "Bir rakshasa. Avuç içleri ters. Bu şehri gerçekten seviyor; satın almak istemesinin nedeni de bu.",
+      "knows": [
+        "Doğru soru sorulursa her şeyi. 'Kralı öldürmek istiyor musun?' sorusuna 'Hangisini?' diye karşılık verir.",
+        "Dört akşamda da sofrada olduğunu ve hiç kimseye dokunmadığını; bu da doğru."
+      ],
+      "faction": "elcilik",
+      "location": "elcilik-konagi",
+      "statBlock": "rakshasa"
+    },
+    {
+      "id": "dilara",
+      "name": "Valide Dilara",
+      "role": "Kralın annesi; saray bahçesinin ve dedikodunun hâkimi.",
+      "appearance": "Beyaz eldivenler, bahçe makası, omzunda uyuyan bir kuzgun.",
+      "voice": "Çiçeklerden söz ederek insanları anlatır.",
+      "line": "Bu gül on yıl açmadı. Kocam öldü, ertesi sabah açtı. Kin tutan çiçekleri severim.",
+      "wants": "Oğlunun sağ kalması; bu uğurda herkesi budar.",
+      "fears": "Oğlunun tahtı bırakmak istemesi. Aslında çoktan biliyor.",
+      "secret": "Kayınbabası ona senedi anlatmıştı. Süreyya'ya söylemedi, çünkü sorulmadı.",
+      "knows": [
+        "Beş kralın da yatağında öldüğünü; borcun bu yüzden uzadığını.",
+        "İlk Kral'ın mezarına gidenin yanında tuz götürmesi gerektiğini.",
+        "Elçinin gölgesinin bir adım geç yürüdüğünü."
+      ],
+      "faction": "divan",
+      "location": "valide-bahcesi",
+      "statBlock": "archmage"
+    },
+    {
+      "id": "gorkem",
+      "name": "Görkem Paşa",
+      "role": "Surların komutanı.",
+      "appearance": "Kır bıyık, cilasız zırh, tek küpe. Masasında iki sandalye var, biri hep boş.",
+      "voice": "Kısa ve kaba, ama kimseyi küçümsemez.",
+      "line": "Kral hasta, kral iyi, kral hasta. Askere yalan söylenmez evlat. Asker sayar.",
+      "wants": "Şehrin tek gecede yabancıya geçmemesi.",
+      "fears": "Kendi adamlarına saraya yürüme emri vermek.",
+      "secret": "Kazdırdığı şeyin senet olduğunu bilmiyor. Ona imzasız bir mektup geldi; yazı eldivenli bir elin yazısı.",
+      "knows": [
+        "Dört gecedir saraydan arka kapıyla bir tabut çıktığını.",
+        "Mezarların nöbetçilerinin tepeye çıkmak istemediğini: 'Kral bize soru soruyor' diyorlar."
+      ],
+      "faction": "ordu",
+      "location": "krallar-yokusu",
+      "statBlock": "guard-captain"
+    },
+    {
+      "id": "songul",
+      "name": "Zindancı Songül",
+      "role": "Suskun Zindan'ın anahtarcısı.",
+      "appearance": "İri, yumuşak sesli, belinde kırk anahtar. Anahtarların dördüne siyah iplik bağlamış.",
+      "voice": "Yavaş; mahkûmların adını söylerken durur.",
+      "line": "Dört anahtar boşta. Kapı açıktır, içi boştur, ben yine de her gece kilitlerim. Alışkanlık.",
+      "wants": "Bir daha kimseyi gönüllü diye uğurlamamak.",
+      "fears": "Listede sıradaki adın küçük Lale olması.",
+      "knows": [
+        "Gönüllülerin gittiği gecelerin sırasını; her birinin son yemeğini.",
+        "Vezirin her gidişin ardından gelip boş hücrede bir saat oturduğunu."
+      ],
+      "faction": "mahkumlar",
+      "location": "suskun-zindan",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "lale",
+      "name": "Yankesici Lale",
+      "role": "On yedi yaşında bir mahkûm; Peri'nin kız kardeşi.",
+      "appearance": "Kısa kesilmiş saç, morarmış dirsek, elinde sizden az önce aldığı bir para kesesi.",
+      "voice": "Alaycı ve hızlı. Peri'den söz ederken yavaşlar.",
+      "line": "Alın kesenizi. İçi boş değil, saydım. Karşılığında bir şey soracağım: ablam nereye gömüldü?",
+      "wants": "Ablasının mezarını bulmak ve taşına adını yazmak.",
+      "fears": "Kendi adını listede görmek; daha kötüsü, başkasınınkini görüp sevinmek.",
+      "knows": [
+        "Peri'nin duvara kazıdığı son notu: 'Bana kral dediler. Komik.'",
+        "Zindandan saraya giden çamaşır yolunu."
+      ],
+      "faction": "mahkumlar",
+      "location": "suskun-zindan",
+      "statBlock": "spy"
+    },
+    {
+      "id": "ruya",
+      "name": "Oyunbaz Rüya",
+      "role": "Perde topluluğunun yöneticisi ve yazarı.",
+      "appearance": "Yüzünün yarısı makyajlı; oyunun iki karakterini birden oynuyor.",
+      "voice": "Her cümlesini bir sahne tarifi olarak kurar.",
+      "line": "Sahne: bir oda. Girenler: siz. Çıkanlar: bakalım. Oyuncum nerede?",
+      "wants": "Kerem'i geri almak ve yeni oyununu bitirmek.",
+      "fears": "Oyununun kehanet olması.",
+      "secret": "Yeni oyunu 'On Taç'. Konusunu Elçi verdi, parasını da. Son perdesini yazamıyor.",
+      "knows": [
+        "Kandil salonundaki aynanın eskiden tiyatronun dekoru olduğunu ve arkasının boyalı olmadığını.",
+        "Bir insanı kral yapan şeyin taç değil, salondakilerin ayağa kalkması olduğunu."
+      ],
+      "faction": "perde",
+      "location": "perde-tiyatrosu",
+      "statBlock": "bandit-captain"
+    },
+    {
+      "id": "beliz",
+      "name": "Çeşnici Beliz",
+      "role": "Kralın yemeğini ilk tadan kadın.",
+      "appearance": "Çenesinde eski bir yanık, dili mor. Kaşığını bir kılıç kadar dikkatle siliyor.",
+      "voice": "Kokuları anlatır, insanları kokusundan tanır.",
+      "line": "Bu badem değil. Badem hiç bu kadar badem kokmaz. Çorbayı bırakın, tabağı da bırakın.",
+      "wants": "Emekli olup hiç tatmadan yemek yemek.",
+      "fears": "Bir akşam geç kalmak. Dördüncü akşam geç kaldı.",
+      "knows": [
+        "Dört akşamın zehrinin, bıçağının ve düşen avizesinin aynı yüzük kokusunu taşıdığını: sandal ağacı.",
+        "Mutfakta iki aşçının hiç kokmadığını. İnsan kokar."
+      ],
+      "faction": "divan",
+      "location": "mutfak-dehlizi",
+      "statBlock": "spy"
+    },
+    {
+      "id": "tarhan",
+      "name": "Tarhan",
+      "role": "Kandilova'yı kuran hükümdar; borcunu ödeyemeden kalkmış bir ölü.",
+      "appearance": "Altın ipli sargılar, göğsünde boş bir mühür yuvası. Yürürken yüz yıllık tören müziği duyuluyor.",
+      "voice": "Ağır ve kesin. Kimseye sen demez, kendine biz demez.",
+      "line": "Bir şehir açtı. Bir adam geldi, ekmek getirdi. Fiyatını sordum. Siz sormaz mıydınız?",
+      "wants": "Kendisine 'haklıydın' denmesi değil, 'şimdi biz ne yapalım' denmesi.",
+      "fears": "Torununun yüzünü görmek.",
+      "secret": "Senedin kefil yaprağı onda. Unvanından vazgeçerse sayım baştan başlar; bunu yüz yıldır biliyor ve yapamıyor.",
+      "knows": [
+        "Senedin sözlerini ezbere.",
+        "Alacaklının da senede bağlı olduğunu: taç giyen kim olursa olsun, sayılır."
+      ],
+      "location": "bos-lahit",
+      "statBlock": "mummy-lord"
+    }
+  ],
+  "locations": [
+    {
+      "id": "kandil-salonu",
+      "name": "Kandil Salonu",
+      "scene": "mansion",
+      "description": "Bin kandil, bin gölge. Tavan o kadar yüksek ki duman orada kendi bulutunu kurmuş. Kırk kişilik masanın başındaki koltuk yeni yıkanmış, ahşabı hâlâ nemli. Karşı duvarı baştan başa kaplayan aynada salon olduğundan bir pencere daha uzun görünüyor.",
+      "gmNotes": "Akşam çanında saldırı buraya gelir. Ayna geçidi, onuncu kral ölürse ya da senedin bir yaprağı aynaya tutulursa açılır.",
+      "features": [
+        {
+          "id": "islak-koltuk",
+          "name": "Yeni yıkanmış koltuk",
+          "description": "Kolçağın altında koyu bir leke silinememiş.",
+          "hidden": "Dört ayrı kan, üst üste.",
+          "check": {
+            "purpose": "Lekeyi okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "medicine"
+            ],
+            "dc": 14,
+            "onSuccess": "Dört leke, dört farklı gece. Kral bir haftadır her akşam ölüyor.",
+            "onFailure": "Kan olduğu kesin. Kimin olduğunu sorduğunuzu biri duydu."
+          }
+        },
+        {
+          "id": "fazla-pencere",
+          "name": "Fazla pencere",
+          "description": "Aynada yedi pencere var, duvarda altı.",
+          "hidden": "Yedinci pencerede biri oturuyor ve sizden önce el sallıyor.",
+          "check": {
+            "purpose": "Yansımayı yakalamak",
+            "skill": "perception",
+            "alternatives": [
+              "arcana"
+            ],
+            "dc": 15,
+            "onSuccess": "Yansıma yarım soluk geride kalıyor. Camın arkası boş değil.",
+            "onFailure": "Yansımanız başını çeviriyor. Bir an kendi ensenizi görüyorsunuz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "vakayiname-odasi",
+          "description": "Tahtın arkasındaki dar kapı; mürekkep kokuyor."
+        },
+        {
+          "to": "mutfak-dehlizi",
+          "description": "Servis merdiveni, sıcak ve gürültülü."
+        },
+        {
+          "to": "valide-bahcesi",
+          "description": "Camlı kapı ve gece çiçekleri."
+        },
+        {
+          "to": "perde-tiyatrosu",
+          "description": "Ön avludan şehre inen geniş yol."
+        },
+        {
+          "to": "ayna-esigi",
+          "description": "Duvardaki ayna.",
+          "obstacle": "Senedin bir yaprağı ya da onuncu bir ölü kral olmadan yalnızca camdır."
+        }
+      ]
+    },
+    {
+      "id": "vakayiname-odasi",
+      "name": "Vakayiname Odası",
+      "scene": "archive",
+      "description": "Yuvarlak bir oda ve ortasında tek bir kürsü. Kitap açık; kalem havada duruyor, ucunda bir damla büyüyor. Raflardaki yüz ciltten her biri bir yıl. Son cildin sırtı ötekilerden ince. Damla düşüyor ve sayfada bir virgül oluyor.",
+      "gmNotes": "Emin burada. Soruyu yazıyla sorana yazıyla karşılık verir; konuşana yalnızca virgül koyar.",
+      "features": [
+        {
+          "id": "ince-cilt",
+          "name": "İnce cilt",
+          "description": "Yüzüncü yılın cildinde tek boş yaprak kalmış.",
+          "hidden": "Boş yaprak, onuncu kralın öldüğü günün sayfası. Sonrası Zerdüz'ün kitabında devam ediyor.",
+          "check": {
+            "purpose": "Bir yüzyılı taramak",
+            "skill": "history",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "Beş kral, beş yatak. Sonra dört gecede dört kral. Toplam dokuz.",
+            "onFailure": "Sayı tutuyor, ama hepsini okumak yarım gün alıyor. 'Akşam çanı' saati ilerler."
+          }
+        },
+        {
+          "id": "silinen-satir",
+          "name": "Kendini silen satır",
+          "description": "Birinci cildin ilk sayfasında bir ad yazılıyor, siliniyor, yazılıyor.",
+          "hidden": "Alacaklının adı. Mürekkep her seferinde kaçıyor.",
+          "check": {
+            "purpose": "Adı mürekkep kaçmadan okumak",
+            "skill": "arcana",
+            "alternatives": [
+              "sleight-of-hand",
+              "religion"
+            ],
+            "dc": 16,
+            "onSuccess": "Z ile başlıyor, Z ile bitiyor. Yüz yıl önceki tacir ile bugünkü elçi aynı harfleri kullanıyor.",
+            "onFailure": "Mürekkep parmağınıza bulaşıyor. O el bütün akşam eldiven arıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kandil-salonu",
+          "description": "Tahtın arkasındaki kapı."
+        },
+        {
+          "to": "krallar-yokusu",
+          "description": "Cenaze yolu: raflar arasında tepeye çıkan örtülü geçit.",
+          "obstacle": "Kapısı yalnızca bir kral öldüğünde açılır. Dört gündür hiç kapanmıyor."
+        }
+      ]
+    },
+    {
+      "id": "mutfak-dehlizi",
+      "name": "Mutfak Dehlizi",
+      "scene": "cellar",
+      "description": "Otuz ocak, elli insan ve tek bir ritim: bıçak, tava, emir. Bakır kapaklar birbirine çarpıyor. En dipte bir adam tek başına soğan soyuyor; soyduğu dağ boyunu geçmiş. İki aşçı hiç terlemeden çalışıyor.",
+      "gmNotes": "Soğan soyan, Kral Alaz. Terlemeyen iki aşçı doppelganger.",
+      "features": [
+        {
+          "id": "iki-tepsi",
+          "name": "İki tepsi",
+          "description": "Her gece aynı yemekten iki tepsi çıkıyor, biri aşağı iniyor.",
+          "hidden": "İkinci tepsi soğan soyan adama gidiyor. Üstündeki peçetede krallık mührü var."
+        },
+        {
+          "id": "yuzuk-kokusu",
+          "name": "Sandal kokusu",
+          "description": "Baharat rafının bir köşesi tarçın değil, sandal kokuyor.",
+          "hidden": "Zehri buraya bırakan el yüzük takıyordu.",
+          "check": {
+            "purpose": "Kokuyu izlemek",
+            "skill": "survival",
+            "alternatives": [
+              "perception",
+              "nature"
+            ],
+            "dc": 14,
+            "onSuccess": "Koku servis merdiveninden, bahçeden, elçilik arabasının durduğu yere gidiyor.",
+            "onFailure": "Koku iki aşçının yanında bitiyor. İkisi aynı anda dönüyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kandil-salonu",
+          "description": "Servis merdiveni."
+        },
+        {
+          "to": "valide-bahcesi",
+          "description": "Bostana açılan kapı."
+        },
+        {
+          "to": "suskun-zindan",
+          "description": "Çamaşır yolu: buharlı, alçak bir tünel.",
+          "obstacle": "Lale'nin gösterdiği ya da çamaşırcıların bildiği bir yol."
+        }
+      ]
+    },
+    {
+      "id": "valide-bahcesi",
+      "name": "Valide Bahçesi",
+      "scene": "forest-glade",
+      "description": "Gece açan çiçekler duvar boyunca sıralanmış; her birinin altında küçük bir ad levhası var. Adlar çiçek adı değil, insan adı. Ortadaki yaşlı çınar rüzgâr olmadan kımıldıyor. Bir makas düzenli aralıklarla kapanıyor: çıt. Bekliyor. Çıt.",
+      "gmNotes": "Levhalar sarayda ölenlerin adları. Son dört levha boş; Dilara adları öğrenememiş.",
+      "features": [
+        {
+          "id": "bos-levhalar",
+          "name": "Dört boş levha",
+          "description": "Toprak taze, çiçekler dikilmiş, levhalar yazılmamış.",
+          "hidden": "Dört adı söyleyen grup Dilara'nın tam yardımını kazanır."
+        },
+        {
+          "id": "cinar",
+          "name": "Kımıldayan çınar",
+          "description": "Gövdesinde bir yüzün kaba hatları.",
+          "hidden": "Dilara'nın bekçisi. Kimin yalan söylediğini yapraklarıyla belli eder.",
+          "check": {
+            "purpose": "Çınarı dinlemek",
+            "skill": "nature",
+            "alternatives": [
+              "insight",
+              "animal-handling"
+            ],
+            "dc": 15,
+            "onSuccess": "Yapraklar yalnızca elçinin arabası geçerken susuyor.",
+            "onFailure": "Çınar sizi beğenmiyor. Bir dal yolunuza iniyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kandil-salonu",
+          "description": "Camlı kapı."
+        },
+        {
+          "to": "mutfak-dehlizi",
+          "description": "Bostan kapısı."
+        },
+        {
+          "to": "elcilik-konagi",
+          "description": "Duvardaki sarmaşıklı geçit; karşı bahçeye çıkar.",
+          "obstacle": "Dilara anahtarı ancak neden istediğinizi beğenirse verir."
+        }
+      ]
+    },
+    {
+      "id": "perde-tiyatrosu",
+      "name": "Perde Tiyatrosu",
+      "scene": "city-square",
+      "description": "Boş koltuklar, açık bir perde ve sahnede kâğıttan bir saray. Her şey yerli yerinde, yalnızca kral eksik; ışık onun duracağı yeri aydınlatıyor. Kulisten bir kavga geliyor: iki kişi, tek ses. Fıstık kabukları ayağınızın altında çıtırdıyor.",
+      "features": [
+        {
+          "id": "eksik-aynanin-yeri",
+          "name": "Boş dekor yeri",
+          "description": "Sahnenin arkasında ayna boyunda, tozsuz bir dikdörtgen.",
+          "hidden": "Saraydaki ayna buradan satıldı. Alıcı: elçilik. Fatura duruyor."
+        },
+        {
+          "id": "on-tac-oyunu",
+          "name": "Bitmemiş oyun",
+          "description": "Masada bir tomar kâğıt: On Taç, dört perde. Beşinci perdenin sayfası boş.",
+          "hidden": "Oyun, senedin öyküsünü anlatıyor. Elçi, Rüya'ya konuyu rüyasında verdiğini söylemiş.",
+          "check": {
+            "purpose": "Oyunu bir itiraf olarak okumak",
+            "skill": "insight",
+            "alternatives": [
+              "performance",
+              "history"
+            ],
+            "dc": 14,
+            "onSuccess": "Dördüncü perdenin sonu: 'Onuncusu düşünce salon ayağa kalkar, ama başka birine.'",
+            "onFailure": "Güzel oyun. Rüya sizi ikinci perdenin eleştirisine tutuyor, vakit geçiyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kandil-salonu",
+          "description": "Saraya çıkan geniş yol."
+        },
+        {
+          "to": "suskun-zindan",
+          "description": "Meydanın altındaki demir kapı."
+        },
+        {
+          "to": "can-kulesi",
+          "description": "Çatılardan görünen kule."
+        },
+        {
+          "to": "elcilik-konagi",
+          "description": "Fenerleri hiç sönmeyen sokak."
+        }
+      ]
+    },
+    {
+      "id": "suskun-zindan",
+      "name": "Suskun Zindan",
+      "scene": "vault",
+      "description": "Meydanın altında üç kat hücre. Kimse bağırmıyor; duvarlara parmak uçlarıyla vuruluyor ve ses taşın içinde koşuyor. Dört hücrenin kapısı açık, yatakları düzgün. Birinin yastığında yarım bir ekmek duruyor. Siz geçerken vuruşlar sıklaşıyor.",
+      "gmNotes": "Vuruşlar bir alfabe. Herkes grubun kim olduğunu soruyor: kurtaran mı, seçen mi?",
+      "features": [
+        {
+          "id": "dort-hucre",
+          "name": "Dört boş hücre",
+          "description": "Duvarlarda dört ayrı el yazısı.",
+          "hidden": "Lodos fırın tarifini, Hıdır teşekkürünü, Selman bir özrü, Peri bir şakayı bırakmış."
+        },
+        {
+          "id": "duvar-alfabesi",
+          "name": "Duvar alfabesi",
+          "description": "Tık, tık-tık, sürtme. Bir düzeni var.",
+          "check": {
+            "purpose": "Alfabeyi çözmek",
+            "skill": "investigation",
+            "alternatives": [
+              "performance",
+              "insight"
+            ],
+            "dc": 14,
+            "onSuccess": "Soru şu: 'Sıradaki kim?' Yanıt verebilirsiniz ve bütün zindan duyar.",
+            "onFailure": "Yanlış harfle küfrettiniz. Bir kahkaha üç kat dolaşıyor, ama ardından konuşuyorlar."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "perde-tiyatrosu",
+          "description": "Meydana çıkan merdiven."
+        },
+        {
+          "to": "mutfak-dehlizi",
+          "description": "Çamaşır yolu."
+        },
+        {
+          "to": "can-kulesi",
+          "description": "Eski su kanalı; kulenin dibine çıkar.",
+          "obstacle": "Izgarası paslı, suyu soğuk."
+        }
+      ]
+    },
+    {
+      "id": "elcilik-konagi",
+      "name": "Elçilik Konağı",
+      "scene": "mansion",
+      "description": "Kapı siz vurmadan açılıyor. İçerisi sıcak, sofra kurulu, tabak sayısı tam sizin sayınız kadar. Hizmetkârların hepsi aynı anda eğiliyor. Duvarlarda yüz yıllık resimler: her birinde şehir biraz büyüyor, köşedeki tacir hiç yaşlanmıyor.",
+      "gmNotes": "Zerdüz burada konuğuna dokunmaz; konukluk yasası onu da bağlar. Hizmetkârlar kılık değiştirmiş şeytanlar.",
+      "features": [
+        {
+          "id": "yuz-yillik-resimler",
+          "name": "Köşedeki tacir",
+          "description": "On tablo, on farklı kıyafet, tek bir gülümseme.",
+          "hidden": "Tacirin eldivenli eli her tabloda yanlış yöne bakıyor.",
+          "check": {
+            "purpose": "Eldeki tuhaflığı görmek",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "arcana"
+            ],
+            "dc": 15,
+            "onSuccess": "Avuç içi dışarıda. Eldiven bunun için.",
+            "onFailure": "Bakışınızı ev sahibi de görüyor. 'İyi bir ressamdı,' diyor."
+          }
+        },
+        {
+          "id": "kefil-kopyasi",
+          "name": "Kilitsiz çekmece",
+          "description": "Üzerinde bir not: Buyurun.",
+          "hidden": "Senedin birinci yaprağının kopyası. Zerdüz okumanızı istiyor; ikinci yaprağı sormazsanız söylemez."
+        }
+      ],
+      "exits": [
+        {
+          "to": "perde-tiyatrosu",
+          "description": "Işıklı sokak."
+        },
+        {
+          "to": "valide-bahcesi",
+          "description": "Sarmaşıklı geçit."
+        },
+        {
+          "to": "ayna-esigi",
+          "description": "Yatak odasındaki el aynası büyüyünce.",
+          "obstacle": "Yalnızca Zerdüz'ün daveti ya da senedin bir yaprağı açar."
+        }
+      ]
+    },
+    {
+      "id": "can-kulesi",
+      "name": "Çan Kulesi",
+      "scene": "ruined-tower",
+      "description": "Üç yüz basamak ve tepede ev büyüklüğünde bir çan. Aşağıda şehir bir avuç ışık. Çanın içi oyularak yazılmış; harfler dönerek yukarı çıkıyor. Tokmağın ipi yeni değiştirilmiş, eskisi köşede: kesilmemiş, ısırılmış.",
+      "gmNotes": "Senette 'akşam çanı' geçer. Çan susarsa o gün senet işlemez; ama ertesi gün iki kez çalar.",
+      "features": [
+        {
+          "id": "candaki-yazi",
+          "name": "Çanın içindeki yazı",
+          "description": "Harfler ancak içinde durunca okunuyor.",
+          "hidden": "Tarhan'ın ağzından bir pişmanlık: 'On saydım. Sayı küçükmüş.'",
+          "check": {
+            "purpose": "Dönen yazıyı okumak",
+            "skill": "history",
+            "alternatives": [
+              "acrobatics",
+              "religion"
+            ],
+            "dc": 15,
+            "onSuccess": "Yazı bir yer adıyla bitiyor: ikinci yaprak benimle gömülmedi, bende.",
+            "onFailure": "Okurken çan titriyor. Kulenin taş bekçileri başını kaldırıyor."
+          }
+        },
+        {
+          "id": "isirilmis-ip",
+          "name": "Isırılmış ip",
+          "description": "Diş izleri taş tozu içinde.",
+          "hidden": "Kuledeki gargoyle'lar çanı susturmaya çalışmış. Onları Emin'in virgülleri uyarmış."
+        }
+      ],
+      "exits": [
+        {
+          "to": "perde-tiyatrosu",
+          "description": "Üç yüz basamak aşağıda meydan."
+        },
+        {
+          "to": "suskun-zindan",
+          "description": "Su kanalı."
+        },
+        {
+          "to": "krallar-yokusu",
+          "description": "Sur üstünden tepeye giden yürüyüş yolu."
+        }
+      ]
+    },
+    {
+      "id": "krallar-yokusu",
+      "name": "Krallar Yokuşu",
+      "scene": "mountain-gate",
+      "description": "Yokuş boyunca iki sıra taş nöbetçi duruyor; her birinin yüzü ayrı oyulmuş. Tepede beş anıt, kenarda dört tümsek var. Tümseklerin üstüne taş değil, bir şapka, bir kürek, bir düğme, bir de tarak konmuş. Paşa'nın çadırında ışık yanıyor.",
+      "gmNotes": "Dört tümsek, dört gönüllü. Eşyaları mezarcılar koymuş, adlarını bilmedikleri için.",
+      "features": [
+        {
+          "id": "dort-tumsek",
+          "name": "Dört tümsek",
+          "description": "Şapka, kürek, düğme, tarak.",
+          "hidden": "Tarak Peri'nin. Adları söylenip taş konursa dokuz ölü kral da huzur bulur ve lahit odasında size saldırmaz."
+        },
+        {
+          "id": "tas-nobetciler",
+          "name": "Taş nöbetçiler",
+          "description": "Hepsi yokuşun aşağısına bakıyor, biri hariç.",
+          "hidden": "Yukarı bakan nöbetçi içeride birini bekliyor.",
+          "check": {
+            "purpose": "Nöbetçilerin sorusunu duymak",
+            "skill": "religion",
+            "alternatives": [
+              "history",
+              "insight"
+            ],
+            "dc": 16,
+            "onSuccess": "Soru şu: 'Kimin adına geldiniz?' Dört adsız ölünün adına gelen geçer.",
+            "onFailure": "Taş boyunlar gıcırdayarak size dönüyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "can-kulesi",
+          "description": "Sur üstündeki yürüyüş yolu."
+        },
+        {
+          "to": "vakayiname-odasi",
+          "description": "Örtülü cenaze yolu."
+        },
+        {
+          "to": "dokuz-lahit",
+          "description": "Tepedeki bronz kapı.",
+          "obstacle": "Nöbetçiler sorularının karşılığını ister."
+        }
+      ]
+    },
+    {
+      "id": "dokuz-lahit",
+      "name": "Dokuz Lahit",
+      "scene": "crypt",
+      "description": "Beş büyük lahit yarım daire olmuş. Karşılarında dört tane daha duruyor; bunlar küçük, aceleyle oyulmuş ve hâlâ taş tozu döküyor. Kapaklarında ad yerine aynı kelime yazıyor: Kral. Beşinci bir küçük lahit de hazır, kapağı aralık, içi süpürülmüş.",
+      "gmNotes": "Lahitleri kimse oymadı; senet kendi sayımını tutuyor. Süpürülmüş lahit onuncu kralın.",
+      "features": [
+        {
+          "id": "onuncu-lahit",
+          "name": "Hazır lahit",
+          "description": "Boyu, şu an tacı takan kişinin boyu.",
+          "hidden": "Taç başka birine geçerse taş gözünüzün önünde uzar ya da kısalır.",
+          "check": {
+            "purpose": "Lahdin kuralını anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "religion",
+              "investigation"
+            ],
+            "dc": 16,
+            "onSuccess": "Taşa göre kral, tacı takan kişidir. Kan, soy, yemin aramıyor.",
+            "onFailure": "Lahit boyunu değiştiriyor. Bir an sizin boyunuzda."
+          }
+        },
+        {
+          "id": "bes-kral",
+          "name": "Beş ihtiyar",
+          "description": "Kapakların altından kısık bir tartışma sürüyor.",
+          "hidden": "Beş kral yüz yıldır kimin yüzünden olduğunu konuşuyor. Bir hakem arıyorlar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "krallar-yokusu",
+          "description": "Bronz kapı."
+        },
+        {
+          "to": "bos-lahit",
+          "description": "Ortadaki en eski lahdin altında aşağı inen basamaklar.",
+          "obstacle": "Kapağı kaldırmak dört kişilik iş; ya da içeriden açılmasını istemek yeter."
+        }
+      ]
+    },
+    {
+      "id": "bos-lahit",
+      "name": "Boş Lahit",
+      "scene": "vault",
+      "description": "Basamaklar yuvarlak bir odaya iniyor. Duvarlarda kuşatma günlerinin çizimleri: aç çocuklar, boş kazan, kapıda bir tacir ve arkasında yüz araba ekmek. Odanın ortasında bir taht, tahtta sargılı biri var. Başını kaldırınca altın ipler çıtırdıyor.",
+      "gmNotes": "Tarhan burada oturur. İkinci yaprak göğsündeki mühür yuvasında.",
+      "features": [
+        {
+          "id": "kusatma-resimleri",
+          "name": "Kuşatma resimleri",
+          "description": "Son çizimde kral imzayı atıyor; yazıcı başını çevirmiş.",
+          "hidden": "Yazıcı Emin'in önündeki kâğıtta 'taç takan' yazıyor. 'İnsan' kelimesinin yeri kazınmış."
+        },
+        {
+          "id": "ikinci-yaprak",
+          "name": "Mühür yuvası",
+          "description": "Boşluğun içinde katlanmış bir yaprak.",
+          "hidden": "İkinci yaprak: 'Alacaklı bu sözlere borçlu kadar bağlıdır. Taç takan sayılır, kim olursa olsun.'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "dokuz-lahit",
+          "description": "Yukarı çıkan basamaklar."
+        },
+        {
+          "to": "ayna-esigi",
+          "description": "Tahtın arkasındaki cilalı bronz levha.",
+          "obstacle": "İkinci yaprak tutulunca yüzey su gibi dalgalanır."
+        }
+      ]
+    },
+    {
+      "id": "ayna-esigi",
+      "name": "Ayna Eşiği",
+      "scene": "vault",
+      "description": "Camın arkasında durmak soğuk bir suyun içinde durmaya benziyor. Harfler tersten okunuyor, kalp sağda atıyor. Geldiğiniz salon arkanızda, küçük ve sessiz. Önünüzde ona benzeyen bir başkası var ve orada sizden birer tane daha bekliyor. Onlar oturuyor.",
+      "gmNotes": "Yansımalar grubun söylemediği şeyi söyler. Dövüşmek zorunda değiller; yerlerinin alınmasından korkuyorlar.",
+      "features": [
+        {
+          "id": "ters-kalp",
+          "name": "Sağda atan kalp",
+          "description": "Elinizi koyduğunuz yer boş, öteki yan gümbürdüyor.",
+          "hidden": "Burada sol elle yapılan iş güçlenir, doğru söz gecikir. Yalan anında duyulur."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kandil-salonu",
+          "description": "Arkadaki küçük, sessiz salon."
+        },
+        {
+          "to": "ters-salon",
+          "description": "Öndeki büyük salon.",
+          "obstacle": "Yansımalarınız yolu tutuyor."
+        },
+        {
+          "to": "bos-lahit",
+          "description": "Bronz bir parıltı."
+        }
+      ]
+    },
+    {
+      "id": "ters-salon",
+      "name": "Ters Salon",
+      "scene": "mansion",
+      "description": "Aynı masa, aynı bin kandil; alevler aşağı doğru yanıyor. Konuklar ayakta, hizmetkârlar oturuyor. Tahtın karşısında bir terazi kurulu: bir kefesinde dokuz taç, öteki kefesinde bir şehir maketi var. Makette pencerelerin ışığı yanıyor ve biri perdesini çekiyor.",
+      "gmNotes": "Maket şehrin kendisi. Onuncu taç konunca kefe iner. Burada yargılama usulüyle konuşulur; Zerdüz'ün hâkimi bir erinyes.",
+      "features": [
+        {
+          "id": "terazi",
+          "name": "Dokuz taçlı terazi",
+          "description": "Kefeler arasında bir saç teli kadar fark kalmış.",
+          "hidden": "Taçlardan biri alınırsa yerine sahibinin adı söylenmelidir.",
+          "check": {
+            "purpose": "Terazinin dilini çözmek",
+            "skill": "insight",
+            "alternatives": [
+              "arcana",
+              "persuasion"
+            ],
+            "dc": 17,
+            "onSuccess": "Terazi ağırlık değil, tanıklık tartıyor. Dokuz ad söylenirse dokuz taç hafifler.",
+            "onFailure": "Kefe bir parmak iniyor. Makette bir sokağın ışıkları sönüyor."
+          }
+        },
+        {
+          "id": "ayakta-konuklar",
+          "name": "Ayaktaki konuklar",
+          "description": "Yüzleri tanıdık: saraydaki herkes, bir yaş daha yorgun.",
+          "hidden": "Yansımalar da özgürlük istiyor. Birini ikna eden grup, mahkemede bir tanık kazanır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ayna-esigi",
+          "description": "Camın soğuğu."
+        },
+        {
+          "to": "senet-odasi",
+          "description": "Tahtın arkasındaki dar kapı; mürekkep yerine sandal kokuyor.",
+          "obstacle": "Hâkim izin verirse ya da kimse bakmıyorsa."
+        }
+      ]
+    },
+    {
+      "id": "senet-odasi",
+      "name": "Senet Odası",
+      "scene": "archive",
+      "description": "Vakayiname Odası'nın tersi. Kürsüde boş bir kitap, kitabın üstünde bir kalem bekliyor. Raflarda binlerce rulo, her birinin ucunda küçük bir şehrin adı. Zerdüz eldivenlerini çıkarıp masaya koyuyor. Elleri yanlış yöne bakıyor ve artık bunu gizlemiyor.",
+      "gmNotes": "Son yüzleşme. Zerdüz saldırmadan önce bir kadeh doldurur ve şartları sorar.",
+      "features": [
+        {
+          "id": "oteki-senetler",
+          "name": "Öteki şehirler",
+          "description": "Rulolardan bazıları hâlâ sıcak.",
+          "hidden": "Yüz on iki şehir daha. Senet burada bozulursa ötekilerin mührü de çatlar.",
+          "check": {
+            "purpose": "Senetlerin ortak kusurunu bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "arcana",
+              "persuasion"
+            ],
+            "dc": 18,
+            "onSuccess": "Hepsinde aynı cümle var: alacaklı da bağlıdır. Hepsini aynı söz bozar.",
+            "onFailure": "Bir rulo elinizde ısınıyor. Uzakta bir şehir kısa bir an sizin yüzünüzü görüyor."
+          }
+        },
+        {
+          "id": "bos-kitap",
+          "name": "Zerdüz'ün kitabı",
+          "description": "İlk sayfasında yarının tarihi.",
+          "hidden": "Emin buraya taşınabilirse geleceği o yazar; Zerdüz bir daha önden gidemez."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ters-salon",
+          "description": "Dar kapı."
+        },
+        {
+          "to": "kandil-salonu",
+          "description": "Senet bozulunca yerdeki cam incelir ve gerçek salon görünür.",
+          "obstacle": "Senet dururken yalnızca görüntüdür."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "dort-dikis",
+      "text": "Kralın tören giysisinde dört ayrı dikiş ve dört ayrı kan lekesi var.",
+      "pointsTo": "Bir haftadır her akşam başka biri kral olup ölüyor.",
+      "foundAt": [
+        "kandil-salonu",
+        "kerem",
+        "beliz"
+      ]
+    },
+    {
+      "id": "iki-tepsi-izi",
+      "text": "Mutfaktan her gece kral mühürlü ikinci bir tepsi çıkıyor ve soğan soyan bir adama gidiyor.",
+      "pointsTo": "Gerçek kral mutfakta saklanıyor.",
+      "foundAt": [
+        "mutfak-dehlizi",
+        "beliz"
+      ]
+    },
+    {
+      "id": "sandal-kokusu",
+      "text": "Zehir, kesik zincir ve bıçak aynı sandal ağacı kokusunu taşıyor; elçinin yüzükleri de.",
+      "pointsTo": "Suikastleri elçilik düzenliyor.",
+      "foundAt": [
+        "mutfak-dehlizi",
+        "beliz",
+        "elcilik-konagi"
+      ]
+    },
+    {
+      "id": "satranc-oyunu",
+      "text": "Vezir çareyi elçiyle satranç oynarken buldu; elçi o akşam bilerek yenildi.",
+      "pointsTo": "Taç giydirme hilesi Zerdüz'ün planı.",
+      "foundAt": [
+        "sureyya",
+        "zerduz"
+      ]
+    },
+    {
+      "id": "dokuz-kral",
+      "text": "Kayıtlar beş kralın eceliyle, dördünün bu hafta öldüğünü sayıyor. Tepede dokuz lahit var ve onuncusu hazır.",
+      "pointsTo": "Senet kral sayıyor ve taç giyen herkes sayılıyor.",
+      "foundAt": [
+        "vakayiname-odasi",
+        "dokuz-lahit",
+        "dilara"
+      ]
+    },
+    {
+      "id": "on-tac-yular",
+      "text": "Kralın dedesi torununa 'On taç bir yular' tekerlemesini öğretmiş; tiyatronun yeni oyununun adı da On Taç.",
+      "pointsTo": "Onuncu kralın ölümü tahtı alacaklıya verir.",
+      "foundAt": [
+        "alaz",
+        "perde-tiyatrosu",
+        "ruya"
+      ]
+    },
+    {
+      "id": "yaslanmayan-tacir",
+      "text": "Yüz yıllık resimlerdeki tacir ile bugünkü elçi aynı kişi ve avucu ters.",
+      "pointsTo": "Zerdüz bir rakshasa ve senedin sahibi.",
+      "foundAt": [
+        "elcilik-konagi",
+        "vakayiname-odasi"
+      ]
+    },
+    {
+      "id": "kazinan-kelime",
+      "text": "Senedi yazan Emin 'insan' kelimesini kazıyıp yalnızca 'taç takan' yazmış.",
+      "pointsTo": "Tacı takan alacaklının kendisi bile olsa sayılır.",
+      "foundAt": [
+        "bos-lahit",
+        "emin",
+        "tarhan"
+      ]
+    },
+    {
+      "id": "karsilikli-bag",
+      "text": "İkinci yaprak, alacaklının da senede borçlu kadar bağlı olduğunu söylüyor.",
+      "pointsTo": "Zerdüz'e tacı giydirmek ya da onu tanık önünde konuşturmak senedi kendi üstüne çevirir.",
+      "foundAt": [
+        "bos-lahit",
+        "senet-odasi",
+        "tarhan"
+      ]
+    },
+    {
+      "id": "ayaga-kalkmak",
+      "text": "Tiyatroda bilinen bir söz: insanı kral yapan taç değil, salonun ayağa kalkmasıdır.",
+      "pointsTo": "Kimse ayağa kalkmazsa, kimse kral olmaz; taç törensiz bir metale döner.",
+      "foundAt": [
+        "ruya",
+        "ters-salon"
+      ]
+    },
+    {
+      "id": "imzasiz-mektup",
+      "text": "Paşa'yı mezarları kazmaya çağıran mektup eldivenli bir elle, sandal kokulu mürekkeple yazılmış.",
+      "pointsTo": "Zerdüz ikinci yaprağı kendisi alamıyor; bir insanın getirmesi gerekiyor.",
+      "foundAt": [
+        "gorkem",
+        "krallar-yokusu"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "aksam-cani",
+      "name": "Akşam çanı",
+      "kind": "combat",
+      "location": "kandil-salonu",
+      "trigger": "Oyunun ilk akşamında çan çalar ve taç hâlâ birinin başındadır.",
+      "situation": "Çanın ilk vuruşunda kandillerin yarısı söner. Sofradakilerden biri ayağa kalkar, yüzü kalkmaz. Hedefleri yalnızca tacı takan kişidir; grup yolda durduğu için dövüşür. Tacı takan ölürse 'Ayna incelir' saati iki adım ilerler.",
+      "zones": [
+        "Tahtın çevresi",
+        "Kırk kişilik masa",
+        "Aynanın önü"
+      ],
+      "creatures": [
+        {
+          "monster": "assassin",
+          "name": "Sofradaki Yüzsüz",
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1,
+          "notes": "Tacı takanı hedefler."
+        },
+        {
+          "monster": "invisible-stalker",
+          "name": "Çanın Soluğu",
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "doppelganger",
+          "name": "Yüzü Kalkmayan Konuk",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Yüzsüz iki round içinde tahta varmaya çalışır. Çanın son vuruşundan sonra (beşinci round) hepsi geri çekilir; senet yalnızca çan sürerken işler.",
+      "otherWays": [
+        "Çan sustuğunda kimsenin başında taç yoksa saldırı hedefsiz kalır ve dağılır.",
+        "Kerem ölümünü o kadar iyi oynar ki Yüzsüz işini bitti sanır; Performance ya da Deception ile desteklenir.",
+        "Aynanın önüne perde çekilirse saldırganların yarısı salona giremez."
+      ],
+      "checks": [
+        {
+          "purpose": "Beş vuruş boyunca tacı takanı ayakta tutmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "insight"
+          ],
+          "dc": 15,
+          "onSuccess": "Masa devriliyor, taç yuvarlanıyor, Kerem altında. Yaşıyor.",
+          "onFailure": "Kerem yaşıyor ama yara aldı. Üçüncü adımı prova etmiş oldu."
+        }
+      ],
+      "aftermath": "Gece yarısı kitap yeni bir sayfa açar ve aynı cümleyi yazar. Süreyya siyah defterini grubun önüne koyar."
+    },
+    {
+      "id": "terlemeyen-ascilar",
+      "name": "Terlemeyen aşçılar",
+      "kind": "combat",
+      "location": "mutfak-dehlizi",
+      "trigger": "Grup mutfakta kokuyu izler ya da soğan soyan adama yaklaşır.",
+      "situation": "Mutfağın üçte biri aşçı değil. Emirleri zehri tabağa, bıçağı krala ulaştırmak; hangi kralın hangisi olduğunu yeni anladılar ve soğan dağının arkasındaki adama bakıyorlar.",
+      "zones": [
+        "Büyük ocaklar",
+        "Hazırlık tezgâhları",
+        "Soğan dağı"
+      ],
+      "creatures": [
+        {
+          "monster": "doppelganger",
+          "name": "Terlemeyen Aşçı",
+          "count": [
+            1,
+            4,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Sos Ustası",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Aşçılar gerçek çalışanların yüzünü alıp kalabalığa karışır. Sos Ustası kaynar kazanları devirir. Yarısı düşünce kalanlar tanıdık bir yüzle yardım ister.",
+      "otherWays": [
+        "Beliz herkese bir kaşık acı biber tattırır; terlemeyen belli olur ve elli aşçı işi oklavayla çözer.",
+        "Alaz tacını istemeden de olsa krallığını kullanır: 'Bıçakları bırakın.' Sesi salondakinden kral çıkar.",
+        "Aşçılara elçiliğin ödediğinin iki katı ve başka bir yüzle temiz bir hayat önerilir."
+      ],
+      "checks": [
+        {
+          "purpose": "Kalabalıkta sahte yüzü seçmek",
+          "skill": "insight",
+          "alternatives": [
+            "perception",
+            "investigation"
+          ],
+          "dc": 15,
+          "onSuccess": "Üçü aynı anda gözünü kırpmayı unutuyor.",
+          "onFailure": "Yanlış aşçının önlüğünü tuttunuz. Kepçe kafanıza iniyor."
+        }
+      ],
+      "aftermath": "Mutfak Alaz'ın kim olduğunu öğrenir ve susmaya karar verir. Elli kişi bir sırrı o akşam birlikte saklar."
+    },
+    {
+      "id": "cinarin-sorusu",
+      "name": "Çınarın sorusu",
+      "kind": "social",
+      "location": "valide-bahcesi",
+      "trigger": "Grup Dilara'dan bir şey ister ya da bahçeye gizlice girer.",
+      "situation": "Dilara makasını bırakmadan üç şey sorar: oğlum sağ mı, kim ölüyor, siz kimin adamısınız? Çınar yalanı duyar. Kötü bir yanıt bahçeyi uyandırır; Dilara özür dilemez, budar.",
+      "zones": [
+        "Gül duvarı",
+        "Yaşlı çınar",
+        "Havuz başı"
+      ],
+      "creatures": [
+        {
+          "monster": "treant",
+          "name": "Yaşlı Çınar",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "shambling-mound",
+          "name": "Uyanan Yatak",
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "awakened-tree",
+          "name": "Bahçenin Fidanı",
+          "count": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Çınar ezmez, tutar. Dilara tek bir 'yeter' ile hepsini durdurabilir.",
+      "otherWays": [
+        "Üç soruya da doğru yanıt vermek; doğru, kötü haber olsa bile.",
+        "Dört boş levhaya dört adı yazmak.",
+        "Kuzgunun omuz değiştirmesi: hayvanla dost olan, sahibinin güvenini de alır."
+      ],
+      "checks": [
+        {
+          "purpose": "Kötü haberi iyi vermek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "nature"
+          ],
+          "dc": 15,
+          "onSuccess": "Makas kapanıyor, açılmıyor. 'Oturun,' diyor. 'Uzun anlatacağım.'",
+          "onFailure": "Dilara haberi alıyor, sizi değil. Bir şey daha kanıtlamanızı istiyor."
+        }
+      ],
+      "aftermath": "Dilara senedi duyduğunu itiraf eder. Süreyya ile yıllardır ilk kez aynı masaya oturmaları için bir neden doğar."
+    },
+    {
+      "id": "ipi-isiranlar",
+      "name": "İpi ısıranlar",
+      "kind": "combat",
+      "location": "can-kulesi",
+      "trigger": "Grup çanı susturmaya, çalmaya ya da içindeki yazıyı okumaya çalışır.",
+      "situation": "Kulenin taş bekçileri çanın her çalışında bir kralın öldüğünü öğrendi. Artık çana yaklaşan herkesi durduruyorlar. Çanın altında ise karanlığa sarınmış başka bir şey, elçiliğin gözcüsü bekliyor.",
+      "zones": [
+        "Son sahanlık",
+        "Çanın altı",
+        "Dış pervaz"
+      ],
+      "creatures": [
+        {
+          "monster": "gargoyle",
+          "name": "Taş Bekçi",
+          "count": [
+            2,
+            5,
+            6,
+            8
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cloaker",
+          "name": "Kıvrılmış Gölge",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1,
+          "notes": "Elçiliğin gözcüsü; dövüşü bekçilere yıkmaya çalışır."
+        }
+      ],
+      "tactics": "Bekçiler çanı korur, uzaklaşanı kovalamaz. Gölge ışıktan kaçar ve kaçarken bir yüzük düşürür.",
+      "otherWays": [
+        "Bekçilere çanı susturmak istediğinizi göstermek: tokmağa kumaş sarmak yeter.",
+        "Gölgeyi açığa çıkarmak; bekçiler asıl düşmanı görünce taraf değiştirir."
+      ],
+      "checks": [
+        {
+          "purpose": "Üç yüz basamağın tepesinde dengede kalmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics"
+          ],
+          "dc": 15,
+          "onSuccess": "Çan sallanıyor, siz onunla sallanıyorsunuz.",
+          "onFailure": "Bir taş aşağı düşüyor. Meydandan bir çığlık geliyor, kimse yaralanmamış."
+        }
+      ],
+      "aftermath": "Bekçiler o akşam çanı tutar. Bir gün kazanılır, ama ertesi akşam çan iki kez çalacak."
+    },
+    {
+      "id": "zindan-kura",
+      "name": "Kura gecesi",
+      "kind": "combat",
+      "location": "suskun-zindan",
+      "trigger": "Bir sonraki gönüllü için kura çekilir ya da grup mahkûmları çıkarmaya kalkar.",
+      "situation": "Ödül büyüyünce gönüllülük bitti: güçlü mahkûmlar zayıfların adını listeye yazdırıyor. Bu gece torbada tek bir ad var, kırk kez yazılmış: Lale. Çetenin başı Paşa'nın eski gladyatörü ve sizi rakip sayıyor.",
+      "zones": [
+        "Alt hücreler",
+        "Kura masası",
+        "Merdiven başı"
+      ],
+      "creatures": [
+        {
+          "monster": "gladiator",
+          "name": "Halkalı Savaşçı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "berserker",
+          "name": "Çete Kabadayısı",
+          "count": [
+            2,
+            3,
+            5,
+            5
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Halkalı Savaşçı adil dövüşü sever; teke tek çağrılırsa kabul eder. Kabadayılar o düşünce torbayı atıp ellerini kaldırır.",
+      "otherWays": [
+        "Torbayı herkesin önünde boşaltmak; kırk aynı kâğıt çeteyi bitirir.",
+        "Halkalı Savaşçı'yı teke tek yenmek ya da ona surlarda iş bulmak.",
+        "Songül'ün kırk anahtarını aynı anda düşürmesi: bütün kapılar açılınca kimse listede kalmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Zindanı ayağa kaldırmak",
+          "skill": "performance",
+          "alternatives": [
+            "intimidation",
+            "persuasion"
+          ],
+          "dc": 15,
+          "onSuccess": "Dört ad duvarlarda koşuyor. Üç kat birden vuruyor: Lodos. Hıdır. Selman. Peri.",
+          "onFailure": "Yalnızca bir kat katılıyor. Yetiyor, ama Lale'nin adını Süreyya da duydu."
+        }
+      ],
+      "aftermath": "Kura biter. Süreyya'nın bir daha gönüllüsü olmaz; bu akşam tacı kimin takacağı grubun da sorusudur."
+    },
+    {
+      "id": "konukluk-yasasi",
+      "name": "Konukluk yasası",
+      "kind": "social",
+      "location": "elcilik-konagi",
+      "trigger": "Grup elçinin sofrasına oturur ya da çağrılmadan girer.",
+      "situation": "Zerdüz grubu gerçekten sever ve onlara iş önerir: tacı bu akşam bir saat taşısınlar, karşılığında bir şehir. Konuk olarak girene dokunulmaz. Pencereden girene konuk denmez.",
+      "zones": [
+        "Uzun sofra",
+        "Resimli koridor",
+        "Arka avlu"
+      ],
+      "creatures": [
+        {
+          "monster": "chain-devil",
+          "name": "Baş Uşak",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bearded-devil",
+          "name": "Sofracı",
+          "count": [
+            0,
+            1,
+            2,
+            4
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Kapıcı",
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Uşaklar tabak kırmadan dövüşmeye çalışır. Zerdüz ayağa kalkmaz; sıkılınca bir çan çalar ve herkes durur.",
+      "otherWays": [
+        "Sofrada ekmek bölmek; ekmeği bölen konuk olur ve gece sonuna kadar konuk kalır.",
+        "Üç doğru soru sormak. Zerdüz her birine tam, dürüst ve eksik yanıt verir.",
+        "Baş Uşak'a kendi sözleşmesini sormak; o da imzaladığını okumamış."
+      ],
+      "checks": [
+        {
+          "purpose": "Zerdüz'ün söylemediğini duymak",
+          "skill": "insight",
+          "alternatives": [
+            "investigation",
+            "deception"
+          ],
+          "dc": 17,
+          "onSuccess": "'Hangi kralı?' dedi. Demek ki birden fazla.",
+          "onFailure": "Güzel bir akşam geçirdiniz. Ne öğrendiğinizi yolda sayınca sayı üç yerine bir çıkıyor."
+        }
+      ],
+      "aftermath": "Zerdüz grubun yüzünü ve adını öğrenir. Ertesi sabah kapılarında bir sepet incir vardır; zehirli değildir."
+    },
+    {
+      "id": "rol-calanlar",
+      "name": "Rol çalanlar",
+      "kind": "combat",
+      "location": "perde-tiyatrosu",
+      "trigger": "Grup Kerem'i topluluğuna geri getirir ya da 'On Taç' sahnelenir.",
+      "situation": "Son perde yazılmadan oynanırsa salon gerçekten ayağa kalkabilir ve sahnedeki kral gerçek kral sayılabilir. Elçiliğin gönderdiği yeni oyuncular bunu istiyor. Seyirciler dövüşü gösterinin parçası sanıyor ve çok beğeniyor.",
+      "zones": [
+        "Sahne",
+        "Seyirci sıraları",
+        "Kulis ve asma köprü"
+      ],
+      "creatures": [
+        {
+          "monster": "oni",
+          "name": "Kızıl Maskeli",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "doppelganger",
+          "name": "Yedek Oyuncu",
+          "count": [
+            2,
+            2,
+            2,
+            6
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Yedekler Kerem'in kılığına girer. Kızıl Maskeli sahneyi terk etmez; ışık onda kalsın ister.",
+      "otherWays": [
+        "Son perdeyi doğaçlama bitirmek: sahnedeki kral tacını çıkarır ve seyirciye verir.",
+        "Perdeyi indirmek. Perde inince hiçbir rol sürmez, kılıklar da düşer.",
+        "Kızıl Maskeli'yi gerçekten iyi bir eleştiriyle yıkmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Seyirciyi oyunun içinde tutmak",
+          "skill": "performance",
+          "alternatives": [
+            "deception",
+            "persuasion"
+          ],
+          "dc": 15,
+          "onSuccess": "Alkış dövüşün ritmini tutuyor. Kimse kapıya koşmuyor.",
+          "onFailure": "Biri 'Bu kan mı?' diyor. Yarım salon ayağa kalkıyor, yanlış nedenle."
+        }
+      ],
+      "aftermath": "Rüya beşinci perdeyi o gece yazar. Oyun, planın bir provası olur: aynı düzen sarayda da kurulabilir."
+    },
+    {
+      "id": "mezar-kazanlar",
+      "name": "Mezar kazanlar",
+      "kind": "combat",
+      "location": "krallar-yokusu",
+      "trigger": "Grup tepeye çıkar ve Paşa'nın kazısı sürmektedir.",
+      "situation": "Görkem'in adamları üç gecedir kazıyor ve üç gecedir her sabah çukur kapanıyor. Emir imzasız bir mektuptan geldi. Askerler korkmuş, komutan inatçı. Grup onlara göre ya hırsızdır ya vezirin adamı.",
+      "zones": [
+        "Kazı çukuru",
+        "Taş nöbetçilerin arası",
+        "Komuta çadırı"
+      ],
+      "creatures": [
+        {
+          "monster": "guard-captain",
+          "name": "Sur Yüzbaşısı",
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "knight",
+          "name": "Sur Askeri",
+          "count": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "mage",
+          "name": "Ordu Kâhini",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Düzenli dövüşürler, yaralıyı geri çekerler. Yarısı düşerse Paşa çadırdan çıkar ve 'Yeter' der.",
+      "otherWays": [
+        "Paşa'ya mektubu koklatmak; sandal kokusunu elçilik yemeğinden tanır.",
+        "Dört tümseğe baş sağlığı dilemek. Askerler de adları bilmek istiyor.",
+        "Kazıyı grubun üstlenmesi: Paşa bir gece verir, iki değil."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir askere yanıldığını söylemek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "history"
+          ],
+          "dc": 15,
+          "onSuccess": "Paşa mektubu yakıyor. Boş sandalyeyi size çekiyor.",
+          "onFailure": "Paşa dinliyor ama emri geri almıyor. Çukur bir arşın daha derinleşiyor."
+        }
+      ],
+      "aftermath": "Kazı durursa ordu bir gecelik müttefik olur. Durmazsa bir sonraki gece ikinci yaprağı askerler bulur."
+    },
+    {
+      "id": "yukari-bakan",
+      "name": "Yukarı bakan nöbetçi",
+      "kind": "combat",
+      "location": "dokuz-lahit",
+      "trigger": "Grup dört ölünün adını anmadan bronz kapıyı açar ya da onuncu lahde dokunur.",
+      "situation": "Senet kendi mezarlığını koruyor. Dokuz kraldan dördü adsız öldü ve kızgın; beşi ise kavgaya hazır bekliyordu. Taş nöbetçi basamaklardan inerken tavandan toz dökülüyor.",
+      "zones": [
+        "Beş büyük lahit",
+        "Dört küçük lahit",
+        "Hazır lahdin çevresi"
+      ],
+      "creatures": [
+        {
+          "monster": "stone-golem",
+          "name": "Taş Nöbetçi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wight",
+          "name": "Taçlı Ölü",
+          "count": [
+            2,
+            5,
+            1,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Taçlı Ölüler tacı ya da kralı koruyanı hedefler. Adı söylenen durur, tacını çıkarır ve lahdine döner.",
+      "otherWays": [
+        "Dört adı söylemek: her ad bir Taçlı Ölü'yü yatıştırır.",
+        "Beş ihtiyarın tartışmasına hakemlik etmek; haklı çıkan, nöbetçiyi durdurur.",
+        "Onuncu lahde kendi isteğiyle yatıp boş olduğunu göstermek. Cesaret ister, işe yarar."
+      ],
+      "checks": [
+        {
+          "purpose": "Ölülere usulünce seslenmek",
+          "skill": "religion",
+          "alternatives": [
+            "history",
+            "persuasion"
+          ],
+          "dc": 16,
+          "onSuccess": "Dört küçük kapak sırayla kapanıyor. Taşlarda artık adlar yazıyor.",
+          "onFailure": "Bir ad eksik kaldı. O ad duvara vuruyor, vuruyor."
+        }
+      ],
+      "aftermath": "Adlar taşlara geçer. Şehirdeki kitapta da dört satır kendiliğinden düzelir: 'Kral' yerine Lodos, Hıdır, Selman, Peri."
+    },
+    {
+      "id": "ilk-kralin-sorusu",
+      "name": "İlk Kral'ın sorusu",
+      "kind": "social",
+      "location": "bos-lahit",
+      "trigger": "Grup Tarhan'ın huzuruna çıkar.",
+      "situation": "Tarhan tek bir soru sorar: 'Çocuklar açtı. Siz olsaydınız imzalar mıydınız?' Doğru yanıt yok, dürüst yanıt var. Övgü ya da yargı duyarsa asasını yere vurur. Senedin ikinci yaprağını ancak onu insan sayana verir.",
+      "zones": [
+        "Tahtın önü",
+        "Kuşatma duvarı",
+        "Basamaklar"
+      ],
+      "creatures": [
+        {
+          "monster": "mummy",
+          "name": "Tarhan",
+          "count": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "zone": 0,
+          "notes": "Dövüşü istemez; gücünü saklar, muhafızları konuşturur."
+        },
+        {
+          "monster": "mummy-lord",
+          "name": "Tarhan",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0,
+          "notes": "Dövüşü istemez. Diz çökmesi istenirse durur."
+        },
+        {
+          "monster": "wight",
+          "name": "Sargılı Muhafız",
+          "count": [
+            1,
+            5,
+            8,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Tarhan bir kez saldırır, sonra aynı soruyu yeniden sorar. Üçüncü kez de yanıt alamazsa gerçekten savaşır.",
+      "otherWays": [
+        "Soruyu dürüstçe yanıtlamak ve ardından 'Şimdi biz ne yapalım?' demek.",
+        "Alaz'ı getirmek. Dede ile torun birbirine bakar; ikisi de kral olmak istemediğini söyler.",
+        "Emin'in kitabını getirmek: yazıcı, yüz yıl önce kazıdığı kelimeyi itiraf eder."
+      ],
+      "checks": [
+        {
+          "purpose": "Yüz yıllık bir vicdanla konuşmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
+          "dc": 16,
+          "onSuccess": "Altın ipler gevşiyor. Mühür yuvasından bir yaprak çıkıyor.",
+          "onFailure": "'Eksik,' diyor. Ama dışarı atmıyor. Yeniden deneyebilirsiniz, bu kez bir sır karşılığında."
+        }
+      ],
+      "aftermath": "İkinci yaprak gruptadır. Tarhan isterse unvanını da bırakabilir; bunun için birinin tacı elinden alması gerekir."
+    },
+    {
+      "id": "oturan-siz",
+      "name": "Oturan siz",
+      "kind": "combat",
+      "location": "ayna-esigi",
+      "trigger": "Grup aynadan geçer.",
+      "situation": "Yansımalarınız sizin bütün hayatınızı yaşadı, yalnızca hep bir adım arkanızdan. Şimdi biri önden geçebilir. Her biri sahibinin en iyi bildiği hareketi yapar ve hiç söylemediği bir cümleyi söyler.",
+      "zones": [
+        "Camın önü",
+        "Oturulan koltuklar",
+        "Aşağı yanan kandiller"
+      ],
+      "creatures": [
+        {
+          "monster": "assassin",
+          "name": "Hızlı Yansımanız",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Bilgili Yansımanız",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "name": "Güçlü Yansımanız",
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Her yansıma kendi sahibine saldırır. Bir grup üyesi yansımasının sözünü yüksek sesle kabul ederse o yansıma durur ve yer verir.",
+      "otherWays": [
+        "Söylenmemiş cümleyi söylemek; söyleyenin yansıması kenara çekilir.",
+        "Yer değiştirmeyi önermek: yansıma bir geceliğine öne geçer, siz onun yerinden kimseye görünmeden yürürsünüz.",
+        "Kandilleri söndürmek. Işık yoksa yansıma da yoktur."
+      ],
+      "checks": [
+        {
+          "purpose": "Kendi hamlenizi önceden görmek",
+          "skill": "insight",
+          "alternatives": [
+            "acrobatics",
+            "deception"
+          ],
+          "dc": 17,
+          "onSuccess": "Sol elle vuruyorsunuz. O bunu hiç öğrenmemiş.",
+          "onFailure": "Aynı anda aynı hamleyi yaptınız. Aynı yer acıyor."
+        }
+      ],
+      "aftermath": "Barışılan yansımalar mahkemede tanıklık eder. Yenilenler ise salonun camında çatlak bırakır."
+    },
+    {
+      "id": "ters-mahkeme",
+      "name": "Ters mahkeme",
+      "kind": "social",
+      "location": "ters-salon",
+      "trigger": "Grup teraziye dokunur ya da senede itiraz eder.",
+      "situation": "Hâkim bir erinyes: Tartıcı Sahra. Kurala kör bir saygısı var ve Zerdüz'ü sevmiyor. Üç itiraz hakkı tanır. Tanık getirilebilir, yaprak okunabilir, ad söylenebilir. Hakaret eden dövüşür.",
+      "zones": [
+        "Terazinin önü",
+        "Ayaktaki konuklar",
+        "Tahtın basamakları"
+      ],
+      "creatures": [
+        {
+          "monster": "erinyes",
+          "name": "Tartıcı Sahra",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 0,
+          "notes": "Dörtlü grupta yanında bir savcı vardır."
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Mübaşir",
+          "count": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Mübaşirler salonu boşaltmaya çalışır. Sahra yenilmek üzereyken davayı erteler; mahkemede ölmek usule aykırıdır.",
+      "otherWays": [
+        "İkinci yaprağı baştan sona yüksek sesle okumak.",
+        "Dokuz kralın dokuz adını söylemek; taçlar kefeden birer birer kalkar.",
+        "Bir yansımayı tanık çağırmak: 'Vezire bu fikri kim verdi?'",
+        "Sahra'ya, alacaklının da bir gün borçlu olacağını göstermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Üç itirazdan birini kabul ettirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "history",
+            "deception",
+            "intimidation"
+          ],
+          "dc": 17,
+          "onSuccess": "Sahra tokmağı vuruyor. Kefe bir karış kalkıyor.",
+          "onFailure": "İtiraz reddedildi. Kalan hak sayısı söyleniyor; salon saymaya katılıyor."
+        }
+      ],
+      "aftermath": "Dava kazanılırsa Zerdüz zorla değil, usulle odasında sıkışır: senet odasının kapısı içeriden açılamaz."
+    },
+    {
+      "id": "alacakli",
+      "name": "Alacaklı",
+      "kind": "combat",
+      "location": "senet-odasi",
+      "trigger": "Konuşma biter ve Zerdüz eldivenlerini cebine koyar.",
+      "situation": "Zerdüz öldürülürse yıllar sonra döner; senet bozulursa bir daha bu şehre gelemez. O bunu bilir, grubun da bilmesini ister, çünkü yalan söylemez. Rulolar havalanır, odada yüz şehrin sesi duyulur.",
+      "zones": [
+        "Kürsünün önü",
+        "Rulo rafları",
+        "İncelen cam zemin"
+      ],
+      "creatures": [
+        {
+          "monster": "oni",
+          "name": "Elçi Zerdüz",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Az kişiye karşı gücünü esirger; eğlenmek ister."
+        },
+        {
+          "monster": "rakshasa",
+          "name": "Elçi Zerdüz",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "doppelganger",
+          "name": "Taç Gölgesi",
+          "count": [
+            0,
+            3,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chain-devil",
+          "name": "Borç Tahsildarı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Zerdüz en güçlü büyücüyü lanetler ve cam zeminin üstünde dövüşmez. Tacı görürse ondan uzak durur; tacı tehdit olarak kullanan hemen fark eder.",
+      "otherWays": [
+        "Tacı onun başına koymak ve salondakilerin ayağa kalkmasını sağlamak: onuncu kral odur ve senet kendini yer.",
+        "Kitabını Emin'e vermek; geleceği artık başkası yazar.",
+        "Yüz on iki öteki şehrin adını okumaya başlamak. Zerdüz birkaç addan sonra pazarlığa oturur.",
+        "Ona şehirde kiracı olarak, borçsuz ve senetsiz kalmayı önermek. Yüz yıldır kimse sormadı."
+      ],
+      "checks": [
+        {
+          "purpose": "Tacı bir hile, bir şaka ya da bir armağan olarak sunmak",
+          "skill": "deception",
+          "alternatives": [
+            "sleight-of-hand",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "Taç oturuyor. Cam zeminin altında bir salon dolusu insan, şaşkın, ayağa kalkıyor.",
+          "onFailure": "Eğilip kaçıyor. Gülüyor. İlk kez gülüşünün arkasında bir şey var."
+        }
+      ],
+      "aftermath": "Senet bozulursa çanın içindeki yazı silinir ve dokuz lahitte dokuz ad kalır. Bozulmazsa çan bu akşam da çalacak."
+    },
+    {
+      "id": "sayfa-firtinasi",
+      "name": "Sayfa fırtınası",
+      "kind": "hazard",
+      "location": "vakayiname-odasi",
+      "trigger": "Kitaptan bir yaprak koparılır, yakılır ya da son boş yaprağa grup kendi cümlesini yazar.",
+      "situation": "Yüz yıl odanın içinde uçuşmaya başlar. Her sayfa bir gündür ve çarpan sayfa o günü yaşatır: bir kuşatma sabahı, bir düğün, bir vebanın ikinci haftası. Emin kalemini yetiştirmeye çalışır.",
+      "zones": [
+        "Kürsünün çevresi",
+        "Dönen raflar"
+      ],
+      "checks": [
+        {
+          "purpose": "Doğru günü havada yakalamak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "sleight-of-hand",
+            "history"
+          ],
+          "dc": 16,
+          "onSuccess": "Elinizde yarının sayfası var ve mürekkebi hâlâ ıslak. Bir virgül koyacak kadar vaktiniz var.",
+          "onFailure": "Yanlış gün. Bir soluk boyunca açsınız, kuşatma altındasınız. 6d6 Psychic hasar, sonra oda geri geliyor."
+        },
+        {
+          "purpose": "Emin'in cümlesini birlikte bitirmek",
+          "skill": "insight",
+          "alternatives": [
+            "arcana",
+            "persuasion"
+          ],
+          "dc": 17,
+          "onSuccess": "'Akşam çanında kral öldü' cümlesine bir kelime sığıyor. Hangisi olduğunu siz seçiyorsunuz.",
+          "onFailure": "Emin yazamadı, ama noktayı da koymadı. Cümle gece yarısına kadar açık."
+        }
+      ],
+      "aftermath": "Bir kelime eklenebilirse ertesi günün gerçeği o kelimeye uyar: 'kral öldü sanıldı', 'kral sahnede öldü'. Kitapta bir daha yer kalmaz."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "aksam-cani-saati",
+      "name": "Akşam çanı",
+      "advancesWhen": "Oyunda bir gün geçer ya da grup bir gün kaybettirecek kadar oyalanır.",
+      "steps": [
+        "Birinci akşam: ilk saldırı; Kerem tahtta.",
+        "İkinci akşam: Süreyya'nın elinde tek gönüllü kalır, Lale. Çanlar erken çalar.",
+        "Üçüncü akşam: Alaz dört ölüyü öğrenir ve tacı kendisi takmak ister.",
+        "Dördüncü akşam: Görkem Paşa sarayı kuşatır ve tacın kendisine verilmesini ister.",
+        "Beşinci akşam: kitapta boş yaprak kalmaz. Zerdüz elinde bir demet çiçekle salona gelir ve bekler."
+      ]
+    },
+    {
+      "id": "ayna-inceliyor",
+      "name": "Ayna inceliyor",
+      "advancesWhen": "Tacı takan biri ölür (iki adım), Zerdüz'e bir söz verilir ya da ters sarayda bir itiraz kaybedilir.",
+      "steps": [
+        "Yansımalar bir soluk geç kalıyor.",
+        "Aynadaki yedinci pencere salonda da belirir. Dışarısı orada gece.",
+        "Hizmetkârlardan biri tabağı sol eliyle uzatır ve kimse fark etmez.",
+        "Taht iki kişilik olur: oturan ve yansıyan.",
+        "Saraylar yer değiştirir. Kandiller aşağı doğru yanar ve şehir sabaha elçinin mührüyle uyanır."
+      ]
+    },
+    {
+      "id": "dort-ad",
+      "name": "Dört ad",
+      "advancesWhen": "Grup ölen gönüllülerden birinin adını öğrenir ve yüksek sesle söyler.",
+      "steps": [
+        "Lodos: fırıncılar ertesi sabah onun tarifiyle ekmek yapar.",
+        "Hıdır: dilenciler köşelerini bir gün boş bırakır.",
+        "Selman: Paşa'nın askerleri miğferlerini çıkarır.",
+        "Peri: zindandaki vuruşlar durur. Şehir artık kralın hasta olmadığını biliyor."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "kerem-yasiyor",
+      "description": "Perdeci Kerem ilk akşamı sağ atlattı."
+    },
+    {
+      "id": "alaz-bulundu",
+      "description": "Gerçek kralın mutfakta olduğu öğrenildi."
+    },
+    {
+      "id": "dort-ad-anildi",
+      "description": "Ölen dört gönüllünün adı şehirde anıldı."
+    },
+    {
+      "id": "zindan-kurasi-bitti",
+      "description": "Gönüllü kurası sona erdi."
+    },
+    {
+      "id": "elci-taninildi",
+      "description": "Zerdüz'ün rakshasa ve alacaklı olduğu öğrenildi."
+    },
+    {
+      "id": "kazi-durdu",
+      "description": "Görkem Paşa mezar kazısını durdurdu."
+    },
+    {
+      "id": "ikinci-yaprak-alindi",
+      "description": "Senedin ikinci yaprağı grubun elinde."
+    },
+    {
+      "id": "dava-kazanildi",
+      "description": "Ters mahkemede en az bir itiraz kabul edildi."
+    },
+    {
+      "id": "senet-bozuldu",
+      "description": "Kandilova senedi hükümsüz."
+    },
+    {
+      "id": "onuncu-kral-oldu",
+      "description": "Tacı takan onuncu kişi öldü; saraylar yer değiştirdi."
+    },
+    {
+      "id": "taht-bos",
+      "description": "Kandilova'nın artık kralı yok."
+    },
+    {
+      "id": "zerduz-gitti",
+      "description": "Zerdüz şehirden ayrıldı ya da yenildi."
+    }
+  ],
+  "draws": [
+    {
+      "id": "dilara-sandigi",
+      "name": "Dilara'nın bahçe sandığı",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "cloak-of-displacement",
+          "note": "Rahmetli kocasının hovardalık pelerini; Dilara bunu bilerek saklamış."
+        },
+        {
+          "index": "ring-of-free-action",
+          "note": "Bahçedeki sarmaşıklar bu yüzüğü takanı tutmaz."
+        },
+        {
+          "index": "periapt-of-proof-against-poison",
+          "note": "Beliz'in elli yıldır istediği kolye."
+        },
+        {
+          "index": "staff-of-healing",
+          "note": "Çınarın düşen ilk dalından yapılmış."
+        },
+        {
+          "index": "gem-of-seeing",
+          "note": "Aynadaki yansımanın geciktiğini bununla görmüş."
+        }
+      ]
+    },
+    {
+      "id": "elci-hediyesi",
+      "name": "elçinin ayrılık hediyesi",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "ring-of-spell-storing",
+          "note": "İçinde Tarhan'ın ağzından tek bir özür büyüsü saklı; önce onu boşaltmak gerekir."
+        },
+        {
+          "index": "helm-of-teleportation",
+          "note": "Yüz on iki şehirde de çalışır."
+        },
+        {
+          "index": "robe-of-eyes",
+          "note": "Elçinin gözcülerinin üniforması."
+        },
+        {
+          "index": "sun-blade",
+          "note": "Uşaklar kutuya eldivenle dokunuyor."
+        },
+        {
+          "index": "rod-of-rulership",
+          "note": "Üstünde küçük bir etiket: 'Kral olmadan da olur.'"
+        }
+      ]
+    },
+    {
+      "id": "krallarin-armagani",
+      "name": "beş ihtiyarın armağanı",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "armor-2",
+          "base": "plate-armor",
+          "note": "İkinci kralın kaybettiği tek savaşın zırhı; o yenilgiyle barış geldi."
+        },
+        {
+          "index": "shield-of-the-cavalier",
+          "note": "Üçüncü kral bunu hiç kullanmamış, atı kullanmış."
+        },
+        {
+          "index": "sword-of-sharpness",
+          "base": "longsword",
+          "note": "Dördüncü kral ekmek kesermiş."
+        },
+        {
+          "index": "tome-of-leadership-and-influence",
+          "note": "Beşinci kralın yazdığı kitap. İlk bölümü: susmak."
+        },
+        {
+          "index": "scimitar-of-speed",
+          "note": "Birinci kralın tören kılıcı, kuşatmada bir kez çekilmiş."
+        },
+        {
+          "index": "wand-of-polymorph",
+          "note": "Saray soytarısının emekliliğinde bıraktığı."
+        }
+      ]
+    },
+    {
+      "id": "senet-odasindaki",
+      "name": "senet odasının rehinleri",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "robe-of-stars",
+          "note": "Denizi olmayan bir şehrin göğünü rehin vermişler."
+        },
+        {
+          "index": "rod-of-absorption",
+          "note": "Zerdüz'ün ağırlık diye kullandığı çubuk."
+        },
+        {
+          "index": "cloak-of-arachnida",
+          "note": "Bir kraliçenin düğün pelerini; damat okumadan imzalamış."
+        },
+        {
+          "index": "staff-of-power",
+          "note": "Kendi yansımasını yenen bir büyücünün."
+        },
+        {
+          "index": "amulet-of-the-planes",
+          "note": "Yüz on iki şehrin kapı anahtarı."
+        },
+        {
+          "index": "spellguard-shield",
+          "note": "Üstünde yazıyor: 'Okudum, kabul etmiyorum.'"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-aksam",
+      "when": "Tacı takan kişi ilk akşam çanından sağ çıkar.",
+      "follows": {
+        "flags": [
+          "kerem-yasiyor"
+        ]
+      },
+      "description": "Kerem hayatında ilk kez bir ölüm sahnesini yarıda bırakır. Süreyya kasadan bir kese çıkarır, elleri titrer.",
+      "xp": 3500,
+      "gp": 1500
+    },
+    {
+      "id": "soganin-ardindaki",
+      "when": "Gerçek kral bulunur.",
+      "follows": {
+        "flags": [
+          "alaz-bulundu"
+        ]
+      },
+      "description": "Alaz size soğan kokulu elini uzatır. Kral olduğu için değil, tanıştığına sevindiği için.",
+      "xp": 3000
+    },
+    {
+      "id": "mutfak-temiz",
+      "when": "Terlemeyen aşçılar mutfaktan çıkarılır.",
+      "description": "Elli aşçı size sarayın en iyi sırrını verir: gece yarısı çorbası.",
+      "xp": 2500,
+      "items": [
+        {
+          "index": "potion-of-heroism",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "dilaranin-guveni",
+      "when": "Dilara bildiklerini anlatır.",
+      "description": "Bahçe sandığını açar. 'Bunlar kocamındı,' der. 'Ona hiç yakışmamıştı.'",
+      "xp": 3000,
+      "draws": [
+        "dilara-sandigi"
+      ]
+    },
+    {
+      "id": "canin-sirri",
+      "when": "Çanın içindeki yazı okunur ya da çan bir akşam susturulur.",
+      "description": "Şehir ilk kez çansız bir akşam geçirir. İnsanlar ne zaman eve gideceğini bilemez, sokaklar dolar.",
+      "xp": 3000
+    },
+    {
+      "id": "kura-biter",
+      "when": "Zindandaki kura sona erer.",
+      "follows": {
+        "flags": [
+          "zindan-kurasi-bitti"
+        ]
+      },
+      "description": "Songül dört anahtardan siyah iplikleri çözer. Lale kesenizi geri verir, içi biraz daha dolu.",
+      "xp": 3500,
+      "gp": 800
+    },
+    {
+      "id": "dort-adin-hakki",
+      "when": "Dört gönüllünün adı şehirde anılır.",
+      "follows": {
+        "flags": [
+          "dort-ad-anildi"
+        ]
+      },
+      "description": "Fırının önünde bir kuyruk var. Kimse konuşmuyor. Herkes bir ekmek alıp yanındakine veriyor.",
+      "xp": 4000
+    },
+    {
+      "id": "elcinin-yuzu",
+      "when": "Zerdüz'ün kim olduğu anlaşılır.",
+      "follows": {
+        "flags": [
+          "elci-taninildi"
+        ]
+      },
+      "description": "Ertesi sabah kapınızda bir paket ve bir not: 'Sonunda. Çok sıkılmıştım.'",
+      "xp": 4000,
+      "draws": [
+        "elci-hediyesi"
+      ]
+    },
+    {
+      "id": "son-perde",
+      "when": "Kerem topluluğuna döner ya da 'On Taç' güvenle sahnelenir.",
+      "description": "Rüya size kulisteki en iyi iki koltuğu ayırır. Oyunun bir yerinde adınız geçiyor.",
+      "xp": 3500,
+      "items": [
+        {
+          "index": "potion-of-invisibility"
+        }
+      ]
+    },
+    {
+      "id": "kazi-biter",
+      "when": "Görkem Paşa kazıyı durdurur.",
+      "follows": {
+        "flags": [
+          "kazi-durdu"
+        ]
+      },
+      "description": "Paşa boş sandalyenin kimin olduğunu anlatır: kaybettiği oğlunun. Size oturmanızı söyler.",
+      "xp": 3500,
+      "gp": 1000
+    },
+    {
+      "id": "lahitler-kapanir",
+      "when": "Dokuz lahitteki ölüler yatışır.",
+      "description": "Beş ihtiyar anlaşır: suç hepsinindi. Kapaklarını kapatmadan önce size birer şey uzatırlar.",
+      "xp": 5000,
+      "draws": [
+        "krallarin-armagani"
+      ]
+    },
+    {
+      "id": "ikinci-yaprak-odulu",
+      "when": "Tarhan ikinci yaprağı verir.",
+      "follows": {
+        "flags": [
+          "ikinci-yaprak-alindi"
+        ]
+      },
+      "description": "Mühür yuvasının boşluğu artık boş değil: Tarhan oraya kendi yüzüğünü koyar.",
+      "xp": 4500
+    },
+    {
+      "id": "yansimayla-baris",
+      "when": "Grup ayna eşiğini geçer.",
+      "description": "Yansımanız başıyla selam verir. Bir daha hiçbir aynada sizden önce gülmeyecek.",
+      "xp": 4000,
+      "items": [
+        {
+          "index": "potion-of-vitality",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "itiraz-kabul",
+      "when": "Ters mahkemede bir itiraz kabul edilir.",
+      "follows": {
+        "flags": [
+          "dava-kazanildi"
+        ]
+      },
+      "description": "Sahra tokmağını size gösterir. Sapına yeni bir çentik atmış.",
+      "xp": 4500
+    },
+    {
+      "id": "senedin-sonu",
+      "when": "Kandilova senedi bozulur.",
+      "follows": {
+        "flags": [
+          "senet-bozuldu"
+        ]
+      },
+      "description": "Rulolar raflardan kalkıp kuş sürüsü olur. Odanın ortasında yalnızca rehinler kalır.",
+      "xp": 6500,
+      "gp": 6000,
+      "draws": [
+        "senet-odasindaki"
+      ]
+    },
+    {
+      "id": "kapanis-odulu",
+      "when": "Şehir yeni düzenine uyanır; kim yönetirse yönetsin.",
+      "description": "Emin kitabın son sayfasına yarını değil, bugünü yazar. Bir de virgül koyar.",
+      "xp": 5000,
+      "gp": 4000
+    }
+  ],
+  "endings": [
+    {
+      "id": "onuncu-kral-elci",
+      "title": "Onuncu kral",
+      "when": "Taç Zerdüz'ün başına oturur, salon ayağa kalkar ve çan çalar.",
+      "outcome": "Elçi bir an gerçekten kral olur. Yüz yıldır beklediği şey budur ve tam istediği gibi gelir: kendi senediyle. 'Güzel,' der, avuçlarına bakarak. Çan susunca taç yere düşer, içinde kimse yoktur. Aynada altı pencere vardır, duvarda da altı.",
+      "sets": [
+        "senet-bozuldu",
+        "zerduz-gitti"
+      ],
+      "followUp": "Rakshasa'lar ölümü ağırdan alır. Bir gün aynı sandal kokusu, başka bir kapıda."
+    },
+    {
+      "id": "kralsiz-sehir",
+      "title": "Ayağa kalkmayan salon",
+      "when": "Şehir krallıktan vazgeçer; tacı kimse takmaz.",
+      "outcome": "Alaz tacı masaya koyar. Kimse almaz. Çan çalar, çalar, durur; senet bekler, sayacak kimse bulamaz. İlk meclis mutfakta toplanır, çünkü en büyük masa oradadır. Vakayiname o gece ilk kez iki cümle yazar.",
+      "sets": [
+        "senet-bozuldu",
+        "taht-bos"
+      ],
+      "followUp": "Bir şehrin kralsız ilk kışı, ilk seçimi ve bunu beğenmeyen komşuları."
+    },
+    {
+      "id": "vazgecen-kral",
+      "title": "İlk imzanın geri alınışı",
+      "when": "Tarhan unvanından vazgeçer ve sayım baştan başlar.",
+      "outcome": "Altın ipler çözülür. Altında yorgun bir adam vardır. 'Adım Tarhan,' der, 'fırıncıydım.' Dokuz lahitten biri kapanınca ötekilerin üstünden de 'Kral' yazısı silinir. Zerdüz teraziye bakar: kefede hiç taç yok. İlk kez şapkasını çıkarır.",
+      "sets": [
+        "senet-bozuldu",
+        "zerduz-gitti"
+      ],
+      "followUp": "Alaz artık borçsuz bir tacın sahibi. İsteyip istemediğini ona ilk kez soruyorlar."
+    },
+    {
+      "id": "kiraci-elci",
+      "title": "Senetsiz kiracı",
+      "when": "Grup Zerdüz'ü şehirde borçsuz bir komşu olmaya ikna eder.",
+      "outcome": "Uzun süre konuşmaz. Sonra rafları gösterir: yüz on iki rulo. 'Bunlarla ne yapacağım?' Cevabı bir ateş bilir. Ertesi hafta çarşıda yeni bir lokanta açılır. Yemekler harikadır. Fiyatlar menüde açıkça yazar.",
+      "sets": [
+        "senet-bozuldu"
+      ],
+      "followUp": "Yüz on iki şehir özgür kaldı ve bazıları bunu bir savaş nedeni sayacak."
+    },
+    {
+      "id": "ters-sehir",
+      "title": "Aşağı yanan kandiller",
+      "when": "Onuncu kral ölür ve senet işler.",
+      "outcome": "Sabah her şey yerindedir, yalnızca sol sağ olmuştur. İnsanlar yeni efendilerine teşekkür ederken nedenini hatırlayamaz. Grup hatırlar. Aynanın öbür yanında eski şehir duruyor, küçük ve sessiz, pencerelerinde el sallayanlar var.",
+      "sets": [
+        "onuncu-kral-oldu"
+      ],
+      "followUp": "Şehir artık bir aynanın içinde. Aynalar kırılabilir, taşınabilir, çalınabilir."
+    },
+    {
+      "id": "yazilan-kelime",
+      "title": "Bir kelime",
+      "when": "Grup kitaptaki cümleyi değiştirir ve o değişiklikle yaşamayı seçer.",
+      "outcome": "Cümlenin yanında artık sizin el yazınız var. Çan çalar, dünya bir an duraksar ve kelimeye uyar. Emin kalemi size uzatır; ilk kez elleri görünür. 'Yanıldım,' yazar en alta. Altını iki kez çizer.",
+      "sets": [
+        "kerem-yasiyor"
+      ],
+      "followUp": "Kitapta yer kalmadı. Yarını artık kimse bilmiyor ve bu herkese biraz iyi geliyor."
+    },
+    {
+      "id": "baska-bir-care",
+      "title": "Başka bir çare",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Son çanın kimin için çaldığını, tacın nerede durduğunu ve dört adın şehirde nasıl anıldığını anlat. Mutfaktan, zindandan, bahçeden birer yüz göster. Son cümleyi Emin yazsın; tek satır, bir virgülle.",
+      "followUp": "Kandilova'da bir sonraki sabahın nasıl olacağını oyuncuların kararı belirler."
+    }
+  ]
+}

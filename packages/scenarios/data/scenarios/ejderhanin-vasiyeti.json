@@ -1,0 +1,2449 @@
+{
+  "id": "ejderhanin-vasiyeti",
+  "title": "Ejderhanın Vasiyeti",
+  "teaser": "Dünyanın en büyük hırsızı yatağında öldü. Beş yüz yıllık altın ejderha Ulukanat, hazinesini kimseye bırakmadı: çaldığı beş şeyin geri verilmesini istedi. Vasiyetinde sizin adınız yazıyor. Geri verilecekler arasında bir çan, bir ad, bir deniz, bir yumurta ve bir insan var.",
+  "levels": {
+    "min": 10,
+    "max": 16
+  },
+  "estimatedMinutes": 3000,
+  "kinds": [
+    "adventure",
+    "drama",
+    "exploration"
+  ],
+  "tags": [
+    "ejderha",
+    "miras",
+    "yolculuk",
+    "ahlaki seçim",
+    "aile"
+  ],
+  "standalone": true,
+  "premise": "Ulukanat çalmayı sevdiği için çalmadı. Çaldığı beş şeyin her biri bir felaketin yarısıydı. Karaburç'un çanı her çaldığında yerin altındaki solucanları çağırıyordu. Kraliçenin adı bir şeytan sözleşmesinin altındaki imzaydı. Kuru Liman'ın denizi bir kasabayı yutmak üzereydi. Yumurtanın annesi Kızılana, yavrusunu savaşa süreceğini ilan etmişti. Çocuk ise köylülerin ejderhaya kurban diye bıraktığı bir bebekti. Ulukanat nedenlerini kimseye anlatmadı; hırsız diye anıldı ve buna alıştı. Son yıllarında yalnızlaştı, kendinden kuşkulandı ve 'Belki onlara sormalıydım,' diyerek vasiyetini yazdı. Nedenleri ise ayrı bir deftere yazıp hazinenin altına sakladı. İki evlatlığı var: yas tutan gümüş ejderha Ayışık ve vasiyeti bozmak isteyen genç mavi Şimşekan. Şimşekan haksız değil: babasının sırrını biliyor ve iadelerin felaket getireceğini söylüyor. Ama hazineyi de istiyor.",
+  "guidance": [
+    "Bu bir yolculuk ve özür öyküsü. Her iadede aynı soru başka yüzle gelsin: bir şey sahibine geri verilmeli mi, zararlı olsa bile? Doğru yanıtı sen bilme.",
+    "Vasiyetname konuşur. Ulukanat'ın sesi kâğıda işlenmiştir; esprili, kibirli ve yorgundur. Yeni soruya yanıt veremez, ama kendi maddelerini yorumlarken ağzından fazlası kaçar. Onu grubun sevmesini sağla.",
+    "Beş iade istenen sırayla yapılabilir; bölgelerin seviyeleri yalnızca önerilen yoldur. Atlanan bir iade unutulmaz: sahibi onları aramaya başlar.",
+    "Şimşekan'ı kötü adam yapma. Her karşılaşmada bir gerçeği söylesin ve bir bedel istesin. Grubun canını almak istemez; vasiyeti ve kararı ister.",
+    "Her iade dünyayı görünür biçimde değiştirsin. Çan geri dönerse sesi uzak yerlerden duyulsun. Deniz döner ise haritadaki kıyı çizgisi değişsin.",
+    "Nedenler defterini iki ya da üç iadeden sonra buldur. Oyuncular geçmişte yaptıklarına o zaman yeniden baksın; geri dönüp onarmak mümkün olsun.",
+    "Yumurta canlıdır. Grubu dinler, sıcaklığı değişir, kime alıştığını belli eder. 'Yumurta çatlıyor' saati ilerledikçe kabuktan küçük sesler gelsin.",
+    "Belgin bir eşya değil. Vasiyetin beşinci maddesi onu 'geri verilecek' sayıyor; onun fikri ise vasiyette yok. Bunu fark eden grup olsun.",
+    "Ejderhalarla dövüşmek mümkün, konuşmak da. Bir ejderha yarı canına inince uçar gider ve sonra konuşmaya daha istekli döner."
+  ],
+  "start": {
+    "location": "hazine-salonu",
+    "opening": "Altın soğuk. İlk fark ettiğiniz şey bu. Dağ kadar bir yığının üstünde bir ejderha yatıyor; gözleri kapalı, patileri kedi patisi gibi içeri kıvrılmış, burnunun ucunda okuma gözlüğü. Bir haftadır ölü. Cüppeli küçük bir noter boğazını temizleyip parşömeni açıyor. Kâğıt ondan önce davranıyor. Derin, keyifli bir ses salonu dolduruyor: 'Geç kaldınız. Ben de öyle.'",
+    "hooks": [
+      "Noterden bir mektup geldi. İçinde isminiz, bir harita ve yol parası olarak tek bir altın pul vardı.",
+      "Çocukken sizi bir yangından bir ejderha çıkardı. Kimse inanmadı. Cenazesi olduğunu duyunca yola çıktınız.",
+      "Kuru Liman, denizini geri getirecek kişiye bütün gelecek avlarının yarısını vaat ediyor.",
+      "Şimşekan sizi önceden tuttu: vasiyeti dinleyin, bana anlatın, sonra karar verin."
+    ]
+  },
+  "regions": [
+    {
+      "id": "ejderha-evi",
+      "name": "Ulukanat Dağı",
+      "levels": {
+        "min": 10,
+        "max": 11
+      },
+      "situation": "Yas evi miras kavgasına dönmek üzere. Koridorlarda hırsızlar, damda iki ejderha var. Grup yokken Şimşekan'ın paralı askerleri hazineyi sayar ve sandıkları işaretler.",
+      "locations": [
+        "hazine-salonu",
+        "kitaplik-magarasi",
+        "rituel-dami"
+      ]
+    },
+    {
+      "id": "kuru-liman-bolgesi",
+      "name": "Kuru Liman",
+      "levels": {
+        "min": 10,
+        "max": 12
+      },
+      "situation": "Deniz yüz yıl önce bir gecede gitti. Tekneler çamurda yan yatmış, deniz tabanına yeni bir kasaba kurulmuş. Grup yokken eski limanın halkı, tabandaki kasabaya son bir uyarı gönderir.",
+      "locations": [
+        "kuru-iskele",
+        "deniz-dibi-kasabasi",
+        "sise-tapinagi"
+      ]
+    },
+    {
+      "id": "karaburc-bolgesi",
+      "name": "Karaburç",
+      "levels": {
+        "min": 11,
+        "max": 13
+      },
+      "situation": "Dağın içindeki maden şehri iki yüz yıldır saatini sessizce tutuyor. Herkes çanı istiyor, yalnızca sağır zangoç istemiyor. Grup yokken aşağıdaki tünellerde titreşim artar.",
+      "locations": [
+        "karaburc-kapisi",
+        "cansiz-kule",
+        "solucan-galerisi"
+      ]
+    },
+    {
+      "id": "adsiz-ulke",
+      "name": "Adsız Kraliçenin ülkesi",
+      "levels": {
+        "min": 12,
+        "max": 14
+      },
+      "situation": "Kraliçenin adı olmadığı için yasalar imzalanamıyor ve ülke elli yıldır geçici. Grup yokken bir kâtip sarayda bekler, elinde boş yeri olan bir kâğıtla.",
+      "locations": [
+        "gecici-saray",
+        "imza-odasi"
+      ]
+    },
+    {
+      "id": "kizil-gok",
+      "name": "Kızılana'nın göğü",
+      "levels": {
+        "min": 14,
+        "max": 15
+      },
+      "situation": "Yanık dağların tepesinde, tek bir ananın kırk yıllık öfkesi dolaşıyor. Grup yokken Kızılana her gün başka bir köyün üstünden geçer ve yumurtasını koklar.",
+      "locations": [
+        "yanik-gecit",
+        "ana-yuvasi"
+      ]
+    },
+    {
+      "id": "son-madde",
+      "name": "Altıncı madde",
+      "levels": {
+        "min": 15,
+        "max": 16
+      },
+      "situation": "Herkes hazinenin başına döner: iki kardeş, beş alacaklı, bir noter. Vasiyetin en altında kimsenin okumadığı bir satır daha var. Grup geciktikçe konuklar birbirine bakmaya başlar.",
+      "locations": [
+        "defter-mahzeni",
+        "sonsoz-meydani"
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "ulukanat-evi",
+      "name": "Ulukanat'ın evi",
+      "goal": "Vasiyeti yerine getirmek ve babalarını doğru anmak.",
+      "methods": "Kitaplar, haritalar, Ayışık'ın kanatları.",
+      "leverage": "Ayışık babasının nedenler defterini duydu ve korkusundan okumadı."
+    },
+    {
+      "id": "mavi-kanat",
+      "name": "Mavi Kanat bölüğü",
+      "goal": "Hazineyi ve çalınanları Şimşekan'ın elinde tutmak.",
+      "methods": "Paralı askerler, hukuk, gerekirse fırtına.",
+      "leverage": "Komutanları Ece ödemeyi peşin ister ve yalan söyleyene çalışmaz."
+    },
+    {
+      "id": "alacaklilar",
+      "name": "Beş alacaklı",
+      "goal": "Çalınan şeyi geri almak.",
+      "methods": "Elçi, tehdit, yalvarma, dua.",
+      "leverage": "Hiçbiri kaybın kendilerini neden kurtardığını bilmiyor."
+    },
+    {
+      "id": "kizil-kabile",
+      "name": "Kızılana'nın kulları",
+      "goal": "Yumurtayı bulmak ve ananın öfkesini dindirmek.",
+      "methods": "Ateş, gözcü, kurban.",
+      "leverage": "Başrahip Volkan da artık o öfkeden korkuyor."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "ulukanat",
+      "name": "Ulukanat",
+      "role": "Ölmüş altın ejderha; sesi vasiyetnamenin içinde yaşıyor.",
+      "appearance": "Bir parşömen. Köşeleri yanık, mührü ejderha pulu. Konuşurken kıvrılıyor.",
+      "voice": "Keyifli ve kibirli. Üzüldüğü yerde öksürüyormuş gibi yapar; kâğıt öksüremez.",
+      "line": "Madde bir: Ağlamayın. Madde iki: Biraz ağlayın. Madde üç: Yeter, yolunuz uzun.",
+      "wants": "Çaldıklarını geri vermek ve bir kişinin 'Haklıymışsın' ya da 'Haksızmışsın' demesi.",
+      "fears": "İkisini de duymadan kâğıdın eskimesi.",
+      "secret": "Nedenlerini yazdığı defteri kendisi sakladı. Okunursa özrünün değerinin düşeceğini düşünüyor.",
+      "knows": [
+        "Beş iadenin yerini ve her biri için yazdığı özür cümlesini.",
+        "Defterin sözünü geçince kâğıdın bir köşesini yakar; soru yanıtsız kalır ama yeri belli olur."
+      ],
+      "faction": "ulukanat-evi",
+      "location": "hazine-salonu"
+    },
+    {
+      "id": "ayisik",
+      "name": "Ayışık",
+      "role": "Ulukanat'ın evlat edindiği gümüş ejderha.",
+      "appearance": "İnsan kılığında kısa gümüş saçlı bir kadın; cebinden taşan mendiller.",
+      "voice": "Yumuşak ve dolambaçlı. Önemli şeyi en sona bırakır.",
+      "line": "Çay ister misiniz? Yemek de var. Bir de babam öldü. Pardon. Onu önce söylemeliydim.",
+      "wants": "Babasının iyi biri olduğundan emin olmak.",
+      "fears": "Emin olmamak.",
+      "knows": [
+        "Babasının her yıl aynı beş yere gidip uzaktan baktığını.",
+        "Kardeşinin kötü değil kırgın olduğunu: vasiyette adı geçmiyor."
+      ],
+      "faction": "ulukanat-evi",
+      "location": "rituel-dami",
+      "statBlock": "young-silver-dragon"
+    },
+    {
+      "id": "simsekan",
+      "name": "Şimşekan",
+      "role": "Ulukanat'ın öteki evladı; genç bir mavi ejderha.",
+      "appearance": "Boynuzunda tek altın halka, çok bakımlı pullar, uykusuz gözler.",
+      "voice": "Avukat gibi tartışır, kaybedince kardeşi gibi konuşur.",
+      "line": "Babamı severdim. Bu yüzden söylüyorum: o çanı geri götürürseniz bir şehir ölür. Şimdi bana hırsız deyin.",
+      "wants": "Çalınanların yerinde kalması. Bir de vasiyette adını görmek.",
+      "fears": "Babasının onu unuttuğu için yazmamış olması.",
+      "secret": "Defteri iki yıl önce okudu. Babasına söylemedi; hâlâ onun hatası sanıyor.",
+      "knows": [
+        "Beş iadenin beş felaketini tek tek.",
+        "Vasiyetin altında, sıcakla görünen bir satır daha olduğunu."
+      ],
+      "faction": "mavi-kanat",
+      "location": "rituel-dami",
+      "statBlock": "young-blue-dragon"
+    },
+    {
+      "id": "belgin",
+      "name": "Kitaplıkçı Belgin",
+      "role": "Hazinenin kitaplarına bakan kadın; vasiyetin beşinci maddesi.",
+      "appearance": "Kırkında, ejderha pulundan bir kolye, burnunda babasınınkiyle aynı gözlük.",
+      "voice": "Kaynak göstererek konuşur. Sinirlenince dipnot ekler.",
+      "line": "Beşinci madde: 'Çocuk ailesine geri verilsin.' Kırk iki yaşındayım. Dipnot: kimse bana sormadı.",
+      "wants": "Kitaplığı ve buradaki adını korumak.",
+      "fears": "Geldiği köyü görünce orayı sevmek.",
+      "secret": "Onu dağa bırakan annesi sağ. Her yıl aynı gün dağa ekmek getiriyor; Belgin ekmekleri yiyor, hiç konuşmuyor.",
+      "knows": [
+        "Defterin saklandığı yeri tahmin ediyor: babasının uzanınca karnının geldiği yer.",
+        "Beş çalıntının envanter kaydını; her birinin yanında bir harf: 'N', yani 'neden'."
+      ],
+      "faction": "ulukanat-evi",
+      "location": "kitaplik-magarasi",
+      "statBlock": "mage"
+    },
+    {
+      "id": "pertev",
+      "name": "Noter Pertev",
+      "role": "Ejderhanın noteri; ufak tefek bir gnome.",
+      "appearance": "Cüppesi yerde sürünen, kaşı kendisinden büyük bir adam.",
+      "voice": "Her cümleyi bir yasa maddesi gibi numaralar, sonra vazgeçer.",
+      "line": "Üçüncü fıkra, ikinci bent... Boş verin. Açıkçası bu benim ilk ejderham.",
+      "wants": "İşi kusursuz bitirip meslek dergisine çıkmak.",
+      "fears": "Dosyanın bir ejderha tarafından yenmesi. Emsal var.",
+      "knows": [
+        "Vasiyetin bütün mirasçılar bir araya gelmeden kapanamayacağını.",
+        "İtiraz süresinin yumurta çatlayınca dolduğunu; yeni bir mirasçı doğuyor."
+      ],
+      "faction": "ulukanat-evi",
+      "location": "hazine-salonu",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "ece",
+      "name": "Kılıçbeyi Ece",
+      "role": "Mavi Kanat bölüğünün komutanı.",
+      "appearance": "Zırhında on farklı efendinin arması, hepsi çizilmiş. Elinde bir muhasebe defteri.",
+      "voice": "Pazarlıkçı. Beğendiği hamleyi düşmanından da över.",
+      "line": "Bana sizi durdurmam için para verildi. İncitmem için verilmedi. Aradaki farkı lütfen siz de koruyun.",
+      "wants": "Bölüğünü emekli edebilecek kadar altın.",
+      "fears": "Haklı olan tarafta para almadan dövüşmek zorunda kalmak.",
+      "knows": [
+        "Şimşekan'ın geceleri babasının yanında uyuduğunu.",
+        "Kızılana'nın kullarından bir teklif aldığını ve reddettiğini."
+      ],
+      "faction": "mavi-kanat",
+      "location": "hazine-salonu",
+      "statBlock": "gladiator"
+    },
+    {
+      "id": "ceren",
+      "name": "Dalgıç Ceren",
+      "role": "Kuru Liman'da deniz görmeden yetişmiş bir dalgıç.",
+      "appearance": "Bakır bir başlık koltuğunun altında, çizmeleri tertemiz. Hiç ıslanmamış.",
+      "voice": "Denizi anlatırken geleceğe ait fiiller kullanır.",
+      "line": "Büyükannem dalardı. Ben dalacağım. Her sabah hazırlanıyorum. Bir gün su gelecek ve hazır olmayan ben olmayacağım.",
+      "wants": "Denize bir kez dalmak.",
+      "fears": "Deniz gelince tabandaki arkadaşlarının evini yutması.",
+      "knows": [
+        "Eski limanla dip kasabasının aynı aileler olduğunu; bir kavga yüzünden konuşmadıklarını.",
+        "Denizin gittiği gece dalganın on kat yüksek olduğunu: büyükannesi görmüş."
+      ],
+      "faction": "alacaklilar",
+      "location": "kuru-iskele",
+      "statBlock": "scout"
+    },
+    {
+      "id": "saban",
+      "name": "Muhtar Şaban",
+      "role": "Deniz dibindeki kasabanın muhtarı.",
+      "appearance": "Midye kabuğundan bir kaşkol iğnesi, çamurlu paçalar, elinde bir su terazisi.",
+      "voice": "Her şeyi eğim ve metreyle ölçer.",
+      "line": "Burası deniz seviyesinin otuz arşın altı. Deniz yokken bu bir sorun değildi, şimdi siz geldiniz.",
+      "wants": "Dört yüz kişinin evini korumak.",
+      "fears": "Haklı olarak taşınması gereken tarafın kendileri olması.",
+      "knows": [
+        "Şişenin eski tapınakta kabul edildiğini: su ancak oradan dökülebilir.",
+        "Yarım bir çözüm planladığını: set. Kırk yıldır kimseyi ikna edemedi."
+      ],
+      "faction": "alacaklilar",
+      "location": "deniz-dibi-kasabasi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "hikmet",
+      "name": "Zangoç Hikmet",
+      "role": "Karaburç'un sağır zangoçu; çanı son çalan kişinin torunu.",
+      "appearance": "Ellerinde ip yanıkları, boynunda küçük bir yazı tahtası.",
+      "voice": "Yazarak konuşur; kısa ve büyük harflerle.",
+      "line": "ÇAN ÇALINCA AŞAĞIDAN SES GELİRDİ. DEDEM DUYDU. SONRA BİR DAHA HİÇBİR ŞEY DUYMADI.",
+      "wants": "Kulede kimsenin çalmadığı bir çanın beklemesi. Beklemenin de bir görev olması.",
+      "fears": "Kendisine yine kimsenin inanmaması.",
+      "knows": [
+        "Son çalınışta alt mahallelerden üçünün göçtüğünü; şehir bunu 'deprem' diye yazmış.",
+        "Yerdeki titreşimi ayağıyla duyduğunu: bir haftadır artıyor."
+      ],
+      "faction": "alacaklilar",
+      "location": "cansiz-kule",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "kursat",
+      "name": "Maden Beyi Kürşat",
+      "role": "Karaburç'un yöneticisi.",
+      "appearance": "Örgülü kızıl sakal, içinde gerçek bir saat. Saat hep yanlış.",
+      "voice": "Gür ve törensel; kendi kendine kaldığında fısıldar.",
+      "line": "Çansız şehir, saatsiz insandır! İki yüz yıldır vardiyalar kavga ederek bitiyor. O çanı bana getirin.",
+      "wants": "Tarihe çanı geri alan bey diye geçmek.",
+      "fears": "Zangoçun haklı olması. Raporu okudu, çekmeceye koydu.",
+      "secret": "Göçükten dosyalarda söz ediliyor. Dosyanın üstüne 'Bakılmadı' diye kendisi yazdı.",
+      "knows": [
+        "Solucan galerisine inen asansörün nerede olduğunu.",
+        "Çanın hangi demirden döküldüğünü: solucanların yuvasından çıkan demir."
+      ],
+      "faction": "alacaklilar",
+      "location": "karaburc-kapisi",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "kralice",
+      "name": "Adı Olmayan Kraliçe",
+      "role": "Elli yıldır adını arayan hükümdar.",
+      "appearance": "Yaşlı, dimdik, tacında boş bir isim levhası. İnsanlar yüzüne bakınca ne diyeceklerini unutuyor.",
+      "voice": "Kendinden söz ederken bir an durur; oraya bir kelime gelmesi gerekiyor.",
+      "line": "Ben... evet. Buyurun. Elli yıldır bu cümlenin başını tamamlayamadım. Siz bana ne getirdiniz?",
+      "wants": "Adını bir kez duymak.",
+      "fears": "Duyunca imzayı da hatırlamak.",
+      "secret": "Gençken ülkesini kıtlıktan kurtarmak için bir sözleşme imzaladı. Bedelini hatırlamıyor: ülkede doğacak her onuncu çocuk.",
+      "knows": [
+        "Sarayda elli yıldır aynı kâtibin beklediğini ve hiç yaşlanmadığını.",
+        "Ejderhanın pencereden girip 'Bunu bir süre ödünç alıyorum' dediğini; adını o gece kaybettiğini."
+      ],
+      "faction": "alacaklilar",
+      "location": "gecici-saray",
+      "statBlock": "noble"
+    },
+    {
+      "id": "mordan",
+      "name": "Bekleyen Kâtip Mordan",
+      "role": "Sarayda elli yıldır tek bir imzayı bekleyen kâtip.",
+      "appearance": "Tertemiz manşetler, kıvrık bir gülümseme, sandalyesinin altında kuyruk izi.",
+      "voice": "Kusursuz nazik. Her cümlesinde bir şart vardır.",
+      "line": "Acelem yok. Eğer ad geri gelirse, ve ancak o zaman, küçük bir tahsilat yapacağım.",
+      "wants": "Boş yeri doldurup elli yıllık faiziyle ayrılmak.",
+      "fears": "Cehennemde dosyasını soran amirinin gelmesi.",
+      "secret": "Bir ice devil. Sözleşmede bir açık olduğunu biliyor: ad kime aitse borç onundur.",
+      "knows": [
+        "Bir ad iki kişiye verilirse borcun bölüneceğini. Sorulmadan söylemez.",
+        "Ulukanat'ın adı çalarak yaptığı işin hukuken 'çok zarif' olduğunu."
+      ],
+      "location": "imza-odasi",
+      "statBlock": "ice-devil"
+    },
+    {
+      "id": "volkan",
+      "name": "Başrahip Volkan",
+      "role": "Kızılana'nın kullarının başı.",
+      "appearance": "Kaşı yok, cübbesi delik deşik, elinde bir kova su.",
+      "voice": "Dua ederken bağırır, sonra özür diler.",
+      "line": "Kızılana büyüktür! Kızılana adildir! Lütfen alçak sesle konuşun, yeni uyudu.",
+      "wants": "Ananın yumurtasına kavuşup bir gün boyunca yanmaması.",
+      "fears": "O yumurtadan ikinci bir Kızılana çıkması.",
+      "knows": [
+        "Kızılana'nın kırk yıl önce 'yavrumla dünyayı yakacağım' dediğini. O zaman gençti ve yeni dul kalmıştı.",
+        "Ananın yuvasında hâlâ boş, ısıtılmış bir yer tuttuğunu."
+      ],
+      "faction": "kizil-kabile",
+      "location": "yanik-gecit",
+      "statBlock": "priest"
+    },
+    {
+      "id": "kizilana",
+      "name": "Kızılana",
+      "role": "Yumurtası çalınmış kızıl ejderha.",
+      "appearance": "Kanadında eski bir yırtık, boynunda kopmuş bir zincir, gözlerinde sürekli bir ışık.",
+      "voice": "Az ve ağır konuşur. Öfkesi duyulur, yası sorulursa görülür.",
+      "line": "Kırk kış saydım. Her birinde kabuğun ısısını düşündüm. Siz neyi saydınız?",
+      "wants": "Yumurtasını koklamak.",
+      "fears": "Yavrusunun onu tanımaması.",
+      "secret": "O tehdidi savururken inanıyordu. Artık inanmıyor, ama geri almayı bilmiyor.",
+      "knows": [
+        "Ulukanat'ın her yıl uzaktan ona baktığını; bir keresinde bir geyik bıraktığını.",
+        "Yumurtanın çatlaması için ikinci bir ejderhanın sıcaklığı gerektiğini."
+      ],
+      "faction": "kizil-kabile",
+      "location": "ana-yuvasi",
+      "statBlock": "adult-red-dragon"
+    }
+  ],
+  "locations": [
+    {
+      "id": "hazine-salonu",
+      "name": "Hazine Salonu",
+      "scene": "dragon-lair",
+      "description": "Altının üstünde bir ejderha, altının kıyısında kırk sandalye. Yarısı boş. Sandalyelerin önünde kurabiye tabakları duruyor, el değmemiş. Tavandaki delikten düşen gün ışığı gövdenin üstünde yavaşça ilerliyor ve pulları teker teker yakıyor. Son pul parladığında salon bir an sıcacık oluyor.",
+      "gmNotes": "Beş çalıntı ayrı bir köşede, cam kapaklar altında. Hazinenin geri kalanı ortadadır ve herkesin gözü ondadır.",
+      "features": [
+        {
+          "id": "bes-kapak",
+          "name": "Beş cam kapak",
+          "description": "Bir çan, bir şişe, bir zarf, bir yumurta; beşinci kapağın altı boş.",
+          "hidden": "Beşincide yalnızca bir not var: 'Kitaplıkta. Öğleden önce konuşmaz.'"
+        },
+        {
+          "id": "burun-ucundaki-gozluk",
+          "name": "Okuma gözlüğü",
+          "description": "Son ana kadar bir şey okuyormuş.",
+          "hidden": "Baktığı yer: kendi karnının altı.",
+          "check": {
+            "purpose": "Son bakışın yönünü bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception",
+              "medicine"
+            ],
+            "dc": 15,
+            "onSuccess": "Ölürken bir kitaba değil, altındaki taşa bakmış. Taşın kenarı yeni kapatılmış.",
+            "onFailure": "Gözlüğü aldınız. Damdan bir kükreme geliyor: iki ejderha da bunu gördü."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kitaplik-magarasi",
+          "description": "Raflarla dolu geçit; mürekkep ve ıhlamur kokuyor."
+        },
+        {
+          "to": "rituel-dami",
+          "description": "Işık deliğine çıkan sarmal yol."
+        },
+        {
+          "to": "defter-mahzeni",
+          "description": "Ejderhanın altındaki taş kapak.",
+          "obstacle": "Gövde yerinden oynatılmalı; Ayışık ya da Şimşekan'ın rızası gerekir."
+        },
+        {
+          "to": "kuru-iskele",
+          "description": "Dağdan inen batı yolu."
+        },
+        {
+          "to": "karaburc-kapisi",
+          "description": "Kuzey yolu; üç günlük."
+        }
+      ]
+    },
+    {
+      "id": "kitaplik-magarasi",
+      "name": "Kitaplık Mağarası",
+      "scene": "archive",
+      "description": "Raflar kayanın içine oyulmuş, bir ejderhanın pençesine göre geniş, bir insana göre dik. Her yerde küçük merdivenler var. Köşede iki yatak: biri çocuk boyunda ve bozulmamış, öteki kitaplarla kaplı. Pencerenin önündeki taşta bir somun ekmek duruyor. Taze.",
+      "features": [
+        {
+          "id": "envanter",
+          "name": "Envanter defteri",
+          "description": "Beş kaydın yanında aynı harf: N.",
+          "hidden": "N, 'neden' demek. Harfin gösterdiği defter burada değil.",
+          "check": {
+            "purpose": "Kayıtların tarihlerini karşılaştırmak",
+            "skill": "history",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 15,
+            "onSuccess": "Her hırsızlıktan bir gün sonra o yerde bir felaket olması bekleniyormuş. Olmamış.",
+            "onFailure": "Belgin defteri kapatıyor. 'Ödünç verilir,' diyor. 'Karıştırılmaz.'"
+          }
+        },
+        {
+          "id": "taze-ekmek",
+          "name": "Taze ekmek",
+          "description": "Üstünde küçük bir bez, bezde işlenmiş bir köy adı.",
+          "hidden": "Belgin'in annesi getiriyor. Kırk iki yıldır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Ihlamur kokulu geçit."
+        },
+        {
+          "to": "defter-mahzeni",
+          "description": "Rafların arkasında dar bir çatlak.",
+          "obstacle": "Yalnızca Belgin bilir ve ancak sorulursa söyler."
+        }
+      ]
+    },
+    {
+      "id": "rituel-dami",
+      "name": "Kanat Damı",
+      "scene": "mountain-pass",
+      "description": "Dağın tepesi dümdüz ve cilalı; beş yüz yıllık inişlerin pençe izleri taşta ırmak yatakları açmış. İki ejderha iki uçta oturuyor. Aralarında bir çaydanlık var, soğumuş. Rüzgâr kesilince ikisi de aynı anda konuşmaya başlıyor, ikisi de aynı anda susuyor.",
+      "gmNotes": "Cenaze uçuşu burada yapılacak. İki kardeş kimin önde uçacağı konusunda anlaşamıyor.",
+      "features": [
+        {
+          "id": "pence-izleri",
+          "name": "İki takım pençe izi",
+          "description": "Büyüklerin yanında iki küçük iz, biri hep yanlış yere inmiş.",
+          "hidden": "Şimşekan'ın ilk inişleri. Babası yanlış inişlerin çevresine altın dökmüş; düzeltmemiş, çerçevelemiş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Sarmal yol."
+        },
+        {
+          "to": "yanik-gecit",
+          "description": "Güneydeki duman çizgisi.",
+          "obstacle": "Bir ejderhanın sırtında bir gün, yaya üç hafta."
+        }
+      ]
+    },
+    {
+      "id": "kuru-iskele",
+      "name": "Kuru İskele",
+      "scene": "coastal-village",
+      "description": "İskele hiçbir şeyin üstüne doğru uzanıyor. Altında çatlamış çamur, yan yatmış tekneler, teknelerin arasında otlayan koyunlar. Balıkçılar her sabah ağlarını onarıyor. Ufka kadar kum var ve ufukta, denizin olması gereken yerde, bacalar tütüyor.",
+      "gmNotes": "Deniz geri dönünce su üç saatte iskeleye ulaşır.",
+      "features": [
+        {
+          "id": "ag-onaranlar",
+          "name": "Ağ onaranlar",
+          "description": "Yüz yıllık ağ, hiç ıslanmamış ipler.",
+          "check": {
+            "purpose": "Sözü denizin gittiği geceye getirmek",
+            "skill": "persuasion",
+            "alternatives": [
+              "history",
+              "insight"
+            ],
+            "dc": 15,
+            "onSuccess": "'Dalga dağ kadardı,' diyor en yaşlısı. 'Sonra bir kanat gördüm. Sonra deniz yoktu.'",
+            "onFailure": "'Ejderha çaldı,' diyorlar hep bir ağızdan. Çok çalışılmış bir cümle."
+          }
+        },
+        {
+          "id": "su-cizgisi",
+          "name": "Dalga izi",
+          "description": "Deniz fenerinin tepesinde, çatının üstünde bir tuz çizgisi.",
+          "hidden": "O gece dalga fenerden yüksekmiş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Dağ yolu."
+        },
+        {
+          "to": "deniz-dibi-kasabasi",
+          "description": "Çamurun üstündeki kalas yol."
+        },
+        {
+          "to": "sise-tapinagi",
+          "description": "Mercan tepesine giden kum yol.",
+          "obstacle": "Gelgit yok, ama bataklık çukurları var."
+        }
+      ]
+    },
+    {
+      "id": "deniz-dibi-kasabasi",
+      "name": "Dip Mahallesi",
+      "scene": "drowned-city",
+      "description": "Evler gemi omurgalarından yapılmış, sokak lambaları fener balığı biçiminde. Çocuklar mercan dallarında salıncak kurmuş. Her kapının üstünde bir çizgi ve bir sayı var: suyun geleceği yükseklik. Çizgilerin hepsi çatının üstünde. Biri kendi çizgisine çiçek asmış.",
+      "features": [
+        {
+          "id": "su-terazisi",
+          "name": "Şaban'ın planı",
+          "description": "Masada bir set maketi, kırk yıllık.",
+          "hidden": "Set yapılırsa iki kasaba da yaşar. Eksik olan taş değil, eski limanın iş gücü.",
+          "check": {
+            "purpose": "Setin tutup tutmayacağını hesaplamak",
+            "skill": "investigation",
+            "alternatives": [
+              "nature",
+              "athletics"
+            ],
+            "dc": 16,
+            "onSuccess": "Tutar. Dört yüz kişiyle bir ay, bir ejderhayla bir gün.",
+            "onFailure": "Maketin yarısı yıkılıyor. Şaban özür diliyor, sizden önce."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kuru-iskele",
+          "description": "Kalas yol."
+        },
+        {
+          "to": "sise-tapinagi",
+          "description": "Mercan basamakları."
+        }
+      ]
+    },
+    {
+      "id": "sise-tapinagi",
+      "name": "Şişe Tapınağı",
+      "scene": "sunken-ruin",
+      "description": "Mercandan bir kubbe, ortasında taştan bir avuç. Avuç bir şişenin gireceği boyda. Duvarlardaki deniz canlıları kabartma değil; kurumuşlar ve bekliyorlar. Şişe çantanızda kımıldıyor. İçeride minicik bir fırtına kopuyor ve biri, çok küçük, bir çan çalıyor.",
+      "gmNotes": "Şişe buraya konursa deniz döner. Yavaş dökülürse su yükselir ama dalga olmaz; bunun için bekçinin izni gerekir.",
+      "features": [
+        {
+          "id": "kuru-bekciler",
+          "name": "Kurumuş duvar canlıları",
+          "description": "Bir damla suyla göz kırpıyorlar.",
+          "hidden": "Suyun eski bekçileri. Yüz yıldır susuz ve kızgınlar."
+        },
+        {
+          "id": "avuc",
+          "name": "Taş avuç",
+          "description": "Parmakları kapanabilir.",
+          "check": {
+            "purpose": "Suyu ölçüyle dökmenin yolunu bulmak",
+            "skill": "arcana",
+            "alternatives": [
+              "religion",
+              "nature"
+            ],
+            "dc": 16,
+            "onSuccess": "Parmaklar kapatılırsa deniz üç saatte değil otuz günde gelir. Set için yeter.",
+            "onFailure": "Şişe avuca kendiliğinden yerleşmek istiyor. İlk damla düştü."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kuru-iskele",
+          "description": "Kum yol."
+        },
+        {
+          "to": "deniz-dibi-kasabasi",
+          "description": "Mercan basamakları."
+        }
+      ]
+    },
+    {
+      "id": "karaburc-kapisi",
+      "name": "Karaburç Kapısı",
+      "scene": "dwarf-hall",
+      "description": "Kapının üstünde dünyanın en büyük saati asılı; akrebi var, sesi yok. Altında iki vardiya kavga ediyor. Biri işin bittiğini, öteki başlamadığını söylüyor ve ikisinin de elinde kum saati var. Çanınızı gören ilk işçi susuyor. Sonra ikincisi. Sessizlik şehrin içine doğru yayılıyor.",
+      "features": [
+        {
+          "id": "sessiz-saat",
+          "name": "Sessiz saat",
+          "description": "Yanında bir kitabe: İki yüz yıldır saat kaç?",
+          "hidden": "Kitabenin altında kazınmış bir rapor numarası. Kürşat'ın çekmecesindeki dosya."
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Güney yolu."
+        },
+        {
+          "to": "cansiz-kule",
+          "description": "Şehrin ortasındaki boş kule."
+        },
+        {
+          "to": "solucan-galerisi",
+          "description": "Asansör, mühürlü.",
+          "obstacle": "Kürşat'ın anahtarı ya da zangoçun bildiği merdiven gerekir."
+        },
+        {
+          "to": "gecici-saray",
+          "description": "Doğu yolu, vadi boyunca."
+        }
+      ]
+    },
+    {
+      "id": "cansiz-kule",
+      "name": "Çansız Kule",
+      "scene": "ruined-tower",
+      "description": "Kule yerin içinde yükseliyor ve tepesi tavana değiyor. Çanın yeri boş, ipi duruyor. Hikmet ipin altında bir taburede oturmuş, tahtasına bir şey yazıyor. Yerdeki toz halkalar çiziyor: ortadan dışarı, ortadan dışarı. Biri aşağıdan yere vuruyor, düzenli.",
+      "gmNotes": "Çan burada bir kez çalınırsa solucanlar bir günde gelir. İçine keçe konursa ses verir ama titreşim vermez.",
+      "features": [
+        {
+          "id": "toz-halkalari",
+          "name": "Toz halkaları",
+          "description": "Aralıkları gittikçe kısalıyor.",
+          "hidden": "Solucanlar çanın geri geldiğini hissetti.",
+          "check": {
+            "purpose": "Titreşimin yerini saptamak",
+            "skill": "survival",
+            "alternatives": [
+              "nature",
+              "perception"
+            ],
+            "dc": 16,
+            "onSuccess": "Üç tane. Biri büyük. Yönleri kule değil, çantanız: çanın demirini duyuyorlar.",
+            "onFailure": "Halkalar duruyor. Bu daha kötü bir işaret."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "karaburc-kapisi",
+          "description": "Şehre inen basamaklar."
+        },
+        {
+          "to": "solucan-galerisi",
+          "description": "Zangoçun merdiveni; iki yüz yıldır süpürülen."
+        }
+      ]
+    },
+    {
+      "id": "solucan-galerisi",
+      "name": "Solucan Galerisi",
+      "scene": "tunnel",
+      "description": "Tünelin duvarları pürüzsüz ve parlak; hiçbir kazma böyle kazmaz. Yerde eriyip donmuş raylar, bir de yarım kalmış bir sokak var: üç ev, bir fırın, bir çeşme. Sofralar kurulu. İki yüz yıllık toz tabakların üstünde düzgünce duruyor. Uzakta bir şey dönüyor.",
+      "gmNotes": "Göçen mahalle. Şehir burayı resmi olarak hiç kabul etmedi.",
+      "features": [
+        {
+          "id": "gocen-mahalle",
+          "name": "Göçen mahalle",
+          "description": "Kapılarda numaralar, numaraların yanında adlar.",
+          "hidden": "Yetmiş ad. Çan geri asılacaksa bu adlar kitabeye yazılmalı, der Hikmet."
+        },
+        {
+          "id": "demir-damari",
+          "name": "Damar",
+          "description": "Çanla aynı renkte, aynı seste.",
+          "hidden": "Solucanlar bu demirle besleniyor. Çan onların yavrusunun sesine benziyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "karaburc-kapisi",
+          "description": "Asansör."
+        },
+        {
+          "to": "cansiz-kule",
+          "description": "Merdiven."
+        }
+      ]
+    },
+    {
+      "id": "gecici-saray",
+      "name": "Geçici Saray",
+      "scene": "mansion",
+      "description": "Sarayın yarısı iskele. Elli yıl önce başlanan tavan bitirilmemiş; onay imzası beklemiş. Duvardaki portrelerin altında aynı levha asılı: 'Geçici'. Kapıcı sizi anons etmeye çalışıyor, sonra tahttakini. Ağzı açılıyor. Kapanıyor. Kraliçe ona alışkın bir el hareketi yapıyor.",
+      "features": [
+        {
+          "id": "gecici-levhalar",
+          "name": "Geçici levhaları",
+          "description": "Evlilikler, sınırlar, bir savaş: hepsi geçici.",
+          "hidden": "Bitmeyen işlerin iyi yanı: ölüm cezaları da geçici kalmış."
+        },
+        {
+          "id": "zarf",
+          "name": "Mühürlü zarf",
+          "description": "İçinde bir kelime var ve ağır.",
+          "hidden": "Kraliçenin adı. Zarf açılınca duyan herkes hatırlar; Mordan da.",
+          "check": {
+            "purpose": "Adı duymadan ne taşıdığını sezmek",
+            "skill": "arcana",
+            "alternatives": [
+              "insight",
+              "religion"
+            ],
+            "dc": 17,
+            "onSuccess": "Ada bir imza yapışmış. İkisi birlikte gelir.",
+            "onFailure": "Dilinizin ucuna bir isim geliyor. Sizin değil. Köşedeki kâtip kalemini açıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "karaburc-kapisi",
+          "description": "Batı yolu."
+        },
+        {
+          "to": "imza-odasi",
+          "description": "Yan odadaki uzun kuyruk; tek kişilik."
+        }
+      ]
+    },
+    {
+      "id": "imza-odasi",
+      "name": "İmza Odası",
+      "scene": "archive",
+      "description": "Bir masa, iki sandalye, bir kâğıt. Kâğıdın altındaki noktalı çizgi elli yıldır boş ve odadaki her şey o çizgiye doğru hafifçe eğimli. Mürekkep hokkası donmuş. Kâtip ayağa kalkıp ceketini ilikliyor. Soluğu buğulanıyor, sizinki buğulanmıyor.",
+      "gmNotes": "Oda cehennemin resmi bir şubesidir. Burada verilen söz tutulur, iki taraf için de.",
+      "features": [
+        {
+          "id": "nokta-cizgi",
+          "name": "Noktalı çizgi",
+          "description": "Kâğıtta yalnızca imza eksik.",
+          "hidden": "Sözleşmenin on ikinci maddesi: borç adın sahibinindir. Sahip birden fazlaysa borç bölünür.",
+          "check": {
+            "purpose": "Sözleşmedeki açığı bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "deception"
+            ],
+            "dc": 17,
+            "onSuccess": "Adı bütün ülkeye verirseniz borç bin parçaya bölünür. Bir çocuğun binde biri kaç eder? Hiç.",
+            "onFailure": "Kâtip okumanıza yardım ediyor. Kibarca, yanlış sayfadan."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "gecici-saray",
+          "description": "Tek kişilik kuyruk."
+        }
+      ]
+    },
+    {
+      "id": "yanik-gecit",
+      "name": "Yanık Geçit",
+      "scene": "mountain-gate",
+      "description": "Taşlar cam gibi erimiş ve güneşte göz alıyor. Yol boyunca kovalar dizili; her birinin başında bir kul, kaşsız ve tetikte. Volkan sizi parmağını dudağına götürerek karşılıyor. Yukarıda, bulutların içinde bir şey yön değiştiriyor ve geçidin gölgesi bir saniyeliğine kızıl oluyor.",
+      "features": [
+        {
+          "id": "sunak",
+          "name": "Bekleyen sunak",
+          "description": "Geyik kemikleri; hepsi altın bir pençenin bıraktığı yerde.",
+          "hidden": "Ulukanat'ın armağanları. Kızılana hiçbirini yemedi, hiçbirini atmadı.",
+          "check": {
+            "purpose": "Kulların neden korktuğunu öğrenmek",
+            "skill": "insight",
+            "alternatives": [
+              "persuasion",
+              "religion"
+            ],
+            "dc": 17,
+            "onSuccess": "Ananın öfkesinden değil, sessizliğinden. Bir haftadır kükremiyor.",
+            "onFailure": "Bir kova devriliyor. Herkes gökyüzüne bakıyor. Bir dakika boyunca kimse soluk almıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "rituel-dami",
+          "description": "Göğün yolu; bir ejderha gerekir."
+        },
+        {
+          "to": "ana-yuvasi",
+          "description": "Cam basamaklar.",
+          "obstacle": "Yumurtayı taşıyan yanmaz. Ötekiler kovaya güvenir."
+        },
+        {
+          "to": "gecici-saray",
+          "description": "Kuzeydeki uzun yaya yolu."
+        }
+      ]
+    },
+    {
+      "id": "ana-yuvasi",
+      "name": "Ana Yuvası",
+      "scene": "lava-cavern",
+      "description": "Lavın ortasında kemik ve çelikten örülmüş bir yuva var. Bir tarafı çökmüş, öteki tarafı her gün onarılmış. Ortasında yumurta boyunda bir çukur duruyor; yanındaki taş hâlâ yalanmış gibi parlak. Kızılana çukura bakıyor. Size değil. Henüz.",
+      "gmNotes": "Yumurta çukura konursa çatlamaya başlar. İkinci bir ejderhanın soluğu gerekir; Ayışık ya da Şimşekan çağrılabilir.",
+      "features": [
+        {
+          "id": "bos-cukur",
+          "name": "Isıtılmış çukur",
+          "description": "Kırk yıldır soğumamış.",
+          "hidden": "Onu görenin Kızılana'dan korkması zorlaşır."
+        },
+        {
+          "id": "kopuk-zincir",
+          "name": "Kopuk zincir",
+          "description": "Boynunda bir ejderha avcısının zinciri.",
+          "hidden": "Eşi o gün öldü. Tehdidi ertesi gün savurdu.",
+          "check": {
+            "purpose": "Öfkenin tarihini okumak",
+            "skill": "history",
+            "alternatives": [
+              "insight",
+              "medicine"
+            ],
+            "dc": 18,
+            "onSuccess": "Kırk yıl önceki söz bir yeminden çok bir çığlıkmış.",
+            "onFailure": "Zincire dokundunuz. Yuvadaki sıcaklık değişti."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yanik-gecit",
+          "description": "Cam basamaklar."
+        },
+        {
+          "to": "sonsoz-meydani",
+          "description": "Kızılana'nın sırtı.",
+          "obstacle": "Barış yapıldıysa."
+        }
+      ]
+    },
+    {
+      "id": "defter-mahzeni",
+      "name": "Defter Mahzeni",
+      "scene": "cellar",
+      "description": "Bir ejderhanın karnının altında kalmış, küçük, sıcak bir oda. Bir masa, bir mum, bir defter. Duvarda beş çivi, beş çivide beş çizim: çan, şişe, zarf, yumurta, kundak. Altıncı çivi boş. Tam altında birisi tırnağıyla iki harf kazımış ve silmeye çalışmış.",
+      "gmNotes": "Harfler Ş ve A: çocuklarının baş harfleri. Nedenler defteri burada.",
+      "features": [
+        {
+          "id": "nedenler-defteri",
+          "name": "Nedenler defteri",
+          "description": "Beş bölüm, her biri aynı cümleyle bitiyor: Sormadım.",
+          "hidden": "Beş hırsızlığın gerçek nedeni. Son sayfa: 'Haklı olmak ile iyi olmak arasında bir kapı vardı. Çalmadan girmeyi denemedim.'"
+        },
+        {
+          "id": "altinci-civi",
+          "name": "Altıncı çivi",
+          "description": "Boş.",
+          "check": {
+            "purpose": "Silinmiş harfleri okumak",
+            "skill": "perception",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 16,
+            "onSuccess": "Ş ve A. Çaldığı değil, kendisine verilen iki şey. Oraya ne asacağını bilememiş.",
+            "onFailure": "Harfler okunmuyor. Ama tırnak izi titremiş."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Taş kapak."
+        },
+        {
+          "to": "kitaplik-magarasi",
+          "description": "Raf arkasındaki çatlak."
+        }
+      ]
+    },
+    {
+      "id": "sonsoz-meydani",
+      "name": "Sonsöz Meydanı",
+      "scene": "sky-castle",
+      "description": "Dağın doğu yamacındaki düzlük kalabalık: cüceler, balıkçılar, bir kraliçe, kaşsız kullar, bir noter ve kurabiyeler. Tören ateşi hazır ama yanmıyor. Ayışık ateşe, Şimşekan kardeşine bakıyor. Vasiyetnamenin alt köşesi sıcaktan sararıyor ve orada yeni bir satır beliriyor, harf harf.",
+      "gmNotes": "Altıncı madde: 'Her şeyi geri verdiyseniz, geriye çalmadığım iki şey kaldı: kızım ve oğlum. Hazineyi değil, birbirlerini bıraktım. Paylaşamazlarsa altını denize dökün.'",
+      "features": [
+        {
+          "id": "altinci-madde",
+          "name": "Altıncı madde",
+          "description": "Isıyla okunan mürekkep.",
+          "hidden": "Tören ateşi yakılmadan önce okunursa kardeşler dövüşmeyebilir. Sonra okunursa barış bir ders olur."
+        }
+      ],
+      "exits": [
+        {
+          "to": "hazine-salonu",
+          "description": "Dağın içine giren tören yolu."
+        },
+        {
+          "to": "ana-yuvasi",
+          "description": "Güneydeki kızıl ufuk.",
+          "obstacle": "Yalnızca gökten."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "fener-tuzu",
+      "text": "Deniz fenerinin çatısının üstünde bir dalga izi var; deniz o gece kayboldu.",
+      "pointsTo": "Ulukanat denizi çalarak Kuru Liman'ı büyük dalgadan kurtardı.",
+      "foundAt": [
+        "kuru-iskele",
+        "ceren",
+        "defter-mahzeni"
+      ]
+    },
+    {
+      "id": "gocuk-raporu",
+      "text": "Karaburç'ta çanın son çalınışında üç mahalle göçtü. Dosyanın üstünde 'Bakılmadı' yazıyor.",
+      "pointsTo": "Çan solucanları çağırıyor.",
+      "foundAt": [
+        "solucan-galerisi",
+        "hikmet",
+        "kursat",
+        "defter-mahzeni"
+      ]
+    },
+    {
+      "id": "n-harfi",
+      "text": "Envanterde beş çalıntının yanında aynı harf var: N.",
+      "pointsTo": "Ulukanat'ın nedenlerini yazdığı ayrı bir defter var.",
+      "foundAt": [
+        "kitaplik-magarasi",
+        "belgin"
+      ]
+    },
+    {
+      "id": "son-bakis",
+      "text": "Ejderha ölürken altındaki taş kapağa bakıyordu.",
+      "pointsTo": "Defter gövdenin altındaki mahzende.",
+      "foundAt": [
+        "hazine-salonu",
+        "belgin"
+      ]
+    },
+    {
+      "id": "elli-yillik-katip",
+      "text": "Sarayda bekleyen kâtip elli yıldır yaşlanmıyor ve soluğu buz.",
+      "pointsTo": "Kraliçenin adı bir şeytan sözleşmesinin imzası.",
+      "foundAt": [
+        "gecici-saray",
+        "imza-odasi",
+        "kralice"
+      ]
+    },
+    {
+      "id": "bolunen-borc",
+      "text": "Sözleşme, adın birden çok sahibi olursa borcun bölüneceğini söylüyor.",
+      "pointsTo": "Kraliçenin adı bütün halka verilirse sözleşme boşa düşer.",
+      "foundAt": [
+        "imza-odasi",
+        "mordan"
+      ]
+    },
+    {
+      "id": "kurban-bebek",
+      "text": "Belgin'e her yıl ekmek getiren kadın, onu dağa bırakan annesi.",
+      "pointsTo": "Ejderha çocuğu çalmadı; ona bırakıldı.",
+      "foundAt": [
+        "kitaplik-magarasi",
+        "ayisik",
+        "defter-mahzeni"
+      ]
+    },
+    {
+      "id": "yavas-dokus",
+      "text": "Tapınaktaki taş avucun parmakları kapanıyor; o zaman su otuz günde gelir.",
+      "pointsTo": "Deniz kimseyi boğmadan geri dönebilir.",
+      "foundAt": [
+        "sise-tapinagi",
+        "saban"
+      ]
+    },
+    {
+      "id": "kece-tokmak",
+      "text": "Çanın sesi değil titreşimi solucanları çağırıyor; keçeli tokmak titreşimi keser.",
+      "pointsTo": "Şehir çanını, solucanlar uykusunu geri alabilir.",
+      "foundAt": [
+        "cansiz-kule",
+        "hikmet"
+      ]
+    },
+    {
+      "id": "isitilmis-cukur",
+      "text": "Kızılana'nın yuvasında kırk yıldır sıcak tutulan boş bir yer var.",
+      "pointsTo": "Kızılana artık savaş değil yavrusunu istiyor.",
+      "foundAt": [
+        "ana-yuvasi",
+        "volkan",
+        "kizilana"
+      ]
+    },
+    {
+      "id": "cercevelenmis-inis",
+      "text": "Damda Şimşekan'ın çocukken yanlış indiği yerler altınla çevrilmiş.",
+      "pointsTo": "Ulukanat oğlunu unutmadı; söylemeyi bilemedi.",
+      "foundAt": [
+        "rituel-dami",
+        "defter-mahzeni"
+      ]
+    },
+    {
+      "id": "sicakla-okunan",
+      "text": "Vasiyetnamenin alt köşesi ısınınca yeni harfler çıkıyor.",
+      "pointsTo": "Altıncı bir madde var ve çocukları için yazılmış.",
+      "foundAt": [
+        "sonsoz-meydani",
+        "simsekan"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "yas-hirsizlari",
+      "name": "Yas evindeki hırsızlar",
+      "kind": "combat",
+      "location": "hazine-salonu",
+      "trigger": "İlk gece, vasiyet okunduktan sonra.",
+      "situation": "Cenazeye gelen konuklardan bazıları başsağlığı dilemeye gelmemiş. Kırk sandalyeden sekizi boşalıyor, ışıklar sönüyor ve beş cam kapaktan birinin üstünde bir eldiven beliriyor. Mavi Kanat nöbetçileri başka yöne bakıyor; onlara kimse bunun için para vermedi.",
+      "zones": [
+        "Cam kapaklar",
+        "Altın yamacı",
+        "Kırk sandalye"
+      ],
+      "creatures": [
+        {
+          "monster": "assassin",
+          "name": "Başsağlığı Dileyen",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "spy",
+          "name": "Ağlayan Kuzen",
+          "count": [
+            5,
+            1,
+            6,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "mage",
+          "name": "Şapkalı Tanıdık",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Hırsızlar yumurtayı ister, bulamazsa çanı alıp kaçar. Altın yığını kayar; üstünde koşan düşer.",
+      "otherWays": [
+        "Işık deliğinden giren ay ışığını altına yansıtmak; salon gündüz olur.",
+        "Vasiyetnameyi konuşturmak. Karanlıkta ejderhanın sesini duyan kuzenlerin yarısı çatalını bile geri bırakır.",
+        "Ece'ye 'nöbet' kelimesinin sözleşmesindeki tanımını okutmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Karanlıkta altının üstünde yürümek",
+          "skill": "acrobatics",
+          "alternatives": [
+            "perception",
+            "stealth"
+          ],
+          "dc": 15,
+          "onSuccess": "Paralar kayıyor, siz kaymıyorsunuz. Kayan hırsız doğrudan kucağınıza geliyor.",
+          "onFailure": "Bir çığ başlatıyorsunuz. Pahalı bir çığ."
+        }
+      ],
+      "aftermath": "Yakalanan kuzenlerden biri Kızılana'nın kullarına çalışıyor ve yumurtanın kokusunun yayıldığını söylüyor."
+    },
+    {
+      "id": "iki-kardes",
+      "name": "İki kardeş",
+      "kind": "social",
+      "location": "rituel-dami",
+      "trigger": "Grup damda kardeşlerle ilk kez karşılaşır ya da yola çıkarken Şimşekan yolu keser.",
+      "situation": "Şimşekan iadeleri durdurmanızı istiyor ve nedenini söylüyor. Ayışık ağlamamaya çalışıyor. İkisi de sizden hakem olmanızı bekliyor, ikisi de bunun haksızlık olduğunu biliyor. Söz sertleşirse Ece'nin askerleri araya girer; bir ejderhadan daha az zarar verirler.",
+      "zones": [
+        "Pençe izleri",
+        "Soğumuş çaydanlık",
+        "Damın kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "gladiator",
+          "name": "Mavi Kanat Kıdemlisi",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "warrior-veteran",
+          "name": "Mavi Kanat Eri",
+          "count": [
+            2,
+            2,
+            4,
+            5
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Askerler silah düşürmeye ve kenardan uzaklaştırmaya çalışır. Şimşekan yaralanan biri görürse dövüşü keser.",
+      "otherWays": [
+        "Şimşekan'a bir iadede söz hakkı vermek.",
+        "Çay koymak. İşe yarıyor. Ulukanat hep öyle yaparmış.",
+        "Babalarını birer cümleyle anlatmalarını istemek; aynı cümleyi kuruyorlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Kırgın bir ejderhayı dinlemek",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "history"
+          ],
+          "dc": 15,
+          "onSuccess": "'Beni yazmamış,' diyor sonunda. Bütün hukuk bilgisi bu cümlenin üstüne serilmiş bir örtüymüş.",
+          "onFailure": "Avukat kazanıyor, kardeş kayboluyor. Bir sonraki iadede sizden önce orada olacak."
+        }
+      ],
+      "aftermath": "Şimşekan grubu izler. Her iadede bir tanığı, bir itirazı ya da beklenmedik bir yardımı olur."
+    },
+    {
+      "id": "kum-altindakiler",
+      "name": "Kumun altındakiler",
+      "kind": "combat",
+      "location": "sise-tapinagi",
+      "trigger": "Şişe tapınağa getirilir.",
+      "situation": "Yüz yıl susuz kalmış bekçiler suyun kokusunu aldı. Duvarlardan kopup kumda yüzüyorlar. Denizi istiyorlar, tamamını, hemen, dalgasıyla birlikte. Şişeyi kırmak onlara yeter. Dip Mahallesi buradan bir taş atımı uzakta.",
+      "zones": [
+        "Taş avuç",
+        "Kuru mercanlar",
+        "Kum çukurları"
+      ],
+      "creatures": [
+        {
+          "monster": "water-elemental",
+          "name": "Susuz Bekçi",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chuul",
+          "name": "Kum Yüzücüsü",
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Bekçiler şişeyi taşıyana koşar. Bir damla su verilen bekçi bir round durup içer.",
+      "otherWays": [
+        "Bekçilere her birine birer yudum vermek ve kalanını söz olarak saklamak.",
+        "Suyu ölçüyle dökmeyi önermek; bekçiler otuz günü yüz yılla karşılaştırıp kabul eder.",
+        "Tapınağın avucunu kapatmak: taş parmaklar kapanınca bekçiler duvara döner."
+      ],
+      "checks": [
+        {
+          "purpose": "Şişeyi elden ele kaçırmak",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "athletics",
+            "acrobatics"
+          ],
+          "dc": 15,
+          "onSuccess": "Şişe üç el değiştiriyor ve hiçbiri onların eli değil.",
+          "onFailure": "Şişe çatlıyor. İnce bir su sesi; sayaç başladı."
+        }
+      ],
+      "aftermath": "Denizin nasıl geleceğine tapınakta karar verilir. Karar ne olursa olsun Ceren başlığını takar."
+    },
+    {
+      "id": "su-geliyor",
+      "name": "Su geliyor",
+      "kind": "hazard",
+      "location": "deniz-dibi-kasabasi",
+      "trigger": "Şişe kırılır ya da deniz hızlı bırakılır.",
+      "situation": "Önce bir serinlik. Sonra sokağın ucunda parlak bir çizgi. Dört yüz kişi, bir yokuş ve üç saat var; ilk saat kimse inanmadığı için boşa gidiyor. Eski limanın balıkçıları iskelenin ucunda, ellerinde yüz yıllık ağlarla duruyor.",
+      "zones": [
+        "Gemi omurgası evler",
+        "Yokuş"
+      ],
+      "checks": [
+        {
+          "purpose": "Dört yüz kişiyi yukarı taşımak",
+          "skill": "athletics",
+          "alternatives": [
+            "persuasion",
+            "survival"
+          ],
+          "dc": 15,
+          "onSuccess": "Son çocuk omzunuzda. Su bileklerinizde. Yukarıdan ağlar atılıyor ve bu kez balık için değil.",
+          "onFailure": "Herkes çıkıyor, siz akıntının altından geçiyorsunuz. 8d8 Bludgeoning hasar ve bir ev boyunca sürüklenme."
+        },
+        {
+          "purpose": "Seti son anda kapatmak",
+          "skill": "investigation",
+          "alternatives": [
+            "athletics",
+            "arcana"
+          ],
+          "dc": 16,
+          "onSuccess": "Son gemi omurgası yerine oturuyor. Deniz iniyor, bakıyor, geri çekiliyor. Dip Mahallesi artık bir ada.",
+          "onFailure": "Set bir saat dayanıyor. Bir saat, eşyalar için yetiyor."
+        }
+      ],
+      "aftermath": "Dalganın ardından iki kasaba aynı kıyıda kalır. İlk akşam yemeği sessiz, ikincisi değil."
+    },
+    {
+      "id": "vardiya-kavgasi",
+      "name": "Vardiya kavgası",
+      "kind": "social",
+      "location": "karaburc-kapisi",
+      "trigger": "Çan şehre girince vardiyalar ayaklanır.",
+      "situation": "İki yüz yıllık bir tartışma tek cümlede özetlendi: çanı kim çalacak? Gündüzcüler bir kolundan, gececiler ötekinden çekiyor. Muhafızlar da birer vardiyadan. Her çekişte çan hafifçe inliyor ve yer hafifçe yanıtlıyor.",
+      "zones": [
+        "Büyük saatin altı",
+        "Demir raylar",
+        "Vardiya kapıları"
+      ],
+      "creatures": [
+        {
+          "monster": "guard-captain",
+          "name": "Vardiya Başı",
+          "count": [
+            1,
+            3,
+            4,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "berserker",
+          "name": "Yorgun Madenci",
+          "count": [
+            1,
+            3,
+            5,
+            6
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Madenciler yumruk atar, kazma kaldırmaz. Çan yere düşerse herkes durur ve ayaklarının altındaki sesi duyar.",
+      "otherWays": [
+        "İki vardiyaya da çanı birer kez, keçeyle, sessizce çaldırmak.",
+        "Hikmet'in tahtasını kalabalığa göstermek.",
+        "Kürşat'a dosyayı herkesin önünde sormak."
+      ],
+      "checks": [
+        {
+          "purpose": "Bin yorgun kişiyi susturmak",
+          "skill": "intimidation",
+          "alternatives": [
+            "performance",
+            "persuasion"
+          ],
+          "dc": 16,
+          "onSuccess": "Sessizlikte herkes duyuyor: tık. Tık. Aşağıdan.",
+          "onFailure": "Sizi üçüncü bir vardiya sanıyorlar. Size de bir kazma uzatılıyor."
+        }
+      ],
+      "aftermath": "Şehir ikiye değil üçe bölünür: çalalım, çalmayalım, önce aşağı inip bakalım."
+    },
+    {
+      "id": "galeri-solucani",
+      "name": "Galerideki solucan",
+      "kind": "combat",
+      "location": "solucan-galerisi",
+      "trigger": "Grup galeriye iner ya da çan bir kez tam sesle çalınır.",
+      "situation": "Çanın demirini duyan solucanlar yavrularının geri geldiğini sanıyor. En öndeki, göçmüş fırının içinden geçerek geliyor. Arkasında kayaların arasından çıkan küçükler var. Aç değiller. Arıyorlar.",
+      "zones": [
+        "Göçmüş sokak",
+        "Cam gibi tünel",
+        "Demir damarı"
+      ],
+      "creatures": [
+        {
+          "monster": "remorhaz",
+          "name": "Arayan Solucan",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bulette",
+          "name": "Kaya Yüzgeci",
+          "count": [
+            1,
+            0,
+            1,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Arayan Solucan çanı yutmaz, sarar. Çan elinden alınırsa öfkelenir; susturulursa kafası karışır ve yavaşlar.",
+      "otherWays": [
+        "Çanı keçeyle sarıp damarın yanına koymak: yavrusunun uyuduğunu sanır ve çevresine kıvrılır.",
+        "Aynı ezgiyi başka bir tünelden çalıp onları uzağa çekmek.",
+        "Kaya Yüzgeçleri'ni demir filiziyle beslemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Kör bir canlıyı sesle yönlendirmek",
+          "skill": "performance",
+          "alternatives": [
+            "nature",
+            "sleight-of-hand"
+          ],
+          "dc": 16,
+          "onSuccess": "Üç vuruş sola, iki vuruş aşağı. Dağın içinde bir nehir yön değiştiriyor.",
+          "onFailure": "Yanlış nota. Tünelin tavanı da o notayı biliyormuş."
+        }
+      ],
+      "aftermath": "Kürşat yetmiş adı okur. Kitabenin yanına asılacak bir çan mı, yoksa çansız bir kule mi olacağına şehir karar verir."
+    },
+    {
+      "id": "anma-yolu",
+      "name": "Anneyle yol",
+      "kind": "social",
+      "location": "kitaplik-magarasi",
+      "trigger": "Belgin'in annesi ekmek getirdiği sırada görülür ya da beşinci madde konuşulur.",
+      "situation": "Yaşlı bir kadın ekmeği taşın üstüne bırakıp dönmek üzere. Belgin rafların arasında, soluğunu tutuyor. Kırk iki yıldır ikisi de aynı şeyi yapıyor. Bir söz söylenmezse bugün de öyle olacak. Vasiyet 'geri verin' diyor; kime, neyi, belli değil.",
+      "zones": [
+        "Pencere taşı",
+        "Raf araları"
+      ],
+      "checks": [
+        {
+          "purpose": "İki kişiyi aynı odada tutmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance"
+          ],
+          "dc": 15,
+          "onSuccess": "Kadın 'Bayat mıydı?' diye soruyor. Belgin 'Üçüncü yılınki,' diyor. Gülüyorlar, sonra ikisi de duruyor.",
+          "onFailure": "Kadın gidiyor. Ekmek kalıyor. Ama bu kez taşın üstünde iki bardak çay izi var."
+        },
+        {
+          "purpose": "Beşinci maddeyi yeniden yorumlamak",
+          "skill": "history",
+          "alternatives": [
+            "investigation",
+            "deception"
+          ],
+          "dc": 16,
+          "onSuccess": "Pertev gözlüğünü siliyor. 'Çocuk ailesine verilsin.' Ailesinin kim olduğunu çocuk söyler. Yasal.",
+          "onFailure": "Pertev emsal arıyor. Bulamıyor. Belgin 'Emsal benim,' diyor."
+        }
+      ],
+      "aftermath": "Belgin nerede yaşayacağına kendisi karar verir. Kararı ne olursa olsun defterin yerini gruba söyler."
+    },
+    {
+      "id": "gecici-savas",
+      "name": "Geçici savaş",
+      "kind": "combat",
+      "location": "gecici-saray",
+      "trigger": "Zarfın geldiği duyulur.",
+      "situation": "Elli yıldır geçici duran bir savaş var: iki lord birbirine kılıç çekmiş ve onay beklemişti. Ad dönerse savaş kesinleşecek. İkisi de zarfı ele geçirip kendi fermanını imzalatmak istiyor. İskele tahtaları üstünde, bitmemiş tavanın altında, elli yıl gecikmeli bir düello.",
+      "zones": [
+        "Taht salonu",
+        "İskele",
+        "Portre koridoru"
+      ],
+      "creatures": [
+        {
+          "monster": "knight",
+          "name": "Geçici Şövalye",
+          "count": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "gladiator",
+          "name": "Lordun Dövüşçüsü",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Saray Büyücüsü",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "İki tarafın askerleri birbirine de vurur. İskele çökerse dövüş aşağıda, tozun içinde sürer.",
+      "otherWays": [
+        "Kraliçe'nin 'geçici barış' ilan etmesi. Kelimeler elinde kalan tek şey.",
+        "İki lordu aynı iskele tahtasına çıkarıp konuşturmak.",
+        "Zarfın boş bir kopyasını havaya atmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Çöken iskeleyi silah ya da merdiven yapmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "investigation"
+          ],
+          "dc": 16,
+          "onSuccess": "Tahta sizinle birlikte iniyor ve tam tahtın önünde duruyor.",
+          "onFailure": "İskele herkesle birlikte iniyor. Geçici olarak."
+        }
+      ],
+      "aftermath": "Lordlar Kraliçe'nin önünde diz çöker, alışkanlıktan adını söylemeye çalışır ve susar. Utanç bazen fermandan iyidir."
+    },
+    {
+      "id": "elli-yillik-tahsilat",
+      "name": "Elli yıllık tahsilat",
+      "kind": "combat",
+      "location": "imza-odasi",
+      "trigger": "Ad söylenir ve borç işler, ya da grup sözleşmeyi zorla almak ister.",
+      "situation": "Mordan ceketini çıkarıyor. Altındaki şey bir böceğe, bir buza ve bir icra memuruna aynı anda benziyor. Arkasındaki dosya dolaplarından memurlar çıkıyor. Saldırmadan önce makbuz uzatıyor; alırsanız dövüş kayda geçer.",
+      "zones": [
+        "Sözleşme masası",
+        "Dosya dolapları",
+        "Donmuş koridor"
+      ],
+      "creatures": [
+        {
+          "monster": "bone-devil",
+          "name": "Kâtip Mordan",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Az kişiye karşı amiri ona tam yetki vermemiş."
+        },
+        {
+          "monster": "ice-devil",
+          "name": "Kâtip Mordan",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Kâtip Mordan",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Tek kişiye karşı yalnızca tehdit etmeye yetkili."
+        },
+        {
+          "monster": "bearded-devil",
+          "name": "İcra Memuru",
+          "count": [
+            0,
+            0,
+            0,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Mordan masadan uzaklaşmaz. Kâğıt zarar görürse ona koşar. Yarı canda hukuka döner ve bir teklif yapar.",
+      "otherWays": [
+        "Adı pencereden bütün şehre bağırmak: borç bin kişiye bölünür ve kâğıt kendini yırtar.",
+        "Kraliçe'nin yeni bir ad seçmesi. Eskisi kimsenin olmaz, borç da.",
+        "Mordan'a elli yıllık bekleme ücretini ödetmek: sarayda geçici olarak oturuyordu ve kira vermedi."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir şeytanın sayfasını ondan önce çevirmek",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "investigation",
+            "deception"
+          ],
+          "dc": 17,
+          "onSuccess": "On ikinci madde artık üstte. Mordan okuyor. Kaşlarını kaldırıyor.",
+          "onFailure": "Parmağınızı kâğıt kesiyor. Bir damla. Kâğıt bunu bir paraf saydı."
+        }
+      ],
+      "aftermath": "Kraliçe adını ilk kez kendi ağzından söyler. Saraydaki bütün 'Geçici' levhaları bir gecede düşer."
+    },
+    {
+      "id": "gokteki-itiraz",
+      "name": "Gökteki itiraz",
+      "kind": "combat",
+      "location": "yanik-gecit",
+      "trigger": "Yumurta kızıl göğe yaklaşınca Şimşekan son kez yolu keser.",
+      "situation": "Şimşekan yalnız geldi. Askerlerini bıraktı, fırtınasını getirdi. 'Bu sonuncusu,' diyor. 'Bunu verirseniz bir ordu doğar.' Yumurta çantanızın içinde ısınıyor. Aşağıda, geçidin kulları iki ejderhaya birden bakıp kovalarını kaldırıyor.",
+      "zones": [
+        "Cam yamaç",
+        "Kova dizisi",
+        "Fırtınanın altı"
+      ],
+      "creatures": [
+        {
+          "monster": "young-blue-dragon",
+          "name": "Şimşekan",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Fırtına Parçası",
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "half-dragon",
+          "name": "Kızıl Gözcü",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0,
+          "notes": "Ana'nın kullarından; iki tarafa da vurur."
+        }
+      ],
+      "tactics": "Şimşekan yumurtanın olduğu yere asla yıldırım atmaz. Yarı canda yere iner ve kanadını toplar.",
+      "otherWays": [
+        "Yumurtayı ona uzatmak. Kabuk onun yanında da ısınır; ne yapacağını bilemez.",
+        "Çerçevelenmiş pençe izlerini anlatmak.",
+        "Ayışık'ı çağırmak: gelir, vurmaz, yalnızca yanına konar."
+      ],
+      "checks": [
+        {
+          "purpose": "Fırtınanın içinde sesini duyurmak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "athletics"
+          ],
+          "dc": 17,
+          "onSuccess": "Bir an için gök susuyor. Genç bir ejderha 'Bana da bir şey bırakmış mı?' diye soruyor.",
+          "onFailure": "Yıldırım sözünüzü ortadan ikiye bölüyor."
+        }
+      ],
+      "aftermath": "Şimşekan ya eşlik eder ya uzaktan izler. Hiçbir durumda yumurtanın düşmesine izin vermez."
+    },
+    {
+      "id": "ananin-onunde",
+      "name": "Ananın önünde",
+      "kind": "combat",
+      "location": "ana-yuvasi",
+      "trigger": "Grup yuvaya çıkar ve yumurta görünür.",
+      "situation": "Kızılana kırk yıldır bu anı düşündü ve her seferinde ateşle bitirdi. Kullarının en öfkelileri ondan önce davranıyor: yumurtayı kendi elleriyle sunmak istiyorlar. Ana kımıldamıyor. Gözleri kabukta. Kuyruğunun ucu titriyor.",
+      "zones": [
+        "Yuvanın kenarı",
+        "Lav kıyısı",
+        "Cam basamaklar"
+      ],
+      "creatures": [
+        {
+          "monster": "salamander",
+          "name": "Yuva Ateşi",
+          "count": [
+            1,
+            3,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "fire-giant",
+          "name": "Ana'nın Muhafızı",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Muhafızlar yumurtaya zarar vermez. Kızılana yalnızca grup yuvaya ateş ya da buz fırlatırsa dövüşe girer; o zaman kaçmak akıllıcadır.",
+      "otherWays": [
+        "Yumurtayı yere koyup üç adım geri çekilmek.",
+        "Kızılana'ya kırk kışı sormak. Kimse sormadı.",
+        "Volkan'ın kovasını muhafızların başına değil, yuvanın kenarına dökmek: buhar herkesi bir an için kör eder."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir annenin karşısında silah indirmek",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "animal-handling"
+          ],
+          "dc": 18,
+          "onSuccess": "Burnu kabuğa değiyor. Bütün dağın sıcaklığı bir derece düşüyor.",
+          "onFailure": "Bir adım fazla atıyorsunuz. Gırtlağının içinde ışık yanıyor. Yanıyor. Bekliyor."
+        }
+      ],
+      "aftermath": "Yumurta çukura oturur ve ilk çatlağı verir. İkinci bir soluk gerekir; kimin geleceği grubun kurduğu bağlara bağlıdır."
+    },
+    {
+      "id": "ilk-soluk",
+      "name": "İlk soluk",
+      "kind": "exploration",
+      "location": "ana-yuvasi",
+      "trigger": "Yumurta çatlamaya başlar.",
+      "situation": "Kabuğun içindeki, kendisine kırk yıl boyunca anlatılan bütün sesleri duydu. Şimdi hangisine geleceğini seçiyor. İki ejderhanın soluğu, bir insanın eli ve doğru bir kelime gerekiyor. Lav sessiz. Volkan kovasını bırakıp dua ediyor, bu kez fısıldayarak.",
+      "zones": [
+        "Isıtılmış çukur",
+        "Yuvanın kenarı"
+      ],
+      "checks": [
+        {
+          "purpose": "Kabuğu kırmadan yardım etmek",
+          "skill": "medicine",
+          "alternatives": [
+            "animal-handling",
+            "nature"
+          ],
+          "dc": 17,
+          "onSuccess": "Küçük bir burun. Sonra bir hapşırık; perçeminiz yanıyor. Buna değer.",
+          "onFailure": "Kabuğun kenarı elinizi yakıyor. 6d10 Fire hasar. Yavru sizi görünce elinizi yalıyor."
+        },
+        {
+          "purpose": "İki ejderhayı aynı ritimde solutmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "insight"
+          ],
+          "dc": 18,
+          "onSuccess": "Kırmızı ve gümüş, ya da kırmızı ve mavi. Aynı anda. Dünya üç saniyeliğine bahar.",
+          "onFailure": "İkisi birbirini bekliyor. Yavru beklemekten sıkılıp kendisi itiyor."
+        }
+      ],
+      "aftermath": "Yavrunun ilk gördüğü yüz önemlidir. Büyüyünce de o yüzü arar."
+    },
+    {
+      "id": "miras-kavgasi",
+      "name": "Miras kavgası",
+      "kind": "combat",
+      "location": "sonsoz-meydani",
+      "trigger": "Altıncı madde okunmadan tören başlar ya da grup hazineye el koymak ister.",
+      "situation": "Beş alacaklının beşinin de yeni bir isteği var ve hepsi altın yığınına bakıyor. Paralı askerler, cüceler, kullar, iki lord. Bir kurabiye tabağı devriliyor. Sonra dağın altından, hazinenin en eski parçalarından biri ayağa kalkıyor: altından bir bekçi, kendisine verilen son emri bekliyor.",
+      "zones": [
+        "Tören ateşi",
+        "Altın yolu",
+        "Kurabiye masası"
+      ],
+      "creatures": [
+        {
+          "monster": "shield-guardian",
+          "name": "Hazine Bekçisi",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "stone-golem",
+          "name": "Hazine Bekçisi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "gladiator",
+          "name": "Miras Avcısı",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "name": "Kiralık Vekil",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Bekçi altına dokunana vurur. Miras Avcıları bekçiden kaçarken grubun arkasına saklanır.",
+      "otherWays": [
+        "Altıncı maddeyi yüksek sesle okumak.",
+        "Bekçiye yeni bir emir vermek: iki kardeşin aynı anda, aynı cümleyi söylemesi gerekir.",
+        "Altını denize dökmeye başlamak. Dağ yamacından aşağı, pırıl pırıl. Kavga konusu akıp gider."
+      ],
+      "checks": [
+        {
+          "purpose": "Kalabalığa bir cenazede olduğunu hatırlatmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "intimidation"
+          ],
+          "dc": 18,
+          "onSuccess": "Biri şapkasını çıkarıyor. Sonra herkes. Bir tabak sessizce yerden kaldırılıyor.",
+          "onFailure": "'Sıraya girelim,' diyor biri. Sıra bir savaşa dönüşüyor."
+        }
+      ],
+      "aftermath": "Kavga bitince iki kardeş ateşin iki yanında kalır. Önde kimin uçacağı hâlâ konuşulmadı."
+    },
+    {
+      "id": "son-ucus",
+      "name": "Kardeşlerin fırtınası",
+      "kind": "combat",
+      "location": "sonsoz-meydani",
+      "trigger": "Kardeşler barışmadı ya da grup hazineyi birine tek başına verdi.",
+      "situation": "Gök ikiye bölünüyor. Şimşekan babasının çalıntılarını kendi korumasına almak istiyor, çünkü başka kimseye güvenmiyor. Ayışık'a vurmaz; size vurur. Yanında ona inananlar var: fırtına, birkaç eski asker ve haklı olduğundan emin bir sessizlik.",
+      "zones": [
+        "Tören ateşi",
+        "Rüzgârlı düzlük",
+        "Uçurum kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "young-blue-dragon",
+          "name": "Şimşekan",
+          "count": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "adult-blue-dragon",
+          "name": "Şimşekan",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1,
+          "notes": "Dört kişiye karşı babasının halkasını takmış ve büyümüştür."
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Fırtına Kâhyası",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "name": "Sadık Er",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Şimşekan yarı canda babasının sesini duyarsa durur. Kâhya fırtınayı tutar; yenilirse gök açılır. Kimse öldürmek için vurmaz.",
+      "otherWays": [
+        "Vasiyetnameyi ateşe yaklaştırıp altıncı maddeyi okutmak.",
+        "Yavruyu getirmek. Yeni doğmuş bir ejderha kavga eden iki büyüğün ortasına oturur ve esner.",
+        "Defterdeki son sayfayı ona vermek; iki yıl önce orayı okumadan kapatmıştı."
+      ],
+      "checks": [
+        {
+          "purpose": "Düşen bir ejderhayı tutmak",
+          "skill": "athletics",
+          "alternatives": [
+            "persuasion",
+            "arcana"
+          ],
+          "dc": 18,
+          "onSuccess": "Kanadının altına giriyorsunuz. Ayışık öteki yana giriyor. Üçünüz yanlış yere iniyorsunuz ve bu çok güzel.",
+          "onFailure": "Uçurumun kenarı kopuyor. Birileri uçmayı bu akşam öğreniyor."
+        }
+      ],
+      "aftermath": "Cenaze uçuşu yapılır. Önde kimse uçmaz; yan yana uçarlar."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "yumurta-catliyor",
+      "name": "Yumurta çatlıyor",
+      "advancesWhen": "Bir iade tamamlanır, yumurta ateşe ya da bir ejderhaya yaklaşır.",
+      "steps": [
+        "Kabuk geceleri ısınır; çantanın altında karlar erir.",
+        "İçeriden tıkırtı. Taşıyanın sesini tanıyor.",
+        "İlk çizgi. Kızılana'nın kulları izi bulur.",
+        "Kızılana göğe çıkar ve koku izini kendisi sürer.",
+        "Yumurta nerede olursa olsun çatlar. Yavru ilk gördüğüne bağlanır."
+      ]
+    },
+    {
+      "id": "alacaklilar-sabirsiz",
+      "name": "Alacaklılar sabırsızlanıyor",
+      "advancesWhen": "Grup bir iadeyi atlar, geciktirir ya da sahibine yalan söyler.",
+      "steps": [
+        "Karaburç'tan nazik bir mektup gelir.",
+        "Kuru Liman elçi gönderir; elçinin elinde zıpkın var.",
+        "İki alacaklı güç birliği yapar ve yolunuzu keser.",
+        "Beşi birden dağa yürür. Hazineyi paylaşmak için değil, yağmalamak için."
+      ]
+    },
+    {
+      "id": "kagit-eskiyor",
+      "name": "Kâğıt eskiyor",
+      "advancesWhen": "Vasiyetnameye soru sorulur, ıslanır ya da ateşe yaklaşır.",
+      "steps": [
+        "Sesinde çatırtı var. Şakaları kısaldı.",
+        "Bazı kelimeler düşüyor. 'Kızım' diyor ve gerisi gelmiyor.",
+        "Yalnızca fısıldıyor.",
+        "Son bir cümle hakkı kalır. Hangi soruya harcanacağını grup seçer."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "deniz-dondu",
+      "description": "Kuru Liman'ın denizi geri geldi."
+    },
+    {
+      "id": "dip-kurtuldu",
+      "description": "Dip Mahallesi suya gömülmedi."
+    },
+    {
+      "id": "can-dondu",
+      "description": "Karaburç çanını geri aldı."
+    },
+    {
+      "id": "yetmis-ad",
+      "description": "Göçükte ölenlerin adları kabul edildi."
+    },
+    {
+      "id": "ad-dondu",
+      "description": "Kraliçe bir ada kavuştu."
+    },
+    {
+      "id": "sozlesme-bosa",
+      "description": "Mordan'ın sözleşmesi hükümsüz."
+    },
+    {
+      "id": "belgin-secti",
+      "description": "Belgin nerede yaşayacağına kendisi karar verdi."
+    },
+    {
+      "id": "defter-okundu",
+      "description": "Nedenler defteri okundu."
+    },
+    {
+      "id": "yavru-dogdu",
+      "description": "Yumurta çatladı."
+    },
+    {
+      "id": "kizilana-barisi",
+      "description": "Kızılana ile barış yapıldı."
+    },
+    {
+      "id": "altinci-madde-okundu",
+      "description": "Vasiyetin altıncı maddesi okundu."
+    },
+    {
+      "id": "kardesler-baristi",
+      "description": "Ayışık ve Şimşekan barıştı."
+    },
+    {
+      "id": "iade-reddedildi",
+      "description": "Grup en az bir çalıntıyı geri vermedi."
+    }
+  ],
+  "draws": [
+    {
+      "id": "vasi-ucreti",
+      "name": "vasinin ön ödemesi",
+      "count": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "bag-of-holding",
+          "note": "Beş çalıntıyı taşımak için. İçinde bir kurabiye unutulmuş."
+        },
+        {
+          "index": "cloak-of-protection",
+          "note": "Kitaplıkçının eski yağmurluğu."
+        },
+        {
+          "index": "boots-of-elvenkind",
+          "note": "Uyuyan bir ejderhanın yanından geçmiş birinin çizmesi."
+        },
+        {
+          "index": "gem-of-brightness",
+          "note": "Ulukanat'ın gece lambası."
+        },
+        {
+          "index": "ring-of-protection",
+          "note": "Noter emsal bulamayınca kendi yüzüğünü verdi."
+        }
+      ]
+    },
+    {
+      "id": "denizin-biraktigi",
+      "name": "denizin geri getirdikleri",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "trident-of-fish-command",
+          "note": "Yüz yıl sonra ilk komut: 'Merhaba.'"
+        },
+        {
+          "index": "decanter-of-endless-water",
+          "note": "Kuru Liman'ın yüz yıllık şakası."
+        },
+        {
+          "index": "ring-of-swimming",
+          "note": "Ceren'in büyükannesinden; size ödünç."
+        },
+        {
+          "index": "cloak-of-the-manta-ray",
+          "note": "Kum altında kusursuz korunmuş."
+        },
+        {
+          "index": "folding-boat",
+          "note": "Hiç ıslanmamış bir tekne."
+        },
+        {
+          "index": "necklace-of-adaptation",
+          "note": "Dalganın geldiği gece bir çivide asılı kalmış."
+        }
+      ]
+    },
+    {
+      "id": "gocen-mahallenin-emaneti",
+      "name": "Göçen mahallenin emanetleri",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "dwarven-thrower",
+          "note": "Fırıncının kapısını açık tutan ağırlık."
+        },
+        {
+          "index": "belt-of-giant-strength-stone",
+          "note": "Bir hamalın kuşağı; adı kitabeye yazıldı."
+        },
+        {
+          "index": "adamantine-armor",
+          "base": "plate-armor",
+          "note": "Çanla aynı demirden, ama sessiz."
+        },
+        {
+          "index": "hammer-of-thunderbolts",
+          "note": "Kürşat bunu kullanmanızı değil, saklamanızı rica ediyor."
+        },
+        {
+          "index": "ring-of-the-ram",
+          "note": "Asansörün acil durum anahtarı."
+        },
+        {
+          "index": "mace-of-smiting",
+          "note": "Gece vardiyasının tokmağı."
+        }
+      ]
+    },
+    {
+      "id": "kalici-hediyeler",
+      "name": "ilk kalıcı fermanın hediyeleri",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "sword-of-wounding",
+          "base": "longsword",
+          "note": "Geçici savaşta hiç kullanılmamış."
+        },
+        {
+          "index": "ring-of-evasion",
+          "note": "Kraliçe elli yıl boyunca adıyla ilgili sorulardan bununla kaçmış."
+        },
+        {
+          "index": "scarab-of-protection",
+          "note": "Mordan'ın masasından; kâğıt ağırlığı sanılmış."
+        },
+        {
+          "index": "wand-of-binding",
+          "note": "Dosya bağlamak için üretilmiş."
+        },
+        {
+          "index": "robe-of-the-archmagi",
+          "note": "Taç giyme töreni için dikilmiş, elli yıl beklemiş."
+        },
+        {
+          "index": "rod-of-security",
+          "note": "İçindeki bahçede levha yok."
+        }
+      ]
+    },
+    {
+      "id": "ulukanatin-mirasi",
+      "name": "hazineden vasilere ayrılanlar",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "dragon-slayer",
+          "base": "greatsword",
+          "note": "'Bunu saklamak yerine size vermek daha güvenli,' diye not düşmüş."
+        },
+        {
+          "index": "dragon-scale-mail-gold",
+          "note": "Kendi pullarından. 'Üşürdünüz,' yazıyor."
+        },
+        {
+          "index": "dragon-orb",
+          "note": "Kutunun üstünde üç kilit ve bir rica: Lütfen kullanmayın."
+        },
+        {
+          "index": "staff-of-the-magi",
+          "note": "Belgin'in ilk dersinde kırdığı pencerenin nedeni."
+        },
+        {
+          "index": "ring-of-three-wishes",
+          "note": "Tek dileği kalmış. Ötekileri iki yavru istemiş."
+        },
+        {
+          "index": "wings-of-flying",
+          "note": "Yavruların uçmayı öğrendiği yıllarda insan konuklar için."
+        },
+        {
+          "index": "vorpal-sword",
+          "base": "longsword",
+          "note": "Beş yüz yıldır mektup açacağı."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ilk-gece-nobeti",
+      "when": "Cam kapaklar ilk gece korunur ya da çalınan geri alınır.",
+      "description": "Vasiyetname öksürüyor. 'Doğru kişileri yazmışım,' diyor. Kurabiyeler artık sizin.",
+      "xp": 5000,
+      "draws": [
+        "vasi-ucreti"
+      ]
+    },
+    {
+      "id": "kardesleri-dinlemek",
+      "when": "Grup iki kardeşi de dinler.",
+      "description": "Çaydanlık yeniden ısıtılıyor. Ayışık dört bardak getiriyor, sonra beşinciyi.",
+      "xp": 4500
+    },
+    {
+      "id": "denizin-donusu",
+      "when": "Kuru Liman'ın denizi hakkında bir karar verilir ve uygulanır.",
+      "description": "Ceren iskelenin ucunda, başlığıyla duruyor. Su dizlerine geliyor. Ağlamıyor. Dalıyor.",
+      "xp": 9000,
+      "gp": 2500,
+      "draws": [
+        "denizin-biraktigi"
+      ]
+    },
+    {
+      "id": "dip-mahallesi",
+      "when": "Dip Mahallesi'nin halkı zarar görmez.",
+      "follows": {
+        "flags": [
+          "dip-kurtuldu"
+        ]
+      },
+      "description": "Şaban su terazisini yere bırakıyor. Kabarcık ilk kez tam ortada.",
+      "xp": 6500
+    },
+    {
+      "id": "bekcilerin-sozu",
+      "when": "Tapınağın bekçileri yatışır.",
+      "description": "Duvardaki balıklar yerlerine dönüyor. Biri size göz kırpıyor. Islak ıslak.",
+      "xp": 5000
+    },
+    {
+      "id": "canin-kaderi",
+      "when": "Karaburç çanı hakkında bir karar verilir ve uygulanır.",
+      "description": "Vardiya bitiyor. Herkes aynı anda biliyor. İki yüz yıldır ilk kez kimse tartışmıyor.",
+      "xp": 9000,
+      "gp": 5000,
+      "draws": [
+        "gocen-mahallenin-emaneti"
+      ]
+    },
+    {
+      "id": "yetmis-ad-okunur",
+      "when": "Göçükte ölen yetmiş kişinin adı okunur.",
+      "follows": {
+        "flags": [
+          "yetmis-ad"
+        ]
+      },
+      "description": "Hikmet tahtasına bir şey yazıyor, gösteriyor, siliyor: DUYDUM.",
+      "xp": 6000
+    },
+    {
+      "id": "galeri-susar",
+      "when": "Solucanlar galeriden uzaklaşır ya da uyur.",
+      "description": "Toz halkaları duruyor. Fırının önünde biri bir mum yakmış.",
+      "xp": 7000
+    },
+    {
+      "id": "belginin-karari",
+      "when": "Belgin nerede yaşayacağına kendisi karar verir.",
+      "follows": {
+        "flags": [
+          "belgin-secti"
+        ]
+      },
+      "description": "Pencere taşında iki ekmek duruyor. Birini Belgin pişirmiş. Kötü olmuş, bitmiş.",
+      "xp": 6000,
+      "items": [
+        {
+          "index": "tome-of-clear-thought"
+        }
+      ]
+    },
+    {
+      "id": "nedenler",
+      "when": "Nedenler defteri okunur.",
+      "follows": {
+        "flags": [
+          "defter-okundu"
+        ]
+      },
+      "description": "Son sayfada beş kez aynı kelime: Sormadım. Altıncı kez yazmaya başlamış, mürekkep yetmemiş.",
+      "xp": 8000
+    },
+    {
+      "id": "gecici-baris",
+      "when": "Kraliçe'nin sarayındaki geçici savaş durur.",
+      "description": "İki lord aynı portrenin önünde duruyor. Dedeleri aynıymış. Levhası geçiciymiş.",
+      "xp": 7500,
+      "gp": 3500
+    },
+    {
+      "id": "adin-kaderi",
+      "when": "Kraliçe bir ada kavuşur ya da adsız kalmayı seçer.",
+      "follows": {
+        "flags": [
+          "ad-dondu"
+        ]
+      },
+      "description": "Kapıcı ağzını açıyor ve bu kez ses çıkıyor. Bütün saray ayağa kalkıyor, adı tekrar etmek için.",
+      "xp": 10000,
+      "draws": [
+        "kalici-hediyeler"
+      ]
+    },
+    {
+      "id": "sozlesme-yirtilir",
+      "when": "Mordan'ın sözleşmesi hükümsüz kalır.",
+      "follows": {
+        "flags": [
+          "sozlesme-bosa"
+        ]
+      },
+      "description": "Kâtip şapkasını takıyor. 'Zarif,' diyor. 'Bir gün sizinle de çalışmak isterim.' Umarız istemez.",
+      "xp": 9000
+    },
+    {
+      "id": "firtina-diner",
+      "when": "Şimşekan yanık geçitte durdurulur ya da ikna olur.",
+      "description": "Konduğu yer yanlış. Kaymış, dizini vurmuş. Kimse gülmüyor. Sonra kendisi gülüyor.",
+      "xp": 9500
+    },
+    {
+      "id": "ananin-sessizligi",
+      "when": "Kızılana ile barış yapılır ya da yuvadan sağ dönülür.",
+      "follows": {
+        "flags": [
+          "kizilana-barisi"
+        ]
+      },
+      "description": "Kırk yıllık bir kükreme bir iç çekişe dönüyor. Kullar kovalarını yavaşça yere bırakıyor.",
+      "xp": 10500,
+      "gp": 8000
+    },
+    {
+      "id": "ilk-hapsirik",
+      "when": "Yavru doğar.",
+      "follows": {
+        "flags": [
+          "yavru-dogdu"
+        ]
+      },
+      "description": "Kırmızı değil. Altın da değil. Daha adı konmamış bir renk ve şimdiden aç.",
+      "xp": 9000
+    },
+    {
+      "id": "altinci-madde-odulu",
+      "when": "Altıncı madde iki kardeşe okunur.",
+      "follows": {
+        "flags": [
+          "altinci-madde-okundu"
+        ]
+      },
+      "description": "İkisi de okumayı bitirmiş gibi yapıyor. İkisi de aynı satırda durmuş.",
+      "xp": 9000
+    },
+    {
+      "id": "miras-paylasilir",
+      "when": "Hazinenin kime kalacağı belli olur.",
+      "description": "Pertev son mührü basıyor, bakıyor, bir daha basıyor. 'Dergiye gireceğim,' diyor. Kurabiyenin kırıntısı bitmiş.",
+      "xp": 10000,
+      "gp": 20000,
+      "draws": [
+        "ulukanatin-mirasi"
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "yan-yana-ucus",
+      "title": "Yan yana uçuş",
+      "when": "Kardeşler barışır ve hazineyi birlikte koruyup paylaşırlar.",
+      "outcome": "Tören ateşi yanar. İki ejderha aynı anda kalkar, aynı anda döner. Aşağıdaki herkes başını kaldırır: balıkçılar, cüceler, adını yeni öğrenmiş bir kraliçe. Vasiyetname rüzgârda ikiye katlanır. 'Güzel,' der. 'Şimdi biraz ağlayabilirsiniz.' Bir daha konuşmaz.",
+      "sets": [
+        "kardesler-baristi"
+      ],
+      "followUp": "Ulukanat Dağı artık bir ödünç kitaplığı ve bir emanet dairesi. İlk emanet yolda."
+    },
+    {
+      "id": "sorulmus-iadeler",
+      "title": "Bu kez sorarak",
+      "when": "Grup her çalıntının sahibine gerçeği anlatır ve kararı onlara bırakır.",
+      "outcome": "Çan keçeyle çalar. Deniz otuz günde gelir. Ad bin ağızda bölünür. Hiçbiri eskisi olmaz ve kimse eskisini istemez. Belgin defterin son sayfasına bir satır ekler: 'Sorduk.' Altına beş ayrı el yazısı düşer.",
+      "sets": [
+        "defter-okundu"
+      ],
+      "followUp": "Beş yer birbirinin adını biliyor artık. Birinin başı derde girerse ötekiler duyacak."
+    },
+    {
+      "id": "saklayan-eller",
+      "title": "Saklayan eller",
+      "when": "Grup çalıntıların bir kısmını ya da hepsini geri vermez.",
+      "outcome": "Cam kapaklar yeniden kapanır. Dışarıda size hırsız derler; doğru. İçeride herkes nedenini bilir ve bu kez neden kapıya asılıdır, büyük harflerle. İlk yıl kimse okumaz. İkinci yıl bir çocuk gelir ve okur.",
+      "sets": [
+        "iade-reddedildi"
+      ],
+      "followUp": "Ulukanat'ın yerini aldınız: sevilmeyen bekçiler. Kapıda yeni bir çalınması gereken şey haberi var."
+    },
+    {
+      "id": "denize-dokulen",
+      "title": "Denize dökülen altın",
+      "when": "Paylaşılamayan hazine dağdan aşağı dökülür.",
+      "outcome": "Üç gün üç gece altın akar. Kuru Liman'ın yeni denizi dipten parlar ve balıklar şaşırır. Kavga edecek bir şey kalmayınca insanlar çevrelerine bakıp eve gitmeye karar verir. İki kardeş boş salonda oturur. Yankı güzelmiş, bilmiyorlardı.",
+      "sets": [
+        "altinci-madde-okundu"
+      ],
+      "followUp": "Dipteki altını duyan korsanlar yelken açtı."
+    },
+    {
+      "id": "mavi-hukum",
+      "title": "Mavi hüküm",
+      "when": "Şimşekan hazineyi ve çalıntıları tek başına alır.",
+      "outcome": "Dağın kapıları kapanır, fırtına çevresinde döner. Çalıntılar güvende. Kimse yaklaşamaz, kimse sormaz. Geceleri damda bir ejderha oturur ve altınla çevrili küçük bir ize bakar. Bir gün kapıya bir çaydanlık bırakılır. Sıcak.",
+      "followUp": "Ayışık yardım istiyor: kardeşini dağdan değil, yalnızlıktan çıkarmak için."
+    },
+    {
+      "id": "kizil-safak",
+      "title": "Kızıl şafak",
+      "when": "Yumurta kaybolur, kırılır ya da Kızılana'ya yalan söylenir.",
+      "outcome": "Kırk yıllık söz bir gecede tutulur. Ufuk yanar, sonra öteki ufuk. Beş alacaklı ilk kez aynı masaya oturur, çünkü başka masa kalmamıştır. Vasiyetname kendi kenarını yakar ve sessizce kül olur.",
+      "followUp": "Beş ülke, iki kardeş ve bir ananın yası. Savaşı kazanmak değil, bitirmek gerekiyor."
+    },
+    {
+      "id": "yeni-madde",
+      "title": "Yedinci madde",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Pertev temiz bir kâğıt çıkarır ve kalemi size uzatır. Yedinci maddeyi oyuncuların kararı yazsın. Beş yerin her birinden tek bir ses duyur: bir çan, bir dalga, bir ad, bir hapşırık, bir ekmeğin kabuğu. Son sözü boş gözlüğün üstünden geçen ışığa bırak.",
+      "followUp": "Bir vasiyetin nasıl sürdüğünü, geride kalanlar belirler."
+    }
+  ]
+}

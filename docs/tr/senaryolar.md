@@ -11,7 +11,7 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 | Yol | Ne var |
 | --- | --- |
 | `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
-| `data/scenarios/*.json` | Seviye 1'den 12'ye bağımsız senaryolar (aşağıdaki tablolar) |
+| `data/scenarios/*.json` | Seviye 1'den 16'ya bağımsız senaryolar (aşağıdaki tablolar) |
 | `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı, su altında ya da bir lair'de olup olmadığı ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
@@ -40,7 +40,7 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 | `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 3 saat |
 | `boguk-sehir` | Boğuk Şehir | 10-11 | 130 dk |
 | `adsiz-derin` | Adsız Derin (final) | 11-12 | 150 dk |
-| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-12 | istendiği kadar |
+| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-16 | istendiği kadar |
 
 Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:
 
@@ -53,11 +53,14 @@ Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri i
 | `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
 | `gunese-alismak` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
 | `tek-yol-asagi` | Tek Yol Aşağı, dungeon crawl; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 25 yer |
+| `yarin-olen-kral` | Yarın Ölen Kral, gizem ve entrika; eşyaların bir bölümü her oyunda çekilir | 10-13 | 25 saat | 4 bölge, 14 yer |
+| `ejderhanin-vasiyeti` | Ejderhanın Vasiyeti, macera ve dram; eşyaların bir bölümü her oyunda çekilir | 10-16 | 50 saat | 6 bölge, 15 yer |
+| `gece-uzuyor` | Gece Uzuyor, korku ve hayatta kalma; eşyaların bir bölümü her oyunda çekilir | 12-16 | 35 saat | 5 bölge, 15 yer |
 
 Karakterin taşınması için iki kural testle korunur:
 
 - Bir senaryonun XP ödüllerinin toplamı, o senaryonun seviye aralığındaki en pahalı seviye atlamasını karşılar. Senaryoyu bitiren karakter en az bir seviye yükselmiş çıkar. Bölgeli bir senaryonun ödülleri karakteri aralığın başından sonuna taşır. `openWorld` senaryoları bunun dışındadır: orada XP'nin çoğunu GM verir (`milestoneXp`).
-- 1'den 12'ye her seviyede oynanabilecek en az bir senaryo vardır ve 1. seviye bir karakter, hiçbir senaryoyu tekrar etmeden 12. seviyeye ulaşır.
+- 1'den 16'ya her seviyede oynanabilecek en az bir senaryo vardır ve 1. seviye bir karakter, hiçbir senaryoyu tekrar etmeden 16. seviyeye ulaşır.
 
 `suggestScenarios({ level, completed })` bir karakterin o seviyede oynayabileceği senaryoları verir; karakterin seviyesinde başlayan senaryo başta gelir.
 

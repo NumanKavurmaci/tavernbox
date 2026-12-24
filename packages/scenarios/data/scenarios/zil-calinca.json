@@ -4,7 +4,7 @@
   "teaser": "Bir dağın tepesinde eski bir talim avlusu: altı kapı, bir zil ve kumdan kalkan rakipler. Kapıyı seç, zil çalsın, dövüş başlasın. Karşına dişine göre biri çıkar; kazandıkça daha zoru gelir. Yalnızca dövüşmek isteyenler için.",
   "levels": {
     "min": 1,
-    "max": 12
+    "max": 16
   },
   "estimatedMinutes": 90,
   "kinds": [
@@ -180,7 +180,7 @@
         "name": "Kocaman şeyler",
         "levels": {
           "min": 6,
-          "max": 12
+          "max": 16
         },
         "monsters": [
           "bulette",
@@ -197,7 +197,7 @@
         "name": "Efsaneler",
         "levels": {
           "min": 8,
-          "max": 12
+          "max": 16
         },
         "monsters": [
           "chimera",
@@ -210,6 +210,54 @@
           "horned-devil",
           "djinni",
           "roc"
+        ]
+      },
+      {
+        "name": "Usta düellocular",
+        "levels": {
+          "min": 10,
+          "max": 16
+        },
+        "monsters": [
+          "gladiator",
+          "assassin",
+          "mage",
+          "archmage",
+          "guard-captain",
+          "pirate-captain"
+        ]
+      },
+      {
+        "name": "Aşağıdan gelenler",
+        "levels": {
+          "min": 12,
+          "max": 16
+        },
+        "monsters": [
+          "barbed-devil",
+          "horned-devil",
+          "erinyes",
+          "hezrou",
+          "glabrezu",
+          "nalfeshnee",
+          "ice-devil"
+        ]
+      },
+      {
+        "name": "Dağ gibi olanlar",
+        "levels": {
+          "min": 13,
+          "max": 16
+        },
+        "monsters": [
+          "cloud-giant",
+          "storm-giant",
+          "behir",
+          "remorhaz",
+          "purple-worm",
+          "iron-golem",
+          "adult-white-dragon",
+          "adult-black-dragon"
         ]
       }
     ]
@@ -1003,6 +1051,231 @@
             2
           ],
           "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "fire-giant",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "clay-golem",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chain-devil",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "horned-devil",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "barbed-devil",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-golem",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "fire-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-ape",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "treant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hezrou",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "glabrezu",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            0,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "vrock",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
         }
       ]
     },
@@ -1618,6 +1891,246 @@
             1
           ],
           "zone": 2
+        },
+        {
+          "monster": "pirate-captain",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "assassin",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "drider",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-giant",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            2,
+            5,
+            4,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "cloud-giant",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "stone-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            2,
+            3,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "cloud-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "frost-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "storm-giant",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "winter-wolf",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chain-devil",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "erinyes",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "barbed-devil",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
         }
       ]
     },
@@ -2242,6 +2755,201 @@
             1,
             1,
             3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "otyugh",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            1,
+            3,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "behir",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            4,
+            6
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shambling-mound",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-crocodile",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            4,
+            6
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "water-elemental",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hydra",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            5,
+            6
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "dragon-turtle",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-crocodile",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            4,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-crocodile",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            1,
+            3,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "behir",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
           ],
           "zone": 2
         }
@@ -2881,6 +3589,216 @@
           "count": [
             0,
             1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wyvern",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "roc",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chimera",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "young-silver-dragon",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "vrock",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bone-devil",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "young-blue-dragon",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "young-red-dragon",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chimera",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "air-elemental",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "roc",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "vrock",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "erinyes",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
             1,
             1
           ],
@@ -3592,6 +4510,216 @@
           "levels": {
             "min": 11,
             "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            3,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "archmage",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "medusa",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "spirit-naga",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shield-guardian",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "guardian-naga",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "flesh-golem",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "night-hag",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            3,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "archmage",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "oni",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "rakshasa",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "mage",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "stone-golem",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "flesh-golem",
+          "levels": {
+            "min": 15,
+            "max": 16
           },
           "team": 3,
           "count": [
@@ -4366,6 +5494,261 @@
             1
           ],
           "zone": 2
+        },
+        {
+          "monster": "tyrannosaurus-rex",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-golem",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "earth-elemental",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bulette",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bulette",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            1,
+            3,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "remorhaz",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "young-bronze-dragon",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            0,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "adult-white-dragon",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "young-white-dragon",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-golem",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "iron-golem",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "earth-elemental",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "remorhaz",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "purple-worm",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bulette",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "young-green-dragon",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "adult-black-dragon",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 2
         }
       ]
     },
@@ -4694,6 +6077,111 @@
             1,
             1,
             2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "name": "Göktuğ",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "assassin",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "name": "Göktuğ",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "knight",
+          "levels": {
+            "min": 13,
+            "max": 14
+          },
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "name": "Göktuğ",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "assassin",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "name": "Göktuğ",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 15,
+            "max": 16
+          },
+          "name": "Kumdan Çırak",
+          "count": [
+            0,
+            2,
+            2,
+            3
           ],
           "zone": 1
         }

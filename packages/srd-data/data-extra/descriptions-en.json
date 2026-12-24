@@ -276,6 +276,7 @@
     "stirge": "A bloodsucker, half bat and half mosquito. Clings to its victim and drains blood every turn.",
     "giant-frog": "A big frog that catches prey with its tongue and swallows it.",
     "crocodile": "A crocodile that waits in ambush under water. It doesn't let go of what it bites: the target is Grappled and Restrained.",
+    "giant-crocodile": "A crocodile big enough to bite a boat in half. It doesn't let go of what it bites: the target is Grappled and Restrained, and whatever its tail hits is knocked Prone.",
     "animated-armor": "An empty suit of armor brought to life by magic. Guards the place it was told to and makes two Slam attacks per turn.",
     "animated-flying-sword": "An enchanted sword that flies on its own. Brought to life to guard a place.",
     "gargoyle": "A creature with wings of stone that looks like a statue. Flies, attacks with two Claws and, thanks to Flyby, leaves without drawing an Opportunity Attack.",

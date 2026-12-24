@@ -516,7 +516,7 @@
     {
       "id": "olu-hat",
       "name": "Ölü hat",
-      "scene": "mountain-pass",
+      "scene": "battlefield",
       "description": "İki siperin arasında üç yüz adım çamur. Dokuz yüz asker sırtüstü yatmış, gökyüzüne bakarak sohbet ediyor; bir uçta fıkra anlatılıyor, gülme dalga dalga öbür uca gidiyor. Karga yok. İki yandaki yaşayanlar başlarını siperden çıkarmıyor. Uzakta bir davul durmadan çalıyor.",
       "gmNotes": "Ölüler aralarında bir meclis kurdu. İstekleri: taarruz durursa susacaklar; durmazsa iki ordunun bütün emirlerini, yerlerini ve parolalarını yüksek sesle okuyacaklar. Toprak ortada yatıyor ve babasını çağırıyor.",
       "features": [
