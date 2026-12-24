@@ -1181,10 +1181,14 @@ export function turnedAway(ctx: Ctx, actor: Combatant, target: Combatant): boole
 /** Sanctuary ends when the creature it wards makes an attack roll, casts a spell or deals damage. */
 export const leaveSanctuary = (ctx: Ctx, c: Combatant): void => removeEffects(ctx, c, (state) => state.id === 'sanctuary');
 
-/** Hiding and Invisibility end when the creature attacks or casts a spell. */
-export function reveal(ctx: Ctx, actor: Combatant): void {
-  const wasInvisibleBySpell = actor.conditions.find((s) => s.id === 'invisible' && s.source === 'invisibility');
-  removeConditions(ctx, actor, (s) => s.id === 'invisible' && (s.source === 'hidden' || s.source === 'invisibility' || s.source === 'psychic-veil'));
+/**
+ * Hiding and Invisibility end when the creature attacks or casts a spell.
+ * `worn` are the conditions it had before that spell: what the spell itself
+ * cloaked it with stays.
+ */
+export function reveal(ctx: Ctx, actor: Combatant, worn: readonly ConditionState[] = actor.conditions): void {
+  const wasInvisibleBySpell = worn.find((s) => s.id === 'invisible' && s.source === 'invisibility' && actor.conditions.includes(s));
+  removeConditions(ctx, actor, (s) => worn.includes(s) && s.id === 'invisible' && (s.source === 'hidden' || s.source === 'invisibility' || s.source === 'psychic-veil'));
   const caster = wasInvisibleBySpell?.concentrationOf ? ctx.enc.combatants[wasInvisibleBySpell.concentrationOf] : undefined;
   if (caster?.concentration === 'invisibility') breakConcentration(ctx, caster);
 }
@@ -1473,7 +1477,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   if (effect(target, 'reeling')?.value) disadvantage.push('Staggering Blow');
   if (ability === 'dex' && has(target, 'restrained')) disadvantage.push('Restrained');
   if (ability === 'dex' && effect(target, 'dancing')) disadvantage.push('Irresistible Dance');
-  if (ability === 'str' && effect(target, 'enfeebled')) disadvantage.push('Ray of Enfeeblement');
+  if (ability === 'str' && feeble(target)) disadvantage.push(feeble(target)!.name);
   if (ctx.casting && options.source !== 'concentration') {
     // Magical Ambush: the caster was hidden as it cast. Eldritch Strike: its weapon struck the creature a moment ago.
     if (ctx.casting.ambush) disadvantage.push('Magical Ambush');
@@ -2462,7 +2466,7 @@ export function attackModes(
   if (effect(attacker, 'haunted')) disadvantage.push('Phantasmal Killer');
   if (attacker.effects.some((e) => e.id === 'heated' && e.value === 1)) disadvantage.push('Heat Metal');
   if (attacker.effects.some((e) => e.id === 'cursed' && e.sourceId === target.id)) disadvantage.push('Bestow Curse');
-  if (effect(attacker, 'enfeebled') && (spec.ability === 'str' || (spec.ability === undefined && spec.melee && attacker.kind === 'monster'))) disadvantage.push('Ray of Enfeeblement');
+  if (feeble(attacker) && (spec.ability === 'str' || (spec.ability === undefined && spec.melee && attacker.kind === 'monster'))) disadvantage.push(feeble(attacker)!.name);
   if (has(attacker, 'blinded')) disadvantage.push('Blinded');
   if (afraid(enc, attacker)) disadvantage.push('Frightened');
   const sun = sunstruck(enc, attacker);
@@ -2868,6 +2872,17 @@ function knockOut(ctx: Ctx, target: Combatant): void {
 }
 
 /**
+ * What saps a creature's strength: Disadvantage on Strength-based D20 Tests,
+ * and a die off every damage roll it makes. Ray of Enfeeblement, and the
+ * Weakening Breath of a gold dragon with the die its stat block names.
+ */
+export function feeble(c: Combatant): { name: string; die: number } | undefined {
+  if (effect(c, 'enfeebled')) return { name: 'Ray of Enfeeblement', die: 8 };
+  const breath = effect(c, 'weakened');
+  return breath && { name: 'Weakening Breath', die: breath.value ?? 6 };
+}
+
+/**
  * Adds levels of Exhaustion to a creature in a fight, or takes them off with
  * a negative number: its rolls and its Speed change with them, and the sixth
  * level kills.
@@ -3181,9 +3196,10 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     addEffect(ctx, target, { id: 'no-regeneration', sourceId: target.id, until: untilEndOfNextTurn(ctx, target) });
   }
   const source = options.sourceId ? ctx.enc.combatants[options.sourceId] : undefined;
-  // Ray of Enfeeblement takes 1d8 off everything its target deals.
-  if (source && amount > 0 && effect(source, 'enfeebled')) {
-    amount = Math.max(0, amount - ctx.rng.die(8));
+  // Ray of Enfeeblement takes 1d8 off everything its target deals, and a Weakening Breath its own die.
+  const weak = source && amount > 0 ? feeble(source) : undefined;
+  if (weak) {
+    amount = Math.max(0, amount - ctx.rng.die(weak.die));
     adjustments.add('reduced');
   }
   // Bastion of Law: the ward's d8s come off the damage, one at a time, while any is left.

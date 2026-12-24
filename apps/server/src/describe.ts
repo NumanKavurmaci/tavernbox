@@ -103,6 +103,7 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   mocked: 'Vicious Mockery',
   lit: 'Starry Wisp',
   enfeebled: 'Ray of Enfeeblement',
+  weakened: 'Weakening Breath',
   haunted: 'Phantasmal Killer',
   dancing: "Otto's Irresistible Dance",
   heated: 'Heat Metal (Disadvantage)',

@@ -65,7 +65,7 @@ function duration(text: string): MonsterDuration | undefined {
 }
 
 const hasContent = (effect: MonsterEffect): boolean =>
-  Boolean(effect.damage?.length || effect.conditions?.length || effect.marks?.length || effect.move || effect.drain || effect.curse);
+  Boolean(effect.damage?.length || effect.conditions?.length || effect.marks?.length || effect.move || effect.drain || effect.curse || effect.exhaustion);
 
 /** The curses the engine follows, by the wording of what each does. Any other curse is left to the GM with the effect it comes in. */
 function curseOf(text: string): CurseId | undefined {
@@ -147,9 +147,13 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
     // A web or a rope holds until someone breaks it: the engine lets the creature strain against it each turn.
     if (/repeats the save(?! whenever| every)|until the (?:web|rope|chain)[^.]*destroyed/.test(sentence)) {
       const first = added[0] ?? current.conditions.find((condition) => !condition.until && !condition.withGrapple && condition.id !== 'grappled');
+      const handicap = current.marks?.at(-1);
       if (first) {
         first.repeat = true;
         if (becomes && isCondition(becomes)) first.becomes = becomes;
+      } else if (handicap) {
+        // No condition to shake off: the save is against the handicap itself (Weakening Breath).
+        current.marks = [...current.marks!.slice(0, -1), { id: handicap.id, repeat: true, ...(handicap.value !== undefined ? { value: handicap.value } : {}) }];
       }
     }
     const ongoing = /takes (\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-z]+) damage at the start of each of (?:its|the [^.]*?) turns/.exec(sentence);
@@ -160,9 +164,13 @@ export function parseEffects(text: string): MonsterEffect[] | undefined {
     const extra = /takes an extra (\d+)(?: \((\d+d\d+(?: ?[+\-−–] ?\d+)?)\))? ([A-Z][a-z]+) damage/.exec(sentence);
     if (extra && isDamageType(extra[3]!.toLowerCase())) current.damage = [...(current.damage ?? []), { dice: diceOf(extra), type: extra[3]!.toLowerCase() as DamageType }];
 
-    const mark = (id: NonNullable<MonsterEffect['marks']>[number]['id']): void => {
-      current.marks = [...(current.marks ?? []), { id, ...(lasting ? { until: lasting } : {}) }];
+    const mark = (id: NonNullable<MonsterEffect['marks']>[number]['id'], value?: number): void => {
+      current.marks = [...(current.marks ?? []), { id, ...(lasting ? { until: lasting } : {}), ...(value !== undefined ? { value } : {}) }];
     };
+    const weakened = /Disadvantage on Strength-based D20 Tests and subtracts \d+ \(1d(\d+)\) from its damage rolls/.exec(sentence);
+    if (weakened) mark('weakened', Number(weakened[1]));
+    const tired = /gains (\d+) Exhaustion levels?/.exec(sentence);
+    if (tired) current.exhaustion = Number(tired[1]);
     if (/can[’']t take (?:a Bonus Action or )?Reactions?/.test(sentence)) mark('no-reactions');
     if (/Speed decreases by 10 feet/.test(sentence)) mark('slowed');
     if (/target has Disadvantage on the next attack roll it makes|and has Disadvantage on the next attack roll it makes/.test(sentence)) mark('sapped');
@@ -209,11 +217,13 @@ function conditional(attack: SrdMonsterAttack): ConditionalDamage[] {
 
 /** Who an area or a reach catches, in the engine's zones, with the area's shape for a battle map. Undefined for wording the engine has no shape for. */
 function targetOf(clause: string): MonsterAction['target'] | undefined {
-  const text = clause.replace(/ \([^)]*\)/g, '').replace(/ (?:that )?the [a-z -]+ can see/g, '').replace(/ that can see the \w+/g, '');
+  const whole = clause.replace(/ \([^)]*\)/g, '').replace(/ (?:that )?the [a-z -]+ can see/g, '').replace(/ that can see the \w+/g, '').replace(/ and each object that isn[’']t being worn or carried/, '');
   const limits = {
-    ...(sizeLimit(text) ? { maxSize: sizeLimit(text)! } : {}),
-    ...(sparedTypes(text).length > 0 ? { notTypes: sparedTypes(text) } : {}),
+    ...(sizeLimit(whole) ? { maxSize: sizeLimit(whole)! } : {}),
+    ...(sparedTypes(whole).length > 0 ? { notTypes: sparedTypes(whole) } : {}),
   };
+  // "each creature that isn't an Undead in a 20-foot Emanation": the limit is read, the area is what is left.
+  const text = whole.replace(/^(each (?:creature|enemy)) that isn[’']t an? [A-Z][a-z]+(?= in )/, '$1');
   const tail = '(?: and isn[’\']t an? [A-Za-z]+)?$';
   const many = '^each (?:creature|enemy)(?: that isn[’\']t currently affected by this breath)? ';
   let match = new RegExp(`${many}in an? (\\d+)-foot Cone${tail}`).exec(text);
@@ -315,8 +325,9 @@ function saveAction(ability: MonsterAbility, time: MonsterAction['time']): Monst
   const failure = /\bFailure: (.*?)(?=\s*(?:Success|Failure or Success|Second Failure|Failure by 5 or More):|$)/s.exec(match[4]!)?.[1];
   if (!target || !failure || UNPLAYABLE.test(failure)) return undefined;
   const first = sentences(failure)[0] ?? '';
-  const drops = /If the target has (\d+) Hit Points or fewer, it drops to 0 Hit Points/.exec(failure);
-  const damage = drops ? rolls(/Otherwise, [^.]*\./.exec(failure)?.[0] ?? '') : rolls(first.replace(/takes an extra[^.]*/, '').replace(/[^,.]*at the start of each[^.]*/, ''));
+  // "If the target has 100 Hit Points or fewer, it drops to 0 Hit Points. Otherwise, ..."; a Slaying Bow's "it dies. It otherwise takes ...".
+  const drops = /If the (?:target|creature) has (\d+) Hit Points or fewer, it (drops to 0 Hit Points|dies)/.exec(failure);
+  const damage = drops ? rolls(/(?:Otherwise, |It otherwise )[^.]*\./.exec(failure)?.[0] ?? '') : rolls(first.replace(/takes an extra[^.]*/, '').replace(/[^,.]*at the start of each[^.]*/, ''));
   const turned = dominion(failure);
   const effects = turned ? [turned] : parseEffects(match[4]!.slice(match[4]!.indexOf('Failure: ')));
   if (damage.length === 0 && !effects) return undefined;
@@ -327,7 +338,7 @@ function saveAction(ability: MonsterAbility, time: MonsterAction['time']): Monst
     save: ability.save ?? { ability: asAbility(match[1]!.toLowerCase().slice(0, 3)), dc: Number(match[2]) },
     target,
     ...(damage.length > 0 ? { damage } : {}),
-    ...(drops ? { dropsAtOrBelow: Number(drops[1]) } : {}),
+    ...(drops ? { dropsAtOrBelow: Number(drops[1]), ...(drops[2] === 'dies' ? { slays: true } : {}) } : {}),
     onSuccess: /Success: Half damage/.test(match[4]!) ? 'half' : 'none',
     ...(effects ? { effects } : {}),
     ...(ability.rechargeOn !== undefined ? { recharge: ability.rechargeOn } : {}),
@@ -348,6 +359,67 @@ function aura(ability: MonsterAbility): MonsterAction | undefined {
     damage,
     onSuccess: 'none',
     ...(/start burning/.test(ability.description) ? { effects: [{ marks: [{ id: 'burning' as const }] }] } : {}),
+  };
+}
+
+/**
+ * A Stench, a Fear Aura: a save for whoever starts its turn in reach of the
+ * monster. Undefined when what a failure does is beyond the engine.
+ */
+function presence(ability: MonsterAbility): MonsterAction | undefined {
+  const text = ability.description;
+  const match = /([A-Z][a-z]+) Saving Throw: DC (\d+), any ([A-Za-z ]+?) that starts its turn (?:in the aura|in an? (\d+)-foot Emanation originating from the [a-z -]+|within (\d+) feet of the [a-z -]+)[^.]*\.\s*(.*)$/s.exec(text);
+  if (!match) return undefined;
+  const feet = Number(match[4] ?? /aura in an? (\d+)-?foot Emanation/.exec(text)?.[1]);
+  const effects = parseEffects(match[6]!.slice(match[6]!.indexOf('Failure: ')));
+  if (!effects || !(feet > 0 || match[5])) return undefined;
+  // "any Beast or Humanoid": only creatures of those types.
+  const types = /^(?:creature|enemy)$/.test(match[3]!) ? [] : match[3]!.split(' or ').map((word) => word.toLowerCase());
+  return {
+    name: baseName(ability.name),
+    time: 'presence',
+    save: ability.save ?? { ability: asAbility(match[1]!.toLowerCase().slice(0, 3)), dc: Number(match[2]) },
+    target: {
+      ...(feet > 0 ? { max: 8, range: 'self' as const, ...(feet <= 10 ? { adjacent: true } : {}), shape: { kind: 'emanation' as const, feet } } : { max: 1, range: Number(match[5]) }),
+      ...(types.length > 0 ? { types } : {}),
+    },
+    onSuccess: 'none',
+    effects,
+    ...(/Success: The target is immune/.test(text) ? { inures: true } : {}),
+  };
+}
+
+/** "The marilith teleports up to 120 feet to an unoccupied space it can see." */
+const LEAP = /\bteleports? (?:itself or a willing [a-z]+ within \d+ feet of itself )?up to (\d+) feet to an unoccupied space (?:it|the [a-z -]+?) can see/;
+
+/** A teleport of the stat block: nothing else, or with damage for whoever stands around the space it leaves. */
+function leapAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
+  const match = LEAP.exec(ability.description);
+  if (!match) return undefined;
+  const rest = ability.description.slice(match.index + match[0].length);
+  const left = /^, and each creature within (\d+) feet of the space it left takes ([^.]*damage)\./.exec(rest);
+  const damage = left ? rolls(left[2]!) : [];
+  if (left ? damage.length === 0 : !/^\.\s*(?:The [a-z -]+ can[’']t take this action again[^.]*\.)?\s*$/.test(rest)) return undefined;
+  return {
+    name: baseName(ability.name),
+    time,
+    target: left ? { max: 8, range: 'self', shape: { kind: 'emanation', feet: Number(left[1]) } } : { max: 0, range: 'self' },
+    ...(left ? { damage } : {}),
+    onSuccess: 'none',
+    leap: { feet: Number(match[1]) },
+  };
+}
+
+/** World-Shaking Movement: a wave around the monster that breaks Concentration and throws the smaller creatures down, with no save. */
+function shockWave(ability: MonsterAbility): MonsterAction | undefined {
+  const match = /in a (\d+)-foot Emanation originating from itself\. Creatures in that area lose Concentration and, if (Tiny|Small|Medium|Large|Huge) or smaller, have the Prone condition/.exec(ability.description);
+  if (!match) return undefined;
+  return {
+    name: baseName(ability.name),
+    time: 'action',
+    target: { max: 8, range: 'self', shape: { kind: 'emanation', feet: Number(match[1]) } },
+    onSuccess: 'none',
+    effects: [{ unfocuses: true }, { maxSize: match[2]!.toLowerCase() as Size, conditions: [{ id: 'prone' }] }],
   };
 }
 
@@ -374,6 +446,8 @@ const FLAGS: Readonly<Record<string, keyof MonsterPassives>> = {
   Flyby: 'flyby',
   Evasion: 'evasion',
   Invisibility: 'invisible',
+  Reactive: 'reactive',
+  'Reflective Carapace': 'reflective',
 };
 
 export interface MonsterSpecials {
@@ -413,8 +487,8 @@ export function monsterSpecials(block: {
     out.actions.push({ ...action, ...(how ? { multiattack: how } : {}) });
     out.played.add(`${kind}: ${ability.name}`);
   };
-  for (const ability of block.otherActions) add('Action', ability, saveAction(ability, 'action'));
-  for (const ability of block.bonusActions) add('Bonus Action', ability, saveAction(ability, 'bonus'));
+  for (const ability of block.otherActions) add('Action', ability, saveAction(ability, 'action') ?? leapAction(ability, 'action'));
+  for (const ability of block.bonusActions) add('Bonus Action', ability, saveAction(ability, 'bonus') ?? leapAction(ability, 'bonus'));
 
   for (const trait of block.traits) {
     const name = baseName(trait.name);
@@ -436,7 +510,7 @@ export function monsterSpecials(block: {
       continue;
     } else {
       const dies = name === 'Death Burst' || /when it dies\./.test(trait.description);
-      add('Trait', trait, dies ? saveAction(trait, 'death') : aura(trait));
+      add('Trait', trait, dies ? saveAction(trait, 'death') : (aura(trait) ?? presence(trait)));
       continue;
     }
     out.played.add(`Trait: ${trait.name}`);
@@ -562,16 +636,29 @@ export function monsterLegendary(block: {
     const attack = LEGENDARY_ATTACK.exec(text);
     const cast = LEGENDARY_CAST.exec(text);
     const used = LEGENDARY_USE.exec(text)?.[1];
+    const leap = LEAP.exec(text);
+    const hop = leapAction(ability, 'action');
+    const wave = shockWave(ability);
     let option: Omit<LegendaryAction, 'name' | 'once'> | undefined;
     if (save) {
       // Its limit is the Legendary Action itself, not a Recharge or a count for the day.
       const { recharge: _recharge, perDay: _perDay, ...special } = save;
-      option = { special };
+      // "The solar teleports up to 60 feet ... each creature in a 10-foot Emanation originating from the solar at its destination space."
+      option = { special: { ...special, ...(leap ? { leap: { feet: Number(leap[1]), strikes: 'after' as const } } : {}) } };
     } else if (attack && has(block.attacks, attack[1]) && (attack[2] === undefined || has(block.attacks, attack[2]))) {
-      const moves = /\b(?:moves|teleports?|fl(?:y|ies))\b/.test(text.slice(0, attack.index));
-      option = { attack: [attack[1]!, ...(attack[2] ? [attack[2]] : [])], ...(moves ? { moves } : {}) };
-    } else if (cast && !/on itself/.test(text) && block.spells.some((entry) => entry.spell.index === spellIndex(cast[1]!))) {
-      option = { spell: spellIndex(cast[1]!) };
+      const before = text.slice(0, attack.index);
+      // "The dragon moves up to half its Speed, and it makes one Rend attack."
+      const moves = /\b(?:moves?|fl(?:y|ies))\b/.test(before) ? (/\bhalf its (?:[A-Z][a-z]+ )?Speed/.test(before) ? ('half' as const) : true) : undefined;
+      option = { attack: [attack[1]!, ...(attack[2] ? [attack[2]] : [])], ...(leap && leap.index < attack.index ? { leap: Number(leap[1]) } : moves ? { moves } : {}) };
+    } else if (hop) {
+      option = { special: hop };
+    } else if (wave) {
+      option = { special: wave, ...(/moves up to its Speed/.test(text) ? { moves: true } : {}) };
+    } else if (cast && block.spells.some((entry) => entry.spell.index === spellIndex(cast[1]!))) {
+      // "... to cast Invisibility on itself, and it can fly up to half its Fly Speed."
+      const own = /on itself/.test(text);
+      const flies = /can fly up to half its Fly Speed/.test(text);
+      option = { spell: spellIndex(cast[1]!), ...(own ? { own } : {}), ...(own && flies ? { moves: 'half' as const } : {}) };
     } else if (has(block.attacks, used)) {
       option = { attack: [used] };
     } else if (has(block.actions, used)) {

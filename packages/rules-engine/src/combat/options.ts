@@ -64,7 +64,7 @@ import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, d
 import { itemUse, type ItemCost } from '../items.ts';
 import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
-import { boardArea, specialReach, specialReady, specialRolls } from './monsters.ts';
+import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
@@ -194,6 +194,8 @@ export interface SpecialOption {
   range?: number;
   area?: AreaOption;
   rolls?: RollPreview;
+  /** For an action that teleports the creature: send the square to land on as `at`, as for a spell (`landings`). */
+  teleport?: Leap;
 }
 
 export interface ItemOption {
@@ -763,6 +765,9 @@ function specialOptions(enc: Encounter, actor: Combatant, pays: Readonly<Record<
   if (!actor.form) return [];
   return (actor.actions ?? []).flatMap((action): SpecialOption[] => {
     if ((action.time !== 'action' && action.time !== 'bonus') || !pays[action.time] || !specialReady(actor, action)) return [];
+    // A Teleport of the form: offered with its reach, for the square to be picked (not to a creature that sees none from inside another).
+    const leap = leapOf(action);
+    if (leap) return enc.board && !actor.inside ? [{ action: action.name, cost: action.time, targets: [], teleport: leap }] : [];
     const targets = specialReach(enc, actor, action).map((c) => c.id);
     if (targets.length === 0) return [];
     const rolls = specialRolls(action);

@@ -29,6 +29,10 @@ const ROWS: readonly Row[] = [
     { value: 130, name: t('Çok büyük') },
     { value: 150, name: t('En büyük') },
   ]),
+  row('creatures', t('Yaratık görselleri'), [
+    { value: 'on', name: t('Göster') },
+    { value: 'off', name: t('Gösterme, ikon yeter') },
+  ]),
   row('fightDice', t('Savaşta zar ekranı'), [
     { value: 'show', name: t('Çıksın, zarı ben atayım') },
     { value: 'hide', name: t('Çıkmasın, zar kendi atılsın') },

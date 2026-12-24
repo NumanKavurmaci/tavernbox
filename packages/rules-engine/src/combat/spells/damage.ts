@@ -126,11 +126,13 @@ export function prismaticLayers(ctx: Ctx, target: Combatant, wall: Hazard, caste
 export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'fire-bolt': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 120, unseen: true },
     cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 120 }, cantripDice(c.caster, 10), 'fire'),
   },
   'ray-of-frost': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -161,6 +163,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'poison-spray': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 30, unseen: true },
     cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 30 }, cantripDice(c.caster, 12), 'poison'),
   },
@@ -223,6 +226,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'guiding-bolt': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 120, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -270,6 +274,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'ray-of-sickness': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -285,6 +290,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'chromatic-orb': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 90, unseen: true },
     choices: ORB_TYPES,
     cast(c) {
@@ -304,6 +310,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'witch-bolt': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'enemy', range: 60, unseen: true },
     again: 'witch-bolt',
     againTime: 'bonus',
@@ -320,6 +327,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'ice-knife': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -426,6 +434,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'scorching-ray': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 3, perSlot: 1, who: 'any', range: 120, repeat: true, unseen: true },
     cast(c) {
       for (const target of assign(c.targets, 3 + c.up)) {
@@ -444,6 +453,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'acid-arrow': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 90, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -857,6 +867,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
 
   'eldritch-blast': {
     time: 'action',
+    ranged: true,
     // One beam, two from level 5, three from level 11: `resolveTargets` lets the caster name as many targets as there are beams.
     target: { type: 'creatures', count: 1, who: 'any', range: 120, repeat: true, beams: true, unseen: true },
     cast(c) {
@@ -878,6 +889,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'starry-wisp': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast(c) {
       const target = c.targets[0]!;
@@ -888,6 +900,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'sorcerous-burst': {
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 120, unseen: true },
     choices: BURST_TYPES,
     cast(c) {
@@ -914,6 +927,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'produce-flame': {
     // The flame is lit with a Bonus Action and hurled with an action; here both are one action.
     time: 'action',
+    ranged: true,
     target: { type: 'creatures', count: 1, who: 'any', range: 60, unseen: true },
     cast: (c) => void attackForDamage(c, c.targets[0]!, { melee: false, range: 60 }, cantripDice(c.caster, 8), 'fire'),
   },

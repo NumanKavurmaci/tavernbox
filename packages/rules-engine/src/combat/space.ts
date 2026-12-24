@@ -792,6 +792,33 @@ export const landingNear = (enc: Encounter, c: Combatant, leap: Leap): Cell | un
   mapOf(enc) && c.at ? spotNear(enc, c, leap.from ?? c.at, (at) => canLandOn(enc, c, at, leap)) : undefined;
 
 /**
+ * The landing nearest to another creature from which this one could strike
+ * it, or with `feet` has it within so many feet: where a teleport takes a
+ * monster that wants to be at it.
+ */
+export const landingBeside = (enc: Encounter, c: Combatant, near: Combatant, leap: Leap, feet?: number): Cell | undefined =>
+  mapOf(enc) && c.at && near.at
+    ? spotNear(enc, c, near.at, (at) => canLandOn(enc, c, at, leap) && (feet === undefined ? strikesFrom(enc, c, at, near, reachOf(c)) : feetFrom(enc, c, at, near) <= feet))
+    : undefined;
+
+/** The landing farthest from every one of these creatures: where a teleport takes a monster that wants them off it. Undefined when none is farther from them than where it stands. */
+export function landingAway(enc: Encounter, c: Combatant, from: readonly Combatant[], leap: Leap): Cell | undefined {
+  const board = mapOf(enc);
+  if (!board || !c.at) return undefined;
+  const clear = (at: Cell): number => Math.min(...from.filter((other) => other.at).map((other) => feetFrom(enc, c, at, other)));
+  let best: Cell | undefined;
+  let most = clear(c.at);
+  for (let y = 0; y < board.height; y++) {
+    for (let x = 0; x < board.width; x++) {
+      if (!canLandOn(enc, c, { x, y }, leap)) continue;
+      const room = clear({ x, y });
+      if (room > most) [best, most] = [{ x, y }, room];
+    }
+  }
+  return best;
+}
+
+/**
  * Whether a teleport can set the creature down on this square of the board.
  * It takes the creature alone, with the space of its own body: out of the
  * saddle, and out of whatever swallowed it. From in there no square outside is
@@ -858,20 +885,23 @@ export const onTurn = (enc: Encounter, mover: Combatant): boolean => {
  * is the way there with the movement left this turn; nobody walks on another
  * creature's turn.
  */
-export const closeCost = (enc: Encounter, mover: Combatant, target: Combatant, reach = REACH): number => closeCosts(enc, mover)(target, reach);
+export const closeCost = (enc: Encounter, mover: Combatant, target: Combatant, reach = REACH, feet?: number): number => closeCosts(enc, mover, feet)(target, reach);
+
+/** More feet than any map is long: with so many, `closeCost` says whether a way leads to the target at all. */
+export const ANY_WAY = 10000;
 
 /**
  * `closeCost` for one creature and many targets: its ways are worked out once
  * for all of them. `reach` is that of the attack it means to make; a
  * target behind a wall is not in reach, however near.
  */
-export function closeCosts(enc: Encounter, mover: Combatant): (target: Combatant, reach?: number) => number {
+export function closeCosts(enc: Encounter, mover: Combatant, feet?: number): (target: Combatant, reach?: number) => number {
   let steps: Step[] | undefined;
   return (target, reach = REACH) => {
     if (!mapOf(enc) || !mover.at || !target.at) return adjacent(enc, mover, target) ? 0 : Infinity;
     if (strikesFrom(enc, mover, mover.at, target, reach)) return 0;
     if (enc.mode === 'combat' && !onTurn(enc, mover)) return Infinity;
-    steps ??= ways(enc, mover, stride(enc, mover));
+    steps ??= ways(enc, mover, feet ?? stride(enc, mover));
     // Nearest first: the first square within reach of the target is the cheapest.
     const end = steps.find((step) => !step.through && strikesFrom(enc, mover, step, target, reach));
     return end ? end.cost * footCost(enc, legsOf(enc, mover)) : Infinity;

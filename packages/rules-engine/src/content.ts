@@ -334,13 +334,14 @@ export interface MonsterCondition {
  * against the creature has Advantage. `sapped`: its own next attack has
  * Disadvantage. `burning`: 1d4 Fire damage at the start of its next turn.
  * `edge`: the monster's next attack against it has Advantage. `halted`: its
- * Speed is 0.
+ * Speed is 0. `weakened`: Disadvantage on Strength-based D20 Tests, and a die
+ * (`value`: its sides) off every damage roll.
  */
 /** The curses the rules follow on a creature (`CURSES` says what each does). Any other curse is the GM's to tell. */
 export const CURSE_IDS = ['mummy-rot', 'lycanthropy', 'restless'] as const;
 export type CurseId = (typeof CURSE_IDS)[number];
 
-export const MONSTER_MARKS = ['no-reactions', 'slowed', 'sapped', 'exposed', 'no-healing', 'burning', 'edge', 'halted'] as const;
+export const MONSTER_MARKS = ['no-reactions', 'slowed', 'sapped', 'exposed', 'no-healing', 'burning', 'edge', 'halted', 'weakened'] as const;
 export type MonsterMark = (typeof MONSTER_MARKS)[number];
 
 /**
@@ -394,7 +395,11 @@ export interface MonsterEffect {
   /** Feet of the push or the pull on a battle map. A pull without it brings the creature all the way. */
   distance?: number;
   /** Without `until`, a mark lasts to the end of the creature's next turn; with `repeat`, until the creature makes the save at the end of one of its turns. */
-  marks?: ReadonlyArray<{ id: MonsterMark; until?: MonsterDuration; repeat?: boolean }>;
+  marks?: ReadonlyArray<{ id: MonsterMark; until?: MonsterDuration; repeat?: boolean; value?: number }>;
+  /** Levels of Exhaustion the creature gains. */
+  exhaustion?: number;
+  /** The creature loses its Concentration. */
+  unfocuses?: boolean;
   /** The creature's Hit Point maximum drops by the damage it just took from the attack or action. */
   drain?: boolean;
   /** The creature is cursed, until Remove Curse or the like lifts it. */
@@ -452,8 +457,11 @@ export interface AreaShape {
  */
 export interface MonsterAction {
   name: string;
-  /** An action or Bonus Action of its turn, or something that happens by itself at the end of its turn or when it dies. */
-  time: 'action' | 'bonus' | 'turn-end' | 'death';
+  /**
+   * An action or Bonus Action of its turn, or something that happens by itself: at the end of its turn, when it dies,
+   * or (`presence`) to each creature that starts its turn in reach of it while the monster is not Incapacitated.
+   */
+  time: 'action' | 'bonus' | 'turn-end' | 'death' | 'presence';
   save?: { ability: Ability; dc: number };
   /**
    * Up to `max` enemies in one zone: the monster's own, or one within `range`
@@ -475,8 +483,17 @@ export interface MonsterAction {
     spares?: boolean;
   };
   damage?: readonly DamageRoll[];
-  /** A creature that fails the save with this many Hit Points or fewer drops to 0 instead of taking the damage. */
+  /** A creature that fails the save with this many Hit Points or fewer drops to 0 instead of taking the damage; with `slays`, it dies. */
   dropsAtOrBelow?: number;
+  slays?: boolean;
+  /** A creature that makes the save against a `presence` is immune to it from then on. */
+  inures?: boolean;
+  /**
+   * The monster teleports up to so many feet, to a free square it can see. What the action does to creatures happens
+   * around the space it left, or with `strikes: 'after'` around the one it lands on; with neither damage nor effects
+   * the teleport is all there is to it.
+   */
+  leap?: { feet: number; strikes?: 'after' };
   onSuccess: 'half' | 'none';
   effects?: readonly MonsterEffect[];
   /** Recharge: after a use, a d6 at the start of each of its turns brings it back on this number or higher. */
@@ -509,6 +526,10 @@ export interface MonsterPassives {
   evasion?: boolean;
   /** Always has the Invisible condition. */
   invisible?: boolean;
+  /** One Reaction on every turn of the fight, not one a round. */
+  reactive?: boolean;
+  /** Reflective Carapace: a Magic Missile or a spell with a ranged attack roll does nothing to it, and one time in six turns on its caster. */
+  reflective?: boolean;
   /** Reaction: this much Armor Class against a melee hit that it would turn; with `riposte`, a melee attack back when it does. */
   parry?: { bonus: number; riposte?: boolean };
   /** Damage of this type heals it instead. */
@@ -685,11 +706,17 @@ export interface LegendaryAction {
   name: string;
   /** "It can't take this action again until the start of its next turn." */
   once?: boolean;
-  /** It makes one of these attacks; with `moves` it first goes up to its target. */
+  /** It makes one of these attacks; with `leap` it first teleports up to its target, from up to so many feet away. */
   attack?: readonly string[];
-  moves?: boolean;
-  /** It casts this spell of its stat block. */
+  leap?: number;
+  /**
+   * It may move as part of the action, as far as its Speed takes it or half of that, and nobody strikes at it on the
+   * way: up to its target before an attack or a special action, wherever it likes after a spell on itself.
+   */
+  moves?: boolean | 'half';
+  /** It casts this spell of its stat block: at its enemies, or with `own` on itself. */
   spell?: string;
+  own?: boolean;
   /** A saving-throw effect the Legendary Action has of its own. */
   special?: MonsterAction;
   /** It uses the special action of this name. */

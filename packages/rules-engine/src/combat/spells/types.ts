@@ -117,6 +117,8 @@ export interface SpellMechanics {
   againTarget?: SpellTarget;
   /** The target gains nothing from cover against the spell (Sacred Flame). */
   noCover?: true;
+  /** The spell is aimed with a ranged attack roll: a Reflective Carapace throws it back. */
+  ranged?: true;
   againFits?(target: Combatant, caster: Combatant, enc: Encounter): boolean;
   /** The repeated action is for later turns: not in the turn the spell was cast (Witch Bolt, Heat Metal). */
   later?: true;

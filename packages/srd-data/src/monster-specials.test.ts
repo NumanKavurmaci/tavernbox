@@ -168,7 +168,7 @@ describe('Legendary Actions', () => {
 
   it('reads an attack, and whether the monster moves for it', () => {
     expect(getMonster('aboleth').legendary).toEqual({ uses: 3, actions: [{ name: 'Lash', attack: ['Tentacle'] }] });
-    expect(legendary('adult-red-dragon', 'Pounce')).toEqual({ name: 'Pounce', attack: ['Rend'], moves: true });
+    expect(legendary('adult-red-dragon', 'Pounce')).toEqual({ name: 'Pounce', attack: ['Rend'], moves: 'half' });
     expect(legendary('mummy-lord', 'Necrotic Strike')).toEqual({ name: 'Necrotic Strike', attack: ['Rotting Fist', 'Channel Negative Energy'] });
   });
 
@@ -206,12 +206,13 @@ describe('every stat block', () => {
       expect(new Set(names).size, monster.index).toBe(names.length);
       for (const special of monster.actions ?? []) {
         const label = `${monster.index} ${special.name}`;
-        expect(special.target.max, label).toBeGreaterThan(0);
+        // (A Teleport and nothing else is for the monster itself.)
+        if (!special.leap || special.damage) expect(special.target.max, label).toBeGreaterThan(0);
         if (special.recharge !== undefined) expect(special.recharge, label).toBeGreaterThanOrEqual(2);
         if (special.recharge !== undefined) expect(special.recharge, label).toBeLessThanOrEqual(6);
         if (special.save) expect(special.save.dc, label).toBeGreaterThanOrEqual(8);
         // An action that does nothing is not worth a turn.
-        expect(Boolean(special.damage?.length || special.effects?.length || special.dropsAtOrBelow), label).toBe(true);
+        expect(Boolean(special.damage?.length || special.effects?.length || special.dropsAtOrBelow || special.leap), label).toBe(true);
         if (special.multiattack) expect(monster.multiattack, label).toBeDefined();
       }
     }

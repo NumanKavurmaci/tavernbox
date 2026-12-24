@@ -23,6 +23,11 @@ describe('lookFrom', () => {
     expect(lookFrom({ lights: 'strobe' as never })).toMatchObject({ lights: 'full' });
   });
 
+  it('shows the pictures of creatures until they are switched off', () => {
+    expect(lookFrom({}).creatures).toBe('on');
+    expect(lookFrom({ creatures: 'off' }).creatures).toBe('off');
+  });
+
   it('switches the feet off without losing their level', () => {
     const look = lookFrom({ steps: 'off', mix: { step: 40 } as never });
     expect([isWanted(look, 'step'), isWanted(look, 'blow'), look.mix.step]).toEqual([false, true, 40]);

@@ -106,6 +106,7 @@ const tr = {
     ethereal: 'Blink (sıradaki turuna kadar Ethereal Plane’de)',
     'resilient-sphere': 'Resilient Sphere (içeri de dışarı da hiçbir şey geçmez)',
     'no-healing': 'Hit Points geri kazanamaz',
+    inured: 'Yaratığın aurasına bağışık',
   },
   deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number): string => {
     const told = { success: 'başarılı', failure: 'başarısız', stable: 'stabil hale geldi', dead: 'öldü', revived: '1 Hit Point ile kendine geldi' }[result];
@@ -268,6 +269,7 @@ const en: Phrases = {
     ethereal: 'Blink (on the Ethereal Plane until its next turn)',
     'resilient-sphere': 'Resilient Sphere (nothing passes in or out)',
     'no-healing': 'Cannot regain Hit Points',
+    inured: "Immune to the creature's aura",
   },
   deathSave: (who, natural, result, successes, failures) => {
     const told = { success: 'success', failure: 'failure', stable: 'is now stable', dead: 'died', revived: 'is back up with 1 Hit Point' }[result];

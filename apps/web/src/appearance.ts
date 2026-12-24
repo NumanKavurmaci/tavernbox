@@ -25,12 +25,14 @@ export interface Look {
   sounds: 'full' | 'soft';
   /** Whether feet are heard on the map; their level is kept for when they are again. */
   steps: 'on' | 'off';
+  /** Whether creatures are shown with their pictures; without, each has its icon. */
+  creatures: 'on' | 'off';
 }
 
 const KEY = 'dnd.look';
-const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, step: 100, event: 100 }, fightDice: 'show', lights: 'full', sounds: 'full', steps: 'on' };
+const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, step: 100, event: 100 }, fightDice: 'show', lights: 'full', sounds: 'full', steps: 'on', creatures: 'on' };
 type Picked = Exclude<keyof Look, 'sound' | 'muted' | 'mix'>;
-const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'], lights: ['full', 'soft', 'off'], sounds: ['full', 'soft'], steps: ['on', 'off'] };
+const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'], lights: ['full', 'soft', 'off'], sounds: ['full', 'soft'], steps: ['on', 'off'], creatures: ['on', 'off'] };
 /** The colour of the browser's own bar around the page. */
 const BAR = { night: '#0f0e13', day: '#ece3d0' };
 
@@ -54,6 +56,7 @@ export function lookFrom(saved: Partial<Look>): Look {
     lights: known('lights'),
     sounds: known('sounds'),
     steps: known('steps'),
+    creatures: known('creatures'),
   };
 }
 

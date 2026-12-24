@@ -369,6 +369,16 @@ describe('the creatures of the Summon spells', () => {
     expect(eventsOf(struck.events, 'damage').find((event) => event.targetId === 'aldric')).toMatchObject({ source: 'Heated Body', parts: [{ dice: '1d10', type: 'fire', total: 6 }] });
   });
 
+  it('keeps whoever stays beside a Stone construct sluggish, turn after turn', () => {
+    const first = passTo(summoned('summon-construct', 'stone', 6), 'aldric', 2);
+    expect(eventsOf(first.events, 'feature').map((event) => event.feature)).toContain('Stony Lethargy');
+    expect(who(first.encounter, 'aldric').effects.map((state) => state.id)).toEqual(expect.arrayContaining(['slowed', 'no-reactions']));
+    // The handicap runs out as the construct's next turn ends, and that is when it is laid again.
+    const second = passTo(first.encounter, 'aldric', 2);
+    expect(eventsOf(second.events, 'save').filter((event) => event.source === 'Stony Lethargy')).toHaveLength(1);
+    expect(who(second.encounter, 'aldric').effects.filter((state) => state.id === 'slowed')).toHaveLength(1);
+  });
+
   it('has a Demon burst as it dies', () => {
     const enc = passTo(summoned('summon-fiend', 'demon', 6), 'aldric', 2).encounter;
     its(enc).hp = 1;

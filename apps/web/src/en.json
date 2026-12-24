@@ -968,5 +968,7 @@
   "Duyarlılık": "Sensitivity",
   "Yumuşak: parlama, titreme ve yanıp sönme olmaz, büyüler yavaşça belirip söner. Kapalı: hiçbir animasyon oynamaz, olanlar yazıyla ve sayıyla görünür.": "Soft: nothing flashes, flickers or blinks, and spells appear and fade slowly. Off: nothing is animated, and words and numbers tell what happens.",
   "Yumuşatınca sesler birden patlamaz, tiz sesler ve çatırtılar kısılır. Tamamen kapatmak ya da düzeyleri ayarlamak için Ses sekmesine bak.": "Softened, no sound bursts out, and high notes and cracks are turned down. To switch sounds off or set their levels, see the Sound tab.",
+  "Yaratık görselleri": "Creature pictures",
+  "Gösterme, ikon yeter": "Hide them, icons will do",
   "Kazanılmadı": "Not won"
 }

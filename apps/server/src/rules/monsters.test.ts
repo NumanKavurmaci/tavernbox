@@ -5,7 +5,7 @@ import { Game } from '../game.ts';
 import { buildGmTools } from '../gm/tools.ts';
 import { unsavedParty } from '../party-save.ts';
 import { GameStore } from '../store.ts';
-import { act, arena, cast, code, content, d20s, engaged, eventsOf, hero, hit, melee, monster, parts, pc, saveOf, turnOf, used } from './helpers.ts';
+import { act, arena, cast, code, content, d20s, engaged, eventsOf, hero, hit, melee, monster, parts, pc, saveOf, stand, turnOf, used } from './helpers.ts';
 
 /**
  * What monsters do besides plain attack rolls, read from the SRD stat blocks:
@@ -373,8 +373,9 @@ describe('Legendary Actions', () => {
   const inOrder = (enc: Encounter, ...order: string[]): Encounter => ({ ...structuredClone(enc), order, turnIndex: 0 });
 
   it('takes one right after another creature\'s turn, and has them back at the start of its own', () => {
-    // The heroes act first here; the unicorn stands a zone away.
+    // The heroes act first here; the unicorn stands a zone away, within half its Speed of them.
     const field = inOrder(arena([lira(), korg(), monster('unicorn', 'm', 'far')]), 'lira', 'korg', 'm');
+    stand(field, 'm', 9, 6);
     expect(left(field)).toBe(3);
     const first = end(field, 'lira', [15]);
     // Charging Horn: up to the weakest enemy, and one Radiant Horn attack.

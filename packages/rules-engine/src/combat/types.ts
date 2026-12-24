@@ -242,6 +242,8 @@ export const EFFECT_IDS = [
   'mirror-image',
   'fire-shield',
   'enfeebled',
+  'weakened',
+  'inured',
   'haunted',
   'dancing',
   'heated',

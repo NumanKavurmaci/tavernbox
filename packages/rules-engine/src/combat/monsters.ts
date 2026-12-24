@@ -7,6 +7,7 @@ import {
   addEffect,
   all,
   applyDamage,
+  breakConcentration,
   burst,
   closeIn,
   effect,
@@ -21,6 +22,7 @@ import {
   fits,
   kill,
   slay,
+  tire,
   legendaryResistance,
   resource,
   rollDamage,
@@ -44,8 +46,10 @@ import {
   swallowOf,
   unsaddle,
 } from './core.ts';
-import { OWN_AREA_FEET, adjacent, clearTo, distanceFeet, engulf, inGrip, neighbours, placeOf, rangeFeet, swallowedBy, within } from './space.ts';
-import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, type AreaHit, type AreaSpec } from './spells/index.ts';
+import { OWN_AREA_FEET, adjacent, canLandOn, clearTo, distanceFeet, engulf, inGrip, landingAway, landingBeside, neighbours, placeOf, rangeFeet, swallowedBy, within } from './space.ts';
+import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, teleport, type AreaHit, type AreaSpec } from './spells/index.ts';
+import type { Leap } from './areas.ts';
+import type { Cell } from './grid.ts';
 import { RuleError, type Aim, type CombatCommand, type Combatant, type ConditionState, type DamagePart, type EffectId, type Encounter, type Expiry, type RollPreview } from './types.ts';
 
 /**
@@ -80,6 +84,7 @@ const MARK_EFFECTS: Record<MonsterMark, EffectId> = {
   burning: 'burning',
   edge: 'vexed',
   halted: 'halted',
+  weakened: 'weakened',
 };
 
 /** Feet a monster's blow pushes when its stat block names no distance. */
@@ -195,6 +200,8 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
       if (target.hpMax === 0) kill(ctx, target);
     }
     if (entry.curse) curse(ctx, target, entry.curse, actor.name);
+    if (entry.exhaustion) tire(ctx, target, entry.exhaustion);
+    if (entry.unfocuses && target.concentration) breakConcentration(ctx, target);
     if (entry.slays && !target.dead) {
       // Legendary Resistance turns aside a death that came without a save to spend it on.
       if (entry.save || !legendaryResistance(ctx, target)) slay(ctx, target);
@@ -218,11 +225,14 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
       if (!give(condition)) break;
     }
     for (const mark of entry.marks ?? []) {
+      // What the creature is still saving against is not laid on it twice ("isn't currently affected by this breath").
+      if (mark.repeat && effect(target, MARK_EFFECTS[mark.id])) continue;
       addEffect(ctx, target, {
         id: MARK_EFFECTS[mark.id],
         sourceId: actor.id,
         ...(mark.repeat && repeat ? { save: repeat } : { until: mark.id === 'edge' ? untilEndOfTurn(actor) : expiry(ctx, actor, target, mark.until ?? 'target-turn-end') }),
         ...(mark.id === 'burning' ? { damage: { dice: '1d4', type: 'fire' as const } } : {}),
+        ...(mark.value !== undefined ? { value: mark.value } : {}),
       });
     }
   }
@@ -304,11 +314,18 @@ const weakestOf = (caught: readonly Combatant[], max: number): Combatant[] => [.
 export function specialTargets(enc: Encounter, actor: Combatant, action: MonsterAction, near?: readonly string[]): Combatant[] {
   const { range, adjacent, max } = action.target;
   const gives = conditionsOf(action);
-  const pointless = (c: Combatant): boolean => !action.damage?.length && gives.length > 0 && gives.every((id) => has(c, id));
+  // (A handicap with a time on it is another matter: laying it again keeps it going.)
+  const marks = (action.effects ?? []).flatMap((entry) => (entry.marks ?? []).filter((mark) => mark.repeat).map((mark) => MARK_EFFECTS[mark.id]));
+  // Nothing new to give: every condition and every lasting handicap of the action is on the creature already.
+  const unfocuses = action.effects?.some((entry) => entry.unfocuses) ?? false;
+  const pointless = (c: Combatant): boolean =>
+    !action.damage?.length && gives.length + marks.length > 0 && gives.every((id) => has(c, id)) && marks.every((id) => effect(c, id) !== undefined) && !(unfocuses && c.concentration);
   const wanted = (c: Combatant): boolean => canCatch(enc, actor, c, action) && !pointless(c);
   // On a battle map the monster aims the shape where it catches the most enemies and the fewest of its own.
   const spec = boardArea(enc, actor, action);
-  if (spec) return aimArea(enc, actor, spec, areaWorth(actor, spec, wanted))?.targets.filter(wanted) ?? [];
+  // (A friend the action does nothing to, an Undead in a lich's Disrupt Life, costs nothing.)
+  const worth = spec && areaWorth(actor, spec, wanted);
+  if (spec) return aimArea(enc, actor, spec, (hit) => worth!(hit.filter((c) => hostile(actor, c) || fits(c, action.target))))?.targets.filter(wanted) ?? [];
   const caught = all(enc).filter((c) => wanted(c) && inArea(enc, actor, c, range) && !(adjacent && near && !near.includes(c.id)));
   return weakestOf(caught, max);
 }
@@ -340,6 +357,45 @@ export function specialReach(enc: Encounter, actor: Combatant, action: MonsterAc
  * whoever else stands in it.
  */
 export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[], aim: Aim = {}): void {
+  const leap = leapOf(action);
+  if (!leap || !ctx.enc.board || !actor.at) return strikeSpecial(ctx, actor, action, ids, aim);
+  // A teleport: the square is checked before anything happens, and whoever is around the space it leaves, or the one it lands on, is caught.
+  if (!aim.at || !canLandOn(ctx.enc, actor, { x: Math.floor(aim.at.x), y: Math.floor(aim.at.y) }, leap)) {
+    throw new RuleError(aim.at ? 'out-of-range' : 'no-aim', `${actor.name} teleports to a free square within ${leap.feet} feet that it can see ("at")`);
+  }
+  const strike = (): void => {
+    const caught = specialTargets(ctx.enc, actor, action);
+    if (caught.length > 0) strikeSpecial(ctx, actor, action, caught.map((target) => target.id));
+    else runSpecial(ctx, actor, action, []);
+  };
+  if (action.leap!.strikes !== 'after') strike();
+  teleport(ctx, actor, aim.at, leap);
+  if (action.leap!.strikes === 'after' && isActive(actor)) strike();
+}
+
+/** The reach of the teleport a special action begins or ends with: to a square the monster sees. */
+export const leapOf = (action: MonsterAction): Leap | undefined => (action.leap ? { feet: action.leap.feet, sight: true } : undefined);
+
+/**
+ * Where a monster would teleport with the action: off its enemies when the
+ * action strikes around the space it leaves and someone stands there, up to
+ * `target` otherwise. Undefined when it has no reason or no square to go to.
+ */
+export function leapSpot(enc: Encounter, actor: Combatant, action: MonsterAction, target: Combatant | undefined): Cell | undefined {
+  const leap = leapOf(action);
+  if (!leap) return undefined;
+  const hits = (action.damage?.length ?? 0) + (action.effects?.length ?? 0) > 0;
+  if (hits && action.leap!.strikes !== 'after') {
+    const foes = all(enc).filter((c) => hostile(actor, c) && isActive(c) && present(c));
+    return specialTargets(enc, actor, action).length > 0 ? landingAway(enc, actor, foes, leap) : undefined;
+  }
+  // What strikes where it lands has only to catch its mark in the area.
+  const shape = action.leap!.strikes === 'after' ? action.target.shape : undefined;
+  return target && landingBeside(enc, actor, target, leap, shape?.kind === 'emanation' ? shape.feet : undefined);
+}
+
+/** The part of a special action that works on creatures: see `useSpecial`. */
+function strikeSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[], aim: Aim = {}): void {
   const { max, range, adjacent } = action.target;
   const spec = boardArea(ctx.enc, actor, action);
   const laid = spec ? resolveArea(ctx, actor, action.name, spec, ids, aim) : undefined;
@@ -352,7 +408,7 @@ export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, id
 }
 
 /** Resolves a special action against creatures already checked, and takes one of its uses. `laid` is its area on the battle map: the squares, and the point it starts from when that is not the monster. */
-export function runSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, targets: readonly Combatant[], laid?: Pick<AreaHit, 'cells' | 'origin'>): void {
+export function runSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, targets: readonly Combatant[], laid?: Pick<AreaHit, 'cells' | 'origin'>): Combatant[] {
   if (limited(action)) (actor.resources ??= {})[specialKey(action.name)] = resource(actor, specialKey(action.name)) - 1;
   ctx.events.push({ type: 'feature', combatantId: actor.id, feature: action.name, targets: targets.map((target) => target.id), ...(laid ? { area: laid.cells } : {}) });
   const at = laid?.origin;
@@ -368,7 +424,9 @@ export function runSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ta
     const felled = frail.filter((target) => !rollSave(ctx, target, ability, dc, { source: action.name, ...origin }));
     for (const target of felled) {
       const whole = target.hp + target.tempHp;
-      applyDamage(ctx, target, [{ dice: String(whole), rolls: [], total: whole, type: parts[0]?.type ?? 'psychic', label: action.name }], source);
+      // A Slaying Bow kills outright; a wail leaves the creature at 0 Hit Points.
+      if (action.slays) slay(ctx, target);
+      else applyDamage(ctx, target, [{ dice: String(whole), rolls: [], total: whole, type: parts[0]?.type ?? 'psychic', label: action.name }], source);
     }
     const rest = targets.filter((target) => !frail.includes(target));
     failed = [...felled, ...burst(ctx, actor, rest, parts, { name: action.name, source: action.name, ability, dc, onSuccess: action.onSuccess, against: conditionsOf(action), ...(at ? { at } : { own: aimedFrom(action) }) })];
@@ -379,6 +437,7 @@ export function runSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ta
     const dealt = Math.max(0, (before.get(target.id) ?? 0) - target.hp - target.tempHp);
     applyMonsterEffects(ctx, actor, target, action.effects ?? [], { name: action.name, dealt, ...(action.save ? { save: action.save } : {}) });
   }
+  return failed;
 }
 
 /* ------------------------------ spells ------------------------------ */
@@ -472,6 +531,25 @@ export function spellPlan(enc: Encounter, actor: Combatant, entry: MonsterSpell)
 
 /* ------------------------------ what happens by itself ------------------------------ */
 
+/**
+ * Reflective Carapace: a spell aimed at such a creature with a ranged attack
+ * roll, or a Magic Missile, does nothing to it, and on a 6 has its caster for
+ * a target instead. One d6 for the spell, however many of its rays were for
+ * the creature.
+ */
+export function reflected(ctx: Ctx, caster: Combatant, targets: readonly Combatant[]): Combatant[] {
+  const rolled = new Map<string, number>();
+  return targets.flatMap((target) => {
+    if (!target.passives?.reflective || target === caster) return [target];
+    if (!rolled.has(target.id)) {
+      const roll = ctx.rng.die(6);
+      rolled.set(target.id, roll);
+      ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'Reflective Carapace', targets: roll === 6 ? [caster.id] : [], roll });
+    }
+    return rolled.get(target.id) === 6 ? [caster] : [];
+  });
+}
+
 /** The special action a Legendary Action uses: its own, or one of the stat block by name. */
 export function legendarySpecial(c: Combatant, option: LegendaryAction): MonsterAction | undefined {
   return option.special ?? (option.uses ? c.actions?.find((action) => action.name === option.uses) : undefined);
@@ -518,6 +596,23 @@ function automatic(ctx: Ctx, c: Combatant, time: MonsterAction['time'], near: re
 export function monsterTurnEnd(ctx: Ctx, c: Combatant): void {
   if (!isIncapacitated(c)) automatic(ctx, c, 'turn-end', neighbours(ctx.enc, c).map((other) => other.id));
   digest(ctx, c, 'end');
+}
+
+/**
+ * Start of a creature's turn: what the monsters around it give off works on
+ * it (a Stench, a Fear Aura). One that makes the save against a presence that
+ * says so is immune to that monster's from then on.
+ */
+export function presences(ctx: Ctx, c: Combatant): void {
+  for (const monster of all(ctx.enc)) {
+    if (monster === c || !isActive(monster) || isIncapacitated(monster)) continue;
+    for (const action of monster.actions ?? []) {
+      if (action.time !== 'presence' || !isActive(c) || c.effects.some((state) => state.id === 'inured' && state.sourceId === monster.id)) continue;
+      if (!specialReach(ctx.enc, monster, action).includes(c)) continue;
+      const failed = runSpecial(ctx, monster, action, [c]);
+      if (action.inures && !failed.includes(c)) addEffect(ctx, c, { id: 'inured', sourceId: monster.id });
+    }
+  }
 }
 
 /** Monsters that died since the last call go out the way their stat block says: a Death Burst. */

@@ -771,6 +771,12 @@ describe('whole fights at higher levels', () => {
         }
         // A special action of the form it is in: on one of those it reaches, or over an area it aims.
         for (const special of options.specials ?? []) {
+          // A Teleport of the form lands on one of the squares it can.
+          if (special.teleport) {
+            const land = landing(special.teleport);
+            if (land) commands.push({ type: 'special', actorId: id, action: special.action, targets: [], ...land });
+            continue;
+          }
           commands.push({ type: 'special', actorId: id, action: special.action, targets: special.area ? [] : [pick(special.targets)], ...(special.area ? aimAt(special.area, special.targets[0]) : {}) });
         }
         // A spell of its own cast into an item that holds spells, with a slot the item has room for.

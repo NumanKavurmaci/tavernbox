@@ -1,10 +1,10 @@
 import type { Decisions } from '../decisions.ts';
 import type { Rng } from '../rng.ts';
 import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
-import { all, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
+import { all, effectiveSpeed, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
 import { sees, sought } from './sight.ts';
-import { closeCost, longWayRound, reachOf, riderOf, routeInSight, within } from './space.ts';
-import { gulpOf, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
+import { ANY_WAY, closeCost, longWayRound, reachOf, riderOf, routeInSight, within } from './space.ts';
+import { gulpOf, leapSpot, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, currentId, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
 
 /**
@@ -92,6 +92,17 @@ function spellCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bonus
     .map((plan): CombatCommand => planCast(actor, plan));
 }
 
+/**
+ * Nothing it does gets a creature to this enemy, this turn or a later one:
+ * it cannot move (a Forcecage around it, a grapple), it is Frightened of that
+ * one, or no way leads there (a wall across the room, the enemy held in the air).
+ */
+function cutOff(enc: Encounter, actor: Combatant, target: Combatant): boolean {
+  if (!enc.board) return false;
+  if (effectiveSpeed(actor) <= 0 || actor.conditions.some((state) => state.id === 'frightened' && state.sourceId === target.id)) return true;
+  return closeCost(enc, actor, target, reachOf(actor), ANY_WAY) === Infinity;
+}
+
 /** How far a Ranger's beast lets its master get before it follows. */
 const HEEL_FEET = 30;
 
@@ -145,6 +156,16 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     return attempt({ type: 'move', actorId: id, toward: target.id }) && stillThisTurn() && special('action');
   };
 
+  /** A teleport of its stat block, for this turn's action or Bonus Action, that sets it down within reach of a target it cannot walk up to. */
+  const leapTo = (target: Combatant, time: 'action' | 'bonus'): boolean => {
+    if (!enc.board || (time === 'bonus' ? me().turn.bonusUsed : me().turn.actions < 1)) return false;
+    return (me().actions ?? []).some((action) => {
+      if (action.time !== time || !action.leap || !specialReady(me(), action)) return false;
+      const at = leapSpot(enc, me(), action, target);
+      return at !== undefined && attempt({ type: 'special', actorId: id, action: action.name, targets: [], at });
+    });
+  };
+
   // A mount that is ridden goes where its rider takes it, and of its own does no more than keep its guard up.
   const ridden = riderOf(enc, me()) !== undefined;
   if (ridden && stillThisTurn() && me().turn.actions > 0) attempt({ type: 'action', actorId: id, action: 'dodge' });
@@ -172,6 +193,8 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     /** Near enough to step up to the target as part of an attack, and not only through a Wall of Fire that it can walk around in a turn more. */
     const inStep = (): boolean => closeCost(enc, me(), target, reachOf(me())) < Infinity && !longWayRound(enc, me(), target, reachOf(me()));
     let sameZone = inStep();
+    // A balor, a marilith: out of reach of its feet, the target is not out of reach of its Teleport.
+    if (!sameZone && !hasRangedOption(me()) && leapTo(target, 'bonus')) sameZone = stillThisTurn() && inStep();
     // Creatures without a ranged attack walk up; the others hold their ground and shoot.
     while (!sameZone && !hasRangedOption(me()) && stillThisTurn()) {
       if (!attempt({ type: 'move', actorId: id, toward: target.id })) break;
@@ -193,8 +216,16 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     if (takeAim(target)) continue;
     // Out of reach of its attacks: a spell it would otherwise not spend the turn on.
     if (me().turn.actions > 0 && spellCommands(enc, me(), 'action', true).some(attempt)) continue;
+    // A nalfeshnee's Teleport takes its action, and where a Dash would go only part of the way it goes all of it.
+    if (leapTo(target, 'action')) continue;
+    if (me().turn.actions < 1) break;
+    // Nothing reaches, and nothing will however far it runs: it keeps its guard up rather than Dash on the spot.
+    if (cutOff(enc, me(), target)) {
+      attempt({ type: 'action', actorId: id, action: 'dodge' });
+      break;
+    }
     // Nothing reaches: close the distance instead. Attacks still owed by Extra Attack are lost.
-    if (me().turn.actions < 1 || !attempt({ type: 'action', actorId: id, action: 'dash' })) break;
+    if (!attempt({ type: 'action', actorId: id, action: 'dash' })) break;
     attempt({ type: 'move', actorId: id, toward: target.id });
   }
 

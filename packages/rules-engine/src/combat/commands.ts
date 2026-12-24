@@ -193,6 +193,8 @@ import {
   placeOf,
   put,
   rangeFeet,
+  ANY_WAY,
+  landingBeside,
   routeBeside,
   routeFleeing,
   routeTo,
@@ -245,9 +247,13 @@ import {
 import {
   applyMonsterEffects,
   findSpecial,
+  leapSpot,
   legendarySpecial,
+  reflected,
+  runSpecial,
   monsterTurnEnd,
   monsterTurnStart,
+  presences,
   planCast,
   useSpecial,
   settleDeaths,
@@ -1637,19 +1643,21 @@ export function shotRange(actor: Combatant): RangeBand | undefined {
 /**
  * The enemy a creature would rather hit: one it is already fighting, else the
  * closest, else the weakest. On a battle map those it can strike or shoot from
- * where it stands come first, then those it can walk up to this turn: a nearer
- * enemy behind a wall or up a cliff waits.
+ * where it stands come first, then those it can walk up to this turn, then
+ * those a longer way leads to: a nearer enemy behind a wall, up a cliff or
+ * held in the air waits.
  */
 export function pickTarget(enc: Encounter, actor: Combatant, exclude?: string): Combatant | undefined {
   const candidates = all(enc).filter((c) => foeOf(enc, actor, c) && c.id !== exclude);
   const cost = closeCosts(enc, actor);
+  const ever = closeCosts(enc, actor, ANY_WAY);
   const range = shotRange(actor)?.long ?? 0;
   /** Frightened of it: the creature will not walk up to this one, so anyone else it has to walk to comes first. */
   const dreads = (c: Combatant): boolean => actor.conditions.some((state) => state.id === 'frightened' && state.sourceId === c.id);
   const far = (c: Combatant): number => {
     const walk = cost(c, reachOf(actor));
     if (walk === 0 || (rangeFeet(enc, actor, c) <= range && clearTo(enc, actor, c))) return 0;
-    return walk < Infinity ? 1 : dreads(c) ? 3 : 2;
+    return walk < Infinity ? 1 : dreads(c) ? 4 : ever(c, reachOf(actor)) < Infinity ? 2 : 3;
   };
   const score = (c: Combatant): number => 1e9 * far(c) + 1000 * distanceFeet(enc, actor, c) + c.hp;
   return candidates.sort((a, b) => score(a) - score(b))[0];
@@ -1715,6 +1723,13 @@ function multiattack(ctx: Ctx, actor: Combatant, first: Combatant): void {
 
 /* ------------------------------ Legendary Actions ------------------------------ */
 
+/** The move a Legendary Action allows: the way up to the monster's target, when its Speed (or half of it) gets it there. */
+function legendaryWay(enc: Encounter, c: Combatant, option: LegendaryAction, target: Combatant | undefined): Step[] | undefined {
+  if (!option.moves || !target || has(c, 'prone')) return undefined;
+  const feet = option.moves === 'half' ? Math.floor(effectiveSpeed(c) / 10) * 5 : effectiveSpeed(c);
+  return feet > 0 ? routeBeside(enc, c, target, feet) : undefined;
+}
+
 /** One attack of a Legendary Action. One that lets the monster move takes it to an enemy a short way off, or up to one that is near. */
 function legendaryStrike(ctx: Ctx, c: Combatant, option: LegendaryAction): boolean {
   const target = pickTarget(ctx.enc, c);
@@ -1722,15 +1737,15 @@ function legendaryStrike(ctx: Ctx, c: Combatant, option: LegendaryAction): boole
   const usable = (): MonsterAttack | undefined =>
     (option.attack ?? []).map((name) => c.attacks?.find((attack) => attack.name === name)).find((attack) => attack !== undefined && monsterCanUse(ctx, c, target, attack) !== undefined);
   let attack = usable();
-  const able = !attack && option.moves === true && !has(c, 'prone') && effectiveSpeed(c) > 0;
-  // The move is a walk of up to the monster's Speed, and nobody strikes at it on the way.
-  const way = able ? routeBeside(ctx.enc, c, target, effectiveSpeed(c)) : undefined;
-  if (!attack && !way) return false;
+  // The move is a teleport when the stat block says so: to a square beside its target that it sees.
+  const leap = option.leap !== undefined ? { feet: option.leap, sight: true } : undefined;
+  const hop = !attack && leap ? landingBeside(ctx.enc, c, target, leap) : undefined;
+  const way = !attack && !leap ? legendaryWay(ctx.enc, c, option, target) : undefined;
+  if (!attack && !way && !hop) return false;
   ctx.events.push({ type: 'feature', combatantId: c.id, feature: option.name, targets: [target.id] });
-  if (way) {
-    walk(ctx, c, way, 'free');
-    attack = usable();
-  }
+  if (hop) teleport(ctx, c, hop, leap);
+  if (way) walk(ctx, c, way, 'free');
+  if (hop || way) attack = usable();
   if (attack) monsterStrike(ctx, c, target, attack);
   return true;
 }
@@ -1739,13 +1754,33 @@ function legendaryStrike(ctx: Ctx, c: Combatant, option: LegendaryAction): boole
 function takeLegendary(ctx: Ctx, c: Combatant, option: LegendaryAction): boolean {
   if (option.attack) return legendaryStrike(ctx, c, option);
   const special = legendarySpecial(c, option);
+  if (special?.leap) {
+    const spot = specialReady(c, special) ? leapSpot(ctx.enc, c, special, pickTarget(ctx.enc, c)) : undefined;
+    if (spot) useSpecial(ctx, c, special, [], { at: spot });
+    return spot !== undefined;
+  }
   if (special) {
     const caught = specialReady(c, special) ? specialTargets(ctx.enc, c, special) : [];
     if (caught.length === 0) return false;
-    useSpecial(ctx, c, special, caught.map((target) => target.id));
+    // World-Shaking Movement: it goes up to its mark first, and the wave takes whoever is around it then.
+    const way = legendaryWay(ctx.enc, c, option, pickTarget(ctx.enc, c));
+    if (!way) useSpecial(ctx, c, special, caught.map((target) => target.id));
+    else {
+      walk(ctx, c, way, 'free');
+      runSpecial(ctx, c, special, specialTargets(ctx.enc, c, special));
+    }
     return true;
   }
   const entry = option.spell ? innateSpell(c, option.spell, 'legendary') : undefined;
+  if (entry && option.own) {
+    // Cloaked Flight: the spell is for itself, and it has no use for it while it has it or holds another.
+    if (has(c, 'invisible') || c.concentration) return false;
+    ctx.events.push({ type: 'feature', combatantId: c.id, feature: option.name, targets: [] });
+    cast(ctx, c, { type: 'cast', actorId: c.id, spell: entry.spell.index, targets: [c.id] }, 'legendary');
+    const way = legendaryWay(ctx.enc, c, option, pickTarget(ctx.enc, c));
+    if (way && isActive(c)) walk(ctx, c, way, 'free');
+    return true;
+  }
   const plan = entry && spellPlan(ctx.enc, c, entry);
   if (!plan) return false;
   ctx.events.push({ type: 'feature', combatantId: c.id, feature: option.name, targets: [] });
@@ -1762,7 +1797,9 @@ function legendaryActions(ctx: Ctx, after: Combatant): void {
   for (const c of all(ctx.enc)) {
     if (!c.legendary || c.id === after.id || !isActive(c) || isIncapacitated(c) || effect(c, 'time-stopped') || resource(c, LEGENDARY_ACTIONS) < 1) continue;
     const options = c.legendary.actions.filter((option) => !(option.once && c.legendaryTaken?.includes(option.name)));
-    for (const option of [...options.filter((entry) => !entry.attack), ...options.filter((entry) => entry.attack)]) {
+    // (A teleport that takes it off its enemies waits until it has nothing else to do to them.)
+    const flees = (entry: LegendaryAction): boolean => legendarySpecial(c, entry)?.leap !== undefined;
+    for (const option of [...options.filter((entry) => !entry.attack && !flees(entry)), ...options.filter(flees), ...options.filter((entry) => entry.attack)]) {
       const mark = ctx.events.length;
       try {
         if (!takeLegendary(ctx, c, option)) continue;
@@ -2038,8 +2075,8 @@ export function lastingAreas(enc: Encounter): LastingArea[] {
     ...EMANATIONS.filter((aura) => effect(c, aura.id)).map((aura) => ({ source: aura.id, name: aura.name, ...from(c), cells: around(c, aura.feet), who: 'enemies' as const, damageType: aura.type })),
     ...(effect(c, 'antimagic-field') ? [{ source: 'antimagic-field', name: 'Antimagic Field', ...from(c), cells: around(c, ANTIMAGIC_FEET), who: 'all' as const }] : []),
     ...(c.actions ?? [])
-      .filter((action) => action.time === 'turn-end' && action.target.shape?.kind === 'emanation')
-      .map((action) => ({ source: action.name, name: action.name, ...from(c), cells: around(c, action.target.shape!.feet), who: 'all' as const, ...(action.damage?.[0] ? { damageType: action.damage[0].type } : {}) })),
+      .filter((action) => (action.time === 'turn-end' || action.time === 'presence') && action.target.shape?.kind === 'emanation')
+      .map((action) => ({ source: action.name, name: action.name, ...from(c), cells: around(c, action.target.shape!.feet), who: action.time === 'presence' ? ('enemies' as const) : ('all' as const), ...(action.damage?.[0] ? { damageType: action.damage[0].type } : {}) })),
   ]);
   // What stands on a square of its own: the illusion of Invoke Duplicity, the watchdog of Faithful Hound.
   const illusions = all(enc).flatMap((c) =>
@@ -2190,6 +2227,7 @@ function houndBites(ctx: Ctx, caster: Combatant): void {
 
 function startOfTurnEffects(ctx: Ctx, c: Combatant): void {
   monsterTurnStart(ctx, c);
+  presences(ctx, c);
   // A creature a monster set alight burns for a moment longer.
   const burning = effect(c, 'burning');
   if (burning?.damage && !c.dead) {
@@ -2925,10 +2963,12 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   endDuels(ctx, actor, targets.filter((target) => hostile(actor, target)));
   // Globe of Invulnerability: the spell does nothing to those it is cast at from outside their globe.
   const open = targets.filter((target) => !shielded(ctx.enc, actor, target, castLevel) && !spellThief(ctx, actor, target, known));
-  const reached = spec.type === 'creatures' && known.harms ? open.filter((target) => !turnedAway(ctx, actor, target)) : open;
+  const past = spec.type === 'creatures' && known.harms ? open.filter((target) => !turnedAway(ctx, actor, target)) : open;
+  const reached = spec.type === 'creatures' && (mechanics.ranged || known.index === 'magic-missile') ? reflected(ctx, actor, past) : past;
   // Turned away from everyone it was aimed at, the spell is lost with what it cost.
   const lost = spec.type === 'creatures' && targets.length > 0 && reached.length === 0;
   const before = ctx.events.length;
+  const worn = [...actor.conditions];
   const context: CastContext = {
     ctx,
     caster: actor,
@@ -3032,7 +3072,8 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     if (wounded) heal(ctx, wounded, rollDamage(ctx, { dice: starDice(actor), modifier: Math.max(0, mod(actor, 'wis')), type: 'radiant', label: 'Chalice' }).total, { source: 'Starry Form', sourceId: actor.id });
   }
   afterSlotSpell(ctx, actor, known, slot, cmd.surge);
-  reveal(ctx, actor);
+  // (An Invisibility the caster has just cast on itself is not ended by its own casting.)
+  reveal(ctx, actor, worn);
 }
 
 /** What a subclass adds right after a spell cast with a spell slot, whether the engine plays the spell out or the Game Master does. */
@@ -4692,6 +4733,8 @@ export function beginTurn(ctx: Ctx): void {
     delete c.sinceTurn;
     for (const other of followersOf(enc, c)) if (!other.dead && (other.companion === 'primal' || c.riding?.on === other.id)) lend(ctx, other);
     c.reactionUsed = false;
+    // Reactive: a Reaction on every turn of the fight.
+    for (const other of all(enc)) if (other.passives?.reactive) other.reactionUsed = false;
     const firstTurn = !c.acted;
     c.acted = true;
     ctx.events.push({ type: 'turn_start', round: enc.round, combatantId: c.id });
