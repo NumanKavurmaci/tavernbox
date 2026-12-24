@@ -40,7 +40,7 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 | `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 200 dk |
 | `boguk-sehir` | Boğuk Şehir | 10-11 | 155 dk |
 | `adsiz-derin` | Adsız Derin (final) | 11-12 | 170 dk |
-| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-16 | istendiği kadar |
+| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-20 | istendiği kadar |
 
 Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:
 

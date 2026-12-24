@@ -1776,27 +1776,28 @@
           "notes": "Tek kişiye karşı yalnızca ders verir gibi dövüşür."
         },
         {
+          "monster": "archmage",
+          "name": "Kurucu Meriç",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 0,
+          "notes": "İki ya da üç kişiye karşı kendini tutar; öğretmenliği bırakamaz."
+        },
+        {
           "monster": "mummy-lord",
           "name": "Kurucu Meriç",
           "count": [
             0,
-            1,
-            0,
-            0
-          ],
-          "zone": 0,
-          "notes": "İki kişiye karşı kendini tutar; öğretmenliği bırakamaz."
-        },
-        {
-          "monster": "lich",
-          "name": "Kurucu Meriç",
-          "count": [
             0,
             0,
-            1,
             1
           ],
-          "zone": 0
+          "zone": 0,
+          "notes": "Dört kişiye karşı hırkasıyla birlikte sabrını da çıkarır."
         },
         {
           "monster": "wight",
@@ -1804,7 +1805,7 @@
           "count": [
             0,
             0,
-            0,
+            4,
             3
           ],
           "zone": 1

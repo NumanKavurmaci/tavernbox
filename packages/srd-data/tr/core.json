@@ -84,7 +84,13 @@
     "celestial-patron": "Üst plane'lerden kutsal bir varlıkla anlaşma yapan Warlock. Bonus Action ile dostlarını iyileştirir, Radiant ve Fire büyülerini güçlendirir.",
     "abjurer": "Koruma büyülerinin ustası Wizard. Hasarı emen bir Arcane Ward taşır, onu dostlarına da uzatır ve büyüleri bozmakta ustalaşır.",
     "diviner": "Geleceği gören Wizard. Sabah attığı zarları gün içinde kendisinin ya da başkasının zarının yerine koyar.",
-    "illusionist": "Yanılsama büyülerinin ustası Wizard. Illusion büyülerini sessizce ve daha uzağa yapar, hayalet yaratıklar çağırır ve saldırıları sahte bir kopyasına yöneltir."
+    "illusionist": "Yanılsama büyülerinin ustası Wizard. Illusion büyülerini sessizce ve daha uzağa yapar, hayalet yaratıklar çağırır ve saldırıları sahte bir kopyasına yöneltir.",
+    "oath-of-glory": "Destan olacak işlere ant içmiş Paladin. Dostlarını Temporary Hit Points ile ayakta tutar, herkesi hızlandırır ve isabet eden vuruşları boşa çıkarır.",
+    "fey-wanderer": "Feywild'ın dokunduğu Ranger. Vuruşları zihni yaralar, Charmed ve Frightened etkilerini başkasına çevirir, Summon Fey ve Misty Step ile savaşır.",
+    "psi-warrior": "Vuruşlarını zihin gücüyle destekleyen Fighter. Psionic Energy Dice ile hasarı keser, darbesine Force hasar ekler, düşmanı iter ve düşünceyle sıçrar.",
+    "aberrant-sorcery": "Büyüsü yabancı bir zihinden gelen Sorcerer. Telepatiyle konuşur, Psionic Spells büyülerini Sorcery Points ile sessizce atar ve bedenini değiştirir.",
+    "path-of-the-world-tree": "Rage'ini düzlemleri bağlayan ağaçtan alan Barbarian. Dostlarına Temporary Hit Points verir, düşmanı yanına çeker ve savaş alanında ışınlanır.",
+    "college-of-dance": "Dans ederek dövüşen Bard. Zırhsız korunur, Bardic Inspiration harcadıkça Unarmed Strike yapar ve bütün partiyi kendisiyle birlikte hareket ettirir."
   },
   "species": {
     "dragonborn": "Ejder soyundan gelen pullu, gururlu insansılar. Atalarının türüne göre ateş, soğuk, asit, şimşek ya da zehir püskürtürler ve o hasar türüne karşı Resistance'ları vardır.",

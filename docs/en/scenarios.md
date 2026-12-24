@@ -40,7 +40,7 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 | `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 200 min |
 | `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 155 min |
 | `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 170 min |
-| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-16 | as long as you like |
+| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-20 | as long as you like |
 
 Long scenarios last several levels and are divided into regions; the party visits the regions in any order:
 

@@ -662,9 +662,10 @@
   "encounters.sinir-savasi.creatures.1.name": "Hired Commander",
   "encounters.sinir-savasi.creatures.2.name": "Ironcrown Elite",
   "encounters.kurucular.creatures.0.name": "Merich the Founder",
-  "encounters.kurucular.creatures.0.notes": "Against a single person he fights only as if giving a lesson.",
+  "encounters.kurucular.creatures.0.notes": "Against one he fights only as if giving a lesson.",
   "encounters.kurucular.creatures.1.name": "Merich the Founder",
-  "encounters.kurucular.creatures.1.notes": "Against two people he holds himself back; he can't stop being a teacher.",
+  "encounters.kurucular.creatures.1.notes": "Against two or three he holds himself back; he can't stop being a teacher.",
   "encounters.kurucular.creatures.2.name": "Merich the Founder",
+  "encounters.kurucular.creatures.2.notes": "Against four he takes off his patience along with his cardigan.",
   "encounters.kurucular.creatures.3.name": "Loyal Citizen"
 }

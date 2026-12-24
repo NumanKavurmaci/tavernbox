@@ -31,8 +31,8 @@ project; `data/` is left untouched.
   were used as the source (December 2026).
 
   The list also has the Battle Master's 20 maneuvers.
-- `subclasses.json`: 31 subclasses that are not in the SRD and their features for levels 1-12 (116),
-  with their always-prepared spells. 30 are from the Player's Handbook 2024, and Shadow Sorcery is
+- `subclasses.json`: 37 subclasses that are not in the SRD and their features (188),
+  with their always-prepared spells. 36 are from the Player's Handbook 2024, and Shadow Sorcery is
   from *Ravenloft: The Horrors Within* (2026). `third-caster.json`: the spell table shared by the
   Eldritch Knight and the Arcane Trickster.
 - `spells.json`: 50 Player's Handbook 2024 spells that are not in the SRD, in the format of the files

@@ -84,7 +84,13 @@
     "celestial-patron": "A Warlock bound to a being of the Upper Planes who heals and burns with holy light.",
     "abjurer": "A Wizard of protective magic with a ward that soaks up damage.",
     "diviner": "A Wizard who glimpses the future and swaps fate's dice for their own.",
-    "illusionist": "A Wizard of deceptive magic whose illusions reach further and take on life."
+    "illusionist": "A Wizard of deceptive magic whose illusions reach further and take on life.",
+    "oath-of-glory": "A Paladin sworn to deeds worth a legend, who drives allies on, outruns everyone and turns blows aside.",
+    "fey-wanderer": "A Ranger touched by the Feywild, whose blows bruise the mind and whose charm bends others.",
+    "psi-warrior": "A Fighter who backs every blow with the force of the mind: shields, shoves and leaps by thought.",
+    "aberrant-sorcery": "A Sorcerer whose magic comes from an alien mind: telepathy, silent psionic spells and a body that warps.",
+    "path-of-the-world-tree": "A Barbarian whose Rage draws on the tree that binds the planes: it shelters allies, hauls foes close and steps across the field.",
+    "college-of-dance": "A Bard who fights as they dance: unarmored, striking with hands and feet, and moving the whole party with them."
   },
   "species": {
     "dragonborn": "Proud, scaled humanoids of dragon descent. They breathe fire, cold, acid, lightning or poison, depending on their ancestor, and have Resistance to that damage type.",

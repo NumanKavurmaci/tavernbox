@@ -21,23 +21,23 @@ import {
 
 /** Every subclass that comes from data-extra instead of the SRD files. */
 const EXTRA: Record<string, string[]> = {
-  barbarian: ['path-of-the-wild-heart', 'path-of-the-zealot'],
-  bard: ['college-of-valor', 'college-of-glamour'],
+  barbarian: ['path-of-the-wild-heart', 'path-of-the-zealot', 'path-of-the-world-tree'],
+  bard: ['college-of-valor', 'college-of-glamour', 'college-of-dance'],
   cleric: ['light-domain', 'war-domain', 'trickery-domain'],
   druid: ['circle-of-the-moon', 'circle-of-the-sea', 'circle-of-the-stars'],
-  fighter: ['battle-master', 'eldritch-knight'],
+  fighter: ['battle-master', 'eldritch-knight', 'psi-warrior'],
   monk: ['warrior-of-shadow', 'warrior-of-the-elements', 'warrior-of-mercy'],
-  paladin: ['oath-of-vengeance', 'oath-of-the-ancients'],
-  ranger: ['beast-master', 'gloom-stalker'],
+  paladin: ['oath-of-vengeance', 'oath-of-the-ancients', 'oath-of-glory'],
+  ranger: ['beast-master', 'gloom-stalker', 'fey-wanderer'],
   rogue: ['assassin', 'arcane-trickster', 'soulknife'],
-  sorcerer: ['wild-magic-sorcery', 'clockwork-sorcery', 'shadow-sorcery'],
+  sorcerer: ['wild-magic-sorcery', 'clockwork-sorcery', 'shadow-sorcery', 'aberrant-sorcery'],
   warlock: ['archfey-patron', 'great-old-one-patron', 'celestial-patron'],
   wizard: ['abjurer', 'diviner', 'illusionist'],
 };
 
 describe('subclasses beyond the SRD', () => {
-  it('adds 31 subclasses after the SRD one of each class', () => {
-    expect(Object.values(EXTRA).flat()).toHaveLength(31);
+  it('adds 37 subclasses after the SRD one of each class', () => {
+    expect(Object.values(EXTRA).flat()).toHaveLength(37);
     for (const def of allClassDefs()) {
       const [, ...extra] = def.subclasses.map((subclass) => subclass.index);
       expect(extra.sort(), def.index).toEqual([...EXTRA[def.index]!].sort());

@@ -30,8 +30,8 @@ Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeter
   sayfaları kullanıldı (Aralık 2026).
 
   Listede ayrıca Battle Master'ın 20 maneuver'ı vardır.
-- `subclasses.json`: SRD'de olmayan 31 alt sınıf ve 1-12. seviye özellikleri (116), her zaman hazır
-  büyüleriyle. 30'u Player's Handbook 2024'ten, Shadow Sorcery *Ravenloft: The Horrors Within*
+- `subclasses.json`: SRD'de olmayan 37 alt sınıf ve özellikleri (188), her zaman hazır
+  büyüleriyle. 36'sı Player's Handbook 2024'ten, Shadow Sorcery *Ravenloft: The Horrors Within*
   (2026) kitabından. `third-caster.json`: Eldritch Knight ile Arcane Trickster'ın ortak büyü tablosu.
 - `spells.json`: SRD'de olmayan 50 Player's Handbook 2024 büyüsü, `data/` dosyalarının biçiminde.
   Bunlarla kitabın 0-6. seviye büyülerinin tamamı veride bulunur. Açıklamalar bu proje için yazılmış
