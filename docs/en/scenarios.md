@@ -12,7 +12,7 @@ Paths in this document are relative to `packages/scenarios`.
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
 | `data/scenarios/*.json` | Independent scenarios, from level 1 to 12 (tables below) |
-| `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light and, in zone order, what is there; contains no text |
+| `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light, whether it is under water or in a lair and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
 | `src/schema.ts` | The format of a scenario file (zod) |
@@ -48,9 +48,11 @@ Long scenarios last several levels and are divided into regions; the party visit
 | --- | --- | --- | --- | --- |
 | `kirk-gun` | Forty Days (Kırk Gün) | 1-5 | 18 hours | 5 regions, 13 places |
 | `dort-vergi` | The Four Tributes (Dört Vergi) | 5-10 | 22 hours | 7 regions, 16 places |
+| `gulumseyen-ada` | The Smiling Island (Gülümseyen Ada); some items are drawn for each game | 6-8 | 15 hours | 3 regions, 13 places |
 | `susmayan-oluler` | The Dead Won't Fall Silent (Susmayan Ölüler) | 10-12 | 16 hours | 5 regions, 12 places |
 | `haritasiz-deniz` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
 | `gunese-alismak` | Getting Used to the Sun (Güneşe Alışmak); some items are drawn for each game | 1-12 | 45 hours | 7 regions, 22 places |
+| `tek-yol-asagi` | The Only Way Is Down (Tek Yol Aşağı), a dungeon crawl; some items are drawn for each game | 1-12 | 45 hours | 7 regions, 25 places |
 
 Two rules protected by tests make carrying a character over work:
 
@@ -69,12 +71,13 @@ A scenario file does not tell what will happen in order. It gives:
 - `factions` and `npcs`: who wants what, what they fear, what they hide, what they would agree to.
 - `locations`: places, what is in them, exits and obstacles. Each place has a `scene` tag (`SCENE_TAGS`): the client chooses the background picture by it, and the tag says nothing about the story.
 - `clues`: clues. Each clue can be found in at least two places; a missed roll does not stop the story.
-- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts. A group with `levels` is met only by a party of those levels, so one encounter can suit any party (`zil-calinca`).
+- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts. A group with `levels` is met only by a party of those levels, so one encounter can suit any party (`zil-calinca`). An encounter with `again: true` can be fought again after it was won, like the gates of that arena. Its groups can carry a `team` number: the game then sends one team at a time, in turn, so the same gate does not bring the same enemies twice in a row. It also grows harder with every win in a row and easier after a defeat (`growCreatures` in `src/difficulty.ts`): the counts in the file are what a party meets after two wins, and the light creatures in `reserve` fill the gaps between two steps. `told` holds the lines the server shows word for word when such a fight starts and when it was won or lost. A flag with `wins: 3` is recorded by the game itself once three different ones of these were won; a lost fight does not count.
 - `clocks`: what happens step by step if the players delay.
 - `flags`: facts to record when they come true within the scenario. Other scenarios do not look at them.
 - `endings`: at least three endings. None of them is the "right" one.
 - `rewards`: XP, GP and SRD items. A magic item that can be made from several plain pieces, such as `weapon-1`, takes a `base` (`longsword`) when the story means a particular one; without it, the item is of the kind the character who takes it already uses. An item that comes in several kinds is named by its kind (`ring-of-resistance-fire`, not `ring-of-resistance`).
 - `rewards[].follows`: what gives the reward by itself, so that no GM can forget it: any of these `flags` being recorded, or the party arriving at this `location`. Write it only when that alone makes `when` true. A reward whose `when` asks for more ("arrives and learns what happened") has no `follows`; the GM gives it.
+- `rests`: the places where the party can rest, `long` or `short`; with a `flag` the place is safe only once that flag is recorded. When the list is empty the party can rest anywhere. `restAt` (`src/rests.ts`) reads the rule, and the server asks it before a Short Rest or a Long Rest.
 - `draws`: magic items that differ from game to game. See the next section.
 
 ## Items drawn for each game
@@ -98,6 +101,8 @@ A draw makes the same scenario play differently each time. It lists more items t
 The full guide, in Turkish: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). New text is written by it. The rules that can be counted are checked by `src/prose.test.ts`, and in the English text by `src/translate.test.ts`. The short version for the GM's narration during play is `narrationCraft(language)` (`src/narration.ts`), and it is also used in a game without a scenario.
 
 The `line` field of each character is a single sample line that shows their voice. It gives away no secrets; the GM does not read it out as it is but takes its rhythm.
+
+`appearance` says only what is seen by looking: the creature card on the map shows this text to the players. What sits in a pocket, inside the armour or under a disguise, habits and true identities go into `secret` or `knows`.
 
 ## Languages
 
@@ -145,7 +150,7 @@ The numbers for a single player stand apart: strong creatures are deadly for one
 1. Write the file `data/scenarios/<id>.json`; the `id` field must match the file name.
 2. Choose two to four `kinds`. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
 3. Write its English in `data/en/scenarios/<id>.json`.
-4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). If the place is not brightly lit, add `light`: `dim` for a dim place (night, fog, a room with one lamp; Lightly Obscured) and `dark` for a place with no light at all (a sealed tomb, an unlit gallery). In a `dark` place anyone without Darkvision or a light fights blind, so only creatures that see in the dark are put there (tested). In a bright place `light` is left out. The list of words is in `src/maps.ts`.
+4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). If the place is not brightly lit, add `light`: `dim` for a dim place (night, fog, a room with one lamp; Lightly Obscured) and `dark` for a place with no light at all (a sealed tomb, an unlit gallery). In a `dark` place anyone without Darkvision or a light fights blind, so only creatures that see in the dark are put there (tested). In a bright place `light` is left out. Add `underwater: true` when the fighting itself is in the water (tested: only with the `deep` floor), not on a deck above it nor in a dry cabin on the sea floor; the rules for fighting under water make a fight harder, so measure it that way. Add `lair: true` when a monster whose stat block has a lair (dragons, Aboleth, Lich, Mummy Lord and so on) is met in its own home: it gets one more Legendary Resistance and Legendary Action there (tested: the fight must have such a monster). The list of words is in `src/maps.ts`.
 5. Run `pnpm test`. The loader reports unknown keys, exits to places that do not exist, monster and item indexes that are not in the SRD, places that cannot be reached and clues found in only one place. The balance of the fights and the XP total are tested too.
 
 The stories are original: names of places, people and events from published worlds are not used. All monsters and items come from the D&D 2024 SRD (SRD 5.2.1) and are named by their SRD indexes; a scenario with an index that is not in the SRD does not load. The Turkish description of every monster in the scenarios is in `@dnd/srd-data/tr/monsters.json`.

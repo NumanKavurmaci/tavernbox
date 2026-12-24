@@ -25,7 +25,7 @@ tarayıcıda canlandırır. Deneme kipinde hiçbir şey sunucuya gitmez.
 | `src/components/` | Ekran parçaları: grup, sahne ve eylem çubuğu, yan panel, zar anı, savaş |
 | `src/battle/` | Savaş haritası: zemin, yaratıklar, hareket, alanların nişanı |
 | `src/creation/` | Karakter oluşturma: hazır karakterler ya da adım adım. Seçenekler `/api/creation`'dan, denetim `/api/characters/preview`'dan gelir. Aynı ekran seviye atlamada da kullanılır; `PrepareSpells.tsx` hazır büyüleri değiştirir |
-| `src/components/Scenarios.tsx` | Senaryo seçimi (`/api/scenarios`, `start_scenario`); üst çubuktaki sahne adına basınca açılır |
+| `src/components/Scenarios.tsx` | Senaryo seçimi (`/api/scenarios`, `start_scenario`) ve yarım kalana dönme (`resume`); üst çubuktaki sahne adına basınca açılır |
 | `src/scenes.ts`, `src/assets/scenes/` | Hikaye panelinin arka plan görselleri; dosya adı sahne etiketidir (`lighthouse.jpg`) |
 | `scripts/fetch-scenes.mjs` | Wikimedia Commons'tan kamu malı sahne görseli arar ve indirir |
 | `src/components/Icon.tsx`, `src/iconPaths.ts` | İkonlar (game-icons.net, bkz. [NOTICE.tr.md](../../apps/web/NOTICE.tr.md)) ve zar biçimleri |
@@ -49,5 +49,6 @@ saklanır. Sahnenin arkasındaki görsel, partinin bulunduğu yerin `scene` etik
 
 Eylem kutusundaki mikrofon düğmesi tarayıcının kendi konuşma tanımasını oyunun dilinde kullanır
 (`src/useDictation.ts`). Söylenen kutuya yazılır, oyuncu düzeltip gönderir. Chrome ve Safari'de çalışır,
-Firefox'ta düğme kapalı görünür. HTTPS ya da localhost ister; ses, tarayıcının seçtiği tanıma servisine
+Firefox'ta düğme kapalı görünür. Android'de duraklamalarda dinlemeyi sürdürür,
+söz bitince kapanır; iPhone'da her basışta tek söyleyiş dinler. HTTPS ya da localhost ister; ses, tarayıcının seçtiği tanıma servisine
 gidebilir.

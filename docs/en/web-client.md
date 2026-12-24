@@ -26,7 +26,7 @@ demo mode nothing is sent to the server.
 | `src/components/` | Parts of the screen: party, scene and action bar, side panel, the dice moment, combat |
 | `src/battle/` | The battle map: ground, creatures, movement, aiming of areas |
 | `src/creation/` | Character creation: ready-made characters, or step by step. The options come from `/api/creation` and the checks from `/api/characters/preview`. The same screen is used for leveling up; `PrepareSpells.tsx` changes the prepared spells |
-| `src/components/Scenarios.tsx` | Choosing a scenario (`/api/scenarios`, `start_scenario`); opens from the scene name in the top bar |
+| `src/components/Scenarios.tsx` | Choosing a scenario (`/api/scenarios`, `start_scenario`) and going back to one left unfinished (`resume`); opens from the scene name in the top bar |
 | `src/scenes.ts`, `src/assets/scenes/` | Background pictures of the story panel; the file name is the scene tag (`lighthouse.jpg`) |
 | `scripts/fetch-scenes.mjs` | Searches Wikimedia Commons for public domain scene pictures and downloads them |
 | `src/components/Icon.tsx`, `src/iconPaths.ts` | Icons (game-icons.net, see [NOTICE.md](../../apps/web/NOTICE.md)) and the shapes of the dice |
@@ -53,4 +53,5 @@ tag of the place the party is in.
 The microphone button in the action box uses the browser's own speech recognition
 (`src/useDictation.ts`) in the language of the game. What is said is typed into the box, and the
 player corrects it and sends it. It works in Chrome and Safari; in Firefox the button is disabled.
-It needs HTTPS or localhost, and the audio may go to the recognition service the browser uses.
+On Android it keeps listening through pauses until nothing more is said; on an iPhone it hears one
+utterance per press. It needs HTTPS or localhost, and the audio may go to the recognition service the browser uses.

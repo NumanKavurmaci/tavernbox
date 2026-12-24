@@ -12,7 +12,7 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 | --- | --- |
 | `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
 | `data/scenarios/*.json` | Seviye 1'den 12'ye bağımsız senaryolar (aşağıdaki tablolar) |
-| `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı ve bölge sırasıyla ne olduğu; metin içermez |
+| `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı, su altında ya da bir lair'de olup olmadığı ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
 | `src/schema.ts` | Senaryo dosyasının biçimi (zod) |
@@ -48,9 +48,11 @@ Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri i
 | --- | --- | --- | --- | --- |
 | `kirk-gun` | Kırk Gün | 1-5 | 18 saat | 5 bölge, 13 yer |
 | `dort-vergi` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
+| `gulumseyen-ada` | Gülümseyen Ada; eşyaların bir bölümü her oyunda çekilir | 6-8 | 15 saat | 3 bölge, 13 yer |
 | `susmayan-oluler` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
 | `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
 | `gunese-alismak` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
+| `tek-yol-asagi` | Tek Yol Aşağı, dungeon crawl; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 25 yer |
 
 Karakterin taşınması için iki kural testle korunur:
 
@@ -69,12 +71,13 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 - `factions` ve `npcs`: kim ne istiyor, neyden korkuyor, neyi saklıyor, neye razı olur.
 - `locations`: yerler, içlerindeki şeyler, çıkışlar ve engeller. Her yerin bir `scene` etiketi vardır (`SCENE_TAGS`): arayüz arka plan görselini buna göre seçer, etiket hikâye hakkında bir şey söylemez.
 - `clues`: ipuçları. Her ipucu en az iki yerde bulunabilir; kaçan bir zar hikâyeyi durdurmaz.
-- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler. Bir yaratık grubuna `levels` yazılırsa onunla yalnızca o seviyedeki grup karşılaşır; böylece aynı karşılaşma her seviyeye uyar (`zil-calinca`).
+- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler. Bir yaratık grubuna `levels` yazılırsa onunla yalnızca o seviyedeki grup karşılaşır; böylece aynı karşılaşma her seviyeye uyar (`zil-calinca`). `again: true` yazılan karşılaşma kazanıldıktan sonra da yeniden oynanabilir; o arenanın kapıları böyledir. Gruplarına `team` numarası verilebilir: o zaman oyun her seferinde bir takımı, sırayla gönderir; aynı kapı art arda aynı düşmanları çıkarmaz. Art arda her galibiyette zorlaşır, yenilgiden sonra hafifler (`src/difficulty.ts` içindeki `growCreatures`): dosyadaki sayılar grubun iki galibiyetten sonra karşılaştığı sayılardır; `reserve` içindeki hafif yaratıklar iki basamak arasını doldurur. `told`, böyle bir dövüş başlarken, kazanılınca ve kaybedilince sunucunun aynen gösterdiği cümleleri tutar. `wins: 3` yazılan bayrağı, bunlardan üç farklısı kazanılınca oyunun kendisi kaydeder; kaybedilen dövüş sayılmaz.
 - `clocks`: oyuncular oyalanırsa adım adım ne olacağı.
 - `flags`: senaryo içinde gerçekleşince kaydedilecek gerçekler. Başka senaryolar bunlara bakmaz.
 - `endings`: en az üç son. Hiçbiri "doğru" son değildir.
 - `rewards`: XP, GP ve SRD eşyaları. `weapon-1` gibi birden çok düz parçadan yapılabilen bir magic item, hikâye belli birini kastediyorsa `base` alır (`longsword`); yazılmazsa eşya, onu alan karakterin zaten kullandığı türden olur. Türleri olan bir eşya türüyle yazılır (`ring-of-resistance` değil, `ring-of-resistance-fire`).
 - `rewards[].follows`: ödülü kendiliğinden getiren şey; böylece hiçbir GM unutamaz. Bu `flags` kayıtlarından herhangi birinin düşülmesi ya da grubun bu `location`'a varmasıdır. Yalnızca bu tek başına `when` koşulunu karşılıyorsa yazılır. Koşulu daha fazlasını isteyen ödülde ("varıp ne olduğunu öğrendiğinde") `follows` bulunmaz; onu GM verir.
+- `rests`: grubun dinlenebildiği yerler, `long` ya da `short`; `flag` yazılırsa o yer ancak bayrak kaydedilince güvenlidir. Boş bırakılırsa her yerde dinlenilir. `restAt` (`src/rests.ts`) kuralı okur, sunucu Short Rest ve Long Rest'ten önce ona sorar.
 - `draws`: oyundan oyuna değişen magic item'lar. Sonraki bölüme bak.
 
 ## Her oyunda çekilen eşyalar
@@ -98,6 +101,8 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 Rehberin tamamı: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). Yeni metin ona göre yazılır. Sayılabilen kuralları `src/prose.test.ts`, İngilizce metinde `src/translate.test.ts` denetler. GM'in oyun sırasındaki anlatımı için olan kısa sürüm `narrationCraft(language)` (`src/narration.ts`) içindedir ve senaryosuz oyunda da kullanılır.
 
 Her karakterin `line` alanı, sesini gösteren tek bir örnek repliktir. Sır vermez; GM onu aynen okumaz, ritmini alır.
+
+`appearance` yalnızca bakınca görüleni söyler: haritadaki yaratık kartı bu metni oyunculara gösterir. Cepte, zırhın içinde ya da kılığın altında duran şey, alışkanlıklar ve gerçek kimlik `secret` ya da `knows` alanına yazılır.
 
 ## Diller
 
@@ -145,7 +150,7 @@ Tek oyunculu sayılar ayrı durur: güçlü yaratıklar tek karakter için ölü
 1. `data/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
 2. `kinds` için iki ila dört tür seç. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
 3. `data/en/scenarios/<id>.json` içine İngilizcesini yaz.
-4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Yer aydınlık değilse `light` ekle: `dim` loş yer içindir (gece, sis, tek lambalı oda; Lightly Obscured), `dark` ise hiç ışık olmayan yer içindir (kapalı mezar, ışıksız galeri). `dark` bir yerde Darkvision'ı ve ışığı olmayan kör dövüşür; bu yüzden oraya yalnızca karanlıkta gören yaratıklar konur (testte). Aydınlık yerde `light` yazılmaz. Kelimelerin listesi `src/maps.ts` içindedir.
+4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Yer aydınlık değilse `light` ekle: `dim` loş yer içindir (gece, sis, tek lambalı oda; Lightly Obscured), `dark` ise hiç ışık olmayan yer içindir (kapalı mezar, ışıksız galeri). `dark` bir yerde Darkvision'ı ve ışığı olmayan kör dövüşür; bu yüzden oraya yalnızca karanlıkta gören yaratıklar konur (testte). Aydınlık yerde `light` yazılmaz. Dövüşün kendisi suyun içindeyse `underwater: true` ekle (testte: yalnızca `deep` zeminle); suyun üstündeki güverte ya da deniz dibindeki kuru kamara için yazma. Su altı kuralları dövüşü zorlaştırır, zorluğu bu kurallarla ölç. Stat block'unda lair'i olan bir canavarla (ejderhalar, Aboleth, Lich, Mummy Lord gibi) kendi evinde karşılaşılıyorsa `lair: true` ekle: orada bir fazla Legendary Resistance ve Legendary Action kullanır (testte: dövüşte böyle bir canavar olmalı). Kelimelerin listesi `src/maps.ts` içindedir.
 5. `pnpm test` çalıştır. Yükleyici bilinmeyen anahtarları, olmayan yerlere giden çıkışları, SRD'de bulunmayan canavar ve eşya indekslerini, ulaşılamayan yerleri ve tek yerde bulunan ipuçlarını bildirir. Dövüş dengesi ve XP toplamı da test edilir.
 
 Hikâyeler özgündür: yayımlanmış dünyaların yer, kişi ve olay adları kullanılmaz. Canavarların ve eşyaların tümü D&D 2024 SRD'sinden (SRD 5.2.1) gelir ve SRD indeksleriyle anılır; SRD'de olmayan bir indeks yazılırsa senaryo yüklenmez. Senaryolarda geçen her canavarın Türkçe açıklaması `@dnd/srd-data/tr/monsters.json` içindedir.
