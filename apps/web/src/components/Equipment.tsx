@@ -108,7 +108,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
       item={item}
       icon={itemIcon(item.index)}
       book={book}
-      note={item.worn ? t('Üzerinde') : t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}
+      note={item.worn ? t('Üzerinde') : t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}
       trade={trade}
       action={
         care && (item.worn || !stuck.has(item.wear)) ? (
@@ -286,7 +286,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
       {(magic.narrative || magic.summary.length === 0) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
       {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (Lv ${level})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
-      {item.wear && !worn && <p>{t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}</p>}
+      {item.wear && !worn && <p>{t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}</p>}
       {itemCare && crowded && (
         <p>
           {item.inTheWay.length > 1
@@ -295,8 +295,8 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
         </p>
       )}
       {magic.cursed && <p className="cursed">{t('Lanetli: lanet kalkana kadar çıkmaz, bağı bitmez ve elden çıkarılamaz. Remove Curse kaldırır.')}</p>}
-      {bond === 'forming' && <p>{t('Bağ, bir sonraki Short Rest’te kurulur.')}</p>}
-      {bond === 'barred' && <p>{t('Bu eşya senin class’ına bağlanmaz.')}</p>}
+      {bond === 'forming' && <p>{t('Bağ, bir sonraki Kısa Dinlenmede kurulur.')}</p>}
+      {bond === 'barred' && <p>{t('Bu eşya senin sınıfına bağlanmaz.')}</p>}
       {bond === 'open' && full && <p>{t('Attunement’ların dolu. Önce birini bitir.')}</p>}
       {itemUse && powers.length > 0 && (
         <div className="magic-actions">
@@ -320,7 +320,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
               {bound ? t('Attunement’ı bitir') : t('Attunement kur')}
             </button>
           )}
-          {bindable && !bound && itemCare?.bondWaits && <small>{t('Short Rest’te tamamlanır')}</small>}
+          {bindable && !bound && itemCare?.bondWaits && <small>{t('Kısa Dinlenmede tamamlanır')}</small>}
           {sale}
         </div>
       )}

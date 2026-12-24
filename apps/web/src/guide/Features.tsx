@@ -30,8 +30,8 @@ export function FeatureList({ features }: { features: readonly (GuideFeature & {
 
 /** What a level says about a choice the rules text describes for the whole class, or for levels past the game's. */
 function choiceText({ index }: GuideFeature, first: boolean): string | null {
-  if (index.endsWith('-ability-score-improvement')) return t('Ability Score Improvement’ı ya da koşullarını karşıladığın başka bir feat’i seçersin.');
-  if (index.endsWith('-subclass')) return first ? t('Subclass’ını seçersin, ilk özellikleri hemen gelir.') : t('Subclass’ın yeni bir özellik verir.');
+  if (index.endsWith('-ability-score-improvement')) return t('Ability Score Improvement’ı ya da koşullarını karşıladığın başka bir marifeti seçersin.');
+  if (index.endsWith('-subclass')) return first ? t('Alt sınıfını seçersin, ilk özellikleri hemen gelir.') : t('Alt sınıfın yeni bir özellik verir.');
   return null;
 }
 

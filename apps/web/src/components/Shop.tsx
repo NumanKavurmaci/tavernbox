@@ -16,7 +16,7 @@ const KIND_NAMES: Readonly<Record<ShopKind, string>> = {
   general: t('Genel dükkân'),
   smith: t('Demirci'),
   alchemist: t('Simyacı'),
-  magic: t('Magic item satıcısı'),
+  magic: t('Büyülü eşya satıcısı'),
   temple: t('Tapınak'),
   peddler: t('Gezgin satıcı'),
 };
@@ -83,7 +83,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
       key={ware.key}
       ware={ware}
       book={book}
-      trouble={down ? t('0 HP’de alışveriş yapılamaz') : gp < ware.price ? t('GP yetmiyor') : null}
+      trouble={down ? t('0 Sağlık Puanında alışveriş yapılamaz') : gp < ware.price ? t('GP yetmiyor') : null}
       most={Math.min(99, ware.left ?? 99, ware.price > 0 ? Math.floor(gp / ware.price) : 99)}
       onBuy={(count) => trade('buy', customer.id, ware.key, count)}
     />

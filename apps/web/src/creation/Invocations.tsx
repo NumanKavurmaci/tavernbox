@@ -95,8 +95,8 @@ export function InvocationPicker(props: {
         if (invocation?.cantrip) {
           const fitting = cantrips.filter((cantrip) => entry.id !== 'repelling-blast' || cantrip.attack);
           return (
-            <Field key={key} title={t('{name}: hangi cantrip?', { name })}>
-              {fitting.length === 0 && <p className="cc-hint">{t('Bildiğin uygun bir cantrip yok; başka bir Invocation seç.')}</p>}
+            <Field key={key} title={t('{name}: hangi Bazbüyü?', { name })}>
+              {fitting.length === 0 && <p className="cc-hint">{t('Bildiğin uygun bir Bazbüyü yok; başka bir Invocation seç.')}</p>}
               <Chips
                 options={fitting.map((cantrip) => ({ ...cantrip, disabled: twins.some((other) => other.cantrip === cantrip.id) }))}
                 value={entry.cantrip ? [entry.cantrip] : []}
@@ -109,7 +109,7 @@ export function InvocationPicker(props: {
         }
         if (entry.id === 'lessons-of-the-first-ones') {
           return (
-            <Field key={key} title={t('{name}: hangi Origin feat?', { name })}>
+            <Field key={key} title={t('{name}: hangi Origin marifeti?', { name })}>
               <FeatPicker data={data} value={entry.feat} held={heldBeside(entry)} onChange={(feat) => replace(position, { ...entry, feat })} />
               {repeat}
             </Field>
@@ -134,7 +134,7 @@ export function InvocationPicker(props: {
           const spells = spellsOf(data, Object.keys(data.spells));
           return (
             <div key={key}>
-              <Field title={t('{name}: cantrip’ler', { name })} count={[tome.cantrips.length, TOME_CANTRIPS]} hint={t('Herhangi bir class’ın listesinden seçebilirsin.')}>
+              <Field title={t('{name}: Bazbüyüler', { name })} count={[tome.cantrips.length, TOME_CANTRIPS]} hint={t('Herhangi bir sınıfın listesinden seçebilirsin.')}>
                 <SpellList
                   spells={spells.filter((spell) => spell.level === 0)}
                   value={tome.cantrips}
@@ -143,7 +143,7 @@ export function InvocationPicker(props: {
                   onChange={(next) => replace(position, { ...entry, tome: { ...tome, cantrips: next } })}
                 />
               </Field>
-              <Field title={t('{name}: Ritual büyüleri', { name })} count={[tome.rituals.length, TOME_RITUALS]}>
+              <Field title={t('{name}: Ritüel büyüleri', { name })} count={[tome.rituals.length, TOME_RITUALS]}>
                 <SpellList
                   spells={spells.filter((spell) => spell.level === 1 && spell.ritual)}
                   value={tome.rituals}

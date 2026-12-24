@@ -68,7 +68,7 @@ export function optionName(field: string, option: string): string {
 
 /** A limited feature as the sheet lists it; "free-cast:divine-smite" is the casting of that spell without a slot. */
 export function resourceName(key: string): string {
-  return key.startsWith('free-cast:') ? t('{length} (slot harcamadan)', { length: termName(key.slice('free-cast:'.length)) }) : termName(key);
+  return key.startsWith('free-cast:') ? t('{length} (Büyü Hanesi harcamadan)', { length: termName(key.slice('free-cast:'.length)) }) : termName(key);
 }
 
 /** "str" becomes "STR". */
@@ -158,8 +158,8 @@ export function checkMath(event: D20Event): string {
 }
 
 const CONDITION_ENDS: Readonly<Record<LastingCondition['ends'], string>> = {
-  short: t('Short ya da Long Rest ile geçer'),
-  long: t('Long Rest ile geçer'),
+  short: t('Kısa ya da Uzun Dinlenme ile geçer'),
+  long: t('Uzun Dinlenme ile geçer'),
   cure: t('Tedavi edilene kadar sürer'),
 };
 
@@ -171,7 +171,7 @@ export function conditionNote({ source, ends, rides, wakes, slows }: LastingCond
     source,
     rides ? t('{condition} geçince biter', { condition: termName(rides) }) : conditionEnds(ends),
     wakes && t('Hasar alınca biter'),
-    slows && t('Speed yarıya iner'),
+    slows && t('Hareket Hızı yarıya iner'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -200,7 +200,7 @@ export function rollOutcome(event: LandedRoll): string[] {
     lines.push(
       [
         played.conditions.map(termName).join(', '),
-        t('{rounds} round sürdü', { rounds: played.rounds }),
+        t('{rounds} tur sürdü', { rounds: played.rounds }),
         played.damage > 0 && `${played.damage} damage`,
         played.dead ? t('öldü') : played.down && '0 HP',
       ]
@@ -280,7 +280,7 @@ const VERDICTS: Readonly<Record<NonNullable<FightRoll['result']>, { text: string
   success: { text: t('Başarılı'), good: true },
   failure: { text: t('Başarısız'), good: false },
   stable: { text: t('Durumu stabil'), good: true },
-  revived: { text: t('1 Hit Point ile ayağa kalktı'), good: true },
+  revived: { text: t('1 Sağlık Puanı ile ayağa kalktı'), good: true },
   dead: { text: t('Öldü'), good: false },
 };
 
@@ -295,14 +295,14 @@ const CIRCUMSTANCES: Readonly<Record<string, string>> = {
   'enemy within 5 feet': t('5 ft içinde düşman var'),
   'long range': t('Uzun menzil'),
   underwater: t('Su altı'),
-  'species trait': t('Species özelliği'),
-  'target Blinded': t('Hedef Blinded'),
-  'target Restrained': t('Hedef Restrained'),
+  'species trait': t('Irk özelliği'),
+  'target Blinded': t('Hedef Kör'),
+  'target Restrained': t('Hedef Zapt Edilmiş'),
   'target dancing': t('Hedef dans ediyor'),
   'target helpless': t('Hedef kendini koruyamıyor'),
   'target reckless': t('Hedef Reckless Attack yaptı'),
   'unseen attacker': t('Hedef saldıranı görmüyor'),
-  'Heavy weapon': t('Heavy silah'),
+  'Heavy weapon': t('Ağır silah'),
 };
 
 /** A reason the rules engine or the GM gives: an index such as "shield-bash" gets its name, a sentence stays. */

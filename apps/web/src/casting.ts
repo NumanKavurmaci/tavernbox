@@ -19,14 +19,14 @@ export const levelName = ({ from }: { from?: ItemSource | null }, level: number)
 
 /** What one use of a magic item takes from it; nothing for one that can be used all day. */
 export const usePrice = ({ charges, daily }: Pick<ItemSource, 'charges' | 'daily'>): string =>
-  charges ? t('{count} charge harcar', { count: charges.cost }) : daily ? t('1 günlük hak harcar') : '';
+  charges ? t('{count} yük harcar', { count: charges.cost }) : daily ? t('1 günlük hak harcar') : '';
 
 /** What a casting costs, in the words that stand beside its button. */
 export function castPrice({ from, ritual }: { from?: ItemSource | null; ritual?: boolean }, pay: Payment): string {
   if (from?.stored) return t('1 saklı büyü harcar');
   if (from?.charges || from?.daily) return usePrice({ ...from, ...(from.charges ? { charges: { ...from.charges, cost: chargesFor(from, pay) } } : {}) });
-  if (pay !== null) return t('Lv {level} slot harcar', { level: pay });
-  return ritual ? t('Ritual, slot harcamaz') : t('Slot harcamaz');
+  if (pay !== null) return t('{level}. seviye Büyü Hanesi harcar', { level: pay });
+  return ritual ? t('Ritüel, Büyü Hanesi harcamaz') : t('Büyü Hanesi harcamaz');
 }
 
 /** Whether a casting uses anything up. */

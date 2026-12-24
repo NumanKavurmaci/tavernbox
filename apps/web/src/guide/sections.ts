@@ -9,12 +9,12 @@ export interface GuideSection {
 
 export const SECTIONS: readonly GuideSection[] = [
   { id: 'how-to-play', title: t('Nasıl oynanır'), about: () => t('İlk kez mi oynuyorsun? Davet linkinden ilk dövüşe, resimlerle adım adım.') },
-  { id: 'classes', title: 'Classes', about: ({ classes }) => t('{n} class ve subclass’ları: seviye seviye ne kazanırsın.', { n: classes.length }) },
-  { id: 'species', title: 'Species', about: ({ species }) => t('{n} species, özellikleri ve soyları.', { n: species.length }) },
-  { id: 'backgrounds', title: 'Backgrounds', about: ({ backgrounds }) => t('{n} geçmiş: verdikleri skill, feat ve eşyalar.', { n: backgrounds.length }) },
-  { id: 'feats', title: 'Feats', about: ({ feats }) => t('{n} feat ve ne işe yaradıkları.', { n: feats.length }) },
-  { id: 'spells', title: 'Spells', about: ({ spells }) => t('{n} büyü. Class, seviye ve school’a göre süz, her birinin ne yaptığını oku.', { n: spells.length }) },
-  { id: 'items', title: 'Items', about: ({ items }) => t('{n} eşya: silahlar, zırhlar, iksirler ve magic item’lar.', { n: items.length }) },
+  { id: 'classes', title: 'Classes', about: ({ classes }) => t('{n} sınıf ve alt sınıfları: seviye seviye ne kazanırsın.', { n: classes.length }) },
+  { id: 'species', title: 'Species', about: ({ species }) => t('{n} ırk, özellikleri ve soyları.', { n: species.length }) },
+  { id: 'backgrounds', title: 'Backgrounds', about: ({ backgrounds }) => t('{n} geçmiş: verdikleri beceri, marifet ve eşyalar.', { n: backgrounds.length }) },
+  { id: 'feats', title: 'Feats', about: ({ feats }) => t('{n} marifet ve ne işe yaradıkları.', { n: feats.length }) },
+  { id: 'spells', title: 'Spells', about: ({ spells }) => t('{n} büyü. Sınıfa, seviyeye ve büyü okuluna göre süz, her birinin ne yaptığını oku.', { n: spells.length }) },
+  { id: 'items', title: 'Items', about: ({ items }) => t('{n} eşya: silahlar, zırhlar, iksirler ve büyülü eşyalar.', { n: items.length }) },
   { id: 'monsters', title: 'Monsters', about: ({ monsters }) => t('Karşına çıkabilecek {n} yaratık.', { n: monsters.length }) },
-  { id: 'rules', title: t('Kurallar'), about: () => t('Condition’lar, hasar türleri ve temel terimler.') },
+  { id: 'rules', title: t('Kurallar'), about: () => t('Durum Etkileri, hasar türleri ve temel terimler.') },
 ];

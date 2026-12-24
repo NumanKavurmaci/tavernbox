@@ -34,20 +34,20 @@ type Companion = NonNullable<PartyMember['companions']>[number];
 function CompanionNote({ companion: { kind, form, hp, renewed, untilRest, endsAt }, time }: { companion: Companion; time: TimeView | undefined }) {
   const fate =
     kind === 'primal' && hp === 0
-      ? t('Long Rest’te döner')
+      ? t('Uzun Dinlenmede döner')
       : renewed
         ? t('Yenilendi')
         : endsAt !== undefined
           ? endText(endsAt, time)
-          : kind === 'familiar' && untilRest && t('Long Rest’te gider');
+          : kind === 'familiar' && untilRest && t('Uzun Dinlenmede gider');
   if (fate) return <span lang={currentLanguage()}>{fate}</span>;
   return kind === 'steed' ? termName(form) : kind === 'undead' ? null : termName(kind);
 }
 
 const CURSE_NOTES: Readonly<Record<NonNullable<PartyMember['curses']>[number]['id'], string>> = {
-  'mummy-rot': t('Can kazanamaz; her gece yarısı en yüksek HP’si 3d6 düşer.'),
+  'mummy-rot': t('Can kazanamaz; her gece yarısı en yüksek Sağlık Puanı 3d6 düşer.'),
   lycanthropy: t('Ne olacağını GM anlatır.'),
-  restless: t('Short Rest ve Long Rest bir şey kazandırmaz.'),
+  restless: t('Kısa Dinlenme ve Uzun Dinlenme bir şey kazandırmaz.'),
 };
 
 const TAB_LABELS: Record<TabId, string> = {
@@ -308,7 +308,7 @@ function CharacterSheet(props: {
                 <Icon name={conditionIcon([])} className="icon-condition" />
                 <span className="skill-name">
                   {exhaustionName(member.exhaustion)}
-                  <small className="item-note">{t('Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür.')} {starving ? t('Yiyip içmeden Long Rest bunu azaltmaz.') : t('Long Rest bir seviye siler.')}</small>
+                  <small className="item-note">{t('Her seviye d20 zarlarından 2, Hareket Hızından 5 ft düşürür; 6. seviye öldürür.')} {starving ? t('Yiyip içmeden Uzun Dinlenme bunu azaltmaz.') : t('Uzun Dinlenme bir seviye siler.')}</small>
                 </span>
               </li>
             )}
@@ -336,7 +336,7 @@ function CharacterSheet(props: {
                 <span className="skill-name">
                   {curse.name}
                   <small className="item-note">
-                    {curse.source}: {[CURSE_NOTES[curse.id], curse.lost && t('Şimdiye kadar {lost} HP düştü.', { lost: curse.lost }), t('Remove Curse kaldırır.')].filter(Boolean).join(' ')}
+                    {curse.source}: {[CURSE_NOTES[curse.id], curse.lost && t('Şimdiye kadar {lost} Sağlık Puanı düştü.', { lost: curse.lost }), t('Remove Curse kaldırır.')].filter(Boolean).join(' ')}
                   </small>
                 </span>
               </li>
@@ -455,7 +455,7 @@ function CharacterSheet(props: {
                 <Icon name={featureIcon(resource.key)} />
                 <span className="skill-name">{resourceName(resource.key)}</span>
                 <span className="skill-mod">
-                  {resource.key === 'overchannel' ? (resource.left === resource.max ? t('bedelsiz') : t('yakar')) : resource.waits ? t('{count} Long Rest sonra', { count: resource.waits }) : `${resource.left}/${resource.max}`}
+                  {resource.key === 'overchannel' ? (resource.left === resource.max ? t('bedelsiz') : t('yakar')) : resource.waits ? t('{count} Uzun Dinlenme sonra', { count: resource.waits }) : `${resource.left}/${resource.max}`}
                 </span>
               </li>
             ))}
@@ -478,11 +478,11 @@ function CharacterSheet(props: {
         </Fragment>
       ))}
       <h3 lang="en">Skills</h3>
-      {proficient.length === 0 && others.length === 0 && <p className="empty">{t('Skill yok.')}</p>}
+      {proficient.length === 0 && others.length === 0 && <p className="empty">{t('Beceri yok.')}</p>}
       <SkillList skills={proficient} />
       {others.length > 0 && (
         <details className="more-skills">
-          <summary>{t('Diğer skill’ler')}</summary>
+          <summary>{t('Diğer beceriler')}</summary>
           <SkillList skills={others} />
         </details>
       )}

@@ -15,7 +15,7 @@ export const COST_NAMES: Readonly<Record<TurnCost, string>> = {
   action: 'Action',
   bonus: 'Bonus Action',
   reaction: 'Reaction',
-  attack: t('Attack action’dan bir saldırı'),
+  attack: t('Saldırı Aksiyonundan bir saldırı'),
   movement: t('Hareket (5 ft)'),
 };
 

@@ -164,7 +164,7 @@ const featureFields = (data: CreationData): readonly { feature: string; field: B
 const CASTING_FIELDS: readonly BuildField[] = ['cantrips', 'preparedSpells'];
 const MANEUVER_USES: Readonly<Record<ManeuverUse, string>> = {
   narrative: t('savaş dışında, GM yorumlar'),
-  free: t('hareketinden 5 feet'),
+  free: t('hareketinden 5 ft'),
   attack: t('bir saldırının yerine'),
   hit: t('saldırın isabet edince'),
   miss: t('saldırın ıskalayınca'),
@@ -173,8 +173,8 @@ const MANEUVER_USES: Readonly<Record<ManeuverUse, string>> = {
 };
 const COMPANION_TEXT: Readonly<Record<string, string>> = {
   land: t('Karada hızlı koşar ve tırmanır. En sert vuran yoldaş.'),
-  sea: t('Suda yaşar. Vurduğu düşmanı Grappled yapar.'),
-  sky: t('Uçar ve düşmanın yanından Opportunity Attack yemeden ayrılır. En zayıf vuran yoldaş.'),
+  sea: t('Suda yaşar. Vurduğu düşmanı yakalar (Yakalanmış).'),
+  sky: t('Uçar ve düşmanın yanından Fırsat Saldırısı yemeden ayrılır. En zayıf vuran yoldaş.'),
 };
 const COMPANION_ICONS: Readonly<Record<string, IconName>> = { land: 'wolf-head', sea: 'trident', sky: 'eagle-head' };
 const DISCOVERIES = 2;
@@ -511,7 +511,7 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
         </Field>
       )}
       {skillChoices.length > 0 && (
-        <Field title={t('Species skill’i')} hint={t('Bu species bir skill’de proficiency verir.')} issues={ctx.issues('speciesSkill')}>
+        <Field title={t('Irk becerisi')} hint={t('Bu ırk bir beceride Yeterlilik verir.')} issues={ctx.issues('speciesSkill')}>
           <Chips
             options={skillChoices.map((skill) => skillOption(skill, known.includes(skill)))}
             value={draft.speciesSkill ? [draft.speciesSkill] : []}
@@ -522,8 +522,8 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
       )}
       {species?.needsSpellAbility && (
         <Field
-          title={t('Species büyülerinin ability’si')}
-          hint={t('Soyundan gelen büyüleri hangi ability ile yapacaksın?')}
+          title={t('Irk büyülerinin kabiliyeti')}
+          hint={t('Soyundan gelen büyüleri hangi kabiliyet ile yapacaksın?')}
           issues={ctx.issues('speciesSpellAbility')}
         >
           <Chips
@@ -539,7 +539,7 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
         </Field>
       )}
       {species?.extraOriginFeat && (
-        <Field title="Origin feat" hint={t('Bu species fazladan bir Origin feat verir.')} issues={ctx.issues('humanFeat')}>
+        <Field title="Origin feat" hint={t('Bu ırk fazladan bir Origin marifeti verir.')} issues={ctx.issues('humanFeat')}>
           <FeatPicker
             data={data}
             value={draft.humanFeat}
@@ -606,7 +606,7 @@ function BackgroundChoicesStep({ ctx, background }: { ctx: Ctx; background: Back
           hint={
             background.tool
               ? t('Başlangıç eşyanda bulunur.')
-              : t('Bu alette proficient olursun ve başlangıç eşyanda bulunur.')
+              : t('Bu alette Yeterlilik kazanırsın ve başlangıç eşyanda bulunur.')
           }
           issues={ctx.issues('backgroundTool')}
         >
@@ -700,7 +700,7 @@ function pickedIn({ id, fields }: Step, data: CreationData, draft: Draft, before
     case 'class':
       return cls?.name ?? null;
     case 'subclass':
-      if (!draft.subclassId && cls && (draft.level ?? 1) < SUBCLASS_LEVEL) return t('Level {SUBCLASS_LEVEL}’te', { SUBCLASS_LEVEL });
+      if (!draft.subclassId && cls && (draft.level ?? 1) < SUBCLASS_LEVEL) return t('{SUBCLASS_LEVEL}. seviyede', { SUBCLASS_LEVEL });
       return cls?.subclasses?.find((option) => option.id === draft.subclassId)?.name ?? null;
     case 'species':
       return species?.name ?? null;
@@ -783,10 +783,10 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
           }}
         />
         {state.method === 'standard-array' && (
-          <p className="cc-hint">{tx('{join} sayıları class’ına göre dağıtılır. Bir sayıyı değiştirince iki ability yer değiştirir.', { join: data.standardArray.join(', ') })}</p>
+          <p className="cc-hint">{tx('{join} sayıları sınıfına göre dağıtılır. Bir sayıyı değiştirince iki kabiliyet yer değiştirir.', { join: data.standardArray.join(', ') })}</p>
         )}
         {state.method === 'point-buy' && (
-          <p className="cc-hint">{tx('Her ability {low} ile başlar; {budget} puanı dağıtarak yükseltirsin. Yüksek değerler daha pahalıdır.', { low, budget: data.pointBuy.budget })}</p>
+          <p className="cc-hint">{tx('Her kabiliyet {low} ile başlar; {budget} puanı dağıtarak yükseltirsin. Yüksek değerler daha pahalıdır.', { low, budget: data.pointBuy.budget })}</p>
         )}
         {state.method === 'rolled' && (
           <p className="cc-hint">
@@ -795,7 +795,7 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
               {state.pool.length > 0 ? t('Yeniden at') : t('Zarları at')}
             </button>
             {state.pool.length > 0 &&
-              t(' Gelen sayılar: {numbers}. Class’ına göre dağıtıldı; bir sayıyı değiştirince iki ability yer değiştirir.', { numbers: state.pool.join(', ') })}
+              t(' Gelen sayılar: {numbers}. sınıfına göre dağıtıldı; bir sayıyı değiştirince iki kabiliyet yer değiştirir.', { numbers: state.pool.join(', ') })}
             {rollFailed && <span className="cc-warn">{t(' Zar atılamadı; sunucuya ulaşılamıyor.')}</span>}
           </p>
         )}
@@ -832,7 +832,7 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
                 {icon && <Icon name={icon} className="ability-row-icon" />}
                 <span className="ability-row-name" lang="en">
                   {ability === main && (
-                    <span className="ability-star" role="img" aria-label={t('Bu class’ın ana ability’si')}>
+                    <span className="ability-star" role="img" aria-label={t('Bu sınıfın ana kabiliyeti')}>
                       ★
                     </span>
                   )}
@@ -920,8 +920,8 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
         <p className="cc-hint">
           {background
             ? t('Bonusu {background} verir: {join}. Birine +2, birine +1; ya da üçüne de +1. Başka bir kutu için önce işaretli olanı kaldır.', { background: background.name, join: background.abilities.map(abilityFullName).join(', ') })
-            : t('Bonus kutuları background seçince açılır.')}
-          {main && t(' Yıldız, class’ının en çok kullandığı ability.')}
+            : t('Bonus kutuları geçmiş seçince açılır.')}
+          {main && t(' Yıldız, sınıfının en çok kullandığı kabiliyet.')}
         </p>
       </section>
     </>
@@ -929,7 +929,7 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
 }
 
 function PickClassFirst() {
-  return <p className="cc-hint">{t('Önce bir class seç.')}</p>;
+  return <p className="cc-hint">{t('Önce bir sınıf seç.')}</p>;
 }
 
 /** The skills and tools a class lets a new character pick. */
@@ -942,7 +942,7 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Field
-        title={t('Class skill’leri')}
+        title={t('Sınıf becerileri')}
         count={[draft.classSkills?.length ?? 0, cls.skillChoices.choose]}
         hint={background ? t('{background} zaten şunları veriyor: {join}.', { background: background.name, join: background.skills.map(termName).join(', ') }) : undefined}
         issues={ctx.issues('classSkills')}
@@ -958,7 +958,7 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
         <Field
           title={t('{cls} aletleri', { cls: cls.name })}
           count={[draft.classTools?.length ?? 0, cls.toolChoices.choose]}
-          hint={t('Seçtiğin aletlerde proficient olursun. Başlangıç eşyanda ilk seçtiğin alet bulunur.')}
+          hint={t('Seçtiğin aletlerde Yeterlilik kazanırsın. Başlangıç eşyanda ilk seçtiğin alet bulunur.')}
           issues={ctx.issues('classTools')}
         >
           <Chips
@@ -984,13 +984,13 @@ function SubclassStep({ ctx }: { ctx: Ctx }) {
   const early = !before && (draft.level ?? 1) < SUBCLASS_LEVEL;
   return (
     <Field
-      title={t('{cls} subclass’ı', { cls: cls.name })}
-      hint={early ? t('Subclass Level {SUBCLASS_LEVEL}’te devreye girer. Şimdiden birini hedefleyebilirsin; o seviyede yine değiştirebilirsin.', { SUBCLASS_LEVEL }) : undefined}
+      title={t('{cls} alt sınıfı', { cls: cls.name })}
+      hint={early ? t('Alt sınıf {SUBCLASS_LEVEL}. seviyede devreye girer. Şimdiden birini hedefleyebilirsin; o seviyede yine değiştirebilirsin.', { SUBCLASS_LEVEL }) : undefined}
       issues={ctx.issues('subclassId')}
     >
       <Cards
         options={[
-          ...(early ? [{ id: LATER, name: t('Level {SUBCLASS_LEVEL}’te seç', { SUBCLASS_LEVEL }), icon: 'hourglass' as const, description: t('Önce class’ını oynayarak tanı, sonra karar ver.') }] : []),
+          ...(early ? [{ id: LATER, name: t('{SUBCLASS_LEVEL}. seviyede seç', { SUBCLASS_LEVEL }), icon: 'hourglass' as const, description: t('Önce sınıfını oynayarak tanı, sonra karar ver.') }] : []),
           ...(cls.subclasses ?? []).map((subclass) => ({
             id: subclass.id,
             name: subclass.name,
@@ -1019,7 +1019,7 @@ function MasteryStep({ ctx }: { ctx: Ctx }) {
   return (
     <Field
       title={`Weapon Mastery (${draft.weaponMasteries?.length ?? 0}${masteryCount ? `/${masteryCount}` : ''})`}
-      hint={t('Seçtiğin silahların mastery özelliğini kullanabilirsin. Özelliğin ne yaptığını görmek için silahın üstünde bekle.')}
+      hint={t('Seçtiğin silahların ustalık özelliğini kullanabilirsin. Özelliğin ne yaptığını görmek için silahın üstünde bekle.')}
       issues={ctx.issues('weaponMasteries')}
     >
       <Chips
@@ -1122,7 +1122,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       {shows('primal-companion', 'companion', draft.companion) && (
         <Field
           title="Primal Companion"
-          hint={t('Savaşta senin turn’ünde davranan hayvan yoldaşın. Her Long Rest sonunda başka birini çağırabilirsin.')}
+          hint={t('Savaşta senin turunda davranan hayvan yoldaşın. Her Uzun Dinlenme sonunda başka birini çağırabilirsin.')}
           issues={ctx.issues('companion')}
         >
           <Cards
@@ -1216,7 +1216,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
         <Field
           title={t('Wild Shape biçimleri')}
           count={[draft.wildShapeForms?.length ?? 0, row?.wildShapeForms ?? 0]}
-          hint={t('Wild Shape ile girebileceğin Beast biçimleri. Biçimdeyken onun saldırılarını kullanırsın; Hit Points’in sende kalır.{before}', { before: before ? t(' Bildiğin bir biçimi bırakıp yerine yenisini seçebilirsin.') : '' })}
+          hint={t('Wild Shape ile girebileceğin hayvan biçimleri. Biçimdeyken onun saldırılarını kullanırsın; Sağlık Puanın sende kalır.{before}', { before: before ? t(' Bildiğin bir biçimi bırakıp yerine yenisini seçebilirsin.') : '' })}
           issues={ctx.issues('wildShapeForms')}
         >
           <PickRows
@@ -1282,11 +1282,11 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('feats', slots.length > 0 || ctx.issues('feats').length > 0) && (
         <Field
-          title={before ? 'Feat' : t('Feat’ler')}
+          title={before ? 'Feat' : t('Marifetler')}
           hint={
             before
-              ? t('Bu seviyede bir feat alırsın. Emin değilsen Ability Score Improvement ile puanlarını yükselt.')
-              : t('Bu seviyelerin her birinde bir feat alırsın. Emin değilsen Ability Score Improvement ile puanlarını yükselt.')
+              ? t('Bu seviyede bir marifet alırsın. Emin değilsen Ability Score Improvement ile puanlarını yükselt.')
+              : t('Bu seviyelerin her birinde bir marifet alırsın. Emin değilsen Ability Score Improvement ile puanlarını yükselt.')
           }
           issues={ctx.issues('feats')}
         >
@@ -1353,9 +1353,9 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
     <>
       {asks('cantrips', cantripCount > 0 || ctx.issues('cantrips').length > 0 || (draft.cantrips?.length ?? 0) > 0) && (
         <Field
-          title={t('Cantrip’ler')}
+          title={t('Bazbüyüler')}
           count={[draft.cantrips?.length ?? 0, cantripCount]}
-          hint={t('{listId}Cantrip’ler slot harcamaz; istediğin kadar yaparsın.', { listId: listId === cls.id ? '' : t('Büyülerin {classes} listesinden gelir. ', { classes: data.classes[listId]?.name ?? listId }) })}
+          hint={t('{listId}Bazbüyüler Büyü Hanesi harcamaz; istediğin kadar yaparsın.', { listId: listId === cls.id ? '' : t('Büyülerin {classes} listesinden gelir. ', { classes: data.classes[listId]?.name ?? listId }) })}
           issues={ctx.issues('cantrips')}
         >
           <SpellList
@@ -1394,7 +1394,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
           count={[draft.preparedSpells?.length ?? 0, row?.preparedSpells ?? 0]}
           hint={
             <>
-              {hasSpellbook ? t('Spellbook’undan bugün hazır tutacakların.') : t('Slot harcayarak yapabileceğin büyüler.')}
+              {hasSpellbook ? t('Spellbook’undan bugün hazır tutacakların.') : t('Büyü Hanesi harcayarak yapabileceğin büyüler.')}
               {always.length > 0 && t(' Şunlar zaten her zaman hazır, ayrıca seçmen gerekmez: {join}.', { join: always.map(nameOf).join(', ') })}
             </>
           }
@@ -1462,7 +1462,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
             <Field
               key={mastered}
               title={`Spell Mastery (Level ${mastered})`}
-              hint={index === 0 ? t('Spellbook’undan bir büyü: hep hazır durur, kendi seviyesinde slot harcamadan istediğin kadar yaparsın.') : undefined}
+              hint={index === 0 ? t('Spellbook’undan bir büyü: hep hazır durur, kendi seviyesinde Büyü Hanesi harcamadan istediğin kadar yaparsın.') : undefined}
               issues={index === all.length - 1 ? ctx.issues('spellMastery') : []}
             >
               <SpellList
@@ -1478,7 +1478,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
         <Field
           title="Signature Spells"
           count={[draft.signatureSpells?.length ?? 0, 2]}
-          hint={t('Spellbook’undan iki 3. seviye büyü: hep hazır dururlar, her birini Short Rest’e kadar bir kez slot harcamadan yaparsın.')}
+          hint={t('Spellbook’undan iki 3. seviye büyü: hep hazır dururlar, her birini Kısa Dinlenmeye kadar bir kez Büyü Hanesi harcamadan yaparsın.')}
           issues={ctx.issues('signatureSpells')}
         >
           <SpellList
@@ -1605,7 +1605,7 @@ function spellShelves({ data, draft, sheet }: Ctx, tileOf: (spell: SpellOption) 
     known: tiles
       .filter((spell) => fits(spell.level))
       .sort((a, b) => a.level - b.level)
-      .map((spell) => (rituals.includes(spell.index) ? { ...tileOf(spell), about: { price: t('Yalnız Ritual olarak yapılır') } } : tileOf(spell))),
+      .map((spell) => (rituals.includes(spell.index) ? { ...tileOf(spell), about: { price: t('Yalnız Ritüel olarak yapılır') } } : tileOf(spell))),
     open: Math.max(0, places - picked.length),
   });
   return [
@@ -1698,8 +1698,8 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
           </p>
           <p className="cc-hint">
             {missing.length > 0
-              ? t('HP ve ability değerleri için {join} seçimi eksik.', { join: missing.join(', ') })
-              : t('HP ve diğer sayılar ability puanları dağıtılınca görünür.')}
+              ? t('Sağlık Puanı ve kabiliyet değerleri için {join} seçimi eksik.', { join: missing.join(', ') })
+              : t('Sağlık Puanı ve diğer sayılar kabiliyet puanları dağıtılınca görünür.')}
           </p>
         </>
       )}
@@ -1778,7 +1778,7 @@ function Start(props: {
       )}
       <section className="cc-blank">
         <h2>{t('Kendi karakterin')}</h2>
-        <p className="cc-hint">{t('Class, species, background ve yetenekleri adım adım kendin seçersin.')}</p>
+        <p className="cc-hint">{t('Sınıf, ırk, geçmiş ve yetenekleri adım adım kendin seçersin.')}</p>
         <button type="button" onClick={props.onBlank}>
           {t('Sıfırdan oluştur')}
         </button>
@@ -1788,7 +1788,7 @@ function Start(props: {
         <p className="cc-hint">
           {data.pregens.some(({ build }) => props.allows(build))
             ? t('Hemen oynamak için birini seç ya da kendine göre düzenle.')
-            : t('Birini seç; ability puanlarını bu masanın yöntemiyle sen verirsin.')}
+            : t('Birini seç; kabiliyet puanlarını bu masanın yöntemiyle sen verirsin.')}
         </p>
         <div className="cc-pregens">
           {data.pregens.map((pregen) => {
@@ -1840,8 +1840,8 @@ function LevelStep({ ctx, choices }: { ctx: Ctx; choices: boolean }) {
   const had = featuresAt(cls, before.build.level, subclassOf(cls, before.build));
   const gained = featuresAt(cls, level, subclass).filter((feature) => !had.includes(feature));
   const opens = [
-    before.fields.has('subclassId') && t('Bu seviyede subclass’ını seçersin.'),
-    before.fields.has('feats') && t('Bu seviyede bir feat alırsın.'),
+    before.fields.has('subclassId') && t('Bu seviyede alt sınıfını seçersin.'),
+    before.fields.has('feats') && t('Bu seviyede bir marifet alırsın.'),
   ].filter((line) => line !== false);
   return (
     <>
@@ -1945,7 +1945,7 @@ export default function CreateCharacter(props: {
       },
     [opened, data, draft],
   );
-  const target = before && goal !== undefined && goal > before.build.level + 1 ? t(' (hedef Level {goal})', { goal }) : '';
+  const target = before && goal !== undefined && goal > before.build.level + 1 ? t(' (hedef {goal}. seviye)', { goal }) : '';
   const title = levelUpId ? t('Seviye atla{before}', { before: before ? `: ${before.build.name}${target}` : '' }) : t('Yeni karakter');
 
   useEffect(() => {

@@ -46,7 +46,7 @@ export function SpeciesPage({ species: { id, name, sizes, speed, darkvision, tra
   return (
     <article className="guide-entry guide-entry-wide">
       <a className="guide-back" href={guideHref(['species'])}>
-        {t('Bütün species’ler')}
+        {t('Bütün ırklar')}
       </a>
       <Banner id={id} name={name} icon={originIcon(id)}>
         <p>{about?.[id]}</p>
@@ -81,7 +81,7 @@ export function BackgroundList({ backgrounds, feats, open }: { backgrounds: read
           <Entry key={id} id={id} open={open} art={<Emblem icon={originIcon(id)} />} name={name} text={texts?.[id]}>
             <dl className="guide-small-facts">
               <div>
-                <dt>{t('Ability’ler')}</dt>
+                <dt>{t('Kabiliyetler')}</dt>
                 <dd>{abilities.map(abilityFullName).join(', ')}</dd>
               </div>
               <div>

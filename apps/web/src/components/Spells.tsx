@@ -112,7 +112,7 @@ export function Spells(props: {
   );
 }
 
-const emptied = ({ charges }: SpellItem) => (charges ? t('Bu büyüye yetecek charge kalmadı.') : t('Bugünkü hakkı bitti.'));
+const emptied = ({ charges }: SpellItem) => (charges ? t('Bu büyüye yetecek yük kalmadı.') : t('Bugünkü hakkı bitti.'));
 
 function SpellBody(props: {
   spell: SpellStat;
@@ -140,7 +140,7 @@ function SpellBody(props: {
       {marks && <small lang="en">{marks}</small>}
       {rolls && <RollLines rolls={rolls} />}
       {without && <p>{without}</p>}
-      {broke && <p>{t('Bu büyüye yetecek slot kalmadı.')}</p>}
+      {broke && <p>{t('Bu büyüye yetecek Büyü Hanesi kalmadı.')}</p>}
       {option?.fightOnly && !broke && <p>{t('Savaş dışında ne işe yaradığına GM karar verir; mesajında ne yaptığını yaz.')}</p>}
       {option && plan && !broke && (
         <>
@@ -255,10 +255,10 @@ function CastPayment({ option, plan, onChange }: { option: CastOption; plan: Cas
 
 function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastPlan; onChange: (plan: CastPlan) => void }) {
   return (
-    <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç charge?') : t('Hangi seviyede?')) : t('Hangi slot?')}>
+    <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç yük?') : t('Hangi seviyede?')) : t('Hangi Büyü Hanesi?')}>
       {paymentsOf(option).map((pay) => (
         <button key={pay ?? 0} type="button" className={`ghost small${plan.pay === pay ? ' armed' : ''}`} aria-pressed={plan.pay === pay} onClick={() => onChange(payWith(option, plan, pay))}>
-          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} charge', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
+          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} yük', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
         </button>
       ))}
     </div>
@@ -283,7 +283,7 @@ export function CastChip(props: {
   const asks = !trouble && lacksTarget(option, plan);
   const choices = choicesOf(option, plan, party);
   const settled = paymentsOf(option).length < 2 && (targetsOf(option, plan.pay)?.useful.length ?? 0) < 2 && choices.length < 2;
-  const price = isFree(option, plan) && !option.ritual ? t('slot harcamaz') : castPrice(option, plan.pay);
+  const price = isFree(option, plan) && !option.ritual ? t('Büyü Hanesi harcamaz') : castPrice(option, plan.pay);
   return (
     <>
       {!trouble && (changing || asks) && (

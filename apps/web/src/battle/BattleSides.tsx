@@ -100,11 +100,11 @@ export const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', smal
 function groundNotes({ board, light, underwater }: Battle): Array<[name: string, text: string]> {
   const has = (letter: string) => board.ground.some((row) => row.includes(letter));
   const notes: Array<[string, string]> = [];
-  if (underwater) notes.push([t('Su altı'), t('Swim Speed’i olmayan, Piercing dışındaki silahlarla Disadvantage alır. Menzilli silahlar yalnız normal menzilde ve Disadvantage ile atılır. Fire hasarı yarıya iner. Nefesi biten her turunun sonunda bir Exhaustion alır.')]);
-  if (light === 'dark') notes.push([t('Karanlık'), t('Darkness: Darkvision’ı ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Disadvantage ile atılır.')]);
-  if (light === 'dim') notes.push([t('Loş ışık'), t('Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.')]);
+  if (underwater) notes.push([t('Su altı'), t('Yüzme Hızı olmayan, Delme dışındaki silahlarla Dezavantaj alır. Menzilli silahlar yalnız normal menzilde ve Dezavantajla atılır. Ateş hasarı yarıya iner. Nefesi biten her turunun sonunda bir Bitkinlik alır.')]);
+  if (light === 'dark') notes.push([t('Karanlık'), t('Karanlık: Karagörüsü ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Dezavantajla atılır.')]);
+  if (light === 'dim') notes.push([t('Loş ışık'), t('Loş Işık: herkes görünür, ama saklananı bulmak zorlaşır.')]);
   if (board.height5.some((row) => /[2-9]/.test(row))) notes.push([t('Yüksek zemin'), t('Yalnızca yokuştan çıkılır; yokuşta her kare 10 ft sayılır. Aşağıdaki, 5 ft menzille yukarıya yetişemez.')]);
-  if (has('~')) notes.push([t('Zorlu zemin'), t('Difficult Terrain: her kare 10 ft sayılır.')]);
+  if (has('~')) notes.push([t('Zorlu zemin'), t('Zorlu Arazi: her kare 10 ft sayılır.')]);
   const lava = board.regions.some((region) => (region.theme ?? board.theme) === 'lava' && board.ground.some((row) => row.slice(region.x, region.x + region.w).includes('w')));
   if (has('w')) notes.push([lava ? t('Lav') : t('Derin su'), t('Yürüyerek geçilmez.')]);
   if (has('v')) notes.push([t('Yarık'), t('Yürüyerek geçilmez.')]);

@@ -486,7 +486,7 @@ function useCasting(game: GameView, text: string, { cast: draft, setCast }: Draf
   const set = draft?.spell === its.spell && draft.item === its.item ? draft : null;
   if (set?.declined) return null;
   const plan = planOf(option, set, game.party, me.id, namedInText(text, game.party));
-  const trouble = paymentsOf(option).length === 0 ? t('slot kalmadı') : option.targets?.useful.length === 0 ? t('şu an kimsenin işine yaramaz') : undefined;
+  const trouble = paymentsOf(option).length === 0 ? t('Büyü Hanesi kalmadı') : option.targets?.useful.length === 0 ? t('şu an kimsenin işine yaramaz') : undefined;
   const now = { ...its, plan };
   return {
     chip: (

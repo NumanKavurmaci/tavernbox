@@ -50,7 +50,7 @@ export function ClassTable({ levels }: Pick<GuideClass, 'levels'>) {
             ))}
             {slots.map((slot) => (
               <th key={slot} scope="col">
-                {t('{n}. seviye slot', { n: slot + 1 })}
+                {t('{n}. seviye Büyü Hanesi', { n: slot + 1 })}
               </th>
             ))}
           </tr>

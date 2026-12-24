@@ -19,7 +19,7 @@ export function SpellPage({ spell }: { spell: GuideSpell }) {
     [t('Bileşenler'), componentsText(spell)],
     [t('Zar'), rollText(spell)],
     [t('Hasar türü'), spell.damage?.type && termName(spell.damage.type)],
-    ['Ritual', spell.ritual && t('Evet, savaş dışında slot harcamaz')],
+    ['Ritual', spell.ritual && t('Evet, savaş dışında Büyü Hanesi harcamaz')],
   ];
   return (
     <article className="guide-entry">
@@ -33,7 +33,7 @@ export function SpellPage({ spell }: { spell: GuideSpell }) {
           <p className="guide-kind">
             <a href={guideHref(['spells'], { level: String(spell.level) })}>{levelName(spell.level)}</a> <a href={guideHref(['spells'], { school: spell.school })}>{termName(spell.school)}</a>
           </p>
-          <ul className="guide-classes" aria-label={t('Bu büyüyü öğrenebilen class’lar')}>
+          <ul className="guide-classes" aria-label={t('Bu büyüyü öğrenebilen sınıflar')}>
             {spell.classes.map((id) => (
               <li key={id}>
                 <a href={guideHref(['spells'], { class: id })}>{termName(id)}</a>
@@ -62,7 +62,7 @@ function Power({ spell }: { spell: GuideSpell }) {
       <table>
         <thead>
           <tr>
-            <th scope="col">{spell.level === 0 ? t('Karakter seviyesi') : t('Spell slot seviyesi')}</th>
+            <th scope="col">{spell.level === 0 ? t('Karakter seviyesi') : t('Büyü Hanesi seviyesi')}</th>
             <th scope="col">{spell.healing ? t('İyileştirme') : t('Hasar')}</th>
           </tr>
         </thead>

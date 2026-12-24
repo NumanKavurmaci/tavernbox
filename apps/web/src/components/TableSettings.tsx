@@ -16,8 +16,8 @@ const choice = <K extends Single>(key: K, title: string, options: Choice<K>['opt
 /** What everyone who starts a party is asked. */
 const MAIN: readonly Choice[] = [
   choice('defeat', t('Bütün parti yenilirse'), [
-    { value: 'rescue', name: t('Biri sizi kurtarır'), text: t('0 HP’dekiler Stable olur, GM birinin sizi nasıl bulduğunu anlatır.') },
-    { value: 'deadly', name: t('Karakterler ölebilir'), text: t('Kimse yardıma gelmez. Herkes Death Saving Throw’larını sonuna kadar atar.') },
+    { value: 'rescue', name: t('Biri sizi kurtarır'), text: t('0 Sağlık Puanındakilerin durumu stabil olur, GM birinin sizi nasıl bulduğunu anlatır.') },
+    { value: 'deadly', name: t('Karakterler ölebilir'), text: t('Kimse yardıma gelmez. Herkes Ölüm Kurtarma Atışlarını sonuna kadar atar.') },
   ]),
   choice('fallen', t('Karakteri ölen oyuncu oyuna nasıl devam etsin?'), [
     { value: 'both', name: t('İkisi de olsun'), text: t('Oyuncu yeni karakterle diriltme yolu arasında seçer.') },
@@ -48,8 +48,8 @@ const MORE: readonly Choice[] = [
     { value: 'off', name: t('Kapalı'), text: t('Düşmanlar savaşta ses çıkarmaz. Ölümleri akışta yine anlatılır.') },
   ]),
   choice('playerRolls', t('Oyuncuların attığı zarlar'), [
-    { value: 'all', name: t('Hepsi'), text: t('Saldırı, save, check, Initiative ve Death Saving Throw zarlarını oyuncu atar.') },
-    { value: 'saves-and-checks', name: t('Save ve check'), text: t('Saldırı, Initiative ve Death Saving Throw zarlarını sunucu atar.') },
+    { value: 'all', name: t('Hepsi'), text: t('Saldırı, Kurtarma Atışı, Kabiliyet Denemesi, Öncelik ve Ölüm Kurtarma Atışı zarlarını oyuncu atar.') },
+    { value: 'saves-and-checks', name: t('Kurtarma Atışı ve Deneme'), text: t('Saldırı, Öncelik ve Ölüm Kurtarma Atışı zarlarını sunucu atar.') },
     { value: 'none', name: t('Hiçbiri'), text: t('Bütün zarları sunucu hemen atar.') },
   ]),
   choice('rollTimeoutSeconds', t('Zar bekleme süresi'), [
@@ -63,7 +63,7 @@ const MORE: readonly Choice[] = [
     { value: 3, name: '3', text: holds(3) },
   ]),
   choice('highGround', t('Yüksekten atış'), [
-    { value: true, name: t('Açık'), text: t('Menzilli saldırıda en az 10 ft yukarıdaki Advantage, aşağıdaki Disadvantage alır.') },
+    { value: true, name: t('Açık'), text: t('Menzilli saldırıda en az 10 ft yukarıdaki Avantaj, aşağıdaki Dezavantaj alır.') },
     { value: false, name: t('Kapalı'), text: t('Yükseklik zarları etkilemez. Siper ve düşme hasarı kalır.') },
   ]),
   choice('unseenFoes', t('Görünmeyen düşmanlar'), [
@@ -88,19 +88,19 @@ const MORE: readonly Choice[] = [
   ]),
   choice('provisions', t('Yiyecek ve su'), [
     { value: false, name: t('Sayılmaz'), text: t('Partinin her gün yiyip içtiği varsayılır.') },
-    { value: true, name: t('Sayılır'), text: t('Her gece yarısı çantadan bir Rations ya da Goodberry yenir, su için Waterskin gerekir. Aç ya da susuz kalan Exhaustion alabilir.') },
+    { value: true, name: t('Sayılır'), text: t('Her gece yarısı çantadan bir Rations ya da Goodberry yenir, su için Waterskin gerekir. Aç ya da susuz kalan Bitkinlik alabilir.') },
   ]),
   choice('encumbrance', t('Taşıma kapasitesi'), [
     { value: false, name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
-    { value: true, name: t('Sayılır'), text: t('Bir karakter en çok Strength’inin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },
+    { value: true, name: t('Sayılır'), text: t('Bir karakter en çok Kuvvetinin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },
   ]),
-  choice('longRests', t('Long Rest sınırı'), [
-    { value: 'daily', name: t('16 saatte bir'), text: t('İki Long Rest arasında oyun saatiyle 16 saat geçmelidir.') },
-    { value: 'anytime', name: t('Sınırsız'), text: t('Güvenli bir yerdeki parti, savaş dışında istediği an Long Rest yapar.') },
+  choice('longRests', t('Uzun Dinlenme sınırı'), [
+    { value: 'daily', name: t('16 saatte bir'), text: t('İki Uzun Dinlenme arasında oyun saatiyle 16 saat geçmelidir.') },
+    { value: 'anytime', name: t('Sınırsız'), text: t('Güvenli bir yerdeki parti, savaş dışında istediği an Uzun Dinlenme yapar.') },
   ]),
   choice('attunement', 'Attunement', [
-    { value: 'short-rest', name: t('Short Rest’te'), text: t('Magic item’la bağ, bir sonraki Short Rest’te kurulur.') },
-    { value: 'anytime', name: t('Hemen'), text: t('Magic item’la bağ, savaş dışında hemen kurulur.') },
+    { value: 'short-rest', name: t('Kısa Dinlenmede'), text: t('Büyülü eşyayla bağ, bir sonraki Kısa Dinlenmede kurulur.') },
+    { value: 'anytime', name: t('Hemen'), text: t('Büyülü eşyayla bağ, savaş dışında hemen kurulur.') },
   ]),
   choice('ammunition', t('Cephane'), [
     { value: 'tracked', name: t('Sayılır'), text: t('Her atış çantadan bir ok ya da bolt düşer. Atılanların yarısı savaştan sonra toplanır.') },
@@ -121,7 +121,7 @@ const ENEMIES = choice('enemies', t('Düşmanları kim oynar?'), [
 ]);
 
 const EVERY_METHOD = DEFAULT_TABLE_SETTINGS.abilityMethods;
-const METHODS = t('Ability yöntemleri');
+const METHODS = t('Kabiliyet puanı yöntemleri');
 const chosen = ({ key, options }: Choice, settings: TableSettings) => options.find(({ value }) => value === settings[key]) ?? options[0]!;
 
 /**

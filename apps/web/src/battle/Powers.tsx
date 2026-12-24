@@ -24,7 +24,7 @@ const markOf = (index: number, left: number, spend: number): string | undefined 
 
 /** The spell slots of one level as stars. */
 export function SlotStars({ slot, spend = 0 }: { slot: SlotStat; spend?: number }) {
-  const said = t('Lv {level} slot: {left} / {max} kaldı', { level: slot.level, left: slot.left, max: slot.max });
+  const said = t('{level}. seviye Büyü Hanesi: {left} / {max} kaldı', { level: slot.level, left: slot.left, max: slot.max });
   return (
     <span className="stars" role="img" aria-label={said} title={said}>
       {Array.from({ length: slot.max }, (_, index) => (

@@ -86,7 +86,7 @@ function Resistances({ member, onChoose }: { member: PartyMember; onChoose: (cho
 }
 
 const MASTERED = {
-  weaponMasteries: { title: t('Weapon Mastery: bir silahını değiştirebilirsin.'), pick: t('Silah seç') },
+  weaponMasteries: { title: t('Silah Ustalığı: bir silahını değiştirebilirsin.'), pick: t('Silah seç') },
   spellMastery: { title: t('Spell Mastery: bir büyünü değiştirebilirsin.'), pick: t('Büyü seç') },
 };
 
@@ -122,7 +122,7 @@ export function FastCrafting({ items, onCraft }: { items: readonly string[]; onC
   if (items.length === 0) return null;
   return (
     <div className="rest-choice">
-      <p>{t('Fast Crafting: bir eşya yapabilirsin. Bir sonraki Long Rest’e kadar dayanır.')}</p>
+      <p>{t('Fast Crafting: bir eşya yapabilirsin. Bir sonraki Uzun Dinlenmeye kadar dayanır.')}</p>
       <div className="turn-buttons" lang="en">
         {items.map((item) => (
           <button key={item} type="button" className="ghost small" onClick={() => onCraft(item)}>

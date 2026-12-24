@@ -20,7 +20,7 @@ export function StoryTime({ time }: { time: TimeView }) {
       <span className="story-time-now">
         {t('{day}. gün, {part}', { day: time.day, part: name })} · {hourText(time)}
       </span>
-      {time.longRestIn !== undefined && <span className="story-time-rest">{t('Long Rest’e {wait}', { wait: waitText(time.longRestIn) })}</span>}
+      {time.longRestIn !== undefined && <span className="story-time-rest">{t('Uzun Dinlenmeye {wait}', { wait: waitText(time.longRestIn) })}</span>}
     </p>
   );
 }

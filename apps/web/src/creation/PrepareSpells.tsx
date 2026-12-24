@@ -97,7 +97,7 @@ export default function PrepareSpells(props: { serverUrl: string; game: GameView
         <div className="cc-body">
           {change === null && (
             <p className="notice" role="status">
-              {t('Hazır büyüler yalnızca Long Rest’ten sonra değişir. Liste şu an yalnızca bakmak için.')}
+              {t('Hazır büyüler yalnızca Uzun Dinlenmeden sonra değişir. Liste şu an yalnızca bakmak için.')}
             </p>
           )}
           <Field
@@ -106,7 +106,7 @@ export default function PrepareSpells(props: { serverUrl: string; game: GameView
             hint={
               <>
                 {change === 'one'
-                  ? t('Short Rest’ten sonra yalnızca bir büyüyü değiştirebilirsin.')
+                  ? t('Kısa Dinlenmeden sonra yalnızca bir büyüyü değiştirebilirsin.')
                   : fromBook
                     ? t('Spellbook’undaki büyülerden bugün hazır tutacaklarını seç.')
                     : t('Bugün hazır tutacağın büyüleri seç.')}

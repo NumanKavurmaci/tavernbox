@@ -5,7 +5,7 @@ import type { GuideItem, GuideKit, GuideSpell } from './api.ts';
 export const levelName = (level: number): string => (level === 0 ? 'Cantrip' : t('{level}. seviye', { level }));
 
 const UNITS: Readonly<Record<string, (n: string) => string>> = {
-  round: (n) => t('{n} round', { n }),
+  round: (n) => t('{n} tur', { n }),
   minute: (n) => t('{n} dakika', { n }),
   hour: (n) => t('{n} saat', { n }),
   day: (n) => t('{n} gün', { n }),
@@ -35,7 +35,7 @@ export function durationText({ duration, concentration }: Pick<GuideSpell, 'dura
 export function castingTimeText(castingTime: string): string {
   const [first = castingTime] = castingTime.split(',');
   const both = /^Action \(Overgrowth\) or 8 hours \(Enrichment\)$/.test(first);
-  return both ? t('Action ya da 8 saat') : (timeLength(first) ?? first);
+  return both ? t('Aksiyon ya da 8 saat') : (timeLength(first) ?? first);
 }
 
 const RANGES: Readonly<Record<string, string>> = { '1 mile': t('1 mil'), Special: t('Özel'), Unlimited: t('Sınırsız') };
