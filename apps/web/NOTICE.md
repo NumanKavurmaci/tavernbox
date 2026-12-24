@@ -92,13 +92,12 @@ which icon, and its artist, is in `src/guide/icons.json`; the game lists them at
 
 The shapes of the dice (d4 to d100) and the arrows were drawn for this project.
 
-## Scene pictures
+## Monster and scene pictures
 
-The pictures of the monsters in `src/assets/creatures/` come from The Battle for Wesnoth (GNU GPL 2 or later) and
-Wikimedia Commons; the artist, the license and the source of each are in [CREDITS.md](src/assets/creatures/CREDITS.md).
+The pictures of the monsters in `src/assets/creatures/` come from The Battle for Wesnoth (GNU GPL 2 or later, CC BY-SA 4.0
+or CC0, picture by picture) and Wikimedia Commons; the artist, the license and the source of each are in [CREDITS.md](src/assets/creatures/CREDITS.md).
 
-The pictures in `src/assets/scenes/` are named by scene tag. `watermill.svg` is a placeholder drawn for
-this project. The sources of the public domain paintings taken from Wikimedia Commons are in the
+The pictures in `src/assets/scenes/` are named by scene tag. The sources of the public domain paintings taken from Wikimedia Commons are in the
 `credits.json` file in the same folder (written by `scripts/fetch-scenes.mjs`). `sky-castle.jpg` and
 `cellar.jpg` were made for this game with ChatGPT (22 December 2026).
 

@@ -1,0 +1,852 @@
+{
+  "strength": {
+    "name": "Kuvvet",
+    "english": "Strength",
+    "text": "Kas gücün. Yakın dövüş saldırılarını, tırmanmayı ve itmeyi belirler."
+  },
+  "dexterity": {
+    "name": "Çeviklik",
+    "english": "Dexterity",
+    "forms": [
+      "Çeviklik",
+      "Çevikliğ"
+    ],
+    "text": "Hızın ve dengen. Menzilli saldırıları, gizlenmeyi, Zırh Sınıfını ve sıranı etkiler."
+  },
+  "constitution": {
+    "name": "Dayanıklılık",
+    "english": "Constitution",
+    "forms": [
+      "Dayanıklılık",
+      "Dayanıklılığ"
+    ],
+    "text": "Bedeninin sağlamlığı. Sağlık Puanını ve Konsantrasyonunu korumanı belirler."
+  },
+  "intelligence": {
+    "name": "Zekâ",
+    "english": "Intelligence",
+    "text": "Bilgin, hafızan ve akıl yürütmen."
+  },
+  "wisdom": {
+    "name": "İrfan",
+    "english": "Wisdom",
+    "text": "Sezgin ve dikkatin. Çevreyi fark etmeni, insanları okumanı sağlar."
+  },
+  "charisma": {
+    "name": "Karizma",
+    "english": "Charisma",
+    "text": "Kişiliğinin gücü. İkna etmeyi, kandırmayı ve korkutmayı belirler."
+  },
+  "ability-modifier": {
+    "name": "Kabiliyet Bonusu",
+    "english": "Ability Modifier",
+    "forms": [
+      "Kabiliyet Bonus"
+    ],
+    "text": "Bir kabiliyet puanından gelen ve zarlara eklenen sayı. Puan 10 ise 0, 14 ise +2, 18 ise +4 olur; 10'un altında eksiye düşer."
+  },
+  "ability-check": {
+    "name": "Kabiliyet Denemesi",
+    "english": "Ability Check",
+    "forms": [
+      "Kabiliyet Deneme"
+    ],
+    "text": "Zor bir işi başarıp başaramadığını gösteren d20 zarı. Üstüne kabiliyet bonusun, yeterliysen Yeterlilik Bonusun eklenir."
+  },
+  "saving-throw": {
+    "name": "Kurtarma Atışı",
+    "english": "Saving Throw",
+    "forms": [
+      "Kurtarma Atış"
+    ],
+    "text": "Büyü, tuzak ya da zehir gibi bir tehlikeden kurtulmak için attığın d20 zarı."
+  },
+  "death-saving-throw": {
+    "name": "Ölüm Kurtarma Atışı",
+    "english": "Death Saving Throw",
+    "forms": [
+      "Ölüm Kurtarma Atış"
+    ],
+    "text": "Sağlık Puanın 0 iken her turunun başında atarsın. 10 ve üstü başarıdır. Üç başarıda durumun sabitlenir, üç başarısızlıkta ölürsün."
+  },
+  "attack-roll": {
+    "name": "Saldırı Zarı",
+    "english": "Attack Roll",
+    "forms": [
+      "Saldırı Zar"
+    ],
+    "text": "Saldırının isabet edip etmediğini gösteren d20 zarı. Toplam, hedefin Zırh Sınıfına ulaşırsa vurursun."
+  },
+  "damage-roll": {
+    "name": "Hasar Zarı",
+    "english": "Damage Roll",
+    "forms": [
+      "Hasar Zar"
+    ],
+    "text": "İsabet eden saldırının ne kadar hasar verdiğini belirleyen zar."
+  },
+  "d20-test": {
+    "name": "d20 Zarı",
+    "english": "D20 Test",
+    "forms": [
+      "d20 Zar"
+    ],
+    "text": "Kabiliyet Denemesi, Saldırı Zarı ve Kurtarma Atışının ortak adı."
+  },
+  "advantage": {
+    "name": "Avantaj",
+    "english": "Advantage",
+    "text": "İki d20 atarsın, yüksek olan geçerli olur."
+  },
+  "disadvantage": {
+    "name": "Dezavantaj",
+    "english": "Disadvantage",
+    "text": "İki d20 atarsın, düşük olan geçerli olur."
+  },
+  "critical-hit": {
+    "name": "Kritik Vuruş",
+    "english": "Critical Hit",
+    "text": "Saldırı Zarında d20 20 gelirse saldırı kesin isabet eder ve hasar zarları iki kez atılır."
+  },
+  "dc": {
+    "name": "Zorluk Derecesi",
+    "english": "DC",
+    "text": "Bir zarın başarılı olması için ulaşması gereken sayı."
+  },
+  "armor-class": {
+    "name": "Zırh Sınıfı",
+    "english": "Armor Class",
+    "forms": [
+      "Zırh Sınıf"
+    ],
+    "text": "Sana vurmanın ne kadar zor olduğu. Bir saldırının isabet etmesi için bu sayıya ulaşması gerekir."
+  },
+  "hit-points": {
+    "name": "Sağlık Puanı",
+    "english": "Hit Points",
+    "forms": [
+      "Sağlık Puan"
+    ],
+    "text": "Ne kadar hasar kaldırabildiğin. 0'a düşersen bayılırsın."
+  },
+  "temporary-hit-points": {
+    "name": "Geçici Sağlık Puanı",
+    "english": "Temporary Hit Points",
+    "forms": [
+      "Geçici Sağlık Puan"
+    ],
+    "text": "Asıl Sağlık Puanından önce eriyen ek koruma. Üst üste birikmez, iyileştirmeyle geri gelmez."
+  },
+  "hit-die": {
+    "name": "Sağlık Zarı",
+    "english": "Hit Point Die",
+    "forms": [
+      "Sağlık Zar"
+    ],
+    "text": "Kısa Dinlenmede iyileşmek için harcadığın zar. Seviye başına bir tane vardır."
+  },
+  "proficiency": {
+    "name": "Yeterlilik",
+    "english": "Proficiency",
+    "forms": [
+      "Yeterlilik",
+      "Yeterliliğ"
+    ],
+    "text": "Bir işte eğitimli olduğunu gösterir. Yeterli olduğun zarlara Yeterlilik Bonusunu eklersin."
+  },
+  "proficiency-bonus": {
+    "name": "Yeterlilik Bonusu",
+    "english": "Proficiency Bonus",
+    "forms": [
+      "Yeterlilik Bonus"
+    ],
+    "text": "Eğitimli olduğun zarlara eklenen sayı. +2 ile başlar, seviye atladıkça artar."
+  },
+  "expertise": {
+    "name": "Uzmanlık",
+    "english": "Expertise",
+    "forms": [
+      "Uzmanlık",
+      "Uzmanlığ"
+    ],
+    "text": "Seçtiğin beceride Yeterlilik Bonusunu iki katıyla eklersin."
+  },
+  "skill": {
+    "name": "Beceri",
+    "english": "Skill",
+    "common": true,
+    "text": "Gizlilik ya da İkna gibi, bir kabiliyete bağlı uzmanlık alanı."
+  },
+  "feat": {
+    "name": "Marifet",
+    "english": "Feat",
+    "text": "Karakterine yeni bir güç veren, bazı seviyelerde seçtiğin özellik."
+  },
+  "initiative": {
+    "name": "Öncelik",
+    "english": "Initiative",
+    "forms": [
+      "Öncelik",
+      "Önceliğ"
+    ],
+    "text": "Dövüşün başında sıranın belirlendiği zar. Yüksek atan önce oynar."
+  },
+  "action": {
+    "name": "Aksiyon",
+    "english": "Action",
+    "common": true,
+    "text": "Turundaki ana hamle: saldırmak, büyü yapmak, koşmak gibi. Turda bir tanedir."
+  },
+  "bonus-action": {
+    "name": "Bonus Aksiyon",
+    "english": "Bonus Action",
+    "text": "Turundaki ikinci, hızlı hamle. Yalnız bunu isteyen bir özellik ya da büyün varsa kullanırsın. Turda bir tanedir."
+  },
+  "reaction": {
+    "name": "Reaksiyon",
+    "english": "Reaction",
+    "text": "Başkasının turunda bile verebildiğin anlık karşılık. Turunun başında yenilenir."
+  },
+  "attack-action": {
+    "name": "Saldırı Aksiyonu",
+    "english": "Attack Action",
+    "forms": [
+      "Saldırı Aksiyon"
+    ],
+    "text": "Aksiyonunu silahla ya da silahsız saldırmak için kullanmandır."
+  },
+  "magic-action": {
+    "name": "Büyü Aksiyonu",
+    "english": "Magic Action",
+    "forms": [
+      "Büyü Aksiyon"
+    ],
+    "text": "Aksiyonunu büyü yapmak ya da büyülü bir gücü çalıştırmak için kullanmandır."
+  },
+  "dash": {
+    "name": "Depar",
+    "english": "Dash",
+    "common": true,
+    "text": "Bu tur Hareket Hızın kadar daha yürürsün."
+  },
+  "disengage": {
+    "name": "Geri Çekilme",
+    "english": "Disengage",
+    "text": "Bu tur düşmanların yanından ayrılırken Fırsat Saldırısı yemezsin."
+  },
+  "dodge": {
+    "name": "Sakınma",
+    "english": "Dodge",
+    "text": "Sonraki turuna kadar sana yapılan saldırılar Dezavantajlı olur, Çeviklik Kurtarma Atışlarını Avantajla atarsın."
+  },
+  "hide": {
+    "name": "Saklanma",
+    "english": "Hide Action",
+    "common": true,
+    "text": "Siperin arkasında ya da karanlıkta gizlenmeyi denersin. Başarırsan Görünmez sayılırsın."
+  },
+  "help": {
+    "name": "Yardım Aksiyonu",
+    "english": "Help Action",
+    "forms": [
+      "Yardım Aksiyon"
+    ],
+    "common": true,
+    "text": "Bir dostunun işini kolaylaştırırsın: sonraki zarını Avantajla atar."
+  },
+  "search": {
+    "name": "Arama Aksiyonu",
+    "english": "Search Action",
+    "forms": [
+      "Arama Aksiyon"
+    ],
+    "common": true,
+    "text": "Gizlenmiş bir şeyi ya da birini fark etmeye çalışırsın."
+  },
+  "study": {
+    "name": "İnceleme Aksiyonu",
+    "english": "Study Action",
+    "forms": [
+      "İnceleme Aksiyon"
+    ],
+    "common": true,
+    "text": "Bir şey hakkında bildiklerini hatırlamaya ya da onu çözmeye çalışırsın."
+  },
+  "utilize": {
+    "name": "Eşya Aksiyonu",
+    "english": "Utilize Action",
+    "forms": [
+      "Eşya Aksiyon"
+    ],
+    "text": "Bir eşyayı kullanırsın."
+  },
+  "opportunity-attack": {
+    "name": "Fırsat Saldırısı",
+    "english": "Opportunity Attack",
+    "forms": [
+      "Fırsat Saldırı"
+    ],
+    "text": "Bir düşman yanından uzaklaşırken Reaksiyonla ona yaptığın tek saldırı."
+  },
+  "unarmed-strike": {
+    "name": "Silahsız Saldırı",
+    "english": "Unarmed Strike",
+    "text": "Yumruk, tekme ya da kafa darbesi. Hasar yerine hedefi yakalamayı ya da itmeyi de seçebilirsin."
+  },
+  "spell-attack": {
+    "name": "Büyü Saldırısı",
+    "english": "Spell Attack",
+    "forms": [
+      "Büyü Saldırı"
+    ],
+    "text": "İsabet etmesi için Saldırı Zarı gereken büyü."
+  },
+  "speed": {
+    "name": "Hareket Hızı",
+    "english": "Speed",
+    "forms": [
+      "Hareket Hız"
+    ],
+    "text": "Bir turda yürüyebildiğin mesafe. Haritada her kare 5 ft'tir."
+  },
+  "fly-speed": {
+    "name": "Uçma Hızı",
+    "english": "Fly Speed",
+    "forms": [
+      "Uçma Hız"
+    ],
+    "text": "Bir turda uçabildiğin mesafe."
+  },
+  "climb-speed": {
+    "name": "Tırmanma Hızı",
+    "english": "Climb Speed",
+    "forms": [
+      "Tırmanma Hız"
+    ],
+    "text": "Yavaşlamadan tırmanabildiğin mesafe."
+  },
+  "swim-speed": {
+    "name": "Yüzme Hızı",
+    "english": "Swim Speed",
+    "forms": [
+      "Yüzme Hız"
+    ],
+    "text": "Yavaşlamadan yüzebildiğin mesafe."
+  },
+  "difficult-terrain": {
+    "name": "Zorlu Arazi",
+    "english": "Difficult Terrain",
+    "text": "Çamur, moloz gibi zemin. Burada her adım iki kat hareket harcar."
+  },
+  "prepared-spells": {
+    "name": "Büyü Hazırlama",
+    "english": "Prepared Spells",
+    "text": "O gün kullanmak üzere seçtiğin büyüler. Yalnız hazırladığın büyüleri yapabilirsin."
+  },
+  "cantrip": {
+    "name": "Bazbüyü",
+    "english": "Cantrip",
+    "text": "Büyü Hanesi harcamadan istediğin kadar yapabildiğin basit büyü."
+  },
+  "spell-slot": {
+    "name": "Büyü Hanesi",
+    "english": "Spell Slot",
+    "forms": [
+      "Büyü Hane"
+    ],
+    "text": "Büyü yapmak için harcanan güç. Büyünün seviyesinde ya da daha yüksek bir hane gerekir. Çoğu sınıfta Uzun Dinlenmeyle dolar."
+  },
+  "concentration": {
+    "name": "Konsantrasyon",
+    "english": "Concentration",
+    "text": "Bazı büyüler dikkatini korudukça sürer. Aynı anda bir tanesini tutabilirsin. Hasar alınca Dayanıklılık Kurtarma Atışı yaparsın; başaramazsan büyü biter."
+  },
+  "ritual": {
+    "name": "Ritüel",
+    "english": "Ritual",
+    "text": "On dakika fazladan harcayıp büyüyü Büyü Hanesi kullanmadan yapmandır."
+  },
+  "spell-save-dc": {
+    "name": "Büyü Zorluk Derecesi",
+    "english": "Spell Save DC",
+    "text": "Büyüne karşı atılan Kurtarma Atışlarının ulaşması gereken sayı: 8 + büyü kabiliyetinin bonusu + Yeterlilik Bonusu."
+  },
+  "spellcasting-ability": {
+    "name": "Büyü Kabiliyeti",
+    "english": "Spellcasting Ability",
+    "forms": [
+      "Büyü Kabiliyet"
+    ],
+    "text": "Sınıfının büyülerinde kullandığı kabiliyet: Zekâ, İrfan ya da Karizma."
+  },
+  "short-rest": {
+    "name": "Kısa Dinlenme",
+    "english": "Short Rest",
+    "text": "Bir saatlik mola. Sağlık Zarı harcayıp iyileşirsin, bazı özelliklerin yenilenir."
+  },
+  "long-rest": {
+    "name": "Uzun Dinlenme",
+    "english": "Long Rest",
+    "text": "Sekiz saatlik dinlenme. Sağlık Puanın, Büyü Hanelerin ve çoğu özelliğin yenilenir."
+  },
+  "inspiration": {
+    "name": "Heroic Inspiration",
+    "english": "Heroic Inspiration",
+    "text": "Elindeyken bir zarını yeniden atmanı sağlayan tek kullanımlık hak."
+  },
+  "attunement": {
+    "name": "Attunement",
+    "english": "Attunement",
+    "text": "Bazı büyülü eşyaların gücü, Kısa Dinlenmede onlarla bağ kurunca açılır. En çok üç eşyayla bağ kurabilirsin."
+  },
+  "charge": {
+    "name": "Yük",
+    "english": "Charge",
+    "common": true,
+    "text": "Büyülü bir eşyanın gücünü kullanmak için harcanan hak."
+  },
+  "resistance": {
+    "name": "Direnç",
+    "english": "Resistance",
+    "forms": [
+      "Direnç",
+      "Direnc"
+    ],
+    "text": "O hasar türünden yarım hasar alırsın."
+  },
+  "immunity": {
+    "name": "Bağışıklık",
+    "english": "Immunity",
+    "forms": [
+      "Bağışıklık",
+      "Bağışıklığ",
+      "Bağışık"
+    ],
+    "text": "O hasardan ya da durumdan hiç etkilenmezsin."
+  },
+  "vulnerability": {
+    "name": "Savunmasızlık",
+    "english": "Vulnerability",
+    "forms": [
+      "Savunmasız"
+    ],
+    "text": "O hasar türünden iki kat hasar alırsın."
+  },
+  "condition": {
+    "name": "Durum Etkisi",
+    "english": "Condition",
+    "forms": [
+      "Durum Etki"
+    ],
+    "common": true,
+    "text": "Kör ya da Zehirlenmiş gibi, yapabileceklerini değiştiren hâl."
+  },
+  "blinded": {
+    "name": "Kör",
+    "english": "Blinded",
+    "common": true,
+    "text": "Göremezsin. Saldırı Zarların Dezavantajlı, sana yapılanlar Avantajlı olur."
+  },
+  "charmed": {
+    "name": "Cezbedilmiş",
+    "english": "Charmed",
+    "text": "Seni etkileyene saldıramazsın. O da seni ikna ederken Avantaj kazanır."
+  },
+  "deafened": {
+    "name": "Sağır",
+    "english": "Deafened",
+    "common": true,
+    "text": "Duyamazsın. Duymayı gerektiren denemelerde kendiliğinden başarısız olursun."
+  },
+  "exhaustion": {
+    "name": "Bitkinlik",
+    "english": "Exhaustion",
+    "forms": [
+      "Bitkinlik",
+      "Bitkinliğ"
+    ],
+    "text": "Birikir. Her seviyesi d20 zarlarından 2 düşürür, Hareket Hızını 5 ft azaltır. Altıncı seviyede ölürsün. Uzun Dinlenme bir seviye siler."
+  },
+  "frightened": {
+    "name": "Korkmuş",
+    "english": "Frightened",
+    "text": "Korktuğun şeyi gördükçe denemelerin ve Saldırı Zarların Dezavantajlı olur. Ona kendi isteğinle yaklaşamazsın."
+  },
+  "grappled": {
+    "name": "Yakalanmış",
+    "english": "Grappled",
+    "text": "Hareket Hızın 0 olur. Seni tutandan başkasına yaptığın saldırılar Dezavantajlıdır."
+  },
+  "incapacitated": {
+    "name": "Etkisiz",
+    "english": "Incapacitated",
+    "common": true,
+    "text": "Aksiyon, Bonus Aksiyon ve Reaksiyon kullanamazsın. Konsantrasyonun bozulur."
+  },
+  "invisible": {
+    "name": "Görünmez",
+    "english": "Invisible",
+    "common": true,
+    "text": "Özel bir duyu olmadan görülemezsin. Saldırı Zarların Avantajlı, sana yapılanlar Dezavantajlı olur."
+  },
+  "paralyzed": {
+    "name": "Felç",
+    "english": "Paralyzed",
+    "common": true,
+    "text": "Hareket edemez, hiçbir şey yapamazsın. Kuvvet ve Çeviklik Kurtarma Atışlarında başarısız olursun. Yakından gelen her isabet Kritik Vuruş olur."
+  },
+  "petrified": {
+    "name": "Taşlaşmış",
+    "english": "Petrified",
+    "text": "Taşa dönmüşsün. Hareket edemez, hiçbir şey yapamazsın; ama bütün hasarlara Direncin olur."
+  },
+  "poisoned": {
+    "name": "Zehirlenmiş",
+    "english": "Poisoned",
+    "text": "Saldırı Zarların ve Kabiliyet Denemelerin Dezavantajlı olur."
+  },
+  "prone": {
+    "name": "Düşmüş",
+    "english": "Prone",
+    "common": true,
+    "text": "Yerdesin. Kalkmak hareketinin yarısını harcar. Saldırı Zarların Dezavantajlıdır; yakından sana vuran Avantaj, uzaktan vuran Dezavantaj alır."
+  },
+  "restrained": {
+    "name": "Zapt Edilmiş",
+    "english": "Restrained",
+    "text": "Hareket Hızın 0 olur. Saldırı Zarların Dezavantajlı, sana yapılanlar Avantajlıdır. Çeviklik Kurtarma Atışların Dezavantajlıdır."
+  },
+  "stunned": {
+    "name": "Sersemlemiş",
+    "english": "Stunned",
+    "text": "Hiçbir şey yapamazsın. Kuvvet ve Çeviklik Kurtarma Atışlarında başarısız olursun. Sana yapılan Saldırı Zarları Avantajlıdır."
+  },
+  "unconscious": {
+    "name": "Bilinçsiz",
+    "english": "Unconscious",
+    "text": "Baygınsın: yere düşersin, hiçbir şey yapamazsın. Yakından gelen her isabet Kritik Vuruş olur."
+  },
+  "bloodied": {
+    "name": "Ağır Yaralı",
+    "english": "Bloodied",
+    "text": "Sağlık Puanı yarıya ya da altına düşmüş olan."
+  },
+  "fire": {
+    "name": "Ateş",
+    "english": "Fire",
+    "common": true,
+    "text": "Alev ve kavurucu sıcak hasarı."
+  },
+  "cold": {
+    "name": "Soğuk",
+    "english": "Cold",
+    "forms": [
+      "Soğuk",
+      "Soğuğ"
+    ],
+    "common": true,
+    "text": "Buz ve dondurucu soğuk hasarı."
+  },
+  "lightning": {
+    "name": "Yıldırım",
+    "english": "Lightning",
+    "common": true,
+    "text": "Elektrik hasarı."
+  },
+  "thunder": {
+    "name": "Gök Gürültüsü",
+    "english": "Thunder",
+    "common": true,
+    "text": "Sarsıcı ses patlaması hasarı."
+  },
+  "acid": {
+    "name": "Asit",
+    "english": "Acid",
+    "common": true,
+    "text": "Aşındırıcı sıvı hasarı."
+  },
+  "poison": {
+    "name": "Zehir",
+    "english": "Poison",
+    "common": true,
+    "text": "Zehir ve zehirli gaz hasarı."
+  },
+  "necrotic": {
+    "name": "Çürüme",
+    "english": "Necrotic",
+    "common": true,
+    "text": "Canlılığı söndüren karanlık enerji hasarı."
+  },
+  "radiant": {
+    "name": "Işıltı",
+    "english": "Radiant",
+    "common": true,
+    "text": "Kutsal ışık hasarı."
+  },
+  "force": {
+    "name": "Güç",
+    "english": "Force",
+    "common": true,
+    "text": "Saf büyü enerjisi hasarı. Çok az yaratık buna dirençlidir."
+  },
+  "psychic": {
+    "name": "Psişik",
+    "english": "Psychic",
+    "common": true,
+    "text": "Doğrudan zihne verilen hasar."
+  },
+  "bludgeoning": {
+    "name": "Ezme",
+    "english": "Bludgeoning",
+    "common": true,
+    "text": "Topuz, yumruk ve düşme gibi ezici darbelerin hasarı."
+  },
+  "piercing": {
+    "name": "Delme",
+    "english": "Piercing",
+    "common": true,
+    "text": "Ok, mızrak ve diş gibi sivri şeylerin hasarı."
+  },
+  "slashing": {
+    "name": "Kesme",
+    "english": "Slashing",
+    "common": true,
+    "text": "Kılıç, balta ve pençe gibi keskin şeylerin hasarı."
+  },
+  "half-cover": {
+    "name": "Yarım Siper",
+    "english": "Half Cover",
+    "text": "Bedeninin yarısı korunur: Zırh Sınıfına ve Çeviklik Kurtarma Atışlarına +2."
+  },
+  "three-quarters-cover": {
+    "name": "Dörtte Üç Siper",
+    "english": "Three-Quarters Cover",
+    "text": "Bedeninin çoğu korunur: Zırh Sınıfına ve Çeviklik Kurtarma Atışlarına +5."
+  },
+  "total-cover": {
+    "name": "Tam Siper",
+    "english": "Total Cover",
+    "text": "Tamamen korunursun: doğrudan hedef alınamazsın."
+  },
+  "bright-light": {
+    "name": "Parlak Işık",
+    "english": "Bright Light",
+    "forms": [
+      "Parlak Işık",
+      "Parlak Işığ"
+    ],
+    "text": "Herkesin rahatça gördüğü aydınlık."
+  },
+  "dim-light": {
+    "name": "Loş Işık",
+    "english": "Dim Light",
+    "forms": [
+      "Loş Işık",
+      "Loş Işığ"
+    ],
+    "text": "Alacakaranlık gibi zayıf ışık. Görerek fark etme denemeleri Dezavantajlıdır."
+  },
+  "heavily-obscured": {
+    "name": "Tam Perdelenmiş",
+    "english": "Heavily Obscured",
+    "text": "Yoğun sis ya da karanlık. İçine bakan göremez."
+  },
+  "lightly-obscured": {
+    "name": "Kısmi Perdelenmiş",
+    "english": "Lightly Obscured",
+    "text": "Hafif sis ya da loş ışık. Görerek fark etme denemeleri Dezavantajlıdır."
+  },
+  "darkvision": {
+    "name": "Karagörü",
+    "english": "Darkvision",
+    "text": "Karanlıkta belirtilen mesafeye kadar loş ışık varmış gibi görürsün."
+  },
+  "blindsight": {
+    "name": "Kör Görüş",
+    "english": "Blindsight",
+    "text": "Belirtilen mesafede, gözün kapalıyken bile çevreni algılarsın."
+  },
+  "truesight": {
+    "name": "Gerçek Görüş",
+    "english": "Truesight",
+    "text": "Karanlığın, görünmezliğin ve yanılsamaların ardını görürsün."
+  },
+  "weapon-mastery": {
+    "name": "Silah Ustalığı",
+    "english": "Weapon Mastery",
+    "forms": [
+      "Silah Ustalığ",
+      "Silah Ustalık"
+    ],
+    "text": "Ustalaştığın silahın özel etkisini kullanabilirsin: itmek, yere düşürmek, yavaşlatmak gibi."
+  },
+  "cleave": {
+    "name": "Cleave",
+    "english": "Cleave",
+    "text": "Yakın dövüşte isabet ettirince, hedefin yanındaki ikinci bir düşmana da saldırırsın. Turda bir kez."
+  },
+  "graze": {
+    "name": "Graze",
+    "english": "Graze",
+    "text": "Iskalasan bile hedefe, saldırıda kullandığın kabiliyet bonusu kadar hasar verirsin."
+  },
+  "nick": {
+    "name": "Nick",
+    "english": "Nick",
+    "text": "İki hafif silahla yaptığın ek saldırı Bonus Aksiyon harcamaz. Turda bir kez."
+  },
+  "push": {
+    "name": "Push",
+    "english": "Push",
+    "common": true,
+    "text": "Vurduğun hedefi 10 ft uzağa itebilirsin."
+  },
+  "sap": {
+    "name": "Sap",
+    "english": "Sap",
+    "text": "Vurduğun hedefin sonraki Saldırı Zarı Dezavantajlı olur."
+  },
+  "slow": {
+    "name": "Slow",
+    "english": "Slow",
+    "common": true,
+    "text": "Vurduğun hedefin Hareket Hızı sonraki turuna kadar 10 ft azalır."
+  },
+  "topple": {
+    "name": "Topple",
+    "english": "Topple",
+    "text": "Vurduğun hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa yere düşer."
+  },
+  "vex": {
+    "name": "Vex",
+    "english": "Vex",
+    "text": "Vurduğun hedefe yapacağın sonraki saldırıda Avantaj kazanırsın."
+  },
+  "finesse": {
+    "name": "Hünerli",
+    "english": "Finesse",
+    "common": true,
+    "text": "Bu silahla saldırırken Kuvvet yerine Çevikliğini kullanabilirsin."
+  },
+  "light": {
+    "name": "Hafif",
+    "english": "Light",
+    "common": true,
+    "text": "Küçük, kolay kullanılan silah. Öbür elindeki ikinci hafif silahla Bonus Aksiyon harcayıp bir kez daha saldırabilirsin."
+  },
+  "heavy": {
+    "name": "Ağır",
+    "english": "Heavy",
+    "common": true,
+    "text": "Büyük silah. İyi kullanmak için Kuvvetinin (menzilliyse Çevikliğinin) en az 13 olması gerekir."
+  },
+  "versatile": {
+    "name": "Çok Yönlü",
+    "english": "Versatile",
+    "common": true,
+    "text": "Tek ya da iki elle kullanılır. İki elle daha çok hasar verir."
+  },
+  "two-handed": {
+    "name": "Çift Elli",
+    "english": "Two-Handed",
+    "common": true,
+    "text": "Bu silahla saldırmak için iki elin de boş olmalı."
+  },
+  "thrown": {
+    "name": "Fırlatılabilir",
+    "english": "Thrown",
+    "common": true,
+    "text": "Bu silahı fırlatarak da saldırabilirsin."
+  },
+  "reach": {
+    "name": "Uzun Erişimli",
+    "english": "Reach",
+    "common": true,
+    "text": "Bu silahla 5 ft daha uzaktaki bir hedefe vurabilirsin."
+  },
+  "loading": {
+    "name": "Doldurmalı",
+    "english": "Loading",
+    "common": true,
+    "text": "Bir Aksiyonla, kaç saldırın olursa olsun bu silahla yalnız bir kez ateş edebilirsin."
+  },
+  "ammunition": {
+    "name": "Cephane",
+    "english": "Ammunition",
+    "text": "Her atışta bir ok ya da benzeri harcanır."
+  },
+  "rage": {
+    "name": "Rage",
+    "english": "Rage",
+    "text": "Barbarian'ın öfkesi. Sürerken daha sert vurur, silah darbelerinden yarım hasar alır, ama büyü yapamaz."
+  },
+  "rage-damage": {
+    "name": "Rage Hasarı",
+    "english": "Rage Damage",
+    "forms": [
+      "Rage Hasar"
+    ],
+    "text": "Rage sürerken Kuvvetle yaptığın saldırılara eklenen hasar: +2, 9. seviyede +3, 16. seviyede +4."
+  },
+  "reckless-attack": {
+    "name": "Reckless Attack",
+    "english": "Reckless Attack",
+    "text": "Barbarian kendini korumadan saldırır: Avantaj kazanır, ama ona saldıranlar da Avantaj kazanır."
+  },
+  "bardic-inspiration": {
+    "name": "Bardic Inspiration",
+    "english": "Bardic Inspiration",
+    "text": "Bard'ın dostlarına verdiği zar. Dost, başarısız olduğu bir d20 zarına bunu ekleyebilir."
+  },
+  "channel-divinity": {
+    "name": "Channel Divinity",
+    "english": "Channel Divinity",
+    "text": "Cleric ve Paladin'in tanrısal gücü. Dinlenmeyle yenilenen birkaç hakkı vardır."
+  },
+  "wild-shape": {
+    "name": "Wild Shape",
+    "english": "Wild Shape",
+    "text": "Druid'in hayvana dönüşme gücü."
+  },
+  "focus-point": {
+    "name": "Focus Point",
+    "english": "Focus Point",
+    "text": "Monk'un özel hamleleri için harcadığı puan. Kısa ya da Uzun Dinlenmeyle dolar."
+  },
+  "sorcery-point": {
+    "name": "Sorcery Point",
+    "english": "Sorcery Point",
+    "text": "Sorcerer'ın büyülerini değiştirmek için harcadığı puan. Uzun Dinlenmeyle dolar."
+  },
+  "metamagic": {
+    "name": "Metamagic",
+    "english": "Metamagic",
+    "text": "Sorcerer'ın büyüyü yaparken değiştirme yolları: daha uzağa, daha hızlı, iki hedefe gibi."
+  },
+  "superiority-die": {
+    "name": "Superiority Die",
+    "english": "Superiority Die",
+    "forms": [
+      "Superiority Di"
+    ],
+    "text": "Battle Master'ın manevraları için harcadığı zar. Kısa ya da Uzun Dinlenmeyle yenilenir."
+  },
+  "psionic-energy-die": {
+    "name": "Psionic Energy Die",
+    "english": "Psionic Energy Die",
+    "forms": [
+      "Psionic Energy Di"
+    ],
+    "text": "Zihin gücünü kullanmak için harcanan zar. Bir tanesi Kısa Dinlenmede, hepsi Uzun Dinlenmede yenilenir."
+  },
+  "sneak-attack": {
+    "name": "Sneak Attack",
+    "english": "Sneak Attack",
+    "text": "Rogue, Avantajı varken ya da hedefin yanında bir dostu dururken turda bir kez fazladan hasar verir."
+  },
+  "pact-magic": {
+    "name": "Pact Magic",
+    "english": "Pact Magic",
+    "text": "Warlock'un Büyü Haneleri. Azdır, ama Kısa Dinlenmede dolar."
+  }
+}

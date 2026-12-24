@@ -4,7 +4,7 @@
 
 `data/` klasöründeki JSON dosyaları [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api)
 deposundan (`packages/5e-database/src/2024/en`, commit `4a936a9`, 19 Aralık 2026) değiştirilmeden
-kopyalandı. Depo MIT lisanslıdır.
+kopyalandı. Depo [MIT lisanslıdır](LICENSE-5e-srd-api.md).
 
 İçerik, Wizards of the Coast'un System Reference Document 5.2.1 belgesinden gelir:
 
@@ -33,12 +33,12 @@ Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeter
 - `subclasses.json`: SRD'de olmayan 37 alt sınıf ve özellikleri (188), her zaman hazır
   büyüleriyle. 36'sı Player's Handbook 2024'ten, Shadow Sorcery *Ravenloft: The Horrors Within*
   (2026) kitabından. `third-caster.json`: Eldritch Knight ile Arcane Trickster'ın ortak büyü tablosu.
-- `spells.json`: SRD'de olmayan 50 Player's Handbook 2024 büyüsü, `data/` dosyalarının biçiminde.
+- `spells.json`: SRD'de olmayan 52 Player's Handbook 2024 büyüsü, `data/` dosyalarının biçiminde.
   Bunlarla kitabın 0-6. seviye büyülerinin tamamı veride bulunur. Açıklamalar bu proje için yazılmış
   özetlerdir, kitabın metni değildir. Sayılar dnd2024.wikidot.com ve dnd-notes-7fb.pages.dev ile
   karşılaştırıldı (Toll the Dead ve Word of Radiance aidedd.org ile de).
-- `feats.json`: proje için seçilen, SRD'de olmayan 33 Player's Handbook 2024 feat'i (6 Origin, 5
-  Fighting Style, 22 General). Crafter'ın Fast Crafting
+- `feats.json`: proje için seçilen, SRD'de olmayan 38 Player's Handbook 2024 feat'i (6 Origin, 5
+  Fighting Style, 22 General, 5 Epic Boon). Crafter'ın Fast Crafting
   tablosu kural motorundadır (`FAST_CRAFTING`).
 - `backgrounds.json`: SRD'de olmayan 12 Player's Handbook 2024 background'u. Kısa biçimde yazılıdır;
   `src/raw.ts` SRD dosyalarının biçimine çevirir. Eşya ve altın toplamının 50 GP ettiği testle denetlenir.
@@ -51,7 +51,7 @@ Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeter
 Alt sınıflar, büyüler, feat'ler, background'lar, maneuver'lar ve Aasimar SRD'nin parçası değildir ve CC-BY-4.0 kapsamında değildir.
 İngilizce ve Türkçe metinler kitaptan kopyalanmadı, kuralların kısa anlatımı olarak yazıldı; sayılar
 Aralık 2026'da dnd-notes-7fb.pages.dev ve (Shadow Sorcery için) dnd2024.wikidot.com sayfalarıyla,
-Aasimar internetteki iki kural özetiyle karşılaştırıldı. Proje yalnızca ev içi oyun içindir.
+Aasimar internetteki iki kural özetiyle karşılaştırıldı.
 
 `src/raw.ts` bu dosyaları `data/` ile aynı görünümlerde birleştirir: `getSubclass`, `getFeature`,
 `getSpell` ve `getFeat` ikisini de bulur.
@@ -74,5 +74,5 @@ metni lanetten söz etmez, çünkü onu oyuncular okur; GM laneti kural metninde
 `en/` klasörü üretilir, elle değiştirilmez: `pnpm --filter @dnd/srd-data build:en`. `tr/` ile aynı
 dosyaları ve anahtarları taşır. Metin, `data/` ve `data-extra/` içindeki kural metninden gelir; orada
 bulunmayan ya da listede gösterilemeyecek kadar uzun olanlar için `data-extra/descriptions-en.json`
-içindeki 438 kısa açıklama kullanılır (bu proje için yazıldı). `pnpm test` üretilen dosyaların güncel
+içindeki 505 kısa açıklama kullanılır (bu proje için yazıldı). `pnpm test` üretilen dosyaların güncel
 olduğunu denetler. Kod, dili `ruleTexts(section, language)` ve `ruleText(section, index, language)` ile seçer.

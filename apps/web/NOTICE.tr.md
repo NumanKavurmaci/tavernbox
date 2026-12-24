@@ -17,14 +17,14 @@ listeler. Yolları `scripts/guide-icons.mjs` yazar.
 
 Zar biçimleri (d4 ile d100 arası) ve ok işaretleri bu proje için çizildi.
 
-## Sahne görselleri
+## Canavar ve sahne görselleri
 
-`src/assets/creatures/` içindeki yaratık görselleri The Battle for Wesnoth (GNU GPL 2 ya da sonrası) ve
+`src/assets/creatures/` içindeki yaratık görselleri The Battle for Wesnoth (görseline göre GNU GPL 2 ya da sonrası,
+CC BY-SA 4.0 ya da CC0) ve
 Wikimedia Commons'tan alındı; her birinin çizeri, lisansı ve kaynağı
 [CREDITS.md](src/assets/creatures/CREDITS.md) dosyasında.
 
-`src/assets/scenes/` içindeki görseller sahne etiketiyle adlandırılır. `watermill.svg` bu proje
-için çizilmiş bir yer tutucudur. Wikimedia Commons'tan alınan kamu malı tabloların kaynağı
+`src/assets/scenes/` içindeki görseller sahne etiketiyle adlandırılır. Wikimedia Commons'tan alınan kamu malı tabloların kaynağı
 aynı klasördeki `credits.json` dosyasındadır (`scripts/fetch-scenes.mjs` yazar).
 `sky-castle.jpg` ve `cellar.jpg` ChatGPT ile bu oyun için üretildi (22 Aralık 2026).
 

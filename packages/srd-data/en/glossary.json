@@ -1,0 +1,585 @@
+{
+  "strength": {
+    "name": "Strength",
+    "text": "Physical might. It drives melee attacks, climbing and pushing."
+  },
+  "dexterity": {
+    "name": "Dexterity",
+    "text": "Agility and balance. It affects ranged attacks, hiding, Armor Class and Initiative."
+  },
+  "constitution": {
+    "name": "Constitution",
+    "text": "Toughness. It sets your Hit Points and helps you keep Concentration."
+  },
+  "intelligence": {
+    "name": "Intelligence",
+    "text": "Knowledge, memory and reasoning."
+  },
+  "wisdom": {
+    "name": "Wisdom",
+    "text": "Awareness and insight."
+  },
+  "charisma": {
+    "name": "Charisma",
+    "text": "Force of personality. It drives persuading, deceiving and frightening others."
+  },
+  "ability-modifier": {
+    "name": "Ability Modifier",
+    "text": "The number an ability score adds to your rolls: 10 gives 0, 14 gives +2, 18 gives +4, and below 10 it is negative."
+  },
+  "ability-check": {
+    "name": "Ability Check",
+    "text": "A d20 roll that shows whether you manage a difficult task. Add your ability modifier, and your Proficiency Bonus if you are proficient."
+  },
+  "saving-throw": {
+    "name": "Saving Throw",
+    "text": "A d20 roll to resist a danger such as a spell, a trap or a poison."
+  },
+  "death-saving-throw": {
+    "name": "Death Saving Throw",
+    "text": "Rolled at the start of each of your turns while you have 0 Hit Points. 10 or higher succeeds; three successes make you Stable, three failures kill you."
+  },
+  "attack-roll": {
+    "name": "Attack Roll",
+    "text": "A d20 roll that shows whether an attack hits. It has to reach the target's Armor Class."
+  },
+  "damage-roll": {
+    "name": "Damage Roll",
+    "text": "The roll that sets how much damage a hit deals."
+  },
+  "d20-test": {
+    "name": "D20 Test",
+    "text": "Any ability check, attack roll or saving throw."
+  },
+  "advantage": {
+    "name": "Advantage",
+    "text": "Roll two d20s and use the higher one."
+  },
+  "disadvantage": {
+    "name": "Disadvantage",
+    "text": "Roll two d20s and use the lower one."
+  },
+  "critical-hit": {
+    "name": "Critical Hit",
+    "text": "A 20 on the d20 of an attack roll always hits, and you roll the attack's damage dice twice."
+  },
+  "dc": {
+    "name": "DC",
+    "text": "Difficulty Class: the number a roll has to reach to succeed."
+  },
+  "armor-class": {
+    "name": "Armor Class",
+    "text": "How hard you are to hit. An attack has to reach this number."
+  },
+  "hit-points": {
+    "name": "Hit Points",
+    "text": "How much damage you can take. At 0 you fall unconscious."
+  },
+  "temporary-hit-points": {
+    "name": "Temporary Hit Points",
+    "text": "A buffer that is lost before your real Hit Points. It does not stack and healing does not restore it."
+  },
+  "hit-die": {
+    "name": "Hit Point Die",
+    "forms": [
+      "Hit Point Di"
+    ],
+    "text": "A die you spend on a Short Rest to heal. You have one for each level."
+  },
+  "proficiency": {
+    "name": "Proficiency",
+    "text": "Training in something. You add your Proficiency Bonus to rolls you are proficient with."
+  },
+  "proficiency-bonus": {
+    "name": "Proficiency Bonus",
+    "text": "The number you add where you are trained. It starts at +2 and grows with your level."
+  },
+  "expertise": {
+    "name": "Expertise",
+    "text": "You add twice your Proficiency Bonus to that skill."
+  },
+  "skill": {
+    "name": "Skill",
+    "common": true,
+    "text": "A field such as Stealth or Persuasion, tied to one ability."
+  },
+  "feat": {
+    "name": "Feat",
+    "text": "A special talent you choose at certain levels."
+  },
+  "initiative": {
+    "name": "Initiative",
+    "text": "The roll at the start of a fight that sets the order of turns."
+  },
+  "action": {
+    "name": "Action",
+    "common": true,
+    "text": "The main thing you do on your turn, such as attacking or casting a spell. You get one each turn."
+  },
+  "bonus-action": {
+    "name": "Bonus Action",
+    "text": "A second, quick move on your turn. You can use it only for something that says so, once each turn."
+  },
+  "reaction": {
+    "name": "Reaction",
+    "text": "An instant response, even on someone else's turn. You get it back at the start of your turn."
+  },
+  "attack-action": {
+    "name": "Attack Action",
+    "text": "Using your action to attack with a weapon or an Unarmed Strike."
+  },
+  "magic-action": {
+    "name": "Magic Action",
+    "text": "Using your action to cast a spell or use a magical feature."
+  },
+  "dash": {
+    "name": "Dash",
+    "common": true,
+    "text": "You can move your Speed again this turn."
+  },
+  "disengage": {
+    "name": "Disengage",
+    "text": "Your movement does not provoke Opportunity Attacks this turn."
+  },
+  "dodge": {
+    "name": "Dodge",
+    "text": "Until your next turn attacks against you have Disadvantage and you have Advantage on Dexterity saving throws."
+  },
+  "hide": {
+    "name": "Hide Action",
+    "common": true,
+    "text": "You try to hide behind cover or in darkness. If you succeed you count as Invisible."
+  },
+  "help": {
+    "name": "Help Action",
+    "common": true,
+    "text": "You make a task easier for an ally, who has Advantage on the next roll."
+  },
+  "search": {
+    "name": "Search Action",
+    "common": true,
+    "text": "You try to notice something or someone hidden."
+  },
+  "study": {
+    "name": "Study Action",
+    "common": true,
+    "text": "You try to recall or work out something."
+  },
+  "utilize": {
+    "name": "Utilize Action",
+    "text": "You use an object."
+  },
+  "opportunity-attack": {
+    "name": "Opportunity Attack",
+    "text": "One melee attack you make as a Reaction when an enemy leaves your reach."
+  },
+  "unarmed-strike": {
+    "name": "Unarmed Strike",
+    "text": "A punch, a kick or a headbutt. Instead of damage you can grapple or shove the target."
+  },
+  "spell-attack": {
+    "name": "Spell Attack",
+    "text": "An attack roll made with a spell."
+  },
+  "speed": {
+    "name": "Speed",
+    "text": "How far you can move on your turn. Each square of the map is 5 ft."
+  },
+  "fly-speed": {
+    "name": "Fly Speed",
+    "text": "How far you can fly on your turn."
+  },
+  "climb-speed": {
+    "name": "Climb Speed",
+    "text": "How far you can climb without slowing down."
+  },
+  "swim-speed": {
+    "name": "Swim Speed",
+    "text": "How far you can swim without slowing down."
+  },
+  "difficult-terrain": {
+    "name": "Difficult Terrain",
+    "text": "Ground such as mud or rubble. Every step costs twice the movement."
+  },
+  "prepared-spells": {
+    "name": "Prepared Spells",
+    "text": "The spells you have chosen for the day. You can cast only these."
+  },
+  "cantrip": {
+    "name": "Cantrip",
+    "text": "A simple spell you can cast as often as you like without a spell slot."
+  },
+  "spell-slot": {
+    "name": "Spell Slot",
+    "text": "What you spend to cast a spell. You need a slot of the spell's level or higher. Most classes regain them on a Long Rest."
+  },
+  "concentration": {
+    "name": "Concentration",
+    "text": "Some spells last only while you focus. You can hold one at a time, and taking damage forces a Constitution saving throw to keep it."
+  },
+  "ritual": {
+    "name": "Ritual",
+    "text": "Taking ten extra minutes to cast a spell without a spell slot."
+  },
+  "spell-save-dc": {
+    "name": "Spell Save DC",
+    "text": "The number saving throws against your spells have to reach: 8 + spellcasting ability modifier + Proficiency Bonus."
+  },
+  "spellcasting-ability": {
+    "name": "Spellcasting Ability",
+    "text": "The ability your spells use: Intelligence, Wisdom or Charisma."
+  },
+  "short-rest": {
+    "name": "Short Rest",
+    "text": "An hour's break. You can spend Hit Point Dice to heal, and some features come back."
+  },
+  "long-rest": {
+    "name": "Long Rest",
+    "text": "Eight hours of rest. Your Hit Points, spell slots and most features come back."
+  },
+  "inspiration": {
+    "name": "Heroic Inspiration",
+    "text": "A single-use right to reroll one die."
+  },
+  "attunement": {
+    "name": "Attunement",
+    "text": "Some magic items work only after you bond with them during a Short Rest. You can hold three such bonds."
+  },
+  "charge": {
+    "name": "Charge",
+    "common": true,
+    "text": "What a magic item spends to use its power."
+  },
+  "resistance": {
+    "name": "Resistance",
+    "text": "You take half damage of that type."
+  },
+  "immunity": {
+    "name": "Immunity",
+    "text": "That damage or condition does not affect you at all."
+  },
+  "vulnerability": {
+    "name": "Vulnerability",
+    "text": "You take twice the damage of that type."
+  },
+  "condition": {
+    "name": "Condition",
+    "common": true,
+    "text": "A state such as Blinded or Poisoned that changes what you can do."
+  },
+  "blinded": {
+    "name": "Blinded",
+    "common": true,
+    "text": "You cannot see. Your attack rolls have Disadvantage and those against you have Advantage."
+  },
+  "charmed": {
+    "name": "Charmed",
+    "text": "You cannot attack the charmer, who has Advantage when talking you into things."
+  },
+  "deafened": {
+    "name": "Deafened",
+    "common": true,
+    "text": "You cannot hear and fail any check that needs hearing."
+  },
+  "exhaustion": {
+    "name": "Exhaustion",
+    "text": "It adds up. Each level takes 2 off your d20 rolls and 5 ft off your Speed; the sixth kills. A Long Rest removes one level."
+  },
+  "frightened": {
+    "name": "Frightened",
+    "text": "While you see what you fear, your checks and attack rolls have Disadvantage, and you cannot willingly move closer to it."
+  },
+  "grappled": {
+    "name": "Grappled",
+    "text": "Your Speed is 0, and attacks against anyone but the grappler have Disadvantage."
+  },
+  "incapacitated": {
+    "name": "Incapacitated",
+    "common": true,
+    "text": "You cannot take actions, Bonus Actions or Reactions, and your Concentration breaks."
+  },
+  "invisible": {
+    "name": "Invisible",
+    "common": true,
+    "text": "You cannot be seen without a special sense. Your attack rolls have Advantage and those against you have Disadvantage."
+  },
+  "paralyzed": {
+    "name": "Paralyzed",
+    "common": true,
+    "text": "You cannot move or act and fail Strength and Dexterity saving throws. Every hit from within 5 ft is a Critical Hit."
+  },
+  "petrified": {
+    "name": "Petrified",
+    "text": "You are turned to stone and cannot move or act, but you resist all damage."
+  },
+  "poisoned": {
+    "name": "Poisoned",
+    "text": "Your attack rolls and ability checks have Disadvantage."
+  },
+  "prone": {
+    "name": "Prone",
+    "common": true,
+    "text": "You are on the ground; standing up costs half your Speed. Your attack rolls have Disadvantage; attacks from within 5 ft have Advantage, others Disadvantage."
+  },
+  "restrained": {
+    "name": "Restrained",
+    "text": "Your Speed is 0. Your attack rolls and Dexterity saving throws have Disadvantage, and attack rolls against you have Advantage."
+  },
+  "stunned": {
+    "name": "Stunned",
+    "text": "You cannot act and fail Strength and Dexterity saving throws. Attack rolls against you have Advantage."
+  },
+  "unconscious": {
+    "name": "Unconscious",
+    "text": "You are out cold: you fall and cannot act. Every hit from within 5 ft is a Critical Hit."
+  },
+  "bloodied": {
+    "name": "Bloodied",
+    "text": "At half Hit Points or fewer."
+  },
+  "fire": {
+    "name": "Fire",
+    "common": true,
+    "text": "Damage from flames and searing heat."
+  },
+  "cold": {
+    "name": "Cold",
+    "common": true,
+    "text": "Damage from ice and bitter cold."
+  },
+  "lightning": {
+    "name": "Lightning",
+    "common": true,
+    "text": "Damage from electricity."
+  },
+  "thunder": {
+    "name": "Thunder",
+    "common": true,
+    "text": "Damage from a blast of sound."
+  },
+  "acid": {
+    "name": "Acid",
+    "common": true,
+    "text": "Damage from corrosive liquid."
+  },
+  "poison": {
+    "name": "Poison",
+    "common": true,
+    "text": "Damage from venom and toxic gas."
+  },
+  "necrotic": {
+    "name": "Necrotic",
+    "common": true,
+    "text": "Damage from energy that withers life."
+  },
+  "radiant": {
+    "name": "Radiant",
+    "common": true,
+    "text": "Damage from holy light."
+  },
+  "force": {
+    "name": "Force",
+    "common": true,
+    "text": "Damage from pure magical energy. Few creatures resist it."
+  },
+  "psychic": {
+    "name": "Psychic",
+    "common": true,
+    "text": "Damage done straight to the mind."
+  },
+  "bludgeoning": {
+    "name": "Bludgeoning",
+    "common": true,
+    "text": "Damage from blunt blows such as a mace, a fist or a fall."
+  },
+  "piercing": {
+    "name": "Piercing",
+    "common": true,
+    "text": "Damage from points such as arrows, spears and fangs."
+  },
+  "slashing": {
+    "name": "Slashing",
+    "common": true,
+    "text": "Damage from edges such as swords, axes and claws."
+  },
+  "half-cover": {
+    "name": "Half Cover",
+    "text": "Half of you is covered: +2 to Armor Class and Dexterity saving throws."
+  },
+  "three-quarters-cover": {
+    "name": "Three-Quarters Cover",
+    "text": "Most of you is covered: +5 to Armor Class and Dexterity saving throws."
+  },
+  "total-cover": {
+    "name": "Total Cover",
+    "text": "You are completely covered and cannot be targeted directly."
+  },
+  "bright-light": {
+    "name": "Bright Light",
+    "text": "Light in which everyone sees normally."
+  },
+  "dim-light": {
+    "name": "Dim Light",
+    "text": "Weak light such as twilight. Checks to notice things by sight have Disadvantage."
+  },
+  "heavily-obscured": {
+    "name": "Heavily Obscured",
+    "text": "Thick fog or darkness. Nobody can see into it."
+  },
+  "lightly-obscured": {
+    "name": "Lightly Obscured",
+    "text": "Light fog or Dim Light. Checks to notice things by sight have Disadvantage."
+  },
+  "darkvision": {
+    "name": "Darkvision",
+    "text": "You see in darkness as if it were Dim Light, up to the given distance."
+  },
+  "blindsight": {
+    "name": "Blindsight",
+    "text": "You perceive your surroundings without sight, up to the given distance."
+  },
+  "truesight": {
+    "name": "Truesight",
+    "text": "You see through darkness, invisibility and illusions."
+  },
+  "weapon-mastery": {
+    "name": "Weapon Mastery",
+    "text": "You can use the special effect of a weapon you have mastered, such as pushing or toppling."
+  },
+  "cleave": {
+    "name": "Cleave",
+    "text": "When you hit in melee you also attack a second creature beside the target. Once per turn."
+  },
+  "graze": {
+    "name": "Graze",
+    "text": "Even on a miss you deal damage equal to the ability modifier you attacked with."
+  },
+  "nick": {
+    "name": "Nick",
+    "text": "The extra attack with a second Light weapon costs no Bonus Action. Once per turn."
+  },
+  "push": {
+    "name": "Push",
+    "common": true,
+    "text": "You can push the target you hit 10 ft away."
+  },
+  "sap": {
+    "name": "Sap",
+    "text": "The target you hit has Disadvantage on its next attack roll."
+  },
+  "slow": {
+    "name": "Slow",
+    "common": true,
+    "text": "The Speed of the target you hit drops by 10 ft until your next turn."
+  },
+  "topple": {
+    "name": "Topple",
+    "text": "The target you hit makes a Constitution saving throw or falls Prone."
+  },
+  "vex": {
+    "name": "Vex",
+    "text": "You have Advantage on your next attack roll against the target you hit."
+  },
+  "finesse": {
+    "name": "Finesse",
+    "common": true,
+    "text": "You can use Dexterity instead of Strength with this weapon."
+  },
+  "light": {
+    "name": "Light",
+    "common": true,
+    "text": "A small weapon. With a second Light weapon in your other hand you can attack once more as a Bonus Action."
+  },
+  "heavy": {
+    "name": "Heavy",
+    "common": true,
+    "text": "A large weapon. You need 13 Strength (Dexterity if ranged) to use it well."
+  },
+  "versatile": {
+    "name": "Versatile",
+    "common": true,
+    "text": "Used in one hand or two; two hands deal more damage."
+  },
+  "two-handed": {
+    "name": "Two-Handed",
+    "common": true,
+    "text": "You need both hands to attack with it."
+  },
+  "thrown": {
+    "name": "Thrown",
+    "common": true,
+    "text": "You can also throw this weapon."
+  },
+  "reach": {
+    "name": "Reach",
+    "common": true,
+    "text": "This weapon reaches 5 ft farther."
+  },
+  "loading": {
+    "name": "Loading",
+    "common": true,
+    "text": "You can fire it only once with an action, however many attacks you have."
+  },
+  "ammunition": {
+    "name": "Ammunition",
+    "text": "Each shot uses up an arrow or the like."
+  },
+  "rage": {
+    "name": "Rage",
+    "text": "A Barbarian's fury: you hit harder and take half damage from weapon blows, but you cannot cast spells."
+  },
+  "rage-damage": {
+    "name": "Rage Damage",
+    "text": "Extra damage on Strength attacks while you Rage: +2, +3 at level 9, +4 at level 16."
+  },
+  "reckless-attack": {
+    "name": "Reckless Attack",
+    "text": "A Barbarian attacks without guarding: Advantage on attacks, but attacks against you have Advantage too."
+  },
+  "bardic-inspiration": {
+    "name": "Bardic Inspiration",
+    "text": "A die a Bard gives an ally, who can add it to a failed d20 roll."
+  },
+  "channel-divinity": {
+    "name": "Channel Divinity",
+    "text": "Divine power of Clerics and Paladins, with a few uses that come back on a rest."
+  },
+  "wild-shape": {
+    "name": "Wild Shape",
+    "text": "A Druid's power to turn into an animal."
+  },
+  "focus-point": {
+    "name": "Focus Point",
+    "text": "What a Monk spends on special moves. They come back on a Short or Long Rest."
+  },
+  "sorcery-point": {
+    "name": "Sorcery Point",
+    "text": "What a Sorcerer spends to change spells. They come back on a Long Rest."
+  },
+  "metamagic": {
+    "name": "Metamagic",
+    "text": "A Sorcerer's ways of changing a spell while casting it."
+  },
+  "superiority-die": {
+    "name": "Superiority Die",
+    "forms": [
+      "Superiority Di"
+    ],
+    "text": "The die a Battle Master spends on maneuvers. They come back on a Short or Long Rest."
+  },
+  "psionic-energy-die": {
+    "name": "Psionic Energy Die",
+    "forms": [
+      "Psionic Energy Di"
+    ],
+    "text": "The die spent on powers of the mind. One comes back on a Short Rest, all on a Long Rest."
+  },
+  "sneak-attack": {
+    "name": "Sneak Attack",
+    "text": "Once per turn a Rogue deals extra damage with Advantage or when an ally is beside the target."
+  },
+  "pact-magic": {
+    "name": "Pact Magic",
+    "text": "A Warlock's spell slots: few, but they come back on a Short Rest."
+  }
+}

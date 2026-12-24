@@ -314,7 +314,10 @@ function dominion(failure: string): MonsterEffect | undefined {
 function typedTarget(clause: string): MonsterAction['target'] | undefined {
   const typed = /^one (Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead) /.exec(clause);
   const target = targetOf(typed ? clause.replace(typed[1]!, 'creature') : clause);
-  return target && typed ? { ...target, types: [typed[1]!.toLowerCase()] } : target;
+  if (!target) return undefined;
+  // "one creature the dragon can see", "each creature in a 30-foot Cone that can see the ghost"; a point it can see asks nothing of whoever stands there.
+  const sight = /\bthat can see the /.test(clause) ? ('seen' as const) : /^one\b.* can see\b/.test(clause) ? ('sees' as const) : undefined;
+  return { ...target, ...(typed ? { types: [typed[1]!.toLowerCase()] } : {}), ...(sight ? { sight } : {}) };
 }
 
 /** A saving-throw ability in the engine's shape, or undefined when its targets or its effect are beyond the engine. */
