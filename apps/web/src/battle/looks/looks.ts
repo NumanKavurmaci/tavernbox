@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { currentLanguage, locale, t } from '../../i18n.ts';
 import type { Creature } from '../contract.ts';
+import challenge from './challenge.json';
 import measures from './measures.json';
 
 /** Which way a creature is measured: a wolf by its length, an ogre by its height, a swarm by the ground it covers. */
@@ -47,6 +48,14 @@ export function measuresOf(index: string): Array<[name: string, value: string]> 
     [WAY_NAMES[way], t('yaklaşık {amount}', { amount: distance(meters) })],
     [t('Ağırlığı'), kilograms === 0 ? t('yok gibi') : t('yaklaşık {amount}', { amount: weight(kilograms) })],
   ];
+}
+
+const FRACTIONS: Readonly<Record<number, string>> = { 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' };
+
+/** The Challenge Rating of a monster as the rules write it; null for what has none, such as a creature a spell calls. */
+export function challengeOf(index: string): string | null {
+  const rating = (challenge as Readonly<Record<string, number>>)[index];
+  return rating === undefined ? null : (FRACTIONS[rating] ?? String(rating));
 }
 
 let texts: Promise<Readonly<Record<string, string>>> | undefined;

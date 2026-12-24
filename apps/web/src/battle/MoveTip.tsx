@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { RuleText } from '../components/RuleText.tsx';
 import type { MoveText } from './moveTexts.ts';
 import { useMoveText } from './useMoveText.ts';
 import { SlotStars } from './Powers.tsx';
@@ -10,7 +11,7 @@ import './powers.css';
 export interface MoveInfo {
   name: string;
   /** What sort of thing it is, or where it comes from. */
-  kind?: string | null;
+  kind?: ReactNode;
   cost?: TurnCost | null;
   /** The level of the spell slot it takes. */
   slot?: number | null;
@@ -19,6 +20,8 @@ export interface MoveInfo {
   facts?: ReadonlyArray<readonly [string, string | null | undefined | false]>;
   /** Left out where the rule data has no words of its own for it. */
   text?: MoveText;
+  /** What there is to say, where it is at hand and need not be looked up. */
+  words?: string;
 }
 
 interface Shown {
@@ -97,7 +100,8 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
 }
 
 function MoveTip({ info, box, touch }: Shown) {
-  const text = useMoveText(info.text);
+  const found = useMoveText(info.text);
+  const text = info.words ?? found;
 
   const width = Math.min(350, window.innerWidth - 2 * EDGE);
   const above = box.top > window.innerHeight - box.bottom;
@@ -114,7 +118,7 @@ function MoveTip({ info, box, touch }: Shown) {
       }}
     >
       <header>
-        <b lang="en">{info.name}</b>
+        <b lang={info.words ? undefined : 'en'}>{info.name}</b>
         {info.kind && <small>{info.kind}</small>}
       </header>
       {(info.cost || info.slot || info.price) && (
@@ -142,7 +146,7 @@ function MoveTip({ info, box, touch }: Shown) {
           ))}
         </dl>
       )}
-      {text && <p className="move-tip-text">{text}</p>}
+      {text && <p className="move-tip-text"><RuleText plain text={text} /></p>}
     </div>
   );
 }

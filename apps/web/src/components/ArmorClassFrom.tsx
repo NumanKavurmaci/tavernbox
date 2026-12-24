@@ -12,12 +12,28 @@ function stateText({ on, blockedBy = [] }: NonNullable<PartyMember['unarmored']>
   return blockedBy[0] === 'armor' ? t('kapalı: zırh giyiyorsun') : t('kapalı: Shield taşıyorsun');
 }
 
-/** Where the Armor Class comes from, and which features that ask for no armor work right now. The server says both. */
-export function ArmorClassFrom({ member }: { member: PartyMember }) {
-  const { armorClassFrom: from, unarmored = [] } = member;
-  if (!from && unarmored.length === 0) return null;
+/** The Armor Class among the vitals. A mouse, a tap or the keyboard opens where it comes from. */
+export function ArmorClass({ member }: { member: PartyMember }) {
+  const told = member.armorClassFrom !== undefined || (member.unarmored ?? []).length > 0;
   return (
-    <div className="ac-from">
+    <div {...(told ? { className: 'ac-vital', tabIndex: 0, 'aria-describedby': 'ac-from' } : {})}>
+      <dt>
+        <Icon name="ac" />
+        AC
+      </dt>
+      <dd>
+        {member.armorClass}
+        {told && <ArmorClassFrom member={member} />}
+      </dd>
+    </div>
+  );
+}
+
+/** The parts of the Armor Class, and which features that ask for no armor work right now. The server says both. */
+function ArmorClassFrom({ member }: { member: PartyMember }) {
+  const { armorClassFrom: from, unarmored = [] } = member;
+  return (
+    <div id="ac-from" className="ac-from" role="tooltip">
       {from && (
         <p>
           <strong>AC {member.armorClass}</strong> ={' '}

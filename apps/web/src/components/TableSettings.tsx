@@ -94,6 +94,10 @@ const MORE: readonly Choice[] = [
     { value: false, name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
     { value: true, name: t('Sayılır'), text: t('Bir karakter en çok Strength’inin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },
   ]),
+  choice('longRests', t('Long Rest sınırı'), [
+    { value: 'daily', name: t('16 saatte bir'), text: t('İki Long Rest arasında oyun saatiyle 16 saat geçmelidir.') },
+    { value: 'anytime', name: t('Sınırsız'), text: t('Güvenli bir yerdeki parti, savaş dışında istediği an Long Rest yapar.') },
+  ]),
   choice('attunement', 'Attunement', [
     { value: 'short-rest', name: t('Short Rest’te'), text: t('Magic item’la bağ, bir sonraki Short Rest’te kurulur.') },
     { value: 'anytime', name: t('Hemen'), text: t('Magic item’la bağ, savaş dışında hemen kurulur.') },

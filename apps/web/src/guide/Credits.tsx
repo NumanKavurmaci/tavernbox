@@ -1,3 +1,4 @@
+import creatureCredits from '../assets/creatures/CREDITS.md?raw';
 import { t, tx } from '../i18n.ts';
 import type { GuideData } from './api.ts';
 import { GAME_ARTISTS, iconCredits } from './art.ts';
@@ -9,6 +10,13 @@ const out = (href: string, text: string) => (
     {text}
   </a>
 );
+
+/** The rows of the table in CREDITS.md: one picture each, its cells apart. */
+const CREATURES = creatureCredits
+  .split('\n')
+  .filter((line) => /^\| [a-z]/.test(line))
+  .map((line) => line.split('|').map((cell) => cell.trim()))
+  .map(([, index = '', artist = '', licence = '', source = '']) => ({ index, artist, licence, source }));
 
 export function Credits({ spells, items, monsters }: GuideData) {
   const names = Object.fromEntries(
@@ -35,6 +43,17 @@ export function Credits({ spells, items, monsters }: GuideData) {
           </ul>
         </section>
       )}
+      <section>
+        <h2>{t('Yaratıklar')}</h2>
+        <p>{t('Yaratık görselleri The Battle for Wesnoth ve Wikimedia Commons’tan alındı, küçültüldü; bir bölümü kırpıldı ya da yeniden renklendirildi. Her biri kendi lisansıyla kalır.')}</p>
+        <ul className="guide-credits">
+          {CREATURES.map(({ index, artist, licence, source }) => (
+            <li key={index}>
+              {out(source, names['monsters']?.get(index) ?? index)} {artist}, {licence}
+            </li>
+          ))}
+        </ul>
+      </section>
       <h2>{t('İkonlar')}</h2>
       <p>
         {tx('Rehberdeki ikonlar {site} koleksiyonundan alındı ve {licence} ile lisanslı. Yalnız renkleri değiştirildi, siyah zeminleri çıkarıldı.', {

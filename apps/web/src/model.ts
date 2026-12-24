@@ -402,6 +402,12 @@ export interface GmDesk {
   search(text: string, kind: GmSearchKind, before?: number): Promise<GmFound>;
 }
 
+export interface OwnRoll {
+  roll: LandedRoll;
+  /** Of a character this player has, but does not speak for now. */
+  spare: boolean;
+}
+
 export interface GameView {
   status: ConnectionStatus;
   /** The player who is the Game Master, by username; absent where the AI is. */
@@ -434,6 +440,8 @@ export interface GameView {
   /** A check or save that was rolled just now, for the dice moment. History never sets it. */
   liveCheck: LandedRoll | null;
   dismissCheck(): void;
+  /** That roll, when it is this player's to watch land. */
+  landing?: OwnRoll | null;
   /** This player's die is still rolling: the rest of the view is as it was before, and no move is taken yet. */
   rolling?: boolean;
   /** What the fight is showing right now, one thing after the other; the rest of the view stands at that moment. */

@@ -1,6 +1,7 @@
 import type { CharacterBuild } from '@dnd/shared';
 import { useEffect, useState } from 'react';
 import { Chips, type Option } from '../components/choices.tsx';
+import { RuleText } from '../components/RuleText.tsx';
 import { t } from '../i18n.ts';
 import type { PartyMember } from '../model.ts';
 import { loadCreation, type ClassOption, type CreationData } from './api.ts';
@@ -98,7 +99,7 @@ export default function SwapMastery(props: {
           <Chips options={fresh.filter(({ id }) => !comes || id === comes)} value={comes ? [comes] : []} max={1} onChange={([id]) => setComes(id ?? null)} />
         </>
       )}
-      {description && <p>{description}</p>}
+      {description && <p><RuleText text={description} /></p>}
       <div className="turn-buttons">
         {leaves && comes && (
           <button type="button" className="small" onClick={() => onChoose(known.map((id) => (id === leaves ? comes : id)))}>

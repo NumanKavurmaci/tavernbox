@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { spellIcon } from '../battle/actionIcons.ts';
 import { SlotStars } from '../battle/Powers.tsx';
 import { RollLines } from '../battle/RollPreview.tsx';
 import { useMoveText } from '../battle/useMoveText.ts';
@@ -7,7 +6,8 @@ import { castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan,
 import { currentLanguage, t, tx } from '../i18n.ts';
 import { abilityName, signed, termName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
-import { Icon } from './Icon.tsx';
+import { RuleText } from './RuleText.tsx';
+import { SpellIcon } from './SpellIcon.tsx';
 
 /** What the player's own character can cast: the slots left, then every spell on a line that opens; those of magic items under the item. */
 export function Spells(props: {
@@ -33,7 +33,7 @@ export function Spells(props: {
     return (
       <li key={id} className={open === id ? 'spell-open' : undefined}>
         <button type="button" className="spell-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
-          <Icon name={spellIcon(spell.key)} />
+          <SpellIcon spell={spell.key} />
           {spell.name}
           <small>{spell.level === 0 ? 'Cantrip' : spell.ritualOnly ? 'Ritual' : `Lv ${spell.level}`}</small>
         </button>
@@ -136,7 +136,7 @@ function SpellBody(props: {
   const marks = [spell.concentration && 'Concentration', spell.ritual && !option?.ritual && 'Ritual'].filter(Boolean).join(' · ');
   return (
     <div className="spell-body">
-      {text && <p>{text}</p>}
+      {text && <p><RuleText text={text} /></p>}
       {marks && <small lang="en">{marks}</small>}
       {rolls && <RollLines rolls={rolls} />}
       {without && <p>{without}</p>}
@@ -293,7 +293,7 @@ export function CastChip(props: {
         </div>
       )}
       <div className="cast-chip" role="group" aria-label={t('Mesajla yapılacak büyü')}>
-        <Icon name={spellIcon(spell.key)} />
+        <SpellIcon spell={spell.key} />
         <span>
           <b lang="en">{spell.name}</b>{' '}
           <small>

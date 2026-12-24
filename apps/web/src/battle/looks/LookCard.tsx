@@ -4,7 +4,7 @@ import { t } from '../../i18n.ts';
 import { fighterIcon } from '../BattleMap.tsx';
 import { SIZE_NAMES } from '../BattleSides.tsx';
 import type { Creature } from '../contract.ts';
-import { kindOf, measuresOf, useLook } from './looks.ts';
+import { challengeOf, kindOf, measuresOf, useLook } from './looks.ts';
 import { usePictures } from './usePictures.ts';
 import { statesOf, useStateTexts } from './states.ts';
 import './looks.css';
@@ -31,7 +31,7 @@ function placeOf(box: DOMRect, width: number, height: number): { left: number; t
   return { left, top: below + height + EDGE <= high ? below : inside(box.top - GAP - height, height, high) };
 }
 
-/** What anybody can see of a creature: what lies on it, its looks and how big it seems. A character's card tells only the first. Its level and Hit Points stay with the Game Master. */
+/** What anybody can see of a creature: what lies on it, its looks and how big it seems, and its Challenge Rating. A character's card tells only the first. Its Hit Points stay with the Game Master. */
 export function LookCard({ fighter, everybody, party, box }: { fighter: Creature; everybody: readonly Creature[]; party: readonly PartyMember[]; box: DOMRect }) {
   const index = kindOf(fighter);
   const general = useLook(index);
@@ -47,6 +47,7 @@ export function LookCard({ fighter, everybody, party, box }: { fighter: Creature
   useLayoutEffect(() => {
     if (card.current) setPlace(placeOf(box, card.current.offsetWidth, card.current.offsetHeight));
   }, [box, look, texts, lines, picture]);
+  const challenge = index && challengeOf(index);
   const size = SIZE_NAMES[fighter.size ?? ''];
   return (
     <div ref={card} className={`look-card look-${fighter.side}`} role="tooltip" style={place ?? { left: 0, top: 0, visibility: 'hidden' }}>
@@ -73,6 +74,12 @@ export function LookCard({ fighter, everybody, party, box }: { fighter: Creature
       {look && <p>{look}</p>}
       {index && (
         <dl>
+          {challenge && (
+            <div>
+              <dt lang="en">Challenge Rating</dt>
+              <dd>{challenge}</dd>
+            </div>
+          )}
           {size && (
             <div>
               <dt lang="en">Size</dt>

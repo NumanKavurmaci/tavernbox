@@ -77,7 +77,8 @@ export function InitiativeList(props: {
                 data-fighter={fighter.id}
                 {...pointing(fighter.id, onPoint)}
               >
-                {fighter.initiative !== undefined && <span className="bt-roll">{fighter.initiative}</span>}
+                {/* The roll is news in the first round; after that the order says it all. */}
+                {battle.round === 1 && fighter.initiative !== undefined && <span className="bt-roll">{fighter.initiative}</span>}
                 <Portrait fighter={fighter} party={party} />
                 <span className="bt-who">
                   <b>{fighter.name}</b>

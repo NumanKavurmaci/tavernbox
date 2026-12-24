@@ -1,11 +1,15 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { BuildIssue, CharacterBuild, CharacterSheet } from '@dnd/shared';
 import { FeatChoiceSchema } from '@dnd/shared';
-import { Cards, Chips, type Option } from '../components/choices.tsx';
+import { Cards, Chips, Pickable, type Option } from '../components/choices.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { RuleText } from '../components/RuleText.tsx';
+import { SpellIcon } from '../components/SpellIcon.tsx';
 import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
+import { dealtType } from '../ruleWords.ts';
+import { useGlossary } from '../useGlossary.ts';
 import { SKILL_ABILITY, abilityName, termName } from '../labels.ts';
 import type { ClassOption, CreationData, GeneralFeatOption, SpellOption, WeaponOption } from './api.ts';
 import { describe, issueText } from './tr.ts';
@@ -120,7 +124,7 @@ export function Field(props: { title: string; hint?: ReactNode; issues?: readonl
   return (
     <section className="cc-field" aria-labelledby={titleId}>
       <h3 id={titleId}>{props.title}</h3>
-      {props.hint && <p className="cc-hint">{props.hint}</p>}
+      {props.hint && <p className="cc-hint">{typeof props.hint === 'string' ? <RuleText text={props.hint} /> : props.hint}</p>}
       <Issues issues={props.issues ?? []} />
       {props.children}
     </section>
@@ -191,21 +195,20 @@ export function PickRows(props: {
               const picked = value.includes(option.id);
               return (
                 <li key={option.id}>
-                  <button
-                    type="button"
-                    className={`cc-spell${picked ? ' picked' : ''}`}
-                    aria-pressed={picked}
+                  <Pickable
+                    className="cc-spell"
+                    picked={picked}
                     disabled={picked ? locked.includes(option.id) : full || option.disabled}
-                    title={option.description ?? undefined}
-                    onClick={() => toggle(option.id)}
+                    description={option.description}
+                    onPick={() => toggle(option.id)}
                   >
                     <span className="cc-spell-head">
                       {option.icon && <Icon name={option.icon} />}
+                      {option.spell && <SpellIcon spell={option.spell.index} tone={option.spell.tone} />}
                       <strong>{option.name}</strong>
                       {option.note && <small>{option.note}</small>}
                     </span>
-                    {option.description && <span className="cc-desc">{option.description}</span>}
-                  </button>
+                  </Pickable>
                 </li>
               );
             })}
@@ -229,6 +232,7 @@ export function SpellList(props: {
   onChange: (next: string[]) => void;
 }) {
   const { spells, taken = [], school, ...rest } = props;
+  const glossary = useGlossary();
   // What can still be picked comes first; earlier picks that stay follow.
   const kept = (spell: SpellOption) => Number(rest.locked?.includes(spell.index) ?? false);
   const levels = [...new Set(spells.map((spell) => spell.level))].sort((a, b) => a - b);
@@ -240,11 +244,13 @@ export function SpellList(props: {
       spell.ritual ? 'Ritual' : null,
       elsewhere ? t('zaten biliyorsun') : null,
     ];
+    const text = describe.spell(spell.index) ?? '';
     return {
       id: spell.index,
       name: spell.name,
+      spell: { index: spell.index, tone: dealtType(text, glossary?.read) },
       note: facts.filter(Boolean).join(' · '),
-      description: `${describe.spell(spell.index) ?? ''}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
+      description: `${text}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
       disabled: elsewhere || (school !== undefined && spell.school !== school),
     };
   };
@@ -303,7 +309,7 @@ export function FeatPicker(props: {
           onChange={start}
         />
       )}
-      {id && !open && <p className="cc-desc">{describe.feat(id)}</p>}
+      {id && !open && <p className="cc-desc"><RuleText text={describe.feat(id) ?? ''} /></p>}
 
       {id === 'skilled' && (
         <Field title={t('Skilled: üç skill')}>
@@ -593,7 +599,7 @@ export function LevelFeatPicker(props: {
   return (
     <div className="cc-feat">
       <PickedFeat id={value.id} onReopen={() => setOpen(true)} />
-      {!origin && <p className="cc-desc">{describe.feat(value.id)}</p>}
+      {!origin && <p className="cc-desc"><RuleText text={describe.feat(value.id) ?? ''} /></p>}
       {value.id === 'ability-score-improvement' && (
         <Increases
           abilities={abilities}

@@ -1,5 +1,6 @@
 import { MAX_ACTION_LENGTH, type CombatLogEvent, type GameEvent } from '@dnd/shared';
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { changeLook, useLook } from '../appearance.ts';
 import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
@@ -517,6 +518,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   const myAction = game.round?.myAction ?? null;
   const canAct = connected && !game.gmBusy && myAction === null;
   const { suggestions, act, command } = game;
+  const folded = useLook().suggestions === 'hide';
   const casting = useCasting(game, text, drafted);
   const wordless = text.trim().length === 0;
   // A spell waits for the one it is meant for. It can go without a word about it.
@@ -571,7 +573,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
 
   // Keys 1-4 pick a suggested action, unless the player is typing somewhere.
   useEffect(() => {
-    if (!keys || !canAct || suggestions.length === 0) return;
+    if (!keys || !canAct || folded || suggestions.length === 0) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || isTyping(event.target)) return;
       const suggestion = suggestions[Number(event.key) - 1];
@@ -582,7 +584,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [keys, canAct, suggestions, follow]);
+  }, [keys, canAct, folded, suggestions, follow]);
 
   const needsCharacter =
     game.claim !== undefined && (game.party.length > 0 || onCreate !== undefined) && !game.party.some((member) => member.isMe);
@@ -622,8 +624,21 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
       ) : (
         <>
           {suggestions.length > 0 && (
-            <div className="suggestions" role="group" aria-label={t('GM’in önerdiği eylemler')}>
-              {suggestions.map((suggestion, index) => (
+            <div className={`suggestions${folded ? ' suggestions-folded' : ''}`} role="group" aria-label={t('GM’in önerdiği eylemler')}>
+              <button
+                type="button"
+                className="ghost small suggestions-fold"
+                aria-expanded={!folded}
+                title={folded ? t('Önerileri göster') : t('Önerileri gizle')}
+                aria-label={folded ? t('Önerileri göster') : t('Önerileri gizle')}
+                onClick={() => changeLook({ suggestions: folded ? 'show' : 'hide' })}
+              >
+                {folded && t('Öneriler ({count})', { count: suggestions.length })}
+                <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {!folded && suggestions.map((suggestion, index) => (
                 <button
                   key={suggestion.id}
                   type="button"
@@ -662,7 +677,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
                     ? casting.alone
                       ? t('İstersen nasıl yaptığını yaz')
                       : t('Büyüyle ne yaptığını yaz')
-                    : suggestions.length > 0
+                    : suggestions.length > 0 && !folded
                     ? t('Ya da karakterinin ne yaptığını kendin yaz')
                     : t('Karakterin ne yapıyor?')
               }

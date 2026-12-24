@@ -3,6 +3,7 @@ import { t, tx } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { AutomaticId, PartyMember } from '../model.ts';
 import { Icon } from './Icon.tsx';
+import { RuleText } from './RuleText.tsx';
 
 /** What each switch lets the rules engine do by itself; `feature` names it where the setting's own key does not. One that is new to the engine shows its name alone. */
 const AUTOMATICS: Readonly<Record<string, { feature?: string; text: string } | undefined>> = {
@@ -75,7 +76,7 @@ export function Automatics({ member, onSwitch }: { member: PartyMember; onSwitch
             <Icon name={featureIcon(feature)} />
             <span>
               <strong lang="en">{termName(feature)}</strong>
-              {text && <small>{text}</small>}
+              {text && <small><RuleText plain text={text} /></small>}
             </span>
           </label>
         );

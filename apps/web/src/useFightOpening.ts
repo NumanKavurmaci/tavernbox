@@ -2,7 +2,6 @@ import { useEffect, useReducer, useRef } from 'react';
 import { foesOf } from './battle/foes.ts';
 import type { GameView } from './model.ts';
 import { isFast } from './pace.ts';
-import { ownRoll } from './useHeldResult.ts';
 
 /** How long the word that a fight begins stays. */
 const OPENING_MS = 2600;
@@ -41,7 +40,7 @@ export function useFightOpening(game: GameView): GameView {
   const opening = fighting && !now.told;
   if (!opening) now.before = game;
   // A die that has just landed is read first.
-  const landing = ownRoll(game);
+  const landing = game.landing ?? null;
   const shown = opening && !(landing && !landing.spare);
   const end = useRef(() => {
     state.current.told = true;

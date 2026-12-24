@@ -5,7 +5,6 @@ import { taleOf } from './battle/voices.ts';
 import { foughtAt } from './logLines.ts';
 import type { FightOver, GameView } from './model.ts';
 import { isFast } from './pace.ts';
-import { ownRoll } from './useHeldResult.ts';
 
 const lastOf = (events: readonly GameEvent[]): number => events.at(-1)?.seq ?? -1;
 
@@ -105,7 +104,7 @@ export function usePacedFight(game: GameView): GameView {
   }
 
   // One's own die is read first; its card lies over the map.
-  const reading = playing && now.index === 0 && Boolean(ownRoll(game) && !ownRoll(game)?.spare);
+  const reading = playing && now.index === 0 && Boolean(game.landing && !game.landing.spare);
   const beat = playing && !reading ? now.beats[now.index] : undefined;
   useEffect(() => {
     if (!beat) return;

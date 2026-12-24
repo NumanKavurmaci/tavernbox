@@ -11,7 +11,6 @@ import { t, tx } from '../i18n.ts';
 import { plainDamage, rollSubject } from '../labels.ts';
 import type { GameView, RollRequest } from '../model.ts';
 import { playSound } from '../sound.ts';
-import { ownRoll } from '../useHeldResult.ts';
 import { isMyRoll, rollsItself } from '../useQuietDice.ts';
 import { ThrownRoll } from './DiceMoment.tsx';
 import { Icon } from './Icon.tsx';
@@ -44,7 +43,7 @@ function useSecondsLeft(deadline: number | null): number | null {
  */
 export function RollPrompt({ game }: { game: GameView }) {
   const { rollRequest: request = null } = game;
-  const landing = ownRoll(game);
+  const landing = game.landing ?? null;
   // What was asked stays on the card until its result has been read.
   const [sent, setSent] = useState<RollRequest | null>(null);
   const landed = useRef(false);

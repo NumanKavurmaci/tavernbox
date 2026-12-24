@@ -1,3 +1,4 @@
+import { RuleText } from '../components/RuleText.tsx';
 import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { GuideSpell } from './api.ts';
@@ -42,7 +43,7 @@ export function SpellPage({ spell }: { spell: GuideSpell }) {
         </div>
       </header>
       <Facts facts={facts} />
-      <p className="guide-text">{texts ? texts[spell.index] : t('Yükleniyor…')}</p>
+      <p className="guide-text">{texts ? <RuleText text={texts[spell.index] ?? ''} /> : t('Yükleniyor…')}</p>
       <Power spell={spell} />
       <p className="notice">
         {spell.supported

@@ -30,6 +30,20 @@
   --slot: #ff8fb8;
   --pool: #f59a4c;
   --aim: #ffb066;
+  --dice: #ffc266;
+  --dc: #ff8fa3;
+  --term: #7fe0c8;
+  --damage-acid: #bfe04a;
+  --damage-cold: #7fd4ff;
+  --damage-fire: #ff8a4c;
+  --damage-force: #e29bff;
+  --damage-lightning: #9db8ff;
+  --damage-necrotic: #b99ae0;
+  --damage-poison: #82d46b;
+  --damage-psychic: #ff9ad7;
+  --damage-radiant: #ffe07a;
+  --damage-thunder: #c3b3ff;
+  --damage-physical: #d8d2c4;
   --enemy: #f3b9b1;
   --danger: #ff8a8a;
   --radius: 10px;
@@ -70,6 +84,20 @@ html[data-theme='day'] {
   --slot: #c22d6b;
   --pool: #a04f08;
   --aim: #b85c08;
+  --dice: #8f4a00;
+  --dc: #a3173a;
+  --term: #0c6656;
+  --damage-acid: #566a00;
+  --damage-cold: #0c6489;
+  --damage-fire: #a8420a;
+  --damage-force: #8a2fb0;
+  --damage-lightning: #2f4fc0;
+  --damage-necrotic: #6a3fa8;
+  --damage-poison: #2c6b1a;
+  --damage-psychic: #a81f74;
+  --damage-radiant: #7a5a00;
+  --damage-thunder: #5a45b8;
+  --damage-physical: #54493a;
   --enemy: #a83526;
   --danger: #b3261a;
 }
@@ -736,6 +764,18 @@ button.tab[aria-selected='true'] {
   gap: 0.5rem;
 }
 
+button.suggestions-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+}
+
+/* It points to where the suggestions go. */
+.suggestions:not(.suggestions-folded) .suggestions-fold .icon {
+  rotate: 180deg;
+}
+
 button.suggestion {
   display: inline-flex;
   align-items: center;
@@ -1369,6 +1409,80 @@ button.armed:hover:not(:disabled) {
   color: var(--muted);
 }
 
+.rule-line {
+  display: block;
+}
+
+.rule-line + .rule-line {
+  margin-top: 0.3em;
+}
+
+/* What the eye looks for in the text of a rule. */
+.rule-dice,
+.rule-dc,
+.rule-term,
+.rule-damage {
+  font-weight: 650;
+}
+
+.rule-dice {
+  color: var(--dice);
+}
+
+.rule-dc {
+  color: var(--dc);
+}
+
+.rule-term {
+  color: var(--term);
+}
+
+.damage-acid {
+  color: var(--damage-acid);
+}
+
+.damage-cold {
+  color: var(--damage-cold);
+}
+
+.damage-fire {
+  color: var(--damage-fire);
+}
+
+.damage-force {
+  color: var(--damage-force);
+}
+
+.damage-lightning {
+  color: var(--damage-lightning);
+}
+
+.damage-necrotic {
+  color: var(--damage-necrotic);
+}
+
+.damage-poison {
+  color: var(--damage-poison);
+}
+
+.damage-psychic {
+  color: var(--damage-psychic);
+}
+
+.damage-radiant {
+  color: var(--damage-radiant);
+}
+
+.damage-thunder {
+  color: var(--damage-thunder);
+}
+
+.damage-bludgeoning,
+.damage-piercing,
+.damage-slashing {
+  color: var(--damage-physical);
+}
+
 .picker {
   display: flex;
   flex-direction: column;
@@ -1959,6 +2073,7 @@ button.member-button {
 }
 
 .sheet-vitals {
+  position: relative;
   grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
 }
 
@@ -1984,9 +2099,30 @@ button.member-button {
   font-size: 0.75rem;
 }
 
+/* Where the Armor Class comes from opens under the vitals, over what follows. */
+.ac-vital {
+  cursor: help;
+}
+
 .ac-from {
-  margin: 0.6rem 0 0;
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 0.35rem) 0 auto;
+  display: none;
+  padding: 0.6rem 0.75rem;
+  color: var(--text);
+  background: var(--panel-raised);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+  font-family: var(--ui);
   font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.ac-vital:is(:hover, :focus) .ac-from {
+  display: block;
 }
 
 .ac-from p,
@@ -2920,7 +3056,7 @@ html[lang='en'] .cc-issues li::before {
 
 button.cc-chip,
 button.cc-card,
-button.cc-spell {
+.cc-box {
   color: var(--text);
   background: var(--panel);
   border-color: var(--border);
@@ -2944,15 +3080,14 @@ button.cc-chip small {
 @media (hover: hover) {
   button.cc-chip:hover:not(:disabled, .picked),
   button.cc-card:hover:not(:disabled, .picked),
-  button.cc-spell:hover:not(:disabled, .picked) {
+  .cc-box:hover:not(.cc-off, .picked) {
     background: var(--panel-raised);
     border-color: var(--hover-border);
   }
 }
 
 button.cc-chip.picked,
-button.cc-card.picked,
-button.cc-spell.picked {
+.cc-box.picked {
   background: var(--panel-raised);
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
@@ -2982,7 +3117,57 @@ button.cc-chip.picked {
   }
 }
 
-button.cc-card {
+.cc-box {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.cc-box.cc-off {
+  opacity: 0.55;
+}
+
+/* The button reaches over its whole box; only the terms in the text lie above it. */
+button.cc-pick,
+button.cc-pick:hover:not(:disabled) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: inherit;
+}
+
+button.cc-pick:disabled {
+  opacity: 1;
+}
+
+.cc-pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.cc-pick:focus-visible {
+  outline: none;
+}
+
+.cc-box:has(.cc-pick:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-box .term {
+  z-index: 1;
+}
+
+.cc-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -3146,7 +3331,7 @@ button.cc-card {
   gap: 0.4rem;
 }
 
-button.cc-spell {
+.cc-spell {
   width: 100%;
   height: 100%;
   display: flex;
@@ -3167,6 +3352,10 @@ button.cc-spell {
   align-self: center;
   width: 1.3rem;
   height: 1.3rem;
+}
+
+.cc-spell-head .icon:not([class*='damage-']),
+.cc-feat-picked .icon {
   color: var(--accent);
 }
 
@@ -3215,12 +3404,12 @@ button.cc-spell {
 .cc-spell .cc-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 5;
   overflow: hidden;
 }
 
 .cc-spells-full .cc-desc,
-.cc-spell.picked:not(:disabled) .cc-desc {
+.cc-spell.picked:not(.cc-off) .cc-desc {
   display: block;
 }
 
@@ -4365,6 +4554,15 @@ button.scene-button {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  button.suggestions-fold {
+    position: sticky;
+    left: 0;
+    flex: none;
+    min-height: 2.1rem;
+    padding-block: 0.2rem;
+    background: var(--panel);
   }
 
   button.suggestion {

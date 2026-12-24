@@ -13,7 +13,7 @@ import { featureIcon } from '../featureIcons.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
-import { ArmorClassFrom } from './ArmorClassFrom.tsx';
+import { ArmorClass } from './ArmorClassFrom.tsx';
 import { Automatics } from './Automatics.tsx';
 import { Equipment } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
@@ -128,7 +128,15 @@ export function SidePanel(props: {
               time={game.time}
               serverUrl={serverUrl}
               {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, on: boolean) => game.setAutomatic?.(me.id, id, on) } : {})}
-              {...(game.claim ? { onRelease: () => game.claim?.(null) } : {})}
+              {...(game.claim
+                ? {
+                    onRelease: () => {
+                      game.claim?.(null);
+                      // The others to choose from stand beside this panel; on a phone they are under it.
+                      onClose();
+                    },
+                  }
+                : {})}
               {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
               {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
               {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
@@ -277,13 +285,7 @@ function CharacterSheet(props: {
             </small>
           </dd>
         </div>
-        <div>
-          <dt>
-            <Icon name="ac" />
-            AC
-          </dt>
-          <dd>{member.armorClass}</dd>
-        </div>
+        <ArmorClass member={member} />
         {member.speed !== null && (
           <div>
             <dt>
@@ -297,7 +299,6 @@ function CharacterSheet(props: {
           </div>
         )}
       </dl>
-      <ArmorClassFrom member={member} />
       {((member.lasting?.length ?? 0) > 0 || member.exhaustion || starving || member.curses || member.vulnerabilities) && (
         <>
           <h3 lang="en">Conditions</h3>

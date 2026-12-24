@@ -29,12 +29,14 @@ export interface Look {
   creatures: 'on' | 'off';
   /** Whether a turn with nothing left to do in it waits for the button, or ends by itself after a short count. */
   endTurn: 'press' | 'auto';
+  /** Whether what the Game Master suggests stands above the box; its own button on the table folds it. */
+  suggestions: 'show' | 'hide';
 }
 
 const KEY = 'dnd.look';
-const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, step: 100, event: 100 }, fightDice: 'show', lights: 'full', sounds: 'full', steps: 'on', creatures: 'on', endTurn: 'press' };
+const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, step: 100, event: 100 }, fightDice: 'show', lights: 'full', sounds: 'full', steps: 'on', creatures: 'on', endTurn: 'press', suggestions: 'show' };
 type Picked = Exclude<keyof Look, 'sound' | 'muted' | 'mix'>;
-const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'], lights: ['full', 'soft', 'off'], sounds: ['full', 'soft'], steps: ['on', 'off'], creatures: ['on', 'off'], endTurn: ['press', 'auto'] };
+const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'], lights: ['full', 'soft', 'off'], sounds: ['full', 'soft'], steps: ['on', 'off'], creatures: ['on', 'off'], endTurn: ['press', 'auto'], suggestions: ['show', 'hide'] };
 /** The colour of the browser's own bar around the page. */
 const BAR = { night: '#0f0e13', day: '#ece3d0' };
 
@@ -60,6 +62,7 @@ export function lookFrom(saved: Partial<Look>): Look {
     steps: known('steps'),
     creatures: known('creatures'),
     endTurn: known('endTurn'),
+    suggestions: known('suggestions'),
   };
 }
 

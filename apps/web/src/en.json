@@ -775,6 +775,10 @@
   "En çok 4": "At most 4",
   "Bir karakterin savaşta aynı anda en çok 4 çağrılmış yaratığı olur. Kalabalık savaşlar hızlanır.": "A character has at most 4 called creatures in a fight at a time. Crowded fights go faster.",
   "İstersen geçeceği kareyi haritadan seç; seçmezsen sana en yakın kareye geçer.": "Pick the square it moves to on the map if you like; otherwise it moves to the one nearest to you.",
+  "Long Rest sınırı": "Long Rest limit",
+  "16 saatte bir": "Every 16 hours",
+  "İki Long Rest arasında oyun saatiyle 16 saat geçmelidir.": "16 hours of game time must pass between two Long Rests.",
+  "Güvenli bir yerdeki parti, savaş dışında istediği an Long Rest yapar.": "A party in a safe place takes a Long Rest whenever it wants, outside a fight.",
   "XP çarpanı": "XP multiplier",
   "Kazanılan her XP {times} ile çarpılır.": "All XP earned is multiplied by {times}.",
   "XP, kural kitabındaki kadar kazanılır.": "XP is earned as the rulebook has it.",
@@ -1014,5 +1018,8 @@
   "Açıkken Action, Bonus Action ve hareketin bitip yapacak bir şey kalmayınca “Turu bitir” 3 saniye sonra kendiliğinden basılır. İstersen geri sayımı durdurursun.": "When on, “End turn” presses itself after 3 seconds once your Action, Bonus Action and movement are spent and nothing is left to do. You can stop the count.",
   "Bekle": "Wait",
   "Yapacak bir şey kalmadı, tur birazdan bitiyor.": "Nothing is left to do; the turn ends in a moment.",
+  "Önerileri göster": "Show the suggestions",
+  "Önerileri gizle": "Hide the suggestions",
+  "Öneriler ({count})": "Suggestions ({count})",
   "Kazanılmadı": "Not won"
 }

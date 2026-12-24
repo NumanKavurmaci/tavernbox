@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '../iconPaths.ts';
 import { Icon } from './Icon.tsx';
+import { RuleText } from './RuleText.tsx';
 
 export interface Option {
   id: string;
   name: string;
   icon?: IconName;
+  /** A spell shows its own picture, in the colour of the damage it deals. */
+  spell?: { index: string; tone?: string | undefined };
   /** A short fact beside the name, such as the ability a skill uses. */
   note?: string | null;
   description?: string | null;
@@ -50,6 +53,30 @@ export function Chips(props: {
   );
 }
 
+/**
+ * A box to press, with the text about it. The whole box picks, and yet the text is no part of the
+ * button: its rule terms can be pressed on their own.
+ */
+export function Pickable(props: { className: string; picked: boolean; disabled?: boolean | undefined; description?: string | null | undefined; onPick: () => void; children: ReactNode }) {
+  const { className, picked, disabled = false, description, onPick, children } = props;
+  return (
+    <div className={`${className} cc-box${picked ? ' picked' : ''}${disabled ? ' cc-off' : ''}`}>
+      <button type="button" className="cc-pick" aria-pressed={picked} disabled={disabled} onClick={onPick}>
+        {children}
+      </button>
+      {description && (
+        <p
+          className="cc-desc"
+          // A mouse reads a term by resting on it, so its click still picks the box; a tap on a term only reads.
+          onClick={(event) => !disabled && (event.target as Element).closest('.term') && (event.nativeEvent as PointerEvent).pointerType === 'mouse' && onPick()}
+        >
+          <RuleText text={description} />
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Cards for one choice among a few, each with room for an explanation. */
 export function Cards(props: {
   options: readonly (Omit<Option, 'name'> & { name?: string; facts?: readonly string[]; details?: ReactNode })[];
@@ -62,14 +89,14 @@ export function Cards(props: {
   return (
     <div className={`cc-cards${props.wide ? ` cc-cards-wide cc-cards-${columns}` : ''}`}>
       {props.options.map((option) => (
-        <button
+        <Pickable
           key={option.id}
-          type="button"
-          className={`cc-card${props.value === option.id ? ' picked' : ''}`}
-          aria-pressed={props.value === option.id}
+          className="cc-card"
+          picked={props.value === option.id}
           disabled={option.disabled}
+          description={option.description}
           // A change clears what hangs on the pick, so pressing the picked card again is no change.
-          onClick={() => option.id !== props.value && props.onChange(option.id)}
+          onPick={() => option.id !== props.value && props.onChange(option.id)}
         >
           {option.name && (
             <span className="cc-card-head">
@@ -80,8 +107,7 @@ export function Cards(props: {
           )}
           {option.details}
           {option.facts && option.facts.length > 0 && <span className="cc-facts">{option.facts.map((fact) => <span key={fact}>{fact}</span>)}</span>}
-          {option.description && <span className="cc-desc">{option.description}</span>}
-        </button>
+        </Pickable>
       ))}
     </div>
   );
