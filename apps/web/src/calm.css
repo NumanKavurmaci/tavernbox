@@ -1,0 +1,117 @@
+/*
+ * What a player whom flashing lights hurt asks for in the settings (Look.lights): with 'soft' nothing
+ * flashes, flickers, shakes or blinks; a spell comes up slowly, paler, and fades again. A new effect
+ * that brightens within a quarter of a second, or that repeats, needs a line here.
+ */
+[data-lights='soft'] {
+  .map-fx {
+    opacity: 0.7;
+  }
+
+  /* What fills an area, and what bursts out from the middle of it. */
+  .map-fx .sp-flash,
+  .map-fx .sp-hue,
+  .map-fx .sp-sun,
+  .map-area-burst {
+    animation-name: calm-glow;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+  }
+
+  .map-fx .sp-front {
+    display: none;
+  }
+
+  /* Lightning is there without a stutter. */
+  .map-fx .sp-jag {
+    stroke-dasharray: none;
+    animation-name: calm-come;
+    animation-duration: 1.3s;
+    animation-timing-function: ease-in-out;
+  }
+
+  .map-fx .sp-ring,
+  .map-fx .sp-column,
+  .map-fx .sp-omen,
+  .map-fx .sp-reticle,
+  .map-fx .sp-dome,
+  .map-fx .fx-ring,
+  .fx-sparks,
+  .fx-blow {
+    animation-name: calm-come;
+    animation-duration: 1.3s;
+    animation-timing-function: ease-in-out;
+  }
+
+  .sp-lights {
+    animation-name: calm-in;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+  }
+
+  .map-coming,
+  .map-leaving {
+    animation-name: calm-in;
+  }
+
+  /* What lies on the ground lies still. */
+  .sp-flicker,
+  .sp-shimmers,
+  .sp-bead,
+  .sp-spin,
+  .sp-drift,
+  .sp-bob,
+  .stars .going,
+  .dots .going,
+  .thinking,
+  button.mic-on,
+  .tally-bump {
+    animation: none;
+  }
+}
+
+/*
+ * With 'off' nothing is animated at all: whatever would have moved stands there as it is, so the numbers
+ * and the colour of an area can be read. What only makes sense in motion is left out.
+ */
+[data-lights='off'] {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .map-fx {
+    display: none;
+  }
+}
+
+@keyframes calm-glow {
+  50% {
+    opacity: 0.35;
+  }
+
+  0%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes calm-come {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  40%,
+  60% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes calm-in {
+  from {
+    opacity: 0;
+  }
+}

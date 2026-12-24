@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { changeLook, useLook, type Look } from '../appearance.ts';
 import { t } from '../i18n.ts';
+import { trySound } from '../sound.ts';
 import { Chips } from './choices.tsx';
 
 interface Row<K extends keyof Look = keyof Look> {
@@ -34,6 +35,44 @@ const ROWS: readonly Row[] = [
   ]),
 ];
 
+const CALM_ROWS: readonly Row[] = [
+  row('lights', t('Işık ve hareket'), [
+    { value: 'full', name: t('Olduğu gibi') },
+    { value: 'soft', name: t('Yumuşak') },
+    { value: 'off', name: t('Kapalı') },
+  ]),
+  row('sounds', t('Ani ve sert sesler'), [
+    { value: 'full', name: t('Olduğu gibi') },
+    { value: 'soft', name: t('Yumuşat') },
+  ]),
+];
+
+/** What each of them does, under its choices. */
+const HINTS: Readonly<Partial<Record<keyof Look, string>>> = {
+  lights: t('Yumuşak: parlama, titreme ve yanıp sönme olmaz, büyüler yavaşça belirip söner. Kapalı: hiçbir animasyon oynamaz, olanlar yazıyla ve sayıyla görünür.'),
+  sounds: t('Yumuşatınca sesler birden patlamaz, tiz sesler ve çatırtılar kısılır. Tamamen kapatmak ya da düzeyleri ayarlamak için Ses sekmesine bak.'),
+};
+
+function Rows({ rows, onPick }: { rows: readonly Row[]; onPick?: (key: keyof Look) => void }) {
+  const look = useLook();
+  return rows.map(({ key, title, options }) => (
+    <section key={key} className="cc-field" aria-label={title}>
+      <h3>{title}</h3>
+      <Chips
+        options={options.map(({ value, name }) => ({ id: String(value), name }))}
+        value={[String(look[key])]}
+        max={1}
+        onChange={([id]) => {
+          if (id === undefined) return;
+          changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value });
+          onPick?.(key);
+        }}
+      />
+      {HINTS[key] && <p className="cc-hint">{HINTS[key]}</p>}
+    </section>
+  ));
+}
+
 /** One tab of what this device keeps for itself. A press counts at once, so there is nothing to save. */
 export function DeviceSettings({ title, tabs, onClose, children }: { title: string; tabs?: ReactNode; onClose: () => void; children: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -60,20 +99,9 @@ export function DeviceSettings({ title, tabs, onClose, children }: { title: stri
 
 /** How the game looks on this device. */
 export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose: () => void }) {
-  const look = useLook();
   return (
     <DeviceSettings title={t('Görünüm')} tabs={tabs} onClose={onClose}>
-      {ROWS.map(({ key, title, options }) => (
-        <section key={key} className="cc-field" aria-label={title}>
-          <h3>{title}</h3>
-          <Chips
-            options={options.map(({ value, name }) => ({ id: String(value), name }))}
-            value={[String(look[key])]}
-            max={1}
-            onChange={([id]) => id !== undefined && changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value })}
-          />
-        </section>
-      ))}
+      <Rows rows={ROWS} />
       <article className="look-sample narration" aria-label={t('Örnek')}>
         <span className="entry-who">GM</span>
         <p>{t('Kapının ardında ışık titriyor. İçeriden alçak sesle söylenen eski bir şarkı geliyor.')}</p>
@@ -82,11 +110,20 @@ export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose:
   );
 }
 
-export type SettingsTab = 'look' | 'sound' | 'table';
+/** For players whom flashing lights or sudden sounds hurt. A choice about sounds is heard at once. */
+export function CalmDialog({ tabs, onClose }: { tabs?: ReactNode; onClose: () => void }) {
+  return (
+    <DeviceSettings title={t('Duyarlılık')} tabs={tabs} onClose={onClose}>
+      <Rows rows={CALM_ROWS} onPick={(key) => key === 'sounds' && void trySound('flame')} />
+    </DeviceSettings>
+  );
+}
+
+export type SettingsTab = 'look' | 'sound' | 'calm' | 'table';
 
 /** The parts of the settings: what is this player's own and, at a table (`table`), what everyone there shares. */
 export function SettingsTabs({ open, table = false, onOpen }: { open: SettingsTab; table?: boolean; onOpen: (tab: SettingsTab) => void }) {
-  const names: ReadonlyArray<readonly [SettingsTab, string]> = [['look', t('Görünüm')], ['sound', t('Ses')], ...(table ? [['table', t('Masa ayarları')] as const] : [])];
+  const names: ReadonlyArray<readonly [SettingsTab, string]> = [['look', t('Görünüm')], ['sound', t('Ses')], ['calm', t('Duyarlılık')], ...(table ? [['table', t('Masa ayarları')] as const] : [])];
   return (
     <div className="settings-tabs" role="group" aria-label={t('Ayarlar')}>
       {names.map(([id, name]) => (

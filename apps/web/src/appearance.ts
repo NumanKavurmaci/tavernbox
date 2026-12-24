@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** What the sounds of the game belong to; each has its own level. */
-export const SOUND_KINDS = ['dice', 'blow', 'spell', 'event'] as const;
+export const SOUND_KINDS = ['dice', 'blow', 'spell', 'step', 'event'] as const;
 export type SoundKind = (typeof SOUND_KINDS)[number];
 
 /** How this browser shows the game, and how loud. It belongs to the device and not to the player: a phone and a desk want different letters. */
@@ -19,12 +19,18 @@ export interface Look {
   mix: Readonly<Record<SoundKind, number>>;
   /** Whether a fight stops for this player's own dice, or they are thrown by themselves. */
   fightDice: 'show' | 'hide';
+  /** For eyes that flashes hurt: 'soft' leaves out what flashes, flickers and shakes, 'off' everything that moves on its own. */
+  lights: 'full' | 'soft' | 'off';
+  /** For ears that sudden sounds hurt: 'soft' lets every sound swell and takes the sharp notes out of it. */
+  sounds: 'full' | 'soft';
+  /** Whether feet are heard on the map; their level is kept for when they are again. */
+  steps: 'on' | 'off';
 }
 
 const KEY = 'dnd.look';
-const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, event: 100 }, fightDice: 'show' };
+const USUAL: Look = { theme: 'night', text: 100, story: 100, sound: 100, muted: false, mix: { dice: 100, blow: 100, spell: 100, step: 100, event: 100 }, fightDice: 'show', lights: 'full', sounds: 'full', steps: 'on' };
 type Picked = Exclude<keyof Look, 'sound' | 'muted' | 'mix'>;
-const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'] };
+const VALUES: { readonly [K in Picked]: readonly Look[K][] } = { theme: ['night', 'day', 'device'], text: [90, 100, 115, 130], story: [100, 115, 130, 150], fightDice: ['show', 'hide'], lights: ['full', 'soft', 'off'], sounds: ['full', 'soft'], steps: ['on', 'off'] };
 /** The colour of the browser's own bar around the page. */
 const BAR = { night: '#0f0e13', day: '#ece3d0' };
 
@@ -43,8 +49,11 @@ export function lookFrom(saved: Partial<Look>): Look {
     story: known('story'),
     sound: off ? USUAL.sound : level(saved.sound),
     muted: off || saved.muted === true,
-    mix: { dice: level(saved.mix?.dice), blow: level(saved.mix?.blow), spell: level(saved.mix?.spell), event: level(saved.mix?.event) },
+    mix: { dice: level(saved.mix?.dice), blow: level(saved.mix?.blow), spell: level(saved.mix?.spell), step: level(saved.mix?.step), event: level(saved.mix?.event) },
     fightDice: known('fightDice'),
+    lights: known('lights'),
+    sounds: known('sounds'),
+    steps: known('steps'),
   };
 }
 
@@ -62,6 +71,7 @@ function apply(): void {
   const theme = look.theme === 'device' ? (daylight.matches ? 'day' : 'night') : look.theme;
   const root = document.documentElement;
   root.dataset['theme'] = theme;
+  root.dataset['lights'] = look.lights;
   root.style.fontSize = look.text === 100 ? '' : `${look.text}%`;
   root.style.setProperty('--story-size', `${look.story / 100}`);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme]);
@@ -91,6 +101,9 @@ export function changeLook(change: Partial<Look>): void {
 }
 
 export const currentLook = (): Look => look;
+
+/** Whether this kind of sound is wanted at all, however loud the game is. */
+export const isWanted = ({ mix, steps }: Look, kind: SoundKind): boolean => mix[kind] > 0 && (kind !== 'step' || steps === 'on');
 
 export const isSilent = ({ muted, sound }: Look): boolean => muted || sound === 0;
 

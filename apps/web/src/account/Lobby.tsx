@@ -11,7 +11,7 @@ import {
   type TableSettings,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AppearanceDialog, SettingsTabs, type SettingsTab } from '../components/Appearance.tsx';
+import { AppearanceDialog, CalmDialog, SettingsTabs, type SettingsTab } from '../components/Appearance.tsx';
 import { SoundDialog } from '../components/SoundSettings.tsx';
 import { classIcon, Icon } from '../components/Icon.tsx';
 import { TableSettingsDialog } from '../components/TableSettings.tsx';
@@ -92,6 +92,7 @@ export function Lobby(props: {
       </header>
       {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'sound' && <SoundDialog {...settingsTabs} onClose={() => setSettling(null)} />}
+      {settling === 'calm' && <CalmDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {notice && <p className="notice">{notice}</p>}
       {error && (
         <p className="notice notice-warn lobby-error" role="alert">

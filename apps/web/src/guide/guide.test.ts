@@ -92,9 +92,9 @@ describe('spells', () => {
     expect(find(list, 'engine=1')).toEqual(['Hunter’s Mark']);
   });
 
-  it('shows the dice only up to what the game reaches', () => {
-    expect(powerRows(spell({ level: 5, damage: { bySlotLevel: { 5: '8d6', 8: '11d6', 9: '12d6' } } })).map(({ level }) => level)).toEqual([5, 8]);
-    expect(powerRows(spell({ level: 0, damage: { byCharacterLevel: { 1: '1d10', 5: '2d10', 11: '3d10', 17: '4d10' } } })).map(({ level }) => level)).toEqual([1, 5, 11]);
+  it('shows the dice at every level, and nothing when they never change', () => {
+    expect(powerRows(spell({ level: 5, damage: { bySlotLevel: { 5: '8d6', 8: '11d6', 9: '12d6' } } })).map(({ level }) => level)).toEqual([5, 8, 9]);
+    expect(powerRows(spell({ level: 0, damage: { byCharacterLevel: { 1: '1d10', 5: '2d10', 11: '3d10', 17: '4d10' } } })).map(({ level }) => level)).toEqual([1, 5, 11, 17]);
     expect(powerRows(spell({ damage: { bySlotLevel: { 1: '1d6' } } }))).toEqual([]);
   });
 });

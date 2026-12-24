@@ -11,8 +11,8 @@ How the parts fit together: [architecture](docs/en/architecture.md) and
 
 ## Status: in development
 
-What works: dice and checks, character creation and leveling (12 classes, levels 1-16), combat on
-a square grid map, rests, 28 original scenarios, saved games, and GM turns. Players sign in with a
+What works: dice and checks, character creation and leveling (12 classes, levels 1-20), combat on
+a square grid map, rests, 31 original scenarios, saved games, and GM turns. Players sign in with a
 username and password, then create a party or join one with a code. The game can be played in
 Turkish or English. Classes, items and monsters have icons; there are no illustrated portraits of
 characters or items yet.

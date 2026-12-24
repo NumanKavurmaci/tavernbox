@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => {} }), addEventListener: () => {}, localStorage: { getItem: () => null } });
 vi.stubGlobal('document', { documentElement: { dataset: {}, style: { setProperty: () => {} } }, querySelector: () => null });
-const { isSilent, lookFrom } = await import('./appearance.ts');
+const { isSilent, isWanted, lookFrom } = await import('./appearance.ts');
 
 describe('lookFrom', () => {
   it('carries over the three levels there used to be', () => {
@@ -17,7 +17,19 @@ describe('lookFrom', () => {
     expect(isSilent(look)).toBe(true);
   });
 
+  it('starts with everything shown and heard, and keeps what a sensitive player picked', () => {
+    expect(lookFrom({})).toMatchObject({ lights: 'full', sounds: 'full' });
+    expect(lookFrom({ lights: 'soft', sounds: 'soft' })).toMatchObject({ lights: 'soft', sounds: 'soft' });
+    expect(lookFrom({ lights: 'strobe' as never })).toMatchObject({ lights: 'full' });
+  });
+
+  it('switches the feet off without losing their level', () => {
+    const look = lookFrom({ steps: 'off', mix: { step: 40 } as never });
+    expect([isWanted(look, 'step'), isWanted(look, 'blow'), look.mix.step]).toEqual([false, true, 40]);
+    expect(isWanted(lookFrom({}), 'step')).toBe(true);
+  });
+
   it('gives a kind without a sensible level the usual one', () => {
-    expect(lookFrom({ mix: { dice: 30, blow: 900 } as never }).mix).toEqual({ dice: 30, blow: 100, spell: 100, event: 100 });
+    expect(lookFrom({ mix: { dice: 30, blow: 900 } as never }).mix).toEqual({ dice: 30, blow: 100, spell: 100, step: 100, event: 100 });
   });
 });

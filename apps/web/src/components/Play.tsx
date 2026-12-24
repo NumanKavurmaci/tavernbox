@@ -5,7 +5,7 @@ import type { ConnectionStatus, GameView } from '../model.ts';
 import { battleOf } from '../battle/contract.ts';
 import { useSounds } from '../useSounds.ts';
 import { FightOpening } from '../battle/FightOpening.tsx';
-import { AppearanceDialog, SettingsTabs, type SettingsTab } from './Appearance.tsx';
+import { AppearanceDialog, CalmDialog, SettingsTabs, type SettingsTab } from './Appearance.tsx';
 import { MuteButton, SoundDialog } from './SoundSettings.tsx';
 import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
@@ -326,6 +326,7 @@ export function Play(props: {
       )}
       {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'sound' && <SoundDialog {...settingsTabs} onClose={() => setSettling(null)} />}
+      {settling === 'calm' && <CalmDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'table' && game.settings && (
         <TableSettingsDialog
           title={t('Masa ayarları')}

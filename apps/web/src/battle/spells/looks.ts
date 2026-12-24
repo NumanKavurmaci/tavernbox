@@ -77,6 +77,7 @@ interface Touch extends Partial<Omit<Element, 'flight'>> {
 }
 
 export interface Look extends Omit<Element, 'flight'> {
+  element: ElementName;
   flight: FlightKind | null;
   own: boolean;
   lob: boolean;
@@ -381,5 +382,5 @@ export function lookOf(name: string | undefined, damage?: string): Look {
   const index = indexOf(name ?? '');
   const entry: Entry = (Object.hasOwn(SPELLS, index) ? SPELLS[index] : undefined) ?? (isElement(damage) ? damage : 'force');
   const [base, touch]: readonly [ElementName, Touch] = typeof entry === 'string' ? [entry, {}] : entry;
-  return { own: /breath$/.test(index), lob: false, ...ELEMENTS[base], ...touch };
+  return { element: base, own: /breath$/.test(index), lob: false, ...ELEMENTS[base], ...touch };
 }

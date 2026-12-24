@@ -1,4 +1,4 @@
-import { stillness } from '../pace.ts';
+import { calmly, stillness } from '../pace.ts';
 import { useLayoutEffect, type RefObject } from 'react';
 import { drawnAt, seated, type Square } from './contract.ts';
 import { ARRIVES_MS, LANDS_MS, LEAPS, walked, type Beat } from './replay.ts';
@@ -84,7 +84,7 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
     for (const { id, kind } of beat.marks) {
       const at = placeOf(id);
       // It shakes when it is hit.
-      if (at && kind === 'damage') move(id, [0, -0.09, 0.09, -0.06, 0.04, 0].map((off, index, all) => place({ x: at.x + off, y: at.y }, index / (all.length - 1))), 380, 260);
+      if (at && kind === 'damage' && !calmly()) move(id, [0, -0.09, 0.09, -0.06, 0.04, 0].map((off, index, all) => place({ x: at.x + off, y: at.y }, index / (all.length - 1))), 380, 260);
     }
   }, [beat]);
 }
