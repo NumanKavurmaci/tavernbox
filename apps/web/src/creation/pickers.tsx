@@ -190,7 +190,7 @@ export function PickRows(props: { options: readonly Option[]; value: readonly st
   );
 }
 
-const levelName = (level: number): string => (level === 0 ? 'Cantrip' : `Level ${level}`);
+const levelName = (level: number): string => (level === 0 ? t('Bazbüyü') : t('{level}. seviye', { level }));
 
 /** What the picture of a spell shows and says. */
 export function useSpellTile(): (spell: SpellOption) => TileOption {
@@ -205,7 +205,7 @@ export function useSpellTile(): (spell: SpellOption) => TileOption {
       about: {
         kind: [levelName(spell.level), termName(spell.school)].join(' · '),
         cost: minutes ? null : (spell.castingTime as 'action' | 'bonus' | 'reaction'),
-        price: [minutes && t('Yapması bir dakika ya da daha uzun sürer'), spell.concentration && 'Concentration', spell.ritual && 'Ritual'].filter(Boolean).join(' · ') || null,
+        price: [minutes && t('Yapması bir dakika ya da daha uzun sürer'), spell.concentration && t('Konsantrasyon'), spell.ritual && t('Ritüel')].filter(Boolean).join(' · ') || null,
       },
       description: `${text}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
     };

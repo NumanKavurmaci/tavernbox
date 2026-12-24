@@ -581,5 +581,110 @@
   "pact-magic": {
     "name": "Pact Magic",
     "text": "A Warlock's spell slots: few, but they come back on a Short Rest."
+  },
+  "skill-acrobatics": {
+    "name": "Acrobatics",
+    "text": "A Dexterity skill. Stay on your feet in a tricky situation, or perform an acrobatic stunt."
+  },
+  "skill-animal-handling": {
+    "name": "Animal Handling",
+    "text": "A Wisdom skill. Calm or train an animal, or get an animal to behave in a certain way."
+  },
+  "skill-arcana": {
+    "name": "Arcana",
+    "text": "A Intelligence skill. Recall lore about spells, magic items, and the planes of existence."
+  },
+  "skill-athletics": {
+    "name": "Athletics",
+    "text": "A Strength skill. Jump farther than normal, stay afloat in rough water, or break something."
+  },
+  "skill-deception": {
+    "name": "Deception",
+    "common": true,
+    "text": "A Charisma skill. Tell a convincing lie, or wear a disguise convincingly."
+  },
+  "skill-history": {
+    "name": "History",
+    "text": "A Intelligence skill. Recall lore about historical events, people, nations, and cultures."
+  },
+  "skill-insight": {
+    "name": "Insight",
+    "common": true,
+    "text": "A Wisdom skill. Discern a person’s mood and intentions."
+  },
+  "skill-intimidation": {
+    "name": "Intimidation",
+    "common": true,
+    "text": "A Charisma skill. Awe or threaten someone into doing what you want."
+  },
+  "skill-investigation": {
+    "name": "Investigation",
+    "common": true,
+    "text": "A Intelligence skill. Find obscure information in books, or deduce how something works."
+  },
+  "skill-medicine": {
+    "name": "Medicine",
+    "text": "A Wisdom skill. Diagnose an illness, or determine what killed the recently slain."
+  },
+  "skill-nature": {
+    "name": "Nature",
+    "common": true,
+    "text": "A Intelligence skill. Recall lore about terrain, plants, animals, and weather."
+  },
+  "skill-perception": {
+    "name": "Perception",
+    "common": true,
+    "text": "A Wisdom skill. Using a combination of senses, notice something that’s easy to miss."
+  },
+  "skill-performance": {
+    "name": "Performance",
+    "text": "A Charisma skill. Act, tell a story, perform music, or dance."
+  },
+  "skill-persuasion": {
+    "name": "Persuasion",
+    "common": true,
+    "text": "A Charisma skill. Honestly and graciously convince someone of something."
+  },
+  "skill-religion": {
+    "name": "Religion",
+    "text": "A Intelligence skill. Recall lore about gods, religious rituals, and holy symbols."
+  },
+  "skill-sleight-of-hand": {
+    "name": "Sleight of Hand",
+    "text": "A Dexterity skill. Pick a pocket, conceal a handheld object, or perform legerdemain."
+  },
+  "skill-stealth": {
+    "name": "Stealth",
+    "common": true,
+    "text": "A Dexterity skill. Escape notice by moving quietly and hiding behind things."
+  },
+  "skill-survival": {
+    "name": "Survival",
+    "text": "A Wisdom skill. Follow tracks, forage, find a trail, or avoid natural hazards."
+  },
+  "shape-emanation": {
+    "name": "Emanation",
+    "text": "An area that reaches the given distance from you or a creature in every direction. It moves with its source."
+  },
+  "shape-cone": {
+    "name": "Cone",
+    "text": "An area that starts at you and widens as it goes. It is as wide at the end as it is long."
+  },
+  "shape-cube": {
+    "name": "Cube",
+    "text": "A box shaped area whose sides all have the given length."
+  },
+  "shape-sphere": {
+    "name": "Sphere",
+    "text": "A ball shaped area that reaches the given radius from a point in every direction."
+  },
+  "shape-cylinder": {
+    "name": "Cylinder",
+    "text": "An upright column shaped area with the given radius and height."
+  },
+  "shape-line": {
+    "name": "Line",
+    "common": true,
+    "text": "A narrow area that runs from you in a straight line."
   }
 }

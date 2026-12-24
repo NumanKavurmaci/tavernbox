@@ -18,7 +18,7 @@ function itemFacts(data: CreationData, index: string): string | null {
   if (weapon) return `${weapon.damageDice} ${termName(weapon.damageType)}`;
   const armor = data.itemDetails?.[index]?.armor;
   if (!armor) return null;
-  if (armor.category === 'shield') return `AC +${armor.baseAc}`;
+  if (armor.category === 'shield') return `${t('Zırh Sınıfı')} +${armor.baseAc}`;
   return `AC ${armor.baseAc}${armor.dexBonus ? ` + DEX${armor.maxDexBonus ? t(' (en çok {maxDexBonus})', { maxDexBonus: armor.maxDexBonus }) : ''}` : ''}`;
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { reasonName, rollReason, rollSubject } from '../labels.ts';
 import type { RollRequest } from '../model.ts';
 
@@ -17,7 +18,7 @@ export function RollHead({ request }: { request: RollRequest }) {
 
 /** Why two dice are thrown, or why reasons on both sides leave it at one. */
 export function RollReasons({ request: { advantage, disadvantage } }: { request: RollRequest }) {
-  const reasons = [...advantage.map((reason) => ({ mode: 'Advantage', reason })), ...disadvantage.map((reason) => ({ mode: 'Disadvantage', reason }))];
+  const reasons = [...advantage.map((reason) => ({ mode: t('Avantaj'), reason })), ...disadvantage.map((reason) => ({ mode: t('Dezavantaj'), reason }))];
   if (reasons.length === 0) return null;
   return (
     <ul className="roll-parts">

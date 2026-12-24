@@ -32,8 +32,8 @@ export function ClassPage({ cls, spells }: { cls: GuideClass; spells: readonly G
   const known = spells.filter((spell) => spell.classes.includes(cls.id)).length;
   const facts: Fact[] = [
     [t('Ana kabiliyet'), cls.primaryAbilities.map(abilityFullName).join(cls.primaryAbilityMode === 'any' ? t(' ya da ') : ', ')],
-    ['Hit Point Die', `d${cls.hitDie}`],
-    ['Saving Throws', cls.savingThrows.map(abilityFullName).join(', ')],
+    [t('Sağlık Zarı'), `d${cls.hitDie}`],
+    [t('Kurtarma Atışları'), cls.savingThrows.map(abilityFullName).join(', ')],
     [t('Zırh'), cls.armorTraining.map(trainingText).join(', ') || t('Yok')],
     [t('Silah'), cls.weaponTraining.map(trainingText).join(', ')],
     [t('Aletler'), [...cls.tools, cls.toolChoices && t('{n} tane seçersin', { n: cls.toolChoices })].filter(Boolean).join(', ')],

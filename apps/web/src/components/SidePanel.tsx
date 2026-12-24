@@ -239,7 +239,7 @@ function CharacterSheet(props: {
         <div className="sheet-title">
           <h2>{member.name}</h2>
           <p className="hint">
-            {member.species} {member.className} · Level{'\u00a0'}{member.level}
+            {member.species} {member.className} · {t('{level}. seviye', { level: member.level })}
           </p>
           {subclass && (
             <p className="sheet-subclass" lang="en">
@@ -275,7 +275,7 @@ function CharacterSheet(props: {
         <div>
           <dt>
             <Icon name="hp" className="icon-hp" />
-            HP
+            {t('Sağlık Puanı')}
           </dt>
           <dd>
             {member.hp.current}
@@ -290,7 +290,7 @@ function CharacterSheet(props: {
           <div>
             <dt>
               <Icon name="speed" />
-              Speed
+              {t('Hareket Hızı')}
             </dt>
             <dd>
               {member.speed}
@@ -301,7 +301,7 @@ function CharacterSheet(props: {
       </dl>
       {((member.lasting?.length ?? 0) > 0 || member.exhaustion || starving || member.curses || member.vulnerabilities) && (
         <>
-          <h3 lang="en">Conditions</h3>
+          <h3>{t('Durum Etkileri')}</h3>
           <ul className="skills">
             {member.exhaustion && (
               <li>
@@ -345,8 +345,7 @@ function CharacterSheet(props: {
               <li>
                 <Icon name={conditionIcon([])} className="icon-condition" />
                 <span className="skill-name">
-                  {/* A rules term, the same in both languages. */}
-                  Vulnerability
+                  {t('Savunmasızlık')}
                   <small className="item-note">{t('{types} hasarını iki kat alır.', { types: member.vulnerabilities.map(termName).join(', ') })}</small>
                 </span>
               </li>
@@ -375,7 +374,7 @@ function CharacterSheet(props: {
                 </span>
                 <span className="skill-ability">{effect.endsAt !== undefined && endText(effect.endsAt, time)}</span>
                 <span className="skill-mod" lang="en">
-                  {effect.id === 'inspired' ? `d${effect.die}` : 'hpBonus' in effect && `+${effect.hpBonus} HP`}
+                  {effect.id === 'inspired' ? `d${effect.die}` : 'hpBonus' in effect && t('+{amount} Sağlık Puanı', { amount: effect.hpBonus })}
                 </span>
               </li>
             ))}
@@ -414,7 +413,7 @@ function CharacterSheet(props: {
                     <CompanionNote companion={companion} time={time} />
                   </span>
                   <span className="skill-mod">
-                    {hp}/{hpMax} HP
+                    {hp}/{hpMax} {t('Sağlık Puanı')}
                   </span>
                 </li>
               );
@@ -424,14 +423,14 @@ function CharacterSheet(props: {
       )}
       {member.attacks.length > 0 && (
         <>
-          <h3 lang="en">Attacks</h3>
+          <h3>{t('Saldırılar')}</h3>
           <ul className="skills">
             {member.attacks.map((attack) => (
               <li key={attack.name}>
                 <Icon name={weaponIcon(attack.weapon?.split(':').at(-1) ?? '')} />
                 <span className="skill-name">{attack.name}</span>
                 <span className="skill-ability">
-                  {attack.damage} {attack.damageType}
+                  {attack.damage} {termName(attack.damageType.toLowerCase())}
                 </span>
                 <span className="skill-mod">{signed(attack.attackBonus)}</span>
               </li>
@@ -441,7 +440,7 @@ function CharacterSheet(props: {
       )}
       {(member.resources.length > 0 || foretold || inspirations > 0) && (
         <>
-          <h3 lang="en">Features</h3>
+          <h3>{t('Sınıf özellikleri')}</h3>
           <ul className="skills">
             {inspirations > 0 && (
               <li>
@@ -477,7 +476,7 @@ function CharacterSheet(props: {
           <FeatureTags features={options} />
         </Fragment>
       ))}
-      <h3 lang="en">Skills</h3>
+      <h3>{t('Beceriler')}</h3>
       {proficient.length === 0 && others.length === 0 && <p className="empty">{t('Beceri yok.')}</p>}
       <SkillList skills={proficient} />
       {others.length > 0 && (
@@ -488,7 +487,7 @@ function CharacterSheet(props: {
       )}
       {languages.length > 0 && (
         <>
-          <h3 lang="en">Languages</h3>
+          <h3>{t('Diller')}</h3>
           <p className="hint" lang="en">
             {languages.map(termName).join(', ')}
           </p>

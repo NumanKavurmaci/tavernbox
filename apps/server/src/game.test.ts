@@ -588,7 +588,7 @@ describe('the GM side', () => {
     const { game, events } = table(seededRng(7));
     const free = buildSystemPrompt(game);
     expect(free).toMatch(/Lira \(id: lira\): level 1 human Fighter/);
-    expect(free).toMatch(/Every game term stays in English/);
+    expect(free).toMatch(/Rules terms are Turkish and capitalised/);
     expect(free).not.toMatch(/GM NOTES/);
     expect(free).not.toMatch(/\d+\/\d+ Hit Points/);
     // Four level 1 characters: the fight budget and the shared rolls are sized for all of them.

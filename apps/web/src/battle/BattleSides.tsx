@@ -167,7 +167,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
               {name}
             </span>
           ))}
-          {concentration && <span>Concentration: {concentration}</span>}
+          {concentration && <span>{t('Konsantrasyon')}: {concentration}</span>}
         </p>
       )}
     </section>

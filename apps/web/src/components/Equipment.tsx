@@ -124,7 +124,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
     <>
       <section className="gear">
         <h3 lang="en">
-          Equipment <small className="coins">AC {member.armorClass}</small>
+          Equipment <small className="coins">{t('Zırh Sınıfı')} {member.armorClass}</small>
         </h3>
         <h4 className="magic-title" lang="en">
           Armor
@@ -285,7 +285,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {item.note && <p>{item.note}</p>}
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
       {(magic.narrative || magic.summary.length === 0) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
-      {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (Lv ${level})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
+      {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (${t('{level}. seviye', { level })})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
       {item.wear && !worn && <p>{t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}</p>}
       {itemCare && crowded && (
         <p>
@@ -363,7 +363,7 @@ function Consumable({ item, owner, itemUse, book, trade }: { item: EquipmentItem
               {drinker.id === owner.id ? t('Kendim') : drinker.name}
               <small>
                 {' '}
-                {drinker.hp.current}/{drinker.hp.max} HP
+                {drinker.hp.current}/{drinker.hp.max} {t('Sağlık Puanı')}
               </small>
             </button>
           ))}

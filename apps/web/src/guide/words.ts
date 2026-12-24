@@ -1,8 +1,8 @@
 import { currentLanguage, t } from '../i18n.ts';
-import { termName } from '../labels.ts';
+import { termName, abilityFullName } from '../labels.ts';
 import type { GuideItem, GuideKit, GuideSpell } from './api.ts';
 
-export const levelName = (level: number): string => (level === 0 ? 'Cantrip' : t('{level}. seviye', { level }));
+export const levelName = (level: number): string => (level === 0 ? t('Bazbüyü') : t('{level}. seviye', { level }));
 
 const UNITS: Readonly<Record<string, (n: string) => string>> = {
   round: (n) => t('{n} tur', { n }),
@@ -49,13 +49,12 @@ export const componentsText = ({ components, material }: Pick<GuideSpell, 'compo
 export const areaText = ({ shape, size }: NonNullable<GuideSpell['area']>): string => `${size} ft ${termName(shape)}`;
 
 const ON_SUCCESS: Readonly<Record<NonNullable<GuideSpell['save']>['onSuccess'], string | null>> = { none: null, half: t('başaran yarım hasar alır'), other: null };
-const ABILITIES: Readonly<Record<string, string>> = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 
 /** How the spell reaches its target: an attack roll, a saving throw, or neither. */
 export function rollText({ attack, save }: Pick<GuideSpell, 'attack' | 'save'>): string | null {
-  if (attack) return attack === 'melee' ? 'Melee Spell Attack' : 'Ranged Spell Attack';
+  if (attack) return attack === 'melee' ? t('Yakın dövüş büyü saldırısı') : t('Menzilli büyü saldırısı');
   if (!save) return null;
-  return [`${ABILITIES[save.ability] ?? save.ability} Saving Throw`, ON_SUCCESS[save.onSuccess]].filter(Boolean).join(', ');
+  return [t('{ability} Kurtarma Atışı', { ability: abilityFullName(save.ability) }), ON_SUCCESS[save.onSuccess]].filter(Boolean).join(', ');
 }
 
 const TRAINING: Readonly<Record<string, string>> = {

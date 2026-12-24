@@ -19,7 +19,7 @@ export function ArmorClass({ member }: { member: PartyMember }) {
     <div {...(told ? { className: 'ac-vital', tabIndex: 0, 'aria-describedby': 'ac-from' } : {})}>
       <dt>
         <Icon name="ac" />
-        AC
+        {t('Zırh Sınıfı')}
       </dt>
       <dd>
         {member.armorClass}
@@ -36,7 +36,7 @@ function ArmorClassFrom({ member }: { member: PartyMember }) {
     <div id="ac-from" className="ac-from" role="tooltip">
       {from && (
         <p>
-          <strong>AC {member.armorClass}</strong> ={' '}
+          <strong>{t('Zırh Sınıfı')} {member.armorClass}</strong> ={' '}
           {from.parts.map(({ label, value }, index) => (
             // The space between two parts is where the line may break.
             <Fragment key={label}>

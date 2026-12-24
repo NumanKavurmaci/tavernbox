@@ -94,15 +94,15 @@ type Step = {
 };
 
 const STEPS: readonly Step[] = [
-  { id: 'class', title: 'Class', fields: ['classId'] },
-  { id: 'subclass', title: 'Subclass', fields: ['subclassId'], follows: true },
-  { id: 'species', title: 'Species', fields: ['speciesId'] },
+  { id: 'class', title: t('Sınıf'), fields: ['classId'] },
+  { id: 'subclass', title: t('Alt sınıf'), fields: ['subclassId'], follows: true },
+  { id: 'species', title: t('Irk'), fields: ['speciesId'] },
   { id: 'lineage', title: 'Lineage', fields: ['lineage', 'size', 'speciesSkill', 'speciesSpellAbility', 'humanFeat'], follows: true },
-  { id: 'background', title: 'Background', fields: ['backgroundId'] },
-  { id: 'background-choices', title: 'Background', fields: ['backgroundTool', 'backgroundFeat'], follows: true },
-  { id: 'abilities', title: 'Abilities', fields: ['abilityMethod', 'baseAbilities', 'backgroundIncreases'] },
-  { id: 'skills', title: 'Class Skills', fields: ['classSkills', 'classTools'] },
-  { id: 'mastery', title: 'Weapon Mastery', fields: ['weaponMasteries'] },
+  { id: 'background', title: t('Geçmiş'), fields: ['backgroundId'] },
+  { id: 'background-choices', title: t('Geçmiş'), fields: ['backgroundTool', 'backgroundFeat'], follows: true },
+  { id: 'abilities', title: t('Kabiliyetler'), fields: ['abilityMethod', 'baseAbilities', 'backgroundIncreases'] },
+  { id: 'skills', title: t('Sınıf becerileri'), fields: ['classSkills', 'classTools'] },
+  { id: 'mastery', title: t('Silah Ustalığı'), fields: ['weaponMasteries'] },
   {
     id: 'choices',
     title: t('Seçimler'),
@@ -131,7 +131,7 @@ const STEPS: readonly Step[] = [
       'feats',
     ],
   },
-  { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana', 'spellMastery', 'signatureSpells'] },
+  { id: 'spells', title: t('Büyüler'), fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana', 'spellMastery', 'signatureSpells'] },
   { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
 ];
 
@@ -168,8 +168,8 @@ const MANEUVER_USES: Readonly<Record<ManeuverUse, string>> = {
   attack: t('bir saldırının yerine'),
   hit: t('saldırın isabet edince'),
   miss: t('saldırın ıskalayınca'),
-  bonus: 'Bonus Action',
-  reaction: 'Reaction',
+  bonus: t('Bonus Aksiyon'),
+  reaction: t('Reaksiyon'),
 };
 const COMPANION_TEXT: Readonly<Record<string, string>> = {
   land: t('Karada hızlı koşar ve tırmanır. En sert vuran yoldaş.'),
@@ -397,7 +397,7 @@ function ClassStep({ ctx }: { ctx: Ctx }) {
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
   return (
     <>
-      <Field title="Class" issues={ctx.issues('classId')}>
+      <Field title={t('Sınıf')} issues={ctx.issues('classId')}>
         <IconChoice
           options={Object.values(data.classes).map((option) => ({
             id: option.id,
@@ -443,7 +443,7 @@ function SpeciesStep({ ctx }: { ctx: Ctx }) {
   const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
   return (
     <>
-      <Field title="Species" issues={ctx.issues('speciesId')}>
+      <Field title={t('Irk')} issues={ctx.issues('speciesId')}>
         <IconChoice
           options={Object.values(data.species).map((option) => ({
             id: option.id,
@@ -557,7 +557,7 @@ function BackgroundStep({ ctx }: { ctx: Ctx }) {
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
   return (
     <>
-      <Field title="Background" issues={ctx.issues('backgroundId')}>
+      <Field title={t('Geçmiş')} issues={ctx.issues('backgroundId')}>
         <IconChoice
           options={Object.values(data.backgrounds).map((option) => ({
             id: option.id,
@@ -627,7 +627,7 @@ function BackgroundChoicesStep({ ctx, background }: { ctx: Ctx; background: Back
 function OriginFeat({ ctx, background }: { ctx: Ctx; background: BackgroundOption }) {
   const { data, draft, patch } = ctx;
   return (
-    <Field title={`Feat: ${termName(background.feat)}`} issues={ctx.issues('backgroundFeat')}>
+    <Field title={`${t('Marifet')}: ${termName(background.feat)}`} issues={ctx.issues('backgroundFeat')}>
       <FeatPicker
         data={data}
         value={draft.backgroundFeat}
@@ -1294,7 +1294,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
             // Feats of earlier levels are settled; a level-up shows only the new one.
             before && index < slots.length - 1 ? null : (
             <div key={at} className="cc-feat-slot">
-              <h4>Level {at}</h4>
+              <h4>{t('{level}. seviye', { level: at })}</h4>
               <LevelFeatPicker
                 data={data}
                 value={feats[index] ?? BLANK_FEAT}
@@ -1555,7 +1555,7 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
           onChange={(event) => patch({ name: event.target.value })}
         />
       </Field>
-      <Field title={t('Geçmiş')} hint={t('İsteğe bağlı. GM karakterini bu birkaç cümleden tanır.')} issues={ctx.issues('backstory')}>
+      <Field title={t('Geçmiş öyküsü')} hint={t('İsteğe bağlı. GM karakterini bu birkaç cümleden tanır.')} issues={ctx.issues('backstory')}>
         <textarea
           className="cc-input"
           rows={4}
@@ -1669,7 +1669,7 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
           </p>
           <p className="cc-vitals">
             <span>
-              <strong>{scores.hpMax}</strong> HP
+              <strong>{scores.hpMax}</strong> {t('Sağlık Puanı')}
             </span>
             <span>
               <strong>{scores.speed}</strong> ft
@@ -1705,13 +1705,13 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
       )}
       {skillProficiencies.length > 0 && (
         <p className="cc-line">
-          <span className="entry-who" lang="en">Skills</span>
+          <span className="entry-who">{t('Beceriler')}</span>
           {skillProficiencies.map((skill) => `${termName(skill)}${scores ? ` ${signed(scores.skills[skill as Skill])}` : ''}`).join(', ')}
         </p>
       )}
       {powers.length > 0 && (
         <div className="cc-line">
-          <span className="entry-who" lang="en">Features</span>
+          <span className="entry-who">{t('Sınıf özellikleri')}</span>
           <IconStrip options={powers.map((id) => ({ id, name: termName(id), icon: featureIcon(id), description: textOf(id) }))} />
         </div>
       )}
@@ -1801,7 +1801,7 @@ function Start(props: {
                   <div>
                     <h3 className="cc-name">{pregen.build.name}</h3>
                     <p className="cc-sub">
-                      {species?.name} {cls?.name} · Level {pregen.build.level}
+                      {species?.name} {cls?.name} · {t('{level}. seviye', { level: pregen.build.level })}
                     </p>
                   </div>
                 </div>
@@ -1868,7 +1868,7 @@ function LevelStep({ ctx, choices }: { ctx: Ctx; choices: boolean }) {
             </span>
             {sheet.spellcasting && (
               <span lang="en">
-                Spell slots <strong>{sheet.spellcasting.slotsMax.flatMap((slots, index) => (slots > 0 ? [`Lv ${index + 1} × ${slots}`] : [])).join(' · ')}</strong>
+                {t('Büyü Haneleri')} <strong>{sheet.spellcasting.slotsMax.flatMap((slots, index) => (slots > 0 ? [`${t('{level}. seviye', { level: index + 1 })} × ${slots}`] : [])).join(' · ')}</strong>
               </span>
             )}
           </p>

@@ -163,9 +163,8 @@ export default function Scenarios(props: {
                     <div>
                       <h2 className="cc-name">{scenario.title}</h2>
                       <p className="cc-sub">
-                        <span lang="en">
-                          Level {scenario.levels.min}
-                          {scenario.levels.max > scenario.levels.min ? `-${scenario.levels.max}` : ''}
+                        <span>
+                          {t('{level}. seviye', { level: `${scenario.levels.min}${scenario.levels.max > scenario.levels.min ? `-${scenario.levels.max}` : ''}` })}
                         </span>
                         {scenario.estimatedMinutes ? t(' · yaklaşık {estimatedMinutes}', { estimatedMinutes: duration(scenario.estimatedMinutes) }) : ''}
                         {scenario.id === currentId ? t(' · şu an oynanıyor') : ''}

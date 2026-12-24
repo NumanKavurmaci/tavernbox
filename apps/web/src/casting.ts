@@ -15,7 +15,7 @@ export type Payment = number | null;
 export const chargesFor = ({ level, charges }: ItemSource, pay: Payment): number => (charges ? charges.cost + (pay ?? level) - level : 0);
 
 /** What a choice among an item's castings is called: its level, unless every one of them is cast at the same. */
-export const levelName = ({ from }: { from?: ItemSource | null }, level: number): string => (from?.sameLevel ? '' : `Lv ${level}`);
+export const levelName = ({ from }: { from?: ItemSource | null }, level: number): string => (from?.sameLevel ? '' : t('{level}. seviye', { level }));
 
 /** What one use of a magic item takes from it; nothing for one that can be used all day. */
 export const usePrice = ({ charges, daily }: Pick<ItemSource, 'charges' | 'daily'>): string =>
@@ -206,13 +206,13 @@ export function castSummary({ events }: CombatLogEvent, party: readonly PartyMem
   const gains = new Map<string, string[]>(cast.targets.filter((id) => id !== cast.casterId).map((id) => [id, []]));
   const gain = (id: string, what: string) => gains.set(id, [...(gains.get(id) ?? []), what]);
   for (const event of rest) {
-    if (event.type === 'heal') gain(event.targetId, `+${event.amount} HP`);
-    else if (event.type === 'temp_hp') gain(event.targetId, `+${event.tempHp} Temporary HP`);
+    if (event.type === 'heal') gain(event.targetId, t('+{amount} Sağlık Puanı', { amount: event.amount }));
+    else if (event.type === 'temp_hp') gain(event.targetId, t('+{amount} Geçici Sağlık Puanı', { amount: event.tempHp }));
     else if (event.type === 'condition' && !event.added) gain(event.targetId, t('{condition} geçti', { condition: termName(event.condition) }));
     else if (event.type !== 'effect' && event.type !== 'concentration') return null;
   }
   if ([...gains.keys()].some((id) => !names.has(id))) return null;
-  const how = cast.ritual ? 'Ritual' : cast.item?.name;
+  const how = cast.ritual ? t('Ritüel') : cast.item?.name;
   const holder = cast.into && cast.into.holder !== cast.casterId ? ` (${names.get(cast.into.holder)})` : '';
   const name = cast.into ? `${cast.name} → ${cast.into.name}${holder}` : how ? `${cast.name} (${how})` : cast.name;
   const spell = teller === cast.casterId ? name : `${names.get(cast.casterId)}, ${name}`;

@@ -15,7 +15,7 @@ const COLUMNS: readonly Column[] = [
   ['Rages', number('rages')],
   ['Rage Damage', number('rageDamage', (value) => `+${value}`)],
   ['Second Wind', number('secondWindUses')],
-  ['Weapon Mastery', number('weaponMasteries')],
+  [t('Silah Ustalığı'), number('weaponMasteries')],
   ['Sneak Attack', number('sneakAttackDice', (value) => `${value}d6`)],
   ['Martial Arts', number('martialArtsDie', die)],
   ['Focus Points', number('focusPoints')],
@@ -28,7 +28,7 @@ const COLUMNS: readonly Column[] = [
   ['Sorcery Points', number('sorceryPoints')],
   ['Metamagic', number('metamagic')],
   ['Invocations', number('invocations')],
-  ['Cantrips', number('cantrips')],
+  [t('Bazbüyüler'), number('cantrips')],
   [t('Hazır büyü'), number('preparedSpells')],
 ];
 

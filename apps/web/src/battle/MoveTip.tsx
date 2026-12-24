@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { RuleText } from '../components/RuleText.tsx';
+import { t } from '../i18n.ts';
 import type { MoveText } from './moveTexts.ts';
 import { useMoveText } from './useMoveText.ts';
 import { SlotStars } from './Powers.tsx';
@@ -141,7 +142,7 @@ function MoveTip({ info, box, touch }: Shown) {
           )}
           {info.slot && (
             <>
-              <SlotStars slot={{ level: info.slot, left: 1, max: 1 }} /> Lv {info.slot} slot
+              <SlotStars slot={{ level: info.slot, left: 1, max: 1 }} /> {t('{level}. seviye Büyü Hanesi', { level: info.slot })}
             </>
           )}
           {info.price && <span>{info.price}</span>}

@@ -4,7 +4,7 @@ import { RollLines } from '../battle/RollPreview.tsx';
 import { useMoveText } from '../battle/useMoveText.ts';
 import { castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, levelName, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
-import { abilityName, signed, termName } from '../labels.ts';
+import { abilityName, signed, termName, spellLevelName, abilityFullName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
 import { RuleText } from './RuleText.tsx';
 import { SpellIcon } from './SpellIcon.tsx';
@@ -35,7 +35,7 @@ export function Spells(props: {
         <button type="button" className="spell-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
           <SpellIcon spell={spell.key} />
           {spell.name}
-          <small>{spell.level === 0 ? 'Cantrip' : spell.ritualOnly ? 'Ritual' : `Lv ${spell.level}`}</small>
+          <small>{spell.ritualOnly ? t('Ritüel') : spellLevelName(spell.level)}</small>
         </button>
         {open === id && (
           <SpellBody
@@ -105,7 +105,7 @@ export function Spells(props: {
       ))}
       {member.spellcasting && (
         <p className="hint spell-line" lang="en">
-          {abilityName(member.spellcasting.ability)} · Save DC {member.spellcasting.saveDc} · Attack {signed(member.spellcasting.attackBonus)}
+          {abilityFullName(member.spellcasting.ability)} · {t('Büyü Zorluk Derecesi')} {member.spellcasting.saveDc} · {t('Saldırı')} {signed(member.spellcasting.attackBonus)}
         </p>
       )}
     </div>
@@ -133,7 +133,7 @@ function SpellBody(props: {
   const pointless = option?.targets?.useful.length === 0;
   const stores = option && plan && !option.from ? storesFor(member.storing, option.slotLevels, plan.pay) : [];
   // What the casting costs already says that it is a Ritual.
-  const marks = [spell.concentration && 'Concentration', spell.ritual && !option?.ritual && 'Ritual'].filter(Boolean).join(' · ');
+  const marks = [spell.concentration && t('Konsantrasyon'), spell.ritual && !option?.ritual && t('Ritüel')].filter(Boolean).join(' · ');
   return (
     <div className="spell-body">
       {text && <p><RuleText text={text} /></p>}
@@ -220,7 +220,7 @@ export function CastTargets(props: { option: CastOption; plan: CastPlan; casterI
                 >
                   {id === casterId ? t('Kendim') : name}
                   <small>
-                    {hp.current}/{hp.max} HP
+                    {hp.current}/{hp.max} {t('Sağlık Puanı')}
                   </small>
                 </button>
               );

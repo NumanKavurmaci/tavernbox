@@ -27,7 +27,7 @@ const GROUP_NAMES: Readonly<Record<WareGroup, string>> = {
   armor: 'Armor',
   ammunition: 'Ammunition',
   gear: 'Adventuring Gear',
-  tool: 'Tools',
+  tool: t('Aletler'),
   pack: 'Packs',
 };
 /** From this many wares on a search is worth its room. */

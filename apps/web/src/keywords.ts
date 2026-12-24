@@ -84,13 +84,13 @@ const CONDITIONS: Readonly<Record<ConditionId, true>> = {
   paralyzed: true, petrified: true, poisoned: true, prone: true, restrained: true, stunned: true, unconscious: true,
 };
 const TYPES = oneOf(Object.keys(DAMAGE_TYPES).map(termName));
-const AFFLICTIONS = oneOf([...Object.keys(CONDITIONS).map(termName), 'Concentration']);
+const AFFLICTIONS = oneOf([...Object.keys(CONDITIONS).map(termName), 'Concentration', 'Konsantrasyon']);
 
 /** Said in the story and in the rules' lines alike. */
 const ANYWHERE: ReadonlyArray<readonly [WordKind, string]> = [
-  ['damage', `\\d+ (?:(?:${TYPES})(?:(?:, | ve | and |/| \\+ )(?:${TYPES}))* )?damage`],
-  ['heal', '\\+\\d+ (?:Temporary )?HP|[1-9]\\d* (?:Temporary )?Hit Points'],
-  ['condition', `${AFFLICTIONS}|Exhaustion(?: \\d)?`],
+  ['damage', `\\d+ (?:(?:${TYPES})(?:(?:, | ve | and |/| \\+ )(?:${TYPES}))* )?(?:damage|hasar(?:ı|ını|ına)?)`],
+  ['heal', '\\+\\d+ (?:Temporary )?HP|[1-9]\\d* (?:Temporary )?Hit Points|\\+?[1-9]\\d* (?:Geçici )?Sağlık Puanı'],
+  ['condition', `${AFFLICTIONS}|(?:Exhaustion|Bitkinlik)(?: \\d)?`],
 ];
 /** Said this way only by the rules, where the words follow a pattern; in a story they are just words. */
 const IN_RULES: ReadonlyArray<readonly [WordKind, string]> = [

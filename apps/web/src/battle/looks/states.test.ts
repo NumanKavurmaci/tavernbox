@@ -24,7 +24,7 @@ it('tells what lies on a creature, whose doing it is and when it ends', () => {
   });
   expect(statesOf(lira, [mira, lira])).toEqual([
     { id: 'prone', name: 'Prone', notes: [] },
-    { id: 'bless', name: 'Bless', notes: ['Kimden: Mira', 'en çok 8 round daha', 'Konsantrasyon bozulursa biter'] },
+    { id: 'bless', name: 'Bless', notes: ['Kimden: Mira', 'en çok 8 tur daha', 'Konsantrasyon bozulursa biter'] },
     { id: 'slowed', name: 'Slowed', notes: ['Lira turunu bitirince biter'] },
   ]);
   expect(statesOf(mira, [mira, lira]).map(({ name }) => name)).toEqual(['Concentration: Bless']);

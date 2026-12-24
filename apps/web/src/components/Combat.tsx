@@ -17,7 +17,7 @@ import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from
 import { castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
-import { plainDamage, signed, termName } from '../labels.ts';
+import { plainDamage, signed, termName, spellLevelName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import { magicIcon } from '../itemIcons.ts';
 import type { GameView, PartyMember, PlayerCommand, PowerOption, StoreOption } from '../model.ts';
@@ -447,7 +447,7 @@ function Token({ combatant, current, names }: { combatant: Combatant; current: b
           {combatant.conditions.map((condition) => (
             <span key={condition}>{termName(condition)}</span>
           ))}
-          {combatant.concentration && <span>Concentration: {termName(combatant.concentration)}</span>}
+          {combatant.concentration && <span>{t('Konsantrasyon')}: {termName(combatant.concentration)}</span>}
         </span>
       )}
       {engaged.length > 0 && <span className="token-engaged">{tx('Yakın dövüşte: {join}', { join: engaged.join(', ') })}</span>}
@@ -731,7 +731,7 @@ function spellInfo(option: SpellOption): MoveInfo {
   const own = option.area?.origin === 'self';
   return {
     name: option.name,
-    kind: [option.level === 0 ? 'Cantrip' : `Lv ${option.level}`, option.concentration && 'Concentration'].filter(Boolean).join(' · '),
+    kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
     price: option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
@@ -1293,7 +1293,7 @@ function TurnControls(props: {
       group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
       info: {
         ...info,
-        kind: [info.kind, option.divine && option.wish && '2d4 Long Rest', option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+        kind: [info.kind, option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
       cost: option.costless ? null : option.time,
@@ -1357,7 +1357,7 @@ function TurnControls(props: {
   const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
   const groups: MoveGroup[] = [
     { id: 'acts', name: t('Eylem') },
-    { id: 'level:0', name: 'Cantrip' },
+    { id: 'level:0', name: t('Bazbüyü') },
     ...levels.map((level) => {
       const slot = slots.find((one) => one.level === level);
       return { id: `level:${level}`, name: `Level ${level}`, left: slot && <SlotStars slot={slot} spend={spending.slot === level ? 1 : 0} /> };
@@ -1732,7 +1732,7 @@ function TurnControls(props: {
                       >
                         {spell.name}
                         <small>
-                          Lv {level} {starsOf(level, false)}
+                          {spellLevelName(level)} {starsOf(level, false)}
                         </small>
                       </button>
                     )),
@@ -1749,7 +1749,7 @@ function TurnControls(props: {
                     onClick={() => attack(armed, target)}
                   >
                     {nameOf(target.id)}
-                    {target.longRange && <small lang="en">Long range · Disadvantage</small>}
+                    {target.longRange && <small>{t('Uzun menzil')} · {t('Dezavantaj')}</small>}
                   </button>
                 ))}
               </div>}
@@ -2228,7 +2228,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === level}
               onClick={() => change({ ...state, slotLevel: level, points: false })}
             >
-              {option.from ? [levelName(option, level), t('{count} yük', { count: chargesFor(option.from, level) })].filter(Boolean).join(' · ') : <>Lv {level} {starsOf(level, state.slotLevel === level)}</>}
+              {option.from ? [levelName(option, level), t('{count} yük', { count: chargesFor(option.from, level) })].filter(Boolean).join(' · ') : <>{spellLevelName(level)} {starsOf(level, state.slotLevel === level)}</>}
             </button>
           ))}
         </div>

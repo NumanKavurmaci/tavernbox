@@ -37,8 +37,8 @@ export function SpellPicker<Spell extends { name: string; level: number }>(props
           <div className="turn-buttons">
             <input type="search" value={typed} placeholder={t('Büyü adı')} aria-label={t('Büyü adı')} onChange={(event) => setTyped(event.target.value)} />
             {!wanted && (
-              <label className="check-line" lang="en">
-                Level
+              <label className="check-line">
+                {t('Seviye')}
                 <select value={level} onChange={(event) => setPicked(Number(event.target.value))}>
                   {levels.map((one) => (
                     <option key={one} value={one}>

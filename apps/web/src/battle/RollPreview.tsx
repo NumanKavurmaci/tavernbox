@@ -1,6 +1,6 @@
 import type { RollPreview as EngineRolls } from '@dnd/shared';
 import { currentLanguage, t } from '../i18n.ts';
-import { reasonName, signed, termName } from '../labels.ts';
+import { abilityName, reasonName, signed, termName } from '../labels.ts';
 import { Icon } from '../components/Icon.tsx';
 import './turn.css';
 
@@ -26,9 +26,9 @@ export interface RollPreview extends Omit<EngineRolls, 'save'> {
 
 /** What cover adds to the target's Armor Class. */
 const COVER = {
-  half: { name: 'Half Cover', bonus: 2 },
-  'three-quarters': { name: 'Three-Quarters Cover', bonus: 5 },
-} as const;
+  half: { name: t('Yarım Siper'), bonus: 2 },
+  'three-quarters': { name: t('Dörtte Üç Siper'), bonus: 5 },
+};
 
 /** Each roll on a line of its own, with the picture of what it is for. */
 export function RollLines({ rolls }: { rolls: RollPreview }) {
@@ -43,12 +43,12 @@ export function RollLines({ rolls }: { rolls: RollPreview }) {
       )}
       {advantage.map((reason) => (
         <span key={`+${reason}`} className="roll-why advantage">
-          <i aria-label="Advantage">▲</i> {reasonName(reason)}
+          <i aria-label={t('Avantaj')}>▲</i> {reasonName(reason)}
         </span>
       ))}
       {disadvantage.map((reason) => (
         <span key={`-${reason}`} className="roll-why disadvantage">
-          <i aria-label="Disadvantage">▼</i> {reasonName(reason)}
+          <i aria-label={t('Dezavantaj')}>▼</i> {reasonName(reason)}
         </span>
       ))}
       {advantage.length > 0 && disadvantage.length > 0 && (
@@ -58,12 +58,12 @@ export function RollLines({ rolls }: { rolls: RollPreview }) {
       )}
       {cover && (
         <span>
-          <Icon name="round-shield" /> <b>{COVER[cover].name}</b> AC {signed(COVER[cover].bonus)}
+          <Icon name="round-shield" /> <b>{COVER[cover].name}</b> {t('Zırh Sınıfı')} {signed(COVER[cover].bonus)}
         </span>
       )}
       {save && (
         <span>
-          <Icon name="shield-reflect" /> <b>DC {save.dc}</b> {save.ability.toUpperCase()} save
+          <Icon name="shield-reflect" /> <b>{t('Zorluk Derecesi {dc}', { dc: save.dc })}</b> {t('{ability} Kurtarma Atışı', { ability: abilityName(save.ability) })}
           {save.half && <em>{t('başarırsa yarısı')}</em>}
         </span>
       )}
@@ -75,7 +75,7 @@ export function RollLines({ rolls }: { rolls: RollPreview }) {
       {note && <span lang={currentLanguage()}>{note}</span>}
       {healing && (
         <span>
-          <Icon name="healing" /> <b>{healing}</b> HP
+          <Icon name="healing" /> <b>{healing}</b> {t('Sağlık Puanı')}
         </span>
       )}
     </span>

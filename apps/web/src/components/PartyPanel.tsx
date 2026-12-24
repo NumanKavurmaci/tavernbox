@@ -45,7 +45,7 @@ function Portrait({ member }: { member: PartyMember }) {
 
 function summary(member: PartyMember, collecting: boolean): string {
   const notes = [...member.conditions, turnNote(member, collecting)].filter(Boolean);
-  return [`${member.name}, ${member.species} ${member.className} ${member.level}, HP ${member.hp.current}/${member.hp.max}, AC ${member.armorClass}`, ...notes].join(', ');
+  return [`${member.name}, ${member.species} ${member.className} ${member.level}, ${t('Sağlık Puanı')} ${member.hp.current}/${member.hp.max}, ${t('Zırh Sınıfı')} ${member.armorClass}`, ...notes].join(', ');
 }
 
 /** The rest of the party loses a companion, so it asks once more. */
@@ -118,12 +118,12 @@ function MemberCard(props: {
           {member.species} {member.className} {member.level}
         </div>
         <div className="member-stats">
-          HP {member.hp.current}/{member.hp.max}
-          {member.hp.temp > 0 ? ` (+${member.hp.temp})` : ''} · AC {member.armorClass}
+          {t('Sağlık Puanı')} {member.hp.current}/{member.hp.max}
+          {member.hp.temp > 0 ? ` (+${member.hp.temp})` : ''} · {t('Zırh Sınıfı')} {member.armorClass}
         </div>
         {member.player && !member.isMe && <div className="member-note">{tx('Oynayan: {player}', { player: member.player })}</div>}
         {member.conditions.length > 0 && (
-          <ul className="conditions" aria-label="Conditions">
+          <ul className="conditions" aria-label={t('Durum Etkileri')}>
             {member.conditions.map((condition) => (
               <li key={condition}>{condition}</li>
             ))}

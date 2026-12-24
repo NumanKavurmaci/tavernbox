@@ -65,7 +65,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
     ['party', t('Parti')],
     ...(fighting ? ([['fight', t('Savaş')]] as Array<[Tab, string]>) : []),
     ['notes', gm.notes.length > 0 ? t('Notlarım ({count})', { count: gm.notes.length }) : t('Notlarım')],
-    ['history', t('Geçmiş')],
+    ['history', t('Olay geçmişi')],
     ['actions', t('İşlemler')],
     ['table', t('Masa')],
   ];
@@ -238,7 +238,7 @@ function CheckLine({ check, onForm }: { check: Check; onForm: (name: string, pre
   return (
     <div className="gm-check-line">
       <p>
-        {check.purpose} <strong>{[check.skill, ...(check.alternatives ?? [])].join(' / ')}, DC {check.dc}</strong>
+        {check.purpose} <strong>{[check.skill, ...(check.alternatives ?? [])].join(' / ')}, {t('Zorluk Derecesi {dc}', { dc: check.dc })}</strong>
       </p>
       <p className="hint">
         {t('Başarı')}: {check.onSuccess} {t('Başarısızlık')}: {check.onFailure}
@@ -491,7 +491,7 @@ function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; 
             {member.player ? ` · ${member.player}` : ''}
           </summary>
           <p className="hint">
-            {member.className} {member.level} · AC {member.armorClass}
+            {member.className} {member.level} · {t('Zırh Sınıfı')} {member.armorClass}
             {member.conditions.length > 0 ? ` · ${member.conditions.join(', ')}` : ''}
           </p>
           <div className="gm-buttons">
@@ -549,8 +549,8 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
         <thead>
           <tr>
             <th>{t('Yaratık')}</th>
-            <th>HP</th>
-            <th>AC</th>
+            <th>{t('Sağlık Puanı')}</th>
+            <th>{t('Zırh Sınıfı')}</th>
             <th>{t('Durum')}</th>
             <th />
           </tr>
