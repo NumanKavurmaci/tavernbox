@@ -11,7 +11,7 @@ Paths in this document are relative to `packages/scenarios`.
 | Path | What is there |
 | --- | --- |
 | `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
-| `data/scenarios/*.json` | Independent scenarios, from level 1 to 16 (tables below) |
+| `data/scenarios/*.json` | Independent scenarios, from level 1 to 20 (tables below) |
 | `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light, whether it is under water or in a lair and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
@@ -56,11 +56,14 @@ Long scenarios last several levels and are divided into regions; the party visit
 | `yarin-olen-kral` | The King Who Dies Tomorrow (Yarın Ölen Kral), mystery and intrigue; some items are drawn for each game | 10-13 | 25 hours | 4 regions, 14 places |
 | `ejderhanin-vasiyeti` | The Dragon's Last Will (Ejderhanın Vasiyeti), adventure and drama; some items are drawn for each game | 10-16 | 50 hours | 6 regions, 15 places |
 | `gece-uzuyor` | The Night Grows Longer (Gece Uzuyor), horror and survival; some items are drawn for each game | 12-16 | 35 hours | 5 regions, 15 places |
+| `kayip-esya-burosu` | The Lost Property Bureau (Kayıp Eşya Bürosu), comedy and exploration; some items are drawn for each game | 13-17 | 35 hours | 5 regions, 12 places |
+| `son-duvar` | The Last Wall (Son Duvar), war; some items are drawn for each game | 17-20 | 35 hours | 4 regions, 12 places |
+| `kendi-bayragimiz` | A Flag of Our Own (Kendi Bayrağımız), open world, founding a country; some items are drawn for each game | 12-20 | 90 hours | 4 regions, 12 places |
 
 Two rules protected by tests make carrying a character over work:
 
 - The XP rewards of a scenario add up to at least the most expensive level-up in its level range. A character who finishes the scenario leaves it at least one level higher. The rewards of a scenario with regions carry characters from the start of the range to its end. `openWorld` scenarios are the exception: there the GM gives most of the XP (`milestoneXp`).
-- At every level from 1 to 16 there is at least one scenario that can be played, and a level 1 character reaches level 16 without repeating any scenario.
+- At every level from 1 to 20 there is at least one scenario that can be played, and a level 1 character reaches level 20 without repeating any scenario.
 
 `suggestScenarios({ level, completed })` returns the scenarios a character can play at that level; a scenario that starts at the character's level comes first.
 

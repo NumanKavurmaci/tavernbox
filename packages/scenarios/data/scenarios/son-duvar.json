@@ -1,0 +1,2190 @@
+{
+  "id": "son-duvar",
+  "title": "Son Duvar",
+  "teaser": "Bin yıldır yıkılmayan duvarın üstünde yedi gün. Karşıda ufka kadar bir ordu, arkada son şehir. Dün öldürdükleriniz bu sabah yeniden sıraya girdi. Komutan haritayı size uzatıyor: dört cephe var, bir tane siz. Nereden başlarsınız?",
+  "levels": {
+    "min": 17,
+    "max": 20
+  },
+  "estimatedMinutes": 2100,
+  "kinds": ["action", "combat", "drama"],
+  "tags": [
+    "kuşatma",
+    "savaş",
+    "epik",
+    "destansı",
+    "son savunma"
+  ],
+  "standalone": true,
+  "premise": "Bin yıl önce yedi kahraman, ötedeki orduyu durdurmak için kendilerini taşa çevirdi ve Son Duvar oldular. Bilmedikleri bir şeyi de kapattılar: ölülerin yolunu. O günden beri iki taraftan da ölen kimse gidemiyor. Düşmanın ordusu bu yüzden bitmiyor; her ölen şafakta yeniden kalkıyor. Şehirde de hayaletler her yıl biraz daha kalabalık. Ordu artık fetih için değil, gidebilmek için saldırıyor, ama bunu duvarın üstündekilere anlatabilecek tek kişi, Mareşal Kahrin, susuyor. Bir pit fiend için bitmeyen savaş bitmeyen rütbe demek. Yedinci kahraman Aysu gerçeği sezdi ve bırakmak istiyor; duvardaki çatlak onun kararsızlığı. Kahrin'in son silahı zincire vurulmuş bir tarrasque: Kapıkıran. Duvar yıkılırsa yol açılır, ama Kapıkıran ilk önce şehri ezer. Bir kapı, doğru yere, doğru boyda açılırsa savaş bir gecede bitebilir.",
+  "guidance": [
+    "Bu bir savaş destanı. Her oturum bir büyük çarpışmayla açılsın ve bir kararla kapansın. Tempoyu yüksek tut, araları kısa ve insanca yap.",
+    "Şafak kuralı: öldürülen her düşman ertesi şafakta yeniden kalkar, savunucuların ölüleri de. İlk seferinde bunu gösterme, fark ettir: aynı yara izi, aynı miğfer, aynı adam.",
+    "Grup dünyanın en güçlü savaşçıları arasında. Bunu hissettir: askerler onlara bakıp doğrulsun, düşman sıraları onlar gelince açılsın. Zorluk sayıda ve seçimde olsun; aynı anda iki cephede olamazlar.",
+    "'Şafaklar' saati kaçınılmazdır. Grubun gitmediği cephede ne olduğunu her şafakta kısaca anlat: tutundu, ağır tutundu, düştü.",
+    "Yedi Kule birer karşılaşmadan çok birer pişmanlıktır. Her kahraman bir soru sorar. Yanıt veren grup o kuleden bir armağan alır; duvar orada sağlamlaşır ya da isteyerek açılır.",
+    "Kahrin zekidir. Savaşı kaybetmekten değil, bitmesinden korkar. Askerleri bunu öğrenirse ordusu bir gecede yarıya iner; oyuncular bu sırrı bir silah olarak kullanabilsin.",
+    "Kapıkıran'ı küçültme. Göründüğünde herkes sussun. Dövüşmek mümkün, yönünü değiştirmek de, zincirini tutan yüz deve bir şey söylemek de.",
+    "Karakterler 20. seviyede bitirebilir. Son sahnede her birine tek başına parlayacağı bir an ver ve sonunda bin yıl sonra adlarının nasıl anıldığını sor.",
+    "Fedakârlık seçenek olsun, zorunluluk olmasın. Birinin taşa dönüşmesi gereken bir son yazma; isterse dönüşsün."
+  ],
+  "start": {
+    "location": "komuta-kulesi",
+    "opening": "Boru üç kez çalıyor ve kimse koşmuyor; koşacak gücü kalan yok. Son Duvar'ın üstünde, sabahın ilk ışığında, bir ordu sayılıyor. Komutan sayıyı söylemiyor, yalnızca haritayı katlayıp yeniden açıyor. Yanındaki genç okçu mazgaldan aşağı bakıyor ve yutkunuyor. 'Şu,' diyor, parmağını uzatarak. 'Kırmızı tüylü olan. Onu dün ben öldürdüm.' Kırmızı tüylü olan başını kaldırıp el sallıyor.",
+    "hooks": [
+      "Bütün krallıklar tek bir mektup aldı: 'Duvar çatladı. Gelebilen gelsin.' Gelen yalnızca siz oldunuz.",
+      "Yıllar önce gömdüğünüz biri rüyanıza girdi: 'Gidemiyorum,' dedi. 'Kapı kapalı.'",
+      "Duvardaki yedi kahramandan birinin soyundansınız. Kılıcı sizde ve bir haftadır ısınıyor.",
+      "Mareşal Kahrin'le eski bir hesabınız var. Onu bir kez öldürdünüz. Tutmadı."
+    ]
+  },
+  "regions": [
+    {
+      "id": "duvarin-ustu",
+      "name": "Son Duvar",
+      "levels": {
+        "min": 17,
+        "max": 18
+      },
+      "situation": "Yüz kulelik bir duvar, on bin yorgun insan. Çatlak her gece bir parmak büyür. Grup yokken komutan bir cepheyi feda etmek için kura çeker.",
+      "locations": [
+        "komuta-kulesi",
+        "buyuk-kapi",
+        "kirik-burc",
+        "demir-liman"
+      ]
+    },
+    {
+      "id": "siper-ovasi",
+      "name": "Siper Ovası",
+      "levels": {
+        "min": 17,
+        "max": 19
+      },
+      "situation": "Duvarın önünde bin yıllık bir savaş alanı: siperlerin altında siperler var. Düşman kampında ateşler şarkısız yanar. Grup yokken üç yeni kuşatma kulesi tamamlanır.",
+      "locations": [
+        "olu-siperler",
+        "kule-dokumhanesi",
+        "kizil-kamp"
+      ]
+    },
+    {
+      "id": "yedi-kule",
+      "name": "Yedi Kule",
+      "levels": {
+        "min": 18,
+        "max": 19
+      },
+      "situation": "Duvarın içinde bir merdiven var ve kahramanların uyuduğu yere iner. Her kat bir pişmanlık. Grup yokken yedinci kattaki ses biraz daha alçalır.",
+      "locations": [
+        "tas-merdiven",
+        "yedinci-kat"
+      ]
+    },
+    {
+      "id": "ote-yan",
+      "name": "Öte Yan",
+      "levels": {
+        "min": 19,
+        "max": 20
+      },
+      "situation": "Ovanın ardında kara bir kale, bir zincir ormanı ve binlerce ölünün beklediği sessiz bir yol. Grup yokken Kapıkıran bir halka daha koparır.",
+      "locations": [
+        "kara-kale",
+        "zincir-ormani",
+        "bekleyen-yol"
+      ]
+    }
+  ],
+  "rests": [
+    {
+      "location": "komuta-kulesi",
+      "kind": "long"
+    },
+    {
+      "location": "tas-merdiven",
+      "kind": "long"
+    },
+    {
+      "location": "demir-liman",
+      "kind": "short"
+    },
+    {
+      "location": "bekleyen-yol",
+      "kind": "short"
+    }
+  ],
+  "factions": [
+    {
+      "id": "duvar",
+      "name": "Duvar Muhafızları",
+      "goal": "Bir şafak daha dayanmak.",
+      "methods": "Nöbet, taş, kaynar yağ, kötü şakalar.",
+      "leverage": "On bin kişi. Hepsi evden bir şey getirmiş ve mazgala koymuş."
+    },
+    {
+      "id": "sayisiz-ordu",
+      "name": "Sayısız Ordu",
+      "goal": "Öteye geçmek; çoğu artık nereye olduğunu bilmiyor.",
+      "methods": "Dalga dalga saldırı. Ölmekten korkmazlar, yeniden kalkmaktan korkarlar.",
+      "leverage": "Kahrin'in savaşı bilerek bitirmediği."
+    },
+    {
+      "id": "yediler",
+      "name": "Yediler",
+      "goal": "Verdikleri sözü tutmak; biri hariç.",
+      "methods": "Taşın içinden konuşur, taşı kımıldatırlar.",
+      "leverage": "Hiçbiri diğerlerinin de yorgun olduğunu bilmiyor."
+    },
+    {
+      "id": "bekleyen-oluler",
+      "name": "Bekleyen ölüler",
+      "goal": "Gidebilmek.",
+      "methods": "Sessizlik, kalabalık, soğuk. Kimseye zarar vermezler.",
+      "leverage": "Aralarında herkesin bir tanıdığı var."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "idil",
+      "name": "Başkomutan İdil",
+      "role": "Son Duvar'ın komutanı.",
+      "appearance": "Tek kol, düzgün iliklenmiş bir ceket, üç gündür içilmemiş bir çay.",
+      "voice": "Emirleri tek nefeste verir. Şakayı kötü haberden hemen önce yapar.",
+      "line": "İyi haber: yemek var. Kötü haber: dört cephe var ve sizden bir tane. Hangisini kaybedelim, buyurun, siz seçin.",
+      "wants": "Askerlerinden birinin yaşlılıktan ölmesi.",
+      "fears": "Çatlağın büyümesi değil, durması; o zaman herkesin umutlanması.",
+      "secret": "Şehri boşaltma emrini imzaladı ve cebinde taşıyor. İmzanın altında tarih yok.",
+      "knows": [
+        "Her cephenin kaç şafak dayanacağını.",
+        "Son yüz yılda hiçbir düşman ölüsünün gömülmediğini: sabaha yerinde olmuyorlar."
+      ],
+      "faction": "duvar",
+      "location": "komuta-kulesi",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "tayfun",
+      "name": "Haberci Tayfun",
+      "role": "On altı yaşında, duvarın en hızlı koşucusu.",
+      "appearance": "Tozluk niyetine sargı bezi, cebinde kuru üzüm, kulağının arkasında bir tüy.",
+      "voice": "Nefes nefese; haberi verirken yarısını yolda bırakır.",
+      "line": "Kuzey tuttu! Yani... kuzeyin yarısı. Yarısının yarısı. Komutanım siz oturun, ben bir daha sorup geleyim.",
+      "wants": "Bir kez iyi haber taşımak.",
+      "fears": "Taşıdığı haberin kendi ağabeyi hakkında olması.",
+      "knows": [
+        "Cepheler arasındaki gizli kestirmeyi: duvarın içinden geçen eski bir merdiven.",
+        "Merdivende birinin ona adıyla seslendiğini."
+      ],
+      "faction": "duvar",
+      "location": "komuta-kulesi",
+      "statBlock": "scout"
+    },
+    {
+      "id": "baris",
+      "name": "Topçu Barış",
+      "role": "Büyük Kapı'nın mancınık ustası.",
+      "appearance": "Bir kulağı sağır, kaşları yanık, her mancınığa bir teyzesinin adını vermiş.",
+      "voice": "Yüksek sesle konuşur ve teyzelerinden söz eder.",
+      "line": "Bu Saadet teyzem. Üç yüz arşın atar, küserse atmaz. Şuna bir şey söyleyin, gönlü kırık bugün.",
+      "wants": "Son taşını iyi bir hedefe atmak.",
+      "fears": "Mermi bittiğinde mezar taşlarını kullanmak zorunda kalmak. Bugün bitti.",
+      "knows": [
+        "Kapının menteşelerinden birinin içeriden zorlandığını.",
+        "Düşmanın kuşatma kulelerinin eski evlerin kirişlerinden yapıldığını."
+      ],
+      "faction": "duvar",
+      "location": "buyuk-kapi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "handan",
+      "name": "Hekim Handan",
+      "role": "Liman revirinin başhekimi.",
+      "appearance": "Kolları dirseğine kadar yıkanmış, önlüğünde kırk küçük çizgi.",
+      "voice": "Kısa sorular. Yanıtı beklerken nabız sayar.",
+      "line": "Neresi? Ne zamandan beri? Bu yara dünkü yara. Aynı yer, aynı bıçak. Dün öldünüz siz, oturun.",
+      "wants": "Bir hastasını gerçekten kaybetmek; sonra yasını tutabilmek.",
+      "fears": "Kendi nabzını saydığında bulamaması. Üç gündür saymıyor.",
+      "secret": "Üç gün önce öldü. Şafakta kalktı ve nöbetine döndü. Kimseye söylemedi.",
+      "knows": [
+        "Savunucuların ölülerinin de kalktığını; her kalkışta biraz daha az konuştuklarını.",
+        "Limandaki suyun altından düzenli bir vuruş geldiğini."
+      ],
+      "faction": "duvar",
+      "location": "demir-liman",
+      "statBlock": "priest"
+    },
+    {
+      "id": "melike",
+      "name": "Kuşbaz Melike",
+      "role": "Duvarın son uçan birliğinin komutanı.",
+      "appearance": "Uçuş gözlüğü alnında, dizleri yamalı, yanında topallayan yaşlı bir griffon.",
+      "voice": "Yön ve rüzgârla konuşur; yerdeyken huzursuzdur.",
+      "line": "Kırk griffon vardı. Şimdi bir Badem var, o da öğleden sonraları uçmuyor. Nereye götürelim sizi?",
+      "wants": "Badem'i emekli etmek.",
+      "fears": "Bir gün yukarıdan bakınca şehrin ışıklarını görememek.",
+      "knows": [
+        "Öte Yan'daki kalenin arkasında, haritada olmayan uzun, sessiz bir kuyruk gördüğünü.",
+        "Közboğaz'ın sol gözünün görmediğini."
+      ],
+      "faction": "duvar",
+      "location": "kirik-burc",
+      "statBlock": "scout"
+    },
+    {
+      "id": "cemil",
+      "name": "Kırmızı Tüylü Cemil",
+      "role": "Yüz on dört kez ölmüş bir düşman askeri; aslında bin yıl önce ölmüş bir çiftçi.",
+      "appearance": "Paslı miğfer, soluk kırmızı bir tüy, göğsünde üst üste yamalar.",
+      "voice": "Komşu gibi konuşur; ölümünden bir hava durumu kadar söz eder.",
+      "line": "Dün sizinki omzumdan vurdu, eline sağlık, temizdi. Bugün acele etmeyin. Akşama kadar vaktim var.",
+      "wants": "Eve gitmek. Evinin nerede olduğunu değil, nasıl koktuğunu hatırlıyor.",
+      "fears": "Yüz on beşinci sabah.",
+      "knows": [
+        "Ölünce bir yol gördüğünü, yolun sonunda bir duvar olduğunu, sonra yeniden kalktığını.",
+        "Mareşal'in her gece kalenin arkasındaki kuyruğa bakıp güldüğünü."
+      ],
+      "faction": "sayisiz-ordu",
+      "location": "olu-siperler",
+      "statBlock": "warrior-veteran"
+    },
+    {
+      "id": "sule",
+      "name": "Kaçak Demirci Şule",
+      "role": "Kuşatma kulelerini yapmaya zorlanan bir tutsak.",
+      "appearance": "Zincirli bilek, yanık parmak uçları, önlüğünde gizli bir cep dolusu çivi.",
+      "voice": "Fısıldar ve çekiç sesinin arasına denk getirir.",
+      "line": "Her kuleye bir çivi eksik koyuyorum. Yüz kule, yüz çivi. Hepsi burada. Bir gün geri çakan olursa diye.",
+      "wants": "Yaptığı kulelerin birinin bile duvara değmemesi.",
+      "fears": "Çırağının onun yerine cezalandırılması.",
+      "knows": [
+        "Kapıkıran'ın zincirini de kendisinin dövdüğünü ve bir halkanın bilerek yumuşak olduğunu.",
+        "Mareşal'in kaleden hiç çıkmadığını; bir sandığı koruduğunu."
+      ],
+      "faction": "sayisiz-ordu",
+      "location": "kule-dokumhanesi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "kirbac",
+      "name": "Yüzbaşı Kırbaç",
+      "role": "Kızıl Kamp'ın disiplin subayı; bir horned devil.",
+      "appearance": "Boynuzlarından biri kırık, defterinde bin yıllık yoklama listesi.",
+      "voice": "Sert başlar, yoklama okurken sesi yumuşar.",
+      "line": "Yoklama! Kırk bin yedi yüz altı. Dün de aynıydı. Bin yıldır kimse eksilmiyor. Bu bir ordu için iyi haber sayılmaz.",
+      "wants": "Yoklamada bir gün boşluk olması. Birinin gerçekten gitmiş olması.",
+      "fears": "Mareşal'e soru sormak. Bir kez sordu; boynuzunun hikâyesi bu.",
+      "knows": [
+        "Ordunun yarısının fırsat bulsa silah bırakacağını.",
+        "Mareşal'in emirlerinin artık merkezden gelmediğini; mührün bin yıllık olduğunu."
+      ],
+      "faction": "sayisiz-ordu",
+      "location": "kizil-kamp",
+      "statBlock": "horned-devil"
+    },
+    {
+      "id": "aysu",
+      "name": "Yedinci Aysu",
+      "role": "Duvarın yedinci kahramanı; çatlak onun içinden geçiyor.",
+      "appearance": "Taştan genç bir kadın yüzü. Gözünün kenarında su izi, taşa kadar inmiş.",
+      "voice": "Uykulu ve dürüst. Bin yıldır ilk kez karşılık bekliyor.",
+      "line": "Yedimiz de evet dedik. Benimki biraz geç çıktı ağzımdan. Bin yıldır o gecikmeyi düşünüyorum.",
+      "wants": "Birinin ona 'Bırakabilirsin' demesi; ve doğru olması.",
+      "fears": "Bırakırsa şehrin yıkılması. Bırakmazsa da gitmesi gerekenlerin hiç gidememesi.",
+      "secret": "Çatlağı kendisi açtı. Bir insanın geçebileceği kadar açıp durdu.",
+      "knows": [
+        "Duvarın altında eski bir yol olduğunu ve onu kapattıklarını o gün gördüğünü; kimseye söyleyemediğini.",
+        "Yedi kahramanın birlikte isterse bir kapı açabileceğini."
+      ],
+      "faction": "yediler",
+      "location": "yedinci-kat"
+    },
+    {
+      "id": "kahrin",
+      "name": "Mareşal Kahrin",
+      "role": "Sayısız Ordu'nun komutanı; bir pit fiend.",
+      "appearance": "Cilalı siyah plaka, göğsünde yer kalmamış madalyalar, masasında oyuncak askerler.",
+      "voice": "Kibar, tarih meraklısı. Yenildiği savaşları bile övgüyle anlatır.",
+      "line": "Bitmiş savaş nedir, bilir misiniz? Bir dipnot. Bu ise bin cilt. Siz de son ciltte geçiyorsunuz, çok güzel bir yerde.",
+      "wants": "Savaşın sürmesi.",
+      "fears": "Emekli olmak. Karargâh bin yıl önce onu geri çağırdı.",
+      "secret": "Geri çağırma emri sandığında duruyor: 'Savaş bitmiştir. Dönünüz.' Hiç kimseye göstermedi.",
+      "knows": [
+        "Ölülerin neden gidemediğini en baştan beri biliyor.",
+        "Kapıkıran serbest kalırsa artık ona da söz geçiremeyeceğini."
+      ],
+      "faction": "sayisiz-ordu",
+      "location": "kara-kale",
+      "statBlock": "pit-fiend"
+    },
+    {
+      "id": "kozbogaz",
+      "name": "Közboğaz",
+      "role": "Kahrin'e savaş boyunca hizmet sözü vermiş eski kızıl ejderha.",
+      "appearance": "Sol gözü ak, pullarının arası isten kapkara, boynunda paslı bir sancak.",
+      "voice": "Bıkkın ve alaycı. Sözüne sadık.",
+      "line": "Savaş bitene kadar dedim. İnsan böyle bir söz verirken sorar: ne zaman biter? Ejderha da sormalıymış.",
+      "wants": "Sözünden kurtulmak.",
+      "fears": "Savaşın gerçekten bitmesi; gidecek bir yuvası kalmadı.",
+      "knows": [
+        "Sözünün 'savaş' kelimesine bağlı olduğunu. Biri savaşın bittiğini kanıtlarsa o an uçar gider."
+      ],
+      "faction": "sayisiz-ordu",
+      "location": "kirik-burc",
+      "statBlock": "adult-red-dragon"
+    }
+  ],
+  "locations": [
+    {
+      "id": "komuta-kulesi",
+      "name": "Komuta Kulesi",
+      "scene": "ruined-tower",
+      "description": "Masada taşla bastırılmış bir harita, dört renkte iğne ve kırmızı iğnelerden yapılmış uzun bir çizgi. Duvarlarda bin yılın komutanlarının isimleri kazılı; son satırda boş bir yer ve altında bir keski. Pencereden bakınca ova kımıldıyor. Karınca değiller. Çok uzaktalar.",
+      "gmNotes": "Grup burada her şafakta bir cephe seçer. Seçilmeyen cephelerin durumunu 'Şafaklar' saati belirler.",
+      "features": [
+        {
+          "id": "dort-igne",
+          "name": "Dört cephe",
+          "description": "Kapı, Burç, Liman, Siperler.",
+          "hidden": "Aynı gün en çok ikisine yetişilir; aradaki yol duvarın içinden geçiyor.",
+          "check": {
+            "purpose": "Düşmanın asıl hedefini okumak",
+            "skill": "history",
+            "alternatives": [
+              "investigation",
+              "insight"
+            ],
+            "dc": 18,
+            "onSuccess": "Saldırıların hepsi çatlağın iki yanına. Duvarı yıkmaya değil, bir yere ulaşmaya çalışıyorlar.",
+            "onFailure": "Dört yer de önemli görünüyor. Çünkü öyle."
+          }
+        },
+        {
+          "id": "gomulmeyenler",
+          "name": "Kayıp defteri",
+          "description": "Düşman ölüleri sütunu bin yıldır boş.",
+          "hidden": "Yanına not düşülmüş: 'Sabaha yoklar.'"
+        }
+      ],
+      "exits": [
+        {
+          "to": "buyuk-kapi",
+          "description": "Mazgal yolu, güneye."
+        },
+        {
+          "to": "kirik-burc",
+          "description": "Mazgal yolu, kuzeye; iki yerinde boşluk var."
+        },
+        {
+          "to": "demir-liman",
+          "description": "Kaya basamakları."
+        },
+        {
+          "to": "tas-merdiven",
+          "description": "Harita masasının altındaki kapak.",
+          "obstacle": "Tayfun'un kestirmesi; dibinde biri adınızı biliyor."
+        }
+      ]
+    },
+    {
+      "id": "buyuk-kapi",
+      "name": "Büyük Kapı",
+      "scene": "mountain-gate",
+      "description": "Kapı yirmi arşın demir ve her karışında bir ezik. Her vuruşta menteşelerden toz dökülüyor, mancınıklar inliyor ve biri 'Saadet teyze, ne olur,' diye yalvarıyor. Kapının altından ince bir hava geliyor; barut değil, otlak kokuyor. Kimsenin buna ayıracak vakti yok.",
+      "features": [
+        {
+          "id": "ot-kokusu",
+          "name": "Kapının altındaki hava",
+          "description": "Serin, temiz, yanlış yerde.",
+          "hidden": "Ölülerin yolu tam bu kapının altından geçiyor."
+        },
+        {
+          "id": "saadet-teyze",
+          "name": "Saadet teyze",
+          "description": "Mancınık, küskün.",
+          "check": {
+            "purpose": "Yaşlı bir mancınığı barıştırmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "athletics",
+              "performance"
+            ],
+            "dc": 17,
+            "onSuccess": "Taş havada bir çiçek kadar güzel açılıyor ve üç kuşatma kulesine birden dokunuyor.",
+            "onFailure": "Saadet teyze olduğu yerde dönüyor. Herkes yere yatıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "komuta-kulesi",
+          "description": "Mazgal yolu."
+        },
+        {
+          "to": "olu-siperler",
+          "description": "Kapının içindeki küçük kapı.",
+          "obstacle": "İçeriden açılır. Bir kez."
+        }
+      ]
+    },
+    {
+      "id": "kirik-burc",
+      "name": "Kırık Burç",
+      "scene": "heaven-gate",
+      "description": "Burcun yarısı yok; kopan yarısı havada asılı duruyor ve yavaşça dönüyor. Aralarında halat köprüler gerili. Badem adlı bir griffon güneşte uyuyor, tek gözü açık. Yukarıda bulutların rengi değişiyor: önce pembe, sonra turuncu, sonra bir kanat.",
+      "gmNotes": "Havada duran parça, yedi kahramandan birinin son büyüsü. Üstünde dövüşülebilir.",
+      "features": [
+        {
+          "id": "asili-parca",
+          "name": "Asılı burç",
+          "description": "Dönüşü kanat çırpışına uyuyor.",
+          "check": {
+            "purpose": "Dönen taşın üstünde yön bulmak",
+            "skill": "acrobatics",
+            "alternatives": [
+              "arcana",
+              "nature"
+            ],
+            "dc": 18,
+            "onSuccess": "Taş sizinle birlikte dönüyor. Ejderha dönmüyor.",
+            "onFailure": "Gök aşağıda. Kısa bir süre için."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "komuta-kulesi",
+          "description": "Mazgal yolu."
+        },
+        {
+          "to": "kizil-kamp",
+          "description": "Badem'in sırtında.",
+          "obstacle": "Öğleden önce olursa."
+        }
+      ]
+    },
+    {
+      "id": "demir-liman",
+      "name": "Demir Liman",
+      "scene": "storm-coast",
+      "description": "Zincirli gemiler birbirine çarpıyor. Revir bir balıkhanenin içinde; tezgâhlarda insanlar yatıyor, hepsi sessiz, hepsinin gözü açık. Deniz düz. Fazla düz. Sonra liman zincirinin ortası suya batıyor, yavaşça, biri onu parmağına doluyormuş kadar rahat.",
+      "gmNotes": "Suyun altındaki şey bir kraken. Kahrin onu bir vaatle getirdi: 'Şehir kıyıdan ibaret kalacak.'",
+      "features": [
+        {
+          "id": "acik-gozler",
+          "name": "Tezgâhtakiler",
+          "description": "Nabızları yok. Biri size su soruyor.",
+          "hidden": "Ölen savunucular. Ayağa kalkmayı bekliyorlar; bazıları kalkmak istemiyor.",
+          "check": {
+            "purpose": "Handan'ın nabzını tutmak",
+            "skill": "medicine",
+            "alternatives": [
+              "insight"
+            ],
+            "dc": 17,
+            "onSuccess": "Bileğini geri çekmiyor. 'Üç gün,' diyor. 'Nöbeti devredecek kimse yoktu.'",
+            "onFailure": "'İşiniz mi yok,' diyor. Eli buz gibi."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "komuta-kulesi",
+          "description": "Kaya basamakları."
+        },
+        {
+          "to": "zincir-ormani",
+          "description": "Açık denizden, geceleyin, küçük bir tekneyle.",
+          "obstacle": "Kraken yolda değilse."
+        }
+      ]
+    },
+    {
+      "id": "olu-siperler",
+      "name": "Ölü Siperler",
+      "scene": "battlefield",
+      "description": "Siperlerin altında siper, onların altında daha eskisi. Çamurda bin yılın miğferleri üst üste duruyor ve en alttakiler hâlâ sıcak. Ateş başında üç düşman askeri kart oynuyor. Biri kırmızı tüylü. Kâğıtlarını kapatıp sizi görünce iç geçiriyor: 'Biraz erken geldiniz.'",
+      "gmNotes": "Şafağa kadar sohbet edilebilir. Boru çalınca dövüşmek zorundalar; emir kemiklerine işlemiş.",
+      "features": [
+        {
+          "id": "sicak-migfer",
+          "name": "Sıcak miğferler",
+          "description": "Her katta aynı isim kazınmış.",
+          "hidden": "Aynı adam, yüz on dört miğfer.",
+          "check": {
+            "purpose": "Miğferlerin sırrını çözmek",
+            "skill": "investigation",
+            "alternatives": [
+              "religion",
+              "history"
+            ],
+            "dc": 17,
+            "onSuccess": "Ölüler yeniden kalkıyor. İki tarafta da. Demek ki bir yere gidemiyorlar.",
+            "onFailure": "Miğferlerden biri 'Affedersiniz,' diyor ve başını geri istiyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "buyuk-kapi",
+          "description": "Küçük kapı."
+        },
+        {
+          "to": "kule-dokumhanesi",
+          "description": "Rayların boyunca, dumana doğru."
+        },
+        {
+          "to": "kizil-kamp",
+          "description": "Nöbetçilerin değiştiği yarım saat."
+        },
+        {
+          "to": "bekleyen-yol",
+          "description": "En alttaki siper; çamurun altında taş bir yol.",
+          "obstacle": "Aşağı inmek için bir ölünün rehberliği gerekir."
+        }
+      ]
+    },
+    {
+      "id": "kule-dokumhanesi",
+      "name": "Kule Dökümhanesi",
+      "scene": "forge-hall",
+      "description": "Demir ırmaklar, zincirli körükler, göğe uzanan yarım kuleler. Kirişlerin bazılarında çocuk boyu çizgileri var: 'Beş yaş, altı yaş'. Çekiçler aynı anda iniyor. Her on vuruşta bir, çok hafif, bir çivi sesi eksik kalıyor.",
+      "features": [
+        {
+          "id": "eksik-civi",
+          "name": "Eksik çivi",
+          "description": "Her kulede aynı yerde.",
+          "hidden": "Doğru yerden itilirse bir kule kendi ağırlığıyla çöker.",
+          "check": {
+            "purpose": "Kulelerin zayıf yerini bulmak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception",
+              "athletics"
+            ],
+            "dc": 18,
+            "onSuccess": "Hepsi aynı noktadan. Şule'nin yüz çivisi, yüz söz.",
+            "onFailure": "Yanlış kiriş. Kule çöküyor, ama size doğru."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "olu-siperler",
+          "description": "Raylar."
+        },
+        {
+          "to": "kizil-kamp",
+          "description": "Demir köprü."
+        },
+        {
+          "to": "zincir-ormani",
+          "description": "Büyük zincirin çıktığı kapı.",
+          "obstacle": "Halkaların her biri bir ev kadar."
+        }
+      ]
+    },
+    {
+      "id": "kizil-kamp",
+      "name": "Kızıl Kamp",
+      "scene": "hell",
+      "description": "Kırk bin çadır, tek bir ses yok. Askerler ateşlere bakıyor. Bir yoklama okunuyor: ad, 'burada', ad, 'burada'. Saatler sürüyor. Çadırlardan birinin önünde biri bahçe yapmış; içinde hiç bir şey bitmemiş, ama her sabah suluyor.",
+      "gmNotes": "Uyarı verilmeden saldıran grup kırk bin kişiyi uyandırır. Konuşarak giren, dinleyen bulur.",
+      "features": [
+        {
+          "id": "bin-yillik-yoklama",
+          "name": "Yoklama listesi",
+          "description": "Kırk bin yedi yüz altı ad. Hiç değişmemiş.",
+          "hidden": "Sondaki emir yüz yıllar öncesinin mührünü taşıyor.",
+          "check": {
+            "purpose": "Bir orduya sorular sordurmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "deception",
+              "performance"
+            ],
+            "dc": 19,
+            "onSuccess": "'Merkez en son ne zaman yazdı?' Soru ateşten ateşe geçiyor. Sabaha bütün kamp soruyor.",
+            "onFailure": "Yalnızca bir çadır duyuyor. Ama o çadır aşçının."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "olu-siperler",
+          "description": "Nöbet yolu."
+        },
+        {
+          "to": "kule-dokumhanesi",
+          "description": "Demir köprü."
+        },
+        {
+          "to": "kara-kale",
+          "description": "Sancaklı ana yol.",
+          "obstacle": "Kırbaç'ın geçiş kâğıdı ya da açık savaş."
+        },
+        {
+          "to": "kirik-burc",
+          "description": "Gökten."
+        }
+      ]
+    },
+    {
+      "id": "tas-merdiven",
+      "name": "Taş Merdiven",
+      "scene": "tunnel",
+      "description": "Merdiven duvarın içinde iniyor ve her katta bir yüz var. Yüzler taş, gözleri kapalı, göğüsleri saatte bir kabarıyor. Yanlarına adları değil, son sözleri kazınmış: 'Ben tutarım.' 'Çocuğa söyleyin.' 'Çabuk, daha.' Duvar sıcak. Bir kedi altıncı katta uyuyor.",
+      "gmNotes": "Altı kahraman uykuda. Her birine sorusu sorulursa uyanır. Hepsini uyandırmadan kapı açılamaz.",
+      "features": [
+        {
+          "id": "son-sozler",
+          "name": "Son sözler",
+          "description": "Altı söz, altı yarım cümle.",
+          "hidden": "Tamamlanan her söz, kahramanı uyandırır.",
+          "check": {
+            "purpose": "Yarım bir sözü tamamlamak",
+            "skill": "history",
+            "alternatives": [
+              "insight",
+              "religion"
+            ],
+            "dc": 18,
+            "onSuccess": "'Çocuğa söyleyin...' 'Büyüdü,' diyorsunuz. 'Torunları burada.' Taş gözler açılıyor.",
+            "onFailure": "Söz yanlış yere oturuyor. Taş inliyor ve çatlak bir parmak uzuyor."
+          }
+        },
+        {
+          "id": "altinci-kat-kedisi",
+          "name": "Kedi",
+          "description": "Canlı, tombul, yaşı belirsiz.",
+          "hidden": "Bin yıldır burada. Ölüp ölüp kalkıyor, umurunda değil."
+        }
+      ],
+      "exits": [
+        {
+          "to": "komuta-kulesi",
+          "description": "Harita masasının altı."
+        },
+        {
+          "to": "yedinci-kat",
+          "description": "Son basamaklar; ıslak.",
+          "obstacle": "Aysu istemezse merdiven hiç bitmez."
+        }
+      ]
+    },
+    {
+      "id": "yedinci-kat",
+      "name": "Yedinci Kat",
+      "scene": "vault",
+      "description": "Çatlak burada başlıyor. Taştan bir yüz, yanağında bir su izi, karşısında bir insanın geçebileceği kadar bir açıklık. Açıklığın ötesinde gece yok, gündüz yok; uzun bir yol ve yolun kenarında oturan binlerce kişi var. Hiçbiri içeri adım atmıyor. Sıra bekliyorlar.",
+      "gmNotes": "Aysu burada. Onun kararı duvarın kaderidir; grubun söyleyeceği söz kararı değiştirebilir.",
+      "features": [
+        {
+          "id": "insan-boyu-catlak",
+          "name": "İnsan boyu açıklık",
+          "description": "Kenarları kırık değil, düzgün.",
+          "hidden": "Bir saldırı değil bu, bir kapı taslağı."
+        },
+        {
+          "id": "su-izi",
+          "name": "Su izi",
+          "description": "Bin yılda taşı oymuş.",
+          "hidden": "Dokunan herkes onun gördüğünü görür: duvar kapanırken yolun üstünde kalan yaşlı bir adam, elinde şapkası."
+        }
+      ],
+      "exits": [
+        {
+          "to": "tas-merdiven",
+          "description": "Yukarı, uzun uzun."
+        },
+        {
+          "to": "bekleyen-yol",
+          "description": "Çatlak.",
+          "obstacle": "Yaşayan biri geçerse geri dönmek için adının çağrılması gerekir."
+        }
+      ]
+    },
+    {
+      "id": "kara-kale",
+      "name": "Kara Kale",
+      "scene": "hell",
+      "description": "Kale tertemiz. Duvarlarda bin yıllık savaşın yağlı boya tabloları; sonuncusunda sizin yüzünüz var, daha kurumamış. Uzun bir masada oyuncak bir duvar ve oyuncak bir ordu duruyor. Mareşal bir askeri kaldırıp tozunu üflüyor ve yerine koyuyor. 'Buyurun,' diyor. 'Tarihe hoş geldiniz.'",
+      "gmNotes": "Masanın altındaki sandıkta geri çağırma emri var. Kahrin onu yakamadı; bir subay emir yakmaz.",
+      "features": [
+        {
+          "id": "sandik",
+          "name": "Kilitli sandık",
+          "description": "Üstünde üç mühür, kapağı sık sık silinmiş.",
+          "hidden": "İçinde tek yaprak: 'Savaş bitmiştir. Dönünüz.' Tarih, bin yıl önceki dün.",
+          "check": {
+            "purpose": "Sandığı Kahrin'e fark ettirmeden açmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "stealth",
+              "deception"
+            ],
+            "dc": 20,
+            "onSuccess": "Kâğıt cebinizde. Oyuncak askerlerden biri devriliyor. Mareşal onu düzeltiyor, size bakmadan.",
+            "onFailure": "Kapak gıcırdıyor. 'Orayı sevmem,' diyor Mareşal, ilk kez yaşlı bir sesle."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kizil-kamp",
+          "description": "Sancaklı yol."
+        },
+        {
+          "to": "zincir-ormani",
+          "description": "Arka avlu; yer burada düzenli sarsılıyor."
+        }
+      ]
+    },
+    {
+      "id": "zincir-ormani",
+      "name": "Zincir Ormanı",
+      "scene": "lava-cavern",
+      "description": "Ağaç sandığınız şeyler zincir. Yüzlercesi yerden göğe, gökten bir tepeye uzanıyor. Tepe soluk alıyor. Yüz dev bin yıldır zincirin uçlarını tutmuş, elleri demire kaynamış. Biri size bakıp başını iki yana sallıyor; ses çıkarmaya korkuyor. Tepe bir gözünü açıyor.",
+      "gmNotes": "Kapıkıran, bir tarrasque. Yumuşak halka Şule'nin işi: doğru çekilirse zincir onu öteki yöne bağlar.",
+      "features": [
+        {
+          "id": "yumusak-halka",
+          "name": "Yumuşak halka",
+          "description": "Ötekilerden bir ton açık.",
+          "check": {
+            "purpose": "Yüz devle aynı anda çekmek",
+            "skill": "athletics",
+            "alternatives": [
+              "performance",
+              "intimidation"
+            ],
+            "dc": 20,
+            "onSuccess": "Yüz ses, bir nefes. Zincir dönüyor ve tepe başını öte yana çeviriyor.",
+            "onFailure": "Doksan dokuzu çekti. Halka gerildi, gerildi. Bir şey koptu."
+          }
+        },
+        {
+          "id": "yuz-dev",
+          "name": "Yüz dev",
+          "description": "Storm giant'lar, stone giant'lar; hepsi tutsak.",
+          "hidden": "Bırakırlarsa ezilecekler. Bırakmazlarsa sonsuza dek buradalar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kara-kale",
+          "description": "Arka avlu."
+        },
+        {
+          "to": "kule-dokumhanesi",
+          "description": "Zincirin geldiği kapı."
+        },
+        {
+          "to": "demir-liman",
+          "description": "Kayalık kıyı; gizli bir tekne."
+        }
+      ]
+    },
+    {
+      "id": "bekleyen-yol",
+      "name": "Bekleyen Yol",
+      "scene": "mountain-pass",
+      "description": "Taş döşeli, geniş, sessiz bir yol. Kenarında insanlar oturuyor: askerler, balıkçılar, bir gelin, kırmızı tüylü yüz on dört kişi değil, tek bir kişi. Hepsi aynı yöne bakıyor ve orada bir duvar var. Bir çocuk ayağa kalkıp size yer veriyor.",
+      "gmNotes": "Bin yılın ölüleri. Grubun kaybettiği biri de burada olabilir; oyuncuya sor, zorla getirme.",
+      "features": [
+        {
+          "id": "sonu-olmayan-kuyruk",
+          "name": "Kuyruk",
+          "description": "Kimse öne geçmeye çalışmıyor.",
+          "hidden": "Duvarda bir kapı olsa yürüyecekler. Kaç gün sürer? Bir gece. Çoktan hazırlar.",
+          "check": {
+            "purpose": "Kalabalığa ne olduğunu anlatmak",
+            "skill": "persuasion",
+            "alternatives": [
+              "religion",
+              "performance"
+            ],
+            "dc": 18,
+            "onSuccess": "'Az kaldı,' diyorsunuz. Söz sıradan sıraya, ufka kadar gidiyor.",
+            "onFailure": "'Az kaldı,' diyorsunuz. 'Hep öyle derler,' diyor çocuk, kırgın değil."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yedinci-kat",
+          "description": "Çatlak; bu yandan bir ışık çizgisi."
+        },
+        {
+          "to": "olu-siperler",
+          "description": "Çamurun altından yukarı."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "ayni-asker",
+      "text": "Dün öldürülen kırmızı tüylü asker bu sabah yine sırada. Siperlerde yüz on dört miğferi var.",
+      "pointsTo": "Düşmanın ölüleri her şafakta yeniden kalkıyor.",
+      "foundAt": [
+        "komuta-kulesi",
+        "olu-siperler",
+        "cemil"
+      ]
+    },
+    {
+      "id": "bizim-oluler",
+      "text": "Revirdeki ölülerin gözü açık ve başhekimin nabzı yok.",
+      "pointsTo": "Savunucuların ölüleri de gidemiyor.",
+      "foundAt": [
+        "demir-liman",
+        "handan"
+      ]
+    },
+    {
+      "id": "otlak-kokusu",
+      "text": "Kapının altından otlak kokan bir hava geliyor; siperlerin dibinde taş bir yol var.",
+      "pointsTo": "Duvar, ölülerin yolunun üstüne kurulmuş.",
+      "foundAt": [
+        "buyuk-kapi",
+        "olu-siperler",
+        "aysu"
+      ]
+    },
+    {
+      "id": "catlagin-iki-yani",
+      "text": "Bütün saldırılar çatlağın iki yanına yöneliyor.",
+      "pointsTo": "Ordu şehri değil, yolu istiyor.",
+      "foundAt": [
+        "komuta-kulesi",
+        "kizil-kamp",
+        "idil"
+      ]
+    },
+    {
+      "id": "kapi-taslagi",
+      "text": "Çatlağın kenarları düzgün; Aysu onu kendisi açmış.",
+      "pointsTo": "Duvar isteyerek bir kapıya dönüşebilir.",
+      "foundAt": [
+        "yedinci-kat",
+        "aysu"
+      ]
+    },
+    {
+      "id": "yarim-sozler",
+      "text": "Merdivendeki altı taş kahramanın son sözü yarım kalmış; tamamlayan onları uyandırıyor.",
+      "pointsTo": "Yedisi birden isterse kapı güvenle açılır.",
+      "foundAt": [
+        "tas-merdiven",
+        "tayfun"
+      ]
+    },
+    {
+      "id": "bin-yillik-muhur",
+      "text": "Ordunun emirlerindeki mühür bin yıllık ve merkezden kimse yazmıyor.",
+      "pointsTo": "Savaşı isteyen kimse kalmamış, Kahrin dışında.",
+      "foundAt": [
+        "kizil-kamp",
+        "kirbac"
+      ]
+    },
+    {
+      "id": "donunuz",
+      "text": "Mareşal Kahrin'in sandığında bin yıllık bir emir var: 'Savaş bitmiştir. Dönünüz.'",
+      "pointsTo": "Kahrin savaşı bin yıldır kendi başına sürdürüyor.",
+      "foundAt": [
+        "kara-kale",
+        "kirbac",
+        "sule"
+      ]
+    },
+    {
+      "id": "sozun-siniri",
+      "text": "Közboğaz'ın sözü savaş bitene kadar. Savaş ise bin yıl önce bitmiş.",
+      "pointsTo": "Emir gösterilirse ejderha o an özgür kalır.",
+      "foundAt": [
+        "kozbogaz",
+        "kara-kale"
+      ]
+    },
+    {
+      "id": "acik-renk-halka",
+      "text": "Kapıkıran'ı tutan zincirin bir halkası ötekilerden açık renkte. Şule onu bilerek yumuşak dövmüş.",
+      "pointsTo": "Kapıkıran'ın yönü değiştirilebilir.",
+      "foundAt": [
+        "zincir-ormani",
+        "sule"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "kapidaki-kocbasi",
+      "name": "Kapıdaki koçbaşı",
+      "kind": "combat",
+      "location": "buyuk-kapi",
+      "trigger": "Grup ilk şafakta kapı cephesini seçer ya da kapı düşmek üzeredir.",
+      "situation": "Yirmi arşın demir içeri doğru göbek veriyor. Kapının küçük kapısı açılıyor ve dışarıda bir koçbaşı var: demirden bir dev, omzunda bir ağaç. Arkasında ateşten devler sıra olmuş. Barış son taşı mancınığa koyuyor ve teyzesinin alnını öpüyor.",
+      "zones": [
+        "Kapı kemeri",
+        "Mancınık sırası",
+        "Ezilmiş ova"
+      ],
+      "creatures": [
+        {
+          "monster": "iron-golem",
+          "name": "Koçbaşı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "stone-golem",
+          "name": "Taş Koçbaşı",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 0,
+          "notes": "İki ya da üç kişiye karşı küçük koçbaşı gelir."
+        },
+        {
+          "monster": "fire-giant",
+          "name": "Kapı Döven",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shield-guardian",
+          "name": "Koçbaşı Çırağı",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Tek kişinin önüne koçbaşının çırağı çıkar; büyükleri kapıya yürür."
+        }
+      ],
+      "tactics": "Koçbaşı yalnızca kapıya vurur; önüne geçeni iter. Kapı Dövenler koçbaşı düşerse geri çekilip taş atar.",
+      "otherWays": [
+        "Kapıyı kendin açmak, tam vuruş anında. Koçbaşı hızını alamaz ve hendeğe kadar gider.",
+        "Saadet teyzenin son taşı; hedef koçbaşı değil, hendeğin üstündeki köprü.",
+        "Koçbaşının göğsündeki emir levhasını çevirmek: 'KIR' yerine 'KIR ÇİÇEĞİ' okununca durur ve arar."
+      ],
+      "checks": [
+        {
+          "purpose": "Kapıyı omuzla tutmak",
+          "skill": "athletics",
+          "alternatives": [
+            "intimidation",
+            "survival"
+          ],
+          "dc": 18,
+          "onSuccess": "On bin kişilik bir duvarın ağırlığı bir an sizin omzunuzda. Tutuyor.",
+          "onFailure": "Kapı bir karış açılıyor. Bir karıştan da çok şey geçer."
+        }
+      ],
+      "aftermath": "Kapı tutar. Ertesi şafak aynı devler aynı yerde; biri size baş selamı verir."
+    },
+    {
+      "id": "kozbogazin-gecisi",
+      "name": "Közboğaz'ın geçişi",
+      "kind": "combat",
+      "location": "kirik-burc",
+      "trigger": "Grup burca çıkar ve bulutların rengi değişir.",
+      "situation": "Ejderha acele etmiyor. Bin yıldır her üç günde bir aynı saatte geliyor ve herkes bunu biliyor. Asılı burç dönüyor, halatlar geriliyor, Badem ayağa kalkıp gerinmeye başlıyor. Közboğaz sol gözüyle görmüyor, sağ gözüyle esniyor.",
+      "zones": [
+        "Asılı burç",
+        "Halat köprüler",
+        "Sağlam kule"
+      ],
+      "creatures": [
+        {
+          "monster": "young-red-dragon",
+          "name": "Közboğaz",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 2,
+          "notes": "İki kişiye karşı gücünün çoğunu saklar; ayıp olmasın."
+        },
+        {
+          "monster": "adult-red-dragon",
+          "name": "Közboğaz",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "erinyes",
+          "name": "Kanat Subayı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "wyvern",
+          "name": "Közboğaz'ın Bineği",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2,
+          "notes": "Tek kişi için Közboğaz yolundan dönmez; bineğini yollar."
+        }
+      ],
+      "tactics": "Közboğaz söz verdiği kadar dövüşür: üç geçiş. Yarı canda dördüncüyü yapmaz. Subaylar onu izleyip rapor tutar.",
+      "otherWays": [
+        "Sol yanından yaklaşmak; orası karanlık.",
+        "Ona ne zamana kadar söz verdiğini sormak. Soru aklında kalır.",
+        "Halatları kesip asılı burcu serbest bırakmak: bir kahramanın son büyüsü bin yıl sonra yerine ulaşır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir ejderhanın sırtına atlamak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "animal-handling"
+          ],
+          "dc": 19,
+          "onSuccess": "Boynundaki paslı sancağa tutunuyorsunuz. 'Rahat mısınız?' diyor, gerçekten merak ederek.",
+          "onFailure": "Badem sizi havada yakalıyor. Sonra bir hafta küser."
+        }
+      ],
+      "aftermath": "Közboğaz giderken bir şey düşürür: eski bir pul. Üzerine tırnağıyla bir soru kazımış: 'Bitti mi?'"
+    },
+    {
+      "id": "limanin-altindaki",
+      "name": "Limanın altındaki",
+      "kind": "combat",
+      "location": "demir-liman",
+      "levels": {
+        "min": 18,
+        "max": 18
+      },
+      "trigger": "Liman zinciri kopar.",
+      "situation": "Su yükselmiyor, bir şey suyu kaldırıyor. İlk dokunaç feneri alıyor, kibarca. İkincisi üç gemiyi. Handan revirin kapısında duruyor, arkasında kırk açık gözlü hasta. 'Buradan geçemez,' diyor. Sesi titremiyor; soluğu da yok.",
+      "zones": [
+        "Rıhtım",
+        "Zincirli gemiler",
+        "Açık su"
+      ],
+      "creatures": [
+        {
+          "monster": "kraken",
+          "name": "Limanın Altındaki",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2,
+          "notes": "Dört kişiden azına kendisi çıkmaz; suyu ve dipteki çobanlarını yollar."
+        },
+        {
+          "monster": "chuul",
+          "name": "Kıskaçlı Çapa",
+          "count": [
+            0,
+            3,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "storm-giant",
+          "name": "Dip Çobanı",
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "water-elemental",
+          "name": "Kabaran Su",
+          "count": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dokunaçlar önce fenerleri, sonra gemileri alır. Revire yaklaşmaz; ölülerin kokusundan hoşlanmaz.",
+      "otherWays": [
+        "Ona kıyıdan ibaret bir şehrin ne kadar sıkıcı olacağını anlatmak. Zekidir ve sıkılmaktan nefret eder.",
+        "Kopan zinciri dokunacına dolayıp Kapıkıran'ın zincirine eklemek. İki dev çekişir.",
+        "Kırk ölünün aynı anda suya bakması. Denizin dibinde bile bir şeyler bundan rahatsız olur."
+      ],
+      "checks": [
+        {
+          "purpose": "Batmakta olan bir gemiyi rampa yapmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "survival"
+          ],
+          "dc": 19,
+          "onSuccess": "Güverte dikleşiyor, siz koşuyorsunuz. Geminin adı UMUT'muş; sonuna kadar gitmiş.",
+          "onFailure": "Güverte dikleşiyor ve siz de onunla. 10d10 Bludgeoning hasar ve soğuk su."
+        }
+      ],
+      "aftermath": "Liman tutar ya da kapanır. Handan önlüğüne kırk birinci çizgiyi çeker ve ilk kez kendi bileğine bakar."
+    },
+    {
+      "id": "safak-yoklamasi",
+      "name": "Şafak yoklaması",
+      "kind": "combat",
+      "location": "olu-siperler",
+      "trigger": "Boru çalar ve kart oyunu yarım kalır.",
+      "situation": "Kırmızı tüylü adam kartlarını kapatıp size gösteriyor: iyi bir eldi. Sonra gözleri kararıyor ve kılıcını çekiyor. Siperlerin altındaki siperlerden, onların altındakilerden, bin yılın askerleri doğruluyor. Kalabalık. Yorgun. Çok nazik.",
+      "zones": [
+        "En üst siper",
+        "Çamur yamaç",
+        "Kart masası"
+      ],
+      "creatures": [
+        {
+          "monster": "mummy-lord",
+          "name": "Bin Yıllık Subay",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "name": "Yüzüncü Kez Ölen",
+          "count": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "wraith",
+          "name": "Üşüyen Er",
+          "count": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Askerler emirle dövüşür, istekle değil. Subay düşünce emir zayıflar ve yarısı oturur. Öldürülen 'Sağ olun,' der.",
+      "otherWays": [
+        "Boruyu susturmak ya da başka bir şey çaldırmak: 'Paydos' borusunu bin yıldır kimse çalmadı.",
+        "Subayı adıyla çağırıp son emrini sormak.",
+        "Şafağı geciktirmek. Zor. Bu seviyede imkânsız değil."
+      ],
+      "checks": [
+        {
+          "purpose": "Bin yıllık bir boruda paydos çalmak",
+          "skill": "performance",
+          "alternatives": [
+            "history",
+            "religion"
+          ],
+          "dc": 18,
+          "onSuccess": "İlk nota çatlak, ikincisi doğru. Siper boyunca kılıçlar kınına giriyor. Biri ağlıyor.",
+          "onFailure": "Hücum borusu çaldınız. Yanlışlıkla. Çok güzel çaldınız."
+        }
+      ],
+      "aftermath": "Kırmızı tüylü adam kalkar, eline bakar. 'Bitirelim şu oyunu,' der. Kartlar hâlâ sıcaktır."
+    },
+    {
+      "id": "yuz-kule",
+      "name": "Yüz kule",
+      "kind": "combat",
+      "location": "kule-dokumhanesi",
+      "trigger": "Grup dökümhaneyi durdurmaya çalışır.",
+      "situation": "Kuleler yürüyebiliyor. Bunu kimse söylememişti. Şule zincirini koparmış, elinde bir avuç çivi; çırakları körüklerin arkasına topluyor. Ustabaşı bir kez kırbacını şaklatıyor ve en yakın kule bir ayağını kaldırıyor. İçinde çocuk boyu çizgileri olan kirişler inliyor.",
+      "zones": [
+        "Demir ırmaklar",
+        "Yarım kuleler",
+        "Körük dairesi"
+      ],
+      "creatures": [
+        {
+          "monster": "iron-golem",
+          "name": "Yürüyen Kule",
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "marilith",
+          "name": "Döküm Ustabaşısı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "salamander",
+          "name": "Körükçü",
+          "count": [
+            2,
+            3,
+            3,
+            4
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kuleler yavaş ve kördür; ses nereden gelirse oraya basar. Ustabaşı altı silahla dövüşür ve üretim kaybından söz eder.",
+      "otherWays": [
+        "Eksik çivinin yerini itmek; kuleler domino kadar iyi devrilir.",
+        "Körükleri ters çalıştırmak: demir ırmaklar donar, ayaklar içinde kalır.",
+        "Tutsakların şarkısını çekiçlere uydurmak. Yüz çekiç aynı anda durursa gürültü kesilir ve kuleler kime basacağını bilemez."
+      ],
+      "checks": [
+        {
+          "purpose": "Yürüyen bir kuleyi yönlendirmek",
+          "skill": "performance",
+          "alternatives": [
+            "athletics",
+            "deception"
+          ],
+          "dc": 19,
+          "onSuccess": "'Buradayım!' diye bağırıyorsunuz, tam ustabaşının arkasından.",
+          "onFailure": "'Buradayım!' diye bağırıyorsunuz. Doğru, oradaydınız."
+        }
+      ],
+      "aftermath": "Dökümhane susarsa kapı cephesi üç şafak kazanır. Şule yüz çiviyi avucunuza boşaltır."
+    },
+    {
+      "id": "kirk-bin-soru",
+      "name": "Kırk bin soru",
+      "kind": "social",
+      "location": "kizil-kamp",
+      "trigger": "Grup kampa girer ve yoklama kesilir.",
+      "situation": "Kırk bin baş dönüyor. Kimse silaha davranmıyor; bin yıldır davranmaktan yoruldular. Kırbaç defterini kapatıyor. 'Listede yoksunuz,' diyor. 'Yani gerçekten ölebilirsiniz.' Bu bir tehdit değil. Biraz imreniyor.",
+      "zones": [
+        "Yoklama meydanı",
+        "Çadır sokakları",
+        "Boş bahçe"
+      ],
+      "creatures": [
+        {
+          "monster": "horned-devil",
+          "name": "Yüzbaşı Kırbaç",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "erinyes",
+          "name": "Sadık Subay",
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chain-devil",
+          "name": "Nöbetçi",
+          "count": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Subaylar grubu tutuklamak ister, öldürmek değil: 'Kalkarsınız, listeyi bozarsınız.' Askerler karışmaz, izler.",
+      "otherWays": [
+        "Emirdeki mührün tarihini yüksek sesle okumak.",
+        "Boş bahçeye bir çiçek dikmek. Bin yıl sonra ilk filiz; kamp dağılıp ona bakmaya gelir.",
+        "Kırbaç'a yoklamada bir boşluk vaat etmek: 'Bu gece biri gidecek.' Ve sözünü tutmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir orduya eve gitmeyi hatırlatmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "insight"
+          ],
+          "dc": 19,
+          "onSuccess": "Biri 'Ekmek kokardı,' diyor. Öteki 'Bizimki deniz.' Kırk bin kişi aynı anda bir kokuyu hatırlıyor.",
+          "onFailure": "'Ev,' diyorsunuz. Kelimeyi tanımıyorlar. Tanımadıklarını fark ediyorlar."
+        }
+      ],
+      "aftermath": "Kamp bölünür. Yarısı kalkanını yere koyar ve ilk kez kart oynamak dışında bir karar verir."
+    },
+    {
+      "id": "alti-soru",
+      "name": "Altı soru",
+      "kind": "exploration",
+      "location": "tas-merdiven",
+      "trigger": "Grup altı kahramanı uyandırmaya başlar.",
+      "situation": "Her katta bir yüz, her yüzde bir soru. Birincisi 'Kazandık mı?' diyor. İkincisi 'Kızım evlendi mi?' Üçüncüsü yalnızca bir şarkının adını soruyor. Doğru yanıtları bilmeniz mümkün değil. Dürüst olmanız mümkün. Taş, farkı anlıyor.",
+      "zones": [
+        "Alt katlar",
+        "Üst katlar"
+      ],
+      "checks": [
+        {
+          "purpose": "Bin yıl uyumuş birine haber vermek",
+          "skill": "persuasion",
+          "alternatives": [
+            "history",
+            "insight",
+            "religion"
+          ],
+          "dc": 18,
+          "onSuccess": "'Hayır, kazanmadık,' diyorsunuz. 'Ama hâlâ buradayız.' Taş yüz gülümsüyor ve toz dökülüyor.",
+          "onFailure": "'Evet,' diyorsunuz fazla çabuk. Göz kapanıyor. Duvar bir yerde inliyor."
+        },
+        {
+          "purpose": "Uyanan taşın ağırlığını taşımak",
+          "skill": "athletics",
+          "alternatives": [
+            "medicine",
+            "arcana"
+          ],
+          "dc": 19,
+          "onSuccess": "Kahraman bir an doğruluyor ve bütün duvar yarım saniyeliğine size yaslanıyor. Tutuyorsunuz.",
+          "onFailure": "Basamaklar kayıyor. 12d8 Bludgeoning hasar. Kedi sizi seyrediyor."
+        }
+      ],
+      "aftermath": "Uyanan her kahraman bir cephenin bir şafak daha dayanmasını sağlar. Altısı da uyanırsa Aysu artık yalnız değildir."
+    },
+    {
+      "id": "catlagin-bekcisi",
+      "name": "Çatlağın bekçisi",
+      "kind": "combat",
+      "location": "yedinci-kat",
+      "trigger": "Grup yedinci kata iner; Kahrin'in gizli birliği de aynı anda oradadır.",
+      "situation": "Mareşal çatlağı biliyor. Kapanmasını istemiyor, kapıya dönüşmesini hiç istemiyor. Suikastçıları sessizce iniyor: buzdan, gölgeden, bir de aslan gövdeli eski bir bekçi. Bekçi, duvarın sözünü korumak için burada ve hiç kimseye geçit vermiyor; onlara da, size de.",
+      "zones": [
+        "Çatlağın önü",
+        "Islak basamaklar",
+        "Taş yüzün altı"
+      ],
+      "creatures": [
+        {
+          "monster": "ice-devil",
+          "name": "Mareşalin Eli",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "sphinx-of-valor",
+          "name": "Söz Bekçisi",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "invisible-stalker",
+          "name": "Sessiz Adım",
+          "count": [
+            1,
+            3,
+            1,
+            0
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Söz Bekçisi iki tarafa da vurur. Bir söz verilip tutulursa durur. Suikastçılar Aysu'nun yüzünü kırmaya çalışır.",
+      "otherWays": [
+        "Bekçiye bir söz vermek ve daha dövüş bitmeden tutmak.",
+        "Aysu'ya seslenmek: çatlak bir an kapanır, suikastçılar dışarıda kalır.",
+        "Yolda bekleyenlerden birinin içeri bakması. Mareşalin Eli, kendi öldürdüğü birini tanır."
+      ],
+      "checks": [
+        {
+          "purpose": "Taşın içindeki birini korkutmadan korumak",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "athletics"
+          ],
+          "dc": 19,
+          "onSuccess": "Sırtınızı taş yüze dayıyorsunuz. Arkanızda bir göğüs kabarıyor. Sıcak.",
+          "onFailure": "Bir darbe size değil ona geliyor. Taş yanakta yeni bir çizgi. 'Önemli değil,' diyor Aysu."
+        }
+      ],
+      "aftermath": "Aysu ilk kez adını soran birine adını söyler. Sonra sizinkini sorar."
+    },
+    {
+      "id": "oyuncak-askerler",
+      "name": "Oyuncak askerler",
+      "kind": "combat",
+      "location": "kara-kale",
+      "trigger": "Grup Mareşal'in odasında konuşmayı bitirir.",
+      "situation": "Kahrin bir oyuncak askeri devirince ovada bir bölük düşüyor. Birini kaldırıyor, salonun kapısı açılıyor. Masa bir silah. Kendisi dövüşmek için ayağa kalkmak zorunda kalırsa çok nazik biçimde sinirlenir ve madalyalarını tek tek çıkarır.",
+      "zones": [
+        "Tarih salonu",
+        "Savaş masası",
+        "Tablolu galeri"
+      ],
+      "creatures": [
+        {
+          "monster": "ice-devil",
+          "name": "Mareşal Kahrin",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 0,
+          "notes": "İki ya da üç kişiyle yalnızca bir eskrim dersi yapar."
+        },
+        {
+          "monster": "pit-fiend",
+          "name": "Mareşal Kahrin",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "horned-devil",
+          "name": "Yaver",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Emir Eri",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "Tek kişiye Mareşal kılıç çekmez; emir erini gönderir ve seyreder."
+        }
+      ],
+      "tactics": "Kahrin masayı korur. Yarı canda sandığa bakar. Yenilirse bir sonraki şafakta yeniden kalkar, tabii bir yol açılmadıysa.",
+      "otherWays": [
+        "Geri çağırma emrini yaverlerine okutmak. Yaverler şapkalarını çıkarır ve eve gider.",
+        "Masadaki oyuncak duvara küçük bir kapı oymak.",
+        "Ona son cildi yazmayı önermek: bitmeyen bir kitabı kimse okumaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir savaş masasında hamle yapmak",
+          "skill": "history",
+          "alternatives": [
+            "deception",
+            "sleight-of-hand"
+          ],
+          "dc": 20,
+          "onSuccess": "Bir piyon ileri. Ovada kırk bin kişi aynı anda bir adım geri çekiliyor.",
+          "onFailure": "Güzel hamle, diyor Kahrin. Doğu cephesi az önce düştü."
+        }
+      ],
+      "aftermath": "Emir ordunun eline geçerse Kahrin'in rütbesi bir kâğıttan ibaret kalır. Közboğaz sancağını boynundan çıkarır."
+    },
+    {
+      "id": "yuz-devin-turkusu",
+      "name": "Yüz devin türküsü",
+      "kind": "social",
+      "location": "zincir-ormani",
+      "trigger": "Grup zincir ormanına girer.",
+      "situation": "Tutsak devler konuşmaya korkuyor. Gardiyanlar konuşanı duyuyor. Biri, çok yaşlı bir storm giant, dudaklarını oynatmadan bir melodi mırıldanıyor: yarısı bir çalışma türküsü, yarısı bir soru. Yanıtlarsanız bütün orman duyacak. Tepe de.",
+      "zones": [
+        "Zincir kökleri",
+        "Gardiyan köprüsü",
+        "Kaynamış eller"
+      ],
+      "creatures": [
+        {
+          "monster": "nalfeshnee",
+          "name": "Baş Gardiyan",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hezrou",
+          "name": "Zincir Yağcısı",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Gardiyanlar devlerin ellerine vurur; bunu gören devler dayanır, ama az. Baş Gardiyan kaçıp tepeyi uyandırmak ister.",
+      "otherWays": [
+        "Türküyü tamamlamak; yüz dev aynı anda nefes alır.",
+        "Şule'nin çivileriyle elleri demirden ayırmak. Yüz çivi, yüz dev.",
+        "Gardiyanların anahtarını değil, yağını çalmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Yüz tutsağı aynı anda umutlandırmak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "medicine"
+          ],
+          "dc": 19,
+          "onSuccess": "Yüz kaynamış el, yüz parmak kımıldıyor. Bin yıl sonra ilk kez.",
+          "onFailure": "Umut var, sıra yok. Biri erken çekiyor."
+        }
+      ],
+      "aftermath": "Devler kurtulursa zinciri istedikleri yöne çekerler. Kapıkıran'ı durduramazlar, ama ona bir yön verebilirler."
+    },
+    {
+      "id": "kapikiran",
+      "name": "Kapıkıran",
+      "kind": "combat",
+      "location": "zincir-ormani",
+      "trigger": "Son halka kopar, ya da grup onu kendisi koparır.",
+      "situation": "Tepe ayağa kalkıyor. Ses yok; ses için bile fazla büyük. Zincirler gökten yağmur kadar iniyor. Yönü şehre doğru. Üç adımda ovada, beş adımda duvarda olur. Birinin önünde durması gerekiyor. Birkaç kişi. Siz.",
+      "zones": [
+        "Kopan zincirler",
+        "Ezilen orman",
+        "Ovaya açılan yol"
+      ],
+      "creatures": [
+        {
+          "monster": "young-white-dragon",
+          "name": "Kapıkıran'ın Yavrusu",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "Tek kişinin önüne yavrusu çıkar; büyüğü duvara yönelir ve yarış başlar."
+        },
+        {
+          "monster": "ancient-white-dragon",
+          "name": "Kapıkıran'ın Biti",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1,
+          "notes": "Üstünde yaşayacak kadar büyük bir ejderha. Tepeyi durdurmak için önce onu indirmek gerekir."
+        },
+        {
+          "monster": "storm-giant",
+          "name": "Son Gardiyan",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "adult-white-dragon",
+          "name": "Kapıkıran'ın Biti",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "İki kişinin önüne daha genç bir bit düşer."
+        }
+      ],
+      "tactics": "Bu dövüş tepenin üstünde ve önünde geçer. Asıl Kapıkıran canla değil yönle durdurulur: her round sonunda bir yön zarı ya da bir plan onu bir adım çevirir. Üç doğru adımda şehirden uzaklaşır.",
+      "otherWays": [
+        "Yumuşak halkayı yüz devle çekip onu öteki yöne bağlamak.",
+        "Kraken'le karşılaştırmak: iki dev, bir kıyı.",
+        "Uyumasını sağlamak. Bin yıldır zincirin sesinden uyuyamamıştı.",
+        "Ölülerin yolunu ona da açmak. O da bir kez ölmüştü."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir tepeyi çevirmek",
+          "skill": "athletics",
+          "alternatives": [
+            "animal-handling",
+            "performance",
+            "arcana"
+          ],
+          "dc": 20,
+          "onSuccess": "Bir ayak iniyor, şehre değil. Bütün ova bir karış batıyor ve kimse ölmüyor.",
+          "onFailure": "Bir ayak iniyor. On arşın yanınıza. 12d12 Thunder hasar ve yeni bir göl."
+        }
+      ],
+      "aftermath": "Kapıkıran döner, uyur ya da düşer. Ovada bir ayak izi kalır; yağmurla dolar ve bin yıl sonra adı göl olur."
+    },
+    {
+      "id": "kapinin-acilisi",
+      "name": "Kapının açılışı",
+      "kind": "exploration",
+      "location": "yedinci-kat",
+      "trigger": "Yedi kahraman uyanıktır ve grup bir karar verir.",
+      "situation": "Yedi ses aynı anda soruyor: 'Emin misiniz?' Kapı açılırsa ölüler gider. İki taraftan da, hepsi, bu gece. Yanlış açılırsa duvar iner. Yoldakiler ayağa kalktı. Kimse itişmiyor. Çocuk en önde ve elinde bir şapka var, kendisinin değil.",
+      "zones": [
+        "Çatlak",
+        "Bekleyen yolun başı"
+      ],
+      "checks": [
+        {
+          "purpose": "Yedi iradeyi tek bir kapıda birleştirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "arcana",
+            "religion",
+            "performance"
+          ],
+          "dc": 20,
+          "onSuccess": "Taş bir perde kadar yumuşuyor. Kemerin üstünde yedi yüz, hepsinin gözü açık. İlk adımı çocuk atıyor.",
+          "onFailure": "Altısı evet diyor. Yedincisi bir an gecikiyor. Yine. O an içinde birinin elini tutması gerekiyor."
+        },
+        {
+          "purpose": "Duvarın yükünü bir gece taşımak",
+          "skill": "athletics",
+          "alternatives": [
+            "medicine",
+            "insight"
+          ],
+          "dc": 20,
+          "onSuccess": "Sabaha kadar. Omuz omuza. Kimlerin geçtiğini görüyorsunuz ve biri size göz kırpıyor.",
+          "onFailure": "Omzunuz çöküyor. Boş kalan yere bir el uzanıyor: İdil, tek koluyla. Sonra on bin kişi daha."
+        }
+      ],
+      "aftermath": "Ordu bir gecede yürür. Şafakta boru çalar ve karşıda yalnızca kart masası, bir bahçe ve kırmızı bir tüy kalmıştır."
+    }
+  ],
+  "clocks": [
+    {
+      "id": "safaklar",
+      "name": "Şafaklar",
+      "advancesWhen": "Her şafakta bir adım ilerler. Grubun kazandığı her cephe bir şafak geri kazandırabilir.",
+      "steps": [
+        "Birinci şafak: dört cephe de ayakta.",
+        "İkinci şafak: gidilmeyen cephelerden biri ağır kayıpla tutunur.",
+        "Üçüncü şafak: bir cephe düşer. Halk iç surlara çekilir.",
+        "Dördüncü şafak: Kırık Burç havadan kopup düşer.",
+        "Beşinci şafak: kapı açılır. Sokak sokak dövüşülür.",
+        "Yedinci şafak: Kapıkıran'ın zinciri kopar. Artık yalnızca bir karar vakti vardır."
+      ]
+    },
+    {
+      "id": "catlak",
+      "name": "Çatlak",
+      "advancesWhen": "Aysu'ya yalan söylenir, bir kahraman yanlış uyandırılır ya da yedinci katta dövüşülür.",
+      "steps": [
+        "Bir parmak: duvarın içinden fısıltılar duyulur.",
+        "Bir el: iki taraftan insanlar birbirini görmeye başlar.",
+        "Bir insan boyu: ilk ölü kendiliğinden geçer ve kimse neden sevindiğini anlamaz.",
+        "Bütün duvar: Aysu bırakır. Taş kum olur."
+      ]
+    },
+    {
+      "id": "kampta-soru",
+      "name": "Kampta soru",
+      "advancesWhen": "Grup askerlere gerçeği anlatır, emri gösterir ya da birinin gerçekten gitmesini sağlar.",
+      "steps": [
+        "Kart oyunlarında bir şaka: 'Merkez yazmış, sıra bende.'",
+        "Yoklamada ilk kez biri 'burada' demez, yalnızca susar.",
+        "Kampın yarısı şafakta ayağa kalkmaz.",
+        "Ordu yürür. Mareşal'e doğru."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "kapi-tuttu",
+      "description": "Büyük Kapı cephesi tutuldu."
+    },
+    {
+      "id": "liman-tuttu",
+      "description": "Demir Liman düşmedi."
+    },
+    {
+      "id": "dokumhane-sustu",
+      "description": "Kuşatma kuleleri dökümhanesi durduruldu."
+    },
+    {
+      "id": "safak-sirri",
+      "description": "Ölülerin gidemediği anlaşıldı."
+    },
+    {
+      "id": "alti-uyandi",
+      "description": "Altı kahraman uyandı."
+    },
+    {
+      "id": "aysu-dinlendi",
+      "description": "Aysu'nun ne istediği duyuldu."
+    },
+    {
+      "id": "emir-bulundu",
+      "description": "Geri çağırma emri grubun elinde."
+    },
+    {
+      "id": "ordu-bolundu",
+      "description": "Kızıl Kamp'ın yarısı silah bıraktı."
+    },
+    {
+      "id": "kozbogaz-ozgur",
+      "description": "Közboğaz sözünden kurtuldu."
+    },
+    {
+      "id": "devler-ozgur",
+      "description": "Yüz dev zincirden kurtuldu."
+    },
+    {
+      "id": "kapikiran-durdu",
+      "description": "Kapıkıran şehre ulaşamadı."
+    },
+    {
+      "id": "yol-acildi",
+      "description": "Ölülerin yolu açıldı."
+    },
+    {
+      "id": "duvar-yikildi",
+      "description": "Son Duvar yıkıldı."
+    }
+  ],
+  "draws": [
+    {
+      "id": "kahraman-sandigi",
+      "name": "duvarın silahhanesinden",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "vorpal-sword",
+          "base": "longsword",
+          "note": "Üçüncü kahramanın. Kını hiç bulunamadı."
+        },
+        {
+          "index": "armor-of-invulnerability",
+          "note": "Dördüncünün. 'Çabuk, daha,' diyen oydu."
+        },
+        {
+          "index": "staff-of-power",
+          "note": "İkincinin. Kızı için bir çiçek kazımış."
+        },
+        {
+          "index": "belt-of-giant-strength-storm",
+          "note": "Birincinin; hâlâ iki kişilik."
+        },
+        {
+          "index": "cloak-of-invisibility",
+          "note": "Beşincinin olduğu sanılıyor. Kimse görmemiş."
+        },
+        {
+          "index": "rod-of-lordly-might",
+          "note": "Altıncının. Kedi de onunmuş."
+        }
+      ]
+    },
+    {
+      "id": "dip-ganimeti",
+      "name": "limanın dibinden çıkanlar",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "ring-of-elemental-command-water",
+          "note": "Bir dokunacın ucunda parlıyormuş."
+        },
+        {
+          "index": "trident-of-fish-command",
+          "note": "Kraken'e işlemiyor. Denendi."
+        },
+        {
+          "index": "sphere-of-annihilation",
+          "note": "Denizde bir delik; çevresinden balıklar dolanıyor."
+        },
+        {
+          "index": "ring-of-invisibility",
+          "note": "Batan UMUT'un kaptanından."
+        },
+        {
+          "index": "cube-of-force",
+          "note": "Bir gemi ambarını bin yıl kuru tutmuş."
+        }
+      ]
+    },
+    {
+      "id": "maresalin-koleksiyonu",
+      "name": "Mareşal'in tarih koleksiyonu",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "iron-flask",
+          "note": "Etiketi: 'Üçüncü cilt, ek.'"
+        },
+        {
+          "index": "talisman-of-pure-good",
+          "note": "Dokunamadığı için maşayla sergiliyormuş."
+        },
+        {
+          "index": "defender",
+          "base": "longsword",
+          "note": "Kaybettiği tek düellodan."
+        },
+        {
+          "index": "holy-avenger",
+          "base": "greatsword",
+          "note": "Altında bir özür notu var; bin yıldır gönderilmemiş."
+        },
+        {
+          "index": "plate-armor-of-etherealness",
+          "note": "Bir kaçağın. Mareşal kaçmasına hayran kalmış."
+        },
+        {
+          "index": "manual-of-gainful-exercise",
+          "note": "Emeklilik hediyesi olarak yollanmış."
+        },
+        {
+          "index": "scarab-of-protection",
+          "note": "Geri çağırma emrinin üstünde ağırlık olarak duruyormuş."
+        }
+      ]
+    },
+    {
+      "id": "gidenlerin-biraktigi",
+      "name": "yolun kenarında bırakılanlar",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "mysterious-deck",
+          "note": "Kırmızı tüylü adamın yarım kalan eli."
+        },
+        {
+          "index": "ring-of-three-wishes",
+          "note": "Biri üçüncüyü size bırakmış."
+        },
+        {
+          "index": "robe-of-the-archmagi",
+          "note": "Bir büyücünün; artık hafif yürümek istiyormuş."
+        },
+        {
+          "index": "hammer-of-thunderbolts",
+          "note": "Yüz devin ortak armağanı."
+        },
+        {
+          "index": "luck-blade",
+          "base": "longsword",
+          "note": "Yüz on dört kez şanssız birinden."
+        },
+        {
+          "index": "ring-of-spell-turning",
+          "note": "Bir gelinin parmağından. 'Benimki öteki elimde,' demiş."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "kapi-dayandi",
+      "when": "Büyük Kapı bir şafak daha dayanır.",
+      "follows": {
+        "flags": [
+          "kapi-tuttu"
+        ]
+      },
+      "description": "Barış mancınığın alnını siliyor. 'Saadet teyzem sizi sevdi,' diyor. Mancınık gıcırdıyor. Belki.",
+      "xp": 11000,
+      "gp": 5000,
+      "draws": [
+        "kahraman-sandigi"
+      ]
+    },
+    {
+      "id": "gok-sakin",
+      "when": "Közboğaz geri çekilir.",
+      "description": "Badem havada tek bir tur atıyor, yalnızca göstermek için. Sonra öğle uykusuna dönüyor.",
+      "xp": 12000
+    },
+    {
+      "id": "liman-acik",
+      "when": "Demir Liman düşmez.",
+      "follows": {
+        "flags": [
+          "liman-tuttu"
+        ]
+      },
+      "description": "Kırk hasta aynı anda soluk alıyor gibi yapıyor. Alışkanlık. Handan ilk kez gülüyor.",
+      "xp": 12000,
+      "draws": [
+        "dip-ganimeti"
+      ]
+    },
+    {
+      "id": "kart-oyunu",
+      "when": "Grup, düşmanın ölülerinin her şafakta geri döndüğünü anlar.",
+      "follows": {
+        "flags": [
+          "safak-sirri"
+        ]
+      },
+      "description": "Kırmızı tüylü adam size bir el dağıtıyor. 'Şimdi biliyorsunuz,' diyor. 'Koz karo.'",
+      "xp": 8000
+    },
+    {
+      "id": "sessiz-orsler",
+      "when": "Dökümhane susar.",
+      "follows": {
+        "flags": [
+          "dokumhane-sustu"
+        ]
+      },
+      "description": "Çekiç sesi kesilince kuşlar duyuluyor. Hep oradalarmış.",
+      "xp": 11000,
+      "gp": 8000
+    },
+    {
+      "id": "bos-yoklama",
+      "when": "Kızıl Kamp'ta ilk asker silahını bırakır.",
+      "follows": {
+        "flags": [
+          "ordu-bolundu"
+        ]
+      },
+      "description": "Kırbaç defterini açıyor, bir adın karşısına bakıyor ve hiçbir şey yazmıyor. Uzun uzun hiçbir şey yazmıyor.",
+      "xp": 11000
+    },
+    {
+      "id": "alti-goz",
+      "when": "Altı kahraman uyanır.",
+      "follows": {
+        "flags": [
+          "alti-uyandi"
+        ]
+      },
+      "description": "Altı taş yüz aynı anda aynı şeyi soruyor: 'Yedinci nasıl?' Bin yıldır ilk kez.",
+      "xp": 12000
+    },
+    {
+      "id": "gecikmis-evet",
+      "when": "Aysu'nun ne istediği duyulur ve yedinci kat korunur.",
+      "follows": {
+        "flags": [
+          "aysu-dinlendi"
+        ]
+      },
+      "description": "Taş yanaktaki su izi kuruyor. Altında bir gamze varmış.",
+      "xp": 12000
+    },
+    {
+      "id": "bitmis-savas",
+      "when": "Geri çağırma emri ele geçer ya da Mareşal yenilir.",
+      "follows": {
+        "flags": [
+          "emir-bulundu"
+        ]
+      },
+      "description": "Kâğıt o kadar eski ki kendi kendine katlanıyor. Üç kelime. Yaver şapkasını yere bırakıyor.",
+      "xp": 14000,
+      "gp": 20000,
+      "draws": [
+        "maresalin-koleksiyonu"
+      ]
+    },
+    {
+      "id": "yuz-el",
+      "when": "Yüz dev zincirden kurtulur.",
+      "follows": {
+        "flags": [
+          "devler-ozgur"
+        ]
+      },
+      "description": "En yaşlısı ellerine bakıyor, açıyor, kapatıyor. Sonra bir ağacı okşuyor. Gerçek bir ağacı.",
+      "xp": 11000
+    },
+    {
+      "id": "tepe-doner",
+      "when": "Kapıkıran durdurulur ya da yönü değişir.",
+      "follows": {
+        "flags": [
+          "kapikiran-durdu"
+        ]
+      },
+      "description": "Ova sessiz. Sonra birisi alkışlamaya başlıyor. İki taraftan birden.",
+      "xp": 16000
+    },
+    {
+      "id": "son-safak",
+      "when": "Yedinci şafak geçer ve duvarın kaderi belli olur.",
+      "description": "Komuta kulesinde boş bir satır ve bir keski var. İdil keskiyi size uzatıyor. 'Ne isterseniz,' diyor.",
+      "xp": 14000,
+      "gp": 10000,
+      "draws": [
+        "gidenlerin-biraktigi"
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "kapi-olan-duvar",
+      "title": "Yedi yüzlü kapı",
+      "when": "Duvar isteyerek bir kapıya dönüşür ve ölüler yürür.",
+      "outcome": "Bütün gece geçerler. Kırmızı tüylü adam yarım kalan kartlarını size bırakır; iyi bir el. Handan önlüğünü asar, son çizgiye bakar ve yola çıkar. Şafakta Aysu bir kemerin üstünde esner. 'Sıradaki,' der, her sabah, nazikçe, ve kimse acele etmez.",
+      "sets": [
+        "yol-acildi"
+      ],
+      "followUp": "Kapının iki yanında artık iki ülke var. İkisi de bekçiyi kendisinin seçeceğini söylüyor."
+    },
+    {
+      "id": "yikilan-duvar",
+      "title": "Kum",
+      "when": "Yediler sözlerinden azat edilir ve duvar iner.",
+      "outcome": "Çökmez, dökülür. Bin yıl ince bir ses çıkararak ovaya yayılır. Yedi kişi kumun içinde oturur, ellerine bakar. Biri gülmeye başlar. Karşıdan kırk bin kişi yürür, şehre değil, aralarından geçip yola. Son geçen şapkasını çıkarır.",
+      "sets": [
+        "yol-acildi",
+        "duvar-yikildi"
+      ],
+      "followUp": "Duvarsız ilk kış. Bin yıldır kimse öte yanda ne olduğunu merak etmemişti."
+    },
+    {
+      "id": "bitmis-savasin-ordusu",
+      "title": "Dönünüz",
+      "when": "Emir okunur, ordu Mareşal'e sırtını döner.",
+      "outcome": "Kırk bin yedi yüz altı kişi aynı anda şapkasını çıkarır. Mareşal masasında kalır, oyuncak askerleri tek tek kutusuna koyar. Son askeri cebine atar. Közboğaz pencerenin önünden geçerken yavaşlar: 'Bitti mi?' Kahrin uzun süre sonra başını sallar.",
+      "sets": [
+        "ordu-bolundu",
+        "kozbogaz-ozgur"
+      ],
+      "followUp": "Emekli bir pit fiend anılarını yazıyor. Son cilt için sizinle konuşmak istiyor."
+    },
+    {
+      "id": "yeni-nobet",
+      "title": "Yeni nöbet",
+      "when": "Gruptan biri ya da birkaçı Aysu'nun yerini almayı kendi isteğiyle seçer.",
+      "outcome": "Acımaz. Önce ayaklar ısınır, sonra bütün taş sizi tanır. Aysu merdiveni ilk kez yukarı doğru çıkar ve gün ışığında durup ellerini siper eder. Kedi altıncı kattan yedinciye taşınır. Kemerin yanına bir söz kazınır. Yarım değildir.",
+      "sets": [
+        "aysu-dinlendi"
+      ],
+      "followUp": "Duvarın yeni sesini dinlemeye uzaktan insanlar geliyor. Soruların çoğu evlilikle ilgili."
+    },
+    {
+      "id": "kapikiranin-izi",
+      "title": "Beşinci adım",
+      "when": "Kapıkıran duvara ulaşır.",
+      "outcome": "Duvar tutmaya çalışır. Yedisi de. Taşın insana benzer bir sesi varmış, o gün herkes öğrenir. Şehir boşalmıştır, çünkü biri tarihsiz bir emrin altına bugünü yazmıştır. Tepelerden bakanlar bir ayak izinin suyla doluşunu görür. Yol açıktır artık; bedeli bu olmuştur.",
+      "sets": [
+        "duvar-yikildi",
+        "yol-acildi"
+      ],
+      "followUp": "Şehirsiz on bin kişi, komutansız bir ordu ve batıya yürüyen bir tepe."
+    },
+    {
+      "id": "sonsuz-safak",
+      "title": "Yüz bininci şafak",
+      "when": "Duvar tutulur, ama yol kapalı kalır.",
+      "outcome": "Kazandınız. Boru çalar, mazgallar dolar, karşıda kırmızı bir tüy el sallar. Siz de el sallarsınız. Yıllar geçer; bir sabah siz de tezgâhta gözünüzü açar, kalkıp nöbete gidersiniz. İdil çayını hâlâ içmemiştir. Kimse kaybetmez. Kimse bitirmez.",
+      "followUp": "Bin yıl sonra birisi haritayı açacak ve kırmızı iğnelerin yanında sizin adınızı görecek."
+    },
+    {
+      "id": "komutanin-satiri",
+      "title": "Boş satır",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Keski sizde. Oyuncuların kararını duvara, kuma ya da kapının kemerine onların sözleriyle kazı. Dört cepheden birer ses duyur, yoldan geçen bir tanıdığı göster, kediyi unutma. Sonra bin yıl ileri git ve bir çocuğun o satırı okuyuşunu anlat.",
+      "followUp": "Adları artık bir yere yazıldı. Ne anlama geldiğini sonrakiler söyleyecek."
+    }
+  ]
+}

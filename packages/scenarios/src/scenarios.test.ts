@@ -409,9 +409,9 @@ describe('shipped scenarios', () => {
     expect([...missing]).toEqual([]);
   });
 
-  it('covers every level from 1 to 16', () => {
-    for (let level = 1; level <= 16; level++) expect(suggestScenarios({ level }).length, `level ${level}`).toBeGreaterThan(0);
-    expect(suggestScenarios({ level: 17 })).toEqual([]);
+  it('covers every level from 1 to 20', () => {
+    for (let level = 1; level <= 20; level++) expect(suggestScenarios({ level }).length, `level ${level}`).toBeGreaterThan(0);
+    expect(suggestScenarios({ level: 21 })).toEqual([]);
   });
 
   it('suggests the scenario that starts at the character level first and skips finished ones', () => {
@@ -420,10 +420,10 @@ describe('shipped scenarios', () => {
     expect(suggestScenarios({ level: 3, completed: ['tuz-ve-muhur'] }).map((entry) => entry.id)).not.toContain('tuz-ve-muhur');
   });
 
-  it('carries one character from level 1 to level 16 without repeating a scenario', () => {
+  it('carries one character from level 1 to level 20 without repeating a scenario', () => {
     const completed: string[] = [];
     let xp = 0;
-    while (levelFor(xp) < 16) {
+    while (levelFor(xp) < 20) {
       const next = suggestScenarios({ level: levelFor(xp), completed })[0];
       expect(next, `nothing left to play at level ${levelFor(xp)}`).toBeDefined();
       xp += totalXp(loadScenario(next!.id));

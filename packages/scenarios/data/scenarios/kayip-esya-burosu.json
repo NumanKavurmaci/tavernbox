@@ -1,0 +1,2074 @@
+{
+  "id": "kayip-esya-burosu",
+  "title": "Kayıp Eşya Bürosu",
+  "teaser": "Bir bildirim aldınız: 'Kaybettiğiniz eşya bulunmuştur. Üç gün içinde teslim alınmazsa imha edilecektir.' Neyi kaybettiğinizi yazmamışlar. Büro dünyaların arasında; raflarda çoraplar, anahtarlar, bir savaş, birkaç yaz ve en az bir ay var. Sıra numaranız dört milyon yüz on yedi.",
+  "levels": {
+    "min": 13,
+    "max": 17
+  },
+  "estimatedMinutes": 2100,
+  "kinds": ["comedy", "exploration", "adventure"],
+  "tags": [
+    "bürokrasi",
+    "düzlemler",
+    "absürt",
+    "keşif",
+    "kayıp şeyler"
+  ],
+  "standalone": true,
+  "premise": "Kaybolan her şey Büro'ya düşer: çoraplar, umutlar, davalar, adalar, tek bir ikindi. Eskiden hepsi sahibine dönerdi, çünkü Büro'nun müdürü aslında küçük bir tanrıydı: bulmanın tanrısı. Yüz yıl önce kayıp bir şemsiyeyi ararken kendini kaybetti. Bugün raflar arasında dolaşan, kim olduğunu bilmeyen kibar bir adam: Şemsiyeli. Müdür yok olduğundan beri hiçbir şey sahibine dönmüyor ve raflar taşıyor. Kuruluş sözleşmesinin küçük yazısı şöyle diyor: yüz yıl müdürsüz kalan büronun bütün içeriği alacaklıya geçer. Alacaklı, Dipsizlik. Denetçi Azmakar adlı balor üç gün sonra devir için gelecek. Raflarda insanlığın kaybettiği her şey var; cesaretler, vicdanlar ve bir ordu dahil. Grubun kaybettiği şey ise bir belge: yüz yıl önceki bir memurun yazdığı, müdürün adının bulunduğu fiş. Onu birinizin çocukken bulup kaybettiği bir cepte aramak gerekecek.",
+  "guidance": [
+    "Bu bir komedi ve keşif öyküsü. Şaka bürokrasinin üstüne kurulsun, çalışanların üstüne değil: memurlar iyi, yorgun ve kurala sığınmış insanlar.",
+    "Ciddi yüzle anlat. En absürt şeyi en resmi dille söyle. Gülmeyi oyunculara bırak; NPC'ler hiçbir şeyi komik bulmaz.",
+    "Her raf bir kapıdır. Oyuncular raflarda ne aradıklarını söylerse, onu ya da ona benzeyen bir şeyi koy. Her birinin gerçekten kaybettiği küçük bir şeyi bir kez karşısına çıkar; ucuz değil, içten olsun.",
+    "Formlar gerçek bir güçtür. Doğru doldurulan bir form bir kapıyı açar, bir dövüşü durdurur, bir balor'u bekletir. Oyunculara kendi formlarını icat ettir. Üç nüsha isteyen biri mutlaka çıksın.",
+    "Şemsiyeli'yi erken tanıt ve hafif tut: her sahnede başka bir şey bulup sahibine verir, kendisi şaşırır. Bulduğu şeylerin hep doğru kişiye gittiğini kimin fark edeceğini bekle.",
+    "'Devir' saati baskıyı kurar. Her bölümde bir raf boşalsın, kolileri taşıyan iblisler daha kibar ve daha kalabalık olsun.",
+    "Hüzün kapısını aralık bırak. Kayıp Kişiler rafında kimse ölü değildir, yalnızca aranmayı bekler. Bir gülüşten sonra bir an sus.",
+    "Çözüm serbest: müdürü bulmak, yeni müdür atamak, büroyu kapatıp her şeyi salmak, denetçiyi işe almak, sözleşmeyi kaybettirmek. Kaybedilen bir sözleşme de Büro'ya düşer."
+  ],
+  "start": {
+    "location": "danisma",
+    "opening": "Kapıdan girmediniz; kapı yoktu. Bir koltuğun arasına elinizi soktunuz, bozuk para arıyordunuz ve şimdi buradasınız. Salon ufka kadar uzanıyor. Tavanda bir levha: ŞU AN 12. Avucunuzda bir kâğıt: 4.000.117. Yanınızda örgü ören yaşlı bir şövalye başını kaldırıyor. 'İlk gününüz mü?' diyor. 'Yastık getirseydiniz keşke. Ben 13'üm.'",
+    "hooks": [
+      "Bildirimin arkasında çocuk yazısıyla adınız var. Yazı sizin.",
+      "Birinizin gölgesi, sesi ya da sol çorabı geçen hafta kayboldu. Çorap önemli değil. Ötekiler önemli.",
+      "Bir kral tahtını aramanız için sizi tuttu. Tahtı değil, tahtın kendisini.",
+      "Yıllar önce birini aramayı bıraktınız. Bildirimde onun baş harfleri var."
+    ]
+  },
+  "regions": [
+    {
+      "id": "buro",
+      "name": "Büro",
+      "levels": {
+        "min": 13,
+        "max": 14
+      },
+      "situation": "Bekleme salonu ufka kadar dolu ve sıra yüz yıldır 12'de. Koliler taşınıyor, çay ocağı sönmek üzere. Grup yokken Dipsizlik'in memurları bir bölümü daha sayar ve kapısına mühür vurur.",
+      "locations": [
+        "danisma",
+        "cay-ocagi",
+        "tek-corap-colu"
+      ]
+    },
+    {
+      "id": "kayip-zamanlar",
+      "name": "Kayıp Zamanlar Dairesi",
+      "levels": {
+        "min": 13,
+        "max": 15
+      },
+      "situation": "Boşa giden öğleden sonralar, kaçırılmış vapurlar, unutulmuş doğum günleri burada birikiyor. Saatler çalışır ama anlaşamaz. Grup yokken biri kendi pazar gününü bulup içine yerleşir.",
+      "locations": [
+        "kacan-vapurlar-iskelesi",
+        "pazar-ikindisi"
+      ]
+    },
+    {
+      "id": "kayip-davalar",
+      "name": "Kayıp Davalar Dairesi",
+      "levels": {
+        "min": 14,
+        "max": 15
+      },
+      "situation": "Kaybedilmiş savaşlar sürüyor, kaybedilmiş mahkemeler oturumda. Kimse kazanamıyor, çünkü sonuç dosyada yazılı. Grup yokken general bir kez daha saldırır ve bir kez daha yenilir.",
+      "locations": [
+        "kaybedilmis-meydan",
+        "temyiz-salonu"
+      ]
+    },
+    {
+      "id": "kayip-yerler",
+      "name": "Kayıp Yerler Dairesi",
+      "levels": {
+        "min": 15,
+        "max": 16
+      },
+      "situation": "Haritalardan düşen adalar, anahtarı unutulmuş odalar, sönmüş bir ay. Her birinin bekçisi yolunu şaşırmış bir şey. Grup yokken Dipsizlik ayı koliye koymaya çalışır; sığmaz.",
+      "locations": [
+        "yanlis-kivrilan-koridor",
+        "dusmus-ay",
+        "ofke-kafesi"
+      ]
+    },
+    {
+      "id": "son-raf",
+      "name": "Son Raf",
+      "levels": {
+        "min": 16,
+        "max": 17
+      },
+      "situation": "Raf numaralarının bittiği yer. Boş bir makam odası, içinden rüzgâr gelen bir kapı ve yüz yıllık bir sözleşme. Grup yokken denetçinin kolileri kapının önünde duvar olur.",
+      "locations": [
+        "mudurluk-makami",
+        "devir-kapisi"
+      ]
+    }
+  ],
+  "rests": [
+    {
+      "location": "cay-ocagi",
+      "kind": "long"
+    },
+    {
+      "location": "pazar-ikindisi",
+      "kind": "long"
+    },
+    {
+      "location": "danisma",
+      "kind": "short"
+    }
+  ],
+  "factions": [
+    {
+      "id": "memurlar",
+      "name": "Büro memurları",
+      "goal": "İşi kuralına göre bitirmek. Ne işi olduğunu unutmuş olsalar bile.",
+      "methods": "Form, mühür, çay molası, sessiz dayanışma.",
+      "leverage": "Hepsi bir şey kaybettiği için burada. Kimse kendi eşyasını talep etmemiş; ayıp sayılıyor."
+    },
+    {
+      "id": "dipsizlik",
+      "name": "Dipsizlik Devir Heyeti",
+      "goal": "Yüzüncü yıl dolunca bütün rafları devralmak.",
+      "methods": "Koli, sayım, nezaket. Kaba güç mesai dışında.",
+      "leverage": "Sözleşme ne derse ona uymak zorundalar; iblisler bundan nefret ediyor."
+    },
+    {
+      "id": "bekleyenler",
+      "name": "Bekleyenler",
+      "goal": "Sıranın ilerlemesi.",
+      "methods": "Örgü, sohbet, kuyruk içinde kurulmuş küçük bir devlet.",
+      "leverage": "Dört milyon kişi aynı anda ayağa kalkarsa salon yürür."
+    },
+    {
+      "id": "bulunmayanlar",
+      "name": "Bulunmak istemeyenler",
+      "goal": "Raflarda huzur içinde kalmak.",
+      "methods": "Saklanma, yer değiştirme, sahte etiket.",
+      "leverage": "İçlerinden biri müdürün yerini gördü ve sustu, çünkü o bulunursa herkes bulunur."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "nesibe",
+      "name": "Nesibe",
+      "role": "Büro'nun ön yüzü; dört milyon kişiye bakan tek memur.",
+      "appearance": "Kelebek çerçeveli gözlük, boynunda zincirli bir mühür, önünde hiç bitmeyen bir bulmaca.",
+      "voice": "Düz, sabırlı, noktasız. Soruya soruyla değil formla karşılık verir.",
+      "line": "Eşyanızı almak için eşyanızın ne olduğunu yazın. Bilmiyorsanız Bilmiyorum formu var. O form kayıp. Buyurun, sıra sizin değil.",
+      "wants": "Bulmacasındaki son kelimeyi bulmak: 'Yönetici, beş harf.'",
+      "fears": "Müdürün geri dönmeyeceği. Yüz yıldır onun adına imza atıyor.",
+      "secret": "Sözleşmenin süresinin dolduğunu biliyor ve üç kez uzatma dilekçesi yazdı. Dilekçeler gönderilemedi; imza yetkisi müdürde.",
+      "knows": [
+        "Müdürün son görev kaydını: 'Bir şemsiye arıyor.'",
+        "Sıranın 12'de durduğunu, çünkü 12 numaranın müdürün kendisi olduğunu."
+      ],
+      "faction": "memurlar",
+      "location": "danisma",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "semsiyeli",
+      "name": "Şemsiyeli",
+      "role": "Raflar arasında dolaşan, adını bilmeyen kibar bir adam.",
+      "appearance": "İnce pardösü, tek galoş, elinde yalnızca sapı kalmış bir şemsiye.",
+      "voice": "Özür dileyerek başlar; bulduğu şeyi uzatırken cümlesini unutur.",
+      "line": "Pardon, bu sizin mi? Yerdeydi. Ben de bir şey arıyordum. Uzundu. Yağmurla ilgiliydi galiba.",
+      "wants": "Şemsiyesini bulmak. Gerçekte: neden aradığını hatırlamak.",
+      "fears": "Bulunca aramasının bitecek olması.",
+      "secret": "Büro'nun müdürü ve bulmanın küçük tanrısı. Dokunduğu her kayıp şey bir gün içinde sahibine varıyor; kimse fark etmedi.",
+      "knows": [
+        "Her rafın yerini, neden bildiğini bilmeden.",
+        "Aradığı şemsiyeyi küçük bir kızın yağmurda ona verdiğini. Kızın yüzünü çiziyor, benzetemiyor."
+      ],
+      "location": "tek-corap-colu"
+    },
+    {
+      "id": "remzi",
+      "name": "Çaycı Remzi",
+      "role": "Çay ocağının sahibi; bütün dedikoduların durağı.",
+      "appearance": "Omzunda havlu, elinde üç bardak birden, bir kulağının arkasında kalem.",
+      "voice": "Hızlı, sıcak. Her haberin yanına şeker koyar.",
+      "line": "Demli mi, açık mı? Kötü haber demli gider. Sözleşme bitiyor, üç gün. Şeker?",
+      "wants": "Ocağının sönmemesi.",
+      "fears": "Aklını bulmak. Kaybetmiş; raftaki yerini de biliyor, gidip bakamıyor.",
+      "knows": [
+        "Şemsiyeli'nin yüz yıldır aynı bardaktan içtiğini; bardağın dibinde bir unvan yazdığını.",
+        "Dipsizlik memurlarının çayı çok sevdiğini ve bunu amirlerinden sakladığını."
+      ],
+      "faction": "memurlar",
+      "location": "cay-ocagi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "vesile",
+      "name": "Vesile",
+      "role": "Raflar Dairesi'nin tek çalışanı ve en iyi izcisi.",
+      "appearance": "Dağcı ipleri, fener, belinde etiket tabancası. Saçında üç kalem kaybolmuş.",
+      "voice": "Yön tarifi verir gibi konuşur.",
+      "line": "Çoraplardan sola, anahtarlardan yukarı, 'bir yere koymuştum'u görünce durun. Orada kimse kalmasın.",
+      "wants": "Bir kez olsun bir rafı boşaltmak.",
+      "fears": "Kayıp Kişiler rafında kendi fotoğrafını görmek. Gördü.",
+      "secret": "Ailesi onu aramış. Vesile bildirimi aldı ve zarfı açmadı.",
+      "knows": [
+        "Son Raf'a giden yolun iki kez aynı koridordan geçtiğini.",
+        "Müdürlük makamının anahtarının çorap çölünde olduğunu."
+      ],
+      "faction": "memurlar",
+      "location": "tek-corap-colu",
+      "statBlock": "scout"
+    },
+    {
+      "id": "sovalye",
+      "name": "Numara Onüç",
+      "role": "Yüz yıldır sırada bekleyen yaşlı şövalye.",
+      "appearance": "Zırhının altına yün yelek giymiş; dizinde yirmi arşın atkı.",
+      "voice": "Eski usul nazik. Her şeyi bir seferberlik hikâyesine bağlar.",
+      "line": "Benden önceki bey çok kibardı. 'Bir dakika,' dedi, gitti. Şemsiyesini unutmuş. Yüz yıldır yerini tutuyorum.",
+      "wants": "Kaybettiği savaş atının adını hatırlamak.",
+      "fears": "Sıranın gerçekten ilerlemesi. Buradaki herkes arkadaşı oldu.",
+      "knows": [
+        "12 numaranın kalkıp gittiği anı ve yanında unuttuğu şemsiye kılıfını.",
+        "Bekleyenlerin seçtiği bir meclis olduğunu; oybirliğiyle ayağa kalkabileceklerini."
+      ],
+      "faction": "bekleyenler",
+      "location": "danisma",
+      "statBlock": "knight"
+    },
+    {
+      "id": "cihangir",
+      "name": "General Cihangir",
+      "role": "Kaybedilmiş bir savaşı hâlâ yöneten hayalet.",
+      "appearance": "Üniforması kusursuz, göğsünde kocaman bir delik. Delikten arkadaki bayrak görünüyor.",
+      "voice": "Emir ve şiir karışık. Yenilgiyi hiç anmaz, atlar.",
+      "line": "Sağ kanat ilerlesin! Sol kanat... sol kanat her seferinde aynı yerde düşüyor. Neden kimse bana söylemiyor?",
+      "wants": "Bir kez olsun başka bir sonuç.",
+      "fears": "Savaşı neden başlattığını hatırlamak.",
+      "secret": "Savaş bir yanlış anlaşılmaydı: karşı tarafın barış mektubu kayboldu. Mektup iki raf ötede.",
+      "knows": [
+        "Dosyadaki sonucu değiştirmenin tek yolunun temyiz olduğunu.",
+        "Kayıp cesaretlerin saklandığı sandığın yerini."
+      ],
+      "faction": "bekleyenler",
+      "location": "kaybedilmis-meydan",
+      "statBlock": "ghost"
+    },
+    {
+      "id": "nazire",
+      "name": "Bilmececi Nazire",
+      "role": "Bilmecesini kaybetmiş bir sfenks; temyiz salonunun yargıcı.",
+      "appearance": "Altın tırnaklar, yamuk bir cüppe, önünde boş bir kart.",
+      "voice": "Ağırbaşlı başlar, ortasında unutur, telaşlanır.",
+      "line": "Durun! Geçmek için şunu yanıtlayın: Sabah... sabah dört... Bir dakika. Ayaklıydı. Kesin ayaklıydı.",
+      "wants": "Bilmecesi. Ya da daha iyi bir bilmece.",
+      "fears": "Kimsenin yeni bir bilmecenin yanıtını merak etmemesi.",
+      "knows": [
+        "Kaybedilmiş her davanın bir kez temyiz edilebileceğini.",
+        "Devir sözleşmesinin asıl nüshasının burada, 'kesinleşmemiş' yığınında olduğunu."
+      ],
+      "faction": "memurlar",
+      "location": "temyiz-salonu",
+      "statBlock": "sphinx-of-lore"
+    },
+    {
+      "id": "kiralik",
+      "name": "Pazar Bekçisi Nurettin",
+      "role": "Kayıp bir pazar ikindisinin içinde yaşayan emekli.",
+      "appearance": "Terlik, gazete, yarım karpuz. Gölgesi hep aynı uzunlukta.",
+      "voice": "Gevşek ve mutlu; pazartesi kelimesini duyunca kekeler.",
+      "line": "Otur evlat, karpuz var. Burada saat hep dört buçuk. Kahve de hep yeni. Yarın diye bir... bir... Karpuz al.",
+      "wants": "Bu ikindinin hiç bitmemesi.",
+      "fears": "Karısının dışarıda pazartesiyi tek başına yaşamış olması.",
+      "knows": [
+        "İkindinin sahibinin aslında Azmakar olduğunu: balor bunu bin yıl önce kaybetmiş.",
+        "Vapurun son seferinin buradan kalktığını."
+      ],
+      "faction": "bulunmayanlar",
+      "location": "pazar-ikindisi",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "hiddet",
+      "name": "Hiddet",
+      "role": "Bir ejderhanın kaybettiği öfkesi; başına buyruk bir varlık.",
+      "appearance": "Kafesin içinde kızıl bir fırtına, ortasında çok küçük bir çift göz.",
+      "voice": "Bağırarak konuşur, arada esner.",
+      "line": "NE BAKIYORSUN! Üç yüz yıldır buradayım! Sahibim beni BİLEREK kaybetti! Terapist önermiş! ... Su var mı?",
+      "wants": "Sahibine dönmek ya da özür işitmek.",
+      "fears": "Kimseyi kızdıramamak.",
+      "knows": [
+        "Sahibi olan gümüş ejderhanın üst rafta uyuduğunu ve çok nazik, çok mutsuz olduğunu.",
+        "Devir kapısını içeriden kapatacak kadar öfkenin bu katta bulunduğunu."
+      ],
+      "faction": "bulunmayanlar",
+      "location": "ofke-kafesi",
+      "statBlock": "fire-elemental"
+    },
+    {
+      "id": "puren",
+      "name": "Kolici Püren",
+      "role": "Dipsizlik Devir Heyeti'nin en genç memuru.",
+      "appearance": "Altı kollu, altı kolunda altı koli. Kravatı var, neye yaradığını bilmiyor.",
+      "voice": "Özenli ve endişeli; tutanak diliyle konuşur.",
+      "line": "İyi günler, ben koliyi bırakıp gideceğim. Kırılacak eşya mı? Umutlar mı? Onlara ayrı form var, off.",
+      "wants": "İlk görevini hatasız tamamlamak. Bir de çaydan bir bardak daha.",
+      "fears": "Sayımın yanlış çıkması. Amiri yanlış memuru raflara koyuyor.",
+      "secret": "Kolilerden birine kendi kayıp eşyasını sakladı: annesinin ninnisi. Dipsizlik'te böyle şey yoktur; onda varmış.",
+      "knows": [
+        "Denetçinin rafların hepsini değil, tek bir şeyi istediğini. Hangisi olduğunu söylemiyor, utanıyor.",
+        "Sözleşmede 'müdür makamında oturan' diye yazdığını; seçimden söz edilmediğini."
+      ],
+      "faction": "dipsizlik",
+      "location": "yanlis-kivrilan-koridor",
+      "statBlock": "marilith"
+    },
+    {
+      "id": "azmakar",
+      "name": "Denetçi Azmakar",
+      "role": "Dipsizlik'in devir denetçisi; bir balor.",
+      "appearance": "Alevler özenle taranmış, koltuğunun altında dosya, burnunda okuma gözlüğü. Kırbacı çantasında duruyor.",
+      "voice": "Çok sakin. Sesini yükseltmesi gerekmediğini bilir.",
+      "line": "Merhaba. Bağırmayacağım. Bu dosya bin sayfa, hepsini okudum. İmzanız ya da üç gününüz var. Kalem ister misiniz?",
+      "wants": "Bin yıl önce kaybettiği ikindi. Başka hiçbir ikindi olmadı.",
+      "fears": "Astlarının bunu öğrenmesi.",
+      "secret": "İkindi dört buçukta duruyor ve içinde Nurettin oturuyor. Balor olmadan önceki son günüymüş.",
+      "knows": [
+        "Sözleşmenin asıl nüshası kaybolursa Büro'ya düşeceğini; bunun hukuki bir döngü yaratacağını.",
+        "Müdürün kim olduğunu bilmediğini ve bunu kimseye itiraf etmediğini."
+      ],
+      "faction": "dipsizlik",
+      "location": "devir-kapisi",
+      "statBlock": "balor"
+    }
+  ],
+  "locations": [
+    {
+      "id": "danisma",
+      "name": "Danışma Salonu",
+      "scene": "archive",
+      "description": "Sıralar, sıralar, sıralar. İnsanlar, cüceler, iki dev, bir öğretmen ve sınıfı, kayığının içinde bekleyen bir balıkçı. Bazıları çadır kurmuş, bazıları evlenmiş. En uçta tek bir gişe ve üstünde bir zil var. Zilin altında not: ÇALMAYINIZ. Notun altında: LÜTFEN.",
+      "gmNotes": "12 numara müdürün. O gelmeden sıra ilerlemez; Nesibe bunu yeni fark edecek.",
+      "features": [
+        {
+          "id": "sira-levhasi",
+          "name": "ŞU AN 12",
+          "description": "Rakamlar yüz yıldır aynı; örümcek ikincisine yuva yapmış.",
+          "check": {
+            "purpose": "Sıranın neden ilerlemediğini anlamak",
+            "skill": "investigation",
+            "alternatives": [
+              "insight",
+              "history"
+            ],
+            "dc": 16,
+            "onSuccess": "On üç numara konuşuyor: '12 kalktı, bir dakika dedi, gitti.' Şemsiye kılıfı hâlâ koltukta.",
+            "onFailure": "Zile bastınız. Dört milyon kişi size bakıyor. Nesibe gözlüğünü çıkarıyor."
+          }
+        },
+        {
+          "id": "form-rafi",
+          "name": "Form rafı",
+          "description": "A'dan Ü'ye bütün harfler; Ş'nin yeri boş.",
+          "hidden": "Boş bir form alınıp başlığı doldurulursa geçerlidir. Hiç kimse denememiş."
+        }
+      ],
+      "exits": [
+        {
+          "to": "cay-ocagi",
+          "description": "Gişenin yanındaki buğulu kapı."
+        },
+        {
+          "to": "tek-corap-colu",
+          "description": "PERSONEL yazan kapı.",
+          "obstacle": "Vesile'nin refakati ya da inandırıcı bir form gerekir."
+        },
+        {
+          "to": "kacan-vapurlar-iskelesi",
+          "description": "KAYIP ZAMANLAR levhası; ok saate göre yön değiştiriyor."
+        }
+      ]
+    },
+    {
+      "id": "cay-ocagi",
+      "name": "Çay Ocağı",
+      "scene": "mountain-inn",
+      "description": "Dört metrekare, bir semaver, yirmi yedi bardak. Büro'da sıcak olan tek yer. Memurlar sırtlarını duvara verip susuyor, köşede iki iblis çay bardağını iki eliyle tutuyor. Biri sizi görünce saklamaya çalışıyor. Raftaki bardaklardan birinin dibinde altın harfler var.",
+      "gmNotes": "Tarafsız bölge. Ocağın içinde kimse kimseye saldırmaz; Remzi çayı keser.",
+      "features": [
+        {
+          "id": "altin-dipli-bardak",
+          "name": "Altın dipli bardak",
+          "description": "Çay bitince okunuyor.",
+          "hidden": "MÜDÜR yazıyor. Yüz yıldır Şemsiyeli içiyor, çayını hiç bitirmiyor.",
+          "check": {
+            "purpose": "Bardağı kimin kullandığını öğrenmek",
+            "skill": "persuasion",
+            "alternatives": [
+              "perception",
+              "insight"
+            ],
+            "dc": 15,
+            "onSuccess": "Remzi bardağı kaldırıyor, dibine bakıyor, oturuyor. 'Ben buna yüz yıldır çay koyuyorum,' diyor.",
+            "onFailure": "Remzi size çay koyuyor. Sonra bir daha. Öğleden sonra oldu."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "danisma",
+          "description": "Buğulu kapı."
+        },
+        {
+          "to": "tek-corap-colu",
+          "description": "Servis kapısı; Remzi göz yumar."
+        },
+        {
+          "to": "kaybedilmis-meydan",
+          "description": "Askerlere çay götürülen koridor.",
+          "obstacle": "Tepsi taşıyan geçer."
+        }
+      ]
+    },
+    {
+      "id": "tek-corap-colu",
+      "name": "Tek Çorap Çölü",
+      "scene": "archive",
+      "description": "Kumul gibi dizilmiş, ufka kadar çorap. Hepsi tek. Rüzgâr esince renk değiştiriyorlar. Uzakta anahtarlardan bir dağ parlıyor, onun ötesinde gözlüklerden bir göl. Kumulların altında bir şey yavaşça yer değiştiriyor ve geçtiği yerde çoraplar düzgünce katlanmış oluyor.",
+      "gmNotes": "Makamın anahtarı, 'bir yere koymuştum' tepesinde. Altta dolaşan şey, sahipsiz çorapları yiyip katlayan bir purple worm.",
+      "features": [
+        {
+          "id": "anahtar-dagi",
+          "name": "Anahtar dağı",
+          "description": "Her biri bir kapıyı özlüyor.",
+          "hidden": "Doğru anahtar çağrılınca kendisi yuvarlanır, ama neyi açacağını söylemek gerekir.",
+          "check": {
+            "purpose": "Makamın anahtarını çağırmak",
+            "skill": "arcana",
+            "alternatives": [
+              "persuasion",
+              "perception"
+            ],
+            "dc": 16,
+            "onSuccess": "Küçük, pirinç, mahcup. Tepeden aşağı yuvarlanıp ayağınıza çarpıyor.",
+            "onFailure": "Bütün anahtarlar 'ben, ben' diye şıngırdıyor. Kumulun altındaki şey dinliyor."
+          }
+        },
+        {
+          "id": "cocukluk-cebi",
+          "name": "Küçük bir palto",
+          "description": "Cebi delik, içinde bir düğme ve katlanmış bir fiş.",
+          "hidden": "Gruptan birinin çocukluk paltosu. Fişte yüz yıl önceki bir memurun yazısı: '12 numara. Adı: Bulan.' Kaybettiğiniz eşya bu."
+        }
+      ],
+      "exits": [
+        {
+          "to": "danisma",
+          "description": "PERSONEL kapısının arkası."
+        },
+        {
+          "to": "cay-ocagi",
+          "description": "Servis kapısı."
+        },
+        {
+          "to": "yanlis-kivrilan-koridor",
+          "description": "Rafların arasında, hiç ışık olmayan bir aralık.",
+          "obstacle": "Vesile iple bağlar: içeride sol, bazen aşağıdır."
+        },
+        {
+          "to": "pazar-ikindisi",
+          "description": "Kumulların arasında karpuz kokusu."
+        }
+      ]
+    },
+    {
+      "id": "kacan-vapurlar-iskelesi",
+      "name": "Kaçan Vapurlar İskelesi",
+      "scene": "sunken-ruin",
+      "description": "Sisin içinde yüzlerce vapur, hepsi az önce kalkmış. İskeledekiler koşuyor; hepsi bir adım geç. Bir adam bavulunu suya düşürüyor, bir adım geri sarılıyor, yeniden düşürüyor. Tarife tahtasında yalnızca iki kelime yazılı: DEMİN GİTTİ. Suyun altında çok büyük bir kabuk ağır ağır dönüyor.",
+      "features": [
+        {
+          "id": "tarife",
+          "name": "DEMİN GİTTİ",
+          "description": "Tahta hep bir dakika geride.",
+          "hidden": "Vapura binmek için bir dakika önce iskelede olmak gerekir. Mümkün: burası Kayıp Zamanlar.",
+          "check": {
+            "purpose": "Kaçan vapura yetişmek",
+            "skill": "acrobatics",
+            "alternatives": [
+              "arcana",
+              "athletics"
+            ],
+            "dc": 17,
+            "onSuccess": "Atlamadan önce atlıyorsunuz. Güvertede kendinize el sallıyorsunuz.",
+            "onFailure": "Demin gitti. Bavullu adam size yer açıyor. 'Bir sonrakine,' diyor, yüz yıldır."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "danisma",
+          "description": "Kararsız okun gösterdiği merdiven."
+        },
+        {
+          "to": "pazar-ikindisi",
+          "description": "Vapurla bir durak.",
+          "obstacle": "Kaçırılmamış bir vapur gerekir."
+        },
+        {
+          "to": "dusmus-ay",
+          "description": "Vapurun son durağı; sisin üstünde.",
+          "obstacle": "Yalnızca gelgit varken; gelgit ise ay istiyor."
+        }
+      ]
+    },
+    {
+      "id": "pazar-ikindisi",
+      "name": "Pazar İkindisi",
+      "scene": "forest-glade",
+      "description": "Bir çınar, bir masa, yarım bir karpuz. Uzakta biri keman çalışıyor, kötü ve mutlu. Işık bal renginde ve gölgeler hiç uzamıyor. Çimenler sıcak. Burada durunca omuzlarınız kendiliğinden iniyor. Çınarın dibinde, çimende, kocaman iki ayak izi var; otlar orada hafifçe yanmış.",
+      "gmNotes": "Güvenli dinlenme yeri. Ayak izleri Azmakar'ın, bin yıl öncesinden. Uzun kalan burada kalmak ister.",
+      "features": [
+        {
+          "id": "yanmis-izler",
+          "name": "Yanmış ayak izleri",
+          "description": "Yanlarında küçük, yanmamış iki iz daha var.",
+          "hidden": "Balor burada bir çocukla oturmuş. Bunu bilmek onunla konuşmanın yoludur.",
+          "check": {
+            "purpose": "Bu ikindinin kimin olduğunu bulmak",
+            "skill": "insight",
+            "alternatives": [
+              "investigation",
+              "history"
+            ],
+            "dc": 17,
+            "onSuccess": "Masanın altına kazınmış bir A harfi. Yanında kanat değil, uçurtma çizimi.",
+            "onFailure": "Karpuz yediniz. Güzeldi. Ne arıyordunuz?"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kacan-vapurlar-iskelesi",
+          "description": "Çitin arkasındaki iskele."
+        },
+        {
+          "to": "tek-corap-colu",
+          "description": "Çınarın kovuğundan."
+        }
+      ]
+    },
+    {
+      "id": "kaybedilmis-meydan",
+      "name": "Kaybedilmiş Meydan",
+      "scene": "battlefield",
+      "description": "Çamur, duman, bayraklar. İki ordu aynı hücumu yapıyor, aynı yerde düşüyor, ayağa kalkıp çamuru silkeliyor ve yerlerine dönüyor. Bir asker düşerken esniyor. Tepede bir hayalet sol kanadın düştüğü noktaya bakıyor. Üstünde bir levha: DOSYA KAPANMIŞTIR.",
+      "gmNotes": "Savaş yüz kırk bin kez kaybedildi. Kayıp cesaretler sandığı generalin çadırında.",
+      "features": [
+        {
+          "id": "sol-kanat",
+          "name": "Sol kanadın düştüğü yer",
+          "description": "Çamurda binlerce aynı iz.",
+          "hidden": "Tam o noktada, çamurun içinde bir mektup köşesi: karşı tarafın barış teklifi."
+        },
+        {
+          "id": "cesaret-sandigi",
+          "name": "Kayıp cesaretler",
+          "description": "Sandığın içinde sıcak, titreyen küçük ışıklar.",
+          "check": {
+            "purpose": "Bir cesareti sahibine yollamak",
+            "skill": "persuasion",
+            "alternatives": [
+              "performance",
+              "arcana"
+            ],
+            "dc": 17,
+            "onSuccess": "Işık elinizden kalkıp uzaklaşıyor. Bir yerde bir asker, neden bilmeden, dikleşiyor.",
+            "onFailure": "Yanlış cesaret. Bir an her şeyi yapabileceğinizi sanıyorsunuz. Yapamıyorsunuz."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "cay-ocagi",
+          "description": "Çay koridoru."
+        },
+        {
+          "to": "temyiz-salonu",
+          "description": "Kürsüye çıkan çamurlu basamaklar."
+        },
+        {
+          "to": "yanlis-kivrilan-koridor",
+          "description": "Kaçak askerlerin deliği."
+        }
+      ]
+    },
+    {
+      "id": "temyiz-salonu",
+      "name": "Temyiz Salonu",
+      "scene": "mansion",
+      "description": "Yığın yığın dosya ve bir kürsü. Kürsüde aslan gövdeli bir yargıç, boş bir karta bakıyor. Salonda haksız yere kaybetmiş herkes sırayla ayağa kalkıp 'Ama ben haklıydım,' diyor. Kâtip bunu yazıyor. 'Haklıydı,' yazıyor. Sonra dosyayı kapatıyor. En üstteki dosya sıcak ve kenarları yanık.",
+      "gmNotes": "Yanık dosya devir sözleşmesi. Nazire'ye yeni bir bilmece veren, salonda bir istek hakkı kazanır.",
+      "features": [
+        {
+          "id": "yanik-dosya",
+          "name": "Yanık dosya",
+          "description": "Üstünde iki damga: Büro ve Dipsizlik.",
+          "hidden": "Üç madde önemli: müdür makamında oturandır; sözleşme kaybolursa kayıp eşya sayılır; alacaklı da eşya kaybetmişse önce kendi eşyasını talep eder.",
+          "check": {
+            "purpose": "Küçük yazıyı okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "arcana"
+            ],
+            "dc": 18,
+            "onSuccess": "Üçüncü madde büyüteçle okunuyor. Birisi oraya bir çay lekesi bırakmış; bilerek.",
+            "onFailure": "Birinci ve ikinci madde. Üçüncünün üstünde çay lekesi var."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kaybedilmis-meydan",
+          "description": "Çamurlu basamaklar."
+        },
+        {
+          "to": "mudurluk-makami",
+          "description": "Yargıcın arkasındaki kapı.",
+          "obstacle": "Temyizi kabul edilen ya da anahtarı olan geçer."
+        }
+      ]
+    },
+    {
+      "id": "yanlis-kivrilan-koridor",
+      "name": "Yanlış Kıvrılan Koridor",
+      "scene": "tunnel",
+      "description": "Üç kez sağa döndünüz ve tavandasınız. Kapıların üstünde yazılar var: 'Bir ada, küçük', 'Dedemin evi', 'Burada bir sokak vardı'. Her kapının altından başka bir hava sızıyor: deniz, sarımsak, kar. Karşıdan altı kollu biri geliyor, altı koliyle, dönemeci hiç göremeden.",
+      "features": [
+        {
+          "id": "dedemin-evi",
+          "name": "Kapılar",
+          "description": "Birinin arkasında bir saat tıkırtısı; tanıdık.",
+          "hidden": "Gruptan birinin artık olmayan bir evi. İçeride kısa bir süre kalınabilir; çıkarken kapı hafifçe çekilir.",
+          "check": {
+            "purpose": "Yönünü koridora kabul ettirmek",
+            "skill": "survival",
+            "alternatives": [
+              "arcana",
+              "investigation"
+            ],
+            "dc": 18,
+            "onSuccess": "Ters gitmeye karar veriyorsunuz ve koridor doğruluyor. Alınmış gibi değil, rahatlamış.",
+            "onFailure": "İki saat yürüyüp aynı koliye çarpıyorsunuz. Koli özür diliyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "tek-corap-colu",
+          "description": "İpin öteki ucu."
+        },
+        {
+          "to": "kaybedilmis-meydan",
+          "description": "Kaçakların deliği."
+        },
+        {
+          "to": "dusmus-ay",
+          "description": "'Gökyüzünden, büyük' yazan kapı."
+        },
+        {
+          "to": "ofke-kafesi",
+          "description": "Sıcak bir kapı; arkasında bağırış."
+        },
+        {
+          "to": "mudurluk-makami",
+          "description": "Tavandaki sade, tozlu kapı.",
+          "obstacle": "Pirinç anahtar ister."
+        }
+      ]
+    },
+    {
+      "id": "dusmus-ay",
+      "name": "Düşmüş Ay",
+      "scene": "astral-void",
+      "description": "Bir ay. Yanlışlıkla biraz yana yatmış, tozlu ve hafifçe parlıyor. Üstünde kamp kuran biri olmuş: soğumuş bir ateş, bir bayrak, tek kişilik bir çay takımı. İblisler ona ip bağlamış, çekiyorlar. Ay yerinden kımıldamıyor. İplerden biri dişlenmiş.",
+      "gmNotes": "Ayın bir bekçisi var: dişleriyle ip kesen, kimseye yakışmayan kadar iri bir remorhaz değil; yalnız kalmış bir gök yaratığı, bir roc.",
+      "features": [
+        {
+          "id": "ay-kampi",
+          "name": "Tek kişilik kamp",
+          "description": "Bayrakta bir şemsiye resmi.",
+          "hidden": "Müdür buraya gelmiş. Bir ay bulmuş ve sahibini aramaya çıkmış."
+        },
+        {
+          "id": "ay-tozu",
+          "name": "Ay tozu",
+          "description": "Hatırlatıyor.",
+          "hidden": "Bir tutamı, kişiye unuttuğu bir şeyi geri verir. Şemsiyeli koklarsa kız çocuğunu hatırlar.",
+          "check": {
+            "purpose": "Tozu ziyan etmeden toplamak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "nature",
+              "arcana"
+            ],
+            "dc": 17,
+            "onSuccess": "Üç tutam. Avucunuzda gümüş renkli bir hapşırık.",
+            "onFailure": "Hapşırdınız. Yedi yaşındaki doğum gününüz geldi, geçti. Güzeldi."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "yanlis-kivrilan-koridor",
+          "description": "Büyük kapı."
+        },
+        {
+          "to": "kacan-vapurlar-iskelesi",
+          "description": "Gelgitle birlikte gelen vapur."
+        }
+      ]
+    },
+    {
+      "id": "ofke-kafesi",
+      "name": "Kayıp Öfkeler",
+      "scene": "forge-hall",
+      "description": "Demir bir hol, yüzlerce kafes. Küçüklerinde vızıldayan sinirler, ortancalarda homurtular. En büyüğünde bir fırtına dönüyor ve demirleri kırmızıya boyuyor. Kapıda bir levha: LÜTFEN SAKİN OLUNUZ. Levha yumruklanmış. Yukarıdaki rafta gümüş bir kuyruk sarkıyor, düzenli düzenli soluk alıyor.",
+      "gmNotes": "Hiddet serbest kalırsa önce grubu, sonra sahibini arar. Sahibi, yukarıda uyuyan adult silver dragon.",
+      "features": [
+        {
+          "id": "kucuk-sinirler",
+          "name": "Küçük sinirler",
+          "description": "Kavanozda arı sesi.",
+          "hidden": "Birinin trafikte kaybettiği sabır. Açılırsa yakındaki herkes bir dakika boyunca kapıyı çarpma isteği duyar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "yanlis-kivrilan-koridor",
+          "description": "Sıcak kapı."
+        },
+        {
+          "to": "devir-kapisi",
+          "description": "Kafeslerin arkasındaki yük asansörü.",
+          "obstacle": "Dipsizlik'in malı; koli taşıyan biner."
+        }
+      ]
+    },
+    {
+      "id": "mudurluk-makami",
+      "name": "Müdürlük Makamı",
+      "scene": "mansion",
+      "description": "Küçük bir oda. Bir masa, bir askılık, askılıkta bir çift galoş; biri eksik. Masada yüz yıllık bir dosya açık duruyor, üstünde bir kalem ve yarım kalmış bir cümle: 'Bir dakika çıkıyorum, şemsiyemi'. Koltuğun üstünde toz yok. Biri her gün siliyor.",
+      "gmNotes": "Nesibe siliyor. Koltuğa oturan, sözleşmeye göre müdürdür: grup içinden biri de olabilir.",
+      "features": [
+        {
+          "id": "yarim-cumle",
+          "name": "Yarım cümle",
+          "description": "Mürekkep hâlâ yaş.",
+          "hidden": "Cümle doğru kişi tarafından tamamlanınca bütün bildirimler aynı anda postaya verilir."
+        },
+        {
+          "id": "koltuk",
+          "name": "Koltuk",
+          "description": "Rahat ve ağır.",
+          "check": {
+            "purpose": "Koltuğun ağırlığını taşımak",
+            "skill": "insight",
+            "alternatives": [
+              "religion",
+              "persuasion"
+            ],
+            "dc": 18,
+            "onSuccess": "Dört milyon kayıp aynı anda adını söylüyor. Kulağınız uğulduyor. Hepsini duydunuz.",
+            "onFailure": "Çok ses. Kalktığınızda ceketinizin bir düğmesi eksik. O da artık raflarda."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "temyiz-salonu",
+          "description": "Yargıcın arkasındaki kapı."
+        },
+        {
+          "to": "yanlis-kivrilan-koridor",
+          "description": "Yerdeki kapak; öteki yandan tavandır."
+        },
+        {
+          "to": "devir-kapisi",
+          "description": "Dosya dolabının arkasındaki rüzgâr."
+        }
+      ]
+    },
+    {
+      "id": "devir-kapisi",
+      "name": "Devir Kapısı",
+      "scene": "hell",
+      "description": "Raflar burada bitiyor. Son rafın son gözünde boş bir etiket var ve ötesinde dipsiz, kızıl bir rüzgâr esiyor. Kapının önünde özenle istiflenmiş koliler: UMUTLAR, KIRILACAK. SABIR, AZ KALDI. AY, SIĞMADI. Katlanır bir masada biri gözlüğünü siliyor. Alevleri rüzgârda hiç kımıldamıyor.",
+      "gmNotes": "Son sahne. Azmakar önce oturur, çay önerilirse kabul eder. Mesai saati bitince ayağa kalkar.",
+      "features": [
+        {
+          "id": "bos-etiket",
+          "name": "Boş etiket",
+          "description": "Üstüne ne yazılırsa o şey rafa gelir.",
+          "hidden": "Tek kullanımlık. Sözleşme yazılırsa sözleşme kaybolur; kapı yazılırsa kapı."
+        },
+        {
+          "id": "koliler",
+          "name": "Koli duvarı",
+          "description": "İçlerinden sesler geliyor.",
+          "hidden": "Açılan her koli bir yardım getirir: cesaret, sabır, bir ordunun son hücumu.",
+          "check": {
+            "purpose": "Doğru koliyi açmak",
+            "skill": "perception",
+            "alternatives": [
+              "arcana",
+              "investigation"
+            ],
+            "dc": 18,
+            "onSuccess": "CESARET, ÇOK. Kapak kendiliğinden kalkıyor.",
+            "onFailure": "MAZERETLER, ÇEŞİTLİ. Hepsi üstünüze dökülüyor ve hepsi oldukça iyi."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "mudurluk-makami",
+          "description": "Dosya dolabı."
+        },
+        {
+          "to": "ofke-kafesi",
+          "description": "Yük asansörü."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "on-iki-numara",
+      "text": "Sıra yüz yıldır 12'de. 12 numara 'Bir dakika' deyip gitmiş ve şemsiyesini unutmuş.",
+      "pointsTo": "Sırayı ve Büro'yu durduran kişi, kaybolan müdür.",
+      "foundAt": [
+        "danisma",
+        "sovalye",
+        "nesibe"
+      ]
+    },
+    {
+      "id": "altin-harfli-dip",
+      "text": "Şemsiyeli'nin yüz yıldır kullandığı bardağın dibinde MÜDÜR yazıyor.",
+      "pointsTo": "Şemsiyeli kaybolan müdür.",
+      "foundAt": [
+        "cay-ocagi",
+        "remzi"
+      ]
+    },
+    {
+      "id": "hep-dogru-kisi",
+      "text": "Şemsiyeli'nin yerden alıp verdiği her şey gerçekten o kişinin.",
+      "pointsTo": "O sıradan biri değil; bulmanın tanrısı.",
+      "foundAt": [
+        "semsiyeli",
+        "tek-corap-colu",
+        "vesile"
+      ]
+    },
+    {
+      "id": "paltodaki-fis",
+      "text": "Çocukluk paltosunun cebindeki fişte müdürün adı yazıyor: Bulan.",
+      "pointsTo": "Grubun kaybettiği eşya bu fiş; adını duyan müdür kendini hatırlar.",
+      "foundAt": [
+        "tek-corap-colu",
+        "mudurluk-makami"
+      ]
+    },
+    {
+      "id": "ay-kampindaki-bayrak",
+      "text": "Düşmüş ayın üstündeki kampın bayrağında bir şemsiye resmi var.",
+      "pointsTo": "Müdür ayın sahibini ararken kayboldu; ay tozu ona hatırlatabilir.",
+      "foundAt": [
+        "dusmus-ay",
+        "semsiyeli"
+      ]
+    },
+    {
+      "id": "oturan-mudurdur",
+      "text": "Devir sözleşmesi 'müdür makamında oturan' diyor; atama ya da seçim istemiyor.",
+      "pointsTo": "Koltuğa oturan herkes devri durdurabilir.",
+      "foundAt": [
+        "temyiz-salonu",
+        "puren",
+        "mudurluk-makami"
+      ]
+    },
+    {
+      "id": "kaybolan-sozlesme",
+      "text": "Devir sözleşmesi kaybolursa kayıp eşya sayılır ve Büro'nun malı olur.",
+      "pointsTo": "Devir sözleşmesini kaybetmek onu hükümsüz bırakır.",
+      "foundAt": [
+        "temyiz-salonu",
+        "azmakar"
+      ]
+    },
+    {
+      "id": "balorun-ikindisi",
+      "text": "Pazar ikindisindeki yanmış ayak izlerinin yanında A harfi ve bir uçurtma var.",
+      "pointsTo": "Azmakar'ın istediği tek şey, bin yıl önce kaybettiği bu ikindi.",
+      "foundAt": [
+        "pazar-ikindisi",
+        "puren",
+        "kiralik"
+      ]
+    },
+    {
+      "id": "alacaklinin-esyasi",
+      "text": "Devir sözleşmesinin üçüncü maddesi: alacaklı da bir şey kaybetmişse önce kendi eşyasını talep etmek zorunda.",
+      "pointsTo": "Azmakar ikindisini isterse sıraya girmesi gerekir. Numarası dört milyon yüz on sekiz.",
+      "foundAt": [
+        "temyiz-salonu",
+        "nesibe"
+      ]
+    },
+    {
+      "id": "baris-mektubu",
+      "text": "Kaybedilmiş savaşın ortasında, çamurun altında karşı tarafın barış teklifi duruyor.",
+      "pointsTo": "Savaş temyiz edilirse iki ordu da Büro'nun yanında durabilir.",
+      "foundAt": [
+        "kaybedilmis-meydan",
+        "cihangir"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "izinsiz-zil",
+      "name": "İzinsiz zil",
+      "kind": "combat",
+      "location": "danisma",
+      "trigger": "Grup zile basar, sıranın önüne geçer ya da Dipsizlik memurları bir bekleyenin yerini mühürler.",
+      "situation": "Kural ihlali. Tavandan iki dosya dolabı iniyor ve dolapların dişleri var. Dipsizlik'in iki sayım memuru bunu tutanağa geçirmek için kalem çıkarıyor, sonra pençelerini. Dört milyon kişi başını kaldırıyor. Bu yüzyılın en ilginç dakikası.",
+      "zones": [
+        "Gişe önü",
+        "Bekleme sıraları",
+        "Çadır mahallesi"
+      ],
+      "creatures": [
+        {
+          "monster": "vrock",
+          "name": "Sayım Memuru",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mimic",
+          "name": "Dosya Dolabı",
+          "count": [
+            3,
+            2,
+            3,
+            5
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Dolaplar kaçanı değil, sıraya uymayanı kovalar. Memurlar kalabalığın üstünde uçmaz, tutanağa uygun değil.",
+      "otherWays": [
+        "Sıraya girmek. Dolaplar hemen durur ve yerlerine döner; memurların dayanağı kalmaz.",
+        "Bir Şikâyet formu icat edip üç nüsha doldurmak.",
+        "Şövalyenin yirmi arşınlık atkısını memurların ayağına dolamak; örgü şaşırtıcı ölçüde sağlam."
+      ],
+      "checks": [
+        {
+          "purpose": "Dört milyon kişiyi kendi yanına almak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "deception"
+          ],
+          "dc": 17,
+          "onSuccess": "'Hakkımızı yiyorlar!' Dört milyon kişi ayağa kalkıyor. Sayım memurları sayıyı tutamıyor.",
+          "onFailure": "Kalabalık alkışlıyor. Karşı tarafı."
+        }
+      ],
+      "aftermath": "Nesibe olayı kayda geçirir: 'Zil sesi. Rüzgâr.' İlk kez bir kuralı eğmiştir ve hoşuna gitmiştir."
+    },
+    {
+      "id": "corap-solucani",
+      "name": "Kumulun altındaki",
+      "kind": "combat",
+      "location": "tek-corap-colu",
+      "trigger": "Grup anahtar dağına yürürken kumul yükselir.",
+      "situation": "Çorapları katlayan şey yüz yıldır eşini arıyor: bir çorabın değil, kendisinin. Ayağınızdaki çift çoraplar onu çıldırtıyor. Arkasından, solucanın midesinde yıllarca katlanmış yünlerden oluşmuş kabarık şeyler yuvarlanıyor.",
+      "zones": [
+        "Yün kumullar",
+        "Anahtar dağının eteği",
+        "Gözlük gölü"
+      ],
+      "creatures": [
+        {
+          "monster": "bulette",
+          "name": "Genç Katlayıcı",
+          "count": [
+            1,
+            2,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "Az kişinin önüne ana solucan değil yavruları çıkar."
+        },
+        {
+          "monster": "purple-worm",
+          "name": "Katlayıcı",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gelatinous-cube",
+          "name": "Yumak",
+          "count": [
+            0,
+            1,
+            0,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Katlayıcı yuttuğunu çiğnemez, katlar. İçeriden çıkan herkes ütülüdür. Tek çorap uzatılan kişiye saldırmaz.",
+      "otherWays": [
+        "Çorapların birini çıkarmak. Tek kalan çorap tehdit değildir.",
+        "Ona gerçek bir çift bulup vermek; sessizce ağlar ve kumulun altına döner.",
+        "Anahtar dağını devirmek: gürültüden nefret eder."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir solucana çorap giydirmek",
+          "skill": "animal-handling",
+          "alternatives": [
+            "sleight-of-hand",
+            "athletics"
+          ],
+          "dc": 17,
+          "onSuccess": "Boyu yetmiyor ama fikir onu duygulandırıyor.",
+          "onFailure": "Katlandınız. Kolunuz cebinizde, cebiniz ters."
+        }
+      ],
+      "aftermath": "Pirinç anahtar artık sizde. Vesile yüz yıldır ilk kez bir rafın boşaldığını görür: solucan bir çift buldu."
+    },
+    {
+      "id": "demin-giden",
+      "name": "Demin giden",
+      "kind": "combat",
+      "location": "kacan-vapurlar-iskelesi",
+      "trigger": "Grup iskelede vapur ararken su kabarır.",
+      "situation": "İskelenin altındaki kaplumbağa ejderha bir randevuya geç kalmış. Üç yüz yıl. Suçu vapurlarda buluyor ve bu kez birinin kalkmasına izin vermeyecek. Sisin içinden, kaçırılmış anların hayaletleri de iskeleye tırmanıyor: 'Keşke' diyorlar.",
+      "zones": [
+        "İskele tahtaları",
+        "Demirli vapur",
+        "Sisli su"
+      ],
+      "creatures": [
+        {
+          "monster": "chuul",
+          "name": "Kabuk Yavrusu",
+          "count": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "zone": 2,
+          "notes": "Dört kişiden azı varsa büyük olan uyur."
+        },
+        {
+          "monster": "dragon-turtle",
+          "name": "Geç Kalan",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wraith",
+          "name": "Keşke",
+          "count": [
+            0,
+            2,
+            3,
+            0
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Geç Kalan vapurları batırmaz, tutar. Keşke'ler en çok tereddüt edeni izler; kararını hemen söyleyen onlara görünmez.",
+      "otherWays": [
+        "Randevunun nerede olduğunu sormak: öteki kaplumbağa pazar ikindisinin kıyısında, hâlâ bekliyor.",
+        "Tarifeyi bir dakika geri almak. Kimse geç kalmamış olur.",
+        "Her oyuncunun yüksek sesle bir karar vermesi; Keşke'ler dağılır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir dakika öncesine adım atmak",
+          "skill": "arcana",
+          "alternatives": [
+            "acrobatics",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Darbe geldiğinde orada değilsiniz. Darbe de biraz şaşkın.",
+          "onFailure": "Bir dakika sonrasındasınız. Hasar sizi orada bekliyormuş."
+        }
+      ],
+      "aftermath": "Bir vapur üç yüz yıldır ilk kez zamanında kalkar. İskeledekiler ne yapacaklarını bilemeyip alkışlar."
+    },
+    {
+      "id": "bitmeyen-ikindi",
+      "name": "Bitmeyen ikindi",
+      "kind": "exploration",
+      "location": "pazar-ikindisi",
+      "trigger": "Grup pazar ikindisinde dinlenir ya da oradan bir şey almak ister.",
+      "situation": "Hiçbir tehlike yok. Asıl zorluk bu. Karpuz soğuk, gölge yerinde, kimsenin sizden istediği bir şey yok. Kalkmanız gerektiğini biliyorsunuz. Neden gerektiğini hatırlamak biraz sürüyor.",
+      "zones": [
+        "Çınarın altı",
+        "Çit ve iskele"
+      ],
+      "checks": [
+        {
+          "purpose": "Pazartesiyi hatırlamak",
+          "skill": "insight",
+          "alternatives": [
+            "medicine",
+            "persuasion"
+          ],
+          "dc": 17,
+          "onSuccess": "Kalkıyorsunuz. Omuzlarınız ağırlaşıyor ama bu ağırlık sizin.",
+          "onFailure": "'Bir dilim daha,' diyorsunuz. Devir saati bir adım ilerliyor. Karpuz gerçekten çok iyi."
+        },
+        {
+          "purpose": "Nurettin'i eve dönmeye ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "insight"
+          ],
+          "dc": 18,
+          "onSuccess": "Terliklerini çıkarıp ayakkabılarını arıyor. Kayıplar. Yalın ayak gidiyor.",
+          "onFailure": "Karpuzun kabuğuna bakıyor. 'Yarın,' diyor ve kelime ağzında bir yabancı kadar duruyor."
+        }
+      ],
+      "aftermath": "İkindi alınıp taşınabilir: katlanınca mendil kadar. Azmakar onu bir bakışta tanır."
+    },
+    {
+      "id": "yuz-kirk-bininci-hucum",
+      "name": "Yüz kırk bininci hücum",
+      "kind": "combat",
+      "location": "kaybedilmis-meydan",
+      "trigger": "Grup savaşın tam ortasına düşer.",
+      "situation": "İki ordu da sizi öteki ordunun yedekleri sanıyor. Dosyada siz yoksunuz; bu yüzden ilk kez sonuç belirsiz. General heyecandan titriyor. Karşı tepeden altından bir sesle hücum borusu çalınıyor ve bu kez biri doğru notayı basıyor.",
+      "zones": [
+        "Sol kanadın çukuru",
+        "Bayrak tepesi",
+        "Çamur ova"
+      ],
+      "creatures": [
+        {
+          "monster": "knight",
+          "name": "Yorgun Süvari",
+          "count": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "guard-captain",
+          "name": "Aynı Yüzbaşı",
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "fire-giant",
+          "name": "Hücum Kulesi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Askerler düşünce ölmez, esner. Yarısı oturunca ötekiler de oturur. Kimse bunu ilk yapan olmak istemez.",
+      "otherWays": [
+        "Çamurdaki mektubu bulup iki tarafa da yüksek sesle okumak.",
+        "Generalin sol kanadı oynatmaması. Yüz kırk bin seferdir oynatıyor.",
+        "Çay tepsisiyle meydanın ortasına yürümek; Remzi'nin çayı her iki orduda da ateşkes sayılır."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir generale yanlışını söylemek",
+          "skill": "persuasion",
+          "alternatives": [
+            "history",
+            "intimidation"
+          ],
+          "dc": 17,
+          "onSuccess": "Uzun bir sessizlik. 'Sol kanat dursun,' diyor. Sol kanat ağlıyor.",
+          "onFailure": "'Sağ kanat!' diyor. Sağ kanat iç çekiyor."
+        }
+      ],
+      "aftermath": "Dosya temyize gider. İki ordu ne yapacağını bilemez, sonra biri top çıkarır. Yuvarlak olanından."
+    },
+    {
+      "id": "yeni-bilmece",
+      "name": "Yeni bilmece",
+      "kind": "social",
+      "location": "temyiz-salonu",
+      "trigger": "Grup temyiz ister ya da yanık dosyaya uzanır.",
+      "situation": "Nazire'nin yasası kesin: bilmece sorulmadan karar verilmez. Bilmecesi yok. Salon iki yüz yıldır karar bekliyor. Dipsizlik'in vekilleri dosyayı 'kesinleşmiş' yığınına kaydırmak için kâtibe altın teklif ediyor. Kâtip düşünüyor.",
+      "zones": [
+        "Kürsünün önü",
+        "Dosya yığınları",
+        "Bekleyen davacılar"
+      ],
+      "creatures": [
+        {
+          "monster": "glabrezu",
+          "name": "Dipsizlik Vekili",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "barbed-devil",
+          "name": "Kiralık Tanık",
+          "count": [
+            0,
+            3,
+            3,
+            4
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Vekiller önce rüşvet, sonra itiraz, sonra kıskaç kullanır. Yargıç bilmecesine kavuşursa salonda dövüş yasaklanır.",
+      "otherWays": [
+        "Oyuncuların kendi bilmecesini Nazire'ye vermesi. İyi olması şart değil; merak uyandırması şart.",
+        "Vekillerin tanığına ne gördüğünü ayrı ayrı sormak.",
+        "Kaybetmiş bütün davacıları jüri saymak."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir sfenksi meraklandırmak",
+          "skill": "performance",
+          "alternatives": [
+            "arcana",
+            "insight"
+          ],
+          "dc": 17,
+          "onSuccess": "Kuyruğu sallanıyor. 'Söylemeyin!' diyor. 'Söylemeyin, bulacağım.'",
+          "onFailure": "'Rüzgâr,' diyor hemen. Hayal kırıklığı bütün salona yayılıyor."
+        }
+      ],
+      "aftermath": "Nazire bir istek hakkı tanır: dosya grupta kalabilir, duruşma açılabilir ya da makamın kapısı aralanabilir."
+    },
+    {
+      "id": "alti-koli",
+      "name": "Altı koli",
+      "kind": "social",
+      "location": "yanlis-kivrilan-koridor",
+      "trigger": "Püren dönemeçte gruba çarpar.",
+      "situation": "Altı koli yere düşüyor. Birinden bir umut kaçıyor, birinden bir ninni duyuluyor. Püren donup kalıyor. Arkadan gelen iki memur ninniyi duydu ve bunu bildirmek zorunda. Püren'in altı eli titriyor; altısında da birer kılıç olabilir ama şu an hepsinde bant var.",
+      "zones": [
+        "Dönemeç",
+        "Tavandaki kapılar",
+        "Dökülen koliler"
+      ],
+      "creatures": [
+        {
+          "monster": "hezrou",
+          "name": "Koli Hamalı",
+          "count": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "vrock",
+          "name": "İhbar Memuru",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Hamallar kolilerin üstüne basmamaya çalışır. İhbar Memuru kaçıp haber vermek ister. Püren savaşmaz; zorlanırsa grubun yanında savaşır.",
+      "otherWays": [
+        "Ninniyi sahiplenmek: 'O benim.' Püren bunu hiç unutmaz.",
+        "Kolileri birlikte toplamak. Memurlar da eğilir; mesai mesaidir.",
+        "Kaçan umudu yakalamadan bırakmak: hamallar bir süre neden durduklarını bilemez."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir iblisin sırrını korumak",
+          "skill": "deception",
+          "alternatives": [
+            "persuasion",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "'Bu ses mi? Benim midem.' İhbar memuru yazıyor: mide.",
+          "onFailure": "İhbar memuru kulağını koliye dayıyor. Gözleri doluyor. Bunu da yazıyor."
+        }
+      ],
+      "aftermath": "Püren grupla bağ kurarsa son sahnede altı koluyla kapıyı tutar. Yalnızca bir dakika. Yeter."
+    },
+    {
+      "id": "aya-baglanan-ip",
+      "name": "Aya bağlanan ip",
+      "kind": "combat",
+      "location": "dusmus-ay",
+      "trigger": "Grup ayın yanına vardığında hamallar son çekişi yapar.",
+      "situation": "Ay yerinden oynarsa bütün Kayıp Yerler dairesi yana yatacak. Ayın kuşu bunu biliyor ve iplerin üstüne iniyor. Dost ile düşmanı ayırmıyor; aya yaklaşan herkes ip taşıyor sayılır. Aşağıda koridorlar gıcırdıyor.",
+      "zones": [
+        "Ay yüzeyi",
+        "Gergin ipler",
+        "Yan yatan raf"
+      ],
+      "creatures": [
+        {
+          "monster": "roc",
+          "name": "Ay Kuşu",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "hezrou",
+          "name": "İp Çeken",
+          "count": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chain-devil",
+          "name": "İp Ustası",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Ay Kuşu önce ipleri, sonra ipe dokunanları alır. Yuvasına bir şey konursa durur; yuvada bir şemsiye kılıfı var.",
+      "otherWays": [
+        "İpleri kesmek ve ipe dokunmadan kesmek.",
+        "Kuşa müdürün kokusunu vermek: galoş ya da şemsiye sapı.",
+        "İp ustasına ayın kolisinin ebatlarını sormak. Formu yanlış doldurmuşlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir ayın dengesini bulmak",
+          "skill": "athletics",
+          "alternatives": [
+            "nature",
+            "arcana"
+          ],
+          "dc": 18,
+          "onSuccess": "Doğru yere, doğru anda bir omuz. Ay iç çekip doğruluyor.",
+          "onFailure": "Ay öteki yana yatıyor. Kayıp Yerler'de bütün denizler çalkalanıyor."
+        }
+      ],
+      "aftermath": "Ay doğrulunca gelgit başlar ve vapurlar bütün duraklara uğrar. Raflar arasında yol kısalır."
+    },
+    {
+      "id": "kaybedilen-ofke",
+      "name": "Kaybedilen öfke",
+      "kind": "combat",
+      "location": "ofke-kafesi",
+      "trigger": "Kafesin demirleri dayanmaz ya da biri LÜTFEN SAKİN OLUNUZ levhasını düzeltir.",
+      "situation": "Hiddet üç yüz yıldır bağırıyor ve kimse karşılık vermedi. Kapı açılınca ilk gördüğü sizsiniz. Yanındaki kafeslerden küçük sinirler de çıkıyor. Yukarıda gümüş ejderha uykusunda 'Özür dilerim,' diyor.",
+      "zones": [
+        "Büyük kafes",
+        "Kafes sıraları",
+        "Üst raf"
+      ],
+      "creatures": [
+        {
+          "monster": "fire-elemental",
+          "name": "Küçük Sinir",
+          "count": [
+            1,
+            1,
+            4,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "salamander",
+          "name": "Homurtu",
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "efreeti",
+          "name": "Hiddet",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Hiddet kendisine bağırana saldırır, sakin konuşana daha çok saldırır. Yalnızca haklı bulunursa durur.",
+      "otherWays": [
+        "Ona hak vermek: 'Evet. Bu çok sinir bozucu.'",
+        "Sahibini uyandırıp ikisini yüz yüze bırakmak. Gümüş ejderha ilk kez sesini yükseltir ve çok rahatlar.",
+        "Kafesin yönünü yük asansörüne çevirmek: bu öfkeye aşağıda, devir kapısında ihtiyaç olacak."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir öfkeyi dinlemek",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "Fırtına küçülüyor. 'Teşekkür ederim,' diyor. Sonra: 'YETER Kİ BİR DAHA OLMASIN!'",
+          "onFailure": "'SAKİN Mİ OLAYIM?' Olmuyor."
+        }
+      ],
+      "aftermath": "Hiddet sahibine dönerse gümüş ejderha grubun borçlusudur. Dönmezse asansörün önünde kollarını kavuşturup bekler."
+    },
+    {
+      "id": "bir-dakika",
+      "name": "Bir dakika",
+      "kind": "social",
+      "location": "mudurluk-makami",
+      "trigger": "Şemsiyeli makama getirilir ya da fişteki adı duyar.",
+      "situation": "Adam eşikte duruyor. Askılığa bakıyor, tek galoşa bakıyor, ayağındaki öteki teke bakıyor. 'Ben bir dakika çıkmıştım,' diyor. Yüz yıl yavaşça omuzlarına iniyor. Şimdi iki yol var: hatırlamak ve kalmak, ya da özür dileyip yeniden gitmek.",
+      "zones": [
+        "Masa",
+        "Eşik"
+      ],
+      "checks": [
+        {
+          "purpose": "Kendini kaybetmiş birine yolu göstermek",
+          "skill": "insight",
+          "alternatives": [
+            "persuasion",
+            "religion",
+            "performance"
+          ],
+          "dc": 18,
+          "onSuccess": "Kalemi alıyor. Yarım cümleyi tamamlıyor: '...bulmaya. Döndüm.' Uzakta dört milyon numara aynı anda ilerliyor.",
+          "onFailure": "'Karıştırdınız galiba,' diyor. 'Ben yalnızca bir şemsiye arıyorum.' Elinizdeki fişi yine de cebine koyuyor."
+        },
+        {
+          "purpose": "Yerine kimin oturacağını konuşmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "history",
+            "insight"
+          ],
+          "dc": 18,
+          "onSuccess": "Müdürlük devredilebilir, paylaşılabilir, dönüşümlü olabilir. Nesibe'nin bulmacası beş harf: BİZİM? Tutuyor.",
+          "onFailure": "Herkes birbirini öneriyor. Koltuk gıcırdıyor, sabrı tükeniyor."
+        }
+      ],
+      "aftermath": "Müdür bulunursa bütün bildirimler doğru adrese gider. Bulunmazsa koltuk hâlâ boştur ve herhangi biri oturabilir."
+    },
+    {
+      "id": "gise-kapanisi",
+      "name": "Mesai bitimi",
+      "kind": "combat",
+      "location": "devir-kapisi",
+      "trigger": "Üçüncü günün sonunda ya da grup imzalamayı reddedince.",
+      "situation": "Azmakar gözlüğünü katlayıp kılıfına koyuyor. Dosyayı kapatıyor. 'Mesai bitti,' diyor, biraz üzgün. Kırbaç çantadan çıkıyor. Kapıdaki rüzgâr rafları içeri çekmeye başlıyor. Koliler titriyor ve içlerindekiler sizin adınızı söylüyor.",
+      "zones": [
+        "Son raf",
+        "Koli duvarı",
+        "Kızıl rüzgâr"
+      ],
+      "creatures": [
+        {
+          "monster": "hezrou",
+          "name": "Denetçi Yardımcısı",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Tek kişiye karşı Azmakar masasından kalkmaz."
+        },
+        {
+          "monster": "nalfeshnee",
+          "name": "Denetçi Vekili",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 0,
+          "notes": "İki ya da üç kişiye karşı Azmakar vekilini gönderir."
+        },
+        {
+          "monster": "hezrou",
+          "name": "Koli Hamalı",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "balor",
+          "name": "Denetçi Azmakar",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Azmakar kolilere zarar vermemeye çalışır; envanterindeler. Rüzgâr her round herkesi kapıya bir adım çeker. İkindiyi görürse durur.",
+      "otherWays": [
+        "Katlanmış ikindiyi masaya koymak. Azmakar talep formu doldurmak zorunda kalır ve sıra numarası alır.",
+        "Boş etikete 'Devir Sözleşmesi' yazmak.",
+        "Koltuğa birinin oturması: müdür varsa devir yoktur.",
+        "İki ordunun kolisini açmak. Yüz kırk bin bir: bu kez kazanırlar."
+      ],
+      "checks": [
+        {
+          "purpose": "Rüzgâra karşı imza atmak",
+          "skill": "athletics",
+          "alternatives": [
+            "sleight-of-hand",
+            "persuasion"
+          ],
+          "dc": 19,
+          "onSuccess": "Kalem kâğıda değiyor. Rüzgâr duruyor. Biri uzaktan çay kaşığını bardağa vuruyor.",
+          "onFailure": "Kalem uçuyor. Artık o da kayıp; yani raflarda. Bulunabilir."
+        }
+      ],
+      "aftermath": "Azmakar durdurulursa dosyasını toplar. Kapanırken kapı bir kez geri açılır: 'Kaçıncı sıradayım, demiştiniz?'"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "devir",
+      "name": "Devir",
+      "advancesWhen": "Grup uzun dinlenir, bir formu yanlış doldurur ya da pazar ikindisinde oyalanır.",
+      "steps": [
+        "Birinci gün: koliler gelir. Hamallar çok kibar.",
+        "Çay ocağının suyu kesilir. Memurlar ilk kez yüksek sesle konuşur.",
+        "İkinci gün: Kayıp Zamanlar mühürlenir. İçerideki herkesin öğle yemeği yarım kalır.",
+        "Ay kolilenir. Sığmaz. Koli değiştirilir.",
+        "Üçüncü gün: Nesibe şapkasını takar. Gişe kapanmak üzere.",
+        "Devir Kapısı tam açılır. Azmakar mesaiye başlar."
+      ]
+    },
+    {
+      "id": "siranin-sabri",
+      "name": "Sıranın sabrı",
+      "advancesWhen": "Bekleyenlere yalan söylenir ya da bir bekleyen incitilir. Doğru haber verilirse geri gelir.",
+      "steps": [
+        "Mırıltı. Örgüler yavaşlar.",
+        "Bekleyenler Meclisi olağanüstü toplanır; gündem siz.",
+        "Dört milyon kişi ayağa kalkar. Hangi tarafa yürüyeceklerini grubun ünü belirler."
+      ]
+    },
+    {
+      "id": "semsiyelinin-hatirlamasi",
+      "name": "Şemsiyeli hatırlıyor",
+      "advancesWhen": "Müdüre ait bir eşya, bir koku ya da bir hikâye Şemsiyeli'ye ulaşır.",
+      "steps": [
+        "Bir melodi mırıldanıyor. Nereden bildiğini bilmiyor.",
+        "Yolda yürürken raflar kendiliğinden düzeliyor.",
+        "Küçük bir kızın yüzünü doğru çiziyor. Yağmurda, gülüyor.",
+        "Adını sormayı akıl ediyor. Söylenirse olduğu yerde döner."
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "anahtar-bulundu",
+      "description": "Makamın pirinç anahtarı grupta."
+    },
+    {
+      "id": "fis-bulundu",
+      "description": "Çocukluk paltosundaki fiş bulundu."
+    },
+    {
+      "id": "semsiyeli-tanindi",
+      "description": "Şemsiyeli'nin müdür olduğu anlaşıldı."
+    },
+    {
+      "id": "savas-temyizde",
+      "description": "Kaybedilmiş savaş temyize gitti; iki ordu grubun dostu."
+    },
+    {
+      "id": "sozlesme-grupta",
+      "description": "Devir sözleşmesi grubun elinde."
+    },
+    {
+      "id": "ikindi-alindi",
+      "description": "Katlanmış pazar ikindisi grupta."
+    },
+    {
+      "id": "puren-dost",
+      "description": "Kolici Püren gruba güveniyor."
+    },
+    {
+      "id": "ay-duzeldi",
+      "description": "Düşmüş ay yerinde ve vapurlar işliyor."
+    },
+    {
+      "id": "hiddet-dondu",
+      "description": "Hiddet sahibine döndü."
+    },
+    {
+      "id": "makam-doldu",
+      "description": "Müdürlük koltuğunda biri oturuyor."
+    },
+    {
+      "id": "devir-durdu",
+      "description": "Dipsizlik'e devir gerçekleşmedi."
+    },
+    {
+      "id": "devir-oldu",
+      "description": "Büro'nun rafları Dipsizlik'e geçti."
+    }
+  ],
+  "draws": [
+    {
+      "id": "raftan-bir-sey",
+      "name": "raflardan sahipsiz bir şey",
+      "count": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "cloak-of-invisibility",
+          "note": "Bulunması çok zor oldu."
+        },
+        {
+          "index": "cubic-gate",
+          "note": "Etiketi: 'Bir küp, galiba.'"
+        },
+        {
+          "index": "efreeti-bottle",
+          "note": "İçinden 'dolu!' sesi geliyor."
+        },
+        {
+          "index": "ring-of-telekinesis",
+          "note": "Koltuktan kalkmak istemeyen birinin."
+        },
+        {
+          "index": "sword-of-sharpness",
+          "base": "greatsword",
+          "note": "Bir terzi kaybetmiş."
+        },
+        {
+          "index": "ioun-stone-reserve",
+          "note": "Yıllarca kendi başına raflarda dönmüş."
+        }
+      ]
+    },
+    {
+      "id": "vapur-emanetleri",
+      "name": "vapurda unutulanlar",
+      "count": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "apparatus-of-the-crab",
+          "note": "Üç kişilik, iki kişi unutmuş."
+        },
+        {
+          "index": "crystal-ball",
+          "note": "Sahibi kaybolacağını görmüş, ne zaman olduğunu görememiş."
+        },
+        {
+          "index": "horn-of-valhalla-4",
+          "note": "Sis düdüğü sanılmış."
+        },
+        {
+          "index": "ring-of-djinni-summoning",
+          "note": "İçindeki, biletini hâlâ saklıyor."
+        },
+        {
+          "index": "oathbow",
+          "note": "Bir bavulda, üç gömleğin arasında."
+        }
+      ]
+    },
+    {
+      "id": "kaybedilmis-sancaklar",
+      "name": "iki ordunun hediyesi",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "armor-3",
+          "base": "plate-armor",
+          "note": "Hiç ilerlemeyen sağ kanattan."
+        },
+        {
+          "index": "sword-of-life-stealing",
+          "base": "longsword",
+          "note": "Karşı tarafın generalinden; o da yorulmuş."
+        },
+        {
+          "index": "vorpal-sword",
+          "base": "greatsword",
+          "note": "Yüz kırk bin kez ıskalamış; artık ıskalamaz."
+        },
+        {
+          "index": "dwarven-plate",
+          "note": "Hücum kulesini iten cüceden."
+        },
+        {
+          "index": "manual-of-quickness-of-action",
+          "note": "Generalin hiç okumadığı kitap: Geri Çekilme Sanatı."
+        },
+        {
+          "index": "staff-of-thunder-and-lightning",
+          "note": "Topçu birliğinin yedek topu."
+        }
+      ]
+    },
+    {
+      "id": "mudurun-cekmecesi",
+      "name": "müdürün çekmecesi",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "sphere-of-annihilation",
+          "note": "Çöp kutusu olarak kullanılıyormuş."
+        },
+        {
+          "index": "talisman-of-the-sphere",
+          "note": "Kutunun kapağı."
+        },
+        {
+          "index": "well-of-many-worlds",
+          "note": "Katlanmış; üstünde 'kısa yol' yazıyor."
+        },
+        {
+          "index": "cloak-of-displacement",
+          "note": "Hep bir yana konmuş, hep öteki yanda bulunmuş."
+        },
+        {
+          "index": "ring-of-spell-turning",
+          "note": "İade masasının yüzüğü."
+        },
+        {
+          "index": "robe-of-stars",
+          "note": "Ayın sahibini ararken giydiği."
+        },
+        {
+          "index": "tome-of-understanding",
+          "note": "Dilekçe Yazma Kılavuzu, birinci baskı."
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "zilden-sonra",
+      "when": "Danışmadaki ilk kargaşa atlatılır.",
+      "description": "On üç numara size atkısından bir parça kesiyor. Yirmi arşından bir karış. Büyük onur.",
+      "xp": 6000,
+      "items": [
+        {
+          "index": "potion-of-vitality",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "katlayici",
+      "when": "Çorap çölü geçilir ve anahtar alınır.",
+      "follows": {
+        "flags": [
+          "anahtar-bulundu"
+        ]
+      },
+      "description": "Anahtar cebinizde kendi etrafında dönüp yerleşiyor. Sizi sevdi.",
+      "xp": 8000,
+      "draws": [
+        "raftan-bir-sey"
+      ]
+    },
+    {
+      "id": "kaybettiginiz-esya",
+      "when": "Grup kaybettiği eşyayı bulur.",
+      "follows": {
+        "flags": [
+          "fis-bulundu"
+        ]
+      },
+      "description": "Bir palto. Küçük. Kolunuzu sokmaya çalışıyorsunuz, elbette olmuyor. Yine de bir an deniyorsunuz.",
+      "xp": 6000
+    },
+    {
+      "id": "zamaninda",
+      "when": "Bir vapur zamanında kalkar.",
+      "description": "Bavullu adam güverteden el sallıyor. Bavulu elinde. Bakıyor, bakıyor, inanamıyor.",
+      "xp": 8000,
+      "draws": [
+        "vapur-emanetleri"
+      ]
+    },
+    {
+      "id": "ikindiden-kalkmak",
+      "when": "Grup pazar ikindisinden ayrılır.",
+      "follows": {
+        "flags": [
+          "ikindi-alindi"
+        ]
+      },
+      "description": "Cebinizde katlanmış bir ışık var. Mendil sanılabilir. Sıcak.",
+      "xp": 6000
+    },
+    {
+      "id": "savasin-sonu",
+      "when": "Kaybedilmiş savaş biter ya da temyize gider.",
+      "follows": {
+        "flags": [
+          "savas-temyizde"
+        ]
+      },
+      "description": "İki ordu tokalaşma sırasına giriyor. Bin kişi, bin kişi. Yarın sabaha biter.",
+      "xp": 9500,
+      "gp": 6000,
+      "draws": [
+        "kaybedilmis-sancaklar"
+      ]
+    },
+    {
+      "id": "haklisiniz",
+      "when": "Temyiz salonunda bir istek hakkı kazanılır.",
+      "follows": {
+        "flags": [
+          "sozlesme-grupta"
+        ]
+      },
+      "description": "Kâtip dosyaya yazıyor: 'Haklıydı.' Bu kez dosyayı kapatmıyor.",
+      "xp": 8500
+    },
+    {
+      "id": "purenin-ninnisi",
+      "when": "Püren'in sırrı korunur.",
+      "follows": {
+        "flags": [
+          "puren-dost"
+        ]
+      },
+      "description": "Altı el, altı tokalaşma. Biri fazla uzun sürüyor. 'Tutanağa geçirmeyeceğim,' diyor.",
+      "xp": 7500
+    },
+    {
+      "id": "ay-yerinde",
+      "when": "Düşmüş ay doğrulur.",
+      "follows": {
+        "flags": [
+          "ay-duzeldi"
+        ]
+      },
+      "description": "Işık bütün koridorlara giriyor. Kapıların üstündeki yazılar okunuyor: 'Burada bir sokak var.'",
+      "xp": 10000,
+      "gp": 8000
+    },
+    {
+      "id": "ofkenin-hakki",
+      "when": "Hiddet yatışır ya da sahibine kavuşur.",
+      "follows": {
+        "flags": [
+          "hiddet-dondu"
+        ]
+      },
+      "description": "Gümüş ejderha size uzun uzun teşekkür ediyor, sonra bir kapıyı çarpıyor. İkisi de çok iyi geliyor.",
+      "xp": 9000
+    },
+    {
+      "id": "bir-dakika-sonra",
+      "when": "Müdürlük makamı dolar.",
+      "follows": {
+        "flags": [
+          "makam-doldu"
+        ]
+      },
+      "description": "Nesibe kelebek gözlüğünü siliyor. Bulmacanın son beş kutusuna bakıyor ve kalemi bırakıyor. 'Hoş geldiniz.'",
+      "xp": 12000,
+      "draws": [
+        "mudurun-cekmecesi"
+      ]
+    },
+    {
+      "id": "devir-iptal",
+      "when": "Dipsizlik'e devir durdurulur.",
+      "follows": {
+        "flags": [
+          "devir-durdu"
+        ]
+      },
+      "description": "Levha tıkırdıyor. ŞU AN 13. Yaşlı şövalye örgüsünü katlıyor, ayağa kalkıyor, oturuyor. 'Siz önden buyurun,' diyor yanındakine.",
+      "xp": 14000,
+      "gp": 12000
+    },
+    {
+      "id": "son-bildirim",
+      "when": "Büro'nun yeni düzeni belli olur.",
+      "description": "Avucunuzda bir kâğıt daha: 'Teşekkür ederiz. Memnuniyet formu ektedir.' Ek kayıp.",
+      "xp": 6500
+    }
+  ],
+  "endings": [
+    {
+      "id": "bulan-dondu",
+      "title": "Bir dakikanın sonu",
+      "when": "Şemsiyeli kendini hatırlar ve koltuğuna oturur.",
+      "outcome": "İlk iş, 12'yi çağırır. Kendisi kalkar, gişeye gider, kendinden bir şemsiye ister. Nesibe üç nüsha form uzatır. Doldurur. Raflar bütün dünyalara açılır: çoraplar, anahtarlar, bir ay. Bir akşam herkes, neden bilmeden, koltuğunun arasına bakar ve gülümser.",
+      "sets": [
+        "makam-doldu",
+        "devir-durdu"
+      ],
+      "followUp": "Ayın sahibi hâlâ bulunamadı. Müdür bu kez yola yalnız çıkmak istemiyor."
+    },
+    {
+      "id": "yeni-mudur",
+      "title": "Koltukta başka biri",
+      "when": "Koltuğa Nesibe, bekleyenlerden biri ya da gruptan biri oturur.",
+      "outcome": "Koltuk gıcırdar ve yeni sahibine göre alçalır. İlk genelge asılır: ÇAY MOLASI SÜRESİZDİR. İkincisi: SIRA NUMARALARI YENİDEN DAĞITILACAK, HERKES BİRİNCİ. Dört milyon kişi aynı anda gişeye yürür ve ilk kez bu bir sorun olmaz.",
+      "sets": [
+        "makam-doldu",
+        "devir-durdu"
+      ],
+      "followUp": "Yeni müdürün masasında tek bir dosya: 'Kayıp: eski müdür.'"
+    },
+    {
+      "id": "balorun-sirasi",
+      "title": "4.000.118",
+      "when": "Azmakar kendi ikindisini talep eder ve sıraya girer.",
+      "outcome": "Kanatlarını toplayıp iki koltuğa sığmaya çalışır. On üç numara ona da yün verir. İlk atkısı çok kötüdür. Sırası geldiğinde ikindiyi açar, çınarın altına oturur ve uzun süre gözlüğünü takmaz. Dipsizlik'e bir not gider: 'Denetim sürüyor.'",
+      "sets": [
+        "devir-durdu"
+      ],
+      "followUp": "Dipsizlik, bir denetçinin neden atkı istediğini soruşturuyor."
+    },
+    {
+      "id": "kaybolan-sozlesme-sonu",
+      "title": "Usulünce kayıp",
+      "when": "Devir sözleşmesi kaybedilir ve Büro'nun raflarına düşer.",
+      "outcome": "Nesibe kâğıdı alır, etiketler ve çorapların arasına koyar. 'Üç gün içinde talep edilmezse imha edilir,' der. Azmakar talep formunu ister. Form kayıptır. Uzun, çok uzun bir sessizlik. Sonra bir balor hayatında ilk kez güler.",
+      "sets": [
+        "devir-durdu"
+      ],
+      "followUp": "Hukuki döngü büyüyor: artık başka sözleşmeler de kendiliğinden kaybolmaya başladı."
+    },
+    {
+      "id": "butun-kapilar",
+      "title": "Bütün rafların salındığı gün",
+      "when": "Grup Büro'yu kapatır ve her şeyi serbest bırakır.",
+      "outcome": "Koliler açılır. O sabah dünyanın her yerinde insanlar bir şey bulur: bir küpe, bir cesaret, eski bir sokak. Bazıları istemediğini de bulur. Memurlar boş salonda durup birbirine bakar. Remzi son bardağı yıkar, sonra bir daha doldurur.",
+      "sets": [
+        "devir-durdu"
+      ],
+      "followUp": "Kaybolan şeylerin gidecek bir yeri kalmadı. Bir hafta sonra ilk çorap havada asılı kaldı."
+    },
+    {
+      "id": "kizil-raflar",
+      "title": "Yeni yönetim",
+      "when": "Devir gerçekleşir.",
+      "outcome": "Tabela değişir. Raflar düzenli, koridorlar sıcak, memurlar yerinde. İade yok. O günden sonra kaybolan her şey için insanlar garip bir his duyar: birisi onu bulmuş ve saklıyor. Çay ocağı açık kalır. Bunu Püren istemiş.",
+      "sets": [
+        "devir-oldu"
+      ],
+      "followUp": "Dipsizlik'in elinde artık bütün kayıp cesaretler var. Birinin onları geri çalması gerek."
+    },
+    {
+      "id": "bilmiyorum-formu",
+      "title": "Bilmiyorum formu",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Kayıp olan Bilmiyorum formu sonunda bulunur ve bomboştur. Üstünü oyuncuların kararı doldursun. Sıranın kaçta olduğunu, koltukta ne durduğunu ve her oyuncunun raftan ne aldığını, ya da neyi bilerek bıraktığını anlat. Son ses bir çay kaşığı olsun.",
+      "followUp": "Büro artık onların bıraktığı gibi. Yeni bir bildirim gelirse ne yazacağı da öyle."
+    }
+  ]
+}

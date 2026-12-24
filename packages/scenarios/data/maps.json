@@ -279,5 +279,40 @@
     "ananin-onunde": {"theme": "lava", "zones": [["high"], ["chasm"], ["slow"]]},
     "miras-kavgasi": {"theme": "grass", "zones": [["clutter"], ["slow"], ["clutter"]]},
     "son-ucus": {"theme": "grass", "light": "dim", "zones": [["clutter"], [], ["chasm", "high"]]}
+  },
+  "kayip-esya-burosu": {
+    "izinsiz-zil": {"theme": "stone", "zones": [["hall"], ["clutter"], ["clutter", "slow"]]},
+    "corap-solucani": {"theme": "sand", "zones": [["slow"], ["high"], ["water"]]},
+    "demin-giden": {"theme": "wood", "light": "dim", "zones": [["bridge"], ["high", "clutter"], ["water"]]},
+    "yuz-kirk-bininci-hucum": {"theme": "swamp", "zones": [["chasm", "slow"], ["high"], ["slow"]]},
+    "yeni-bilmece": {"theme": "wood", "zones": [["high"], ["clutter"], ["hall"]]},
+    "alti-koli": {"theme": "stone", "light": "dim", "zones": [["hall"], [], ["clutter"]]},
+    "aya-baglanan-ip": {"theme": "sand", "light": "dim", "zones": [["high"], ["clutter"], ["chasm"]]},
+    "kaybedilen-ofke": {"theme": "stone", "light": "dim", "zones": [["clutter"], ["hall", "pillars"], ["high"]]},
+    "gise-kapanisi": {"theme": "stone", "light": "dim", "zones": [["hall"], ["clutter"], ["chasm"]]}
+  },
+  "son-duvar": {
+    "kapidaki-kocbasi": {"theme": "stone", "zones": [["hall"], ["clutter"], ["slow"]]},
+    "kozbogazin-gecisi": {"theme": "stone", "zones": [["high"], ["bridge"], ["clutter"]]},
+    "limanin-altindaki": {"theme": "wood", "light": "dim", "zones": [["clutter"], ["bridge"], ["water"]]},
+    "safak-yoklamasi": {"theme": "swamp", "light": "dim", "zones": [["chasm", "clutter"], ["slow"], []]},
+    "yuz-kule": {"theme": "stone", "light": "dim", "zones": [["chasm"], ["pillars"], ["clutter"]]},
+    "kirk-bin-soru": {"theme": "sand", "light": "dim", "zones": [[], ["clutter"], ["slow"]]},
+    "catlagin-bekcisi": {"theme": "stone", "light": "dim", "zones": [["high"], ["slow"], ["pillars"]]},
+    "oyuncak-askerler": {"theme": "stone", "zones": [["pillars"], ["clutter"], ["hall"]]},
+    "yuz-devin-turkusu": {"theme": "stone", "light": "dim", "zones": [["pillars"], ["bridge"], ["clutter"]]},
+    "kapikiran": {"theme": "stone", "light": "dim", "zones": [["clutter"], ["trees", "slow"], []]}
+  },
+  "kendi-bayragimiz": {
+    "ilk-gece-ovada": {"theme": "grass", "light": "dim", "zones": [["clutter"], ["clutter"], ["slow"]]},
+    "ejderhanin-kirasi": {"theme": "grass", "lair": true, "zones": [["clutter"], ["trees"], ["trees", "slow"]]},
+    "sinirdaki-yol": {"theme": "grass", "zones": [[], ["clutter"], ["chasm"]]},
+    "dipteki-bekci": {"theme": "wood", "zones": [["clutter"], ["high"], ["water"]]},
+    "devlerin-sinavi": {"theme": "stone", "zones": [[], ["pillars"], ["chasm"]]},
+    "hizlanan-nobetciler": {"theme": "snow", "light": "dim", "zones": [["clutter"], ["high"], ["hall"]]},
+    "eski-alacaklilar": {"theme": "wood", "light": "dim", "zones": [["clutter"], ["hall"], ["slow"]]},
+    "kurultay-gecesi": {"theme": "grass", "light": "dim", "zones": [[], ["clutter"], ["trees"]]},
+    "sinir-savasi": {"theme": "grass", "zones": [["high"], ["slow"], []]},
+    "kurucular": {"theme": "snow", "light": "dim", "lair": true, "zones": [["clutter"], ["hall"], ["slow"]]}
   }
 }

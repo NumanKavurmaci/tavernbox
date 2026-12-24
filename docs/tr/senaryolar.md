@@ -11,7 +11,7 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 | Yol | Ne var |
 | --- | --- |
 | `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
-| `data/scenarios/*.json` | Seviye 1'den 16'ya bağımsız senaryolar (aşağıdaki tablolar) |
+| `data/scenarios/*.json` | Seviye 1'den 20'ye bağımsız senaryolar (aşağıdaki tablolar) |
 | `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı, su altında ya da bir lair'de olup olmadığı ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
@@ -56,11 +56,14 @@ Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri i
 | `yarin-olen-kral` | Yarın Ölen Kral, gizem ve entrika; eşyaların bir bölümü her oyunda çekilir | 10-13 | 25 saat | 4 bölge, 14 yer |
 | `ejderhanin-vasiyeti` | Ejderhanın Vasiyeti, macera ve dram; eşyaların bir bölümü her oyunda çekilir | 10-16 | 50 saat | 6 bölge, 15 yer |
 | `gece-uzuyor` | Gece Uzuyor, korku ve hayatta kalma; eşyaların bir bölümü her oyunda çekilir | 12-16 | 35 saat | 5 bölge, 15 yer |
+| `kayip-esya-burosu` | Kayıp Eşya Bürosu, komedi ve keşif; eşyaların bir bölümü her oyunda çekilir | 13-17 | 35 saat | 5 bölge, 12 yer |
+| `son-duvar` | Son Duvar, savaş; eşyaların bir bölümü her oyunda çekilir | 17-20 | 35 saat | 4 bölge, 12 yer |
+| `kendi-bayragimiz` | Kendi Bayrağımız, açık dünya, ülke kurma; eşyaların bir bölümü her oyunda çekilir | 12-20 | 90 saat | 4 bölge, 12 yer |
 
 Karakterin taşınması için iki kural testle korunur:
 
 - Bir senaryonun XP ödüllerinin toplamı, o senaryonun seviye aralığındaki en pahalı seviye atlamasını karşılar. Senaryoyu bitiren karakter en az bir seviye yükselmiş çıkar. Bölgeli bir senaryonun ödülleri karakteri aralığın başından sonuna taşır. `openWorld` senaryoları bunun dışındadır: orada XP'nin çoğunu GM verir (`milestoneXp`).
-- 1'den 16'ya her seviyede oynanabilecek en az bir senaryo vardır ve 1. seviye bir karakter, hiçbir senaryoyu tekrar etmeden 16. seviyeye ulaşır.
+- 1'den 20'ye her seviyede oynanabilecek en az bir senaryo vardır ve 1. seviye bir karakter, hiçbir senaryoyu tekrar etmeden 20. seviyeye ulaşır.
 
 `suggestScenarios({ level, completed })` bir karakterin o seviyede oynayabileceği senaryoları verir; karakterin seviyesinde başlayan senaryo başta gelir.
 

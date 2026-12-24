@@ -1,0 +1,2343 @@
+{
+  "id": "kendi-bayragimiz",
+  "title": "Kendi Bayrağımız",
+  "teaser": "Buzul çekildi ve altından haritalarda olmayan bir ülke çıktı: ırmakları, ormanları, boş bir tahtı var, sahibi yok. Dört yüz kişi arkanızda, elinizde bir kazık ve bir parça kumaş duruyor. Nasıl bir ülke olacağına siz karar vereceksiniz. Komşular şimdiden mektup yolladı.",
+  "levels": {
+    "min": 12,
+    "max": 20
+  },
+  "estimatedMinutes": 5400,
+  "kinds": ["open-world", "adventure", "intrigue", "drama"],
+  "tags": [
+    "ülke kurma",
+    "sandbox",
+    "diplomasi",
+    "yasa",
+    "liderlik"
+  ],
+  "standalone": true,
+  "premise": "Yeni Ova'nın ortasında Kurucu Taş durur. Üstünde ilan edilen her yasa burada gerçekten işler: 'Kimse aç kalmayacak' denirse ekmek tükenmez, ama bedelini toprak kendisi seçer. Taş beş yasa tutar. Dört yüz yıl önce burada bir ülke daha vardı: Meriç'in ülkesi. Son yasası 'Bu ülke hiç ölmesin' oldu. O gün kimse ölmedi, kimse de doğmadı; ülke dondu ve buzul onun üstünde büyüdü. Halkı buzun altında ayakta duruyor. Kurucu Meriç bir lich olarak uyanık kaldı ve yasasını bozabilecek tek şeyi bekledi: yeni bir kurucu. Buzul eridiği için uyanmadı; buzul, Meriç taşa yer açmak için bıraktığı için eridi. Yeni gelenlerin ülkesini sevmesini istiyor. Sevince ona devredecekler. Komşu üç güç ise bunu bilmiyor; onlar yalnızca boş bir toprak görüyor.",
+  "guidance": [
+    "Bu bir ülke kurma oyunu. Oyuncular ne isterse onu kurar: krallık, meclis, kervan şehri, korsan limanı, büyücü okulu. Hiçbirini doğru sayma; her birinin bedelini ve güzelliğini göster.",
+    "Taşın beş yasası oyunun motorudur. Bir yasa ilan edilince tam sözüyle yaz, record_world ile kaydet ve o andan sonra dünyada gerçekten işlet. Her yasa bir iyilik, bir de beklenmedik sonuç getirsin; oyuncular sözü kurnazca seçebilsin.",
+    "Ülkenin dört hâlini akılda tut: Halk (kaç kişi, kimler), Ekmek (kaç ay), Güven (söz tutuluyor mu), Komşular (kim ne düşünüyor). Her büyük karardan sonra birinin değiştiğini bir yüzle göster, sayıyla değil.",
+    "Zamanı atlat. Bölümler arasında bir mevsim, bazen bir yıl geçsin. Her atlayışta üç küçük haber ver: bir düğün, bir şikâyet, bir mektup.",
+    "Yönetme sahneleri kısa ve insanca olsun. Bir tavuk davası, bir sınır taşı, ilk cenaze, ilk okul. Oyuncu karar verir, sonra hayat o karara uyar ya da uymaz.",
+    "Üç büyük komşu da haklı bir nedenle gelir. İmparatorluk düzen, Limanlar ticaret, Devler hafıza ister. Hepsiyle dost olunabilir; hepsiyle aynı anda olunması zordur.",
+    "Meriç'i yavaş aç: buzdaki silüetler, eski yasanın yarım cümlesi, gece taşın yanında oturan nazik bir yabancı. O bir öğretmen kadar iyi öğüt verir ve öğütlerinin hepsi işe yarar.",
+    "Dövüşler az, büyük ve sonuçlu olsun. Oyuncular artık bir savaşı kazanabilir; asıl soru ertesi gün kimin neyi onaracağıdır.",
+    "Oyuncular görevlerini paylaşsın: kim sınıra, kim meclise, kim eski ülkeye? Ayrı sahneler kur, sonra aynı sofrada buluştur."
+  ],
+  "start": {
+    "location": "kurucu-tas",
+    "opening": "Dört yüz kişi susmuş, size bakıyor. Bir bebek hıçkırıyor, bir öküz geviş getiriyor. Ovanın ortasında yalnız bir taş duruyor; bir insan boyunda, tepesi avuç içi kadar düz, güneşte sıcak. Yaşlı bir ebe elinize ucu sivriltilmiş bir kazık tutuşturuyor. Kazığın tepesinde bomboş bir bez sallanıyor. 'Eh,' diyor, 'biri başlamalı. Adımız ne bizim?'",
+    "hooks": [
+      "Yaptığınız işlerin karşılığını kral toprakla ödedi: haritadaki boş yeri gösterdi ve rahatladı.",
+      "Bu dört yüz kişiyi siz kurtardınız. Kimse onları almadı. Yürüdünüz, durduğunuz yer burası.",
+      "Eski bir borç senedi buldunuz: 'Kurucuya, taşın yanında ödenecektir.'",
+      "Artık başkasının bayrağı altında dövüşmek istemiyorsunuz. Bunu bir akşam yüksek sesle söylediniz, sabaha kalabalıktınız."
+    ]
+  },
+  "regions": [
+    {
+      "id": "yeni-ova",
+      "name": "Yeni Ova",
+      "levels": {
+        "min": 12,
+        "max": 14
+      },
+      "situation": "Boş, verimli, sessiz bir ova. İlk kış yaklaşıyor. Grup yokken halk kendi başına karar alır: çadırlar sokak, sokaklar mahalle, mahalleler küslük olur.",
+      "locations": [
+        "kurucu-tas",
+        "ilk-sokak",
+        "buz-kiyisi",
+        "konusan-orman"
+      ]
+    },
+    {
+      "id": "uc-komsu",
+      "name": "Üç komşu",
+      "levels": {
+        "min": 13,
+        "max": 16
+      },
+      "situation": "Doğuda bir imparatorluk, batıda yedi liman, kuzeyde devlerin gök kalesi. Üçü de Yeni Ova için kendi haritasını çizmiş. Grup yokken elçiler birbirini ağırlar ve sizi konuşur.",
+      "locations": [
+        "demirtac-sarayi",
+        "yedi-liman",
+        "gok-meclisi"
+      ]
+    },
+    {
+      "id": "buzun-altindaki-ulke",
+      "name": "Buzun altındaki ülke",
+      "levels": {
+        "min": 15,
+        "max": 18
+      },
+      "situation": "Eriyen buzulun içinde duran bir şehir: açık kapılar, yarım adımlar, havada asılı bir top. İnsanlar ölü değil. Grup yokken her hafta biri gözünü kırpar.",
+      "locations": [
+        "donmus-baskent",
+        "unutulan-arsiv",
+        "kurucunun-odasi"
+      ]
+    },
+    {
+      "id": "dunya-sahnesi",
+      "name": "Dünya sahnesi",
+      "levels": {
+        "min": 17,
+        "max": 20
+      },
+      "situation": "Artık herkes sizin adınızı biliyor. Bir kurultay toplanacak ya da bir savaş çıkacak; belki ikisi birden. Grup yokken Meriç ilk kez gündüz vakti görünür.",
+      "locations": [
+        "kurultay-ovasi",
+        "son-sinir"
+      ]
+    }
+  ],
+  "openWorld": {
+    "premise": "Yazılı yerler ülkenin iskeletidir; gerisini oyuncuların kararları doğurur. Kurulan her mahalle, açılan her yol, ilan edilen her yasa yeni bir yer getirir. Grup bir şey kurmak isterse kurulsun: hangi elin kurduğunu, neye mal olduğunu ve bir yıl sonra neye dönüştüğünü anlat.",
+    "principles": [
+      "Yeni yer, bir kararın sonucudur. 'Limana ihtiyacımız var' derlerse koyu, onu bilen balıkçıyı ve orada zaten yaşayan birini getir.",
+      "Kurulan her şeyi record_world ile kaydet: adı, kimin yönettiği, ne verdiği, neyi eksik. Eski kayıtları her mevsim bir kez gözden geçir ve birini değiştir.",
+      "Yasalar kelimesi kelimesine işler. 'Yalan söylemek yasaktır' ilan edilirse kimse yalan söyleyemez; masalcı da işsiz kalır. Sonucu önce komik, sonra ciddi göster.",
+      "Halk tek bir ağız değildir. Her kararda en az bir kişi teşekkür etsin, bir kişi karşı çıksın, bir kişi de hiç beklenmedik bir şey istesin.",
+      "Sorunların yarısını oyuncuların başarıları doğursun: zenginlik göç getirir, güvenlik sınır getirir, ün rakip getirir.",
+      "Art arda iki sahne aynı ölçekte olmasın. Bir imparatorla görüşmenin ardından bir keçi davası, bir ejderhanın ardından ilk diş.",
+      "Oyuncular bir danışman, komutan ya da vali atarsa o kişi kendi aklıyla davransın. Bazen daha iyi yapsın.",
+      "Büyük tehditlere en az üç kapı koy: güç, söz, yasa. Yasayla çözmek mümkün olsun, ama taşın yeri dar: beş yasa, sonra eskisini silmek gerekir.",
+      "Bir yasa silinirse onun yarattığı her şey bir günde sınanır. Bazıları alışkanlıktan sürer; bunu ödül say."
+    ],
+    "steps": [
+      {
+        "question": "Bu yeri kim, ne için kurdu?",
+        "examples": [
+          "Üç kardeş, tek bir değirmen; üçü de değirmenin kendi adıyla anılmasını istiyor",
+          "İmparatorluktan kaçan bir alay asker, silahlarını sabana çevirmiş, ama nöbet tutmayı bırakamamış",
+          "Kimse. Sabah kalktıklarında köprü oradaydı ve üstünde bir gişe vardı"
+        ]
+      },
+      {
+        "question": "İlan edilen yasalar burada nasıl görünüyor?",
+        "examples": [
+          "'Kimse aç kalmayacak' yüzünden ağaçlar kışın da meyve veriyor, ama kimse ekmek yapmayı öğrenmiyor",
+          "'Kapılar kilitlenmez' yüzünden hırsız yok, mahremiyet de; herkes şarkı söyleyerek yaklaşıyor",
+          "'Söz borçtur' yüzünden bir delikanlı, sarhoşken söz verdiği kuleyi örüyor, on dördüncü katta"
+        ]
+      },
+      {
+        "question": "Ne eksik ve onu kim fark etti?",
+        "examples": [
+          "Mezarlık yok; ilk cenazede herkes birbirine baktı",
+          "Bir çocuk okul sordu, sonra öğretmenin kendisi olmasını istedi",
+          "Para var, ama herkes başka bir yüz basmış"
+        ]
+      },
+      {
+        "question": "Komşulardan hangisi buraya göz dikti ve neyle geldi?",
+        "examples": [
+          "İmparatorluğun yol mühendisi, elinde çok iyi bir yol ve yolun ucunda bir kışla planı",
+          "Yedi Liman'ın bankacısı, faizsiz bir borç ve küçük harflerle bir liman hakkı",
+          "Yaşlı bir dev, tepedeki taşın kendi annesinin oturduğu taş olduğunu söylüyor"
+        ]
+      },
+      {
+        "question": "Eski ülkeden burada ne kalmış?",
+        "examples": [
+          "Çeşmenin altında yarım bir adım; bir ayak, buzdan ve sıcak",
+          "Tarlada bir kapı; açılınca dört yüz yıl önceki bir mutfak, çorba hâlâ kaynıyor",
+          "Kimsenin öğretmediği bir çocuk tekerlemesi: 'Beşinciyi söyleme, beşinciyi söyleme'"
+        ]
+      },
+      {
+        "question": "Bir yıl sonra burası ne olur?",
+        "examples": [
+          "Kendi bayrağını ister ve haklı sebepleri vardır",
+          "Ülkenin en güzel yeri olur; sizi törenle karşılar, kapıdaki nöbetçi sizi tanımaz",
+          "Terk edilir; bir tek kurucusu kalır ve her akşam ışığı yakar"
+        ]
+      }
+    ],
+    "palettes": [
+      {
+        "name": "Ova, orman, yaban",
+        "levels": {
+          "min": 12,
+          "max": 15
+        },
+        "monsters": [
+          "treant",
+          "bulette",
+          "shambling-mound",
+          "tyrannosaurus-rex",
+          "mammoth",
+          "unicorn",
+          "hydra",
+          "young-green-dragon"
+        ]
+      },
+      {
+        "name": "Eriyen buz",
+        "levels": {
+          "min": 12,
+          "max": 16
+        },
+        "monsters": [
+          "frost-giant",
+          "remorhaz",
+          "winter-wolf",
+          "young-silver-dragon",
+          "adult-white-dragon",
+          "ice-devil",
+          "wraith"
+        ]
+      },
+      {
+        "name": "İmparatorluk birlikleri",
+        "levels": {
+          "min": 12,
+          "max": 17
+        },
+        "monsters": [
+          "knight",
+          "gladiator",
+          "guard-captain",
+          "mage",
+          "shield-guardian",
+          "assassin",
+          "stone-golem",
+          "iron-golem"
+        ]
+      },
+      {
+        "name": "Deniz ve liman",
+        "levels": {
+          "min": 12,
+          "max": 17
+        },
+        "monsters": [
+          "pirate-captain",
+          "water-elemental",
+          "chuul",
+          "giant-shark",
+          "dragon-turtle",
+          "assassin",
+          "djinni"
+        ]
+      },
+      {
+        "name": "Gökteki devler",
+        "levels": {
+          "min": 13,
+          "max": 18
+        },
+        "monsters": [
+          "cloud-giant",
+          "storm-giant",
+          "stone-giant",
+          "roc",
+          "air-elemental",
+          "wyvern",
+          "oni"
+        ]
+      },
+      {
+        "name": "Donmuş ülkenin bekçileri",
+        "levels": {
+          "min": 15,
+          "max": 19
+        },
+        "monsters": [
+          "wight",
+          "mummy-lord",
+          "ghost",
+          "clay-golem",
+          "stone-golem",
+          "iron-golem",
+          "sphinx-of-lore"
+        ]
+      },
+      {
+        "name": "Ejderhaların payı",
+        "levels": {
+          "min": 14,
+          "max": 20
+        },
+        "monsters": [
+          "adult-green-dragon",
+          "adult-bronze-dragon",
+          "adult-blue-dragon",
+          "adult-gold-dragon",
+          "half-dragon",
+          "ancient-green-dragon"
+        ]
+      },
+      {
+        "name": "Aşağıdan gelen alacaklılar",
+        "levels": {
+          "min": 15,
+          "max": 20
+        },
+        "monsters": [
+          "horned-devil",
+          "erinyes",
+          "ice-devil",
+          "rakshasa",
+          "marilith",
+          "nalfeshnee",
+          "balor",
+          "pit-fiend"
+        ]
+      },
+      {
+        "name": "Kurucuyu sınayanlar",
+        "levels": {
+          "min": 17,
+          "max": 20
+        },
+        "monsters": [
+          "sphinx-of-valor",
+          "planetar",
+          "solar",
+          "lich",
+          "purple-worm",
+          "ancient-silver-dragon"
+        ]
+      }
+    ]
+  },
+  "factions": [
+    {
+      "id": "halk",
+      "name": "Yeni Ova halkı",
+      "goal": "Bir evi, bir adı, bir de sözü olan bir yer.",
+      "methods": "Çalışmak, tartışmak, göç etmek, gerekirse sizi görevden almak.",
+      "leverage": "Dört yüz kişinin hepsi bir yerden kovulmuş. Kovulmayı affetmezler."
+    },
+    {
+      "id": "demirtac",
+      "name": "Demirtaç İmparatorluğu",
+      "goal": "Haritada boş yer kalmaması.",
+      "methods": "Yol, okul, posta, ordu; bu sırayla.",
+      "leverage": "İmparatoriçe genç, meraklı ve kendi danışmanlarından bıkmış."
+    },
+    {
+      "id": "limanlar",
+      "name": "Yedi Liman Birliği",
+      "goal": "Yeni pazar, yeni borçlu.",
+      "methods": "Kredi, gemi, düğün, küçük harfler.",
+      "leverage": "Yedi liman aynı anda aynı şeyi istemez; oylamaları dörde üçtür."
+    },
+    {
+      "id": "gok-devleri",
+      "name": "Gök Meclisi",
+      "goal": "Ovanın eski adlarının unutulmaması.",
+      "methods": "Hafıza, fırtına, uzun sessizlikler.",
+      "leverage": "Meriç'in son yasasını hatırlayan tek halk. Sorulmadan söylemezler, sorulmamasına da küserler."
+    },
+    {
+      "id": "donmuslar",
+      "name": "Donmuş ülke",
+      "goal": "Bitirilmemiş bir günü bitirmek.",
+      "methods": "Kurucularının sesi, buzun içinden gelen eski görevler.",
+      "leverage": "Çoğu Meriç'i sever. Hepsi yorgun."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "sultan",
+      "name": "Sultan",
+      "role": "Dört yüz kişinin en yaşlısı ve ilk danışman.",
+      "appearance": "Bükülmüş bel, güçlü eller, boynunda ucuz bir düdük.",
+      "voice": "Atasözü uydurur, sonra dedesine mal eder.",
+      "line": "Dedem derdi ki, tencere kapağını bulmazsa kapak yapmayı öğren. Demezdi aslında, ben uydurdum. Ama doğru.",
+      "wants": "Bu ovada doğacak ilk çocuğu karşılamak.",
+      "fears": "Doğmaması. Üç kadının vakti geçti; bebekler gelmiyor.",
+      "secret": "Eski yasanın kalıntısı doğumları durduruyor. Sultan biliyor ve halka söylemedi.",
+      "knows": [
+        "Kimin kiminle küs olduğunu.",
+        "Taşın yanında geceleri birinin oturduğunu: kibar, soğuk, çay istemiyor."
+      ],
+      "faction": "halk",
+      "location": "kurucu-tas",
+      "statBlock": "priest"
+    },
+    {
+      "id": "kenan",
+      "name": "Asi Kenan",
+      "role": "Halkın yüksek sesli muhalifi; eski bir devrimci.",
+      "appearance": "Yamalı bir ceket, mürekkep lekesi, elinde hep yarın dağıtacağı bir bildiri.",
+      "voice": "Söylevle başlar, haklı bir soruyla bitirir.",
+      "line": "Yoldaşlar! Bizi kim seçti bunları başımıza? Biz seçtik. Peki, soru şu: geri alabiliyor muyuz?",
+      "wants": "Seçim. Kaybedeceğini bildiği bir seçim.",
+      "fears": "Bir gün haklı çıkıp başa geçmek zorunda kalmak.",
+      "knows": [
+        "İmparatorluğun halk içinde bir muhbiri olduğunu ve muhbirin tavukçu olduğunu.",
+        "Dört yüz kişinin aslında dört yüz bir kişi olduğunu."
+      ],
+      "faction": "halk",
+      "location": "ilk-sokak",
+      "statBlock": "spy"
+    },
+    {
+      "id": "sevda",
+      "name": "Mimar Sevda",
+      "role": "Ülkenin plancısı; şehirleri önce rüyasında çizer.",
+      "appearance": "Saçında cetvel, cebinde tebeşir, çizmelerinde üç ayrı çamur.",
+      "voice": "Elleriyle konuşur ve boşluğa duvar örer.",
+      "line": "Buraya meydan. Hayır, meydan şuraya; buraya bir banka... oturulan cinsten! İnsanlar önce oturacak yer arar.",
+      "wants": "Yüz yıl sonra hâlâ güzel olan tek bir köprü.",
+      "fears": "Bir sur yapmasının istenmesi. Yapar ve çok iyi yapar.",
+      "knows": [
+        "Ovanın altında düzgün aralıklı boşluklar olduğunu: bir şehrin sokakları.",
+        "Eski şehrin merkezinin tam taşın altına geldiğini."
+      ],
+      "faction": "halk",
+      "location": "ilk-sokak",
+      "statBlock": "mage"
+    },
+    {
+      "id": "can",
+      "name": "Can",
+      "role": "Dokuz yaşında; ülkenin ilk vatandaşı olduğunu iddia ediyor.",
+      "appearance": "Dizleri yara, kafasında kâğıttan bir taç, elinde kendi çizdiği bir bayrak.",
+      "voice": "Peş peşe soru sorar. Yanıtı not eder.",
+      "line": "Ülkemizin hayvanı ne? Tilki olabilir mi? Peki vergi ne? Peki ben bakan olsam ne bakarım?",
+      "wants": "Bayrağının seçilmesi.",
+      "fears": "Ülkenin bir sabah yok olması. Önceki evleri öyle olmuştu.",
+      "knows": [
+        "Buz kıyısında top oynayan bir çocuk olduğunu ve hiç kımıldamadığını.",
+        "Topun geçen hafta yer değiştirdiğini."
+      ],
+      "faction": "halk",
+      "location": "ilk-sokak",
+      "statBlock": "commoner"
+    },
+    {
+      "id": "orhan",
+      "name": "Nazır Orhan",
+      "role": "Demirtaç İmparatorluğu'nun elçisi.",
+      "appearance": "Ütülü pelerin, katlanır masa, her durum için hazır bir mühür.",
+      "voice": "Resmi dilin içine küçük, gerçek uyarılar saklar.",
+      "line": "İmparatoriçemiz sizi kutlar ve tanımaz. Şahsen eklememe izin verin: tanımaması, ilgilenmediği anlamına gelmez.",
+      "wants": "Emekliliğinden önce savaşsız bir antlaşma.",
+      "fears": "Çantasındaki ikinci mektubu vermek zorunda kalmak. Savaş ilanı; tarihi boş.",
+      "knows": [
+        "İmparatoriçenin danışmanlarından gizli mektuplar yazdığını.",
+        "Demirtaç ordusunun üç ayda gelebileceğini; altıncı ayda gelmek istediğini."
+      ],
+      "faction": "demirtac",
+      "location": "demirtac-sarayi",
+      "statBlock": "noble"
+    },
+    {
+      "id": "mehtap",
+      "name": "Kaptan Mehtap",
+      "role": "Yedi Liman'ın en hızlı gemisinin sahibi ve oylamadaki yedinci oy.",
+      "appearance": "Altın diş, rüzgârdan kısılmış gözler, parmaklarında yedi limanın yüzüğü.",
+      "voice": "Pazarlık eder gibi iltifat eder.",
+      "line": "Limanınız yok, geminiz yok, tuzunuz yok. Harika. Sizinle zengin olacağız. Kim daha zengin, onu sonra konuşuruz.",
+      "wants": "Kimseye borçlu olmayan bir liman.",
+      "fears": "Kendi borcunun ödenmesinin istenmesi.",
+      "knows": [
+        "Birlik oylarının nasıl satın alındığını ve hangisinin alınamadığını.",
+        "Denizin dibinde, Yeni Ova kıyısında bir şeyin uyuduğunu."
+      ],
+      "faction": "limanlar",
+      "location": "yedi-liman",
+      "statBlock": "pirate-captain"
+    },
+    {
+      "id": "gokce",
+      "name": "Hatırlayan Gökçe",
+      "role": "Gök Meclisi'nin sözcüsü; çok yaşlı bir storm giant.",
+      "appearance": "Saçında bulut, elinde düğümlü bir ip. Her düğüm bir yıl.",
+      "voice": "Bir soruya tarihle karşılık verir; önce dört yüz yıl geri gider.",
+      "line": "Şu ırmağın adı Ayla'ydı. Siz ona ne diyorsunuz? Güzel. Yine de arada bir Ayla deyin, dönüp bakıyor.",
+      "wants": "Bir insanın düğümlerin hepsini dinlemesi.",
+      "fears": "Son düğümü çözmek zorunda kalmak: Meriç onun arkadaşıydı.",
+      "knows": [
+        "Meriç'in dört iyi yasasını ve beşincisini, kelimesi kelimesine.",
+        "Bir yasanın ancak onu ilan eden tarafından ya da taş kırılırsa bozulduğunu."
+      ],
+      "faction": "gok-devleri",
+      "location": "gok-meclisi",
+      "statBlock": "storm-giant"
+    },
+    {
+      "id": "yesilsan",
+      "name": "Yeşilşan",
+      "role": "Konuşan Orman'ın sahibi olduğunu söyleyen adult green dragon.",
+      "appearance": "Sarmaşık kaplı boynuzlar, zümrüt gözler, ağaçların arasından gelen bir kahkaha.",
+      "voice": "Dedikoducu. Her cümlesinde birini över, birini iğneler.",
+      "line": "Yeni komşu! Ne hoş. Eskileri de severdim, çok kibardılar, şimdi de çok... sessizler. Çay? Zehirsiz. Bu bardak zehirsiz.",
+      "wants": "Kendisini eğlendirecek kadar karmaşık bir komşu.",
+      "fears": "Sıkılmak.",
+      "knows": [
+        "Halkın içindeki dört yüz birinci kişinin kim olduğunu; söylemesi pahalı.",
+        "Meriç'in geceleri ovada yürüdüğünü; ormana hiç girmediğini."
+      ],
+      "location": "konusan-orman",
+      "statBlock": "adult-green-dragon"
+    },
+    {
+      "id": "meric",
+      "name": "Meriç",
+      "role": "Eski ülkenin kurucusu; dört yüz yıldır uyanık bir lich. Geceleri Yeni Ova'da adsız, nazik bir yabancı olarak dolaşır; grup kim olduğunu anlayana kadar adını söyleme.",
+      "appearance": "Sade bir hırka, özenli bir ses, gölgesinde kar. Yakından bakınca gözlerinde iki küçük mum.",
+      "voice": "Bir öğretmen kadar sabırlı. Hiç emir vermez, örnek verir.",
+      "line": "İlk kış en zorudur. Odunu batıya yığın, rüzgâr oradan gelir. Ben doğuya yığmıştım. Bir çocuk üşüdü. Hâlâ sayıyorum.",
+      "wants": "Ülkesinin yaşaması. Kimin adıyla olduğu artık önemli değil; öyle sanıyor.",
+      "fears": "Beşinci yasayı geri almak. Alırsa herkes dört yüz yılın yaşını aynı anda yaşayabilir.",
+      "secret": "Yasayı kızı hastayken ilan etti. Kızı, buz kıyısında top oynayan çocuk.",
+      "knows": [
+        "Ülke yönetmeye dair her şeyi. Öğütlerinin hepsi doğru.",
+        "Taşın altıncı bir yasa tutmayacağını; ama bir yasanın yeniden yazılabileceğini."
+      ],
+      "faction": "donmuslar",
+      "location": "kurucunun-odasi",
+      "statBlock": "lich"
+    },
+    {
+      "id": "imparatorice",
+      "name": "İmparatoriçe Ezgi",
+      "role": "Demirtaç'ın yirmi üç yaşındaki hükümdarı.",
+      "appearance": "Ağır bir taç, altında dağınık bir topuz. Mürekkep lekeli parmaklarını eldivenle saklıyor.",
+      "voice": "Resmi olmaya çalışır; heyecanlanınca iki soruyu birden sorar.",
+      "line": "Gerçekten sıfırdan mı kurdunuz? Yani kimseye sormadan mı? Pardon. Yani: huzurumuza hoş geldiniz.",
+      "wants": "Bir kez olsun boş bir sayfaya yazmak.",
+      "fears": "Danışmanlarının onun adına başlattığı savaşı sevmeye başlaması.",
+      "knows": [
+        "İkinci mektubu danışmanların yazdığını; imzanın kendisinin olmadığını.",
+        "Kurultay toplanırsa hangi hükümdarların geleceğini."
+      ],
+      "faction": "demirtac",
+      "location": "demirtac-sarayi",
+      "statBlock": "noble"
+    }
+  ],
+  "locations": [
+    {
+      "id": "kurucu-tas",
+      "name": "Kurucu Taş",
+      "scene": "village-square",
+      "description": "Ovanın tam ortasında yalnız bir taş. Çevresinde ot daha yeşil ve halka biçiminde yatmış; dört yüz yıldır birileri çevresinde dönmüş. Tepesinde beş sığ çentik var, dördü boş. Beşincinin içinde kar duruyor. Güneşte, yaz sıcağında, erimeyen bir avuç kar.",
+      "gmNotes": "Beş çentik, beş yasa. Beşinci çentikte Meriç'in yasası hâlâ işliyor; grup dört yasa ilan edebilir. Eski yasa silinirse beşinci yer açılır.",
+      "features": [
+        {
+          "id": "bes-centik",
+          "name": "Beş çentik",
+          "description": "Dördü boş ve sıcak.",
+          "hidden": "Yasa yüksek sesle, eli taştayken ve en az yüz kişinin önünde söylenir. Çentik kendiliğinden dolar.",
+          "check": {
+            "purpose": "Taşın nasıl işlediğini anlamak",
+            "skill": "arcana",
+            "alternatives": [
+              "religion",
+              "investigation"
+            ],
+            "dc": 17,
+            "onSuccess": "Taş dinliyor. Kelimeye bakıyor, niyete değil. İyi seçin.",
+            "onFailure": "Öksürdünüz. Çentiklerden biri bir an ışıldadı. Neyse ki yüz kişi yoktu."
+          }
+        },
+        {
+          "id": "erimeyen-kar",
+          "name": "Erimeyen kar",
+          "description": "Parmağınız dokununca bütün ses kesiliyor.",
+          "hidden": "Meriç'in beşinci yasası. Yakınında saatler durur, bebekler ağlamaz."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ilk-sokak",
+          "description": "Çadırların arasında açılan ilk yol."
+        },
+        {
+          "to": "buz-kiyisi",
+          "description": "Kuzeyde parlayan beyaz çizgi."
+        },
+        {
+          "to": "konusan-orman",
+          "description": "Batıdaki ağaçlar; aralarında biri gülüyor."
+        },
+        {
+          "to": "demirtac-sarayi",
+          "description": "Doğuya giden eski, düz yol."
+        },
+        {
+          "to": "kurultay-ovasi",
+          "description": "Güneydeki geniş düzlük.",
+          "obstacle": "Komşular sizi ciddiye alınca bir anlamı olur."
+        }
+      ]
+    },
+    {
+      "id": "ilk-sokak",
+      "name": "İlk Sokak",
+      "scene": "village-square",
+      "description": "İki sıra çadır, bir fırın, iki küs komşu. Fırının önündeki tahtada üç ayrı el yazısı var: 'Ekmek var', 'Adalet yok', 'Kayıp tavuk'. Bir kadın yere tebeşirle kocaman bir meydan çiziyor, çocuklar çoktan orada seksek oynuyor. Herkes sizi görünce bir şey istemek üzere doğruluyor.",
+      "gmNotes": "Burası oyuncuların kararlarıyla büyür. Her ziyarette bir şeyi değişmiş göster.",
+      "features": [
+        {
+          "id": "istek-kuyrugu",
+          "name": "İstek kuyruğu",
+          "description": "En önde bir adam, kucağında bir tavuk, arkasında başka bir adam: 'O benim tavuğum.'",
+          "check": {
+            "purpose": "İlk davaya bakmak",
+            "skill": "insight",
+            "alternatives": [
+              "persuasion",
+              "history"
+            ],
+            "dc": 14,
+            "onSuccess": "Tavuğu yere bırakıyorsunuz. Tavuk üçüncü bir eve gidiyor. Bütün sokak bunu yıllarca anlatacak.",
+            "onFailure": "İki taraf da haksız bulunduğunu düşünüyor. Hukuk böyle doğuyor."
+          }
+        },
+        {
+          "id": "alti-bosluk",
+          "name": "Sevda'nın çizimi",
+          "description": "Tebeşir çizgileri yer yer kendiliğinden düzeliyor.",
+          "hidden": "Çizdiği sokaklar, altta kalan eski şehrin sokaklarıyla aynı."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurucu-tas",
+          "description": "Meydana inen yol."
+        },
+        {
+          "to": "buz-kiyisi",
+          "description": "Odun toplayanların patikası."
+        },
+        {
+          "to": "yedi-liman",
+          "description": "Irmak boyunca batıya, denize."
+        }
+      ]
+    },
+    {
+      "id": "buz-kiyisi",
+      "name": "Buz Kıyısı",
+      "scene": "ice-cave",
+      "description": "Buzul burada bir duvar kadar dik bitiyor ve her gün bir adım geri çekiliyor. İçinde şekiller var. Bir fener. Bir at. Kırmızı bir top, havada, bir çocuğun parmaklarından bir karış ötede. Çocuk gülüyor. Yanağı buzun hemen altında ve pembe.",
+      "gmNotes": "Çocuk Meriç'in kızı. Buz kırılırsa uyanmaz; yalnızca yasa bozulursa uyanır.",
+      "features": [
+        {
+          "id": "kirmizi-top",
+          "name": "Kırmızı top",
+          "description": "Dün iki karış uzaktaydı.",
+          "hidden": "Donmuş ülke tamamen durmuş değil; dört yüz yılda bir soluk.",
+          "check": {
+            "purpose": "Çocuğun yaşayıp yaşamadığını anlamak",
+            "skill": "medicine",
+            "alternatives": [
+              "nature",
+              "arcana"
+            ],
+            "dc": 16,
+            "onSuccess": "Nabzı var. Bir vuruş. Sonraki vuruş için torununuzun gelmesi gerekecek.",
+            "onFailure": "Elinizi buza dayadınız. Bir an siz de durdunuz. Arkadaşlarınız adınızı on kez söylemiş."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurucu-tas",
+          "description": "Güneye, ovaya."
+        },
+        {
+          "to": "ilk-sokak",
+          "description": "Odun patikası."
+        },
+        {
+          "to": "donmus-baskent",
+          "description": "Buzun içinde açılan mavi bir yarık.",
+          "obstacle": "Buz yeterince çekilince ya da biri yolu eritince."
+        },
+        {
+          "to": "gok-meclisi",
+          "description": "Buzulun tepesinden bulutlara uzanan basamaklar; her biri bir ev boyunda."
+        }
+      ]
+    },
+    {
+      "id": "konusan-orman",
+      "name": "Konuşan Orman",
+      "scene": "fey-court",
+      "description": "Ağaçlar fısıldaşıyor ve hepsi aynı kişiyi konuşuyor: sizi. Yapraklar birbirine eğilip gülüyor. Yolun ortasında iki kişilik bir çay sofrası kurulu; ikinci sandalye bir kaya büyüklüğünde. Sarmaşıkların arasından bir göz açılıyor, sizi baştan ayağa süzüyor ve kapanıyor. 'Botlar güzel,' diyor orman.",
+      "features": [
+        {
+          "id": "cay-sofrasi",
+          "name": "Çay sofrası",
+          "description": "İki fincan. Biri zehirli.",
+          "hidden": "Yeşilşan için bir selamlaşma oyunu. Sorulursa hangisi olduğunu söyler; sorulmamasını daha çok sever.",
+          "check": {
+            "purpose": "Dedikodunun içinden bilgi ayıklamak",
+            "skill": "insight",
+            "alternatives": [
+              "deception",
+              "persuasion"
+            ],
+            "dc": 17,
+            "onSuccess": "Üç söylentiden ikisi süs. Üçüncüsü: 'Dört yüz birinci kişi çok üşüyor olmalı.'",
+            "onFailure": "Yarın bütün orman sizin en utanç verici anınızı biliyor olacak."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurucu-tas",
+          "description": "Fısıldayan yol."
+        },
+        {
+          "to": "yedi-liman",
+          "description": "Ormanın içinden geçen dere, denize."
+        }
+      ]
+    },
+    {
+      "id": "demirtac-sarayi",
+      "name": "Demirtaç Sarayı",
+      "scene": "mansion",
+      "description": "Her koridor dümdüz, her kapı aynı boyda. Duvarlar haritalarla kaplı ve her haritada sizin ülkenizin yeri kurşun kalemle çizilmiş, silinmiş, yeniden çizilmiş. Kürsünün arkasındaki kadın tacını düzeltiyor. Danışmanlar yarım daire olmuş, hepsi aynı anda not alıyor.",
+      "gmNotes": "İmparatoriçe ile yalnız konuşmak savaşı da barışı da değiştirir. Danışmanlar bunu bildiği için hiç yalnız bırakmaz.",
+      "features": [
+        {
+          "id": "silinmis-cizgiler",
+          "name": "Kurşun kalem izleri",
+          "description": "Son çizgi titrek ve başka bir elden.",
+          "hidden": "İmparatoriçe geceleri sizin sınırınızı kendisi çiziyor. Her seferinde biraz büyük.",
+          "check": {
+            "purpose": "Danışmanları odadan çıkarmak",
+            "skill": "deception",
+            "alternatives": [
+              "persuasion",
+              "performance"
+            ],
+            "dc": 18,
+            "onSuccess": "'Yangın,' diyorsunuz. Yangın yok. Sekiz danışman yangın için bir komisyon kuruyor, başka odada.",
+            "onFailure": "Dokuzuncu bir danışman daha geliyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurucu-tas",
+          "description": "Düz yol, batıya."
+        },
+        {
+          "to": "kurultay-ovasi",
+          "description": "Güney kapısı ve askeri yol."
+        }
+      ]
+    },
+    {
+      "id": "yedi-liman",
+      "name": "Yedi Liman",
+      "scene": "storm-coast",
+      "description": "Yedi koy, yedi fener, yedi ayrı para birimi. Rıhtımda aynı balık yedi farklı fiyata satılıyor ve satanlar kardeş. Meclis binası denizin üstünde, kazıklar üstünde; oylama başlayınca herkes aynı anda bağırıyor. Oyların dördü 'evet' diyor. Beşincisi size göz kırpıyor.",
+      "features": [
+        {
+          "id": "meclis",
+          "name": "Oylama",
+          "description": "Dörde üç. Her zaman dörde üç.",
+          "hidden": "Yedinci oy Mehtap'ın. Satılık değil, ama ikna edilebilir.",
+          "check": {
+            "purpose": "Bir oyu yer değiştirtmek",
+            "skill": "persuasion",
+            "alternatives": [
+              "deception",
+              "investigation"
+            ],
+            "dc": 17,
+            "onSuccess": "Sayım: beşe iki. Salon susuyor. Kimse bunun için bir usul bilmiyor.",
+            "onFailure": "Dörde üç. Aleyhinize. Ama üç kişi artık sizinle içki içmek istiyor."
+          }
+        },
+        {
+          "id": "dipteki-uyku",
+          "name": "Dalmayan ağlar",
+          "description": "Balıkçılar bir noktaya hiç ağ atmıyor.",
+          "hidden": "Orada bir dragon turtle uyuyor. Uyandıran, limanın bekçisini ya da baş belasını kazanır."
+        }
+      ],
+      "exits": [
+        {
+          "to": "ilk-sokak",
+          "description": "Irmak yolu, doğuya."
+        },
+        {
+          "to": "konusan-orman",
+          "description": "Dere boyu."
+        },
+        {
+          "to": "kurultay-ovasi",
+          "description": "Sahil yolu."
+        }
+      ]
+    },
+    {
+      "id": "gok-meclisi",
+      "name": "Gök Meclisi",
+      "scene": "giant-throne",
+      "description": "Bulutların üstünde bir salon; tavanı yok, gerek de yok. Yedi dev oturuyor, hiçbiri konuşmuyor. Sessizlik bir saat sürüyor. Bir kartal gelip gidiyor. Sonra en yaşlısı elindeki ipi size uzatıyor. Düğüm düğüm, düğüm düğüm, yerde bir tepe olmuş. 'Baştan başlayalım,' diyor.",
+      "gmNotes": "İpi sonuna kadar dinleyen grup Meriç'in beş yasasını öğrenir. Bir gün sürer; oyuncular araya girmeden dinlerse Gök Meclisi dost olur.",
+      "features": [
+        {
+          "id": "dugumlu-ip",
+          "name": "Düğümlü ip",
+          "description": "Son düğüm ötekilerden sıkı.",
+          "check": {
+            "purpose": "Bir devin hikâyesini sonuna kadar dinlemek",
+            "skill": "history",
+            "alternatives": [
+              "insight",
+              "performance"
+            ],
+            "dc": 17,
+            "onSuccess": "Son düğümü birlikte çözüyorsunuz. 'Kızı hastaydı,' diyor dev. Yağmur yağmaya başlıyor, aşağıya, ovaya.",
+            "onFailure": "Uyuyakaldınız. Dev üstünüzü bir bulutla örtmüş. Son düğüm hâlâ düğüm."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "buz-kiyisi",
+          "description": "Ev boyunda basamaklar."
+        },
+        {
+          "to": "son-sinir",
+          "description": "Bulutların kenarı; buradan bütün dünya görünür.",
+          "obstacle": "Bir devin avucunda."
+        }
+      ]
+    },
+    {
+      "id": "donmus-baskent",
+      "name": "Donmuş Başkent",
+      "scene": "drowned-city",
+      "description": "Mavi bir ışık, hiç ses yok. Pazar yerinde bir satıcı elma uzatıyor; alıcı elini uzatmış. Bir köpek sıçramış, daha inmemiş. Pencerelerde perdeler dışarı uçuyor ve orada duruyor. Soluğunuz havada asılı kalıyor. Arkanızda çok yavaş bir şey dönüyor: bir nöbetçinin başı.",
+      "gmNotes": "Burada hızlı davranan görünmez, yavaş davranan görülür. Nöbetçiler dört yüz yılda bir adım atar; ama Meriç isterse bir an için hızlanırlar.",
+      "features": [
+        {
+          "id": "uzanan-eller",
+          "name": "Elma",
+          "description": "Kıpkırmızı, taze.",
+          "hidden": "Alıcının eline konursa ikisi de bir an gülümser. Şehrin geri kalanı da.",
+          "check": {
+            "purpose": "Durmuş bir şehirde iz bırakmadan yürümek",
+            "skill": "stealth",
+            "alternatives": [
+              "acrobatics",
+              "arcana"
+            ],
+            "dc": 18,
+            "onSuccess": "Adımlarınız başkalarının adımlarının içine oturuyor.",
+            "onFailure": "Bir çan. Dört yüz yıl önce çalınmış, şimdi duyuluyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "buz-kiyisi",
+          "description": "Mavi yarık."
+        },
+        {
+          "to": "unutulan-arsiv",
+          "description": "Belediye binasının açık kapısı."
+        },
+        {
+          "to": "kurucunun-odasi",
+          "description": "Sarayın üst katı; tek yanan ışık.",
+          "obstacle": "Meriç davet ederse açıktır, etmezse nöbetçiler hızlanır."
+        }
+      ]
+    },
+    {
+      "id": "unutulan-arsiv",
+      "name": "Unutulan Arşiv",
+      "scene": "archive",
+      "description": "Raflarda bir ülkenin bütün kâğıtları: tapular, doğum kayıtları, bir okulun yoklama defteri. Son gün yarım kalmış. Memurun kalemi kâğıda değiyor ve oradan bir damla mürekkep yayılıyor; çok yavaş, bir saç teli kadar. Kayıt şöyle bitiyor: 'Bugün kimse'.",
+      "features": [
+        {
+          "id": "dort-iyi-yasa",
+          "name": "Yasa defteri",
+          "description": "Dört sayfa dolu, beşincisi yırtılmış.",
+          "hidden": "Dört iyi yasa: su, söz, sofra, yol. Beşincinin koçanında yalnızca iki kelime kalmış: 'hiç ölmesin'.",
+          "check": {
+            "purpose": "Bir ülkenin son yılını kâğıtlardan okumak",
+            "skill": "investigation",
+            "alternatives": [
+              "history"
+            ],
+            "dc": 18,
+            "onSuccess": "Son ayda on dört doktor çağrılmış. Hepsi aynı adrese: Kurucunun evi, çocuk odası.",
+            "onFailure": "Toz kaldırıyorsunuz. Memurun kalemi bir harf daha yazıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "donmus-baskent",
+          "description": "Belediye kapısı."
+        },
+        {
+          "to": "kurucunun-odasi",
+          "description": "Evrak asansörü.",
+          "obstacle": "Dar; ya da bir harita ölçeğini büyütebilen biri."
+        }
+      ]
+    },
+    {
+      "id": "kurucunun-odasi",
+      "name": "Kurucunun Odası",
+      "scene": "ruined-tower",
+      "description": "Küçük, düzenli bir çalışma odası. Masada iki maket var: biri donmuş şehir, öteki sizin çadırlarınız, her yeni kulübesine kadar. Duvarda bir çocuğun boy çizgileri altı yaşında bitiyor. Hırkalı adam sandalyesinden kalkıp size yer gösteriyor. 'Fırını iyi yere koymuşsunuz,' diyor.",
+      "gmNotes": "Meriç burada dövüşmek istemez. Phylactery'si kızının topunun içinde. Bunu kendisi bile unutmaya çalışıyor.",
+      "features": [
+        {
+          "id": "iki-maket",
+          "name": "İki maket",
+          "description": "Sizinkinde küçük bir bayrak var; biri onu düzeltmiş.",
+          "hidden": "Meriç sizi gerçekten seviyor. Planı da bu yüzden işleyebilir."
+        },
+        {
+          "id": "boy-cizgileri",
+          "name": "Boy çizgileri",
+          "description": "Altıncı çizgi titrek.",
+          "check": {
+            "purpose": "Bir lich ile baba olarak konuşmak",
+            "skill": "insight",
+            "alternatives": [
+              "persuasion",
+              "medicine"
+            ],
+            "dc": 19,
+            "onSuccess": "'Altı buçuk,' diyor. 'Buçuğunu da sayardı.' Gözlerindeki mumlar titriyor.",
+            "onFailure": "'Çok naziksiniz,' diyor. Oda bir derece soğuyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "donmus-baskent",
+          "description": "Merdiven."
+        },
+        {
+          "to": "unutulan-arsiv",
+          "description": "Evrak asansörü."
+        },
+        {
+          "to": "kurucu-tas",
+          "description": "Bir kapı; açılınca ova, gece ve taş.",
+          "obstacle": "Yalnızca Meriç'in yanında."
+        }
+      ]
+    },
+    {
+      "id": "kurultay-ovasi",
+      "name": "Kurultay Ovası",
+      "scene": "city-square",
+      "description": "Yüz çadır, yüz bayrak, yüz ayrı protokol görevlisi. Yuvarlak masa için üç gün tartışılmış; sonunda masa yerine ateş yakılmış. Krallar kendi taburelerini taşıyor. Ateşin karşısında tek bir yer boş ve üzerinde sizin adınız yazılı. Yanlış yazılmış. Biri çoktan düzeltmeye koşuyor.",
+      "gmNotes": "Dünya burada sizi tanır ya da böler. Grup önceden ne ektiyse burada biçer: her dost bir oy, her kırılmış söz bir itiraz.",
+      "features": [
+        {
+          "id": "bos-yer",
+          "name": "Boş yer",
+          "description": "Yanındaki tabure daha küçük; Can çoktan oturmuş.",
+          "check": {
+            "purpose": "Yüz hükümdara karşı söz almak",
+            "skill": "performance",
+            "alternatives": [
+              "persuasion",
+              "intimidation"
+            ],
+            "dc": 19,
+            "onSuccess": "Sessizlik uzuyor. Sonra çok yaşlı bir kraliçe taburesini sizinkinin yanına çekiyor.",
+            "onFailure": "Söz alıyorsunuz. Aynı anda dokuz kişi daha. Protokol görevlileri kavga ediyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurucu-tas",
+          "description": "Kuzeye, eve."
+        },
+        {
+          "to": "demirtac-sarayi",
+          "description": "Askeri yol."
+        },
+        {
+          "to": "yedi-liman",
+          "description": "Sahil yolu."
+        },
+        {
+          "to": "son-sinir",
+          "description": "Doğu sırtı; orada toz kalkıyor."
+        }
+      ]
+    },
+    {
+      "id": "son-sinir",
+      "name": "Son Sınır",
+      "scene": "mountain-pass",
+      "description": "Bir sırt, bir taş yığını, kendi elinizle diktiğiniz bir kazık. Ötesinde dünya, berisinde siz. Rüzgâr kazıktaki bezi geriyor; artık boş değil, üstünde bir şey var ve onu bir çocuk çizmiş. Ufukta davul sesi. Arkanızda insanlar, sandığınızdan çok daha fazla.",
+      "gmNotes": "Savaş çıkarsa burada karar bulur. Çıkmazsa burası bir piknik yeri olur; bunu da oyna.",
+      "features": [
+        {
+          "id": "sinir-kazigi",
+          "name": "İlk kazık",
+          "description": "Ebe Sultan'ın verdiği. Kök salmış.",
+          "hidden": "Dibinden bir filiz çıkmış. Yasa değil bu, yalnızca bahar."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kurultay-ovasi",
+          "description": "Sırttan aşağı."
+        },
+        {
+          "to": "gok-meclisi",
+          "description": "Bulutların kenarı; seslenilirse bir el iner."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "besinci-centik",
+      "text": "Taşın beşinci çentiği dolu; içinde erimeyen kar var.",
+      "pointsTo": "Eski ülkenin son yasası hâlâ işliyor.",
+      "foundAt": [
+        "kurucu-tas",
+        "gokce"
+      ]
+    },
+    {
+      "id": "dogmayan-bebekler",
+      "text": "Vakti geçen üç bebek doğmuyor; taşın yanında bebekler ağlamıyor.",
+      "pointsTo": "Eski yasa yeni ülkeyi de dondurmaya başladı.",
+      "foundAt": [
+        "sultan",
+        "kurucu-tas",
+        "ilk-sokak"
+      ]
+    },
+    {
+      "id": "yer-degistiren-top",
+      "text": "Buzdaki kırmızı top geçen haftadan beri bir karış ilerledi.",
+      "pointsTo": "Donmuş halk ölmedi; yasa bozulursa uyanır.",
+      "foundAt": [
+        "buz-kiyisi",
+        "can"
+      ]
+    },
+    {
+      "id": "dort-yuz-bir",
+      "text": "Halk dört yüz kişi sayılıyor, sayım hep dört yüz bir çıkıyor.",
+      "pointsTo": "Meriç geceleri halkın arasında yaşıyor.",
+      "foundAt": [
+        "kenan",
+        "konusan-orman",
+        "yesilsan"
+      ]
+    },
+    {
+      "id": "ayni-sokaklar",
+      "text": "Sevda'nın çizdiği planla donmuş şehrin sokakları aynı.",
+      "pointsTo": "Yeni ülke, eskisinin üstünde ve biraz da onun isteğiyle kuruluyor.",
+      "foundAt": [
+        "ilk-sokak",
+        "donmus-baskent",
+        "sevda"
+      ]
+    },
+    {
+      "id": "on-dort-doktor",
+      "text": "Arşivin son ayında on dört doktor aynı çocuk odasına çağrılmış.",
+      "pointsTo": "Meriç yasayı kızını kurtarmak için ilan etti.",
+      "foundAt": [
+        "unutulan-arsiv",
+        "gokce"
+      ]
+    },
+    {
+      "id": "yasayi-kim-bozar",
+      "text": "Bir yasayı ancak ilan eden geri alır ya da taş kırılır.",
+      "pointsTo": "Meriç ikna edilirse kimse zarar görmeden yasa silinebilir.",
+      "foundAt": [
+        "gokce",
+        "unutulan-arsiv",
+        "meric"
+      ]
+    },
+    {
+      "id": "yeniden-yazma",
+      "text": "Taş altıncı yasayı tutmaz, ama bir yasanın sözü değiştirilebilir.",
+      "pointsTo": "'Hiç ölmesin' yerine başka bir fiil yazılabilir.",
+      "foundAt": [
+        "meric",
+        "kurucunun-odasi"
+      ]
+    },
+    {
+      "id": "ikinci-mektup",
+      "text": "Savaş ilanındaki imza İmparatoriçe'nin değil.",
+      "pointsTo": "Savaşı danışmanlar istiyor; hükümdarla doğrudan konuşulabilir.",
+      "foundAt": [
+        "demirtac-sarayi",
+        "orhan",
+        "imparatorice"
+      ]
+    },
+    {
+      "id": "topun-ici",
+      "text": "Kurucunun odasındaki makette her şey var, yalnızca kırmızı top yok. Buzdaki topun içinde küçük bir ışık yanıyor.",
+      "pointsTo": "Meriç'in phylactery'si kızının topu.",
+      "foundAt": [
+        "buz-kiyisi",
+        "kurucunun-odasi",
+        "yesilsan"
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "ilk-gece-ovada",
+      "name": "Ovada ilk gece",
+      "kind": "combat",
+      "location": "kurucu-tas",
+      "trigger": "Kazık dikilir ve gece olur.",
+      "situation": "Kazığın sesi toprağın altına kadar gitti. Ova dört yüz yıldır kimseyi ağırlamadı ve ev sahipliğini unuttu. Önce yeraltından iki sırt yüzgeci geliyor, sonra ağaçlardan biri yürüyüp bakmaya. Dört yüz kişi sizin arkanızda, ellerinde tencere kapakları.",
+      "zones": [
+        "Taşın çevresi",
+        "Çadırlar",
+        "Kabaran toprak"
+      ],
+      "creatures": [
+        {
+          "monster": "bulette",
+          "name": "Ovanın Yüzgeci",
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "treant",
+          "name": "Bakmaya Gelen",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "shambling-mound",
+          "name": "Yürüyen Ot",
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Yüzgeçler titreşime gelir; tencere kapakları onları şaşırtır. Bakmaya Gelen, ateş görmezse saldırmaz, sorar.",
+      "otherWays": [
+        "Taşa ilk yasayı o an söylemek. Yüz kişi zaten orada.",
+        "Toprağa bir tabak yemek bırakmak. Eski ev sahibi, eski görenek.",
+        "Herkesin aynı anda durması. Yüzgeçler sesi kaybeder."
+      ],
+      "checks": [
+        {
+          "purpose": "Dört yüz kişiyi tek bir ritme sokmak",
+          "skill": "performance",
+          "alternatives": [
+            "intimidation",
+            "persuasion"
+          ],
+          "dc": 16,
+          "onSuccess": "Kapaklar aynı anda vuruyor. Bir ülkenin ilk marşı biraz tenekemsi.",
+          "onFailure": "Dört yüz ayrı ritim. Yüzgeçler hepsini deniyor."
+        }
+      ],
+      "aftermath": "Sabah kimse gitmemiştir. Ebe Sultan bunu sayar, sonra kazığın dibine biraz su döker."
+    },
+    {
+      "id": "ejderhanin-kirasi",
+      "name": "Ejderhanın kirası",
+      "kind": "social",
+      "location": "konusan-orman",
+      "trigger": "Grup ormandan odun, yol ya da toprak ister.",
+      "situation": "Yeşilşan kira istiyor: her ay bir sır, doğru ve ilginç. Vermeyenin sırlarını kendisi bulur ve bütün ormana anlatır. Yanındaki orman halkı size acıyor, çünkü eğlencenin hedefi bugün onlar değil.",
+      "zones": [
+        "Çay sofrası",
+        "Fısıldayan ağaçlar",
+        "Sarmaşık yuva"
+      ],
+      "creatures": [
+        {
+          "monster": "young-green-dragon",
+          "name": "Yeşilşan",
+          "count": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "zone": 2,
+          "notes": "Dört kişiden az ise yalnızca oynar."
+        },
+        {
+          "monster": "adult-green-dragon",
+          "name": "Yeşilşan",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "dryad",
+          "name": "Dedikoducu Dal",
+          "count": [
+            6,
+            4,
+            9,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dövüşü uzatmaz; yarı canda güler, havalanır ve yarın yine çay kurar. Dallar yalan duyunca kıkırdar.",
+      "otherWays": [
+        "Ona çözmesi yıllar sürecek kadar karmaşık bir sır vermek: ülkenin anayasası üstüne ilk tartışma.",
+        "Onu kültür bakanı yapmak.",
+        "Zehirli fincanı bilerek içip yorum yapmak: 'Biraz fazla demlenmiş.'"
+      ],
+      "checks": [
+        {
+          "purpose": "Bir ejderhaya layık dedikodu yapmak",
+          "skill": "deception",
+          "alternatives": [
+            "performance",
+            "persuasion"
+          ],
+          "dc": 17,
+          "onSuccess": "'Hayır!' diyor, patisi ağzında. 'Tavukçu mu?' Bir ay boyunca ödemeniz yok.",
+          "onFailure": "'Bunu geçen hafta duymuştum,' diyor. Acımasızca."
+        }
+      ],
+      "aftermath": "Yeşilşan komşu, bela ya da bakan olur. Hangisi olursa olsun haberler hızlanır."
+    },
+    {
+      "id": "sinirdaki-yol",
+      "name": "Sınırdaki yol",
+      "kind": "combat",
+      "location": "demirtac-sarayi",
+      "levels": {
+        "min": 14,
+        "max": 16
+      },
+      "trigger": "İmparatorluğun yol birliği sınırı geçer ya da grup danışmanların oyununu bozar.",
+      "situation": "Yol çok güzel. Dümdüz, taş döşeli, iki yanı ağaçlı ve her gün sizin toprağınıza bin adım giriyor. Başındaki subay nazik: 'Yalnızca bir yol.' Arkasında yolu koruyan bir alay, alayı koruyan bir golem var.",
+      "zones": [
+        "Yeni yol",
+        "İşçi kampı",
+        "Hendek"
+      ],
+      "creatures": [
+        {
+          "monster": "stone-golem",
+          "name": "Yol Bekçisi",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "gladiator",
+          "name": "Demirtaç Kıdemlisi",
+          "count": [
+            1,
+            2,
+            2,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "mage",
+          "name": "Yol Mühendisi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kıdemliler esir alır, öldürmez. Mühendis taş döşemeyi silah gibi kaldırır. İşçilerden bazıları kalmak istiyor.",
+      "otherWays": [
+        "Yola gişe koymak. İmparatorluk ücret ödeyerek geçerse egemenliğinizi tanımış olur.",
+        "İşçilere toprak önermek. Yol birliği ertesi gün yarıya iner.",
+        "Yolu kıvırmak: Sevda bir gecede levhaları değiştirir, yol imparatorluğa geri döner."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir subaya kendi emrini okutmak",
+          "skill": "persuasion",
+          "alternatives": [
+            "investigation",
+            "history"
+          ],
+          "dc": 18,
+          "onSuccess": "Emirde sınırın yeri yazıyor. Subay okuyor, ayağına bakıyor, bir adım geri çekiliyor.",
+          "onFailure": "Emir şifreliymiş. Subay size açıklıyor. Ayrıntılı."
+        }
+      ],
+      "aftermath": "Yol kalırsa ticaret, yıkılırsa saygı getirir. İkisi birden isteniyorsa bir köprü ve bir bayrak gerekir."
+    },
+    {
+      "id": "dipteki-bekci",
+      "name": "Dipteki bekçi",
+      "kind": "combat",
+      "location": "yedi-liman",
+      "levels": {
+        "min": 15,
+        "max": 16
+      },
+      "trigger": "Ülke deniz ister ya da biri dalmayan ağların yerine ağ atar.",
+      "situation": "Balıkçılar 'Orası uyuyor,' derdi. Kabuk su yüzüne çıkınca bir ada sandınız; üstünde martı yuvaları vardı. Şimdi ada başını çeviriyor. Mehtap dümende gülüyor: 'Liman istiyordunuz! Alın, limanın kendisi.'",
+      "zones": [
+        "Mehtap'ın gemisi",
+        "Kabuğun üstü",
+        "Dalgalar"
+      ],
+      "creatures": [
+        {
+          "monster": "chuul",
+          "name": "Kabuk Kiracısı",
+          "count": [
+            1,
+            1,
+            4,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "name": "Uyanan Dalga",
+          "count": [
+            0,
+            2,
+            2,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "dragon-turtle",
+          "name": "Dipteki Bekçi",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2,
+          "notes": "Dört kişiden azına başını çevirip yeniden uyur; kiracıları uyanık kalır."
+        }
+      ],
+      "tactics": "Bekçi gemiyi kırmaz, ona yaslanır. Sırtındaki yuvaları koruyan birine dişini göstermez.",
+      "otherWays": [
+        "Ona iskele olmayı önermek. Yalnızmış.",
+        "Uykusuna geri göndermek; Yedi Liman'ın bildiği bir ninni, dörde üç oyla söylenir.",
+        "Martı yuvalarını tek tek karaya taşımak ve bunu ona göstermek."
+      ],
+      "checks": [
+        {
+          "purpose": "Uyanan bir adanın üstünde durmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "nature"
+          ],
+          "dc": 18,
+          "onSuccess": "Ada kalkıyor, siz kalkıyorsunuz, martılar da. Kimse düşmüyor.",
+          "onFailure": "Ada kalkıyor. Siz iniyorsunuz. 8d8 Cold hasar ve çok tuzlu bir an."
+        }
+      ],
+      "aftermath": "Bekçi dost olursa ülkenin ilk limanı sıcak, yosunlu ve yılda iki kez yer değiştiriyor olur."
+    },
+    {
+      "id": "devlerin-sinavi",
+      "name": "Yedi devin sınavı",
+      "kind": "combat",
+      "location": "gok-meclisi",
+      "levels": {
+        "min": 15,
+        "max": 16
+      },
+      "trigger": "Grup Meclis'ten bir şey ister ama ipi dinlemek istemez, ya da dinledikten sonra dövüşü seçer.",
+      "situation": "Devlerin iki geleneği var: dinlemek ya da güreşmek. Güreş daha kısa. Genç devler ayağa kalkıyor, bulutlar aşağı çekiliyor ve salonun ortasında bir daire açılıyor. Kaybeden, kazananın hikâyesini yüz yıl anlatır. İki taraf için de adil.",
+      "zones": [
+        "Bulut dairesi",
+        "Dev koltukları",
+        "Salonun kenarı"
+      ],
+      "creatures": [
+        {
+          "monster": "cloud-giant",
+          "name": "Genç Güreşçi",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 0,
+          "notes": "Tek kişiye karşı devler güreşe çıkmaz; onu rüzgârla sınarlar."
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Seyirci Rüzgâr",
+          "count": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Öldürmek ayıptır; kenardan düşeni bulutlar tutar. Güreşçiler iyi bir hamleyi alkışlar, kendilerine yapılmış olsa da.",
+      "otherWays": [
+        "Gökçe'nin ipini sonuna kadar dinlemek.",
+        "Kendi ülkenizin ilk düğümünü atıp ipe eklemek.",
+        "Güreşte bilerek yenilmek ve hikâyeyi çok güzel anlatmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir devi kendi ağırlığıyla devirmek",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "insight"
+          ],
+          "dc": 18,
+          "onSuccess": "Yer yok, bulut var. Dev sırtüstü batıyor ve kahkahası şimşek oluyor.",
+          "onFailure": "Havada üç tur. Manzara çok güzel. 8d10 Bludgeoning hasar."
+        }
+      ],
+      "aftermath": "Meclis size bir dost adı verir. Ovadaki ırmak o akşam ilk kez adını duyunca kıvrılır."
+    },
+    {
+      "id": "hizlanan-nobetciler",
+      "name": "Hızlanan nöbetçiler",
+      "kind": "combat",
+      "location": "donmus-baskent",
+      "levels": {
+        "min": 15,
+        "max": 17
+      },
+      "trigger": "Şehirde bir çan duyulur ya da grup bir şeyi yerinden alır.",
+      "situation": "Bir an için dört yüz yıl geri veriliyor. Satıcı elmayı bırakıyor. Köpek yere iniyor. Nöbetçiler başlarını size çeviriyor ve koşuyorlar; miğferlerinden kar dökülüyor. Yalnızca bir dakikaları var. Sonra her şey yeniden duracak ve onlar bunu biliyor.",
+      "zones": [
+        "Pazar yeri",
+        "Belediye merdiveni",
+        "Asılı perdeler sokağı"
+      ],
+      "creatures": [
+        {
+          "monster": "clay-golem",
+          "name": "Meydan Heykeli",
+          "count": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wight",
+          "name": "Donmuş Nöbetçi",
+          "count": [
+            2,
+            6,
+            6,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mummy-lord",
+          "name": "Nöbetçi Başı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Nöbetçiler bir dakikalarını ülkelerini korumaya harcar. Biri durup annesinin penceresine bakar. Onuncu roundda hepsi donar.",
+      "otherWays": [
+        "Beklemek. Bir dakika çok uzun, ama biter.",
+        "Nöbetçi başına bugünün tarihini söylemek.",
+        "Elmayı alıcının eline koymak; bütün pazar bir an gülümser ve kimse koşmaz."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir dakikayı doğru harcamalarını sağlamak",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "performance"
+          ],
+          "dc": 19,
+          "onSuccess": "'Bir dakikanız var,' diyorsunuz. Biri miğferini çıkarıp bir pencereye koşuyor.",
+          "onFailure": "Bir dakika. Hepsini size harcıyorlar."
+        }
+      ],
+      "aftermath": "Şehir yeniden durur. Bu kez bazıları gülerken, biri bir pencerenin önünde, eli camda."
+    },
+    {
+      "id": "eski-alacaklilar",
+      "name": "Eski alacaklılar",
+      "kind": "combat",
+      "location": "unutulan-arsiv",
+      "levels": {
+        "min": 16,
+        "max": 18
+      },
+      "trigger": "Grup beşinci yasanın yırtık sayfasını bulur.",
+      "situation": "Bir ülkeyi dondurmak bedava değildi. Meriç gücü birinden ödünç almış ve sayfanın arkasında bir imza daha var. Kâğıda dokunulunca alacaklının memurları geliyor; dört yüz yıllık faizi hesaplamışlar. Ülkenin yeni kurucusu siz olduğunuza göre fatura da sizin.",
+      "zones": [
+        "Evrak rafları",
+        "Memurun masası",
+        "Yanan sayfa"
+      ],
+      "creatures": [
+        {
+          "monster": "horned-devil",
+          "name": "Tahsil Memuru",
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "rakshasa",
+          "name": "Faiz Hesapçısı",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bearded-devil",
+          "name": "Tahsil Çırağı",
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1,
+          "notes": "Tek kişinin borcu için memur yerinden kalkmaz; çıraklarını yollar."
+        }
+      ],
+      "tactics": "Memurlar kâğıtlara zarar veremez; hepsi delil. Hesapçı sayıları yüksek sesle okur ve herkesi yorar.",
+      "otherWays": [
+        "Borcun ülkeye değil Meriç'e ait olduğunu arşivden kanıtlamak.",
+        "Faizin yasaya aykırı olduğunu göstermek: ikinci yasa, 'Söz sofrada verilir.' Bu imza sofrada atılmamış.",
+        "Taşa yeni bir yasa: 'Bu topraklarda borç mirasla geçmez.'"
+      ],
+      "checks": [
+        {
+          "purpose": "Dört yüz yıllık faizi çürütmek",
+          "skill": "investigation",
+          "alternatives": [
+            "history",
+            "deception"
+          ],
+          "dc": 19,
+          "onSuccess": "Artık yılları saymamışlar. Hesapçı terlemeye başlıyor. Onlar terlemez.",
+          "onFailure": "Haklılar. Hatta az yazmışlar. Hesapçı size teşekkür edip düzeltiyor."
+        }
+      ],
+      "aftermath": "Alacaklılar giderse Meriç dört yüz yıldır ilk kez kimseye borçlu değildir. Bunu ona söyleyen kişiye uzun uzun bakar."
+    },
+    {
+      "id": "kurultay-gecesi",
+      "name": "Kurultay gecesi",
+      "kind": "social",
+      "location": "kurultay-ovasi",
+      "trigger": "Yüz hükümdar ateşin çevresine oturur.",
+      "situation": "Bir gecede üç soru: bu ülke tanınacak mı, sınırı nerede, taş kimin? Danışmanlar çadırdan çadıra koşuyor. İçlerinden biri sabırsız; ateşin öteki yanından, pelerinlerinin altında, hiç davet edilmemiş muhafızlar getirmiş.",
+      "zones": [
+        "Ateşin başı",
+        "Çadır sokağı",
+        "Bayraklar"
+      ],
+      "creatures": [
+        {
+          "monster": "assassin",
+          "name": "Danışmanın Eli",
+          "count": [
+            2,
+            2,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "archmage",
+          "name": "Danışman Başı",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "iron-golem",
+          "name": "Tören Muhafızı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "stone-golem",
+          "name": "Tören Muhafızı",
+          "count": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Suikastçılar tek bir kişiyi susturmak ister: İmparatoriçe'yi. Suçu size kalsın diye. Kurultay kimin kimi koruduğunu izler.",
+      "otherWays": [
+        "İmparatoriçe'yi saldırıdan önce ateşin sizin yanınıza davet etmek.",
+        "Verdiğiniz ve tuttuğunuz her sözü sırayla saymak. Tanıklar tek tek ayağa kalkar.",
+        "Can'ın 'Peki siz ülkenizi neden kurdunuz?' diye sorması. Yüz hükümdar susar."
+      ],
+      "checks": [
+        {
+          "purpose": "Yüz tacı aynı fikre getirmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "performance",
+            "history"
+          ],
+          "dc": 20,
+          "onSuccess": "Oylama yok. Biri taburesini kaydırıp yer açıyor. Sonra öteki. Çember büyüyor.",
+          "onFailure": "Oylama. Kırk dokuz, kırk dokuz, iki çekimser. Biri uyumuş."
+        }
+      ],
+      "aftermath": "Dünya o gece ya bir ülke daha sayar ya bir savaş daha. İkisi için de ertesi sabah kahve gerekir."
+    },
+    {
+      "id": "sinir-savasi",
+      "name": "Sınır savaşı",
+      "kind": "combat",
+      "location": "son-sinir",
+      "levels": {
+        "min": 18,
+        "max": 20
+      },
+      "trigger": "Kurultay başarısız olur, imparatorluk yürür ya da eski ülkenin ordusu uyanır.",
+      "situation": "Davullar duruyor. Karşı sırtta bir ordu, ordunun üstünde bir gölge: savaş ejderhası, altın zırhlı. Arkanızda çiftçiler, bir mimar, bir devrimci, belki birkaç dev, belki bir ada. Kimin geldiğine bakın. Bütün oyun boyunca bunu kurdunuz.",
+      "zones": [
+        "Kazığın dibi",
+        "Sırt",
+        "Ordunun önü"
+      ],
+      "creatures": [
+        {
+          "monster": "adult-blue-dragon",
+          "name": "Savaş Ejderhası",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2,
+          "notes": "Ejderha yalnızca tam bir kurucu heyetine karşı havalanır; azına komutan ve seçkinler yeter."
+        },
+        {
+          "monster": "marilith",
+          "name": "Kiralık Komutan",
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "name": "Demirtaç Seçkini",
+          "count": [
+            2,
+            4,
+            1,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dostlarınız her round bir şey yapar: devler taş atar, bekçi kıyıyı kapatır, Kenan karşı tarafa bildiri dağıtır. Komutan düşerse ordu durur ve bekler.",
+      "otherWays": [
+        "İmparatoriçe'nin atıyla iki ordunun arasına girmesi.",
+        "Taşa tek bir yasa: 'Bu sınırdan silahla geçilmez.' Dört çentiğin biri buna ayrılmalı.",
+        "Karşı orduya öğle yemeği vermek. Dört yüz tencere kapağı bu kez tencerelerle."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir orduya durması için neden vermek",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "intimidation"
+          ],
+          "dc": 20,
+          "onSuccess": "Kazığın tepesindeki bayrağı gösteriyorsunuz. 'Bunu bir çocuk çizdi.' Ön sıradaki asker gülüyor. Sıra bozuluyor.",
+          "onFailure": "Rüzgâr sözünüzü yarıya bölüyor. Yanlış yarısı karşıya gidiyor."
+        }
+      ],
+      "aftermath": "Savaşın sonunda sınır ya kan ya da ayak izleriyle çizilir. Kazık yerinde durur. Yeşermiştir."
+    },
+    {
+      "id": "kurucular",
+      "name": "Kurucular",
+      "kind": "combat",
+      "location": "kurucunun-odasi",
+      "levels": {
+        "min": 18,
+        "max": 20
+      },
+      "trigger": "Meriç ülkenin kendisine devredilmesini ister ve grup reddeder.",
+      "situation": "Meriç kırılıyor. Öfkelenmiyor, kırılıyor; bu daha kötü. 'Ben de öyle düşünmüştüm,' diyor. 'Herkes yaşar sandım.' Hırkasını çıkarıp sandalyeye asıyor. Odanın duvarları açılıyor ve donmuş şehir, bütün şehir, başını size çeviriyor.",
+      "zones": [
+        "Çalışma masası",
+        "Açılan duvar",
+        "Donmuş meydan"
+      ],
+      "creatures": [
+        {
+          "monster": "mage",
+          "name": "Kurucu Meriç",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "Tek kişiye karşı yalnızca ders verir gibi dövüşür."
+        },
+        {
+          "monster": "mummy-lord",
+          "name": "Kurucu Meriç",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 0,
+          "notes": "İki kişiye karşı kendini tutar; öğretmenliği bırakamaz."
+        },
+        {
+          "monster": "lich",
+          "name": "Kurucu Meriç",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "wight",
+          "name": "Sadık Vatandaş",
+          "count": [
+            0,
+            0,
+            0,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Meriç kimseyi öldürmek istemez, dondurmak ister. Kızının adını duyunca büyüsü yarım kalır. Yenilirse topun içinden döner.",
+      "otherWays": [
+        "Yasayı birlikte yeniden yazmak: 'Bu ülke hiç ölmesin' yerine 'Bu ülke hiç unutulmasın'.",
+        "Kızını uyandırmanın bir yolunu bulmak: bugünün hekimleri, bir iksir, bir dilek. Dört yüz yılda tıp ilerledi.",
+        "Ona vatandaşlık önermek. Oy hakkı, bir ev, okulda bir ders.",
+        "Taşı kırmak. Bütün yasalar gider, sizinkiler de."
+      ],
+      "checks": [
+        {
+          "purpose": "Bir kurucuya bırakmayı öğretmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "insight",
+            "medicine",
+            "history"
+          ],
+          "dc": 20,
+          "onSuccess": "'Fırını,' diyor uzun bir sessizlikten sonra, 'gerçekten iyi yere koymuşsunuz.' Beşinci çentikte kar su oluyor.",
+          "onFailure": "'Bir kış daha,' diyor. 'Bir kış daha görün, sonra anlarsınız.' Pencerelerde buz çiçekleri açıyor."
+        }
+      ],
+      "aftermath": "Yasa bozulursa kırmızı top bir çocuğun ellerine düşer. Bir şehir dolusu insan soluk verir ve ülkenin nüfusu bir anda on bin olur."
+    },
+    {
+      "id": "ilk-dogum",
+      "name": "İlk doğum",
+      "kind": "exploration",
+      "location": "ilk-sokak",
+      "trigger": "Eski yasa zayıflar ya da kaldırılır; bir gece Sultan'ın düdüğü çalar.",
+      "situation": "Üç kadın, aynı gece. Bütün sokak ayakta, herkes sıcak su getiriyor, kimse ne kadar gerektiğini bilmiyor. Sizin yapabileceğiniz bir kahramanlık yok. Kapıda beklemek var. Beklemek uzun. Sonra ovanın dört yüz yıldır duymadığı bir ses.",
+      "zones": [
+        "Fırının önü",
+        "Sultan'ın çadırı"
+      ],
+      "checks": [
+        {
+          "purpose": "Sultan'a yardım etmek",
+          "skill": "medicine",
+          "alternatives": [
+            "insight",
+            "survival"
+          ],
+          "dc": 16,
+          "onSuccess": "Elinize küçük, sıcak, çok kızgın bir vatandaş veriyorlar. İlk işi parmağınızı tutmak.",
+          "onFailure": "Sultan sizi nazikçe dışarı alıyor. 'Su kaynat,' diyor. Kırk kazan oldu."
+        },
+        {
+          "purpose": "Bütün sokağı sakin tutmak",
+          "skill": "performance",
+          "alternatives": [
+            "persuasion",
+            "insight"
+          ],
+          "dc": 15,
+          "onSuccess": "Küs iki komşu aynı sandalyede uyuyakalmış. Kimse uyandırmıyor.",
+          "onFailure": "Kenan bir söylev veriyor. Kötü. Ama herkes gülüyor ve bu yetiyor."
+        }
+      ],
+      "aftermath": "Sabah tahtada yeni bir yazı var: 'Nüfus: 403.' Üstü çizilmiş, altına yazılmış: 'Hoş geldiniz.'"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "mevsimler",
+      "name": "Mevsimler",
+      "advancesWhen": "Bir mevsim geçer; genellikle büyük bir yolculuğun ya da kararın ardından.",
+      "steps": [
+        "İlk güz: çadırlar. Ekmek üç ay yeter.",
+        "İlk kış: biri kaybedilir ya da kimse kaybedilmez; ülke bunu hiç unutmaz.",
+        "İlk bahar: göç. Nüfus ikiye katlanır, dertler üçe.",
+        "İkinci güz: ilk seçim, ilk isyan ya da ilk şenlik. Bazen aynı gün.",
+        "Üçüncü yıl: bir çocuk size bakıp 'Eskiden nasıldı?' diye sorar."
+      ]
+    },
+    {
+      "id": "komsularin-golgesi",
+      "name": "Komşuların gölgesi",
+      "advancesWhen": "Bir komşunun isteği geri çevrilir, sınır aşılır ya da ülke hızla zenginleşir. İyi bir antlaşma bir adım geri alır.",
+      "steps": [
+        "Elçiler gelir; hediyeleri güzel, soruları çok.",
+        "Gümrük, casus, bir de düğün teklifi.",
+        "Askerler sınırda tatbikat yapar.",
+        "İkinci mektup gönderilir. Tarihi artık boş değil."
+      ]
+    },
+    {
+      "id": "kar-yayiliyor",
+      "name": "Kar yayılıyor",
+      "advancesWhen": "Meriç'in yasası bozulmadan bir mevsim geçer ya da biri onun öğüdüyle bir yasa ilan eder.",
+      "steps": [
+        "Taşın çevresinde yaz ortasında kırağı.",
+        "Saatler geri kalır. Bebekler ağlamaz, yaşlılar yaşlanmaz; ilk hafta herkes sevinir.",
+        "Bir sokak bir gün boyunca durur. İçindekiler fark etmez.",
+        "Kurucu Taş'ta altı parmak kar. Meriç gündüz vakti meydana gelir ve halk ona yer verir."
+      ]
+    },
+    {
+      "id": "taht-ya-da-tabure",
+      "name": "Taht ya da tabure",
+      "advancesWhen": "Oyuncular halka sormadan büyük bir karar alır. Bir söz tutulursa ya da bir seçim yapılırsa geri gelir.",
+      "steps": [
+        "Kenan'ın bildirileri daha çok okunur.",
+        "Biri size 'majesteleri' der. Şaka mı, belli değil.",
+        "Halk iki bayrak altında toplanır.",
+        "Bir sabah kapınızda dört yüz kişi: 'Konuşmamız lazım.'"
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "ulkenin-adi-var",
+      "description": "Ülkenin adı ve bayrağı seçildi."
+    },
+    {
+      "id": "ilk-yasa",
+      "description": "Taşa ilk yasa ilan edildi."
+    },
+    {
+      "id": "yesilsan-komsu",
+      "description": "Yeşilşan ile bir düzen kuruldu."
+    },
+    {
+      "id": "demirtac-tanidi",
+      "description": "Demirtaç ülkeyi tanıdı."
+    },
+    {
+      "id": "liman-var",
+      "description": "Ülkenin bir limanı var."
+    },
+    {
+      "id": "gok-dostu",
+      "description": "Gök Meclisi dost."
+    },
+    {
+      "id": "bes-yasa-ogrenildi",
+      "description": "Meriç'in beş yasası öğrenildi."
+    },
+    {
+      "id": "meric-tanindi",
+      "description": "Gece gelen yabancının Meriç olduğu anlaşıldı."
+    },
+    {
+      "id": "borc-kapandi",
+      "description": "Eski ülkenin alacaklıları gitti."
+    },
+    {
+      "id": "ilk-bebek",
+      "description": "Ovada ilk çocuk doğdu."
+    },
+    {
+      "id": "kurultay-tanidi",
+      "description": "Kurultay ülkeyi tanıdı."
+    },
+    {
+      "id": "savas-cikti",
+      "description": "Sınırda savaş çıktı."
+    },
+    {
+      "id": "eski-yasa-bozuldu",
+      "description": "Beşinci yasa bozuldu ya da yeniden yazıldı."
+    },
+    {
+      "id": "tas-kirildi",
+      "description": "Kurucu Taş kırıldı."
+    }
+  ],
+  "draws": [
+    {
+      "id": "kurulus-hediyeleri",
+      "name": "ilk komşuların kuruluş hediyeleri",
+      "count": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "from": [
+        {
+          "index": "decanter-of-endless-water",
+          "note": "Kuyu kazılana kadar."
+        },
+        {
+          "index": "instant-fortress",
+          "note": "Sevda bunu gördü ve üç gün konuşmadı."
+        },
+        {
+          "index": "staff-of-the-woodlands",
+          "note": "Ormandan; ödünç verildiği söyleniyor, kime göre?"
+        },
+        {
+          "index": "carpet-of-flying-5x7",
+          "note": "İlk posta teşkilatı."
+        },
+        {
+          "index": "horn-of-blasting",
+          "note": "Tarla açmak için. Kesinlikle yalnızca tarla."
+        },
+        {
+          "index": "cloak-of-the-bat",
+          "note": "Kenan'ın gece bildirileri için."
+        }
+      ]
+    },
+    {
+      "id": "uc-komsunun-armagani",
+      "name": "üç komşunun armağanı",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "crystal-ball",
+          "note": "İmparatoriçe'nin kendi kullandığı; 'yazışalım' notuyla."
+        },
+        {
+          "index": "ring-of-djinni-summoning",
+          "note": "Yedi Liman'dan. Kira sözleşmesi içinde, okuyun."
+        },
+        {
+          "index": "rod-of-rulership",
+          "note": "Üç danışman bunu size vermemek için oy kullandı."
+        },
+        {
+          "index": "mirror-of-life-trapping",
+          "note": "Arkasında: 'Misafir odasına asmayınız.'"
+        },
+        {
+          "index": "hammer-of-thunderbolts",
+          "note": "Gök Meclisi'nin en küçük tokmağı."
+        },
+        {
+          "index": "ring-of-shooting-stars",
+          "note": "Gökçe'nin ipinden çözülmüş bir gece."
+        }
+      ]
+    },
+    {
+      "id": "donmus-ulkenin-hazinesi",
+      "name": "donmuş ülkenin hazinesi",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "tome-of-leadership-and-influence",
+          "note": "Meriç'in ders notları. Kenar notları daha iyi."
+        },
+        {
+          "index": "defender",
+          "base": "longsword",
+          "note": "İkinci yasanın kılıcı; yalnızca sofrada yemin edene parlarmış."
+        },
+        {
+          "index": "staff-of-frost",
+          "note": "Buzul bununla başlamadı. Yalnızca hoşuna gitmiş."
+        },
+        {
+          "index": "armor-of-invulnerability",
+          "note": "Nöbetçi başının. Dört yüz yılda bir çizik."
+        },
+        {
+          "index": "robe-of-the-archmagi",
+          "note": "Kurucunun törenlerde giydiği. Cebinde bir çocuk çizimi."
+        },
+        {
+          "index": "amulet-of-the-planes",
+          "note": "On dört doktordan birinin; uzaktan gelmiş, geç kalmış."
+        }
+      ]
+    },
+    {
+      "id": "dunyanin-hediyesi",
+      "name": "dünyanın tanıma hediyeleri",
+      "count": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "from": [
+        {
+          "index": "staff-of-the-magi",
+          "note": "Çok yaşlı bir kraliçeden: 'Bende boşa duruyordu.'"
+        },
+        {
+          "index": "ring-of-three-wishes",
+          "note": "Bir dileği kullanılmış: 'İyi komşular.'"
+        },
+        {
+          "index": "holy-avenger",
+          "base": "longsword",
+          "note": "Yüz hükümdarın ortak armağanı; kimin vereceği üç gün tartışıldı."
+        },
+        {
+          "index": "plate-armor-of-etherealness",
+          "note": "Sınırı olmayan bir ülkenin elçisinden."
+        },
+        {
+          "index": "luck-blade",
+          "base": "greatsword",
+          "note": "Taht yerine bunu seçen bir kraldan."
+        },
+        {
+          "index": "sphere-of-annihilation",
+          "note": "Kutunun üstünde: 'Silahsızlanma jesti. Lütfen siz saklayın.'"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "ad-ve-bayrak",
+      "when": "Ülkeye bir ad ve bir bayrak verilir.",
+      "follows": {
+        "flags": [
+          "ulkenin-adi-var"
+        ]
+      },
+      "description": "Bez artık boş değil. Rüzgâr onu ilk kez açıyor ve dört yüz kişi aynı anda başını kaldırıyor.",
+      "xp": 8000
+    },
+    {
+      "id": "ilk-gece-gecti",
+      "when": "Ovadaki ilk gece atlatılır.",
+      "description": "Ebe Sultan herkese tencere kapağını geri dağıtıyor. Kiminki kiminki belli değil. Artık fark etmiyor.",
+      "xp": 9000,
+      "draws": [
+        "kurulus-hediyeleri"
+      ]
+    },
+    {
+      "id": "ilk-yasa-odulu",
+      "when": "Taşa ilk yasa ilan edilir.",
+      "follows": {
+        "flags": [
+          "ilk-yasa"
+        ]
+      },
+      "description": "Çentik doluyor. Uzakta, ovanın öbür ucunda, yasa bir ağacın yaprağını kıpırdatıyor.",
+      "xp": 9000
+    },
+    {
+      "id": "orman-komsusu",
+      "when": "Yeşilşan ile bir düzen kurulur.",
+      "follows": {
+        "flags": [
+          "yesilsan-komsu"
+        ]
+      },
+      "description": "Kapınızda bir çay takımı. İki fincan. Üstlerinde etiket var: 'Bu' ve 'Bu değil'.",
+      "xp": 12000
+    },
+    {
+      "id": "imparatorlugun-sozu",
+      "when": "Demirtaç ile kalıcı bir düzen kurulur.",
+      "follows": {
+        "flags": [
+          "demirtac-tanidi"
+        ]
+      },
+      "description": "Haritadaki kurşun kalem çizgisinin üstünden mürekkeple geçiliyor. Hiç titremeden.",
+      "xp": 20000,
+      "gp": 15000,
+      "draws": [
+        "uc-komsunun-armagani"
+      ]
+    },
+    {
+      "id": "ilk-liman",
+      "when": "Ülke denize ulaşır.",
+      "follows": {
+        "flags": [
+          "liman-var"
+        ]
+      },
+      "description": "İlk gemi yanaşıyor. İndirdiği ilk yük: tuz, ip, bir piyano. Piyanoyu kimin istediği hiç öğrenilemedi.",
+      "xp": 16000,
+      "gp": 12000
+    },
+    {
+      "id": "dugumlerin-sonu",
+      "when": "Gökçe'nin ipi sonuna kadar dinlenir ya da sınav kazanılır.",
+      "follows": {
+        "flags": [
+          "gok-dostu",
+          "bes-yasa-ogrenildi"
+        ]
+      },
+      "description": "Dev, ipin boş ucunu size uzatıyor. 'Buradan sonrası sizin,' diyor.",
+      "xp": 18000
+    },
+    {
+      "id": "yabancinin-adi",
+      "when": "Gece gelen yabancının kim olduğu anlaşılır.",
+      "follows": {
+        "flags": [
+          "meric-tanindi"
+        ]
+      },
+      "description": "Sayım: dört yüz bir. Bu kez doğru yazılıyor. Karşısına bir ad.",
+      "xp": 16000
+    },
+    {
+      "id": "arsivin-borcu",
+      "when": "Eski ülkenin alacaklıları gider.",
+      "follows": {
+        "flags": [
+          "borc-kapandi"
+        ]
+      },
+      "description": "Memurun kalemi bir kelime daha yazıyor. Kayıt artık şöyle: 'Bugün kimse borçlu'.",
+      "xp": 26000,
+      "gp": 10000,
+      "draws": [
+        "donmus-ulkenin-hazinesi"
+      ]
+    },
+    {
+      "id": "dort-yuz-ucuncu",
+      "when": "Ovada ilk çocuk doğar.",
+      "follows": {
+        "flags": [
+          "ilk-bebek"
+        ]
+      },
+      "description": "Adı için halk oylaması yapılıyor. Annesi sonucu dinliyor, başını sallıyor ve kendi istediğini koyuyor.",
+      "xp": 20000
+    },
+    {
+      "id": "dunya-sayar",
+      "when": "Kurultay ülkeyi tanır ya da sınır savaşı biter.",
+      "follows": {
+        "flags": [
+          "kurultay-tanidi"
+        ]
+      },
+      "description": "Eve döndüğünüzde meydanda bir bank var. Oturulan cinsten. Üstünde kimsenin adı yazmıyor.",
+      "xp": 34000,
+      "gp": 40000,
+      "draws": [
+        "dunyanin-hediyesi"
+      ]
+    },
+    {
+      "id": "besinci-yasa",
+      "when": "Meriç'in yasası bozulur, değişir ya da taş kırılır.",
+      "follows": {
+        "flags": [
+          "eski-yasa-bozuldu"
+        ]
+      },
+      "description": "Kırmızı bir top seksek çizgilerinin üstünden sekiyor. Can yakalıyor. Tanımadığı bir çocuk 'Benim o,' diyor.",
+      "xp": 40000
+    },
+    {
+      "id": "kurucunun-vedasi",
+      "when": "Ülkenin geleceğine karar verilir: kim, nasıl yönetecek.",
+      "description": "Kazık ağaç olmuş. Gölgesinde biri uyuyor, biri tartışıyor, biri tavuk arıyor. Kimse size bakmıyor. Başardınız.",
+      "xp": 30000
+    }
+  ],
+  "endings": [
+    {
+      "id": "iki-halk",
+      "title": "İki halk, bir sofra",
+      "when": "Eski yasa değişir ve donmuş halk uyanıp yeni ülkeye katılır.",
+      "outcome": "On bin kişi aynı anda soluk verir. Satıcı elmasını bırakır, para ister, para artık geçmiyordur. İlk hafta herkes birbirinin ekmeğini garip bulur. İkinci hafta tarifler değişir. Hırkalı bir öğretmen okulun kapısında durur, içeri girmeye çekinir. Bir çocuk onu elinden çeker.",
+      "sets": [
+        "eski-yasa-bozuldu"
+      ],
+      "followUp": "İki takvim, iki alfabe, iki milli marş. Birleştirme komisyonu bir ejderhanın başkanlığında toplandı."
+    },
+    {
+      "id": "tabure",
+      "title": "Tabure",
+      "when": "Oyuncular yönetimi halka bırakıp çekilir.",
+      "outcome": "Kenan seçilir. Bir ay sonra kapınızı çalar, gözlerinin altı mosmordur. 'Siz bunu nasıl yapıyordunuz?' Çay koyarsınız. Sokakta kimse size selam durmaz; biri tavuğunuzu sorar. O akşam ilk kez erkenden uyursunuz.",
+      "followUp": "Emekli kurucular aranıyor: sınırın ötesinde birileri kendi kazığını dikmek istiyor."
+    },
+    {
+      "id": "tac-agaci",
+      "title": "Kök salan taç",
+      "when": "Oyunculardan biri ya da hepsi hükümdar olur ve kalır.",
+      "outcome": "Taç hafiftir, çünkü Can kâğıttan yapmıştır ve başka taç istemezsiniz. Yıllar geçer. Bir sabah aynada bir komutan, bir yargıç, bir fırıncı görürsünüz, hepsi yorgun. Dışarıda biri ıslıkla marşınızı çalıyor. Yanlış çalıyor. Öylesi daha güzel.",
+      "sets": [
+        "ulkenin-adi-var"
+      ],
+      "followUp": "Büyük torununuz taşın başında duruyor ve altıncı bir yasa istiyor."
+    },
+    {
+      "id": "yasasiz-ulke",
+      "title": "Kırılan taş",
+      "when": "Kurucu Taş kırılır; bütün yasalar gider.",
+      "outcome": "Ses çıkmaz. Yalnızca o sabah ekmek kendiliğinden gelmez, kapılar kilitlenebilir, yalan söylenebilir. Herkes kapısının önüne çıkıp bekler. Sonra fırıncı fırını yakar. Biri kapısını açık bırakır, alışkanlıktan. Ötekiler de bakar ve açık bırakır.",
+      "sets": [
+        "tas-kirildi"
+      ],
+      "followUp": "Taşın bir parçası çalındı. Komşu bir ülkede geceleri kar yağıyor."
+    },
+    {
+      "id": "hic-olmeyen",
+      "title": "Hiç ölmeyen ülke",
+      "when": "Meriç'in yasası yayılır ve oyuncular bunu durdurmaz ya da ister.",
+      "outcome": "O sabah kimse ölmez. Kimse doğmaz, kimse üşümez, kimse acıkmaz. Güneş tam meydanın üstünde durur. Bir çocuk topu atmıştır, top havadadır, kırmızıdır. Hepiniz ona bakarsınız ve hepiniz gülümsersiniz. Çok güzel bir gün. Hâlâ sürüyor.",
+      "followUp": "Dört yüz yıl sonra buz çekilmeye başlar ve biri elinde bir kazıkla gelir."
+    },
+    {
+      "id": "baskasinin-haritasi",
+      "title": "Kurşun kalem",
+      "when": "Ülke savaşı ya da kurultayı kaybeder ve bir komşuya katılır.",
+      "outcome": "Yollar gerçekten iyidir, bunu kabul etmek gerekir. Posta zamanında gelir. Okulda haritayı gösterip 'Buraya eskiden ne denirdi?' diye sorarlar ve bütün sınıf aynı anda, fazla yüksek sesle yanıtlar. Öğretmen gülümser, kapıyı kapatır ve adı tahtaya yazar.",
+      "sets": [
+        "savas-cikti"
+      ],
+      "followUp": "Adı bilen çocuklar büyüyor. İçlerinden biri terziden boş bir bez istemiş."
+    },
+    {
+      "id": "kendi-sonu",
+      "title": "Sizin cümleniz",
+      "when": "Grup burada yazmayan bir yol bulur.",
+      "outcome": "Kurdukları şeyi onların kelimeleriyle anlat. İlan ettikleri yasaları tek tek söyle ve her birinin yüz yıl sonra neye dönüştüğünü göster. Bayrakta ne olduğunu, ırmağa ne dendiğini, bankta kimin oturduğunu. Son sözü ebeye ver; bir atasözü uydursun, bu kez onlara mal etsin.",
+      "followUp": "Bir ülke bitmez; yalnızca anlatanı değişir."
+    }
+  ]
+}
