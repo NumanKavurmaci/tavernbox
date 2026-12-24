@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import trGlossaryJson from '../tr/glossary.json' with { type: 'json' };
+import type { Glossary } from './terms.ts';
 import {
   ABILITIES,
   allClassDefs,
@@ -34,6 +36,8 @@ const EXTRA: Record<string, string[]> = {
   warlock: ['archfey-patron', 'great-old-one-patron', 'celestial-patron'],
   wizard: ['abjurer', 'diviner', 'illusionist'],
 };
+
+const trGlossary: Glossary = trGlossaryJson;
 
 describe('subclasses beyond the SRD', () => {
   it('adds 37 subclasses after the SRD one of each class', () => {
@@ -143,7 +147,9 @@ describe('feats beyond the SRD', () => {
         for (const ability of feat.abilityIncrease!) {
           const name = findSrd('ability-scores', ability)!.full_name as string;
           expect(feat.description, feat.index).toContain(name);
-          expect(trDescription('feats', feat.index), feat.index).toContain(name);
+          const turkish = trGlossary[name.toLowerCase()]!;
+          const text = trDescription('feats', feat.index)!;
+          expect((turkish.forms ?? [turkish.name]).some((stem) => text.includes(stem)), feat.index).toBe(true);
         }
       }
     }

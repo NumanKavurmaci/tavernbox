@@ -49,7 +49,8 @@
     "name": "Kabiliyet Denemesi",
     "english": "Ability Check",
     "forms": [
-      "Kabiliyet Deneme"
+      "Kabiliyet Deneme",
+      "Deneme"
     ],
     "text": "Zor bir işi başarıp başaramadığını gösteren d20 zarı. Üstüne kabiliyet bonusun, yeterliysen Yeterlilik Bonusun eklenir."
   },
@@ -111,6 +112,9 @@
   "dc": {
     "name": "Zorluk Derecesi",
     "english": "DC",
+    "forms": [
+      "Zorluk Derece"
+    ],
     "text": "Bir zarın başarılı olması için ulaşması gereken sayı."
   },
   "armor-class": {
@@ -369,6 +373,9 @@
   "spell-save-dc": {
     "name": "Büyü Zorluk Derecesi",
     "english": "Spell Save DC",
+    "forms": [
+      "Büyü Zorluk Derece"
+    ],
     "text": "Büyüne karşı atılan Kurtarma Atışlarının ulaşması gereken sayı: 8 + büyü kabiliyetinin bonusu + Yeterlilik Bonusu."
   },
   "spellcasting-ability": {
@@ -649,6 +656,9 @@
   "heavily-obscured": {
     "name": "Tam Perdelenmiş",
     "english": "Heavily Obscured",
+    "forms": [
+      "Tam Perdelenmiş"
+    ],
     "text": "Yoğun sis ya da karanlık. İçine bakan göremez."
   },
   "lightly-obscured": {
@@ -848,5 +858,157 @@
     "name": "Pact Magic",
     "english": "Pact Magic",
     "text": "Warlock'un Büyü Haneleri. Azdır, ama Kısa Dinlenmede dolar."
+  },
+  "skill-acrobatics": {
+    "name": "Akrobasi",
+    "english": "Acrobatics",
+    "text": "Çeviklik becerisi. Dengede kalmak, takla atmak, dar ya da kaygan zeminde düşmemek."
+  },
+  "skill-animal-handling": {
+    "name": "Hayvan İradesi",
+    "english": "Animal Handling",
+    "forms": [
+      "Hayvan İrade"
+    ],
+    "text": "İrfan becerisi. Bir hayvanı sakinleştirmek, yönlendirmek ya da niyetini anlamak."
+  },
+  "skill-arcana": {
+    "name": "Mistik Kültür",
+    "english": "Arcana",
+    "text": "Zekâ becerisi. Büyüler, büyülü eşyalar, rünler ve varoluş düzlemleri hakkında bilgi."
+  },
+  "skill-athletics": {
+    "name": "Atletizm",
+    "english": "Athletics",
+    "text": "Kuvvet becerisi. Tırmanmak, yüzmek, uzağa atlamak, birini tutup itmek."
+  },
+  "skill-deception": {
+    "name": "Aldatma",
+    "english": "Deception",
+    "common": true,
+    "text": "Karizma becerisi. Yalan söylemek, kılık değiştirmek, gerçeği inandırıcı biçimde gizlemek."
+  },
+  "skill-history": {
+    "name": "Tarih Bilgisi",
+    "english": "History",
+    "forms": [
+      "Tarih Bilgi"
+    ],
+    "text": "Zekâ becerisi. Geçmiş olaylar, eski krallıklar, savaşlar ve efsaneler hakkında bilgi."
+  },
+  "skill-insight": {
+    "name": "Sezgi",
+    "english": "Insight",
+    "common": true,
+    "text": "İrfan becerisi. Karşındakinin gerçek niyetini, yalanını ya da ruh hâlini okumak."
+  },
+  "skill-intimidation": {
+    "name": "Gözdağı",
+    "english": "Intimidation",
+    "common": true,
+    "text": "Karizma becerisi. Tehditle, sert bir bakışla ya da güç gösterisiyle birini sindirmek."
+  },
+  "skill-investigation": {
+    "name": "İnceleme",
+    "english": "Investigation",
+    "common": true,
+    "text": "Zekâ becerisi. İpuçlarını birleştirmek, gizli bölmeleri bulmak, bir düzeneğin nasıl çalıştığını çözmek."
+  },
+  "skill-medicine": {
+    "name": "Sıhhiye",
+    "english": "Medicine",
+    "text": "İrfan becerisi. Yaralıyı dengelemek, bir hastalığı ya da ölüm nedenini teşhis etmek."
+  },
+  "skill-nature": {
+    "name": "Tabiat",
+    "english": "Nature",
+    "common": true,
+    "text": "Zekâ becerisi. Bitkiler, hayvanlar, hava ve arazi hakkında bilgi."
+  },
+  "skill-perception": {
+    "name": "Tespit",
+    "english": "Perception",
+    "common": true,
+    "text": "İrfan becerisi. Görmek, duymak, koku almak; pusuları ve gizli şeyleri fark etmek."
+  },
+  "skill-performance": {
+    "name": "Performans",
+    "english": "Performance",
+    "text": "Karizma becerisi. Müzik, dans, hikâye anlatımı ya da oyunculukla bir topluluğu etkilemek."
+  },
+  "skill-persuasion": {
+    "name": "İkna",
+    "english": "Persuasion",
+    "common": true,
+    "text": "Karizma becerisi. Nezaketle, mantıkla ya da iyi niyetle birini kendi tarafına çekmek."
+  },
+  "skill-religion": {
+    "name": "Din Kültürü",
+    "english": "Religion",
+    "forms": [
+      "Din Kültür"
+    ],
+    "text": "Zekâ becerisi. Tanrılar, ayinler, kutsal semboller ve tarikatlar hakkında bilgi."
+  },
+  "skill-sleight-of-hand": {
+    "name": "El Becerisi",
+    "english": "Sleight of Hand",
+    "forms": [
+      "El Beceri"
+    ],
+    "text": "Çeviklik becerisi. Cep karıştırmak, bir nesneyi fark ettirmeden saklamak ya da yerleştirmek."
+  },
+  "skill-stealth": {
+    "name": "Gizlilik",
+    "english": "Stealth",
+    "forms": [
+      "Gizlilik",
+      "Gizliliğ"
+    ],
+    "common": true,
+    "text": "Çeviklik becerisi. Görülmeden ve duyulmadan hareket etmek, saklanmak."
+  },
+  "skill-survival": {
+    "name": "Yaban İrfanı",
+    "english": "Survival",
+    "forms": [
+      "Yaban İrfan"
+    ],
+    "text": "İrfan becerisi. İz sürmek, yön bulmak, avlanmak ve vahşi doğanın tehlikelerinden kaçınmak."
+  },
+  "shape-emanation": {
+    "name": "Yayılım",
+    "english": "Emanation",
+    "text": "Senden ya da bir yaratıktan her yöne belirtilen uzaklığa kadar uzanan alan. Kaynağıyla birlikte hareket eder."
+  },
+  "shape-cone": {
+    "name": "Koni",
+    "english": "Cone",
+    "text": "Senden başlayıp ileri doğru genişleyen alan. Uzunluğu kadar genişler."
+  },
+  "shape-cube": {
+    "name": "Küp",
+    "english": "Cube",
+    "forms": [
+      "Küp",
+      "Küb"
+    ],
+    "text": "Her kenarı belirtilen uzunlukta olan kutu biçiminde alan."
+  },
+  "shape-sphere": {
+    "name": "Küre",
+    "english": "Sphere",
+    "text": "Bir noktadan her yöne belirtilen yarıçap kadar uzanan top biçiminde alan."
+  },
+  "shape-cylinder": {
+    "name": "Silindir",
+    "english": "Cylinder",
+    "text": "Belirtilen yarıçapta ve yükseklikte, dik bir sütun biçiminde alan."
+  },
+  "shape-line": {
+    "name": "Hat",
+    "english": "Line",
+    "common": true,
+    "text": "Senden düz bir çizgi boyunca uzanan dar alan."
   }
 }

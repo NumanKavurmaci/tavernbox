@@ -138,10 +138,15 @@ describe('Turkish descriptions', () => {
     expect(missing).toEqual([]);
   });
 
-  it('keeps rules terms in English inside the Turkish text', () => {
-    expect(trDescription('spells', 'bless')).toContain('saving throw');
-    expect(trDescription('features', 'rogue-sneak-attack')).toContain('Advantage');
-    expect(trDescription('conditions', 'prone')).toContain('Disadvantage');
+  it('writes rules terms in Turkish and leaves names in English', () => {
+    expect(trDescription('spells', 'bless')).toContain('Kurtarma Atış');
+    expect(trDescription('features', 'rogue-sneak-attack')).toContain('Avantaj');
+    expect(trDescription('conditions', 'prone')).toContain('Dezavantaj');
+    expect(trDescription('spells', 'shield')).toContain('Magic Missile');
+    for (const section of ['spells', 'features', 'magic-items', 'equipment', 'conditions'] as const) {
+      const texts = Object.values(trDescriptions(section)).join(' ');
+      expect(texts, section).not.toMatch(/saving throw|ability check|attack roll|Hit Points|spell slot|Bonus Action|Advantage|Concentration/);
+    }
     expect(trDescription('terms', 'Advantage')).toBeDefined();
     expect(trDescription('spells', 'no-such-spell')).toBeUndefined();
   });
