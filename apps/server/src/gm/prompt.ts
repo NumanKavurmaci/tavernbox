@@ -78,9 +78,13 @@ const DEFEAT: Readonly<Record<TableSettings['defeat'], string | null>> = {
 const PROVISIONS =
   'This table counts food and water. At each midnight of the game\'s clock the rules engine has every character eat one Rations (or a Goodberry) from its pack and checks that it carries a Waterskin; whoever goes without risks Exhaustion, and it tells you. Let time pass with minutes on move_party and rest, hand out Rations with give_items where the party finds, hunts or is given food, and let the party feel it when the packs run low.';
 
+/** Said only where the table set no limit to its Long Rests: the rest tool speaks of sixteen hours. */
+const LONG_RESTS =
+  'At this table no time has to lie between two Long Rests: whenever the party wants one and the place is safe, let it have it, and never tell it to wait for the next.';
+
 /** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
 function tableRules(settings: TableSettings): string {
-  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null].filter((rule) => rule !== null);
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null].filter((rule) => rule !== null);
   return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
 }
 

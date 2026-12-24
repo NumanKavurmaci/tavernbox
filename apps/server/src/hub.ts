@@ -87,7 +87,8 @@ export class Hub {
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
       if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
-      if (change === 'time') this.broadcast({ type: 'time', time: this.game.timeView() });
+      // Whether a Long Rest has to be waited for is one of the settings, and stands with the clock.
+      if (change === 'time' || change === 'settings') this.broadcast({ type: 'time', time: this.game.timeView() });
       if (change === 'gm') this.toGm({ type: 'gm_inbox', inbox: this.game.gmInbox });
       if (change === 'scenario') this.toGm({ type: 'gm_scenario', scenario: this.game.gmScenario() });
       // What stands behind the GM's screen moves with nearly everything.

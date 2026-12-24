@@ -1138,8 +1138,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
     ...(energyResistances.length > 0 ? { energyResistances } : {}),
-    // Umbral Sight: 60 feet of Darkvision, or 60 feet more.
-    darkvision: (lineage?.darkvision ?? species.darkvision) + (features.includes('umbral-sight') ? 60 : 0) + totalOf(gear.darkvision),
+    // Umbral Sight and Shadow Arts: 60 feet of Darkvision, or 60 feet more. Eyes of the Dark (Power of Shadow): 120 feet, whatever the species has.
+    darkvision: Math.max((lineage?.darkvision ?? species.darkvision) + (features.includes('umbral-sight') || features.includes('shadow-arts') ? 60 : 0), features.includes('power-of-shadow') ? 120 : 0) + totalOf(gear.darkvision),
     // Dread Ambusher adds the Wisdom modifier.
     initiativeBonus: mods.dex + (featIds.includes('alert') ? pb : 0) + (features.includes('dread-ambusher') ? Math.max(0, mods.wis) : 0),
     resistances,

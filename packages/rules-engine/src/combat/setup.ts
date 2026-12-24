@@ -71,7 +71,8 @@ export function characterCombatant(character: Character, content: Content, zone:
   const lamp = bestLight(character.inventory.filter((item) => item.count > 0).map((item) => item.index));
   // Witch Sight: Truesight out to 30 feet. Boon of Truesight: out to 60.
   const truesight = sheet.feats.includes('boon-of-truesight') ? 60 : sheet.invocations.some((entry) => entry.id === 'witch-sight') ? 30 : 0;
-  const feralSenses = sheet.features.includes('feral-senses');
+  // Feral Senses: Blindsight out to 30 feet. Eyes of the Dark (Power of Shadow): 10 feet.
+  const blindsight = sheet.features.includes('feral-senses') ? 30 : sheet.features.includes('power-of-shadow') ? 10 : 0;
   const combatant: Combatant = {
     id: character.id,
     name: sheet.name,
@@ -143,9 +144,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
     ...(forms.length > 0 ? { forms } : {}),
     ...(shapes.length > 0 ? { shapes } : {}),
-    // Feral Senses: Blindsight out to 30 feet.
-    ...(sheet.darkvision > 0 || truesight > 0 || feralSenses
-      ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(truesight > 0 ? { truesight } : {}), ...(feralSenses ? { blindsight: 30 } : {}) } }
+    ...(sheet.darkvision > 0 || truesight > 0 || blindsight > 0
+      ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(truesight > 0 ? { truesight } : {}), ...(blindsight > 0 ? { blindsight } : {}) } }
       : {}),
     ...(lamp ? { lamp } : {}),
     ...(Object.keys(mods).length > 0 ? { mods } : {}),

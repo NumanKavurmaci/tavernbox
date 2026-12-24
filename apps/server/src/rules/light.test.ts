@@ -308,6 +308,25 @@ describe('the Darkness of a spell', () => {
     expect([sees(made, who(made, 'suna-shadow'), who(made, 'g')), sees(made, who(made, 'lira'), who(made, 'g'))]).toEqual([true, false]);
   });
 
+  it('lets the Shadow Sorcerer see in its own, while whoever stands in it sees nobody', () => {
+    const kaan = () => pc(hero('kaan-shadow', 5));
+    const start = night([on(kaan(), 2, 6), on(goblin('g'), 9, 6), on(lira(), 2, 8), on(ogre(), 9, 7)], 'bright');
+    const made = act(start, cast('kaan-shadow', 'darkness', { at: mid(9, 6), slotLevel: 2 })).encounter;
+    const [k, g, l] = [who(made, 'kaan-shadow'), who(made, 'g'), who(made, 'lira')];
+    expect([sees(made, k, g), obscuredAt(made, k, g), sees(made, l, g)]).toEqual([true, 'none', false]);
+    // From the inside nobody makes out the party, nor the one beside it.
+    expect([sees(made, g, k), sees(made, g, l), sees(made, g, who(made, 'o'))]).toEqual([false, false, false]);
+    // One of the party sees it, so the table is told where it stands.
+    expect(combatView(made).combatants.find((one) => one.id === 'g')).toMatchObject({ at: { x: 9, y: 6 } });
+    const shot = eventsOf(act(turnOf(turnOf(made, 'g'), 'kaan-shadow'), cast('kaan-shadow', 'fire-bolt', { targets: ['g'] }), d20s([12, 12])).events, 'attack')[0]!.roll;
+    expect(shot).toMatchObject({ mode: 'advantage', advantage: ['unseen attacker'], disadvantage: [] });
+    const back = eventsOf(act(turnOf(made, 'g'), hit('g', 'kaan-shadow', 'shortbow'), d20s([2, 2])).events, 'attack')[0]!.roll;
+    expect(back).toMatchObject({ mode: 'disadvantage', advantage: [], disadvantage: ['unseen target'] });
+    // The Darkness of somebody else is as dark to it as to anyone.
+    const others = act(night([on(zehra(), 2, 6), on(kaan(), 2, 8), on(goblin('g'), 9, 6)], 'bright'), cast('zehra', 'darkness', { at: mid(9, 6), slotLevel: 3 })).encounter;
+    expect(sees(others, who(others, 'kaan-shadow'), who(others, 'g'))).toBe(false);
+  });
+
   it('puts out the lights of cantrips it falls on, and ends with Daylight', () => {
     const tavi = pc(custom('tavi', 5, { cantrips: ['light', 'dancing-lights'] }));
     const maren = pc(knowing(hero('maren', 5), 'daylight'));
@@ -436,6 +455,12 @@ describe('eyes made for the dark', () => {
     // In Dim Light she is only Lightly Obscured, as anyone.
     const dusk = night([on(nira(), 2, 6), on(goblin('g'), 6, 6)], 'dim');
     expect(sees(dusk, who(dusk, 'g'), who(dusk, 'nira-gloom'))).toBe(true);
+  });
+
+  it('Eyes of the Dark gives 120 feet of Darkvision and 10 feet of Blindsight, Shadow Arts 60 feet of Darkvision', () => {
+    const kaan = pc(hero('kaan-shadow', 5));
+    expect([senseFeet(kaan, 'darkvision'), senseFeet(kaan, 'blindsight'), senseFeet(pc(hero('kaan', 5)), 'blindsight')]).toEqual([120, 10, 0]);
+    expect(senseFeet(pc(hero('suna-shadow', 5)), 'darkvision') - senseFeet(pc(hero('suna', 5)), 'darkvision')).toBe(60);
   });
 
   it('Naturally Stealthy lets a Halfling hide behind someone a size larger', () => {

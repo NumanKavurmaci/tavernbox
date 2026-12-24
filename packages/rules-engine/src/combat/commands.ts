@@ -229,7 +229,7 @@ import {
   blockAround,
 } from './space.ts';
 import { MOUNT_ACTIONS, companionOf, followersOf, keep, mountsFor, summon } from './summons.ts';
-import { HIDE_DC, PASS_WITHOUT_TRACE, canHideAt, dimTo, inShadow, isHidden, noticedBy, sees, sought, stealthOf, veiledSteps } from './sight.ts';
+import { HIDE_DC, PASS_WITHOUT_TRACE, canHideAt, dimTo, inShadow, inSightOfFeature, isHidden, noticedBy, sees, sought, stealthOf, veiledSteps } from './sight.ts';
 import {
   JOINING_METAMAGIC,
   METAMAGIC_ON_USE,
@@ -3407,6 +3407,9 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     if (!ok) throw new RuleError('no-feature', `${actor.name} does not have ${cmd.feature}`);
   };
   const targets = (cmd.targets ?? []).map((id) => get(ctx.enc, id));
+  for (const target of targets) {
+    if (!inSightOfFeature(ctx.enc, actor, cmd.feature, target)) throw new RuleError('unseen-target', `${actor.name} cannot see ${target.name}, and ${cmd.feature} needs a target its user sees`);
+  }
   /** The squares of the feature's area on a battle map, once `sweep` has laid it. */
   let swept: Cell[] | undefined;
   const note = (ids: string[] = targets.map((t) => t.id)): void => {

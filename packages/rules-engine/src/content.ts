@@ -478,6 +478,8 @@ export interface MonsterAction {
     range: number | 'self';
     adjacent?: boolean;
     needs?: 'grappled' | 'frightened';
+    /** 'sees': only a creature the monster can see. 'seen': only one that can see the monster (a ghost's visage). */
+    sight?: 'sees' | 'seen';
     maxSize?: Size;
     notTypes?: readonly string[];
     /** Only creatures of these types: "humanoid". */

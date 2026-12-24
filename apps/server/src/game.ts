@@ -1768,12 +1768,17 @@ export class Game {
     return giver;
   }
 
+  /** Nobody of the party is left who can do anything. */
+  private nobodyActs(): boolean {
+    return this.party.every((character) => character.dead || cannotAct(character));
+  }
+
   /**
    * Throws where the scenario being played lets no rest of this kind finish, and says where one can. A party with
    * nobody left who can act does not choose its place: it comes to where it fell, or where it was carried.
    */
   private safeToRest(kind: RestKind): void {
-    if (this.waived || !this.scenarioState || this.party.every((character) => character.dead || cannotAct(character))) return;
+    if (this.waived || !this.scenarioState || this.nobodyActs()) return;
     const { scenario, state } = this.activeScenario();
     const allows = (locationId: string): boolean => {
       const longest = restAt(scenario, locationId, state.flags);
@@ -1847,11 +1852,14 @@ export class Game {
   /**
    * A Long Rest for the whole party: eight hours, four where everyone has
    * Trance. `before` is time that went by in the story first. Sixteen hours
-   * lie between the end of one Long Rest and the beginning of the next.
+   * lie between the end of one Long Rest and the beginning of the next, unless
+   * the table set no limit.
    */
   longRest(before = 0): string[] {
     this.outsideCombat('A Long Rest');
     this.safeToRest('long');
+    // A party that lies there to the last does nothing else until then: the hours go by over it, or nobody would ever get up.
+    if (this.nobodyActs()) before = Math.max(before, this.longRestIn());
     const wait = this.longRestIn() - before;
     if (wait > 0 && !this.waived) {
       throw new GameError(
@@ -1908,6 +1916,7 @@ export class Game {
 
   /** Minutes until the party can begin a Long Rest. */
   private longRestIn(): number {
+    if (this.settings.longRests === 'anytime') return 0;
     const rested = this.store.get<number>(RESTED_KEY);
     return rested === undefined ? 0 : Math.max(0, rested + BETWEEN_LONG_RESTS - this.time);
   }

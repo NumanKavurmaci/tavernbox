@@ -456,7 +456,7 @@ export interface TimeView {
   hour: number;
   minute: number;
   part: 'night' | 'morning' | 'afternoon' | 'evening';
-  /** Minutes until the party can begin a Long Rest again: sixteen hours lie between two. Absent when it can now. */
+  /** Minutes until the party can begin a Long Rest again: sixteen hours lie between two, unless the table set no limit. Absent when it can now. */
   longRestIn?: number;
 }
 
@@ -1105,6 +1105,8 @@ export const TableSettingsSchema = z.object({
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
   attunement: z.enum(['short-rest', 'anytime']),
+  /** Time between two Long Rests: 'daily' has sixteen hours lie between them, as the rulebook does; 'anytime' lets the next one begin at once. */
+  longRests: z.enum(['daily', 'anytime']),
   /** Ammunition: 'tracked' counts every arrow and bolt and gives half of them back after a fight, as the rulebook does; 'free' never runs out. */
   ammunition: z.enum(['tracked', 'free']),
   /** How many creatures one character can keep called into a fight at a time: null sets no limit, as the rulebook does; 4 keeps a crowd of them from slowing the game. */
@@ -1149,6 +1151,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   highGround: true,
   finds: 'normal',
   attunement: 'short-rest',
+  longRests: 'daily',
   ammunition: 'tracked',
   controlledLimit: null,
   unseenFoes: 'hidden',
@@ -1180,6 +1183,7 @@ export function tableSettings(saved: unknown): TableSettings {
     highGround: read('highGround'),
     finds: read('finds'),
     attunement: read('attunement'),
+    longRests: read('longRests'),
     ammunition: read('ammunition'),
     controlledLimit: read('controlledLimit'),
     unseenFoes: read('unseenFoes'),

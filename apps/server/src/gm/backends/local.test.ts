@@ -458,6 +458,28 @@ describe('a model on this computer', () => {
     expect(downMove(game)).toMatchObject({ order: expect.stringContaining('not unconscious but dead'), only: [] });
   });
 
+  it('gets a party that lost a fight back on its feet, whatever the players write and the model asks for', async () => {
+    for (const [line, asked, kind] of [
+      ['İyileşiyorum', 'short', 'long'],
+      ['Long Rest yapıyoruz', 'short', 'long'],
+      ['short rest yapıyoruz', 'long', 'short'],
+    ] as const) {
+      const game = inScenario('Hazırız.');
+      game.startScenario('zil-calinca');
+      game.longRest();
+      for (const { id, hp } of game.party) game.damage(id, hp, 'Talons');
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: line });
+      const before = game.timeView();
+      answers = [one('rest', { kind: asked }), STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.party.every(({ hp }) => hp > 0)).toBe(true);
+      expect(downMove(game)).toBeUndefined();
+      const rested = game.log.recent(20).some((event) => event.type === 'character' && event.kind === `${kind}_rest`);
+      expect(rested).toBe(true);
+      expect(game.timeView()).not.toEqual(before);
+    }
+  });
+
   it('lets a scenario fight begin with the moment its notes name', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);

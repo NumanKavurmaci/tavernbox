@@ -287,6 +287,9 @@ function canCatch(enc: Encounter, actor: Combatant, target: Combatant, action: M
     // Nothing reaches behind Total Cover. What the monster has to touch, it walks up to first.
     (action.target.adjacent || !aimedFrom(action) || clearTo(enc, actor, target)) &&
     (needs !== 'grappled' || grappledBy(enc, actor).includes(target)) &&
+    // "One creature the mummy can see"; and a visage frightens nobody who does not see it.
+    (action.target.sight !== 'sees' || sees(enc, actor, target)) &&
+    (action.target.sight !== 'seen' || sees(enc, target, actor)) &&
     // Nobody is turned on its friends when it is the last of them standing: the monster has no use for it then.
     (!action.effects?.some((entry) => entry.dominates) || all(enc).some((c) => c !== target && c.side === target.side && isActive(c) && present(c))) &&
     // A full belly takes no more.

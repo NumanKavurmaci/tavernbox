@@ -61,7 +61,7 @@ import {
   wishReady,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
-import { canHideAt, inShadow, isHidden, sees, sought } from './sight.ts';
+import { canHideAt, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
@@ -1884,7 +1884,11 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     ...(multi.length > 0 ? { multiattack: multi } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
-    features: inSight(features).map((option) => {
+    features: inSight(features).flatMap((option) => {
+      const seen = option.targets?.filter((id) => inSightOfFeature(enc, actor, option.feature, enc.combatants[id]!));
+      if (seen === undefined || seen.length === option.targets!.length) return [option];
+      return seen.length > 0 ? [{ ...option, targets: seen }] : [];
+    }).map((option) => {
       const range = (FEATURE_FEET as Partial<Record<FeatureCommand, number>>)[option.feature];
       return range !== undefined && option.targets ? { ...option, range } : option;
     }),

@@ -141,6 +141,20 @@ describe("the game's clock at the table", () => {
     expect(game.timeView()).toEqual({ day: 2, hour: 17, minute: 0, part: 'evening', longRestIn: BETWEEN_LONG_RESTS });
   });
 
+  it('lets the hours to the next Long Rest go by over a party that is down to the last', () => {
+    const { game } = table();
+    game.longRest();
+    for (const { id } of game.party.slice(1)) game.damage(id, game.character(id).hp, 'a fall');
+    // One is still up: the party waits as ever.
+    expect(() => game.longRest()).toThrow('No Long Rest can begin yet');
+    const [last] = game.party;
+    game.damage(last!.id, last!.hp, 'a fall');
+    expect(game.party.every(({ hp }) => hp === 0)).toBe(true);
+    game.longRest();
+    expect(game.timeView()).toMatchObject({ day: 2, hour: 16, longRestIn: BETWEEN_LONG_RESTS });
+    expect(game.views().every(({ hp, hpMax, dead }) => hp === hpMax && !dead)).toBe(true);
+  });
+
   it('ends Mage Armor eight hours after it was cast, whatever the party did in them', () => {
     const { game, armored, ac } = table();
     const tavi = 'tavi';

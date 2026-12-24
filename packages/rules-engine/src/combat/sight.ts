@@ -102,16 +102,20 @@ const DEVILS_SIGHT = 120;
 const devilsSight = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
   viewer.sheet?.invocations.some((entry) => entry.id === 'devils-sight') === true && distanceFeet(enc, viewer, target) <= DEVILS_SIGHT;
 
+/** The features that see in the Darkness their own spell made. */
+const OWN_DARKNESS: readonly string[] = ['shadow-arts', 'power-of-shadow'];
+
 /**
  * This viewer sees in the Darkness a spell made: with Truesight or Devil's
  * Sight, with the Darkvision of a devil, or because the Darkness is its own
- * Shadow Arts.
+ * and its feature sees in that (Shadow Arts, the Eyes of the Dark of Power of
+ * Shadow).
  */
 const seesIn = (enc: Encounter, viewer: Combatant, target: Combatant, darkness: Hazard): boolean =>
   reaches(enc, viewer, target, 'truesight') ||
   devilsSight(enc, viewer, target) ||
   (viewer.passives?.unimpeded === true && reaches(enc, viewer, target, 'darkvision')) ||
-  (darkness.casterId === viewer.id && viewer.sheet?.features.includes('shadow-arts') === true);
+  (darkness.casterId === viewer.id && viewer.sheet?.features.some((feature) => OWN_DARKNESS.includes(feature)) === true);
 
 /**
  * The fog or the spell-made Darkness that lies between two creatures: either
@@ -169,6 +173,25 @@ export function sees(enc: Encounter, viewer: Combatant, target: Combatant): bool
   if (coverOf(enc, viewer, target, 'sight') === 'total') return false;
   if (has(viewer, 'blinded') && !reaches(enc, viewer, target, 'blindsight')) return false;
   return !concealedFrom(enc, viewer, target);
+}
+
+/** The features used on "a creature you can see", by the kind of creature that is asked of: anyone, or an enemy. */
+const NEEDS_SIGHT: Readonly<Record<string, 'any' | 'enemy'>> = {
+  'divine-spark': 'any',
+  'vow-of-enmity': 'any',
+  'natures-wrath': 'any',
+  'abjure-foes': 'any',
+  'beguiling-magic': 'any',
+  'healing-light': 'any',
+  'bastion-of-law': 'any',
+  'bulwark-of-force': 'any',
+  'wrath-of-the-sea': 'enemy',
+};
+
+/** The feature can be used on this creature as far as seeing it goes. */
+export function inSightOfFeature(enc: Encounter, actor: Combatant, feature: string, target: Combatant): boolean {
+  const asks = NEEDS_SIGHT[feature];
+  return asks === undefined || (asks === 'enemy' && actor.side === target.side) || sees(enc, actor, target);
 }
 
 /**

@@ -537,10 +537,15 @@ export function returnMove(answer: string, sorted: Move | undefined): Move | und
 
 const REST = /(?<!\p{L})(long|short) rest/iu;
 
+/** The rest the last line calls by its name in the rules. */
+function namedRest(game: Game): string | undefined {
+  const last = game.log.recent(1)[0];
+  return last?.type === 'player_action' && !last.text.includes('?') ? REST.exec(last.text)?.[1]?.toLowerCase() : undefined;
+}
+
 /** A rest called by its name in the rules needs no sorting. */
 export function restMove(game: Game): Move | undefined {
-  const last = game.log.recent(1)[0];
-  const kind = last?.type === 'player_action' && !game.inCombat && !last.text.includes('?') ? REST.exec(last.text)?.[1]?.toLowerCase() : undefined;
+  const kind = game.inCombat ? undefined : namedRest(game);
   if (kind === undefined) return undefined;
   // Nothing happens in an arena between two fights: the party waits until it may sleep again.
   const wait = kind === 'long' && gatesOf(game).length > 0 ? game.timeView().longRestIn : undefined;
@@ -560,15 +565,18 @@ export function downMove(game: Game): Move | undefined {
     };
   }
   const alone = game.views().every((each) => cannotAct(each));
+  const deadly = game.settingsView().current.defeat === 'deadly';
+  // Someone looks after them: they sleep it off, unless the players ask for the short one.
+  const kind = deadly ? 'short' : (namedRest(game) ?? 'long');
   return {
     what: `wants to act, but the character is ${helpless}`,
     order: alone
-      ? game.settingsView().current.defeat === 'deadly'
+      ? deadly
         ? 'Everyone still alive is down, and nobody comes to help. None of what the player writes happens. Tell that hours pass in this same place, and call rest with kind "short", for they wake by themselves.'
-        : 'The whole party is down. None of what the player writes happens. Tell who finds them or where they are taken, and that hours pass, and call rest with kind "long", for they come to in safety. In a scenario, call move_party too when that place is another one.'
+        : `The whole party is down. Tell who finds them or where they are taken, and that hours pass, and call rest with kind "${kind}", for they come to in safety. Once its answer is there they are awake: tell how they wake. Nothing else of what the player writes happens. In a scenario, call move_party too when that place is another one.`
       : `None of it happens: ${view.build.name} is ${helpless} and cannot walk or act. Tell what goes on around them, and that a companion has to help or the party has to rest first.`,
     only: alone ? ['rest', 'move_party'] : ['heal', 'end_condition', 'rest'],
-    ...(alone ? { must: ['rest'] } : {}),
+    ...(alone ? { must: ['rest'], sets: { tool: 'rest', args: { kind } } } : {}),
   };
 }
 

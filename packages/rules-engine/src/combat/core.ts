@@ -738,7 +738,7 @@ function restoreBalance(ctx: Ctx, roller: Combatant, mode: RollMode): RollMode {
   const sorcerer = all(ctx.enc).find(
     (c) =>
       hasFeature(c, 'restore-balance') && resource(c, 'restore-balance') > 0 && autoOn(c, 'restore-balance') && canReactNow(c) &&
-      hostile(c, roller) === (mode === 'advantage') && distanceFeet(ctx.enc, c, roller) <= 60,
+      hostile(c, roller) === (mode === 'advantage') && distanceFeet(ctx.enc, c, roller) <= 60 && sees(ctx.enc, c, roller),
   );
   if (!sorcerer) return mode;
   sorcerer.reactionUsed = true;
@@ -867,7 +867,7 @@ function luckyDie(ctx: Ctx, roller: Combatant, gap: number, attack = false): { l
   // Cosmic Omen, Weal: a Stars Druid within 30 feet adds a d6 with its Reaction, when the die has an even chance.
   const seer = gap <= 4
     ? all(ctx.enc).find(
-        (c) => c.side === roller.side && omenOf(c) === 'weal' && resource(c, 'cosmic-omen') > 0 && autoOn(c, 'cosmic-omen') && canReactNow(c) && distanceFeet(ctx.enc, c, roller) <= 30,
+        (c) => c.side === roller.side && omenOf(c) === 'weal' && resource(c, 'cosmic-omen') > 0 && autoOn(c, 'cosmic-omen') && canReactNow(c) && distanceFeet(ctx.enc, c, roller) <= 30 && sees(ctx.enc, c, roller),
       )
     : undefined;
   if (seer) {
@@ -2026,7 +2026,7 @@ function spoilAttack(ctx: Ctx, attacker: Combatant, target: Combatant, margin: n
     const by = all(ctx.enc).find(
       (c) =>
         itself(c) && c.side === target.side && hostile(c, attacker) && (spoiler.free ? !isIncapacitated(c) : canReactNow(c)) && spoiler.on(c) &&
-        resource(c, spoiler.pool) > 0 && distanceFeet(ctx.enc, c, attacker) <= spoiler.feet &&
+        resource(c, spoiler.pool) > 0 && distanceFeet(ctx.enc, c, attacker) <= spoiler.feet && (spoiler.free || sees(ctx.enc, c, attacker)) &&
         // Only when the dice have at least an even chance to turn the hit.
         margin + 1 <= dice * Math.floor(spoiler.sides(c) / 2) + 1,
     );
@@ -2051,7 +2051,7 @@ function arcaneWard(ctx: Ctx, target: Combatant, amount: number): number {
     ? target
     : amount >= 5 || amount >= target.hp
       ? all(ctx.enc).find(
-          (c) => c.id !== target.id && c.side === target.side && hasFeature(c, 'projected-ward') && holds(c) && autoOn(c, 'projected-ward') && canReactNow(c) && distanceFeet(ctx.enc, c, target) <= 30,
+          (c) => c.id !== target.id && c.side === target.side && hasFeature(c, 'projected-ward') && holds(c) && autoOn(c, 'projected-ward') && canReactNow(c) && distanceFeet(ctx.enc, c, target) <= 30 && sees(ctx.enc, c, target),
         )
       : undefined;
   if (!warder) return amount;
@@ -2095,7 +2095,7 @@ function wardingFlare(ctx: Ctx, attacker: Combatant, target: Combatant): boolean
   if (!hostile(attacker, target)) return false;
   const cleric = all(ctx.enc).find(
     (c) =>
-      hasFeature(c, 'warding-flare') && c.side === target.side && within(ctx.enc, c, attacker, 30) && canReactNow(c) && c.hp > 0 &&
+      hasFeature(c, 'warding-flare') && c.side === target.side && within(ctx.enc, c, attacker, 30) && sees(ctx.enc, c, attacker) && canReactNow(c) && c.hp > 0 &&
       resource(c, 'warding-flare') > 0 && autoOn(c, 'warding-flare'),
   );
   if (!cleric) return false;
@@ -2203,7 +2203,7 @@ export function bestType(target: Combatant, types: readonly DamageType[]): Damag
 function protection(ctx: Ctx, attacker: Combatant, target: Combatant): boolean {
   if (!hostile(attacker, target)) return false;
   const guard = all(ctx.enc).find(
-    (c) => c.side === target.side && hasStyle(c, 'protection') && c.hasShield && beside(ctx.enc, c, target) && autoOn(c, 'protection') && canReactNow(c) && isActive(c),
+    (c) => c.side === target.side && hasStyle(c, 'protection') && c.hasShield && beside(ctx.enc, c, target) && sees(ctx.enc, c, attacker) && autoOn(c, 'protection') && canReactNow(c) && isActive(c),
   );
   if (!guard) return false;
   guard.reactionUsed = true;
@@ -2269,7 +2269,7 @@ export const REACTION_SPELLS: Record<string, ReactionSpell> = {
     setting: 'autoHellishRebuke',
     targets: (_reactor, { by }) => [by],
     worth: (ctx, reactor, { by, amount }) =>
-      isAlive(reactor) && hostile(by, reactor) && mayHarm(ctx.enc, reactor, by) === undefined && distanceFeet(ctx.enc, reactor, by) <= 60 &&
+      isAlive(reactor) && hostile(by, reactor) && mayHarm(ctx.enc, reactor, by) === undefined && distanceFeet(ctx.enc, reactor, by) <= 60 && sees(ctx.enc, reactor, by) &&
       // A scratch is not worth a slot.
       (amount >= 5 || reactor.hp * 2 <= reactor.hpMax),
     resolve(ctx, reactor, { by }, cast) {
@@ -2656,7 +2656,8 @@ export function attackModes(
   if (concealedFrom(enc, attacker, target)) disadvantage.push('unseen target');
   if (effect(target, 'blur')) disadvantage.push('Blur');
   if (inSpellAura(enc, target, 'holy-aura')) disadvantage.push('Holy Aura');
-  if (effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0) disadvantage.push('Dodge');
+  // Dodge: only against an attacker the creature can see.
+  if (effect(target, 'dodge') && !isIncapacitated(target) && effectiveSpeed(target) > 0 && sees(enc, target, attacker)) disadvantage.push('Dodge');
   // Monster traits.
   const traits = attacker.passives;
   if (traits?.packTactics && all(enc).some((c) => c.id !== attacker.id && c.side === attacker.side && adjacent(enc, c, target) && isActive(c) && !isIncapacitated(c))) {
@@ -2844,7 +2845,7 @@ export function rollAttack(
     const glory = all(enc).find(
       (c) =>
         !hostile(c, target) && hasFeature(c, 'glorious-defense') && resource(c, 'glorious-defense') > 0 && autoOn(c, 'glorious-defense') && canReactNow(c) && isActive(c) &&
-        (c.id === target.id || within(enc, c, target, 10)) && result.total < ac() + warded + Math.max(1, mod(c, 'cha')),
+        (c.id === target.id || (within(enc, c, target, 10) && sees(enc, c, target))) && result.total < ac() + warded + Math.max(1, mod(c, 'cha')),
     );
     if (glory) {
       glory.reactionUsed = true;
@@ -3436,7 +3437,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   if (options.attackRoll && source && (amount >= 5 || (amount > 0 && amount >= target.hp))) {
     const friend = all(ctx.enc).find(
       (c) =>
-        c.side === target.side && hasStyle(c, 'interception') && beside(ctx.enc, c, target) && autoOn(c, 'interception') && canReactNow(c) && isActive(c) &&
+        c.side === target.side && hasStyle(c, 'interception') && beside(ctx.enc, c, target) && sees(ctx.enc, c, source) && autoOn(c, 'interception') && canReactNow(c) && isActive(c) &&
         (c.hasShield || (c.weapons ?? []).some((w) => w.count > 0)),
     );
     if (friend) {
@@ -3464,7 +3465,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   // Beguiling Defenses: an Archfey Warlock halves a heavy hit, and the attacker saves or takes as much Psychic damage.
   if (
     options.attackRoll && source && canReact && !target.reactionUsed && hasFeature(target, 'beguiling-defenses') &&
-    resource(target, 'beguiling-defenses') > 0 && autoOn(target, 'beguiling-defenses') && (amount >= 10 || amount >= target.hp)
+    resource(target, 'beguiling-defenses') > 0 && autoOn(target, 'beguiling-defenses') && sees(ctx.enc, target, source) && (amount >= 10 || amount >= target.hp)
   ) {
     target.reactionUsed = true;
     target.resources!['beguiling-defenses']! -= 1;

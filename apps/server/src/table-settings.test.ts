@@ -194,6 +194,21 @@ describe('what the settings change in play', () => {
     expect(tableSettings({ controlledLimit: 7 }).controlledLimit).toBeNull();
   });
 
+  it('lets one Long Rest follow another where the table set no limit, and says so to the GM', () => {
+    const { game } = table({ heroes: [['doran', 3]] });
+    game.longRest();
+    expect(game.timeView().longRestIn).toBe(16 * 60);
+    expect(() => game.longRest()).toThrow('No Long Rest can begin yet');
+    expect(buildSystemPrompt(game)).not.toContain('between two Long Rests');
+    game.changeSettings(set({ longRests: 'anytime' }));
+    expect(game.timeView()).not.toHaveProperty('longRestIn');
+    expect(buildSystemPrompt(game)).toContain('no time has to lie between two Long Rests');
+    game.longRest();
+    // Only the rest itself takes time: eight hours each.
+    expect(game.timeView()).toMatchObject({ day: 2, hour: 0 });
+    expect(tableSettings({ longRests: 'never' }).longRests).toBe('daily');
+  });
+
   it('multiplies every gain of Experience Points by what the table chose, and nothing else', () => {
     const { game, lines } = table({ heroes: [['doran', 1], ['maren', 1], ['lira', 1]] });
     expect(tableSettings({}).xpMultiplier).toBe(1);
