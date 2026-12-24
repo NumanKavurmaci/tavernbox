@@ -3,7 +3,7 @@ import { useId, useMemo } from 'react';
 import type { Square } from './contract.ts';
 import { CELL, outline } from './Terrain.tsx';
 
-export type Gloom = Pick<CombatView, 'lit' | 'lights'>;
+export type Gloom = Pick<CombatView, 'lit' | 'lights' | 'underwater'>;
 
 /** The squares that are at least so dark, a step further than the map so that its edge has no corners. */
 function atLeast(lit: readonly string[], level: number): Square[] {
@@ -14,8 +14,8 @@ function atLeast(lit: readonly string[], level: number): Square[] {
   );
 }
 
-/** Dim Light and Darkness over the ground, square by square, and the glow of what burns. */
-export function Dark({ lit, lights }: Gloom) {
+/** The water a fight is under, Dim Light and Darkness over the ground, square by square, and the glow of what burns. */
+export function Dark({ lit, lights, underwater }: Gloom) {
   const id = useId();
   const [dim, dark, clear] = useMemo(() => {
     if (!lit) return ['', '', ''];
@@ -25,6 +25,7 @@ export function Dark({ lit, lights }: Gloom) {
   }, [lit]);
   return (
     <g className="map-dark" aria-hidden="true">
+      {underwater && <rect width="100%" height="100%" className="map-water" />}
       {dim && <path d={dim} className="map-dim" />}
       {dark && <path d={dark} className="map-darkness" />}
       {lights && (

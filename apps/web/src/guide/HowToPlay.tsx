@@ -66,6 +66,7 @@ export function HowToPlay() {
 
       <Step n={3} title={t('Macerayı seçin')} picture={<Picture name="scenarios" phone alt={t('Senaryo kartları')} />} wide>
         <p>{tx('Herkes karakterini seçince {choose} düğmesine basın. Kartlarda maceranın konusu, süresi ve kaçıncı seviye için olduğu yazar. İlk oyununuzsa listenin üstündeki {beginner} düğmesiyle size uygun olanları süzün. Birini başlatınca GM açılış sahnesini anlatır.', { choose: <b>{t('Senaryo seç')}</b>, beginner: <b>{t('Yeni başlayanlar için')}</b> })}</p>
+        <Tip>{tx('Macerayı yarıda bırakıp başka birine geçebilirsiniz: üstteki {change} yazısına basın. Yeriniz saklanır, {resume} deyince GM oradan devam eder.', { change: <b>{t('Değiştir')}</b>, resume: <b>{t('Kaldığınız yerden sürdürün')}</b> })}</Tip>
       </Step>
 
       <Step n={4} title={t('Ekranı tanı')} picture={<Picture name="table" phone alt={t('Oyun ekranı: parti, hikâye, öneriler, yazı kutusu ve karakter kâğıdı')} />} wide>

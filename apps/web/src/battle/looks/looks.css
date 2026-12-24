@@ -48,6 +48,37 @@
   margin: 0.4rem 0 0;
 }
 
+/* Its height is set, so the card has its place before the picture is there. */
+.look-picture {
+  display: block;
+  width: 100%;
+  height: clamp(5rem, 20dvh, 10rem);
+  margin-top: 0.5rem;
+  object-fit: contain;
+}
+
+.look-states {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.look-states b {
+  color: var(--accent, #e3b768);
+}
+
+.look-states small {
+  display: block;
+  color: var(--muted);
+}
+
+.look-states + p {
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
 .look-card dl {
   display: grid;
   grid-template-columns: auto 1fr;

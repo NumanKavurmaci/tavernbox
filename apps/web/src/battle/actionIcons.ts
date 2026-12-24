@@ -3,7 +3,7 @@ import type { IconName } from '../iconPaths.ts';
 import { itemIcon } from '../itemIcons.ts';
 
 /** The pictures on the buttons of a turn. The drawings are those of iconPaths.ts. */
-type TurnAction = TurnOptions['standardActions'][number]['action'] | 'help' | 'walk' | 'stand';
+type TurnAction = TurnOptions['standardActions'][number]['action'] | 'help' | 'walk' | 'stand' | 'mount' | 'dismount' | 'drop';
 
 export const ACTION_ICONS: Readonly<Record<TurnAction, IconName>> = {
   dash: 'sprint',
@@ -14,6 +14,9 @@ export const ACTION_ICONS: Readonly<Record<TurnAction, IconName>> = {
   help: 'shaking-hands',
   walk: 'footsteps',
   stand: 'upgrade',
+  mount: 'horse-head',
+  dismount: 'footsteps',
+  drop: 'meditation',
 };
 
 /** What a creature gets out of with an action. */
@@ -35,6 +38,7 @@ export const consumableIcon = (item: string): IconName =>
 export function weaponIcon(weapon: string): IconName {
   if (weapon.startsWith('unarmed')) return 'fist';
   if (weapon === 'improvised-weapon') return 'broken-bottle';
+  if (weapon.startsWith('psychic-blade')) return 'plain-dagger';
   const icon = itemIcon(weapon);
   if (icon !== 'swap-bag') return icon;
   return /claw|talon|rend/i.test(weapon) ? 'claw-slashes' : /bite|fang/i.test(weapon) ? 'fangs' : 'attack';
@@ -46,33 +50,39 @@ const SPELL_LOOKS: ReadonlyArray<readonly [RegExp, IconName]> = [
   [/sacred-flame/, 'sunbeams'],
   [/faerie-fire|hunters-mark/, 'targeting'],
   [/dragons-breath/, 'dragon-breath'],
+  [/forcecage/, 'cage'],
+  [/maze/, 'maze'],
+  [/earthquake/, 'earth-crack'],
+  [/prismatic/, 'rainbow-star'],
+  [/gravity/, 'gravitation'],
   [/undead|animate-dead/, 'raise-skeleton'],
   [/fog|gaseous|gust|wind-w/, 'fog'],
   [/water|tsunami/, 'big-wave'],
-  [/smite|spiritual-weapon|crusader|steel-wind|magic-weapon|true-strike|shillelagh|divine-favor/, 'winged-sword'],
+  [/smite|spiritual-weapon|arcane-sword|crusader|steel-wind|magic-weapon|true-strike|shillelagh|divine-favor/, 'winged-sword'],
   [/fireball|meteor/, 'fireball'],
-  [/fire|flam|burn|scorch|heat|hellish/, 'flame'],
+  [/fire|incendiary|flam|burn|scorch|heat|hellish/, 'flame'],
   [/lightning|shocking|witch-bolt/, 'lightning-arc'],
   [/thunder|shatter/, 'thunder-struck'],
   [/agathys|^ice|-ice$|cold|frost|freez|sleet/, 'snowflake-1'],
   [/acid|vitriolic/, 'acid'],
   [/poison|sickness|stinking|cloudkill|contagion/, 'poison-gas'],
-  [/heal|cure|restoration|remove-curse|revivify|raise-dead|spare|aura-of-life|goodberry/, 'healing'],
+  [/water-breathing/, 'bubbles'],
+  [/heal|cure|restoration|remove-curse|revivify|raise-dead|resurrection|regenerate|spare|aura-of-life|goodberry/, 'healing'],
   [/^aid$|false-life|heroism|heroes-feast|beacon/, 'heart-plus'],
-  [/armor|shield|stoneskin|barkskin|protection|sanctuary|resistance|warding|death-ward|globe/, 'magic-shield'],
-  [/bless|guidance|guiding|sacred|radiance|sunbe|sunburst|moonbeam|starry|dawn|daylight|spirit-guardians|guardian-of-faith|destructive-wave/, 'sunbeams'],
+  [/antimagic|armor|shield|stoneskin|barkskin|protection|sanctuary|resistance|warding|death-ward|globe/, 'magic-shield'],
+  [/bless|guidance|guiding|sacred|radiance|sunbe|sunburst|divine-word|holy-aura|celestial|moonbeam|starry|dawn|daylight|spirit-guardians|guardian-of-faith|destructive-wave/, 'sunbeams'],
   [/blade|knife|dagger|arrow|volley|barrage|missile|orb$|burst|eldritch-blast/, 'magic-swirl'],
   [/enhance-ability|enlarge/, 'muscle-up'],
   [/invisib|mislead|blur|mirror-image/, 'invisible'],
   [/fly|feather|levitate/, 'feathered-wing'],
   [/haste|longstrider|expeditious|freedom|jump/, 'running-shoe'],
-  [/step|door|teleport|blink|banish|plane/, 'portal'],
+  [/step|door|teleport|blink|banish|plane|ethereal/, 'portal'],
   [/^web$/, 'spider-face'],
   [/conjure|summon|animal|beast|insect/, 'paw-print'],
   [/entangle|ensnaring|thorn|spike-growth|plant|vine/, 'tree-roots'],
   [/hold|slow|command|grease|tentacles|hadar|telekinesis|arcane-hand|flesh-to-stone/, 'magic-palm'],
   [/charm|regal|person|monster|suggest|friends|sleep|laughter|dance|pattern|confusion|compulsion|calm|color-spray/, 'psychic-waves'],
-  [/mind|synaptic|phantasmal|whispers|mockery/, 'brainstorm'],
+  [/mind|befuddle|stun|synaptic|phantasmal|whispers|mockery/, 'brainstorm'],
   [/fear|eyebite|blind/, 'evil-eyes'],
   [/hex|curse|bane|blight|death|toll|chill|harm|wounds|vampiric|enfeeble|disintegrate/, 'death-skull'],
 ];

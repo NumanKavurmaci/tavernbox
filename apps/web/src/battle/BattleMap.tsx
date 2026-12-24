@@ -14,7 +14,7 @@ import { Strikes } from './Strikes.tsx';
 import { useWalks } from './walks.ts';
 import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
-import { pointing, type OnPoint, sideOf, type Battle, type Board, type Creature, type Fighter, type Square, type Steps } from './contract.ts';
+import { type Battle, type Board, type Creature, discOf, drawnAt, type Fighter, type OnPoint, pointing, seated, sideOf, spaceOf, type Square, type Steps } from './contract.ts';
 import { monsterIcon } from './monsterIcons.ts';
 import { CELL, Terrain, outline } from './Terrain.tsx';
 
@@ -25,16 +25,22 @@ export function fighterIcon(fighter: Creature, party: readonly PartyMember[]): s
   return ICON_PATHS[classIcon(party.find((member) => member.id === fighter.ref)?.className ?? '')];
 }
 
-const discRadius = (side: number): number => side * CELL * 0.43;
-const placeOf = ({ at }: Fighter) => ({ transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` });
+/** An enemy that dies breaks to pieces, and so does one that was only called in: no body is left of them. */
+const leavesNothing = ({ kind, side, masterId }: Creature): boolean => kind === 'monster' && (side === 'enemy' || masterId !== undefined);
 
-/** A name under its disc, drawn after all the discs so that a neighbour below cannot cover it. */
-function NameTag({ fighter }: { fighter: Fighter }) {
+const discRadius = (side: number): number => side * CELL * 0.43;
+const placeOf = (fighter: Fighter) => {
+  const { x, y } = drawnAt(fighter);
+  return { transform: `translate(${x * CELL}px, ${y * CELL}px)` };
+};
+
+/** A name under its disc, drawn after all the discs so that a neighbour below cannot cover it. Under a mount stands its rider's. */
+function NameTag({ fighter, rider }: { fighter: Fighter; rider: Fighter | undefined }) {
   const middle = (sideOf(fighter) * CELL) / 2;
   return (
     <g className={`map-token map-${fighter.side} map-${fighter.health}`} data-id={fighter.id} style={{ ...placeOf(fighter), pointerEvents: 'none' }} aria-hidden="true">
       <text x={middle} y={middle + discRadius(sideOf(fighter)) + 13} className="map-name">
-        {fighter.name}
+        {(rider ?? fighter).name}
       </text>
     </g>
   );
@@ -53,23 +59,26 @@ function Token(props: {
   endangered: boolean;
   /** How often it is picked, where that can be more than once. */
   times: number;
+  /** It is being called into the fight right now, or goes from it. */
+  passing: 'coming' | 'leaving' | null;
   onPick: () => void;
   onPoint: OnPoint;
 }) {
-  const { fighter, icon, current, selected, target, distant, caught, endangered, times, onPick, onPoint } = props;
-  const side = sideOf(fighter);
+  const { fighter, icon, current, selected, target, distant, caught, endangered, times, passing, onPick, onPoint } = props;
+  const side = discOf(fighter);
   const middle = (side * CELL) / 2;
   const radius = discRadius(side);
   const ring = 2 * Math.PI * (radius - 2);
   const ratio = fighter.hp !== undefined && fighter.hpMax ? Math.max(0, Math.min(1, fighter.hp / fighter.hpMax)) : 1;
   const glyph = radius * 1.2;
   const lying = fighter.conditions.includes('prone') || fighter.health === 'down';
-  const tag = fighter.conditions[0];
+  // What being swallowed brings with it would hide whoever swallowed it.
+  const tag = fighter.inside ? undefined : fighter.conditions[0];
   const tagText = tag ? termName(tag) + (fighter.conditions.length > 1 ? ` +${fighter.conditions.length - 1}` : '') : '';
   const tagWidth = tagText.length * 6.6 + 14;
   return (
     <g
-      className={`map-token map-${fighter.side} map-${fighter.health}${current ? ' map-current' : ''}${selected ? ' map-selected' : ''}${target ? ' map-target' : ''}${distant ? ' map-distant' : ''}${caught ? ' map-caught' : ''}${endangered ? ' map-endangered' : ''}`}
+      className={`map-token map-${fighter.side} map-${fighter.health}${current ? ' map-current' : ''}${selected ? ' map-selected' : ''}${target ? ' map-target' : ''}${distant ? ' map-distant' : ''}${caught ? ' map-caught' : ''}${endangered ? ' map-endangered' : ''}${fighter.health === 'dead' && leavesNothing(fighter) ? ' map-broken' : ''}${fighter.unseen ? ' map-shadow' : ''}${passing ? ` map-${passing}` : ''}`}
       data-id={fighter.id}
       style={placeOf(fighter)}
       role="button"
@@ -92,7 +101,7 @@ function Token(props: {
         cy={middle}
         r={radius - 2}
         className="map-ring"
-        strokeDasharray={fighter.side === 'party' ? `${ring * ratio} ${ring}` : undefined}
+        strokeDasharray={fighter.hp !== undefined ? `${ring * ratio} ${ring}` : undefined}
         transform={`rotate(-90 ${middle} ${middle})`}
       />
       <g transform={`translate(${middle - glyph / 2} ${middle - glyph / 2}) scale(${glyph / 512})`}>
@@ -131,16 +140,21 @@ const MARK_TEXT: Readonly<Record<Mark['kind'], (amount: number) => string>> = {
 /** What a strike or a spell did, over those it was done to; the log says the same in words. */
 function Marks({ beat, fighters, party, newer }: { beat: Beat; fighters: readonly Fighter[]; party: readonly PartyMember[]; newer: readonly Beat[] }) {
   const { marks } = beat;
+  const then = seated(beat.combat.combatants);
+  const finder = (id: string) => then.find((one) => one.id === id) ?? fighters.find((one) => one.id === id);
   const middleOf = (id: string) => {
-    const fighter = fighters.find((one) => one.id === id);
-    return fighter && { x: fighter.at.x * CELL + (sideOf(fighter) * CELL) / 2, y: fighter.at.y * CELL + (sideOf(fighter) * CELL) / 2, radius: discRadius(sideOf(fighter)) };
+    // One who was called in and is gone by now is still seen to go.
+    const fighter = finder(id);
+    if (!fighter) return undefined;
+    const [{ x, y }, half] = [drawnAt(fighter), discOf(fighter) / 2];
+    return { x: (x + half) * CELL, y: (y + half) * CELL, radius: discRadius(discOf(fighter)) };
   };
   return (
     <g className="map-marks" aria-hidden="true">
       <Strikes beat={beat} spotOf={middleOf} />
       {beat.fallen?.map((id) => {
-        const [fighter, spot] = [fighters.find((one) => one.id === id), middleOf(id)];
-        return fighter?.side === 'enemy' && spot && <Shatter key={id} spot={spot} icon={fighterIcon(fighter, party)} late={beat.marks.length > 0} />;
+        const [fighter, spot] = [finder(id), middleOf(id)];
+        return fighter && leavesNothing(fighter) && spot && <Shatter key={id} spot={spot} icon={fighterIcon(fighter, party)} late={beat.marks.length > 0} />;
       })}
       {marks.map((mark) => {
         // What came after takes the place of what fades.
@@ -230,14 +244,16 @@ export function BattleMap(props: {
   /** The friends among them it would hurt. */
   endangered?: ReadonlySet<string> | undefined;
   /** Squares a teleport can end on, with the one chosen. */
-  leap?: { from: Square; squares: readonly Square[]; goal: Square | null; onPick: (square: Square) => void } | null;
+  leap?: { from: Square; squares: readonly Square[]; goal: Square | null; onPick: (square: Square) => void; /** Something this many squares wide stands around the goal. */ cube?: number } | null;
   /** While an area is being aimed the whole map takes the mouse, in squares and parts of them. */
   onAim?: ((point: Square, place: boolean) => void) | null;
 }) {
   const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], gloom, caught, endangered, leap, onAim } = props;
   const { board, fighters, currentId } = battle;
   const current = fighters.find((fighter) => fighter.id === currentId);
-  const side = current ? sideOf(current) : 1;
+  /** Who rides moves and reaches as its mount does, but leaps through the air alone. */
+  const side = current ? spaceOf(current) : 1;
+  const own = current ? sideOf(current) : 1;
   const [width, height] = [board.width * CELL, board.height * CELL];
   const frame = useRef<HTMLDivElement>(null);
   const map = useRef<SVGSVGElement>(null);
@@ -306,13 +322,14 @@ export function BattleMap(props: {
         ))}
         {leap?.goal && (
           <g className="map-landing">
-            <path d={arc(leap.from, leap.goal, side)} />
-            <circle cx={(leap.goal.x + side / 2) * CELL} cy={(leap.goal.y + side / 2) * CELL} r={side * CELL * 0.42} />
+            <path d={arc(leap.from, leap.goal, own)} />
+            {leap.cube && <rect x={(leap.goal.x - (leap.cube - 1) / 2) * CELL} y={(leap.goal.y - (leap.cube - 1) / 2) * CELL} width={leap.cube * CELL} height={leap.cube * CELL} />}
+            <circle cx={(leap.goal.x + own / 2) * CELL} cy={(leap.goal.y + own / 2) * CELL} r={own * CELL * 0.42} />
           </g>
         )}
-        {/* The fallen lie under the standing. */}
+        {/* The fallen lie under the standing, and mounts under their riders, the swallowed on whoever has them. */}
         {[...fighters]
-          .sort((a, b) => Number(a.health !== 'dead') - Number(b.health !== 'dead'))
+          .sort((a, b) => Number(a.health !== 'dead') - Number(b.health !== 'dead') || Number(a.seat !== undefined) - Number(b.seat !== undefined))
           .map((fighter) => (
             <Token
               key={fighter.id}
@@ -324,18 +341,21 @@ export function BattleMap(props: {
               distant={distant.has(fighter.id)}
               caught={caught?.has(fighter.id) === true}
               endangered={endangered?.has(fighter.id) === true}
+              passing={beat?.came?.ids.includes(fighter.id) ? 'coming' : beat?.left?.includes(fighter.id) ? 'leaving' : null}
               times={picked.filter((id) => id === fighter.id).length}
               onPick={() => onSelect(fighter.id)}
               onPoint={onPoint}
             />
           ))}
-        {fighters.map((fighter) => (
-          <NameTag key={fighter.id} fighter={fighter} />
-        ))}
+        {fighters
+          .filter(({ seat }) => !seat)
+          .map((fighter) => (
+            <NameTag key={fighter.id} fighter={fighter} rider={fighters.find(({ riding }) => riding === fighter.id)} />
+          ))}
         {lingering.map((one, index) => (
           <Marks key={one.key} beat={one} fighters={fighters} party={party} newer={lingering.slice(index + 1)} />
         ))}
-        <Speech beat={beat} fighters={fighters} width={width} />
+        <Speech beat={beat} fighters={fighters} width={width} height={height} />
         {onAim && (
           <rect
             width={width}

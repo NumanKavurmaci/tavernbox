@@ -7,15 +7,19 @@ import type {
   ClientMessage,
   CombatLogEvent,
   CombatView,
+  FoeView,
   GameEvent,
   SavingThrowEvent,
   RollPreview,
   RollRequestView,
+  ScenarioJournal,
   ServerMessage,
   ShopView,
   TableSettings,
   TableSettingsView,
   TurnOptions,
+  ShelvedScenarioView,
+  TimeView,
 } from '@dnd/shared';
 
 /**
@@ -227,8 +231,19 @@ export interface PartyMember {
   conditions: readonly string[];
   /** Outside a fight: what the character still carries, with where it came from and what ends it. */
   lasting?: readonly LastingCondition[];
+  /** A familiar and a steed that stay with the character. */
+  companions?: NonNullable<CharacterView['companions']>;
+  /** What outlasts a fight on this character, such as Mage Armor. */
+  longEffects?: CharacterView['longEffects'];
   /** The level, 1 to 6; what it takes away is already in the numbers. */
   exhaustion?: number;
+  /** Days in a row without food, and whether the last one went without water: until both are met, a Long Rest takes no Exhaustion away. */
+  hunger?: number;
+  thirst?: true;
+  /** The curses it bears, until Remove Curse or the like lifts them. */
+  curses?: NonNullable<CharacterView['curses']>;
+  /** Damage types it takes twice of. */
+  vulnerabilities?: readonly string[];
   /** Dead for good, so nobody waits for this character. */
   dead?: boolean;
   /** The character belongs to this player, who alone may level it, equip it or take it out of the party. */
@@ -261,6 +276,8 @@ export interface PartyMember {
   progress?: CharacterProgress;
   equipment?: {
     gp: number;
+    /** The pounds carried and the most the character can carry, where the table counts them. */
+    load?: NonNullable<CharacterView['load']>;
     items: readonly EquipmentItem[];
     /** Magic items the character is bound to or is binding to, out of at most `limit`. */
     attunement: { taken: number; limit: number };
@@ -342,6 +359,8 @@ export interface GameView {
   beat?: Beat;
   /** A fight is about to begin: the word about it stands, and this takes it away. */
   fightOpening?: () => void;
+  /** Whom that fight is against, as far as it is known by then. */
+  fightFoes?: readonly FoeView[];
   /** A fight this player saw end, until they go back to the story. */
   fightOver?: FightOver;
   /** Goes straight to where the fight stands by now. */
@@ -350,6 +369,8 @@ export interface GameView {
   tellResult?: () => void;
   /** The roll the game waits for, and when the server makes it by itself (milliseconds since 1970). */
   rollRequest?: RollRequest | null;
+  /** This player wants no dice screen in a fight. */
+  quietDice?: boolean;
   rollDeadline?: number | null;
   /** Roll it, or spend Heroic Inspiration (`accept`) or not. */
   answerRoll?: (characterId: string, accept: boolean) => void;
@@ -360,12 +381,20 @@ export interface GameView {
   partyName: string | null;
   /** The scenario being played. */
   scenarioId: string | null;
+  /** The scenarios the party left and can go back to, the one left last first. */
+  shelved?: readonly ShelvedScenarioView[];
+  /** Who founded the party, when that is someone else: only they may leave the scenario in play. */
+  founder?: string;
   /** What the table decided for itself; absent when the server has no such settings. */
   settings?: TableSettingsView;
   /** Changes them, for whoever founded the party. Resolves with what went wrong, or null. */
   saveSettings?: (settings: TableSettings) => Promise<string | null>;
   /** Where the party is, when the server says so. */
   scene: string | null;
+  /** What the party has done in the scenario being played. */
+  journal?: ScenarioJournal;
+  /** The time of day in the story; absent when the server keeps no clock. */
+  time?: TimeView;
   /** A picture of that place to set the mood behind the story, when there is one. */
   sceneImage: string | null;
   party: readonly PartyMember[];
@@ -400,8 +429,8 @@ export interface GameView {
   craft?: (characterId: string, item: string) => void;
   /** Give every character below a scenario's first level the Experience Points for it, without starting the scenario. */
   raiseParty?: (scenarioId: string) => void;
-  /** Start a scenario at its opening scene, or go back to free play with null. Absent when the table cannot choose. */
-  startScenario?: (id: string | null) => void;
+  /** Start a scenario at its opening scene, `resume` one where the party left it, or go back to free play with null. Absent when the table cannot choose. */
+  startScenario?: (id: string | null, resume?: boolean) => void;
   /** The fight in progress, as the server describes it. */
   combat: CombatView | null;
   /** Send a move in the fight. The rules engine checks it; a refusal comes back as an error. */

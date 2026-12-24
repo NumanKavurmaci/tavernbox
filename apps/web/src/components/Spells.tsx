@@ -3,8 +3,8 @@ import { spellIcon } from '../battle/actionIcons.ts';
 import { SlotStars } from '../battle/Powers.tsx';
 import { RollLines } from '../battle/RollPreview.tsx';
 import { useMoveText } from '../battle/useMoveText.ts';
-import { castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
-import { t, tx } from '../i18n.ts';
+import { castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, levelName, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
+import { currentLanguage, t, tx } from '../i18n.ts';
 import { abilityName, signed, termName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
 import { Icon } from './Icon.tsx';
@@ -231,11 +231,12 @@ export function CastTargets(props: { option: CastOption; plan: CastPlan; casterI
         <div className="spell-options" role="group" aria-label={t('Seçenek')} lang="en">
           {choices.map((choice) => (
             <button key={choice} type="button" className={`ghost small${picked === choice ? ' armed' : ''}`} aria-pressed={picked === choice} onClick={() => onChange({ ...plan, choice })}>
-              {termName(choice)}
+              {choice === 'renew' ? <span lang={currentLanguage()}>{castChoiceName(choice)}</span> : castChoiceName(choice)}
             </button>
           ))}
         </div>
       )}
+      {picked === 'renew' && <small>{t('Yeni undead çıkarmaz; elindekiler 24 saat daha emrinde kalır.')}</small>}
     </>
   );
 }
@@ -254,11 +255,10 @@ function CastPayment({ option, plan, onChange }: { option: CastOption; plan: Cas
 
 function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastPlan; onChange: (plan: CastPlan) => void }) {
   return (
-    <div className="spell-options" role="group" aria-label={option.from ? t('Hangi seviyede?') : t('Hangi slot?')}>
+    <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç charge?') : t('Hangi seviyede?')) : t('Hangi slot?')}>
       {paymentsOf(option).map((pay) => (
         <button key={pay ?? 0} type="button" className={`ghost small${plan.pay === pay ? ' armed' : ''}`} aria-pressed={plan.pay === pay} onClick={() => onChange(payWith(option, plan, pay))}>
-          {pay !== null ? `Lv ${pay}` : option.ritual ? 'Ritual' : t('Slotsuz')}
-          {option.from?.charges && ` · ${t('{count} charge', { count: chargesFor(option.from, pay) })}`}
+          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} charge', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
         </button>
       ))}
     </div>
@@ -281,7 +281,8 @@ export function CastChip(props: {
   const [changing, setChanging] = useState(false);
   const who = party.filter(({ id }) => plan.targets.includes(id) && id !== casterId).map((member) => member.name);
   const asks = !trouble && lacksTarget(option, plan);
-  const settled = paymentsOf(option).length < 2 && (targetsOf(option, plan.pay)?.useful.length ?? 0) < 2 && choicesOf(option, plan, party).length < 2;
+  const choices = choicesOf(option, plan, party);
+  const settled = paymentsOf(option).length < 2 && (targetsOf(option, plan.pay)?.useful.length ?? 0) < 2 && choices.length < 2;
   const price = isFree(option, plan) && !option.ritual ? t('slot harcamaz') : castPrice(option, plan.pay);
   return (
     <>
@@ -297,7 +298,8 @@ export function CastChip(props: {
           <b lang="en">{spell.name}</b>{' '}
           <small>
             {option.from && `(${option.from.name}) `}
-            {who.length > 0 && `→ ${who.join(', ')} `}· {trouble ?? (asks ? t('kime?') : price)}
+            {who.length > 0 && `→ ${who.join(', ')} `}
+            {choices.length > 1 && `(${castChoiceName(plan.choice ?? choices[0]!)}) `}· {trouble ?? (asks ? t('kime?') : price)}
           </small>
         </span>
         {!trouble && !settled && !(asks && !changing) && (

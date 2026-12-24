@@ -11,6 +11,13 @@ const OWN: Readonly<Record<string, string>> = {
   hide: t('Düşmanlara karşı Three-Quarters ya da Total Cover arkasında ya da karanlıkta olmalısın. DC 15 Dexterity (Stealth) check atarsın. Başarırsan Invisible sayılırsın: saldırın Advantage ile atılır, sana yapılanlar Disadvantage ile. Saldırınca, bulununca ya da açıkta kalınca biter.'),
   search: t('Saklanan düşmanları ararsın: Wisdom (Perception) check atarsın. Toplamın bir düşmanın saklanırken attığı Stealth toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.'),
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
+  mount: t('Yanındaki bineğine binersin; Speed’inin yarısını harcar. Binekteyken onun hareketiyle gidersin.'),
+  dismount: t('Bineğinin yanındaki boş bir yere inersin; Speed’inin yarısını harcar.'),
+  'drop-concentration': t('Tuttuğun büyü hemen biter. Action harcamaz.'),
+  'drop-blast': t('Bekleyen ateş boncuğu hemen patlar: 20 ft içindekiler, dostların da, Dexterity save atar. Action harcamaz.'),
+  'mount-dash': t('Bineğin kendi Action’ını harcar ve bu tur hızı kadar daha gider.'),
+  'mount-disengage': t('Bineğin kendi Action’ını harcar; bu tur düşmanların yanından ayrılması Opportunity Attack’a yol açmaz.'),
+  'mount-dodge': t('Bineğin kendi Action’ını harcar; sıradaki turuna kadar ona yapılan saldırılar Disadvantage ile atılır.'),
   grapple: t('Seni tutan yaratıktan kurtulmayı denersin.'),
   net: t('Üstündeki ağdan kurtulmayı denersin.'),
   burning: t('Yere yatıp üstündeki ateşi söndürürsün.'),
@@ -35,6 +42,7 @@ const OWN: Readonly<Record<string, string>> = {
   'potion-of-poison': t('Zehirdir: içen hasar alır, save’de başarısız olursa Poisoned olur.'),
   'potion-of-vitality': t('Poisoned durumunu kaldırır.'),
   'elixir-of-health': t('Blinded, Deafened, Paralyzed ve Poisoned durumlarını kaldırır.'),
+  goodberry: t('Yiyen 1 Hit Point kazanır. Kalan meyveler gece yarısı bozulur.'),
   antitoxin: t('Zehirlenmeye karşı save’lerini Advantage ile atarsın.'),
   'poison-basic': t('Silahına sürersin: 1 dakika içinde Piercing ya da Slashing hasar veren ilk isabetin 1d4 Poison hasar ekler.'),
   'light-source': t('Yakarsın ya da söndürürsün. Işığı seninle gelir; karanlıkta kalan düşmanları partine gösterir.'),
@@ -65,7 +73,8 @@ const featureText = (table: Table, key: string): string | undefined =>
 export async function moveText({ table, key }: MoveText): Promise<string | null> {
   const healing = HEALING[key];
   if (healing) return t('İçen {dice} Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.', { dice: healing });
-  const own = OWN[key.startsWith('unarmed') ? 'unarmed' : key];
+  // Goodberry is also the spell that makes the berries, which has its own text.
+  const own = table === 'spell' ? undefined : OWN[key.startsWith('unarmed') ? 'unarmed' : key];
   if (own || table === 'action') return own ?? null;
   const all = await (texts ??= load());
   if (table === 'feature' && !AS_SPELLS.has(key)) return featureText(all.feature, key) ?? null;

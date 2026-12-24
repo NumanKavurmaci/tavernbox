@@ -73,8 +73,16 @@ export function tx(text: string, values: Readonly<Record<string, ReactNode>>): R
   return createElement(Fragment, null, ...parts, source.slice(at));
 }
 
+/** What the server answers when a purchase is too heavy (`mustCarry` in game.ts); it words it for the GM too, in English. */
+const TOO_HEAVY = /^(.+) cannot carry that: the load would be ([\d.]+) lb, and .+ carries (\d+) lb at most/;
+
 /** A message the server wrote for the player. Numbers in it can differ, so they are not part of the key. */
 export function fromServer(message: string): string {
+  const heavy = TOO_HEAVY.exec(message);
+  if (heavy) {
+    const [, name = '', load = '', capacity = ''] = heavy;
+    return t('{name} bunu taşıyamaz: yükü {load} lb olur, en çok {capacity} lb taşıyabilir. Başka biri alsın ya da {name} önce bir şey satsın.', { name, load: Number(load).toLocaleString(locale()), capacity });
+  }
   const numbers: string[] = [];
   return t(
     message.replace(/\d+/g, (number) => `{${numbers.push(number) - 1}}`),

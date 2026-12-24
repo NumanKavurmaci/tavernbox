@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { changeLook, useLook, type Look } from '../appearance.ts';
 import { t } from '../i18n.ts';
-import { playSound } from '../sound.ts';
 import { Chips } from './choices.tsx';
 
 interface Row<K extends keyof Look = keyof Look> {
@@ -29,44 +28,24 @@ const ROWS: readonly Row[] = [
     { value: 130, name: t('Çok büyük') },
     { value: 150, name: t('En büyük') },
   ]),
-  row('sound', t('Ses efektleri'), [
-    { value: 0, name: t('Kapalı') },
-    { value: 40, name: t('Kısık') },
-    { value: 100, name: t('Normal') },
+  row('fightDice', t('Savaşta zar ekranı'), [
+    { value: 'show', name: t('Çıksın, zarı ben atayım') },
+    { value: 'hide', name: t('Çıkmasın, zar kendi atılsın') },
   ]),
 ];
 
-/** How the game looks on this device. A press shows at once, so there is nothing to save. */
-export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose: () => void }) {
+/** One tab of what this device keeps for itself. A press counts at once, so there is nothing to save. */
+export function DeviceSettings({ title, tabs, onClose, children }: { title: string; tabs?: ReactNode; onClose: () => void; children: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const look = useLook();
   useEffect(() => dialogRef.current?.showModal(), []);
   return (
     <dialog ref={dialogRef} className="table-settings panel" aria-labelledby={titleId} onCancel={onClose}>
       <div className="table-settings-form">
-        <h2 id={titleId}>{t('Görünüm')}</h2>
+        <h2 id={titleId}>{title}</h2>
         {tabs}
         <div className="table-settings-body">
-          {ROWS.map(({ key, title, options }) => (
-            <section key={key} className="cc-field" aria-label={title}>
-              <h3>{title}</h3>
-              <Chips
-                options={options.map(({ value, name }) => ({ id: String(value), name }))}
-                value={[String(look[key])]}
-                max={1}
-                onChange={([id]) => {
-                  if (id === undefined) return;
-                  changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value });
-                  if (key === 'sound') playSound('loot');
-                }}
-              />
-            </section>
-          ))}
-          <article className="look-sample narration" aria-label={t('Örnek')}>
-            <span className="entry-who">GM</span>
-            <p>{t('Kapının ardında ışık titriyor. İçeriden alçak sesle söylenen eski bir şarkı geliyor.')}</p>
-          </article>
+          {children}
           <p className="cc-hint">{t('Bu seçimler yalnız bu cihazda geçerlidir.')}</p>
         </div>
         <div className="table-settings-foot">
@@ -79,13 +58,38 @@ export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose:
   );
 }
 
-export type SettingsTab = 'look' | 'table';
+/** How the game looks on this device. */
+export function AppearanceDialog({ tabs, onClose }: { tabs?: ReactNode; onClose: () => void }) {
+  const look = useLook();
+  return (
+    <DeviceSettings title={t('Görünüm')} tabs={tabs} onClose={onClose}>
+      {ROWS.map(({ key, title, options }) => (
+        <section key={key} className="cc-field" aria-label={title}>
+          <h3>{title}</h3>
+          <Chips
+            options={options.map(({ value, name }) => ({ id: String(value), name }))}
+            value={[String(look[key])]}
+            max={1}
+            onChange={([id]) => id !== undefined && changeLook({ [key]: options.find(({ value }) => String(value) === id)!.value })}
+          />
+        </section>
+      ))}
+      <article className="look-sample narration" aria-label={t('Örnek')}>
+        <span className="entry-who">GM</span>
+        <p>{t('Kapının ardında ışık titriyor. İçeriden alçak sesle söylenen eski bir şarkı geliyor.')}</p>
+      </article>
+    </DeviceSettings>
+  );
+}
 
-/** The two halves of a table's settings: what is this player's own, and what the whole table shares. */
-export function SettingsTabs({ open, onOpen }: { open: SettingsTab; onOpen: (tab: SettingsTab) => void }) {
+export type SettingsTab = 'look' | 'sound' | 'table';
+
+/** The parts of the settings: what is this player's own and, at a table (`table`), what everyone there shares. */
+export function SettingsTabs({ open, table = false, onOpen }: { open: SettingsTab; table?: boolean; onOpen: (tab: SettingsTab) => void }) {
+  const names: ReadonlyArray<readonly [SettingsTab, string]> = [['look', t('Görünüm')], ['sound', t('Ses')], ...(table ? [['table', t('Masa ayarları')] as const] : [])];
   return (
     <div className="settings-tabs" role="group" aria-label={t('Ayarlar')}>
-      {([['look', t('Görünüm')], ['table', t('Masa ayarları')]] as const).map(([id, name]) => (
+      {names.map(([id, name]) => (
         <button key={id} type="button" className={`ghost small${open === id ? ' armed' : ''}`} aria-pressed={open === id} onClick={() => onOpen(id)}>
           {name}
         </button>

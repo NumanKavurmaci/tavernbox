@@ -15,6 +15,7 @@ import { Fallen } from './Fallen.tsx';
 import { classIcon, Icon } from './Icon.tsx';
 import { ShopButton } from './Shop.tsx';
 import { CastChip } from './Spells.tsx';
+import { StoryTime } from './StoryTime.tsx';
 
 /** The language players speak into the microphone. */
 const DICTATION_LANGUAGE = locale();
@@ -130,6 +131,8 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
 interface Told {
   event: GameEvent;
   before: GameEvent | undefined;
+  /** Told in the middle of a fight, where a casting is a line among the others. */
+  amid: boolean;
 }
 
 /** Bookkeeping between two pieces of the story. Damage, healing and conditions are part of the story itself. */
@@ -141,8 +144,13 @@ const FEW = 3;
 /** The story in runs: bookkeeping that follows on bookkeeping stays together, everything else stands alone. */
 function gathered(entries: readonly GameEvent[]): Told[][] {
   const runs: Told[][] = [];
+  let amid = false;
   entries.forEach((event, index) => {
-    const told = { event, before: entries[index - 1] };
+    if (event.type === 'combat') {
+      for (const { type } of event.events) if (type === 'combat_start' || type === 'turn_start') amid = true;
+    }
+    const told = { event, before: entries[index - 1], amid };
+    if (event.type === 'combat' && event.events.some(({ type }) => type === 'combat_end')) amid = false;
     const last = runs.at(-1);
     if (last?.[0] && isBookkeeping(last[0]) && isBookkeeping(told)) last.push(told);
     else runs.push([told]);
@@ -183,13 +191,14 @@ export function Story(props: {
         style={picture ? { backgroundImage: `url("${picture}")` } : undefined}
         aria-hidden="true"
       />
+      {game.time && hasCharacter && <StoryTime time={game.time} />}
       {/* Read out once the GM has finished, not word by word. */}
       <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
         <Fight value={fight}>
         <Words value={reader}>
           {gathered(entries).map((run) => {
-            const entry = ({ event, before }: Told) => (
-              <StoryEntry key={event.seq} event={event} before={before} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
+            const entry = ({ event, before, amid }: Told) => (
+              <StoryEntry key={event.seq} event={event} before={before} amid={amid} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
             );
             if (run.length < FEW) return run.map(entry);
             return (
@@ -293,7 +302,7 @@ function actionWho(event: Extract<GameEvent, { type: 'player_action' }>, party: 
   return character && character.name !== event.actor ? `${character.name} (${event.actor})` : event.actor;
 }
 
-function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: GameEvent | undefined; party: readonly PartyMember[]; mine: boolean }) {
+function StoryEntry({ event, before, amid, party, mine }: Told & { party: readonly PartyMember[]; mine: boolean }) {
   switch (event.type) {
     case 'narration':
       return (
@@ -326,7 +335,7 @@ function StoryEntry({ event, before, party, mine }: { event: GameEvent; before: 
         </article>
       );
     case 'combat': {
-      const short = castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
+      const short = amid ? null : castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
       return short === null ? <FightLines event={event} /> : (
         <article className="entry rules" lang="en">
           <p>
@@ -493,12 +502,26 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   // A spell waits for the one it is meant for. It can go without a word about it.
   const canSend = canAct && casting?.ready !== false && (!wordless || (casting?.alone === true && command !== undefined && !game.rollRequest));
   const adding = drafted.cast?.added === true;
-  /** A suggestion that casts a spell, or meets one already added, goes to the box first, where the player sees what it spends. */
-  const follow = useCallback((suggestion: string) => (adding || mentionsCast(game, suggestion) ? setText(suggestion) : act(suggestion)), [game, act, adding, setText]);
-
   // Dictation writes into the box; the player still reads, fixes and sends it.
   const spokenBaseRef = useRef('');
   const dictation = useDictation(DICTATION_LANGUAGE, (spoken) => setText(withSpoken(spokenBaseRef.current, spoken)));
+  const { drop: dropDictation, listening } = dictation;
+  // The box is one line on a phone: the newest words have to stay in sight.
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (listening) boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight });
+  }, [listening, text]);
+  /** What the player writes or picks takes over from what is being said. */
+  const write = useCallback(
+    (next: string) => {
+      dropDictation();
+      setText(next);
+    },
+    [dropDictation, setText],
+  );
+  /** A suggestion that casts a spell, or meets one already added, goes to the box first, where the player sees what it spends. */
+  const follow = useCallback((suggestion: string) => (adding || mentionsCast(game, suggestion) ? write(suggestion) : act(suggestion)), [game, act, adding, write]);
+
   const toggleDictation = () => {
     if (dictation.listening) {
       dictation.stop();
@@ -514,7 +537,8 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
     if (!wordless) {
       if (!act(words, casting?.cast)) return;
     } else if (casting?.cast && command) command({ type: 'cast', actorId: casting.draft.casterId, ...casting.cast });
-    dictation.stop();
+    // Words still on their way would land in the emptied box.
+    dictation.drop();
     leave(words, casting?.draft ?? null);
   };
 
@@ -606,6 +630,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
             </label>
             <textarea
               id="action"
+              ref={boxRef}
               rows={game.combat ? 1 : 2}
               enterKeyHint="send"
               value={text}
@@ -622,7 +647,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
                     : t('Karakterin ne yapıyor?')
               }
               disabled={!connected}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => write(event.target.value)}
               onKeyDown={onKeyDown}
             />
             {dictation.error && (
@@ -642,7 +667,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
                 <button
                   type="button"
                   className={`ghost mic${dictation.listening ? ' mic-on' : ''}`}
-                  disabled={!connected || !dictation.supported}
+                  disabled={!dictation.supported || (!connected && !dictation.listening)}
                   aria-pressed={dictation.listening}
                   aria-label={dictation.listening ? t('Dinlemeyi durdur') : t('Sesle yaz')}
                   title={

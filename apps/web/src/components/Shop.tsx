@@ -8,6 +8,7 @@ import { itemIcon } from '../itemIcons.ts';
 import { termName } from '../labels.ts';
 import type { GameView, PartyMember } from '../model.ts';
 import { Deal } from './Deal.tsx';
+import { Load } from './Equipment.tsx';
 import { Icon } from './Icon.tsx';
 import { ItemInfo, useItemBook, type ItemBook } from './ItemInfo.tsx';
 
@@ -96,6 +97,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
             <small>{KIND_NAMES[shop.kind]}</small>
           </div>
           <strong className="shop-purse">
+            <Load load={customer.equipment.load} />
             <Icon name="two-coins" />
             {gp} GP
           </strong>

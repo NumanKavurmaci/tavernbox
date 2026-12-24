@@ -35,26 +35,30 @@ const around = (count: number): { angle: number; seed: number }[] => Array.from(
 /** Pieces that point the way they go. */
 const POINTED: ReadonlySet<MoteName> = new Set(['crystal', 'thorn', 'blade', 'spark', 'tentacle']);
 
+/** The piece and the colour of the one with this number; without a colour of its own it takes the spell's. */
+const pieceOf = ({ mote, mix, hues }: Look, number: number): { name: MoteName; fill?: string | undefined } => ({ name: mix && number % 2 ? mix : mote, fill: hues?.[number % hues.length] });
+
 /** One piece on its way from one place to another; it grows, turns and fades as it goes. */
-function Mote({ name, from, to, delay, scale = 1, turn = 0 }: { name: MoteName; from: readonly [number, number]; to: readonly [number, number]; delay: number; scale?: number; turn?: number }) {
+function Mote({ name, from, to, delay, scale = 1, turn = 0, fill }: { name: MoteName; from: readonly [number, number]; to: readonly [number, number]; delay: number; scale?: number; turn?: number; fill?: string | undefined }) {
   const heading = POINTED.has(name) ? Math.atan2(to[1] - from[1], to[0] - from[0]) * DEGREES + 90 : 0;
   return (
     <path
       d={MOTES[name]}
       className="sp-mote"
-      style={vars({ '--x0': `${from[0].toFixed(1)}px`, '--y0': `${from[1].toFixed(1)}px`, '--x1': `${to[0].toFixed(1)}px`, '--y1': `${to[1].toFixed(1)}px`, '--r0': `${heading.toFixed(0)}deg`, '--r1': `${(heading + turn).toFixed(0)}deg`, '--s': scale.toFixed(2), animationDelay: seconds(delay) })}
+      style={vars({ '--x0': `${from[0].toFixed(1)}px`, '--y0': `${from[1].toFixed(1)}px`, '--x1': `${to[0].toFixed(1)}px`, '--y1': `${to[1].toFixed(1)}px`, '--r0': `${heading.toFixed(0)}deg`, '--r1': `${(heading + turn).toFixed(0)}deg`, '--s': scale.toFixed(2), animationDelay: seconds(delay), ...(fill && { fill }) })}
     />
   );
 }
 
 /** The pieces around one who is struck or helped. */
-function Pieces({ look: { mote, way }, r, delay, count }: { look: Look; r: number; delay: number; count: number }) {
+function Pieces({ look, r, delay, count }: { look: Look; r: number; delay: number; count: number }) {
+  const { way } = look;
   const scale = r / 21;
   if (way === 'swirl')
     return (
       <g className="sp-swirl" style={{ animationDelay: seconds(delay) }}>
         {around(Math.min(count, 6)).map(({ angle, seed }) => (
-          <path key={seed} d={MOTES[mote]} className="sp-piece" transform={`rotate(${(angle * DEGREES).toFixed(0)}) translate(${(r * 1.35).toFixed(1)} 0) scale(${scale.toFixed(2)})`} />
+          <path key={seed} d={MOTES[pieceOf(look, seed).name]} className="sp-piece" style={{ fill: pieceOf(look, seed).fill }} transform={`rotate(${(angle * DEGREES).toFixed(0)}) translate(${(r * 1.35).toFixed(1)} 0) scale(${scale.toFixed(2)})`} />
         ))}
       </g>
     );
@@ -68,7 +72,7 @@ function Pieces({ look: { mote, way }, r, delay, count }: { look: Look; r: numbe
       : way === 'gather' ? [[cos * r * 2.3, sin * r * 2.3], [cos * r * 0.3, sin * r * 0.3]]
       : way === 'fall' ? [[aside, -r * 3.4], [aside, r * (0.2 + luck * 0.7)]]
       : [[aside, r * (0.5 + luck * 0.4)], [aside, -r * (1.3 + luck * 1.2)]];
-    return <Mote key={seed} name={mote} from={from} to={to} delay={delay + (way === 'burst' ? 0 : luck * 0.35)} scale={scale * (0.8 + luck * 0.45)} turn={way === 'burst' ? (luck - 0.5) * 140 : 0} />;
+    return <Mote key={seed} {...pieceOf(look, seed)} from={from} to={to} delay={delay + (way === 'burst' ? 0 : luck * 0.35)} scale={scale * (0.8 + luck * 0.45)} turn={way === 'burst' ? (luck - 0.5) * 140 : 0} />;
   });
 }
 
@@ -122,6 +126,15 @@ function Land({ look, r, delay }: { look: Look; r: number; delay: number }) {
       );
     case 'ghosts':
       return [-1, 1].map((side) => <circle key={side} r={r} className="sp-ghost" style={vars({ '--x1': `${side * r * 1.5}px`, animationDelay: seconds(delay) })} />);
+    case 'omen':
+      return (
+        <>
+          <circle r={r * 1.45} className="sp-ring" style={late} />
+          <g className="sp-omen" style={late}>
+            <path d={MOTES[look.mote]} className="sp-body" transform={`scale(${(r / 9).toFixed(2)})`} />
+          </g>
+        </>
+      );
     default:
       return <circle r={r * 1.45} className="sp-ring" style={late} />;
   }
@@ -213,19 +226,102 @@ function Flight({ from, to, look, hit = true, darts = 0 }: { from: Spot; to: Pic
   );
 }
 
-/** Every so many of the squares, so that no area has more than `most` pieces. */
-const some = <T,>(cells: readonly T[], most: number): readonly T[] => (cells.length <= most ? cells : cells.filter((_, index) => Math.floor((index * most) / cells.length) !== Math.floor(((index - 1) * most) / cells.length)));
+/** At most `most` of the squares, scattered over all of them; the same ones every time. */
+const some = <T extends Square>(cells: readonly T[], most: number): readonly T[] => {
+  if (cells.length <= most) return cells;
+  const luck = ({ x, y }: Square) => chance(x * 131 + y * 977);
+  return [...cells].sort((a, b) => luck(a) - luck(b)).slice(0, most);
+};
 
 const centreOf = (cells: readonly Square[]): Pick<Spot, 'x' | 'y'> => {
   const middle = (of: (cell: Square) => number) => (cells.reduce((sum, cell) => sum + of(cell), 0) / cells.length + 0.5) * CELL;
   return { x: middle((cell) => cell.x), y: middle((cell) => cell.y) };
 };
 
+/** The glowing bead of Delayed Blast Fireball. */
+const Bead = ({ at, className }: { at: Pick<Spot, 'x' | 'y'>; className: string }) => (
+  <g transform={`translate(${at.x} ${at.y})`}>
+    <g className={`sp-orb ${className}`}>
+      <circle r="24" />
+      <circle r="11" className="sp-heart" />
+    </g>
+  </g>
+);
+
+/** What a mighty spell draws over its whole area; `start` is where it comes from. While it lasts it only lies there. */
+function Over({ look, cells, start, reach, delay = 0, lasting = false }: { look: Look; cells: readonly Square[]; start: Pick<Spot, 'x' | 'y'>; reach: number; delay?: number; lasting?: boolean }) {
+  const late = { animationDelay: seconds(delay) };
+  const go = (name: string) => (lasting ? '' : ` ${name}`);
+  const middle = centreOf(cells);
+  switch (look.over) {
+    case 'fan': {
+      if (lasting) return null;
+      const hues = look.hues ?? [look.tone];
+      const heading = Math.atan2(middle.y - start.y, middle.x - start.x) * DEGREES;
+      // A Cone is as wide as it is long: 53 degrees.
+      return hues.map((hue, index) => (
+        <g key={hue} transform={`translate(${start.x} ${start.y}) rotate(${(heading + ((index + 0.5) / hues.length - 0.5) * 53).toFixed(1)})`}>
+          <path d={`M0 0L${reach} ${-reach * 0.055}V${reach * 0.055}Z`} className="sp-hue" style={{ fill: hue, animationDelay: seconds(delay + index * 0.05) }} />
+        </g>
+      ));
+    }
+    case 'sun':
+      return lasting ? null : (
+        <g transform={`translate(${start.x} ${start.y})`}>
+          <g className="sp-sun" style={late}>
+            {Array.from({ length: 14 }, (_, index) => (
+              <path key={index} d={`M${reach * 0.16} ${-reach * 0.045}L${reach * (index % 2 ? 0.72 : 1)} 0L${reach * 0.16} ${reach * 0.045}Z`} transform={`rotate(${((index * 360) / 14).toFixed(1)})`} />
+            ))}
+            <circle r={reach * 0.16} />
+          </g>
+        </g>
+      );
+    case 'cracks':
+      return (
+        <g transform={`translate(${start.x} ${start.y})`}>
+          {around(7).map(({ angle, seed }) => {
+            const crack = zigzag(reach * (0.7 + chance(seed + 7) * 0.3), 22, seed * 11);
+            return (
+              <g key={seed} transform={`rotate(${(angle * DEGREES).toFixed(0)})`}>
+                <path d={crack} className={`sp-crack${go('sp-tears')}`} pathLength={1} style={late} />
+                <path d={crack} className={`sp-crack sp-deep${go('sp-tears')}`} pathLength={1} style={late} />
+              </g>
+            );
+          })}
+        </g>
+      );
+    case 'cage': {
+      const [xs, ys] = [cells.map(({ x }) => x), cells.map(({ y }) => y)];
+      const [left, top, wide, high] = [Math.min(...xs) * CELL, Math.min(...ys) * CELL, (Math.max(...xs) - Math.min(...xs) + 1) * CELL, (Math.max(...ys) - Math.min(...ys) + 1) * CELL];
+      const gaps = Math.max(2, Math.round((wide / CELL) * 1.5));
+      const bars = Array.from({ length: gaps - 1 }, (_, index) => ((index + 1) * wide) / gaps);
+      return (
+        <g className={`sp-cage${go('sp-shuts')}`} style={late}>
+          <path d={bars.map((x) => `M${(left + x).toFixed(1)} ${top}v${high}`).join('')} />
+          <path d={`M${left} ${top}h${wide}v${high}h${-wide}ZM${left} ${top + high / 2}h${wide}`} className="sp-frame" />
+        </g>
+      );
+    }
+    case 'bead':
+      return lasting && <Bead at={middle} className={stillness() ? '' : 'sp-bead'} />;
+    default:
+      return null;
+  }
+}
+
 /** An area that goes off: it opens from its middle, or from its caster, over the squares it fills. */
 function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; caster: Spot | undefined }) {
   const clip = useId();
   if (cells.length === 0) return null;
   const middle = centreOf(cells);
+  // On a square of its own the bead has only been sent there: a beam that ends in it.
+  if (look.over === 'bead' && cells.length === 1)
+    return (
+      <>
+        {caster && <Flight from={caster} to={middle} look={{ ...look, flight: 'ray' }} />}
+        <Bead at={middle} className="sp-lights" />
+      </>
+    );
   const start = look.own && caster ? caster : middle;
   const spots = cells.map((cell) => {
     const [x, y] = [(cell.x + 0.5) * CELL, (cell.y + 0.5) * CELL];
@@ -248,6 +344,7 @@ function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; c
           <circle r={reach} className="sp-flash" style={{ animationDelay: seconds(wait) }} />
           {!beam && <circle r={reach} className="sp-front" style={{ animationDelay: seconds(wait) }} />}
         </g>
+        <Over look={look} cells={cells} start={start} reach={reach} delay={wait} />
       </g>
       {beam && (
         <g transform={beam}>
@@ -255,7 +352,7 @@ function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; c
           <path d={look.beam === 'jag' ? zigzag(reach, 20, 2) : `M0 0H${reach}`} className={`sp-line sp-wide sp-inner ${look.beam === 'jag' ? 'sp-jag' : 'sp-ray'}`} pathLength={1} />
         </g>
       )}
-      {some(spots, MOST_MOTES).map(({ x, y, px, py, away }) => {
+      {some(spots, MOST_MOTES).map(({ x, y, px, py, away }, number) => {
         const seed = x * 13 + y * 29;
         const [luck, other] = [chance(seed), chance(seed + 3)];
         const [ux, uy] = away < 1 ? [0, -1] : [(px - start.x) / away, (py - start.y) / away];
@@ -269,7 +366,7 @@ function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; c
         const delay = wait + (look.way === 'fall' ? luck * 0.6 : (away / reach) * OPENS + luck * 0.1);
         return (
           <g key={`${x},${y}`} transform={`translate(${px} ${py})`}>
-            <Mote name={look.mote} from={from} to={to} delay={delay} scale={1.4 + other * 0.8} turn={look.way === 'burst' ? (luck - 0.5) * 80 : 0} />
+            <Mote {...pieceOf(look, number)} from={from} to={to} delay={delay} scale={1.4 + other * 0.8} turn={look.way === 'burst' ? (luck - 0.5) * 80 : 0} />
           </g>
         );
       })}
@@ -361,13 +458,16 @@ export function SpellFx({ beat: { act, strike, cast, burst, marks }, spotOf }: {
 export function Ground({ source, cells, damage }: { source: string; cells: readonly Square[]; damage?: string | undefined }) {
   const look = lookOf(source, damage);
   const sway = stillness() ? 'still' : look.sway;
+  const middle = cells.length > 0 ? centreOf(cells) : undefined;
   return (
     <g className="sp-ground" style={colours(look)}>
-      {some(cells, MOST_GROUND).map(({ x, y }) => {
+      {look.over && middle && <Over look={look} cells={cells} start={middle} reach={Math.max(...cells.map(({ x, y }) => Math.hypot((x + 0.5) * CELL - middle.x, (y + 0.5) * CELL - middle.y)))} lasting />}
+      {/* The bead has not gone off yet: nothing burns. */}
+      {(look.over === 'bead' ? [] : some(cells, MOST_GROUND)).map(({ x, y }, number) => {
         const [luck, other] = [chance(x * 13 + y * 29), chance(x * 7 + y * 31)];
         return (
           <g key={`${x},${y}`} transform={`translate(${((x + 0.3 + luck * 0.4) * CELL).toFixed(1)} ${((y + 0.3 + other * 0.4) * CELL).toFixed(1)}) scale(${((look.mote === 'web' ? 1.4 : 1.1) + other * 0.6).toFixed(2)})`}>
-            <path d={MOTES[look.mote]} className={`sp-lying sp-${sway}`} style={{ animationDelay: `-${(luck * 3).toFixed(2)}s` }} />
+            <path d={MOTES[pieceOf(look, number).name]} className={`sp-lying sp-${sway}`} style={{ fill: pieceOf(look, number).fill, animationDelay: `-${(luck * 3).toFixed(2)}s` }} />
           </g>
         );
       })}

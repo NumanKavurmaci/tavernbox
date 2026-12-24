@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { t, tx } from '../i18n.ts';
+import { locale, t, tx } from '../i18n.ts';
 import type { GameView, PartyMember } from '../model.ts';
 import { useBack } from '../route.ts';
 import { sceneImage } from '../scenes.ts';
@@ -27,6 +27,7 @@ const KINDS: ReadonlyMap<string, string> = new Map([
   ['horror', t('Korku')],
   ['intrigue', t('Entrika')],
   ['exploration', t('Keşif')],
+  ['survival', t('Hayatta kalma')],
   ['drama', t('Zor seçimler')],
   ['comedy', t('Komedi')],
   ['family', t('Aile dostu')],
@@ -60,8 +61,8 @@ export default function Scenarios(props: {
   useBack(true, onClose);
   const [list, setList] = useState<ScenarioList | null>(null);
   const [failed, setFailed] = useState(false);
-  /** The scenario whose start is waiting for a second press, because it replaces the one being played. */
-  const [confirming, setConfirming] = useState<string | null>(null);
+  /** The start that waits for a second press, because it leaves the scenario in play or gives up a place kept in this one. */
+  const [confirming, setConfirming] = useState<{ id: string; resume: boolean } | null>(null);
   /** The scenario that is too high for someone in the party. */
   const [tooHigh, setTooHigh] = useState<string | null>(warnAbout ?? null);
   const [onlySuiting, setOnlySuiting] = useState(false);
@@ -84,23 +85,35 @@ export default function Scenarios(props: {
   const suits = ({ levels }: ScenarioCard) => partyLevels.length > 0 && levels.min <= lowest && lowest <= levels.max;
   const blocked = game.status !== 'open' || game.gmBusy || game.combat !== null;
 
-  const start = (id: string | null) => {
-    if (id !== null && currentId !== null && currentId !== id && confirming !== id) return setConfirming(id);
+  const placeIn = (id: string) => game.shelved?.find((kept) => kept.id === id);
+  const waits = (id: string, resume: boolean) => confirming?.id === id && confirming.resume === resume;
+  /** Only the founder leaves the scenario in play, or gives up a place that is kept. */
+  const notMine = (id: string, resume: boolean) => game.founder !== undefined && (currentId !== null || (!resume && placeIn(id) !== undefined));
+
+  const start = (id: string | null, resume = false) => {
+    if (id !== null && currentId !== id && (currentId !== null || (!resume && placeIn(id))) && !waits(id, resume)) return setConfirming({ id, resume });
+    // Whoever goes back to a scenario has been in it: no warning about its level.
+    if (resume) return enter(id, true);
     const scenario = list?.scenarios.find((entry) => entry.id === id);
     if (scenario && lowest < scenario.levels.min) return setTooHigh(scenario.id);
     enter(id);
   };
-  const enter = (id: string | null) => {
-    game.startScenario?.(id);
+  const enter = (id: string | null, resume = false) => {
+    game.startScenario?.(id, resume);
     onClose();
   };
   const warned = list?.scenarios.find((scenario) => scenario.id === tooHigh);
   const suiting = (list?.scenarios ?? []).filter((scenario) => !onlySuiting || suits(scenario));
   // A kind no scenario in the list has would only empty it.
   const kinds = [...KINDS].filter(([id]) => suiting.some((scenario) => scenario.kinds?.includes(id))).map(([id, name]) => ({ id, name }));
+  /** The scenario in play comes first, then those the party can go back to, the one left last first. */
+  const rank = ({ id }: ScenarioCard) => {
+    const kept = game.shelved?.findIndex((entry) => entry.id === id) ?? -1;
+    return id === currentId ? -1 : kept >= 0 ? kept : game.shelved?.length ?? 0;
+  };
   const shown = suiting
     .filter((scenario) => kind === null || scenario.kinds?.includes(kind))
-    .sort((a, b) => a.levels.min - b.levels.min || a.levels.max - b.levels.max);
+    .sort((a, b) => rank(a) - rank(b) || a.levels.min - b.levels.min || a.levels.max - b.levels.max);
 
   return (
     <main className="cc">
@@ -118,7 +131,10 @@ export default function Scenarios(props: {
         )}
         {list && (
           <>
-            <p className="cc-hint">{tx('Bir senaryo başlayınca GM açılış sahnesini anlatır. Karakterler senaryodan senaryoya taşınır.{partyLevels}{combat}', { partyLevels: partyLevels.length > 0 && t(' Grubun seviyesi: {min}{max}.', { min: Math.min(...partyLevels), max: Math.max(...partyLevels) > Math.min(...partyLevels) ? `-${Math.max(...partyLevels)}` : '' }), combat: game.combat !== null && t(' Savaş sürerken senaryo değiştirilemez.') })}</p>
+            <p className="cc-hint">{tx('Bir senaryo başlayınca GM açılış sahnesini anlatır. Karakterler senaryodan senaryoya taşınır, yarıda bıraktığınız senaryoda yeriniz saklanır.{partyLevels}{combat}', { partyLevels: partyLevels.length > 0 && t(' Grubun seviyesi: {min}{max}.', { min: Math.min(...partyLevels), max: Math.max(...partyLevels) > Math.min(...partyLevels) ? `-${Math.max(...partyLevels)}` : '' }), combat: game.combat !== null && t(' Savaş sürerken senaryo değiştirilemez.') })}</p>
+            {game.founder !== undefined && currentId !== null && (
+              <p className="cc-hint">{t('Oynanan senaryoyu yalnızca partiyi kuran ({founder}) değiştirebilir.', { founder: game.founder })}</p>
+            )}
             {onlySuiting && (
               <p className="scenario-filter">
                 <span>{t('Yalnızca seviyenize uygun senaryolar gösteriliyor.')}</span>
@@ -135,6 +151,8 @@ export default function Scenarios(props: {
             <div className="cc-pregens">
               {shown.map((scenario) => {
                   const picture = sceneImage(scenario.scene);
+                  const kept = scenario.id === currentId ? undefined : placeIn(scenario.id);
+                  const waiting = confirming?.id === scenario.id ? confirming : null;
                   return (
                   <article key={scenario.id} className={`cc-pregen panel${scenario.id === currentId ? ' scenario-current' : ''}`}>
                     {picture && <div className="scenario-picture" style={{ backgroundImage: `url("${picture}")` }} aria-hidden="true" />}
@@ -148,6 +166,11 @@ export default function Scenarios(props: {
                         {scenario.estimatedMinutes ? t(' · yaklaşık {estimatedMinutes}', { estimatedMinutes: duration(scenario.estimatedMinutes) }) : ''}
                         {scenario.id === currentId ? t(' · şu an oynanıyor') : ''}
                       </p>
+                      {kept && (
+                        <p className="scenario-kept">
+                          {t('Yarıda bıraktınız: {place}, {date}', { place: kept.locationName, date: new Date(kept.leftAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}
+                        </p>
+                      )}
                       {suits(scenario) && <p className="scenario-fit">{t('Seviyenize uygun')}</p>}
                     </div>
                     <p className="cc-tagline scenario-teaser">{scenario.teaser}</p>
@@ -158,16 +181,24 @@ export default function Scenarios(props: {
                     )}
                     <div className="cc-pregen-actions">
                       {scenario.id === currentId ? (
-                        <button type="button" className="ghost" disabled={blocked} onClick={() => start(null)}>
+                        <button type="button" className="ghost" disabled={blocked || game.founder !== undefined} onClick={() => start(null)}>
                           {t('Senaryoyu bırak, serbest oyuna dön')}
                         </button>
                       ) : (
-                        <button type="button" disabled={blocked} onClick={() => start(scenario.id)}>
-                          {confirming === scenario.id ? t('Eminim, bunu başlat') : t('Bu senaryoyu başlat')}
-                        </button>
+                        <>
+                          {kept && (
+                            <button type="button" disabled={blocked || notMine(scenario.id, true)} onClick={() => start(scenario.id, true)}>
+                              {waits(scenario.id, true) ? t('Eminim, buna dön') : t('Kaldığınız yerden sürdürün')}
+                            </button>
+                          )}
+                          <button type="button" {...(kept ? { className: 'ghost' } : {})} disabled={blocked || notMine(scenario.id, false)} onClick={() => start(scenario.id)}>
+                            {waits(scenario.id, false) ? t('Eminim, bunu başlat') : kept ? t('Baştan başlat') : t('Bu senaryoyu başlat')}
+                          </button>
+                        </>
                       )}
-                      {confirming === scenario.id && (
-                        <span className="cc-hint">{t('Şu an oynanan senaryo yarıda kalacak.')}</span>
+                      {waiting && kept && !waiting.resume && <span className="cc-hint">{t('Bu senaryodaki eski ilerlemeniz silinecek.')}</span>}
+                      {waiting && currentId !== null && (
+                        <span className="cc-hint">{t('Şu an oynanan senaryoda yeriniz saklanır, sonra oradan sürdürebilirsiniz.')}</span>
                       )}
                     </div>
                   </article>

@@ -42,9 +42,17 @@ const KINDS: Partial<Record<Entry['type'], LineKind>> = {
   spell: 'magic',
   feature: 'magic',
   item: 'magic',
+  summon: 'magic',
+  vanish: 'magic',
   condition: 'condition',
   effect: 'condition',
   exhaustion: 'condition',
+  curse: 'condition',
+  dominate: 'condition',
+  free: 'success',
+  swallow: 'condition',
+  disgorge: 'success',
+  uncurse: 'success',
   down: 'fall',
   knocked_out: 'fall',
   death: 'fall',
@@ -62,7 +70,7 @@ function kindOf(entry: Entry): LineKind {
 function linesOf(entry: Entry, next: Entry | undefined): number {
   if (entry.type === 'turn_start' || entry.type === 'turn_end') return 0;
   if (entry.type === 'round_start') return entry.round > 1 ? 1 : 0;
-  if (entry.type === 'combat_end') return entry.spared ? 2 : 1;
+  if (entry.type === 'combat_end') return 1 + (entry.spared ? 1 : 0) + (entry.swayed ? 1 : 0);
   if (entry.type !== 'move' || entry.how === 'push' || entry.how === 'pull' || entry.how === 'teleport' || entry.from !== entry.to || !entry.at) return 1;
   return next && (next.type === 'move' || next.type === 'engage' || next.type === 'withdraw') && next.combatantId === entry.combatantId ? 0 : 1;
 }
@@ -99,6 +107,10 @@ const refOf = (id: string): string => id.replace(/-\d+$/, '');
 export function foughtAt(events: readonly GameEvent[], combat: CombatView | null = null): Map<string, Someone> {
   const known = new Map<string, Someone>();
   for (const event of events) if (event.type === 'combat') for (const one of event.events) if (one.type === 'combat_start') for (const { id, name, side } of one.order) known.set(id, side === 'enemy' ? { name, side, ref: refOf(id) } : { name, side });
-  for (const { id, name, side, ref } of combat?.combatants ?? []) known.set(id, side === 'enemy' ? { name, side, ref } : { name, side });
+  for (const { id, name, ref, ...one } of combat?.combatants ?? []) {
+    // Whoever is taken over and fights for the others meanwhile is still told of as what it is.
+    const side = known.get(id)?.side ?? one.side;
+    known.set(id, side === 'enemy' ? { name, side, ref } : { name, side });
+  }
   return known;
 }

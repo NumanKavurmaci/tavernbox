@@ -53,6 +53,11 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
   align-items: center;
 }
 
+.turn-breath {
+  color: var(--hp);
+  white-space: nowrap;
+}
+
 .purse {
   display: flex;
   flex: 1 1 14rem;

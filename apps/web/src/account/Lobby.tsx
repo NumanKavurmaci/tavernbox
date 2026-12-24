@@ -11,7 +11,8 @@ import {
   type TableSettings,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AppearanceDialog } from '../components/Appearance.tsx';
+import { AppearanceDialog, SettingsTabs, type SettingsTab } from '../components/Appearance.tsx';
+import { SoundDialog } from '../components/SoundSettings.tsx';
 import { classIcon, Icon } from '../components/Icon.tsx';
 import { TableSettingsDialog } from '../components/TableSettings.tsx';
 import { copyText } from '../copyText.ts';
@@ -41,9 +42,11 @@ export function Lobby(props: {
   const [home, setHome] = useState<AccountHome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [looking, setLooking] = useState(false);
+  const [settling, setSettling] = useState<SettingsTab | null>(null);
   /** The name of the party about to be founded, while its settings are open. */
   const [founding, setFounding] = useState<string | null>(null);
+
+  const settingsTabs = settling ? { tabs: <SettingsTabs open={settling} onOpen={setSettling} /> } : {};
 
   const report = useCallback(
     (problem: unknown) => {
@@ -79,15 +82,16 @@ export function Lobby(props: {
           <Icon name="adventurer" />
           <span>{session.username}</span>
           <a href={guideHref()}>{t('Rehber')}</a>
-          <button type="button" className="ghost small" onClick={() => setLooking(true)}>
-            {t('Görünüm')}
+          <button type="button" className="ghost small" onClick={() => setSettling('look')}>
+            {t('Ayarlar')}
           </button>
           <button type="button" className="ghost small" onClick={signOut}>
             {t('Çıkış yap')}
           </button>
         </div>
       </header>
-      {looking && <AppearanceDialog onClose={() => setLooking(false)} />}
+      {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
+      {settling === 'sound' && <SoundDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {notice && <p className="notice">{notice}</p>}
       {error && (
         <p className="notice notice-warn lobby-error" role="alert">

@@ -1,12 +1,16 @@
-import type { GameEvent } from '@dnd/shared';
+import type { GameEvent, TimeView } from '@dnd/shared';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import type { CastDraft } from '../casting.ts';
 import { DiceTray } from '../dice/DiceTray.tsx';
-import { t } from '../i18n.ts';
-import { abilityName, checkMath, checkTitle, clock, conditionNote, exhaustionName, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
+import { currentLanguage, t } from '../i18n.ts';
+import { abilityName, checkMath, checkTitle, clock, conditionNote, endText, exhaustionName, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { AutomaticId, GameView, ItemChange, PartyMember, RestChoices as Choices, SpellCast } from '../model.ts';
+import { spellIcon, weaponIcon } from '../battle/actionIcons.ts';
+import { effectName } from '../battle/effects.ts';
+import { monsterIcon } from '../battle/monsterIcons.ts';
 import { featureIcon } from '../featureIcons.ts';
+import { itemIcon } from '../itemIcons.ts';
 import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
 import { ArmorClassFrom } from './ArmorClassFrom.tsx';
@@ -15,11 +19,36 @@ import { Equipment } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
 import { abilityIcon, classIcon, conditionIcon, DieShape, Icon } from './Icon.tsx';
 import { FastCrafting, RestChoices } from './RestChoices.tsx';
+import { Journal } from './Journal.tsx';
 import { Spells } from './Spells.tsx';
 
 const QUICK_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
 export type TabId = 'character' | 'inventory' | 'spells' | 'log' | 'dice';
+
+/** Which creature a companion is drawn as; a familiar looks like the form it took. */
+const COMPANION_LOOKS: Readonly<Record<string, (form: string) => string>> = { steed: () => 'otherworldly-steed', primal: (form) => `beast-of-the-${form}` };
+
+type Companion = NonNullable<PartyMember['companions']>[number];
+/** What a companion is: a steed by its kind of spirit; or, where it does not stay for good, what becomes of it. */
+function CompanionNote({ companion: { kind, form, hp, renewed, untilRest, endsAt }, time }: { companion: Companion; time: TimeView | undefined }) {
+  const fate =
+    kind === 'primal' && hp === 0
+      ? t('Long Rest’te döner')
+      : renewed
+        ? t('Yenilendi')
+        : endsAt !== undefined
+          ? endText(endsAt, time)
+          : kind === 'familiar' && untilRest && t('Long Rest’te gider');
+  if (fate) return <span lang={currentLanguage()}>{fate}</span>;
+  return kind === 'steed' ? termName(form) : kind === 'undead' ? null : termName(kind);
+}
+
+const CURSE_NOTES: Readonly<Record<NonNullable<PartyMember['curses']>[number]['id'], string>> = {
+  'mummy-rot': t('Can kazanamaz; her gece yarısı en yüksek HP’si 3d6 düşer.'),
+  lycanthropy: t('Ne olacağını GM anlatır.'),
+  restless: t('Short Rest ve Long Rest bir şey kazandırmaz.'),
+};
 
 const TAB_LABELS: Record<TabId, string> = {
   character: t('Karakter'),
@@ -96,6 +125,7 @@ export function SidePanel(props: {
           {active === 'character' && me && (
             <CharacterSheet
               member={me}
+              time={game.time}
               serverUrl={serverUrl}
               {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, on: boolean) => game.setAutomatic?.(me.id, id, on) } : {})}
               {...(game.claim ? { onRelease: () => game.claim?.(null) } : {})}
@@ -115,6 +145,7 @@ export function SidePanel(props: {
               {...(onPrepare ? { onPrepare: () => onPrepare(me.id) } : {})}
             />
           )}
+          {active === 'log' && game.journal && <Journal title={game.scene ?? ''} journal={game.journal} />}
           {active === 'log' && <RollLog events={game.events} />}
           {active === 'dice' && <DicePanel game={game} />}
         </div>
@@ -174,6 +205,7 @@ function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
 
 function CharacterSheet(props: {
   member: PartyMember;
+  time: TimeView | undefined;
   serverUrl: string | undefined;
   onSwitch?: (id: AutomaticId, on: boolean) => void;
   onRelease?: () => void;
@@ -181,7 +213,8 @@ function CharacterSheet(props: {
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
 }) {
-  const { member, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const starving = member.hunger !== undefined || member.thirst === true;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
   const inspirations = member.heroicInspiration ?? 0;
@@ -265,7 +298,7 @@ function CharacterSheet(props: {
         )}
       </dl>
       <ArmorClassFrom member={member} />
-      {((member.lasting?.length ?? 0) > 0 || member.exhaustion) && (
+      {((member.lasting?.length ?? 0) > 0 || member.exhaustion || starving || member.curses || member.vulnerabilities) && (
         <>
           <h3 lang="en">Conditions</h3>
           <ul className="skills">
@@ -274,7 +307,46 @@ function CharacterSheet(props: {
                 <Icon name={conditionIcon([])} className="icon-condition" />
                 <span className="skill-name">
                   {exhaustionName(member.exhaustion)}
-                  <small className="item-note">{t('Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür. Long Rest bir seviye siler.')}</small>
+                  <small className="item-note">{t('Her seviye d20 Test’lerden 2, Speed’den 5 ft düşürür; 6. seviye öldürür.')} {starving ? t('Yiyip içmeden Long Rest bunu azaltmaz.') : t('Long Rest bir seviye siler.')}</small>
+                </span>
+              </li>
+            )}
+            {member.hunger && (
+              <li>
+                <Icon name={itemIcon('rations')} className="icon-condition" />
+                <span className="skill-name">
+                  {t('{days} gündür aç', { days: member.hunger })}
+                  <small className="item-note">{t('Gece yarısına kadar çantada bir Rations ya da Goodberry olmalı.')}</small>
+                </span>
+              </li>
+            )}
+            {member.thirst && (
+              <li>
+                <Icon name={itemIcon('waterskin')} className="icon-condition" />
+                <span className="skill-name">
+                  {t('Susuz')}
+                  <small className="item-note">{t('Gece yarısına kadar çantada bir Waterskin olmalı.')}</small>
+                </span>
+              </li>
+            )}
+            {member.curses?.map((curse) => (
+              <li key={`${curse.id}:${curse.source}`}>
+                <Icon name="death-skull" className="icon-condition" />
+                <span className="skill-name">
+                  {curse.name}
+                  <small className="item-note">
+                    {curse.source}: {[CURSE_NOTES[curse.id], curse.lost && t('Şimdiye kadar {lost} HP düştü.', { lost: curse.lost }), t('Remove Curse kaldırır.')].filter(Boolean).join(' ')}
+                  </small>
+                </span>
+              </li>
+            ))}
+            {member.vulnerabilities && (
+              <li>
+                <Icon name={conditionIcon([])} className="icon-condition" />
+                <span className="skill-name">
+                  {/* A rules term, the same in both languages. */}
+                  Vulnerability
+                  <small className="item-note">{t('{types} hasarını iki kat alır.', { types: member.vulnerabilities.map(termName).join(', ') })}</small>
                 </span>
               </li>
             )}
@@ -284,6 +356,25 @@ function CharacterSheet(props: {
                 <span className="skill-name">
                   {termName(condition.id)}
                   <small className="item-note">{conditionNote(condition)}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {member.longEffects && (
+        <>
+          <h3>{t('Süren etkiler')}</h3>
+          <ul className="skills">
+            {member.longEffects.map((effect) => (
+              <li key={effect.id}>
+                <Icon name={effect.id === 'inspired' ? 'bard' : spellIcon(effect.id)} />
+                <span className="skill-name" lang="en">
+                  {effectName(effect.id)}
+                </span>
+                <span className="skill-ability">{effect.endsAt !== undefined && endText(effect.endsAt, time)}</span>
+                <span className="skill-mod" lang="en">
+                  {effect.id === 'inspired' ? `d${effect.die}` : 'hpBonus' in effect && `+${effect.hpBonus} HP`}
                 </span>
               </li>
             ))}
@@ -304,13 +395,39 @@ function CharacterSheet(props: {
           </div>
         ))}
       </dl>
+      {member.companions && (
+        <>
+          <h3>{t('Yoldaşlar')}</h3>
+          <ul className="skills">
+            {member.companions.map((companion) => {
+              const { kind, form, nth, name, hp, hpMax } = companion;
+              return (
+                <li key={`${kind}:${form}:${nth ?? 1}`}>
+                  <svg className="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+                    <path d={monsterIcon(COMPANION_LOOKS[kind]?.(form) ?? form)} fill="currentColor" />
+                  </svg>
+                  <span className="skill-name" lang="en">
+                    {name}
+                  </span>
+                  <span className="skill-ability" lang="en">
+                    <CompanionNote companion={companion} time={time} />
+                  </span>
+                  <span className="skill-mod">
+                    {hp}/{hpMax} HP
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {member.attacks.length > 0 && (
         <>
           <h3 lang="en">Attacks</h3>
           <ul className="skills">
             {member.attacks.map((attack) => (
               <li key={attack.name}>
-                <Icon name="attack" />
+                <Icon name={weaponIcon(attack.weapon?.split(':').at(-1) ?? '')} />
                 <span className="skill-name">{attack.name}</span>
                 <span className="skill-ability">
                   {attack.damage} {attack.damageType}
@@ -337,7 +454,7 @@ function CharacterSheet(props: {
                 <Icon name={featureIcon(resource.key)} />
                 <span className="skill-name">{resourceName(resource.key)}</span>
                 <span className="skill-mod">
-                  {resource.left}/{resource.max}
+                  {resource.key === 'overchannel' ? (resource.left === resource.max ? t('bedelsiz') : t('yakar')) : `${resource.left}/${resource.max}`}
                 </span>
               </li>
             ))}

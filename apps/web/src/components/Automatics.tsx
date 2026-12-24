@@ -4,8 +4,8 @@ import { termName } from '../labels.ts';
 import type { AutomaticId, PartyMember } from '../model.ts';
 import { Icon } from './Icon.tsx';
 
-/** What each switch lets the rules engine do by itself; `feature` names it where the setting's own key does not. */
-const AUTOMATICS: Readonly<Record<AutomaticId, { feature?: string; text: string }>> = {
+/** What each switch lets the rules engine do by itself; `feature` names it where the setting's own key does not. One that is new to the engine shows its name alone. */
+const AUTOMATICS: Readonly<Record<string, { feature?: string; text: string } | undefined>> = {
   autoOpportunityAttack: { feature: 'opportunity-attack', text: t('Yanından uzaklaşan düşmana vurursun.') },
   autoInspiration: { feature: 'heroic-inspiration', text: t('Sen masada değilken, başarısız bir zarını Heroic Inspiration ile sunucu yeniden atar.') },
   autoShield: { feature: 'shield', text: t('Seni ıskalatacaksa Shield büyüsünü yaparsın.') },
@@ -38,6 +38,11 @@ const AUTOMATICS: Readonly<Record<AutomaticId, { feature?: string; text: string 
   'reactive-strike': { text: t('Silahının menziline giren düşmana vurursun.') },
   'interpose-shield': { text: t('Başarılı bir Dexterity saving throw’dan sonra kalan hasarı da almazsın.') },
   'feather-fall': { text: t('Sen ya da yakındaki bir dostun düşerken Feather Fall büyüsünü yaparsın.') },
+  'disciplined-survivor': { text: t('Başarısız bir saving throw’u 1 Focus Point ile yeniden atarsın.') },
+  'shadowy-dodge': { text: t('Sana saldıran düşmana, zarı atılmadan Disadvantage verirsin.') },
+  'superior-hunters-defense': { text: t('Ağır bir hasarın türüne turun sonuna kadar Resistance kazanırsın.') },
+  'peerless-skill': { text: t('İsabete çevirebilecekse kaçan saldırına Bardic Inspiration zarını eklersin.') },
+  'searing-vengeance': { text: t('Sen ya da 60 ft içindeki bir dostun Death Saving Throw atacakken ayağa kalkar, yakındaki düşmanlar yanar.') },
   counterspell: { text: t('60 ft içinde gördüğün bir düşman 2. seviye ya da üstü bir büyü yaparken Counterspell ile bozmayı denersin.') },
 };
 
@@ -51,14 +56,14 @@ export function Automatics({ member, onSwitch }: { member: PartyMember; onSwitch
       <summary>{tx('Otomatik hamleler{off}', { off: off > 0 ? t(' ({off} kapalı)', { off }) : '' })}</summary>
       <p className="hint">{t('İşaretli olanları sunucu yeri gelince sormadan kullanır. Hakkını kendine saklamak istediğinin işaretini kaldır.')}</p>
       {automatic.map(({ id, on }) => {
-        const { feature = id, text } = AUTOMATICS[id];
+        const { feature = id, text } = AUTOMATICS[id] ?? {};
         return (
           <label key={id} className="automatic">
             <input type="checkbox" checked={on} onChange={(event) => onSwitch(id, event.target.checked)} />
             <Icon name={featureIcon(feature)} />
             <span>
               <strong lang="en">{termName(feature)}</strong>
-              <small>{text}</small>
+              {text && <small>{text}</small>}
             </span>
           </label>
         );

@@ -304,6 +304,38 @@
   }
 }
 
+/* The sign of the spell, as big as whoever it is about. */
+.map-fx .sp-omen {
+  animation: sp-omen 1.4s ease-out both;
+}
+
+.map-fx .sp-omen .sp-body {
+  stroke-width: 1.6;
+}
+
+@keyframes sp-omen {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.7);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(0.9);
+  }
+
+  32%,
+  65% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.1);
+  }
+}
+
 /* ---------------------------------------------------------------- an area */
 
 .map-fx .sp-flash {
@@ -332,6 +364,193 @@
   100% {
     opacity: 0;
     transform: scale(1);
+  }
+}
+
+/* What a mighty spell draws over its whole area. */
+.map-fx .sp-hue {
+  stroke: none;
+  animation: sp-hue 1.2s ease-out both;
+}
+
+@keyframes sp-hue {
+  0% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+
+  30%,
+  60% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.map-fx .sp-sun {
+  animation: sp-sun 1.3s ease-out both;
+}
+
+.map-fx .sp-sun path,
+.map-fx .sp-sun circle {
+  fill: var(--glow);
+  stroke: var(--tone);
+  stroke-width: 5;
+}
+
+@keyframes sp-sun {
+  0% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  60% {
+    opacity: 0.9;
+    transform: rotate(14deg) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(22deg) scale(1.05);
+  }
+}
+
+.map-fx .sp-crack,
+.sp-ground .sp-crack {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 13;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.map-fx .sp-crack.sp-deep,
+.sp-ground .sp-crack.sp-deep {
+  stroke: #1c1512;
+  stroke-width: 7;
+}
+
+.sp-ground .sp-crack {
+  opacity: 0.7;
+}
+
+.sp-tears {
+  animation: sp-tears 1.6s ease-out both;
+}
+
+@keyframes sp-tears {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  40%,
+  75% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+.map-fx .sp-cage path,
+.sp-ground .sp-cage path {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 5;
+}
+
+.map-fx .sp-cage .sp-frame,
+.sp-ground .sp-cage .sp-frame {
+  stroke: var(--glow);
+  stroke-width: 8;
+}
+
+.sp-ground .sp-cage {
+  opacity: 0.75;
+}
+
+.sp-shuts {
+  animation: sp-shuts 1.5s ease-out both;
+}
+
+@keyframes sp-shuts {
+  0% {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+
+  30%,
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+.map-fx .sp-orb circle,
+.sp-ground .sp-orb circle {
+  fill: var(--tone);
+  stroke: #14121a;
+  stroke-width: 4;
+}
+
+.map-fx .sp-orb .sp-heart,
+.sp-ground .sp-orb .sp-heart {
+  fill: var(--glow);
+  stroke: none;
+}
+
+.sp-bead {
+  animation: sp-bead 0.8s ease-in-out infinite alternate;
+}
+
+/* It stays until the one that lies there takes its place. */
+.sp-lights {
+  animation: sp-lights 2s ease-out both;
+}
+
+@keyframes sp-lights {
+  0%,
+  14% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+
+  45%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sp-bead {
+  from {
+    transform: scale(0.8);
+  }
+
+  to {
+    transform: scale(1.15);
   }
 }
 

@@ -29,4 +29,12 @@ The drawings in `monsterIcons.ts` come from [game-icons.net](https://game-icons.
 | merfolk | mermaid | Delapouite |
 | gargoyle | gargoyle | Delapouite |
 | mimic | mimic-chest | Delapouite |
+| horse | horse-head | Lorc |
+| owl | barn-owl | Caro Asercion |
+| cat | cat | Lorc |
+| frog | frog | Lorc |
+| lizard | gecko | Lorc |
+| weasel | squirrel | Delapouite |
+| shark | shark-jaws | Lorc |
+| skeleton | skeleton | Skoll |
 | monster | beast-eye | Lorc |

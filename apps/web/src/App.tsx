@@ -15,6 +15,7 @@ import { useGame, type SeatLoss } from './useGame.ts';
 import { useFightOpening } from './useFightOpening.ts';
 import { useHeldResult } from './useHeldResult.ts';
 import { setPace } from './pace.ts';
+import { useQuietDice } from './useQuietDice.ts';
 import { usePacedFight } from './usePacedFight.ts';
 
 export function App() {
@@ -137,7 +138,7 @@ function useAtPace(game: GameView): GameView {
 
 function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void }) {
   const { serverUrl, session, partyId, onSeatLost, onLeave } = props;
-  const game = usePacedFight(useFightOpening(useHeldResult(useAtPace(useGame(serverUrl, session, partyId, onSeatLost)))));
+  const game = usePacedFight(useFightOpening(useHeldResult(useQuietDice(useAtPace(useGame(serverUrl, session, partyId, onSeatLost))))));
   return (
     <>
       <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} />

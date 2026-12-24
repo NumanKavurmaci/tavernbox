@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { changeLook } from '../appearance.ts';
 import { spellIcon } from '../battle/actionIcons.ts';
 import { castPrice } from '../casting.ts';
 import { Dice3D, THROW_MS } from '../dice/Dice3D.tsx';
@@ -11,6 +12,7 @@ import { plainDamage, rollSubject } from '../labels.ts';
 import type { GameView, RollRequest } from '../model.ts';
 import { playSound } from '../sound.ts';
 import { ownRoll } from '../useHeldResult.ts';
+import { isMyRoll, rollsItself } from '../useQuietDice.ts';
 import { ThrownRoll } from './DiceMoment.tsx';
 import { Icon } from './Icon.tsx';
 import { RollHead, RollReasons } from './RollWords.tsx';
@@ -60,8 +62,8 @@ export function RollPrompt({ game }: { game: GameView }) {
     return;
   }, [landing === null, sent, request]);
 
-  const mine = request !== null && game.answerRoll !== undefined && game.party.some((member) => member.id === request.characterId && (member.mine || member.isMe));
-  const asked = mine ? request : told ? null : sent;
+  const mine = request !== null && isMyRoll(game, request);
+  const asked = mine ? (game.quietDice && rollsItself(game, request) ? null : request) : told ? null : sent;
   // The die that just landed is looked at before the next question.
   const shown = landing?.roll ?? asked;
   // Another roll starts over from the first frame.
@@ -137,8 +139,8 @@ function HelpButtons({ game }: { game: GameView }) {
 function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; request: RollRequest; /** The die has left the hand; its result is on the way. */ thrown: boolean; /** It answers a throw made on this card a moment ago. */ fresh: boolean; onThrow: (request: RollRequest) => void }) {
   const left = useSecondsLeft(thrown ? null : (game.rollDeadline ?? null));
   // One press is one answer; the next question is a new request.
-  const [declined, setDeclined] = useState(false);
-  const closed = thrown || declined || game.status !== 'open';
+  const [answered, setAnswered] = useState(false);
+  const closed = thrown || answered || game.status !== 'open';
   const again = request.kind === 'inspiration';
   // A throw that failed is seen to land before it is asked whether to roll again.
   const [rolling, setRolling] = useState(() => again && fresh && !stillness());
@@ -150,8 +152,9 @@ function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; r
     return () => clearTimeout(timer);
   }, [rolling]);
   const answer = (accept: boolean) => {
-    if (accept) onThrow(request);
-    else setDeclined(true);
+    // Without a dice screen no result comes back to this card.
+    if (accept && !game.quietDice) onThrow(request);
+    else setAnswered(true);
     rememberBonuses(request);
     game.answerRoll?.(request.characterId, accept);
   };
@@ -199,6 +202,11 @@ function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; r
         <small className="roll-left">
           {left === null ? '\u00a0' : again ? t('{left} saniye içinde seçmezsen sunucu karar verir.', { left }) : t('{left} saniye içinde atmazsan sunucu atar.', { left })}
         </small>
+        {!thrown && rollsItself(game, request) && (
+          <button type="button" className="link roll-quiet" onClick={() => changeLook({ fightDice: 'hide' })}>
+            {t('Savaşta bu ekranı gösterme')}
+          </button>
+        )}
       </section>
     </div>
   );

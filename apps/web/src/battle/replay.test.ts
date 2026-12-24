@@ -54,6 +54,13 @@ describe('a round, one thing after the other', () => {
     expect(beats[0]).toMatchObject({ act: { by: 'ogre', what: 'Fireball' }, burst: { damage: 'bludgeoning' } });
   });
 
+  it('lets the bead of a Delayed Blast Fireball only fly there, and its whole area go off when it bursts', () => {
+    const area = [0, 1, 2].flatMap((x) => [0, 1, 2].map((y) => ({ x, y })));
+    const spell = { type: 'spell', casterId: 'ogre', spell: 'delayed-blast-fireball', name: 'Delayed Blast Fireball', targets: ['lira'], area };
+    const beats = beatsOf([log(1, spell), log(2, { ...spell, burst: true }, hurt)], start);
+    expect(beats.map(({ burst, marks }) => [burst?.cells, marks.length])).toEqual([[[{ x: 1, y: 1 }], 0], [area, 1]]);
+  });
+
   it('never tells an enemy’s Hit Points', () => {
     const [beat] = beatsOf([log(1, { ...hurt, targetId: 'ogre', hp: undefined, hpMax: undefined }, { type: 'death', combatantId: 'ogre' })], start);
     const ogre = beat!.combat.combatants[1]!;
@@ -98,5 +105,63 @@ describe('an enemy nobody sees', () => {
     expect([gone?.walk, ogre(gone?.combat)?.at, ogre(gone?.combat)?.unseen]).toEqual([undefined, undefined, true]);
     const back = beatsOf([log(8, turn, walk)], gone!.combat).at(-1);
     expect([back?.walk?.path.length, ogre(back?.combat)?.at, ogre(back?.combat)?.unseen]).toEqual([4, { x: 1, y: 0 }, undefined]);
+  });
+});
+
+describe('a creature that is called in', () => {
+  const wolf = one('wolf', 'party', 2, { masterId: 'lira', at: { x: 4, y: 0 }, hp: 11, hpMax: 11 });
+  const now = { ...start, order: ['lira', 'wolf', 'ogre'], combatants: [...start.combatants, wolf] } as unknown as CombatView;
+  const comes = [{ type: 'spell', casterId: 'lira', name: 'Summon Beast', targets: [] }, { type: 'summon', combatantId: 'lira', creatureId: 'wolf' }];
+  const runs = { type: 'move', combatantId: 'wolf', from: 'z', to: 'z', how: 'walk', at: { x: 4, y: 0 }, path: [2, 3, 4].map((x) => ({ x, y: 0 })) };
+  const here = (combat: CombatView | undefined) => [combat?.order, combat?.combatants.find(({ id }) => id === 'wolf')?.at?.x];
+  it('comes where it was called, before it moves', () => {
+    const beats = beatsOf([log(1, ...comes, { ...turn, combatantId: 'wolf' }, runs)], start, undefined, now);
+    const [came, last] = [beats[0], beats.at(-1)];
+    expect([came?.came, here(came?.combat)]).toEqual([{ by: 'lira', ids: ['wolf'] }, [['lira', 'wolf', 'ogre'], 2]]);
+    expect([last?.walk?.id, here(last?.combat)]).toEqual(['wolf', [['lira', 'wolf', 'ogre'], 4]]);
+  });
+  it('is seen to go, dead or vanished, and is not there after that', () => {
+    const after = (last: object) => beatsOf([log(1, last, swing(true), hurt)], now, undefined, start).map(({ combat, left, fallen }) => [left ?? fallen, combat.order.includes('wolf')]);
+    expect(after({ type: 'vanish', combatantId: 'wolf' })).toEqual([[['wolf'], true], [undefined, false]]);
+    expect(after({ type: 'death', combatantId: 'wolf' })).toEqual([[['wolf'], true], [undefined, false]]);
+  });
+  it('is left out where nothing tells what it looks like', () => {
+    expect(beatsOf([log(1, ...comes)], start).at(-1)?.combat.order).toEqual(['lira', 'ogre']);
+  });
+});
+
+it('sees the blow of one who walks out of sight right after it', () => {
+  const [blow] = beatsOf([log(1, swing(false), { type: 'move', combatantId: 'ogre', from: 'z', to: 'z', how: 'walk' })], start);
+  expect([blow?.strike?.from, blow?.combat.combatants.find(({ id }) => id === 'ogre')?.at !== undefined]).toEqual(['ogre', true]);
+});
+
+it('puts a rider in the saddle, takes it along and lets it off', () => {
+  const rider = { id: 'aldric', name: 'Aldric', side: 'party', health: 'healthy', size: 'medium', conditions: [], effects: [], at: { x: 2, y: 6 } };
+  const steed = { id: 'steed', name: 'Steed', side: 'party', health: 'healthy', size: 'large', conditions: [], effects: [], at: { x: 3, y: 6 }, masterId: 'aldric' };
+  const fight = { combatants: [rider, steed], order: ['aldric', 'steed'], currentId: 'aldric', round: 1 } as unknown as CombatView;
+  const events = [
+    { type: 'mount', combatantId: 'aldric', mountId: 'steed' },
+    { type: 'move', combatantId: 'steed', how: 'walk', path: [{ x: 4, y: 6 }, { x: 5, y: 6 }], at: { x: 5, y: 6 } },
+    { type: 'dismount', combatantId: 'aldric', mountId: 'steed', at: { x: 7, y: 6 } },
+  ];
+  const beats = beatsOf([{ seq: 1, type: 'combat', events } as unknown as GameEvent], fight);
+  expect(beats.map(({ walk }) => [walk?.id, walk?.how])).toEqual([['aldric', 'mount'], ['steed', 'walk'], ['aldric', 'dismount']]);
+  expect(beats[0]!.walk).toMatchObject({ from: { x: 2, y: 6 }, path: [{ x: 3.5, y: 5.75 }] });
+  expect(beats.map(({ combat }) => combat.combatants[0]!.at)).toEqual([{ x: 3, y: 6 }, { x: 5, y: 6 }, { x: 7, y: 6 }]);
+  expect(beats.map(({ combat }) => combat.combatants[0]!.riding)).toEqual(['steed', 'steed', undefined]);
+});
+
+describe('a creature that is taken over', () => {
+  const taken = [{ type: 'dominate', combatantId: 'ogre', targetId: 'lira' }, { type: 'effect', targetId: 'ogre', effect: 'possessing', added: true }, { ...swing(true), attackerId: 'lira', targetId: 'ogre' }];
+  const sides = (combat: CombatView | undefined) => [lira(combat!).side, lira(combat!).swayedBy, combat!.combatants[1]!.effects];
+  it('changes sides, and what took its body leaves the map', () => {
+    const last = beatsOf([log(1, swing(true), ...taken)], start).at(-1);
+    expect(sides(last?.combat)).toEqual(['enemy', 'ogre', ['possessing']]);
+    const back = beatsOf([log(2, { type: 'free', combatantId: 'lira' }, { type: 'effect', targetId: 'ogre', effect: 'possessing', added: false }, swing(true), hurt)], last!.combat).at(-1);
+    expect(sides(back?.combat)).toEqual(['party', undefined, []]);
+  });
+  it('is on its own side in a fight that is shown from its beginning', () => {
+    const now = beatsOf([log(1, swing(true), ...taken)], start).at(-1)!.combat;
+    expect(sides(before([log(1, ...taken)], now))).toEqual(['party', undefined, []]);
   });
 });

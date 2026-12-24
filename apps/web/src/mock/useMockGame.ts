@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { GameView, PlayerCommand } from '../model.ts';
 import { sceneImage } from '../scenes.ts';
 import { MOCK_BATTLE, isMockBattle, mockCommand } from './battle.ts';
-import { MOCK_PARTY, MOCK_SCENE } from './script.ts';
+import { MOCK_JOURNAL, MOCK_PARTY, MOCK_SCENE } from './script.ts';
 import { MockTable, type MockSnapshot } from './table.ts';
 
 const EMPTY: MockSnapshot = {
@@ -60,5 +60,7 @@ export function useMockGame(name: string): GameView {
     scenarioId: null,
     scene: MOCK_SCENE,
     sceneImage: sceneImage('watermill'),
+    journal: MOCK_JOURNAL,
+    time: { day: 2, hour: 18, minute: 30, part: 'evening', longRestIn: 330 },
   };
 }

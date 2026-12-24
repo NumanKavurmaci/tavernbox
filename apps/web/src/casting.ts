@@ -14,6 +14,9 @@ export type Payment = number | null;
 /** What a spell from an item takes of its charges at this level. */
 export const chargesFor = ({ level, charges }: ItemSource, pay: Payment): number => (charges ? charges.cost + (pay ?? level) - level : 0);
 
+/** What a choice among an item's castings is called: its level, unless every one of them is cast at the same. */
+export const levelName = ({ from }: { from?: ItemSource | null }, level: number): string => (from?.sameLevel ? '' : `Lv ${level}`);
+
 /** What one use of a magic item takes from it; nothing for one that can be used all day. */
 export const usePrice = ({ charges, daily }: Pick<ItemSource, 'charges' | 'daily'>): string =>
   charges ? t('{count} charge harcar', { count: charges.cost }) : daily ? t('1 günlük hak harcar') : '';
@@ -95,9 +98,22 @@ export function payWith(option: CastOption, plan: CastPlan, pay: Payment): CastP
   return { ...plan, pay, targets: kept.length > 0 || reach?.useful.length !== 1 ? kept : reach.useful };
 }
 
-/** The conditions the spell can end for those it is cast on. */
-export function choicesOf({ choices }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
-  const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(({ lasting, exhaustion }) => [...(lasting ?? []).map(({ id }) => id as string), ...(exhaustion ? ['exhaustion'] : [])]) : [];
+/** Spells whose choice is the form of a companion that stays with its master, or to keep those it has. */
+const CALLS: ReadonlySet<string> = new Set(['find-familiar', 'find-steed', 'animate-dead', 'create-undead']);
+
+export const castChoiceName = (choice: string): string => (choice === 'renew' ? t('Elindekileri koru') : termName(choice));
+
+/** What a character has that a spell can end, by the choices of such spells. */
+const sufferings = ({ lasting, exhaustion, curses, equipment }: PartyMember): string[] => [
+  ...(lasting ?? []).map(({ id }) => id),
+  ...(exhaustion ? ['exhaustion'] : []),
+  ...(curses || equipment?.items.some(({ magic }) => magic?.cursed) ? ['curse'] : []),
+];
+
+/** What the caster has to pick: the form of what a spell calls or, for one that heals, the conditions it can end for those it is cast on. */
+export function choicesOf({ spell, choices }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
+  if (CALLS.has(spell)) return choices;
+  const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(sufferings) : [];
   return choices.filter((choice) => suffered.includes(choice));
 }
 

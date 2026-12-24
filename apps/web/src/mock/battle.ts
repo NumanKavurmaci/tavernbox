@@ -8,10 +8,10 @@ export const isMockBattle = (): boolean => new URLSearchParams(window.location.s
 type Combatant = CombatView['combatants'][number];
 
 const STATES: Record<string, Partial<Combatant>> = {
-  lira: { side: 'party', kind: 'character', hp: 5, hpMax: 12, health: 'bloodied', engaged: ['g1'] },
+  lira: { side: 'party', kind: 'character', hp: 5, hpMax: 12, health: 'bloodied', engaged: ['g1'], conditions: ['grappled'], effects: ['bless', 'shield'], states: [{ id: 'grappled', by: 'g1' }, { id: 'bless', by: 'mira', concentration: true, until: { at: 'start', of: 'mira', turns: 8 } }, { id: 'shield', until: { at: 'start', of: 'lira', turns: 1 } }] },
   doran: { side: 'party', kind: 'character', hp: 8, hpMax: 9, health: 'wounded' },
   mira: { side: 'party', kind: 'character', hp: 7, hpMax: 10, health: 'wounded', concentration: 'bless' },
-  g1: { ref: 'goblin-warrior', health: 'bloodied', conditions: ['prone'], engaged: ['lira'] },
+  g1: { ref: 'goblin-warrior', health: 'bloodied', conditions: ['prone', 'poisoned'], effects: ['hunters-mark'], states: [{ id: 'poisoned', by: 'mira', until: { at: 'start', of: 'mira', turns: 7 }, save: 'con' }, { id: 'hunters-mark', by: 'doran', concentration: true }], engaged: ['lira'] },
   g2: { ref: 'goblin-warrior' },
   ogre: { ref: 'ogre', health: 'wounded' },
 };

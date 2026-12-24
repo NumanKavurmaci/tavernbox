@@ -1,4 +1,4 @@
-import { currentLook } from './appearance.ts';
+import { currentLook, isSilent, type SoundKind } from './appearance.ts';
 
 /**
  * The small sounds of the table. All of them are made here out of tones and noise, so there is no
@@ -116,6 +116,27 @@ const SOUNDS = {
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 
+const KINDS: Readonly<Record<SoundName, SoundKind>> = {
+  dice: 'dice',
+  swing: 'blow',
+  shot: 'blow',
+  hit: 'blow',
+  critical: 'blow',
+  crumble: 'blow',
+  miss: 'blow',
+  flame: 'spell',
+  frost: 'spell',
+  spark: 'spell',
+  acid: 'spell',
+  dark: 'spell',
+  light: 'spell',
+  heal: 'spell',
+  loot: 'event',
+  start: 'event',
+  win: 'event',
+  lose: 'event',
+};
+
 /** What magic sounds like, by the damage it deals. */
 const MAGIC: Readonly<Record<string, SoundName>> = {
   fire: 'flame',
@@ -137,17 +158,22 @@ export function render(name: SoundName, context: Context, out: AudioNode, now: n
   for (const one of noises) noise(context, out, now, one);
 }
 
-let live: { context: AudioContext; out: GainNode } | null = null;
+let live: { context: AudioContext; out: GainNode; kinds: Record<SoundKind, GainNode> } | null = null;
 const last = new Map<SoundName, number>();
 
 // A browser lets a page be heard only once somebody has touched it.
 function wake(): void {
-  if (currentLook().sound === 0 || typeof AudioContext === 'undefined') return;
+  if (isSilent(currentLook()) || typeof AudioContext === 'undefined') return;
   if (!live) {
     const context = new AudioContext();
     const out = context.createGain();
     out.connect(context.destination);
-    live = { context, out };
+    const kind = () => {
+      const gain = context.createGain();
+      gain.connect(out);
+      return gain;
+    };
+    live = { context, out, kinds: { dice: kind(), blow: kind(), spell: kind(), event: kind() } };
   }
   if (live.context.state !== 'running') live.context.resume().catch(() => {});
 }
@@ -156,13 +182,22 @@ window.addEventListener('keydown', wake);
 
 /** Plays a sound `after` milliseconds from now, when this device wants to hear any and somebody is looking. */
 export function playSound(name: SoundName, after = 0): void {
-  const level = currentLook().sound;
-  if (level === 0 || !live || live.context.state !== 'running' || document.visibilityState === 'hidden') return;
-  const { context, out } = live;
+  const look = currentLook();
+  const kind = KINDS[name];
+  if (isSilent(look) || look.mix[kind] === 0 || !live || live.context.state !== 'running' || document.visibilityState === 'hidden') return;
+  const { context, out, kinds } = live;
   const at = context.currentTime + after / 1000;
   // Several of the same at one moment are one.
   if (Math.abs(at - (last.get(name) ?? -1)) < 0.06) return;
   last.set(name, at);
-  out.gain.value = (level / 100) * 0.55;
-  render(name, context, out, at);
+  out.gain.value = (look.sound / 100) * 0.55;
+  kinds[kind].gain.value = look.mix[kind] / 100;
+  render(name, context, kinds[kind], at);
+}
+
+/** Plays a sound on the press that asked for it, even if that press is what first lets this page be heard. */
+export async function trySound(name: SoundName): Promise<void> {
+  wake();
+  await live?.context.resume().catch(() => {});
+  playSound(name);
 }

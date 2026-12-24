@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { consumableIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
-import { t, tx } from '../i18n.ts';
+import { locale, t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import { signed, termName } from '../labels.ts';
 import { usePrice } from '../casting.ts';
@@ -86,6 +86,8 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
   const weapons = plain.filter((item) => !item.wear && attacks.has(item.key));
   const usable = items.filter((item) => item.use);
   const rest = plain.filter((item) => !item.wear && !attacks.has(item.key));
+  /** What a cursed armor or Shield takes the place of until the curse is broken. */
+  const stuck = new Set(items.filter(isStuck).map(({ wear }) => wear));
   const wears = (kind: 'armor' | 'shield') => items.some((item) => item.worn && item.wear === kind);
   const magicItems = (list: readonly MagicItem[], bonds: boolean) =>
     list.length > 0 && (
@@ -109,7 +111,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
       note={item.worn ? t('Üzerinde') : t('Kuşanınca AC {armorClass}', { armorClass: item.armorClass })}
       trade={trade}
       action={
-        care ? (
+        care && (item.worn || !stuck.has(item.wear)) ? (
           <button type="button" className="ghost small" onClick={() => care.onEquip({ item: item.key, on: !item.worn })}>
             {item.worn ? t('Çıkar') : t('Kuşan')}
           </button>
@@ -150,7 +152,10 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
       </section>
       <section className="gear">
         <h3 lang="en">
-          Inventory <small className="coins">{equipment.gp} GP</small>
+          Inventory{' '}
+          <small className="coins">
+            <Load load={equipment.load} /> {equipment.gp} GP
+          </small>
         </h3>
         {spare.length > 0 && (
           <>
@@ -188,6 +193,16 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
   );
 }
 
+/** What a character carries of what it can carry, where the table counts that. */
+export function Load({ load }: { load: NonNullable<PartyMember['equipment']>['load'] }) {
+  if (!load) return null;
+  return (
+    <span className={load.carried > load.capacity ? 'load load-over' : 'load'} title={t('Taşınan ağırlık')}>
+      {load.carried.toLocaleString(locale())} / {load.capacity} lb
+    </span>
+  );
+}
+
 /** A place where nothing is worn. */
 function Nothing({ icon, text }: { icon: IconName; text: string }) {
   return (
@@ -204,6 +219,8 @@ const attackText = (attack: Attack | undefined): string | null => (attack ? `${s
 type MagicItem = EquipmentItem & { magic: MagicTraits };
 /** Potions and scrolls have their own place in the list. */
 const isMagic = (item: EquipmentItem): item is MagicItem => item.magic !== null && !item.use;
+/** Worn and cursed: it does not come off. */
+const isStuck = (item: EquipmentItem): boolean => item.worn && item.wear !== null && item.magic?.cursed === true;
 const canWear = ({ wear, magic }: MagicItem): boolean => wear !== null || magic.worn === true;
 
 /** Magic items on a line each that opens; how many bonds are taken stands above them. */
@@ -242,6 +259,7 @@ function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: n
 
 /** Where the item stands with the character, in a word or two. */
 function standing({ worn, magic }: MagicItem): string | null {
+  if (magic.cursed) return t('Lanetli');
   if (magic.attunement === 'open') return t('Attunement ister');
   if (magic.attunement === 'forming') return t('Attunement bekliyor');
   if (worn) return t('Üzerinde');
@@ -256,8 +274,9 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
   const bond = magic.attunement;
   const bound = bond === 'attuned' || bond === 'forming';
   const crowded = item.inTheWay.length > 0;
-  const wearable = canWear(item) && !crowded;
-  const bindable = bound || (bond === 'open' && !full);
+  // A cursed item neither comes off nor lets go of its bond.
+  const wearable = canWear(item) && !crowded && !(magic.cursed && worn);
+  const bindable = (bound && !magic.cursed) || (bond === 'open' && !full);
   const kind = [magic.rarity && termName(magic.rarity), magic.slot !== 'none' && termName(magic.slot)].filter(Boolean).join(' · ');
   return (
     <div className="spell-body">
@@ -275,6 +294,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
             : t('Önce şunu çıkar: {names}', { names: item.inTheWay.join(', ') })}
         </p>
       )}
+      {magic.cursed && <p className="cursed">{t('Lanetli: lanet kalkana kadar çıkmaz, bağı bitmez ve elden çıkarılamaz. Remove Curse kaldırır.')}</p>}
       {bond === 'forming' && <p>{t('Bağ, bir sonraki Short Rest’te kurulur.')}</p>}
       {bond === 'barred' && <p>{t('Bu eşya senin class’ına bağlanmaz.')}</p>}
       {bond === 'open' && full && <p>{t('Attunement’ların dolu. Önce birini bitir.')}</p>}

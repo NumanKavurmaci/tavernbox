@@ -19,6 +19,10 @@ Zar biçimleri (d4 ile d100 arası) ve ok işaretleri bu proje için çizildi.
 
 ## Sahne görselleri
 
+`src/assets/creatures/` içindeki yaratık görselleri The Battle for Wesnoth (GNU GPL 2 ya da sonrası) ve
+Wikimedia Commons'tan alındı; her birinin çizeri, lisansı ve kaynağı
+[CREDITS.md](src/assets/creatures/CREDITS.md) dosyasında.
+
 `src/assets/scenes/` içindeki görseller sahne etiketiyle adlandırılır. `watermill.svg` bu proje
 için çizilmiş bir yer tutucudur. Wikimedia Commons'tan alınan kamu malı tabloların kaynağı
 aynı klasördeki `credits.json` dosyasındadır (`scripts/fetch-scenes.mjs` yazar).

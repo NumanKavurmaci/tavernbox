@@ -1,11 +1,11 @@
 import extra from '@dnd/srd-data/data-extra/spells.json';
-import texts from '@dnd/srd-data/tr/spells.json';
 import { expect, it } from 'vitest';
+import icons from '../../guide/icons.json';
 import { indexOf, LOOKS, lookOf } from './looks.ts';
 import { MOTES } from './motes.ts';
 
 it('gives a look only to spells that exist', () => {
-  expect(LOOKS.filter((index) => !(index in texts))).toEqual([]);
+  expect(LOOKS.filter((index) => !(index in icons.spells))).toEqual([]);
 });
 
 it('finds a spell by the name the fight tells it by', () => {
@@ -22,5 +22,5 @@ it('takes what it does not know from the damage', () => {
 });
 
 it('draws every piece it names', () => {
-  expect(LOOKS.filter((index) => !(lookOf(index).mote in MOTES))).toEqual([]);
+  expect(LOOKS.filter((index) => [lookOf(index).mote, lookOf(index).mix ?? 'star'].some((name) => !(name in MOTES)))).toEqual([]);
 });

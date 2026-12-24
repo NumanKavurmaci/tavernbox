@@ -131,6 +131,7 @@ const ISSUES: Readonly<Record<string, (issue: BuildIssue) => string>> = {
   'magical-discoveries': () => t('Magical Discoveries için Cleric, Druid ya da Wizard listesinden iki büyü seç.'),
   'magical-discoveries-duplicate': () => t('Magical Discoveries, henüz bilmediğin büyüleri vermeli.'),
   'mystic-arcanum': () => t('Mystic Arcanum için bir 6. seviye Warlock büyüsü seç.'),
+  'mystic-arcana': () => t('Mystic Arcanum için listedeki her seviyeden bir Warlock büyüsü seç.'),
   'invocation-count': (issue) => t('{issue} Eldritch Invocation seç.', { issue: count(issue) }),
   'invocation-level': () => t('Seçtiğin bir Eldritch Invocation daha yüksek bir seviye istiyor.'),
   'invocation-requires': () => t('Seçtiğin bir Eldritch Invocation, başka bir Invocation’ı gerektiriyor.'),

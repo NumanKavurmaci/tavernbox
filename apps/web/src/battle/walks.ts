@@ -1,7 +1,7 @@
 import { stillness } from '../pace.ts';
 import { useLayoutEffect, type RefObject } from 'react';
-import type { Square } from './contract.ts';
-import { ARRIVES_MS, LANDS_MS, walked, type Beat } from './replay.ts';
+import { drawnAt, seated, type Square } from './contract.ts';
+import { ARRIVES_MS, LANDS_MS, LEAPS, walked, type Beat } from './replay.ts';
 import { farBetween, neighbours } from './way.ts';
 
 /** A creature that strikes leans this far towards whom it strikes, in squares. */
@@ -19,6 +19,7 @@ const HELD: ReadonlySet<string> = new Set(['grappled', 'incapacitated', 'paralyz
 export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | undefined, cell: number): void {
   useLayoutEffect(() => {
     if (!beat || stillness()) return;
+    const all = seated(beat.combat.combatants);
     const place = ({ x, y }: Square, offset: number, more: Keyframe = {}): Keyframe => ({ transform: `translate(${x * cell}px, ${y * cell}px)`, offset, ...more });
     const move = (id: string, frames: Keyframe[], duration: number, delay = 0) => {
       // The disc and the name under it go together.
@@ -27,7 +28,10 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
         token.animate(frames, { duration, delay });
       }
     };
-    const placeOf = (id: string) => beat.combat.combatants.find((one) => one.id === id)?.at;
+    const placeOf = (id: string) => {
+      const one = all.find((other) => other.id === id);
+      return one && drawnAt(one);
+    };
 
     const { walk, strike, ms } = beat;
     if (walk) {
@@ -40,6 +44,10 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
         return move(id, [place(here, 0, { opacity: 1 }), place(here, 0.45, { opacity: 0 }), place(end, 0.55, { opacity: 0 }), place(end, 1, { opacity: 1 })], ms);
       }
       if (how === 'fall') return move(id, [place(here, 0), place({ x: here.x, y: here.y - 0.45 }, 0.35, { easing: 'ease-in' }), place(here, 0.75), place({ x: here.x, y: here.y - 0.1 }, 0.87), place(here, 1)], ms);
+      if (LEAPS.has(how)) {
+        const over = { x: (here.x + end.x) / 2, y: Math.min(here.y, end.y) - 0.35 };
+        return move(id, [place(here, 0), place(over, 0.5), place(end, 1)], ms);
+      }
       const whole = walked(path);
       const way = [place(here, 0)];
       path.forEach((square, index) => {
@@ -53,7 +61,11 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
         }
         way.push(place(square, landed));
       });
-      return move(id, way, ms);
+      move(id, way, ms);
+      // Its rider goes along in the saddle, and so does whoever it swallowed.
+      for (const { id: other, riding, inside, seat, at } of all)
+        if (seat && (riding === id || inside === id)) move(other, way.map((frame) => ({ ...frame, transform: `${frame.transform} translate(${(seat.x - at.x) * cell}px, ${(seat.y - at.y) * cell}px)` })), ms);
+      return;
     }
     const [from, to] = [strike && placeOf(strike.from), strike && placeOf(strike.to)];
     if (strike && from && to) {

@@ -5,9 +5,12 @@ import { kindOf, measuresOf } from './looks.ts';
 import measures from './measures.json';
 import turkish from './tr.json';
 
+/** Those the summoning spells call: they have no stat block in the SRD's list. */
+const CALLED = ['aberrant-spirit', 'animated-object', 'beast-of-the-land', 'beast-of-the-sea', 'beast-of-the-sky', 'bestial-spirit', 'celestial-spirit', 'construct-spirit', 'draconic-spirit', 'elemental-spirit', 'fey-spirit', 'fiendish-spirit', 'giant-insect', 'otherworldly-steed', 'undead-spirit'];
+
 it('knows the looks of every monster, in both languages', () => {
   const [monsters] = Object.values(import.meta.glob<Array<{ index: string }>>('../../../../../packages/srd-data/data/5e-SRD-Monsters.json', { import: 'default', eager: true }));
-  const all = monsters!.map(({ index }) => index).sort();
+  const all = [...monsters!.map(({ index }) => index), ...CALLED].sort();
   for (const file of [turkish, english, measures]) expect(Object.keys(file).sort()).toEqual(all);
 });
 

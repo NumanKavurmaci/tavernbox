@@ -48,7 +48,7 @@ export function filterSpells(spells: readonly GuideSpell[], filter: SpellFilter)
 }
 
 /** The highest slot a character of the game can spend: rows above it would promise what nobody can cast. */
-const HIGHEST_SLOT = 6;
+const HIGHEST_SLOT = 8;
 
 export interface PowerRow {
   /** A slot level, or the character level a cantrip grows at. */
@@ -59,8 +59,8 @@ export interface PowerRow {
 /** What the spell deals or heals at each level it can be cast at; empty when there is one row or none. */
 export function powerRows({ level, damage, healing }: GuideSpell): PowerRow[] {
   const byLevel = level === 0 ? damage?.byCharacterLevel : (damage?.bySlotLevel ?? healing);
-  // The game ends at level 12, before the third step of a cantrip.
-  const last = level === 0 ? 12 : HIGHEST_SLOT;
+  // The game ends at level 16, before the third step of a cantrip.
+  const last = level === 0 ? 16 : HIGHEST_SLOT;
   const rows = Object.entries(byLevel ?? {})
     .map(([at, dice]) => ({ level: Number(at), dice: dice.replace(/\bMOD\b/, 'modifier') }))
     .filter((row) => row.level <= last);

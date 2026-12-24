@@ -1,4 +1,4 @@
-import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent, type TableSettings } from '@dnd/shared';
+import { SKILL_ABILITY as RULES_SKILL_ABILITY, type DiceRollEvent, type TableSettings, type TimeView } from '@dnd/shared';
 import { locale, t } from './i18n.ts';
 import type { D20Event, FightRoll, LandedRoll, LastingCondition, RollRequest } from './model.ts';
 
@@ -227,6 +227,25 @@ export function clock(iso: string): string {
     : date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
+const MINUTES_PER_DAY = 24 * 60;
+
+/** An hour of the game's clock: "18:30". */
+export const hourText = ({ hour, minute }: Pick<TimeView, 'hour' | 'minute'>): string => `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+
+/** When something ends by the game's clock (`at` counts its minutes): the hour, and the day too unless that is today. */
+export function endText(at: number, now: TimeView | undefined): string {
+  const day = Math.floor(at / MINUTES_PER_DAY) + 1;
+  const hour = hourText({ hour: Math.floor((at % MINUTES_PER_DAY) / 60), minute: at % 60 });
+  return day === now?.day ? t('Bitiş {hour}', { hour }) : t('Bitiş {day}. gün {hour}', { day, hour });
+}
+
+/** A wait of so many minutes: "6 sa 30 dk". */
+export function waitText(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours > 0 && t('{hours} sa', { hours }), (rest > 0 || hours === 0) && t('{minutes} dk', { minutes: rest })].filter(Boolean).join(' ');
+}
+
 /** A damage formula as people read it: without dice it is one number ("1-1" is 0), with dice the minus is a real minus sign. */
 export function plainDamage(formula: string): string {
   const flat = /^(\d+)([+-]\d+)$/.exec(formula);
@@ -272,6 +291,7 @@ export function rollVerdict(event: LandedRoll): { text: string; good: boolean } 
 const CIRCUMSTANCES: Readonly<Record<string, string>> = {
   'enemy within 5 feet': t('5 ft içinde düşman var'),
   'long range': t('Uzun menzil'),
+  underwater: t('Su altı'),
   'species trait': t('Species özelliği'),
   'target Blinded': t('Hedef Blinded'),
   'target Restrained': t('Hedef Restrained'),

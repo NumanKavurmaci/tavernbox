@@ -106,6 +106,10 @@ export function toPartyMembers(
       conditions: [...(combatant?.conditions ?? view.conditions?.map(({ id }) => id) ?? []).map(termName), ...(view.exhaustion ? [exhaustionName(view.exhaustion)] : [])],
       lasting: view.conditions ?? [],
       ...(view.exhaustion ? { exhaustion: view.exhaustion } : {}),
+      ...(view.hunger ? { hunger: view.hunger } : {}),
+      ...(view.curses?.length ? { curses: view.curses } : {}),
+      ...(sheet.vulnerabilities?.length ? { vulnerabilities: sheet.vulnerabilities } : {}),
+      ...(view.thirst ? { thirst: view.thirst } : {}),
       dead: view.dead,
       mine,
       // A player whose line dropped keeps the place for a while.
@@ -114,6 +118,8 @@ export function toPartyMembers(
       isMe: view.id === myCharacterId,
       abilities: ABILITY_ORDER.map((key) => ({ key, score: sheet.abilities[key], modifier: sheet.abilityModifiers[key] })),
       skills,
+      ...(view.longEffects?.length ? { longEffects: view.longEffects } : {}),
+      ...(view.companions?.length ? { companions: view.companions } : {}),
       attacks: view.attacks.map((attack) => ({
         weapon: attack.weapon,
         name: attack.name,
@@ -154,6 +160,7 @@ export function toPartyMembers(
       },
       equipment: {
         gp: view.gp,
+        ...(view.load ? { load: view.load } : {}),
         items: view.inventory
           .filter((item) => item.count > 0)
           .map((item) => ({

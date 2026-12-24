@@ -4,7 +4,7 @@ import { termName } from '../labels.ts';
 import type { PartyMember } from '../model.ts';
 import { fighterIcon } from './BattleMap.tsx';
 import { effectNames } from './effects.ts';
-import { pointing, type OnPoint, type Battle, type Board, type Creature } from './contract.ts';
+import { breathText, pointing, type OnPoint, type Battle, type Board, type Creature } from './contract.ts';
 
 /** How hurt a creature looks: all the players learn about an enemy's Hit Points. */
 export const HEALTH_NAMES: Readonly<Record<Creature['health'], string>> = {
@@ -30,6 +30,21 @@ const stateOf = (fighter: Creature): string =>
   fighter.hp !== undefined && fighter.hpMax !== undefined
     ? `HP ${fighter.hp}/${fighter.hpMax}${fighter.tempHp ? ` +${fighter.tempHp}` : ''}`
     : HEALTH_NAMES[fighter.health];
+
+/** Who swallowed a creature, in words. */
+function hostOf({ inside }: Creature, everybody: readonly Creature[]): string | null {
+  const host = inside && everybody.find(({ id }) => id === inside);
+  return host ? t('{name} yuttu', { name: host.name }) : null;
+}
+
+/** For whom a creature fights that is dominated or possessed. */
+function swayerOf({ swayedBy }: Creature, everybody: readonly Creature[]): string | null {
+  const by = swayedBy && everybody.find(({ id }) => id === swayedBy);
+  return by ? t('{name} için dövüşüyor', { name: by.name }) : swayedBy ? t('Ele geçirildi') : null;
+}
+
+/** From so few turns of breath on, the turn order warns of it; whoever acts always sees their own. */
+const GASPING = 6;
 
 /** The turn order, which is also how the whole party is doing. */
 export function InitiativeList(props: {
@@ -66,7 +81,7 @@ export function InitiativeList(props: {
                 <Portrait fighter={fighter} party={party} />
                 <span className="bt-who">
                   <b>{fighter.name}</b>
-                  <small>{[stateOf(fighter), fighter.unseen && t('Görünmüyor'), ...fighter.conditions.map(termName)].filter(Boolean).join(' · ')}</small>
+                  <small>{[stateOf(fighter), (fighter.breath ?? GASPING) < GASPING && breathText(fighter), fighter.riding && t('Binekte'), hostOf(fighter, battle.listed), swayerOf(fighter, battle.listed), fighter.unseen && t('Görünmüyor'), ...fighter.conditions.map(termName)].filter(Boolean).join(' · ')}</small>
                 </span>
                 {index !== turn && !out && battle.listed[turn]?.at && fighter.at && fighter.feet !== undefined && <span className="bt-feet">{fighter.feet} ft</span>}
               </button>
@@ -81,9 +96,10 @@ export function InitiativeList(props: {
 export const SIZE_NAMES: Readonly<Record<string, string>> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' };
 
 /** What the ground of this map does, in the order a player meets it. */
-function groundNotes(board: Board, light: Battle['light']): Array<[name: string, text: string]> {
+function groundNotes({ board, light, underwater }: Battle): Array<[name: string, text: string]> {
   const has = (letter: string) => board.ground.some((row) => row.includes(letter));
   const notes: Array<[string, string]> = [];
+  if (underwater) notes.push([t('Su altı'), t('Swim Speed’i olmayan, Piercing dışındaki silahlarla Disadvantage alır. Menzilli silahlar yalnız normal menzilde ve Disadvantage ile atılır. Fire hasarı yarıya iner. Nefesi biten her turunun sonunda bir Exhaustion alır.')]);
   if (light === 'dark') notes.push([t('Karanlık'), t('Darkness: Darkvision’ı ya da ışığı olmayan, karanlıktaki yaratığı göremez. Görmediğine saldırı Disadvantage ile atılır.')]);
   if (light === 'dim') notes.push([t('Loş ışık'), t('Dim Light: herkes görünür, ama saklananı bulmak zorlaşır.')]);
   if (board.height5.some((row) => /[2-9]/.test(row))) notes.push([t('Yüksek zemin'), t('Yalnızca yokuştan çıkılır; yokuşta her kare 10 ft sayılır. Aşağıdaki, 5 ft menzille yukarıya yetişemez.')]);
@@ -99,7 +115,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
   const fighter = battle.listed.find((one) => one.id === selectedId);
   const turn = battle.listed.find((one) => one.id === battle.currentId);
   if (!fighter) {
-    const notes = groundNotes(battle.board, battle.light);
+    const notes = groundNotes(battle);
     return (
       <section className="panel bt-card" aria-label="Arena">
         <h2>Arena</h2>
@@ -115,6 +131,7 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       </section>
     );
   }
+  const master = battle.listed.find((one) => one.id === fighter.masterId);
   const concentration = fighter.concentration ? termName(fighter.concentration) : null;
   // A spell held on oneself is told once.
   const effects = effectNames(fighter.effects).filter((name) => name !== concentration);
@@ -135,7 +152,10 @@ export function BattleCard({ battle, party, selectedId, onClose }: { battle: Bat
       {turn?.at && fighter.at && turn.id !== fighter.id && fighter.feet !== undefined && (
         <p>{tx('{turn} ile arası {feet}.', { turn: turn.name, feet: <b>{fighter.feet} ft</b> })}</p>
       )}
-      {fighter.unseen && <p>{t('Partiden kimse yerini görmüyor, bu yüzden haritada yok. Hedef alabilen saldırılar için onu Hamle sırası’ndan seç.')}</p>}
+      {fighter.swayedBy && <p>{swayerOf(fighter, battle.listed)}</p>}
+      {master && !fighter.swayedBy && <p>{tx('{name} çağırdı.', { name: <b>{master.name}</b> })}</p>}
+      {fighter.unseen && fighter.at && <p>{t('Partiden kimse onu görmüyor; haritada gölgesi durur. Yalnız hedef alabilen saldırılarda seçilir.')}</p>}
+      {fighter.unseen && !fighter.at && <p>{t('Partiden kimse yerini görmüyor, bu yüzden haritada yok. Hedef alabilen saldırılar için onu Hamle sırası’ndan seç.')}</p>}
       {(fighter.conditions.length > 0 || concentration || effects.length > 0) && (
         <p className="bt-tags" lang="en">
           {fighter.conditions.map((condition) => (

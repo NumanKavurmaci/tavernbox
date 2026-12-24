@@ -4,7 +4,9 @@ import { optionOf, type CastDraft } from '../casting.ts';
 import type { ConnectionStatus, GameView } from '../model.ts';
 import { battleOf } from '../battle/contract.ts';
 import { useSounds } from '../useSounds.ts';
+import { FightOpening } from '../battle/FightOpening.tsx';
 import { AppearanceDialog, SettingsTabs, type SettingsTab } from './Appearance.tsx';
+import { MuteButton, SoundDialog } from './SoundSettings.tsx';
 import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
 import { LootCards } from './LootCards.tsx';
@@ -146,7 +148,7 @@ export function Play(props: {
     setWarnAbout(null);
     setChoosingScenario(true);
   };
-  const settingsTabs = game.settings && settling ? { tabs: <SettingsTabs open={settling} onOpen={setSettling} /> } : {};
+  const settingsTabs = settling ? { tabs: <SettingsTabs open={settling} table={game.settings !== undefined} onOpen={setSettling} /> } : {};
   const fullScreen = !unreachable && serverUrl !== undefined && (choosingScenario || creating !== null);
 
   const sidePanel = (
@@ -178,7 +180,8 @@ export function Play(props: {
                 title={t('Senaryoları göster')}
                 onClick={chooseScenario}
               >
-                {game.scene ?? t('Senaryo seç')}
+                <span className="scene-name">{game.scene ?? t('Senaryo seç')}</span>
+                {game.scene && <span className="scene-change">{t('Değiştir')}</span>}
               </button>
             ) : (
               game.scene && <span className="scene">{game.scene}</span>
@@ -198,6 +201,7 @@ export function Play(props: {
             >
               {me ? t('Karakter') : t('Zarlar')}
             </button>
+            <MuteButton />
             <button type="button" className="ghost player-name" onClick={() => setSettling('look')} title={t('Ayarlar')}>
               <Icon name="gears" />
               <span>{t('Ayarlar')}</span>
@@ -321,6 +325,7 @@ export function Play(props: {
         />
       )}
       {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
+      {settling === 'sound' && <SoundDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'table' && game.settings && (
         <TableSettingsDialog
           title={t('Masa ayarları')}
@@ -331,15 +336,7 @@ export function Play(props: {
           onClose={() => setSettling(null)}
         />
       )}
-      {game.fightOpening && (
-        <div className="dice-moment">
-          <button type="button" className="dice-card fight-opening" onClick={game.fightOpening}>
-            <Icon name="crossed-sabres" />
-            <strong role="status">{t('Savaş başlıyor!')}</strong>
-            <span className="hint">{t('Hamle sırasını Initiative belirler.')}</span>
-          </button>
-        </div>
-      )}
+      {game.fightOpening && <FightOpening foes={game.fightFoes ?? []} onClose={game.fightOpening} />}
     </div>
   );
 }

@@ -12,6 +12,13 @@ const lastOf = (events: readonly GameEvent[]): number => events.at(-1)?.seq ?? -
 /** Where a fight that has just begun starts in the log. */
 const beginning = (events: readonly GameEvent[]): number => events.findLastIndex((event) => event.type === 'combat' && event.events.some(({ type }) => type === 'combat_start'));
 
+/** The last thing that happened in a fight. */
+const lastBlow = (events: readonly GameEvent[]): number => events.findLast(({ type }) => type === 'combat')?.seq ?? -1;
+
+/** Whether these events call a creature in that this view of the fight does not show. */
+const callsUnseen = (events: readonly GameEvent[], combat: CombatView | null): boolean =>
+  events.some((event) => event.type === 'combat' && event.events.some((one) => one.type === 'summon' && !combat?.combatants.some(({ id }) => id === one.creatureId)));
+
 type Over = Omit<FightOver, 'close'>;
 
 /**
@@ -41,17 +48,22 @@ function endOf(events: readonly GameEvent[], field: CombatView | null): Over | n
  */
 export function usePacedFight(game: GameView): GameView {
   const [, redraw] = useReducer((count: number) => count + 1, 0);
-  const state = useRef<{ shown: GameView; seen: number; joined: boolean; beats: Beat[]; index: number; over: Over | null }>({ shown: game, seen: lastOf(game.events), joined: false, beats: [], index: 0, over: null });
+  const state = useRef<{ shown: GameView; seen: number; joined: boolean; beats: Beat[]; index: number; over: Over | null; blow: number; fight: CombatView | null; stale: CombatView | null }>({ blow: -1, fight: null, stale: null, shown: game, seen: lastOf(game.events), joined: false, beats: [], index: 0, over: null });
   const now = state.current;
 
   const newest = lastOf(game.events);
+  // The log tells of a blow a moment before the fight shows it: until then this is the fight from before it.
+  const blow = lastBlow(game.events);
+  if (blow !== now.blow) now.stale = now.fight;
+  now.blow = blow;
+  now.fight = game.combat;
   // Whoever arrives, comes back, looks away or plays at a fast table finds the table as it is.
   if (game.status !== 'open' || !now.joined || document.visibilityState === 'hidden' || isFast()) {
     if (isFast()) now.over = null;
     else if (now.joined) {
       const field = now.beats.at(-1)?.combat ?? now.shown.combat;
       const fresh = game.events.filter(({ seq }) => seq > now.seen);
-      const over = endOf(fresh, field && (beatsOf(fresh, field).at(-1)?.combat ?? field));
+      const over = endOf(fresh, field && (beatsOf(fresh, field, undefined, game.combat).at(-1)?.combat ?? field));
       if (over !== undefined) now.over = over;
     }
     now.joined = game.status === 'open';
@@ -61,6 +73,7 @@ export function usePacedFight(game: GameView): GameView {
     now.seen = newest;
   }
   let playing = now.index < now.beats.length;
+  let awaited: CombatView | null = null;
   if (!playing) {
     const last = now.beats.at(-1);
     // What came in the meantime goes on from where the last beat left the fight.
@@ -73,18 +86,22 @@ export function usePacedFight(game: GameView): GameView {
       fresh = from < 0 ? [] : game.events.slice(from);
       start = before(fresh, game.combat);
     }
-    now.beats = [];
-    if (start && fresh.length > 0) {
-      const known = foughtAt(game.events, start);
-      now.beats = beatsOf(fresh, start, taleOf(game.events, (id) => known.get(id), game.settings?.current.voices ?? 'speech'));
+    // Only the fight itself shows who has just been called in.
+    if (start && game.combat && game.combat === now.stale && callsUnseen(fresh, game.combat)) awaited = start;
+    else {
+      now.beats = [];
+      if (start && fresh.length > 0) {
+        const known = foughtAt(game.events, start);
+        now.beats = beatsOf(fresh, start, taleOf(game.events, (id) => known.get(id), game.settings?.current.voices ?? 'speech'), game.combat);
+      }
+      now.index = 0;
+      now.seen = newest;
+      // The log can tell of the end a moment before the fight itself is gone.
+      const over = endOf(fresh, now.beats.at(-1)?.combat ?? start);
+      if (over !== undefined) now.over = over;
+      playing = now.beats.length > 0;
+      if (!playing) now.shown = game;
     }
-    now.index = 0;
-    now.seen = newest;
-    // The log can tell of the end a moment before the fight itself is gone.
-    const over = endOf(fresh, now.beats.at(-1)?.combat ?? start);
-    if (over !== undefined) now.over = over;
-    playing = now.beats.length > 0;
-    if (!playing) now.shown = game;
   }
 
   // One's own die is read first; its card lies over the map.
@@ -108,6 +125,7 @@ export function usePacedFight(game: GameView): GameView {
     redraw();
   });
 
+  if (awaited) return { ...game, party: now.shown.party, combat: awaited, events: game.events.filter(({ seq }) => seq <= now.seen), rollRequest: null, rolling: true };
   if (!playing) return now.over && !game.combat ? { ...game, fightOver: { ...now.over, close: close.current } } : game;
   const { party, draft, gmBusy, suggestions, events, combat } = now.shown;
   const told = Math.max(lastOf(events), beat?.told ?? now.beats[now.index - 1]?.told ?? -1);

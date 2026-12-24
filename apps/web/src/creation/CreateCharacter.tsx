@@ -126,7 +126,7 @@ const STEPS: readonly Step[] = [
       'feats',
     ],
   },
-  { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum'] },
+  { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana'] },
   { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
 ];
 
@@ -168,12 +168,14 @@ const MANEUVER_USES: Readonly<Record<ManeuverUse, string>> = {
 };
 const COMPANION_TEXT: Readonly<Record<string, string>> = {
   land: t('Karada hızlı koşar ve tırmanır. En sert vuran yoldaş.'),
-  sea: t('Suda yaşar, karada çok yavaştır. Vurduğu düşmanı Grappled yapar.'),
-  sky: t('Uçar ve komşu bölgedeki düşmana da ulaşır. En zayıf vuran yoldaş.'),
+  sea: t('Suda yaşar. Vurduğu düşmanı Grappled yapar.'),
+  sky: t('Uçar ve düşmanın yanından Opportunity Attack yemeden ayrılır. En zayıf vuran yoldaş.'),
 };
 const COMPANION_ICONS: Readonly<Record<string, IconName>> = { land: 'wolf-head', sea: 'trident', sky: 'eagle-head' };
 const DISCOVERIES = 2;
 const ARCANUM_LEVEL = 6;
+/** The further arcana, by spell level: each comes with the Warlock level after which slots of that level do. */
+const HIGHER_ARCANA = [7, 8, 9].map((spell) => ({ spell, from: 2 * spell - 1 }));
 const BLANK_FEAT: LevelFeat = { id: 'ability-score-improvement', increases: {} };
 const MENTAL_ABILITIES = shape.speciesSpellAbility.unwrap().options;
 const MAX_NAME = 40;
@@ -1419,6 +1421,26 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
           />
         </Field>
       )}
+      {asks('mysticArcana', ctx.issues('mysticArcana').length > 0 || draft.mysticArcana !== undefined) &&
+        HIGHER_ARCANA.filter(({ from }) => level >= from).map(({ spell: arcanum }, index, all) => {
+          const fitting = list.filter((spell) => spell.level === arcanum);
+          const own = (draft.mysticArcana ?? []).filter((id) => fitting.some((spell) => spell.index === id));
+          return (
+            <Field key={arcanum} title={`Mystic Arcanum (Level ${arcanum})`} issues={index === all.length - 1 ? ctx.issues('mysticArcana') : []}>
+              <SpellList
+                spells={fitting}
+                value={own}
+                max={1}
+                // The server reads them in the order of their levels.
+                onChange={([picked]) => {
+                  const others = (draft.mysticArcana ?? []).filter((id) => !own.includes(id));
+                  const levelOf = (id: string) => list.find((spell) => spell.index === id)?.level ?? 0;
+                  patch({ mysticArcana: [...others, ...(picked ? [picked] : [])].sort((a, b) => levelOf(a) - levelOf(b)) });
+                }}
+              />
+            </Field>
+          );
+        })}
     </>
   );
 }

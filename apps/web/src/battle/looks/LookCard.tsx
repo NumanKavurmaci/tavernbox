@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PartyMember } from '../../model.ts';
+import { t } from '../../i18n.ts';
 import { fighterIcon } from '../BattleMap.tsx';
 import { SIZE_NAMES } from '../BattleSides.tsx';
 import type { Creature } from '../contract.ts';
 import { kindOf, measuresOf, useLook } from './looks.ts';
+import { usePictures } from './usePictures.ts';
+import { statesOf, useStateTexts } from './states.ts';
 import './looks.css';
 
 const EDGE = 8;
@@ -12,6 +15,8 @@ const GAP = 12;
 const HOLD = 420;
 /** A finger that moves further than this scrolls. */
 const SLACK = 8;
+/** So many states fit on a phone; the rest are counted. */
+const MOST = 6;
 
 /** Beside the creature, or else below or above it: what is said over its head stays in sight. */
 function placeOf(box: DOMRect, width: number, height: number): { left: number; top: number } {
@@ -26,18 +31,22 @@ function placeOf(box: DOMRect, width: number, height: number): { left: number; t
   return { left, top: below + height + EDGE <= high ? below : inside(box.top - GAP - height, height, high) };
 }
 
-/** What anybody can see of a creature: its looks and how big it seems. Its level and Hit Points stay with the Game Master. */
-export function LookCard({ fighter, party, box }: { fighter: Creature; party: readonly PartyMember[]; box: DOMRect }) {
+/** What anybody can see of a creature: what lies on it, its looks and how big it seems. A character's card tells only the first. Its level and Hit Points stay with the Game Master. */
+export function LookCard({ fighter, everybody, party, box }: { fighter: Creature; everybody: readonly Creature[]; party: readonly PartyMember[]; box: DOMRect }) {
   const index = kindOf(fighter);
   const general = useLook(index);
   // Somebody the story knows by name looks like themselves, not like their kind.
-  const look = (fighter as Creature & { look?: string }).look ?? general;
+  const own = (fighter as Creature & { look?: string }).look;
+  const look = own ?? general;
+  const picture = usePictures()?.[(!own && index) || ''];
+  const states = statesOf(fighter, everybody);
+  const texts = useStateTexts();
+  const lines = states.map(({ name, notes }) => [name, ...notes].join()).join();
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
     if (card.current) setPlace(placeOf(box, card.current.offsetWidth, card.current.offsetHeight));
-  }, [box, look]);
-  if (!index) return null;
+  }, [box, look, texts, lines, picture]);
   const size = SIZE_NAMES[fighter.size ?? ''];
   return (
     <div ref={card} className={`look-card look-${fighter.side}`} role="tooltip" style={place ?? { left: 0, top: 0, visibility: 'hidden' }}>
@@ -48,21 +57,36 @@ export function LookCard({ fighter, party, box }: { fighter: Creature; party: re
         <b>{fighter.name}</b>
         {fighter.form && <small lang="en">{fighter.form.name}</small>}
       </header>
+      {picture && <img className="look-picture" src={picture} alt="" />}
+      {states.length > 0 && (
+        <ul className="look-states">
+          {states.slice(0, MOST).map(({ id, name, notes }) => (
+            <li key={name}>
+              <b lang="en">{name}</b> {texts[id]}
+              {notes.length > 0 && <small>{notes.join(' · ')}</small>}
+            </li>
+          ))}
+          {states.length > MOST && <li>{t('ve {count} etki daha', { count: states.length - MOST })}</li>}
+        </ul>
+      )}
+      {!index && states.length === 0 && <p>{t('Üstünde süren bir etki yok.')}</p>}
       {look && <p>{look}</p>}
-      <dl>
-        {size && (
-          <div>
-            <dt lang="en">Size</dt>
-            <dd lang="en">{size}</dd>
-          </div>
-        )}
-        {measuresOf(index).map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {index && (
+        <dl>
+          {size && (
+            <div>
+              <dt lang="en">Size</dt>
+              <dd lang="en">{size}</dd>
+            </div>
+          )}
+          {measuresOf(index).map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

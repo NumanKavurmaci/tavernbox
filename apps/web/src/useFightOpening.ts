@@ -1,10 +1,11 @@
 import { useEffect, useReducer, useRef } from 'react';
+import { foesOf } from './battle/foes.ts';
 import type { GameView } from './model.ts';
 import { isFast } from './pace.ts';
 import { ownRoll } from './useHeldResult.ts';
 
 /** How long the word that a fight begins stays. */
-const OPENING_MS = 2200;
+const OPENING_MS = 2600;
 
 /** Whether the last the log tells of a fight is that it goes on; it can know so a moment before the fight itself is there. */
 function goesOn(events: GameView['events']): boolean {
@@ -54,5 +55,5 @@ export function useFightOpening(game: GameView): GameView {
 
   if (!opening) return game;
   const { events, party, combat, draft, gmBusy, suggestions } = now.before;
-  return { ...game, events, party, combat, draft, gmBusy, suggestions, rollRequest: null, ...(shown ? { fightOpening: end.current } : {}) };
+  return { ...game, events, party, combat, draft, gmBusy, suggestions, rollRequest: null, ...(shown ? { fightOpening: end.current, fightFoes: foesOf(game.combat, game.rollRequest) } : {}) };
 }

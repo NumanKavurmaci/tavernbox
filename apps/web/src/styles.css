@@ -570,8 +570,40 @@ button.tab[aria-selected='true'] {
 }
 
 .story-scroll,
+.story-time,
 .actionbar {
   position: relative;
+}
+
+.story-time {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.45rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.story-time .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
+}
+
+.story-time-now {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.story-time-rest {
+  flex: none;
+  margin-left: auto;
 }
 
 .narration p,
@@ -1398,6 +1430,53 @@ button.picker-option .icon {
 
 /* Roll log */
 
+.journal {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.journal summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0.35rem 0;
+}
+
+.journal h3 {
+  margin: 0.9rem 0 0.35rem;
+}
+
+.journal p {
+  margin: 0;
+}
+
+.journal ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.journal .journal-ready {
+  list-style: none;
+  padding-left: 0;
+}
+
+.journal-ready li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.journal .success {
+  color: var(--success);
+}
+
+.journal-scene,
+.journal-other {
+  color: var(--muted);
+}
+
 .log-list {
   list-style: none;
   margin: 0;
@@ -2144,6 +2223,22 @@ button.link:hover:not(:disabled) {
   letter-spacing: 0;
 }
 
+.spell-body .cursed {
+  color: var(--failure);
+}
+
+.load {
+  margin-right: 0.4rem;
+  color: var(--muted);
+  font-weight: 400;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.load-over {
+  color: var(--failure);
+}
+
 .item-note {
   display: block;
   color: var(--muted);
@@ -2365,6 +2460,30 @@ button.dice-card {
   width: 3rem;
   height: 3rem;
   color: var(--accent);
+}
+
+.opening-foes {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  max-width: 100%;
+}
+
+.opening-foe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 1 9rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.opening-foe :is(img, svg) {
+  width: 100%;
+  height: clamp(4.5rem, 18dvh, 9rem);
+  object-fit: contain;
 }
 
 .fight-opening strong {
@@ -3487,12 +3606,25 @@ button.cc-missing {
 }
 
 button.scene-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
   color: var(--muted);
+}
+
+.scene-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-change {
+  flex: none;
+  color: var(--accent-strong);
 }
 
 .scenario-picture {
@@ -3507,6 +3639,12 @@ button.scene-button {
   margin: 0.35rem 0 0;
   font-size: 0.85rem;
   color: var(--success);
+}
+
+.scenario-kept {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--accent-strong);
 }
 
 .scenario-teaser {
@@ -3627,7 +3765,7 @@ button.scene-button {
   text-transform: none;
 }
 
-.table-settings-form h3 {
+.table-settings .table-settings-form h3 {
   font-size: 0.95rem;
   letter-spacing: 0;
   text-transform: none;
@@ -3637,6 +3775,47 @@ button.scene-button {
 .settings-tabs {
   display: flex;
   gap: 0.4rem;
+}
+
+/* Name, slider, number and a try, in columns that line up from one row to the next. */
+.sound-level {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr) 2.2rem auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sound-level input {
+  width: 100%;
+  min-height: 2rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sound-level output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.sound-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* The name takes a line of its own where the slider would have no room beside it. */
+@media (max-width: 560px) {
+  .sound-level {
+    grid-template-columns: minmax(0, 1fr) 2.2rem auto;
+    row-gap: 0.1rem;
+  }
+
+  .sound-level label {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The two sizes of letters side by side with what they do. */
@@ -4072,15 +4251,24 @@ button.scene-button {
 /* A narrow phone: the name of the scene gets what the buttons can spare. */
 @media (max-width: 400px) {
   .topbar-right {
-    gap: 0.35rem;
+    gap: 0.25rem;
   }
 
   .topbar-right button {
-    padding-inline: 0.7rem;
+    padding-inline: 0.55rem;
+  }
+
+  /* A lost connection says so; one that holds needs no room here. */
+  .status-open {
+    display: none;
   }
 
   button.scene-button {
     padding-inline: 0.5rem;
+  }
+
+  .story-time {
+    padding-inline: 1rem;
   }
 }
 

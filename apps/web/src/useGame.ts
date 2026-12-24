@@ -7,11 +7,13 @@ import {
   type CombatView,
   type GameEvent,
   type ScenarioView,
+  type ShelvedScenarioView,
   type SeenCharacter,
   type ShopView,
   type TableSettings,
   type TableSettingsView,
   type TableView,
+  type TimeView,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { accountApi, wentWrong } from './account/api.ts';
@@ -91,7 +93,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [combat, setCombat] = useState<CombatView | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [shop, setShop] = useState<ShopView | null>(null);
+  const [time, setTime] = useState<TimeView | null>(null);
   const [scenario, setScenario] = useState<ScenarioView | null>(null);
+  const [shelved, setShelved] = useState<ShelvedScenarioView[]>([]);
   const socketRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -144,7 +148,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setCombat(message.combat);
             setSuggestions(message.suggestions);
             setShop(message.shop ?? null);
+            setTime(message.time ?? null);
             setScenario(message.scenario);
+            setShelved(message.shelved ?? []);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
@@ -186,11 +192,15 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
           case 'settings':
             setSettings({ current: message.current, pending: message.pending });
             return;
+          case 'time':
+            setTime(message.time);
+            return;
           case 'shop':
             setShop(message.shop);
             return;
           case 'scenario':
             setScenario(message.scenario);
+            setShelved(message.shelved ?? []);
             return;
           case 'roll_request':
             setPendingRoll(message.request ? { request: message.request, deadline: message.deadline ?? null, help: message.help ?? [] } : null);
@@ -386,8 +396,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const startScenario = useCallback(
-    (id: string | null) => {
-      send({ type: 'start_scenario', id });
+    (id: string | null, resume = false) => {
+      send({ type: 'start_scenario', id, ...(resume ? { resume } : {}) });
     },
     [send],
   );
@@ -433,8 +443,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     ...(settings ? { settings } : {}),
     ...(settings && room?.founder === username ? { saveSettings } : {}),
     scenarioId: scenario?.id ?? null,
+    shelved,
+    ...(room && room.founder !== username ? { founder: room.founder } : {}),
     scene: scenario ? `${scenario.title} · ${scenario.locationName}` : null,
     sceneImage: sceneImage(scenario?.scene),
+    ...(time ? { time } : {}),
+    ...(scenario?.journal ? { journal: scenario.journal } : {}),
     party,
     claim,
     createCharacter,

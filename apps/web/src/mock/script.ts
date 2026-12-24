@@ -1,3 +1,4 @@
+import type { ScenarioJournal } from '@dnd/shared';
 import type { PartyMember } from '../model.ts';
 import { isMockBattle } from './battle.ts';
 
@@ -7,6 +8,15 @@ import { isMockBattle } from './battle.ts';
  */
 
 export const MOCK_SCENE = 'Sazlıkgeçit · Değirmen yolu';
+
+export const MOCK_JOURNAL: ScenarioJournal = {
+  done: [
+    { kind: 'place', text: 'Sazlıkgeçit' },
+    { kind: 'fact', text: 'Değirmencinin kayıp olduğu öğrenildi.' },
+    { kind: 'won', text: 'Köprüdeki haydutlar' },
+    { kind: 'place', text: 'Değirmen yolu' },
+  ],
+};
 
 type MockMember = Omit<PartyMember, 'hp' | 'skills' | 'speed' | 'player' | 'spellcasting' | 'spellSlots' | 'spells' | 'spellItems' | 'resources'> & {
   hp: { current: number; max: number };

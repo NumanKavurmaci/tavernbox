@@ -49,7 +49,7 @@ export function Credits({ spells, items, monsters }: GuideData) {
           <ul className="guide-credits">
             {icons.map(({ icon, section, index }) => (
               <li key={icon}>
-                {out(`https://github.com/game-icons/icons/blob/master/${folder}/${icon}.svg`, icon)} <a href={guideHref([section, index])}>{names[section]?.get(index)}</a>
+                {out(`https://github.com/game-icons/icons/blob/master/${folder}/${icon}.svg`, icon)} {names[section]?.has(index) && <a href={guideHref([section, index])}>{names[section]?.get(index)}</a>}
               </li>
             ))}
           </ul>

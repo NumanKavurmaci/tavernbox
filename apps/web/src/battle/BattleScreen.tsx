@@ -79,7 +79,7 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
             </div>
             {side}
             {pointed && rolls && <RollTip name={battle.listed.find(({ id }) => id === pointed.id)?.name ?? ''} rolls={rolls} box={pointed.box} />}
-            {looked && creature && <LookCard key={looked.id} fighter={creature} party={game.party} box={looked.box} />}
+            {looked && creature && <LookCard key={looked.id} fighter={creature} everybody={battle.listed} party={game.party} box={looked.box} />}
           </main>
         );
       }}

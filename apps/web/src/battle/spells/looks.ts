@@ -11,7 +11,9 @@ export type Way = 'burst' | 'rise' | 'fall' | 'swirl' | 'gather';
 /** What goes from the caster to the target. `drain` comes back the other way. */
 export type FlightKind = 'orb' | 'star' | 'spike' | 'darts' | 'ray' | 'crackle' | 'jag' | 'waves' | 'spray' | 'vine' | 'drain';
 /** What opens around the target, besides the pieces. */
-export type LandKind = 'ring' | 'column' | 'bolt' | 'dome' | 'reticle' | 'waves' | 'arcs' | 'bars' | 'ghosts';
+export type LandKind = 'ring' | 'column' | 'bolt' | 'dome' | 'reticle' | 'waves' | 'arcs' | 'bars' | 'ghosts' | 'omen';
+/** What is drawn over a whole area besides the pieces: only the mightiest spells have one. */
+export type OverKind = 'fan' | 'sun' | 'cracks' | 'cage' | 'bead';
 /** How the pieces of an area that stays move on their squares. */
 export type Sway = 'flicker' | 'drift' | 'spin' | 'bob' | 'still';
 
@@ -67,6 +69,11 @@ interface Touch extends Partial<Omit<Element, 'flight'>> {
   lob?: true;
   /** One bolt or beam runs down the whole area. */
   beam?: 'jag' | 'ray';
+  over?: OverKind;
+  /** Every other piece is this one. */
+  mix?: MoteName;
+  /** The pieces, and the rays of a fan, take these colours in turn. */
+  hues?: readonly string[];
 }
 
 export interface Look extends Omit<Element, 'flight'> {
@@ -74,12 +81,18 @@ export interface Look extends Omit<Element, 'flight'> {
   own: boolean;
   lob: boolean;
   beam?: 'jag' | 'ray';
+  over?: OverKind;
+  mix?: MoteName;
+  hues?: readonly string[];
 }
 
 type Entry = ElementName | readonly [ElementName, Touch];
 
 const near = (name: ElementName, more: Touch = {}): Entry => [name, { flight: null, ...more }];
 const self = (name: ElementName, more: Touch = {}): Entry => [name, { own: true, ...more }];
+
+/** Red, orange, yellow, green, blue, indigo, violet. */
+const RAINBOW = ['#ff5a4f', '#ff9a3c', '#ffe05a', '#6fd66a', '#5ab4ff', '#6f7bff', '#c06bff'];
 
 const SPELLS: Readonly<Record<string, Entry>> = {
   // Fire
@@ -297,6 +310,40 @@ const SPELLS: Readonly<Record<string, Entry>> = {
   'see-invisibility': near('illusion', { mote: 'eye', way: 'rise' }),
   'true-seeing': near('radiant', { mote: 'eye' }),
   'pass-without-trace': self('shadow', { mote: 'leaf' }),
+  // Level 7
+  'arcane-sword': near('force', { mote: 'blade', way: 'burst', land: 'omen' }),
+  'conjure-celestial': ['radiant', { mix: 'cross', way: 'fall' }],
+  'delayed-blast-fireball': ['fire', { over: 'bead' }],
+  'divine-word': near('radiant', { mote: 'bang', land: 'waves' }),
+  etherealness: near('illusion', { mote: 'ghost', way: 'gather' }),
+  'finger-of-death': ['necrotic', { flight: 'ray', mote: 'skull', land: 'omen' }],
+  'fire-storm': ['fire', { way: 'swirl' }],
+  forcecage: near('force', { way: 'gather', over: 'cage', sway: 'still' }),
+  'plane-shift': near('illusion', { way: 'swirl', land: 'column' }),
+  'power-word-fortify': near('vigour', { mote: 'shield', land: 'waves' }),
+  'prismatic-spray': self('illusion', { way: 'burst', over: 'fan', hues: RAINBOW }),
+  'project-image': near('illusion'),
+  regenerate: near('life', { mote: 'heart', way: 'swirl' }),
+  resurrection: near('life', { mote: 'heart', land: 'column', tone: '#ffe07a' }),
+  'reverse-gravity': ['force', { mote: 'chevron', mix: 'rock', way: 'rise', tone: '#9fb4ff', sway: 'bob' }],
+  sequester: near('illusion', { way: 'gather', land: 'dome' }),
+  symbol: ['necrotic', { mote: 'eye', way: 'rise' }],
+  teleport: near('illusion', { way: 'gather', land: 'column', tone: '#8cc8ff' }),
+  // Level 8
+  'animal-shapes': near('nature', { mote: 'paw', way: 'swirl', land: 'waves' }),
+  'antimagic-field': self('ward', { mote: 'shard', way: 'gather', tone: '#9aa4b8', glow: '#e6ecf5', sway: 'still' }),
+  befuddlement: near('psychic', { mote: 'query', land: 'omen' }),
+  'dominate-monster': near('will', { mote: 'crown', way: 'rise', land: 'omen' }),
+  earthquake: ['stone', { mix: 'puff', over: 'cracks' }],
+  glibness: near('charm', { mote: 'star', way: 'swirl' }),
+  'holy-aura': self('radiant', { mote: 'shield', mix: 'star', land: 'dome' }),
+  'incendiary-cloud': ['fire', { mote: 'puff', mix: 'flame', way: 'swirl', tone: '#d9603a', sway: 'drift' }],
+  maze: near('illusion', { mote: 'maze', way: 'gather', land: 'omen' }),
+  'mind-blank': near('ward', { tone: '#ff8ad0' }),
+  'power-word-stun': near('will', { mote: 'bang', way: 'burst', land: 'omen' }),
+  sunburst: ['radiant', { lob: true, way: 'burst', over: 'sun', tone: '#ffc94a' }],
+  telepathy: near('psychic'),
+  tsunami: ['cold', { mote: 'wave', mix: 'drop', way: 'burst', tone: '#3f9fd8', glow: '#d8f4ff', sway: 'drift' }],
 };
 
 /** The spells that have a look of their own. */

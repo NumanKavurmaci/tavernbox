@@ -39,6 +39,8 @@ const WAITS = t('Bu sürede atılmayan zarı sunucu atar.');
 const holds = (limit: number) => t('Bir karakter aynı anda en çok {limit} tane tutabilir.', { limit });
 const searches = (tries: number) => t('Parti iki dinlenme arasında {tries} kez eşya arayabilir.', { tries });
 
+const timesXp = (times: string) => t('Kazanılan her XP {times} ile çarpılır.', { times });
+
 const MORE: readonly Choice[] = [
   choice('voices', t('Yaratık sesleri'), [
     { value: 'speech', name: t('Konuşma ve sesler'), text: t('Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.') },
@@ -64,10 +66,33 @@ const MORE: readonly Choice[] = [
     { value: true, name: t('Açık'), text: t('Menzilli saldırıda en az 10 ft yukarıdaki Advantage, aşağıdaki Disadvantage alır.') },
     { value: false, name: t('Kapalı'), text: t('Yükseklik zarları etkilemez. Siper ve düşme hasarı kalır.') },
   ]),
+  choice('unseenFoes', t('Görünmeyen düşmanlar'), [
+    { value: 'hidden', name: t('Haritada yok'), text: t('Partiden kimsenin görmediği düşmanın yeri söylenmez.') },
+    { value: 'shadow', name: t('Gölge olarak'), text: t('Kimsenin görmediği düşmanın yeri haritada bir gölgeyle belli olur. Kurallar değişmez.') },
+  ]),
   choice('finds', t('Eşya arama'), [
     { value: 'normal', name: t('Normal'), text: searches(3) },
     { value: 'few', name: t('Az'), text: searches(1) },
     { value: 'many', name: t('Bol'), text: searches(6) },
+  ]),
+  choice('xpMultiplier', t('XP çarpanı'), [
+    { value: 0.5, name: t('0,5'), text: timesXp(t('0,5')) },
+    { value: 1, name: '1', text: t('XP, kural kitabındaki kadar kazanılır.') },
+    { value: 1.5, name: t('1,5'), text: timesXp(t('1,5')) },
+    { value: 2, name: '2', text: timesXp('2') },
+    { value: 3, name: '3', text: timesXp('3') },
+  ]),
+  choice('controlledLimit', t('Çağrılan yaratıklar'), [
+    { value: null, name: t('Sınırsız'), text: t('Bir karakter, büyülerinin izin verdiği kadar yaratık çağırabilir.') },
+    { value: 4, name: t('En çok 4'), text: t('Bir karakterin savaşta aynı anda en çok 4 çağrılmış yaratığı olur. Kalabalık savaşlar hızlanır.') },
+  ]),
+  choice('provisions', t('Yiyecek ve su'), [
+    { value: false, name: t('Sayılmaz'), text: t('Partinin her gün yiyip içtiği varsayılır.') },
+    { value: true, name: t('Sayılır'), text: t('Her gece yarısı çantadan bir Rations ya da Goodberry yenir, su için Waterskin gerekir. Aç ya da susuz kalan Exhaustion alabilir.') },
+  ]),
+  choice('encumbrance', t('Taşıma kapasitesi'), [
+    { value: false, name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
+    { value: true, name: t('Sayılır'), text: t('Bir karakter en çok Strength’inin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },
   ]),
   choice('attunement', 'Attunement', [
     { value: 'short-rest', name: t('Short Rest’te'), text: t('Magic item’la bağ, bir sonraki Short Rest’te kurulur.') },

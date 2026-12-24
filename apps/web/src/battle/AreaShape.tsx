@@ -1,6 +1,7 @@
 import { aim } from '@dnd/shared';
 import { useId, type CSSProperties } from 'react';
 import type { Square } from './contract.ts';
+import { monsterIcon } from './monsterIcons.ts';
 import { lookOf } from './spells/looks.ts';
 import { Ground } from './spells/SpellFx.tsx';
 import { CELL, outline } from './Terrain.tsx';
@@ -25,6 +26,8 @@ export interface AreaDrawing {
   damage?: string | undefined;
   /** It hides, or swallows sound: that is what is drawn of it. */
   veil?: 'fog' | 'darkness' | 'silence' | undefined;
+  /** It harms nobody: friends are sheltered in it. */
+  shelter?: true | undefined;
   /** The spell or the breath it comes from, by its index or name. */
   source?: string | undefined;
 }
@@ -44,6 +47,9 @@ const TONES: Readonly<Record<string, string>> = {
   force: '#e08cff',
   psychic: '#ff8ad0',
 };
+
+/** Of a place that shelters friends; the green of their marks. */
+const SHELTER = '#7ac796';
 
 export const toneOf = (damage: string | undefined): string => TONES[damage ?? ''] ?? '#d9cdf2';
 
@@ -81,15 +87,19 @@ export function AreaShape({ area, mood }: { area: AreaDrawing; mood: AreaMood })
   const line = contour(area);
   const filled = outline(area.squares, 0.18);
   return (
-    <g className={`map-area map-area-${mood}${area.veil ? ` map-veil-${area.veil}` : ''}`} style={{ '--tone': area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
+    <g className={`map-area map-area-${mood}${area.veil ? ` map-veil-${area.veil}` : ''}`} style={{ '--tone': area.shelter ? SHELTER : area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
       {mood === 'lasting' && (
         <pattern id={hatch} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V14" className="map-area-hatch" />
         </pattern>
       )}
       <path d={filled} className="map-area-squares" />
-      {mood === 'lasting' && !area.veil && <path d={filled} fill={`url(#${hatch})`} />}
-      {mood === 'lasting' && area.source && <Ground source={area.source} cells={area.squares} damage={area.damage} />}
+      {mood === 'lasting' && !area.veil && !area.shelter && <path d={filled} fill={`url(#${hatch})`} />}
+      {/* A sheltering grove has the leaves of the nature spells. */}
+      {mood === 'lasting' && area.source && <Ground source={area.shelter ? 'barkskin' : area.source} cells={area.squares} damage={area.damage} />}
+      {mood === 'lasting' && area.source === 'faithful-hound' && area.squares[0] && (
+        <path d={monsterIcon(area.source)} className="map-area-hound" transform={`translate(${(area.squares[0].x + 0.15) * CELL} ${(area.squares[0].y + 0.15) * CELL}) scale(${(0.7 * CELL) / 512})`} />
+      )}
       {line && <path d={line} className="map-area-line" />}
     </g>
   );
