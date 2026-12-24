@@ -1,0 +1,211 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { t } from '../i18n.ts';
+import type { GmDesk, GmResult, PartyMember } from '../model.ts';
+import { ACTION_NAMES, FIELD_NAMES, HIDDEN_FIELDS, VALUE_NAMES } from './names.ts';
+import type { ScenarioNotes } from './scenario.ts';
+
+/** A field of an action as the server's JSON Schema describes it. */
+interface Schema {
+  type?: string;
+  enum?: readonly string[];
+  properties?: Record<string, Schema>;
+  required?: readonly string[];
+  items?: Schema;
+  minimum?: number;
+  maximum?: number;
+  maxLength?: number;
+  maxItems?: number;
+}
+
+type Values = Record<string, unknown>;
+
+/** What the choices of a field come from, where the game knows them better than a text box would. */
+export interface Known {
+  party: readonly PartyMember[];
+  notes: ScenarioNotes | null;
+  finds: ReadonlyArray<{ id: string; what: string }>;
+}
+
+const DCS = [5, 10, 15, 20, 25];
+
+const nameOf = (key: string): string => FIELD_NAMES[key] ?? key.replaceAll('_', ' ');
+/** A value without a name of its own is a D&D term, which stays English: "sleight-of-hand" reads "Sleight Of Hand". */
+const valueName = (value: string): string => VALUE_NAMES[value] ?? value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+/** The choices of a field that names something of the game, by the field's key. */
+function choicesFor(key: string, known: Known): Array<{ id: string; name: string }> | null {
+  const named = (list: ReadonlyArray<{ id: string; name: string }> | undefined) => (list && list.length > 0 ? list.map(({ id, name }) => ({ id, name })) : null);
+  if (key === 'character' || key === 'from') return named(known.party);
+  if (key === 'encounter') return named(known.notes?.encounters);
+  if (key === 'location') return named(known.notes?.locations);
+  if (key === 'clock') return named(known.notes?.clocks);
+  if (key === 'flag') return named(known.notes?.flags.map((flag) => ({ id: flag.id, name: flag.description })));
+  if (key === 'reward') return named(known.notes?.rewards.map((reward) => ({ id: reward.id, name: reward.description })));
+  if (key === 'find') return named(known.finds.map((find) => ({ id: find.id, name: find.what })));
+  return null;
+}
+
+/** Leaves out what was not filled in, so that an optional field the GM did not touch is not sent at all. */
+function filled(value: unknown): unknown {
+  if (value === '' || value === undefined || value === null) return undefined;
+  if (Array.isArray(value)) {
+    const rows = value.map(filled).filter((row) => row !== undefined);
+    return rows.length > 0 ? rows : undefined;
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value).flatMap(([key, inner]) => {
+      const kept = filled(inner);
+      return kept === undefined ? [] : [[key, kept] as const];
+    });
+    return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+  }
+  return value;
+}
+
+function Field({ name, schema, value, known, onChange }: { name: string; schema: Schema; value: unknown; known: Known; onChange: (next: unknown) => void }) {
+  const label = nameOf(name);
+  const choices = schema.enum ? schema.enum.map((id) => ({ id, name: valueName(id) })) : schema.type === 'string' ? choicesFor(name, known) : null;
+  let input: ReactNode;
+  if (schema.type === 'object') {
+    const inner = (value ?? {}) as Values;
+    return (
+      <fieldset className="gm-fieldset">
+        <legend>{label}</legend>
+        {Object.entries(schema.properties ?? {}).map(([key, field]) => (
+          <Field key={key} name={key} schema={field} value={inner[key]} known={known} onChange={(next) => onChange({ ...inner, [key]: next })} />
+        ))}
+      </fieldset>
+    );
+  }
+  if (schema.type === 'array' && schema.items?.type === 'object') {
+    const rows = ((value as Values[] | undefined) ?? [{}]) as Values[];
+    const most = schema.maxItems ?? 8;
+    return (
+      <fieldset className="gm-fieldset">
+        <legend>{label}</legend>
+        {rows.map((row, index) => (
+          <div key={index} className="gm-row">
+            {Object.entries(schema.items!.properties ?? {}).filter(([key]) => !HIDDEN_FIELDS.has(key)).map(([key, field]) => (
+              <Field key={key} name={key} schema={field} value={row[key]} known={known} onChange={(next) => onChange(rows.map((other, at) => (at === index ? { ...other, [key]: next } : other)))} />
+            ))}
+          </div>
+        ))}
+        {rows.length < most && (
+          <button type="button" className="ghost small" onClick={() => onChange([...rows, {}])}>
+            {t('Satır ekle')}
+          </button>
+        )}
+      </fieldset>
+    );
+  }
+  if (schema.type === 'array') {
+    // A few things picked out of a list, such as the conditions a save is against.
+    const picked = (value as string[] | undefined) ?? [];
+    input = (
+      <span className="cc-chips">
+        {(schema.items?.enum ?? []).map((id) => (
+          <button key={id} type="button" className={`cc-chip${picked.includes(id) ? ' picked' : ''}`} aria-pressed={picked.includes(id)} onClick={() => onChange(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id])}>
+            {valueName(id)}
+          </button>
+        ))}
+      </span>
+    );
+  } else if (schema.type === 'boolean') {
+    return (
+      <label className="gm-check">
+        <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked ? true : undefined)} />
+        {label}
+      </label>
+    );
+  } else if (choices) {
+    input = (
+      <select value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{t('Seç')}</option>
+        {choices.map((choice) => (
+          <option key={choice.id} value={choice.id}>
+            {choice.name}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (schema.type === 'integer' || schema.type === 'number') {
+    input = (
+      <>
+        <input type="number" inputMode="numeric" min={schema.minimum} max={schema.maximum} value={typeof value === 'number' ? value : ''} onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} />
+        {name === 'dc' && (
+          <span className="gm-presets">
+            {DCS.map((dc) => (
+              <button key={dc} type="button" className={`cc-chip${value === dc ? ' picked' : ''}`} onClick={() => onChange(dc)}>
+                {dc}
+              </button>
+            ))}
+          </span>
+        )}
+      </>
+    );
+  } else {
+    input = <input type="text" maxLength={schema.maxLength} value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />;
+  }
+  return (
+    <label className="gm-field">
+      <span>{label}</span>
+      {input}
+    </label>
+  );
+}
+
+/**
+ * One of the Game Master's actions as a form, drawn from the fields the server says it takes. What the game only
+ * warns about comes back with the question whether to go through with it.
+ */
+export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** Fields filled in by where the form was opened from. */ preset?: Values; onDone?: (result: GmResult) => void; onClose?: () => void }) {
+  const { gm, name, known, preset = {}, onDone, onClose } = props;
+  const schema = gm.forms.find((form) => form.name === name)?.fields as Schema | undefined;
+  const [values, setValues] = useState<Values>(preset);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<GmResult | null>(null);
+  if (!schema) return <p className="hint">{t('Bu işlem şu an yok.')}</p>;
+
+  const run = async (force = false) => {
+    setBusy(true);
+    const answer = await gm.act(name, (filled(values) ?? {}) as Values, force);
+    setBusy(false);
+    setResult(answer);
+    if (answer.ok) onDone?.(answer);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run();
+  };
+
+  return (
+    <form className="gm-form" onSubmit={submit}>
+      <h3>{ACTION_NAMES[name] ?? name}</h3>
+      {Object.entries(schema.properties ?? {})
+        .filter(([key]) => !HIDDEN_FIELDS.has(key))
+        .map(([key, field]) => (
+          <Field key={key} name={key} schema={field} value={values[key]} known={known} onChange={(next) => setValues((now) => ({ ...now, [key]: next }))} />
+        ))}
+      {result && (
+        <p className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
+          {result.text}
+        </p>
+      )}
+      <div className="gm-form-foot">
+        {onClose && (
+          <button type="button" className="ghost" onClick={onClose}>
+            {t('Kapat')}
+          </button>
+        )}
+        {result?.warning && (
+          <button type="button" className="ghost" disabled={busy} onClick={() => void run(true)}>
+            {t('Yine de yap')}
+          </button>
+        )}
+        <button type="submit" disabled={busy}>
+          {busy ? t('Bekleniyor…') : t('Uygula')}
+        </button>
+      </div>
+    </form>
+  );
+}

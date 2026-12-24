@@ -203,8 +203,8 @@ export function rollInFight(event: CombatLogEvent, request: RollRequest): Landed
     case 'death': {
       const save = findEvent(event, 'death_save', (entry) => entry.combatantId === characterId);
       if (!save) return null;
-      const { natural, successes, failures, result } = save;
-      return { type: 'fight_roll', roll, ...who, mode: request.mode, rolls: [natural], natural, modifier: 0, total: natural, result, deathSaves: { successes, failures } };
+      const { natural, modifier = 0, successes, failures, result } = save;
+      return { type: 'fight_roll', roll, ...who, mode: request.mode, rolls: [natural], natural, modifier, total: natural + modifier, result, deathSaves: { successes, failures } };
     }
     case 'initiative': {
       const place = findEvent(event, 'combat_start', () => true)?.order.find((entry) => entry.id === characterId);

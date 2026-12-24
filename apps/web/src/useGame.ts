@@ -2,10 +2,14 @@ import {
   LEFT_TABLE,
   PROTOCOL_VERSION,
   ServerMessageSchema,
+  mayRule,
   type CharacterBuild,
   type ClientMessage,
   type CombatView,
   type GameEvent,
+  type GmInboxItem,
+  type GmScenario,
+  type GmState,
   type ScenarioView,
   type ShelvedScenarioView,
   type SeenCharacter,
@@ -20,7 +24,7 @@ import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, ConnectionStatus, GameView, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
+import type { AutomaticId, ConnectionStatus, GameView, GmDesk, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
@@ -97,6 +101,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [scenario, setScenario] = useState<ScenarioView | null>(null);
   const [shelved, setShelved] = useState<ShelvedScenarioView[]>([]);
   const socketRef = useRef<WebSocket | null>(null);
+  // What only the player in the Game Master's seat is sent.
+  const [gmScenario, setGmScenario] = useState<GmScenario | null>(null);
+  const [gmState, setGmState] = useState<GmState | null>(null);
+  const [gmInbox, setGmInbox] = useState<GmInboxItem[]>([]);
+  const [gmForms, setGmForms] = useState<GmForm[]>([]);
+  /** The GM's actions the server has not answered yet, by the number they were sent with. */
+  const gmAsked = useRef(new Map<number, (result: GmResult) => void>());
+  const gmAsks = useRef(0);
 
   useEffect(() => {
     let stopped = false;
@@ -151,6 +163,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setTime(message.time ?? null);
             setScenario(message.scenario);
             setShelved(message.shelved ?? []);
+            // A GM is told anew right after this; anyone else is told nothing.
+            setGmScenario(null);
+            setGmState(null);
+            setGmInbox([]);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
@@ -212,6 +228,24 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmBusy(message.busy);
             setDraft('');
             return;
+          case 'gm_forms':
+            setGmForms(message.forms);
+            return;
+          case 'gm_scenario':
+            setGmScenario(message.scenario);
+            return;
+          case 'gm_state':
+            setGmState(message.state);
+            return;
+          case 'gm_inbox':
+            setGmInbox(message.inbox);
+            return;
+          case 'gm_result': {
+            const { id, ok, text, warning } = message;
+            gmAsked.current.get(id)?.({ ok, text: fromServer(text), ...(warning ? { warning } : {}) });
+            gmAsked.current.delete(id);
+            return;
+          }
           case 'narration_delta':
             setDraft((previous) => previous + message.text);
             return;
@@ -234,6 +268,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
         setStatus('closed');
         setGmBusy(false);
         setDraft('');
+        // An action on its way is lost with the line.
+        for (const answer of gmAsked.current.values()) answer({ ok: false, text: t('Bağlantı koptu. Yeniden dene.') });
+        gmAsked.current.clear();
         const wait = Math.min(1000 * 2 ** attempt, MAX_RETRY_MS);
         attempt += 1;
         retryTimer = setTimeout(connect, wait);
@@ -413,6 +450,42 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [serverUrl, token, partyId],
   );
   const dismissCheck = useCallback(() => setLiveCheck(null), []);
+  const gmAct = useCallback(
+    (name: string, args: Record<string, unknown>, force = false) =>
+      new Promise<GmResult>((resolve) => {
+        gmAsks.current += 1;
+        const id = gmAsks.current;
+        gmAsked.current.set(id, resolve);
+        if (!send({ type: 'gm_action', id, name, args, ...(force ? { force } : {}) })) {
+          gmAsked.current.delete(id);
+          resolve({ ok: false, text: t('Sunucuya bağlı değilsin.') });
+        }
+      }),
+    [send],
+  );
+  const gmNarrate = useCallback((text: string, offered?: string[]) => send({ type: 'gm_narrate', text, ...(offered ? { suggestions: offered } : {}) }), [send]);
+  const gmDone = useCallback(
+    (ids?: number[]) => {
+      send({ type: 'gm_done', ...(ids ? { ids } : {}) });
+    },
+    [send],
+  );
+  const seatGm = useCallback(
+    (to: { username: string } | 'ai', summary?: string) => {
+      send({ type: 'gm_seat', to, ...(summary ? { summary } : {}) });
+    },
+    [send],
+  );
+  const isGm = room?.gm === username;
+  const gm = useMemo<GmDesk | undefined>(
+    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone } : undefined),
+    [isGm, gmScenario, gmState, gmInbox, gmForms, gmAct, gmNarrate, gmDone],
+  );
+  // Whoever rules the table: its Game Master where a player is one, and otherwise its founder.
+  const rules = room !== null && mayRule(room, username);
+  // The GM gives the seat away; the founder takes or gives it where the AI is the GM or the GM is away.
+  const gmAway = room?.gm !== undefined && !room.members.some((member) => member.username === room.gm && member.online);
+  const maySeat = isGm || (room?.founder === username && (room.gm === undefined || gmAway));
 
   const party = useMemo(
     () => toPartyMembers(table.party, { me: username, myCharacterId, claims: table.claims, owners: table.owners, members: room?.members ?? [] }, combat),
@@ -441,17 +514,21 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     helpRoll,
     partyName: room?.name ?? null,
     ...(settings ? { settings } : {}),
-    ...(settings && room?.founder === username ? { saveSettings } : {}),
+    ...(settings && rules ? { saveSettings } : {}),
+    ...(room?.gm ? { gmName: room.gm } : {}),
+    ...(gm ? { gm } : {}),
+    ...(room ? { members: room.members.map((member) => member.username) } : {}),
+    ...(maySeat ? { seatGm } : {}),
     scenarioId: scenario?.id ?? null,
     shelved,
-    ...(room && room.founder !== username ? { founder: room.founder } : {}),
+    ...(room && !rules ? { founder: room.gm ?? room.founder } : {}),
     scene: scenario ? `${scenario.title} · ${scenario.locationName}` : null,
     sceneImage: sceneImage(scenario?.scene),
     ...(time ? { time } : {}),
     ...(scenario?.journal ? { journal: scenario.journal } : {}),
     party,
-    claim,
-    createCharacter,
+    // The Game Master plays no character.
+    ...(isGm ? {} : { claim, createCharacter }),
     partyFull: party.length >= MAX_PARTY,
     removeCharacter,
     levelUp,

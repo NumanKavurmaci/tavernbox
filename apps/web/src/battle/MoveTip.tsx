@@ -32,8 +32,11 @@ const REST = 250;
 const HOLD = 420;
 const EDGE = 10;
 
-/** Notes about the moves: `about(info)` goes on a button, `note` anywhere in the tree. */
-export function useMoveTip(): { about: (info: MoveInfo) => object; note: ReactNode; close: () => void } {
+/**
+ * Notes about the moves: `about(info)` goes on a button, `note` anywhere in the tree.
+ * `tap`: the button does nothing else, so a touch opens the note at once and need not be held.
+ */
+export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => object; note: ReactNode; close: () => void } {
   const [shown, setShown] = useState<Shown | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The finger that opened the note must not also choose the move when it lifts. */
@@ -71,6 +74,7 @@ export function useMoveTip(): { about: (info: MoveInfo) => object; note: ReactNo
     onPointerLeave: (event: PointerEvent) => (event.pointerType === 'mouse' ? close() : clearTimeout(timer.current)),
     onPointerDown: (event: PointerEvent) => {
       held.current = false;
+      if (tap) return;
       if (event.pointerType === 'mouse') close();
       else open(info, event.currentTarget, true, HOLD);
     },
@@ -78,6 +82,8 @@ export function useMoveTip(): { about: (info: MoveInfo) => object; note: ReactNo
     onPointerCancel: () => clearTimeout(timer.current),
     onContextMenu: (event: MouseEvent) => held.current && event.preventDefault(),
     onClickCapture: (event: MouseEvent) => {
+      // A mouse has the note open already, and so has the keyboard.
+      if (tap) return (event.nativeEvent as globalThis.PointerEvent).pointerType === 'touch' ? open(info, event.currentTarget, true, 0) : undefined;
       if (!held.current) return close();
       held.current = false;
       event.preventDefault();

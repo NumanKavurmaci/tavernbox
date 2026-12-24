@@ -690,7 +690,7 @@ const powerInfo = (option: PowerOption | FormPower, item?: string): MoveInfo => 
   name: option.name,
   cost: option.cost,
   price: usePrice(option),
-  facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? 'Self' : reachOf(option.area?.range ?? option.range), option.area),
+  facts: factsOf(option.rolls, option.area?.origin === 'self' || !option.targets ? 'Self' : 'teleport' in option && option.teleport ? reachOf(option.teleport.feet) : reachOf(option.area?.range ?? option.range), option.area),
   ...(item ? { text: { table: 'item', key: item } } : {}),
 });
 
@@ -755,7 +755,7 @@ function TurnControls(props: {
   }, [armed?.option, shapeKey]);
   /** Where the creature a spell calls may appear. The square is the player's to name or to leave to the rules. */
   const calls = battle && caster && armed?.kind === 'spell' ? (armed.option.calls ?? null) : null;
-  const leap = battle && caster && armed && (armed.kind === 'spell' || armed.kind === 'feature') ? (armed.option.teleport ?? calls) : null;
+  const leap = battle && caster && armed && 'teleport' in armed.option ? (armed.option.teleport ?? calls) : calls;
   const leapSquares =
     leap && battle && caster
       ? landings(battle.board, caster.at, sideOf(caster), leap, battle.fighters.filter(({ id, health }) => (calls !== null || id !== caster.id) && health !== 'dead').flatMap(squaresOf))
@@ -995,10 +995,11 @@ function TurnControls(props: {
     }
   };
   const land = (square: Square) => {
-    if (!armed || (armed.kind !== 'spell' && armed.kind !== 'feature')) return;
+    if (!armed || (armed.kind !== 'spell' && armed.kind !== 'feature' && armed.kind !== 'power')) return;
     // As with a walk, the first click shows it and the second does it. A spell waits for its button.
     const guest = armed.kind === 'feature' && armed.option.feature === 'moonlight-step';
     if (armed.kind === 'feature' && landing && landing.x === square.x && landing.y === square.y && !(guest && armed.option.targets && armed.picked.length === 0)) return useFeature(armed, armed.picked);
+    if (armed.kind === 'power' && landing && landing.x === square.x && landing.y === square.y) return usePower(armed.option, []);
     setSpot({ at: square });
     // Who comes along is picked where they stand now.
     if (guest) return;
@@ -1381,14 +1382,14 @@ function TurnControls(props: {
           )}
           {armed.kind === 'power' && (
             <>
-              <span className="entry-who">{area ? <span lang="en">{armed.option.name}</span> : tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              <span className="entry-who">{area || leap ? <span lang="en">{armed.option.name}</span> : tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
               {usePrice(armed.option) && <span className="hint">{usePrice(armed.option)}</span>}
-              {!wrap && !area && (
+              {!wrap && !area && !leap && (
                 <PickList ids={armed.option.targets ?? []} picked={armed.picked} nameOf={nameOf} limit={armed.option.maxTargets ?? null} repeat={false} onChange={(picked) => setArmed({ ...armed, picked })} />
               )}
-              {(area || !wrap || armed.option.maxTargets !== 1) && (
+              {(area || leap || !wrap || armed.option.maxTargets !== 1) && (
                 <div className="turn-buttons">
-                  <button type="button" className="small" disabled={disabled || (area ? !placed : armed.picked.length === 0)} onClick={() => usePower(armed.option, armed.picked)}>
+                  <button type="button" className="small" disabled={disabled || (area || leap ? !placed : armed.picked.length === 0)} onClick={() => usePower(armed.option, armed.picked)}>
                     {t('Kullan')}
                   </button>
                 </div>

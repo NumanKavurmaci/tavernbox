@@ -133,7 +133,11 @@ export default function Scenarios(props: {
           <>
             <p className="cc-hint">{tx('Bir senaryo başlayınca GM açılış sahnesini anlatır. Karakterler senaryodan senaryoya taşınır, yarıda bıraktığınız senaryoda yeriniz saklanır.{partyLevels}{combat}', { partyLevels: partyLevels.length > 0 && t(' Grubun seviyesi: {min}{max}.', { min: Math.min(...partyLevels), max: Math.max(...partyLevels) > Math.min(...partyLevels) ? `-${Math.max(...partyLevels)}` : '' }), combat: game.combat !== null && t(' Savaş sürerken senaryo değiştirilemez.') })}</p>
             {game.founder !== undefined && currentId !== null && (
-              <p className="cc-hint">{t('Oynanan senaryoyu yalnızca partiyi kuran ({founder}) değiştirebilir.', { founder: game.founder })}</p>
+              <p className="cc-hint">
+                {game.gmName
+                  ? t('Oynanan senaryoyu yalnızca Game Master ({founder}) değiştirebilir.', { founder: game.founder })
+                  : t('Oynanan senaryoyu yalnızca partiyi kuran ({founder}) değiştirebilir.', { founder: game.founder })}
+              </p>
             )}
             {onlySuiting && (
               <p className="scenario-filter">

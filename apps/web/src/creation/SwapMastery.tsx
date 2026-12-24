@@ -1,14 +1,55 @@
+import type { CharacterBuild } from '@dnd/shared';
 import { useEffect, useState } from 'react';
-import { Chips } from '../components/choices.tsx';
+import { Chips, type Option } from '../components/choices.tsx';
 import { t } from '../i18n.ts';
 import type { PartyMember } from '../model.ts';
-import { loadCreation, type CreationData } from './api.ts';
-import { masteryOptions } from './pickers.tsx';
+import { loadCreation, type ClassOption, type CreationData } from './api.ts';
+import { MASTERED_LEVELS, masterable, masteryOptions } from './pickers.tsx';
 import { describe } from './tr.ts';
 
-/** After a Long Rest: one weapon the character has mastered makes way for another. The server takes the whole list. */
-export default function SwapMastery(props: { serverUrl: string; member: PartyMember; onChoose: (weapons: string[]) => void; onClose: () => void }) {
-  const { serverUrl, member, onChoose, onClose } = props;
+interface Swap {
+  leaves: string;
+  comes: string;
+  done: string;
+  /** All that can be on the list. */
+  options: (data: CreationData, cls: ClassOption, build: CharacterBuild) => Option[];
+  /** Whether one can stand where the other stood. */
+  fits?: (options: readonly Option[], comes: string, leaves: string) => boolean;
+}
+
+const SWAPS: Readonly<Record<'weaponMasteries' | 'spellMastery', Swap>> = {
+  weaponMasteries: {
+    leaves: t('Hangi silahı bırakıyorsun?'),
+    comes: t('Yerine hangisini alıyorsun?'),
+    done: t('Silahı değiştir'),
+    options: masteryOptions,
+  },
+  spellMastery: {
+    leaves: t('Hangi büyüyü bırakıyorsun?'),
+    comes: t('Yerine hangisini alıyorsun?'),
+    done: t('Büyüyü değiştir'),
+    options: (data, cls, { spellbook = [] }) =>
+      MASTERED_LEVELS.flatMap((level) => masterable(data.spells[cls.id] ?? [], spellbook, level)).map(({ index, name, level }) => ({
+        id: index,
+        name,
+        note: `Level ${level}`,
+        description: describe.spell(index),
+      })),
+    fits: (options, comes, leaves) => noteOf(options, comes) === noteOf(options, leaves),
+  },
+};
+
+const noteOf = (options: readonly Option[], id: string) => options.find((option) => option.id === id)?.note;
+
+/** After a Long Rest: one weapon or spell the character has mastered makes way for another. The server takes the whole list. */
+export default function SwapMastery(props: {
+  field: keyof typeof SWAPS;
+  serverUrl: string;
+  member: PartyMember;
+  onChoose: (mastered: string[]) => void;
+  onClose: () => void;
+}) {
+  const { field, serverUrl, member, onChoose, onClose } = props;
   const [data, setData] = useState<CreationData | null>(null);
   const [failed, setFailed] = useState(false);
   const [leaves, setLeaves] = useState<string | null>(null);
@@ -37,25 +78,31 @@ export default function SwapMastery(props: { serverUrl: string; member: PartyMem
       </>
     );
   }
-  const known = build.weaponMasteries ?? [];
-  const weapons = masteryOptions(data, cls);
-  const mastery = data.weapons.find((weapon) => weapon.index === comes)?.mastery;
+  const swap = SWAPS[field];
+  const known = build[field] ?? [];
+  const options = swap.options(data, cls, build);
+  const fresh = options.filter(({ id }) => !known.includes(id) && (!leaves || !swap.fits || swap.fits(options, id, leaves)));
+  const description = fresh.find(({ id }) => id === comes)?.description;
+  const leave = ([id]: string[]) => {
+    setLeaves(id ?? null);
+    setComes(null);
+  };
   return (
     <>
-      <p>{t('Hangi silahı bırakıyorsun?')}</p>
-      <Chips options={weapons.filter(({ id }) => known.includes(id))} value={leaves ? [leaves] : []} max={1} onChange={([id]) => setLeaves(id ?? null)} />
+      <p>{swap.leaves}</p>
+      <Chips options={options.filter(({ id }) => known.includes(id))} value={leaves ? [leaves] : []} max={1} onChange={leave} />
       {leaves && (
         <>
-          <p>{t('Yerine hangisini alıyorsun?')}</p>
+          <p>{fresh.length > 0 ? swap.comes : t('Yerine geçebilecek başka bir seçenek yok.')}</p>
           {/* The picked one stands alone, so the long list does not push the button away; a second press brings the list back. */}
-          <Chips options={weapons.filter(({ id }) => (comes ? id === comes : !known.includes(id)))} value={comes ? [comes] : []} max={1} onChange={([id]) => setComes(id ?? null)} />
+          <Chips options={fresh.filter(({ id }) => !comes || id === comes)} value={comes ? [comes] : []} max={1} onChange={([id]) => setComes(id ?? null)} />
         </>
       )}
-      {leaves && comes && mastery && <p>{describe.mastery(mastery)}</p>}
+      {description && <p>{description}</p>}
       <div className="turn-buttons">
         {leaves && comes && (
-          <button type="button" className="small" onClick={() => onChoose(known.map((weapon) => (weapon === leaves ? comes : weapon)))}>
-            {t('Silahı değiştir')}
+          <button type="button" className="small" onClick={() => onChoose(known.map((id) => (id === leaves ? comes : id)))}>
+            {swap.done}
           </button>
         )}
         {cancel}

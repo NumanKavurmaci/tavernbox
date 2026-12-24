@@ -297,5 +297,11 @@
   "ve {count} etki daha": "and {count} more",
   "Tuttuğun büyü hemen biter. Action harcamaz.": "The spell you hold ends at once. It costs no Action.",
   "Bekleyen ateş boncuğu hemen patlar: 20 ft içindekiler, dostların da, Dexterity save atar. Action harcamaz.": "The waiting bead of fire bursts at once: everyone within 20 ft, your friends too, makes a Dexterity save. It costs no Action.",
-  "Üstünde süren bir etki yok.": "Nothing lasting lies on it."
+  "Üstünde süren bir etki yok.": "Nothing lasting lies on it.",
+  "Her 10 ft’lik düşüş 1d6 Bludgeoning hasar verir, en çok 20d6. Hasar alan Prone olur.": "Every 10 feet of a fall deal 1d6 Bludgeoning damage, up to 20d6. Whoever takes damage lands Prone.",
+  "Bir dostu hedefin 5 ft yakınındaysa yaratık ona Advantage ile saldırır.": "The creature attacks a target with Advantage while one of its allies is within 5 feet of it.",
+  "Yaratık büyülere karşı saving throw’larını Advantage ile atar.": "The creature has Advantage on saving throws against spells.",
+  "Yaratık başaramadığı bir saving throw’u başarmış sayabilir. Günde birkaç kez kullanır.": "The creature can choose to succeed on a saving throw it failed, a few times a day.",
+  "0 Hit Points’e düşecekken Constitution save atar; başarırsa 1 Hit Point’te kalır.": "When it would drop to 0 Hit Points it makes a Constitution save, and on a success stays at 1.",
+  "Yaratık her turunun başında Hit Points kazanır.": "The creature regains Hit Points at the start of each of its turns."
 }

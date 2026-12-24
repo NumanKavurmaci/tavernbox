@@ -151,6 +151,13 @@ export function masteryOptions(data: CreationData, cls: ClassOption): Option[] {
     .map((weapon) => ({ id: weapon.index, name: weapon.name, note: termName(weapon.mastery ?? ''), description: describe.mastery(weapon.mastery) }));
 }
 
+/** Wizard: Spell Mastery takes a spell of each of these levels. */
+export const MASTERED_LEVELS = [1, 2];
+
+/** The spells of a level that Spell Mastery can take from a spellbook. */
+export const masterable = (spells: readonly SpellOption[], spellbook: readonly string[], level: number): SpellOption[] =>
+  spells.filter((spell) => spell.level === level && spell.castingTime === 'action' && spellbook.includes(spell.index));
+
 export function toolOption(data: CreationData, tool: string, disabled = false): Option {
   return { id: tool, name: data.items?.[tool] ?? termName(tool), description: describe.item(tool), disabled };
 }

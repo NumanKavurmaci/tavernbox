@@ -175,5 +175,7 @@
   "time-stopped": "Time stands still for it: it can do nothing, not even take a Reaction.",
   "shapechange": "In the shape of another creature, with its own mind and spells.",
   "true-polymorph": "Turned wholly into another creature by magic.",
+  "weakened": "Sapped of strength: its STR rolls have Disadvantage and it deals less damage.",
+  "inured": "It withstood what a creature spreads around itself, and that no longer affects it.",
   "coated": "Its weapon is poisoned: the next hit deals 1d4 more Poison damage."
 }

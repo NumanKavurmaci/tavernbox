@@ -1,12 +1,13 @@
 import type { CombatantView, CombatLogEvent } from '@dnd/shared';
 import type { GameView } from './model.ts';
+import { effectName } from './battle/effects.ts';
 import { termName } from './labels.ts';
 
 type ConditionId = CombatantView['conditions'][number];
 type DamageType = Extract<CombatLogEvent['events'][number], { type: 'damage' }>['parts'][number]['type'];
 
 /** What a word of the story is about; each has its own colour. */
-export type WordKind = 'friend' | 'foe' | 'spell' | 'attack' | 'damage' | 'heal' | 'condition' | 'good' | 'bad' | 'math';
+export type WordKind = 'friend' | 'foe' | 'spell' | 'attack' | 'feature' | 'damage' | 'heal' | 'condition' | 'good' | 'bad' | 'math';
 
 export interface Piece {
   text: string;
@@ -18,6 +19,27 @@ export type Named = ReadonlyMap<string, WordKind>;
 
 /** "Goblin 2" is also met as "Goblin". */
 const unnumbered = (name: string): string => name.replace(/ \d+$/, '');
+
+/** What the server says of a feature: its index gets its name, a name stays. */
+const nameOf = (source: string): string => (/^[a-z0-9-]+$/.test(source) ? termName(source) : source);
+
+/** The features, and the spells that go on working, a line about this names as the reason for something. Goes with the server's describe.ts. */
+function featuresOf(event: CombatLogEvent['events'][number]): string[] {
+  switch (event.type) {
+    case 'feature':
+      return [termName(event.feature)];
+    case 'damage':
+      return [...event.parts.map(({ label }) => label), ...(event.boosts ?? []), ...(event.soaks ?? [])].filter((label) => label !== event.source).map(nameOf);
+    case 'condition':
+      return event.source ? [nameOf(event.source)] : [];
+    case 'save':
+      return [nameOf(event.source)];
+    case 'effect':
+      return [effectName(event.effect) ?? termName(event.effect)];
+    default:
+      return [];
+  }
+}
 
 /** Everyone and everything the table has met so far by name. */
 export function namedAt({ party, combat, events }: Pick<GameView, 'party' | 'combat' | 'events'>): Named {
@@ -42,7 +64,7 @@ export function namedAt({ party, combat, events }: Pick<GameView, 'party' | 'com
     for (const one of event.events) if (one.type === 'spell') add(one.name, 'spell');
     for (const one of event.events) {
       if (one.type === 'attack') add(one.attack, 'attack');
-      else if (one.type === 'feature') add(termName(one.feature), 'attack');
+      else for (const name of featuresOf(one)) add(name, 'feature');
     }
   }
   return named;
@@ -74,7 +96,9 @@ const ANYWHERE: ReadonlyArray<readonly [WordKind, string]> = [
 const IN_RULES: ReadonlyArray<readonly [WordKind, string]> = [
   ['bad', "başarısız|ıska|öldü|yere düştü|0 Hit Points|(?<=, )(?:miss|failure|died|automatic failure)|(?<= )(?:is down|died)(?=\\.)"],
   ['good', 'başarılı|isabet|Critical Hit|(?<=, )(?:hit|success|automatic success)(?=[ .,])'],
-  ['math', 'd20 \\d+(?:/\\d+)?(?: \\((?:Dis)?[Aa]dvantage\\))?(?: [+−-] \\d+)*(?: = \\d+)?|(?:DC|AC) \\d+'],
+  ['math', 'd20 \\d+(?:/\\d+)*(?: [+−-] \\d+)*(?: = \\d+)?|(?<=\\) )[+−-] \\d+(?: [+−-] \\d+)*(?: = \\d+)?|(?:DC|AC) \\d+'],
+  // Slow is left to the spell of that name: what the mastery does is told as "Slowed".
+  ['feature', 'Advantage|Disadvantage|Opportunity Attack|Resistance|Vulnerability|Immunity|Evasion|Cleave|Graze|Nick|Push|Sap|Slowed|Topple|Vex'],
 ];
 
 /** Finds the words of a text that have a colour. `rules`: the text is a line of the rules, not someone's story. */

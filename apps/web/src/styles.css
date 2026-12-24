@@ -401,6 +401,15 @@ label {
   color: var(--warn-text);
 }
 
+.notice-rise {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  border: 1px solid var(--accent-strong);
+  color: var(--text);
+}
+
 .unreachable {
   flex: 1;
   display: grid;
@@ -1302,8 +1311,41 @@ button.armed:hover:not(:disabled) {
   color: var(--cost-bonus);
 }
 
-.word-attack {
+.word-attack,
+.word-feature {
   color: var(--accent-strong);
+}
+
+/* A word that says what it means when a mouse rests on it, or at a tap. */
+.term {
+  position: relative;
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+@media (hover: hover) {
+  button.term:hover:not(:disabled) {
+    background: none;
+    text-decoration-style: solid;
+  }
+}
+
+/* A finger gets more than the height of the line. */
+@media (pointer: coarse) {
+  .term::after {
+    content: '';
+    position: absolute;
+    inset: -0.6rem -0.25rem;
+  }
 }
 
 .word-damage {

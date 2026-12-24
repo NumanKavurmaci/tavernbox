@@ -20,7 +20,7 @@ export const locale = (): string => (language === 'en' ? 'en-US' : 'tr-TR');
 /** Has to finish before the screens are imported: some of them build their labels as they load. */
 export async function loadLanguage(next: Language): Promise<void> {
   if (next === 'en') {
-    const files = await Promise.all(Object.values(import.meta.glob<Record<string, string>>(['./en.json', './battle/en.json', './guide/en.json'], { import: 'default' })).map((load) => load()));
+    const files = await Promise.all(Object.values(import.meta.glob<Record<string, string>>(['./en.json', './battle/en.json', './gm/en.json', './guide/en.json'], { import: 'default' })).map((load) => load()));
     texts = Object.assign({}, ...files) as Record<string, string>;
   } else {
     texts = {};

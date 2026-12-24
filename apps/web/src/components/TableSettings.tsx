@@ -104,6 +104,12 @@ const MORE: readonly Choice[] = [
   ]),
 ];
 
+const GM_OPTIONS = [
+  { id: 'ai', name: t('Yapay zekâ'), description: t('Hikâyeyi yapay zekâ anlatır, herkes oyuncu olur.') },
+  { id: 'player', name: t('Bir oyuncu'), description: t('Hikâyeyi sen anlatırsın. Karakter oynamazsın, masaya 4 oyuncu daha oturabilir. Koltuğu sonra başkasına ya da yapay zekâya devredebilirsin.') },
+];
+const gmTold = (settings: TableSettings, name: string | null | undefined) => (settings.gm === 'player' ? (name ?? t('Bir oyuncu')) : t('Yapay zekâ'));
+
 const EVERY_METHOD = DEFAULT_TABLE_SETTINGS.abilityMethods;
 const METHODS = t('Ability yöntemleri');
 const chosen = ({ key, options }: Choice, settings: TableSettings) => options.find(({ value }) => value === settings[key]) ?? options[0]!;
@@ -121,11 +127,17 @@ export function TableSettingsDialog(props: {
   action?: string;
   /** Resolves with what went wrong, or with null once it is saved. */
   onSave?: (settings: TableSettings) => Promise<string | null>;
+  /** A new table: who its Game Master is, is asked once, here. */
+  founding?: boolean;
+  /** The player who is the Game Master, where one is. */
+  gmName?: string | null;
+  /** Handing the Game Master's seat over, for whoever may. */
+  seat?: ReactNode;
   /** Leads to this player's own settings, at a table that is being played. */
   tabs?: ReactNode;
   onClose: () => void;
 }) {
-  const { title, tabs, view, inFight = false, action = t('Kaydet'), onSave, onClose } = props;
+  const { title, tabs, view, inFight = false, action = t('Kaydet'), founding = false, gmName, seat, onSave, onClose } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => dialogRef.current?.showModal(), []);
@@ -155,6 +167,15 @@ export function TableSettingsDialog(props: {
           {(view.pending || (inFight && onSave)) && <p className="notice">{t('Savaş sürüyor. Değişiklikler savaş bitince geçerli olacak.')}</p>}
           {onSave ? (
             <>
+              {founding ? (
+                <Setting title="Game Master">
+                  <Cards options={GM_OPTIONS} value={settings.gm} onChange={(id) => set({ gm: id === 'player' ? 'player' : 'ai' })} />
+                </Setting>
+              ) : (
+                <dl className="table-settings-list">
+                  <Told title="Game Master" name={gmTold(saved, gmName)} />
+                </dl>
+              )}
               {MAIN.map((one) => (
                 <Setting key={one.key} title={one.title}>
                   <Cards
@@ -190,8 +211,9 @@ export function TableSettingsDialog(props: {
             </>
           ) : (
             <>
-              <p className="cc-hint">{t('Bunları yalnız partiyi kuran değiştirebilir.')}</p>
+              <p className="cc-hint">{saved.gm === 'player' ? t('Bunları yalnız Game Master değiştirebilir.') : t('Bunları yalnız partiyi kuran değiştirebilir.')}</p>
               <dl className="table-settings-list">
+                <Told title="Game Master" name={gmTold(saved, gmName)} />
                 {[...MAIN, ...MORE].map((one) => {
                   const { name, text } = chosen(one, saved);
                   return <Told key={one.key} title={one.title} name={name} text={text} />;
@@ -200,6 +222,7 @@ export function TableSettingsDialog(props: {
               </dl>
             </>
           )}
+          {seat}
         </div>
         {problem && (
           <p className="notice notice-warn" role="alert">

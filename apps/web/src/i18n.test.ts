@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import battle from './battle/en.json';
 import english from './en.json';
+import gm from './gm/en.json';
 import guide from './guide/en.json';
 
 const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
@@ -14,7 +15,7 @@ const files = Object.entries(import.meta.glob<string>('./**/*.{ts,tsx}', { query
 const CALL = /\btx?\(\s*'((?:[^'\\]|\\.)*)'/g;
 const used = new Set(files.flatMap(({ code }) => [...code.matchAll(CALL)].map((call) => call[1]!.replaceAll("\\'", "'"))));
 
-const texts: Readonly<Record<string, string>> = { ...english, ...battle, ...guide };
+const texts: Readonly<Record<string, string>> = { ...english, ...battle, ...gm, ...guide };
 
 /** What the server and the shared schemas say to players, with their numbers and values as slots. */
 const fromServer = Object.values(

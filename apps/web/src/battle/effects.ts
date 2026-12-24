@@ -169,6 +169,8 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   'evasive-footwork': null,
   'bait-and-switch': null,
   coated: 'Basic Poison',
+  weakened: 'Weakening Breath',
+  inured: 'Aura Immunity',
 };
 
 /** What an effect is called; null for the bookkeeping of the rules. */

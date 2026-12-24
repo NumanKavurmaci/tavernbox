@@ -1,7 +1,8 @@
 import { currentLanguage, t } from '../i18n.ts';
+import { stateTexts } from './looks/states.ts';
 
-/** Which text to look up for a move; `item` is a weapon or something from the pack. */
-export type MoveText = { table: 'spell' | 'item' | 'feature' | 'action'; key: string };
+/** Which text to look up for a move; `item` is a weapon or something from the pack, `term` a name as the fight log writes it. */
+export type MoveText = { table: 'spell' | 'item' | 'feature' | 'action' | 'term'; key: string };
 
 /** What the rule data has no text of its own for: the actions, some uses of a feature, the potions. */
 const OWN: Readonly<Record<string, string>> = {
@@ -61,7 +62,7 @@ const load = async () => {
   const [{ default: spells }, { default: equipment }, { default: magicItems }, { default: features }, { default: core }] = await (currentLanguage() === 'en'
     ? Promise.all([import('@dnd/srd-data/en/spells.json'), import('@dnd/srd-data/en/equipment.json'), import('@dnd/srd-data/en/magic-items.json'), import('@dnd/srd-data/en/features.json'), import('@dnd/srd-data/en/core.json')])
     : Promise.all([import('@dnd/srd-data/tr/spells.json'), import('@dnd/srd-data/tr/equipment.json'), import('@dnd/srd-data/tr/magic-items.json'), import('@dnd/srd-data/tr/features.json'), import('@dnd/srd-data/tr/core.json')]));
-  return { spell: spells as Table, item: { ...equipment, ...magicItems } as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table, surge: features['wild-magic-surge'] as Table };
+  return { spell: spells as Table, item: { ...equipment, ...magicItems } as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table, surge: features['wild-magic-surge'] as Table, core };
 };
 let texts: ReturnType<typeof load> | undefined;
 
@@ -69,11 +70,80 @@ let texts: ReturnType<typeof load> | undefined;
 const featureText = (table: Table, key: string): string | undefined =>
   table[key] ?? table[Object.keys(table).filter((id) => id.endsWith(`-${key}`)).sort((a, b) => a.length - b.length)[0] ?? ''];
 
+/** "Hunter’s Mark" is filed under "hunters-mark", "Exhaustion 2" under "exhaustion". */
+const indexOf = (name: string): string => name.toLowerCase().replace(/ \d+$/, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Names in the fight log that are a part of something: what that is filed under says what they do. */
+const PART_OF: Readonly<Record<string, string>> = {
+  'agile-strikes': 'dance-dazzling-footwork',
+  chalice: 'starry-form',
+  'divine-strike': 'blessed-strikes',
+  'dreadful-step': 'steps-of-the-fey',
+  'dreadful-strike': 'dread-ambusher',
+  'energy-redirection': 'boon-of-energy-resistance',
+  enlarge: 'enlarge-reduce',
+  'escape-the-horde': 'defensive-tactics',
+  'flurry-of-blows': 'monks-focus',
+  'forceful-blow': 'brutal-strike',
+  'hamstring-blow': 'brutal-strike',
+  'homing-strikes': 'soul-blades',
+  'improve-fate': 'boon-of-fate',
+  'inner-radiance': 'celestial-revelation',
+  'interpose-shield': 'shield-master',
+  'knock-out': 'devious-strikes',
+  'luminous-arrow': 'starry-form',
+  'lunar-radiance': 'lunar-form',
+  'multiattack-defense': 'defensive-tactics',
+  'necrotic-shroud': 'celestial-revelation',
+  obscure: 'devious-strikes',
+  oil: 'oiled',
+  'overwhelming-strike': 'boon-of-irresistible-offense',
+  'potent-spellcasting': 'blessed-strikes',
+  'primal-strike': 'elemental-fury',
+  'protective-field': 'psi-warrior-psionic-power',
+  'psi-powered-leap': 'psi-warrior-telekinetic-adept',
+  'psionic-strike': 'psi-warrior-psionic-power',
+  reduce: 'enlarge-reduce',
+  'shield-bash': 'shield-master',
+  'staggering-blow': 'improved-brutal-strike-1',
+  'sundering-blow': 'improved-brutal-strike-1',
+  'telekinetic-movement': 'psi-warrior-psionic-power',
+  'telekinetic-thrust': 'psi-warrior-telekinetic-adept',
+  'unerring-strike': 'glory-living-legend',
+};
+
+/** Words of the fight log that the rule data has no text for: rules without a feature, and the traits of monsters. */
+const TERMS: Readonly<Record<string, string>> = {
+  fall: t('Her 10 ft’lik düşüş 1d6 Bludgeoning hasar verir, en çok 20d6. Hasar alan Prone olur.'),
+  'pack-tactics': t('Bir dostu hedefin 5 ft yakınındaysa yaratık ona Advantage ile saldırır.'),
+  'magic-resistance': t('Yaratık büyülere karşı saving throw’larını Advantage ile atar.'),
+  'legendary-resistance': t('Yaratık başaramadığı bir saving throw’u başarmış sayabilir. Günde birkaç kez kullanır.'),
+  'undead-fortitude': t('0 Hit Points’e düşecekken Constitution save atar; başarırsa 1 Hit Point’te kalır.'),
+  regeneration: t('Yaratık her turunun başında Hit Points kazanır.'),
+};
+
+/** What a name in the fight log stands for: a weapon mastery, a condition, a word of the rules, a spell, what lasts on a creature, or a feature. */
+async function termText(name: string): Promise<string | null> {
+  const [{ core, spell, feature }, states] = await Promise.all([(texts ??= load()), stateTexts()]);
+  const own = indexOf(name);
+  const key = PART_OF[own] ?? own;
+  const masteries: Table = core['weapon-masteries'];
+  const conditions: Table = core.conditions;
+  const terms: Table = core.terms;
+  const lineages: Table = core.lineages;
+  // "Slow" is the spell; what the mastery of that name does is told as "Slowed".
+  return (key === 'slow' ? undefined : masteries[key]) ?? conditions[key] ?? TERMS[key] ?? terms[name] ?? spell[key] ?? states[key] ?? featureText(feature, key) ?? featureText(lineages, key) ?? (AS_MOVES.has(key) ? OWN[key] : undefined) ?? null;
+}
+
+/** Moves whose own text also says what the log means by their name. */
+const AS_MOVES: ReadonlySet<string> = new Set(['battle-medic', 'beasts-strike', 'breath-weapon', 'divine-sense', 'divine-spark', 'help', 'patient-defense', 'psychic-teleportation', 'step-of-the-wind', 'telekinetic-shove', 'turn-undead']);
+
 /** What a row of the Wild Magic Surge table does. */
 export const surgeText = async (surge: string): Promise<string | null> => (await (texts ??= load())).surge[surge] ?? null;
 
 /** What a move does, in the table's language; null when nothing is written about it. */
 export async function moveText({ table, key }: MoveText): Promise<string | null> {
+  if (table === 'term') return termText(key);
   const healing = HEALING[key];
   if (healing) return t('İçen {dice} Hit Points kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.', { dice: healing });
   // Goodberry is also the spell that makes the berries, which has its own text.

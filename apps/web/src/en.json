@@ -205,6 +205,8 @@
   "Bu karakteri bırak, başka birini seç": "Leave this character and choose another",
   "Değiştir": "Change",
   "Seviye atla": "Level up",
+  "{name} yeni seviyeye hazır.": "{name} is ready for a new level.",
+  "Seviye atlamayı bekleyen: {names}.": "Waiting to level up: {names}.",
   "Bir hazır büyünü değiştirebilirsin.": "You can replace one prepared spell.",
   "Hazır büyülerini değiştirebilirsin.": "You can change your prepared spells.",
   "Büyüler": "Spells",
@@ -970,5 +972,13 @@
   "Yumuşatınca sesler birden patlamaz, tiz sesler ve çatırtılar kısılır. Tamamen kapatmak ya da düzeyleri ayarlamak için Ses sekmesine bak.": "Softened, no sound bursts out, and high notes and cracks are turned down. To switch sounds off or set their levels, see the Sound tab.",
   "Yaratık görselleri": "Creature pictures",
   "Gösterme, ikon yeter": "Hide them, icons will do",
+  "Boon of Energy Resistance: hasar türlerini değiştirebilirsin. Şu an: {types}.": "Boon of Energy Resistance: you can change its damage types. Now: {types}.",
+  "Bunları seç": "Choose these",
+  "Tür seç": "Choose types",
+  "Spell Mastery: bir büyünü değiştirebilirsin.": "Spell Mastery: you can replace one of your spells.",
+  "Büyü seç": "Pick a spell",
+  "Büyüyü değiştir": "Change spell",
+  "Hangi büyüyü bırakıyorsun?": "Which spell do you give up?",
+  "Yerine geçebilecek başka bir seçenek yok.": "There is nothing else that could take its place.",
   "Kazanılmadı": "Not won"
 }

@@ -2,7 +2,7 @@ import { MAX_ACTION_LENGTH, type CombatLogEvent, type GameEvent } from '@dnd/sha
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
 import { locale, t, tx } from '../i18n.ts';
-import { namedAt, readerOf, type Reader } from '../keywords.ts';
+import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
 import { checkMath, checkTitle } from '../labels.ts';
@@ -16,6 +16,7 @@ import { classIcon, Icon } from './Icon.tsx';
 import { ShopButton } from './Shop.tsx';
 import { CastChip } from './Spells.tsx';
 import { StoryTime } from './StoryTime.tsx';
+import { Newest, Term } from './Term.tsx';
 
 /** The language players speak into the microphone. */
 const DICTATION_LANGUAGE = locale();
@@ -171,8 +172,10 @@ export function Story(props: {
   onShop?: () => void;
   /** In a fight the number keys belong to the moves. */
   fighting?: boolean;
+  /** What stands under the story in place of the player's own box: the Game Master's. */
+  composer?: ReactNode;
 }) {
-  const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, onShop, fighting = false } = props;
+  const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, onShop, fighting = false, composer } = props;
   const scrollRef = useStoryEnd(game);
   const reader = useReader(game);
   const fight = useFight(game);
@@ -234,13 +237,16 @@ export function Story(props: {
             </button>
           </div>
         )}
+        {composer !== undefined && entries.length === 0 && <p className="empty">{t('Henüz bir şey olmadı. Sahneyi anlatarak başla; oyuncuların yazdıkları gelen kutusuna düşer.')}</p>}
         {quiet && hasCharacter && (game.scene !== null || !onChooseScenario) && entries.length === 0 && (
           <p className="empty">{t('Henüz bir şey olmadı. Karakterinin ne yaptığını yaz, GM oradan devam etsin.')}</p>
         )}
       </div>
       {onShop && <ShopButton game={game} onOpen={onShop} />}
       {game.combat && <CombatPanel game={game} combat={game.combat} />}
-      {!firstCharacter && me?.dead && game.settings ? (
+      {composer !== undefined ? (
+        <div className="actionbar">{composer}</div>
+      ) : !firstCharacter && me?.dead && game.settings ? (
         <Fallen game={game} me={me} {...(onRejoin ? { onRejoin } : {})} />
       ) : (
         !firstCharacter && <ActionBar game={game} typed={typed} drafted={drafted} keys={!fighting} {...(onCreate ? { onCreate } : {})} />
@@ -251,12 +257,17 @@ export function Story(props: {
 
 const Words = createContext<Reader>((text) => [{ text }]);
 /** Who fights, what they shout and how they die. */
-const Fight = createContext<{ fighters: ReadonlyMap<string, Someone>; tale: Tale }>({ fighters: new Map(), tale: new Map() });
+const Fight = createContext<{ fighters: ReadonlyMap<string, Someone>; tale: Tale; latest?: number }>({ fighters: new Map(), tale: new Map() });
+
+/** Kinds of words the rules have a text for. */
+const EXPLAINED: ReadonlySet<WordKind> = new Set(['feature', 'spell', 'condition']);
 
 /** A text with its names, spells, damage and the like in their colours. `rules`: a line of the rules rather than someone's story. */
 const Worded = memo(function Worded({ text, rules = false }: { text: string; rules?: boolean }) {
   return useContext(Words)(text, rules).map(({ text: words, kind }, index) =>
-    kind ? (
+    rules && kind && EXPLAINED.has(kind) ? (
+      <Term key={index} name={words} kind={kind} />
+    ) : kind ? (
       <span key={index} className={`word-${kind}`}>
         {words}
       </span>
@@ -280,7 +291,8 @@ function useFight({ events, combat, settings }: GameView) {
   const voices = settings?.current.voices ?? 'speech';
   return useMemo(() => {
     const fighters = foughtAt(events, combat);
-    return { fighters, tale: taleOf(events, (id) => fighters.get(id), voices) };
+    const latest = events.findLast((event) => event.type === 'combat')?.seq;
+    return { fighters, ...(latest === undefined ? {} : { latest }), tale: taleOf(events, (id) => fighters.get(id), voices) };
   }, [events, combat, voices]);
 }
 
@@ -359,7 +371,7 @@ function StoryEntry({ event, before, amid, party, mine }: Told & { party: readon
 
 /** A piece of the fight: each line with the mark of what it tells, under whose turn it is. */
 function FightLines({ event }: { event: CombatLogEvent }) {
-  const { fighters, tale } = useContext(Fight);
+  const { fighters, tale, latest } = useContext(Fight);
   const lines = logLines(event, (id) => fighters.get(id), tale.get(event.seq));
   if (lines.length === 0) return null;
   return (
@@ -376,7 +388,9 @@ function FightLines({ event }: { event: CombatLogEvent }) {
           <p key={index} className={`line-${line.kind ?? 'quiet'}`}>
             {icon && <Icon name={icon} />}
             <span>
-              <Worded text={line.text} rules />
+              <Newest value={event.seq === latest}>
+                <Worded text={line.text} rules />
+              </Newest>
             </span>
           </p>
         );

@@ -57,9 +57,11 @@ import {
   LevelFeatPicker,
   PickRows,
   SpellList,
+  MASTERED_LEVELS,
   asksChoices,
   blankFeat,
   featIsFull,
+  masterable,
   masteryOptions,
   toolOption,
   skillOption,
@@ -176,8 +178,7 @@ const DISCOVERIES = 2;
 const ARCANUM_LEVEL = 6;
 /** The further arcana, by spell level: each comes with the Warlock level after which slots of that level do. */
 const HIGHER_ARCANA = [7, 8, 9].map((spell) => ({ spell, from: 2 * spell - 1 }));
-/** Wizard: Spell Mastery takes a spell of each of these levels, and Signature Spells two of that one. */
-const MASTERED_LEVELS = [1, 2];
+/** Wizard: Signature Spells takes two spells of this level. */
 const SIGNATURE_LEVEL = 3;
 const BLANK_FEAT: LevelFeat = { id: 'ability-score-improvement', increases: {} };
 const MENTAL_ABILITIES = shape.speciesSpellAbility.unwrap().options;
@@ -1447,7 +1448,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
         })}
       {asks('spellMastery', ctx.issues('spellMastery').length > 0 || draft.spellMastery !== undefined) &&
         MASTERED_LEVELS.map((mastered, index, all) => {
-          const fitting = list.filter((spell) => spell.level === mastered && spell.castingTime === 'action' && spellbook.includes(spell.index));
+          const fitting = masterable(list, spellbook, mastered);
           const own = (draft.spellMastery ?? []).filter((id) => fitting.some((spell) => spell.index === id));
           return (
             <Field

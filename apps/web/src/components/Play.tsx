@@ -15,6 +15,7 @@ import { Shop, ShopButton } from './Shop.tsx';
 import { SidePanel, type TabId } from './SidePanel.tsx';
 import { Story } from './Story.tsx';
 import { TableSettingsDialog } from './TableSettings.tsx';
+import { SeatHandover } from '../gm/SeatHandover.tsx';
 
 // Character creation brings its own rule texts, so it loads only when someone opens it.
 const CreateCharacter = lazy(() => import('../creation/CreateCharacter.tsx'));
@@ -22,6 +23,9 @@ const PrepareSpells = lazy(() => import('../creation/PrepareSpells.tsx'));
 // The battle map comes with its drawings, so it loads with the first fight.
 const BattleScreen = lazy(() => import('../battle/BattleScreen.tsx'));
 const Scenarios = lazy(() => import('./Scenarios.tsx'));
+// Only the Game Master's browser loads the Game Master's screen.
+const GmDesk = lazy(() => import('../gm/GmDesk.tsx').then((module) => ({ default: module.GmDesk })));
+const GmNarrate = lazy(() => import('../gm/GmNarrate.tsx').then((module) => ({ default: module.GmNarrate })));
 
 const PARTY_KEY = 'dnd.partyExpanded';
 
@@ -136,6 +140,9 @@ export function Play(props: {
     else if (me.progress?.levelUpFields != null) setCreating({ kind: 'level', characterId: me.id });
   }, [catchUp, creating, me]);
   const goal = raising?.level ?? catchUp;
+  // Levelling up is each player's own to do, so it is said here too: the button on the sheet alone was missed.
+  const canRise = game.combat === null ? game.party.filter((member) => !member.dead && member.progress?.levelUpFields != null) : [];
+  const iCanRise = me !== null && me.mine && canRise.includes(me);
   // The same fight stays the same object, so that the map can tell when it changed.
   const field = game.combat ?? game.fightOver?.combat ?? null;
   const battle = useMemo(() => battleOf(field), [field]);
@@ -151,7 +158,16 @@ export function Play(props: {
   const settingsTabs = settling ? { tabs: <SettingsTabs open={settling} table={game.settings !== undefined} onOpen={setSettling} /> } : {};
   const fullScreen = !unreachable && serverUrl !== undefined && (choosingScenario || creating !== null);
 
-  const sidePanel = (
+  const gmComposer = game.gm ? (
+    <Suspense fallback={null}>
+      <GmNarrate game={game} gm={game.gm} typed={typed} />
+    </Suspense>
+  ) : undefined;
+  const sidePanel = game.gm ? (
+    <Suspense fallback={null}>
+      <GmDesk game={game} gm={game.gm} open={sideOpen} onClose={closeSide} />
+    </Suspense>
+  ) : (
     <SidePanel
       game={game}
       me={me}
@@ -199,7 +215,7 @@ export function Play(props: {
               aria-controls="side-panel"
               onClick={() => setSideOpen((open) => !open)}
             >
-              {me ? t('Karakter') : t('Zarlar')}
+              {game.gm ? t('GM ekranı') : me ? t('Karakter') : t('Zarlar')}
             </button>
             <MuteButton />
             <button type="button" className="ghost player-name" onClick={() => setSettling('look')} title={t('Ayarlar')}>
@@ -230,6 +246,20 @@ export function Play(props: {
         <p className="notice notice-warn" role="status">
           {game.notice}
         </p>
+      )}
+      {!fullScreen && startLevelUp && canRise.length > 0 && (
+        <div className="notice notice-rise" role="status">
+          <span>
+            {iCanRise
+              ? t('{name} yeni seviyeye hazır.', { name: me.name })
+              : t('Seviye atlamayı bekleyen: {names}.', { names: canRise.map((member) => member.name).join(', ') })}
+          </span>
+          {iCanRise && (
+            <button type="button" className="small" onClick={() => startLevelUp(me.id)}>
+              {t('Seviye atla')}
+            </button>
+          )}
+        </div>
       )}
       <LootCards game={game} />
       {game.error && (
@@ -284,7 +314,7 @@ export function Play(props: {
         <Suspense fallback={<main className="cc"><p className="hint">{t('Yükleniyor…')}</p></main>}>
           <BattleScreen game={game} combat={field} battle={battle} side={sidePanel}>
             {/* The fight has the stage, so the story keeps to its own column without the combat panel. */}
-            <Story game={{ ...game, combat: null }} typed={typed} drafted={drafted} name={name} fighting />
+            <Story game={{ ...game, combat: null }} typed={typed} drafted={drafted} name={name} fighting {...(gmComposer ? { composer: gmComposer } : {})} />
           </BattleScreen>
         </Suspense>
       ) : (
@@ -305,6 +335,7 @@ export function Play(props: {
             drafted={drafted}
             name={name}
             onShop={() => setShopping(true)}
+            {...(gmComposer ? { composer: gmComposer } : {})}
             {...(startCreating ? { onCreate: startCreating } : {})}
             {...(startRejoin ? { onRejoin: startRejoin } : {})}
             {...(canChooseScenario ? { onChooseScenario: chooseScenario } : {})}
@@ -332,7 +363,9 @@ export function Play(props: {
           title={t('Masa ayarları')}
           view={game.settings}
           inFight={game.combat !== null}
+          gmName={game.gmName ?? null}
           {...(game.saveSettings ? { onSave: game.saveSettings } : {})}
+          {...(game.seatGm && !game.gm ? { seat: <SeatHandover game={game} /> } : {})}
           {...settingsTabs}
           onClose={() => setSettling(null)}
         />

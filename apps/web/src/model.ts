@@ -9,6 +9,9 @@ import type {
   CombatView,
   FoeView,
   GameEvent,
+  GmInboxItem,
+  GmScenario,
+  GmState,
   SavingThrowEvent,
   RollPreview,
   RollRequestView,
@@ -342,8 +345,46 @@ export interface FightOver {
   close: () => void;
 }
 
+/** How one of the Game Master's actions went. `warning`: the game asks whether to go through with it all the same. */
+export interface GmResult {
+  ok: boolean;
+  text: string;
+  warning?: boolean;
+}
+
+/** One of the Game Master's actions and the fields it takes, as the server describes them. */
+export interface GmForm {
+  name: string;
+  fields: unknown;
+}
+
+/** What the player in the Game Master's seat has before them, and what they can do from there. */
+export interface GmDesk {
+  /** The scenario being played, secrets included; null in free play. */
+  scenario: GmScenario | null;
+  /** Null until the server has said where the game stands. */
+  state: GmState | null;
+  inbox: readonly GmInboxItem[];
+  /** Every action a GM can take, with its fields as a JSON Schema. */
+  forms: readonly GmForm[];
+  /** One of the GM's actions, by the name and with the fields the server knows. `force` goes through a warning. */
+  act(name: string, args: Record<string, unknown>, force?: boolean): Promise<GmResult>;
+  /** Tells the story in writing, with up to four next steps offered to the players. */
+  narrate(text: string, suggestions?: string[]): boolean;
+  /** Takes entries off the inbox: these, or all of them. */
+  done(ids?: number[]): void;
+}
+
 export interface GameView {
   status: ConnectionStatus;
+  /** The player who is the Game Master, by username; absent where the AI is. */
+  gmName?: string;
+  /** Set for the player in the Game Master's seat. */
+  gm?: GmDesk;
+  /** The members of the table, for handing the Game Master's seat over. */
+  members?: readonly string[];
+  /** Hands the Game Master's seat to a member or to the AI; absent for whoever may not. */
+  seatGm?: (to: { username: string } | 'ai', summary?: string) => void;
   /** False until the first successful connection, to tell "server is off" from "connection dropped". */
   everConnected: boolean;
   /** True for the in-browser demo table, which talks to no server. */

@@ -210,6 +210,7 @@ export function Lobby(props: {
           title={t('Yeni parti: {name}', { name: founding })}
           view={{ current: DEFAULT_TABLE_SETTINGS, pending: null }}
           action={t('Partiyi kur')}
+          founding
           onSave={(settings) =>
             api.createParty(founding, settings).then(({ slug }) => {
               onPlay(slug);
@@ -274,6 +275,7 @@ function PartyCard(props: {
       <div>
         <h3>{party.name}</h3>
         <p className="hint">{tx('Oyuncular: {join}', { join: party.members.join(', ') })}</p>
+        {party.gm && <p className="hint">{t('Game Master: {name}', { name: party.gm })}</p>}
       </div>
       {party.characters.length > 0 && <Heroes heroes={party.characters} />}
       {party.lastPlayedAt && (
@@ -334,7 +336,8 @@ function PartyCard(props: {
           title={t('{name}: masa ayarları', { name: party.name })}
           view={party.settings}
           inFight={party.inCombat}
-          {...(party.isFounder ? { onSave: onSettings } : {})}
+          gmName={party.gm}
+          {...(party.mayRule ? { onSave: onSettings } : {})}
           onClose={() => setSettling(false)}
         />
       )}

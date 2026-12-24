@@ -1,0 +1,169 @@
+/* The Game Master's screen: the side panel's place, with forms and the scenario's notes. */
+.gm-desk .tab-list {
+  flex-wrap: wrap;
+}
+.gm-quick,
+.gm-buttons,
+.gm-inbox-buttons,
+.gm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.gm-quick {
+  padding: 0.5rem 0.75rem 0;
+}
+.gm-told {
+  cursor: pointer;
+  white-space: pre-wrap;
+}
+.gm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.gm-form h3 {
+  margin: 0;
+}
+.gm-field,
+.gm-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.gm-field > span,
+.gm-fieldset > legend {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.gm-field input,
+.gm-field select,
+.gm-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.gm-fieldset {
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+  padding: 0.5rem;
+  margin: 0;
+}
+.gm-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.4rem;
+  align-items: end;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed color-mix(in srgb, currentColor 15%, transparent);
+}
+.gm-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.gm-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+}
+.gm-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.gm-inbox,
+.gm-actions,
+.gm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gm-list {
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.gm-inbox > li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.gm-inbox p,
+.gm-item p,
+.gm-block p {
+  margin: 0 0 0.3rem;
+}
+.gm-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.35rem;
+}
+.gm-actions button {
+  width: 100%;
+  text-align: left;
+}
+.gm-block {
+  margin-top: 0.9rem;
+}
+.gm-block > h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.gm-item {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.gm-item > summary {
+  cursor: pointer;
+}
+/* For the GM's eyes only: set apart so that it is not read out by mistake. */
+.gm-secret {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.5rem;
+  font-style: italic;
+}
+.gm-check-line {
+  margin: 0.3rem 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.gm-toggle.gm-on > p:first-child {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.gm-fight {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.gm-fight th,
+.gm-fight td {
+  text-align: left;
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.gm-fight .gm-acting td:first-child {
+  font-weight: 700;
+}
+.gm-fight .gm-foe td:first-child {
+  color: var(--enemy);
+}
+.gm-composer .gm-options textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.gm-seat {
+  margin-top: 1rem;
+}
+.gm-field select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}

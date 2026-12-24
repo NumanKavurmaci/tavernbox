@@ -1,0 +1,117 @@
+import { MAX_NARRATION_LENGTH } from '@dnd/shared';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { Icon } from '../components/Icon.tsx';
+import { locale, t } from '../i18n.ts';
+import type { GameView, GmDesk } from '../model.ts';
+import { useDictation } from '../useDictation.ts';
+
+const MOST_OPTIONS = 4;
+
+/** The Game Master's box under the story: what is told goes to everyone, with up to four next steps for the players. */
+export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /** Kept while a fight or a side screen takes the box away. */ typed: { current: string } }) {
+  const [text, setTextState] = useState(typed.current);
+  const [offering, setOffering] = useState(false);
+  const [options, setOptions] = useState('');
+  const setText = (next: string) => {
+    typed.current = next;
+    setTextState(next);
+  };
+  const base = useRef('');
+  const dictation = useDictation(locale(), (spoken) => {
+    const head = base.current.trimEnd();
+    setText((head && spoken.trim() ? `${head} ${spoken.trim()}` : head || spoken.trim()).slice(0, MAX_NARRATION_LENGTH));
+  });
+  const connected = game.status === 'open';
+  const offered = options.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, MOST_OPTIONS);
+  const words = text.trim();
+  const canSend = connected && (words.length > 0 || offered.length > 0);
+
+  const submit = () => {
+    if (!canSend) return;
+    // In a fight the players choose from the game's own controls.
+    if (!gm.narrate(words, game.combat === null && offering ? offered : undefined)) return;
+    dictation.drop();
+    setText('');
+    setOptions('');
+    setOffering(false);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      submit();
+    }
+  };
+  const toggleDictation = () => {
+    if (dictation.listening) return dictation.stop();
+    base.current = text;
+    dictation.start();
+  };
+
+  return (
+    <form
+      className={`composer gm-composer${game.combat ? ' composer-inline' : ''}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <label htmlFor="gm-narration" className="visually-hidden">
+        {t('Anlatım')}
+      </label>
+      <textarea
+        id="gm-narration"
+        rows={game.combat ? 1 : 3}
+        enterKeyHint="send"
+        value={text}
+        maxLength={MAX_NARRATION_LENGTH}
+        placeholder={t('Ne oluyor? Anlat; konuşarak anlatıyorsan boş bırakabilirsin.')}
+        disabled={!connected}
+        onChange={(event) => {
+          dictation.drop();
+          setText(event.target.value);
+        }}
+        onKeyDown={onKeyDown}
+      />
+      {offering && game.combat === null && (
+        <textarea
+          className="gm-options"
+          rows={2}
+          value={options}
+          aria-label={t('Oyunculara öneriler')}
+          placeholder={t('Oyunculara öneriler: her satıra bir tane, en çok dört')}
+          onChange={(event) => setOptions(event.target.value)}
+        />
+      )}
+      {dictation.error && (
+        <p className="dictation-error" role="alert">
+          {dictation.error}
+        </p>
+      )}
+      <div className="composer-row">
+        <span className={`hint${dictation.listening ? ' hint-live' : ''}`}>
+          {dictation.listening ? t('Dinliyorum… Bitirince mikrofona tekrar bas.') : text.length > MAX_NARRATION_LENGTH * 0.8 ? `${text.length}/${MAX_NARRATION_LENGTH}` : t('Enter gönderir, Shift+Enter satır atlar')}
+        </span>
+        <div className="composer-buttons">
+          {game.combat === null && (
+            <button type="button" className="ghost small" aria-pressed={offering} onClick={() => setOffering((on) => !on)}>
+              {t('Öneri ekle')}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`ghost mic${dictation.listening ? ' mic-on' : ''}`}
+            disabled={!dictation.supported || (!connected && !dictation.listening)}
+            aria-pressed={dictation.listening}
+            aria-label={dictation.listening ? t('Dinlemeyi durdur') : t('Sesle yaz')}
+            onClick={toggleDictation}
+          >
+            <Icon name="microphone" />
+          </button>
+          <button type="submit" disabled={!canSend}>
+            {t('Anlat')}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
