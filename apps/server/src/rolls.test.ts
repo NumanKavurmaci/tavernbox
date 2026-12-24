@@ -1,6 +1,7 @@
 import { PLAYER_ROLLS, RuleError, seededRng, type PlayerRoll, type Rng } from '@dnd/rules-engine';
 import type { GameEvent, RollRequestView } from '@dnd/shared';
 import type { WebSocket } from 'ws';
+import { loadScenario } from '@dnd/scenarios';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
 import { Game, GameError } from './game.ts';
@@ -293,6 +294,26 @@ describe('the table while a roll waits', () => {
 describe('the d20s a table leaves to its players', () => {
   const everyRoll = (seed: number, rolls: readonly PlayerRoll[] = PLAYER_ROLLS) => table(seededRng(seed), { rolls });
   const goblins = { monsters: [{ monster: 'goblin-warrior', count: 3 }] };
+
+  it('shows who the party faces while Initiative is rolled: each kind once, a person of the story by name, and nobody unseen', () => {
+    const { game } = everyRoll(3);
+    game.startScenario('kirk-gun');
+    game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 2 }, { monster: 'goblin-boss', name: 'Zırıl' }, { monster: 'goblin-warrior' }, { monster: 'invisible-stalker' }] });
+    const { appearance } = loadScenario('kirk-gun').npcs.find(({ name }) => name === 'Zırıl')!;
+    const request = game.rollRequest()!;
+    expect(request.roll).toBe('initiative');
+    expect(request.foes).toEqual([
+      { ref: 'goblin-warrior', name: 'Goblin Warrior', count: 3 },
+      { ref: 'goblin-boss', name: 'Zırıl', count: 1, look: appearance },
+    ]);
+    while (game.rollRequest()?.roll === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+    // The list belongs to the Initiative roll alone: afterwards the view of the fight tells who is there.
+    expect(game.combatView()!.combatants.find((c) => c.ref === 'invisible-stalker')).toMatchObject({ unseen: true });
+    for (let request = game.rollRequest(); request; request = game.rollRequest()) {
+      expect(request).not.toHaveProperty('foes');
+      game.answerRoll(request.characterId, true);
+    }
+  });
 
   it('begins a fight only once every player has rolled Initiative', () => {
     const { game, events } = everyRoll(3);

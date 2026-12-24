@@ -1,10 +1,11 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { SUPPORTED_SPELLS, implementedFeatures } from '@dnd/rules-engine';
-import { ruleTexts } from '@dnd/srd-data';
+import { CLASS_IDS, SUPPORTED_SPELLS, implementedFeatures } from '@dnd/rules-engine';
+import { allSpells, ruleTexts } from '@dnd/srd-data';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
+import { highestSpell } from './guide.ts';
 
 let undo: (() => unknown)[] = [];
 afterEach(async () => {
@@ -44,10 +45,14 @@ describe('the guide', () => {
   const texts = (section: Parameters<typeof ruleTexts>[0]) => Object.keys(ruleTexts(section, 'tr'));
   const without = (section: Parameters<typeof ruleTexts>[0], indexes: string[]) => indexes.filter((index) => !texts(section).includes(index));
 
-  it('lists every spell that has a text, to anyone', async () => {
+  it('lists every spell that has a text, up to the level the table reaches, to anyone', async () => {
     const { spells } = await guide();
-    expect(spells.map(({ index }) => index).sort()).toEqual(texts('spells').sort());
-    expect(spells.filter(({ supported }) => supported).map(({ index }) => index).sort()).toEqual([...SUPPORTED_SPELLS].sort());
+    // (A text may be written before the table reaches the level of its spell.)
+    const highest = Math.max(...CLASS_IDS.map(highestSpell));
+    const reached = new Set(allSpells().filter((spell) => spell.level <= highest).map((spell) => spell.index));
+    const written = texts('spells').filter((index) => reached.has(index));
+    expect(spells.map(({ index }) => index).sort()).toEqual([...written].sort());
+    expect(spells.filter(({ supported }) => supported).map(({ index }) => index).sort()).toEqual([...SUPPORTED_SPELLS].filter((index) => written.includes(index)).sort());
   });
 
   it('tells everything the engine gives a class and its subclasses, and has a text for each', async () => {

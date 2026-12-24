@@ -1,4 +1,4 @@
-import { CELL_FEET, COVER_NAMES, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
+import { CELL_FEET, COVER_NAMES, CURSES, homeSide, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
 import type { SeenCombatEvent } from '@dnd/shared';
 import { findSpell, ruleText, wildMagicSurge } from '@dnd/srd-data';
 import { lostToParty } from './combat-view.ts';
@@ -18,7 +18,8 @@ export { withSuffix } from './phrases.ts';
  * nobody of the party sees once it has gone.
  */
 
-const isEnemy = (encounter: Encounter, id: string | undefined): boolean => id !== undefined && encounter.combatants[id]?.side === 'enemy';
+/** One of the enemy's own: a monster that fights for the party under a charm keeps its numbers to itself all the same. */
+const isEnemy = (encounter: Encounter, id: string | undefined): boolean => id !== undefined && encounter.combatants[id] !== undefined && homeSide(encounter.combatants[id]) === 'enemy';
 
 type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K & keyof T> : never;
 
@@ -28,8 +29,8 @@ function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): W
   return copy as unknown as Without<T, K>;
 }
 
-/** The events as the table may see them, for the game log. */
-export function seenEvents(events: readonly CombatEvent[], encounter: Encounter): SeenCombatEvent[] {
+/** The events as the table may see them, for the game log. With `shadows`, where an unseen enemy walks is told. */
+export function seenEvents(events: readonly CombatEvent[], encounter: Encounter, shadows = false): SeenCombatEvent[] {
   const enemy = (id: string | undefined): boolean => isEnemy(encounter, id);
   return events.map((event): SeenCombatEvent => {
     switch (event.type) {
@@ -44,7 +45,7 @@ export function seenEvents(events: readonly CombatEvent[], encounter: Encounter)
       case 'check':
         return enemy(event.combatantId) ? without(event, 'roll') : event;
       case 'move':
-        return lostToParty(encounter, encounter.combatants[event.combatantId]) ? without(event, 'at', 'path') : event;
+        return !shadows && lostToParty(encounter, encounter.combatants[event.combatantId]) ? without(event, 'at', 'path') : event;
       default:
         return event;
     }
@@ -69,6 +70,26 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   'crusaders-mantle': "Crusader's Mantle",
   'yolandes-regal-presence': "Yolande's Regal Presence",
   hamstrung: 'Hamstring Blow',
+  reeling: 'Staggering Blow',
+  sundered: 'Sundering Blow',
+  studied: 'Studied Attacks',
+  dazed: 'Daze',
+  'smite-of-protection': 'Smite of Protection',
+  'hunters-defense': "Superior Hunter's Defense",
+  'natures-sanctuary': "Nature's Sanctuary",
+  'unbreakable-majesty': 'Unbreakable Majesty',
+  'dragon-wings': 'Dragon Wings',
+  'trance-of-order': 'Trance of Order',
+  'arcane-sword': 'Arcane Sword',
+  'delayed-blast-fireball': 'Delayed Blast Fireball',
+  forcecage: 'Forcecage',
+  'reverse-gravity': 'Reverse Gravity',
+  'prismatic-spray': 'Prismatic Spray',
+  regenerate: 'Regenerate',
+  'antimagic-field': 'Antimagic Field',
+  befuddled: 'Befuddlement',
+  'holy-aura': 'Holy Aura',
+  'mind-blank': 'Mind Blank',
   staggered: 'Stunning Strike',
   guarded: 'Multiattack Defense',
   abjured: 'Abjure Foes',
@@ -106,6 +127,9 @@ const FEATURE_NAMES: Readonly<Record<string, string>> = {
   'dragons-breath': "Dragon's Breath",
   'lands-aid': "Land's Aid",
   'natures-wrath': "Nature's Wrath",
+  'natures-veil': "Nature's Veil",
+  'natures-sanctuary': "Nature's Sanctuary",
+  'superior-hunters-defense': "Superior Hunter's Defense",
   'war-gods-blessing': "War God's Blessing",
   'commanders-strike': "Commander's Strike",
   'beasts-strike': "Beast's Strike",
@@ -232,12 +256,46 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'death':
         lines.push(say.death(name(event.combatantId)));
         break;
+      case 'summon':
+        lines.push(say.summoned(name(event.combatantId), name(event.creatureId)));
+        break;
+      case 'vanish':
+        lines.push(say.vanished(name(event.combatantId)));
+        break;
+      case 'mount':
+        lines.push(say.mounted(name(event.combatantId), name(event.mountId)));
+        break;
+      case 'dismount':
+        lines.push(say.dismounted(name(event.combatantId), name(event.mountId), event.fell === true));
+        break;
+      case 'dominate':
+        lines.push(say.dominated(name(event.combatantId), name(event.targetId)));
+        break;
+      case 'free':
+        lines.push(say.freed(name(event.combatantId)));
+        break;
+      case 'swallow':
+        lines.push(say.swallowed(name(event.combatantId), name(event.targetId)));
+        break;
+      case 'disgorge':
+        lines.push(say.disgorged(name(event.targetId), name(event.combatantId)));
+        break;
+      case 'curse':
+        lines.push(say.cursed(name(event.combatantId), CURSES[event.curse].name, event.source));
+        break;
+      case 'uncurse':
+        lines.push(say.uncursed(name(event.combatantId), event.lifted.join(', ')));
+        break;
       case 'exhaustion':
-        lines.push(say.exhaustion(name(event.combatantId), event.level));
+        lines.push(say.exhaustion(name(event.combatantId), event.level, event.from ? say.suffocating : undefined));
         break;
       case 'spell': {
         if (event.into) {
           lines.push(say.spellStored(name(event.casterId), event.name, event.slotLevel, event.into.name, event.into.holder === event.casterId ? undefined : name(event.into.holder)));
+          break;
+        }
+        if (event.burst) {
+          lines.push(`${say.spellBursts(name(event.casterId), event.name)}${at(event.targets)}`);
           break;
         }
         const meta = event.metamagic?.length ? ` Metamagic: ${event.metamagic.map(title).join(', ')}.` : '';
@@ -279,11 +337,12 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         lines.push(say.help(name(event.combatantId), name(event.targetId), event.how, event.success === true));
         break;
       case 'concentration':
-        lines.push(say.concentration(name(event.combatantId), findSpell(event.spell)?.name ?? title(event.spell), event.kept));
+        lines.push(say.concentration(name(event.combatantId), findSpell(event.spell)?.name ?? title(event.spell), event.kept, event.dropped === true));
         break;
       case 'combat_end':
         lines.push(say.combatEnd(event.winner, event.xp));
         if (event.spared) lines.push(say.spared(event.spared.map(name).join(', ')));
+        if (event.swayed) lines.push(say.stillCharmed(event.swayed.map(name).join(', ')));
         break;
     }
   }

@@ -4,6 +4,7 @@ import {
   CLASS_IDS,
   MAX_LEVEL,
   MYSTIC_ARCANUM_LEVEL,
+  mysticArcanaLevels,
   SPECIES,
   SUPPORTED_SPELLS,
   featuresAtLevel,
@@ -34,9 +35,9 @@ import {
 } from '@dnd/srd-data';
 import type { FastifyInstance } from 'fastify';
 
-/** The highest level of spell a class reaches. A Warlock's goes one past its slots, for the Mystic Arcanum. */
+/** The highest level of spell a class reaches. A Warlock's goes past its slots, for the Mystic Arcanum and the higher ones that follow it. */
 export const highestSpell = (classId: ClassId): number =>
-  Math.max(maxSpellLevel(classId, MAX_LEVEL), featuresAtLevel(classId, MAX_LEVEL).includes('mystic-arcanum') ? MYSTIC_ARCANUM_LEVEL : 0);
+  Math.max(maxSpellLevel(classId, MAX_LEVEL), ...(featuresAtLevel(classId, MAX_LEVEL).includes('mystic-arcanum') ? [MYSTIC_ARCANUM_LEVEL, ...mysticArcanaLevels(MAX_LEVEL)] : []));
 
 function guideSpell(spell: SrdSpell) {
   const { index, name, level, school, classes, castingTimeText, range, components, material, duration, concentration, ritual, attack, save, damage, healing, area } = spell;

@@ -1,5 +1,5 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
-import { ABILITIES, CONDITIONS, DAMAGE_TYPES, GLOOMS, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
+import { ABILITIES, CHECK_GIVENS, CONDITIONS, DAMAGE_TYPES, GLOOMS, LASTING_CONDITIONS, SKILLS, type ConditionId, type Skill } from '@dnd/rules-engine';
 import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
 import { allPoisons, findPoison } from '@dnd/srd-data';
 import { SHOP_KINDS, SHOP_PRICES, type AbilityCheckEvent, type DiceRollEvent, type SavingThrowEvent } from '@dnd/shared';
@@ -103,6 +103,8 @@ const character = z.string().describe('Character id or name, as listed in the pa
 const mode = z.enum(['normal', 'advantage', 'disadvantage']).optional().describe('Advantage or Disadvantage for the circumstances; the sheet adds its own');
 const dc = z.number().int().min(5).max(30).describe('DC: 5 very easy, 10 easy, 15 medium, 20 hard, 25 very hard');
 const reason = z.string().max(80).describe('What it is for, shown to the players');
+/** Time of the story for the game's clock: at most a week at once. */
+const minutes = z.number().int().min(1).max(7 * 24 * 60).optional();
 const side = z.enum(['party', 'enemy']).optional().describe('Side caught off guard');
 const always = { alwaysLoad: true } as const;
 /** One thing that changes hands at a seller's counter. */
@@ -137,6 +139,7 @@ export function buildGmTools(game: Game) {
         tool: z.string().max(40).optional().describe('The tool the character works with, such as thieves-tools; proficiency with it counts'),
         dc,
         mode,
+        given: z.enum(CHECK_GIVENS).optional().describe('A rule for the circumstances, applied by the engine: how the creature being influenced regards the character, or the pace the party travels at'),
         reason,
       },
       (args) =>
@@ -150,6 +153,7 @@ export function buildGmTools(game: Game) {
             ...(args.ability ? { ability: args.ability } : {}),
             ...(args.tool ? { tool: args.tool } : {}),
             ...(args.mode ? { mode: args.mode } : {}),
+            ...(args.given ? { given: args.given } : {}),
           });
           return describeD20(event, `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check${event.tool ? ` with ${event.tool}` : ''}`);
         })(),
@@ -191,7 +195,7 @@ export function buildGmTools(game: Game) {
           const waits = args.poison ? game.poisonThatWaits(args.character, args.poison) : undefined;
           if (waits) {
             return waits.taken
-              ? `${waits.poison.name} is in ${waits.characterName}'s blood. Nothing is rolled and nothing is felt now, so tell the players nothing of it. The rules engine asks for the save at the party's next Long Rest. Until then, anything that ends the Poisoned condition (a spell, a potion, your end_condition) undoes it.\nThe poison as the rules give it: ${waits.poison.text}`
+              ? `${waits.poison.name} is in ${waits.characterName}'s blood. Nothing is rolled and nothing is felt now, so tell the players nothing of it. The rules engine asks for the save when midnight comes on the game's clock. Until then, anything that ends the Poisoned condition (a spell, a potion, your end_condition) undoes it.\nThe poison as the rules give it: ${waits.poison.text}`
               : `${waits.characterName} is immune to poison: ${waits.poison.name} does nothing.`;
           }
           const event = await game.askSavingThrow({
@@ -241,12 +245,14 @@ export function buildGmTools(game: Game) {
         zones: z.array(z.string().max(40)).min(1).max(5).optional().describe('Areas of the scene in a row, the party\'s first, about 30 feet apart'),
         can_hide: z.boolean().optional().describe('Whether the scene has cover to hide behind'),
         light: z.enum(GLOOMS).optional().describe('Dim Light or Darkness at the scene; leave out in Bright Light'),
+        underwater: z.boolean().optional().describe('True for a fight under water'),
+        lair: z.boolean().optional().describe('True when a legendary monster fights in its own lair'),
         surprised: side,
         deadly: z.boolean().optional().describe('Allow a fight above the high budget, for an enemy the party is not meant to beat head-on'),
       },
       (args) =>
         attempt(async () => {
-          const { xp, budget } = game.rateFight(args.monsters);
+          const { xp, budget } = game.rateFight(args.monsters, args.lair);
           const figures = `low ${budget.low}, moderate ${budget.moderate}, high ${budget.high}`;
           if (xp > budget.high && !args.deadly) {
             throw new GameError(`These monsters are worth ${xp} XP, above this party's fight budget (${figures}). Send fewer or weaker monsters, or set deadly if the party is meant to flee, trick or bargain rather than win.`);
@@ -262,6 +268,8 @@ export function buildGmTools(game: Game) {
               ...(args.zones ? { zones: args.zones } : {}),
               ...(args.can_hide !== undefined ? { canHide: args.can_hide } : {}),
               ...(args.light ? { light: args.light } : {}),
+              ...(args.underwater ? { underwater: true } : {}),
+              ...(args.lair ? { lair: true } : {}),
               ...(args.surprised ? { surprised: args.surprised } : {}),
             }),
             game,
@@ -297,16 +305,16 @@ export function buildGmTools(game: Game) {
     ),
     tool(
       'end_condition',
-      'End a condition a player character carries outside a fight when the story cures it: an antidote, a healer, time. Rests, spells and potions end conditions by themselves.',
-      { character, condition: z.enum(LASTING_CONDITIONS as unknown as [ConditionId, ...ConditionId[]]), reason },
+      'End a condition a player character carries outside a fight when the story cures it: an antidote, a healer, time. Rests, spells and potions end conditions by themselves. "curse" lifts every curse on the character and its bond with a cursed item.',
+      { character, condition: z.enum([...LASTING_CONDITIONS, 'curse'] as unknown as [ConditionId | 'curse', ...Array<ConditionId | 'curse'>]), reason },
       (args) => attempt(() => game.endCondition(args.character, args.condition, args.reason))(),
       always,
     ),
     tool(
       'rest',
-      'The whole party finishes a Short Rest or a Long Rest. Call it only when the story lets the rest finish undisturbed.',
-      { kind: z.enum(['short', 'long']) },
-      (args) => attempt(() => (args.kind === 'short' ? game.shortRest() : game.longRest()).join('\n'))(),
+      'The whole party finishes a Short Rest (1 hour) or a Long Rest (8 hours; 16 hours lie between two). Call it only when the story lets the rest finish undisturbed.',
+      { kind: z.enum(['short', 'long']), minutes: minutes.describe('Time that went by in the story before the rest and is not on the clock yet') },
+      (args) => attempt(() => (args.kind === 'short' ? game.shortRest(args.minutes) : game.longRest(args.minutes)).join('\n'))(),
       always,
     ),
     tool(
@@ -395,8 +403,8 @@ export function buildGmTools(game: Game) {
     tool(
       'move_party',
       'Record that the party has moved to another location of the scenario, or to a place you recorded with record_world. The notes for the new place reach you on your next turn.',
-      { location: z.string().max(60).describe('Location id from the scenario notes, or the id of a place you recorded') },
-      (args) => attempt(() => game.moveParty(args.location))(),
+      { location: z.string().max(60).describe('Location id from the scenario notes, or the id of a place you recorded'), minutes: minutes.describe('How long the way took, when it took more than moments. The same location again lets time pass where the party is') },
+      (args) => attempt(() => game.moveParty(args.location, args.minutes))(),
       always,
     ),
     tool(
@@ -406,7 +414,7 @@ export function buildGmTools(game: Game) {
         id: z.string().max(60).describe('Lower-case slug of your choosing: glass-island'),
         kind: z.enum(CHRONICLE_KINDS),
         name: z.string().max(80),
-        note: z.string().max(600).describe('What must stay true. A place: its law, people and trouble. A person: want, voice, secret. A thread: what is owed.'),
+        note: z.string().max(600).describe('What must stay true. A place: its law, people and trouble. A person: want, voice, secret. A thread: what is owed, or, with closed set, what the party has brought about.'),
         scene: z.enum(SCENE_TAGS).optional().describe('Places only, required for them: the background image'),
         at: z.string().max(60).optional().describe('Where it is: a location id or the id of a place you recorded'),
         closed: z.boolean().optional().describe('True once it is settled or gone'),

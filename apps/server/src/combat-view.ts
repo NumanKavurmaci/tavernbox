@@ -1,5 +1,5 @@
-import { currentId, distanceFeet, isActive, lastingAreas, lightRows, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type Encounter } from '@dnd/rules-engine';
-import type { CombatView, CombatantView, Health } from '@dnd/shared';
+import { airless, breathTurns, currentId, distanceFeet, homeSide, isActive, lastingAreas, lightRows, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type ConditionState, type EffectState, type Encounter } from '@dnd/rules-engine';
+import type { CombatView, CombatantView, Health, StateView } from '@dnd/shared';
 
 function health(c: Combatant): Health {
   if (c.dead) return 'dead';
@@ -12,8 +12,29 @@ function health(c: Combatant): Health {
 /** An enemy that nobody of the party sees: the players learn that it is there, and not where. */
 export const lostToParty = (encounter: Encounter, c: Combatant | undefined): boolean => c !== undefined && c.side === 'enemy' && !c.dead && outOfSight(encounter, c);
 
-function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined): CombatantView {
+/** Where what lies on a creature comes from and when it ends. No numbers: a save's DC and a Stealth total are for the players to find out. */
+function states(c: Combatant, encounter: Encounter): StateView[] {
+  const known = (id: string | undefined): id is string => id !== undefined && encounter.combatants[id] !== undefined && !lostToParty(encounter, encounter.combatants[id]);
+  return [...c.conditions, ...c.effects].flatMap((state: ConditionState | EffectState) => {
+    const by = state.sourceId ?? state.concentrationOf;
+    const told = {
+      ...(by !== c.id && known(by) ? { by } : {}),
+      ...(state.until && known(state.until.of) ? { until: { ...state.until } } : {}),
+      ...(state.concentrationOf ? { concentration: true as const } : {}),
+      ...(state.save ? { save: state.save.ability } : {}),
+    };
+    return Object.keys(told).length > 0 ? [{ id: state.id, ...told }] : [];
+  });
+}
+
+/** What the people of the scenario look like, by name. */
+type Looks = ReadonlyMap<string, string>;
+
+function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, looks: Looks, shadows: boolean): CombatantView {
   const lost = lostToParty(encounter, c);
+  /** Where it stands is told: the party sees it, or the table shows what it does not see as a shadow. */
+  const placed = !lost || shadows;
+  const known = states(c, encounter);
   return {
     id: c.id,
     name: c.name,
@@ -21,35 +42,45 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined):
     kind: c.kind,
     ref: c.ref,
     zone: c.zone,
-    engaged: lost ? [] : neighbours(encounter, c).map((other) => other.id),
-    ...(c.at && !lost ? { at: { ...c.at } } : {}),
+    engaged: placed ? neighbours(encounter, c).map((other) => other.id) : [],
+    ...(c.at && placed ? { at: { ...c.at } } : {}),
     ...(lost ? { unseen: true as const } : {}),
     size: c.size,
-    ...(actor && !lost && Number.isFinite(distanceFeet(encounter, actor, c)) ? { feet: distanceFeet(encounter, actor, c) } : {}),
+    ...(c.kind === 'monster' && looks.has(c.name) ? { look: looks.get(c.name)! } : {}),
+    ...(c.masterId ? { masterId: c.masterId } : {}),
+    ...(c.riding ? { riding: c.riding.on } : {}),
+    ...(c.inside && !c.dead ? { inside: c.inside.on } : {}),
+    ...(c.swayed ? { swayedBy: c.swayed.by } : {}),
+    ...(actor && placed && Number.isFinite(distanceFeet(encounter, actor, c)) ? { feet: distanceFeet(encounter, actor, c) } : {}),
     initiative: encounter.initiative[c.id] ?? 0,
     conditions: [...new Set(c.conditions.map((state) => state.id))],
     effects: [...new Set(c.effects.map((state) => state.id))],
+    ...(known.length > 0 ? { states: known } : {}),
     health: health(c),
     ...(c.concentration ? { concentration: c.concentration } : {}),
     ...(c.form ? { form: { index: c.form.index, name: c.form.name } } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.
-    ...(c.side === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
+    ...(homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
+    ...(homeSide(c) === 'party' && airless(encounter, c) ? { breath: Math.max(0, breathTurns(c) - (c.breath ?? 0)) } : {}),
   };
 }
 
-/** What the players may see of a fight. Enemy Hit Points and stat blocks stay on the server. */
-export function combatView(encounter: Encounter): CombatView {
+/** What the players may see of a fight. Enemy Hit Points and stat blocks stay on the server. With `shadows`, the table is shown where the enemies it does not see are. */
+export function combatView(encounter: Encounter, looks: Looks = new Map(), shadows = false): CombatView {
   const current = currentId(encounter) ?? '';
   const actor = encounter.combatants[current];
   const lit = lightRows(encounter);
   const lights = placedLights(encounter);
+  // A called creature that has left the fight is in nobody's way and on nobody's list.
+  const order = encounter.order.filter((id) => !encounter.combatants[id]!.gone);
   return {
     round: encounter.round,
     currentId: current,
-    order: [...encounter.order],
-    combatants: encounter.order.map((id) => view(encounter.combatants[id]!, encounter, actor)),
+    order,
+    combatants: order.map((id) => view(encounter.combatants[id]!, encounter, actor, looks, shadows)),
     ...(encounter.board ? { board: encounter.board } : {}),
     ...(lastingAreas(encounter).length > 0 ? { areas: lastingAreas(encounter) } : {}),
+    ...(encounter.underwater ? { underwater: true as const } : {}),
     ...(encounter.light && lit ? { light: encounter.light, lit } : {}),
     ...(lights.length > 0 ? { lights } : {}),
     zones: encounter.zones.map((zone) => ({ ...zone })),

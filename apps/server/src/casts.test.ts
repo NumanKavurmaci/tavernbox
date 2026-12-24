@@ -214,10 +214,38 @@ describe("Heroes' Feast", () => {
     expect(cast('maren', 'heroes-feast').targets!.useful).toEqual([]);
     expect(dart('korg').outcome).toMatchObject({ condition: { applied: false, immune: true } });
     expect(game.character('korg').conditions ?? []).toEqual([]);
-    // A Long Rest ends the day.
+    // The feast holds for a day: a Long Rest in it does not end it, the same hour of the next day does.
     game.longRest();
-    expect(game.views().map((view) => view.hpMax)).toEqual(before);
+    expect(game.views().map((view) => [view.hp, view.hpMax])).toEqual(fed.map((view) => [view.hpMax, view.hpMax]));
+    expect(game.character('lira').longEffects).toMatchObject([{ id: 'heroes-feast', endsAt: 32 * 60 }]);
+    game.passTime(16 * 60);
+    expect(game.views().map((view) => [view.hp, view.hpMax])).toEqual(before.map((hpMax) => [hpMax, hpMax]));
     expect(game.character('lira').longEffects).toEqual([]);
+  });
+});
+
+describe('Goodberry', () => {
+  it('fills the pack of its caster between fights too, until the day turns', () => {
+    const { game, cast, slots } = table([['yaren', 3], ['lira', 3]], { yaren: ['goodberry'] });
+    const berries = () => game.views().find((view) => view.id === 'yaren')!.inventory.find((entry) => entry.index === 'goodberry');
+    expect(cast('yaren', 'goodberry')).toMatchObject({ spell: 'goodberry', slotLevels: [1, 2] });
+    expect(cast('yaren', 'goodberry').narrative).toBeUndefined();
+    const before = slots('yaren');
+    game.command({ type: 'cast', actorId: 'yaren', spell: 'goodberry' });
+    expect(slots('yaren')![0]).toBe(before![0]! - 1);
+    // Nobody is hurt yet, so there is nobody to eat one.
+    expect(berries()).toMatchObject({ name: 'Goodberry', count: 10, use: 'self', drinkers: [] });
+    game.damage('yaren', 3, 'a fall');
+    expect(berries()!.drinkers).toEqual(['yaren']);
+    const hp = game.character('yaren').hp;
+    game.command({ type: 'item', actorId: 'yaren', item: 'goodberry' });
+    expect(game.character('yaren').hp).toBe(hp + 1);
+    expect(berries()!.count).toBe(9);
+    // A Long Rest in the day leaves them, midnight takes them.
+    game.longRest();
+    expect(berries()!.count).toBe(9);
+    game.passTime(8 * 60);
+    expect(berries()).toBeUndefined();
   });
 });
 

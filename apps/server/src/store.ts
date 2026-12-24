@@ -81,6 +81,19 @@ export class GameStore {
     for (const hero of heroes) this.meetHero(this.records.get(hero.id)!.uid, hero);
   }
 
+  /** Goes on with an adventure that was left, in the entry it already has. */
+  resumeAdventure(adventure: SavedAdventure, heroes: readonly Character[]): void {
+    this.endAdventure();
+    this.adventure = structuredClone(adventure);
+    this.save.write('UPDATE adventures SET ended_at = NULL WHERE id = ?', [adventure.id]);
+    for (const hero of heroes) this.meetHero(this.records.get(hero.id)!.uid, hero);
+  }
+
+  /** The entry of the adventure being played. */
+  get currentAdventure(): SavedAdventure | null {
+    return this.adventure ? structuredClone(this.adventure) : null;
+  }
+
   endAdventure(): void {
     if (!this.adventure) return;
     this.save.write('UPDATE adventures SET ended_at = ? WHERE id = ?', [new Date().toISOString(), this.adventure.id]);

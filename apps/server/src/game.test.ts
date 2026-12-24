@@ -1,7 +1,8 @@
 import { BuildError, RestError, RuleError, seededRng, type CombatCommand, type CombatEvent, type Rng } from '@dnd/rules-engine';
 import type { GameEvent } from '@dnd/shared';
 import { loadScenario } from '@dnd/scenarios';
-import { describe, expect, it } from 'vitest';
+import { getMonster } from '@dnd/srd-data';
+import { describe, expect, it, vi } from 'vitest';
 import { EventLog } from './event-log.ts';
 import { Game, GameError } from './game.ts';
 import { HISTORY_WINDOW, buildSystemPrompt, buildTurnPrompt as turnPrompt, condenseHistory, promptText } from './gm/prompt.ts';
@@ -153,6 +154,11 @@ describe('the party', () => {
     expect(short[0]).toMatch(/Lira Short Rest yaptı: 1 Hit Point Dice harcayıp/);
     expect(game.character('lira').hitDiceSpent).toBe(1);
     expect(game.views().find((view) => view.id === 'tavi')!.slots).toEqual([2]); // Arcane Recovery
+    // With no Hit Point Dice left, the rest says that it healed nothing and what would, to the table and to the GM.
+    game.damage('lira', 5, 'another trap');
+    const hp = game.character('lira').hp;
+    expect(game.shortRest()[0]).toMatch(/^Lira Short Rest yaptı: harcayacak Hit Point Dice kalmadı.*Long Rest hepsini geri getirir\)\. Hit Points: \d+\.$/);
+    expect(game.character('lira').hp).toBe(hp);
     game.longRest();
     expect(game.views().find((view) => view.id === 'lira')).toMatchObject({ hp: 12, hitDiceLeft: 1 });
     expect(game.views().find((view) => view.id === 'tavi')!.armorClass).toBe(12);
@@ -202,7 +208,7 @@ describe('a table without ready-made characters', () => {
     game.craft(usta.id, 'greatclub');
     expect(game.views()[0]).toMatchObject({ crafting: { item: 'greatclub' }, inventory: expect.arrayContaining([expect.objectContaining({ index: 'greatclub', count: 1 })]) });
     expect(log.recent(1)[0]).toMatchObject({ type: 'character', text: "Usta Fast Crafting ile bir eşya yaptı: Greatclub. Bir sonraki Long Rest'e kadar dayanır." });
-    game.longRest();
+    game.longRest(16 * 60);
     expect(game.views()[0]!.inventory.some((item) => item.index === 'greatclub')).toBe(false);
   });
 });
@@ -289,6 +295,51 @@ describe('scenarios', () => {
     game.endCombat('party');
     expect(() => game.startScenarioEncounter('sisten-gelenler')).toThrow(/already won "sisten-gelenler".*use start_combat/);
     expect(game.inCombat).toBe(false);
+
+    // The game counts the gates: a lost fight and the same gate twice are no second one, whatever the GM says.
+    game.startScenario('zil-calinca');
+    const play = (gate: string, winner: 'party' | 'enemy') => {
+      game.startScenarioEncounter(gate);
+      game.endCombat(winner);
+      return game.scenario!.flags;
+    };
+    expect(play('su-kapisi', 'enemy')).toEqual([]);
+    expect(() => game.markFlag('ilk-kapi')).toThrow(/Not yet: that takes 1 .* has won 0/);
+    expect(play('kum-kapisi', 'party')).toEqual(['ilk-kapi']);
+    expect(game.scenario!.rewards).toEqual(['merhem-dolabi']);
+    play('kum-kapisi', 'party');
+    expect(play('yay-kapisi', 'party')).toEqual(['ilk-kapi']);
+    expect(() => game.markFlag('uc-kapi')).toThrow(/Not yet/);
+    expect(() => game.grantReward('emanet-esya')).toThrow(/Not yet/);
+    expect(play('su-kapisi', 'party')).toEqual(['ilk-kapi', 'uc-kapi']);
+    expect(game.scenario!.rewards).toEqual(['merhem-dolabi', 'emanet-esya']);
+
+    // The same gate sends another team each time, and the first returns after the last.
+    const start = vi.spyOn(game, 'startCombat').mockReturnValue({ lines: [] });
+    const visit = (times: number) => {
+      start.mockClear();
+      for (let visited = 0; visited < times; visited++) game.startScenarioEncounter('yay-kapisi');
+      return start.mock.calls.map(([{ monsters }]) => monsters);
+    };
+    const kindsAndCounts = visit(4).map((monsters) => JSON.stringify(monsters));
+    expect(new Set(kindsAndCounts).size).toBe(3);
+    expect(kindsAndCounts[3]).toBe(kindsAndCounts[0]);
+
+    // Four wins in a row have made the gates harder than they are for a party that has only come in.
+    const xpOf = (fights: ReturnType<typeof visit>) => fights.flat().reduce((sum, { monster, count }) => sum + getMonster(monster).xp * (count ?? 1), 0);
+    const afterFourWins = xpOf(visit(3));
+    game.startScenario('zil-calinca');
+    expect(xpOf(visit(3))).toBeLessThan(afterFourWins);
+    start.mockRestore();
+
+    // The gates of an arena stand ready again, but not its last fight.
+    game.startScenario('zil-calinca');
+    for (const gate of ['kum-kapisi', 'kum-kapisi', 'yedinci-kapi']) {
+      game.startScenarioEncounter(gate);
+      game.endCombat('party');
+    }
+    expect(() => game.startScenarioEncounter('yedinci-kapi')).toThrow(/already won/);
+    expect(game.scenarioProgress()).toMatch(/not to be started again: yedinci-kapi\. Encounters that can be started again and again, won or not: kum-kapisi, yay-kapisi/);
 
     game.startScenario('uyurgezerler');
     expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [] });

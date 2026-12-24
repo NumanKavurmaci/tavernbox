@@ -1,4 +1,4 @@
-import { fixedRng, seededRng, type Rng } from '@dnd/rules-engine';
+import { fixedRng, seededRng, type CheckGiven, type Rng, type Skill } from '@dnd/rules-engine';
 import type { GameEvent } from '@dnd/shared';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
@@ -119,8 +119,14 @@ describe('Poisons with rules of their own, at the table', () => {
     expect(events).toEqual([]);
     expect(view('doran').conditions).toBeUndefined();
     expect(game.hiddenPoisons).toEqual([{ characterName: 'Doran', source: 'Midnight Tears' }]);
-    const rest = await call('rest', { kind: 'long' });
-    expect(rest.text).toMatch(/Midnight Tears: Doran (?:made|failed) the saving throw in their sleep and took \d+ damage(?: and (?:died|went down))?; the poison is over\. Hit Points: \d+\./);
+    // An hour by the fire in the morning leaves it be: midnight is what it waits for.
+    expect((await call('rest', { kind: 'short' })).text).not.toMatch(/Midnight Tears/);
+    expect(game.hiddenPoisons).toHaveLength(1);
+    events.length = 0;
+    // The day goes by, and the party lies down at eleven at night.
+    const rest = await call('rest', { kind: 'long', minutes: 14 * 60 });
+    expect(game.timeView()).toMatchObject({ day: 2, hour: 7, part: 'morning', longRestIn: 16 * 60 });
+    expect(rest.text).toMatch(/Midnight Tears: Doran (?:made|failed) the saving throw at midnight and took \d+ damage(?: and (?:died|went down))?; the poison is over\. Hit Points: \d+\./);
     expect(game.hiddenPoisons).toEqual([]);
     expect(events.flatMap((event) => (event.type === 'character' && event.characterId === 'doran' ? [event.kind] : []))).toEqual(['long_rest', 'damage']);
   });
@@ -212,9 +218,9 @@ describe('Exhaustion at the table', () => {
 
     expect(game.longRest().find((line) => line.startsWith('Lira'))).toMatch(/; Exhaustion down to 1/);
     expect(view('lira').exhaustion).toBe(1);
-    expect(game.longRest().find((line) => line.startsWith('Lira'))).toMatch(/; Exhaustion gone/);
+    expect(game.longRest(16 * 60).find((line) => line.startsWith('Lira'))).toMatch(/; Exhaustion gone/);
     expect(view('lira')).not.toHaveProperty('exhaustion');
-    expect(game.longRest().find((line) => line.startsWith('Lira'))).not.toMatch(/Exhaustion/);
+    expect(game.longRest(16 * 60).find((line) => line.startsWith('Lira'))).not.toMatch(/Exhaustion/);
   });
 
   it('kills at the sixth level, and the GM is told', async () => {
@@ -265,5 +271,29 @@ describe('Knocking Out at the table', () => {
     expect(game.combatBrief()).toMatch(/Bandit( \d)? \(enemy, id [^)]+\): knocked out,/);
     const ended = await call('end_combat', { outcome: 'party_wins', xp: 50 });
     expect(ended.text).toMatch(/The fight is over\. Narrate how it ended\. Knocked out and left alive: Bandit( \d)?\. They lie Unconscious at 1 Hit Point and come to after a Short Rest, or sooner if healed\.$/);
+  });
+});
+
+describe('rules for the circumstances of a check', () => {
+  it('gives the attitude of a creature and the pace of travel to the skills they bear on, and to no other', async () => {
+    const { game, call } = table(seededRng(2), 'en');
+    const check = (skill: Skill, given: CheckGiven, mode?: 'advantage') => game.askAbilityCheck({ characterId: 'lira', skill, dc: 10, given, ...(mode ? { mode } : {}) });
+    // Influence: Advantage toward a Friendly creature, Disadvantage toward a Hostile one.
+    expect(await check('persuasion', 'friendly')).toMatchObject({ mode: 'advantage', advantage: ['Friendly'] });
+    expect(await check('animal-handling', 'friendly')).toMatchObject({ mode: 'advantage', advantage: ['Friendly'] });
+    expect(await check('intimidation', 'hostile')).toMatchObject({ mode: 'disadvantage', disadvantage: ['Hostile'] });
+    expect(await check('athletics', 'friendly')).toMatchObject({ mode: 'normal' });
+    // What the GM grants on top is weighed against it as always.
+    expect(await check('deception', 'hostile', 'advantage')).toMatchObject({ mode: 'normal', advantage: ['GM'], disadvantage: ['Hostile'] });
+    // Travel: a Fast pace hampers Perception, Survival and Stealth, a Normal one Stealth, and a Slow one helps the first two.
+    expect(await check('perception', 'fast-pace')).toMatchObject({ mode: 'disadvantage', disadvantage: ['Fast pace'] });
+    expect(await check('survival', 'fast-pace')).toMatchObject({ mode: 'disadvantage' });
+    expect((await check('stealth', 'normal-pace')).disadvantage).toContain('Normal pace');
+    expect(await check('perception', 'normal-pace')).toMatchObject({ mode: 'normal' });
+    expect(await check('survival', 'slow-pace')).toMatchObject({ mode: 'advantage', advantage: ['Slow pace'] });
+    expect((await check('stealth', 'slow-pace')).advantage ?? []).not.toContain('Slow pace');
+    // The GM names it on the check.
+    expect(buildGmTools(game).find((entry) => entry.name === 'ability_check')!.inputSchema).toHaveProperty('given');
+    expect((await call('ability_check', { character: 'lira', skill: 'persuasion', dc: 10, given: 'friendly', reason: 'the guard' })).failed).toBe(false);
   });
 });

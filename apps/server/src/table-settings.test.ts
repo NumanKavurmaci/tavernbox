@@ -166,6 +166,56 @@ describe('what the settings change in play', () => {
     expect(tableSettings({ ammunition: 'plenty' }).ammunition).toBe('tracked');
   });
 
+  it('keeps an enemy nobody sees off the map unless the table shows it as a shadow', () => {
+    const { game } = table({ heroes: [['doran', 3]] });
+    const stalker = () => {
+      game.startCombat({ monsters: [{ monster: 'invisible-stalker' }] });
+      while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+      return game.combatView()!.combatants.find((c) => c.ref === 'invisible-stalker')!;
+    };
+    const hidden = stalker();
+    expect(hidden).toMatchObject({ unseen: true, engaged: [] });
+    expect(hidden).not.toHaveProperty('at');
+    expect(hidden).not.toHaveProperty('feet');
+    game.endCombat('none');
+    game.changeSettings(set({ unseenFoes: 'shadow' }));
+    expect(stalker()).toMatchObject({ unseen: true, at: { x: expect.any(Number), y: expect.any(Number) } });
+    expect(tableSettings({ unseenFoes: 'fog' }).unseenFoes).toBe('hidden');
+  });
+
+  it('lets one character keep any number of called creatures unless the table limits them to four', () => {
+    const { game } = table({ heroes: [['doran', 3]] });
+    begun(game);
+    expect(fighting(game)).not.toHaveProperty('controlLimit');
+    game.endCombat('none');
+    game.changeSettings(set({ controlledLimit: 4 }));
+    begun(game);
+    expect(fighting(game).controlLimit).toBe(4);
+    expect(tableSettings({ controlledLimit: 7 }).controlledLimit).toBeNull();
+  });
+
+  it('multiplies every gain of Experience Points by what the table chose, and nothing else', () => {
+    const { game, lines } = table({ heroes: [['doran', 1], ['maren', 1], ['lira', 1]] });
+    expect(tableSettings({}).xpMultiplier).toBe(1);
+    expect(tableSettings({ xpMultiplier: 10 }).xpMultiplier).toBe(1);
+    expect(game.awardXp(90, 'the bridge')).toBe('Each of 3 characters earns 30 XP.');
+    game.changeSettings(set({ xpMultiplier: 1.5 }));
+    expect(game.awardXp(100, 'the bridge')).toBe("Each of 3 characters earns 50 XP (this table's XP multiplier of ×1.5 is already in that number).");
+    expect(lines().at(-1)).toBe('Lira gained 50 XP (the bridge).');
+    expect(game.character('lira').xp).toBe(80);
+    game.changeSettings(set({ xpMultiplier: 0.5 }));
+    game.awardXp(90, 'the ford');
+    expect(game.character('lira').xp).toBe(95);
+    // A fight's Experience Points come the same way.
+    game.changeSettings(set({ xpMultiplier: 3 }));
+    begun(game);
+    game.endCombat('party', 60);
+    expect(game.character('lira').xp).toBe(95 + 60);
+    // What a newcomer is given to keep up with the party is not a gain: it is not multiplied.
+    game.removeCharacter('doran');
+    expect(game.createCharacter({ ...SAMPLE_BUILDS.lira, name: 'Kestrel' }).xp).toBe(game.character('lira').xp);
+  });
+
   it('lets the party search as often as the table chose', () => {
     const searches = (finds: TableSettings['finds']): number => {
       const { game } = table({ heroes: [['doran', 3]], settings: { finds } });
@@ -293,6 +343,46 @@ describe('the tone of a table', () => {
   });
 });
 
+describe('a character that comes in the place of one that left', () => {
+  const newcomer = { ...SAMPLE_BUILDS.lira, name: 'Kestrel' };
+  const party: Array<[HeroId, number]> = [['doran', 5], ['maren', 3], ['lira', 3]];
+
+  it('has the Experience Points of the furthest character of the party, and levels up the usual way', () => {
+    const { game, events, lines } = table({ heroes: party });
+    const most = game.character('doran').xp;
+    game.removeCharacter('lira');
+    const kestrel = game.createCharacter(newcomer);
+    expect(kestrel).toMatchObject({ xp: most, build: { level: 1 } });
+    expect(game.views().find((view) => view.id === kestrel.id)!.canLevelUp).toBe(true);
+    expect(lines().slice(-3)).toEqual(['Lira left the party.', 'Kestrel joined the party: level 1 Fighter.', `Kestrel gained ${most} XP to keep up with the party.`]);
+    expect(events.at(-1)).toMatchObject({ type: 'character', kind: 'xp', characterId: kestrel.id, amount: most });
+    // One place was left, so one character comes in it: the next sits down as it was made.
+    expect(game.createCharacter({ ...newcomer, name: 'Wren' }).xp).toBe(0);
+  });
+
+  it('starts as it was made when nobody left before it', () => {
+    const { game, lines } = table({ heroes: party });
+    expect(game.createCharacter(newcomer).xp).toBe(0);
+    expect(lines().at(-1)).toBe('Kestrel joined the party: level 1 Fighter.');
+  });
+
+  it('keeps what it has when that is more', () => {
+    const { game, lines } = table({ heroes: party });
+    game.removeCharacter('lira');
+    const veteran = game.createCharacter(hero('tavi', 7).build);
+    expect(veteran.xp).toBeGreaterThan(game.character('doran').xp);
+    expect(veteran.xp).toBe(table({ heroes: [['tavi', 7]] }).game.character('tavi').xp);
+    expect(lines().at(-1)).toMatch(/joined the party/);
+  });
+
+  it('has nobody to keep up with once the whole party has gone', () => {
+    const { game } = table({ heroes: [['doran', 5]] });
+    game.removeCharacter('doran');
+    expect(game.createCharacter(newcomer).xp).toBe(0);
+    expect(game.createCharacter({ ...newcomer, name: 'Wren' }).xp).toBe(0);
+  });
+});
+
 describe('a character that has died', () => {
   const party: Array<[HeroId, number]> = [['doran', 3], ['maren', 3], ['lira', 3], ['tavi', 3]];
   const fallen = (settings: Partial<TableSettings> = {}) => {
@@ -314,7 +404,19 @@ describe('a character that has died', () => {
     expect(game.party.map((character) => character.id)).toEqual(['doran', 'maren', 'tavi', kestrel.id]);
     expect(kestrel).toMatchObject({ dead: false, xp: before, build: { level: 1 } });
     expect(game.views().find((view) => view.id === kestrel.id)!.canLevelUp).toBe(true);
-    expect(lines().slice(-2)).toEqual(['Lira is dead and gives up its place in the party to a new character.', 'Kestrel joined the party: level 1 Fighter.']);
+    expect(lines().slice(-3)).toEqual([
+      'Lira is dead and gives up its place in the party to a new character.',
+      'Kestrel joined the party: level 1 Fighter.',
+      `Kestrel gained ${before} XP to keep up with the party.`,
+    ]);
+  });
+
+  it('gives its place to one that keeps up with the furthest of the party, not only with the dead', () => {
+    const { game } = table({ heroes: [['doran', 5], ['lira', 3]] });
+    game.damage('lira', 200, 'a rockfall');
+    const kestrel = game.createCharacter(newcomer, null, 'lira');
+    expect(kestrel.xp).toBe(game.character('doran').xp);
+    expect(kestrel.xp).toBeGreaterThan(900);
   });
 
   it('keeps its place while it lives, in a fight, and from another player', () => {

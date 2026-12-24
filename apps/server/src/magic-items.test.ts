@@ -262,11 +262,11 @@ describe('magic items at the table', () => {
 
   it('are the Game Master\'s to tell where the rules have nothing to apply: a potion is drunk and gone, a wand spends its charge', () => {
     const { game, view, bagged } = table([['korg', 5]], { attunement: 'anytime', playerRolls: 'none' });
-    game.giveItems('korg', [{ index: 'potion-of-water-breathing', count: 1 }, { index: 'wand-of-secrets', count: 1 }, { index: 'ring-of-mind-shielding', count: 1 }]);
+    game.giveItems('korg', [{ index: 'potion-of-climbing', count: 1 }, { index: 'wand-of-secrets', count: 1 }, { index: 'ring-of-mind-shielding', count: 1 }]);
     expect(bagged('korg', 'ring-of-mind-shielding').magic).toMatchObject({ narrative: true, summary: [] });
-    expect(bagged('korg', 'potion-of-water-breathing')).toMatchObject({ use: 'drink', drinkers: ['korg'], magic: { narrative: true } });
-    expect(game.command({ type: 'item', actorId: 'korg', item: 'potion-of-water-breathing' })).toEqual({ lines: ['Korg uses Potion of Water Breathing.'], story: true });
-    expect(view('korg').inventory.some((item) => item.index === 'potion-of-water-breathing')).toBe(false);
+    expect(bagged('korg', 'potion-of-climbing')).toMatchObject({ use: 'drink', drinkers: ['korg'], magic: { narrative: true } });
+    expect(game.command({ type: 'item', actorId: 'korg', item: 'potion-of-climbing' })).toEqual({ lines: ['Korg uses Potion of Climbing.'], story: true });
+    expect(view('korg').inventory.some((item) => item.index === 'potion-of-climbing')).toBe(false);
     expect(view('korg').itemPowers).toMatchObject([{ item: 'wand-of-secrets', power: 'seek', charges: { left: 3, cost: 1 } }]);
     expect(game.command({ type: 'item', actorId: 'korg', item: 'wand-of-secrets' })).toEqual({ lines: ['Korg uses Wand of Secrets.'], story: true });
     expect(view('korg').charges).toEqual({ 'wand-of-secrets': { left: 2, max: 3 } });

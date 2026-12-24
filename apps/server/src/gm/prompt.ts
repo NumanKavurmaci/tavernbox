@@ -1,4 +1,4 @@
-import { languageName, type CharacterView } from '@dnd/rules-engine';
+import { CURSES, languageName, type CharacterView } from '@dnd/rules-engine';
 import { narrationCraft } from '@dnd/scenarios';
 import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EVENTS_KEPT } from '../event-log.ts';
@@ -24,13 +24,21 @@ function describeCharacter(view: CharacterView): string {
   // Only the magic that works for the character: what is worn and, where it has to be, attuned.
   const magic = view.inventory.filter((item) => item.magic?.active).map((item) => item.name);
   if (magic.length > 0) lines.push(`  Magic items in use: ${magic.join(', ')}.`);
+  if (view.companions?.length) lines.push(`  Companions: ${view.companions.map((companion) => `${companion.name} (${companion.kind})`).join(', ')}.`);
   return lines.join('\n');
 }
 
 /** What changes from turn to turn. It goes into the turn prompt so the system prompt stays the same. */
 function describeState(view: CharacterView): string {
   const state = view.dead ? 'DEAD' : view.hp <= 0 ? 'at 0 Hit Points, unconscious' : `${view.hp}/${view.hpMax} Hit Points`;
-  const parts = [state, ...(view.exhaustion ? [`Exhaustion ${view.exhaustion}`] : []), ...(view.conditions ?? []).map((condition) => condition.id)];
+  const parts = [
+    state,
+    ...(view.exhaustion ? [`Exhaustion ${view.exhaustion}`] : []),
+    ...(view.hunger ? [`${view.hunger} ${view.hunger > 1 ? 'days' : 'day'} without food`] : []),
+    ...(view.thirst ? ['without water'] : []),
+    ...(view.curses ?? []).map((curse) => `cursed with ${curse.name} by ${curse.source}${CURSES[curse.id].told ? ` (${CURSES[curse.id].told})` : ''}`),
+    ...(view.conditions ?? []).map((condition) => condition.id),
+  ];
   if (view.slots.some((left) => left > 0) || view.sheet.spellcasting) {
     parts.push(`spell slots ${view.slots.map((left, index) => `L${index + 1}:${left}`).join(' ') || 'none'}`);
   }
@@ -66,9 +74,13 @@ const DEFEAT: Readonly<Record<TableSettings['defeat'], string | null>> = {
     'A lost fight is lost: when the rules engine reports that the party was defeated, it has already rolled the Death Saving Throws of the fallen to the end. Tell what it reported, and invent no rescuer for anyone it reports dead.',
 };
 
+/** Said only where the table counts food and water. */
+const PROVISIONS =
+  'This table counts food and water. At each midnight of the game\'s clock the rules engine has every character eat one Rations (or a Goodberry) from its pack and checks that it carries a Waterskin; whoever goes without risks Exhaustion, and it tells you. Let time pass with minutes on move_party and rest, hand out Rations with give_items where the party finds, hunts or is given food, and let the party feel it when the packs run low.';
+
 /** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
 function tableRules(settings: TableSettings): string {
-  const rules = [TONE[settings.tone], DEFEAT[settings.defeat]].filter((rule) => rule !== null);
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null].filter((rule) => rule !== null);
   return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
 }
 
@@ -117,7 +129,7 @@ Outside a fight: when a character attempts something whose outcome is uncertain 
 
 Fights: when a fight breaks out, call start_combat${scenario ? ', or start_encounter for an encounter from the scenario notes' : ''}. From then on the rules engine runs the fight. The players choose their moves with the game's own controls, the engine plays the enemies, and every attack, spell and saving throw appears in the game log. You do not roll attacks or decide hits. The players never learn an enemy's numbers: describe how hurt or how dangerous it looks, and keep its Hit Points, Armor Class, bonuses and DCs to yourself. Narrate the opening of the fight, and when it ends you get a turn to tell how it ended from what the log shows. If a player writes to you during a fight, answer what they ask or attempt, using ability_check where it fits, and leave the turn order to the engine. Call end_combat when the fight stops being a fight: the enemies flee or surrender, or the party escapes. When you choose the monsters yourself, size the fight to the party in front of you, not to one hero: add up the monsters' Experience Points and land between the low and the high figure of the fight budget below, with most fights near the moderate one. Enemies the story has already shown or counted fight as they are: never add to them to reach the budget. start_combat refuses a fight above the high figure unless you set deadly, which is for an enemy the party is meant to flee, trick or bargain with.
 
-${scenario ? 'You are running the scenario described in the notes below. They are for you alone: reveal what the characters could find out, when they find it out. The scenario describes a situation, not a script; follow the players where they go and let the clocks, the factions and the clues do the work. Keep the game state in step with the story: move_party when the party changes location, mark_flag when a flag becomes true, advance_clock when a clock advances, grant_reward when a reward is earned. When you add something to the world that the notes do not hold and that should last (a place the party may come back to, a person with a name, a promise or a debt), call record_world in the same turn; you see only the recent log, so what is not recorded will be lost.' : 'There is no scenario loaded: the story is your own. Invent your own places, people and conflicts rather than reusing published settings or their named characters.'} Player choices have lasting consequences, so build on what the log says already happened.
+${scenario ? 'You are running the scenario described in the notes below. They are for you alone: reveal what the characters could find out, when they find it out. The scenario describes a situation, not a script; follow the players where they go and let the clocks, the factions and the clues do the work. Keep the game state in step with the story: move_party when the party changes location, mark_flag when a flag becomes true, advance_clock when a clock advances, grant_reward when a reward is earned. When you add something to the world that the notes do not hold and that should last (a place the party may come back to, a person with a name, a promise or a debt, or, as a closed thread, something the party has brought about that no flag stands for), call record_world in the same turn; you see only the recent log, so what is not recorded will be lost.' : 'There is no scenario loaded: the story is your own. Invent your own places, people and conflicts rather than reusing published settings or their named characters.'} Player choices have lasting consequences, so build on what the log says already happened.
 
 Language: ${NARRATION_LANGUAGE[game.language]} A turn is short: two to five sentences of plain prose with no headings or lists, ending at a point where the players decide what to do next.
 
@@ -170,9 +182,10 @@ const HISTORY_STEP = 32;
 /**
  * Cuts fights the GM has already told down to how they ended. Their blow-by-blow
  * is long, and the narration that followed says what mattered. The fight in
- * progress, and one that ended after the last narration, stay whole.
+ * progress, and one that ended after the last narration, stay whole. `whole`
+ * says that the history holds its story from the beginning.
  */
-export function condenseHistory(history: readonly GameEvent[]): GameEvent[] {
+export function condenseHistory(history: readonly GameEvent[], whole = history[0]?.seq === 1): GameEvent[] {
   const lastNarration = history.findLastIndex((event) => event.type === 'narration');
   const kept: GameEvent[] = [];
   let insideToldFight = false;
@@ -198,7 +211,7 @@ export function condenseHistory(history: readonly GameEvent[]): GameEvent[] {
   const steps = (seq: number) => Math.floor(seq / HISTORY_STEP) * HISTORY_STEP;
   // The start that leaves enough events, or the first one the log still holds.
   const start = kept.length > HISTORY_EVENTS ? steps(kept.at(-HISTORY_EVENTS)!.seq) : 0;
-  const from = start >= first || first === 1 ? start : steps(first - 1) + HISTORY_STEP;
+  const from = start >= first || whole ? start : steps(first - 1) + HISTORY_STEP;
   return kept.filter((event) => event.seq >= from);
 }
 
@@ -228,7 +241,7 @@ function splitLog(events: readonly GameEvent[]): { told: string[]; open: string 
 
 /** The log so far, the state of any fight, then what to do. The newest event is the last history line. */
 export function buildTurnPrompt(history: readonly GameEvent[], game: Game): TurnPrompt {
-  const { told, open } = splitLog(condenseHistory(history));
+  const { told, open } = splitLog(condenseHistory(history, game.log.isWhole));
   const fight = game.combatBrief();
   const last = history.at(-1);
   // A spell cast along with a player's words is logged right after them: the words are still what to answer.
@@ -236,6 +249,8 @@ export function buildTurnPrompt(history: readonly GameEvent[], game: Game): Turn
   const task =
     history.length === 0 || (game.scenario !== null && !history.some((event) => event.type === 'narration'))
       ? 'Open the game: set the first scene for the party and stop where they decide what to do.'
+      : game.log.isTakenUp
+        ? 'The party comes back to this scenario after playing something else: the log above ends where they left it. Remind the players in two or three sentences where they are, what they were about to do and what is still open, then stop where they decide what to do. Who is in the party, and what they carry, may have changed since: go by the list below, not by the log.'
       : acted
         ? 'Resolve the latest player action and continue the scene.'
         : 'Continue from the latest events: tell the players what they see now and stop where they decide what to do.';
@@ -245,12 +260,12 @@ export function buildTurnPrompt(history: readonly GameEvent[], game: Game): Turn
     ...fallenRule(game),
     ...game.pendingFinds.map(briefFind),
     ...[game.shopBrief()].filter((line) => line !== undefined),
-    ...game.hiddenPoisons.map((hidden) => `Unknown to the players: ${hidden.source} is in ${hidden.characterName}'s blood and strikes at the next Long Rest unless the Poisoned condition is ended first.`),
+    ...game.hiddenPoisons.map((hidden) => `Unknown to the players: ${hidden.source} is in ${hidden.characterName}'s blood and strikes at midnight unless the Poisoned condition is ended first.`),
   ].join('\n');
   const heading = 'Game log so far, oldest first:\n';
   if (told.length > 0) told[0] = `${heading}${told[0]}`;
   return {
     told,
-    now: `${told.length > 0 ? open : `${heading}${open || '(nothing yet)\n'}`}\nThe party right now:\n${party || '- nobody'}\n\n${progress ? `${progress}\n\n` : ''}${finds ? `${finds}\n\n` : ''}${fight ? `A fight is in progress, run by the rules engine.\n${fight}\n\n` : ''}${task}`,
+    now: `${told.length > 0 ? open : `${heading}${open || '(nothing yet)\n'}`}\nThe party right now:\n${party || '- nobody'}\n\n${game.timeBrief()}\n\n${progress ? `${progress}\n\n` : ''}${finds ? `${finds}\n\n` : ''}${fight ? `A fight is in progress, run by the rules engine.\n${fight}\n\n` : ''}${task}`,
   };
 }

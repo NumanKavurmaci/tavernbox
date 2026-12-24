@@ -73,9 +73,10 @@ export class Hub {
       if (change === 'shop') this.broadcastShop();
       if (change === 'combat') this.broadcastCombat();
       if (change === 'suggestions') this.broadcast({ type: 'suggestions', actions: this.game.suggestions });
-      if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView() });
+      if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
       if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
+      if (change === 'time') this.broadcast({ type: 'time', time: this.game.timeView() });
     });
     // A roll waits for a player only while someone who may make it is at the table.
     game.attended = (characterId) => this.isOnline(game.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
@@ -316,7 +317,7 @@ export class Hub {
       protocol: PROTOCOL_VERSION,
       name: user.username,
       characterId: player.characterId,
-      history: this.game.log.recent(HISTORY_ON_JOIN),
+      history: this.game.log.latest(HISTORY_ON_JOIN),
       gmBusy: this.gmBusy,
       party: this.partyFor(player),
       claims: this.claims(),
@@ -325,9 +326,11 @@ export class Hub {
       combat: this.combatFor(player),
       suggestions: this.game.suggestions,
       scenario: this.game.scenarioView(),
+      shelved: this.game.shelvedScenarios(),
       language: this.game.language,
       settings: this.game.settingsView(),
       shop: this.game.shopView(),
+      time: this.game.timeView(),
       roll: this.game.rollRequest(),
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
@@ -434,8 +437,10 @@ export class Hub {
         return;
       case 'start_scenario':
         if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
-        this.game.startScenario(message.id);
-        // The GM opens the scenario with its first scene.
+        if (!this.mayChangeScenario(player.user, message.id, message.resume === true)) return this.fail(socket, 'rule', this.say.founderChangesScenario);
+        if (message.resume && message.id !== null) this.game.resumeScenario(message.id);
+        else this.game.startScenario(message.id);
+        // The GM opens the scenario with its first scene, or takes it up where it was left.
         if (message.id !== null) this.requestGm();
         return;
       case 'raise_party':
@@ -449,6 +454,16 @@ export class Hub {
     }
   }
 
+  /**
+   * Anyone may choose what to play while no scenario is on. To leave the one
+   * being played, or to throw away the place kept in another by starting it
+   * anew, is up to the table's founder.
+   */
+  private mayChangeScenario(user: User, id: string | null, resume: boolean): boolean {
+    if (this.party.members[0]?.id === user.id) return true;
+    return this.game.scenario === null && (resume || !this.game.shelvedScenarios().some((kept) => kept.id === id));
+  }
+
   private claim(player: Player, characterId: string): void {
     const { id } = this.game.character(characterId);
     if (!this.mayPlay(player.user, id)) throw new OwnershipError();
@@ -459,7 +474,9 @@ export class Hub {
    * Players play their own characters. While the owner is away anyone may stand
    * in, so that a fight does not wait for someone who has left.
    */
-  private mayPlay(user: User, characterId: string): boolean {
+  private mayPlay(user: User, actorId: string): boolean {
+    // What a character called into a fight is played by whoever plays that character.
+    const characterId = this.game.speakerFor(actorId);
     const owner = this.game.ownerOf(characterId);
     if (owner === user.id) return true;
     return (owner === null || !this.isOnline(owner)) && !this.claimedByOther(user, characterId);

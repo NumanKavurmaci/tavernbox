@@ -74,6 +74,8 @@ const tr = {
   and: ' ve ',
   outcome: (success: boolean): string => (success ? 'başarılı' : 'başarısız'),
   automatic: (success: boolean): string => `otomatik ${success ? 'başarılı' : 'başarısız'}`,
+  /** Why Exhaustion came: the breath ran out. */
+  suffocating: 'nefesi tükendi',
   targets: (names: string): string => ` Hedef: ${names}.`,
 
   /* the fight log */
@@ -114,6 +116,15 @@ const tr = {
   knockedOut: (who: string): string => `${who} bayıltıldı: 1 Hit Point ile Unconscious, öldürülmedi.`,
   spared: (names: string): string => `Bayıltılıp sağ bırakılanlar: ${names}.`,
   death: (who: string): string => `${who} öldü.`,
+  summoned: (who: string, creature: string): string => `${who} yanına ${creature} çağırdı.`,
+  vanished: (who: string): string => `${who} kayboldu.`,
+  mounted: (who: string, mount: string): string => `${who}, ${mount} üzerine bindi.`,
+  dismounted: (who: string, mount: string, fell: boolean): string => (fell ? `${who}, ${mount} üzerinden düştü.` : `${who}, ${mount} üzerinden indi.`),
+  swallowed: (who: string, target: string): string => `${who}, ${target} adlı yaratığı yuttu.`,
+  dominated: (who: string, target: string): string => `${target} artık ${who} için dövüşüyor.`,
+  freed: (who: string): string => `${who} yeniden kendi iradesiyle hareket ediyor.`,
+  stillCharmed: (names: string): string => `Dövüş biterken büyünün etkisinde ve sağ olanlar: ${names}.`,
+  disgorged: (who: string, from: string): string => `${who}, ${from} içinden dışarı çıktı.`,
   spell: (caster: string, spell: string, slotLevel: number, ritual = false, item?: { name: string; level: number; charges: number }): string =>
     item
       ? `${caster}, ${item.name} ile ${spell} büyüsünü yapıyor (${item.level > 0 ? `${item.level}. seviye` : 'cantrip'}${item.charges > 0 ? `, ${item.charges} charge` : ''}).`
@@ -134,7 +145,8 @@ const tr = {
         ? `${who} Help ile ${target} adlı dostuna el veriyor: kurtulmak için atacağı ilk zar Advantage ile atılır.`
         : `${who} Help ile ${target} için ilk yardıma girişti: ${success ? 'artık stabil' : 'durduramadı'}.`,
   foretold: (roll: number): string => ` Sıradaki d20: ${roll}.`,
-  concentration: (who: string, spell: string, kept: boolean): string => `${who} ${spell} için Concentration'ı ${kept ? 'koruyor' : 'kaybediyor'}.`,
+  concentration: (who: string, spell: string, kept: boolean, dropped = false): string => `${who} ${spell} için Concentration'ı ${kept ? 'koruyor' : dropped ? 'bırakıyor' : 'kaybediyor'}.`,
+  spellBursts: (who: string, spell: string): string => `${who} adlı karakterin ${spell} büyüsü sona erdi ve patladı.`,
   combatEnd: (winner: 'party' | 'enemy' | 'none', xp: number): string =>
     winner === 'party' ? `Savaş bitti: parti kazandı${xp > 0 ? ` ve ${xp} XP kazanıyor` : ''}.` : winner === 'enemy' ? 'Savaş bitti: parti yenildi.' : 'Savaş bitti.',
 
@@ -164,13 +176,24 @@ const tr = {
   exhaustion: (name: string, level: number, reason?: string, dead?: boolean): string =>
     level > 0 ? `${name} artık Exhaustion ${level} seviyesinde${reason ? ` (${reason})` : ''}${dead ? ' ve bundan öldü' : ''}.` : `${name} üzerinde Exhaustion kalmadı.`,
   exhaustionLeft: (level: number): string => (level > 0 ? `Exhaustion ${level} seviyesine indi` : 'Exhaustion geçti'),
+  /** A curse was laid on a creature, and what cursed one was lifted. */
+  cursed: (name: string, curse: string, source: string): string => `${name} lanetlendi: ${curse} (${source}).`,
+  uncursed: (name: string, lifted: string): string => `${name} üzerindeki lanet kalktı: ${lifted}.`,
+  /** In a rest's summary: the curse that kept it from giving Hit Points, or anything. */
+  restCursed: (curse: string): string => `${curse} laneti yüzünden dinlenme işe yaramadı`,
+  /** Mummy Rot as a day turns. */
+  wasted: (name: string, curse: string, lost: number, hpMax: number): string => `${curse}: ${name} için Hit Point maximum ${lost} düştü, artık ${hpMax}.`,
+  /** `foodDays`: the days in a row without food, when this was one; `saved`: the save against the hunger, when one was rolled. */
+  wentWithout: (name: string, foodDays: number | undefined, saved: boolean | undefined, water: boolean, exhaustion: number | undefined, dead: boolean): string =>
+    `${name} günü ${[foodDays !== undefined ? 'yemeksiz' : '', water ? 'susuz' : ''].filter(Boolean).join(' ve ')} geçirdi${foodDays !== undefined && foodDays > 1 ? ` (yemeksiz ${foodDays}. gün)` : ''}${saved !== undefined ? `; açlığa karşı Constitution saving throw ${saved ? 'başardı' : 'başaramadı'}` : ''}${exhaustion !== undefined ? `. Exhaustion ${exhaustion}` : ''}${dead ? ' ve öldü' : ''}.`,
   playedOut: (name: string, conditions: string, rounds: number, damage: number, reason: string | undefined, state: 'dead' | 'down' | undefined, hp: number): string =>
     `${name} ${rounds} tur boyunca ${[conditions && `${conditions} kaldı`, damage > 0 && `${damage} damage daha aldı`].filter(Boolean).join(', ') || 'direndi'}${reason ? ` (${reason})` : ''}${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü: baygın ama stabil' : conditions ? ', sonra etkisi geçti' : ''}. Hit Points: ${hp}.`,
   lingering: (name: string, source: string, success: boolean, damage: number | undefined, ended: boolean, state: 'dead' | 'down' | undefined, hp: number): string =>
-    `${source}: ${name} uykusunda saving throw ${success ? 'başardı' : 'başaramadı'}${damage !== undefined ? `, ${damage} damage aldı` : ''}${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü' : ''}${ended ? '; zehrin etkisi bitti' : ''}. Hit Points: ${hp}.`,
+    `${source}: ${name} gece yarısında saving throw ${success ? 'başardı' : 'başaramadı'}${damage !== undefined ? `, ${damage} damage aldı` : ''}${state === 'dead' ? ' ve öldü' : state === 'down' ? ' ve yere düştü' : ''}${ended ? '; zehrin etkisi bitti' : ''}. Hit Points: ${hp}.`,
   gainedXp: (name: string, amount: number, reason: string): string => `${name} ${amount} XP kazandı (${reason}).`,
   fightReason: 'savaş',
   raised: (name: string, level: number): string => `${withSuffix(name, 'dative')} bu senaryo için ${level}. seviyeye yetecek XP verildi: seviye atlayabilir.`,
+  caughtUp: (name: string, amount: number): string => `${name} partinin gerisinde kalmasın diye ${amount} XP aldı.`,
   received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
   handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
   bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${gp} GP ödeyip şunu satın aldı: ${items}.`,
@@ -180,6 +203,7 @@ const tr = {
   longRest: (name: string, parts: string[], hp: number): string =>
     `${name} Long Rest yaptı: Hit Points ${hp}, bütün spell slot ve özellikler yenilendi${parts.map((part) => `; ${part}`).join('')}.`,
   spentHitDice: (dice: number, hp: number): string => `${dice} Hit Point Dice harcayıp ${hp} Hit Points kazandı`,
+  noHitDice: 'harcayacak Hit Point Dice kalmadı, bu yüzden Short Rest eksik Hit Points değerini yenilemiyor (Long Rest hepsini geri getirir)',
   slotsBack: (levels: number[]): string => `geri gelen spell slot: ${levels.map((level) => `${level}. seviye`).join(', ')}`,
   resourcesBack: (names: string): string => `geri gelenler: ${names}`,
   memorizeSpell: 'Memorize Spell ile bir hazır büyüsünü değiştirebilir',
@@ -193,6 +217,8 @@ const tr = {
   alreadySeated: 'Bu bağlantı zaten bir masada.',
   gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
   ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
+  founderChangesScenario: 'Oynanan senaryoyu yalnızca partiyi kuran değiştirebilir.',
+  nothingToResume: 'Bu senaryoda saklanan bir yeriniz yok. Baştan başlatabilirsiniz.',
   playedByOther: 'Bu karakteri başka bir oyuncu oynuyor.',
   pickCharacter: 'Büyü yapmak için önce bir karakter seç.',
   diceSyntax: 'Zar ifadesi anlaşılamadı.',
@@ -209,6 +235,7 @@ const en: Phrases = {
   and: ' and ',
   outcome: (success) => (success ? 'success' : 'failure'),
   automatic: (success) => `automatic ${success ? 'success' : 'failure'}`,
+  suffocating: 'out of breath',
   targets: (names) => ` Target: ${names}.`,
 
   move: (who, zone, teleport) => `${who} ${teleport ? 'teleports' : 'moves'} to "${zone}".`,
@@ -247,6 +274,15 @@ const en: Phrases = {
   knockedOut: (who) => `${who} is knocked out: Unconscious at 1 Hit Point, not killed.`,
   spared: (names) => `Knocked out and left alive: ${names}.`,
   death: (who) => `${who} died.`,
+  summoned: (who, creature) => `${who} calls ${creature} into the fight.`,
+  vanished: (who) => `${who} vanishes.`,
+  mounted: (who, mount) => `${who} gets on ${mount}.`,
+  dismounted: (who, mount, fell) => (fell ? `${who} falls off ${mount}.` : `${who} gets off ${mount}.`),
+  swallowed: (who, target) => `${who} swallows ${target}.`,
+  dominated: (who, target) => `${target} now fights for ${who}.`,
+  freed: (who) => `${who} is its own master again.`,
+  stillCharmed: (names) => `Still under the charm and alive as the fight ends: ${names}.`,
+  disgorged: (who, from) => `${who} comes out of ${from}.`,
   spell: (caster, spell, slotLevel, ritual = false, item) =>
     item
       ? `${caster} casts ${spell} from ${item.name} (${item.level > 0 ? `level ${item.level}` : 'cantrip'}${item.charges > 0 ? `, ${item.charges} charge${item.charges === 1 ? '' : 's'}` : ''}).`
@@ -266,7 +302,8 @@ const en: Phrases = {
         ? `${who} lends ${target} a hand with Help: their next check to get free has Advantage.`
         : `${who} tends to ${target} with Help: ${success ? 'stable now' : 'to no avail'}.`,
   foretold: (roll) => ` Next d20: ${roll}.`,
-  concentration: (who, spell, kept) => `${who} ${kept ? 'keeps' : 'loses'} Concentration on ${spell}.`,
+  concentration: (who, spell, kept, dropped = false) => `${who} ${kept ? 'keeps' : dropped ? 'lets go of' : 'loses'} Concentration on ${spell}.`,
+  spellBursts: (who, spell) => `${who}'s ${spell} ends and bursts.`,
   combatEnd: (winner, xp) =>
     winner === 'party' ? `The fight is over: the party won${xp > 0 ? ` and gains ${xp} XP` : ''}.` : winner === 'enemy' ? 'The fight is over: the party was defeated.' : 'The fight is over.',
 
@@ -294,13 +331,20 @@ const en: Phrases = {
   conditionsGone: (conditions) => `ended: ${conditions}`,
   exhaustion: (name, level, reason, dead) => (level > 0 ? `${name} now has Exhaustion ${level}${reason ? ` (${reason})` : ''}${dead ? ' and died of it' : ''}.` : `${name} has no Exhaustion left.`),
   exhaustionLeft: (level) => (level > 0 ? `Exhaustion down to ${level}` : 'Exhaustion gone'),
+  cursed: (name, curse, source) => `${name} is cursed: ${curse} (${source}).`,
+  uncursed: (name, lifted) => `The curse on ${name} is lifted: ${lifted}.`,
+  restCursed: (curse) => `the rest did nothing against the curse of ${curse}`,
+  wasted: (name, curse, lost, hpMax) => `${curse}: the Hit Point maximum of ${name} dropped by ${lost}, to ${hpMax}.`,
+  wentWithout: (name, foodDays, saved, water, exhaustion, dead) =>
+    `${name} went the day without ${[foodDays !== undefined ? 'food' : '', water ? 'water' : ''].filter(Boolean).join(' and ')}${foodDays !== undefined && foodDays > 1 ? ` (day ${foodDays} without food)` : ''}${saved !== undefined ? `; ${saved ? 'made' : 'failed'} the Constitution saving throw against the hunger` : ''}${exhaustion !== undefined ? `. Exhaustion ${exhaustion}` : ''}${dead ? ' and died' : ''}.`,
   playedOut: (name, conditions, rounds, damage, reason, state, hp) =>
     `${name} ${[conditions && `was ${conditions}`, damage > 0 && `took ${damage} more damage`].filter(Boolean).join(' and ') || 'fought it off'} over ${rounds} ${rounds === 1 ? 'round' : 'rounds'}${reason ? ` (${reason})` : ''}${state === 'dead' ? ' and died' : state === 'down' ? ' and went down: unconscious but stable' : conditions ? ', then shook it off' : ''}. Hit Points: ${hp}.`,
   lingering: (name, source, success, damage, ended, state, hp) =>
-    `${source}: ${name} ${success ? 'made' : 'failed'} the saving throw in their sleep${damage !== undefined ? ` and took ${damage} damage` : ''}${state === 'dead' ? ' and died' : state === 'down' ? ' and went down' : ''}${ended ? '; the poison is over' : ''}. Hit Points: ${hp}.`,
+    `${source}: ${name} ${success ? 'made' : 'failed'} the saving throw at midnight${damage !== undefined ? ` and took ${damage} damage` : ''}${state === 'dead' ? ' and died' : state === 'down' ? ' and went down' : ''}${ended ? '; the poison is over' : ''}. Hit Points: ${hp}.`,
   gainedXp: (name, amount, reason) => `${name} gained ${amount} XP (${reason}).`,
   fightReason: 'the fight',
   raised: (name, level) => `${name} was given enough XP for level ${level} for this scenario and can level up.`,
+  caughtUp: (name, amount) => `${name} gained ${amount} XP to keep up with the party.`,
   received: (name, items) => `${name} received: ${items}.`,
   handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
   bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${gp} GP: ${items}.`,
@@ -309,6 +353,7 @@ const en: Phrases = {
   shortRest: (name, parts, hp) => `${name} took a Short Rest${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
   longRest: (name, parts, hp) => `${name} took a Long Rest: Hit Points ${hp}, every spell slot and feature is back${parts.map((part) => `; ${part}`).join('')}.`,
   spentHitDice: (dice, hp) => `spent ${dice} Hit Point Dice and regained ${hp} Hit Points`,
+  noHitDice: 'no Hit Point Dice left to spend, so a Short Rest restores no more Hit Points (a Long Rest brings all of them back)',
   slotsBack: (levels) => `spell slots back: ${levels.map((level) => `level ${level}`).join(', ')}`,
   resourcesBack: (names) => `back: ${names}`,
   memorizeSpell: 'can change one prepared spell with Memorize Spell',
@@ -321,6 +366,8 @@ const en: Phrases = {
   alreadySeated: 'This connection already sits at a table.',
   gmBusy: 'The GM is narrating right now; try again when it is done.',
   ownerOnly: 'Only its owner can change this character.',
+  founderChangesScenario: 'Only the founder of the party can change the scenario in play.',
+  nothingToResume: 'You have no saved place in this scenario. You can start it from the beginning.',
   playedByOther: 'Another player is playing this character.',
   pickCharacter: 'Pick a character before you cast a spell.',
   diceSyntax: 'The dice expression could not be understood.',

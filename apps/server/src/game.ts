@@ -8,6 +8,11 @@ import {
   applyCommand,
   bleedOut,
   autoTurn,
+  beforeInitiative,
+  companionBodies,
+  companionViews,
+  controllerOf,
+  followersOf,
   MAX_LEVEL,
   XP_FOR_LEVEL,
   canLevelUp,
@@ -31,7 +36,22 @@ import {
   inspiredOnce,
   levelUp,
   longRest,
+  longRestMinutes,
+  BETWEEN_LONG_RESTS,
+  FIRST_MINUTE,
+  SHORT_REST_MINUTES,
+  clocked,
+  midnightsBetween,
+  timeOfDay,
+  timePasses,
+  turnOfDay,
+  type LingeringSave,
+  type CheckGiven,
+  type WentWithout,
   mend,
+  CURSES,
+  bears,
+  liftCurses,
   raiseDead,
   monsterCombatant,
   relieve,
@@ -61,6 +81,7 @@ import {
   type Content,
   type Decisions,
   type Encounter,
+  type FightSetup,
   type ExchangeOutcome,
   type Gloom,
   type MonsterDef,
@@ -81,6 +102,8 @@ import {
   itemIndex,
   itemKey,
   itemTitle,
+  carriedWeight,
+  carryingCapacity,
   itemUse,
   passUses,
   settleGear,
@@ -89,7 +112,7 @@ import {
   rollHelp,
   withUsesOutside,
 } from '@dnd/rules-engine';
-import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type RollRequestView, type SavingThrowEvent, type ScenarioView, type TableSettings, type TableSettingsView } from '@dnd/shared';
+import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -97,28 +120,35 @@ import {
   findPlace,
   encounterMap,
   loadScenario,
+  getEncounter,
+  restAt,
   partyBudget,
   partyRollAdvice,
   recordEntry,
   renderChronicle,
   renderGmNotes,
+  nextTeam,
   resolveEncounter,
+  runAfter,
   withDraws,
   type ChronicleEntry,
   type Drawn,
   type EncounterBudget,
   type EncounterMap,
   type PartySize,
+  type RestKind,
   type Scenario,
 } from '@dnd/scenarios';
 import { allMonsters, findEquipment, findMonster, findSrd, loadSrd, srdContent } from '@dnd/srd-data';
-import { combatView } from './combat-view.ts';
+import { combatView, lostToParty } from './combat-view.ts';
 import { describeCombatEvents, seenEvents } from './describe.ts';
-import type { EventLog } from './event-log.ts';
+import { EVENTS_KEPT, type EventLog, type StoryBounds } from './event-log.ts';
 import { FIND_GEAR_GP, FIND_LIMITS, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
+import { journalForGm, journalForPlayers, rebuilt, written, type JournalEntry } from './journal.ts';
 import { PHRASES, installLanguage, type Language, type Phrases } from './phrases.ts';
 import type { SavedCharacter } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
+import { endOf, type Shelf, type Shelved } from './shelf.ts';
 import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, type Shop, type Shops } from './shop.ts';
 import type { GameStore } from './store.ts';
 
@@ -133,7 +163,7 @@ export class GameError extends Error {
   }
 }
 
-export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop';
+export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop' | 'time';
 
 interface CheckInput {
   characterId: string;
@@ -143,6 +173,7 @@ interface CheckInput {
   tool?: string;
   dc: number;
   mode?: RollMode;
+  given?: CheckGiven;
   reason?: string;
 }
 
@@ -176,6 +207,8 @@ export interface ScenarioState {
   chronicle: ChronicleEntry[];
   /** The items this game drew for the scenario's draws, by draw id. Settled once, when the scenario starts. */
   draws?: Drawn;
+  /** What the party has done, in the order it happened. A game saved before it was kept has none: read it with `journal`. */
+  journal?: JournalEntry[];
 }
 
 export interface CombatSetup {
@@ -190,6 +223,10 @@ export interface CombatSetup {
   canHide?: boolean;
   /** The light of the place where it is not Bright Light. That of the scenario's map when left out. */
   light?: Gloom;
+  /** The fight is under water. What the scenario's map says when left out. */
+  underwater?: boolean;
+  /** The fight is in the lair of the monsters that have one. What the scenario's map says when left out. */
+  lair?: boolean;
   surprised?: Side;
 }
 
@@ -247,6 +284,22 @@ const FOUGHT_KEY = 'fought';
 /** The scenario encounters the party won, and the one being fought right now. */
 const WON_KEY = 'won';
 const FIGHTING_KEY = 'fighting';
+/** The team each encounter with teams sent last, by scenario and encounter. */
+const TEAMS_KEY = 'teams';
+/** How many encounters that come again the party has won in a row: the next one is that much harder. */
+const RUN_KEY = 'run';
+/** The scenarios the party left, each as it left it. */
+const SHELF_KEY = 'shelved';
+/** Which part of the log is the story being played. */
+const STORY_KEY = 'story';
+/** How many characters have left the party since someone last sat down in one's place. */
+const VACATED_KEY = 'vacated';
+/** The minute of the game's clock, and the minute the party's last Long Rest was over. */
+const TIME_KEY = 'time';
+const RESTED_KEY = 'rested';
+
+/** A span of the game's clock in words: "5 h 30 min". */
+const span = (minutes: number): string => [minutes >= 60 ? `${Math.floor(minutes / 60)} h` : '', minutes % 60 > 0 ? `${minutes % 60} min` : ''].filter(Boolean).join(' ') || '0 min';
 
 /** Whether the rule data, or the engine's own list of usable items, knows this index. */
 const knownItem = (index: string): boolean => findEquipment(index) !== undefined || findSrd('magic-items', index) !== undefined || itemUse(index) !== undefined;
@@ -319,12 +372,14 @@ export class Game {
   private readonly say: Phrases;
   private owed: OwedRoll | null = null;
   private finds: Finds = structuredClone(NO_FINDS);
+  /** The game's clock, in minutes: a game from before there was one wakes on the morning of its first day. */
+  private time = FIRST_MINUTE;
   /** The sellers the party has met, and the one whose wares are laid out. */
   private shops: Shops = structuredClone(NO_SHOPS);
   /** The scenario encounters that were started, as "scenario:encounter". */
   private fought: string[] = [];
   /** A fight whose Initiative is still being rolled, and what waits for it to begin. */
-  private starting: { begun: Promise<void>; done: () => void } | null = null;
+  private starting: { begun: Promise<void>; done: () => void; foes: FoeView[] } | null = null;
   /** The rolls the GM asked for wait for their players one after the other. */
   private asked: Promise<unknown> = Promise.resolve();
   /**
@@ -348,6 +403,7 @@ export class Game {
     this.encounter = this.store.get<Encounter>(ENCOUNTER_KEY) ?? null;
     this.nextSuggestions = this.store.get<string[]>(SUGGESTIONS_KEY) ?? [];
     this.finds = this.store.get<Finds>(FINDS_KEY) ?? structuredClone(NO_FINDS);
+    this.time = this.store.get<number>(TIME_KEY) ?? FIRST_MINUTE;
     this.shops = this.store.get<Shops>(SHOPS_KEY) ?? structuredClone(NO_SHOPS);
     this.fought = this.store.get<string[]>(FOUGHT_KEY) ?? [];
     // Each telling of the GM's is a turn a find has waited through, and a seller has stood there unasked.
@@ -356,6 +412,9 @@ export class Game {
       this.ageFinds();
       this.ageShop();
     });
+    // A game saved before stories were kept apart has one story: the whole log.
+    const story = this.store.get<StoryBounds>(STORY_KEY);
+    if (story) this.log.follow(story);
     // A game saved before the chronicle existed has none.
     const saved = this.store.get<Omit<ScenarioState, 'chronicle'> & Partial<ScenarioState>>(SCENARIO_KEY);
     this.scenarioState = saved ? { ...saved, chronicle: saved.chronicle ?? [] } : null;
@@ -373,7 +432,7 @@ export class Game {
 
   /** The engine's rules as the table set them. */
   private get rules(): TableRules {
-    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], ...this.fixedRules };
+    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], provisions: this.settings.provisions, ...this.fixedRules };
   }
 
   settingsView(): TableSettingsView {
@@ -480,7 +539,8 @@ export class Game {
   rollRequest(): RollRequestView | null {
     if (!this.owed) return null;
     const { fallback: _fallback, ...request } = this.owed.request;
-    return { ...request, characterName: this.characters.get(request.characterId)?.build.name ?? request.characterId, ...(this.owed.actor ? { actor: this.owed.actor } : {}) };
+    const foes = request.roll === 'initiative' ? (this.starting?.foes ?? []) : [];
+    return { ...request, characterName: this.characters.get(request.characterId)?.build.name ?? request.characterId, ...(this.owed.actor ? { actor: this.owed.actor } : {}), ...(foes.length > 0 ? { foes } : {}) };
   }
 
   /**
@@ -555,16 +615,17 @@ export class Game {
    * A character with what it has left to spend right now. The record is
    * written when a fight ends; while one is on, what was spent in it is on
    * the combatant: spell slots, class resources and charges, Portent dice,
-   * Heroic Inspiration, and what was drunk or thrown from the pack.
+   * Heroic Inspiration, what was drunk or thrown from the pack, and how its
+   * companions fare.
    */
   private live(character: Character): Character {
     const combatant = this.encounter?.combatants[character.id];
     if (!combatant?.sheet) return character;
     // The arrows that will be found again after the fight are not in the quiver yet.
     const { shot: _found, ...now } = combatant;
-    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp } = applyCombatant(character, now);
-    const { portent: _stale, stored: _before, ...rest } = character;
-    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, gp, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}) };
+    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp, companions } = applyCombatant(character, now, followersOf(this.encounter!, combatant));
+    const { portent: _stale, stored: _before, companions: _beside, ...rest } = character;
+    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, gp, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}), ...(companions ? { companions } : {}) };
   }
 
   /** What the characters had left to spend when the players were last told. */
@@ -586,9 +647,32 @@ export class Game {
   }
 
   views(): CharacterView[] {
-    const views = this.party.map((character) => characterView(this.live(character), this.content, this.party));
+    const views = this.party.map((character) => {
+      const live = this.live(character);
+      const companions = companionViews(live, this.content);
+      const load = this.settings.encumbrance ? { load: this.loadOf(live) } : {};
+      return { ...characterView(live, this.content, this.party), ...(companions.length > 0 ? { companions } : {}), ...load };
+    });
     // Outside a fight the sheet says whom each potion would help and what each spell takes; in one, the turn's own options do.
     return this.inCombat ? views : withUsesOutside(views, this.party, this.content);
+  }
+
+  /** What a character carries and the most it can, in pounds. */
+  private loadOf(character: Character): { carried: number; capacity: number } {
+    return { carried: carriedWeight(character, this.content), capacity: carryingCapacity(sheetOf(character, this.content)) };
+  }
+
+  /**
+   * Where the table counts Carrying Capacity: throws when what a character is
+   * about to take on makes its load heavier than it can carry. `after` is the
+   * character as it would be; nothing is saved yet.
+   */
+  private mustCarry(after: Character): void {
+    if (!this.settings.encumbrance) return;
+    const { carried, capacity } = this.loadOf(after);
+    if (carried <= capacity || carried <= carriedWeight(this.character(after.id), this.content)) return;
+    const name = after.build.name;
+    throw new GameError(`${name} cannot carry that: the load would be ${carried} lb, and ${name} carries ${capacity} lb at most. Give it to someone else, or have ${name} hand over or sell something first.`);
   }
 
   character(idOrName: string): Character {
@@ -603,6 +687,12 @@ export class Game {
   /** The user a character belongs to, or null when it belongs to nobody. */
   ownerOf(characterId: string): string | null {
     return this.store.ownerOf(characterId);
+  }
+
+  /** Who speaks for a creature of the fight in progress: itself, or the character whose spell or bond brought it there. */
+  speakerFor(id: string): string {
+    const c = this.encounter?.combatants[id];
+    return c && this.encounter ? controllerOf(this.encounter, c).id : id;
   }
 
   /**
@@ -636,11 +726,24 @@ export class Game {
     return fallen;
   }
 
-  /** A character sits down: in a free seat, or in that of the dead one it replaces, which leaves and whose Experience Points it then has at least. */
-  private seated<Joining extends Character>(joining: Joining, fallen: Character | null): Joining {
-    if (!fallen) return joining;
-    this.leave(fallen, this.say.gaveWay(fallen.build.name));
-    return { ...joining, xp: Math.max(joining.xp, fallen.xp) };
+  /**
+   * A character sits down: in a free seat, or in that of the dead one it replaces, which leaves. One that comes in
+   * the place of a character that left or died does not start behind: it then has at least the Experience Points
+   * of whoever in the party has most, and of the dead one. Its player levels it up from there the usual way.
+   */
+  private seat(joining: Character, fallen: Character | null, record: Parameters<GameStore['register']>[1]): Character {
+    const vacated = fallen ? 0 : (this.store.get<number>(VACATED_KEY) ?? 0);
+    if (fallen) this.leave(fallen, this.say.gaveWay(fallen.build.name));
+    if (vacated > 0) this.store.set(VACATED_KEY, vacated - 1 || null);
+    const xp = fallen || vacated > 0 ? Math.max(joining.xp, fallen?.xp ?? 0, ...this.party.map((other) => other.xp)) : joining.xp;
+    const character = { ...joining, xp };
+    this.store.register(character.id, record);
+    this.put(character);
+    const sheet = sheetOf(character, this.content);
+    this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
+    if (xp > joining.xp) this.note(character, 'xp', this.say.caughtUp(sheet.name, xp - joining.xp), xp - joining.xp);
+    this.emit('party');
+    return character;
   }
 
   /** The party, and its owner's keeping, see a character go. */
@@ -660,29 +763,16 @@ export class Game {
   /** Brings a stored character of a player into the party, as it was when it last left one. `replaces` is as in `createCharacter`. */
   addCharacter(saved: SavedCharacter, replaces?: string): Character {
     const fallen = this.checkRoom(saved.ownerId, replaces);
-    const character = this.seated({ ...saved.character, id: this.freeId(saved.character.build.name) }, fallen);
-    this.store.register(character.id, saved);
-    this.put(character);
-    const sheet = sheetOf(character, this.content);
-    this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
-    this.emit('party');
-    return character;
+    return this.seat({ ...saved.character, id: this.freeId(saved.character.build.name) }, fallen, saved);
   }
 
   /**
    * Throws BuildError when the build breaks the rules. With `replaces` the new character takes the place of a dead
-   * one, which leaves the party, and its Experience Points: the player levels it up to where the dead one stood.
+   * one, which leaves the party: see `seat` for the Experience Points it starts with.
    */
   createCharacter(build: CharacterBuild, ownerId: string | null = null, replaces?: string): Character {
     const fallen = this.checkRoom(ownerId, replaces);
-    const id = this.freeId(build.name);
-    const character = this.seated(createCharacter(id, build, this.content), fallen);
-    this.store.register(id, { ownerId });
-    this.put(character);
-    const sheet = sheetOf(character, this.content);
-    this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
-    this.emit('party');
-    return character;
+    return this.seat(createCharacter(this.freeId(build.name), build, this.content), fallen, { ownerId });
   }
 
   /** Takes a character out of the party. Its owner keeps it and can bring it to a party again. */
@@ -690,6 +780,8 @@ export class Game {
     this.outsideCombat('Removing a character');
     const character = this.character(id);
     this.leave(character, this.say.left(character.build.name));
+    // Whoever sits down next comes in this one's place; with nobody left there is no party to keep up with.
+    this.store.set(VACATED_KEY, this.characters.size > 0 ? (this.store.get<number>(VACATED_KEY) ?? 0) + 1 : null);
     this.emit('party');
   }
 
@@ -973,12 +1065,15 @@ export class Game {
   }
 
   /** The GM ends a condition the story has cured. Returns one line for the GM. */
-  endCondition(id: string, condition: ConditionId, reason?: string): string {
+  endCondition(id: string, condition: ConditionId | 'curse', reason?: string): string {
     this.outsideCombat('Ending a condition by hand');
     const character = structuredClone(this.character(id));
-    if (relieve(character, (held) => held.id === condition).length === 0) throw new GameError(`${character.build.name} does not have the ${title(condition)} condition`);
+    // The story lifts what curses the character: every curse on it, and its bond with a cursed item.
+    const lifted = condition === 'curse' ? liftCurses(character, this.content) : undefined;
+    if (lifted?.length === 0) throw new GameError(`${character.build.name} bears no curse and is bound to no cursed item`);
+    if (!lifted && relieve(character, (held) => held.id === condition).length === 0) throw new GameError(`${character.build.name} does not have the ${title(condition)} condition`);
     this.put(character);
-    const text = this.say.relieved(character.build.name, title(condition), reason);
+    const text = lifted ? `${this.say.uncursed(character.build.name, lifted.join(', '))}${reason ? ` (${reason})` : ''}` : this.say.relieved(character.build.name, title(condition), reason);
     this.note(character, 'condition', text);
     this.emit('party');
     return text;
@@ -1001,6 +1096,7 @@ export class Game {
   heal(id: string, amount: number, reason: string): string {
     this.outsideCombat('Healing outside the turn order');
     const character = this.character(id);
+    if (bears(character, 'noHealing')) throw new GameError(`${character.build.name} regains no Hit Points while cursed (${character.curses!.map((curse) => CURSES[curse.id].name).join(', ')}): Remove Curse, Greater Restoration or end_condition with "curse" lifts it first`);
     const result = mend(character, this.content, amount);
     this.put(result.character);
     const text = this.say.healed(character.build.name, result.healed, reason, result.character.hp);
@@ -1028,11 +1124,15 @@ export class Game {
     return text;
   }
 
-  /** Splits Experience Points evenly among the living characters. */
+  /**
+   * Splits Experience Points evenly among the living characters, times what the table multiplies every gain by.
+   * Every gain comes through here: a fight's, a scenario reward's, what the GM awards.
+   */
   awardXp(total: number, reason: string): string {
     const living = this.party.filter((character) => !character.dead);
     if (living.length === 0) throw new GameError('There is nobody left to earn Experience Points');
-    const each = Math.floor(total / living.length);
+    const times = this.settings.xpMultiplier;
+    const each = Math.floor((total * times) / living.length);
     const ready: string[] = [];
     for (const character of living) {
       const next = { ...structuredClone(character), xp: character.xp + each };
@@ -1041,7 +1141,8 @@ export class Game {
       if (canLevelUp(next)) ready.push(character.build.name);
     }
     this.emit('party');
-    return `Each of ${living.length} characters earns ${each} XP.${ready.length > 0 ? ` Ready to level up: ${ready.join(', ')}.` : ''}`;
+    const multiplied = times !== 1 ? ` (this table's XP multiplier of ×${times} is already in that number)` : '';
+    return `Each of ${living.length} characters earns ${each} XP${multiplied}.${ready.length > 0 ? ` Ready to level up: ${ready.join(', ')}.` : ''}`;
   }
 
   /**
@@ -1064,7 +1165,7 @@ export class Game {
     return `${item.count} x ${itemTitle(item, this.content)}`;
   }
 
-  giveItems(id: string, items: Array<{ index: string; count: number; base?: string }>, gp = 0, from?: string): string {
+  giveItems(id: string, items: Array<{ index: string; count: number; base?: string }>, gp = 0, from?: string, weighed = true): string {
     const character = structuredClone(this.character(id));
     if (items.length === 0 && gp === 0) throw new GameError('Nothing to give: name at least one item, or an amount of GP');
     for (const item of items) {
@@ -1082,6 +1183,7 @@ export class Game {
     if (giver) this.handOver(character, giver, items, gp);
     addItems(character.inventory, items);
     character.gp += gp;
+    if (weighed) this.mustCarry(character);
     if (giver) this.put(giver);
     this.put(character);
     // In a fight the combatant keeps the count of what it can use.
@@ -1212,6 +1314,7 @@ export class Game {
     if (character.gp < cost) throw new GameError(`${character.build.name} has only ${character.gp} GP: ${count} x ${wanted.name} costs ${cost} GP`);
     addItems(character.inventory, [{ index: wanted.index, count: count * (wanted.bundle ?? 1), ...(wanted.base ? { base: wanted.base } : {}) }]);
     character.gp -= cost;
+    this.mustCarry(character);
     const special = shop.special.map((piece) => (itemKey(piece) === wanted.key ? { ...piece, left: piece.left - count } : piece));
     const pieces = `${count * (wanted.bundle ?? 1)} x ${wanted.name}`;
     return this.traded({ ...shop, special }, character, this.say.bought(character.build.name, shop.seller, pieces, cost));
@@ -1367,6 +1470,7 @@ export class Game {
     }
     const character = structuredClone(this.character(characterId));
     addItems(character.inventory, items);
+    this.mustCarry(character);
     this.put(character);
     this.keepFinds({ ...this.finds, waiting: this.finds.waiting.filter((entry) => entry !== find) });
     const text = this.say.received(character.build.name, items.map((item) => (item.name ? `${item.name} (${item.gp} GP)` : this.counted(item))).join(', '));
@@ -1405,13 +1509,35 @@ export class Game {
   }
 
   /**
+   * Throws where the scenario being played lets no rest of this kind finish, and says where one can. A party with
+   * nobody left who can act does not choose its place: it comes to where it fell, or where it was carried.
+   */
+  private safeToRest(kind: RestKind): void {
+    if (!this.scenarioState || this.party.every((character) => character.dead || cannotAct(character))) return;
+    const { scenario, state } = this.activeScenario();
+    const allows = (locationId: string): boolean => {
+      const longest = restAt(scenario, locationId, state.flags);
+      return longest === 'long' || longest === kind;
+    };
+    if (allows(state.locationId)) return;
+    const name = kind === 'long' ? 'Long Rest' : 'Short Rest';
+    const safe = [...new Set(scenario.rests.map((rest) => rest.location))].filter(allows).map((id) => `${this.place(id).name} (${id})`);
+    const lesser = kind === 'long' && restAt(scenario, state.locationId, state.flags) === 'short' ? ' A Short Rest can finish here.' : '';
+    throw new GameError(
+      `No ${name} can finish in ${this.place(state.locationId).name}: in this scenario the party rests only where it is safe.${lesser} ${safe.length > 0 ? `Safe for a ${name} now: ${safe.join(', ')}.` : `No place is safe for a ${name} yet.`}`,
+    );
+  }
+
+  /**
    * A Short Rest for the whole party. Each character spends Hit Point Dice
    * while a die would not be wasted, and a Wizard recovers the highest slots
    * Arcane Recovery allows.
    */
-  shortRest(): string[] {
+  shortRest(before = 0): string[] {
     this.outsideCombat('A Short Rest');
+    this.safeToRest('short');
     this.leaveShop();
+    const passed = this.passTime(before);
     this.keepFinds({ ...this.finds, rolls: 0 });
     const lines: string[] = [];
     for (const character of this.party.filter((c) => !c.dead)) {
@@ -1426,25 +1552,30 @@ export class Game {
         rest.slotsRecovered.length > 0 ? this.say.slotsBack(rest.slotsRecovered) : '',
         Object.keys(rest.resourcesRecovered).length > 0 ? this.say.resourcesBack(Object.keys(rest.resourcesRecovered).map(title).join(', ')) : '',
       ];
+      // Still hurt and nothing left to spend: said out loud, or the rest reads as one that healed.
+      const spentUp = rest.character.hp < hitPointMaximum(sheet, rest.character.longEffects) && rest.character.hitDiceSpent >= sheet.level;
       const told = (own: string[]) =>
         this.say.shortRest(
           character.build.name,
           [
             rest.hitDiceRolls.length > 0 ? this.say.spentHitDice(rest.hitDiceRolls.length, rest.hpRegained) : '',
+            spentUp ? this.say.noHitDice : '',
             ...own,
             rest.character.spellChange === 'one' ? this.say.memorizeSpell : '',
             restChoiceLine(rest.character, this.say),
             rest.conditionsEnded.length > 0 ? this.say.conditionsGone(rest.conditionsEnded.map(title).join(', ')) : '',
             rest.attuned ? this.say.attunedTo(rest.attuned.join(', ')) : '',
+            rest.cursed ? this.say.restCursed(rest.cursed) : '',
           ].filter(Boolean),
           rest.character.hp,
         );
       this.note(rest.character, 'short_rest', told([]), rest.hpRegained);
       lines.push(told(back));
     }
+    passed.push(...this.passTime(SHORT_REST_MINUTES));
     this.shareResilience();
     this.emit('party');
-    return lines;
+    return [...lines, ...passed];
   }
 
   /** What those who rested together give each other: Celestial Resilience, Inspiring Leader, a Musician's song. */
@@ -1452,14 +1583,30 @@ export class Game {
     for (const character of sharedRestBenefits(this.party, this.content, this.rules)) this.put(character);
   }
 
-  longRest(): string[] {
+  /**
+   * A Long Rest for the whole party: eight hours, four where everyone has
+   * Trance. `before` is time that went by in the story first. Sixteen hours
+   * lie between the end of one Long Rest and the beginning of the next.
+   */
+  longRest(before = 0): string[] {
     this.outsideCombat('A Long Rest');
+    this.safeToRest('long');
+    const wait = this.longRestIn() - before;
+    if (wait > 0) {
+      throw new GameError(
+        `No Long Rest can begin yet: the party finished one ${span(BETWEEN_LONG_RESTS - this.longRestIn())} ago, and 16 hours lie between two (${span(wait)} to go). ${this.timeBrief()} A Short Rest is possible. If more time has gone by in the story than the clock shows, call rest again with minutes.`,
+      );
+    }
     this.leaveShop();
+    const passed = this.passTime(before);
     // A new day: what was left lying is gone, and every place may be searched again.
     this.keepFinds({ ...NO_FINDS, next: this.finds.next });
     const lines: string[] = [];
-    for (const character of this.party.filter((c) => !c.dead)) {
-      const rest = longRest(character, this.content, this.rng, this.rules);
+    const resting = this.party.filter((c) => !c.dead);
+    const takes = longRestMinutes(resting, this.content);
+    for (const character of resting) {
+      // What the character has that runs by the clock is on it before the rest decides what outlasts it.
+      const rest = longRest(clocked(character, this.time), this.content, this.rng, this.rules, this.time + takes);
       this.put(rest.character);
       const changes = [
         this.say.mayPrepare(rest.character.spellChange),
@@ -1469,21 +1616,91 @@ export class Game {
         rest.exhaustion !== undefined ? this.say.exhaustionLeft(rest.exhaustion) : '',
         rest.attuned ? this.say.attunedTo(rest.attuned.join(', ')) : '',
         rest.recharged ? this.say.recharged(Object.entries(rest.recharged).map(([item, back]) => `${item} +${back}`).join(', ')) : '',
+        rest.cursed ? this.say.restCursed(rest.cursed) : '',
       ].filter(Boolean);
       const text = this.say.longRest(character.build.name, changes, rest.character.hp);
       this.note(rest.character, 'long_rest', text, rest.hpRegained);
       lines.push(text);
-      // The day turned: a poison in the blood asked for its save while the character slept.
-      for (const save of rest.lingering ?? []) {
-        const taken = save.damage;
-        const line = this.say.lingering(character.build.name, save.source, save.success, taken?.taken, save.ended, taken?.dead ? 'dead' : taken?.down ? 'down' : undefined, taken?.hp ?? rest.character.hp);
-        this.note(rest.character, taken ? 'damage' : 'condition', line, taken?.taken);
-        lines.push(line);
-      }
     }
+    this.store.set(RESTED_KEY, this.time + takes);
+    // Where midnight fell in the rest, a poison in the blood asked for its save while the character slept.
+    passed.push(...this.passTime(takes));
     this.shareResilience();
     this.emit('party');
+    return [...lines, ...passed];
+  }
+
+  /* ------------------------------ the game's clock ------------------------------ */
+
+  /** The time of day in the story, as the table sees it. */
+  timeView(): TimeView {
+    const wait = this.longRestIn();
+    return { ...timeOfDay(this.time), ...(wait > 0 ? { longRestIn: wait } : {}) };
+  }
+
+  /** The same for the Game Master, in a line. */
+  timeBrief(): string {
+    const { day, hour, minute, part, longRestIn } = this.timeView();
+    return `It is day ${day}, ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} (${part}).${longRestIn ? ` A Long Rest can begin in ${span(longRestIn)}.` : ''}`;
+  }
+
+  /** Minutes until the party can begin a Long Rest. */
+  private longRestIn(): number {
+    const rested = this.store.get<number>(RESTED_KEY);
+    return rested === undefined ? 0 : Math.max(0, rested + BETWEEN_LONG_RESTS - this.time);
+  }
+
+  /**
+   * The one place the clock moves. What the characters have that runs by it
+   * is set on it first; then what has run out by the new hour ends, and each
+   * midnight on the way asks what the turning day asks. Returns what the table
+   * heard of it.
+   */
+  passTime(minutes: number): string[] {
+    if (minutes <= 0) return [];
+    const from = this.time;
+    this.time = from + minutes;
+    this.store.set(TIME_KEY, this.time);
+    const lines: string[] = [];
+    let changed = false;
+    for (const character of this.party) {
+      let next = clocked(character, from);
+      for (let nights = midnightsBetween(from, this.time); nights > 0; nights--) {
+        const turned = turnOfDay(next, this.content, this.rng, this.rules);
+        next = turned.character;
+        lines.push(...this.lingered(next, turned.lingering));
+        if (turned.went) lines.push(this.wentWithout(next, turned.went));
+        if (turned.wasted) lines.push(this.told(next, this.say.wasted(next.build.name, turned.wasted.curse, turned.wasted.lost, turned.wasted.hpMax)));
+      }
+      next = timePasses(next, this.time, this.content);
+      if (next === character) continue;
+      this.put(next);
+      changed = true;
+    }
+    this.emit('time');
+    if (changed) this.emit('party');
     return lines;
+  }
+
+  /** A day that ended without food or water for a character, as the table hears it. */
+  private wentWithout(character: Character, went: WentWithout): string {
+    return this.told(character, this.say.wentWithout(character.build.name, went.food?.days, went.food?.save?.success, went.water === true, went.exhaustion, went.dead === true));
+  }
+
+  /** Puts a line about what ails a character in the log, and gives it back for the Game Master. */
+  private told(character: Character, line: string): string {
+    this.note(character, 'condition', line);
+    return line;
+  }
+
+  /** The saves a turning day asked of a character, as the table hears them. */
+  private lingered(character: Character, saves: readonly LingeringSave[]): string[] {
+    return saves.map((save) => {
+      const taken = save.damage;
+      const line = this.say.lingering(character.build.name, save.source, save.success, taken?.taken, save.ended, taken?.dead ? 'dead' : taken?.down ? 'down' : undefined, taken?.hp ?? character.hp);
+      this.note(character, taken ? 'damage' : 'condition', line, taken?.taken);
+      return line;
+    });
   }
 
   /* ------------------------------ fights ------------------------------ */
@@ -1494,7 +1711,18 @@ export class Game {
   }
 
   combatView(): CombatView | null {
-    return this.encounter ? combatView(this.encounter) : null;
+    return this.encounter ? combatView(this.encounter, this.looks(), this.shadows()) : null;
+  }
+
+  /** The table shows the enemies nobody of the party sees as shadows on the map. */
+  private shadows(): boolean {
+    return this.settings.unseenFoes === 'shadow';
+  }
+
+  /** What the people of the scenario look like, by name. */
+  private looks(): Map<string, string> {
+    const people = this.scenarioState ? this.activeScenario().scenario.npcs : [];
+    return new Map(people.map(({ name, appearance }) => [name, appearance]));
   }
 
   /** The fight as the GM may know it: every number, both sides. */
@@ -1502,14 +1730,17 @@ export class Game {
     const enc = this.encounter;
     if (!enc) return undefined;
     const zoneName = (id: string) => enc.zones.find((zone) => zone.id === id)?.name ?? id;
-    const rows = enc.order.map((id) => {
+    const rows = enc.order.flatMap((id) => {
       const c = enc.combatants[id]!;
+      if (c.gone) return [];
       const state = c.dead ? 'dead' : c.hp === 0 ? 'down' : c.subdued ? 'knocked out' : `${c.hp}/${c.hpMax} HP`;
       const conditions = [...new Set(c.conditions.map((s) => s.id))].join(', ');
-      return `- ${c.name} (${c.side}, id ${c.id}): ${state}, AC ${c.ac}, in ${zoneName(c.zone)}${conditions ? `, ${conditions}` : ''}${id === currentId(enc) ? '  <- acting now' : ''}`;
+      const master = c.masterId ? `, called by ${enc.combatants[c.masterId]?.name ?? c.masterId}` : '';
+      const where = c.inside && !c.dead ? `swallowed by ${enc.combatants[c.inside.on]?.name ?? c.inside.on}` : `in ${zoneName(c.zone)}`;
+      return [`- ${c.name} (${c.side}${master}, id ${c.id}): ${state}, AC ${c.ac}, ${where}${conditions ? `, ${conditions}` : ''}${id === currentId(enc) ? '  <- acting now' : ''}`];
     });
     const light = enc.light ? ` The place is in ${enc.light === 'dark' ? 'Darkness' : 'Dim Light'}.` : '';
-    return `Round ${enc.round}. Zones: ${enc.zones.map((zone) => zone.name).join(' - ')}.${light}\n${rows.join('\n')}`;
+    return `Round ${enc.round}. Zones: ${enc.zones.map((zone) => zone.name).join(' - ')}.${light}${enc.underwater ? ' The fight is under water.' : ''}\n${rows.join('\n')}`;
   }
 
   /** What the enemies of the fight in progress are worth together, in Experience Points. */
@@ -1535,10 +1766,11 @@ export class Game {
   }
 
   /** The Experience Points of the monsters of a fight, next to what this party can take. */
-  rateFight(monsters: CombatSetup['monsters']): { xp: number; budget: EncounterBudget } {
+  rateFight(monsters: CombatSetup['monsters'], lair = false): { xp: number; budget: EncounterBudget } {
     const budget = this.fightBudget();
     if (!budget) throw new GameError('There is no living character to fight');
-    return { xp: monsters.reduce((sum, entry) => sum + this.resolveMonster(entry.monster).xp * (entry.count ?? 1), 0), budget };
+    const worth = (def: MonsterDef): number => (lair ? (def.lairXp ?? def.xp) : def.xp);
+    return { xp: monsters.reduce((sum, entry) => sum + worth(this.resolveMonster(entry.monster)) * (entry.count ?? 1), 0), budget };
   }
 
   /** How rolls are shared out when several characters are at the table. A scenario's notes carry the same lines. */
@@ -1555,11 +1787,17 @@ export class Game {
     const zones = names.map((name, index) => ({ id: `z${index + 1}`, name }));
     const zoneAt = (index: number | undefined, fallback: number) => zones[Math.min(Math.max(0, index ?? fallback), zones.length - 1)]!.id;
 
-    const combatants: Combatant[] = fighters.map((character) => characterCombatant(character, this.content, zoneAt(setup.partyZone, 0)));
+    // Each character comes with the creatures that stay at its side.
+    const combatants: Combatant[] = fighters.flatMap((character) => {
+      const fighter = characterCombatant(character, this.content, zoneAt(setup.partyZone, 0));
+      return [fighter, ...companionBodies(fighter, this.content)];
+    });
     const total = setup.monsters.reduce((sum, entry) => sum + (entry.count ?? 1), 0);
     if (total < 1) throw new GameError('A fight needs at least one monster');
     if (total > MAX_MONSTERS) throw new GameError(`At most ${MAX_MONSTERS} monsters in one fight`);
     const seen = new Map<string, number>();
+    /** Each enemy by the name its kind, or the person it is, goes by. */
+    const kinds = new Map<string, { ref: string; name: string }>();
     for (const entry of setup.monsters) {
       const def = this.resolveMonster(entry.monster);
       const count = entry.count ?? 1;
@@ -1569,7 +1807,8 @@ export class Game {
         const number = (seen.get(def.index) ?? 0) + 1;
         seen.set(def.index, number);
         const label = entry.name && count === 1 ? entry.name : `${entry.name ?? def.name}${groupTotal > 1 ? ` ${number}` : ''}`;
-        combatants.push(monsterCombatant(def, { id: `${def.index}-${number}`, name: label, zone: zoneAt(entry.zone, zones.length - 1) }));
+        combatants.push(monsterCombatant(def, { id: `${def.index}-${number}`, name: label, zone: zoneAt(entry.zone, zones.length - 1), ...((setup.lair ?? setup.map?.lair) ? { lair: true } : {}) }));
+        kinds.set(`${def.index}-${number}`, { ref: def.index, name: entry.name ?? def.name });
       }
     }
 
@@ -1580,11 +1819,11 @@ export class Game {
     );
     // The Game Master's word on the light, or what the scenario's map says of the place.
     const light = setup.light ?? setup.map?.light;
-    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(this.settings.controlledLimit !== null ? { controlLimit: this.settings.controlledLimit } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...((setup.underwater ?? setup.map?.underwater) ? { underwater: true } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;
-    const starting = { begun: new Promise<void>((resolve) => (done = resolve)), done: (): void => done() };
+    const starting = { begun: new Promise<void>((resolve) => (done = resolve)), done: (): void => done(), foes: this.foesOf(fight, kinds) };
     const begin = (): void => {
       if (this.starting === starting) this.starting = null;
       starting.done();
@@ -1609,6 +1848,20 @@ export class Game {
     return report;
   }
 
+  /** The enemies the party sees as this fight is drawn up, one entry for each kind and each person with a name of its own. */
+  private foesOf(fight: FightSetup, kinds: ReadonlyMap<string, { ref: string; name: string }>): FoeView[] {
+    const field = beforeInitiative(fight);
+    const looks = this.looks();
+    const foes = new Map<string, FoeView>();
+    for (const [id, { ref, name }] of kinds) {
+      if (lostToParty(field, field.combatants[id])) continue;
+      const key = `${ref}|${name}`;
+      const look = looks.get(name);
+      foes.set(key, { ref, name, count: (foes.get(key)?.count ?? 0) + 1, ...(look ? { look } : {}) });
+    }
+    return [...foes.values()];
+  }
+
   /** Resolves once the fight being started has its Initiative order. At once when none is waiting for its rolls. */
   fightBegun(): Promise<void> {
     return this.starting?.begun ?? Promise.resolve();
@@ -1618,7 +1871,7 @@ export class Game {
   private record(encounter: Encounter, events: readonly CombatEvent[], report: CombatReport): void {
     this.setEncounter(encounter);
     const lines = describeCombatEvents(events, encounter, this.language);
-    if (events.length > 0) this.log.append({ type: 'combat', events: seenEvents(events, encounter), lines, ...this.storyRules(events) });
+    if (events.length > 0) this.log.append({ type: 'combat', events: seenEvents(events, encounter, this.shadows()), lines, ...this.storyRules(events) });
     report.lines.push(...lines);
   }
 
@@ -1642,7 +1895,8 @@ export class Game {
     if (!enc) return;
     if (enc.over) return this.finish(report);
     const current = enc.combatants[currentId(enc) ?? ''];
-    if (guard >= 200 || !current || current.side === 'party') return this.fightMoved();
+    // A creature somebody called plays its own turn, whichever side it is on, until the screens let its master's player take it.
+    if (guard >= 200 || !current || (current.side === 'party' && !current.masterId)) return this.fightMoved();
     this.exchange(
       (rng, decisions) => autoTurn(enc, rng, decisions),
       (turn) => {
@@ -1681,7 +1935,7 @@ export class Game {
     for (const character of this.party) {
       const combatant = enc.combatants[character.id];
       if (!combatant) continue;
-      const next = applyCombatant(character, combatant);
+      const next = applyCombatant(character, combatant, followersOf(enc, combatant));
       this.put(next);
       if (!next.dead) survivors.push(next);
     }
@@ -1689,11 +1943,14 @@ export class Game {
     this.setEncounter(null);
     this.settleSettings();
     const played = this.store.get<string>(FIGHTING_KEY);
-    if (played && over.winner === 'party') this.store.set(WON_KEY, [...(this.store.get<string[]>(WON_KEY) ?? []), played]);
+    this.recordFight(enc, over.winner, played);
+    if (played && over.winner === 'party') this.store.set(WON_KEY, [...new Set([...(this.store.get<string[]>(WON_KEY) ?? []), played])]);
+    if (played && this.comesAgain(played)) this.store.set(RUN_KEY, runAfter(this.store.get<number>(RUN_KEY) ?? 0, over.winner === 'party'));
     this.store.set(FIGHTING_KEY, null);
     if (over.winner === 'party' && over.xp > 0 && survivors.length > 0) {
       report.lines.push(this.awardXp(over.xp, this.say.fightReason));
     }
+    if (played && over.winner === 'party' && this.scenarioState) report.lines.push(...this.countWins());
     this.emit('party');
     this.emit('combat');
   }
@@ -1737,14 +1994,14 @@ export class Game {
   private atRest(command: CombatCommand, said?: () => void, applied = false): { lines: string[]; story: boolean } {
     const actor = this.character(command.actorId);
     if (actor.dead || actor.hp <= 0) throw new RuleError('incapacitated', `${actor.build.name} cannot act right now`);
-    const result = applyCommand(partyAtRest(this.party, this.content), command, this.rng);
+    const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined), command, this.rng);
     // The rules allowed it: now the words it came with are said, and then what it did.
     said?.();
     for (const character of this.party) this.put(applyCombatant(character, result.encounter.combatants[character.id]!));
     // A spell that goes into a waiting roll is applied there, so nothing of it is left to the GM.
     const events = applied ? result.events.map((event) => (event.type === 'spell' ? { ...event, narrative: false } : event)) : result.events;
     const lines = describeCombatEvents(events, result.encounter, this.language);
-    this.log.append({ type: 'combat', events: seenEvents(events, result.encounter), lines, ...this.storyRules(events) });
+    this.log.append({ type: 'combat', events: seenEvents(events, result.encounter, this.shadows()), lines, ...this.storyRules(events) });
     this.emit('party');
     return { lines, story: events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative) };
   }
@@ -1817,7 +2074,7 @@ export class Game {
     if (!this.scenarioState) return null;
     const { scenario, state } = this.activeScenario();
     const place = this.place(state.locationId);
-    return { id: scenario.id, title: scenario.title, locationId: place.id, locationName: place.name, scene: place.scene };
+    return { id: scenario.id, title: scenario.title, locationId: place.id, locationName: place.name, scene: place.scene, journal: journalForPlayers(scenario, this.journal) };
   }
 
   /**
@@ -1825,10 +2082,15 @@ export class Game {
    * The characters keep their level, Experience Points, equipment and wounds
    * from whatever they played before. Nothing else carries over: each scenario
    * stands on its own. They enter at the level they have: `raiseParty` is the
-   * players' choice to come up to the scenario's level first.
+   * players' choice to come up to the scenario's level first. The scenario that
+   * was being played is kept as it stands, for `resumeScenario`; one that is
+   * started anew is not.
    */
   startScenario(id: string | null): void {
     this.outsideCombat('Changing the scenario');
+    // Read first: an unknown scenario changes nothing.
+    if (id !== null) loadScenario(id, this.language);
+    this.shelveScenario();
     // Another story has other sellers.
     if (this.shops.open !== null || this.shops.known.length > 0) this.keepShops({ ...NO_SHOPS, next: this.shops.next });
     if (id === null) {
@@ -1850,9 +2112,72 @@ export class Game {
     const elsewhere = (played: string) => !played.startsWith(`${scenario.id}:`);
     this.store.set(FOUGHT_KEY, (this.fought = this.fought.filter(elsewhere)));
     this.store.set(WON_KEY, (this.store.get<string[]>(WON_KEY) ?? []).filter(elsewhere));
+    this.store.set(RUN_KEY, 0);
+    this.keepShelf(scenario.id, undefined);
+    this.tellStory([]);
     this.store.startAdventure(scenario, this.party);
     this.setSuggestions([]);
     this.saveScenario({ id: scenario.id, locationId: scenario.start.location, flags: [], clocks: {}, rewards: [], chronicle: [], ...(Object.keys(draws).length > 0 ? { draws } : {}) });
+  }
+
+  /** Goes back to a scenario the party left, at the place and with everything it had come to there. */
+  resumeScenario(id: string): void {
+    this.outsideCombat('Changing the scenario');
+    const kept = this.shelf[id];
+    if (!kept) throw new GameError(this.say.nothingToResume);
+    const scenario = withDraws(loadScenario(id, this.language), kept.state.draws);
+    this.shelveScenario();
+    this.keepShelf(id, undefined);
+    this.loadedScenario = scenario;
+    this.keepShops({ ...kept.shops, open: null, idle: 0 });
+    this.store.set(RUN_KEY, kept.run);
+    this.tellStory(kept.story);
+    if (kept.adventure) this.store.resumeAdventure(kept.adventure, this.party);
+    else this.store.startAdventure(scenario, this.party);
+    this.setSuggestions([]);
+    // The scenario may have been rewritten since: a place that is gone gives way to the opening one.
+    const place = findPlace(scenario, kept.state.chronicle, kept.state.locationId);
+    this.saveScenario({ ...kept.state, locationId: place?.id ?? scenario.start.location });
+  }
+
+  /** The scenarios the party can go back to, the one left last first. */
+  shelvedScenarios(): ShelvedScenarioView[] {
+    return Object.entries(this.shelf)
+      .map(([id, { locationName, leftAt }]) => ({ id, locationName, leftAt }))
+      .sort((a, b) => b.leftAt.localeCompare(a.leftAt));
+  }
+
+  private get shelf(): Shelf {
+    return this.store.get<Shelf>(SHELF_KEY) ?? {};
+  }
+
+  private keepShelf(id: string, kept: Shelved | undefined): void {
+    const { [id]: _before, ...others } = this.shelf;
+    this.store.set(SHELF_KEY, kept ? { ...others, [id]: kept } : others);
+  }
+
+  /** Keeps the scenario being played as it stands. */
+  private shelveScenario(): void {
+    // A find that waits for its player lies in the story that is left.
+    if (this.finds.waiting.length > 0) this.keepFinds({ ...this.finds, waiting: [] });
+    if (!this.scenarioState) return;
+    const { state } = this.activeScenario();
+    this.keepShelf(state.id, {
+      state,
+      shops: this.shops,
+      run: this.store.get<number>(RUN_KEY) ?? 0,
+      story: endOf(this.log.recent(EVENTS_KEPT)),
+      adventure: this.store.currentAdventure,
+      locationName: this.place(state.locationId).name,
+      leftAt: new Date().toISOString(),
+    });
+  }
+
+  /** From here on the log tells another story, which goes on from what was told of it before. */
+  private tellStory(before: GameEvent[]): void {
+    const bounds: StoryBounds = { since: this.log.lastSeq, before };
+    this.store.set(STORY_KEY, bounds);
+    this.log.follow(bounds);
   }
 
   /**
@@ -1883,12 +2208,17 @@ export class Game {
     return place;
   }
 
-  moveParty(locationId: string): string {
+  /** `minutes`: how long the way took, where the story says. */
+  moveParty(locationId: string, minutes = 0): string {
     const place = this.place(locationId);
+    if (minutes > 0) this.outsideCombat('A way that takes time');
     if (this.party.length > 0 && this.party.every((character) => cannotAct(character))) throw new GameError('Nobody in the party can walk: heal someone, end what holds them or let the party rest first');
-    this.saveScenario({ ...this.activeScenario().state, locationId: place.id });
+    const { scenario, state } = this.activeScenario();
+    const reached: JournalEntry = { kind: 'place', ...(scenario.locations.some(({ id }) => id === place.id) ? { id: place.id } : { id: place.name, own: true }) };
+    this.saveScenario({ ...state, locationId: place.id, journal: written(this.journal, reached) });
     this.leaveShop();
-    return `The party is now at ${place.name} (${place.id}).${this.giveWhatFollows()}`;
+    const passed = this.passTime(minutes);
+    return [`The party is now at ${place.name} (${place.id}).${minutes > 0 ? ` ${this.timeBrief()}` : ''}${this.giveWhatFollows()}`, ...passed].join('\n');
   }
 
   /**
@@ -1904,15 +2234,64 @@ export class Game {
     if (scenario.locations.some((location) => location.id === entry.id)) throw new GameError(`"${entry.id}" is a location of the scenario; pick another id`);
     if (entry.at !== undefined && entry.at !== entry.id) this.place(entry.at);
     const known = state.chronicle.some(({ id }) => id === entry.id);
-    this.saveScenario({ ...state, chronicle: recordEntry(state.chronicle, entry) });
+    const settled = entry.kind === 'thread' && entry.closed;
+    this.saveScenario({
+      ...state,
+      chronicle: recordEntry(state.chronicle, entry),
+      ...(settled ? { journal: written(this.journal, { kind: 'settled', id: entry.name, own: true }) } : {}),
+    });
     return `${known ? 'Updated' : 'Recorded'}: ${entry.name} (${entry.id}, ${entry.kind}).`;
+  }
+
+  /** What the party has done in this scenario so far. */
+  private get journal(): JournalEntry[] {
+    const state = this.scenarioState;
+    if (!state) return [];
+    const prefix = `${state.id}:`;
+    const won = (this.store.get<string[]>(WON_KEY) ?? []).filter((id) => id.startsWith(prefix)).map((id) => id.slice(prefix.length));
+    // The fight that is still going on has no result yet.
+    const fighting = this.store.get<string>(FIGHTING_KEY);
+    return state.journal ?? rebuilt(state, this.encountersFought.filter((id) => won.includes(id) || `${prefix}${id}` !== fighting), won);
+  }
+
+  /** Writes down how a fight of the scenario went; one the GM made up goes by its enemies. */
+  private recordFight(enc: Encounter, winner: Side | 'none', played: string | undefined): void {
+    const state = this.scenarioState;
+    if (!state) return;
+    const planned = played?.startsWith(`${state.id}:`) ? played.slice(state.id.length + 1) : undefined;
+    const enemies = [...new Set(Object.values(enc.combatants).filter(({ side }) => side === 'enemy').map(({ name }) => name.replace(/ \d+$/, '')))];
+    const kind = winner === 'party' ? 'won' : winner === 'enemy' ? 'lost' : 'left';
+    this.saveScenario({ ...state, journal: written(this.journal, { kind, ...(planned ? { id: planned } : { id: enemies.join(', '), own: true }) }) });
+  }
+
+  /** How many different encounters of those that stand ready again the party has won. */
+  private get gatesWon(): number {
+    const { scenario } = this.activeScenario();
+    const won = this.store.get<string[]>(WON_KEY) ?? [];
+    return scenario.encounters.filter(({ id, again }) => again && won.includes(`${scenario.id}:${id}`)).length;
+  }
+
+  /** Records the flags that count won fights, with what follows from them. */
+  private countWins(): string[] {
+    const { scenario, state } = this.activeScenario();
+    const reached = scenario.flags.filter(({ id, wins }) => wins !== undefined && wins <= this.gatesWon && !state.flags.includes(id));
+    return reached.map(({ id }) => this.markFlag(id));
+  }
+
+  /** Throws for a fact the game counts itself and that has not come about: a lost fight, or the same one twice, does not count. */
+  private notBeforeWon(flagIds: readonly string[]): void {
+    const { scenario, state } = this.activeScenario();
+    const needs = flagIds.map((flagId) => (state.flags.includes(flagId) ? 0 : (scenario.flags.find(({ id }) => id === flagId)?.wins ?? 0)));
+    const least = needs.length > 0 ? Math.min(...needs) : 0;
+    if (least > this.gatesWon) throw new GameError(`Not yet: that takes ${least} different fights won, and the party has won ${this.gatesWon}. The game records it by itself`);
   }
 
   markFlag(flagId: string): string {
     const { scenario, state } = this.activeScenario();
     const flag = scenario.flags.find((entry) => entry.id === flagId);
     if (!flag) throw new GameError(`"${flagId}" is not a flag of this scenario. Known: ${scenario.flags.map((entry) => entry.id).join(', ')}`);
-    if (!state.flags.includes(flag.id)) this.saveScenario({ ...state, flags: [...state.flags, flag.id] });
+    this.notBeforeWon([flag.id]);
+    if (!state.flags.includes(flag.id)) this.saveScenario({ ...state, flags: [...state.flags, flag.id], journal: written(this.journal, { kind: 'fact', id: flag.id }) });
     // A flag recorded before is looked at again: what it should have brought and did not is given now.
     return `Recorded: ${flag.description}${this.giveWhatFollows()}`;
   }
@@ -1957,6 +2336,7 @@ export class Game {
     if (!reward) throw new GameError(`"${rewardId}" is not a reward of this scenario. Known: ${scenario.rewards.map((entry) => entry.id).join(', ')}`);
     // Not an error: it may have come by itself with a flag or an arrival, and asking twice harms nothing.
     if (state.rewards.includes(reward.id)) return `The reward "${reward.id}" was already given: nothing is handed out twice.`;
+    this.notBeforeWon(reward.follows?.flags ?? []);
     const living = this.party.filter((character) => !character.dead);
     if (living.length === 0) throw new GameError('There is nobody left to reward');
     const lines: string[] = [];
@@ -1967,8 +2347,9 @@ export class Game {
     // A magic weapon or armor whose make the scenario leaves open is the kind someone in the party uses.
     const items = reward.items.map((item) => asCarried(keeper, item, this.content, { companions: living }));
     if (reward.xp) lines.push(this.awardXp(reward.xp * living.length, reward.description));
-    if (items.length > 0 || reward.gp) lines.push(this.giveItems(keeper.id, items, reward.gp ?? 0));
-    this.saveScenario({ ...this.scenarioState!, rewards: [...state.rewards, reward.id] });
+    // A reward is not refused for its weight: it may come by itself, with nobody to choose who carries it.
+    if (items.length > 0 || reward.gp) lines.push(this.giveItems(keeper.id, items, reward.gp ?? 0, undefined, false));
+    this.saveScenario({ ...this.scenarioState!, rewards: [...state.rewards, reward.id], journal: written(this.journal, { kind: 'reward', id: reward.id }) });
     return lines.join(' ') || `Reward "${reward.id}" recorded.`;
   }
 
@@ -1977,10 +2358,14 @@ export class Game {
     const { scenario } = this.activeScenario();
     const played = `${scenario.id}:${encounterId}`;
     // A fight the party fled or lost can come again; one it won is over.
-    if (this.store.get<string[]>(WON_KEY)?.includes(played)) {
+    if (this.store.get<string[]>(WON_KEY)?.includes(played) && !getEncounter(scenario, encounterId).again) {
       throw new GameError(`The party already won "${encounterId}": those enemies are beaten. For enemies that come back, or a new danger in the same place, use start_combat`);
     }
-    const resolved = resolveEncounter(scenario, encounterId, this.partyShape());
+    // An encounter that comes again sends its teams in turn. One fought before there were teams sent the first.
+    const teams = this.store.get<Record<string, number>>(TEAMS_KEY) ?? {};
+    const last = teams[played] ?? (this.fought.includes(played) ? 1 : undefined);
+    const team = nextTeam(scenario, encounterId, this.partyShape(), last, () => (this.rng.die(DRAW_GRAIN) - 1) / DRAW_GRAIN);
+    const resolved = resolveEncounter(scenario, encounterId, { ...this.partyShape(), wins: this.store.get<number>(RUN_KEY) ?? 0, ...(team !== undefined ? { team } : {}) });
     if (resolved.creatures.length === 0) throw new GameError(`"${encounterId}" has no creatures to fight; run it as a scene`);
     const map = encounterMap(scenario, encounterId);
     const report = this.startCombat({
@@ -1996,8 +2381,16 @@ export class Game {
       ...options,
     });
     this.store.set(FIGHTING_KEY, played);
+    if (team !== undefined) this.store.set(TEAMS_KEY, { ...teams, [played]: team });
     if (!this.fought.includes(played)) this.store.set(FOUGHT_KEY, (this.fought = [...this.fought, played]));
     return report;
+  }
+
+  /** Whether a played encounter, "scenario:encounter", belongs to the scenario being played and stands ready again after it was won. */
+  private comesAgain(played: string): boolean {
+    if (!this.scenarioState) return false;
+    const { scenario } = this.activeScenario();
+    return scenario.encounters.some(({ id, again }) => again && played === `${scenario.id}:${id}`);
   }
 
   /** The encounters of the scenario being played that were already started, by id. */
@@ -2026,8 +2419,10 @@ export class Game {
       return `- ${clock.name} (${clock.id}): step ${at} of ${clock.steps.length}${at > 0 ? `. Now: ${clock.steps[at - 1]}` : ''}`;
     });
     const world = renderChronicle(state.chronicle, state.locationId);
-    const fought = this.encountersFought;
-    return `Scenario state. Flags recorded: ${state.flags.join(', ') || 'none'}. Rewards given: ${state.rewards.join(', ') || 'none'}.${fought.length > 0 ? ` Encounters already fought, not to be started again: ${fought.join(', ')}.` : ''} Clocks:
+    const fought = this.encountersFought.filter((id) => !scenario.encounters.find((encounter) => encounter.id === id)?.again);
+    const again = scenario.encounters.filter((encounter) => encounter.again).map((encounter) => encounter.id);
+    const done = journalForGm(scenario, this.journal);
+    return `${done ? `${done}\n\n` : ''}Scenario state. Flags recorded: ${state.flags.join(', ') || 'none'}. Rewards given: ${state.rewards.join(', ') || 'none'}.${fought.length > 0 ? ` Encounters already fought, not to be started again: ${fought.join(', ')}.` : ''}${again.length > 0 ? ` Encounters that can be started again and again, won or not: ${again.join(', ')}.` : ''} Clocks:
 ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
   }
 
