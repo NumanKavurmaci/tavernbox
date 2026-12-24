@@ -43,6 +43,10 @@ const AUTOMATICS: Readonly<Record<string, { feature?: string; text: string } | u
   'superior-hunters-defense': { text: t('Ağır bir hasarın türüne turun sonuna kadar Resistance kazanırsın.') },
   'peerless-skill': { text: t('İsabete çevirebilecekse kaçan saldırına Bardic Inspiration zarını eklersin.') },
   'searing-vengeance': { text: t('Sen ya da 60 ft içindeki bir dostun Death Saving Throw atacakken ayağa kalkar, yakındaki düşmanlar yanar.') },
+  'stroke-of-luck': { text: t('20 yetecekse başarısız bir d20’ni 20 sayarsın. Short ya da Long Rest’e kadar bir kez.') },
+  'spell-thief': { text: t('Bir düşman seni etkileyen bir büyü yaparken Intelligence save atar; başaramazsa büyü boşa gider ve dövüş boyunca senin olur.') },
+  'improve-fate': { text: t('60 ft içindeki bir dostuna az farkla isabet edecek saldırının zarından 2d4 düşersin.') },
+  'energy-redirection': { text: t('Direncin olan türden hasar alınca enerjiyi yakındaki bir düşmana yollarsın; Dexterity save atar.') },
   counterspell: { text: t('60 ft içinde gördüğün bir düşman 2. seviye ya da üstü bir büyü yaparken Counterspell ile bozmayı denersin.') },
 };
 

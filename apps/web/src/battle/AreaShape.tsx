@@ -28,6 +28,10 @@ export interface AreaDrawing {
   veil?: 'fog' | 'darkness' | 'silence' | undefined;
   /** It harms nobody: friends are sheltered in it. */
   shelter?: true | undefined;
+  /** Of a Prismatic Wall: how many of its layers are down. */
+  layers?: number | undefined;
+  /** Only the light around something else. */
+  glow?: boolean | undefined;
   /** The spell or the breath it comes from, by its index or name. */
   source?: string | undefined;
 }
@@ -87,16 +91,16 @@ export function AreaShape({ area, mood }: { area: AreaDrawing; mood: AreaMood })
   const line = contour(area);
   const filled = outline(area.squares, 0.18);
   return (
-    <g className={`map-area map-area-${mood}${area.veil ? ` map-veil-${area.veil}` : ''}`} style={{ '--tone': area.shelter ? SHELTER : area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
+    <g className={`map-area map-area-${mood}${area.veil ? ` map-veil-${area.veil}` : ''}${area.glow ? ' map-area-glow' : ''}`} style={{ '--tone': area.shelter ? SHELTER : area.source ? lookOf(area.source, area.damage).tone : toneOf(area.damage) } as CSSProperties} aria-hidden="true">
       {mood === 'lasting' && (
         <pattern id={hatch} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V14" className="map-area-hatch" />
         </pattern>
       )}
       <path d={filled} className="map-area-squares" />
-      {mood === 'lasting' && !area.veil && !area.shelter && <path d={filled} fill={`url(#${hatch})`} />}
+      {mood === 'lasting' && !area.veil && !area.shelter && !area.glow && area.layers === undefined && <path d={filled} fill={`url(#${hatch})`} />}
       {/* A sheltering grove has the leaves of the nature spells. */}
-      {mood === 'lasting' && area.source && <Ground source={area.shelter ? 'barkskin' : area.source} cells={area.squares} damage={area.damage} />}
+      {mood === 'lasting' && area.source && !area.glow && <Ground source={area.shelter ? 'barkskin' : area.source} cells={area.squares} damage={area.damage} layers={area.layers} />}
       {mood === 'lasting' && area.source === 'faithful-hound' && area.squares[0] && (
         <path d={monsterIcon(area.source)} className="map-area-hound" transform={`translate(${(area.squares[0].x + 0.15) * CELL} ${(area.squares[0].y + 0.15) * CELL}) scale(${(0.7 * CELL) / 512})`} />
       )}

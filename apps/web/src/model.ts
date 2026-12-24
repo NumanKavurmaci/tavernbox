@@ -302,7 +302,10 @@ export interface FightRoll extends Pick<D20Event, 'characterId' | 'characterName
 }
 
 /** A d20 whose result the dice card shows. */
-export type LandedRoll = D20Event | FightRoll;
+export type LandedRoll = (D20Event | FightRoll) & {
+  /** Rolled in a fight, which this very roll may have ended. */
+  inFight?: true;
+};
 
 /** A spell that would help the roll the game waits for, and who can cast it. */
 export type RollHelp = NonNullable<Extract<ServerMessage, { type: 'roll_request' }>['help']>[number];

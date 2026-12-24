@@ -8,6 +8,7 @@ import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPrevi
 import { useFightKeys } from '../battle/useFightKeys.ts';
 import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '../battle/aiming.ts';
 import type { AreaMood } from '../battle/AreaShape.tsx';
+import { surgeText } from '../battle/moveTexts.ts';
 import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
 import { castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
@@ -46,20 +47,38 @@ type Bash = NonNullable<AttackOption['bash']>[number];
 type ElementalMove = NonNullable<AttackOption['elemental']>[number];
 type Metamagic = NonNullable<SpellOption['metamagic']>[number];
 type SorceryOptions = NonNullable<TurnOptions['metamagic']>;
+type Surge = NonNullable<TurnOptions['surges']>[number];
+
+/** What Metamagic costs together: the dearest option is free while Arcane Apotheosis has its turn. */
+function metamagicCost(chosen: readonly Metamagic[], sorcery: SorceryOptions | undefined): number {
+  const costs = chosen.map((id) => sorcery?.costs[id] ?? 0);
+  return costs.reduce((total, cost) => total + cost, 0) - (sorcery?.free ? Math.max(0, ...costs) : 0);
+}
 
 /** Metamagic that joins any other; the server's limit counts only the rest. */
 const JOINING_METAMAGIC: readonly Metamagic[] = ['empowered-spell', 'seeking-spell'];
 
-type AttackExtra = 'flurry' | 'stunning' | 'smite' | 'inspired' | 'harm' | 'push';
+type AttackExtra = 'flurry' | 'stunning' | 'quivering' | 'smite' | 'inspired' | 'harm' | 'push' | 'rend';
 
 /** Extras of an attack that are simply on or off, named as the option offers them and the command takes them. */
-const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: boolean }[] = [
+const ATTACK_EXTRAS: readonly { key: AttackExtra; label: string; damageOnly?: boolean; hint?: string }[] = [
   { key: 'flurry', label: 'Flurry of Blows (1 Focus)' },
   { key: 'stunning', label: 'Stunning Strike (1 Focus)' },
+  {
+    key: 'quivering',
+    label: 'Quivering Palm (4 Focus)',
+    damageOnly: true,
+    hint: t('İsabet ederse hedefte titreşim başlar. Onu sonra Özellikler’den bitirip 10d12 Force hasar verirsin. Aynı anda tek yaratıkta durur.'),
+  },
   { key: 'smite', label: 'Eldritch Smite (1 Pact slot)' },
   { key: 'inspired', label: 'Combat Inspiration' },
   { key: 'harm', label: 'Hand of Harm', damageOnly: true },
   { key: 'push', label: t('İsabet ederse 5 ft it'), damageOnly: true },
+  {
+    key: 'rend',
+    label: 'Rend Mind',
+    hint: t('Sneak Attack hasarı verirsen hedef Wisdom save atar; başaramazsa Stunned olur. Long Rest’e kadar bir kez bedava, sonrası 3 Psionic Energy Die.'),
+  },
 ];
 
 /** The extras an attack offers; some of them ride only on a hit that deals damage, not on a grapple or a shove. */
@@ -123,6 +142,8 @@ const CHOICE_NAMES: Readonly<Record<string, string>> = {
   cha: 'Charisma',
   cage: t('Kafes'),
   box: t('Kapalı kutu'),
+  wall: t('Duvar'),
+  globe: t('Küre'),
 };
 
 /** What the choice of a spell is about, where the names alone do not say it. */
@@ -138,8 +159,12 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
     ['summon-beast', 'summon-undead', 'summon-aberration', 'summon-construct', 'summon-elemental', 'summon-celestial', 'summon-fiend', 'giant-insect', 'find-steed'].map((spell) => [spell, t('Hangi biçimde gelsin?')]),
   ),
   forcecage: t('Kafes 20 ft’lik: içindekiler çıkamaz ama iki taraf birbirine saldırabilir. Kapalı kutu 10 ft’lik: içindekiler hiçbir şey yapamaz, onlara da bir şey ulaşmaz.'),
+  'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için save atar.'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
+
+/** Bard level 20, Words of Creation: these reach a second creature that stands near the first. */
+const WORDS_OF_CREATION: ReadonlySet<string> = new Set(['power-word-heal', 'power-word-kill']);
 
 /** What naming a target does, where the feature's name does not say it. */
 const TARGET_HINTS: Readonly<Record<string, string>> = {
@@ -149,6 +174,9 @@ const TARGET_HINTS: Readonly<Record<string, string>> = {
   'wrath-of-the-sea': t('İstersen ilk dalganın vuracağı hedefi de seç.'),
   'starry-form': t('İstersen biçime girerken yapılacak ilk atış için hedef seç.'),
   'moonlight-step': t('Seçtiğin dostun da vardığın yerin yakınına gelir.'),
+  'clockwork-cavalcade': t('30 ft içindeki dostlara toplam 100 HP dağılır. İstersen üstündeki 6. seviye ve altı büyüler bitecek yaratıkları da seç.'),
+  'quivering-palm': t('Titreşimi bitirirsin: hedef Constitution save atar, 10d12 Force hasar alır; başarırsa yarısını.'),
+  'hand-of-ultimate-mercy': t('Ölen dostun 4d10 + Wisdom modifier HP ile dirilir. Long Rest’e kadar bir kez.'),
 };
 /** What each form of a feature does, where picking one is the whole question. */
 const CHOICE_HINTS: Readonly<Record<string, string>> = {
@@ -179,19 +207,20 @@ const STRIKE_HINTS: Readonly<Record<string, string>> = {
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form', 'natures-sanctuary']);
 /** Features that can be used without naming a target. */
-const OPTIONAL_TARGETS: ReadonlySet<string> = new Set(['shadow-step', 'wrath-of-the-sea', 'starry-form']);
+const OPTIONAL_TARGETS: ReadonlySet<string> = new Set(['shadow-step', 'wrath-of-the-sea', 'starry-form', 'clockwork-cavalcade']);
 
 /** Choices that the button's name leaves out when they are the only one. */
 const UNSAID_CHOICES: ReadonlySet<string> = new Set(['heal', 'attack', 'flurry']);
 
 /** Features that ask how many dice of their pool to heal with. */
-const HEALING_DICE: Readonly<Record<string, string>> = { 'warrior-of-the-gods': 'd12', 'healing-light': 'd6' };
+const HEALING_DICE: Readonly<Record<string, string>> = { 'warrior-of-the-gods': 'd12', 'healing-light': 'd6', 'recover-vitality': 'd10' };
 
 /** A choice as the server names it: a rules term, or a spell slot to spend or to make. */
 function choiceName(choice: string, feature?: string): string {
   const healingDie = HEALING_DICE[feature ?? ''];
   if (healingDie) return t('{choice}{healingDie} iyileş', { choice, healingDie });
   if (feature === 'portent') return t('Zar {choice}', { choice });
+  if (feature === 'nature-magician') return t('{choice} Wild Shape · Lv {level} slot', { choice, level: Number(choice) * 2 });
   if (feature === 'bastion-of-law') return t('{choice} Sorcery Point · {choice}d8 koruma', { choice });
   const [, kind, level] = /^(points-|slot-|)(\d)$/.exec(choice) ?? [];
   if (level) return kind === 'points-' ? t('Lv {level} slot’u puana çevir', { level }) : kind === 'slot-' ? t('Lv {level} slot yap', { level }) : t('Lv {level} slot harca', { level });
@@ -214,6 +243,8 @@ type Armed =
       /** Barbarian: make this the reckless first attack of the turn. */
       reckless: boolean;
       brutal: Brutal | null;
+      /** Barbarian level 17: the second effect of the same Brutal Strike. */
+      brutalAlso: Brutal | null;
       /** Which of `ATTACK_EXTRAS` are on. */
       extras: readonly AttackExtra[];
       technique: Technique | null;
@@ -240,6 +271,8 @@ type Armed =
       /** The damage type Transmuted Spell turns the spell into. */
       transmute: SorceryOptions['transmute'][number] | null;
       overchannel: boolean;
+      /** Wild Magic Sorcery level 18: the row of the surge table to call along with it. */
+      surge: Surge | null;
     }
   | { kind: 'feature'; option: FeatureOption; choice: string | null; picked: string[]; amount: string }
   | { kind: 'item'; option: ItemOption }
@@ -286,6 +319,14 @@ const featureCost = (option: FeatureOption): TurnCost | null => {
   return option.cost === 'action' && priceOf(option) ? 'attack' : option.cost;
 };
 
+/** Uses of a feature that have no text of their own, with the feature or the feat that tells of them. */
+const PART_OF: Readonly<Record<string, string>> = {
+  'nature-magician': 'archdruid',
+  'blink-steps': 'boon-of-dimensional-travel',
+  'merge-with-shadows': 'boon-of-the-night-spirit',
+  'recover-vitality': 'boon-of-recovery',
+};
+
 /** What a feature spends once its own uses are gone and the server still offers it. */
 const WITHOUT_USES: Readonly<Record<string, string>> = {
   'beguiling-magic': ' · 1 Bardic Inspiration',
@@ -294,8 +335,16 @@ const WITHOUT_USES: Readonly<Record<string, string>> = {
   'dragon-wings': ' · 3 Sorcery Point',
   'trance-of-order': ' · 5 Sorcery Point',
   'hurl-through-hell': ' · 1 Pact slot',
+  'umbral-form': ' · 6 Sorcery Point',
+  'clockwork-cavalcade': ' · 7 Sorcery Point',
   'illusory-self': t(' · slot ile yenile'),
+  'holy-nimbus': t(' · Lv {level} slot harcar', { level: 5 }),
+  'avenging-angel': t(' · Lv {level} slot harcar', { level: 5 }),
+  'elder-champion': t(' · Lv {level} slot harcar', { level: 5 }),
 };
+
+/** Monk features without uses of their own: what each takes from the Focus Points that the server counts as its uses. */
+const FOCUS_PRICES: Readonly<Record<string, number>> = { 'elemental-attunement': 1, 'elemental-burst': 2, 'hand-of-healing': 1, 'superior-defense': 3, 'cloak-of-shadows': 3 };
 
 /** How much of a feature is left, for its button. */
 function usesOf({ feature, uses }: FeatureOption): string {
@@ -303,6 +352,8 @@ function usesOf({ feature, uses }: FeatureOption): string {
   // The ward's own Hit Points, which this option restores.
   if (feature === 'arcane-ward') return ` · Ward ${uses} HP`;
   if (feature === 'beasts-of-ill-omen') return t(' · 3 Sorcery Point');
+  if (feature === 'hand-of-ultimate-mercy') return ' · 5 Focus';
+  if (FOCUS_PRICES[feature]) return ` · ${FOCUS_PRICES[feature]} Focus`;
   return uses > 0 ? t(' · {uses} kaldı', { uses }) : (WITHOUT_USES[feature] ?? '');
 }
 
@@ -560,11 +611,14 @@ function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost 
 }
 
 /** The spell slot and the points that what is being aimed would take. */
-function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolean, costs: SorceryOptions['costs'] = {}): { slot: number | null; points: Record<string, number> } {
+function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolean, sorcery?: SorceryOptions): { slot: number | null; points: Record<string, number> } {
   if (armed?.kind === 'attack') return { slot: armed.onHit?.slotLevel ?? null, points: {} };
-  if (armed?.kind === 'spell') return { slot: armed.option.from ? null : armed.slotLevel, points: { 'sorcery-points': armed.metamagic.reduce((total, id) => total + (costs[id] ?? 0), 0) } };
+  if (armed?.kind === 'spell') return { slot: armed.option.from ? null : armed.slotLevel, points: { 'sorcery-points': metamagicCost(armed.metamagic, sorcery) } };
   // A feature with uses of its own takes one; Lay on Hands takes as much as it is told to.
-  if (armed?.kind === 'feature' && !runs(armed.option) && armed.option.feature !== 'lay-on-hands') return { slot: null, points: { [armed.option.feature]: 1 } };
+  if (armed?.kind === 'feature' && !runs(armed.option) && armed.option.feature !== 'lay-on-hands') {
+    const focus = FOCUS_PRICES[armed.option.feature];
+    return { slot: null, points: focus ? { focus } : { [armed.option.feature]: 1 } };
+  }
   return { slot: null, points: {} };
 }
 
@@ -753,6 +807,7 @@ function TurnControls(props: {
       // A Brutal Strike needs Reckless Attack this turn; the option still offers it when it has not been declared.
       ...(state.option.reckless && (state.reckless || state.brutal) ? { reckless: true } : {}),
       ...(state.brutal ? { brutal: state.brutal } : {}),
+      ...(state.brutal && state.brutalAlso ? { brutalAlso: state.brutalAlso } : {}),
       ...Object.fromEntries(extrasOf(state.option, state.unarmed).flatMap(({ key }) => (state.extras.includes(key) ? [[key, true]] : []))),
       ...(state.technique && (state.extras.includes('flurry') || !state.option.flurry) ? { technique: state.technique } : {}),
       ...(state.onHit
@@ -786,6 +841,7 @@ function TurnControls(props: {
       ...(state.metamagic.length > 0 ? { metamagic: state.metamagic } : {}),
       ...(state.transmute ? { transmute: state.transmute } : {}),
       ...(state.overchannel && canOverchannel(state) ? { overchannel: true } : {}),
+      ...(state.surge && state.slotLevel !== null ? { surge: state.surge } : {}),
     });
 
   /** The second creatures a maneuver can name: enemies beside one that is in reach, or the other party members standing. */
@@ -826,6 +882,7 @@ function TurnControls(props: {
       // With the action spent, only Quickened Spell still gets the spell out.
       metamagic: option.quickenedOnly ? ['quickened-spell'] : [],
       overchannel: false,
+      surge: null,
       transmute: null,
     });
   };
@@ -1005,7 +1062,7 @@ function TurnControls(props: {
       cost: featureCost(option),
       price: [priceOf(option), runs(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
       facts: factsOf(option.rolls, area?.origin === 'self' ? 'Self' : reachOf(area?.range ?? option.range), area),
-      text: { table: 'feature', key: featureKey(option) },
+      text: { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
     };
   };
 
@@ -1062,7 +1119,7 @@ function TurnControls(props: {
       </small>
     </button>
   );
-  const powers = member && <Powers member={member} {...spendingOf(armed, runs, options.metamagic?.costs)} />;
+  const powers = member && <Powers member={member} {...spendingOf(armed, runs, options.metamagic)} />;
 
   const turn = waiting ? (
     <div className="turn">
@@ -1076,6 +1133,7 @@ function TurnControls(props: {
       <div className="turn-head">
         <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
         {breath && <small className="turn-breath">{breath}</small>}
+        {actor?.effects.includes('time-stop') && <small className="turn-breath">{t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.')}</small>}
         <TurnPurse options={options} walk={goalCost ?? 0} />
         {powers}
       </div>
@@ -1137,6 +1195,7 @@ function TurnControls(props: {
                     cunning: [],
                     reckless: false,
                     brutal: null,
+                    brutalAlso: null,
                     extras: [],
                     technique: null,
                     dreadful: null,
@@ -1401,15 +1460,25 @@ function TurnControls(props: {
                   ))}
                 </div>
               )}
+              {extrasOf(armed.option, armed.unarmed).map(({ key, hint }) => hint && armed.extras.includes(key) && <span key={key} className="hint">{hint}</span>)}
               {armed.option.brutal && armed.option.brutal.length > 0 && (
                 <OptionalRow
                   label="Brutal Strike:"
                   choices={armed.option.brutal}
                   value={armed.brutal}
-                  onPick={(brutal) => setArmed({ ...armed, brutal: brutal as Brutal | null })}
+                  onPick={(brutal) => setArmed({ ...armed, brutal: brutal as Brutal | null, brutalAlso: brutal === null || brutal === armed.brutalAlso ? null : armed.brutalAlso })}
                 />
               )}
               {armed.brutal && STRIKE_HINTS[armed.brutal] && <span className="hint">{STRIKE_HINTS[armed.brutal]}</span>}
+              {armed.option.brutalTwo && armed.option.brutal && armed.brutal && (
+                <OptionalRow
+                  label={t('İkinci etki:')}
+                  choices={armed.option.brutal.filter((effect) => effect !== armed.brutal)}
+                  value={armed.brutalAlso}
+                  onPick={(effect) => setArmed({ ...armed, brutalAlso: effect as Brutal | null })}
+                />
+              )}
+              {armed.brutalAlso && STRIKE_HINTS[armed.brutalAlso] && <span className="hint">{STRIKE_HINTS[armed.brutalAlso]}</span>}
               {armed.option.techniques && armed.option.techniques.length > 0 && (armed.extras.includes('flurry') || !armed.option.flurry) && (
                 <OptionalRow
                   label="Open Hand Technique:"
@@ -1540,6 +1609,7 @@ function TurnControls(props: {
             <SpellChoice
               state={armed}
               sorcery={options.metamagic ?? null}
+              surges={options.surges ?? []}
               starsOf={starsOf}
               nameOf={nameOf}
               onMap={wrap !== undefined}
@@ -1568,6 +1638,8 @@ function TurnControls(props: {
                 />
               )}
               {armed.choice && CHOICE_HINTS[armed.choice] && <span className="hint">{CHOICE_HINTS[armed.choice]}</span>}
+              {armed.option.feature === 'nature-magician' && <span className="hint">{t('Wild Shape haklarını tek bir spell slot’a çevirirsin. Long Rest’e kadar bir kez.')}</span>}
+              {armed.option.feature === 'elemental-epitome' && <span className="hint">{t('Seçtiğin hasar türüne Resistance kazanırsın; önceki biter.')}</span>}
               {armed.option.feature === 'invoke-duplicity' && armed.choice === 'swap' && (
                 <span className="hint">{t('Oraya ışınlanırsın; illüzyon senin yerinde kalır.')}</span>
               )}
@@ -1878,6 +1950,35 @@ function PickList(props: {
   );
 }
 
+/** Tamed Surge: a row of the Wild Magic Surge table to go with the spell. */
+function SurgeRow({ surges, value, onPick }: { surges: readonly Surge[]; value: Surge | null; onPick: (surge: Surge | null) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    setText(null);
+    if (value) void surgeText(value).then((found) => !gone && setText(found));
+    return () => {
+      gone = true;
+    };
+  }, [value]);
+  return (
+    <>
+      <label className="check-line" lang="en">
+        Tamed Surge
+        <select value={value ?? ''} onChange={(event) => onPick(surges.find((surge) => surge === event.target.value) ?? null)}>
+          <option value="">{t('Kullanma')}</option>
+          {surges.map((surge) => (
+            <option key={surge} value={surge}>
+              {termName(surge)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="hint">{text ?? t('Büyüye Wild Magic Surge tablosundan seçtiğin etkiyi eklersin. Long Rest’e kadar bir kez.')}</span>
+    </>
+  );
+}
+
 /** Metamagic for the spell being cast, as far as the points and the server's limit go. */
 function MetamagicRow(props: {
   state: Extract<Armed, { kind: 'spell' }>;
@@ -1886,8 +1987,7 @@ function MetamagicRow(props: {
   onChange: (change: Pick<Extract<Armed, { kind: 'spell' }>, 'metamagic' | 'transmute'>) => void;
 }) {
   const { state, offered, sorcery, onChange } = props;
-  const costOf = (id: Metamagic) => sorcery.costs[id] ?? 0;
-  const spent = state.metamagic.reduce((total, id) => total + costOf(id), 0);
+  const spent = metamagicCost(state.metamagic, sorcery);
   const counted = state.metamagic.filter((id) => !JOINING_METAMAGIC.includes(id)).length;
   return (
     <>
@@ -1897,7 +1997,7 @@ function MetamagicRow(props: {
         </span>
         {offered.map((id) => {
           const picked = state.metamagic.includes(id);
-          const blocked = spent + costOf(id) > sorcery.points || (!JOINING_METAMAGIC.includes(id) && counted >= sorcery.limit);
+          const blocked = metamagicCost([...state.metamagic, id], sorcery) > sorcery.points || (!JOINING_METAMAGIC.includes(id) && counted >= sorcery.limit);
           return (
             <button
               key={id}
@@ -1913,11 +2013,12 @@ function MetamagicRow(props: {
               }
             >
               {termName(id)}
-              <small>{costOf(id)}</small>
+              <small>{sorcery.costs[id] ?? 0}</small>
             </button>
           );
         })}
       </div>
+      {sorcery.free && <span className="hint">{t('Arcane Apotheosis: bu tur bir Metamagic bedelsiz.')}</span>}
       {state.metamagic.includes('transmuted-spell') && (
         <div className="turn-buttons">
           <span className="hint">{t('Yeni hasar türü:')}</span>
@@ -1940,6 +2041,8 @@ function SpellChoice(props: {
   state: Extract<Armed, { kind: 'spell' }>;
   /** Sorcery Points and what they can do; null for everyone but Sorcerers. */
   sorcery: SorceryOptions | null;
+  /** The rows of the Wild Magic Surge table that Tamed Surge can call now. */
+  surges: readonly Surge[];
   starsOf: (level: number, spend: boolean) => ReactNode;
   nameOf: (id: string) => string;
   /** Targets are chosen on the map and not here. */
@@ -1954,7 +2057,7 @@ function SpellChoice(props: {
   actorId: string;
   onStore: ComponentProps<typeof StoreButtons>['onStore'];
 }) {
-  const { state, sorcery, starsOf, nameOf, onMap, area, disabled, onChange, onCast, storing, actorId, onStore } = props;
+  const { state, sorcery, surges, starsOf, nameOf, onMap, area, disabled, onChange, onCast, storing, actorId, onStore } = props;
   const { option } = state;
   // A spell that waits in an item is cast plainly, with a slot of the caster's own.
   const stores = option.from || option.divine || option.again || option.level === 0 || state.metamagic.length > 0 ? [] : storesFor(storing, option.slotLevels, state.slotLevel);
@@ -2017,6 +2120,7 @@ function SpellChoice(props: {
           onChange={(chosen) => change({ ...state, ...chosen })}
         />
       )}
+      {option.surge && state.slotLevel !== null && surges.length > 0 && <SurgeRow surges={surges} value={state.surge} onPick={(surge) => onChange({ ...state, surge })} />}
       {canOverchannel(state) && (
         <>
           <label className="check-line" lang="en">
@@ -2039,6 +2143,7 @@ function SpellChoice(props: {
               {limit === null ? t('Hedefleri işaretle.') : t('En çok {limit} hedef işaretle ({picked}/{limit}).', { limit, picked: state.picked.length })}
             </p>
           )}
+          {WORDS_OF_CREATION.has(option.spell) && limit === 2 && <span className="hint">{t('İkinci hedef ilkinin 10 ft yakınında olmalı; değilse büyü yalnız ilkine işler.')}</span>}
           {!onMap && targets.length === 0 && <span className="hint">{t('Menzilde hedef yok.')}</span>}
           {!onMap && <PickList ids={targets} picked={state.picked} nameOf={nameOf} limit={limit} repeat={canRepeat(option)} onChange={(picked) => onChange({ ...state, picked })} />}
         </>

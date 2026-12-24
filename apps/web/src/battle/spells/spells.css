@@ -391,6 +391,80 @@
   }
 }
 
+.map-fx .sp-band,
+.sp-ground .sp-band {
+  stroke: none;
+  opacity: 0.8;
+}
+
+.map-fx .sp-raised {
+  animation: sp-raised 1.2s ease-out both;
+}
+
+@keyframes sp-raised {
+  0% {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+
+  35%,
+  75% {
+    opacity: 0.85;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+.sp-shimmers {
+  animation: sp-shimmers 1.05s ease-in-out infinite alternate;
+}
+
+@keyframes sp-shimmers {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 0.95;
+  }
+}
+
+.map-area-glow .map-area-squares {
+  fill-opacity: 0.45;
+  stroke-opacity: 0.35;
+}
+
+.map-fx .sp-meteor {
+  animation: sp-meteor 0.42s ease-in both;
+}
+
+.map-fx .sp-meteor .sp-body {
+  fill: #6b4a3a;
+  stroke: #14121a;
+  stroke-width: 1.4;
+}
+
+@keyframes sp-meteor {
+  0% {
+    opacity: 0;
+    transform: translate(210px, -395px) scale(0.6);
+  }
+
+  20%,
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
 .map-fx .sp-sun {
   animation: sp-sun 1.3s ease-out both;
 }

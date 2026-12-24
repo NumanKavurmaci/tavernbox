@@ -126,7 +126,7 @@ const STEPS: readonly Step[] = [
       'feats',
     ],
   },
-  { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana'] },
+  { id: 'spells', title: 'Spells', fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana', 'spellMastery', 'signatureSpells'] },
   { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
 ];
 
@@ -176,6 +176,9 @@ const DISCOVERIES = 2;
 const ARCANUM_LEVEL = 6;
 /** The further arcana, by spell level: each comes with the Warlock level after which slots of that level do. */
 const HIGHER_ARCANA = [7, 8, 9].map((spell) => ({ spell, from: 2 * spell - 1 }));
+/** Wizard: Spell Mastery takes a spell of each of these levels, and Signature Spells two of that one. */
+const MASTERED_LEVELS = [1, 2];
+const SIGNATURE_LEVEL = 3;
 const BLANK_FEAT: LevelFeat = { id: 'ability-score-improvement', increases: {} };
 const MENTAL_ABILITIES = shape.speciesSpellAbility.unwrap().options;
 const MAX_NAME = 40;
@@ -1289,6 +1292,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
               <LevelFeatPicker
                 data={data}
                 value={feats[index] ?? BLANK_FEAT}
+                at={at}
                 onChange={(next) => patch({ feats: feats.map((feat, position) => (position === index ? next : feat)) })}
                 abilities={ABILITY_IDS}
                 held={heldBeside(data, draft, draft.feats?.[index], proficient)}
@@ -1333,6 +1337,11 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
   const preparable = hasSpellbook ? leveled.filter((spell) => spellbook.includes(spell.index)) : leveled;
   const asks = (field: BuildField, otherwise: boolean) => (before ? before.fields.has(field) : otherwise);
   const nameOf = (index: string) => list.find((spell) => spell.index === index)?.name ?? termName(index);
+  /** Picks of one spell a level: the server reads them in the order of their levels. */
+  const inOrder = (picks: string[]): string[] => {
+    const levelOf = (id: string) => list.find((spell) => spell.index === id)?.level ?? 0;
+    return [...picks].sort((a, b) => levelOf(a) - levelOf(b));
+  };
   const taken = grantedSpells(data, draft);
   const known = [...(draft.cantrips ?? []), ...(draft.preparedSpells ?? []), ...always, ...taken];
   return (
@@ -1431,16 +1440,45 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
                 spells={fitting}
                 value={own}
                 max={1}
-                // The server reads them in the order of their levels.
-                onChange={([picked]) => {
-                  const others = (draft.mysticArcana ?? []).filter((id) => !own.includes(id));
-                  const levelOf = (id: string) => list.find((spell) => spell.index === id)?.level ?? 0;
-                  patch({ mysticArcana: [...others, ...(picked ? [picked] : [])].sort((a, b) => levelOf(a) - levelOf(b)) });
-                }}
+                onChange={([picked]) => patch({ mysticArcana: inOrder([...(draft.mysticArcana ?? []).filter((id) => !own.includes(id)), ...(picked ? [picked] : [])]) })}
               />
             </Field>
           );
         })}
+      {asks('spellMastery', ctx.issues('spellMastery').length > 0 || draft.spellMastery !== undefined) &&
+        MASTERED_LEVELS.map((mastered, index, all) => {
+          const fitting = list.filter((spell) => spell.level === mastered && spell.castingTime === 'action' && spellbook.includes(spell.index));
+          const own = (draft.spellMastery ?? []).filter((id) => fitting.some((spell) => spell.index === id));
+          return (
+            <Field
+              key={mastered}
+              title={`Spell Mastery (Level ${mastered})`}
+              hint={index === 0 ? t('Spellbook’undan bir büyü: hep hazır durur, kendi seviyesinde slot harcamadan istediğin kadar yaparsın.') : undefined}
+              issues={index === all.length - 1 ? ctx.issues('spellMastery') : []}
+            >
+              <SpellList
+                spells={fitting}
+                value={own}
+                max={1}
+                onChange={([picked]) => patch({ spellMastery: inOrder([...(draft.spellMastery ?? []).filter((id) => !own.includes(id)), ...(picked ? [picked] : [])]) })}
+              />
+            </Field>
+          );
+        })}
+      {asks('signatureSpells', ctx.issues('signatureSpells').length > 0 || draft.signatureSpells !== undefined) && (
+        <Field
+          title={`Signature Spells (${draft.signatureSpells?.length ?? 0}/2)`}
+          hint={t('Spellbook’undan iki 3. seviye büyü: hep hazır dururlar, her birini Short Rest’e kadar bir kez slot harcamadan yaparsın.')}
+          issues={ctx.issues('signatureSpells')}
+        >
+          <SpellList
+            spells={list.filter((spell) => spell.level === SIGNATURE_LEVEL && spellbook.includes(spell.index))}
+            value={draft.signatureSpells ?? []}
+            max={2}
+            onChange={(signatureSpells) => patch({ signatureSpells })}
+          />
+        </Field>
+      )}
     </>
   );
 }

@@ -16,7 +16,7 @@ export type FeatChoice = NonNullable<CharacterBuild['backgroundFeat']>;
 export type LevelFeat = NonNullable<CharacterBuild['feats']>[number];
 type MagicInitiate = Extract<FeatChoice, { id: 'magic-initiate' }>;
 /** A General feat while its choices are still being made. */
-type GeneralFeatDraft = { id: string; ability?: string; spell?: string; damageType?: string; skill?: string; expertise?: string };
+type GeneralFeatDraft = { id: string; ability?: string; spell?: string; damageType?: string; skill?: string; expertise?: string; damageTypes?: string[] };
 
 export const ALL_SKILLS = Object.keys(SKILL_ABILITY) as Skill[];
 const FEAT_IDS = FeatChoiceSchema.options.map((option) => option.shape.id.value);
@@ -395,8 +395,13 @@ export function FeatPicker(props: {
   );
 }
 
-const MAX_SCORE = 20;
+/** How high a feat can raise an ability; an Epic Boon goes further. */
+const maxScore = (def: GeneralFeatOption): number => (def.epic ? 30 : 20);
+/** How many damage types Boon of Energy Resistance takes. */
+const RESISTED = 2;
 const FEAT_MINIMUM = 13;
+/** From this class level on a feat can be an Epic Boon. */
+const EPIC_LEVEL = 19;
 const orList = (abilities: readonly string[]) => abilities.map(abilityName).join(t(' ya da '));
 const PREREQUISITES = {
   shield: { name: 'Shield training', met: (sheet: CharacterSheet) => sheet.armorTraining.includes('shield') },
@@ -437,7 +442,7 @@ function GeneralFeatFields(props: {
             name: abilityName(ability),
             note: saves.includes(ability) && ability !== value.ability ? t('zaten proficient') : `${scores[ability] ?? ''}`,
             description: describe.ability(ability),
-            disabled: (scores[ability] ?? 0) >= MAX_SCORE || saves.includes(ability),
+            disabled: (scores[ability] ?? 0) >= maxScore(def) || saves.includes(ability),
           }))}
           value={value.ability ? [value.ability] : []}
           max={1}
@@ -462,6 +467,26 @@ function GeneralFeatFields(props: {
             value={value.damageType ? [value.damageType] : []}
             max={1}
             onChange={([damageType]) => onChange({ ...value, damageType })}
+          />
+        </Field>
+      )}
+      {value.id === 'boon-of-energy-resistance' && (
+        <Field title={t('Hangi iki hasar türü? ({picked}/{count})', { picked: value.damageTypes?.length ?? 0, count: RESISTED })}>
+          <Chips
+            options={(data.energyResistanceTypes ?? []).map((type) => ({ id: type, name: termName(type) }))}
+            value={value.damageTypes ?? []}
+            max={RESISTED}
+            onChange={(damageTypes) => onChange({ ...value, damageTypes })}
+          />
+        </Field>
+      )}
+      {value.id === 'boon-of-skill' && (
+        <Field title={t('Expertise alacağın skill')} hint={t('Bu boon bütün skill’lerde proficiency verir; birinde Expertise’in de olur.')}>
+          <Chips
+            options={ALL_SKILLS.map((skill) => skillOption(skill, experts.includes(skill) && skill !== value.expertise))}
+            value={value.expertise ? [value.expertise] : []}
+            max={1}
+            onChange={([expertise]) => onChange({ ...value, expertise })}
           />
         </Field>
       )}
@@ -499,12 +524,15 @@ function raisedBy(feat: LevelFeat, ability: string): number {
 export function LevelFeatPicker(props: {
   data: CreationData;
   value: LevelFeat;
+  /** The class level that gives the feat. */
+  at: number;
   onChange: (next: LevelFeat) => void;
   abilities: readonly string[];
   held: Held;
   sheet: CharacterSheet | null;
 }) {
-  const { data, value, held, sheet, abilities, onChange } = props;
+  const { data, value, at, held, sheet, abilities, onChange } = props;
+  const boons = at >= EPIC_LEVEL ? (data.epicBoons ?? []) : [];
   // The list is long, so it folds into the picked feat and its choices.
   const [open, setOpen] = useState(false);
   const scores = Object.fromEntries(
@@ -515,14 +543,14 @@ export function LevelFeatPicker(props: {
     const def = data.generalFeatDefs[id];
     if (!def) return onChange(blankFeat(id, freeList(held)));
     const only = def.abilities.length === 1 ? def.abilities[0] : undefined;
-    onChange({ id, ...(only ? { ability: only } : {}) } as LevelFeat);
+    onChange({ id, ...(only ? { ability: only } : {}), ...(id === 'boon-of-energy-resistance' ? { damageTypes: [] } : {}) } as LevelFeat);
   };
   const isMet = (def: GeneralFeatOption | undefined) =>
     !def ||
     !sheet ||
     ((!def.minimum || def.minimum.some((ability) => (scores[ability] ?? 0) >= FEAT_MINIMUM)) &&
       (!def.requires || PREREQUISITES[def.requires].met(sheet)) &&
-      def.abilities.some((ability) => (scores[ability] ?? 0) < MAX_SCORE));
+      def.abilities.some((ability) => (scores[ability] ?? 0) < maxScore(def)));
   const optionOf = (id: string): Option => {
     const def = data.generalFeatDefs[id];
     const taken = isTaken(data, id, held);
@@ -540,6 +568,7 @@ export function LevelFeatPicker(props: {
       <div className="cc-feat">
         <PickRows
           groups={[
+            ...(boons.length > 0 ? [{ title: 'Epic Boon', options: boons.map(optionOf) }] : []),
             { title: t('General feat’ler'), options: data.generalFeats.map(optionOf) },
             { title: t('Origin feat’leri'), options: data.originFeats.map(optionOf) },
           ]}

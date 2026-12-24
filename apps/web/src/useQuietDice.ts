@@ -22,7 +22,7 @@ export function useQuietDice(game: GameView): GameView {
   const quiet = useLook().fightDice === 'hide';
   const { rollRequest: request = null, liveCheck, answerRoll, dismissCheck, status } = game;
   const hushed = quiet && request !== null && rollsItself(game, request);
-  const unseen = quiet && liveCheck !== null && (liveCheck.type === 'fight_roll' || game.combat !== null);
+  const unseen = quiet && liveCheck !== null && (liveCheck.inFight === true || game.combat !== null);
   // One request gets one answer.
   const answered = useRef<RollRequest | null>(null);
   useEffect(() => {

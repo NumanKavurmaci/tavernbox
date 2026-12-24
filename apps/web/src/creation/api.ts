@@ -105,6 +105,7 @@ export interface SpellOption {
   name: string;
   level: number;
   school: string;
+  castingTime: string;
   ritual: boolean;
   concentration: boolean;
   /** False when the rules engine has no mechanics for the spell and the GM decides what it does. */
@@ -165,6 +166,8 @@ export interface GeneralFeatOption {
   magic?: { spell: string; schools: string[] };
   /** A cantrip it teaches. */
   cantrip?: string;
+  /** An Epic Boon: only for the feat of level 19, and it can raise an ability to 30. */
+  epic?: boolean;
 }
 
 export interface PickFrom {
@@ -184,6 +187,9 @@ export interface CreationData {
   /** Feats a class level can give besides the Origin feats. */
   generalFeats: string[];
   originFeats: string[];
+  /** For the feat of level 19; empty while the game stops short of it. */
+  epicBoons?: string[];
+  energyResistanceTypes?: string[];
   /** By feat; the Ability Score Improvement is not among them. */
   generalFeatDefs: Record<string, GeneralFeatOption>;
   /** The level 1 spells a feat lets the player choose from. */

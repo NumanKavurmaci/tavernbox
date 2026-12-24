@@ -10,12 +10,23 @@ interface Shown {
 }
 
 /** What lies on the ground or goes around with a creature: Web, Spirit Guardians. */
-export const lastingAreas = (areas: CombatView['areas'] = []): Shown[] =>
-  areas.map(({ source, casterId, cells, damageType, veil, shelter }) => ({
-    key: `lasting:${source}:${casterId}`,
-    area: { shape: 'squares', feet: 0, squares: cells, damage: damageType, source, veil, shelter },
-    mood: 'lasting',
-  }));
+export function lastingAreas(areas: CombatView['areas'] = []): Shown[] {
+  const counts = new Map<string, number>();
+  // A Prismatic Wall comes three times: as a wall, as its layers on the same squares, and as the glow around them. Its layers are what is drawn.
+  const layered = new Set(areas.filter(({ layers }) => layers !== undefined).map(({ source, casterId }) => `${source}:${casterId}`));
+  return areas
+    .filter(({ source, casterId, wall }) => !(wall && layered.has(`${source}:${casterId}`)))
+    .map(({ source, casterId, cells, damageType, veil, shelter, layers }) => {
+      const whose = `${source}:${casterId}`;
+      const nth = counts.get(whose) ?? 0;
+      counts.set(whose, nth + 1);
+      return {
+        key: `lasting:${whose}${nth ? `:${nth}` : ''}`,
+        area: { shape: 'squares', feet: 0, squares: cells, damage: damageType, source, veil, shelter, layers, glow: layers === undefined && layered.has(whose) },
+        mood: 'lasting',
+      };
+    });
+}
 
 /** The area of a beat in which one went off. */
 export const burstOf = ({ key, burst, act }: Beat): Shown[] =>

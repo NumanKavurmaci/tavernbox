@@ -13,7 +13,7 @@ export type FlightKind = 'orb' | 'star' | 'spike' | 'darts' | 'ray' | 'crackle' 
 /** What opens around the target, besides the pieces. */
 export type LandKind = 'ring' | 'column' | 'bolt' | 'dome' | 'reticle' | 'waves' | 'arcs' | 'bars' | 'ghosts' | 'omen';
 /** What is drawn over a whole area besides the pieces: only the mightiest spells have one. */
-export type OverKind = 'fan' | 'sun' | 'cracks' | 'cage' | 'bead';
+export type OverKind = 'fan' | 'sun' | 'cracks' | 'cage' | 'bead' | 'meteors' | 'bands';
 /** How the pieces of an area that stays move on their squares. */
 export type Sway = 'flicker' | 'drift' | 'spin' | 'bob' | 'still';
 
@@ -344,6 +344,23 @@ const SPELLS: Readonly<Record<string, Entry>> = {
   sunburst: ['radiant', { lob: true, way: 'burst', over: 'sun', tone: '#ffc94a' }],
   telepathy: near('psychic'),
   tsunami: ['cold', { mote: 'wave', mix: 'drop', way: 'burst', tone: '#3f9fd8', glow: '#d8f4ff', sway: 'drift' }],
+  // Level 9
+  'astral-projection': near('illusion', { mote: 'ghost', way: 'rise' }),
+  foresight: near('radiant', { mote: 'eye', way: 'swirl' }),
+  gate: near('illusion', { way: 'swirl', land: 'column', hues: RAINBOW }),
+  imprisonment: near('will', { way: 'gather', tone: '#a784d6' }),
+  'mass-heal': near('life', { mix: 'heart', land: 'column' }),
+  'meteor-swarm': ['fire', { mix: 'rock', way: 'burst', over: 'meteors' }],
+  'power-word-heal': near('life', { land: 'omen' }),
+  'power-word-kill': near('necrotic', { mote: 'skull', way: 'burst', land: 'omen' }),
+  'prismatic-wall': ['illusion', { way: 'rise', over: 'bands', hues: RAINBOW }],
+  shapechange: near('nature', { mote: 'paw', way: 'swirl', land: 'omen' }),
+  'storm-of-vengeance': near('thunder', { mote: 'puff', mix: 'spark', way: 'fall', land: 'waves', tone: '#7f8fc4' }),
+  'time-stop': near('will', { mote: 'hourglass', way: 'gather', land: 'omen', tone: '#8cc8ff', glow: '#f0f9ff' }),
+  'true-polymorph': near('illusion', { mote: 'paw', way: 'swirl', land: 'omen' }),
+  'true-resurrection': near('life', { mote: 'heart', mix: 'star', land: 'column', tone: '#ffe07a' }),
+  weird: ['psychic', { mote: 'ghost', mix: 'skull', way: 'rise', tone: '#a784d6' }],
+  wish: near('radiant', { way: 'swirl', land: 'omen' }),
 };
 
 /** The spells that have a look of their own. */

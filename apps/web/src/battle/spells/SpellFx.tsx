@@ -249,7 +249,7 @@ const Bead = ({ at, className }: { at: Pick<Spot, 'x' | 'y'>; className: string 
 );
 
 /** What a mighty spell draws over its whole area; `start` is where it comes from. While it lasts it only lies there. */
-function Over({ look, cells, start, reach, delay = 0, lasting = false }: { look: Look; cells: readonly Square[]; start: Pick<Spot, 'x' | 'y'>; reach: number; delay?: number; lasting?: boolean }) {
+function Over({ look, cells, start, reach, delay = 0, lasting = false, layers = 0 }: { look: Look; cells: readonly Square[]; start: Pick<Spot, 'x' | 'y'>; reach: number; delay?: number; lasting?: boolean; /** How many of its bands are gone. */ layers?: number }) {
   const late = { animationDelay: seconds(delay) };
   const go = (name: string) => (lasting ? '' : ` ${name}`);
   const middle = centreOf(cells);
@@ -302,11 +302,41 @@ function Over({ look, cells, start, reach, delay = 0, lasting = false }: { look:
         </g>
       );
     }
+    case 'bands': {
+      const hues = look.hues ?? [look.tone];
+      const wide = CELL / hues.length;
+      return hues.map((hue, index) =>
+        index < layers ? null : (
+          <path
+            key={hue}
+            d={cells.map(({ x, y }) => `M${(x * CELL + index * wide).toFixed(1)} ${y * CELL}h${wide.toFixed(1)}v${CELL}h${(-wide).toFixed(1)}Z`).join('')}
+            className={`sp-band${lasting ? (stillness() ? '' : ' sp-shimmers') : ' sp-raised'}`}
+            style={{ fill: hue, animationDelay: seconds(lasting ? index * -0.3 : delay + index * 0.06) }}
+          />
+        ),
+      );
+    }
     case 'bead':
       return lasting && <Bead at={middle} className={stillness() ? '' : 'sp-bead'} />;
     default:
       return null;
   }
+}
+
+/** The four meteors of Meteor Swarm, one after the other; `reach` is how far from `at` they come down. */
+function Meteors({ at, reach }: { at: Pick<Spot, 'x' | 'y'>; reach: number }) {
+  return [[-0.42, -0.3], [0.4, -0.38], [-0.3, 0.4], [0.42, 0.34]].map(([x = 0, y = 0], index) => (
+    <g key={index} transform={`translate(${(at.x + x * reach).toFixed(1)} ${(at.y + y * reach).toFixed(1)})`}>
+      <g className="sp-meteor" style={{ animationDelay: seconds(index * 0.09) }}>
+        <g transform="rotate(-62)">
+          <path d="M0 -24L150 -7L118 0L150 7L0 24Z" className="sp-tail" />
+          <path d="M0 -15L92 0L0 15Z" className="sp-tail sp-core" />
+        </g>
+        <path d={MOTES.rock} className="sp-body" transform="scale(3.8)" />
+      </g>
+      <circle r={reach * 0.4} className="sp-ring sp-glowing" style={{ animationDelay: seconds(ARRIVES + index * 0.09) }} />
+    </g>
+  ));
 }
 
 /** An area that goes off: it opens from its middle, or from its caster, over the squares it fills. */
@@ -329,13 +359,13 @@ function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; c
   });
   const last = spots.reduce((far, spot) => (spot.away > far.away ? spot : far));
   const reach = last.away + CELL;
-  const wait = look.lob && caster ? ARRIVES : 0;
+  const wait = (look.lob && caster) || look.over === 'meteors' ? ARRIVES : 0;
   // A Line runs from its caster through the middle of what it fills.
   const [dx, dy] = [middle.x - start.x, middle.y - start.y];
   const beam = look.beam && start !== middle ? `translate(${start.x} ${start.y}) rotate(${Math.atan2(dy, dx) * DEGREES})` : null;
   return (
     <>
-      {wait > 0 && caster && <Flight from={caster} to={middle} look={{ ...look, flight: 'orb' }} />}
+      {look.lob && caster && <Flight from={caster} to={middle} look={{ ...look, flight: 'orb' }} />}
       <g clipPath={`url(#${clip})`}>
         <clipPath id={clip}>
           <path d={outline(cells, 0.18)} />
@@ -346,6 +376,7 @@ function Area({ cells, look, caster }: { cells: readonly Square[]; look: Look; c
         </g>
         <Over look={look} cells={cells} start={start} reach={reach} delay={wait} />
       </g>
+      {look.over === 'meteors' && <Meteors at={start} reach={reach} />}
       {beam && (
         <g transform={beam}>
           <path d={look.beam === 'jag' ? zigzag(reach, 20, 2) : `M0 0H${reach}`} className={`sp-line sp-wide ${look.beam === 'jag' ? 'sp-jag' : 'sp-ray'}`} pathLength={1} />
@@ -455,15 +486,15 @@ export function SpellFx({ beat: { act, strike, cast, burst, marks }, spotOf }: {
 }
 
 /** What stays on the ground moves a little: the flames of Wall of Fire, the daggers of Cloud of Daggers. */
-export function Ground({ source, cells, damage }: { source: string; cells: readonly Square[]; damage?: string | undefined }) {
+export function Ground({ source, cells, damage, layers }: { source: string; cells: readonly Square[]; damage?: string | undefined; layers?: number | undefined }) {
   const look = lookOf(source, damage);
   const sway = stillness() ? 'still' : look.sway;
   const middle = cells.length > 0 ? centreOf(cells) : undefined;
   return (
     <g className="sp-ground" style={colours(look)}>
-      {look.over && middle && <Over look={look} cells={cells} start={middle} reach={Math.max(...cells.map(({ x, y }) => Math.hypot((x + 0.5) * CELL - middle.x, (y + 0.5) * CELL - middle.y)))} lasting />}
-      {/* The bead has not gone off yet: nothing burns. */}
-      {(look.over === 'bead' ? [] : some(cells, MOST_GROUND)).map(({ x, y }, number) => {
+      {look.over && middle && <Over look={look} cells={cells} start={middle} reach={Math.max(...cells.map(({ x, y }) => Math.hypot((x + 0.5) * CELL - middle.x, (y + 0.5) * CELL - middle.y)))} lasting layers={layers} />}
+      {/* The bead has not gone off yet: nothing burns. Bands need no pieces. */}
+      {(look.over === 'bead' || look.over === 'bands' ? [] : some(cells, MOST_GROUND)).map(({ x, y }, number) => {
         const [luck, other] = [chance(x * 13 + y * 29), chance(x * 7 + y * 31)];
         return (
           <g key={`${x},${y}`} transform={`translate(${((x + 0.3 + luck * 0.4) * CELL).toFixed(1)} ${((y + 0.3 + other * 0.4) * CELL).toFixed(1)}) scale(${((look.mote === 'web' ? 1.4 : 1.1) + other * 0.6).toFixed(2)})`}>

@@ -54,6 +54,7 @@ const SPELL_LOOKS: ReadonlyArray<readonly [RegExp, IconName]> = [
   [/maze/, 'maze'],
   [/earthquake/, 'earth-crack'],
   [/prismatic/, 'rainbow-star'],
+  [/time-stop/, 'hourglass'],
   [/gravity/, 'gravitation'],
   [/undead|animate-dead/, 'raise-skeleton'],
   [/fog|gaseous|gust|wind-w/, 'fog'],

@@ -3318,8 +3318,8 @@ button.round {
   border-radius: 50%;
 }
 
+.check-line select,
 .ability-row select {
-  width: 100%;
   min-height: 2.25rem;
   padding: 0.2rem 0.5rem;
   font: inherit;
@@ -3327,6 +3327,10 @@ button.round {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.ability-row select {
+  width: 100%;
 }
 
 /* The box is small, the area to press is not. */

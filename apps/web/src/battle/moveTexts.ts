@@ -61,13 +61,16 @@ const load = async () => {
   const [{ default: spells }, { default: equipment }, { default: magicItems }, { default: features }, { default: core }] = await (currentLanguage() === 'en'
     ? Promise.all([import('@dnd/srd-data/en/spells.json'), import('@dnd/srd-data/en/equipment.json'), import('@dnd/srd-data/en/magic-items.json'), import('@dnd/srd-data/en/features.json'), import('@dnd/srd-data/en/core.json')])
     : Promise.all([import('@dnd/srd-data/tr/spells.json'), import('@dnd/srd-data/tr/equipment.json'), import('@dnd/srd-data/tr/magic-items.json'), import('@dnd/srd-data/tr/features.json'), import('@dnd/srd-data/tr/core.json')]));
-  return { spell: spells as Table, item: { ...equipment, ...magicItems } as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table };
+  return { spell: spells as Table, item: { ...equipment, ...magicItems } as Table, feature: { ...core.feats, ...features.features, ...features.traits, ...features.options } as Table, surge: features['wild-magic-surge'] as Table };
 };
 let texts: ReturnType<typeof load> | undefined;
 
 /** Features are filed under their class: "rage" is "barbarian-rage", and not "barbarian-relentless-rage". */
 const featureText = (table: Table, key: string): string | undefined =>
   table[key] ?? table[Object.keys(table).filter((id) => id.endsWith(`-${key}`)).sort((a, b) => a.length - b.length)[0] ?? ''];
+
+/** What a row of the Wild Magic Surge table does. */
+export const surgeText = async (surge: string): Promise<string | null> => (await (texts ??= load())).surge[surge] ?? null;
 
 /** What a move does, in the table's language; null when nothing is written about it. */
 export async function moveText({ table, key }: MoveText): Promise<string | null> {

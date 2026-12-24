@@ -169,7 +169,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
               const made = rollInFight(event, rolledRef.current);
               if (made) {
                 rolledRef.current = null;
-                setLiveCheck(made);
+                setLiveCheck({ ...made, inFight: true });
               }
             }
             return;
