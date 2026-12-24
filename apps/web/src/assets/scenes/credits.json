@@ -231,5 +231,43 @@
   "artist": "Viktor Vasnetsov",
   "license": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Igorsvyat.jpg"
+ },
+ "dragon-lair": {
+  "title": "Georg Janny - The Dragon's Cave 1917.jpg",
+  "artist": "Georg Janny",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Georg_Janny_-_The_Dragon%27s_Cave_1917.jpg",
+  "edited": "Üst bölümü kırpıldı"
+ },
+ "hell": {
+  "title": "John Martin - The Great Day of His Wrath - Google Art Project.jpg",
+  "artist": "John Martin",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Martin_-_The_Great_Day_of_His_Wrath_-_Google_Art_Project.jpg"
+ },
+ "dead-city": {
+  "title": "Cole Thomas The Course of Empire Desolation 1836.jpg",
+  "artist": "Thomas Cole",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Cole_Thomas_The_Course_of_Empire_Desolation_1836.jpg"
+ },
+ "giant-throne": {
+  "title": "John Martin - Belshazzar's Feast - Google Art Project.jpg",
+  "artist": "John Martin",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Martin_-_Belshazzar%27s_Feast_-_Google_Art_Project.jpg"
+ },
+ "elemental-plane": {
+  "title": "Joseph Wright of Derby - Vesuvius in Eruption, with a View over the Islands in the Bay of Naples - Google Art Project.jpg",
+  "artist": "Joseph Wright of Derby",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Joseph_Wright_of_Derby_-_Vesuvius_in_Eruption,_with_a_View_over_the_Islands_in_the_Bay_of_Naples_-_Google_Art_Project.jpg"
+ },
+ "astral-void": {
+  "title": "Trouvelot- The great nebula in Orion - 1875.jpg",
+  "artist": "Étienne Léopold Trouvelot",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Trouvelot-_The_great_nebula_in_Orion_-_1875.jpg",
+  "edited": "Baskının kenarı kırpıldı"
  }
 }

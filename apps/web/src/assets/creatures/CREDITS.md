@@ -94,7 +94,7 @@ Wikimedia Commons, where the page linked below has the terms.
 | djinni | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | doppelganger | Dante Gabriel Rossetti | Public domain | https://commons.wikimedia.org/wiki/File:Dante_Gabriel_Rossetti_-_How_They_Met_Themselves_%281864%29.jpg |
 | draft-horse | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
-| dragon-turtle | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
+| dragon-turtle | Jonathan O'Donnell | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Dragon_Turtle.jpg |
 | dretch | Hieronymus Bosch | Public domain | https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_-_Two_Monsters_-_WGA02642.jpg |
 | drider | Vae victis (Wikipedia, after Gustave Doré) | Public domain | https://commons.wikimedia.org/wiki/File:Arachne.jpg |
 | druid | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
@@ -109,7 +109,7 @@ Wikimedia Commons, where the page linked below has the terms.
 | ettercap | Internet Archive Book Images | No known restrictions | https://commons.wikimedia.org/wiki/File:Book_of_monsters_%281914%29_%2820372818956%29.jpg |
 | ettin | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Thunderdell_the_giant.jpg |
 | fire-elemental | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
-| fire-giant | British Library | No known restrictions | https://commons.wikimedia.org/wiki/File:British_Library_digitised_image_from_page_52_of_%22Danmarks%2C_Norges_og_Sverigs_Historie%2C_popul%C3%A6rt_fremstillet_efter_de_bedste_trykte_Kilder_%28by_N._Bache%29_..._Med_253_Illustrationer_i_Tr%C3%A6snit%22_%2811075263643%29.jpg |
+| fire-giant | John Charles Dollman | Public domain | https://commons.wikimedia.org/wiki/File:The_giant_with_the_flaming_sword_by_Dollman.jpg |
 | flesh-golem | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | flying-snake | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | frog | M. Genevieve Hitchings | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:American_bullfrog_-_M._Genevieve_Hitchings.jpg |
@@ -175,10 +175,11 @@ Wikimedia Commons, where the page linked below has the terms.
 | hobgoblin-captain | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | hobgoblin-warrior | LadyofHats | CC0 | https://commons.wikimedia.org/wiki/File:DnD_Hobgoblin.png |
 | homunculus | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Homunculus_Faust.jpg |
+| horned-devil | Michael Pacher | Public domain | https://commons.wikimedia.org/wiki/File:Michael_Pacher_004.jpg |
 | hunter-shark | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Tiger_shark.png |
 | hydra | LadyofHats | CC0 | https://commons.wikimedia.org/wiki/File:DnD_Hydra.png |
 | hyena | Frank E. Beddard | Public domain | https://commons.wikimedia.org/wiki/File:Striped_hyena_mammalia.png |
-| ice-devil | Gustave Doré | Public domain | https://commons.wikimedia.org/wiki/File:The_Vision_of_Hell%2C_by_Gustave_Dor%C3%A9.jpg |
+| ice-devil | Louis Le Breton | Public domain | https://commons.wikimedia.org/wiki/File:Ill_dict_infernal_p0103-89_belzebuth.jpg |
 | imp | Francisco Goya, Rijksmuseum | CC0 | https://commons.wikimedia.org/wiki/File:Kobolds_Duendecitos_Los_Caprichos_%28serietitel%29%2C_RP-P-1921-2070.jpg |
 | incubus | Alexandre Cabanel | Public domain | https://commons.wikimedia.org/wiki/File:El_%C3%81ngel_Ca%C3%ADdo_%28Alexandre_Cabanel%29.jpg |
 | invisible-stalker | LadyofHats | CC0 | https://commons.wikimedia.org/wiki/File:DnD_Invisible_stalker.png |
@@ -259,7 +260,7 @@ Wikimedia Commons, where the page linked below has the terms.
 | shrieker-fungus | Pierre Bulliard | Public domain | https://commons.wikimedia.org/wiki/File:Agaricus_micaceus_Bulliard.png |
 | silver-dragon-wyrmling | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | skeleton | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
-| solar | Ignacio de Ries | CC0 | https://commons.wikimedia.org/wiki/File:Saint_Michael_the_Archangel_MET_DT360124.jpg |
+| solar | Edwin Blashfield | Public domain | https://commons.wikimedia.org/wiki/File:Edwin_Blashfield_-_Angel_with_the_Flaming_Sword.jpg |
 | specter | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | sphinx-of-lore | Amédée de Noé | Public domain | https://commons.wikimedia.org/wiki/File:Le_Sphinx_de_M._Gustave_Moreau_emp%C3%AAchant_M._Courbet_de_dormir.png |
 | sphinx-of-valor | Carole Raddato | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Decorative_panel_with_sphinxes_from_the_palace_of_Darius_I_at_Susa_522-486_BC%2C_Louvre_Museum_%2812251814296%29.jpg |
@@ -272,7 +273,7 @@ Wikimedia Commons, where the page linked below has the terms.
 | stirge | NIAID, Ryan Kissinger | Public domain | https://commons.wikimedia.org/wiki/File:Male_Mosquito_Flying_%28NIH_BioArt_330_-_631869%29.png |
 | stone-giant | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
 | stone-golem | The Battle for Wesnoth Project | GPL-2.0-or-later | https://www.wesnoth.org/ |
-| storm-giant | Jacob Jordaens | Public domain | https://commons.wikimedia.org/wiki/File:Jacob_Jordaens_-_Neptune_and_Amphitrite_in_the_storm%2C_1644.jpg |
+| storm-giant | Soerfm | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:M%C3%A5rten_Eskil_Winge_-_Tor%27s_Fight_with_the_Giants_-_Google_Art_Project-2.jpg |
 | succubus | Dante Gabriel Rossetti | Public domain | https://commons.wikimedia.org/wiki/File:Rossetti_lady_lilith_1867.jpg |
 | swarm-of-bats | Ernst Haeckel, Adolf Giltsch | Public domain | https://commons.wikimedia.org/wiki/File:Chiroptera._-_Fledertiere_LCCN2015648949.tif |
 | swarm-of-crawling-claws | Andrew Loomis | Public domain | https://commons.wikimedia.org/wiki/File:Drawing_the_Head_and_Hands_-_p148.png |
