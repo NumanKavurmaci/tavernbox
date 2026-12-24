@@ -13,8 +13,9 @@ import {
   type CharacterSheet,
 } from '@dnd/shared';
 import { Cards, Chips } from '../components/choices.tsx';
-import { FeatureList, FeatureTags } from '../components/Features.tsx';
+import { FeatureList } from '../components/Features.tsx';
 import { Icon, abilityIcon, classIcon } from '../components/Icon.tsx';
+import { IconChoice, IconPicks, IconStrip, type TileOption } from '../components/IconPicks.tsx';
 import { locale, t, tx } from '../i18n.ts';
 import { METHOD_NAMES, abilityFullName, abilityName, optionName, signed, termName } from '../labels.ts';
 import type { GameView } from '../model.ts';
@@ -43,6 +44,7 @@ import {
   type CastingRow,
   type ManeuverUse,
   type SpeciesOption,
+  type SpellOption,
   type SubclassOption,
   type CreationData,
   type Draft,
@@ -66,6 +68,7 @@ import {
   toolOption,
   skillOption,
   spellsOf,
+  useSpellTile,
   type Held,
   type LevelFeat,
   type Skill,
@@ -312,6 +315,10 @@ function castingOf(cls: ClassOption, draft: Draft): { list: string; row: Casting
   return casting && { list: casting.list, row: casting.levels[at] };
 }
 
+/** Cantrips a build may pick: Thaumaturge and Magician bring one on top of the class table. */
+const cantripsOf = (row: CastingRow | undefined, draft: Draft): number =>
+  (row?.cantrips ?? 0) + (draft.divineOrder === 'thaumaturge' || draft.primalOrder === 'magician' ? 1 : 0);
+
 /** A build made before its class had a second subclass has the first one, which is how the server reads it. */
 function withSubclass(cls: ClassOption | undefined, build: CharacterBuild): CharacterBuild {
   const first = cls?.subclasses?.[0];
@@ -391,8 +398,7 @@ function ClassStep({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Field title="Class" issues={ctx.issues('classId')}>
-        <Cards
-          wide
+        <IconChoice
           options={Object.values(data.classes).map((option) => ({
             id: option.id,
             name: option.name,
@@ -438,8 +444,7 @@ function SpeciesStep({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Field title="Species" issues={ctx.issues('speciesId')}>
-        <Cards
-          wide
+        <IconChoice
           options={Object.values(data.species).map((option) => ({
             id: option.id,
             name: option.name,
@@ -553,8 +558,7 @@ function BackgroundStep({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Field title="Background" issues={ctx.issues('backgroundId')}>
-        <Cards
-          wide
+        <IconChoice
           options={Object.values(data.backgrounds).map((option) => ({
             id: option.id,
             name: option.name,
@@ -938,7 +942,8 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Field
-        title={t('Class skill’leri ({classSkills}/{choose})', { classSkills: draft.classSkills?.length ?? 0, choose: cls.skillChoices.choose })}
+        title={t('Class skill’leri')}
+        count={[draft.classSkills?.length ?? 0, cls.skillChoices.choose]}
         hint={background ? t('{background} zaten şunları veriyor: {join}.', { background: background.name, join: background.skills.map(termName).join(', ') }) : undefined}
         issues={ctx.issues('classSkills')}
       >
@@ -951,7 +956,8 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
       </Field>
       {cls.toolChoices && (
         <Field
-          title={t('{cls} aletleri ({classTools}/{choose})', { cls: cls.name, classTools: draft.classTools?.length ?? 0, choose: cls.toolChoices.choose })}
+          title={t('{cls} aletleri', { cls: cls.name })}
+          count={[draft.classTools?.length ?? 0, cls.toolChoices.choose]}
           hint={t('Seçtiğin aletlerde proficient olursun. Başlangıç eşyanda ilk seçtiğin alet bulunur.')}
           issues={ctx.issues('classTools')}
         >
@@ -1148,7 +1154,8 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
           shows(feature, 'bonusSkills', draft.bonusSkills) && (
             <Field
               key={feature}
-              title={`${termName(feature)}: skill (${draft.bonusSkills?.length ?? 0}/${choose})`}
+              title={`${termName(feature)}: skill`}
+              count={[draft.bonusSkills?.length ?? 0, choose]}
               hint={featureText(data, cls, feature)}
               issues={ctx.issues('bonusSkills')}
             >
@@ -1167,7 +1174,8 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
           shows(feature, 'bonusTools', draft.bonusTools) && (
             <Field
               key={feature}
-              title={t('{feature}: alet ({bonusTools}/{choose})', { feature: termName(feature), bonusTools: draft.bonusTools?.length ?? 0, choose })}
+              title={t('{feature}: alet', { feature: termName(feature) })}
+              count={[draft.bonusTools?.length ?? 0, choose]}
               issues={ctx.issues('bonusTools')}
             >
               <Chips
@@ -1181,19 +1189,19 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {shows('combat-superiority', 'maneuvers', draft.maneuvers) && (
         <Field
-          title={t('Maneuver’lar ({maneuvers}/{maneuverCount})', { maneuvers: draft.maneuvers?.length ?? 0, maneuverCount })}
+          title={t('Maneuver’lar')}
+          count={[draft.maneuvers?.length ?? 0, maneuverCount]}
           hint={t('Her kullanım bir Superiority Die harcar. Yeni maneuver öğrendiğin seviyede eskilerden birini de değiştirebilirsin.')}
           issues={ctx.issues('maneuvers')}
         >
-          <PickRows
-            fullText
+          <IconPicks
             groups={[
               {
                 options: Object.entries(data.maneuvers).map(([id, use]) => ({
                   id,
                   name: termName(id),
                   icon: featureIcon(id),
-                  note: MANEUVER_USES[use],
+                  about: { price: MANEUVER_USES[use] },
                   description: describe.option(id),
                 })),
               },
@@ -1206,24 +1214,20 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('wildShapeForms', row?.wildShapeForms !== undefined) && (
         <Field
-          title={t('Wild Shape biçimleri ({wildShapeForms}/{count})', { wildShapeForms: draft.wildShapeForms?.length ?? 0, count: row?.wildShapeForms ?? 0 })}
+          title={t('Wild Shape biçimleri')}
+          count={[draft.wildShapeForms?.length ?? 0, row?.wildShapeForms ?? 0]}
           hint={t('Wild Shape ile girebileceğin Beast biçimleri. Biçimdeyken onun saldırılarını kullanırsın; Hit Points’in sende kalır.{before}', { before: before ? t(' Bildiğin bir biçimi bırakıp yerine yenisini seçebilirsin.') : '' })}
           issues={ctx.issues('wildShapeForms')}
         >
           <PickRows
-            fullText
-            groups={[
-              {
-                options: (features.includes('circle-forms') ? data.moonForms : data.wildShapeForms)
-                  .filter((form) => form.minLevel <= level)
-                  .map((form) => ({
-                    id: form.index,
-                    name: form.name,
-                    note: `CR ${form.challenge} · ${termName(form.size)}`,
-                    description: describe.monster(form.index),
-                  })),
-              },
-            ]}
+            options={(features.includes('circle-forms') ? data.moonForms : data.wildShapeForms)
+              .filter((form) => form.minLevel <= level)
+              .map((form) => ({
+                id: form.index,
+                name: form.name,
+                note: `CR ${form.challenge} · ${termName(form.size)}`,
+                description: describe.monster(form.index),
+              }))}
             value={draft.wildShapeForms ?? []}
             {...(row?.wildShapeForms ? { max: row.wildShapeForms } : {})}
             onChange={(wildShapeForms) => patch({ wildShapeForms })}
@@ -1232,19 +1236,19 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('metamagic', row?.metamagic !== undefined) && (
         <Field
-          title={`Metamagic (${draft.metamagic?.length ?? 0}/${row?.metamagic ?? 0})`}
+          title="Metamagic"
+          count={[draft.metamagic?.length ?? 0, row?.metamagic ?? 0]}
           hint={t('Büyü yaparken bir seçeneğin bedelini Sorcery Point ile ödeyip büyüyü değiştirirsin.')}
           issues={ctx.issues('metamagic')}
         >
-          <PickRows
-            fullText
+          <IconPicks
             groups={[
               {
                 options: Object.entries(data.metamagic).map(([id, cost]) => ({
                   id,
                   name: termName(id),
                   icon: featureIcon(id),
-                  note: `${cost} Sorcery Point`,
+                  about: { price: `${cost} Sorcery Point` },
                   // The cost stands beside the name already.
                   description: describe.option(id)?.replace(/^\d+ Sorcery Points?\. /, '') ?? null,
                 })),
@@ -1258,7 +1262,8 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('invocations', row?.invocations !== undefined) && (
         <Field
-          title={`Eldritch Invocations (${draft.invocations?.length ?? 0}/${row?.invocations ?? 0})`}
+          title="Eldritch Invocations"
+          count={[draft.invocations?.length ?? 0, row?.invocations ?? 0]}
           hint={before ? t('Yeni hakkın varsa ekle. İstersen eskilerden yalnızca birini değiştirebilirsin.') : t('Kalıcı bir güç. Seviye atladıkça yenileri açılır.')}
           issues={ctx.issues('invocations')}
         >
@@ -1318,8 +1323,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
   const row = casting?.row;
   // Pact Magic has slots of one level only, so the highest level with a slot counts, not how many levels have one.
   const topLevel = (row?.spellSlots ?? []).findLastIndex((slots) => slots > 0) + 1;
-  // Thaumaturge and Magician bring a cantrip on top of the class table.
-  const cantripCount = (row?.cantrips ?? 0) + (draft.divineOrder === 'thaumaturge' || draft.primalOrder === 'magician' ? 1 : 0);
+  const cantripCount = cantripsOf(row, draft);
   const listId = casting?.list ?? cls.id;
   const list = data.spells[listId] ?? [];
   const secrets = cls.secrets && level >= cls.secrets.level ? cls.secrets.lists : [];
@@ -1349,7 +1353,8 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
     <>
       {asks('cantrips', cantripCount > 0 || ctx.issues('cantrips').length > 0 || (draft.cantrips?.length ?? 0) > 0) && (
         <Field
-          title={t('Cantrip’ler ({cantrips}{cantripCount})', { cantrips: draft.cantrips?.length ?? 0, cantripCount: cantripCount ? `/${cantripCount}` : t(' seçili') })}
+          title={t('Cantrip’ler')}
+          count={[draft.cantrips?.length ?? 0, cantripCount]}
           hint={t('{listId}Cantrip’ler slot harcamaz; istediğin kadar yaparsın.', { listId: listId === cls.id ? '' : t('Büyülerin {classes} listesinden gelir. ', { classes: data.classes[listId]?.name ?? listId }) })}
           issues={ctx.issues('cantrips')}
         >
@@ -1365,7 +1370,8 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('spellbook', hasSpellbook) && (
         <Field
-          title={`Spellbook (${spellbook.length}${bookSize ? `/${bookSize}` : t(' seçili')})`}
+          title="Spellbook"
+          count={[spellbook.length, bookSize]}
           hint={t('Bildiğin bütün büyüler burada durur; her gün içinden bir kısmını hazırlarsın.{ofSchool}', { ofSchool: ofSchool ? t(' {savant}: en az {ofSchool} büyü {school} okulundan olmalı.', { savant: termName(savant ?? ''), ofSchool, school: termName(school) }) : '' })}
           issues={ctx.issues('spellbook')}
         >
@@ -1384,7 +1390,8 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('preparedSpells', true) && (
         <Field
-          title={t('Hazır büyüler ({preparedSpells}/{count})', { preparedSpells: draft.preparedSpells?.length ?? 0, count: row?.preparedSpells ?? 0 })}
+          title={t('Hazır büyüler')}
+          count={[draft.preparedSpells?.length ?? 0, row?.preparedSpells ?? 0]}
           hint={
             <>
               {hasSpellbook ? t('Spellbook’undan bugün hazır tutacakların.') : t('Slot harcayarak yapabileceğin büyüler.')}
@@ -1408,7 +1415,8 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
       )}
       {asks('magicalDiscoveries', ctx.issues('magicalDiscoveries').length > 0 || draft.magicalDiscoveries !== undefined) && (
         <Field
-          title={`Magical Discoveries (${draft.magicalDiscoveries?.length ?? 0}/${DISCOVERIES})`}
+          title="Magical Discoveries"
+          count={[draft.magicalDiscoveries?.length ?? 0, DISCOVERIES]}
           hint={featureText(data, cls, 'magical-discoveries')}
           issues={ctx.issues('magicalDiscoveries')}
         >
@@ -1468,7 +1476,8 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
         })}
       {asks('signatureSpells', ctx.issues('signatureSpells').length > 0 || draft.signatureSpells !== undefined) && (
         <Field
-          title={`Signature Spells (${draft.signatureSpells?.length ?? 0}/2)`}
+          title="Signature Spells"
+          count={[draft.signatureSpells?.length ?? 0, 2]}
           hint={t('Spellbook’undan iki 3. seviye büyü: hep hazır dururlar, her birini Short Rest’e kadar bir kez slot harcamadan yaparsın.')}
           issues={ctx.issues('signatureSpells')}
         >
@@ -1524,7 +1533,8 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
       )}
       {data.languages && species && (
         <Field
-          title={`Languages (${languages.length}/${species.languages?.length ?? 2})`}
+          title="Languages"
+          count={[languages.length, species.languages?.length ?? 2]}
           hint={t('Common’ı her karakter bilir. Yanında iki dil daha konuşursun; değiştirmek istersen önce birini bırak.')}
           issues={ctx.issues('languages')}
         >
@@ -1582,8 +1592,31 @@ function outline({ data, draft }: Ctx) {
 const speciesName = (species: SpeciesOption, lineage: { name: string } | undefined): string =>
   !lineage ? species.name : lineage.name.includes(species.name) ? lineage.name : `${species.name} (${lineage.name})`;
 
+/** The spells of the build so far, and how many places still wait for a pick. */
+function spellShelves({ data, draft, sheet }: Ctx, tileOf: (spell: SpellOption) => TileOption) {
+  const cls = draft.classId ? data.classes[draft.classId] : undefined;
+  const row = cls && castingOf(cls, draft)?.row;
+  const { cantrips = [], preparedSpells = [] } = draft;
+  const rituals = (sheet?.spells ?? []).filter((spell) => spell.ritualOnly).map((spell) => spell.index);
+  const known = new Set([...cantrips, ...preparedSpells, ...(sheet?.spells ?? []).map((spell) => spell.index)]);
+  const tiles = spellsOf(data, Object.keys(data.spells)).filter((spell) => known.has(spell.index));
+  const shelf = (name: string, fits: (level: number) => boolean, places: number, picked: readonly string[]) => ({
+    name,
+    known: tiles
+      .filter((spell) => fits(spell.level))
+      .sort((a, b) => a.level - b.level)
+      .map((spell) => (rituals.includes(spell.index) ? { ...tileOf(spell), about: { price: t('Yalnız Ritual olarak yapılır') } } : tileOf(spell))),
+    open: Math.max(0, places - picked.length),
+  });
+  return [
+    shelf('Cantrips', (level) => level === 0, cantripsOf(row, draft), cantrips),
+    shelf('Spells', (level) => level > 0, row?.preparedSpells ?? 0, preparedSpells),
+  ].filter(({ known: spells, open }) => spells.length + open > 0);
+}
+
 function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
   const { data, draft, sheet } = ctx;
+  const tileOf = useSpellTile();
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
   const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
   const lineage = species?.lineages?.find((option) => option.id === draft.lineage);
@@ -1603,6 +1636,8 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
   const scores = draft.baseAbilities !== undefined ? sheet : null;
   const main = mainAbility(recommendedScores(data, draft.classId));
   const powers = [...features, ...feats, ...traits];
+  const textOf = (id: string) => (cls && own.includes(id) ? featureText(data, cls, id) : feats.includes(id) ? describe.feat(id) : describe.trait(id));
+  const spells = spellShelves(ctx, tileOf);
   const missing = [cls ? null : 'class', species ? null : 'species', background ? null : 'background'].filter((name) => name !== null);
   return (
     <aside className={`cc-summary panel${pending ? ' cc-pending' : ''}`} aria-busy={pending} tabIndex={0}>
@@ -1677,15 +1712,15 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
       {powers.length > 0 && (
         <div className="cc-line">
           <span className="entry-who" lang="en">Features</span>
-          <FeatureTags features={powers} />
+          <IconStrip options={powers.map((id) => ({ id, name: termName(id), icon: featureIcon(id), description: textOf(id) }))} />
         </div>
       )}
-      {sheet && sheet.spells.length > 0 && (
-        <p className="cc-line">
-          <span className="entry-who" lang="en">Spells</span>
-          {sheet.spells.map((spell) => (spell.ritualOnly ? `${spell.name} (Ritual)` : spell.name)).join(', ')}
-        </p>
-      )}
+      {spells.map(({ name, known, open }) => (
+        <div key={name} className="cc-line">
+          <span className="entry-who" lang="en">{name}</span>
+          <IconStrip options={known} open={open} />
+        </div>
+      ))}
     </aside>
   );
 }

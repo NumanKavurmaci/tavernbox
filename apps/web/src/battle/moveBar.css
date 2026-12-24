@@ -1,0 +1,118 @@
+.tile > .cost {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  paint-order: stroke;
+  stroke: var(--panel-raised);
+  stroke-width: 3;
+}
+
+.tile > b {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 0.7rem;
+  text-shadow: 0 0 3px var(--panel-raised), 0 0 3px var(--panel-raised);
+}
+
+.move-bar {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.65rem;
+}
+
+.move-group {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.move-group .tiles {
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.move-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1rem;
+  margin: 0;
+  font: 600 0.75rem var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.move-group h3 .stars svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* Where the chosen way is walked, or how to choose. */
+.turn-walk {
+  display: inline-flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+.turn-walk button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* The end of the turn, at the end of the first line. */
+.turn-ends {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.turn-count {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-left: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-walk .hint {
+  margin: 0;
+}
+
+.turn-target .turn-words {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* The keys useFightKeys listens to. */
+@media (hover: hover) and (pointer: fine) {
+  .layout-battle:not(:has(.bt-aiming)) .tile:not([aria-disabled='true']) {
+    counter-increment: move;
+  }
+
+  .layout-battle:not(:has(.bt-aiming)) .move-bar .tile:not([aria-disabled='true'])::before {
+    content: counter(move, fight-key);
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font: 600 0.62rem var(--mono);
+    color: var(--muted);
+  }
+}
+
+/* A low screen keeps more of the bar in sight. */
+@media (max-height: 820px) and (hover: hover) {
+  .move-bar {
+    --tile: 42px;
+  }
+}

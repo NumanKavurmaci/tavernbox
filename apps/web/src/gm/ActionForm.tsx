@@ -84,6 +84,19 @@ function filled(value: unknown): unknown {
   return value;
 }
 
+/** The game knows its items and monsters by an index such as "potion-of-healing": a GM who typed the name as it is printed means that. */
+const INDEXED = new Set(['index', 'monster']);
+function named(value: unknown, key?: string): unknown {
+  if (typeof value === 'string') return key !== undefined && INDEXED.has(key) ? value.trim().toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9+]+/g, '-').replace(/^-|-$/g, '') : value;
+  if (Array.isArray(value)) return value.map((row) => named(row, key));
+  if (value !== null && typeof value === 'object') {
+    const row = Object.fromEntries(Object.entries(value).map(([inner, held]) => [inner, named(held, inner)]));
+    // An item named without a number is one of it.
+    return typeof row.index === 'string' && row.count === undefined ? { ...row, count: 1 } : row;
+  }
+  return value;
+}
+
 function Field({ name, schema, value, known, onChange }: { name: string; schema: Schema; value: unknown; known: Known; onChange: (next: unknown) => void }) {
   const label = nameOf(name);
   const choices = schema.enum ? schema.enum.map((id) => ({ id, name: valueName(id) })) : schema.type === 'string' ? choicesFor(name, known) : null;
@@ -204,8 +217,14 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
   if (!schema) return <p className="hint">{t('Bu işlem şu an yok.')}</p>;
 
   const run = async (force = false) => {
+    const args = named((filled(values) ?? {}) as Values) as Values;
+    const missing = (schema.required ?? []).filter((key) => args[key] === undefined && !HIDDEN_FIELDS.has(key));
+    // Said here and in the GM's own words: the server would answer with the name of the field in its schema.
+    if (missing.length > 0) return setResult({ ok: false, text: t('Şu alanlar boş kalamaz: {fields}.', { fields: missing.map(nameOf).join(', ') }) });
     setBusy(true);
-    const answer = await gm.act(name, (filled(values) ?? {}) as Values, force);
+    // What the last try said no longer holds while this one is on its way.
+    setResult(null);
+    const answer = await gm.act(name, args, force);
     setBusy(false);
     setResult(answer);
     if (answer.ok) onDone?.(answer);
@@ -221,7 +240,12 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
       {Object.entries(schema.properties ?? {})
         .filter(([key]) => !HIDDEN_FIELDS.has(key))
         .map(([key, field]) => (
-          <Field key={key} name={key} schema={field} value={values[key]} known={known} onChange={(next) => setValues((now) => ({ ...now, [key]: next }))} />
+          <Field key={key} name={key} schema={field} value={values[key]} known={known} onChange={(next) => {
+              // The players see that the GM is at something, as they do while a story is typed.
+              gm.typing();
+              setValues((now) => ({ ...now, [key]: next }));
+            }}
+          />
         ))}
       {result && (
         <p className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">

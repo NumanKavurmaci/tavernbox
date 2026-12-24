@@ -4,7 +4,8 @@ import { termName } from '../labels.ts';
 import type { CreationData } from './api.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { Chips, type Option } from '../components/choices.tsx';
-import { FeatPicker, Field, PickRows, SpellList, spellsOf, type Held } from './pickers.tsx';
+import { IconPicks, noPlace, type TileOption } from '../components/IconPicks.tsx';
+import { FeatPicker, Field, SpellList, spellsOf, type Held } from './pickers.tsx';
 import { describe } from './tr.ts';
 
 export type Invocation = NonNullable<CharacterBuild['invocations']>[number];
@@ -46,22 +47,23 @@ export function InvocationPicker(props: {
 
   const options = Object.entries(data.invocations)
     .filter(([, invocation]) => invocation.minLevel <= level)
-    .map(([id, { requires }]): Option => {
+    .map(([id, { requires }]): TileOption => {
+      const needs = requires ? t('{requires} gerekir', { requires: termName(requires) }) : null;
       const blocked = requires !== undefined && !ids.some((other) => other === requires);
       return {
         id,
         name: termName(id),
         icon: featureIcon(id),
-        note: requires ? t('{requires} gerekir', { requires: termName(requires) }) : null,
+        about: { price: needs },
         description: describe.option(id),
-        disabled: blocked || (full && max > 1),
+        // One taken twice fills two places, so this list counts them itself.
+        why: blocked && needs ? `${needs}.` : full && max > 1 ? noPlace() : undefined,
       };
     });
 
   return (
     <>
-      <PickRows
-        fullText
+      <IconPicks
         groups={[{ options }]}
         value={ids}
         {...(max === 1 ? { max } : {})}
@@ -132,7 +134,7 @@ export function InvocationPicker(props: {
           const spells = spellsOf(data, Object.keys(data.spells));
           return (
             <div key={key}>
-              <Field title={t('{name}: cantrip’ler ({cantrips}/{TOME_CANTRIPS})', { name, cantrips: tome.cantrips.length, TOME_CANTRIPS })} hint={t('Herhangi bir class’ın listesinden seçebilirsin.')}>
+              <Field title={t('{name}: cantrip’ler', { name })} count={[tome.cantrips.length, TOME_CANTRIPS]} hint={t('Herhangi bir class’ın listesinden seçebilirsin.')}>
                 <SpellList
                   spells={spells.filter((spell) => spell.level === 0)}
                   value={tome.cantrips}
@@ -141,7 +143,7 @@ export function InvocationPicker(props: {
                   onChange={(next) => replace(position, { ...entry, tome: { ...tome, cantrips: next } })}
                 />
               </Field>
-              <Field title={t('{name}: Ritual büyüleri ({rituals}/{TOME_RITUALS})', { name, rituals: tome.rituals.length, TOME_RITUALS })}>
+              <Field title={t('{name}: Ritual büyüleri', { name })} count={[tome.rituals.length, TOME_RITUALS]}>
                 <SpellList
                   spells={spells.filter((spell) => spell.level === 1 && spell.ritual)}
                   value={tome.rituals}

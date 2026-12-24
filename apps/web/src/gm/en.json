@@ -251,5 +251,6 @@
   "Bir yer, bir kişi, bir ipucu": "A place, a person, a clue",
   "Bulunanlar ({count})": "Found ({count})",
   "Yerdeki şey": "Something in a place",
-  "İpucu": "Clue"
+  "İpucu": "Clue",
+  "Şu alanlar boş kalamaz: {fields}.": "These fields cannot be left empty: {fields}."
 }

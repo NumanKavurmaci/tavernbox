@@ -20,6 +20,10 @@ export interface MoveInfo {
   facts?: ReadonlyArray<readonly [string, string | null | undefined | false]>;
   /** Left out where the rule data has no words of its own for it. */
   text?: MoveText;
+  /** Its picture, before the name. */
+  picture?: ReactNode;
+  /** Why it cannot be chosen now. */
+  why?: string | undefined;
   /** What there is to say, where it is at hand and need not be looked up. */
   words?: string;
 }
@@ -99,6 +103,12 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
   return { about, note: shown && createPortal(<MoveTip {...shown} />, document.body), close };
 }
 
+/** The rule text of a move, where there is room for it on the page. */
+export function MoveWords({ of }: { of: MoveText | undefined }) {
+  const text = useMoveText(of);
+  return text && <RuleText text={text} />;
+}
+
 function MoveTip({ info, box, touch }: Shown) {
   const found = useMoveText(info.text);
   const text = info.words ?? found;
@@ -118,6 +128,7 @@ function MoveTip({ info, box, touch }: Shown) {
       }}
     >
       <header>
+        {info.picture}
         <b lang={info.words ? undefined : 'en'}>{info.name}</b>
         {info.kind && <small>{info.kind}</small>}
       </header>
@@ -147,6 +158,7 @@ function MoveTip({ info, box, touch }: Shown) {
         </dl>
       )}
       {text && <p className="move-tip-text"><RuleText plain text={text} /></p>}
+      {info.why && <p className="move-tip-why">{info.why}</p>}
     </div>
   );
 }

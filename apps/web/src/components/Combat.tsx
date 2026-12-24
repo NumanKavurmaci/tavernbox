@@ -1,9 +1,10 @@
 import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
-import { Powers, SlotStars } from '../battle/Powers.tsx';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { MoveBar, MoveTile, type Move, type MoveGroup } from '../battle/MoveBar.tsx';
+import { MoveWords, useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
+import { mainPool, Powers, SlotStars } from '../battle/Powers.tsx';
 import { SpellPicker } from '../battle/SpellPicker.tsx';
-import { CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
+import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
 import { nothingLeft } from '../battle/turnOver.ts';
@@ -21,6 +22,7 @@ import type { IconName } from '../iconPaths.ts';
 import { magicIcon } from '../itemIcons.ts';
 import type { GameView, PartyMember, PlayerCommand, PowerOption, StoreOption } from '../model.ts';
 import { Icon } from './Icon.tsx';
+import { SpellIcon } from './SpellIcon.tsx';
 import { StoreButtons } from './Spells.tsx';
 
 type Combatant = CombatView['combatants'][number];
@@ -661,6 +663,8 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   );
 }
 
+const TOUCH = matchMedia('(hover: none)').matches;
+
 /** The name on a button of the turn, with its picture and the shape of what it costs. */
 function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost | null; children: ReactNode }) {
   return (
@@ -755,15 +759,6 @@ const powerInfo = (option: PowerOption | FormPower, item?: string): MoveInfo => 
   ...(item ? { text: { table: 'item', key: item } } : {}),
 });
 
-/** The kinds of move, one of which is open at a time. */
-type Tab = 'attack' | 'spells' | 'features' | 'items' | 'moves';
-
-/** The small line under a feature's name; nothing when there is nothing to say. */
-function FeatureNote({ parts }: { parts: ReadonlyArray<string | null> }) {
-  const said = parts.map((part) => part?.replace(/^ · /, '')).filter(Boolean);
-  return said.length > 0 ? <small lang="en">{said.join(' · ')}</small> : null;
-}
-
 function TurnControls(props: {
   /** Nobody else at the table can move this character. */
   alone: boolean;
@@ -782,10 +777,11 @@ function TurnControls(props: {
 }) {
   const { alone, combat, options, member, names, actorName, disabled, send, wrap, waiting } = props;
   const actorId = options.combatantId;
-  /** The spell the player has pressed once to let go of; a second press ends it. */
-  const [dropping, setDropping] = useState<string | null>(null);
   const [armed, setArmed] = useState<Armed | null>(null);
-  const [tab, setTab] = useState<Tab>('attack');
+  /** A move with nothing more to ask, which waits for its button. */
+  const [ready, setReady] = useState<{ info: MoveInfo; picture: ReactNode; go: () => void } | null>(null);
+  /** The key of the icon last pressed. */
+  const [held, setHeld] = useState<string | null>(null);
   const tip = useMoveTip();
   const sides = new Map(combat.combatants.map((combatant) => [combatant.id, combatant.side]));
   const nameOf = (id: string) => names.get(id) ?? id;
@@ -798,6 +794,7 @@ function TurnControls(props: {
   const [goal, setGoal] = useState<Square | null>(null);
   useEffect(() => {
     setArmed(null);
+    setReady(null);
     setGoal(null);
     tip.close();
   }, [options]);
@@ -856,17 +853,11 @@ function TurnControls(props: {
   useEffect(() => {
     // Newer browsers return a promise here, which React must not get as a cleanup.
     void panel.current?.scrollIntoView({ block: 'nearest' });
-  }, [armed?.option, armed && 'choice' in armed ? armed.choice : null]);
-
-  const sheet = useRef<HTMLDivElement>(null);
-  /** On a phone the tabs are a bar under the thumb and what they open can be far up the page, or under the map. */
-  const openTab = (id: Tab, bar: Element | null) => {
-    setTab(id);
-    if (bar && getComputedStyle(bar).position === 'fixed') requestAnimationFrame(() => void sheet.current?.querySelector('.turn-group')?.scrollIntoView({ block: 'start' }));
-  };
+  }, [armed?.option, ready, armed && 'choice' in armed ? armed.choice : null]);
 
   const run = (command: PlayerCommand) => {
     setArmed(null);
+    setReady(null);
     send(command);
   };
 
@@ -1080,7 +1071,7 @@ function TurnControls(props: {
     leap: leap && caster && !disabled ? { from: leap.from ?? mover?.at ?? caster.at, squares: leapSquares, goal: landing, onPick: land, ...(cubed ? { cube: 3 } : {}) } : null,
     area: lying && { drawing: lying.drawing, mood: lying.outside ? 'far' : placed ? 'fixed' : 'aim', caught: new Set(caught.map(({ id }) => id)), endangered: new Set(endangered.map(({ id }) => id)) },
     onAim: area && !disabled && askedOf(area.shape).length > 0 && !(placed && area.choose !== undefined) ? place : null,
-    steps: disabled || armed ? [] : steps,
+    steps: disabled || armed || ready ? [] : steps,
     goal,
     // The first tap shows the way and its cost, the second walks it.
     onGoal: (square) => (goal && goal.x === square.x && goal.y === square.y ? walk(square) : setGoal(square)),
@@ -1166,30 +1157,13 @@ function TurnControls(props: {
   const lent = [...new Set(options.itemSpells?.map(({ from }) => from?.key))].map((key) => (options.itemSpells ?? []).filter(({ from }) => from?.key === key));
   const endTurn = () => run({ type: 'end_turn', actorId });
   // Never for a character that somebody else at the table can also move.
-  const ending = useAutoEnd(`${combat.round}:${actorId}`, !waiting && !disabled && !armed && alone && nothingLeft(options), endTurn);
-  /** What an attack is made with here: the first weapon that reaches somebody. */
-  const main = usable[0] ?? options.attacks[0];
-  const tabs = (
-    [
-      { id: 'attack', name: t('Saldırı'), icon: main ? weaponIcon(main.made ?? main.weapon) : 'attack', filled: options.attacks.length > 0 || Boolean(options.specials) },
-      { id: 'spells', name: t('Büyü'), icon: 'spell', filled: options.spells.length > 0 || lent.length > 0 },
-      { id: 'features', name: t('Özellik'), icon: 'feature', filled: options.features.length > 0 },
-      { id: 'items', name: t('Eşya'), icon: 'round-potion', filled: options.items.length > 0 || Boolean(options.powers) },
-      { id: 'moves', name: t('Diğer'), icon: 'sprint', filled: options.standardActions.length > 0 || Boolean(options.help) || Boolean(options.escapes?.length || options.mounts || options.riding || options.drops) },
-    ] satisfies Array<{ id: Tab; name: string; icon: IconName; filled: boolean }>
-  ).filter(({ filled }) => filled);
-  /** The kind last looked at stays open from turn to turn, as long as there is something in it. */
-  const open = armed ? null : (tabs.find(({ id }) => id === tab) ?? tabs[0])?.id;
+  const ending = useAutoEnd(`${combat.round}:${actorId}`, !waiting && !disabled && !armed && !ready && alone && nothingLeft(options), endTurn);
   useFightKeys(wrap !== undefined && !waiting && !disabled, {
     cancel: () => {
-      if (!armed && !goal) return false;
-      setArmed(null);
+      if (!armed && !ready && !goal) return false;
+      letGo();
       setGoal(null);
       return true;
-    },
-    turnTab: (by) => {
-      const next = tabs[(tabs.findIndex(({ id }) => id === open) + by + tabs.length) % tabs.length];
-      if (!armed && next) setTab(next.id);
     },
   });
   /** The slots of a level where one is chosen, with the one that would go. */
@@ -1197,25 +1171,228 @@ function TurnControls(props: {
     const slot = member?.spellSlots.find((one) => one.level === level);
     return slot ? <SlotStars slot={slot} spend={spend ? 1 : 0} /> : 'slot';
   };
-  const spellButton = (option: SpellOption) => (
-    <button
-      key={`${option.spell}:${option.divine === true}:${option.wish === true}:${option.again === true}:${option.from?.level}`}
-      type="button"
-      className="ghost small"
-      disabled={disabled}
-      {...tip.about(spellInfo(option))}
-      onClick={() => armSpell(option)}
-    >
-      <ButtonName icon={spellIcon(option.spell)} cost={option.costless ? null : option.time}>{option.name}</ButtonName>
-      <small lang="en">
-        {option.level === 0 ? 'Cantrip' : `Lv ${option.level}`}
-        {option.concentration ? ' · Concentration' : ''}
-        {option.divine && option.wish ? ' · 2d4 Long Rest' : ''}
-        {option.costless ? ' · Bewitching Magic' : ''}
-      </small>
-    </button>
-  );
-  const powers = member && <Powers member={member} {...spendingOf(armed, runs, options.metamagic)} />;
+  const spending = spendingOf(armed, runs, options.metamagic);
+  const attackMoves = [
+    ...usable.map((option): Move => {
+      const kinds = kindsOf(option);
+      return {
+        key: ['attack', option.weapon, ...kinds.map(({ key }) => key)].join(':'),
+        group: 'acts',
+        info: { ...attackInfo(option), price: option.ammo === undefined ? null : t('{count} cephane', { count: option.ammo }) },
+        picture: <Icon name={weaponIcon(option.made ?? option.weapon)} />,
+        cost: markOf(option.cost),
+        mark: kinds.find(({ label }) => label)?.label[0],
+        pick: () =>
+          setArmed({
+            kind: 'attack',
+            option,
+            twoHanded: false,
+            nonlethal: false,
+            unarmed: option.unarmedModes?.[0] ?? null,
+            mastery: null,
+            cunning: [],
+            reckless: false,
+            brutal: null,
+            brutalAlso: null,
+            extras: [],
+            technique: null,
+            dreadful: null,
+            maneuver: null,
+            maneuverTarget: null,
+            elemental: null,
+            bash: null,
+            psionic: null,
+            roots: null,
+            onHit: null,
+            charges: 0,
+          }),
+      };
+    }),
+    ...outOfReach.map(
+      (option): Move => ({
+        key: `attack:${option.weapon}`,
+        group: 'acts',
+        info: attackInfo(option),
+        picture: <Icon name={weaponIcon(option.made ?? option.weapon)} />,
+        cost: markOf(option.cost),
+        pick: () => {},
+        off: unreadyOf(option) ?? t('Menzilde hedef yok'),
+      }),
+    ),
+    ...(options.specials ?? []).map((special): Move => {
+      const option: FormPower = { ...special, name: special.action };
+      return {
+        key: `special:${option.action}`,
+        group: 'acts',
+        info: powerInfo(option),
+        picture: <Icon name={spellIcon(option.action.toLowerCase().replaceAll(' ', '-'))} />,
+        cost: option.cost,
+        pick: () => setArmed({ kind: 'power', option, picked: [] }),
+      };
+    }),
+  ];
+
+  /** A move that asks for nothing more: it waits for its button, since an icon is easily pressed by mistake. */
+  const plainMove = (key: string, info: MoveInfo, icon: IconName, command: PlayerCommand, mark?: string): Move => {
+    const picture = <Icon name={icon} />;
+    return { key, group: 'acts', info, picture, cost: info.cost ?? null, mark, pick: () => setReady({ info, picture, go: () => run(command) }) };
+  };
+  const actMoves: Move[] = [
+    ...options.standardActions.map((entry) =>
+      plainMove(
+        `${entry.action}:${entry.bonus}:${entry.haste === true}`,
+        { name: termName(entry.action), kind: entry.haste ? 'Haste' : null, cost: entry.bonus ? 'bonus' : 'action', text: { table: 'action', key: entry.action } },
+        ACTION_ICONS[entry.action],
+        { type: 'action', actorId, action: entry.action, ...(entry.bonus ? { bonus: true } : {}), ...(entry.haste ? { haste: true } : {}) },
+        entry.haste ? 'H' : undefined,
+      ),
+    ),
+    ...(options.help
+      ? [
+          {
+            key: 'help',
+            group: 'acts',
+            info: { name: 'Help', cost: 'action', facts: factsOf(null, reachOf(5)), text: { table: 'action', key: 'help' } },
+            picture: <Icon name={ACTION_ICONS.help} />,
+            cost: 'action',
+            pick: () => setArmed({ kind: 'help', option: { targets: options.help ?? [] } }),
+          } satisfies Move,
+        ]
+      : []),
+    ...(options.escapes ?? []).map((hold) =>
+      plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, cost: 'action', text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
+    ),
+    ...(options.mounts ?? []).map((id) =>
+      plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
+    ),
+    ...(options.riding?.actions ?? []).map((action) =>
+      plainMove(`riding:${action}`, { name: termName(action), kind: t('Bineğin yapar'), text: { table: 'action', key: `mount-${action}` } }, ACTION_ICONS[action], { type: 'action', actorId, action, mount: true }, 'M'),
+    ),
+    ...(options.riding?.dismount ? [plainMove('dismount', { name: 'Dismount', cost: 'movement', text: { table: 'action', key: 'dismount' } }, ACTION_ICONS.dismount, { type: 'dismount', actorId })] : []),
+    ...(options.drops
+      ? [
+          plainMove(
+            'drop',
+            {
+              name: options.drops === 'delayed-blast-fireball' ? t('Patlat') : t('Concentration’ı bırak'),
+              kind: termName(options.drops),
+              text: { table: 'action', key: options.drops === 'delayed-blast-fireball' ? 'drop-blast' : 'drop-concentration' },
+            },
+            options.drops === 'delayed-blast-fireball' ? 'fireball' : ACTION_ICONS.drop,
+            { type: 'drop_concentration', actorId },
+          ),
+        ]
+      : []),
+  ];
+
+  const spellMove = (option: SpellOption): Move => {
+    const info = spellInfo(option);
+    const rolls = option.rolls?.[option.slotLevels[0] ?? 0] ?? option.rolls?.[option.level];
+    return {
+      key: `${option.spell}:${option.divine === true}:${option.wish === true}:${option.again === true}:${option.from?.key}:${option.from?.level}`,
+      group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
+      info: {
+        ...info,
+        kind: [info.kind, option.divine && option.wish && '2d4 Long Rest', option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+      },
+      picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
+      cost: option.costless ? null : option.time,
+      pick: () => armSpell(option),
+    };
+  };
+
+  const featureMove = (option: FeatureOption): Move => {
+    const info = featureInfo(option);
+    const place = placeOf(option);
+    const role = roleOf(option).replace(/^ · /, '');
+    const only = option.choices?.length === 1 && !UNSAID_CHOICES.has(option.choices[0] ?? '') ? choiceName(option.choices[0] ?? '', option.feature) : null;
+    const picture = <Icon name={featureIcon(featureKey(option))} />;
+    const told = { ...info, kind: [only, role, place].filter(Boolean).join(' · ') };
+    // One that asks for nothing would be used at once, so it waits for its button.
+    const asks = option.targets || option.choices || option.area || option.teleport;
+    return {
+      key: ['feature', featureKey(option), option.ally, option.choices, option.targets !== undefined].join(':'),
+      group: 'features',
+      info: told,
+      picture,
+      cost: featureCost(option),
+      mark: (place ?? only)?.[0],
+      pick: () => (asks ? armFeature(option) : setReady({ info: told, picture, go: () => armFeature(option) })),
+    };
+  };
+
+  const itemMoves: Move[] = [
+    ...options.items.map((option): Move => {
+      const info = itemInfo(option, options);
+      const name = option.lit === undefined ? option.name : option.lit ? t('{light}: söndür', { light: option.name }) : t('{light}: yak', { light: option.name });
+      const picture = <Icon name={option.lit === undefined ? consumableIcon(option.item) : lightIcon(option.name)} />;
+      return {
+        key: `bag:${option.item}`,
+        group: 'items',
+        info: { ...info, name },
+        picture,
+        cost: itemCost(option, options),
+        mark: option.count > 1 ? String(option.count) : undefined,
+        pick: () => (option.targets ? setArmed({ kind: 'item', option }) : setReady({ info: { ...info, name }, picture, go: () => useOn(option) })),
+      };
+    }),
+    ...(options.powers ?? []).map((option): Move => {
+      const item = itemOf(option);
+      const info = powerInfo(option, item?.index ?? option.item);
+      const picture = <Icon name={item?.magic ? magicIcon(item.index, item.magic) : 'feature'} />;
+      return {
+        key: `power:${option.item}:${option.power}`,
+        group: 'items',
+        info,
+        picture,
+        cost: option.cost,
+        mark: option.charges ? String(option.charges.left) : undefined,
+        pick: () => (option.targets ? setArmed({ kind: 'power', option, picked: [] }) : setReady({ info, picture, go: () => usePower(option, []) })),
+      };
+    }),
+  ];
+
+  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...options.features.map(featureMove), ...itemMoves];
+  const slots = member?.spellSlots.filter(({ max }) => max > 0) ?? [];
+  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
+  const groups: MoveGroup[] = [
+    { id: 'acts', name: t('Eylem') },
+    { id: 'level:0', name: 'Cantrip' },
+    ...levels.map((level) => {
+      const slot = slots.find((one) => one.level === level);
+      return { id: `level:${level}`, name: `Level ${level}`, left: slot && <SlotStars slot={slot} spend={spending.slot === level ? 1 : 0} /> };
+    }),
+    ...lent.map(([first]) => ({
+      id: `item:${first?.from?.key}`,
+      name: [first?.from?.name, first?.from?.charges && t('{count} charge', { count: first.from.charges.left })].filter(Boolean).join(' · '),
+    })),
+    { id: 'features', name: t('Özellik'), left: member && mainPool(member, spending.points) },
+    { id: 'items', name: t('Eşya') },
+  ];
+  const spentWhy = ({ cost, group }: Move): string => {
+    const gone = (cost === 'action' && options.actions === 0) || (cost === 'bonus' && !options.bonusAction);
+    if (gone) return t('{cost} bu tur harcandı.', { cost: COST_NAMES[cost!] });
+    const slot = slots.find(({ level }) => group === `level:${level}`);
+    return slot?.left === 0 ? t('Spell slot kalmadı.') : t('Şu an yapılamaz.');
+  };
+  const chosenKey = armed || ready ? held : null;
+  const letGo = () => {
+    setArmed(null);
+    setReady(null);
+  };
+  const choose = (move: Move) => {
+    tip.close();
+    letGo();
+    if (chosenKey === move.key) return;
+    setHeld(move.key);
+    setGoal(null);
+    move.pick();
+  };
+  const spellTile = (option: SpellOption) => {
+    const move = spellMove(option);
+    return <MoveTile key={move.key} move={move} held={chosenKey === move.key} disabled={disabled} about={tip.about} onPick={choose} />;
+  };
+  const powers = member && <Powers member={member} />;
 
   const turn = waiting ? (
     <div className="turn">
@@ -1225,214 +1402,45 @@ function TurnControls(props: {
       </div>
     </div>
   ) : (
-    <div ref={sheet} className="turn">
-      <div className="turn-head">
-        <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
-        {breath && <small className="turn-breath">{breath}</small>}
-        {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
-        <TurnPurse options={options} walk={goalCost ?? 0} />
-        {powers}
-      </div>
-
-      {!armed && (
-        <div className="turn-tabs">
-          {tabs.map(({ id, name, icon }) => (
-            <button key={id} type="button" className={`ghost small${open === id ? ' armed' : ''}`} aria-pressed={open === id} onClick={(event) => openTab(id, event.currentTarget.parentElement)}>
-              <span className="turn-name">
-                <Icon name={icon} />
-                {name}
-              </span>
+    <div className="turn">
+      {!armed && !ready && (
+        <div className="turn-head">
+          <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
+          {breath && <small className="turn-breath">{breath}</small>}
+          {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
+          <TurnPurse options={options} walk={goalCost ?? 0} />
+          <span className="turn-walk">
+            {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}
+            {goal && goalCost && (
+              <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
+                <ButtonName icon={ACTION_ICONS.walk} cost="movement">{prone ? t('Buraya sürün') : options.riding ? t('Buraya sür') : t('Buraya yürü')}</ButtonName>
+                <small>{goalCost} ft</small>
+              </button>
+            )}
+            {options.canStand && (
+              <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>
+                <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
+              </button>
+            )}
+            {prone && steps.length > 0 && <span className="hint">{t('Yerdesin. Sürünmek iki kat Speed harcar.')}</span>}
+          </span>
+          <span className="turn-ends">
+            {ending.seconds !== null && (
+              <button type="button" className="ghost small turn-hold" onClick={ending.wait}>
+                {t('Bekle')}
+              </button>
+            )}
+            <button type="button" className="turn-end" disabled={disabled} onClick={endTurn}>
+              {t('Turu bitir')}
+              {ending.seconds !== null && <b className="turn-count" aria-hidden>{ending.seconds}</b>}
             </button>
-          ))}
-          {ending.seconds !== null && (
-            <button type="button" className="ghost small turn-hold" onClick={ending.wait}>
-              {t('Bekle')}
-            </button>
-          )}
-          <button type="button" className="turn-end" disabled={disabled} onClick={endTurn}>
-            {t('Turu bitir')}
-            {ending.seconds !== null && <b className="turn-count" aria-hidden>{ending.seconds}</b>}
-          </button>
-          {ending.seconds !== null && <span className="visually-hidden" role="status">{t('Yapacak bir şey kalmadı, tur birazdan bitiyor.')}</span>}
+            {ending.seconds !== null && <span className="visually-hidden" role="status">{t('Yapacak bir şey kalmadı, tur birazdan bitiyor.')}</span>}
+          </span>
         </div>
       )}
 
       {host && <p className="hint">{t('{name} seni yuttu. Yalnız ona saldırabilir, kendine büyü yapabilirsin; yeterince hasar alırsa seni çıkarabilir.', { name: host.name })}</p>}
       {!options.canAct && <p className="hint">{t('Bu karakter şu an hamle yapamıyor.')}</p>}
-
-      {!armed && ((goal && goalCost) || options.canStand || (prone && steps.length > 0)) && (
-        <div className="turn-buttons turn-walk">
-          {goal && goalCost && (
-            <button type="button" className="small" disabled={disabled} onClick={() => walk(goal)}>
-              <ButtonName icon={ACTION_ICONS.walk} cost="movement">{prone ? t('Buraya sürün') : options.riding ? t('Buraya sür') : t('Buraya yürü')}</ButtonName>
-              <small>{goalCost} ft</small>
-            </button>
-          )}
-          {options.canStand && (
-            <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>
-              <ButtonName icon={ACTION_ICONS.stand} cost="movement">{t('Ayağa kalk')}</ButtonName>
-            </button>
-          )}
-          {prone && steps.length > 0 && <span className="hint">{t('Yerdesin. Sürünmek iki kat Speed harcar.')}</span>}
-        </div>
-      )}
-
-      {open === 'attack' && (
-        <div className="turn-group">
-          <div className="turn-buttons">
-            {usable.map((option) => (
-              <button
-                key={[option.weapon, ...kindsOf(option).map(({ key }) => key)].join(':')}
-                type="button"
-                className="ghost small"
-                disabled={disabled}
-                {...tip.about(attackInfo(option))}
-                onClick={() =>
-                  setArmed({
-                    kind: 'attack',
-                    option,
-                    twoHanded: false,
-                    nonlethal: false,
-                    unarmed: option.unarmedModes?.[0] ?? null,
-                    mastery: null,
-                    cunning: [],
-                    reckless: false,
-                    brutal: null,
-                    brutalAlso: null,
-                    extras: [],
-                    technique: null,
-                    dreadful: null,
-                    maneuver: null,
-                    maneuverTarget: null,
-                    elemental: null,
-                    bash: null,
-                    psionic: null,
-                    roots: null,
-                    onHit: null,
-                    charges: 0,
-                  })
-                }
-              >
-                <ButtonName icon={weaponIcon(option.made ?? option.weapon)} cost={markOf(option.cost)}>
-                  {option.name} {signed(option.attackBonus)}
-                </ButtonName>
-                <small lang="en">
-                  {plainDamage(option.damage)} {termName(option.damageType)}
-                  {kindsOf(option).map(({ label }) => label && ` · ${label}`)}
-                  {option.ammo !== undefined && <span lang={currentLanguage()}> · {t('{count} cephane', { count: option.ammo })}</span>}
-                </small>
-              </button>
-            ))}
-            {outOfReach.map((option) => {
-              const unready = unreadyOf(option);
-              return (
-                <button key={option.weapon} type="button" className="ghost small" disabled {...tip.about({ ...attackInfo(option), kind: unready ?? t('Menzilde hedef yok') })}>
-                  <ButtonName icon={weaponIcon(option.made ?? option.weapon)}>{option.name}</ButtonName>
-                  {unready && <small>{unready}</small>}
-                </button>
-              );
-            })}
-            {options.specials?.map((special) => {
-              const option: FormPower = { ...special, name: special.action };
-              return (
-                <button key={option.action} type="button" className="ghost small" disabled={disabled} {...tip.about(powerInfo(option))} onClick={() => setArmed({ kind: 'power', option, picked: [] })}>
-                  <ButtonName icon={spellIcon(option.action.toLowerCase().replaceAll(' ', '-'))} cost={option.cost}>
-                    <span lang="en">{option.name}</span>
-                  </ButtonName>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {open === 'spells' && (
-        <div className="turn-group">
-          {own.length > 0 && <div className="turn-buttons">{own.map(spellButton)}</div>}
-          {granted.length > 0 && (
-            <SpellPicker
-              icon={featureIcon('divine-intervention')}
-              title="Divine Intervention"
-              hint={granted.some(({ wish }) => wish) ? t('Slot harcamaz. “2d4 Long Rest” yazan büyülerden sonra tanrın o kadar Long Rest boyunca yanıt vermez.') : t('Slot harcamaz.')}
-              spells={granted}
-              button={spellButton}
-            />
-          )}
-          {wished.length > 0 && <SpellPicker icon={spellIcon('wish')} title={t('Wish ile büyü kopyala')} hint={t('9. seviye slot harcar; büyü kendi seviyesinde işler.')} spells={wished} button={spellButton} />}
-          {lent.map((spells) => (
-            <Fragment key={spells[0]?.from?.key}>
-              <h3 lang="en">
-                {spells[0]?.from?.name}
-                {spells[0]?.from?.charges && ` · ${t('{count} charge', { count: spells[0].from.charges.left })}`}
-              </h3>
-              <div className="turn-buttons">{spells.map(spellButton)}</div>
-            </Fragment>
-          ))}
-        </div>
-      )}
-
-      {open === 'features' && (
-        <div className="turn-group">
-          <div className="turn-buttons">
-            {options.features.map((option) => (
-              <button
-                key={[featureKey(option), option.ally, option.choices, option.targets].join(':')}
-                type="button"
-                className="ghost small"
-                disabled={disabled}
-                {...tip.about(featureInfo(option))}
-                onClick={() => armFeature(option)}
-              >
-                <ButtonName icon={featureIcon(featureKey(option))} cost={featureCost(option)}>
-                  {termName(featureKey(option))}
-                  {option.choices?.length === 1 && !UNSAID_CHOICES.has(option.choices[0] ?? '') ? ` (${choiceName(option.choices[0] ?? '', option.feature)})` : ''}
-                </ButtonName>
-                <FeatureNote parts={[priceOf(option), roleOf(option) || (runs(option) ? t(' · sürüyor') : usesOf(option)), placeOf(option)]} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {open === 'items' && (
-        <div className="turn-group">
-          <div className="turn-buttons">
-            {options.items.map((option) => (
-              <button
-                key={option.item}
-                type="button"
-                className="ghost small"
-                disabled={disabled}
-                {...tip.about(itemInfo(option, options))}
-                onClick={() => (option.targets ? setArmed({ kind: 'item', option }) : useOn(option))}
-              >
-                <ButtonName icon={option.lit === undefined ? consumableIcon(option.item) : lightIcon(option.name)} cost={itemCost(option, options)}>
-                  {option.lit === undefined ? <span lang="en">{option.name}</span> : option.lit ? t('{light}: söndür', { light: option.name }) : t('{light}: yak', { light: option.name })}
-                  {option.count > 1 && ` × ${option.count}`}
-                </ButtonName>
-              </button>
-            ))}
-            {options.powers?.map((option) => {
-              const item = itemOf(option);
-              return (
-                <button
-                  key={`${option.item}:${option.power}`}
-                  type="button"
-                  className="ghost small"
-                  disabled={disabled}
-                  {...tip.about(powerInfo(option, item?.index ?? option.item))}
-                  onClick={() => (option.targets ? setArmed({ kind: 'power', option, picked: [] }) : usePower(option, []))}
-                >
-                  <ButtonName icon={item?.magic ? magicIcon(item.index, item.magic) : 'feature'} cost={option.cost}>
-                    <span lang="en">{option.name}</span>
-                  </ButtonName>
-                  {option.charges && <small>{t('{count} charge', { count: option.charges.left })}</small>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {armed && (
         <div ref={panel} className="turn-target" role="group" aria-label={t('Hedef seçimi')}>
@@ -1897,90 +1905,42 @@ function TurnControls(props: {
               {'picked' in armed && armed.picked.length > 0 && ` ${t('Seçilen: {names}', { names: tally(armed.picked, nameOf) })}`}
             </span>
           )}
-          <button type="button" className="ghost small turn-cancel" onClick={() => setArmed(null)}>
+          <button type="button" className="ghost small turn-cancel" onClick={letGo}>
             {t('Vazgeç')}
           </button>
         </div>
       )}
 
-      {open === 'moves' && (
-      <div className="turn-group">
-        <div className="turn-buttons" lang="en">
-          {options.standardActions.map((entry) => (
-            <button
-              key={`${entry.action}:${entry.bonus}:${entry.haste === true}`}
-              type="button"
-              className="ghost small"
-              disabled={disabled}
-              {...tip.about({ name: termName(entry.action), kind: entry.haste ? 'Haste' : null, cost: entry.bonus ? 'bonus' : 'action', text: { table: 'action', key: entry.action } })}
-              onClick={() =>
-                run({
-                  type: 'action',
-                  actorId,
-                  action: entry.action,
-                  ...(entry.bonus ? { bonus: true } : {}),
-                  ...(entry.haste ? { haste: true } : {}),
-                })
-              }
-            >
-              <ButtonName icon={ACTION_ICONS[entry.action]} cost={entry.bonus ? 'bonus' : 'action'}>{termName(entry.action)}</ButtonName>
-              {entry.haste && <small>Haste</small>}
-            </button>
-          ))}
-          {options.help && (
-            <button
-              type="button"
-              className="ghost small"
-              disabled={disabled}
-              {...tip.about({ name: 'Help', cost: 'action', facts: factsOf(null, reachOf(5)), text: { table: 'action', key: 'help' } })}
-              onClick={() => setArmed({ kind: 'help', option: { targets: options.help ?? [] } })}
-            >
-              <ButtonName icon={ACTION_ICONS.help} cost="action">Help</ButtonName>
-            </button>
-          )}
-          {options.escapes?.map((hold) => (
-            <button key={hold} type="button" className="ghost small" disabled={disabled} {...tip.about({ name: HOLDS[hold].name, cost: 'action', text: { table: 'action', key: hold } })} onClick={() => run({ type: 'escape', actorId, from: hold })}>
-              <ButtonName icon={HOLD_ICONS[hold]} cost="action">{HOLDS[hold].name}</ButtonName>
-              <small lang={currentLanguage()}>{HOLDS[hold].note}</small>
-            </button>
-          ))}
-          {options.mounts?.map((id) => (
-            <button key={id} type="button" className="ghost small" disabled={disabled} {...tip.about({ name: 'Mount', cost: 'movement', text: { table: 'action', key: 'mount' } })} onClick={() => run({ type: 'mount', actorId, targetId: id })}>
-              <ButtonName icon={ACTION_ICONS.mount} cost="movement">Mount</ButtonName>
-              <small>{nameOf(id)}</small>
-            </button>
-          ))}
-          {options.riding?.actions.map((action) => (
-            <button key={`mount:${action}`} type="button" className="ghost small" disabled={disabled} {...tip.about({ name: termName(action), kind: t('Bineğin yapar'), text: { table: 'action', key: `mount-${action}` } })} onClick={() => run({ type: 'action', actorId, action, mount: true })}>
-              <ButtonName icon={ACTION_ICONS[action]}>{termName(action)}</ButtonName>
-              <small lang={currentLanguage()}>{t('Bineğin yapar')}</small>
-            </button>
-          ))}
-          {options.riding?.dismount && (
-            <button type="button" className="ghost small" disabled={disabled} {...tip.about({ name: 'Dismount', cost: 'movement', text: { table: 'action', key: 'dismount' } })} onClick={() => run({ type: 'dismount', actorId })}>
-              <ButtonName icon={ACTION_ICONS.dismount} cost="movement">Dismount</ButtonName>
-            </button>
-          )}
-          {options.drops && (
-            <button
-              type="button"
-              className={`ghost small${dropping === options.drops ? ' armed' : ''}`}
-              disabled={disabled}
-              {...tip.about({ name: 'Concentration', kind: termName(options.drops), text: { table: 'action', key: options.drops === 'delayed-blast-fireball' ? 'drop-blast' : 'drop-concentration' } })}
-              onBlur={() => setDropping(null)}
-              onClick={() => {
-                if (dropping !== options.drops) return setDropping(options.drops ?? null);
-                setDropping(null);
-                run({ type: 'drop_concentration', actorId });
-              }}
-            >
-              <ButtonName icon={options.drops === 'delayed-blast-fireball' ? 'fireball' : ACTION_ICONS.drop}>{options.drops === 'delayed-blast-fireball' ? t('Patlat') : t('Concentration’ı bırak')}</ButtonName>
-              <small lang={currentLanguage()}>{dropping === options.drops ? t('Bir daha basarsan büyü biter') : termName(options.drops)}</small>
-            </button>
-          )}
+      {!armed && ready && (
+        <div ref={panel} className="turn-target" role="group" aria-label={ready.info.name}>
+          <span className="turn-name entry-who">
+            {ready.picture}
+            {ready.info.name}
+          </span>
+          {ready.info.kind && <span className="hint">{ready.info.kind}</span>}
+          <button type="button" className="small turn-confirm" disabled={disabled} onClick={ready.go}>
+            {t('Kullan')}
+          </button>
+          <button type="button" className="ghost small turn-cancel" onClick={letGo}>
+            {t('Vazgeç')}
+          </button>
+          <p className="turn-words">
+            <MoveWords of={ready.info.text} />
+          </p>
         </div>
-      </div>
       )}
+
+      <MoveBar key={`${combat.round}:${actorId}`} groups={groups} moves={moves} spent={spentWhy} held={chosenKey} disabled={disabled} about={tip.about} onPick={choose} />
+      {granted.length > 0 && (
+        <SpellPicker
+          icon={featureIcon('divine-intervention')}
+          title="Divine Intervention"
+          hint={granted.some(({ wish }) => wish) ? t('Slot harcamaz. “2d4 Long Rest” yazan büyülerden sonra tanrın o kadar Long Rest boyunca yanıt vermez.') : t('Slot harcamaz.')}
+          spells={granted}
+          button={spellTile}
+        />
+      )}
+      {wished.length > 0 && <SpellPicker icon={spellIcon('wish')} title={t('Wish ile büyü kopyala')} hint={t('9. seviye slot harcar; büyü kendi seviyesinde işler.')} spells={wished} button={spellTile} />}
       {tip.note}
     </div>
   );

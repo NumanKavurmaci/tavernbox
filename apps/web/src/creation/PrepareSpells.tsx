@@ -101,7 +101,8 @@ export default function PrepareSpells(props: { serverUrl: string; game: GameView
             </p>
           )}
           <Field
-            title={t('Hazır büyüler ({picked}/{preparedCount})', { picked: picked.length, preparedCount: casting.preparedCount })}
+            title={t('Hazır büyüler')}
+            count={[picked.length, casting.preparedCount]}
             hint={
               <>
                 {change === 'one'

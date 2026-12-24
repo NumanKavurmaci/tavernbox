@@ -57,9 +57,9 @@
   min-height: 0;
 }
 
-/* The same height whatever is open in it, so that the map stays as it is. */
+/* The same height whatever is chosen in it, so that the map stays as it is. */
 .bt-main .combat {
-  flex: 0 0 clamp(12.5rem, 32%, 19rem);
+  flex: 0 0 clamp(14rem, 38%, 23rem);
   border-top: 1px solid var(--border);
 }
 
@@ -766,20 +766,20 @@ button.bt-row.bt-now {
     max-height: none;
   }
 
-  /* The kinds of move and the end of the turn stay under the thumb, however long the list above them is. */
-  .layout-battle:has(.turn-tabs, .turn-cancel) {
+  /* The end of the turn stays under the thumb, however long the list above them is. */
+  .layout-battle:has(.turn-ends, .turn-cancel) {
     padding-bottom: 4.2rem;
   }
 
   /* Scrolled into view, the open move stops above that bar. */
-  .bt-main :is(.turn-target, .turn-group, .spell-picker),
+  .bt-main :is(.turn-target, .spell-picker),
   .bt-main :is(.turn-target, .spell-picker) button {
     scroll-margin-bottom: 4.5rem;
     /* The map waits above, 48dvh high. */
     scroll-margin-top: calc(48dvh + 0.5rem);
   }
 
-  .bt-main .turn-tabs,
+  .bt-main .turn-ends,
   .bt-main .turn-cancel {
     position: fixed;
     inset: auto 0 0;
@@ -789,31 +789,11 @@ button.bt-row.bt-now {
     background: var(--panel);
   }
 
-  .bt-main .turn-tabs {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 0.25rem;
-    padding: 0.35rem;
-  }
-
-  .bt-main .turn-tabs button {
-    position: static;
-    min-width: 0;
-    min-height: 3.2rem;
-    padding: 0.2rem;
-    font-size: 0.72rem;
-    line-height: 1.15;
-    white-space: normal;
-  }
-
-  .bt-main .turn-tabs .turn-hold {
-    margin-left: 0;
-  }
-
-  .bt-main .turn-tabs .turn-name {
-    flex-direction: column;
-    gap: 0.15rem;
+  .bt-main .turn-ends button {
+    flex: 1;
+    min-height: 3.6rem;
+    border-radius: 0;
+    font-size: 1rem;
   }
 
   .bt-main .turn-cancel {
@@ -846,7 +826,7 @@ button.bt-row.bt-now {
   }
 
   /* While somebody writes, the keyboard needs the room. */
-  .layout-battle:has(textarea:focus) :is(.turn-tabs, .turn-cancel, .turn-confirm) {
+  .layout-battle:has(textarea:focus) :is(.turn-ends, .turn-cancel, .turn-confirm) {
     display: none;
   }
 
@@ -969,13 +949,39 @@ button.bt-row.bt-now {
   color: var(--danger);
 }
 
-/* What is being aimed stays in sight, however long the list of choices above it is. */
-.bt-main .turn-target {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  /* Covers what would show in the padding below it. */
-  box-shadow: 0 1.5rem 0 var(--panel);
+/* What is being aimed stays in sight: only the icons under it scroll. */
+@media (min-width: 861px) and (min-height: 521px), (min-width: 961px) {
+  .bt-main .combat {
+    overflow: hidden;
+  }
+
+  .bt-main .turn {
+    flex-flow: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .bt-main :is(.turn-head, .turn-target) {
+    flex: none;
+  }
+
+  .bt-main .turn-target {
+    max-height: 62%;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  .bt-main .turn:has(.spell-picker) {
+    overflow-y: auto;
+  }
+
+  .bt-main .turn:not(:has(.spell-picker)) .move-bar {
+    flex: 1;
+    align-content: flex-start;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
 
 @media (max-width: 860px), (max-height: 520px) and (max-width: 960px) {

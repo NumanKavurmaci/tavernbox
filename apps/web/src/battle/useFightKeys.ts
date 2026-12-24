@@ -1,24 +1,31 @@
 import { useEffect, useRef } from 'react';
 import { isTyping } from '../typing.ts';
 
-/** What a number picks: a move of the open tab or, once one is chosen, a creature it can be aimed at. The same buttons count themselves in turn.css. */
-const NUMBERED = '.layout-battle .turn-group button:not(:disabled), .bt-aiming .bt-target';
+const TILES = '.layout-battle .move-bar .tile';
+/** What a number picks: a move of the bar or, once one is chosen, a creature it can be aimed at. The same buttons count themselves in moveBar.css and turn.css. */
+const numbered = () => {
+  const targets = document.querySelectorAll<HTMLElement>('.bt-aiming .bt-target');
+  return targets.length > 0 ? targets : document.querySelectorAll<HTMLElement>(`${TILES}:not([aria-disabled="true"])`);
+};
 /** The button that does what has been chosen. */
 const CONFIRM = '.bt-main :is(.turn-target, .turn-walk) button:not(.ghost, :disabled)';
 
-/** The fight from the keyboard: numbers pick, left and right turn the tabs, Enter does it and Escape lets go of it. */
-export function useFightKeys(active: boolean, { cancel, turnTab }: { cancel: () => boolean; turnTab: (by: 1 | -1) => void }): void {
-  const act = useRef({ cancel, turnTab });
-  act.current = { cancel, turnTab };
+/** The fight from the keyboard: numbers pick, left and right go along the icons, Enter does it and Escape lets go of it. */
+export function useFightKeys(active: boolean, { cancel }: { cancel: () => boolean }): void {
+  const act = useRef(cancel);
+  act.current = cancel;
   useEffect(() => {
     if (!active) return;
     const press = (key: string): boolean => {
-      if (key === 'Escape') return act.current.cancel();
+      if (key === 'Escape') return act.current();
       if (key === 'ArrowLeft' || key === 'ArrowRight') {
-        act.current.turnTab(key === 'ArrowRight' ? 1 : -1);
-        return true;
+        const tiles = [...document.querySelectorAll<HTMLElement>(TILES)];
+        const at = tiles.indexOf(document.activeElement as HTMLElement);
+        const next = tiles[at < 0 ? 0 : (at + (key === 'ArrowRight' ? 1 : -1) + tiles.length) % tiles.length];
+        next?.focus();
+        return Boolean(next);
       }
-      const button = key === 'Enter' ? document.querySelector<HTMLElement>(CONFIRM) : /^[1-9]$/.test(key) ? document.querySelectorAll<HTMLElement>(NUMBERED)[Number(key) - 1] : null;
+      const button = key === 'Enter' ? document.querySelector<HTMLElement>(CONFIRM) : /^[1-9]$/.test(key) ? numbered()[Number(key) - 1] : null;
       button?.click();
       return Boolean(button);
     };
