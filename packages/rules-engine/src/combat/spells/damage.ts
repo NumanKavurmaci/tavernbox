@@ -1,7 +1,7 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type AreaShape, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isIncapacitated, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, POTENT_CANTRIP, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isIncapacitated, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { squareOf } from '../areas.ts';
 import { engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
 import { raise } from '../summons.ts';
@@ -42,8 +42,8 @@ function attackForDamage(
   if (outcome.hit) {
     damage(c, target, dice, type, { critical: outcome.critical, attackRoll: true });
     // Repelling Blast pushes a Large or smaller creature away.
-    if (present(target) && bound(c.caster, 'repelling-blast', c.spell.index) && SIZES.indexOf(target.size) <= SIZES.indexOf('large')) shove(c.ctx, target, c.caster, 10);
-  } else if (potent(c)) damage(c, target, dice, type, { halved: true });
+    if (present(target) && bound(c.caster, 'repelling-blast', c.spell.index) && SIZES.indexOf(target.size) <= SIZES.indexOf('large')) shove(c.ctx, target, c.caster, 10, 'Repelling Blast');
+  } else if (potent(c)) damage(c, target, dice, type, { halved: true, boosts: [POTENT_CANTRIP] });
   return outcome;
 }
 
@@ -918,10 +918,11 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
         left -= 1;
       }
       const kind = transmuted(c, type);
-      const bonus = damageBonus(c, kind);
+      const boosts: string[] = [];
+      const bonus = damageBonus(c, kind, boosts);
       const total = rolls.reduce((sum, roll) => sum + roll, 0) + bonus;
       const part = empower(c, { label: c.spell.name, dice: `${rolls.length}d8${bonus ? `+${bonus}` : ''}`, rolls, total, type: kind });
-      applyDamage(c.ctx, target, [part, ...hitRiders(c.ctx, c.caster, target, outcome.critical)], { source: c.spell.name, sourceId: c.caster.id, critical: outcome.critical, attackRoll: true });
+      applyDamage(c.ctx, target, [part, ...hitRiders(c.ctx, c.caster, target, outcome.critical)], { source: c.spell.name, sourceId: c.caster.id, boosts, critical: outcome.critical, attackRoll: true });
     },
   },
   'produce-flame': {

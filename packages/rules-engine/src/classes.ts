@@ -529,6 +529,40 @@ export const FEATURE_IDS = [
   'psionic-power',
   'psychic-blades',
   'soul-blades',
+  // Oath of Glory.
+  'oath-of-glory-spells',
+  'inspiring-smite',
+  'peerless-athlete',
+  'aura-of-alacrity',
+  'glorious-defense',
+  'living-legend',
+  // Fey Wanderer.
+  'dreadful-strikes',
+  'otherworldly-glamour',
+  'beguiling-twist',
+  'fey-reinforcements',
+  'misty-wanderer',
+  // Psi Warrior: its Psionic Power is `psionic-power`, the dice it shares with the Soulknife.
+  'telekinetic-adept',
+  'psi-guarded-mind',
+  'bulwark-of-force',
+  'telekinetic-master',
+  // Aberrant Sorcery.
+  'psionic-spells',
+  'psionic-sorcery',
+  'psychic-defenses',
+  'revelation-in-flesh',
+  'warping-implosion',
+  // Path of the World Tree.
+  'vitality-of-the-tree',
+  'branches-of-the-tree',
+  'battering-roots',
+  'travel-along-the-tree',
+  // College of Dance.
+  'dazzling-footwork',
+  'inspiring-movement',
+  'tandem-footwork',
+  'leading-evasion',
 ] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
@@ -950,6 +984,16 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         passive: { 3: ['spellcasting', 'war-bond'] },
         casting: thirdCaster('int', 'wizard'),
       },
+      {
+        id: 'psi-warrior',
+        name: 'Psi Warrior',
+        srdPrefix: 'psi-warrior',
+        features: { 3: ['psionic-power'], 7: ['telekinetic-adept'], 10: ['psi-guarded-mind'], 15: ['bulwark-of-force'], 18: ['telekinetic-master'] },
+        // Telekinetic Master: Telekinesis, cast with Intelligence and without a spell slot.
+        spells: { 18: ['telekinesis'] },
+        freeCasts: { telekinesis: 'telekinetic-master' },
+        spellAbility: 'int',
+      },
     ],
     kits: [
       {
@@ -1310,6 +1354,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         srdPrefix: 'zealot',
         features: { 3: ['divine-fury', 'warrior-of-the-gods'], 6: ['fanatical-focus'], 10: ['zealous-presence'], 14: ['rage-of-the-gods'] },
       },
+      {
+        id: 'path-of-the-world-tree',
+        name: 'Path of the World Tree',
+        srdPrefix: 'world-tree',
+        features: { 3: ['vitality-of-the-tree'], 6: ['branches-of-the-tree'], 10: ['battering-roots'], 14: ['travel-along-the-tree'] },
+      },
     ],
     kits: [
       {
@@ -1481,6 +1531,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         passive: { 3: ['oath-of-the-ancients-spells'] },
         spells: { 3: ['ensnaring-strike', 'speak-with-animals'], 5: ['misty-step', 'moonbeam'], 9: ['plant-growth', 'protection-from-energy'], 13: ['ice-storm', 'stoneskin'] },
       },
+      {
+        id: 'oath-of-glory',
+        name: 'Oath of Glory',
+        srdPrefix: 'glory',
+        features: { 3: ['oath-of-glory-spells', 'inspiring-smite', 'peerless-athlete'], 7: ['aura-of-alacrity'], 15: ['glorious-defense'], 20: ['living-legend'] },
+        spells: {
+          3: ['guiding-bolt', 'heroism'],
+          5: ['enhance-ability', 'magic-weapon'],
+          9: ['haste', 'protection-from-energy'],
+          13: ['compulsion', 'freedom-of-movement'],
+          17: ['legend-lore', 'yolandes-regal-presence'],
+        },
+      },
     ],
     kits: [
       {
@@ -1567,6 +1630,15 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         features: { 3: ['dread-ambusher', 'umbral-sight'], 7: ['iron-mind'], 11: ['stalkers-flurry'], 15: ['shadowy-dodge'] },
         passive: { 3: ['spells'] },
         spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'], 13: ['greater-invisibility'] },
+      },
+      {
+        id: 'fey-wanderer',
+        name: 'Fey Wanderer',
+        srdPrefix: 'fey-wanderer',
+        features: { 3: ['dreadful-strikes', 'otherworldly-glamour'], 7: ['beguiling-twist'], 11: ['fey-reinforcements'], 15: ['misty-wanderer'] },
+        passive: { 3: ['fey-wanderer-spells'] },
+        spells: { 3: ['charm-person'], 5: ['misty-step'], 9: ['summon-fey'], 13: ['dimension-door'], 17: ['mislead'] },
+        freeCasts: { 'summon-fey': 'fey-reinforcements', 'misty-step': 'misty-wanderer' },
       },
     ],
     kits: [
@@ -1657,6 +1729,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         srdPrefix: 'glamour',
         features: { 3: ['beguiling-magic', 'mantle-of-inspiration'], 6: ['mantle-of-majesty'], 14: ['unbreakable-majesty'] },
         spells: { 3: ['charm-person', 'mirror-image'], 6: ['command'] },
+      },
+      {
+        id: 'college-of-dance',
+        name: 'College of Dance',
+        srdPrefix: 'dance',
+        features: { 3: ['dazzling-footwork'], 6: ['inspiring-movement', 'tandem-footwork'], 14: ['leading-evasion'] },
       },
     ],
     kits: [
@@ -1855,6 +1933,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
           5: ['dispel-magic', 'protection-from-energy'],
           7: ['freedom-of-movement', 'summon-construct'],
           9: ['greater-restoration', 'wall-of-force'],
+        },
+      },
+      {
+        id: 'aberrant-sorcery',
+        name: 'Aberrant Sorcery',
+        srdPrefix: 'aberrant-sorcery',
+        features: { 3: ['psionic-spells'], 6: ['psionic-sorcery', 'psychic-defenses'], 14: ['revelation-in-flesh'], 18: ['warping-implosion'] },
+        passive: { 3: ['telepathic-speech'] },
+        spells: {
+          3: ['arms-of-hadar', 'calm-emotions', 'detect-thoughts', 'dissonant-whispers', 'mind-sliver'],
+          5: ['hunger-of-hadar', 'sending'],
+          7: ['black-tentacles', 'summon-aberration'],
+          9: ['telepathic-bond', 'telekinesis'],
         },
       },
     ],
@@ -2134,6 +2225,7 @@ export const COMPANIONS: Record<CompanionId, PrimalBeast> = {
 export const SKILL_FEATURES: Partial<Record<FeatureId, { choose: number; from: readonly Skill[] }>> = {
   'bonus-proficiencies': { choose: 3, from: ALL_SKILLS },
   'student-of-war': { choose: 1, from: FIGHTER_SKILLS },
+  'otherworldly-glamour': { choose: 1, from: ['deception', 'performance', 'persuasion'] },
 };
 
 /** Features that add tools of the player's choice, kept in the build's `bonusTools`. */
@@ -2190,7 +2282,13 @@ export interface ImplementedFeature {
 }
 
 /** Engine ids that differ from the SRD index after the class or subclass prefix. */
-const SRD_SUFFIX: Partial<Record<FeatureId, string>> = { 'life-domain-spells': 'domain-spells', 'open-hand-technique': 'technique', 'improved-brutal-strike': 'improved-brutal-strike-1' };
+const SRD_SUFFIX: Partial<Record<FeatureId, string>> = {
+  'life-domain-spells': 'domain-spells',
+  'open-hand-technique': 'technique',
+  'improved-brutal-strike': 'improved-brutal-strike-1',
+  // Mage Slayer has a Guarded Mind of its own in the engine.
+  'psi-guarded-mind': 'guarded-mind',
+};
 
 
 /**

@@ -4,9 +4,9 @@ import type { KnownSpell } from '../../character.ts';
 import { METAMAGIC, TRANSMUTED_TYPES, type MetamagicId } from '../../classes.ts';
 import type { DamageType } from '../../content.ts';
 import { squareOf, type Leap } from '../areas.ts';
-import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, effect, endOn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, startConcentration, untilStartOfNextTurn, type Ctx, unsaddle } from '../core.ts';
+import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circled, closeIn, effect, endOn, evades, forOneMinute, grantTempHp, hasFeature, hitRiders, hostile, isActive, isSorcery, mod, oncePerTurn, ownSpell, revelationRider, rollAttack, rollDamage, quench, rollSave, POTENT_CANTRIP, startConcentration, untilStartOfNextTurn, type Ctx, unsaddle } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
-import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells } from '../space.ts';
+import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells, arrive } from '../space.ts';
 import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
@@ -91,27 +91,32 @@ export function transmuted(c: CastContext, type: DamageType): DamageType {
  * Flat damage a feature adds to the next damage roll of this casting: the
  * Potent Spellcasting of the Cleric and the Druid and the Warlock's Agonizing
  * Blast on cantrips, and once per casting the Evoker's Empowered Evocation and
- * the Draconic Sorcerer's Elemental Affinity.
+ * the Draconic Sorcerer's Elemental Affinity. Their names go into `named`, for the log.
  */
-export function damageBonus(c: CastContext, type: DamageType): number {
+export function damageBonus(c: CastContext, type: DamageType, named: string[] = []): number {
   let bonus = 0;
-  if (isCantrip(c) && ownSpell(c.spell) && c.caster.sheet?.elementalFury === 'potent-spellcasting') bonus += Math.max(0, mod(c.caster, 'wis'));
-  if (isCantrip(c) && bound(c.caster, 'agonizing-blast', c.spell.index)) bonus += Math.max(0, mod(c.caster, 'cha'));
+  const add = (label: string, ability: Ability): void => {
+    const more = Math.max(0, mod(c.caster, ability));
+    bonus += more;
+    if (more > 0) named.push(label);
+  };
+  if (isCantrip(c) && ownSpell(c.spell) && c.caster.sheet?.elementalFury === 'potent-spellcasting') add('Potent Spellcasting', 'wis');
+  if (isCantrip(c) && bound(c.caster, 'agonizing-blast', c.spell.index)) add('Agonizing Blast', 'cha');
   if (!c.state.affinity && isSorcery(c.caster, c.spell) && c.caster.sheet?.elementalAffinity === type) {
     c.state.affinity = true;
-    bonus += Math.max(0, mod(c.caster, 'cha'));
+    add('Elemental Affinity', 'cha');
   }
   if (isCantrip(c) && c.spell.source === 'class' && c.caster.sheet?.blessedStrikes === 'potent-spellcasting') {
-    bonus += Math.max(0, mod(c.caster, 'wis'));
+    add('Potent Spellcasting', 'wis');
   }
   // Radiant Soul: once per turn, a Celestial Warlock's Radiant or Fire spell deals more to one target.
   if (!c.state.radiant && (type === 'radiant' || type === 'fire') && hasFeature(c.caster, 'radiant-soul') && oncePerTurn(c.caster, 'radiant-soul')) {
     c.state.radiant = true;
-    bonus += Math.max(0, mod(c.caster, 'cha'));
+    add('Radiant Soul', 'cha');
   }
   if (!c.state.empowered && c.spell.school === 'evocation' && c.spell.source === 'class' && hasFeature(c.caster, 'empowered-evocation')) {
     c.state.empowered = true;
-    bonus += Math.max(0, mod(c.caster, 'int'));
+    add('Empowered Evocation', 'int');
   }
   return bonus;
 }
@@ -127,12 +132,13 @@ export function damage(
   target: Combatant,
   dice: string,
   type: DamageType,
-  options: { critical?: boolean; halved?: boolean; modifier?: number; attackRoll?: boolean } = {},
+  options: { critical?: boolean; halved?: boolean; modifier?: number; attackRoll?: boolean; boosts?: readonly string[] } = {},
 ): number {
   // Psychic Spells: a Great Old One Warlock's spell deals Psychic damage when that hurts more.
   const own = transmuted(c, type);
   const kind = hasFeature(c.caster, 'psychic-spells') && c.spell.source !== 'feat' && c.spell.source !== 'species' ? bestType(target, [own, 'psychic']) : own;
-  const modifier = (options.modifier ?? 0) + damageBonus(c, kind);
+  const boosts = [...(options.boosts ?? [])];
+  const modifier = (options.modifier ?? 0) + damageBonus(c, kind, boosts);
   const part = empower(
     c,
     rollDamage(c.ctx, {
@@ -148,6 +154,7 @@ export function damage(
   return applyDamage(c.ctx, target, [part, ...riders], {
     source: c.spell.name,
     sourceId: c.caster.id,
+    boosts,
     ...(options.critical ? { critical: true } : {}),
     ...(options.halved ? { halved: true } : {}),
     ...(options.attackRoll ? { attackRoll: true } : {}),
@@ -173,7 +180,8 @@ export function saveForDamage(
 export function damageAfterSave(c: CastContext, target: Combatant, ability: Ability, saved: boolean, dice: string, type: DamageType, onSuccess: 'none' | 'half'): void {
   const nimble = onSuccess === 'half' && evades(target, ability);
   if (!saved) damage(c, target, dice, type, nimble ? { halved: true } : {});
-  else if ((onSuccess === 'half' && !nimble && !circled(c.ctx, target)) || potent(c)) damage(c, target, dice, type, { halved: true });
+  else if (onSuccess === 'half' && !nimble && !circled(c.ctx, target)) damage(c, target, dice, type, { halved: true });
+  else if (potent(c)) damage(c, target, dice, type, { halved: true, boosts: [POTENT_CANTRIP] });
 }
 
 /**
@@ -227,11 +235,12 @@ export function areaDamage(
   const caught = targets.filter((target) => !target.dead && !c.ctx.spared?.ids.includes(target.id));
   if (caught.length === 0) return [];
   const rolls = (typeof dice === 'string' ? [{ dice, type }] : dice).map((roll) => ({ ...roll, type: transmuted(c, roll.type) }));
+  const boosts: string[] = [];
   const parts = rolls.map((roll, index) => {
-    const bonus = index === 0 ? damageBonus(c, roll.type) : 0;
+    const bonus = index === 0 ? damageBonus(c, roll.type, boosts) : 0;
     return empower(c, rollDamage(c.ctx, { dice: roll.dice, type: roll.type, label: c.spell.name, ...(bonus ? { modifier: bonus } : {}), ...adept(c, roll.type) }));
   });
-  return burst(c.ctx, c.caster, caught, parts, { name: c.spell.name, source: c.spell.index, ability, dc: c.dc, onSuccess, potent: potent(c), ...piercing(c) });
+  return burst(c.ctx, c.caster, caught, parts, { name: c.spell.name, source: c.spell.index, ability, dc: c.dc, onSuccess, potent: potent(c), boosts, ...piercing(c) });
 }
 
 /** The spell holds a creature until it breaks free or the spell ends. Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns. */
@@ -350,6 +359,8 @@ export const FEY_STEPS = ['refreshing', 'taunting', 'disappearing', 'dreadful'] 
 export function mistyStep(c: CastContext): void {
   const left = neighbours(c.ctx.enc, c.caster).filter(isActive);
   teleport(c.ctx, c.caster, c.at);
+  // Misty Wanderer: the willing creature that stood within 5 feet comes out beside the Ranger.
+  for (const guest of c.guests ?? []) arrive(c.ctx.enc, guest, c.caster);
   if (!hasFeature(c.caster, 'steps-of-the-fey')) return;
   const failing = (target: Combatant): boolean => !rollSave(c.ctx, target, 'wis', c.dc, { source: 'steps-of-the-fey' });
   switch (c.choice) {

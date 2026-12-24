@@ -306,14 +306,26 @@ function openRestChoices(next: Character, sheet: CharacterSheet, rest: 'short' |
   if (rest === 'long' && sheet.features.includes('primal-companion')) open.push('companion');
   // Weapon drills: one of the Weapon Mastery choices can change.
   if (rest === 'long' && (next.build.weaponMasteries?.length ?? 0) > 0) open.push('weaponMasteries');
+  // Boon of Energy Resistance: both damage types can change.
+  if (rest === 'long' && sheet.energyResistances) open.push('energyResistances');
+  // Spell Mastery: a study of the spellbook replaces one of the two spells.
+  if (rest === 'long' && sheet.features.includes('spell-mastery')) open.push('spellMastery');
   if (open.length > 0) next.restChoices = open;
   else delete next.restChoices;
 }
 
+/** The lists of which a Long Rest changes one entry and leaves the others. */
+const ONE_A_REST = [
+  ['weaponMasteries', 'Weapon Mastery choice'],
+  ['spellMastery', 'Spell Mastery spell'],
+] as const;
+
 /**
  * Makes the build choices a rest opened: a Circle of the Land Druid picks its
  * land after a Long Rest, a Fiend Warlock its Fiendish Resilience after any
- * rest, and one who has Weapon Mastery swaps one of its weapons after a Long Rest.
+ * rest, one who has Weapon Mastery swaps one of its weapons after a Long Rest, a
+ * Boon of Energy Resistance takes two damage types anew after one, and a Wizard
+ * with Spell Mastery replaces one of its two spells.
  */
 export function changeRestChoices(character: Character, content: Content, choices: Partial<Pick<CharacterBuild, RestChoice>>): Character {
   const next = structuredClone(character);
@@ -323,8 +335,10 @@ export function changeRestChoices(character: Character, content: Content, choice
     if (!character.restChoices?.includes(field)) throw new RestError('no-rest-choice', `${field} can be chosen again after a rest, once`);
     Object.assign(next.build, { [field]: choices[field] });
   }
-  const drilled = (choices.weaponMasteries ?? []).filter((weapon) => !character.build.weaponMasteries?.includes(weapon));
-  if (drilled.length > 1) throw new RestError('bad-rest-choice', 'A Long Rest changes one Weapon Mastery choice, not more');
+  for (const [field, what] of ONE_A_REST) {
+    const fresh = (choices[field] ?? []).filter((entry) => !character.build[field]?.includes(entry));
+    if (fresh.length > 1) throw new RestError('bad-rest-choice', `A Long Rest changes one ${what}, not more`);
+  }
   const issues = validateBuild(next.build, content).filter((issue) => (made as string[]).includes(issue.field));
   if (issues.length > 0) throw new RestError('bad-rest-choice', issues.map((issue) => issue.message).join('; '));
   const left = (character.restChoices ?? []).filter((field) => !made.includes(field));
@@ -842,7 +856,8 @@ const CHECK_RESCUES: ReadonlyArray<{
   { feature: 'tactical-mind', label: 'Tactical Mind', resource: 'second-wind', sides: () => 10, fits: (character) => character.settings.autoTacticalMind },
   // Psi-Bolstered Knack: a Psionic Energy Die on a check with a skill the Soulknife is proficient in.
   {
-    feature: 'psionic-power',
+    // (Psionic Power is a Psi Warrior's feature too, with other uses for the dice: Psychic Blades tells the Soulknife.)
+    feature: 'psychic-blades',
     label: 'Psi-Bolstered Knack',
     resource: 'psionic-dice',
     sides: (sheet) => sheet.psionicDie ?? 6,

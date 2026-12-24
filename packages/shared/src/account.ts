@@ -90,6 +90,10 @@ export interface PartySummary {
   signupCode: string;
   /** Whether the user founded the party and so may change its address, its code and its settings. */
   isFounder: boolean;
+  /** Whether the user decides how the table plays: its Game Master where a player is one, and otherwise its founder. */
+  mayRule: boolean;
+  /** The username of the player who is the Game Master; null where the AI is. */
+  gm: string | null;
   /** How the table plays: the settings in force, and those waiting for a fight to end. */
   settings: TableSettingsView;
   members: string[];

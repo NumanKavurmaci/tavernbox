@@ -31,7 +31,7 @@ import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
 import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
-import { put } from './space.ts';
+import { put, within } from './space.ts';
 import { modsOf } from './bonuses.ts';
 import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
@@ -39,7 +39,7 @@ import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { FAMILIAR_FORMS, familiarDef } from './summons.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
-import type { BeastForm, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
+import type { BeastForm, CarriedWeapon, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
 export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
@@ -137,7 +137,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
-    ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && weapons.some((carried) => carried.def.ammunition === item.index)).map((item) => [item.index, item.count])),
+    ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
     ...(divineSpells ? { divineSpells } : {}),
     ...(wishSpells ? { wishSpells } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
@@ -514,6 +514,18 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
     const roll = rollD20(combineRollModes(advantage.length > 0, disadvantage.length > 0), rng, { rerollOnes: c.sheet?.traits.includes('luck') });
     return { c, natural: roll.natural, total: roll.natural + c.initiativeBonus + totalOf(outside) };
   });
+  // Tandem Footwork: a dancing Bard spends a use of Bardic Inspiration, and it and its allies within 30 feet add the die to their Initiative.
+  // (The die is rolled after the d20s, so that a fight without such a Bard rolls exactly what it always did.)
+  const tandem = new Map<string, number>();
+  for (const bard of Object.values(enc.combatants)) {
+    if (!hasFeature(bard, 'tandem-footwork') || (bard.resources?.['bardic-inspiration'] ?? 0) < 1 || isIncapacitated(bard) || bard.dead || bard.settings?.reactions?.['tandem-footwork'] === false) continue;
+    bard.resources!['bardic-inspiration']! -= 1;
+    const die = rng.die(bard.sheet?.inspirationDie || 6);
+    const led = Object.values(enc.combatants).filter((c) => c.side === bard.side && !c.dead && (c.id === bard.id || within(enc, bard, c, 30)));
+    for (const c of led) tandem.set(c.id, Math.max(tandem.get(c.id) ?? 0, die));
+    ctx.events.push({ type: 'feature', combatantId: bard.id, feature: 'tandem-footwork', targets: led.filter((c) => c.id !== bard.id).map((c) => c.id), roll: die });
+  }
+  for (const entry of rolls) entry.total += tandem.get(entry.c.id) ?? 0;
   // Ties: higher Dexterity first, then the party, then a stable order by id.
   rolls.sort(
     (a, b) =>
@@ -642,6 +654,24 @@ const OUTLASTING: Partial<Record<EffectId, (effect: EffectState) => LongEffect>>
   'water-breathing': () => ({ id: 'water-breathing' }),
   regenerate: (effect) => ({ id: 'regenerate', ...(effect.value !== undefined ? { counted: effect.value } : {}) }),
 };
+
+/** True for what one of these weapons shoots. */
+const shotBy = (weapons: readonly CarriedWeapon[], index: string): boolean => weapons.some((carried) => carried.def.ammunition === index);
+
+/**
+ * What a character is handed in the middle of a fight, and the coins it gains or pays there. The combatant keeps its
+ * own count of the coins, of what can be used in a fight and of what its weapons shoot: what it is not told of here
+ * would be taken for spent when the fight is written back.
+ */
+export function handIn(combatant: Combatant, items: ReadonlyArray<{ index: string; count: number }>, gp = 0): void {
+  if (combatant.gp !== undefined) combatant.gp += gp;
+  for (const item of items) {
+    if (combatant.gear && !combatant.gear.includes(item.index)) combatant.gear.push(item.index);
+    if (itemUse(item.index)) (combatant.items ??= {})[item.index] = (combatant.items[item.index] ?? 0) + item.count;
+    // No `ammo` at a table that does not count what is shot.
+    if (combatant.ammo && shotBy(combatant.weapons ?? [], item.index)) combatant.ammo[item.index] = (combatant.ammo[item.index] ?? 0) + item.count;
+  }
+}
 
 /**
  * Writes what a fight changed back to the character record. Returns a new

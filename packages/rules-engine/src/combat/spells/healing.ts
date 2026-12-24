@@ -1,6 +1,6 @@
 /** Spells that restore Hit Points, end conditions and bring back the dead. */
 import type { ConditionId } from '../../content.ts';
-import { accursed, addEffect, canReactNow, endOn, forOneMinute, has, hasFeat, hasFeature, heal, mendWorst, removeConditions, revive, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
+import { accursed, addEffect, canReactNow, endOn, forOneMinute, has, hasFeat, hasFeature, heal, mendWorst, removeConditions, removeEffects, revive, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
 import { anyone, concentrate, dice, spoken } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
@@ -19,13 +19,14 @@ const suffering =
   (target: Combatant): boolean =>
     target.conditions.some((state) => ids.includes(state.id));
 
+/** Disciple of Life: 2 + the slot level on top of the Hit Points a spell cast with a spell slot restores. */
+const disciple = (c: CastContext): number => (c.usedSlot && hasFeature(c.caster, 'disciple-of-life') ? 2 + c.castLevel : 0);
+
 /** Hit Points from a spell's dice: with the caster's spellcasting modifier on top, or what the spell says in its place (`plus`). */
 export function healing(c: CastContext, target: Combatant, dice: string, plus = c.abilityModifier): void {
   // Healer: a healing die that shows a 1 is rolled again.
   const rolled = rollHealing(c.ctx, target, dice, c.spell.name, hasFeat(c.caster, 'healer'));
-  // Disciple of Life: 2 + the slot level on top of healing from a spell slot.
-  const disciple = c.usedSlot && hasFeature(c.caster, 'disciple-of-life') ? 2 + c.castLevel : 0;
-  heal(c.ctx, target, rolled + plus + disciple, { source: c.spell.name, sourceId: c.caster.id });
+  heal(c.ctx, target, rolled + plus + disciple(c), { source: c.spell.name, sourceId: c.caster.id });
 }
 
 /** What a spell's curse leaves on its victim: Bestow Curse and Hex. */
@@ -37,8 +38,12 @@ const RESTORABLE: readonly ConditionId[] = ['paralyzed', 'blinded', 'poisoned', 
 
 const GREATLY_RESTORABLE: readonly ConditionId[] = ['charmed', 'petrified'];
 
-/** What Greater Restoration can be asked for: one level of Exhaustion, one of its conditions, or what curses the creature. */
-const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE, 'curse'];
+/** What Greater Restoration can be asked for: one level of Exhaustion, one of its conditions, what curses the creature, or its Befuddlement. */
+const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE, 'curse', 'befuddlement'];
+
+/** Befuddlement ends with a Greater Restoration and with a Heal. */
+const befuddled = (target: Combatant): boolean => target.effects.some((state) => state.id === 'befuddled');
+const unbefuddle = (ctx: Ctx, target: Combatant): void => removeEffects(ctx, target, (state) => state.id === 'befuddled');
 
 /** A spell that takes an hour and brings back one who is dead and was not Undead: with 1 Hit Point, or `whole`. */
 const raisingDead = (whole: boolean): SpellMechanics => ({
@@ -193,6 +198,8 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       const target = c.targets[0]!;
       const wanted = GREATLY_RESTORABLE.find((id) => id === c.choice) ?? GREATLY_RESTORABLE.find((id) => target.conditions.some((s) => s.id === id));
+      // Asked for, or the one thing there is to lift: a shattered mind.
+      if (c.choice === 'befuddlement' || (!c.choice && !wanted && befuddled(target))) return unbefuddle(c.ctx, target);
       // Asked for, or the one thing there is to lift: a curse.
       if (c.choice === 'curse' || (!c.choice && !wanted && !target.exhaustion && accursed(target))) return uncurse(c.ctx, target);
       // Asked for, or the one thing there is to lift: a level of Exhaustion.
@@ -222,8 +229,9 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     outside: (target) => hurt(target) || suffering(HEAL_ENDS)(target),
     cast(c) {
       const target = c.targets[0]!;
-      heal(c.ctx, target, 70 + 10 * c.up, { source: c.spell.name, sourceId: c.caster.id });
+      heal(c.ctx, target, 70 + 10 * c.up + disciple(c), { source: c.spell.name, sourceId: c.caster.id });
       removeConditions(c.ctx, target, (s) => HEAL_ENDS.includes(s.id));
+      unbefuddle(c.ctx, target);
     },
   },
   // 700 Hit Points among the creatures named, to whoever is hurt worst first, and the same three conditions end on each of them.

@@ -22,8 +22,8 @@ export interface Named {
 export type D20Kind =
   /** `spell`: the attack roll of a spell. */
   | { on: 'attack'; spell?: boolean }
-  /** `magic`: against a spell or another magical effect. `against`: to avoid or end these conditions. */
-  | { on: 'save'; ability: Ability; magic?: boolean; against?: readonly ConditionId[]; /** A save to keep Concentration. */ focus?: boolean }
+  /** `ability`: left out for a Death Saving Throw, the saving throw of no ability. `magic`: against a spell or another magical effect. `against`: to avoid or end these conditions. */
+  | { on: 'save'; ability?: Ability; magic?: boolean; against?: readonly ConditionId[]; /** A save to keep Concentration. */ focus?: boolean }
   | { on: 'check'; ability: Ability; skill?: Skill }
   /** Initiative is a Dexterity check with a name of its own. */
   | { on: 'initiative' };
@@ -283,7 +283,7 @@ export function partsFor(mods: Modifiers | undefined, test: D20Kind): Named[] {
   if (!mods) return [];
   const every = mods.d20 ?? [];
   if (test.on === 'attack') return [...every, ...(mods.attack ?? []), ...(test.spell ? (mods.spellAttack ?? []) : [])];
-  if (test.on === 'save') return [...every, ...(mods.saves ?? []), ...(mods.saveOf?.[test.ability] ?? [])];
+  if (test.on === 'save') return [...every, ...(mods.saves ?? []), ...(test.ability ? (mods.saveOf?.[test.ability] ?? []) : [])];
   const ability = test.on === 'initiative' ? 'dex' : test.ability;
   const skill = test.on === 'check' ? test.skill : undefined;
   return [...every, ...(mods.checks ?? []), ...(mods.checkOf?.[ability] ?? []), ...(skill ? (mods.checkOf?.[skill] ?? []) : [])];

@@ -7,6 +7,9 @@ import {
   all,
   ammoLeft,
   ATTUNED_REACH,
+  freeCastLeft,
+  psiWarrior,
+  rootedReach,
   attackCover,
   attackExtra,
   attackModes,
@@ -58,7 +61,7 @@ import {
   wishReady,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
-import { canHideAt, inShadow, isHidden, sought } from './sight.ts';
+import { canHideAt, inShadow, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
@@ -72,6 +75,11 @@ import {
   ELEMENTAL_MOVES,
   ELEMENTAL_TYPES,
   type ElementalMove,
+  FLESH_REVELATIONS,
+  type PsionicStrike,
+  type BatteringRoot,
+  PSIONIC_STRIKES,
+  BATTERING_ROOTS,
   RAGE_ANIMALS,
   RAGE_POWERS,
   CUNNING_COSTS,
@@ -309,6 +317,12 @@ export interface AttackOption {
   elemental?: ElementalMove[];
   /** Gloom Stalker, Sudden Strike: the attack a Dreadful Strike opened; send `sudden: true`. */
   sudden?: boolean;
+  /** Psi Warrior, Psionic Strike: what a Psionic Energy Die can add to a hit on a target within 30 feet; send one as `psionic`. */
+  psionic?: PsionicStrike[];
+  /** Path of the World Tree, Battering Roots: the masteries the hit can add to the weapon's own; send one as `roots`. */
+  roots?: BatteringRoot[];
+  /** Psi Warrior, Telekinetic Master: the weapon can make the Bonus Action attack of a turn spent on Telekinesis; send `telekinetic: true`. */
+  telekinetic?: boolean;
   targets: AttackTarget[];
 }
 
@@ -353,6 +367,10 @@ export interface SpellOption {
   overchannel?: { backlash?: string };
   /** Wild Magic Sorcery level 18, Tamed Surge: cast with a slot, this spell can call an entry of `TurnOptions.surges`; send `surge`. */
   surge?: true;
+  /** Aberrant Sorcery, Psionic Sorcery: so many Sorcery Points pay for the spell in place of a slot, and it then takes no words or gestures; send `pay: 'points'`. */
+  points?: number;
+  /** Misty Wanderer: a willing creature within 5 feet that can come along; send one as the only entry of `targets`. */
+  guests?: string[];
   /** Divine Intervention casts it without a slot; send `divine: true`. */
   divine?: boolean;
   /**
@@ -675,7 +693,7 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
       known.level === 0 ||
       ritual ||
       (known.atWill !== undefined && (known.atWill !== 'self' || !mechanics?.fits || mechanics.fits(actor))) ||
-      (known.freeCast !== undefined && resource(actor, known.freeCast) > 0);
+      freeCastLeft(actor, known);
     const applied = mechanics?.outside ? mechanics : undefined;
     const spec = applied ? (selfOnly ? ({ type: 'self' } as const) : targetSpec(actor, known, applied)) : undefined;
     const ids = spec?.type === 'creatures' ? spellTargets(enc, actor, spec) : [];
@@ -984,7 +1002,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       const mechanics = SPELLS[known.index];
       if (!mechanics?.onHit) return [];
       const slotLevels = turn.slotSpent ? [] : (actor.slots ?? []).flatMap((left, index) => (left > 0 && index + 1 >= known.level ? [index + 1] : []));
-      const free = known.freeCast !== undefined && resource(actor, known.freeCast) > 0;
+      const free = freeCastLeft(actor, known);
       return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee, ...(mechanics.onHit.ranged ? { ranged: true as const } : {}) }] : [];
     });
     // After what the character carries: whatever is at hand, and its fists.
@@ -1001,7 +1019,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       /** The attack as `attackModes` wants it, at this target. */
       const specFor = (t: AttackTarget) => ({ melee: t.how === 'melee', ability: profile.ability, ...(def ? { weapon: def } : {}), ...(t.how === 'ranged' && def?.range ? { range: def.range } : {}) });
       // Elemental Attunement: an Unarmed Strike reaches 10 feet further.
-      const reach = def ? weaponReach(props) : attuned ? ATTUNED_REACH : REACH;
+      const reach = def ? weaponReach(props) + rootedReach(enc, actor, def) : attuned ? ATTUNED_REACH : REACH;
       const targets = foes
         .flatMap((c): AttackTarget[] => {
           if (!def?.ranged && meleeReach(c, reach)) return [{ id: c.id, how: 'melee', longRange: false }];
@@ -1062,6 +1080,10 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         ...(sweeps.length > 0 ? { sweepTargets: Object.fromEntries(sweeps) } : {}),
         ...(offensive ? { inspired: true } : {}),
         ...(!def && attuned ? { elemental: [...ELEMENTAL_MOVES] } : {}),
+        ...(def && psiWarrior(actor) && resource(actor, 'psionic-dice') > 0 && !turn.once.includes('psionic-strike')
+          ? { psionic: hasFeature(actor, 'telekinetic-adept') ? [...PSIONIC_STRIKES] : [PSIONIC_STRIKES[0]] }
+          : {}),
+        ...(def && profile.mastery && rootedReach(enc, actor, def) > 0 ? { roots: BATTERING_ROOTS.filter((id) => id !== def.mastery) } : {}),
         ...crushRider,
         targets,
       };
@@ -1127,6 +1149,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       // Great Weapon Master's Hew and Polearm Master's Pole Strike: a Bonus Action attack with the weapon that earned it.
       const meleeTargets = targets.filter((t) => t.how === 'melee');
       if (def && hasBonus && meleeTargets.length > 0 && turn.hew === def.index) attacks.push({ ...option, ...aside, targets: meleeTargets, extra: false, hew: true });
+      // Telekinetic Master: a weapon attack as a Bonus Action on a turn spent concentrating on Telekinesis.
+      if (def && hasBonus && targets.length > 0 && hasFeature(actor, 'telekinetic-master') && actor.concentration === 'telekinesis') attacks.push({ ...option, ...aside, extra: false, telekinetic: true });
       if (def && hasBonus && meleeTargets.length > 0 && turn.pole === def.index) {
         attacks.push({
           ...option,
@@ -1212,10 +1236,14 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     // An invocation's casting, some of them on the Warlock alone. One with Shadows asks for Dim Light or Darkness: cover to hide in stands for it.
     const freeSelf = lent ? lent.spell.self === true : known.atWill === 'self';
     const atWill = !lent && known.atWill !== undefined && (known.index !== 'invisibility' || inShadow(enc, actor)) && (!freeSelf || !mechanics?.fits || mechanics.fits(actor));
-    const free = !again && (lent ? lent.choice.length === 0 && lent.levels.length > 0 : bewitched || atWill || (known.freeCast !== undefined && resource(actor, known.freeCast) > 0));
+    const free = !again && (lent ? lent.choice.length === 0 && lent.levels.length > 0 : bewitched || atWill || freeCastLeft(actor, known));
     const burn = overchannelDice(actor);
     const overchannel = !lent && !again && overchannels(actor, known) && resource(actor, 'overchannel') > 0 && slotLevels.some((level) => level <= 5);
-    if ((known.level > 0 || lent) && slotLevels.length === 0 && !free && !again) continue;
+    // Psionic Sorcery: Sorcery Points equal to the level of a Psionic Spell pay in place of a slot.
+    const psionic = !lent && !again && hasFeature(actor, 'psionic-sorcery') && known.source === 'subclass' && known.level >= 1 && points >= known.level;
+    // Misty Wanderer: a willing creature within 5 feet can come along.
+    const guests = known.index === 'misty-step' && hasFeature(actor, 'misty-wanderer') ? others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 5)).map((c) => c.id) : [];
+    if ((known.level > 0 || lent) && slotLevels.length === 0 && !free && !again && !psionic) continue;
     if (full(known.index, mechanics)) continue;
     // With no slot to cast the spell on someone else, the Warlock is its only target; an item that works on its bearer alone has no other either.
     const selfOnly = freeSelf && (lent !== undefined || slotLevels.length === 0);
@@ -1237,6 +1265,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...(distant ? { distantTargets: spellTargets(enc, actor, distant, fits, touchReach, areas) } : {}),
       ...(quickenedOnly ? { quickenedOnly } : {}),
       ...(bewitched ? { costless: true as const } : {}),
+      ...(psionic ? { points: known.level } : {}),
+      ...(guests.length > 0 ? { guests } : {}),
       ...(overchannel ? { overchannel: burn > 0 ? { backlash: `${burn}d12` } : {} } : {}),
       ...(tamed && !lent && !again && isSorcery(actor, known) && slotLevels.length > 0 ? { surge: true as const } : {}),
       narrative: mechanics === undefined,
@@ -1732,6 +1762,50 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     const levels = (actor.slots ?? []).flatMap((left, index) => (left > 0 ? [String(index + 1)] : []));
     if (levels.length > 0) features.push({ feature: 'arcane-ward', cost: 'bonus', uses: resource(actor, 'arcane-ward'), choices: levels });
   }
+  // Oath of Glory.
+  const friendsWithin = (feet: number): string[] => [actor, ...others].filter((c) => !hostile(actor, c) && !c.dead && within(enc, c, actor, feet)).map((c) => c.id);
+  if (hasFeature(actor, 'inspiring-smite') && turn.once.includes('divine-smite') && resource(actor, 'channel-divinity') > 0) {
+    features.push({ feature: 'inspiring-smite', cost: 'free', uses: resource(actor, 'channel-divinity'), targets: friendsWithin(30), maxTargets: friendsWithin(30).length });
+  }
+  if (hasBonus && hasFeature(actor, 'peerless-athlete') && !effect(actor, 'peerless-athlete') && resource(actor, 'channel-divinity') > 0) {
+    features.push({ feature: 'peerless-athlete', cost: 'bonus', uses: resource(actor, 'channel-divinity') });
+  }
+  if (hasBonus && hasFeature(actor, 'living-legend') && !effect(actor, 'living-legend') && (resource(actor, 'living-legend') > 0 || (actor.slots?.[4] ?? 0) > 0)) {
+    features.push({ feature: 'living-legend', cost: 'bonus', uses: resource(actor, 'living-legend') });
+  }
+  // Psi Warrior: what a spent use costs is a Psionic Energy Die.
+  const psiDice = resource(actor, 'psionic-dice');
+  if (psiWarrior(actor)) {
+    const moved = others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 30) && sees(enc, actor, c)).map((c) => c.id);
+    if (hasAction && enc.board && moved.length > 0 && (resource(actor, 'telekinetic-movement') > 0 || psiDice > 0)) {
+      features.push({ feature: 'telekinetic-movement', cost: 'action', uses: resource(actor, 'telekinetic-movement'), targets: moved, maxTargets: 1, ...leaps('telekinetic-movement') });
+    }
+    if (hasBonus && hasFeature(actor, 'telekinetic-adept') && !effect(actor, 'psi-leap') && (resource(actor, 'psi-powered-leap') > 0 || psiDice > 0)) {
+      features.push({ feature: 'psi-powered-leap', cost: 'bonus', uses: resource(actor, 'psi-powered-leap') });
+    }
+    if (hasBonus && hasFeature(actor, 'bulwark-of-force') && (resource(actor, 'bulwark-of-force') > 0 || psiDice > 0)) {
+      features.push({ feature: 'bulwark-of-force', cost: 'bonus', uses: resource(actor, 'bulwark-of-force'), targets: friendsWithin(30), maxTargets: Math.max(1, mod(actor, 'int')) });
+    }
+  }
+  // Aberrant Sorcery.
+  if (hasBonus && hasFeature(actor, 'revelation-in-flesh') && points > 0) {
+    features.push({ feature: 'revelation-in-flesh', cost: 'bonus', uses: points, choices: [...FLESH_REVELATIONS] });
+  }
+  if (hasAction && hasFeature(actor, 'warping-implosion') && (resource(actor, 'warping-implosion') > 0 || points >= 5)) {
+    features.push({ feature: 'warping-implosion', cost: 'action', uses: resource(actor, 'warping-implosion'), ...leaps('warping-implosion') });
+  }
+  // Path of the World Tree: the step is part of entering the Rage on the turn it began, and a Bonus Action after that.
+  if (enc.board && hasFeature(actor, 'travel-along-the-tree') && effect(actor, 'rage')) {
+    const entering = turn.once.includes('rage') && !turn.once.includes('tree-step');
+    if (entering || hasBonus) {
+      const cost = entering ? ('free' as const) : ('bonus' as const);
+      features.push({ feature: 'travel-along-the-tree', cost, ...leaps('travel-along-the-tree') });
+      if (!effect(actor, 'tree-travel')) {
+        const guests = others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 10)).map((c) => c.id);
+        features.push({ feature: 'travel-along-the-tree', cost, choices: ['far'], ...leapOf(featureLeap(actor, 'travel-along-the-tree', 'far')), ...(guests.length > 0 ? { targets: guests, maxTargets: 6 } : {}) });
+      }
+    }
+  }
   if (hasFeature(actor, 'portent') && (actor.portent?.length ?? 0) > 0 && !turn.once.includes('portent')) {
     // Any creature's next d20: the Diviner's own, a friend's or an enemy's. The choice is the foretelling roll.
     features.push({ feature: 'portent', cost: 'free', uses: actor.portent!.length, targets: [actor.id, ...others.filter(isActive).map((c) => c.id)], maxTargets: 1, choices: [...new Set(actor.portent)].map(String) });
@@ -1754,7 +1828,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   const help = hasAction ? helpTargets(enc, actor) : [];
   /** What an attack costs when the place that offers it did not say. */
   const attackCost = (attack: Omit<AttackOption, 'cost'>): AttackCost =>
-    attack.horde || attack.sudden || (attack.bonus && turn.flurryLeft > 0) ? 'free' : attack.bonus || attack.hew || attack.pole ? 'bonus' : turn.attacksLeft > 0 && !attack.haste ? 'attack' : 'action';
+    attack.horde || attack.sudden || (attack.bonus && turn.flurryLeft > 0) ? 'free' : attack.bonus || attack.hew || attack.pole || attack.telekinetic ? 'bonus' : turn.attacksLeft > 0 && !attack.haste ? 'attack' : 'action';
   // Items: what is in the pack, can be paid for now, and has someone to use it on.
   const pays: Record<ItemCost, boolean> = { action: hasAction, bonus: hasBonus, attack: canAttack && !turn.pactOnly };
   const items: ItemOption[] = actor.form

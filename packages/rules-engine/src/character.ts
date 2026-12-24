@@ -11,6 +11,7 @@ import {
 } from './abilities.ts';
 import {
   BARBARIAN_SKILLS,
+  FEATURE_IDS,
   BLESSED_STRIKES,
   CLASSES,
   DAMAGE_CANTRIPS,
@@ -116,6 +117,7 @@ import {
   featToolsIssue,
   isGeneralFeat,
   isPlainOriginFeat,
+  type EnergyResistanceType,
   type FeatChoice,
   type FeatId,
   type GeneralFeatChoice,
@@ -224,6 +226,8 @@ export interface CharacterBuild {
   mysticArcana?: string[];
   /** Fiend Patron level 10: the damage type Fiendish Resilience resists. */
   fiendishResilience?: DamageType;
+  /** Boon of Energy Resistance: the two damage types chosen anew after a Long Rest, in place of those taken with the feat. */
+  energyResistances?: EnergyResistanceType[];
   /** Wizard level 18, Spell Mastery: a level 1 spell and a level 2 spell of the spellbook that take an action, in that order. */
   spellMastery?: string[];
   /** Wizard level 20, Signature Spells: two level 3 spells of the spellbook. */
@@ -515,6 +519,8 @@ export const SHORT_REST_RECOVERY: Readonly<Record<string, number | 'all'>> = {
   'clairvoyant-combatant': 'all',
   'illusory-self': 'all',
   'psionic-dice': 1,
+  'telekinetic-movement': 'all',
+  'psi-powered-leap': 'all',
   'guarded-mind': 'all',
   'unbreakable-majesty': 'all',
   'stroke-of-luck': 'all',
@@ -535,7 +541,7 @@ export function shortRestRecovery(sheet: CharacterSheet): Readonly<Record<string
 }
 
 /** Build choices a rest lets a character make again: the land of a Circle of the Land Druid, a Fiend Warlock's Fiendish Resilience. */
-export const REST_CHOICES = ['landType', 'fiendishResilience', 'companion', 'weaponMasteries'] as const;
+export const REST_CHOICES = ['landType', 'fiendishResilience', 'companion', 'weaponMasteries', 'energyResistances', 'spellMastery'] as const;
 export type RestChoice = (typeof REST_CHOICES)[number];
 
 /** How many times Relentless Rage can be tried between rests; each use raises its DC by 5. */
@@ -558,6 +564,11 @@ function featIncreases(feat: LevelFeat): Partial<Record<Ability, number>> {
   if (feat.id === 'ability-score-improvement') return feat.increases ?? {};
   return isGeneralFeat(feat) && ABILITIES.includes(feat.ability) ? { [feat.ability]: 1 } : {};
 }
+
+/** Whether these are damage types a Boon of Energy Resistance can take: two of its list, and not one twice. */
+const energyTypesFit = (types: readonly string[]): boolean =>
+  types.length === ENERGY_RESISTANCES && new Set(types).size === types.length && types.every((type) => (ENERGY_RESISTANCE_TYPES as readonly string[]).includes(type));
+const ENERGY_TYPES_ASKED = `Boon of Energy Resistance: choose ${ENERGY_RESISTANCES} different types of ${ENERGY_RESISTANCE_TYPES.join(', ')}`;
 
 /** The General feats among the feats of the class levels, with their choices. */
 function generalFeats(build: CharacterBuild): GeneralFeatChoice[] {
@@ -791,6 +802,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     if (primalOrder === 'magician' && (skill === 'arcana' || skill === 'nature')) bonus += Math.max(1, mods.wis);
     // Thaumaturge: Wisdom modifier (minimum +1) on Intelligence (Arcana or Religion) checks.
     if (divineOrder === 'thaumaturge' && (skill === 'arcana' || skill === 'religion')) bonus += Math.max(1, mods.wis);
+    // Otherworldly Glamour: Wisdom modifier (minimum +1) on every Charisma check.
+    if (features.includes('otherworldly-glamour') && SKILL_ABILITY[skill] === 'cha') bonus += Math.max(1, mods.wis);
     skills[skill] = bonus;
   }
 
@@ -856,13 +869,18 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   /** A spell the character casts only as a Ritual. One the character has some other way stays as it is. */
   const addRitual = (index: string, ability: Ability, source: KnownSpell['source']) => addSpell(index, ability, source, undefined, { ritualOnly: true });
 
+  // A casting a later feature of the subclass pays for waits for that feature: Summon Fey comes at level 9, Fey Reinforcements at 11.
+  const freeCastOf = (source: string | undefined): string | undefined => (source !== undefined && (FEATURE_IDS as readonly string[]).includes(source) && !features.includes(source as FeatureId) ? undefined : source);
   let spellcasting: SpellcastingSheet | undefined;
   const casting = castingAt(build.classId, level, build.subclassId);
   // A subclass of a class without magic still casts its own few spells: a Monk's Minor Illusion.
   const subclassAbility = casting?.ability ?? subclass?.spellAbility;
   if (subclassAbility) {
     // Some come with castings of their own: Steps of the Fey for Misty Step, Phantasmal Creatures for its two summons.
-    for (const index of subclassSpells(build.classId, level, build.subclassId)) addSpell(index, subclassAbility, 'subclass', subclass?.freeCasts?.[index]);
+    for (const index of subclassSpells(build.classId, level, build.subclassId)) addSpell(index, subclassAbility, 'subclass', freeCastOf(subclass?.freeCasts?.[index]));
+    // Fey Reinforcements: the Summon Fey of the day that takes no slot asks no Concentration either, and lasts a minute.
+    const fey = features.includes('fey-reinforcements') ? spells.find((spell) => spell.index === 'summon-fey') : undefined;
+    if (fey) fey.freeUnbound = true;
     // Shadow Arts: Darkness for 1 Focus Point.
     if (features.includes('shadow-arts')) addSpell('darkness', subclassAbility, 'subclass', 'focus');
   }
@@ -1034,6 +1052,13 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (featIds.includes('boon-of-recovery')) Object.assign(resourcesMax, { 'last-stand': 1, 'recover-vitality': VITALITY_DICE });
   const psionic = features.includes('psionic-power') ? psionicDice(level) : undefined;
   if (psionic) resourcesMax['psionic-dice'] = psionic.dice;
+  // Psi Warrior: Telekinetic Movement and Psi-Powered Leap once a rest, Bulwark of Force once a Long Rest; a die buys each again.
+  if (psionic && build.subclassId === 'psi-warrior') resourcesMax['telekinetic-movement'] = 1;
+  if (features.includes('telekinetic-adept')) resourcesMax['psi-powered-leap'] = 1;
+  for (const once of ['bulwark-of-force', 'living-legend', 'warping-implosion'] as const) if (features.includes(once)) resourcesMax[once] = 1;
+  if (features.includes('glorious-defense')) resourcesMax['glorious-defense'] = Math.max(1, mods.cha);
+  if (features.includes('misty-wanderer')) resourcesMax['misty-wanderer'] = Math.max(1, mods.wis);
+  if (features.includes('fey-reinforcements')) resourcesMax['fey-reinforcements'] = 1;
   for (const feature of ['power-of-shadow', 'illusory-self'] as const) if (features.includes(feature)) resourcesMax[feature] = 1;
   // Phantasmal Creatures: each of the two summons once a day without a slot.
   if (features.includes('phantasmal-creatures')) for (const index of ['summon-beast', 'summon-fey']) resourcesMax[`free-cast:${index}`] = 1;
@@ -1047,14 +1072,14 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
 
   const blade = invocations.find((entry) => entry.id === 'pact-of-the-blade');
   const has = (id: InvocationId): boolean => invocations.some((entry) => entry.id === id);
-  const energyResistances = general.flatMap((feat): DamageType[] => (feat.id === 'boon-of-energy-resistance' ? (feat.damageTypes ?? []).slice(0, ENERGY_RESISTANCES) : []));
+  const energyResistances = general.flatMap((feat): DamageType[] => (feat.id === 'boon-of-energy-resistance' ? (build.energyResistances ?? feat.damageTypes ?? []).slice(0, ENERGY_RESISTANCES) : []));
   const resistances = unique<DamageType>([
     ...(species.resistances ?? []),
     ...(lineage?.resistances ?? []),
     ...(features.includes('elemental-affinity') && build.elementalAffinity ? [build.elementalAffinity] : []),
     ...(features.includes('natures-ward') && build.landType && Object.hasOwn(LANDS, build.landType) ? [LANDS[build.landType].ward] : []),
     ...(features.includes('fiendish-resilience') && build.fiendishResilience ? [build.fiendishResilience] : []),
-    ...(features.includes('thought-shield') ? (['psychic'] as const) : []),
+    ...(features.includes('thought-shield') || features.includes('psi-guarded-mind') || features.includes('psychic-defenses') ? (['psychic'] as const) : []),
     ...(features.includes('radiant-soul') ? (['radiant'] as const) : []),
     ...energyResistances,
     ...(gear.resistances ?? []),
@@ -1109,7 +1134,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     hitDie: cls.hitDie,
     hpMax,
     // Fast Movement and Roving need no Heavy armor, which neither class is trained in.
-    speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0) + (featIds.includes('boon-of-speed') ? QUICKNESS_FEET : 0),
+    speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (features.includes('aura-of-alacrity') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0) + (featIds.includes('boon-of-speed') ? QUICKNESS_FEET : 0),
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
     ...(energyResistances.length > 0 ? { energyResistances } : {}),
@@ -1126,7 +1151,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     ...(lent.powers?.length ? { gearPowers: lent.powers } : {}),
     ...(Object.keys(lent.stores ?? {}).length > 0 ? { gearStores: { ...lent.stores } } : {}),
     ...(gear.weapons?.some((boon) => boon.proficient) ? { weaponProficiencies: unique(gear.weapons.flatMap((boon) => (boon.proficient ? boon.kinds : []))) } : {}),
-    conditionSaveAdvantage: [...(species.conditionSaveAdvantage ?? [])],
+    // Beguiling Twist and Psychic Defenses: Advantage against Charmed and Frightened.
+    conditionSaveAdvantage: unique<ConditionId>([...(species.conditionSaveAdvantage ?? []), ...(features.includes('beguiling-twist') || features.includes('psychic-defenses') ? (['charmed', 'frightened'] as const) : [])]),
     abilitySaveAdvantage: [...(species.abilitySaveAdvantage ?? [])],
     sneakAttackDice: row.sneakAttackDice ?? 0,
     rageDamage: features.includes('rage') ? (row.rageDamage ?? 2) : 0,
@@ -1551,6 +1577,10 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   choice('landType', features.includes('circle-of-the-land-spells'), LAND_TYPES, 'land-type', 'Circle of the Land terrain');
   choice('elementalAffinity', features.includes('elemental-affinity'), ELEMENTAL_AFFINITIES, 'elemental-affinity', 'Elemental Affinity');
   choice('fiendishResilience', features.includes('fiendish-resilience'), FIENDISH_RESILIENCE_TYPES, 'fiendish-resilience', 'Fiendish Resilience');
+  if (build.energyResistances) {
+    if (!generalFeats(build).some((feat) => feat.id === 'boon-of-energy-resistance')) issue('energyResistances', 'energy-resistance-unused', 'Only the Boon of Energy Resistance has damage types to choose again');
+    else if (!energyTypesFit(build.energyResistances)) issue('energyResistances', 'feat-damage-type', ENERGY_TYPES_ASKED);
+  }
   const forms = build.wildShapeForms ?? [];
   const formCount = row.wildShapeForms ?? 0;
   if (formCount === 0) {
@@ -1764,10 +1794,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
           else if (![...proficient, feat.skill].includes(feat.expertise) || expert.includes(feat.expertise)) issue('feats', 'feat-expertise', 'Skill Expert gives Expertise in a proficient skill that has none yet');
           else expert.push(feat.expertise);
         } else if (feat.id === 'boon-of-energy-resistance') {
-          const types = feat.damageTypes ?? [];
-          if (types.length !== ENERGY_RESISTANCES || new Set(types).size !== types.length || types.some((type) => !(ENERGY_RESISTANCE_TYPES as readonly string[]).includes(type))) {
-            issue('feats', 'feat-damage-type', `Boon of Energy Resistance: choose ${ENERGY_RESISTANCES} different types of ${ENERGY_RESISTANCE_TYPES.join(', ')}`);
-          }
+          if (!energyTypesFit(feat.damageTypes ?? [])) issue('feats', 'feat-damage-type', ENERGY_TYPES_ASKED);
         } else if (feat.id === 'boon-of-skill') {
           if (!(SKILLS as readonly string[]).includes(feat.expertise) || expert.includes(feat.expertise)) issue('feats', 'feat-expertise', 'Boon of Skill gives Expertise in a skill that has none yet');
           else expert.push(feat.expertise);
@@ -2015,7 +2042,7 @@ export function relieve(character: Character, match: (condition: LastingConditio
  * Parry and Riposte, and the Defense of College of Valor's Combat Inspiration,
  * which the creature holding the die decides.
  */
-export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection'] as const;
+export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'beguiling-twist', 'protective-field', 'psi-guarded-mind', 'vitality-of-the-tree', 'branches-of-the-tree', 'inspiring-movement', 'tandem-footwork'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
 export interface CharacterSettings {
@@ -2050,7 +2077,8 @@ export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions'>;
 /** What a character needs before an automatic means anything for it. `true`: every character has it. */
 type AutoSource =
   | true
-  | { feature: FeatureId }
+  /** `subclass`: only on that subclass, for a feature two subclasses share (Psionic Power). */
+  | { feature: FeatureId; subclass?: string }
   | { feat: FeatId }
   | { style: FightingStyle }
   | { maneuver: ManeuverId }
@@ -2099,6 +2127,14 @@ const AUTO_SOURCES: Record<AutoSetting | AutoReaction, AutoSource> = {
   'searing-vengeance': { feature: 'searing-vengeance' },
   'improve-fate': { feat: 'boon-of-fate' },
   'energy-redirection': { feat: 'boon-of-energy-resistance' },
+  'glorious-defense': { feature: 'glorious-defense' },
+  'beguiling-twist': { feature: 'beguiling-twist' },
+  'protective-field': { feature: 'psionic-power', subclass: 'psi-warrior' },
+  'psi-guarded-mind': { feature: 'psi-guarded-mind' },
+  'vitality-of-the-tree': { feature: 'vitality-of-the-tree' },
+  'branches-of-the-tree': { feature: 'branches-of-the-tree' },
+  'inspiring-movement': { feature: 'inspiring-movement' },
+  'tandem-footwork': { feature: 'tandem-footwork' },
   'stroke-of-luck': { feature: 'stroke-of-luck' },
   'spell-thief': { feature: 'spell-thief' },
 };
@@ -2118,7 +2154,7 @@ const isAutoReaction = (id: string): id is AutoReaction => (AUTO_REACTIONS as re
 export function automatics(sheet: CharacterSheet, settings: CharacterSettings, party: readonly CharacterSheet[] = [sheet]): AutomaticView[] {
   const has = (source: AutoSource): boolean => {
     if (source === true) return true;
-    if ('feature' in source) return sheet.features.includes(source.feature);
+    if ('feature' in source) return sheet.features.includes(source.feature) && (source.subclass === undefined || sheet.subclassId === source.subclass);
     if ('feat' in source) return sheet.feats.includes(source.feat);
     if ('style' in source) return sheet.fightingStyles.includes(source.style);
     if ('maneuver' in source) return sheet.maneuvers.includes(source.maneuver);
@@ -2249,7 +2285,7 @@ export interface ArmorClassFrom {
 }
 
 /** The features that work only on a character without armor, and what else each one minds: the Barbarian's Unarmored Defense goes with a Shield, the Monk's does not. */
-const UNARMORED_FEATURES = ['unarmored-defense', 'draconic-resilience', 'martial-arts', 'unarmored-movement'] as const satisfies readonly FeatureId[];
+const UNARMORED_FEATURES = ['unarmored-defense', 'draconic-resilience', 'martial-arts', 'unarmored-movement', 'dazzling-footwork'] as const satisfies readonly FeatureId[];
 type UnarmoredFeature = (typeof UNARMORED_FEATURES)[number];
 const mindsShield = (sheet: CharacterSheet, feature: UnarmoredFeature): boolean => (feature === 'unarmored-defense' ? sheet.classId === 'monk' : feature !== 'draconic-resilience');
 /** What the character wears that keeps the feature from working. */
@@ -2257,10 +2293,11 @@ function blockers(sheet: CharacterSheet, equipped: Character['equipped'], featur
   return [...(equipped.armor ? (['armor'] as const) : []), ...(equipped.shield && mindsShield(sheet, feature) ? (['shield'] as const) : [])];
 }
 /** The ability an unarmored way of reckoning Armor Class adds to Dexterity. */
-const UNARMORED_AC: ReadonlyArray<{ feature: 'unarmored-defense' | 'draconic-resilience'; classId?: string; ability: Ability }> = [
+const UNARMORED_AC: ReadonlyArray<{ feature: 'unarmored-defense' | 'draconic-resilience' | 'dazzling-footwork'; classId?: string; ability: Ability }> = [
   { feature: 'unarmored-defense', classId: 'barbarian', ability: 'con' },
   { feature: 'unarmored-defense', classId: 'monk', ability: 'wis' },
   { feature: 'draconic-resilience', ability: 'cha' },
+  { feature: 'dazzling-footwork', ability: 'cha' },
 ];
 
 /**
@@ -2825,10 +2862,12 @@ function averageOf(dice: string): number {
 /**
  * The damage of an Unarmed Strike: 1, or the biggest die the character has for
  * it: Martial Arts, Unarmed Fighting (a d8 without a Shield in hand, else a d6)
- * or Tavern Brawler's d4.
+ * or Tavern Brawler's d4. A Bard of the College of Dance rolls the Bardic
+ * Inspiration die.
  */
-function unarmedDice(sheet: CharacterSheet, martialArts: boolean, shield: boolean): string {
+function unarmedDice(sheet: CharacterSheet, martialArts: boolean, shield: boolean, dancing = false): string {
   const sides = Math.max(
+    dancing ? sheet.inspirationDie : 0,
     martialArts ? sheet.martialArtsDie : 0,
     sheet.fightingStyles.includes('unarmed-fighting') ? (shield ? 6 : 8) : 0,
     sheet.feats.includes('tavern-brawler') ? 4 : 0,
@@ -2853,14 +2892,16 @@ export function weaponAttack(
   const pb = sheet.proficiencyBonus;
   // Martial Arts: Dexterity instead of Strength, and the Martial Arts die instead of a smaller damage die.
   const martialArts = sheet.martialArtsDie > 0 && options.unarmored === true;
-  const nimble: Ability = martialArts && mods.dex > mods.str ? 'dex' : 'str';
+  // Dazzling Footwork, Bardic Damage: the same for a dancing Bard's Unarmed Strike, with the Bardic Inspiration die.
+  const dancing = sheet.features.includes('dazzling-footwork') && options.unarmored === true;
+  const nimble: Ability = (martialArts || dancing) && mods.dex > mods.str ? 'dex' : 'str';
   if (weapon === UNARMED) {
     return {
       weapon: UNARMED,
       name: 'Unarmed Strike',
       ability: nimble,
       attackBonus: mods[nimble] + pb,
-      damageDice: unarmedDice(sheet, martialArts, options.shield === true),
+      damageDice: unarmedDice(sheet, martialArts, options.shield === true, dancing),
       damageModifier: mods[nimble],
       damageType: 'bludgeoning',
       proficient: true,

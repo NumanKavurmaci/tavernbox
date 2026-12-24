@@ -32,6 +32,8 @@ import {
   AUTO_REACTIONS,
   DREADFUL_STRIKES,
   ELEMENTAL_MOVES,
+  PSIONIC_STRIKES,
+  BATTERING_ROOTS,
   MANEUVER_IDS,
   PRIMAL_ORDERS,
   SHIELD_BASHES,
@@ -396,6 +398,8 @@ export interface CombatantView {
   hpMax?: number;
   tempHp?: number;
   deathSaves?: { successes: number; failures: number };
+  /** Told to the Game Master alone. */
+  armorClass?: number;
 }
 
 export interface CombatView {
@@ -563,6 +567,7 @@ const buildShape = {
   spellMastery: z.array(index).max(2).optional(),
   signatureSpells: z.array(index).max(2).optional(),
   fiendishResilience: DamageTypeSchema.optional(),
+  energyResistances: z.array(z.enum(ENERGY_RESISTANCE_TYPES)).max(ENERGY_RESISTANCES).optional(),
   feats: z.array(LevelFeatSchema).max(8).optional(),
   cantrips: z.array(index).max(8).optional(),
   spellbook: z.array(index).max(60).optional(),
@@ -678,6 +683,9 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     maneuverTarget: id.optional(),
     inspired: z.boolean().optional(),
     elemental: z.enum(ELEMENTAL_MOVES).optional(),
+    psionic: z.enum(PSIONIC_STRIKES).optional(),
+    roots: z.enum(BATTERING_ROOTS).optional(),
+    telekinetic: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('cast'),
@@ -685,6 +693,7 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     spell: index,
     slotLevel: z.number().int().min(1).max(9).optional(),
     free: z.boolean().optional(),
+    pay: z.literal('points').optional(),
     // Cast from a magic item: the key of its bag entry.
     from: itemKey.optional(),
     // Cast into an item that holds spells: the key of its bag entry, and who carries it when that is not the caster.
@@ -747,6 +756,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
 /* ------------------------------------------------------------------ */
 
 export const MAX_ACTION_LENGTH = 500;
+/** What a player in the Game Master's seat can tell at once. */
+export const MAX_NARRATION_LENGTH = 4000;
 
 export const ClientMessageSchema = z.discriminatedUnion('type', [
   /** The first message of a connection: who the player is and which party's table to sit at. */
@@ -811,13 +822,15 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /**
    * A build choice a rest opened again. Allowed for the fields in the
    * character view's `restChoices`: a Circle of the Land Druid's land after a
-   * Long Rest, a Fiend Warlock's Fiendish Resilience after any rest, and the
-   * whole Weapon Mastery list with one weapon swapped after a Long Rest.
+   * Long Rest, a Fiend Warlock's Fiendish Resilience after any rest, the
+   * whole Weapon Mastery list with one weapon swapped after a Long Rest, the
+   * two damage types of a Boon of Energy Resistance after a Long Rest, and the
+   * two Spell Mastery spells with one of them replaced after a Long Rest.
    */
   z.object({
     type: z.literal('rest_choice'),
     characterId: id,
-    choices: z.object(buildShape).pick({ landType: true, fiendishResilience: true, companion: true, weaponMasteries: true }).partial(),
+    choices: z.object(buildShape).pick({ landType: true, fiendishResilience: true, companion: true, weaponMasteries: true, energyResistances: true, spellMastery: true }).partial(),
   }),
   /**
    * Fast Crafting: the item a Crafter makes after a Long Rest. Allowed for
@@ -884,6 +897,17 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
       })
       .partial(),
   }),
+  /**
+   * From the player in the Game Master's seat: one of the GM's actions, by the name and with the fields the AI's
+   * tools have. `id` comes back with the result. `force` goes through what the game only warned about.
+   */
+  z.object({ type: z.literal('gm_action'), id: z.number().int().min(0), name: z.string().min(1).max(40), args: z.record(z.string(), z.unknown()), force: z.boolean().optional() }),
+  /** The GM tells the story in writing, and may offer the players up to four next steps. Either may be left out, not both. */
+  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(4).optional() }),
+  /** The GM has dealt with what waited in the inbox: these entries, or all of them when none is named. */
+  z.object({ type: z.literal('gm_done'), ids: z.array(z.number().int()).max(50).optional() }),
+  /** Hands the Game Master's seat to a member of the table by username, or to the AI. `summary` tells whoever takes over what happened so far. */
+  z.object({ type: z.literal('gm_seat'), to: z.union([z.object({ username: z.string().min(1).max(100) }), z.literal('ai')]), summary: z.string().trim().max(MAX_NARRATION_LENGTH).optional() }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
@@ -898,6 +922,8 @@ export const ERROR_CODES = [
   'in-combat',
   'unknown-character',
   'gm-failed',
+  /** Only the player in the Game Master's seat may do that. */
+  'not-gm',
   /** The session is over: sign in again. The server closes the connection. */
   'auth',
   /** The player is not a member of the party. The server closes the connection. */
@@ -913,7 +939,12 @@ export interface TableView {
   founder: string;
   /** `away`: the connection dropped, and the place is kept for a while; such a member still counts as online. */
   members: Array<{ username: string; online: boolean; away?: true }>;
+  /** The username of the player in the Game Master's seat; left out where the AI is the GM. */
+  gm?: string;
 }
+
+/** Whether a user decides how the table plays: its settings and its scenario. The GM where a player is one, and otherwise whoever set the table up. */
+export const mayRule = (table: Pick<TableView, 'founder' | 'gm'>, username: string): boolean => username === (table.gm ?? table.founder);
 
 /**
  * The reason a browser closes its connection with (code 1000) when its player
@@ -921,6 +952,59 @@ export interface TableView {
  * player keeps the place and the character for a few minutes.
  */
 export const LEFT_TABLE = 'left';
+
+/* ------------------------------ a player as Game Master ------------------------------ */
+
+/** One thing that waits for the Game Master: what a player did, a fight that ended, a spell only the story can answer, a scenario that opened. */
+export interface GmInboxItem {
+  id: number;
+  kind: 'action' | 'fight' | 'spell' | 'scenario';
+  /** Who did it, and with which character, for a player's action. */
+  actor?: string;
+  characterId?: string;
+  text?: string;
+}
+
+/** An encounter of the scenario as it would be started for this party right now. */
+export interface GmEncounterNow {
+  creatures: Array<{ monster: string; name: string; count: number }>;
+  /** What its creatures are worth, and how hard that is for this party. */
+  xp?: number;
+  difficulty?: string;
+}
+
+/** The scenario as its Game Master reads it: the file itself, secrets included, in the game's language. */
+export interface GmScenario {
+  /** The scenario as packages/scenarios describes it. */
+  scenario: unknown;
+  /** By encounter id. */
+  encounters: Record<string, GmEncounterNow>;
+}
+
+/** What only the Game Master is told about where the game stands. */
+export interface GmState {
+  /** With a scenario on: where the party is and what has come true. */
+  scenario: {
+    locationId: string;
+    flags: string[];
+    clocks: Record<string, number>;
+    rewards: string[];
+    /** Encounters already started, and those of them the party won. */
+    fought: string[];
+    won: string[];
+    chronicle: unknown[];
+  } | null;
+  /** Finds that wait for their player's answer. */
+  finds: Array<{ id: string; what: string; place: string }>;
+  /** Poisons that have not shown yet. */
+  poisons: Array<{ characterName: string; source: string }>;
+  /** What a fight may be worth for this party. */
+  budget: { low: number; moderate: number; high: number } | null;
+  /** Dead characters the story may bring back. */
+  raisable: string[];
+  /** The GM's actions on offer now, by name. */
+  actions: string[];
+}
 
 /* ------------------------------ table settings ------------------------------ */
 
@@ -971,6 +1055,11 @@ export const TableSettingsSchema = z.object({
   gameSpeed: z.enum(['standard', 'fast']),
   /** What enemies let out in a fight: 'speech' has those who can speak say things and the rest growl; 'sounds' has all of them only growl and scream; 'off' keeps them quiet. */
   voices: z.enum(['speech', 'sounds', 'off']),
+  /**
+   * Who the Game Master is: the AI, or one of the players, who then sits at the table without a character. The seat
+   * itself changes hands at the table (`gm_seat`), never through the settings form.
+   */
+  gm: z.enum(['ai', 'player']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -994,6 +1083,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   xpMultiplier: 1,
   gameSpeed: 'standard',
   voices: 'speech',
+  gm: 'ai',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -1023,6 +1113,7 @@ export function tableSettings(saved: unknown): TableSettings {
     xpMultiplier: read('xpMultiplier'),
     gameSpeed: read('gameSpeed'),
     voices: read('voices'),
+    gm: read('gm'),
   };
 }
 
@@ -1144,5 +1235,15 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** With code "invalid-build": what is wrong with the build. */
     issues: z.array(typed<BuildIssue>()).optional(),
   }),
+  /** To the Game Master alone: the scenario being played with everything its notes hold, once on sitting down and whenever it changes. */
+  z.object({ type: z.literal('gm_scenario'), scenario: typed<GmScenario>().nullable() }),
+  /** To the Game Master alone, once on sitting down: every action a GM can take, with its fields as a JSON Schema to draw a form from. */
+  z.object({ type: z.literal('gm_forms'), forms: z.array(z.object({ name: z.string(), fields: z.unknown() })) }),
+  /** To the Game Master alone: where the game stands behind the screen. */
+  z.object({ type: z.literal('gm_state'), state: typed<GmState>() }),
+  /** To the Game Master alone: what at the table waits for the GM's answer. */
+  z.object({ type: z.literal('gm_inbox'), inbox: typed<GmInboxItem[]>() }),
+  /** To the Game Master alone: how the action with this id went. `warning` asks whether to go through with it all the same (`force`). */
+  z.object({ type: z.literal('gm_result'), id: z.number().int(), ok: z.boolean(), text: z.string(), warning: z.boolean().optional() }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;

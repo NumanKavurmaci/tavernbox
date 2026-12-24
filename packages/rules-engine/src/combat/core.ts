@@ -44,11 +44,12 @@ import {
   CUNNING_STRIKES,
   type BrutalStrike,
   type CunningStrike,
+  type FleshRevelation,
 } from './types.ts';
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, inShadow, sees, sunstruck } from './sight.ts';
-import { HELD_ALOFT, REACH, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
+import { HELD_ALOFT, REACH, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, swimming, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -69,6 +70,8 @@ export interface Ctx {
    * Retaliation (`by` was hurt by `against`) and a Battle Master's Riposte
    * (`against` missed `by`).
    */
+  /** Creatures that just made a save against being Charmed or Frightened, for a Fey Wanderer's Beguiling Twist (`settleTwists`). */
+  twists?: string[];
   retaliations?: Array<{ by: string; against: string; riposte?: boolean; guardian?: boolean; reach?: boolean; /** Soul of Vengeance, where the others are Retaliation. */ avenging?: boolean; /** A monster's Riposte: the Reaction is already spent on the parry. */ parried?: boolean }>;
   /** The saving throw rolled last, for what answers its outcome (Shield Master's Interpose Shield). */
   lastSave?: { id: string; ability: Ability; success: boolean };
@@ -117,7 +120,7 @@ export const boardWalk: {
    * pulled or teleported, with `fell` feet to fall where it ends. It is put
    * there, told, and meets the areas it came into.
    */
-  carry?: (ctx: Ctx, c: Combatant, path: readonly Cell[], how: 'push' | 'pull' | 'teleport', fell?: number) => void;
+  carry?: (ctx: Ctx, c: Combatant, path: readonly Cell[], how: 'push' | 'pull' | 'teleport', fell?: number, by?: string) => void;
   /** A creature runs from another with its own feet, as far as its Speed takes it; those whose reach it leaves may strike. */
   flee?: (ctx: Ctx, c: Combatant, from: Combatant) => void;
 } = {};
@@ -543,12 +546,26 @@ export function spendResource(c: Combatant, id: string, label: string): void {
 
 const SPEED_ZERO: readonly ConditionId[] = ['grappled', 'restrained', 'paralyzed', 'petrified', 'unconscious'];
 
+/** Revelation in Flesh: the effect, when this is one of the things the Sorcerer's body gained. */
+export const revealed = (c: Combatant, what: FleshRevelation): EffectState | undefined => {
+  const state = effect(c, 'revelation-in-flesh');
+  return state?.choice?.split(',').includes(what) ? state : undefined;
+};
+
+/** A casting without a slot is there to make: its own use, or for Telekinetic Master a Psionic Energy Die. */
+export const freeCastLeft = (c: Combatant, known: { freeCast?: string }): boolean =>
+  known.freeCast !== undefined && (resource(c, known.freeCast) > 0 || (known.freeCast === 'telekinetic-master' && resource(c, 'psionic-dice') > 0));
+
+/** A Psi Warrior: Psionic Power is the Soulknife's feature as well, with other uses for the dice. */
+export const psiWarrior = (c: Combatant): boolean => hasFeature(c, 'psionic-power') && c.sheet?.subclassId === 'psi-warrior';
+
 export function effectiveSpeed(c: Combatant): number {
   if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted') || effect(c, 'forcecage') || c.effects.some((state) => HELD_ALOFT.includes(state.id))) return 0;
   const free = freeMoving(c);
   // The Fly spell gives 60 feet; a Potion of Flying, the drinker's own Speed.
-  const wings = effect(c, 'fly') ?? effect(c, 'dragon-wings') ?? effect(c, 'avenging-angel');
-  let speed = Math.max(c.speed, wings ? (wings.value ?? 60) : 0) + (effect(c, 'longstrider') ? 10 : 0) + (effect(c, 'large-form') ? 10 : 0) + totalOf(modsOf(c)?.speed);
+  // Psi-Powered Leap and the Glistening Flight of Revelation in Flesh carry their own Fly Speed.
+  const wings = effect(c, 'fly') ?? effect(c, 'dragon-wings') ?? effect(c, 'avenging-angel') ?? effect(c, 'psi-leap') ?? revealed(c, 'fly');
+  let speed = Math.max(c.speed, wings ? (wings.value ?? 60) : 0) + (effect(c, 'longstrider') ? 10 : 0) + (effect(c, 'alacrity') ? 10 : 0) + (effect(c, 'large-form') ? 10 : 0) + totalOf(modsOf(c)?.speed);
   speed = Math.max(0, speed - (effect(c, 'slowed') && !free ? 10 : 0) - (effect(c, 'hamstrung') ? 15 : 0) - (effect(c, 'hobbled') ? 10 : 0));
   if (effect(c, 'haste')) speed *= 2;
   if (effect(c, 'boots-of-speed')) speed *= 2;
@@ -674,6 +691,15 @@ export function comeInReach(ctx: Ctx, actor: Combatant, target: Combatant): void
 /** Feet an Unarmed Strike reaches under Elemental Attunement. */
 export const ATTUNED_REACH = 15;
 
+/** How far Protective Field, Psionic Strike and the other powers of a Psi Warrior reach. */
+export const PSIONIC_FEET = 30;
+
+/** Battering Roots: the Melee weapons it lengthens and adds a mastery to. */
+export const rootWeapon = (def: WeaponDef): boolean => !def.ranged && (def.properties.includes('heavy') || def.properties.includes('versatile'));
+/** Battering Roots: 10 feet more reach with such a weapon, on the Barbarian's own turn. */
+export const rootedReach = (enc: Encounter, actor: Combatant, def: WeaponDef | undefined): number =>
+  def !== undefined && rootWeapon(def) && hasFeature(actor, 'battering-roots') && (enc.mode !== 'combat' || currentId(enc) === actor.id) ? 10 : 0;
+
 /* ------------------------------ expiry helpers ------------------------------ */
 
 export const untilStartOfNextTurn = (of: Combatant): Expiry => ({ at: 'start', of: of.id, turns: 1 });
@@ -769,6 +795,26 @@ function rollBonuses(roller: Combatant, test: D20Kind, parts: readonly Named[]):
 /** What goes on the die besides the creature's own modifier: the dice of Bless, Bane and Guidance, rolled now, and what `modsOf` adds. */
 function extras(ctx: Ctx, roller: Combatant, test: D20Kind): Named[] {
   return [...testDice(roller, test).map(({ label, sign, sides }) => ({ label, value: sign * ctx.rng.die(sides ?? 4) })), ...partsFor(modsOf(roller), test)];
+}
+
+/** A Death Saving Throw is a saving throw of no ability: what weighs on every saving throw weighs on it. */
+const DEATH_SAVE: D20Kind = { on: 'save' };
+
+/**
+ * What a Death Saving Throw adds to its d20: Exhaustion, Bless and Bane, an Aura of Protection, a Cloak of Protection.
+ * `shown` is for the roll's player, before the die. `rolled()` rolls the dice among them and gives the sum.
+ */
+export function deathSaveAdds(ctx: Ctx, c: Combatant): { shown: RollBonus[]; rolled(): number } {
+  const aura = auraOfProtection(ctx.enc, c);
+  return {
+    shown: rollBonuses(c, DEATH_SAVE, aura),
+    rolled: () => {
+      const sum = totalOf([...extras(ctx, c, DEATH_SAVE), ...aura]);
+      // Mind Sliver weighs on one saving throw only, and this was it.
+      removeEffects(ctx, c, (e) => e.id === 'mind-sliver');
+      return sum;
+    },
+  };
 }
 
 /** A d20 Test a creature is about to make, as its player sees it: what it is, everything added to the die, and why it has Advantage or Disadvantage. */
@@ -920,6 +966,12 @@ function inAura(enc: Encounter, c: Combatant, feature: FeatureId): Combatant | u
   return all(enc).find((paladin) => hasFeature(paladin, feature) && within(enc, paladin, c, auraFeet(paladin)) && !hostile(paladin, c) && !isIncapacitated(paladin));
 }
 
+/** Aura of Protection: what the Paladin's Charisma modifier (at least +1) adds to a saving throw of the Paladin and of its allies in the aura. */
+const auraOfProtection = (enc: Encounter, c: Combatant): Named[] => {
+  const paladin = inAura(enc, c, 'aura-of-protection');
+  return paladin ? [{ label: 'Aura of Protection', value: Math.max(1, mod(paladin, 'cha')) }] : [];
+};
+
 /** The Paladin under one of the level 20 oath features in whose aura this enemy of it stands. */
 export const inHostileAura = (enc: Encounter, c: Combatant, id: EffectId): Combatant | undefined =>
   all(enc).find((paladin) => effect(paladin, id) !== undefined && hostile(paladin, c) && !isIncapacitated(paladin) && within(enc, paladin, c, auraFeet(paladin)));
@@ -932,10 +984,14 @@ export function sanctuaryOf(enc: Encounter, c: Combatant): Combatant | undefined
   });
 }
 
-/** Half Cover that magic gives where nothing stands in the way: Smite of Protection in a Paladin's aura, Nature's Sanctuary. */
+/** Bulwark of Force: the Half Cover holds while the Psi Warrior who raised it is not Incapacitated. */
+const bulwarked = (enc: Encounter, c: Combatant): boolean =>
+  c.effects.some((state) => state.id === 'bulwark-of-force' && enc.combatants[state.sourceId ?? ''] !== undefined && !isIncapacitated(enc.combatants[state.sourceId!]!));
+
+/** Half Cover that magic gives where nothing stands in the way: Smite of Protection in a Paladin's aura, Nature's Sanctuary, Bulwark of Force. */
 export const havened = (enc: Encounter, c: Combatant, cover: Cover): Cover =>
   cover === 'none' &&
-  (sanctuaryOf(enc, c) !== undefined || all(enc).some((paladin) => effect(paladin, 'smite-of-protection') !== undefined && !hostile(paladin, c) && !isIncapacitated(paladin) && within(enc, paladin, c, auraFeet(paladin))))
+  (sanctuaryOf(enc, c) !== undefined || bulwarked(enc, c) || all(enc).some((paladin) => effect(paladin, 'smite-of-protection') !== undefined && !hostile(paladin, c) && !isIncapacitated(paladin) && within(enc, paladin, c, auraFeet(paladin))))
     ? 'half'
     : cover;
 
@@ -1103,7 +1159,7 @@ export function removeConditions(ctx: Ctx, target: Combatant, match: (state: Con
 }
 
 /** Effects the engine keeps for its own count: nobody is told when they come and go. */
-const BOOKKEEPING: ReadonlySet<EffectId> = new Set(['sanctuary-save', 'feather-fall']);
+const BOOKKEEPING: ReadonlySet<EffectId> = new Set(['sanctuary-save', 'feather-fall', 'vitality-of-the-tree', 'tree-travel']);
 
 export function addEffect(ctx: Ctx, target: Combatant, state: EffectState): void {
   remember(ctx, state);
@@ -1135,6 +1191,18 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
       const near = all(ctx.enc).filter((other) => !hostile(target, other) && !other.dead && present(other) && (other.id === target.id || squareBeside(ctx.enc, other, state.at!)));
       const mended = near.sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
       if (mended && mended.hp < mended.hpMax) heal(ctx, mended, target.level, { source: 'Improved Duplicity', sourceId: target.id });
+    }
+    // A Rage of the World Tree ends: the long step is there for the next one, and the life it lent is gone.
+    if (state.id === 'rage' && (hasFeature(target, 'vitality-of-the-tree') || hasFeature(target, 'travel-along-the-tree'))) {
+      removeEffects(ctx, target, (other) => other.id === 'tree-travel');
+      for (const other of all(ctx.enc)) {
+        if (!other.effects.some((lent) => lent.id === 'vitality-of-the-tree' && lent.sourceId === target.id)) continue;
+        removeEffects(ctx, other, (lent) => lent.id === 'vitality-of-the-tree' && lent.sourceId === target.id);
+        if (other.tempHp > 0) {
+          other.tempHp = 0;
+          ctx.events.push({ type: 'temp_hp', targetId: other.id, source: 'Vitality of the Tree', tempHp: 0 });
+        }
+      }
     }
     // Umbral Form lasts no longer than the Innate Sorcery it came with.
     if (state.id === 'innate-sorcery') removeEffects(ctx, target, (other) => other.id === 'umbral-form');
@@ -1388,6 +1456,40 @@ function coronaOn(ctx: Ctx, target: Combatant, source: string): boolean {
   return burns && all(ctx.enc).some((cleric) => effect(cleric, 'corona-of-light') !== undefined && hostile(cleric, target) && within(ctx.enc, cleric, target, CORONA_LIGHT.bright));
 }
 
+/** The conditions whose saves Beguiling Twist is about. */
+const TWISTED: readonly ConditionId[] = ['charmed', 'frightened'];
+
+/**
+ * Beguiling Twist: a Fey Wanderer who saw a creature within 120 feet shake off
+ * a charm or a fright turns it on someone else with its Reaction. The engine
+ * picks the enemy whose Wisdom save is weakest, and frightens it when it can
+ * be frightened, charms it otherwise.
+ */
+export function settleTwists(ctx: Ctx): void {
+  const queue = ctx.twists ?? [];
+  delete ctx.twists;
+  for (const id of queue) {
+    const saver = ctx.enc.combatants[id];
+    if (!saver || ctx.enc.mode !== 'combat') continue;
+    const ranger = all(ctx.enc).find(
+      (c) => hasFeature(c, 'beguiling-twist') && autoOn(c, 'beguiling-twist') && canReactNow(c) && isActive(c) && present(c) && (c.id === saver.id || (within(ctx.enc, c, saver, 120) && sees(ctx.enc, c, saver))),
+    );
+    if (!ranger) continue;
+    const dc = spellSaveDc(ranger);
+    const open = (c: Combatant, state: ConditionId): boolean => !c.conditionImmunities.includes(state) && !has(c, state);
+    const victim = all(ctx.enc)
+      .filter((c) => c.id !== saver.id && hostile(ranger, c) && isActive(c) && present(c) && within(ctx.enc, ranger, c, 120) && sees(ctx.enc, ranger, c) && TWISTED.some((state) => open(c, state)))
+      .sort((a, b) => a.saveBonuses.wis - b.saveBonuses.wis || a.id.localeCompare(b.id))[0];
+    if (!victim) continue;
+    ranger.reactionUsed = true;
+    ctx.events.push({ type: 'feature', combatantId: ranger.id, feature: 'beguiling-twist', targets: [victim.id] });
+    const state: ConditionId = open(victim, 'frightened') ? 'frightened' : 'charmed';
+    if (!rollSave(ctx, victim, 'wis', dc, { source: 'beguiling-twist', against: [state], from: ranger.id })) {
+      addCondition(ctx, victim, { id: state, source: 'beguiling-twist', sourceId: ranger.id, save: { ability: 'wis', dc }, until: forOneMinute(ranger) });
+    }
+  }
+}
+
 /** Abilities whose failed saves Guarded Mind can turn. */
 const MIND_SAVES: readonly Ability[] = ['int', 'wis', 'cha'];
 
@@ -1397,6 +1499,13 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
   removeEffects(ctx, target, (e) => e.id === 'mind-sliver');
   const reeling = effect(target, 'reeling');
   if (reeling) reeling.value = 0;
+  const forced = ctx.failing?.source === options.source && ctx.failing.ids.includes(target.id);
+  // Living Legend: a Reaction rolls a failed save again, and the new roll stands.
+  if (!success && !forced && effect(target, 'living-legend') && canReactNow(target)) {
+    target.reactionUsed = true;
+    ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'living-legend', targets: [] });
+    success = save(ctx, target, ability, dc, options);
+  }
   // Mage Slayer, Guarded Mind: once per rest, a failed Intelligence, Wisdom or Charisma save succeeds instead.
   if (!success && MIND_SAVES.includes(ability) && hasFeat(target, 'mage-slayer') && resource(target, 'guarded-mind') > 0 && autoOn(target, 'guarded-mind') && !(ctx.failing?.source === options.source && ctx.failing.ids.includes(target.id))) {
     target.resources!['guarded-mind']! -= 1;
@@ -1415,6 +1524,10 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
     success = true;
   }
   ctx.lastSave = { id: target.id, ability, success };
+  // Beguiling Twist: a save made against being Charmed or Frightened is something a Fey Wanderer can answer, once what is going on is done.
+  if (success && options.source !== 'beguiling-twist' && options.against?.some((id) => TWISTED.includes(id)) && all(ctx.enc).some((c) => hasFeature(c, 'beguiling-twist'))) {
+    (ctx.twists ??= []).push(target.id);
+  }
   return success;
 }
 
@@ -1469,7 +1582,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   if (options.disadvantage) disadvantage.push(options.disadvantage);
   if (options.source === 'concentration' && hasFeat(target, 'war-caster')) advantage.push('War Caster');
   if (target.sheet?.abilitySaveAdvantage.includes(ability)) advantage.push('Gnomish Cunning');
-  if (options.against?.some((id) => target.sheet?.conditionSaveAdvantage.includes(id))) advantage.push('species trait');
+  if (options.against?.some((id) => target.sheet?.conditionSaveAdvantage.includes(id))) advantage.push(hasFeature(target, 'beguiling-twist') ? 'Beguiling Twist' : hasFeature(target, 'psychic-defenses') ? 'Psychic Defenses' : 'species trait');
   if (options.against?.includes('poisoned') && effect(target, 'antitoxin')) advantage.push('Antitoxin');
   if (options.source === 'concentration' && (hasInvocation(target, 'eldritch-mind') || effect(target, 'extended-spell'))) {
     advantage.push(effect(target, 'extended-spell') ? 'Extended Spell' : 'Eldritch Mind');
@@ -1496,12 +1609,10 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   const mode = combineRollModes(advantage.length > 0, disadvantage.length > 0);
   const slowed = ability === 'dex' && effect(target, 'slow') ? -2 : 0;
   const flat = target.saveBonuses[ability] + slowed;
-  // Aura of Protection: the Paladin's Charisma modifier (at least +1) for itself and its allies in the aura.
-  const paladin = inAura(ctx.enc, target, 'aura-of-protection');
   // Cover from where the effect starts helps a Dexterity save as it helps the Armor Class.
   const origin = ctx.enc.combatants[options.from ?? ''];
   const cover = ability !== 'dex' ? 'none' : havened(ctx.enc, target, options.at ? coverFrom(ctx.enc, options.at, target) : origin ? coverOf(ctx.enc, origin, target) : (ctx.casting?.cover?.(target) ?? 'none'));
-  const added = [...(paladin ? [{ label: 'Aura of Protection', value: Math.max(1, mod(paladin, 'cha')) }] : []), ...sheltered(cover)];
+  const added = [...auraOfProtection(ctx.enc, target), ...sheltered(cover)];
   // The save is its player's to roll: everything it adds is on the table before the die is.
   const trained = target.sheet?.savingThrowProficiencies.includes(ability) ? target.proficiencyBonus : 0;
   const bonuses = rollBonuses(target, kind, [
@@ -1559,6 +1670,9 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   return lucky ? report(lucky) : false;
 }
 
+/** What the log calls the damage of a cantrip that missed or was saved against. */
+export const POTENT_CANTRIP = 'Potent Cantrip';
+
 export interface BurstSpec {
   /** Name for the log, and the source the saves are against. */
   name: string;
@@ -1568,6 +1682,8 @@ export interface BurstSpec {
   onSuccess: 'none' | 'half';
   /** Potent Cantrip: a successful save never brings the damage below half. */
   potent?: boolean;
+  /** Features that added to the damage without dice of their own, for the log. */
+  boosts?: readonly string[];
   /** Elemental Adept: Resistance to these damage types is ignored. */
   pierces?: readonly DamageType[];
   /** Conditions a failed save brings; species traits can give Advantage against them. */
@@ -1584,12 +1700,14 @@ export function burst(ctx: Ctx, by: Combatant, caught: readonly Combatant[], par
   for (const target of caught) {
     const saved = rollSave(ctx, target, spec.ability, spec.dc, { source: spec.source, ...(spec.against ? { against: spec.against } : {}), ...(spec.at ? { at: spec.at } : spec.own ? { from: by.id } : {}) });
     if (!saved) failed.push(target);
-    const nimble = spec.onSuccess === 'half' && evades(target, spec.ability);
+    const nimble = spec.onSuccess === 'half' && evades(target, spec.ability, { enc: ctx.enc, savers: caught });
     if (parts.length === 0 || (saved && (spec.onSuccess === 'none' || nimble || circled(ctx, target)) && !spec.potent)) continue;
     applyDamage(ctx, target, parts.map((part) => ({ ...part, rolls: [...part.rolls] })), {
       source: spec.name,
       sourceId: by.id,
       ...(saved || nimble ? { halved: true } : {}),
+      // Potent Cantrip: the damage a successful save would have kept off.
+      boosts: [...(spec.boosts ?? []), ...(spec.potent && saved && (spec.onSuccess === 'none' || nimble || circled(ctx, target)) ? [POTENT_CANTRIP] : [])],
       ...(spec.pierces?.length ? { pierces: spec.pierces } : {}),
     });
   }
@@ -1600,8 +1718,11 @@ export function burst(ctx: Ctx, by: Combatant, caught: readonly Combatant[], par
 export const circled = (ctx: Ctx, target: Combatant): boolean => ctx.casting !== undefined && inSpellAura(ctx.enc, target, 'circle-of-power') !== undefined;
 
 /** Evasion: against a Dexterity save for half damage, a success means none and a failure means half. */
-export function evades(target: Combatant, ability: Ability): boolean {
-  return ability === 'dex' && (hasFeature(target, 'evasion') || target.passives?.evasion === true) && !isIncapacitated(target);
+export function evades(target: Combatant, ability: Ability, among?: { enc: Encounter; savers: readonly Combatant[] }): boolean {
+  if (ability !== 'dex') return false;
+  if ((hasFeature(target, 'evasion') || hasFeature(target, 'leading-evasion') || target.passives?.evasion === true) && !isIncapacitated(target)) return true;
+  // Leading Evasion: a dancing Bard within 5 feet that makes the same save shares it.
+  return among?.savers.some((bard) => bard.id !== target.id && !hostile(bard, target) && hasFeature(bard, 'leading-evasion') && !isIncapacitated(bard) && within(among.enc, bard, target, 5)) ?? false;
 }
 
 /** An ability check made inside combat, such as Stealth for the Hide action. */
@@ -1659,6 +1780,8 @@ export function checkRoll(ctx: Ctx, roller: Combatant, check: CheckSpec): { succ
   const advantage = [...(check.advantage ? [check.advantage] : []), ...nextRollEdges(roller), ...edges.advantage];
   // A Goliath in its Large Form has Advantage on Strength checks.
   if (kind.ability === 'str' && effect(roller, 'large-form')) advantage.push('Large Form');
+  if (ESCAPE_SKILLS.includes(check.name) && effect(roller, 'peerless-athlete')) advantage.push('Peerless Athlete');
+  if (kind.ability === 'cha' && effect(roller, 'living-legend')) advantage.push('Living Legend');
   spendNextRollEdges(ctx, roller);
   if (ESCAPE_SKILLS.includes(check.name) && effect(roller, 'assisted')) {
     advantage.push('Help');
@@ -1858,18 +1981,22 @@ export function weaponCharges(c: Combatant, def: WeaponDef | undefined): { left:
   return most < rider.paid.each ? undefined : { left, most, each: rider.paid.each, ...(rider.extra ? { extra: rider.extra } : {}) };
 }
 
-/** Flat damage the character's Fighting Styles and feats add to a hit with a weapon. */
-export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how: { melee: boolean; twoHanded: boolean; extra: boolean; attackAction: boolean }): number {
+/** Flat damage the character's Fighting Styles and feats add to a hit with a weapon. Their names go into `named`, for the log. */
+export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how: { melee: boolean; twoHanded: boolean; extra: boolean; attackAction: boolean }, named: string[] = []): number {
   if (!def) return 0;
   // A magic weapon's bonus is in every damage roll made with it.
   let bonus = def.magic?.bonus ?? 0;
   // Bracers of Archery and their like: more damage with weapons of some kinds.
-  for (const boon of modsOf(c)?.weapons ?? []) if (boon.damage && boon.kinds.includes(weaponKind(def))) bonus += boon.damage;
+  const add = (label: string, damage: number): void => {
+    bonus += damage;
+    named.push(label);
+  };
+  for (const boon of modsOf(c)?.weapons ?? []) if (boon.damage && boon.kinds.includes(weaponKind(def))) add(boon.label, boon.damage);
   // Dueling: a Melee weapon in one hand and no other weapon in the fight this turn.
-  if (!def.ranged && !how.twoHanded && !def.properties.includes('two-handed') && !how.extra && !c.turn.lightExtraUsed && hasStyle(c, 'dueling')) bonus += 2;
-  if (def.properties.includes('thrown') && !how.melee && hasStyle(c, 'thrown-weapon-fighting')) bonus += 2;
+  if (!def.ranged && !how.twoHanded && !def.properties.includes('two-handed') && !how.extra && !c.turn.lightExtraUsed && hasStyle(c, 'dueling')) add('Dueling', 2);
+  if (def.properties.includes('thrown') && !how.melee && hasStyle(c, 'thrown-weapon-fighting')) add('Thrown Weapon Fighting', 2);
   // Great Weapon Master: a Heavy weapon in the Attack action hits harder by the Proficiency Bonus.
-  if (def.properties.includes('heavy') && how.attackAction && hasFeat(c, 'great-weapon-master')) bonus += c.proficiencyBonus;
+  if (def.properties.includes('heavy') && how.attackAction && hasFeat(c, 'great-weapon-master')) add('Great Weapon Master', c.proficiencyBonus);
   return bonus;
 }
 
@@ -2393,7 +2520,7 @@ export function attackModes(
     if (height) (height === 'advantage' ? advantage : disadvantage).push(height === 'advantage' ? 'high ground' : 'low ground');
   }
   // Under water: a weapon that does not pierce drags in the hand of whoever has no Swim Speed.
-  if (enc.underwater && spec.melee && spec.weapon && !attacker.swims && spec.weapon.damageType !== 'piercing') disadvantage.push('underwater');
+  if (enc.underwater && spec.melee && spec.weapon && !swimming(attacker) && spec.weapon.damageType !== 'piercing') disadvantage.push('underwater');
   const heavy = spec.weapon?.properties.includes('heavy') ?? false;
   if (heavy && attacker.abilities[spec.melee ? 'str' : 'dex'] < 13) disadvantage.push('Heavy weapon');
 
@@ -2652,6 +2779,21 @@ export function rollAttack(
     hit = false;
     if (parry.riposte) (ctx.retaliations ??= []).push({ by: target.id, against: attacker.id, parried: true });
   }
+  // Glorious Defense: a Paladin within 10 feet adds its Charisma modifier to the Armor Class with its Reaction, when that turns this hit, and strikes back if it stands next to the attacker.
+  if (hit && roll.natural !== 20 && !critical && hostile(attacker, target)) {
+    const glory = all(enc).find(
+      (c) =>
+        !hostile(c, target) && hasFeature(c, 'glorious-defense') && resource(c, 'glorious-defense') > 0 && autoOn(c, 'glorious-defense') && canReactNow(c) && isActive(c) &&
+        (c.id === target.id || within(enc, c, target, 10)) && result.total < ac() + warded + Math.max(1, mod(c, 'cha')),
+    );
+    if (glory) {
+      glory.reactionUsed = true;
+      glory.resources!['glorious-defense']! -= 1;
+      ctx.events.push({ type: 'feature', combatantId: glory.id, feature: 'glorious-defense', targets: [target.id] });
+      hit = false;
+      (ctx.retaliations ??= []).push({ by: glory.id, against: attacker.id, parried: true });
+    }
+  }
   if (hit && roll.natural !== 20 && reactWithSpell(ctx, target, { when: 'hit', by: attacker, total: result.total - shelter })) {
     hit = false;
     critical = false;
@@ -2660,6 +2802,11 @@ export function rollAttack(
   if (!hit && hostile(attacker, target) && hasFeat(attacker, 'boon-of-combat-prowess') && oncePerRound(attacker, 'peerless-aim')) {
     hit = true;
     ctx.events.push({ type: 'feature', combatantId: attacker.id, feature: 'peerless-aim', targets: [target.id] });
+  }
+  // Living Legend, Unerring Strike: once on each of its turns, a weapon attack of the Paladin that misses hits instead.
+  if (!hit && spec.weapon && effect(attacker, 'living-legend') && currentId(enc) === attacker.id && oncePerTurn(attacker, 'unerring-strike')) {
+    hit = true;
+    ctx.events.push({ type: 'feature', combatantId: attacker.id, feature: 'unerring-strike', targets: [target.id] });
   }
   // Illusory Self: an Illusionist's Reaction puts a duplicate in the way, and the attack misses.
   if (hit && hostile(attacker, target) && hasFeature(target, 'illusory-self') && resource(target, 'illusory-self') > 0 && autoOn(target, 'illusory-self') && canReactNow(target)) {
@@ -2817,6 +2964,8 @@ export interface DamageOptions {
   melee?: boolean;
   /** Elemental Adept: Resistance to these damage types is ignored. */
   pierces?: readonly DamageType[];
+  /** Features that added to the damage without dice of their own, for the log. */
+  boosts?: readonly string[];
   /** Overchannel's backlash: neither Resistance nor Immunity lessens it. */
   unstoppable?: boolean;
 }
@@ -2915,7 +3064,7 @@ const BREATHLESS: readonly string[] = ['construct', 'elemental', 'ooze', 'undead
 
 /** Under water with no way to breathe there: no Swim Speed (what swims is taken to breathe water), no Water Breathing, and a body that needs air. */
 export const airless = (enc: Encounter, c: Combatant): boolean =>
-  enc.underwater === true && !c.swims && !c.dead && effect(c, 'water-breathing') === undefined && !BREATHLESS.includes(c.creatureType);
+  enc.underwater === true && !swimming(c) && !c.dead && effect(c, 'water-breathing') === undefined && !BREATHLESS.includes(c.creatureType);
 
 /** The turns a creature holds its breath: a minute, and one more for each point of its Constitution modifier; half a minute at least. */
 export const breathTurns = (c: Combatant): number => Math.max(5, (1 + mod(c, 'con')) * 10);
@@ -3107,6 +3256,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     parts = [...parts, { label: 'Oil', dice: String(OIL_BURN), rolls: [], total: OIL_BURN, type: 'fire' }];
   }
   const adjustments = new Set<DamageAdjustment>();
+  const soaks = new Set<string>();
   const resists = (type: DamageType): boolean =>
     resistsType(target, type) ||
     // Under water everything shrugs off half of what fire does.
@@ -3158,12 +3308,16 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
       if (dealt === 0 || !soak.types.includes(type) || (soak.once && !oncePerTurn(target, `soak:${soak.label}`))) continue;
       dealt = Math.max(0, dealt - rollDamage(ctx, { dice: soak.dice, type, label: soak.label }).total);
       adjustments.add('reduced');
+      soaks.add(soak.label);
     }
     if (armor > 0 && WEAPON_TYPES.includes(type)) {
       const off = Math.min(armor, dealt);
       dealt -= off;
       armor -= off;
-      if (off > 0) adjustments.add('reduced');
+      if (off > 0) {
+        adjustments.add('reduced');
+        soaks.add('Heavy Armor Master');
+      }
     }
     if (options.halved) {
       dealt = Math.floor(dealt / 2);
@@ -3201,6 +3355,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
   if (weak) {
     amount = Math.max(0, amount - ctx.rng.die(weak.die));
     adjustments.add('reduced');
+    soaks.add(weak.name);
   }
   // Bastion of Law: the ward's d8s come off the damage, one at a time, while any is left.
   const ward = effect(target, 'bastion-of-law');
@@ -3229,6 +3384,20 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
       amount = Math.max(0, amount - (ctx.rng.die(10) + friend.proficiencyBonus));
       adjustments.add('reduced');
       ctx.events.push({ type: 'feature', combatantId: friend.id, feature: 'interception', targets: [target.id] });
+    }
+  }
+  // Protective Field: a Psi Warrior within 30 feet takes a Psionic Energy Die and its Intelligence modifier off the damage with its Reaction.
+  if (amount >= 5 || (amount > 0 && amount >= target.hp)) {
+    const shielding = all(ctx.enc).find(
+      (c) => !hostile(c, target) && psiWarrior(c) && resource(c, 'psionic-dice') > 0 && autoOn(c, 'protective-field') && canReactNow(c) && isActive(c) && (c.id === target.id || (within(ctx.enc, c, target, 30) && sees(ctx.enc, c, target))),
+    );
+    if (shielding) {
+      shielding.reactionUsed = true;
+      shielding.resources!['psionic-dice']! -= 1;
+      amount = Math.max(0, amount - Math.max(1, ctx.rng.die(shielding.sheet?.psionicDie ?? 6) + mod(shielding, 'int')));
+      adjustments.add('reduced');
+      soaks.add('Protective Field');
+      ctx.events.push({ type: 'feature', combatantId: shielding.id, feature: 'protective-field', targets: [target.id] });
     }
   }
   const canReact = canReactNow(target);
@@ -3322,6 +3491,8 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     ...(options.sourceId ? { sourceId: options.sourceId } : {}),
     source: options.source,
     parts,
+    ...(options.boosts?.length ? { boosts: [...new Set(options.boosts)] } : {}),
+    ...(soaks.size > 0 ? { soaks: [...soaks] } : {}),
     rolled,
     amount,
     adjustments: [...adjustments],
@@ -3589,27 +3760,30 @@ export function rollHealing(ctx: Ctx, target: Combatant, dice: string, label: st
 /** Temporary Hit Points do not stack: the higher amount stays. */
 export function grantTempHp(ctx: Ctx, target: Combatant, amount: number, source: string): void {
   if (target.dead || amount <= target.tempHp) return;
+  // Temporary Hit Points from elsewhere take the place of those a Rage of the World Tree lent.
+  if (target.effects.some((state) => state.id === 'vitality-of-the-tree')) removeEffects(ctx, target, (state) => state.id === 'vitality-of-the-tree');
   target.tempHp = amount;
   ctx.events.push({ type: 'temp_hp', targetId: target.id, source, tempHp: amount });
 }
 
 /** Forced movement in a straight line on the board; a creature pushed over an edge falls. */
-function shift(ctx: Ctx, target: Combatant, from: Combatant | Point, feet: number, toward: boolean): void {
+function shift(ctx: Ctx, target: Combatant, from: Combatant | Point, feet: number, toward: boolean, by?: string): void {
   const { path, fell } = shiftOf(ctx.enc, target, from, feet, toward);
-  if (path.length > 0) boardWalk.carry?.(ctx, target, path, toward ? 'pull' : 'push', fell);
+  if (path.length > 0) boardWalk.carry?.(ctx, target, path, toward ? 'pull' : 'push', fell, by);
 }
 
 /**
  * Forced movement straight away from a creature or a point, as from the Push
- * mastery or Thunderwave. Provokes nothing.
+ * mastery or Thunderwave. Provokes nothing. `by` names the feature for the log
+ * where nothing said before it does.
  */
-export function shove(ctx: Ctx, target: Combatant, from: Combatant | Point, feet: number): void {
-  shift(ctx, target, from, feet, false);
+export function shove(ctx: Ctx, target: Combatant, from: Combatant | Point, feet: number, by?: string): void {
+  shift(ctx, target, from, feet, false, by);
 }
 
-/** Forced movement straight toward a creature: it stops in front of it. */
-export function draw(ctx: Ctx, target: Combatant, to: Combatant, feet: number): void {
-  shift(ctx, target, to, feet, true);
+/** Forced movement straight toward a creature, where it stops in front of it, or toward a point. */
+export function draw(ctx: Ctx, target: Combatant, to: Combatant | Point, feet: number, by?: string): void {
+  shift(ctx, target, to, feet, true, by);
 }
 
 /**

@@ -50,9 +50,13 @@ const reaches = (enc: Encounter, viewer: Combatant, target: Combatant, sense: Se
   return feet > 0 && distanceFeet(enc, viewer, target) <= feet;
 };
 
+/** Revelation in Flesh, See the Invisible: within 60 feet. */
+const fleshSees = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
+  viewer.effects.some((state) => state.id === 'revelation-in-flesh' && (state.choice?.split(',').includes('see') ?? false)) && distanceFeet(enc, viewer, target) <= 60;
+
 /** Made Invisible by a spell or a potion, and not for this viewer: See Invisibility and Truesight see such a creature as if it were not. */
 const invisibleTo = (enc: Encounter, viewer: Combatant, target: Combatant): boolean =>
-  target.conditions.some((state) => state.id === 'invisible' && state.source !== 'hidden') && !under(viewer, 'see-invisibility') && !reaches(enc, viewer, target, 'truesight');
+  target.conditions.some((state) => state.id === 'invisible' && state.source !== 'hidden') && !under(viewer, 'see-invisibility') && !reaches(enc, viewer, target, 'truesight') && !fleshSees(enc, viewer, target);
 
 /** Hiding from this viewer. A creature that hides, hides from its enemies: its own side knows where it went. */
 const hidingFrom = (viewer: Combatant, target: Combatant): boolean => viewer.side !== target.side && isHidden(target);

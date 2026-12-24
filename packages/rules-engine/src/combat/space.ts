@@ -414,7 +414,9 @@ export function jumpFeet(enc: Encounter, mover: Combatant, ran: number): number 
   const far = ran >= RUN_UP_FEET ? score : Math.floor(score / 2);
   // The Jump spell: 30 feet, with a run-up or without.
   const spell = mover.effects.some((state) => state.id === 'jump') ? JUMP_SPELL_FEET : 0;
-  return Math.max(spell, mover.turn.farLeaps ? far * 2 : far);
+  // Peerless Athlete: 10 feet farther.
+  const athlete = mover.effects.some((state) => state.id === 'peerless-athlete') ? 10 : 0;
+  return Math.max(spell, mover.turn.farLeaps ? far * 2 : far) + athlete;
 }
 
 /** What a creature in a square does to one that walks: an ally and a Tiny creature let it by, one that cannot act or is two sizes apart slows it, the rest stop it. */
@@ -493,7 +495,10 @@ function dreaded(enc: Encounter, mover: Combatant): Cell[] {
  * Wilds, which carries no armor. Ground, water and drops are nothing to it.
  */
 export const flying = (c: Combatant): boolean =>
-  c.flies === true || c.effects.some((state) => state.id === 'fly' || state.id === 'dragon-wings' || state.id === 'avenging-angel' || state.id === 'rage-of-the-gods' || (state.id === 'rage' && state.power === 'falcon' && !c.armored));
+  c.flies === true || c.effects.some((state) => state.id === 'fly' || state.id === 'dragon-wings' || state.id === 'psi-leap' || (state.id === 'revelation-in-flesh' && (state.choice?.split(',').includes('fly') ?? false)) || state.id === 'avenging-angel' || state.id === 'rage-of-the-gods' || (state.id === 'rage' && state.power === 'falcon' && !c.armored));
+
+/** At home in water: a Swim Speed of its own, or the Aquatic Adaptation of Revelation in Flesh, which breathes water too. */
+export const swimming = (c: Combatant): boolean => c.swims === true || c.effects.some((state) => state.id === 'revelation-in-flesh' && (state.choice?.split(',').includes('swim') ?? false));
 
 /** Freedom of Movement, cast on the creature or worn by it: nothing holds it or slows it, and Difficult Terrain costs it nothing extra. */
 export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(modsOf(c), 'free-moving') !== undefined;
@@ -514,7 +519,7 @@ function moveRules(enc: Encounter, mover: Combatant, ignore: readonly Combatant[
     taken: (x, y) => (x < 0 || x >= width ? undefined : taken.get(y * width + x)),
     ...(rough.size > 0 ? { rough: (x: number, y: number) => x >= 0 && x < width && rough.has(y * width + x) } : {}),
     ...(flying(mover) ? { fly: true } : {}),
-    ...(mover.swims || freeMoving(mover) ? { sure: true } : {}),
+    ...(swimming(mover) || freeMoving(mover) ? { sure: true } : {}),
     // What it walked before this turn counts towards the run-up.
     leap: (ran) => jumpFeet(enc, mover, ran + (mover.turn.walked ?? 0)),
   };

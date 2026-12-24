@@ -315,8 +315,36 @@ export const EFFECT_IDS = [
   'see-invisibility',
   'true-seeing',
   'pass-without-trace',
+  /** Peerless Athlete: Advantage on Strength (Athletics) and Dexterity (Acrobatics) checks, and jumps that reach 10 feet farther. */
+  'peerless-athlete',
+  /** Aura of Alacrity: 10 feet more Speed for an ally that came into the Paladin's aura, until the end of its next turn. */
+  'alacrity',
+  /** Living Legend: Advantage on Charisma checks, one missed weapon attack a turn hits, and a Reaction rerolls a failed save. */
+  'living-legend',
+  /** Psi-Powered Leap: a Fly Speed of `value` feet until the turn ends. */
+  'psi-leap',
+  /** Bulwark of Force: Half Cover, for as long as the Psi Warrior (`sourceId`) is not Incapacitated. */
+  'bulwark-of-force',
+  /** Revelation in Flesh: `choice` lists what the body gained, separated by commas ("fly", "swim", "see", "worm"). `value` is the Fly Speed. */
+  'revelation-in-flesh',
+  /** Vitality of the Tree: the Temporary Hit Points came from the Rage of `sourceId` and vanish when it ends. */
+  'vitality-of-the-tree',
+  /** Travel along the Tree: the long teleport of this Rage is spent. */
+  'tree-travel',
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
+
+/** Psi Warrior: a Psionic Strike, and what its Telekinetic Thrust does to a creature that fails its save. */
+export const PSIONIC_STRIKES = ['strike', 'prone', 'push'] as const;
+export type PsionicStrike = (typeof PSIONIC_STRIKES)[number];
+
+/** Path of the World Tree, Battering Roots: the mastery a hit adds to the weapon's own. */
+export const BATTERING_ROOTS = ['push', 'topple'] as const;
+export type BatteringRoot = (typeof BATTERING_ROOTS)[number];
+
+/** Aberrant Sorcery, Revelation in Flesh: what a Sorcery Point buys. */
+export const FLESH_REVELATIONS = ['fly', 'swim', 'see', 'worm'] as const;
+export type FleshRevelation = (typeof FLESH_REVELATIONS)[number];
 
 /** Shield Master: what the Shield Bash does to a creature that fails its save. */
 export const SHIELD_BASHES = ['push', 'prone'] as const;
@@ -996,6 +1024,15 @@ export const FEATURE_COMMANDS = [
   'lucky',
   'battle-medic',
   'telekinetic-shove',
+  'inspiring-smite',
+  'peerless-athlete',
+  'living-legend',
+  'telekinetic-movement',
+  'psi-powered-leap',
+  'bulwark-of-force',
+  'revelation-in-flesh',
+  'warping-implosion',
+  'travel-along-the-tree',
 ] as const;
 export type FeatureCommand = (typeof FEATURE_COMMANDS)[number];
 
@@ -1119,6 +1156,12 @@ export type CombatCommand =
       inspired?: boolean;
       /** Warrior of the Elements, attuned: an Unarmed Strike that hits also pulls the target close or pushes it away, unless it saves. */
       elemental?: ElementalMove;
+      /** Psi Warrior, Psionic Strike: spend a Psionic Energy Die if the weapon hits a target within 30 feet; from level 7 the blow can knock Prone or push 10 feet (Telekinetic Thrust). */
+      psionic?: PsionicStrike;
+      /** Path of the World Tree, Battering Roots: a Heavy or Versatile Melee weapon's hit also pushes or topples, besides the mastery it already has. */
+      roots?: BatteringRoot;
+      /** Psi Warrior level 18, Telekinetic Master: the Bonus Action weapon attack of a turn spent concentrating on Telekinesis. */
+      telekinetic?: boolean;
     }
   | { type: 'multiattack'; actorId: string; targetId: string }
   /** A monster's special action by name: a breath, a gaze. */
@@ -1131,6 +1174,8 @@ export type CombatCommand =
       slotLevel?: number;
       /** Cast without a slot: the free casting of a feat, species or feature, or an invocation's at-will casting. */
       free?: boolean;
+      /** Aberrant Sorcery, Psionic Sorcery: pay for a Psionic Spell with Sorcery Points equal to its level instead of a slot; it then takes no words or gestures. */
+      pay?: 'points';
       /** Cast from a magic item: the key of its bag entry. The item's charges pay, never a slot. */
       from?: string;
       /**
@@ -1261,7 +1306,7 @@ export type CombatEvent =
    * or pulled in a straight line. On a map `at` is where the creature ends up
    * and `path` the squares it passed.
    */
-  | { type: 'move'; combatantId: string; from: string; to: string; how: 'walk' | 'teleport' | 'push' | 'pull'; at?: Cell; path?: Cell[] }
+  | { type: 'move'; combatantId: string; from: string; to: string; how: 'walk' | 'teleport' | 'push' | 'pull'; at?: Cell; path?: Cell[]; /** The feature that pushed or pulled it, where no other event says so. */ by?: string }
   /** The creature fell so many feet where it stands; the damage and Prone follow as their own events. */
   | { type: 'fall'; combatantId: string; feet: number }
   | { type: 'engage'; combatantId: string; targetId: string }
@@ -1312,6 +1357,10 @@ export type CombatEvent =
       /** What dealt it: weapon, spell or feature name. */
       source: string;
       parts: DamagePart[];
+      /** Features that added to the damage without dice of their own, by name: Rage, Great Weapon Master, Potent Cantrip. */
+      boosts?: string[];
+      /** What took some of it off, by name, where no other event says so: Heavy Armor Master, a Ring of Warmth. */
+      soaks?: string[];
       /** Sum before resistance and the like. */
       rolled: number;
       /** Hit Points and Temporary Hit Points actually lost. */
@@ -1329,6 +1378,8 @@ export type CombatEvent =
       type: 'death_save';
       combatantId: string;
       natural: number;
+      /** What is added to the die when that is not nothing: Exhaustion takes 2 a level, a Cloak of Protection adds 1. A 20 on the die revives and a 1 fails twice whatever it is. */
+      modifier?: number;
       successes: number;
       failures: number;
       result: 'success' | 'failure' | 'stable' | 'dead' | 'revived';

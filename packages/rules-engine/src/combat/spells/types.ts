@@ -90,6 +90,8 @@ export interface CastContext {
   again?: boolean;
   /** Cast by a feature that asks no Concentration and holds the spell for a minute (War God's Blessing). */
   unbound?: boolean;
+  /** Willing creatures the caster takes along on its teleport (Misty Wanderer). */
+  guests?: Combatant[];
 }
 
 /** Metamagic on one casting, after its cost has been paid. Empowered and Seeking Spell pay when they are used. */
