@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
@@ -57,24 +58,29 @@ function Pool({ resource: { key, left, max }, spend }: { resource: ResourceStat;
   );
 }
 
+/** What the class of a character lives by, if anything. */
+export function mainPool(member: PartyMember, points: Readonly<Record<string, number>> = {}): ReactNode {
+  const pool = MAIN_POOLS.map((key) => member.resources.find((resource) => resource.key === key && resource.max > 0)).find(Boolean);
+  return pool && <Pool resource={pool} spend={points[pool.key] ?? 0} />;
+}
+
 /**
  * What a character has left for the day, on one line: a star for each spell slot after the number of
  * its level, and a dot for each point of the class. Only for the player who speaks for the character;
  * the others have to ask.
  */
-export function Powers({ member, slot = null, points = {} }: { member: PartyMember; slot?: number | null; points?: Readonly<Record<string, number>> }) {
+export function Powers({ member }: { member: PartyMember }) {
   const slots = member.spellSlots.filter(({ max }) => max > 0);
-  const pool = MAIN_POOLS.map((key) => member.resources.find((resource) => resource.key === key && resource.max > 0)).find(Boolean);
-  if (slots.length === 0 && !pool) return null;
+  if (slots.length === 0 && member.resources.length === 0) return null;
   return (
     <span className="powers">
       {slots.map((one) => (
         <span key={one.level} className="powers-slot">
           <b>{one.level}</b>
-          <SlotStars slot={one} spend={one.level === slot ? 1 : 0} />
+          <SlotStars slot={one} />
         </span>
       ))}
-      {pool && <Pool resource={pool} spend={points[pool.key] ?? 0} />}
+      {mainPool(member)}
     </span>
   );
 }

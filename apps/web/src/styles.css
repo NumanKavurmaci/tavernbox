@@ -1084,19 +1084,6 @@ button.mic-on:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-.turn-group h3 {
-  margin: 0 0 0.3rem;
-  font-family: var(--ui);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.turn-group .turn-buttons + h3 {
-  margin-top: 0.7rem;
-}
-
 .turn-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -1435,6 +1422,10 @@ button.armed:hover:not(:disabled) {
 
 .rule-term {
   color: var(--term);
+}
+
+.damage-healing {
+  color: var(--success);
 }
 
 .damage-acid {
@@ -3103,20 +3094,6 @@ button.cc-chip.picked {
   gap: 0.6rem;
 }
 
-.cc-cards-wide {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-}
-
-@media (min-width: 1100px) {
-  .cc-cards-3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .cc-cards-4 {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
 .cc-box {
   position: relative;
   border: 1px solid var(--border);
@@ -3193,15 +3170,6 @@ button.cc-pick:disabled {
 
 .cc-facts > span + span::before {
   content: ' · ';
-}
-
-/* Narrow cards read better with one fact to a line. */
-.cc-cards-4 .cc-facts > span {
-  display: block;
-}
-
-.cc-cards-4 .cc-facts > span + span::before {
-  content: none;
 }
 
 .cc-facts {
@@ -3310,19 +3278,7 @@ button.cc-pick:disabled {
   color: var(--accent);
 }
 
-.cc-spells {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.cc-spell-level {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.cc-spell-level ul {
+.cc-rows {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3331,7 +3287,7 @@ button.cc-pick:disabled {
   gap: 0.4rem;
 }
 
-.cc-spell {
+.cc-row {
   width: 100%;
   height: 100%;
   display: flex;
@@ -3340,32 +3296,37 @@ button.cc-pick:disabled {
   padding: 0.55rem 0.7rem;
 }
 
-.cc-spell-head {
+.cc-row-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.15rem 0.5rem;
 }
 
-.cc-spell-head .icon,
-.cc-feat-picked .icon {
-  align-self: center;
-  width: 1.3rem;
-  height: 1.3rem;
-}
-
-.cc-spell-head .icon:not([class*='damage-']),
-.cc-feat-picked .icon {
-  color: var(--accent);
-}
-
-.cc-spell-head small {
+.cc-row-head small {
   color: var(--muted);
   font-size: 0.75rem;
 }
 
-.cc-spell.picked .cc-spell-head strong {
+.cc-row.picked .cc-row-head strong {
   color: var(--accent-strong);
+}
+
+.cc-count {
+  margin-left: 0.6rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-count-full {
+  color: var(--success);
+}
+
+.cc-feat-picked .icon {
+  align-self: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--accent);
 }
 
 .cc-feat {
@@ -3398,19 +3359,6 @@ button.cc-pick:disabled {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-}
-
-/* Long spell lists stay scannable: a spell shows its whole text once it is picked; before that the tooltip has it. */
-.cc-spell .cc-desc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  overflow: hidden;
-}
-
-.cc-spells-full .cc-desc,
-.cc-spell.picked:not(.cc-off) .cc-desc {
-  display: block;
 }
 
 .cc-input {
@@ -4242,14 +4190,6 @@ button.scene-button {
   .topbar-right {
     flex: none;
     gap: 0.5rem;
-  }
-
-  /* Long texts wait until a card is the picked one, so a list of choices stays short. */
-  .cc-cards-wide .cc-card:not(.picked) .cc-desc {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
   }
 
   .scene,

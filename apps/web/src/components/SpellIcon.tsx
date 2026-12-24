@@ -18,7 +18,7 @@ const fetchDrawings = () =>
     },
   ));
 
-/** The picture of one spell, the same as in the guide; until that is here, the one for its kind. `tone` is the type of its damage. */
+/** The picture of one spell, the same as in the guide; until that is here, the one for its kind. `tone` is the type of its damage, or 'healing'. */
 export function SpellIcon({ spell, tone }: { spell: string; tone?: string | undefined }) {
   const [, redraw] = useState(drawings !== null);
   useEffect(() => {
@@ -29,11 +29,11 @@ export function SpellIcon({ spell, tone }: { spell: string; tone?: string | unde
       wanted = false;
     };
   }, []);
-  const className = tone ? `damage-${tone}` : undefined;
+  const className = `icon-spell${tone ? ` damage-${tone}` : ''}`;
   const path = drawings?.(spell);
-  if (!path) return <Icon name={spellIcon(spell)} {...(className ? { className } : {})} />;
+  if (!path) return <Icon name={spellIcon(spell)} className={className} />;
   return (
-    <svg className={className ? `icon ${className}` : 'icon'} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+    <svg className={`icon ${className}`} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
       <path d={path} fill="currentColor" />
     </svg>
   );

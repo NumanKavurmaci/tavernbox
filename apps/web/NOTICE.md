@@ -86,7 +86,12 @@ Subclass, lineage, background, option and newer item icons (`src/subclassIcons.t
 - Kier Heyl: elf-helmet
 - Carl Olsen: spider-face
 
-The icons of the guide (`src/guide/iconPaths.json`) come from the same collection. Which entry shows
+Added for class features (24 December 2026):
+
+- Lorc: owl, sword-tie, wingfoot
+- Delapouite: cube, matter-states
+
+The icons of the guide (`src/guide/iconPaths.json`), which are also the spell icons of the game, come from the same collection. Which entry shows
 which icon, and its artist, is in `src/guide/icons.json`; the game lists them at `/guide/credits`.
 `scripts/guide-icons.mjs` writes the paths.
 

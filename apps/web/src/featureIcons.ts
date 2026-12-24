@@ -5,6 +5,15 @@ import type { IconName } from './iconPaths.ts';
  * that several classes share stands once; a new one without an entry gets the general icon.
  */
 const FEATURE_ICONS: Readonly<Record<string, IconName>> = {
+  'aspect-of-the-wilds': 'owl',
+  'know-your-enemy': 'spyglass',
+  'war-bond': 'sword-tie',
+  'manipulate-elements': 'matter-states',
+  'stride-of-the-elements': 'wingfoot',
+  'assassins-tools': 'poison-bottle',
+  'mage-hand-legerdemain': 'robber-hand',
+  'illusory-reality': 'cube',
+  'witch-sight': 'warlock-eye',
   // Shared by several classes
   'weapon-mastery': 'swords-emblem',
   'fighting-style': 'swordman',

@@ -1,0 +1,177 @@
+/* An icon to press; what it is comes with a note. */
+.tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tile, 46px);
+  height: var(--tile, 46px);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-raised);
+  color: var(--text);
+}
+
+.tile > .icon {
+  width: 70%;
+  height: 70%;
+}
+
+/* Spells have the colour of what they deal; everything else that of the table. */
+:where(.tile, .move-tip header, .turn-target) > :where(.icon) {
+  color: var(--accent-strong);
+}
+
+:where(.tile, .move-tip header, .turn-target) > :where(.icon-spell) {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  button.tile:hover:not(:disabled) {
+    border-color: var(--hover-border);
+    background: color-mix(in srgb, var(--text) 9%, var(--panel-raised));
+    color: var(--text);
+  }
+
+  button.tile[aria-disabled='true']:hover:not(:disabled) {
+    border-color: var(--border);
+    background: var(--panel-raised);
+  }
+}
+
+.tile.armed,
+button.tile.armed:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+.tile[aria-disabled='true'] {
+  cursor: help;
+}
+
+.tile[aria-disabled='true']:not(.armed) > * {
+  opacity: 0.32;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Picking: larger, with a tick on what is picked. */
+.icon-picks {
+  --tile: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.icon-picks .tiles {
+  gap: 9px;
+}
+
+.icon-picks section {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.icon-picks h4 {
+  margin: 0;
+}
+
+.tile.picked,
+button.tile.picked:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tile.picked::after {
+  content: '✓';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font: 700 0.72rem/1 var(--ui);
+}
+
+.tile.picked[aria-disabled='true'] > * {
+  opacity: 1;
+}
+
+.icon-picked {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.icon-picked p {
+  margin: 0;
+}
+
+.icon-picked-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent-strong);
+}
+
+.icon-picked-head .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.icon-strip {
+  --tile: 40px;
+}
+
+.icon-strip .tile {
+  cursor: help;
+}
+
+.tile-open {
+  border: 1px dashed var(--muted);
+  opacity: 0.7;
+  background: none;
+}
+
+/* A finger has no hover, so it is told how to read, once on a step. */
+.cc-field:has(.icon-picks) ~ .cc-field .icon-picks-touch {
+  display: none;
+}
+
+@media (hover: hover) {
+  .icon-picks-touch {
+    display: none;
+  }
+}
+
+.move-tip header .icon {
+  flex: none;
+  align-self: center;
+  width: 2rem;
+  height: 2rem;
+}
+
+.move-tip header:has(.icon) {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+.move-tip header:has(.icon) small {
+  margin-left: auto;
+}
+
+.move-tip-why {
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}

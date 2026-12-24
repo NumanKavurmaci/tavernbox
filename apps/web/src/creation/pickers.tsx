@@ -1,10 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { BuildIssue, CharacterBuild, CharacterSheet } from '@dnd/shared';
 import { FeatChoiceSchema } from '@dnd/shared';
-import { Cards, Chips, Pickable, type Option } from '../components/choices.tsx';
+import { Chips, Pickable, picking, type Option } from '../components/choices.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { IconChoice, IconPicks, type TileOption } from '../components/IconPicks.tsx';
 import { RuleText } from '../components/RuleText.tsx';
-import { SpellIcon } from '../components/SpellIcon.tsx';
 import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
@@ -119,11 +119,15 @@ export function Issues({ issues }: { issues: readonly BuildIssue[] }) {
   );
 }
 
-export function Field(props: { title: string; hint?: ReactNode; issues?: readonly BuildIssue[]; children: ReactNode }) {
+export function Field(props: { title: string; /** How many are picked, of how many. */ count?: readonly [number, number]; hint?: ReactNode; issues?: readonly BuildIssue[]; children: ReactNode }) {
   const titleId = useId();
+  const [picked, places] = props.count ?? [];
   return (
     <section className="cc-field" aria-labelledby={titleId}>
-      <h3 id={titleId}>{props.title}</h3>
+      <h3 id={titleId}>
+        {props.title}
+        {places !== undefined && <span className={`cc-count${picked === places ? ' cc-count-full' : ''}`}>{`${picked} / ${places}`}</span>}
+      </h3>
       {props.hint && <p className="cc-hint">{typeof props.hint === 'string' ? <RuleText text={props.hint} /> : props.hint}</p>}
       <Issues issues={props.issues ?? []} />
       {props.children}
@@ -166,60 +170,49 @@ export function toolOption(data: CreationData, tool: string, disabled = false): 
   return { id: tool, name: data.items?.[tool] ?? termName(tool), description: describe.item(tool), disabled };
 }
 
-const SPELL_LEVELS = ['Cantrip', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6'];
-
-/** Rows to tick, each saying what it does. A long list can be split under headings. */
-export function PickRows(props: {
-  groups: readonly { title?: string; options: readonly Option[] }[];
-  value: readonly string[];
-  max?: number;
-  /** Picks made earlier that stay as they are. */
-  locked?: readonly string[];
-  /** Short lists show their descriptions in full; long ones cut them until a row is picked. */
-  fullText?: boolean;
-  onChange: (next: string[]) => void;
-}) {
-  const { groups, value, max, locked = [], onChange } = props;
-  const full = max !== undefined && max > 1 && value.length >= max;
-  const toggle = (id: string) => {
-    if (value.includes(id)) return onChange(value.filter((other) => other !== id));
-    onChange(max === 1 ? [id] : [...value, id]);
-  };
+/** Rows to tick, each saying what it does: for things without a picture of their own. */
+export function PickRows(props: { options: readonly Option[]; value: readonly string[]; max?: number; onChange: (next: string[]) => void }) {
+  const { options, value, max, onChange } = props;
+  const { full, toggle } = picking(value, max, onChange);
   return (
-    <div className={`cc-spells${props.fullText ? ' cc-spells-full' : ''}`}>
-      {groups.map((group, position) => (
-        <div key={group.title ?? position} className="cc-spell-level">
-          {group.title && <h4>{group.title}</h4>}
-          <ul>
-            {group.options.map((option) => {
-              const picked = value.includes(option.id);
-              return (
-                <li key={option.id}>
-                  <Pickable
-                    className="cc-spell"
-                    picked={picked}
-                    disabled={picked ? locked.includes(option.id) : full || option.disabled}
-                    description={option.description}
-                    onPick={() => toggle(option.id)}
-                  >
-                    <span className="cc-spell-head">
-                      {option.icon && <Icon name={option.icon} />}
-                      {option.spell && <SpellIcon spell={option.spell.index} tone={option.spell.tone} />}
-                      <strong>{option.name}</strong>
-                      {option.note && <small>{option.note}</small>}
-                    </span>
-                  </Pickable>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+    <ul className="cc-rows">
+      {options.map(({ id, name, note, description }) => (
+        <li key={id}>
+          <Pickable className="cc-row" picked={value.includes(id)} disabled={full && !value.includes(id)} description={description} onPick={() => toggle(id)}>
+            <span className="cc-row-head">
+              <strong>{name}</strong>
+              {note && <small>{note}</small>}
+            </span>
+          </Pickable>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-/** A list of spells to tick, with what each one does. */
+const levelName = (level: number): string => (level === 0 ? 'Cantrip' : `Level ${level}`);
+
+/** What the picture of a spell shows and says. */
+export function useSpellTile(): (spell: SpellOption) => TileOption {
+  const glossary = useGlossary();
+  return (spell) => {
+    const text = describe.spell(spell.index) ?? '';
+    const minutes = spell.castingTime === 'minutes';
+    return {
+      id: spell.index,
+      name: spell.name,
+      spell: { index: spell.index, tone: dealtType(text, glossary?.read) },
+      about: {
+        kind: [levelName(spell.level), termName(spell.school)].join(' · '),
+        cost: minutes ? null : (spell.castingTime as 'action' | 'bonus' | 'reaction'),
+        price: [minutes && t('Yapması bir dakika ya da daha uzun sürer'), spell.concentration && 'Concentration', spell.ritual && 'Ritual'].filter(Boolean).join(' · ') || null,
+      },
+      description: `${text}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
+    };
+  };
+}
+
+/** Spells to pick, a picture for each. */
 export function SpellList(props: {
   spells: readonly SpellOption[];
   value: readonly string[];
@@ -232,37 +225,23 @@ export function SpellList(props: {
   onChange: (next: string[]) => void;
 }) {
   const { spells, taken = [], school, ...rest } = props;
-  const glossary = useGlossary();
+  const tileOf = useSpellTile();
   // What can still be picked comes first; earlier picks that stay follow.
   const kept = (spell: SpellOption) => Number(rest.locked?.includes(spell.index) ?? false);
   const levels = [...new Set(spells.map((spell) => spell.level))].sort((a, b) => a - b);
-  const rowOf = (spell: SpellOption): Option => {
-    const elsewhere = !rest.value.includes(spell.index) && taken.includes(spell.index);
-    const facts = [
-      termName(spell.school),
-      spell.concentration ? 'Concentration' : null,
-      spell.ritual ? 'Ritual' : null,
-      elsewhere ? t('zaten biliyorsun') : null,
-    ];
-    const text = describe.spell(spell.index) ?? '';
-    return {
-      id: spell.index,
-      name: spell.name,
-      spell: { index: spell.index, tone: dealtType(text, glossary?.read) },
-      note: facts.filter(Boolean).join(' · '),
-      description: `${text}${spell.supported ? '' : t(' Etkisini kural motoru değil GM yorumlar.')}`,
-      disabled: elsewhere || (school !== undefined && spell.school !== school),
-    };
+  const whyNot = (spell: SpellOption): string | undefined => {
+    if (taken.includes(spell.index)) return t('Zaten biliyorsun.');
+    return school !== undefined && spell.school !== school ? t('Kalan yerler {school} okulundan olmalı.', { school: termName(school) }) : undefined;
   };
   return (
-    <PickRows
+    <IconPicks
       {...rest}
       groups={levels.map((level) => ({
-        ...(levels.length > 1 ? { title: SPELL_LEVELS[level] ?? `Level ${level}` } : {}),
+        ...(levels.length > 1 ? { title: levelName(level) } : {}),
         options: spells
           .filter((spell) => spell.level === level)
           .sort((a, b) => kept(a) - kept(b))
-          .map(rowOf),
+          .map((spell) => ({ ...tileOf(spell), why: whyNot(spell) })),
       }))}
     />
   );
@@ -303,8 +282,8 @@ export function FeatPicker(props: {
     <div className="cc-feat">
       {!fixedId && id && !open && <PickedFeat id={id} onReopen={() => setOpen(true)} />}
       {!fixedId && (open || !id) && (
-        <Cards
-          options={FEAT_IDS.map((featId) => ({ id: featId, name: termName(featId), icon: featureIcon(featId), description: describe.feat(featId), disabled: isTaken(data, featId, held) }))}
+        <IconChoice
+          options={FEAT_IDS.map((featId) => ({ id: featId, name: termName(featId), icon: featureIcon(featId), description: describe.feat(featId), why: isTaken(data, featId, held) ? t('Bu feat’i zaten aldın.') : undefined }))}
           value={open ? undefined : id}
           onChange={start}
         />
@@ -334,9 +313,8 @@ export function FeatPicker(props: {
       )}
 
       {id === 'crafter' && (
-        <Field title={t('Crafter: üç Artisan’s Tools ({id}/3)', { id: value?.id === 'crafter' ? value.tools.length : 0 })} hint={t('Her Long Rest sonunda bu aletlerden biriyle küçük bir eşya yaparsın.')}>
-          <PickRows
-            fullText
+        <Field title={t('Crafter: üç Artisan’s Tools')} count={[value?.id === 'crafter' ? value.tools.length : 0, 3]} hint={t('Her Long Rest sonunda bu aletlerden biriyle küçük bir eşya yaparsın.')}>
+          <IconPicks
             groups={[
               {
                 options: Object.entries(data.fastCrafting).map(([tool, items]) => ({
@@ -384,7 +362,7 @@ export function FeatPicker(props: {
               onChange={([ability]) => ability && onChange({ ...initiate, ability: ability as MagicInitiate['ability'] })}
             />
           </Field>
-          <Field title={t('İki {list} cantrip’i ({cantrips}/2)', { list: termName(initiate.list), cantrips: initiate.cantrips.length })}>
+          <Field title={t('İki {list} cantrip’i', { list: termName(initiate.list) })} count={[initiate.cantrips.length, 2]}>
             <SpellList
               spells={initiateSpells.filter((spell) => spell.level === 0)}
               value={initiate.cantrips}
@@ -484,7 +462,7 @@ function GeneralFeatFields(props: {
         </Field>
       )}
       {value.id === 'boon-of-energy-resistance' && (
-        <Field title={t('Hangi iki hasar türü? ({picked}/{count})', { picked: value.damageTypes?.length ?? 0, count: RESISTED })}>
+        <Field title={t('Hangi iki hasar türü?')} count={[value.damageTypes?.length ?? 0, RESISTED]}>
           <Chips
             options={(data.energyResistanceTypes ?? []).map((type) => ({ id: type, name: termName(type) }))}
             value={value.damageTypes ?? []}
@@ -564,22 +542,23 @@ export function LevelFeatPicker(props: {
     ((!def.minimum || def.minimum.some((ability) => (scores[ability] ?? 0) >= FEAT_MINIMUM)) &&
       (!def.requires || PREREQUISITES[def.requires].met(sheet)) &&
       def.abilities.some((ability) => (scores[ability] ?? 0) < maxScore(def)));
-  const optionOf = (id: string): Option => {
+  const optionOf = (id: string): TileOption => {
     const def = data.generalFeatDefs[id];
-    const taken = isTaken(data, id, held);
+    const needs = prerequisiteOf(def);
+    const unmet = needs ? t('Gereken: {needs}.', { needs }) : t('Artıracağı ability zaten en yüksek değerinde.');
     return {
       id,
       name: termName(id),
       icon: featureIcon(id),
-      note: taken ? t('zaten aldın') : prerequisiteOf(def),
+      about: { price: needs },
       description: describe.feat(id),
-      disabled: taken || !isMet(def),
+      why: isTaken(data, id, held) ? t('Bu feat’i zaten aldın.') : isMet(def) ? undefined : unmet,
     };
   };
   if (open) {
     return (
       <div className="cc-feat">
-        <PickRows
+        <IconPicks
           groups={[
             ...(boons.length > 0 ? [{ title: 'Epic Boon', options: boons.map(optionOf) }] : []),
             { title: t('General feat’ler'), options: data.generalFeats.map(optionOf) },
