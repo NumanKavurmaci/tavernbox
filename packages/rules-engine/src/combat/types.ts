@@ -451,7 +451,12 @@ export interface TurnState {
   addled?: true;
   /** Features with one use per turn that were used this turn; emptied for everyone when a turn starts. */
   once: string[];
+  /** A turn a friend stepped into (`Encounter.sharedTurns`): it has begun and goes on once the order is back at it. With it, what every creature had used of its uses per turn by then. */
+  held?: Record<string, TurnUses>;
 }
+
+/** What a creature may use once on every turn, its own or another's: all of it comes back when the next turn starts. */
+export type TurnUses = Pick<TurnState, 'sneakAttackUsed' | 'savageAttackerUsed' | 'colossusUsed' | 'stunUsed' | 'smiteUsed' | 'drinkUsed' | 'once'>;
 
 /** What a Druid takes from a Beast's stat block. */
 export interface BeastForm {
@@ -887,6 +892,8 @@ export interface Encounter {
   levelGround?: true;
   /** The fight is under water: weapons are impeded (`attackModes`, `carries`), Fire damage is halved and whoever needs air holds its breath (`suffocate`). */
   underwater?: true;
+  /** The table lets friends whose turns follow each other take them in any order, and step in and out of them (`mayStepIn`). Not in the rulebook. */
+  sharedTurns?: true;
   /** The table's limit on the creatures one creature keeps called at a time (`callRoom`); none when left out, as in the rulebook. */
   controlLimit?: number;
   round: number;
@@ -937,6 +944,9 @@ export type Escape = (typeof ESCAPES)[number];
 
 /** Whose turn it is: the creature the order has reached, or the one taking a turn outside it. */
 export const currentId = (enc: Encounter): string | undefined => enc.interlude ?? enc.order[enc.turnIndex];
+
+/** Whether the creature's turn is going on: it is up, or a friend stepped into its turn. */
+export const midTurn = (enc: Encounter, c: Combatant): boolean => currentId(enc) === c.id || c.turn.held !== undefined;
 
 export const STANDARD_ACTIONS = ['dash', 'disengage', 'dodge', 'hide', 'search'] as const;
 export type StandardAction = (typeof STANDARD_ACTIONS)[number];
@@ -1270,6 +1280,8 @@ export type CombatCommand =
       /** With the feature "maneuver": which one. */
       maneuver?: ManeuverId;
     }
+  /** `Encounter.sharedTurns`: the character goes now, and the friend whose turn it is goes on after it. */
+  | { type: 'step_in'; actorId: string }
   | { type: 'end_turn'; actorId: string };
 
 /* ------------------------------------------------------------------ */

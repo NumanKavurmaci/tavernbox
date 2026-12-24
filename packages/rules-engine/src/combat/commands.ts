@@ -136,6 +136,7 @@ import {
   weaponCharges,
   secondBlade,
   autoOn,
+  wants,
   hasFeat,
   hasStyle,
   isPolearm,
@@ -313,6 +314,7 @@ import {
   type StandardAction,
   type TacticalMastery,
   type TurnState,
+  type TurnUses,
   type UnarmedMode,
   currentId,
   type Expiry,
@@ -2018,6 +2020,8 @@ function settleRetaliations(ctx: Ctx): void {
       if (riposte && (answering.attacks || superiority(answering) === undefined)) continue;
       const polearm = reach ? bestWeapon(answering, true, (def) => isPolearm(def) && inReach(ctx.enc, answering, foe, weaponReach(def.properties))) : undefined;
       if (reach && !polearm?.def) continue;
+      const asked = polearm ? 'reactive-strike' : guardian ? 'sentinel' : riposte ? 'riposte' : avenging ? undefined : 'autoRetaliation';
+      if (asked && !wants(ctx, answering, asked, { when: polearm ? 'near' : riposte ? 'miss' : guardian ? 'hit' : 'hurt', by: foe, ...(riposte || asked === 'autoRetaliation' ? { target: answering } : {}) })) continue;
       answering.reactionUsed = true;
       if (polearm) {
         // Polearm Master, Reactive Strike.
@@ -2050,6 +2054,7 @@ function opportunityAttacks(ctx: Ctx, mover: Combatant, dragged: readonly Combat
     if (careful && !(hasFeat(foe, 'sentinel') && autoOn(foe, 'sentinel'))) continue;
     if (foe.reactionUsed || effect(foe, 'no-reactions') || effect(foe, 'time-stopped') || effect(foe, 'reeling') || effect(foe, 'slow') || effect(foe, 'confused') || dragged.includes(foe)) continue;
     if (foe.settings?.autoOpportunityAttack === false) continue;
+    if (!wants(ctx, foe, 'autoOpportunityAttack', { when: 'leave', by: mover })) continue;
     if (reflexStrike(ctx, foe, mover, true)) foe.reactionUsed = true;
     if (!isActive(mover)) return;
   }
@@ -2788,6 +2793,7 @@ function giveUpSlot(actor: Combatant, level?: number): number {
  */
 function spellThief(ctx: Ctx, caster: Combatant, rogue: Combatant, known: KnownSpell): boolean {
   if (known.level < 1 || !hostile(caster, rogue) || !hasFeature(rogue, 'spell-thief') || resource(rogue, 'spell-thief') < 1 || !autoOn(rogue, 'spell-thief') || !canReactNow(rogue)) return false;
+  if (!wants(ctx, rogue, 'spell-thief', { when: 'spell', by: caster, target: rogue })) return false;
   rogue.reactionUsed = true;
   ctx.events.push({ type: 'feature', combatantId: rogue.id, feature: 'spell-thief', targets: [caster.id] });
   if (rollSave(ctx, caster, 'int', spellSaveDc(rogue), { source: 'spell-thief' })) return false;
@@ -4946,7 +4952,8 @@ function nextIndex(ctx: Ctx): void {
  */
 function searingVengeance(ctx: Ctx, c: Combatant): boolean {
   const warlock = all(ctx.enc).find(
-    (w) => hasFeature(w, 'searing-vengeance') && resource(w, 'searing-vengeance') > 0 && autoOn(w, 'searing-vengeance') && !w.dead && !hostile(w, c) && (w === c || (isActive(w) && within(ctx.enc, w, c, 60))),
+    (w) => hasFeature(w, 'searing-vengeance') && resource(w, 'searing-vengeance') > 0 && autoOn(w, 'searing-vengeance') && !w.dead && !hostile(w, c) && (w === c || (isActive(w) && within(ctx.enc, w, c, 60))) &&
+      wants(ctx, w, 'searing-vengeance', { when: 'dying', target: c }),
   );
   if (!warlock) return false;
   warlock.resources!['searing-vengeance']! -= 1;
@@ -5101,6 +5108,56 @@ function checkOver(ctx: Ctx): boolean {
   return true;
 }
 
+const turnUses = ({ turn }: Combatant): TurnUses => ({
+  sneakAttackUsed: turn.sneakAttackUsed,
+  savageAttackerUsed: turn.savageAttackerUsed,
+  colossusUsed: turn.colossusUsed,
+  stunUsed: turn.stunUsed,
+  ...(turn.smiteUsed !== undefined ? { smiteUsed: turn.smiteUsed } : {}),
+  ...(turn.drinkUsed !== undefined ? { drinkUsed: turn.drinkUsed } : {}),
+  once: [...turn.once],
+});
+
+/**
+ * At a table that shares turns: the characters who could go now in place of the friend whose turn it is, those who come
+ * next in the order with no enemy between. Creatures they called keep their places, and whoever cannot act is passed over.
+ */
+export function mayStepIn(enc: Encounter): string[] {
+  const current = enc.combatants[currentId(enc) ?? ''];
+  if (!enc.sharedTurns || enc.mode !== 'combat' || enc.over || enc.interlude || !current || current.side !== 'party' || effect(current, 'time-stop')) return [];
+  const owed = enc.extraTurns?.[0];
+  const ready: string[] = [];
+  for (const id of enc.order.slice(enc.turnIndex + 1)) {
+    const next = enc.combatants[id]!;
+    if (next.dead) continue;
+    // A turn owed outside the order comes before this one.
+    if (next.side !== 'party' || (owed && owed.at > (enc.initiative[id] ?? 0))) break;
+    if (next.kind === 'character' && !next.masterId && !next.swayed && !isIncapacitated(next)) ready.push(id);
+  }
+  return ready;
+}
+
+/** The character goes now: its turn is moved before the one that is going on, which waits as it stands. */
+function stepIn(ctx: Ctx, actor: Combatant): void {
+  const { enc } = ctx;
+  if (!mayStepIn(enc).includes(actor.id)) throw new RuleError('not-your-turn', `${actor.name} cannot go now: only a friend whose turn comes next, with no enemy between, can`);
+  const waiting = enc.combatants[currentId(enc)!]!;
+  waiting.turn.held = Object.fromEntries(all(enc).map((c) => [c.id, turnUses(c)]));
+  const others = enc.order.filter((id) => id !== actor.id);
+  enc.order = [...others.slice(0, enc.turnIndex), actor.id, ...others.slice(enc.turnIndex)];
+  beginTurn(ctx);
+}
+
+/** A turn that waited for a friend goes on where it was: nothing that comes with the start of a turn happens again. */
+function resumeTurn(ctx: Ctx, c: Combatant): void {
+  for (const [id, uses] of Object.entries(c.turn.held ?? {})) {
+    const other = ctx.enc.combatants[id];
+    if (other) Object.assign(other.turn, { smiteUsed: false, drinkUsed: false }, uses);
+  }
+  delete c.turn.held;
+  ctx.events.push({ type: 'turn_start', round: ctx.enc.round, combatantId: c.id });
+}
+
 /** Starts turns until it reaches a combatant that can act, resolving the turns of those that cannot. */
 export function beginTurn(ctx: Ctx): void {
   const { enc } = ctx;
@@ -5108,6 +5165,14 @@ export function beginTurn(ctx: Ctx): void {
     if (checkOver(ctx)) return;
     const c = enc.combatants[currentId(enc)!]!;
     if (c.dead) {
+      delete c.turn.held;
+      nextIndex(ctx);
+      continue;
+    }
+    if (c.turn.held) {
+      resumeTurn(ctx, c);
+      if (!isIncapacitated(c)) return;
+      endOfTurn(ctx, c);
       nextIndex(ctx);
       continue;
     }
@@ -5249,6 +5314,10 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
   const { enc } = ctx;
   if (enc.over) throw new RuleError('combat-over', 'The fight is over');
   const actor = get(enc, command.actorId);
+  if (command.type === 'step_in') {
+    stepIn(ctx, actor);
+    return true;
+  }
   if (inCombat(ctx) && currentId(enc) !== actor.id) {
     throw new RuleError('not-your-turn', `It is ${enc.combatants[currentId(enc) ?? '']?.name ?? 'nobody'}'s turn, not ${actor.name}'s`);
   }

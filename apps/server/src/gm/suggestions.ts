@@ -7,7 +7,10 @@
 /** The line that separates the narration from the options. */
 export const SUGGESTION_MARKER = '>>>';
 
-const MAX_SUGGESTIONS = 4;
+/** How many options one player is shown. */
+const MAX_SHOWN = 4;
+/** How many a turn may hold in all: some for everyone and one or two for each character. */
+export const MAX_SUGGESTIONS = 10;
 const MAX_LENGTH = 80;
 
 export interface SplitNarration {
@@ -73,6 +76,34 @@ export class NarrationStream {
     this.closed = true;
     return rest.trimEnd();
   }
+}
+
+/** Someone an option can be meant for. */
+interface Addressee {
+  id: string;
+  name: string;
+}
+
+/** Whom an option is for: one that starts with a character's name and a colon is for that character alone. */
+function addressed(option: string, party: readonly Addressee[], language: string): { to?: string; text: string } {
+  const colon = option.indexOf(':');
+  const lower = (text: string): string => text.trim().toLocaleLowerCase(language);
+  const who = colon < 0 ? undefined : party.find(({ name }) => lower(name) === lower(option.slice(0, colon)));
+  const text = option.slice(colon + 1).trim();
+  if (!who || !text) return { text: option };
+  return { to: who.id, text: text.charAt(0).toLocaleUpperCase(language) + text.slice(1) };
+}
+
+/**
+ * The options as one player is shown them: first those meant for the character they play, without the name, then
+ * the ones for everyone. An option for somebody else's character is not theirs to take, so it stays out; one for a
+ * character nobody at the table plays is shown to all, with the name. `mine` counts those for this player alone.
+ */
+export function suggestionsFor(options: readonly string[], party: readonly Addressee[], characterId: string | null, played: ReadonlySet<string>, language: string): { actions: string[]; mine: number } {
+  const read = options.map((option) => ({ option, ...addressed(option, party, language) }));
+  const mine = read.filter(({ to }) => to !== undefined && to === characterId).map(({ text }) => text).slice(0, MAX_SHOWN - 1);
+  const everyone = read.filter(({ to }) => to === undefined || !played.has(to)).map(({ to, option, text }) => (to === undefined ? text : option));
+  return { actions: [...mine, ...everyone].slice(0, MAX_SHOWN), mine: mine.length };
 }
 
 /** The names of a story the players may not have heard yet. */

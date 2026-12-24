@@ -265,7 +265,7 @@ describe('what the character panel is told', () => {
 
     const parrying = hero('lira-tactician', 5);
     parrying.settings = { ...parrying.settings, reactions: { parry: false } };
-    expect(characterView(parrying, content).automatic.find((entry) => entry.id === 'parry')).toEqual({ id: 'parry', on: false });
+    expect(characterView(parrying, content).automatic.find((entry) => entry.id === 'parry')).toEqual({ id: 'parry', on: false, ask: false });
   });
 
   it('offers Combat Inspiration to everyone at a table with a Valor Bard', () => {

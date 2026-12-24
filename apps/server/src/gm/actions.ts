@@ -408,7 +408,8 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         id: z.string().max(60).describe('Lower-case slug of your choosing: glass-island'),
         kind: z.enum(CHRONICLE_KINDS),
         name: z.string().max(80),
-        note: z.string().max(600).describe('What must stay true. A place: its law, people and trouble. A person: want, voice, secret. A thread: what is owed, or, with closed set, what the party has brought about.'),
+        told: z.string().max(200).optional().describe('What the players know of it, one line in the language of the story: it stands in their journal. Only what the story has already shown them, never a secret. Give it for a person they have met and a matter that is open to them'),
+        note: z.string().max(600).describe('What must stay true; only you read it. A place: its law, people and trouble. A person: want, voice, secret. A thread: what is owed, or, with closed set, what the party has brought about.'),
         scene: z.enum(SCENE_TAGS).optional().describe('Places only, required for them: the background image'),
         at: z.string().max(60).optional().describe('Where it is: a location id or the id of a place you recorded'),
         closed: z.boolean().optional().describe('True once it is settled or gone'),
@@ -417,8 +418,8 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     ),
     action(
       'mark_flag',
-      'Record that one of the scenario\'s flags has become true, so later scenes and scenarios can build on it.',
-      { flag: z.string().max(60).describe('Flag id from the scenario notes') },
+      'Record that one of the scenario\'s flags has become true, so later scenes and scenarios can build on it, or that the characters have found one of its clues, which the players then keep in their journal.',
+      { flag: z.string().max(60).describe('Id of the flag or the clue from the scenario notes') },
       (args) => game.markFlag(args.flag),
     ),
     action(
@@ -466,13 +467,14 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   const amendingScenario = [
     action(
       'amend_scenario',
-      'Set right what was recorded by mistake: a flag, the step of a clock, whether a reward was given. Only the record changes.',
+      'Set right what was recorded by mistake: a flag, a clue, the step of a clock, whether a reward was given. Only the record changes.',
       {
         flag: z.object({ id: z.string().max(60), on: z.boolean() }).optional(),
         clock: z.object({ id: z.string().max(60), step: z.number().int().min(0).max(8) }).optional(),
         reward: z.object({ id: z.string().max(60), given: z.boolean() }).optional(),
+        clue: z.object({ id: z.string().max(60), on: z.boolean() }).optional(),
       },
-      (args) => game.amendScenario({ ...(args.flag ? { flag: args.flag } : {}), ...(args.clock ? { clock: args.clock } : {}), ...(args.reward ? { reward: args.reward } : {}) }),
+      (args) => game.amendScenario({ ...(args.flag ? { flag: args.flag } : {}), ...(args.clock ? { clock: args.clock } : {}), ...(args.reward ? { reward: args.reward } : {}), ...(args.clue ? { clue: args.clue } : {}) }),
     ),
   ];
   // In a fight, for a player in the GM's seat: what the rules would not do by themselves, and one step back.

@@ -29,6 +29,7 @@ import {
   PLAIN_GENERAL_FEATS,
   PLAIN_ORIGIN_FEATS,
   TOUCHED_FEATS,
+  ASKED_REACTIONS,
   AUTO_REACTIONS,
   DREADFUL_STRIKES,
   ELEMENTAL_MOVES,
@@ -83,8 +84,8 @@ export * from './shop.ts';
 import { NewPartySchema } from './account.ts';
 import type { ShopView } from './shop.ts';
 
-/** Which ability each skill uses, for clients that show or roll skills. */
-export { SKILL_ABILITY } from '@dnd/rules-engine';
+/** Which ability each skill uses, for clients that show or roll skills; and whether a player can ask to be asked before the engine uses something. */
+export { SKILL_ABILITY, isAskedReaction } from '@dnd/rules-engine';
 
 /**
  * Geometry of the battle map, for a client that draws ranges, areas and
@@ -107,6 +108,7 @@ export type {
   Board,
   BuildIssue,
   Cell,
+  ReactionAsked,
   Cover,
   CharacterBuild,
   CharacterSheet,
@@ -408,6 +410,8 @@ export interface CombatView {
   currentId: string;
   /** Initiative order. */
   order: string[];
+  /** At a table that shares turns: the characters who could go now in place of the one whose turn it is (`step_in`). Left out when there are none. */
+  mayStepIn?: string[];
   combatants: CombatantView[];
   /** The battle map, when the fight has one: its regions are the zones. */
   board?: Board;
@@ -439,6 +443,8 @@ export interface ScenarioView {
   scene: string;
   /** What the party has done so far. A server from before it was kept sends none. */
   journal?: ScenarioJournal;
+  /** How much food and fuel is left, only in a scenario that counts them. */
+  supplies?: { food: number; fuel: number };
 }
 
 /** What the party has done in a scenario, kept by the game itself. It holds nothing that has not happened. */
@@ -447,6 +453,12 @@ export interface ScenarioJournal {
   done: Array<{ kind: 'won' | 'lost' | 'left' | 'unwon' | 'fact' | 'place' | 'settled'; text: string; /** How often, when more than once. */ times?: number }>;
   /** The fights the scenario offers openly again and again, such as the gates of an arena, and whether each was won. */
   ready?: Array<{ name: string; won: boolean }>;
+  /** People the story has named, the one heard of last first: what the players may know of them, and where they last came up. */
+  people?: Array<{ name: string; text?: string; place?: string }>;
+  /** What is still open: a promise, a debt, a question. The one written down last first. */
+  matters?: Array<{ name: string; text: string }>;
+  /** The scenario's clues the party has found, oldest first. */
+  clues?: string[];
 }
 
 /** The time of day in the story: the game keeps a clock that rests and journeys move. */
@@ -750,6 +762,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     at: point.optional(),
     toward: point.optional(),
   }),
+  /** At a table that shares turns, one of `CombatView.mayStepIn`: this character goes now, and the friend whose turn it is goes on after it. */
+  z.object({ type: z.literal('step_in'), actorId: id }),
   z.object({ type: z.literal('end_turn'), actorId: id }),
 ]);
 
@@ -916,6 +930,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('sell'), characterId: id, item: itemKey, count: z.number().int().min(1).max(999).optional() }),
   /**
+   * Hand something from the bag to another character of the party: `item` is
+   * the `key` of the bag entry, `to` who gets it, `count` how many pieces (one
+   * without it). What is worn or attuned stays while it is the last one. Not in
+   * a fight.
+   */
+  z.object({ type: z.literal('give'), characterId: id, item: itemKey, to: id, count: z.number().int().min(1).max(999).optional() }),
+  /**
    * Start a scenario at its opening scene, or go back to free play with null.
    * Characters are kept, and so is the place in the scenario that is left:
    * `resume` goes back to one of those, without it the scenario starts anew.
@@ -945,6 +966,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
         autoHellishRebuke: z.boolean(),
         /** One switch per feature the engine uses by itself; only the ones named change. */
         reactions: z.partialRecord(z.enum(AUTO_REACTIONS), z.boolean()),
+        /** What the player wants to be asked about each time (`roll_request` of the kind `reaction`), of what is switched on; only the ones named change. */
+        ask: z.partialRecord(z.enum(ASKED_REACTIONS), z.boolean()),
       })
       .partial(),
   }),
@@ -954,7 +977,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('gm_action'), id: z.number().int().min(0), name: z.string().min(1).max(40), args: z.record(z.string(), z.unknown()), force: z.boolean().optional() }),
   /** The GM tells the story in writing, and may offer the players up to four next steps. Either may be left out, not both. */
-  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(4).optional() }),
+  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(8).optional() }),
   /** The GM has dealt with what waited in the inbox: these entries, or all of them when none is named. */
   /** A note from the Game Master that only one member of the table is shown. */
   z.object({ type: z.literal('gm_note'), to: z.string().min(1).max(40), text: z.string().trim().min(1).max(1000) }),
@@ -1052,6 +1075,8 @@ export interface GmState {
     flags: string[];
     clocks: Record<string, number>;
     rewards: string[];
+    /** Clues the party has found. */
+    clues?: string[];
     /** Encounters already started, and those of them the party won. */
     fought: string[];
     won: string[];
@@ -1101,6 +1126,8 @@ export const TableSettingsSchema = z.object({
   abilityMethods: z.array(z.enum(ABILITY_METHODS)).min(1),
   /** Standing 10 feet or more above a target gives a ranged attack Advantage, and below it Disadvantage. */
   highGround: z.boolean(),
+  /** Characters whose turns follow each other, with no enemy between, take them in any order they like. Not in the rulebook; off unless the table asks for it. */
+  sharedTurns: z.boolean(),
   /** How often the party may search for things between two rests. */
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
@@ -1149,6 +1176,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   rollTimeoutSeconds: 120,
   abilityMethods: [...ABILITY_METHODS],
   highGround: true,
+  sharedTurns: false,
   finds: 'normal',
   attunement: 'short-rest',
   longRests: 'daily',
@@ -1181,6 +1209,7 @@ export function tableSettings(saved: unknown): TableSettings {
     rollTimeoutSeconds: read('rollTimeoutSeconds'),
     abilityMethods: read('abilityMethods'),
     highGround: read('highGround'),
+    sharedTurns: read('sharedTurns'),
     finds: read('finds'),
     attunement: read('attunement'),
     longRests: read('longRests'),
@@ -1249,7 +1278,10 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     table: typed<TableView>(),
     combat: typed<CombatView>().nullable(),
     /** What the GM last offered as next steps. */
+    /** What this player could do next. */
     suggestions: z.array(z.string()),
+    /** How many of them, the first ones, are for this player's character alone. */
+    ownSuggestions: z.number().int().optional(),
     scenario: typed<ScenarioView>().nullable(),
     /** The scenarios the party left and can go back to, the one left last first. */
     shelved: typed<ShelvedScenarioView[]>().optional(),
@@ -1309,7 +1341,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   /** A piece of narration that is still being written. */
   z.object({ type: z.literal('narration_delta'), text: z.string(), turn: z.number().int().optional() }),
   /** Two to four next steps the GM offers the players. Empty clears them. */
-  z.object({ type: z.literal('suggestions'), actions: z.array(z.string()) }),
+  /** What this player could do next. The first `own` of them are for their character alone; no other player is sent those. */
+  z.object({ type: z.literal('suggestions'), actions: z.array(z.string()), own: z.number().int().optional() }),
   z.object({
     type: z.literal('error'),
     message: z.string(),

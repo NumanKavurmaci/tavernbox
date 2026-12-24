@@ -140,6 +140,11 @@ describe('a player in the Game Master\'s seat', () => {
     seats.ada.say({ type: 'gm_narrate', text: 'The hall is empty, and behind the door somebody snores.', suggestions: ['Open the door', 'Go back'] });
     expect(narrations(game)).toEqual(['The hall is empty, and behind the door somebody snores.']);
     expect(seats.bora.last('suggestions')).toMatchObject({ actions: ['Open the door', 'Go back'] });
+    // One that starts with a character's name is for its player alone.
+    seats.ada.say({ type: 'gm_narrate', text: '', suggestions: ['Open the door', 'Lira: look for tracks'] });
+    expect(seats.bora.last('suggestions')).toMatchObject({ actions: ['Look for tracks', 'Open the door'], own: 1 });
+    expect(seats.cem.last('suggestions')).toEqual({ type: 'suggestions', actions: ['Open the door'] });
+    expect(seats.ada.last('suggestions')).toMatchObject({ actions: ['Open the door', 'Lira: look for tracks'] });
     expect(seats.ada.last('gm_inbox')!.inbox).toEqual([]);
     seats.ada.say({ type: 'gm_narrate', text: '' });
     expect(seats.ada.last('error')).toMatchObject({ code: 'rule' });

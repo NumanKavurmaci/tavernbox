@@ -2045,6 +2045,19 @@ export function relieve(character: Character, match: (condition: LastingConditio
 export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'beguiling-twist', 'protective-field', 'psi-guarded-mind', 'vitality-of-the-tree', 'branches-of-the-tree', 'inspiring-movement', 'tandem-footwork'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
+/**
+ * Of what the engine uses by itself, what a player can ask to be asked about
+ * first: all that spends a Reaction, a spell slot or a use of something on
+ * another creature's move or on a die that failed.
+ */
+export const ASKED_REACTIONS = [
+  'autoOpportunityAttack', 'autoShield', 'autoIndomitable', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'autoCuttingWords', 'autoDarkOnesLuck', 'autoHellishRebuke',
+  'warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection',
+  'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense',
+  'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field',
+] as const satisfies ReadonlyArray<AutoSetting | AutoReaction>;
+export type AskedReaction = (typeof ASKED_REACTIONS)[number];
+
 export interface CharacterSettings {
   /** Take Opportunity Attacks without asking. */
   autoOpportunityAttack: boolean;
@@ -2070,9 +2083,11 @@ export interface CharacterSettings {
   autoHellishRebuke?: boolean;
   /** The other features the engine uses for the character when they would change the outcome. Each is on unless set to false. */
   reactions?: Partial<Record<AutoReaction, boolean>>;
+  /** What is used only once its player has said so, where a player is there to say it. It has to be on as well. */
+  ask?: Partial<Record<AskedReaction, boolean>>;
 }
 
-export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions'>;
+export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions' | 'ask'>;
 
 /** What a character needs before an automatic means anything for it. `true`: every character has it. */
 type AutoSource =
@@ -2143,7 +2158,11 @@ export interface AutomaticView {
   /** A field of `CharacterSettings`, or a key of its `reactions`. */
   id: AutoSetting | AutoReaction;
   on: boolean;
+  /** Whether its player is asked each time; absent where nothing can be asked. */
+  ask?: boolean;
 }
+
+export const isAskedReaction = (id: string): id is AskedReaction => (ASKED_REACTIONS as readonly string[]).includes(id);
 
 const isAutoReaction = (id: string): id is AutoReaction => (AUTO_REACTIONS as readonly string[]).includes(id);
 
@@ -2164,7 +2183,7 @@ export function automatics(sheet: CharacterSheet, settings: CharacterSettings, p
   const ids = Object.keys(AUTO_SOURCES) as Array<AutoSetting | AutoReaction>;
   return ids
     .filter((id) => has(AUTO_SOURCES[id]))
-    .map((id) => ({ id, on: (isAutoReaction(id) ? settings.reactions?.[id] : settings[id]) !== false }));
+    .map((id) => ({ id, on: (isAutoReaction(id) ? settings.reactions?.[id] : settings[id]) !== false, ...(isAskedReaction(id) ? { ask: settings.ask?.[id] === true } : {}) }));
 }
 
 /** The creatures that stay with a character between fights: one of each kind at most. */

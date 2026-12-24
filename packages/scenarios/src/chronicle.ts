@@ -22,6 +22,8 @@ export const ChronicleEntrySchema = z
     name: z.string().trim().min(1).max(80),
     /** What must stay true: for a place its law, people and trouble; for a person want, voice and secret; for a thread what is owed. */
     note: z.string().trim().min(1).max(600),
+    /** What the players know of it, in one line: it stands in their journal, while `note` is never shown to them. Without it they see nothing of the entry. */
+    told: z.string().trim().min(1).max(200).optional(),
     /** Places only: the background image. */
     scene: z.enum(SCENE_TAGS).optional(),
     /** Where it is: the id of a location of the scenario or of a place in the chronicle. */

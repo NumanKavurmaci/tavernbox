@@ -1,4 +1,5 @@
 import { seededRng } from '@dnd/rules-engine';
+import { loadScenario, scenarioIds } from '@dnd/scenarios';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
 import { Game } from './game.ts';
@@ -106,5 +107,66 @@ describe('what the party has done', () => {
     const { done } = later.scenarioView()!.journal!;
     expect(done.filter(({ text }) => text.startsWith('Yay Kapısı'))).toEqual([{ kind: 'won', text: expect.any(String) }]);
     expect(done.filter(({ text }) => text.startsWith('Kum Kapısı'))).toHaveLength(1);
+  });
+});
+
+describe('what the party knows', () => {
+  const tell = (game: Game, text: string) => void game.log.append({ type: 'narration', text });
+  const known = (game: Game) => game.scenarioView()!.journal!;
+
+  it('keeps the people the story names, with their looks only once the party stands before them', () => {
+    const { game, open } = table();
+    game.startScenario('sonen-fener');
+    const { npcs } = loadScenario('sonen-fener', 'tr');
+    const here = npcs.find(({ location }) => location === game.scenario!.locationId)!;
+    const away = npcs.find(({ location }) => location !== undefined && location !== here.location)!;
+    expect(known(game)).not.toHaveProperty('people');
+    tell(game, `${here.name}’ın kapısı açık. ${away.name}lar gelmedi.`);
+    expect(known(game).people).toEqual([{ name: here.name, text: here.appearance, place: expect.any(String) }]);
+    tell(game, `Size ${away.name}'dan söz ediyor.`);
+    expect(known(open()).people).toEqual([
+      { name: away.name, place: expect.any(String) },
+      { name: here.name, text: here.appearance, place: expect.any(String) },
+    ]);
+  });
+
+  it('shows of what the GM recorded only the line written for the players', () => {
+    const { game } = table();
+    game.startScenario('sonen-fener');
+    game.recordWorld({ id: 'borc', kind: 'thread', name: 'Kayıkçının borcu', note: 'Kayıkçı aslında casus.' });
+    game.recordWorld({ id: 'kayikci', kind: 'person', name: 'Kayıkçı Temel', note: 'Casus.', told: 'Sizi karşıya geçiren kayıkçı.' });
+    expect(known(game)).not.toHaveProperty('matters');
+    game.recordWorld({ id: 'borc', kind: 'thread', name: 'Kayıkçının borcu', note: 'Kayıkçı aslında casus.', told: 'Kayıkçıya 5 GP sözünüz var.' });
+    // A new note keeps the line the players have.
+    game.recordWorld({ id: 'borc', kind: 'thread', name: 'Kayıkçının borcu', note: 'Casus olduğu anlaşıldı.' });
+    expect(known(game).matters).toEqual([{ name: 'Kayıkçının borcu', text: 'Kayıkçıya 5 GP sözünüz var.' }]);
+    expect(known(game).people).toEqual([{ name: 'Kayıkçı Temel', text: 'Sizi karşıya geçiren kayıkçı.' }]);
+    expect(JSON.stringify(known(game))).not.toMatch(/casus/i);
+    game.recordWorld({ id: 'borc', kind: 'thread', name: 'Kayıkçının borcu', note: 'Ödendi.', closed: true });
+    expect(known(game)).not.toHaveProperty('matters');
+  });
+
+  it('keeps a clue the GM says they found, and lets a GM take it back', () => {
+    const { game } = table();
+    game.startScenario('sonen-fener');
+    const [clue] = loadScenario('sonen-fener', 'tr').clues;
+    game.markFlag(clue!.id);
+    game.markFlag(clue!.id);
+    expect(known(game).clues).toEqual([clue!.text]);
+    expect(game.scenario!.flags).toEqual([]);
+    game.amendScenario({ clue: { id: clue!.id, on: false } });
+    expect(known(game)).not.toHaveProperty('clues');
+  });
+
+  it('never tells a secret of anybody in any scenario', () => {
+    for (const id of scenarioIds()) {
+      const { game } = table();
+      game.startScenario(id);
+      const { npcs, clues } = loadScenario(id, 'tr');
+      tell(game, npcs.map(({ name }) => name).join('. '));
+      const shown = JSON.stringify(known(game));
+      for (const npc of npcs) for (const words of [npc.role, npc.secret, npc.wants]) if (words) expect(shown).not.toContain(JSON.stringify(words).slice(1, -1));
+      for (const clue of clues) expect(shown).not.toContain(JSON.stringify(clue.pointsTo).slice(1, -1));
+    }
   });
 });

@@ -311,7 +311,7 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
   if (clues.length > 0) {
     parts.push(
       `Clues (each can turn up in several places; if the players look somewhere sensible, let them find one):\n${bullet(
-        clues.map((clue) => `${clue.text} Points to: ${clue.pointsTo} Found at: ${clue.foundAt.map((place) => placeName(scenario, place)).join(', ')}.`),
+        clues.map((clue) => `${clue.id}: ${clue.text} Points to: ${clue.pointsTo} Found at: ${clue.foundAt.map((place) => placeName(scenario, place)).join(', ')}.`),
       )}`,
     );
   }
@@ -392,7 +392,7 @@ export function renderLocation(scenario: Scenario, locationId: string, options: 
   const clues = scenario.clues.filter(
     (clue) => clue.foundAt.includes(location.id) || people.some((npc) => clue.foundAt.includes(npc.id)),
   );
-  if (clues.length > 0) parts.push(`Clues that can turn up here:\n${bullet(clues.map((clue) => `${clue.text} Points to: ${clue.pointsTo}`))}`);
+  if (clues.length > 0) parts.push(`Clues that can turn up here:\n${bullet(clues.map((clue) => `${clue.id}: ${clue.text} Points to: ${clue.pointsTo}`))}`);
   const encounters = scenario.encounters.filter((encounter) => encounter.location === location.id);
   if (encounters.length > 0) {
     parts.push(`What can happen here:\n${encounters.map((encounter) => renderEncounter(scenario, encounter, options)).join('\n')}`);

@@ -380,6 +380,8 @@ export interface EncounterSetup {
   light?: Light;
   /** The table plays without the high ground rule (see `Encounter.levelGround`). */
   levelGround?: boolean;
+  /** Friends whose turns follow each other share them (see `Encounter.sharedTurns`). */
+  sharedTurns?: boolean;
   /** The table does not count Ammunition: nobody runs out of arrows (see `Combatant.ammo`). */
   freeAmmunition?: boolean;
   /** The fight is under water (see `Encounter.underwater`). */
@@ -463,6 +465,7 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     ...(setup.light && setup.light !== 'bright' ? { light: setup.light } : {}),
     ...(lights.length > 0 ? { lights } : {}),
     ...(setup.levelGround ? { levelGround: true as const } : {}),
+    ...(setup.sharedTurns ? { sharedTurns: true as const } : {}),
     ...(setup.underwater ? { underwater: true as const } : {}),
     ...(setup.controlLimit !== undefined ? { controlLimit: setup.controlLimit } : {}),
     round: 1,

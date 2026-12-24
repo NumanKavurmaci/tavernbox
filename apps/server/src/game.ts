@@ -151,11 +151,13 @@ import { combatView, lostToParty } from './combat-view.ts';
 import { describeCombatEvents, seenEvents } from './describe.ts';
 import { EVENTS_KEPT, type EventLog, type StoryBounds } from './event-log.ts';
 import { FIND_GEAR_GP, FIND_LIMITS, FIND_OFFERS, FIND_WAITS, FIND_WORTH, NO_FINDS, describeFind, findTier, luckyTier, placeKey, type Find, type Finds } from './finds.ts';
-import { journalForGm, journalForPlayers, rebuilt, written, type JournalEntry } from './journal.ts';
+import { journalForGm, journalForPlayers, knowledge, meeting, rebuilt, written, type JournalEntry, type Met } from './journal.ts';
 import { PHRASES, installLanguage, type Language, type Phrases } from './phrases.ts';
 import type { SavedCharacter } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
 import { endOf, type Shelf, type Shelved } from './shelf.ts';
+import { pantry } from './gm/pantry.ts';
+import { MAX_SUGGESTIONS } from './gm/suggestions.ts';
 import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, type Shop, type Shops } from './shop.ts';
 import type { GameStore } from './store.ts';
 
@@ -218,6 +220,10 @@ export interface ScenarioState {
   draws?: Drawn;
   /** What the party has done, in the order it happened. A game saved before it was kept has none: read it with `journal`. */
   journal?: JournalEntry[];
+  /** People of the scenario the story has named. A game saved before they were kept has none: the first narration looks back over the recent log. */
+  met?: Met[];
+  /** Ids of the scenario's clues the party has found. */
+  clues?: string[];
 }
 
 export interface CombatSetup {
@@ -238,6 +244,9 @@ export interface CombatSetup {
   lair?: boolean;
   surprised?: Side;
 }
+
+/** How far back the log is read for whom the story has named already, in a game saved before that was kept. */
+const LOOK_BACK = 200;
 
 /** A number out of a text, the same every time. */
 function seedOf(text: string): number {
@@ -453,6 +462,7 @@ export class Game {
     this.fought = this.store.get<string[]>(FOUGHT_KEY) ?? [];
     // Each telling of the GM's is a turn a find has waited through, and a seller has stood there unasked.
     this.log.subscribe((event) => {
+      if (event.type === 'narration') this.meet(event.text);
       // A player who is the GM tells in as many short pieces as they like: there the GM puts a find or a seller away.
       if (event.type !== 'narration' || this.settings.gm === 'player') return;
       this.ageFinds();
@@ -651,7 +661,7 @@ export class Game {
     let exchange = new RollExchange();
     let asked = false;
     // A roll the table does not leave to its players is made at once, like one nobody is there for.
-    const theirs = (request: RollRequest): boolean => request.kind === 'inspiration' || this.rules.playerRolls.includes(request.roll);
+    const theirs = (request: RollRequest): boolean => request.kind === 'inspiration' || request.kind === 'reaction' || this.rules.playerRolls.includes(request.roll);
     const attended = (request: RollRequest): boolean => !options.unattended && this.owed === null && theirs(request) && this.attended(request.characterId);
     const resume = (): void => {
       let outcome: ExchangeOutcome<T>;
@@ -708,8 +718,8 @@ export class Game {
     const owed = this.owed;
     if (!owed || owed.request.characterId !== characterId) throw new GameError('No roll is waiting for this character', 'no-roll');
     this.owed = null;
-    // A saving throw or a check is rolled whatever the answer says; only Heroic Inspiration can be declined.
-    owed.exchange.answer(owed.request.kind === 'inspiration' ? accept : true);
+    // A saving throw or a check is rolled whatever the answer says; Heroic Inspiration and a Reaction can be declined.
+    owed.exchange.answer(owed.request.kind === 'inspiration' || owed.request.kind === 'reaction' ? accept : true);
     try {
       owed.resume();
     } finally {
@@ -1014,9 +1024,10 @@ export class Game {
 
   setSettings(id: string, settings: Partial<CharacterSettings>): void {
     const character = structuredClone(this.character(id));
-    // `reactions` holds one switch per feature: a change to one leaves the others as they were.
+    // `reactions` and `ask` hold one switch per feature: a change to one leaves the others as they were.
     const reactions = settings.reactions ? { reactions: { ...character.settings.reactions, ...settings.reactions } } : {};
-    character.settings = { ...character.settings, ...settings, ...reactions };
+    const ask = settings.ask ? { ask: { ...character.settings.ask, ...settings.ask } } : {};
+    character.settings = { ...character.settings, ...settings, ...reactions, ...ask };
     this.put(character);
     const combatant = this.encounter?.combatants[character.id];
     if (this.encounter && combatant) {
@@ -1587,13 +1598,7 @@ export class Game {
    */
   sell(characterId: string, item: string, count = 1): string {
     const { shop, character } = this.atCounter(characterId, 'sell anything');
-    const titled = (entry: InventoryItem): string => entry.name ?? itemTitle(entry, this.content);
-    const said = (entry: InventoryItem) => saidOf(item, { key: itemKey(entry), index: entry.index, name: titled(entry) });
-    const alike = character.inventory.filter((entry) => entry.count > 0 && said(entry));
-    const held = alike.find((entry) => said(entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
-    if (!held) throw new GameError(`${character.build.name} has no "${item}"${alike.length > 1 ? `: say which, ${alike.map(itemKey).join(' or ')}` : ''}`);
-    const key = itemKey(held);
-    const name = titled(held);
+    const { held, key, name } = this.inBag(character, item);
     if (!Number.isInteger(count) || count < 1) throw new GameError('Sell one or more');
     if (held.count < count) throw new GameError(`${character.build.name} has only ${held.count} x ${name}`);
     const kept = held.count === count ? keptFromSale(character, key, this.content) : undefined;
@@ -1606,6 +1611,49 @@ export class Game {
     // What is no longer in the bag keeps no charges and no stored spells.
     settleGear(character, this.content);
     return this.traded(shop, character, this.say.sold(character.build.name, shop.seller, `${count} x ${name}`, each * count));
+  }
+
+  /** The bag entry a player means: by its key, or by index or name when only one entry has it. */
+  private inBag(character: Character, item: string): { held: InventoryItem; key: string; name: string } {
+    const titled = (entry: InventoryItem): string => entry.name ?? itemTitle(entry, this.content);
+    const said = (entry: InventoryItem) => saidOf(item, { key: itemKey(entry), index: entry.index, name: titled(entry) });
+    const alike = character.inventory.filter((entry) => entry.count > 0 && said(entry));
+    const held = alike.find((entry) => said(entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
+    if (!held) throw new GameError(`${character.build.name} has no "${item}"${alike.length > 1 ? `: say which, ${alike.map(itemKey).join(' or ')}` : ''}`);
+    const key = itemKey(held);
+    const name = titled(held);
+    return { held, key, name };
+  }
+
+  /**
+   * A player hands something from the bag to a friend with the button on it. What the character has on, is attuned
+   * to or made for a day stays while it is the last one: giving a thing away should not undress anyone by surprise.
+   */
+  handItem(characterId: string, item: string, to: string, count = 1): string {
+    this.outsideCombat('Handing something over');
+    this.noRollOwed();
+    const character = this.character(characterId);
+    this.mayAct(character, 'hand anything over');
+    if (this.character(to).dead) throw new GameError(`${this.character(to).build.name} is dead and cannot take anything`);
+    const { held, key, name } = this.inBag(character, item);
+    if (held.count === count && keptFromSale(character, key, this.content)) throw new GameError('What is worn, attuned to or made for a day cannot be handed over');
+    if (held.name === undefined) return this.giveItems(to, [{ index: held.index, count, ...(held.base ? { base: held.base } : {}) }], 0, characterId);
+    // A find of its own kind, a gem or a letter, is not in the rule data: the piece itself changes hands.
+    if (!Number.isInteger(count) || count < 1 || held.count < count) throw new GameError(`${character.build.name} has only ${held.count} x ${name}`);
+    const giver = structuredClone(character);
+    const taker = structuredClone(this.character(to));
+    if (giver.id === taker.id) throw new GameError(`${giver.build.name} cannot hand something to themselves`);
+    giver.inventory = giver.inventory.map((entry) => (itemKey(entry) === key ? { ...entry, count: entry.count - count } : entry)).filter((entry) => entry.count > 0);
+    const same = taker.inventory.find((entry) => itemKey(entry) === key);
+    if (same) same.count += count;
+    else taker.inventory.push({ ...held, count });
+    this.mustCarry(taker);
+    this.put(giver);
+    this.put(taker);
+    const text = this.say.handedOver(giver.build.name, taker.build.name, `${count} x ${name}`);
+    this.note(taker, 'items', text);
+    this.emit('party');
+    return text;
   }
 
   /** What a player bought or sold in words, through the GM: every piece goes over the same counter. */
@@ -2091,7 +2139,7 @@ export class Game {
     );
     // The Game Master's word on the light, or what the scenario's map says of the place.
     const light = setup.light ?? setup.map?.light;
-    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(this.settings.controlledLimit !== null ? { controlLimit: this.settings.controlledLimit } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...((setup.underwater ?? setup.map?.underwater) ? { underwater: true } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.sharedTurns ? { sharedTurns: true } : {}), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(this.settings.controlledLimit !== null ? { controlLimit: this.settings.controlledLimit } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...((setup.underwater ?? setup.map?.underwater) ? { underwater: true } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;
@@ -2544,7 +2592,8 @@ export class Game {
     if (!this.scenarioState) return null;
     const { scenario, state } = this.activeScenario();
     const place = this.place(state.locationId);
-    return { id: scenario.id, title: scenario.title, locationId: place.id, locationName: place.name, scene: place.scene, journal: journalForPlayers(scenario, this.journal) };
+    const supplies = pantry(this);
+    return { id: scenario.id, title: scenario.title, locationId: place.id, locationName: place.name, scene: place.scene, journal: { ...journalForPlayers(scenario, this.journal), ...knowledge(scenario, state.met ?? [], state.clues ?? [], state.chronicle) }, ...(supplies ? { supplies: { food: supplies.food, fuel: supplies.fuel } } : {}) };
   }
 
   /**
@@ -2587,7 +2636,7 @@ export class Game {
     this.tellStory([]);
     this.store.startAdventure(scenario, this.party);
     this.setSuggestions([]);
-    this.saveScenario({ id: scenario.id, locationId: scenario.start.location, flags: [], clocks: {}, rewards: [], chronicle: [], ...(Object.keys(draws).length > 0 ? { draws } : {}) });
+    this.saveScenario({ id: scenario.id, locationId: scenario.start.location, flags: [], clocks: {}, rewards: [], chronicle: [], met: [], ...(Object.keys(draws).length > 0 ? { draws } : {}) });
   }
 
   /** Goes back to a scenario the party left, at the place and with everything it had come to there. */
@@ -2700,17 +2749,28 @@ export class Game {
     const { scenario, state } = this.activeScenario();
     const parsed = ChronicleEntrySchema.safeParse(input);
     if (!parsed.success) throw new GameError(`Not recorded: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
-    const entry = parsed.data;
+    const old = state.chronicle.find(({ id }) => id === parsed.data.id);
+    // What the players were told stays until there is a new word for them.
+    const entry = { ...parsed.data, ...(parsed.data.told === undefined && old?.told !== undefined ? { told: old.told } : {}) };
     if (scenario.locations.some((location) => location.id === entry.id)) throw new GameError(`"${entry.id}" is a location of the scenario; pick another id`);
     if (entry.at !== undefined && entry.at !== entry.id) this.place(entry.at);
-    const known = state.chronicle.some(({ id }) => id === entry.id);
     const settled = entry.kind === 'thread' && entry.closed;
     this.saveScenario({
       ...state,
       chronicle: recordEntry(state.chronicle, entry),
       ...(settled ? { journal: written(this.journal, { kind: 'settled', id: entry.name, own: true }) } : {}),
     });
-    return `${known ? 'Updated' : 'Recorded'}: ${entry.name} (${entry.id}, ${entry.kind}).`;
+    return `${old ? 'Updated' : 'Recorded'}: ${entry.name} (${entry.id}, ${entry.kind}).`;
+  }
+
+  /** Whom of the scenario a narration names, the players know from then on. */
+  private meet(narration: string): void {
+    const state = this.scenarioState;
+    if (!state) return;
+    const { scenario } = this.activeScenario();
+    const before = state.met ?? this.log.recent(LOOK_BACK).reduce<Met[]>((met, event) => (event.type === 'narration' ? meeting(scenario, met, event.text, '') : met), []);
+    const met = meeting(scenario, before, narration, state.locationId);
+    if (!state.met || JSON.stringify(met) !== JSON.stringify(state.met)) this.saveScenario({ ...state, met });
   }
 
   /** What the party has done in this scenario so far. */
@@ -2756,9 +2816,15 @@ export class Game {
     if (least > this.gatesWon) throw new GameError(`Not yet: that takes ${least} different fights won, and the party has won ${this.gatesWon}. The game records it by itself`);
   }
 
+  /** Records that a flag has become true, or that the party has found a clue. */
   markFlag(flagId: string): string {
     const { scenario, state } = this.activeScenario();
     const flag = scenario.flags.find((entry) => entry.id === flagId);
+    const clue = flag ? undefined : scenario.clues.find((entry) => entry.id === flagId);
+    if (clue) {
+      if (!state.clues?.includes(clue.id)) this.saveScenario({ ...state, clues: [...(state.clues ?? []), clue.id] });
+      return `Recorded in the players' journal: ${clue.text}`;
+    }
     if (!flag) throw new GameError(`"${flagId}" is not a flag of this scenario. Known: ${scenario.flags.map((entry) => entry.id).join(', ')}`);
     this.notBeforeWon([flag.id]);
     if (!state.flags.includes(flag.id)) this.saveScenario({ ...state, flags: [...state.flags, flag.id], journal: written(this.journal, { kind: 'fact', id: flag.id }) });
@@ -2792,7 +2858,7 @@ export class Game {
    * The Game Master sets right what was recorded by mistake: a flag that is not true after all, a clock at the
    * wrong step, a reward marked as given or not. Nothing is handed out or taken back by it: only the record changes.
    */
-  amendScenario(change: { flag?: { id: string; on: boolean }; clock?: { id: string; step: number }; reward?: { id: string; given: boolean } }): string {
+  amendScenario(change: { flag?: { id: string; on: boolean }; clock?: { id: string; step: number }; reward?: { id: string; given: boolean }; clue?: { id: string; on: boolean } }): string {
     const { scenario, state } = this.activeScenario();
     const known = <T extends { id: string }>(list: readonly T[], id: string, what: string): T => {
       const entry = list.find((candidate) => candidate.id === id);
@@ -2802,6 +2868,7 @@ export class Game {
     const toggled = (ids: readonly string[], id: string, on: boolean): string[] => (on ? [...new Set([...ids, id])] : ids.filter((entry) => entry !== id));
     const next = { ...state };
     if (change.flag) next.flags = toggled(state.flags, known(scenario.flags, change.flag.id, 'flag').id, change.flag.on);
+    if (change.clue) next.clues = toggled(state.clues ?? [], known(scenario.clues, change.clue.id, 'clue').id, change.clue.on);
     if (change.clock) {
       const clock = known(scenario.clocks, change.clock.id, 'clock');
       next.clocks = { ...state.clocks, [clock.id]: Math.min(clock.steps.length, Math.max(0, change.clock.step)) };
@@ -2944,6 +3011,7 @@ ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
         flags: [...state.flags],
         clocks: { ...state.clocks },
         rewards: [...state.rewards],
+        clues: [...(state.clues ?? [])],
         fought,
         won: fought.filter((id) => won.has(`${state.id}:${id}`)),
         chronicle: structuredClone(state.chronicle),
@@ -2960,13 +3028,14 @@ ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
 
   /* ------------------------------ GM suggestions ------------------------------ */
 
+  /** What could be done next. One that starts with a character's name and a colon is for its player alone; `suggestionsFor` sorts them out. */
   get suggestions(): string[] {
     return [...this.nextSuggestions];
   }
 
   setSuggestions(actions: string[]): void {
     if (actions.length === 0 && this.nextSuggestions.length === 0) return;
-    this.nextSuggestions = actions.slice(0, 4);
+    this.nextSuggestions = actions.slice(0, MAX_SUGGESTIONS);
     this.store.set(SUGGESTIONS_KEY, this.nextSuggestions);
     this.emit('suggestions');
   }

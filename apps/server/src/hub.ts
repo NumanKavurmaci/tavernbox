@@ -1,10 +1,11 @@
 import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand, type RollHelp } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
-import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
+import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type RollRequestView, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
 import { AiSeat } from './gm/ai-seat.ts';
 import { runGmTurn } from './gm/gm.ts';
+import { suggestionsFor } from './gm/suggestions.ts';
 import { gmActionForms, gmActionNames, narrate, runGmAction } from './gm/human-seat.ts';
 import { PHRASES, type Phrases } from './phrases.ts';
 
@@ -83,7 +84,7 @@ export class Hub {
       if (change === 'party') this.broadcastParty();
       if (change === 'shop') this.broadcastShop();
       if (change === 'combat') this.broadcastCombat();
-      if (change === 'suggestions') this.broadcast({ type: 'suggestions', actions: this.game.suggestions });
+      if (change === 'suggestions') this.broadcastSuggestions();
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
       if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
@@ -112,8 +113,15 @@ export class Hub {
     }
     const help = this.game.rollHelp();
     for (const [socket, player] of this.sockets) {
-      this.send(socket, { type: 'roll_request', request, ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}), ...this.helpFor(player, help, 'help') });
+      this.send(socket, { type: 'roll_request', request: this.rollFor(player, request), ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}), ...this.helpFor(player, help, 'help') });
     }
+  }
+
+  /** The question as this player gets it: what a Reaction would spend is for the character's own player to know. */
+  private rollFor(player: Player, request: RollRequestView | null): RollRequestView | null {
+    if (!request?.reaction || this.mayPlay(player.user, request.characterId)) return request;
+    const { slot: _slot, left: _left, ...reaction } = request.reaction;
+    return { ...request, reaction };
   }
 
   /** The spells that could help the waiting roll, for the characters this player may play: what a character can still cast is its own player's to know. */
@@ -320,6 +328,23 @@ export class Hub {
     for (const [socket, player] of this.sockets) this.send(socket, { type: 'party', party: this.partyFor(player), claims, owners, characterId: player.characterId });
     // Who may take the turn changes with who sits where.
     if (this.game.combatView()?.options) this.broadcastCombat();
+    // So does whom an option is meant for.
+    if (this.game.suggestions.some((option) => option.includes(':'))) this.broadcastSuggestions();
+  }
+
+  /** What this player could do next: the options for everyone and for their own character. The GM sees them as they were written. */
+  private suggestionsOf(player: Player): { actions: string[]; mine: number } {
+    if (this.isGm(player.user)) return { actions: this.game.suggestions, mine: 0 };
+    const party = this.game.party.map(({ id, build }) => ({ id, name: build.name }));
+    const played = new Set([...this.seats()].flatMap(({ characterId }) => (characterId ? [characterId] : [])));
+    return suggestionsFor(this.game.suggestions, party, player.characterId, played, this.game.language);
+  }
+
+  private broadcastSuggestions(): void {
+    for (const [socket, player] of this.sockets) {
+      const { actions, mine } = this.suggestionsOf(player);
+      this.send(socket, { type: 'suggestions', actions, ...(mine > 0 ? { own: mine } : {}) });
+    }
   }
 
   /** The seller's wares, and what the seller pays for what the characters carry. */
@@ -443,6 +468,7 @@ export class Hub {
     const own = this.game.party.filter((character) => this.ownerOf(character.id) === user.id);
     const wanted = this.game.party.find((character) => character.id === characterId && this.mayPlay(user, character.id));
     player.characterId = (wanted ?? own.find((character) => !character.dead) ?? own[0])?.id ?? null;
+    const offered = this.suggestionsOf(player);
     this.send(socket, {
       type: 'welcome',
       protocol: PROTOCOL_VERSION,
@@ -455,14 +481,15 @@ export class Hub {
       owners: this.owners(),
       table: this.tableView(),
       combat: this.combatFor(player),
-      suggestions: this.game.suggestions,
+      suggestions: offered.actions,
+      ...(offered.mine > 0 ? { ownSuggestions: offered.mine } : {}),
       scenario: this.game.scenarioView(),
       shelved: this.game.shelvedScenarios(),
       language: this.game.language,
       settings: this.game.settingsView(),
       shop: this.game.shopView(),
       time: this.game.timeView(),
-      roll: this.game.rollRequest(),
+      roll: this.rollFor(player, this.game.rollRequest()),
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
     });
@@ -619,6 +646,10 @@ export class Hub {
       case 'sell':
         this.own(player, message.characterId);
         this.game.sell(message.characterId, message.item, message.count ?? 1);
+        return;
+      case 'give':
+        this.own(player, message.characterId);
+        this.game.handItem(message.characterId, message.item, message.to, message.count ?? 1);
         return;
       case 'start_scenario':
         if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);

@@ -1,4 +1,4 @@
-import { airless, breathTurns, currentId, distanceFeet, homeSide, isActive, lastingAreas, lightRows, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type ConditionState, type EffectState, type Encounter } from '@dnd/rules-engine';
+import { airless, breathTurns, currentId, distanceFeet, homeSide, isActive, lastingAreas, lightRows, mayStepIn, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type ConditionState, type EffectState, type Encounter } from '@dnd/rules-engine';
 import type { CombatView, CombatantView, Health, StateView } from '@dnd/shared';
 
 function health(c: Combatant): Health {
@@ -78,6 +78,7 @@ export function combatView(encounter: Encounter, looks: Looks = new Map(), shado
   const current = currentId(encounter) ?? '';
   const actor = encounter.combatants[current];
   const lit = lightRows(encounter);
+  const stepping = mayStepIn(encounter);
   const lights = placedLights(encounter);
   // A called creature that has left the fight is in nobody's way and on nobody's list.
   const order = encounter.order.filter((id) => !encounter.combatants[id]!.gone);
@@ -85,6 +86,7 @@ export function combatView(encounter: Encounter, looks: Looks = new Map(), shado
     round: encounter.round,
     currentId: current,
     order,
+    ...(stepping.length > 0 ? { mayStepIn: stepping } : {}),
     combatants: order.map((id) => view(encounter.combatants[id]!, encounter, actor, looks, shadows, behind)),
     ...(encounter.board ? { board: encounter.board } : {}),
     ...(lastingAreas(encounter).length > 0 ? { areas: lastingAreas(encounter) } : {}),

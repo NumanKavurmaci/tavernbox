@@ -31,7 +31,7 @@ import {
 } from './core.ts';
 import { specialReach, specialRolls, useSpecial } from './monsters.ts';
 import { clearTo, distanceFeet, flying, within } from './space.ts';
-import { RuleError, currentId, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
+import { RuleError, midTurn, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
 
 /**
  * What the items of ../items.ts do when a creature uses one in a fight. The
@@ -111,7 +111,7 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
   'potion-of-speed': {
     use(ctx, _user, target) {
       addEffect(ctx, target, { id: 'haste', sourceId: target.id, until: forOneMinute(target), choice: 'potion' });
-      if (ctx.enc.mode === 'combat' && currentId(ctx.enc) === target.id) target.turn.hasteAction = true;
+      if (ctx.enc.mode === 'combat' && midTurn(ctx.enc, target)) target.turn.hasteAction = true;
     },
   },
   'potion-of-invulnerability': { use: (ctx, _user, target) => addEffect(ctx, target, { id: 'invulnerable', sourceId: target.id, until: forOneMinute(target) }) },

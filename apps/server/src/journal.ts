@@ -1,4 +1,4 @@
-import type { Scenario } from '@dnd/scenarios';
+import { findPlace, type ChronicleEntry, type Scenario } from '@dnd/scenarios';
 import type { ScenarioJournal } from '@dnd/shared';
 
 /**
@@ -84,6 +84,61 @@ export function journalForGm(scenario: Scenario, journal: readonly JournalEntry[
     ...(names('place').length > 0 ? [`Places reached: ${names('place').join(', ')}.`] : []),
   ];
   return `What the party has done. The game itself keeps this record, and it holds even where the log or somebody in the story says otherwise: never tell a thing in it as still to come, and answer from it when a player asks what is done or what is left.\n${lines.map((line) => `- ${line}`).join('\n')}`;
+}
+
+/** Somebody of the scenario the story has named to the players. */
+export interface Met {
+  /** Id in the scenario. */
+  id: string;
+  /** Where the party was when the name last came up. */
+  at: string;
+  /** The party has stood before them: it was where they live when they were named. */
+  seen?: true;
+}
+
+/** Whether the name stands in the text by itself; a suffix goes behind an apostrophe. */
+function named(text: string, name: string): boolean {
+  for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+    if (!/[\p{L}\p{M}]/u.test(text[at - 1] ?? ' ') && !/[\p{L}\p{M}]/u.test(text[at + name.length] ?? ' ')) return true;
+  }
+  return false;
+}
+
+/** The people met so far, with those a narration names. The one named last goes last. */
+export function meeting(scenario: Scenario, met: readonly Met[], narration: string, locationId: string): Met[] {
+  let next = [...met];
+  for (const { id, name, location } of scenario.npcs) {
+    if (!named(narration, name)) continue;
+    const known = next.find((one) => one.id === id);
+    const seen = known?.seen || location === locationId;
+    next = [...next.filter((one) => one !== known), { id, at: locationId, ...(seen ? { seen: true as const } : {}) }];
+  }
+  return next;
+}
+
+/**
+ * What the party knows: whom it has met, what is open and which clues it holds. A scenario's own words on a
+ * person's part in it are often the secret itself, so of somebody the party has seen it gives only the looks, and of
+ * somebody it has only heard of, the name. What the GM recorded shows by the line written for the players, never by
+ * its note.
+ */
+export function knowledge(scenario: Scenario, met: readonly Met[], clues: readonly string[], chronicle: readonly ChronicleEntry[]): Pick<ScenarioJournal, 'people' | 'matters' | 'clues'> {
+  const placeOf = (id: string | undefined): { place?: string } => {
+    const place = id === undefined ? undefined : findPlace(scenario, chronicle, id);
+    return place ? { place: place.name } : {};
+  };
+  const own = chronicle.filter(({ told }) => told !== undefined);
+  const theirs = met.flatMap(({ id, at, seen }) => {
+    const npc = scenario.npcs.find((one) => one.id === id);
+    // The GM's own line on the same person says it better.
+    if (!npc || own.some(({ kind, name }) => kind === 'person' && name === npc.name)) return [];
+    return [{ name: npc.name, ...(seen ? { text: npc.appearance } : {}), ...placeOf(at) }];
+  });
+  const made = own.filter(({ kind }) => kind === 'person').map(({ name, told, at }) => ({ name, text: told!, ...placeOf(at) }));
+  const people = [...theirs, ...made].reverse();
+  const matters = own.filter(({ kind, closed }) => kind === 'thread' && !closed).map(({ name, told }) => ({ name, text: told! })).reverse();
+  const found = clues.flatMap((id) => scenario.clues.find((clue) => clue.id === id)?.text ?? []);
+  return { ...(people.length > 0 ? { people } : {}), ...(matters.length > 0 ? { matters } : {}), ...(found.length > 0 ? { clues: found } : {}) };
 }
 
 /** The journal as the players see it: only what has happened, and of what is left only the fights the scenario offers openly. */

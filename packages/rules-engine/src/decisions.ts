@@ -1,4 +1,5 @@
 import type { Ability, Skill } from './abilities.ts';
+import type { AskedReaction } from './character.ts';
 import type { RollMode } from './d20.ts';
 import type { Rng } from './rng.ts';
 
@@ -38,14 +39,37 @@ export const aidBonuses = (aid: readonly RollAid[] = []): RollBonus[] => aid.map
 export const PLAYER_ROLLS = ['save', 'check', 'attack', 'death', 'initiative'] as const;
 export type PlayerRoll = (typeof PLAYER_ROLLS)[number];
 
-/** A d20 the player is asked about. */
+/** What a player is asked about a feature or a spell their character could use this moment. */
+export interface ReactionAsked {
+  id: AskedReaction;
+  /**
+   * What just happens. `attack`: `by` attacks `target`, and no die is rolled yet. `hit`: the attack is about to land; without
+   * `target`, it has landed on somebody else.
+   * `miss`: an attack of `by` on `target` is about to miss. `damage`: `target` is about to take `amount`. `hurt`: `target`
+   * has taken it from `by`. `leave`: `by` walks out of reach. `near`: `by` comes into it. `spell`: `by` casts one.
+   * `fall`: `target` drops `amount` feet. `failed`: a d20 of `target` just failed. `dying`: `target` is about to make a
+   * Death Saving Throw.
+   */
+  when: 'attack' | 'hit' | 'miss' | 'damage' | 'hurt' | 'leave' | 'near' | 'spell' | 'fall' | 'failed' | 'dying';
+  /** Names of the creatures it is about. */
+  by?: string;
+  target?: string;
+  amount?: number;
+  /** The level of the spell slot it would spend. */
+  slot?: number;
+  /** Uses of the feature the character has left, this one included. */
+  left?: number;
+}
+
+/** A d20 the player is asked about, or a feature they may use on somebody's. */
 export interface RollRequest {
   /**
    * The name of the roll: the d20 has not been rolled, and is when the player
    * says so. `inspiration`: it failed, and the player may spend Heroic
-   * Inspiration to roll it again.
+   * Inspiration to roll it again. `reaction`: no roll of theirs at all, but
+   * whether to use what `reaction` names; what belongs to a roll is empty.
    */
-  kind: PlayerRoll | 'inspiration';
+  kind: PlayerRoll | 'inspiration' | 'reaction';
   characterId: string;
   /** What the roll is. */
   roll: PlayerRoll;
@@ -62,6 +86,8 @@ export interface RollRequest {
   disadvantage: string[];
   /** `inspiration`: the roll that failed. */
   failed?: { rolls: number[]; natural: number; total: number };
+  /** `reaction`: what could be used, and on what. */
+  reaction?: ReactionAsked;
   /** The answer when nobody is there to give one. */
   fallback: boolean;
 }
@@ -144,7 +170,7 @@ export class RollExchange {
   }
 }
 
-const questionOf = (request: RollRequest): string => `${request.kind} ${request.roll} ${request.characterId}`;
+const questionOf = (request: RollRequest): string => `${request.kind} ${request.reaction?.id ?? request.roll} ${request.characterId}`;
 
 /** Without anyone to ask, every question gets its fallback. */
 export const decide = (decisions: Decisions | undefined, request: RollRequest): boolean => (decisions ? decisions.ask(request) : request.fallback);
@@ -163,3 +189,7 @@ export function askToRoll(decisions: Decisions | undefined, asked: RollAsked): v
  */
 export const askToReroll = (decisions: Decisions | undefined, asked: RollAsked, failed: NonNullable<RollRequest['failed']>, fallback: boolean): boolean =>
   decide(decisions, { ...asked, kind: 'inspiration', failed, fallback });
+
+/** Asks whether the character uses a feature or a spell the engine would otherwise use for it. With nobody there to answer it is used, as if it had not been asked. */
+export const askToReact = (decisions: Decisions | undefined, characterId: string, reaction: ReactionAsked): boolean =>
+  decide(decisions, { kind: 'reaction', characterId, roll: 'attack', source: reaction.id, bonuses: [], mode: 'normal', advantage: [], disadvantage: [], reaction, fallback: true });
