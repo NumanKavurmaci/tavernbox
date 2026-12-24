@@ -105,8 +105,13 @@ import {
 import {
   CRAFTER_TOOLS,
   ELEMENTAL_ADEPT_TYPES,
+  ENERGY_RESISTANCES,
+  ENERGY_RESISTANCE_TYPES,
+  EPIC_BOON_LEVEL,
   FAST_CRAFTING,
+  FEAT_SCORE_MAX,
   GENERAL_FEAT_DEFS,
+  featScoreMax,
   featTools,
   featToolsIssue,
   isGeneralFeat,
@@ -219,6 +224,10 @@ export interface CharacterBuild {
   mysticArcana?: string[];
   /** Fiend Patron level 10: the damage type Fiendish Resilience resists. */
   fiendishResilience?: DamageType;
+  /** Wizard level 18, Spell Mastery: a level 1 spell and a level 2 spell of the spellbook that take an action, in that order. */
+  spellMastery?: string[];
+  /** Wizard level 20, Signature Spells: two level 3 spells of the spellbook. */
+  signatureSpells?: string[];
   /** One feat for each class level that grants one, in the order they were taken. */
   feats?: LevelFeat[];
   /** Class cantrips. */
@@ -414,6 +423,8 @@ export interface CharacterSheet {
   featAbilities: Partial<Record<FeatId, Ability>>;
   /** Elemental Adept: damage types whose Resistance the character's spells ignore. */
   elementalAdept: DamageType[];
+  /** Boon of Energy Resistance: the damage types it gives Resistance to, which Energy Redirection answers. */
+  energyResistances?: DamageType[];
   traits: SpeciesTrait[];
   fightingStyles: FightingStyle[];
   weaponMasteries: string[];
@@ -490,6 +501,7 @@ export interface CharacterSheet {
 
 /** How each resource comes back on a Short Rest. Everything returns on a Long Rest. */
 export const SHORT_REST_RECOVERY: Readonly<Record<string, number | 'all'>> = {
+  'improve-fate': 'all',
   'second-wind': 1,
   'action-surge': 'all',
   'channel-divinity': 1,
@@ -505,6 +517,9 @@ export const SHORT_REST_RECOVERY: Readonly<Record<string, number | 'all'>> = {
   'psionic-dice': 1,
   'guarded-mind': 'all',
   'unbreakable-majesty': 'all',
+  'stroke-of-luck': 'all',
+  'signature-spell-1': 'all',
+  'signature-spell-2': 'all',
 };
 
 /** Resources a feature of a higher level brings back on a Short Rest as well: [feature, resource]. */
@@ -549,18 +564,37 @@ function generalFeats(build: CharacterBuild): GeneralFeatChoice[] {
   return levelFeats(build).filter(isGeneralFeat);
 }
 
+/** The level 20 features that raise two ability scores by 4, and how high they can take them. */
+const CAPSTONE_SCORES: ReadonlyArray<readonly [FeatureId, readonly Ability[]]> = [
+  ['primal-champion', ['str', 'con']],
+  ['body-and-mind', ['dex', 'wis']],
+];
+const CAPSTONE_SCORE_MAX = 25;
+
+/** Boon of Fortitude: Hit Points on top of the maximum. Boon of Speed: feet on top of the Speed. Boon of Recovery: the d10s of Recover Vitality. */
+const FORTIFIED_HEALTH = 40;
+const QUICKNESS_FEET = 30;
+export const VITALITY_DICE = 10;
+
 function finalAbilities(build: CharacterBuild): AbilityScores {
   const scores = { ...build.baseAbilities };
   for (const ability of ABILITIES) {
     const base = Number.isInteger(scores[ability]) ? scores[ability] : 10;
     const bonus = build.backgroundIncreases?.[ability] ?? 0;
-    scores[ability] = Math.max(1, Math.min(20, base + (Number.isInteger(bonus) ? bonus : 0)));
+    scores[ability] = Math.max(1, Math.min(FEAT_SCORE_MAX, base + (Number.isInteger(bonus) ? bonus : 0)));
   }
   for (const feat of levelFeats(build)) {
+    // An Epic Boon takes a score past 20.
+    const most = featScoreMax(feat);
     for (const ability of ABILITIES) {
       const bonus = featIncreases(feat)[ability] ?? 0;
-      if (Number.isInteger(bonus)) scores[ability] = Math.max(1, Math.min(20, scores[ability] + bonus));
+      if (Number.isInteger(bonus)) scores[ability] = Math.max(1, Math.min(most, scores[ability] + bonus));
     }
+  }
+  // Primal Champion and Body and Mind: four more in two scores, past 20 and up to 25.
+  const features = featuresAtLevel(build.classId, clampLevel(build.level));
+  for (const [feature, raised] of CAPSTONE_SCORES) {
+    if (features.includes(feature)) for (const ability of raised) scores[ability] = Math.min(CAPSTONE_SCORE_MAX, scores[ability] + 4);
   }
   return scores;
 }
@@ -619,6 +653,8 @@ function proficientSkills(build: CharacterBuild): Skill[] {
     ...(build.bonusSkills ?? []).slice(0, bonusChoice(SKILL_FEATURES, featuresAtLevel(build.classId, clampLevel(build.level), build.subclassId))?.choose ?? 0),
     ...feats.flatMap((feat) => (feat.id === 'skilled' ? (feat.skills ?? []) : [])),
     ...generalFeats(build).flatMap((feat) => (feat.id === 'skill-expert' ? [feat.skill] : [])),
+    // Boon of Skill, All-Around Adept: every skill.
+    ...(generalFeats(build).some((feat) => feat.id === 'boon-of-skill') ? SKILLS : []),
   ]).filter((skill) => (SKILLS as readonly string[]).includes(skill));
 }
 
@@ -632,6 +668,11 @@ export const MYSTIC_ARCANUM_LEVEL = 6;
  */
 export const OVERCHANNEL_USES = 5;
 /** The levels of the spells a Warlock of this level has picked as further arcana: level 7 at Warlock level 13, 8 at 15, 9 at 17. */
+/** Spell Mastery: the levels of the two spells, in the order they are chosen. */
+export const MASTERED_LEVELS: readonly number[] = [1, 2];
+/** Signature Spells: how many, and their level. */
+export const SIGNATURE_SPELLS = 2;
+export const SIGNATURE_LEVEL = 3;
 export const mysticArcanaLevels = (level: number): number[] => [7, 8, 9].filter((spell) => level >= 2 * spell - 1);
 
 export function maxSpellLevel(classId: ClassId, level: number, subclassId?: string): number {
@@ -734,7 +775,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   const skillExpertise = unique([
     ...(build.expertise ?? []).slice(0, expertiseCount(build.classId, level)),
     ...(features.includes('scholar') && build.scholarSkill ? [build.scholarSkill] : []),
-    ...general.flatMap((feat) => (feat.id === 'skill-expert' ? [feat.expertise] : [])),
+    ...general.flatMap((feat) => (feat.id === 'skill-expert' || feat.id === 'boon-of-skill' ? [feat.expertise] : [])),
   ]).filter((skill) => skillProficiencies.includes(skill));
 
   const divineOrder = build.classId === 'cleric' ? build.divineOrder : undefined;
@@ -786,6 +827,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('draconic-resilience')) hpMax += level;
   // Tough: 2 Hit Points for every level.
   if (featIds.includes('tough')) hpMax += 2 * level;
+  // Boon of Fortitude, Fortified Health.
+  if (featIds.includes('boon-of-fortitude')) hpMax += FORTIFIED_HEALTH;
 
   const spells: KnownSpell[] = [];
   const addSpell = (
@@ -856,6 +899,16 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     }
     if (features.includes('magical-discoveries')) {
       for (const index of (build.magicalDiscoveries ?? []).slice(0, 2)) addSpell(index, ability, 'subclass');
+    }
+    // Spell Mastery: cast at their own level as often as the Wizard likes. Signature Spells: each once between rests without a slot.
+    if (features.includes('spell-mastery')) for (const index of (build.spellMastery ?? []).slice(0, MASTERED_LEVELS.length)) addSpell(index, ability, 'class', undefined, { atWill: 'any' });
+    if (features.includes('signature-spells')) (build.signatureSpells ?? []).slice(0, SIGNATURE_SPELLS).forEach((index, at) => addSpell(index, ability, 'class', `signature-spell-${at + 1}`));
+    // Dragon Companion: Summon Dragon asks for no Material component, and one casting a day asks for no slot and no Concentration.
+    if (features.includes('dragon-companion')) {
+      addSpell('summon-dragon', ability, 'subclass', 'free-cast:summon-dragon');
+      const dragon = spells.find((spell) => spell.index === 'summon-dragon')!;
+      dragon.freeUnbound = true;
+      delete dragon.components;
     }
     if (features.includes('mystic-arcanum')) {
       const arcana = [build.mysticArcanum, ...(build.mysticArcana ?? []).slice(0, mysticArcanaLevels(level).length)];
@@ -929,7 +982,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   }
   const resourcesMax: Record<string, number> = {};
   if (features.includes('second-wind')) resourcesMax['second-wind'] = row.secondWindUses ?? 2;
-  if (features.includes('action-surge')) resourcesMax['action-surge'] = 1;
+  if (features.includes('action-surge')) resourcesMax['action-surge'] = level >= 17 ? 2 : 1;
   if (features.includes('channel-divinity')) resourcesMax['channel-divinity'] = row.channelDivinityUses ?? 2;
   if (features.includes('arcane-recovery')) resourcesMax['arcane-recovery'] = 1;
   if (features.includes('indomitable')) resourcesMax['indomitable'] = level >= 17 ? 3 : level >= 13 ? 2 : 1;
@@ -960,13 +1013,15 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('dark-ones-own-luck')) resourcesMax['dark-ones-own-luck'] = Math.max(1, mods.cha);
   if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = level >= 12 ? 6 : level >= 6 ? 5 : 4;
   if (features.includes('zealous-presence')) resourcesMax['zealous-presence'] = 1;
-  // Once each per Long Rest (Unbreakable Majesty: per Short Rest): the uses a Rage or a Psionic Energy Die buys back are bought in the fight.
-  for (const once of ['intimidating-presence', 'rage-of-the-gods', 'persistent-rage', 'psychic-veil', 'undying-sentinel', 'unbreakable-majesty', 'dragon-wings', 'trance-of-order', 'hurl-through-hell', 'searing-vengeance'] as const) {
+  // Once each per Long Rest (Unbreakable Majesty and Stroke of Luck: per Short Rest): the uses a Rage or a Psionic Energy Die buys back are bought in the fight.
+  for (const once of ['intimidating-presence', 'rage-of-the-gods', 'persistent-rage', 'psychic-veil', 'undying-sentinel', 'unbreakable-majesty', 'dragon-wings', 'trance-of-order', 'hurl-through-hell', 'searing-vengeance', 'stroke-of-luck', 'rend-mind', 'hand-of-ultimate-mercy', 'spell-thief', 'holy-nimbus', 'avenging-angel', 'elder-champion', 'umbral-form', 'tamed-surge', 'clockwork-cavalcade'] as const) {
     if (features.includes(once)) resourcesMax[once] = 1;
   }
-  for (const feature of ['warding-flare', 'war-priest', 'dread-ambusher', 'star-map', 'cosmic-omen', 'flurry-of-healing-and-harm', 'natures-veil'] as const) {
+  for (const feature of ['warding-flare', 'war-priest', 'dread-ambusher', 'star-map', 'cosmic-omen', 'flurry-of-healing-and-harm', 'natures-veil', 'corona-of-light'] as const) {
     if (features.includes(feature)) resourcesMax[feature] = Math.max(1, mods.wis);
   }
+  // Archdruid, Nature Magician: uses of Wild Shape become a spell slot, once per Long Rest.
+  if (features.includes('archdruid')) resourcesMax['nature-magician'] = 1;
   if (features.includes('overchannel')) resourcesMax['overchannel'] = OVERCHANNEL_USES;
   const superiority = features.includes('combat-superiority') ? combatSuperiority(level) : undefined;
   if (superiority) resourcesMax['superiority-dice'] = superiority.dice;
@@ -974,6 +1029,9 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('tides-of-chaos')) resourcesMax['tides-of-chaos'] = 1;
   if (featIds.includes('lucky')) resourcesMax['luck-points'] = pb;
   if (featIds.includes('mage-slayer')) resourcesMax['guarded-mind'] = 1;
+  // Epic Boons: Improve Fate once a fight or a rest, Last Stand once a Long Rest, and the ten d10s of Recover Vitality.
+  if (featIds.includes('boon-of-fate')) resourcesMax['improve-fate'] = 1;
+  if (featIds.includes('boon-of-recovery')) Object.assign(resourcesMax, { 'last-stand': 1, 'recover-vitality': VITALITY_DICE });
   const psionic = features.includes('psionic-power') ? psionicDice(level) : undefined;
   if (psionic) resourcesMax['psionic-dice'] = psionic.dice;
   for (const feature of ['power-of-shadow', 'illusory-self'] as const) if (features.includes(feature)) resourcesMax[feature] = 1;
@@ -989,6 +1047,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
 
   const blade = invocations.find((entry) => entry.id === 'pact-of-the-blade');
   const has = (id: InvocationId): boolean => invocations.some((entry) => entry.id === id);
+  const energyResistances = general.flatMap((feat): DamageType[] => (feat.id === 'boon-of-energy-resistance' ? (feat.damageTypes ?? []).slice(0, ENERGY_RESISTANCES) : []));
   const resistances = unique<DamageType>([
     ...(species.resistances ?? []),
     ...(lineage?.resistances ?? []),
@@ -997,6 +1056,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     ...(features.includes('fiendish-resilience') && build.fiendishResilience ? [build.fiendishResilience] : []),
     ...(features.includes('thought-shield') ? (['psychic'] as const) : []),
     ...(features.includes('radiant-soul') ? (['radiant'] as const) : []),
+    ...energyResistances,
     ...(gear.resistances ?? []),
   ]);
 
@@ -1049,9 +1109,10 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     hitDie: cls.hitDie,
     hpMax,
     // Fast Movement and Roving need no Heavy armor, which neither class is trained in.
-    speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0),
+    speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0) + (featIds.includes('boon-of-speed') ? QUICKNESS_FEET : 0),
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
+    ...(energyResistances.length > 0 ? { energyResistances } : {}),
     // Umbral Sight: 60 feet of Darkvision, or 60 feet more.
     darkvision: (lineage?.darkvision ?? species.darkvision) + (features.includes('umbral-sight') ? 60 : 0) + totalOf(gear.darkvision),
     // Dread Ambusher adds the Wisdom modifier.
@@ -1607,6 +1668,21 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
       issue('mysticArcana', higher.length > 0 ? 'mystic-arcana' : 'mystic-arcana-unused', higher.length > 0 ? `Mystic Arcanum: choose one Warlock spell of level ${higher.join(', then one of level ')}` : 'More arcana come at Warlock level 13');
     }
   }
+  // Spell Mastery and Signature Spells: spells of the Wizard's own spellbook.
+  const fromBook = (field: 'spellMastery' | 'signatureSpells', feature: FeatureId, levels: readonly number[], message: string): void => {
+    const chosen = build[field] ?? [];
+    if (!features.includes(feature)) {
+      if (build[field] !== undefined) issue(field, `${feature}-unused`, `${CLASSES.wizard.name} level ${feature === 'spell-mastery' ? 18 : 20} brings this choice`);
+      return;
+    }
+    const fits = (index: string, at: number): boolean => {
+      const spell = content.spell(index);
+      return spellbook.includes(index) && spell?.level === levels[at] && (field === 'signatureSpells' || spell?.castingTime === 'action');
+    };
+    if (chosen.length !== levels.length || new Set(chosen).size !== chosen.length || !chosen.every(fits)) issue(field, feature, message);
+  };
+  fromBook('spellMastery', 'spell-mastery', MASTERED_LEVELS, 'Spell Mastery: choose a level 1 spell and a level 2 spell of the spellbook that take an action to cast');
+  fromBook('signatureSpells', 'signature-spells', Array(SIGNATURE_SPELLS).fill(SIGNATURE_LEVEL), `Signature Spells: choose ${SIGNATURE_SPELLS} different level ${SIGNATURE_LEVEL} spells of the spellbook`);
   validateInvocations(build, content, issue);
 
   // Feats
@@ -1655,8 +1731,9 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   } else {
     // Feats are checked in the order they were taken, against the scores the character had then.
     const scores = { ...build.baseAbilities };
-    for (const ability of ABILITIES) scores[ability] = Math.min(20, (scores[ability] ?? 10) + (build.backgroundIncreases?.[ability] ?? 0));
-    for (const feat of feats) {
+    for (const ability of ABILITIES) scores[ability] = Math.min(FEAT_SCORE_MAX, (scores[ability] ?? 10) + (build.backgroundIncreases?.[ability] ?? 0));
+    for (const [slot, feat] of feats.entries()) {
+      const most = featScoreMax(feat);
       if (feat.id === 'ability-score-improvement') {
         const entries = Object.entries(feat.increases ?? {}).filter(([, value]) => value !== 0);
         const pattern = entries.map(([, value]) => value).sort((x, y) => (y ?? 0) - (x ?? 0)).join();
@@ -1675,15 +1752,24 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
         const saves = [...cls.savingThrows, ...(features.includes('iron-mind') ? ['wis'] : [])];
         if (!def.abilities.includes(feat.ability)) issue('feats', 'feat-ability', `${feat.id} raises ${names(def.abilities)}`);
         else if (owned.includes(feat.id) && !def.repeatable) issue('feats', 'feat-repeat', `The character already has ${feat.id}`);
+        else if (def.epic && (cls.featLevels[slot] ?? 0) < EPIC_BOON_LEVEL) issue('feats', 'feat-prerequisite', `${feat.id} is an Epic Boon: it is for the feat of level ${EPIC_BOON_LEVEL}`);
         else if (def.minimum && def.minimum.every((ability) => scores[ability] < 13)) issue('feats', 'feat-prerequisite', `${feat.id} needs ${names(def.minimum)} 13 or higher`);
         else if (lacks) issue('feats', 'feat-prerequisite', `${feat.id} needs ${def.requires === 'spellcasting' ? 'the Spellcasting or Pact Magic feature' : def.requires === 'shield' ? 'Shield training' : 'Heavy armor training'}`);
-        else if (scores[feat.ability] + 1 > 20) issue('feats', 'asi-cap', 'A feat cannot raise an ability score above 20');
+        else if (scores[feat.ability] + 1 > most) issue('feats', 'asi-cap', `${def.epic ? 'An Epic Boon' : 'A feat'} cannot raise an ability score above ${most}`);
         else if (feat.id === 'resilient' && (saves.includes(feat.ability) || owned.includes('resilient'))) issue('feats', 'feat-ability', 'Resilient raises an ability whose saving throws the character is not proficient in');
         else if (feat.id === 'elemental-adept' && (!(ELEMENTAL_ADEPT_TYPES as readonly string[]).includes(feat.damageType) || mastered.includes(feat.damageType))) {
           issue('feats', 'feat-damage-type', `Elemental Adept: choose ${ELEMENTAL_ADEPT_TYPES.join(', ')}, a type not chosen before`);
         } else if (feat.id === 'skill-expert') {
           if (!(SKILLS as readonly string[]).includes(feat.skill) || takenSkills.includes(feat.skill)) issue('feats', 'feat-skill', 'Skill Expert adds a skill the character is not proficient in yet');
           else if (![...proficient, feat.skill].includes(feat.expertise) || expert.includes(feat.expertise)) issue('feats', 'feat-expertise', 'Skill Expert gives Expertise in a proficient skill that has none yet');
+          else expert.push(feat.expertise);
+        } else if (feat.id === 'boon-of-energy-resistance') {
+          const types = feat.damageTypes ?? [];
+          if (types.length !== ENERGY_RESISTANCES || new Set(types).size !== types.length || types.some((type) => !(ENERGY_RESISTANCE_TYPES as readonly string[]).includes(type))) {
+            issue('feats', 'feat-damage-type', `Boon of Energy Resistance: choose ${ENERGY_RESISTANCES} different types of ${ENERGY_RESISTANCE_TYPES.join(', ')}`);
+          }
+        } else if (feat.id === 'boon-of-skill') {
+          if (!(SKILLS as readonly string[]).includes(feat.expertise) || expert.includes(feat.expertise)) issue('feats', 'feat-expertise', 'Boon of Skill gives Expertise in a skill that has none yet');
           else expert.push(feat.expertise);
         } else if ('spell' in feat) {
           const info = content.spell(feat.spell);
@@ -1694,7 +1780,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
       } else {
         validateFeat(feat, 'feats', { usedLists: [...usedLists], owned: [...owned] }, { skills: [...takenSkills], spells: [...takenSpells] }, content, issue);
       }
-      for (const ability of ABILITIES) scores[ability] = Math.min(20, scores[ability] + (featIncreases(feat)[ability] ?? 0));
+      for (const ability of ABILITIES) scores[ability] = Math.min(most, scores[ability] + (featIncreases(feat)[ability] ?? 0));
       remember(feat);
     }
   }
@@ -1756,6 +1842,8 @@ export type LongEffect = { endsAt?: number } & (
   | { id: 'water-breathing' }
   /** The Mind Blank spell: a day of Immunity to Psychic damage and to the Charmed condition (`EFFECT_BONUSES`). */
   | { id: 'mind-blank' }
+  /** The Foresight spell: eight hours of Advantage on D20 Tests, and of Disadvantage on attacks against the creature (`EFFECT_BONUSES`). */
+  | { id: 'foresight' }
   /** The Regenerate spell: an hour of Hit Points coming back. `counted` is the minute of the clock they are given up to (`timePasses`). */
   | { id: 'regenerate'; counted?: number }
 );
@@ -1927,7 +2015,7 @@ export function relieve(character: Character, match: (condition: LastingConditio
  * Parry and Riposte, and the Defense of College of Valor's Combat Inspiration,
  * which the creature holding the die decides.
  */
-export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance'] as const;
+export const AUTO_REACTIONS = ['warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'restore-balance', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection', 'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense', 'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection'] as const;
 export type AutoReaction = (typeof AUTO_REACTIONS)[number];
 
 export interface CharacterSettings {
@@ -2009,6 +2097,10 @@ const AUTO_SOURCES: Record<AutoSetting | AutoReaction, AutoSource> = {
   'superior-hunters-defense': { feature: 'superior-hunters-defense' },
   'peerless-skill': { feature: 'peerless-skill' },
   'searing-vengeance': { feature: 'searing-vengeance' },
+  'improve-fate': { feat: 'boon-of-fate' },
+  'energy-redirection': { feat: 'boon-of-energy-resistance' },
+  'stroke-of-luck': { feature: 'stroke-of-luck' },
+  'spell-thief': { feature: 'spell-thief' },
 };
 
 export interface AutomaticView {
@@ -2651,6 +2743,8 @@ export function levelUpChoices(build: CharacterBuild): Array<keyof CharacterBuil
   if (gained.includes('fiendish-resilience')) fields.push('fiendishResilience');
   if (gained.includes('magical-discoveries')) fields.push('magicalDiscoveries');
   if (gained.includes('mystic-arcanum')) fields.push('mysticArcanum');
+  if (gained.includes('spell-mastery')) fields.push('spellMastery');
+  if (gained.includes('signature-spells')) fields.push('signatureSpells');
   if (build.classId === 'warlock' && mysticArcanaLevels(next).length > mysticArcanaLevels(build.level).length) fields.push('mysticArcana');
   // More forms, or stronger ones: a Moon Druid's Challenge Rating limit rises at levels 3, 6, 9 and 12.
   const stronger = build.classId === 'druid' && (after.wildShapeForms ?? 0) > 0 && wildShapeCr(next, build.subclassId) > wildShapeCr(build.level, build.subclassId);

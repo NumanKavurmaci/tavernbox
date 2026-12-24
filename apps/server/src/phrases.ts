@@ -1,4 +1,4 @@
-import type { ConditionSpan, HelpKind } from '@dnd/rules-engine';
+import { PRISMATIC_COLORS, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '@dnd/srd-data';
 
 /**
@@ -133,6 +133,9 @@ const tr = {
     `${caster}, ${spell} büyüsünü ${holder ? `${holder} üzerindeki ` : ''}${item} içine yapıyor (${slotLevel}. seviye spell slot): büyü orada bekliyor.`,
   narrativeSpell: ' Kural motoru burada bir şey uygulamıyor: ne olduğunu GM anlatır.',
   wildMagic: (who: string, roll: number, text: string): string => `${who} için Wild Magic Surge (d100 ${roll}): ${text}`,
+  tamedSurge: (who: string, text: string): string => `${who} Tamed Surge ile tablodan seçti: ${text}`,
+  prismaticLayer: (who: string, layer: number, last: boolean): string =>
+    `${who} Prismatic Wall'un ${['kırmızı', 'turuncu', 'sarı', 'yeşil', 'mavi', 'çivit', 'mor'][layer - 1] ?? ''} katmanını yıktı${last ? '; duvar söndü' : ''}`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
   sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
   noticed: (by: string, hider: string): string => `${by}, ${hider} adlı yaratığı fark etti: saklanamadı.`,
@@ -290,6 +293,8 @@ const en: Phrases = {
   spellStored: (caster, spell, slotLevel, item, holder) => `${caster} casts ${spell} into ${holder ? `the ${item} ${holder} carries` : `the ${item}`} (level ${slotLevel} spell slot): it waits there.`,
   narrativeSpell: ' The rules engine applies nothing here: the GM tells what comes of it.',
   wildMagic: (who, roll, text) => `Wild Magic Surge for ${who} (d100 ${roll}): ${text}`,
+  tamedSurge: (who, text) => `${who} picks from the table with Tamed Surge: ${text}`,
+  prismaticLayer: (who, layer, last) => `${who} brings down the ${PRISMATIC_COLORS[layer - 1] ?? ''} layer of the Prismatic Wall${last ? ', and the wall is gone' : ''}`,
   feature: (who, feature) => `${who} uses ${feature}.`,
   sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
   noticed: (by, hider) => `${by} notices ${hider}, who fails to hide.`,

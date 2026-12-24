@@ -11,6 +11,9 @@ import {
   ELEMENTAL_FURIES,
   FAST_CRAFTING,
   FIENDISH_RESILIENCE_TYPES,
+  ENERGY_RESISTANCE_TYPES,
+  EPIC_BOONS,
+  EPIC_BOON_LEVEL,
   GENERAL_FEATS,
   GENERAL_FEAT_DEFS,
   INVOCATIONS,
@@ -207,6 +210,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     xpForLevel: XP_FOR_LEVEL,
     /** Feats a class level can give: the Ability Score Improvement and General feats; Origin feats can be taken too. */
     generalFeats: GENERAL_FEATS,
+    /** Epic Boons, for the feat of level 19: listed once the game plays that high. Their definitions are in `generalFeatDefs`, marked `epic`. */
+    epicBoons: MAX_LEVEL >= EPIC_BOON_LEVEL ? EPIC_BOONS : [],
+    energyResistanceTypes: ENERGY_RESISTANCE_TYPES,
     originFeats: ORIGIN_FEATS,
     /** What each General feat asks for: the abilities it can raise, a score of 13, training, and the spells it brings. */
     generalFeatDefs: GENERAL_FEAT_DEFS,

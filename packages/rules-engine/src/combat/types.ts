@@ -6,6 +6,7 @@ import type { RollMode } from '../d20.ts';
 import type { Lamp } from '../items.ts';
 import type { Modifiers } from '../modifiers.ts';
 import type { Board, Cell, Cover, Point } from './grid.ts';
+import type { WildSurge } from './wild-magic.ts';
 
 /**
  * Combat state. An encounter is plain JSON: it can be stored, sent to a
@@ -55,6 +56,8 @@ export interface ConditionState {
   stealth?: number;
   /** Damage the creature takes at the start of each of its turns while the condition lasts (Ensnaring Strike). */
   damage?: { dice: string; type: DamageType };
+  /** Damage the creature takes each time it fails the repeat `save` (Weird). */
+  failing?: { dice: string; type: DamageType };
   /** Failing the repeat save turns the condition into this one, which has no save of its own (Sleep, Flesh to Stone). */
   becomes?: ConditionId;
   /** Damage makes the creature repeat `save` at once; with "advantage", with Advantage (Hideous Laughter); with "alone", it repeats it at no other time (Dominate Person). */
@@ -122,6 +125,20 @@ export const EFFECT_IDS = [
   'dazed',
   /** Rage of the Gods: a Fly Speed, and Resistance to Necrotic, Psychic and Radiant damage. */
   'rage-of-the-gods',
+  /** Quivering Palm: the vibrations the Monk named in `sourceId` set up in this creature, until it ends them. */
+  'quivering-palm',
+  /** Superior Defense: Resistance to all damage except Force. */
+  'superior-defense',
+  /** Cloak of Shadows: Invisible, and Flurry of Blows costs no Focus Point. */
+  'cloak-of-shadows',
+  /** Destructive Stride: until the turn ends, whoever the Monk comes within 5 feet of takes one roll of its Martial Arts die. */
+  'destructive-stride',
+  'holy-nimbus',
+  'avenging-angel',
+  'elder-champion',
+  'umbral-form',
+  'merge-with-shadows',
+  'corona-of-light',
   /** Smite of Protection: Half Cover for the Paladin and its allies in its Aura of Protection, until its next turn starts. */
   'smite-of-protection',
   /** Superior Hunter's Defense: Resistance to `damageType` until the turn that is on ends. */
@@ -151,6 +168,10 @@ export const EFFECT_IDS = [
   'befuddled',
   'holy-aura',
   'mind-blank',
+  'foresight',
+  'storm-of-vengeance',
+  'time-stop',
+  'time-stopped',
   'staggered',
   'guarded',
   'abjured',
@@ -501,6 +522,8 @@ export interface Combatant {
   effects: EffectState[];
   turn: TurnState;
   reactionUsed: boolean;
+  /** What the creature did that it can do once until its next turn starts (Peerless Aim, Fortified Health); emptied as that turn starts. */
+  sinceTurn?: string[];
   deathSaves: { successes: number; failures: number };
   dead: boolean;
   /**
@@ -662,7 +685,7 @@ export interface Barrier {
   castLevel: number;
   name: string;
   casterId: string;
-  kind: 'solid' | 'force' | 'wind' | 'globe';
+  kind: 'solid' | 'force' | 'wind' | 'globe' | 'prismatic';
   cells: Cell[];
   /** Dispel Magic does not end it (Wall of Force). */
   firm?: true;
@@ -686,7 +709,9 @@ export interface Hazard {
   /** A successful save means no damage instead of half. */
   saveNegates?: boolean;
   /** What a failed save does besides damage: Prone (Sleet Storm), Restrained (Web), a lost turn (Stinking Cloud), or a push away from the caster (Gust of Wind). `dice` is empty when there is no damage. */
-  causes?: 'prone' | 'restrained' | 'nausea' | 'push';
+  causes?: 'prone' | 'restrained' | 'nausea' | 'push' | 'blinded';
+  /** A Prismatic Wall: how many of its seven layers are down. Whoever it catches meets those that stand, one after the other, with a save for each (`prismaticLayers`). */
+  layers?: number;
   /** It goes on hurting a creature it already holds: that one saves again for the damage alone (Black Tentacles). */
   grinds?: true;
   /** No save and no turn to wait for: every 5 feet a creature walks or is moved on its squares deals the damage. What flies passes over it (Spike Growth). */
@@ -773,6 +798,8 @@ export interface LastingArea {
   wall?: Barrier['kind'];
   /** What the area does to the senses (`Hazard.veil`). */
   veil?: Veil;
+  /** A Prismatic Wall: how many of its seven layers are down, from red on. */
+  layers?: number;
   /** It harms nobody: its creature's side has Half Cover in it (Nature's Sanctuary). */
   shelter?: true;
 }
@@ -810,6 +837,10 @@ export interface Encounter {
   /** Combatant ids in initiative order. */
   order: string[];
   turnIndex: number;
+  /** Turns owed outside the order: each comes before the first creature whose Initiative is below `at` (Thief's Reflexes). */
+  extraTurns?: Array<{ id: string; at: number }>;
+  /** The creature taking such a turn right now; `turnIndex` stays where the order stopped. */
+  interlude?: string;
   initiative: Record<string, number>;
   combatants: Record<string, Combatant>;
   hazards?: Hazard[];
@@ -847,6 +878,9 @@ export const INCAPACITATING: readonly ConditionId[] = ['incapacitated', 'paralyz
 /** What an action can get a creature out of. */
 export const ESCAPES = ['grapple', 'net', 'burning', 'gaseous-form'] as const;
 export type Escape = (typeof ESCAPES)[number];
+
+/** Whose turn it is: the creature the order has reached, or the one taking a turn outside it. */
+export const currentId = (enc: Encounter): string | undefined => enc.interlude ?? enc.order[enc.turnIndex];
 
 export const STANDARD_ACTIONS = ['dash', 'disengage', 'dodge', 'hide', 'search'] as const;
 export type StandardAction = (typeof STANDARD_ACTIONS)[number];
@@ -894,6 +928,21 @@ export const FEATURE_COMMANDS = [
   'rage-of-the-gods',
   'arcane-charge',
   'psychic-veil',
+  'superior-defense',
+  'quivering-palm',
+  'hand-of-ultimate-mercy',
+  'cloak-of-shadows',
+  'elemental-epitome',
+  'holy-nimbus',
+  'avenging-angel',
+  'elder-champion',
+  'corona-of-light',
+  'nature-magician',
+  'umbral-form',
+  'clockwork-cavalcade',
+  'blink-steps',
+  'merge-with-shadows',
+  'recover-vitality',
   'natures-veil',
   'natures-sanctuary',
   'unbreakable-majesty',
@@ -1005,6 +1054,12 @@ export type CombatCommand =
       reckless?: boolean;
       /** Barbarian level 9: give up Reckless Attack's Advantage on this attack for a Brutal Strike. */
       brutal?: BrutalStrike;
+      /** Barbarian level 17, with `brutal`: a second, different Brutal Strike effect on the same attack. */
+      brutalAlso?: BrutalStrike;
+      /** Warrior of the Open Hand level 17: spend 4 Focus Points to set up Quivering Palm if the Unarmed Strike hits. */
+      quivering?: boolean;
+      /** Soulknife level 17: Rend Mind if the Psychic Blade deals Sneak Attack damage. */
+      rend?: boolean;
       /** Monk: an Unarmed Strike as a Bonus Action (Martial Arts), or one still owed by Flurry of Blows. */
       bonus?: boolean;
       /** Monk, with `bonus`: spend 1 Focus Point for Flurry of Blows. */
@@ -1086,6 +1141,8 @@ export type CombatCommand =
       divine?: boolean;
       /** Evoker level 14, Overchannel: the spell's damage dice show their highest faces this turn (`SpellOption.overchannel`). */
       overchannel?: boolean;
+      /** Wild Magic Sorcery level 18, Tamed Surge: the entry of the Wild Magic Surge table this spell calls (`TurnOptions.surges`). */
+      surge?: WildSurge;
     }
   /**
    * Walk. `to` is the square to end on (the top-left one of a big creature),

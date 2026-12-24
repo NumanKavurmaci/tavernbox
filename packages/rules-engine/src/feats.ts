@@ -104,18 +104,52 @@ export type TouchedFeat = (typeof TOUCHED_FEATS)[number];
 
 export const GENERAL_FEATS = ['ability-score-improvement', ...PLAIN_GENERAL_FEATS, ...TOUCHED_FEATS, 'elemental-adept', 'skill-expert'] as const;
 export type GeneralFeat = (typeof GENERAL_FEATS)[number];
-/** A General feat other than the Ability Score Improvement. */
-export type TakenGeneralFeat = Exclude<GeneralFeat, 'ability-score-improvement'>;
-export type FeatId = OriginFeat | GeneralFeat;
+
+/** Epic Boons whose only choice is the ability they raise by 1. */
+export const PLAIN_EPIC_BOONS = [
+  'boon-of-combat-prowess',
+  'boon-of-dimensional-travel',
+  'boon-of-fate',
+  'boon-of-fortitude',
+  'boon-of-irresistible-offense',
+  'boon-of-recovery',
+  'boon-of-speed',
+  'boon-of-spell-recall',
+  'boon-of-the-night-spirit',
+  'boon-of-truesight',
+] as const;
+export type PlainEpicBoon = (typeof PLAIN_EPIC_BOONS)[number];
+
+/** The Epic Boon feats: a class level of 19 or higher can take one, and what it adds to an ability score can pass 20. */
+export const EPIC_BOONS = [...PLAIN_EPIC_BOONS, 'boon-of-energy-resistance', 'boon-of-skill'] as const;
+export type EpicBoon = (typeof EPIC_BOONS)[number];
+export const EPIC_BOON_LEVEL = 19;
+/** How high a feat takes an ability score, and how high an Epic Boon does. */
+export const FEAT_SCORE_MAX = 20;
+export const EPIC_SCORE_MAX = 30;
+
+/** A General feat other than the Ability Score Improvement, or an Epic Boon: a feat that raises one ability by 1 and adds something of its own. */
+export type TakenGeneralFeat = Exclude<GeneralFeat, 'ability-score-improvement'> | EpicBoon;
+export type FeatId = OriginFeat | GeneralFeat | EpicBoon;
 
 /** Damage types Elemental Adept can master. */
 export const ELEMENTAL_ADEPT_TYPES = ['acid', 'cold', 'fire', 'lightning', 'thunder'] as const satisfies readonly DamageType[];
 export type ElementalAdeptType = (typeof ELEMENTAL_ADEPT_TYPES)[number];
 
-/** A General feat with what it asks the player to choose; `ability` is the score it raises by 1. */
+/** Damage types the Boon of Energy Resistance protects against; it takes two of them. */
+export const ENERGY_RESISTANCE_TYPES = ['acid', 'cold', 'fire', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'] as const satisfies readonly DamageType[];
+export type EnergyResistanceType = (typeof ENERGY_RESISTANCE_TYPES)[number];
+export const ENERGY_RESISTANCES = 2;
+
+/** A General feat or an Epic Boon with what it asks the player to choose; `ability` is the score it raises by 1. */
 export type GeneralFeatChoice =
   /** Resilient: the ability is also the saving throw the character becomes proficient in. */
   | { id: PlainGeneralFeat; ability: Ability }
+  | { id: PlainEpicBoon; ability: Ability }
+  /** Two damage types to have Resistance to. */
+  | { id: 'boon-of-energy-resistance'; ability: Ability; damageTypes: EnergyResistanceType[] }
+  /** Proficiency in every skill, and Expertise in one that has none yet. */
+  | { id: 'boon-of-skill'; ability: Ability; expertise: Skill }
   /** One level 1 spell of the feat's schools. */
   | { id: TouchedFeat; ability: Ability; spell: string }
   | { id: 'elemental-adept'; ability: Ability; damageType: ElementalAdeptType }
@@ -144,6 +178,8 @@ export interface GeneralFeatDef {
   minimum?: readonly Ability[];
   /** Training or a feature the character must have. */
   requires?: 'shield' | 'heavy-armor' | 'spellcasting';
+  /** An Epic Boon: for the feat of a class level of 19 or higher, and its increase takes the score as high as 30. */
+  epic?: true;
   /** Can be taken again, each time with another choice. */
   repeatable?: true;
   /** A spell the feat always keeps prepared and casts once a day without a slot, and the schools of the level 1 spell the player adds to it. */
@@ -178,6 +214,21 @@ export const GENERAL_FEAT_DEFS: Readonly<Record<TakenGeneralFeat, GeneralFeatDef
   'shadow-touched': { abilities: MENTAL_ABILITIES, magic: { spell: 'invisibility', schools: ['illusion', 'necromancy'] } },
   'elemental-adept': { abilities: MENTAL_ABILITIES, requires: 'spellcasting', repeatable: true },
   'skill-expert': { abilities: ABILITIES },
+  'boon-of-combat-prowess': { abilities: ABILITIES, epic: true },
+  'boon-of-dimensional-travel': { abilities: ABILITIES, epic: true },
+  'boon-of-fate': { abilities: ABILITIES, epic: true },
+  'boon-of-fortitude': { abilities: ABILITIES, epic: true },
+  'boon-of-irresistible-offense': { abilities: STR_DEX, epic: true },
+  'boon-of-recovery': { abilities: ABILITIES, epic: true },
+  'boon-of-speed': { abilities: ABILITIES, epic: true },
+  'boon-of-spell-recall': { abilities: MENTAL_ABILITIES, requires: 'spellcasting', epic: true },
+  'boon-of-the-night-spirit': { abilities: ABILITIES, epic: true },
+  'boon-of-truesight': { abilities: ABILITIES, epic: true },
+  'boon-of-energy-resistance': { abilities: ABILITIES, epic: true },
+  'boon-of-skill': { abilities: ABILITIES, epic: true },
 };
 
 export const isGeneralFeat = (feat: LevelFeat): feat is GeneralFeatChoice => Object.hasOwn(GENERAL_FEAT_DEFS, feat.id);
+
+/** How high this feat can take an ability score. */
+export const featScoreMax = (feat: LevelFeat): number => (isGeneralFeat(feat) && GENERAL_FEAT_DEFS[feat.id].epic ? EPIC_SCORE_MAX : FEAT_SCORE_MAX);

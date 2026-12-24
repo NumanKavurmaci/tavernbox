@@ -1,12 +1,12 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
-import { DAMAGE_TYPES, SIZES, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { DAMAGE_TYPES, SIZES, type AreaShape, type DamageType } from '../../content.ts';
+import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { squareOf } from '../areas.ts';
-import { engagePair, neighbours, within } from '../space.ts';
+import { engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
 import { raise } from '../summons.ts';
-import { RuleError, type Combatant } from '../types.ts';
-import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageAfterSave, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, spellRange, touch, transmuted } from './helpers.ts';
+import { RuleError, type Combatant, type Hazard } from '../types.ts';
+import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageAfterSave, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, shine, spellRange, touch, transmuted, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** The rays of Prismatic Spray that deal damage, by the d8 that picks them: red, orange, yellow, green, blue. */
@@ -85,6 +85,46 @@ const AFFINITY_TYPES: readonly DamageType[] = ['acid', 'cold', 'fire', 'lightnin
 
 /** Creature types that plausibly wear or hold metal, for Heat Metal. */
 const METAL_BEARERS: readonly string[] = ['humanoid', 'giant', 'fiend', 'celestial', 'construct', 'undead', 'fey'];
+
+/** Prismatic Wall: the plane of light, or the globe 30 feet across whose shell it is; how near it blinds. */
+const PRISMATIC_SHAPES = ['wall', 'globe'] as const;
+const PRISMATIC_GLOBE: AreaShape = { kind: 'sphere', feet: 15 };
+const PRISMATIC_GLARE = 20;
+
+/**
+ * What the indigo and the violet light do to a creature that failed its save
+ * against them: Restrained and turning to stone, or Blinded and, on a failed
+ * Wisdom save at the start of the caster's next turn, gone to another plane
+ * (`startOfTurnEffects`).
+ */
+function prismaticCurse(ctx: Ctx, target: Combatant, color: 'indigo' | 'violet', from: { spell: string; caster: Combatant; dc: number }): void {
+  const state = { source: from.spell, sourceId: from.caster.id };
+  if (color === 'indigo') addCondition(ctx, target, { id: 'restrained', ...state, save: { ability: 'con', dc: from.dc }, becomes: 'petrified' });
+  else {
+    addCondition(ctx, target, { id: 'blinded', ...state, until: untilStartOfNextTurn(from.caster) });
+    addEffect(ctx, target, { id: 'prismatic-spray', sourceId: from.caster.id, dc: from.dc });
+  }
+}
+
+/**
+ * A creature passes through a Prismatic Wall: each layer that still stands
+ * asks for a Dexterity save of its own, from red to violet. The first five
+ * deal 12d6 damage of their type, half on a success; the last two are the
+ * indigo and the violet light of Prismatic Spray.
+ */
+export function prismaticLayers(ctx: Ctx, target: Combatant, wall: Hazard, caster: Combatant): void {
+  for (let layer = wall.layers ?? 0; layer < PRISMATIC_COLORS.length && !target.dead && present(target); layer += 1) {
+    const type = PRISMATIC_RAYS[layer];
+    const saved = rollSave(ctx, target, 'dex', wall.dc, { source: wall.spell, ...(type ? {} : { against: [layer === 5 ? ('restrained' as const) : ('blinded' as const)] }) });
+    if (!type) {
+      if (!saved) prismaticCurse(ctx, target, layer === 5 ? 'indigo' : 'violet', { spell: wall.spell, caster, dc: wall.dc });
+      continue;
+    }
+    const nimble = evades(target, 'dex');
+    if (saved && nimble) continue;
+    applyDamage(ctx, target, [rollDamage(ctx, { dice: '12d6', type, label: wall.name })], { source: wall.name, sourceId: caster.id, halved: saved || nimble });
+  }
+}
 
 export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'fire-bolt': {
@@ -491,6 +531,34 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       hazard(c, 'dex', dice(5 + c.up, 8), 'fire', 'enemies');
     },
   },
+  // Seven layers of light for 10 minutes, with no Concentration: a wall up to 90 feet long, or a globe 30 feet across of which the
+  // shell is the wall. Nobody sees through it and no missile passes (`Barrier`, 'prismatic'). The caster's side walks through
+  // unharmed; an enemy that does meets every layer that stands (`prismaticLayers`), and one that starts its turn within 20 feet of
+  // the wall is Blinded for a minute on a failed Constitution save. It stands on no square a creature is on. The layers come down
+  // in order, each by what it yields to (`wearWalls`); Dispel Magic does nothing but that to it.
+  'prismatic-wall': {
+    time: 'action',
+    target: { type: 'area', max: 6, range: 60, shape: { kind: 'line', feet: 90 }, shapeOf: { globe: PRISMATIC_GLOBE }, spares: true },
+    choices: PRISMATIC_SHAPES,
+    cast(c) {
+      const { enc } = c.ctx;
+      const area = c.area ?? [];
+      const inArea = (x: number, y: number): boolean => area.some((cell) => cell.x === x && cell.y === y);
+      const shell = c.choice === 'globe' ? area.filter(({ x, y }) => !(inArea(x - 1, y) && inArea(x + 1, y) && inArea(x, y - 1) && inArea(x, y + 1))) : area;
+      const taken = all(enc).filter(present).flatMap(squaresOf);
+      const cells = shell.filter((cell) => !taken.some((own) => sameSquare(own, cell)));
+      if (cells.length === 0) return;
+      clearHazards(c.ctx, (entry) => entry.casterId === c.caster.id && entry.spell === c.spell.index);
+      wall(c, 'prismatic', true, cells);
+      shine({ ...c, at: c.at ?? cells[Math.floor(cells.length / 2)]! }, { bright: 100, dim: 100 });
+      const laid = { spell: c.spell.index, castLevel: c.castLevel, name: c.spell.name, casterId: c.caster.id, dc: c.dc, who: 'enemies' as const };
+      enc.hazards = [
+        ...(enc.hazards ?? []),
+        { ...laid, cells, save: 'dex', dice: '12d6', type: 'fire', layers: 0, until: forTenMinutes(c.caster) },
+        { ...laid, cells: squaresNear(enc, cells, PRISMATIC_GLARE), save: 'con', dice: '', type: 'radiant', causes: 'blinded', atStart: true, until: forTenMinutes(c.caster) },
+      ];
+    },
+  },
 
   // The ground cuts whoever crosses it: 2d4 Piercing for every 5 feet, and no save (`perStep`).
   'spike-growth': {
@@ -711,6 +779,15 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       areaDamage(c, c.targets, 'dex', '7d10', 'fire', 'half');
     },
   },
+  // Four meteors come down as one here: a 40-foot Sphere, 20d6 Fire and 20d6 Bludgeoning damage, half on a Dexterity save. A creature
+  // is hurt by the swarm only once however many of the meteors land on it, so the one sphere leaves nothing out but the spread.
+  'meteor-swarm': {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 5280, shape: { kind: 'sphere', feet: 40 } },
+    cast(c) {
+      areaDamage(c, c.targets, 'dex', [{ dice: '20d6', type: 'fire' }, { dice: '20d6', type: 'bludgeoning' }], 'fire', 'half');
+    },
+  },
   // Sunlight in a 60-foot Sphere: 12d6 Radiant damage, half on a Constitution save, and whoever fails is Blinded for a minute, with a
   // save at the end of each of its turns. The Darkness of a spell in the area is gone.
   sunburst: {
@@ -750,12 +827,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
           if (target.dead) break;
           const type = PRISMATIC_RAYS[ray - 1];
           if (type) damageAfterSave(c, target, 'dex', saved, '12d6', type, 'half');
-          else if (saved) continue;
-          else if (ray === 6) addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc }, becomes: 'petrified' });
-          else {
-            addCondition(c.ctx, target, { id: 'blinded', source: c.spell.index, sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
-            addEffect(c.ctx, target, { id: 'prismatic-spray', sourceId: c.caster.id, dc: c.dc });
-          }
+          else if (!saved) prismaticCurse(c.ctx, target, ray === 6 ? 'indigo' : 'violet', { spell: c.spell.index, caster: c.caster, dc: c.dc });
         }
       }
     },

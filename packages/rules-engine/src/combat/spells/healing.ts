@@ -1,12 +1,18 @@
 /** Spells that restore Hit Points, end conditions and bring back the dead. */
 import type { ConditionId } from '../../content.ts';
-import { DEADLY_EXHAUSTION } from '../../modifiers.ts';
-import { accursed, addEffect, endOn, forOneMinute, hasFeat, hasFeature, heal, removeConditions, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
+import { accursed, addEffect, canReactNow, endOn, forOneMinute, has, hasFeat, hasFeature, heal, mendWorst, removeConditions, revive, rollDamage, rollHealing, steady, tire, uncurse, vitalize, type Ctx } from '../core.ts';
 import { RuleError, type Combatant, type EffectId } from '../types.ts';
-import { anyone, concentrate, dice } from './helpers.ts';
+import { anyone, concentrate, dice, spoken } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const hurt = (target: Combatant): boolean => target.hp < target.hpMax;
+
+/** The conditions Heal and Mass Heal end. */
+const HEAL_ENDS: readonly ConditionId[] = ['blinded', 'deafened', 'poisoned'];
+/** The conditions Power Word Heal ends. */
+const WORD_ENDS: readonly ConditionId[] = ['charmed', 'frightened', 'paralyzed', 'poisoned', 'stunned'];
+/** Mass Heal: the Hit Points it has to give. */
+const MASS_HEAL = 700;
 
 const suffering =
   (ids: readonly string[]) =>
@@ -33,18 +39,6 @@ const GREATLY_RESTORABLE: readonly ConditionId[] = ['charmed', 'petrified'];
 
 /** What Greater Restoration can be asked for: one level of Exhaustion, one of its conditions, or what curses the creature. */
 const GREAT_CHOICES: readonly string[] = ['exhaustion', ...GREATLY_RESTORABLE, 'curse'];
-
-/** Brings a dead creature back with 1 Hit Point, or with as many as the spell gives. */
-function revive(ctx: Ctx, target: Combatant, source: string, hp = 1): void {
-  target.dead = false;
-  // One who died of Exhaustion comes back a level short of dying of it again.
-  if ((target.exhaustion ?? 0) >= DEADLY_EXHAUSTION) tire(ctx, target, -1);
-  target.stable = false;
-  target.hp = hp;
-  target.deathSaves = { successes: 0, failures: 0 };
-  target.conditions = [];
-  ctx.events.push({ type: 'heal', targetId: target.id, source, amount: hp, hp, hpMax: target.hpMax });
-}
 
 /** A spell that takes an hour and brings back one who is dead and was not Undead: with 1 Hit Point, or `whole`. */
 const raisingDead = (whole: boolean): SpellMechanics => ({
@@ -208,6 +202,8 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   'raise-dead': raisingDead(false),
   resurrection: raisingDead(true),
+  // Any of the dead comes back whole. The new body where none is left and the Undead made a living creature again are the story's.
+  'true-resurrection': raisingDead(true),
   // 4d8 + 15 Hit Points at once, and for an hour 1 more at the start of each of the creature's turns (`startOfTurnEffects`): between
   // fights that is 10 a minute by the game's clock (`timePasses`). A minute's casting, so never in a fight.
   regenerate: {
@@ -223,11 +219,38 @@ export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   heal: {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
-    outside: (target) => hurt(target) || suffering(['blinded', 'deafened', 'poisoned'])(target),
+    outside: (target) => hurt(target) || suffering(HEAL_ENDS)(target),
     cast(c) {
       const target = c.targets[0]!;
       heal(c.ctx, target, 70 + 10 * c.up, { source: c.spell.name, sourceId: c.caster.id });
-      removeConditions(c.ctx, target, (s) => s.id === 'blinded' || s.id === 'deafened' || s.id === 'poisoned');
+      removeConditions(c.ctx, target, (s) => HEAL_ENDS.includes(s.id));
+    },
+  },
+  // 700 Hit Points among the creatures named, to whoever is hurt worst first, and the same three conditions end on each of them.
+  'mass-heal': {
+    time: 'action',
+    target: { type: 'creatures', count: 12, who: 'any', range: 60 },
+    outside: (target) => hurt(target) || suffering(HEAL_ENDS)(target),
+    cast(c) {
+      mendWorst(c.ctx, c.caster, c.targets, MASS_HEAL, c.spell.name);
+      for (const target of c.targets) removeConditions(c.ctx, target, (s) => HEAL_ENDS.includes(s.id));
+    },
+  },
+  // Every Hit Point back and five conditions ended; a creature that lies Prone stands up with its Reaction, when it has one to
+  // take. A Bard with Words of Creation names a second creature within 10 feet of the first (`spoken`).
+  'power-word-heal': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'any', range: 60 },
+    outside: (target) => hurt(target) || suffering(WORD_ENDS)(target),
+    cast(c) {
+      for (const target of spoken(c)) {
+        heal(c.ctx, target, target.hpMax - target.hp, { source: c.spell.name, sourceId: c.caster.id });
+        removeConditions(c.ctx, target, (s) => WORD_ENDS.includes(s.id));
+        if (has(target, 'prone') && canReactNow(target)) {
+          target.reactionUsed = true;
+          removeConditions(c.ctx, target, (s) => s.id === 'prone');
+        }
+      }
     },
   },
 };

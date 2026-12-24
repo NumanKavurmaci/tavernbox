@@ -1,4 +1,6 @@
 import {
+  EPIC_BOONS,
+  EPIC_BOON_LEVEL,
   GENERAL_FEATS,
   GENERAL_FEAT_DEFS,
   ORIGIN_FEATS,
@@ -27,11 +29,14 @@ const sheetOf = (...args: Parameters<typeof custom>) => characterView(custom(...
 
 describe('feats: the data and the engine agree', () => {
   it('knows every feat in the data', () => {
-    const known = new Set<string>([...ORIGIN_FEATS, ...GENERAL_FEATS, ...FIGHTING_STYLES]);
-    // Epic Boons start at level 19, past the levels the game plays.
-    const feats = allFeats().filter((feat) => feat.type !== 'epic-boon');
+    const known = new Set<string>([...ORIGIN_FEATS, ...GENERAL_FEATS, ...EPIC_BOONS, ...FIGHTING_STYLES]);
+    const feats = allFeats();
     expect(feats.map((feat) => feat.index).filter((index) => !known.has(index))).toEqual([]);
-    expect(feats).toHaveLength(43);
+    expect(feats).toHaveLength(55);
+    // Epic Boons are the feats of level 19, and the engine marks the same twelve.
+    const boons = feats.filter((feat) => feat.type === 'epic-boon');
+    expect(boons.map((feat) => feat.index).sort()).toEqual([...EPIC_BOONS].sort());
+    expect(boons.every((feat) => feat.minLevel === EPIC_BOON_LEVEL && GENERAL_FEAT_DEFS[feat.index as keyof typeof GENERAL_FEAT_DEFS].epic)).toBe(true);
   });
 
   it('asks for the abilities and prerequisites the data lists', () => {

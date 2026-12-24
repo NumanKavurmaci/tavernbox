@@ -23,7 +23,7 @@ import {
   type Point,
   type Step,
 } from './grid.ts';
-import { INCAPACITATING, type Aim, type Barrier, type Combatant, type EffectId, type Encounter, type Hazard, type LightSource, type Veil } from './types.ts';
+import { INCAPACITATING, currentId, type Aim, type Barrier, type Combatant, type EffectId, type Encounter, type Hazard, type LightSource, type Veil } from './types.ts';
 import { traitOf } from '../modifiers.ts';
 import { modsOf } from './bonuses.ts';
 
@@ -99,7 +99,7 @@ export const riderOf = (enc: Encounter, mount: Combatant): Combatant | undefined
 export type Passing = 'way' | 'sight' | 'missile';
 
 /** What each kind of wall stops. */
-const STOPS: Readonly<Record<Barrier['kind'], readonly Passing[]>> = { solid: ['way', 'sight', 'missile'], force: ['way', 'missile'], wind: ['missile'], globe: [] };
+const STOPS: Readonly<Record<Barrier['kind'], readonly Passing[]>> = { solid: ['way', 'sight', 'missile'], force: ['way', 'missile'], wind: ['missile'], globe: [], prismatic: ['sight', 'missile'] };
 
 /** What a raised wall is to the map. */
 const WALL: Ground = '#';
@@ -313,6 +313,16 @@ export const standingOn = (enc: Encounter, cells: readonly Cell[]): Combatant[] 
 export const blockAround = (at: Cell, squares = 1): Cell[] =>
   Array.from({ length: (2 * squares + 1) ** 2 }, (_, n) => ({ x: at.x - squares + (n % (2 * squares + 1)), y: at.y - squares + Math.floor(n / (2 * squares + 1)) }));
 
+/** The squares of the map within `feet` of any of these squares, without the squares themselves. */
+export function squaresNear(enc: Encounter, cells: readonly Cell[], feet: number): Cell[] {
+  const ground = mapOf(enc)?.ground ?? [];
+  const near = new Map<string, Cell>();
+  for (const cell of cells.flatMap((at) => blockAround(at, Math.floor(feet / 5)))) {
+    if (ground[cell.y]?.[cell.x] !== undefined && !cells.some((own) => sameSquare(own, cell))) near.set(`${cell.x},${cell.y}`, cell);
+  }
+  return [...near.values()];
+}
+
 export const standsOn = (c: Combatant, cells: readonly Cell[]): boolean => present(c) && !c.inside && isIn(cells, c.at!, side(c));
 
 /** The cover a creature has from the point where an area starts. */
@@ -483,7 +493,7 @@ function dreaded(enc: Encounter, mover: Combatant): Cell[] {
  * Wilds, which carries no armor. Ground, water and drops are nothing to it.
  */
 export const flying = (c: Combatant): boolean =>
-  c.flies === true || c.effects.some((state) => state.id === 'fly' || state.id === 'dragon-wings' || state.id === 'rage-of-the-gods' || (state.id === 'rage' && state.power === 'falcon' && !c.armored));
+  c.flies === true || c.effects.some((state) => state.id === 'fly' || state.id === 'dragon-wings' || state.id === 'avenging-angel' || state.id === 'rage-of-the-gods' || (state.id === 'rage' && state.power === 'falcon' && !c.armored));
 
 /** Freedom of Movement, cast on the creature or worn by it: nothing holds it or slows it, and Difficult Terrain costs it nothing extra. */
 export const freeMoving = (c: Combatant): boolean => c.effects.some((state) => state.id === 'freedom-of-movement') || traitOf(modsOf(c), 'free-moving') !== undefined;
@@ -823,7 +833,7 @@ export const beside = adjacent;
 
 /** Whether it is the creature's turn to move: its own, its Ranger's for a Primal Companion, which acts in its master's turn, or its rider's for a mount. */
 export const onTurn = (enc: Encounter, mover: Combatant): boolean => {
-  const turn = enc.order[enc.turnIndex];
+  const turn = currentId(enc);
   return turn === mover.id || (mover.companion === 'primal' && mover.masterId === turn) || enc.combatants[turn ?? '']?.riding?.on === mover.id;
 };
 

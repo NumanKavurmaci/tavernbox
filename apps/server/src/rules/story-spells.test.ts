@@ -3,10 +3,10 @@ import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { content } from './helpers.ts';
 
-/** The spells of the levels that are sorted out (0 to 7), as the engine reads them: each is the engine's or the story's. */
-const playable = allSpells()
-  .filter((spell) => spell.level <= 8)
-  .map((spell) => content.spell(spell.index)!);
+/** The spells of the rule data, as the engine reads them: each is the engine's or the story's. */
+const playable = allSpells().map((spell) => content.spell(spell.index)!);
+/** The spells of level 9 that are still to be sorted out. */
+const PENDING = ['shapechange', 'true-polymorph', 'wish'];
 
 describe('spells that are resolved in the story', () => {
   it('are spells of the rule data that the engine does not resolve itself', () => {
@@ -29,6 +29,6 @@ describe('spells that are resolved in the story', () => {
 
   it('leave no spell unclassified', () => {
     const open = playable.filter((spell) => !Object.hasOwn(SPELLS, spell.index) && !Object.hasOwn(UTILITY_SPELLS, spell.index)).map((spell) => spell.index);
-    expect(open).toEqual([]);
+    expect(open.toSorted()).toEqual(PENDING);
   });
 });

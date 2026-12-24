@@ -665,6 +665,10 @@ export interface SpellDice {
   healing?: Record<number, string>;
 }
 
+/** The entry of a table of dice by level for this level: a table lists only the levels at which the dice change. */
+export const diceAt = (table: Record<number, string> | undefined, level: number): string | undefined =>
+  table?.[Math.max(...Object.keys(table).map(Number).filter((listed) => listed <= level))];
+
 export function spellDice(info: SpellInfo | undefined): SpellDice | undefined {
   if (!info || (!info.save && !info.damage && !info.healing)) return undefined;
   return {

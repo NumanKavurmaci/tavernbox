@@ -1,4 +1,4 @@
-import { CELL_FEET, COVER_NAMES, CURSES, homeSide, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
+import { CELL_FEET, COVER_NAMES, CURSES, PRISMATIC_COLORS, homeSide, type CombatEvent, type D20Detail, type DamageAdjustment, type Encounter } from '@dnd/rules-engine';
 import type { SeenCombatEvent } from '@dnd/shared';
 import { findSpell, ruleText, wildMagicSurge } from '@dnd/srd-data';
 import { lostToParty } from './combat-view.ts';
@@ -53,7 +53,7 @@ export function seenEvents(events: readonly CombatEvent[], encounter: Encounter,
 }
 
 const signed = (n: number): string => (n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`);
-const SMALL_WORDS = new Set(['of', 'the', 'on', 'from', 'and', 'to']);
+const SMALL_WORDS = new Set(['of', 'the', 'on', 'from', 'and', 'to', 'with']);
 const title = (text: string): string =>
   text
     .split(/[- ]/)
@@ -90,6 +90,10 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   befuddled: 'Befuddlement',
   'holy-aura': 'Holy Aura',
   'mind-blank': 'Mind Blank',
+  foresight: 'Foresight',
+  'storm-of-vengeance': 'Storm of Vengeance',
+  'time-stop': 'Time Stop',
+  'time-stopped': 'Time Stop',
   staggered: 'Stunning Strike',
   guarded: 'Multiattack Defense',
   abjured: 'Abjure Foes',
@@ -303,10 +307,17 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         break;
       }
       case 'feature': {
-        if (event.feature === 'wild-magic-surge' && event.roll !== undefined) {
+        if ((event.feature === 'wild-magic-surge' || event.feature === 'tamed-surge') && event.roll !== undefined) {
           // The table's row in the game's language; the engine plays out some rows, the rest is the Game Master's to tell.
+          // A Tamed Surge names its row instead of rolling for it.
           const row = wildMagicSurge(event.roll);
-          lines.push(say.wildMagic(name(event.combatantId), event.roll, ruleText('wild-magic-surge', row.index, language) ?? row.description));
+          const text = ruleText('wild-magic-surge', row.index, language) ?? row.description;
+          lines.push(event.feature === 'tamed-surge' ? say.tamedSurge(name(event.combatantId), text) : say.wildMagic(name(event.combatantId), event.roll, text));
+          break;
+        }
+        // A layer of a Prismatic Wall is down: `roll` counts those that are.
+        if (event.feature === 'prismatic-wall' && event.roll !== undefined) {
+          lines.push(say.prismaticLayer(name(event.combatantId), event.roll, event.roll >= PRISMATIC_COLORS.length));
           break;
         }
         // The ward does this, not the creature it is on.

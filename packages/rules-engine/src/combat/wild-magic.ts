@@ -32,6 +32,9 @@ export const WILD_SURGES = [
 ] as const;
 export type WildSurge = (typeof WILD_SURGES)[number];
 
+/** Tamed Surge: the entries a Sorcerer can call, every one but the last. */
+export const TAMED_SURGES: readonly WildSurge[] = WILD_SURGES.slice(0, -1);
+
 /** The table entry a d100 roll lands on. */
 export const wildSurge = (roll: number): WildSurge => WILD_SURGES[Math.min(WILD_SURGES.length - 1, Math.floor((Math.max(1, roll) - 1) / 4))]!;
 
@@ -78,8 +81,14 @@ const better = (a: number, b: number): number => (welcome(b) > welcome(a) ? b : 
  * per turn a d20, and a roll on the table on a 20. A Sorcerer who has spent
  * Tides of Chaos rolls on the table without the d20 and has Tides of Chaos back.
  */
-export function wildMagicSurge(ctx: Ctx, sorcerer: Combatant): void {
+export function wildMagicSurge(ctx: Ctx, sorcerer: Combatant, tamed?: WildSurge): void {
   if (!hasFeature(sorcerer, 'wild-magic-surge') || !isActive(sorcerer)) return;
+  // Tamed Surge: the entry the Sorcerer chose, in place of any roll.
+  if (tamed) {
+    sorcerer.resources!['tamed-surge'] = 0;
+    ctx.events.push({ type: 'feature', combatantId: sorcerer.id, feature: 'tamed-surge', targets: [], roll: WILD_SURGES.indexOf(tamed) * 4 + 1 });
+    return void SURGE_EFFECTS[tamed]?.(ctx, sorcerer);
+  }
   const owed = hasFeature(sorcerer, 'tides-of-chaos') && resource(sorcerer, 'tides-of-chaos') < 1;
   if (owed) sorcerer.resources!['tides-of-chaos'] = 1;
   else if (!oncePerTurn(sorcerer, 'wild-magic-surge') || ctx.rng.die(20) < 20) return;

@@ -4,6 +4,7 @@ import {
   BACKGROUND_IDS,
   BLESSED_STRIKES,
   BRUTAL_STRIKES,
+  WILD_SURGES,
   CLASS_IDS,
   COMPANION_IDS,
   CUNNING_STRIKES,
@@ -12,6 +13,8 @@ import {
   DIVINE_ORDERS,
   ELEMENTAL_ADEPT_TYPES,
   ELEMENTAL_AFFINITIES,
+  ENERGY_RESISTANCES,
+  ENERGY_RESISTANCE_TYPES,
   ELEMENTAL_FURIES,
   FEATURE_COMMANDS,
   FIGHTING_STYLES,
@@ -22,6 +25,7 @@ import {
   MAX_LEVEL,
   METAMAGIC_IDS,
   OPEN_HAND_TECHNIQUES,
+  PLAIN_EPIC_BOONS,
   PLAIN_GENERAL_FEATS,
   PLAIN_ORIGIN_FEATS,
   TOUCHED_FEATS,
@@ -495,6 +499,10 @@ export const LevelFeatSchema = z.discriminatedUnion('id', [
   z.object({ id: z.enum(TOUCHED_FEATS), ability: AbilitySchema, spell: index }),
   z.object({ id: z.literal('elemental-adept'), ability: AbilitySchema, damageType: z.enum(ELEMENTAL_ADEPT_TYPES) }),
   z.object({ id: z.literal('skill-expert'), ability: AbilitySchema, skill: SkillSchema, expertise: SkillSchema }),
+  // Epic Boons, for the feat of level 19.
+  z.object({ id: z.enum(PLAIN_EPIC_BOONS), ability: AbilitySchema }),
+  z.object({ id: z.literal('boon-of-energy-resistance'), ability: AbilitySchema, damageTypes: z.array(z.enum(ENERGY_RESISTANCE_TYPES)).max(ENERGY_RESISTANCES) }),
+  z.object({ id: z.literal('boon-of-skill'), ability: AbilitySchema, expertise: SkillSchema }),
   ...originFeatOptions,
 ]);
 
@@ -550,6 +558,8 @@ const buildShape = {
   invocations: z.array(InvocationChoiceSchema).max(10).optional(),
   mysticArcanum: index.optional(),
   mysticArcana: z.array(index).max(3).optional(),
+  spellMastery: z.array(index).max(2).optional(),
+  signatureSpells: z.array(index).max(2).optional(),
   fiendishResilience: DamageTypeSchema.optional(),
   feats: z.array(LevelFeatSchema).max(8).optional(),
   cantrips: z.array(index).max(8).optional(),
@@ -597,6 +607,8 @@ export const LevelUpChoicesSchema = z
     invocations: true,
     mysticArcanum: true,
     mysticArcana: true,
+    spellMastery: true,
+    signatureSpells: true,
     fiendishResilience: true,
     weaponMasteries: true,
     cantrips: true,
@@ -639,6 +651,9 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     nonlethal: z.boolean().optional(),
     reckless: z.boolean().optional(),
     brutal: z.enum(BRUTAL_STRIKES).optional(),
+    brutalAlso: z.enum(BRUTAL_STRIKES).optional(),
+    quivering: z.boolean().optional(),
+    rend: z.boolean().optional(),
     bonus: z.boolean().optional(),
     flurry: z.boolean().optional(),
     stunning: z.boolean().optional(),
@@ -679,6 +694,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
     divine: z.boolean().optional(),
     // An Evoker's Overchannel (`SpellOption.overchannel`).
     overchannel: z.boolean().optional(),
+    // A Wild Magic Sorcerer's Tamed Surge: the table entry to call (`TurnOptions.surges`).
+    surge: z.enum(WILD_SURGES).optional(),
     // An area on a battle map: the point it is set down on and the point it runs toward (see `Aim`).
     at: point.optional(),
     toward: point.optional(),

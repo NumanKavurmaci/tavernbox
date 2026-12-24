@@ -8,7 +8,7 @@ import { sees } from '../sight.ts';
 import { adjacent, aimsAt, areaCells, clearTo, distanceFeet, OWN_AREA_FEET, pointFeet, rangeFeet, standingOn, sealed, within } from '../space.ts';
 import { touchBearer } from '../summons.ts';
 import { RuleError, type Aim, type Combatant, type Encounter } from '../types.ts';
-import { beamCount, spellRange } from './helpers.ts';
+import { WORDS_OF_CREATION, beamCount, spellRange } from './helpers.ts';
 import type { SpellMechanics, SpellTarget } from './types.ts';
 
 /** The values a spell's `choice` can take for this caster. */
@@ -23,7 +23,9 @@ export function targetSpec(caster: Combatant, spell: KnownSpell, mechanics: Spel
     return spec.range === 'self' ? spec : { ...spec, range: spellRange(caster, spell, spec.range, options.distant ?? false) };
   }
   const range = spec.range === 'touch' ? (options.distant ? 30 : 'touch') : spellRange(caster, spell, spec.range, options.distant ?? false);
-  return { ...spec, range, ...(spec.beams ? { count: beamCount(caster) } : {}) };
+  // Words of Creation: a Power Word reaches a second creature.
+  const words = WORDS_OF_CREATION.includes(spell.index) && hasFeature(caster, 'words-of-creation');
+  return { ...spec, range, ...(spec.beams ? { count: beamCount(caster) } : words ? { count: 2 } : {}) };
 }
 
 /** Metamagic options that can join another option on the same spell. */

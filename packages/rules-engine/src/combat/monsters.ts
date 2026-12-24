@@ -20,6 +20,7 @@ import {
   isIncapacitated,
   fits,
   kill,
+  slay,
   legendaryResistance,
   resource,
   rollDamage,
@@ -196,7 +197,7 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
     if (entry.curse) curse(ctx, target, entry.curse, actor.name);
     if (entry.slays && !target.dead) {
       // Legendary Resistance turns aside a death that came without a save to spend it on.
-      if (entry.save || !legendaryResistance(ctx, target)) kill(ctx, target);
+      if (entry.save || !legendaryResistance(ctx, target)) slay(ctx, target);
     }
     if (!isActive(target)) continue;
     if (entry.swallow) swallow(ctx, actor, target, entry.swallow);

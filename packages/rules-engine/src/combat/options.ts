@@ -1,8 +1,8 @@
-import { IMPROVISED, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
+import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { isGearCharge } from '../gear.ts';
 import { REVELATIONS } from '../origins.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
-import { SIZES, weaponKind, type AreaShape, type DamageType, type RangeBand, type SpellDice } from '../content.ts';
+import { SIZES, diceAt, weaponKind, type AreaShape, type DamageType, type RangeBand, type SpellDice } from '../content.ts';
 import {
   all,
   ammoLeft,
@@ -15,7 +15,6 @@ import {
   canReactNow,
   carries,
   castingBlocked,
-  currentId,
   effect,
   effectiveSpeed,
   has,
@@ -38,7 +37,8 @@ import {
   resource,
   powerPaid,
   weaponCharges,
-  swapsCantrip,
+  attacksSwapped,
+  flurryCost,
   threats,
   unarmored,
   secondBlade,
@@ -46,8 +46,10 @@ import {
   offhandFits,
   offhandKeepsModifier,
   weaponDamageBonus,
+  enchanted,
   isSorcery,
   mayHarm,
+  metamagicCost,
   present,
   reloading,
   spellNumbers,
@@ -57,9 +59,10 @@ import { canHideAt, inShadow, isHidden, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
 import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
-import { BEWITCHING, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
+import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea } from './monsters.ts';
+import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { LEAPS, SPELLS, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
   DREADFUL_STRIKES,
@@ -86,6 +89,7 @@ import {
   type StandardAction,
   type TacticalMastery,
   type UnarmedMode,
+  currentId,
 } from './types.ts';
 
 /**
@@ -227,6 +231,12 @@ export interface AttackOption {
    */
   brutal?: BrutalStrike[];
   brutalTargets?: string[];
+  /** Barbarian level 17: a Brutal Strike takes two different effects; send the second as `brutalAlso`. */
+  brutalTwo?: true;
+  /** Warrior of the Open Hand level 17: 4 Focus Points set Quivering Palm going if this Unarmed Strike hits; send `quivering: true`. */
+  quivering?: true;
+  /** Soulknife level 17: Rend Mind if this Psychic Blade deals Sneak Attack damage; send `rend: true`. */
+  rend?: true;
   /** An attack as a Bonus Action; send `bonus: true`. A Monk's Unarmed Strike (also one owed by Flurry of Blows), or a War Cleric's War Priest attack with any weapon. */
   bonus?: boolean;
   /** With `bonus`: 1 Focus Point makes it a Flurry of Blows; send `flurry: true`. */
@@ -316,6 +326,8 @@ export interface SpellOption {
    * `backlash`: the Necrotic damage it then costs the Wizard for each level of the slot; left out while it costs nothing.
    */
   overchannel?: { backlash?: string };
+  /** Wild Magic Sorcery level 18, Tamed Surge: cast with a slot, this spell can call an entry of `TurnOptions.surges`; send `surge`. */
+  surge?: true;
   /** Divine Intervention casts it without a slot; send `divine: true`. */
   divine?: boolean;
   /** No engine mechanics: the GM decides the outcome. */
@@ -418,8 +430,11 @@ export interface TurnOptions {
    * Sorcerer: Sorcery Points left, the cost of each known option, how many
    * options one spell takes (Empowered Spell and Seeking Spell come on top),
    * and the damage types Transmuted Spell can turn a spell into (send `transmute`).
+   * `free`: Arcane Apotheosis pays for the dearest option of the next spell this turn.
    */
-  metamagic?: { points: number; costs: Partial<Record<MetamagicId, number>>; limit: number; transmute: readonly DamageType[] };
+  metamagic?: { points: number; costs: Partial<Record<MetamagicId, number>>; limit: number; transmute: readonly DamageType[]; free?: true };
+  /** Wild Magic Sorcery, Tamed Surge: the entries of the Wild Magic Surge table a Sorcerer spell cast with a slot can call this turn (send `surge` with the cast). */
+  surges?: readonly WildSurge[];
   canStand: boolean;
   /**
    * In a fight: every square the creature can walk to and stop on this turn,
@@ -546,6 +561,8 @@ const FEATURE_FEET = {
   'beguiling-magic': 60,
   'starry-form': 60,
   'hand-of-healing': 5,
+  'hand-of-ultimate-mercy': 5,
+  'clockwork-cavalcade': 30,
   'beasts-of-ill-omen': 90,
   'healing-light': 60,
   'battle-medic': 5,
@@ -557,30 +574,32 @@ const FEATURE_FEET = {
 const UNLISTED_DICE: Readonly<Record<string, SpellDice>> = {
   'magic-missile': { damage: { type: 'force', bySlotLevel: { 1: '1d4+1' } } },
 };
+/** Spells that deal the dice the rule data lists a second time as another damage type: the preview shows both. */
+const SECOND_TYPE: Readonly<Record<string, DamageType>> = { 'flame-strike': 'radiant', 'meteor-swarm': 'bludgeoning' };
+/** Spells whose listed damage is not what a creature takes (Earthquake's is for structures): the preview shows the save alone. */
+const SAVE_ONLY: ReadonlySet<string> = new Set(['earthquake']);
 
 /**
  * What a casting of the spell rolls at each of these slot levels (0: without a
  * slot), from the dice of the rule data and the caster's own numbers.
  */
 function spellRolls(actor: Combatant, known: KnownSpell, slots: readonly number[]): { rolls?: Record<number, RollPreview> } {
-  const dice = actor.spellDice?.[known.index] ?? UNLISTED_DICE[known.index];
+  const listed = actor.spellDice?.[known.index] ?? UNLISTED_DICE[known.index];
+  const dice = listed && SAVE_ONLY.has(known.index) ? { save: listed.save } : listed;
   const attacks = known.rolls?.includes('attack') === true;
   if (!dice && !attacks) return {};
   const numbers = spellNumbers(actor, known);
   const tidy = (text: string): string => text.replace(/\s+/g, '');
-  /** The entry of the highest level reached: a table lists only the levels at which the dice change. */
-  const reached = (table: Record<number, string> | undefined, level: number): string | undefined =>
-    table?.[Math.max(...Object.keys(table).map(Number).filter((listed) => listed <= level))];
-  const cantrip = reached(dice?.damage?.byCharacterLevel, Math.max(1, actor.level));
+  const cantrip = diceAt(dice?.damage?.byCharacterLevel, Math.max(1, actor.level));
   const rolls: Record<number, RollPreview> = {};
   for (const slot of slots) {
     const level = slot === 0 ? known.level : slot;
-    const damage = reached(dice?.damage?.bySlotLevel, level) ?? cantrip;
-    const healing = reached(dice?.healing, level);
+    const damage = diceAt(dice?.damage?.bySlotLevel, level) ?? cantrip;
+    const healing = diceAt(dice?.healing, level);
     const preview: RollPreview = {
       ...(attacks ? { attack: numbers.attackBonus + attackExtra(actor, { spell: true }) } : {}),
       ...(dice?.save ? { save: { ability: dice.save.ability, dc: numbers.dc, ...(dice.save.half ? { half: true } : {}) } } : {}),
-      ...(damage ? { damage: [{ dice: tidy(damage), ...(dice?.damage?.type ? { type: dice.damage.type } : {}) }] } : {}),
+      ...(damage ? { damage: [dice?.damage?.type, ...(known.index in SECOND_TYPE ? [SECOND_TYPE[known.index]] : [])].map((type) => ({ dice: tidy(damage), ...(type ? { type } : {}) })) } : {}),
       // "2d8 + MOD": the spellcasting ability modifier is added.
       ...(healing ? { healing: signed(tidy(healing.replace(/\+\s*MOD$/, '')), healing.endsWith('MOD') ? numbers.abilityModifier : 0) } : {}),
     };
@@ -970,6 +989,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         ...(profile.mastery && hasFeature(actor, 'tactical-master') ? { masteries: [...TACTICAL_MASTERIES] } : {}),
         ...(canGoReckless ? { reckless: true } : {}),
         ...(hasFeature(actor, 'stunning-strike') && (!def || isMonkWeapon(def)) && !turn.stunUsed && focus > 0 ? { stunning: true } : {}),
+        ...(hasFeature(actor, 'quivering-palm') && !def && focus >= 4 ? { quivering: true as const } : {}),
+        ...(hasFeature(actor, 'rend-mind') && def?.index === PSYCHIC_BLADE.index && !turn.sneakAttackUsed && (resource(actor, 'rend-mind') > 0 || resource(actor, 'psionic-dice') >= 3) ? { rend: true as const } : {}),
         ...(hasFeature(actor, 'hand-of-harm') && !def && !turn.once.includes('hand-of-harm') && (focus > 0 || resource(actor, 'flurry-of-healing-and-harm') > 0) ? { harm: true } : {}),
         ...(pact && hasInvocation(actor, 'eldritch-smite') && !turn.smiteUsed && lowestSlot(actor, 1) !== undefined ? { smite: true } : {}),
         ...(weaponCharges(actor, def) ? { charges: weaponCharges(actor, def)! } : {}),
@@ -988,6 +1009,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
         hasFeature(actor, 'brutal-strike') && !turn.brutalUsed && profile.ability === 'str' && (isReckless || canGoReckless)
           ? {
               brutal: brutalStrikes(actor),
+              ...(hasFeature(actor, 'improved-brutal-strike-2') ? { brutalTwo: true as const } : {}),
               brutalTargets: targets
                 .filter((t) => attackModes(enc, actor, enc.combatants[t.id]!, { ...specFor(t), brutal: true }).disadvantage.length === 0)
                 .map((t) => t.id),
@@ -1011,7 +1033,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       // Martial Arts: an Unarmed Strike as a Bonus Action; Flurry of Blows makes it two or three.
       if (!def && hasFeature(actor, 'martial-arts') && unarmored(actor) && (turn.flurryLeft > 0 || hasBonus)) {
         const inFlurry = turn.flurryLeft > 0;
-        const canFlurry = !inFlurry && hasFeature(actor, 'monks-focus') && focus > 0;
+        const canFlurry = !inFlurry && hasFeature(actor, 'monks-focus') && focus >= flurryCost(actor);
         attacks.push({
           ...option,
           extra: false,
@@ -1091,7 +1113,9 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   const touchReach = enc.mode === 'combat' ? meleeReach : undefined;
   const spells: SpellOption[] = [];
   const points = resource(actor, 'sorcery-points');
-  const affordable = (actor.sheet?.metamagic ?? []).filter((id) => METAMAGIC[id] <= points);
+  const tamed = hasFeature(actor, 'tamed-surge') && resource(actor, 'tamed-surge') > 0;
+  // Arcane Apotheosis: one option costs nothing.
+  const affordable = (actor.sheet?.metamagic ?? []).filter((id) => metamagicCost(enc, actor, [id]).cost <= points);
   // A raging Barbarian and a Druid in Beast form cast no spells; spells cast on a hit are offered with the attacks.
   // What a magic item casts is listed apart (`itemSpells`): its charges pay, and nothing of the caster's own changes it.
   const itemSpells: SpellOption[] = [];
@@ -1110,12 +1134,15 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     const metamagic = again || lent
       ? []
       : affordable.filter((id) => metamagicFits(id, actor, known, mechanics) && (id !== 'quickened-spell' || (hasBonus && !turn.slotSpent)));
-    // War Magic: a cantrip can take the place of an attack the Attack action still owes.
-    const forAttack = !lent && own === 'action' && known.level === 0 && turn.attacksLeft > 0 && !turn.once.includes('cantrip-attack') && !turn.pactOnly && may('action') && swapsCantrip(actor);
+    // War Magic: a cantrip can take the place of an attack the Attack action still owes. Improved War Magic: a spell of level 1 or 2, of two.
+    const swapped = !lent && own === 'action' && !turn.pactOnly && may('action') ? attacksSwapped(actor, known.level) : 0;
+    const forAttack = swapped > 0 && turn.attacksLeft >= swapped && !turn.once.includes(swapped === 2 ? 'spell-for-attacks' : 'cantrip-attack');
     const quickenedOnly = own === 'action' && !hasAction && !forAttack && metamagic.includes('quickened-spell');
     // Bewitching Magic: the Misty Step that follows an Enchantment or Illusion spell asks for nothing.
     const bewitched = !lent && !again && known.index === 'misty-step' && turn.once.includes(BEWITCHING);
-    if (!bewitched && !quickenedOnly && !forAttack && (own === 'bonus' ? !hasBonus : !hasAction)) continue;
+    // Elder Champion, Swift Spells: a spell that takes an action takes the Bonus Action while that is free.
+    const swift = !lent && own === 'action' && hasBonus && effect(actor, 'elder-champion') !== undefined;
+    if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'bonus' ? !hasBonus : !hasAction)) continue;
     const slotLevels = again ? [] : lent ? lent.choice : turn.slotSpent ? [] : payable(actor, known);
     // An invocation's casting, some of them on the Warlock alone. One with Shadows asks for Dim Light or Darkness: cover to hide in stands for it.
     const freeSelf = lent ? lent.spell.self === true : known.atWill === 'self';
@@ -1135,7 +1162,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       spell: known.index,
       name: known.name,
       level: lent?.spell.castLevel ?? known.level,
-      time: quickenedOnly ? 'bonus' : own,
+      time: quickenedOnly || swift ? 'bonus' : own,
       slotLevels,
       free,
       ...(lent ? { from: lent.from } : {}),
@@ -1146,6 +1173,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...(quickenedOnly ? { quickenedOnly } : {}),
       ...(bewitched ? { costless: true as const } : {}),
       ...(overchannel ? { overchannel: burn > 0 ? { backlash: `${burn}d12` } : {} } : {}),
+      ...(tamed && !lent && !again && isSorcery(actor, known) && slotLevels.length > 0 ? { surge: true as const } : {}),
       narrative: mechanics === undefined,
       concentration: known.concentration,
       ...(target ? { target } : {}),
@@ -1296,6 +1324,50 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   }
   if (hasFeature(actor, 'elemental-attunement') && !attuned && resource(actor, 'focus') > 0) {
     features.push({ feature: 'elemental-attunement', cost: 'free', uses: resource(actor, 'focus') });
+  }
+  // Elemental Epitome: the Resistance of an attuned Monk changes once on a turn.
+  if (attuned && hasFeature(actor, 'elemental-epitome') && !turn.once.includes('elemental-epitome')) {
+    features.push({ feature: 'elemental-epitome', cost: 'free', choices: ELEMENTAL_TYPES.filter((type) => type !== effect(actor, 'elemental-attunement')?.damageType) });
+  }
+  // The level 20 features of the oaths: once per Long Rest, and again for a spell slot of level 5.
+  for (const feature of ['holy-nimbus', 'avenging-angel', 'elder-champion'] as const) {
+    if (hasBonus && hasFeature(actor, feature) && !effect(actor, feature) && (resource(actor, feature) > 0 || (actor.slots?.[4] ?? 0) > 0)) features.push({ feature, cost: 'bonus', uses: resource(actor, feature) });
+  }
+  if (hasAction && hasFeature(actor, 'corona-of-light') && !effect(actor, 'corona-of-light') && resource(actor, 'corona-of-light') > 0) {
+    features.push({ feature: 'corona-of-light', cost: 'action', uses: resource(actor, 'corona-of-light') });
+  }
+  // Archdruid, Nature Magician: the choice is how many uses of Wild Shape become one spell slot of twice that level.
+  if (hasFeature(actor, 'archdruid') && resource(actor, 'nature-magician') > 0 && resource(actor, 'wild-shape') > 0 && actor.slots) {
+    const most = Math.min(resource(actor, 'wild-shape'), Math.floor(actor.slots.length / 2));
+    if (most > 0) features.push({ feature: 'nature-magician', cost: 'free', uses: 1, choices: Array.from({ length: most }, (_, index) => String(index + 1)) });
+  }
+  // Umbral Form: taken on while Innate Sorcery is active; once per Long Rest, and again for Sorcery Points.
+  if (hasFeature(actor, 'umbral-form') && effect(actor, 'innate-sorcery') && !effect(actor, 'umbral-form') && (resource(actor, 'umbral-form') > 0 || resource(actor, 'sorcery-points') >= 6)) {
+    features.push({ feature: 'umbral-form', cost: 'free', uses: resource(actor, 'umbral-form') });
+  }
+  // Clockwork Cavalcade: the targets are the creatures in its reach a spell is at work on, for the spirits to end those spells.
+  if (hasAction && hasFeature(actor, 'clockwork-cavalcade') && (resource(actor, 'clockwork-cavalcade') > 0 || resource(actor, 'sorcery-points') >= 7)) {
+    const near = all(enc).filter((c) => present(c) && within(enc, actor, c, FEATURE_FEET['clockwork-cavalcade']));
+    const spelled = near.filter(enchanted).map((c) => c.id);
+    if (spelled.length > 0 || near.some((c) => !hostile(actor, c) && !c.dead && c.hp < c.hpMax)) {
+      features.push({ feature: 'clockwork-cavalcade', cost: 'action', uses: resource(actor, 'clockwork-cavalcade'), ...(spelled.length > 0 ? { targets: spelled } : {}) });
+    }
+  }
+  if (hasFeature(actor, 'superior-defense') && !effect(actor, 'superior-defense') && resource(actor, 'focus') >= 3) {
+    features.push({ feature: 'superior-defense', cost: 'free', uses: resource(actor, 'focus') });
+  }
+  if (hasAction && hasFeature(actor, 'cloak-of-shadows') && !effect(actor, 'cloak-of-shadows') && resource(actor, 'focus') >= 3 && inShadow(enc, actor)) {
+    features.push({ feature: 'cloak-of-shadows', cost: 'action', uses: resource(actor, 'focus') });
+  }
+  if (hasFeature(actor, 'quivering-palm') && !turn.once.includes('quivering-palm')) {
+    // The vibrations end with an action, or with one attack of the Attack action: send choice 'attack'.
+    const shaken = others.filter((c) => isActive(c) && c.effects.some((state) => state.id === 'quivering-palm' && state.sourceId === actor.id)).map((c) => c.id);
+    if (shaken.length > 0 && hasAction) features.push({ feature: 'quivering-palm', cost: 'action', targets: shaken, maxTargets: 1 });
+    if (shaken.length > 0 && turn.attacksLeft > 0 && !turn.pactOnly) features.push({ feature: 'quivering-palm', cost: 'free', targets: shaken, maxTargets: 1, choices: ['attack'] });
+  }
+  if (hasAction && hasFeature(actor, 'hand-of-ultimate-mercy') && resource(actor, 'hand-of-ultimate-mercy') > 0 && resource(actor, 'focus') >= 5) {
+    const fallen = all(enc).filter((c) => c.dead && !c.gone && c.creatureType !== 'undead' && !hostile(actor, c) && within(enc, c, actor, FEATURE_FEET['hand-of-ultimate-mercy'])).map((c) => c.id);
+    if (fallen.length > 0) features.push({ feature: 'hand-of-ultimate-mercy', cost: 'action', uses: resource(actor, 'hand-of-ultimate-mercy'), targets: fallen, maxTargets: 1 });
   }
   if (hasAction && hasFeature(actor, 'elemental-burst') && resource(actor, 'focus') >= 2) {
     const burst = swept('elemental-burst');
@@ -1561,6 +1633,13 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   if (hasFeature(actor, 'tides-of-chaos') && resource(actor, 'tides-of-chaos') > 0) features.push({ feature: 'tides-of-chaos', cost: 'free', uses: 1 });
   // Lucky: a Luck Point for Advantage on the next d20.
   if (hasFeat(actor, 'lucky') && resource(actor, 'luck-points') > 0 && !effect(actor, 'lucky')) features.push({ feature: 'lucky', cost: 'free', uses: resource(actor, 'luck-points') });
+  // Epic Boons: Blink Steps after the Attack action or a spell's action, Merge with Shadows in Dim Light or Darkness, the d10s of Recover Vitality.
+  if (enc.board && hasFeat(actor, 'boon-of-dimensional-travel') && turn.once.includes(BLINK_OWED)) features.push({ feature: 'blink-steps', cost: 'free', ...leaps('blink-steps') });
+  if (hasBonus && hasFeat(actor, 'boon-of-the-night-spirit') && !effect(actor, 'merge-with-shadows') && inShadow(enc, actor)) features.push({ feature: 'merge-with-shadows', cost: 'bonus' });
+  if (hasBonus && hasFeat(actor, 'boon-of-recovery') && resource(actor, 'recover-vitality') > 0 && actor.hp < actor.hpMax) {
+    const left = resource(actor, 'recover-vitality');
+    features.push({ feature: 'recover-vitality', cost: 'bonus', uses: left, choices: Array.from({ length: left }, (_, index) => String(index + 1)) });
+  }
   // Healer, Battle Medic: a wounded friend next to the character spends a Hit Point Die.
   if (hasAction && hasFeat(actor, 'healer') && actor.gear?.includes('healers-kit')) {
     const tended = [actor, ...others].filter((c) => !hostile(actor, c) && within(enc, c, actor, FEATURE_FEET['battle-medic']) && c.hp < c.hpMax && c.sheet !== undefined && (c.hitDice ?? 0) > 0).map((c) => c.id);
@@ -1638,8 +1717,9 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     ...(legs !== actor ? { riding: { on: legs.id, actions: legs.turn.actions > 0 && !isIncapacitated(legs) ? [...MOUNT_ACTIONS] : [], dismount: halfLeft } } : {}),
     ...(cunning ? { cunning } : {}),
     ...(actor.sheet?.metamagic.length
-      ? { metamagic: { points, costs: Object.fromEntries(actor.sheet.metamagic.map((id) => [id, METAMAGIC[id]])), limit: metamagicLimit(actor), transmute: TRANSMUTED_TYPES } }
+      ? { metamagic: { points, costs: Object.fromEntries(actor.sheet.metamagic.map((id) => [id, METAMAGIC[id]])), limit: metamagicLimit(actor), transmute: TRANSMUTED_TYPES, ...(metamagicCost(enc, actor, actor.sheet.metamagic).waived ? { free: true as const } : {}) } }
       : {}),
+    ...(hasFeature(actor, 'tamed-surge') && resource(actor, 'tamed-surge') > 0 ? { surges: TAMED_SURGES } : {}),
     canStand: prone && halfLeft,
     ...(onBoard ? { steps: canMove ? walkable(enc, actor) : [] } : {}),
     attacks: attacks.map((attack) => ({ ...attack, cost: attack.cost ?? attackCost(attack) })),

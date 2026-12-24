@@ -33,7 +33,7 @@ import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
 import { modsOf } from './bonuses.ts';
-import { LEGENDARY_ACTIONS, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
+import { LEGENDARY_ACTIONS, hasFeature, heal, innateKey, playersRoll, testOf, type Ctx } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
@@ -62,7 +62,9 @@ export function characterCombatant(character: Character, content: Content, zone:
   const companions = [...beside.filter((kept) => kept.kind !== 'primal'), ...primal];
   const bonds = cursedBonds(character, content);
   const lamp = bestLight(character.inventory.filter((item) => item.count > 0).map((item) => item.index));
-  const witchSight = sheet.invocations.some((entry) => entry.id === 'witch-sight');
+  // Witch Sight: Truesight out to 30 feet. Boon of Truesight: out to 60.
+  const truesight = sheet.feats.includes('boon-of-truesight') ? 60 : sheet.invocations.some((entry) => entry.id === 'witch-sight') ? 30 : 0;
+  const feralSenses = sheet.features.includes('feral-senses');
   const combatant: Combatant = {
     id: character.id,
     name: sheet.name,
@@ -133,8 +135,10 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
     ...(forms.length > 0 ? { forms } : {}),
     ...([...sheet.spells, ...(sheet.gearSpells ?? [])].some((known) => known.index === 'polymorph') ? { shapes: shapesOf(content) } : {}),
-    // Witch Sight: Truesight out to 30 feet.
-    ...(sheet.darkvision > 0 || witchSight ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(witchSight ? { truesight: 30 } : {}) } } : {}),
+    // Feral Senses: Blindsight out to 30 feet.
+    ...(sheet.darkvision > 0 || truesight > 0 || feralSenses
+      ? { senses: { ...(sheet.darkvision > 0 ? { darkvision: sheet.darkvision } : {}), ...(truesight > 0 ? { truesight } : {}), ...(feralSenses ? { blindsight: 30 } : {}) } }
+      : {}),
     ...(lamp ? { lamp } : {}),
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
@@ -186,6 +190,15 @@ function monsterSaves(def: MonsterDef): AbilityScores {
 
 /** A creature that walks this slowly or slower lives in the water: it gets about by its Swim Speed. */
 const BARELY_WALKS = 10;
+/** Thief's Reflexes: how far below the Thief's Initiative its second turn of the first round comes. */
+const REFLEXES_LATER = 10;
+/** What a feature fills up as Initiative is rolled: the pool, and how many uses it has at the least after that. */
+const TOPPED_UP: ReadonlyArray<readonly [name: string, pool: string, least: number, has: (sheet: CharacterSheet) => boolean]> = [
+  ['superior-inspiration', 'bardic-inspiration', 2, (sheet) => sheet.features.includes('superior-inspiration')],
+  ['archdruid', 'wild-shape', 1, (sheet) => sheet.features.includes('archdruid')],
+  // Boon of Fate: Improve Fate is back whenever Initiative is rolled.
+  ['improve-fate', 'improve-fate', 1, (sheet) => sheet.feats.includes('boon-of-fate')],
+];
 
 /**
  * How a stat block gets about on the battle map. A flyer moves by its Fly
@@ -465,6 +478,9 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
   const turns = rolls.flatMap((entry) => [entry, ...followers(entry.c.id).map((c) => ({ ...entry, c }))]);
   enc.order = turns.map((entry) => entry.c.id);
   for (const entry of turns) enc.initiative[entry.c.id] = entry.total;
+  // Thief's Reflexes: a second turn in the first round, at the Thief's Initiative minus 10.
+  const twice = rolls.filter((entry) => hasFeature(entry.c, 'thiefs-reflexes')).map((entry) => ({ id: entry.c.id, at: entry.total - REFLEXES_LATER }));
+  if (twice.length > 0) enc.extraTurns = twice.sort((a, b) => b.at - a.at);
   ctx.events.push({
     type: 'combat_start',
     order: turns.map((entry) => ({
@@ -481,6 +497,15 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
     c.resources!['persistent-rage'] = 0;
     c.resources!['rage'] = c.sheet.resourcesMax['rage'] ?? 0;
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'persistent-rage', targets: [] });
+  }
+  // Superior Inspiration: a Bard has two uses of Bardic Inspiration as Initiative is rolled. Archdruid, Evergreen Wild Shape: a Druid with none left has one use of Wild Shape.
+  for (const [feature, pool, least, has] of TOPPED_UP) {
+    for (const c of Object.values(enc.combatants)) {
+      const most = Math.min(least, c.sheet?.resourcesMax[pool] ?? 0);
+      if (!c.sheet || !has(c.sheet) || c.dead || (c.resources?.[pool] ?? 0) >= most) continue;
+      c.resources![pool] = most;
+      ctx.events.push({ type: 'feature', combatantId: c.id, feature, targets: [] });
+    }
   }
   // Uncanny Metabolism: a Monk running low gets its Focus Points back as Initiative is rolled, once per Long Rest.
   for (const c of Object.values(enc.combatants)) {
@@ -564,6 +589,7 @@ const OUTLASTING: Partial<Record<EffectId, (effect: EffectState) => LongEffect>>
   'heroes-feast': (effect) => ({ id: 'heroes-feast', hpBonus: effect.value ?? 0 }),
   'death-ward': () => ({ id: 'death-ward' }),
   'mind-blank': () => ({ id: 'mind-blank' }),
+  foresight: () => ({ id: 'foresight' }),
   inspired: (effect) => ({ id: 'inspired', die: effect.value ?? 6 }),
   antitoxin: () => ({ id: 'antitoxin' }),
   darkvision: () => ({ id: 'darkvision' }),

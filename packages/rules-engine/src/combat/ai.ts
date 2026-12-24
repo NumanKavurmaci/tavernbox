@@ -1,11 +1,11 @@
 import type { Decisions } from '../decisions.ts';
 import type { Rng } from '../rng.ts';
 import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
-import { all, currentId, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
+import { all, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
 import { sees, sought } from './sight.ts';
 import { closeCost, longWayRound, reachOf, riderOf, routeInSight, within } from './space.ts';
 import { gulpOf, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
-import { RuleError, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
+import { RuleError, currentId, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
 
 /**
  * A plain tactic for whoever's turn it is: get up, go for the nearest enemy,

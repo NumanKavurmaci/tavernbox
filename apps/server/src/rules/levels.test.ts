@@ -36,6 +36,7 @@ import {
   validateBuild,
   type Aim,
   type AreaOption,
+  type BrutalStrike,
   type Cell,
   type CharacterBuild,
   type CombatCommand,
@@ -597,6 +598,11 @@ describe('whole fights at higher levels', () => {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
+    /** A Brutal Strike effect, and from level 17 a second one that differs. */
+    const brutalEffects = (effects: readonly BrutalStrike[], two: boolean): { brutal: BrutalStrike; brutalAlso?: BrutalStrike } => {
+      const brutal = pick(effects);
+      return { brutal, ...(two ? { brutalAlso: pick(effects.filter((effect) => effect !== brutal)) } : {}) };
+    };
     const party = members.flatMap((id) => {
       const member = pc(hero(id, level));
       return [member, ...companionBodies(member, content)];
@@ -661,11 +667,13 @@ describe('whole fights at higher levels', () => {
               ...(flurry ? { flurry: true } : {}),
               ...(stunning ? { stunning: true } : {}),
               ...(harm ? { harm: true } : {}),
+              ...(attack.quivering && coin() ? { quivering: true } : {}),
+              ...(attack.rend && coin() ? { rend: true } : {}),
               ...(attack.push && coin() ? { push: true } : {}),
               ...(attack.bash && coin() ? { bash: pick(attack.bash) } : {}),
               ...(attack.techniques && (flurry || !attack.flurry) && coin() ? { technique: pick(attack.techniques) } : {}),
               ...(attack.reckless && (brutal || coin()) ? { reckless: true } : {}),
-              ...(brutal ? { brutal: pick(attack.brutal!) } : {}),
+              ...(brutal ? brutalEffects(attack.brutal!, attack.brutalTwo === true) : {}),
               ...(spell ? { onHit: spell.free && coin() ? { spell: spell.spell, free: true } : spell.slotLevels.length > 0 ? { spell: spell.spell, slotLevel: pick(spell.slotLevels) } : { spell: spell.spell, free: true } } : {}),
             });
             if (attack.wrestleTargets?.includes(target.id)) commands.push({ type: 'attack', actorId: id, targetId: target.id, weapon: attack.weapon, haste: attack.haste, unarmed: pick(attack.unarmedModes!) });
@@ -739,6 +747,10 @@ describe('whole fights at higher levels', () => {
           // Overchannel: the same spell with its dice at their highest, from a slot of level 5 or lower.
           if (spell.overchannel) {
             commands.push({ type: 'cast', actorId: id, spell: spell.spell, slotLevel: pick(spell.slotLevels.filter((level) => level <= 5)), overchannel: true, ...(spell.target?.type !== 'self' ? { targets } : {}), ...aim, ...(spell.choices ? { choice: pick(spell.choices) } : {}), ...land });
+          }
+          // Tamed Surge: the same spell from a slot, with the surge its caster calls.
+          if (spell.surge && !spell.quickenedOnly && coin()) {
+            commands.push({ type: 'cast', actorId: id, spell: spell.spell, slotLevel: pick(spell.slotLevels), surge: pick(options.surges!), ...(spell.target?.type !== 'self' ? { targets } : {}), ...aim, ...(spell.choices ? { choice: pick(spell.choices) } : {}), ...land });
           }
         }
         // What else a magic item does: on its user, on those it picks, or over an area it aims.

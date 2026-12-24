@@ -3,7 +3,7 @@ import { SKILLS, type Ability } from '../../abilities.ts';
 import { SIZES, type DamageType } from '../../content.ts';
 import { DISPELLED_TYPES, addCondition, addEffect, all, breakConcentration, breatheWater, dismiss, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
 import { clearEngagements, settle } from '../space.ts';
-import { RuleError, type Combatant, type ConditionState, type EffectId, type Encounter } from '../types.ts';
+import { RuleError, currentId, type Combatant, type ConditionState, type EffectId, type Encounter } from '../types.ts';
 import { anyone, concentrate, held, keepRunning, shine, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
@@ -22,7 +22,7 @@ const RESISTANCE_TYPES: readonly DamageType[] = ['acid', 'bludgeoning', 'cold', 
 /** The abilities Enhance Ability can be cast for. */
 const ENHANCED: readonly Ability[] = ['str', 'dex', 'int', 'wis', 'cha'];
 
-const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'combat' ? c.ctx.enc.order[c.ctx.enc.turnIndex] : undefined);
+const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'combat' ? currentId(c.ctx.enc) : undefined);
 
 /** Gaseous Form: the Fly Speed of the mist, in feet. */
 const MIST_SPEED = 10;
@@ -454,6 +454,17 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
     outside: without('mind-blank'),
     cast: (c) => addEffect(c.ctx, c.targets[0]!, { id: 'mind-blank', sourceId: c.caster.id }),
+  },
+  // Eight hours of Advantage on every D20 Test and of Disadvantage on the attack rolls against the creature (`EFFECT_BONUSES`). A
+  // minute's casting, so never in a fight; casting it again ends the one before.
+  foresight: {
+    time: 'minutes',
+    target: { type: 'creatures', count: 1, who: 'ally', range: 'touch' },
+    outside: without('foresight'),
+    cast(c) {
+      for (const other of all(c.ctx.enc)) removeEffects(c.ctx, other, (state) => state.id === 'foresight' && state.sourceId === c.caster.id);
+      addEffect(c.ctx, c.targets[0]!, { id: 'foresight', sourceId: c.caster.id });
+    },
   },
   // No spell is cast within 10 feet of the caster, its own included, and none reaches anyone there (`antimagic`).
   'antimagic-field': aura('antimagic-field'),

@@ -17,6 +17,8 @@ import { UTILITY_SPELLS } from './story.ts';
 
 export * from './types.ts';
 export { type UtilitySpell, UTILITY_SPELLS, spellRule } from './story.ts';
+export { stormOfVengeance } from './control.ts';
+export { prismaticLayers } from './damage.ts';
 export { type Summoner, spirit, spiritForms } from './spirits.ts';
 export { FEY_STEPS, LEAPS, beamCount, sculpted, sparedTargets, spiritualWeaponAttack, standing, teleport } from './helpers.ts';
 export { type AreaHit, type AreaSpec, JOINING_METAMAGIC, METAMAGIC_ON_USE, aimArea, areaReach, areaWorth, inSightFor, metamagicFits, metamagicLimit, resolveArea, resolveTargets, spellChoices, targetSpec } from './targeting.ts';

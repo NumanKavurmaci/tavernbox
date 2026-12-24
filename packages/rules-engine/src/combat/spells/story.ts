@@ -50,6 +50,9 @@ export const UTILITY_SPELLS: Readonly<Record<string, UtilitySpell>> = {
   'arcanists-magic-aura': {
     rule: "A willing creature touched is treated by spells and magical effects as a creature type of the caster's choosing (Mask), or an object nobody wears or carries shows a false aura to magic that detects auras: magical, nonmagical, or of a school the caster picks (False Aura). Cast on the same target every day for 30 days, it lasts until dispelled.",
   },
+  'astral-projection': {
+    rule: 'After an hour of casting, the caster and up to eight willing creatures within 10 ft leave their bodies behind, Unconscious and in suspended animation (no food, no air, no aging), and walk the Astral Plane in astral forms with the same game statistics and possessions, each trailing a silvery cord. An astral form that leaves the Astral Plane for another plane draws its body and possessions after it, and the creature is in its body there. Damage and effects on a form do nothing to the body, and the other way round. The spell ends for a target when its body or its form drops to 0 Hit Points, and for all when the caster dismisses it with a Magic action; whoever is not dead wakes in its body. A cord is cut only by an effect that says so, and then body and form both die.',
+  },
   augury: {
     rule: 'The caster asks about a course of action it plans to take within the next 30 minutes, and you answer with one omen: Weal (good results), Woe (bad), Weal and woe (both) or Indifference (neither). Each casting after the first before a Long Rest has a cumulative 25 percent chance of no answer.',
   },
@@ -152,6 +155,9 @@ export const UTILITY_SPELLS: Readonly<Record<string, UtilitySpell>> = {
   friends: {
     rule: 'One creature the caster sees within 10 ft makes a Wisdom saving throw; it succeeds by itself if it is not a Humanoid, if the caster is fighting it, or if the caster cast this spell on it within the last 24 hours. On a failure it is Charmed by the caster and friendly to it; the spell ends early if the target takes damage, or if the caster makes an attack roll, deals damage or forces anyone to make a saving throw. When it ends, the target knows that it was Charmed.',
   },
+  gate: {
+    rule: "A round portal, 5 to 20 ft across and turned as the caster likes, opens in an unoccupied space it sees within 60 ft and links it to a precise place on another plane, which is seen through it. Only its front lets anything through, and whatever passes appears in the nearest unoccupied space on the other side. A deity or another ruler of a plane can keep the portal from opening in its presence or its domain. The caster may speak the true name of a creature (no title or nickname): if that creature is on another plane, the portal opens beside it and brings it to the nearest unoccupied space on the caster's side. The caster has no power over it, and it acts as it sees fit: it might leave, attack or help.",
+  },
   geas: {
     rule: 'A creature within 60 ft that the caster sees is ordered to do some service or to keep from some action. It makes a Wisdom saving throw (a success by itself if it cannot understand the command) or is Charmed for the duration, and takes 5d10 Psychic damage, no more than once a day, when it acts directly against the command. A command that means certain death ends the spell; so do Remove Curse, Greater Restoration and Wish.',
   },
@@ -178,6 +184,9 @@ export const UTILITY_SPELLS: Readonly<Record<string, UtilitySpell>> = {
   },
   'illusory-script': {
     rule: 'What the caster writes reads normally to it and to the creatures it names; to all others it is an unintelligible script, or a text with another meaning, hand and language (one the caster knows). Truesight reads the hidden message; dispelling the spell erases both the script and the illusion.',
+  },
+  imprisonment: {
+    rule: 'After a minute of casting, a creature the caster sees within 30 ft makes a Wisdom saving throw. On a success nothing happens and it is immune to this spell for 24 hours. On a failure it is imprisoned: it needs no air, food or drink and does not age, Divination spells cannot find or perceive it, and it cannot teleport. The caster picks the prison: Burial (a globe of force deep under the earth that nothing passes), Chaining (Restrained, and nothing can move it), Hedged Prison (a demiplane warded against teleportation and planar travel), Minimus Containment (1 inch tall inside an indestructible gem that only light passes) or Slumber (Unconscious, and it cannot be woken). The caster names at the casting an observable event that ends the spell, one you judge likely to happen within the next ten years. Dispel Magic ends it only when cast with a level 9 slot on the prison or on the statuette.',
   },
   'instant-summons': {
     rule: "The caster marks an object of 10 pounds or less, no longer than 6 ft, and its name is written invisibly on the sapphire. Later, a Magic action to speak the name and crush the sapphire brings the object to the caster's hand across any distance and any plane, and ends the spell. If a creature holds or carries the object, the caster learns instead who and where that creature is.",

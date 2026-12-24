@@ -1,4 +1,5 @@
 import type { KnownSpell } from '../../character.ts';
+import type { MetamagicId } from '../../classes.ts';
 import type { AreaShape, DamageType } from '../../content.ts';
 import type { Ctx } from '../core.ts';
 import type { Cell, Point } from '../grid.ts';
@@ -93,6 +94,8 @@ export interface CastContext {
 
 /** Metamagic on one casting, after its cost has been paid. Empowered and Seeking Spell pay when they are used. */
 export interface SpellMeta {
+  /** Arcane Apotheosis: the option of this casting that costs nothing. */
+  waived?: MetamagicId;
   distant?: boolean;
   transmute?: DamageType;
   empowered?: boolean;

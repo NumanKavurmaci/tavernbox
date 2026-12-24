@@ -1,10 +1,10 @@
 /** Spells that take a creature out of the fight or bend what it does: conditions, charms, curses and the areas that hold. */
 import type { Ability } from '../../abilities.ts';
-import { SIZES, type AreaShape, type ConditionId } from '../../content.ts';
-import { GUST_FEET, addCondition, breakConcentration, dispel, dominate, enchanted, addEffect, exile, fall, flee, forOneMinute, grantTempHp, hostile, kill, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn } from '../core.ts';
+import { SIZES, type AreaShape, type ConditionId, type DamageType } from '../../content.ts';
+import { GUST_FEET, addCondition, breakConcentration, dispel, dominate, enchanted, addEffect, exile, fall, flee, forOneMinute, grantTempHp, hostile, all, applyDamage, burst, present, rollDamage, slay, spellSaveDc, stopTime, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn, type Ctx } from '../core.ts';
 import { flying, settle } from '../space.ts';
-import { RuleError, type Combatant, type ConditionState, type Shape } from '../types.ts';
-import { areaDamage, banish, bind, concentrate, dice, hazard, held, keepRunning, saveForDamage, touch, wall } from './helpers.ts';
+import { RuleError, type Combatant, type ConditionState, type EffectState, type Shape } from '../types.ts';
+import { areaDamage, banish, bind, concentrate, damage, dice, hazard, held, keepRunning, saveForDamage, spoken, touch, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 const humanoid = (target: Combatant): boolean => target.creatureType === 'humanoid';
@@ -24,6 +24,36 @@ const MAZE_DC = 20;
 
 /** Power Word Stun: the most Hit Points a creature it stuns has left. */
 const STUNNED_BELOW = 150;
+/** Power Word Kill: a creature with this many Hit Points or fewer dies. */
+const KILLED_BELOW = 100;
+
+const STORM = 'Storm of Vengeance';
+/** What the storm does at the start of its caster's second, third and fourth turn; from the fifth on it is `STORM_COLD`. */
+const STORM_TURNS: ReadonlyArray<{ dice: string; type: DamageType; save?: Ability; bolts?: number }> = [
+  { dice: '4d6', type: 'acid' },
+  { dice: '10d6', type: 'lightning', save: 'dex', bolts: 6 },
+  { dice: '2d6', type: 'bludgeoning' },
+];
+const STORM_COLD = { dice: '1d6', type: 'cold' } as const;
+
+/** Whoever the storm is over: the caster's enemies in the fight. */
+const underTheStorm = (ctx: Ctx, caster: Combatant): Combatant[] => all(ctx.enc).filter((other) => hostile(caster, other) && !other.dead && present(other));
+
+/**
+ * Storm of Vengeance at the start of a later turn of its caster: acid rain
+ * (turn 2), six bolts of lightning at six creatures, half on a Dexterity save
+ * (turn 3), hail (turn 4), then freezing rain. The damage is rolled once for
+ * everyone it falls on.
+ */
+export function stormOfVengeance(ctx: Ctx, caster: Combatant, state: EffectState): void {
+  state.value = (state.value ?? 1) + 1;
+  const turn: (typeof STORM_TURNS)[number] = STORM_TURNS[state.value - 2] ?? STORM_COLD;
+  const caught = underTheStorm(ctx, caster).slice(0, turn.bolts);
+  if (caught.length === 0) return;
+  const part = rollDamage(ctx, { dice: turn.dice, type: turn.type, label: STORM });
+  if (turn.save) burst(ctx, caster, caught, [part], { name: STORM, source: 'storm-of-vengeance', ability: turn.save, dc: state.dc ?? spellSaveDc(caster), onSuccess: 'half' });
+  else for (const target of caught) applyDamage(ctx, target, [{ ...part, rolls: [...part.rolls] }], { source: STORM, sourceId: caster.id });
+}
 
 /** A save against falling Prone. */
 function trip(c: CastContext, target: Combatant, ability: Ability): void {
@@ -642,6 +672,18 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       else addEffect(c.ctx, target, { id: 'halted', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
     },
   },
+  // No save and no roll: at 100 Hit Points or fewer the creature dies, and above that it takes 12d12 Psychic damage. Death Ward
+  // turns the death aside (`slay`). A Bard with Words of Creation names a second creature within 10 feet of the first (`spoken`).
+  'power-word-kill': {
+    time: 'action',
+    target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
+    cast(c) {
+      for (const target of spoken(c)) {
+        if (target.hp <= KILLED_BELOW) slay(c.ctx, target);
+        else damage(c, target, '12d12', 'psychic');
+      }
+    },
+  },
   // No save either: the creature is gone into the maze, and looks for the way out at the start of each of its turns (`startOfTurnEffects`).
   maze: {
     time: 'action',
@@ -682,6 +724,52 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
         if (!target.dead && !rollSave(c.ctx, target, 'dex', c.dc, { source: c.spell.index })) fall(c.ctx, target, depth);
       }
       hazard(c, 'dex', '', 'bludgeoning', 'enemies', true, { causes: 'prone', rough: true, quake: true });
+    },
+  },
+  // 1d4 + 1 turns in a row for the caster while nobody else can do anything (`stopTime`). It ends the moment something the caster
+  // does is about another creature (`touchesOthers`), and the turns that were left are lost. Outside a fight there is nothing to stop.
+  'time-stop': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      stopTime(c.ctx, c.caster, c.ctx.rng.die(4) + 1);
+    },
+  },
+  // Terrors in the minds of the caster's enemies in a 30-foot Sphere: 10d10 Psychic damage, half on a Wisdom save, and whoever fails
+  // is Frightened while the caster concentrates. The save comes again as each of its turns ends: 5d10 more on a failure (`failing`).
+  weird: {
+    time: 'action',
+    target: { type: 'area', max: 12, range: 120, shape: { kind: 'sphere', feet: 30 }, spares: true },
+    cast(c) {
+      concentrate(c);
+      for (const target of areaDamage(c, c.targets, 'wis', '10d10', 'psychic', 'half')) {
+        if (target.dead) continue;
+        addCondition(c.ctx, target, {
+          id: 'frightened',
+          source: c.spell.index,
+          label: c.spell.name,
+          sourceId: c.caster.id,
+          concentrationOf: c.caster.id,
+          until: forOneMinute(c.caster),
+          save: { ability: 'wis', dc: c.dc },
+          failing: { dice: '5d10', type: 'psychic' },
+        });
+      }
+    },
+  },
+  // A storm over the whole field for as long as the caster concentrates. The cloud is 300 feet across and more, so it is over every
+  // enemy in the fight, and its caster is taken to have set it where its own side stands clear. As it appears: 2d6 Thunder damage and
+  // Deafened on a failed Constitution save. What it does on the caster's later turns is `stormOfVengeance`.
+  'storm-of-vengeance': {
+    time: 'action',
+    target: { type: 'self' },
+    cast(c) {
+      concentrate(c);
+      const state = { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
+      addEffect(c.ctx, c.caster, { id: 'storm-of-vengeance', ...state, value: 1, dc: c.dc });
+      for (const target of areaDamage(c, underTheStorm(c.ctx, c.caster), 'con', '2d6', 'thunder', 'none')) {
+        if (!target.dead) addCondition(c.ctx, target, { id: 'deafened', source: c.spell.index, ...state });
+      }
     },
   },
   contagion: {
@@ -767,7 +855,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       for (const target of c.targets) {
         if (rollSave(c.ctx, target, 'cha', c.dc, { source: c.spell.index })) continue;
         if (OUTSIDERS.includes(target.creatureType)) exile(c.ctx, target, c.spell.index);
-        else if (target.hp <= 20) kill(c.ctx, target);
+        else if (target.hp <= 20) slay(c.ctx, target);
         else {
           if (target.hp <= 50) addCondition(c.ctx, target, { id: 'deafened', ...from, ...(target.hp > 40 ? { until: forOneMinute(c.caster) } : {}) });
           if (target.hp <= 40) addCondition(c.ctx, target, { id: 'blinded', ...from });

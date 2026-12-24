@@ -30,6 +30,11 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
   },
   // Heroes' Feast: the Hit Points are added where the spell is cast.
   'heroes-feast': { label: "Heroes' Feast", gives: () => ({ conditionImmunities: ['frightened', 'poisoned'], resistances: ['poison'] }) },
+  // Foresight: every D20 Test of the creature, and the attack rolls against it.
+  foresight: {
+    label: 'Foresight',
+    gives: () => ({ edges: [...(['attack', 'save', 'check'] as const).map((on) => ({ mode: 'advantage' as const, on })), { mode: 'disadvantage', on: 'attacked' }] }),
+  },
   // Mind Blank.
   'mind-blank': { label: 'Mind Blank', gives: () => ({ immunities: ['psychic'], conditionImmunities: ['charmed'] }) },
   // Protection from Poison.

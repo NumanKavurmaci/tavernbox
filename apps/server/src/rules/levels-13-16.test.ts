@@ -1292,6 +1292,8 @@ describe('levels 13 to 16', () => {
       const enc = arena([pc(cleric('earthquake')), pc(hero('lira', 15)), monster('ogre', 'o1', 'far'), monster('ogre', 'o2', 'far')]);
       enc.combatants.o1!.concentration = 'bless';
       expect(turnOptions(enc, CLERIC).spells.find((spell) => spell.spell === 'earthquake')).toMatchObject({ area: { shape: { kind: 'sphere', feet: 100 } } });
+      // The damage the rule data lists is what structures take: the preview shows the save alone.
+      expect(turnOptions(enc, CLERIC).spells.find((spell) => spell.spell === 'earthquake')!.rolls).toEqual({ 8: { save: { ability: 'dex', dc: enc.combatants[CLERIC]!.sheet!.spellcasting!.saveDc } } });
       // Two Dexterity saves, a d6 for the fissures, then for the one fissure a d10 for its depth, a save and the dice of the fall.
       const quake = act(enc, cast(CLERIC, 'earthquake', { at: { x: 12, y: 7 } }), fixedRng([1, 20, 1, 3, 1, 2, 2, 2]));
       expect(eventsOf(quake.events, 'spell')[0]!.targets).toEqual(['o1', 'o2']);

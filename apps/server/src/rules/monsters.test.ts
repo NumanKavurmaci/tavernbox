@@ -452,17 +452,18 @@ describe('the enemy turn', () => {
   });
 
   it('keeps an at-will spell for when it catches several, and attacks a lone enemy', () => {
-    // Its highest spell first: Finger of Death, then Chain Lightning, each once a day.
+    // Its highest spell first: Power Word Kill, then Finger of Death, then Chain Lightning, each once a day.
     const together = autoTurn(arena([monster('lich', 'm', 'far'), lira(), korg()]), plenty(8));
-    expect(eventsOf(together.events, 'spell').map((event) => event.spell)).toEqual(['finger-of-death']);
+    expect(eventsOf(together.events, 'spell').map((event) => event.spell)).toEqual(['power-word-kill']);
     const without = (...spells: string[]): Encounter => {
       const enc = structuredClone(arena([monster('lich', 'm', 'far'), lira(), ...(spells.includes('alone') ? [] : [korg()])]));
-      for (const spell of ['finger-of-death', 'chain-lightning']) if (spells.includes(spell)) enc.combatants.m!.resources![`spell:${spell}`] = 0;
+      for (const spell of ['power-word-kill', 'finger-of-death', 'chain-lightning']) if (spells.includes(spell)) enc.combatants.m!.resources![`spell:${spell}`] = 0;
       return enc;
     };
-    expect(eventsOf(autoTurn(without('finger-of-death'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['chain-lightning']);
-    expect(eventsOf(autoTurn(without('finger-of-death', 'chain-lightning'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['fireball']);
-    const alone = without('finger-of-death', 'chain-lightning', 'alone');
+    expect(eventsOf(autoTurn(without('power-word-kill'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['finger-of-death']);
+    expect(eventsOf(autoTurn(without('power-word-kill', 'finger-of-death'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['chain-lightning']);
+    expect(eventsOf(autoTurn(without('power-word-kill', 'finger-of-death', 'chain-lightning'), plenty(8)).events, 'spell').map((event) => event.spell)).toEqual(['fireball']);
+    const alone = without('power-word-kill', 'finger-of-death', 'chain-lightning', 'alone');
     const turn = autoTurn(alone, plenty(8));
     expect(eventsOf(turn.events, 'spell')).toHaveLength(0);
     expect(eventsOf(turn.events, 'attack').map((event) => event.attack)).toEqual(['Eldritch Burst', 'Eldritch Burst', 'Eldritch Burst']);

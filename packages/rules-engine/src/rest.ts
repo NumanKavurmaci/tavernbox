@@ -132,6 +132,7 @@ export const LONG_EFFECT_MINUTES: Readonly<Record<LongEffect['id'], number>> = {
   aid: 8 * 60,
   'heroes-feast': DAY_MINUTES,
   'mind-blank': DAY_MINUTES,
+  foresight: 8 * 60,
   inspired: 60,
   antitoxin: 60,
   darkvision: 8 * 60,

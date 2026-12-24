@@ -15,6 +15,21 @@ export const anyone = (): boolean => true;
 
 export const isCantrip = (c: CastContext): boolean => c.spell.level === 0;
 
+/** The Power Words that Words of Creation speaks to a second creature. */
+export const WORDS_OF_CREATION: readonly string[] = ['power-word-heal', 'power-word-kill'];
+const WORDS_FEET = 10;
+
+/**
+ * Whom a Power Word works on: the creature it was cast at and, for a Bard with
+ * Words of Creation, a second one within 10 feet of the first. A second
+ * creature that stands farther off is not reached, and the casting goes on.
+ */
+export function spoken(c: CastContext): Combatant[] {
+  const [first, second] = c.targets;
+  if (!first) return [];
+  return second && second.id !== first.id && distanceFeet(c.ctx.enc, first, second) <= WORDS_FEET ? [first, second] : [first];
+}
+
 export const potent = (c: CastContext): boolean => isCantrip(c) && hasFeature(c.caster, 'potent-cantrip');
 
 /** A touch spell aimed at an enemy takes the step up to it; an ally has to be within 5 feet, and Distant Spell reaches 30 feet. */
@@ -38,9 +53,11 @@ export function spellRange(caster: Combatant, spell: KnownSpell, feet: number, d
 
 /** Pays for a Metamagic option that is used after a roll. */
 export function payPoint(c: CastContext, id: MetamagicId): boolean {
+  // Arcane Apotheosis has paid for this one.
+  const price = c.meta?.waived === id ? 0 : METAMAGIC[id];
   const points = c.caster.resources?.['sorcery-points'] ?? 0;
-  if (points < METAMAGIC[id]) return false;
-  c.caster.resources!['sorcery-points'] = points - METAMAGIC[id];
+  if (points < price) return false;
+  c.caster.resources!['sorcery-points'] = points - price;
   c.ctx.events.push({ type: 'feature', combatantId: c.caster.id, feature: id, targets: [] });
   return true;
 }
@@ -308,13 +325,13 @@ export function shine(c: CastContext, glow: Pick<LightSource, 'bright' | 'dim' |
  * would part the map in two, and whoever stood where it rises is moved to
  * the nearest square beside it. Returns the squares it took.
  */
-export function wall(c: CastContext, kind: Barrier['kind'], firm = false): Cell[] {
+export function wall(c: CastContext, kind: Barrier['kind'], firm = false, laid: readonly Cell[] = c.area ?? []): Cell[] {
   const { enc } = c.ctx;
   const others = (enc.barriers ?? []).filter((entry) => !(entry.casterId === c.caster.id && entry.spell === c.spell.index));
   enc.barriers = others;
   const stands = kind === 'solid' || kind === 'force';
   // A globe is the space around its caster and the caster's own.
-  const cells = stands ? wallCells(enc, c.area ?? []) : [...(kind === 'globe' ? squaresOf(c.caster) : []), ...(c.area ?? [])];
+  const cells = stands ? wallCells(enc, laid) : [...(kind === 'globe' ? squaresOf(c.caster) : []), ...laid];
   enc.barriers = [...others, { spell: c.spell.index, castLevel: c.castLevel, name: c.spell.name, casterId: c.caster.id, kind, cells, ...(firm ? { firm: true as const } : {}) }];
   if (stands) untangle(enc);
   return cells;
