@@ -48,6 +48,11 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
   const factions = new Set(scenario.factions.map((faction) => faction.id));
   const flags = new Set(scenario.flags.map((flag) => flag.id));
 
+  const again = scenario.encounters.filter((encounter) => encounter.again).length;
+  for (const flag of scenario.flags) {
+    if (flag.wins && flag.wins > again) issue(`flags.${flag.id}.wins`, `only ${again} encounters are marked "again"`);
+  }
+
   if (scenario.levels.min > scenario.levels.max) issue('levels', 'min is above max');
   if (!locations.has(scenario.start.location)) {
     issue('start.location', `"${scenario.start.location}" is not a location`);
@@ -82,6 +87,11 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
     if (region.levels.min > region.levels.max) issue(`${path}.levels`, 'min is above max');
     if (region.levels.min < scenario.levels.min || region.levels.max > scenario.levels.max) issue(`${path}.levels`, "outside the scenario's levels");
   }
+
+  scenario.rests.forEach((rest, index) => {
+    if (!locations.has(rest.location)) issue(`rests[${index}].location`, `"${rest.location}" is not a location`);
+    if (rest.flag && !flags.has(rest.flag)) issue(`rests[${index}].flag`, `"${rest.flag}" is not a flag`);
+  });
 
   scenario.openWorld?.palettes.forEach((palette, index) => {
     for (const monster of palette.monsters) {
@@ -126,6 +136,9 @@ export function validateScenario(scenario: Scenario): ScenarioIssue[] {
       if (group.count.every((count) => count === 0)) issue(`${path}.creatures[${index}].count`, 'never takes part');
       if (group.levels && group.levels.min > group.levels.max) issue(`${path}.creatures[${index}].levels`, 'min is above max');
     });
+    for (const { monster } of encounter.reserve ?? []) if (!findMonster(monster)) issue(`${path}.reserve`, `"${monster}" is not an SRD monster`);
+    if (!encounter.again && encounter.reserve) issue(`${path}.reserve`, 'a reserve comes only to an encounter that comes "again"');
+    if (!encounter.again && encounter.creatures.some(({ team }) => team !== undefined)) issue(`${path}.creatures`, 'teams take turns only in an encounter that comes "again"');
     const { min, max } = encounter.levels ?? scenario.regions.find((region) => region.locations.includes(encounter.location))?.levels ?? scenario.levels;
     for (let level = min; encounter.creatures.length > 0 && level <= max; level++) {
       const meets = encounter.creatures.some(({ levels }) => !levels || (levels.min <= level && level <= levels.max));

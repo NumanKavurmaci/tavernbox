@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trDescription } from '@dnd/srd-data';
+import { getMonster, trDescription } from '@dnd/srd-data';
 import {
   CHARACTER_XP_FOR_LEVEL,
   PARTY_SIZES,
@@ -12,6 +12,8 @@ import {
   encounterXp,
   listScenarios,
   loadScenario,
+  nextTeam,
+  ofTeam,
   parseScenario,
   partyBudget,
   partyRollAdvice,
@@ -21,8 +23,10 @@ import {
   renderLocation,
   renderOverview,
   resolveEncounter,
+  runAfter,
   scenarioIds,
   suggestScenarios,
+  teamsOf,
   validateScenario,
   type Encounter,
   type PartySize,
@@ -159,6 +163,62 @@ describe('encounters', () => {
     expect(() => parseScenario(gap)).toThrow('nobody to meet at level 2');
   });
 
+  it('sends another team each time an encounter comes again', () => {
+    const input = minimal();
+    input.encounters![0]!.creatures = [
+      { monster: 'zombie', count: [1, 1, 1, 1] },
+      ...(['skeleton', 'ghoul', 'wolf'] as const).map((monster, index) => ({ monster, count: [1, 1, 1, 1] as [number, number, number, number], team: index + 1 })),
+    ];
+    expect(() => parseScenario(input)).toThrow('take turns only in an encounter that comes "again"');
+    input.encounters![0]!.again = true;
+    const arena = parseScenario(input);
+    const party = { partySize: 2 } as const;
+    const met = (team?: number) => resolveEncounter(arena, 'fight', { ...party, ...(team ? { team } : {}) }).creatures.map(({ monster }) => monster);
+    expect(met()).toEqual(['zombie', 'skeleton']);
+    expect(met(3)).toEqual(['zombie', 'wolf']);
+
+    const next = (last?: number, roll = 0) => nextTeam(arena, 'fight', party, last, () => roll);
+    expect([next(undefined, 0), next(undefined, 0.5), next(undefined, 0.99)]).toEqual([1, 2, 3]);
+    expect([next(1), next(2), next(3)]).toEqual([2, 3, 1]);
+    // A team that this level does not meet any more starts the round again.
+    expect(next(9)).toBe(1);
+    expect(nextTeam(parseScenario(minimal()), 'fight', party, undefined, () => 0.5)).toBeUndefined();
+
+    // The GM cannot name an enemy before the fight has started.
+    expect(renderLocation(arena, 'b', party)).not.toMatch(/Zombie|Skeleton|Ghoul|Wolf/);
+  });
+
+  it('makes an encounter that comes again harder with every win in a row', () => {
+    const arena = loadScenario('zil-calinca');
+    const xpAfter = (encounterId: string, level: number, partySize: PartySize, team: number, wins?: number) =>
+      resolveEncounter(arena, encounterId, { partySize, level, team, ...(wins !== undefined ? { wins } : {}) }).creatures.reduce((sum, { monster, count }) => sum + count * getMonster(monster).xp, 0);
+    for (const { id } of arena.encounters.filter(({ again }) => again)) {
+      for (const level of [1, 5]) {
+        for (const partySize of [1, 4] as const) {
+          for (const team of [1, 2, 3]) {
+            const run = [0, 1, 3, 6].map((wins) => xpAfter(id, level, partySize, team, wins));
+            const where = `${id} team ${team} at level ${level} for ${partySize}: ${run.join(' ')}`;
+            expect(run, where).toEqual([...new Set(run)].sort((a, b) => a - b));
+          }
+        }
+      }
+    }
+    // Two wins in, the party meets what the counts say; without a run it does so at once.
+    expect(xpAfter('kum-kapisi', 5, 4, 2, 2)).toBe(xpAfter('kum-kapisi', 5, 4, 2));
+    expect([runAfter(0, true), runAfter(5, true), runAfter(5, false), runAfter(1, false)]).toEqual([1, 6, 3, 0]);
+  });
+
+  it('has a line for the start, the win and the defeat of every fight that comes again', () => {
+    for (const language of ['tr', 'en'] as const) {
+      for (const id of scenarioIds()) {
+        for (const { again, told, id: encounter } of loadScenario(id, language).encounters.filter((one) => one.again)) {
+          expect(again && told, `${id} ${encounter}`).toBeTruthy();
+          for (const line of Object.values(told!).flat()) expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(25);
+        }
+      }
+    }
+  });
+
   it('rates a fight by the XP budget of the SRD', () => {
     const creatures = scenario.encounters[0]!.creatures;
     // Zombies are worth 50 XP each; a level 1 character has a budget of 50 / 75 / 100.
@@ -172,11 +232,15 @@ describe('encounters', () => {
   });
 });
 
-/** The fights an encounter holds: one for each span of levels that meets creatures of its own, or a single one for all. */
+/** The fights an encounter holds: one for each span of levels that meets creatures of its own, or a single one for all; and one for each team that takes turns. */
 const fightsOf = (scenario: Scenario, encounter: Encounter) => {
   const spans = encounter.creatures.flatMap(({ levels }) => levels ?? []);
   const distinct = [...new Map(spans.map((span) => [span.min, span])).values()];
-  return (distinct.length > 0 ? distinct : [encounterLevels(scenario, encounter)]).map((levels) => ({ levels, creatures: creaturesAt(encounter.creatures, levels.min) }));
+  return (distinct.length > 0 ? distinct : [encounterLevels(scenario, encounter)]).flatMap((levels) => {
+    const met = creaturesAt(encounter.creatures, levels.min);
+    const teams = teamsOf(met);
+    return (teams.length > 0 ? teams : [undefined]).map((team) => ({ levels, team, creatures: ofTeam(met, team) }));
+  });
 };
 
 /** Encounters whose creature is no enemy: a frightened ghost who wants to help, a mimic who only hides. */
@@ -217,11 +281,11 @@ describe('shipped scenarios', () => {
   it.each(scenarios.map((scenario) => [scenario.id, scenario] as const))('%s keeps its fights within the budget', (_id, scenario) => {
     for (const encounter of scenario.encounters) {
       if (encounter.creatures.length === 0) continue;
-      for (const { levels, creatures } of fightsOf(scenario, encounter)) {
+      for (const { levels, team, creatures } of fightsOf(scenario, encounter)) {
         for (const partySize of PARTY_SIZES) {
           const atStart = rateEncounter(creatures, partySize, levels.min).difficulty;
           const atEnd = rateEncounter(creatures, partySize, levels.max).difficulty;
-          const where = `${encounter.id} at level ${levels.min} for ${partySize}`;
+          const where = `${encounter.id} team ${team} at level ${levels.min} for ${partySize}`;
           // An encounter meant as a fight is never beyond a High encounter, even at the lowest level.
           if (encounter.kind === 'combat') expect(atStart, where).not.toBe('over');
           // A full party at the scenario's top level can win any fight it picks.
@@ -236,8 +300,8 @@ describe('shipped scenarios', () => {
   it.each(scenarios.map((scenario) => [scenario.id, scenario] as const))('%s gives a larger party more to fight', (_id, scenario) => {
     for (const encounter of scenario.encounters) {
       if (encounter.creatures.length === 0 || HARMLESS.has(encounter.id)) continue;
-      for (const { levels, creatures } of fightsOf(scenario, encounter)) {
-        const where = `${encounter.id} at level ${levels.min}`;
+      for (const { levels, team, creatures } of fightsOf(scenario, encounter)) {
+        const where = `${encounter.id} team ${team} at level ${levels.min}`;
         const heads = (partySize: PartySize) => creatures.reduce((sum, group) => sum + creatureCount(group, partySize), 0);
         for (const partySize of PARTY_SIZES) expect(heads(partySize), `${where} for ${partySize}`).toBeGreaterThanOrEqual(partySize === 4 ? 2 : 1);
         expect(encounterXp(creatures, 3), `${where} for 3`).toBeGreaterThanOrEqual(encounterXp(creatures, 2));
@@ -323,10 +387,23 @@ describe('shipped scenarios', () => {
     }
   });
 
+  it('has more than one team, and no two alike, behind every gate that opens again', () => {
+    for (const scenario of scenarios) {
+      for (const encounter of scenario.encounters.filter(({ again }) => again)) {
+        const fights = fightsOf(scenario, encounter);
+        for (const level of new Set(fights.map(({ levels }) => levels.min))) {
+          const kinds = fights.filter(({ levels }) => levels.min === level).map(({ creatures }) => creatures.map(({ monster }) => monster).sort().join());
+          expect(kinds.length, `${encounter.id} at level ${level}`).toBeGreaterThanOrEqual(2);
+          expect(new Set(kinds).size, `${encounter.id} at level ${level}`).toBe(kinds.length);
+        }
+      }
+    }
+  });
+
   it('has a Turkish description for every monster it uses', () => {
     const missing = new Set<string>();
     for (const scenario of scenarios) {
-      const used = [...scenario.encounters.flatMap((encounter) => encounter.creatures.map((group) => group.monster)), ...scenario.npcs.flatMap((npc) => npc.statBlock ?? []), ...(scenario.openWorld?.palettes ?? []).flatMap(({ monsters }) => monsters)];
+      const used = [...scenario.encounters.flatMap((encounter) => [...encounter.creatures, ...(encounter.reserve ?? [])].map((group) => group.monster)), ...scenario.npcs.flatMap((npc) => npc.statBlock ?? []), ...(scenario.openWorld?.palettes ?? []).flatMap(({ monsters }) => monsters)];
       for (const monster of used) if (!trDescription('monsters', monster)) missing.add(monster);
     }
     expect([...missing]).toEqual([]);

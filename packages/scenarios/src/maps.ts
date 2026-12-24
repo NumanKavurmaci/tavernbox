@@ -11,6 +11,10 @@ const MapSchema = z.strictObject({
   theme: z.enum(FLOORS),
   /** Left out where the place is brightly lit. */
   light: z.enum(LIGHTS).optional(),
+  /** Only where the fight itself is in the water: not on a deck above it, nor in a dry cabin on the sea floor. */
+  underwater: z.literal(true).optional(),
+  /** Only where a monster whose stat block has a lair is met at home, not where it came to fight. */
+  lair: z.literal(true).optional(),
   /** One entry per zone of the encounter, in the same order: its own floor where it has one, then what is there. */
   zones: z.array(z.array(z.enum([...FLOORS, ...TRAITS]))),
 });
@@ -27,6 +31,10 @@ export interface EncounterMap {
   theme: Floor;
   /** Bright Light when absent. Not in the seed: the same place by night keeps its ground. */
   light?: Light;
+  /** Fought under water, by the rules for it. Not in the seed either. */
+  underwater?: true;
+  /** Fought in the lair of the monsters that have one. Not in the seed either. */
+  lair?: true;
   zones: Array<{ floor: Floor; traits: Trait[] }>;
 }
 
@@ -48,6 +56,8 @@ export function encounterMap(scenario: Scenario, encounterId: string): Encounter
     seed: `${scenario.id}/${place} ${map.theme} ${map.zones.map((words) => words.join(' ')).join('|')}`,
     theme: map.theme,
     ...(map.light && { light: map.light }),
+    ...(map.underwater && { underwater: map.underwater }),
+    ...(map.lair && { lair: map.lair }),
     zones: map.zones.map((words) => ({ floor: words.find(isFloor) ?? map.theme, traits: words.filter((word): word is Trait => !isFloor(word)) })),
   };
 }

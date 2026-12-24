@@ -71,12 +71,12 @@
       "id": "gokboru",
       "name": "Gökbörü",
       "role": "Karasur'un komutanı; silahın peşindeki kişi.",
-      "appearance": "Geniş omuzlu, kır saçlı. Zırhının içinde bir çocuk eldiveni taşıyor, neden taşıdığını bilmiyor.",
+      "appearance": "Geniş omuzlu, kır saçlı. Göğüs zırhının bir yanı hafif kabarık, eli arada oraya gidiyor.",
       "voice": "Az konuşur, emir gibi başlayıp rica gibi bitirir.",
       "line": "Üç haftalık ekmek, dokuz yüz kişi, iki sur. Bana bir silah değil, bir sabah daha lazım.",
       "wants": "Karasur'un kışı görmesi.",
       "fears": "Şehri kurtarıp kimin için kurtardığını hatırlamamak.",
-      "secret": "Silahı bir kez taşıdı ve kızı Mavi'nin adını unuttu. Kızı surların içinde bekliyor.",
+      "secret": "Silahı bir kez taşıdı ve kızı Mavi'nin adını unuttu. Kızı surların içinde bekliyor. Zırhının içinde bir çocuk eldiveni taşıyor, neden taşıdığını bilmiyor.",
       "knows": [
         "Kuşatanların frost giant'lar olduğunu ve buzla birlikte ilerlediklerini.",
         "Silahı taşırsa ne olacağını bildiğini. 'Bir ad daha verecek yerim var' der."

@@ -102,8 +102,8 @@ describe('English', () => {
   it('leaves thoughts and feelings to the players', () => {
     const inside = /\byou (?:feel|felt|think|wonder|realize|remember|are afraid|sense that)\b/i;
     const heard = scenarioIds().flatMap((id) => {
-      const { start, locations } = loadScenario(id, 'en');
-      return [start.opening, ...locations.flatMap((location) => [location.description, ...location.features.map((feature) => feature.description)])];
+      const { start, locations, encounters } = loadScenario(id, 'en');
+      return [start.opening, ...encounters.flatMap(({ told }) => Object.values(told ?? {}).flat()), ...locations.flatMap((location) => [location.description, ...location.features.map((feature) => feature.description)])];
     });
     expect(heard.filter((value) => inside.test(value))).toEqual([]);
   });

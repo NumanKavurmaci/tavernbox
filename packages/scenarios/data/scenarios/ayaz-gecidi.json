@@ -108,11 +108,12 @@
       "id": "doruk",
       "name": "Doruk",
       "role": "Handa mahsur kalan genç Goliath avcı; obanın gönülsüz elçisi.",
-      "appearance": "Çok uzun, çok genç. Kürkünün altında obanın mavi boyası.",
+      "appearance": "Çok uzun, çok genç. Kürkünün yakasından mavi bir boya görünüyor.",
       "voice": "Az konuşur, konuşunca dobra.",
       "line": "Bebek üşüyor. Siz konuşuyorsunuz. Ben gidiyorum.",
       "wants": "Handaki bebeğin donmasına seyirci kalmamak.",
       "fears": "Zirve Ana'ya karşı gelmek.",
+      "secret": "Boynundaki mavi, obanın boyası.",
       "knows": [
         "Kışı obanın getirdiğini ve nedenini.",
         "Buz mağarasına giden gizli patikayı.",

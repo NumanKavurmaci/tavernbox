@@ -374,8 +374,8 @@
       "zones": ["Uçurumun kenarı", "Uyuyanların arası", "Yara ve zincir"],
       "creatures": [
         { "monster": "aboleth", "name": "Adsız Derin", "count": [1, 1, 1, 1], "zone": 2 },
-        { "monster": "chuul", "name": "Derin'in bekçisi", "count": [0, 1, 1, 2], "zone": 1 },
-        { "monster": "water-elemental", "name": "Çukurun akıntısı", "count": [0, 0, 1, 1], "zone": 0 }
+        { "monster": "chuul", "name": "Derin'in bekçisi", "count": [0, 0, 1, 2], "zone": 1 },
+        { "monster": "water-elemental", "name": "Çukurun akıntısı", "count": [0, 0, 0, 1], "zone": 0 }
       ],
       "tactics": "Zihin ele geçirir ve köleleştirdiğini arkadaşlarına saldırtır. Dokunaçlarıyla dokunduğunu suya bağımlı kılar. Boğulmuşları canlı kalkan yapmaz ama aralarında durur. Canının yarısını yitirirse dövüşü durdurur ve yeniden, daha iyi şartlarla teklif eder. Öldürülmek üzereyse son sözü: 'Bizi unutacaksınız. Biz sizi unutmayacağız.'",
       "otherWays": [

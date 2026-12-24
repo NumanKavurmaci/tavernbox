@@ -1,7 +1,7 @@
 import { formatChallenge, getMonster, type Language } from '@dnd/srd-data';
 import { chroniclePlace, type ChronicleEntry } from './chronicle.ts';
-import { XP_BUDGET_PER_CHARACTER, creatureCount, creaturesAt, milestoneXp, rateEncounter, type EncounterRating } from './difficulty.ts';
-import type { Encounter, Location, Npc, OpenWorld, PartySize, Region, Reward, Scenario, SkillCheck } from './schema.ts';
+import { XP_BUDGET_PER_CHARACTER, creatureCount, creaturesAt, growCreatures, milestoneXp, ofTeam, rateEncounter, teamsOf, type EncounterRating } from './difficulty.ts';
+import type { Encounter, Location, Npc, OpenWorld, PartySize, Region, Rest, Reward, Scenario, SkillCheck } from './schema.ts';
 import { renderWorldPrimer } from './world.ts';
 
 /**
@@ -14,6 +14,10 @@ export interface BriefOptions {
   partySize: PartySize;
   /** The party's level; defaults to the lowest level the place is built for. */
   level?: number;
+  /** Which of an encounter's teams it is about; the first when left out. */
+  team?: number;
+  /** How many fights in a row the party has won: an encounter that comes again is as hard as that makes it. The counts as written when left out. */
+  wins?: number;
 }
 
 export interface PlaceOptions extends BriefOptions {
@@ -87,7 +91,8 @@ const partyLevel = (scenario: Scenario, encounter: Encounter, options: BriefOpti
 export function resolveEncounter(scenario: Scenario, encounterId: string, options: BriefOptions): ResolvedEncounter {
   const encounter = getEncounter(scenario, encounterId);
   const level = partyLevel(scenario, encounter, options);
-  const groups = creaturesAt(encounter.creatures, level);
+  const written = ofTeam(creaturesAt(encounter.creatures, level), options.team);
+  const groups = encounter.again && options.wins !== undefined ? growCreatures(written, encounter.reserve ?? [], options.partySize, options.wins) : written;
   const creatures: ResolvedCreatures[] = [];
   for (const group of groups) {
     const count = creatureCount(group, options.partySize);
@@ -110,6 +115,19 @@ export function resolveEncounter(scenario: Scenario, encounterId: string, option
       ? { rating: rateEncounter(groups, options.partySize, level) }
       : {}),
   };
+}
+
+/**
+ * The team that comes out the next time an encounter is started: the one after
+ * `last`, so that every team is met before one returns. A first visit starts
+ * anywhere in the round. Undefined for an encounter without teams.
+ */
+export function nextTeam(scenario: Scenario, encounterId: string, options: BriefOptions, last: number | undefined, random: () => number): number | undefined {
+  const encounter = getEncounter(scenario, encounterId);
+  const teams = teamsOf(creaturesAt(encounter.creatures, partyLevel(scenario, encounter, options)));
+  if (teams.length === 0) return undefined;
+  const turn = last === undefined ? Math.floor(random() * teams.length) : teams.indexOf(last) + 1;
+  return teams[turn % teams.length];
 }
 
 const bullet = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join('\n');
@@ -150,10 +168,12 @@ const RATING_ADVICE: Record<EncounterRating['difficulty'], string> = {
 };
 
 function renderEncounter(scenario: Scenario, encounter: Encounter, options: BriefOptions): string {
+  const level = partyLevel(scenario, encounter, options);
   const resolved = resolveEncounter(scenario, encounter.id, options);
   const lines = [`${encounter.name} (${encounter.id}, ${encounter.kind})`, `  Trigger: ${encounter.trigger}`, `  Situation: ${encounter.situation}`];
   if (resolved.zones.length > 0) lines.push(`  Zones: ${resolved.zones.map((zone, index) => `${index}: ${zone}`).join('; ')}`);
-  for (const group of resolved.creatures) {
+  if (encounter.again) lines.push('  Who comes and how many: the game decides, another team each time and harder after every win. Nobody knows before start_encounter has answered, so name no enemy until then.');
+  for (const group of encounter.again ? [] : resolved.creatures) {
     const monster = getMonster(group.monster);
     const where = group.zone !== undefined ? `, starts in zone ${group.zone}` : '';
     lines.push(
@@ -161,8 +181,8 @@ function renderEncounter(scenario: Scenario, encounter: Encounter, options: Brie
     );
   }
   if (encounter.levels) lines.push(`  Built for levels ${encounter.levels.min}-${encounter.levels.max}.`);
-  if (resolved.rating) {
-    lines.push(`  As a fight for ${options.partySize} at level ${partyLevel(scenario, encounter, options)}: ${resolved.rating.xp} XP, ${RATING_ADVICE[resolved.rating.difficulty]}.`);
+  if (resolved.rating && !encounter.again) {
+    lines.push(`  As a fight for ${options.partySize} at level ${level}: ${resolved.rating.xp} XP, ${RATING_ADVICE[resolved.rating.difficulty]}.`);
   }
   if (encounter.tactics) lines.push(`  Tactics: ${encounter.tactics}`);
   for (const way of encounter.otherWays) lines.push(`  Another way: ${way}`);
@@ -202,6 +222,14 @@ function renderRegions(scenario: Scenario, here: Region | undefined): string {
     return `${region.name} (${region.id}), levels ${region.levels.min}-${region.levels.max}${region === here ? ', THE PARTY IS HERE' : ''}. ${region.situation} Places: ${places}.`;
   });
   return `Regions. The party goes where it likes, in any order, and may leave one half done. The levels say what its fights are built for: let the players see signs of a danger above their level before they walk into it. More notes on a region come when the party gets there:\n${bullet(lines)}`;
+}
+
+const restTerms = (rest: Rest): string =>
+  `${rest.kind === 'long' ? 'Short Rest and Long Rest' : 'Short Rest only'}${rest.flag ? `, once ${rest.flag} is recorded` : ''}`;
+
+function renderRests(scenario: Scenario): string {
+  const lines = scenario.rests.map((rest) => `${getLocation(scenario, rest.location).name} (${rest.location}): ${restTerms(rest)}`);
+  return `Resting. The party finishes a rest in these places and nowhere else, not in a place you make either; say so before the players settle down:\n${bullet(lines)}`;
 }
 
 function renderOpenWorld(world: OpenWorld, level: number): string {
@@ -246,6 +274,7 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
     parts.push(`Reasons the characters are here (pick or adapt one for each):\n${bullet(scenario.start.hooks)}`);
   }
   if (scenario.regions.length > 0) parts.push(renderRegions(scenario, here));
+  if (scenario.rests.length > 0) parts.push(renderRests(scenario));
   if (scenario.openWorld) parts.push(renderOpenWorld(scenario.openWorld, options.level ?? scenario.levels.min));
   if (scenario.factions.length > 0) {
     parts.push(
@@ -299,7 +328,7 @@ export function renderOverview(scenario: Scenario, options: PlaceOptions): strin
     );
   }
   if (scenario.flags.length > 0) {
-    parts.push(`Facts to record when they become true:\n${bullet(scenario.flags.map((flag) => `${flag.id}: ${flag.description}`))}`);
+    parts.push(`Facts to record when they become true:\n${bullet(scenario.flags.map((flag) => `${flag.id}: ${flag.description}${flag.wins ? ' [by itself: the game counts the fights that were won]' : ''}`))}`);
   }
   const rewards = scenario.rewards.filter((reward) => everything || !reward.region || reward.region === here?.id);
   if (rewards.length > 0) {
@@ -333,6 +362,10 @@ export function renderLocation(scenario: Scenario, locationId: string, options: 
   const location = getLocation(scenario, locationId);
   const parts: string[] = [`CURRENT PLACE: ${location.name} (${location.id})\n${location.description}`];
   if (location.gmNotes) parts.push(`GM notes: ${location.gmNotes}`);
+  if (scenario.rests.length > 0) {
+    const rests = scenario.rests.filter((rest) => rest.location === location.id);
+    parts.push(`Rest here: ${rests.map(restTerms).join('; ') || 'none, neither short nor long'}.`);
+  }
   if (location.features.length > 0) {
     parts.push(
       `Things here:\n${bullet(

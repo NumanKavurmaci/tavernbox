@@ -1,7 +1,7 @@
 {
   "id": "zil-calinca",
   "title": "Zil Çalınca",
-  "teaser": "Bir dağın tepesinde eski bir talim avlusu: altı kapı, bir zil ve kumdan kalkan rakipler. Zil çalınca kapı açılır, dövüş başlar. Hangi seviyede gelirseniz gelin karşınıza dişinize göre biri çıkar. Hemen dövüşmek isteyenler için.",
+  "teaser": "Bir dağın tepesinde eski bir talim avlusu: altı kapı, bir zil ve kumdan kalkan rakipler. Kapıyı seç, zil çalsın, dövüş başlasın. Karşına dişine göre biri çıkar; kazandıkça daha zoru gelir. Yalnızca dövüşmek isteyenler için.",
   "levels": {
     "min": 1,
     "max": 12
@@ -21,18 +21,18 @@
   "standalone": true,
   "premise": "Zilhane, yolculuğa çıkacak dövüşçüler dışarıda ölmesin diye kuruldu. Avludaki kum, burada dövüşmüş herkesin ve her yaratığın hareketini saklar; zil çalınca birini ayağa kaldırır. Kum yenilince dağılır, ama her kalkışta biraz daha hatırlar. En çok hatırlayan, yirmi yıl önce son kapının ardında ölen çırak Göktuğ'un kopyasıdır. Usta Gürz bunu biliyor; sorulmadıkça anlatmıyor, zili de susturmuyor.",
   "guidance": [
-    "Bu senaryo dövüşmek için var. Açılışı kısa anlat ve ilk mesajını dövüşe çıkan seçeneklerle bitir: açılan kapıya saldırmak, bir engelin arkasında yer tutup beklemek, başka bir kapı istemek.",
-    "Oyuncu saldırdığını, ilerlediğini, yerini aldığını ya da hazır olduğunu söylediği an start_encounter çağır. Araya zar, soru ya da konuşma koyma. Kapı adı verilmediyse Kum Kapısı'nı aç (kum-kapisi).",
-    "Kapıların rakipleri grubun seviyesine göre kendiliğinden değişir. Hangi kapı seçilirse seçilsin yalnızca o kapının karşılaşmasını başlat; yaratık ekleme, çıkarma.",
-    "Dövüş bitince iki üç cümlede sonucu anlat, sonra hemen sıradakini öner: bir başka kapı, revakta dinlenmek, Sipariş Tahtası'na bir istek yazmak. Seçeneklerden en az ikisi yeni bir dövüş olsun.",
-    "Dinlenmek serbesttir ve kesilmez. Oyuncu isterse rest çağır: kısa mola Short Rest, revakta bir kum saati uyumak Long Rest sayılır. Sıradaki kapı onları bekler.",
-    "Oyuncu belirli bir rakip ya da arazi isterse Sipariş Tahtası'nı kullan: start_combat ile o yaratığı, grubun bütçesine sığacak sayıda çıkar. Bütçeyi aşan bir isteği Gürz bir kez uyararak kabul eder; o zaman deadly kullan.",
-    "Yenilgi utanç değildir. Kum, düşeni kapının dışına bırakır; Safran yaraları sarar ve grup yeniden dener. Ölen olursa ve masa kuralları izin veriyorsa Safran onu revakta geri getirir, bedeli zilhaneye bir gün hizmettir.",
-    "Hikâye arkada durur. Göktuğ'un sırrını yalnızca oyuncular sorarsa ya da kapılar bittikçe aç; dövüşmek isteyeni konuşmayla oyalama."
+    "Bu senaryo yalnız dövüştür. Açılışı aynen oku ve kapıları seçenek olarak ver. Soru sorma, sahne kurma, zar isteme.",
+    "Oyuncu bir kapının adını söylediği, saldırdığı ya da ilerlediği an start_encounter çağır; kapı adı yoksa kum-kapisi. start_encounter dönmeden tek bir ok, darbe ya da rakip anlatma.",
+    "Kapıdan kimin, kaç kişi çıkacağını oyun seçer: her açılışta başka bir takım, her galibiyetten sonra daha zoru, yenilgiden sonra daha hafifi. Yaratık ekleme, çıkarma; zorluğu kendin ayarlama.",
+    "İki dövüş arasında en çok iki cümle yaz: biri sonucu söyler, öteki kapıları sayar. Gürz, Çıngırak ve Safran kendiliğinden söze girmez ve soru sormaz. Oyuncu onlara bir şey sorarsa tek cümleyle cevap ver, sonra kapılara dön.",
+    "Dinlenmek tek mesajdır: rest çağır, bir cümleyle geç, kapıları say. Kısa mola Short Rest, revakta bir kum saati uyku Long Rest sayılır. İkisi de serbesttir ve kesilmez.",
+    "Oyuncu kapılarda olmayan bir rakip ya da arazi isterse sormadan start_combat ile çıkar; sayıyı grubun bütçesine sığdır. İstediği şey bütçeyi aşıyorsa deadly kullan.",
+    "Yenilgi utanç değildir. Kum düşeni eşiğin dışına bırakır: hemen Long Rest ver, sonra kapıları say. Ölen olursa ve masa kuralları izin veriyorsa Safran onu revakta geri getirir; bedeli zilhaneye bir gün hizmettir.",
+    "Göktuğ'un hikâyesi arka plandadır, yalnızca oyuncu sorarsa anlatılır. Altı kapı da geçilince seçeneklere yedinci kapıyı ekle; seçerlerse grubu ic-oda'ya taşı ve yedinci-kapi'yi başlat."
   ],
   "start": {
     "location": "avlu",
-    "opening": "Zil bir kez vuruyor, avludaki kum titriyor. Karşı duvarda altı demir kapı var; ortadaki yukarı kalkıyor. Eşiğin ardında kum yerden yükselip omuz, kol, silah oluyor, sonra gözlerini açıyor. \"Isınma yok,\" diyor duvarın üstünden kır saçlı bir kadın. \"Beğenmediyseniz başka kapı seçin. Beğendiyseniz ilk vuruş sizin.\" Çocuk yaşta bir zilci tokmağı ikinci kez kaldırıyor. Kumdan rakipler eşiği geçiyor ve üzerinize doğru yürümeye başlıyor.",
+    "opening": "Zil bir kez vuruyor, avludaki kum titriyor. Karşı duvarda altı demir kapı yan yana: Kum, Yay, Su, Uçurum, Büyü, Dev. Hepsinin ardında kum yerden yükselip omuz, kol, silah oluyor. \"Isınma yok,\" diyor duvarın üstünden kır saçlı bir kadın. \"Bir kapı söyleyin, açılsın. Kazandıkça zorlaşır. Yenilen uyur, yeniden gelir.\" Zilci çırak tokmağı kaldırıyor ve bekliyor.",
     "hooks": [
       "Yeni bir silahı ya da büyüyü gerçek bir tehlikeden önce denemek istiyor.",
       "Zilhanenin duvarına adını yazdırana iyi bir iş verileceğini duydu.",
@@ -43,11 +43,11 @@
   "openWorld": {
     "premise": "Altı kapıdan sonra dövüş bitmez. Zilhanenin Sipariş Tahtası'na yazılan her rakip ve her arazi kumdan kurulur: karlı bir geçit, yanan bir köprü, batık bir gemi. Oyuncular ne denemek isterse avlu ona dönüşür.",
     "principles": [
-      "Önce isteği karşıla, sonra süsle. Oyuncu rakibi söylediyse o çıkar; söylemediyse aşağıdaki listeden son dövüşe benzemeyen bir şey seç.",
-      "Arazi önemliyse yeri record_world ile sahne etiketi vererek kaydet, grubu oraya taşı, dövüşü orada başlat. Önemli değilse avluda kal; bu daha hızlıdır.",
+      "Oyuncunun istediği rakip çıkar, araya soru girmez. Rakip söylemediyse aşağıdaki listeden son dövüşe benzemeyen bir şey seç.",
+      "Arazi avluda kurulur: başka yere taşıma, istenen yeri start_combat'ın bölgelerine yaz.",
       "Art arda gelen iki dövüş farklı bir beceri istesin: kalabalıktan sonra tek güçlü rakip, okçulardan sonra dar bir geçit, büyücülerden sonra sudan çıkan bir şey.",
       "Dövüşe tek cümlelik bir hedef eklemek serbesttir: çanı koru, köprüyü geç, bayrağı al, üç tur dayan. Hedef tutunca dövüşü end_combat ile bitir.",
-      "Kumdan kurulan her şey dövüş bitince dağılır. Grup avluya döner ve yeni seçenekler görür."
+      "Kumdan kurulan her şey dövüş bitince dağılır ve kapılar yeniden seçenek olur."
     ],
     "steps": [
       {
@@ -240,10 +240,10 @@
       "line": "Kalkanını indirdin. Kum görmedi, ben gördüm. Bir daha.",
       "wants": "Kapısından çıkan kimsenin dışarıda ilk dövüşünde ölmemesini.",
       "fears": "Son kapının ardındakinin onu tanımasından.",
-      "secret": "Göktuğ onun çırağıydı. Hazır olmadığını bile bile son kapıyı açtı; yirmi yıldır o kapının anahtarını taşıyor.",
+      "secret": "Göktuğ onun çırağıydı. Hazır olmadığını bile bile son kapıyı açtı; yirmi yıldır belinde onun kırık kılıcını taşıyor.",
       "knows": [
         "Kumdan rakipler acı duymaz, kan dökmez, ama verdikleri yara gerçektir.",
-        "Altı kapıyı geçen, içerideki odayı görmeyi isteyebilir. Şimdiye kadar isteyen beş kişi oldu."
+        "Altı kapı geçilince kulenin dibindeki kapı açılır. Şimdiye kadar oraya beş kişi girdi."
       ],
       "faction": "ustalar",
       "location": "avlu"
@@ -289,7 +289,7 @@
       "name": "Zil Avlusu",
       "scene": "city-square",
       "description": "Dağın tepesinde, yüksek duvarlı, kum döşeli geniş bir avlu. Karşı duvarda altı demir kapı sıralanıyor, her birinin üstünde kabartma bir levha var. Köşedeki kulede adam boyunda bir zil asılı.",
-      "gmNotes": "Oyun burada başlar ve altı kapının dövüşü burada durur. Oyuncular kapıyı adıyla, levhasındaki resimle ya da istedikleri dövüş türüyle seçebilir.",
+      "gmNotes": "Oyun burada başlar ve altı kapının dövüşü burada durur. Oyuncu kapıyı adıyla, levhasındaki resimle ya da istediği dövüş türüyle seçer; seçtiği an dövüş başlar.",
       "features": [
         {
           "id": "levhalar",
@@ -304,19 +304,7 @@
         {
           "id": "kum",
           "name": "Avlunun kumu",
-          "description": "İnce, açık renkli kum, her dövüşten sonra kendi kendine düzleniyor.",
-          "hidden": "Bir yerde düzlenmiyor: son kapıya doğru giden tek sıra ayak izi, silinse de geri geliyor.",
-          "check": {
-            "purpose": "Ayak izini okumak",
-            "skill": "perception",
-            "alternatives": [
-              "survival",
-              "investigation"
-            ],
-            "dc": 12,
-            "onSuccess": "İzler dışarı değil içeri gidiyor ve bir noktada dönüp geri gelmek istemiş.",
-            "onFailure": "İz silinip geri geliyor, ama yönü anlaşılmıyor."
-          }
+          "description": "İnce, açık renkli kum, her dövüşten sonra kendi kendine düzleniyor. Düzlenmeyen tek yer, kulenin dibindeki kapıya giden bir sıra ayak izi."
         }
       ],
       "exits": [
@@ -327,7 +315,7 @@
         {
           "to": "ic-oda",
           "description": "Kulenin dibinde dar bir demir kapı. Üstünde levha yok.",
-          "obstacle": "Anahtar Gürz'de. Üç kapıyı geçen isterse verir; kilit açmak da mümkün (Sleight of Hand, DC 15)."
+          "obstacle": "Altı kapı geçilmeden açılmaz; sonra kendiliğinden açık durur."
         }
       ]
     },
@@ -351,18 +339,7 @@
         {
           "id": "adlar",
           "name": "Adlar duvarı",
-          "description": "Altı kapıyı geçenlerin adları taşa kazınmış.",
-          "hidden": "En alttaki ad yarım: 'Göktu'. Kazıyan kişi son harfe gelince durmuş.",
-          "check": {
-            "purpose": "Yarım adı fark etmek",
-            "skill": "investigation",
-            "alternatives": [
-              "perception"
-            ],
-            "dc": 11,
-            "onSuccess": "Adın altında başka bir el, 'geri döndü' yazmış.",
-            "onFailure": "Ad okunuyor, altındaki satır kazınmış."
-          }
+          "description": "Altı kapıyı geçenlerin adları taşa kazınmış. En alttaki yarım kalmış: 'Göktu'."
         }
       ],
       "exits": [
@@ -382,18 +359,7 @@
         {
           "id": "defter",
           "name": "Kurucunun defteri",
-          "description": "Kapıların nasıl kurulduğunu anlatan, kenarları yanmış bir defter.",
-          "hidden": "Son sayfa bir uyarı: zil kırılırsa kum bir daha kalkmaz, kaldırdıkları da dinlenir.",
-          "check": {
-            "purpose": "Defteri çözmek",
-            "skill": "arcana",
-            "alternatives": [
-              "history"
-            ],
-            "dc": 13,
-            "onSuccess": "Zili susturmanın iki yolu da anlaşılıyor: çanı kırmak ya da son dövüşü bitirmek.",
-            "onFailure": "Uyarı okunuyor, ama nedeni anlaşılmıyor."
-          }
+          "description": "Kapıların nasıl kurulduğunu anlatan, kenarları yanmış bir defter. Son sayfada tek satır var: zil kırılırsa kum bir daha kalkmaz, kaldırdıkları da dinlenir."
         },
         {
           "id": "yarim-kilic",
@@ -442,37 +408,84 @@
   "encounters": [
     {
       "id": "kum-kapisi",
-      "name": "Kum Kapısı: Kalabalık",
+      "name": "Kum Kapısı: Göğüs Göğüse",
       "kind": "combat",
       "location": "avlu",
       "trigger": "Oyuncular saldırınca, ilerleyince, yerini alınca ya da hazır olduğunu söyleyince; başka bir kapı adı vermedikleri her durumda bu dövüş başlar.",
-      "situation": "İlk ve en düz dövüş: göğüs göğüse, sayıca kalabalık bir takım. Gürz kimin kimi koruduğuna bakıyor.",
+      "again": true,
+      "situation": "En düz dövüş: göğüs göğüse, bire bir ya da kalabalığa karşı.",
       "zones": [
         "Avlunun ortası",
         "Kırık talim mankenleri",
         "Açık kapı"
       ],
+      "tactics": "Öndekiler doğruca en yakına yürür, arkadakiler yandan dolanır. Sonuncusu kalınca geri çekilmez; kum son taneye kadar dövüşür.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Kum düzleşir, kapı iner.",
+      "told": {
+        "start": [
+          "Zil çalıyor, kapı kalkıyor; kum doğrulup silahını çekiyor ve eşiği geçiyor.",
+          "Avlunun kumu kabarıyor, kırık mankenlerin arasından üzerinize yürüyen biri var.",
+          "Zil çalıyor. Önce ayak sesi geliyor, sonra sahibi."
+        ],
+        "won": [
+          "Kum düzleşiyor; avluda ayakta kalan sizsiniz.",
+          "Son darbeyle birlikte rakip avuç avuç dökülüyor, Kum Kapısı iniyor.",
+          "Zil iki kez vuruyor: Kum Kapısı sizin."
+        ],
+        "lost": [
+          "Kum sizi eşiğin dışına bırakıyor; revakta kum saati ters çevrilmiş, yataklar hazır.",
+          "Kapı iniyor. Gürz tek kelime söylüyor: \"Uyuyun.\""
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "jackal",
+          "zone": 1
+        },
+        {
+          "monster": "warrior-infantry",
+          "zone": 1
+        },
+        {
+          "monster": "skeleton",
+          "zone": 2
+        },
+        {
+          "monster": "hobgoblin-warrior",
+          "zone": 1
+        },
+        {
+          "monster": "bugbear-warrior",
+          "zone": 1
+        }
+      ],
       "creatures": [
         {
-          "levels": {
-            "min": 1,
-            "max": 2
-          },
           "monster": "goblin-warrior",
-          "count": [
-            1,
-            2,
-            2,
-            4
-          ],
-          "zone": 1
-        },
-        {
           "levels": {
             "min": 1,
             "max": 2
           },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
           "monster": "goblin-minion",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 1,
           "count": [
             0,
             1,
@@ -482,11 +495,72 @@
           "zone": 2
         },
         {
+          "monster": "zombie",
           "levels": {
-            "min": 3,
-            "max": 4
+            "min": 1,
+            "max": 2
           },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "skeleton",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "warrior-infantry",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
           "monster": "hobgoblin-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 1,
           "count": [
             1,
             1,
@@ -496,11 +570,12 @@
           "zone": 1
         },
         {
+          "monster": "bugbear-warrior",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "bugbear-warrior",
+          "team": 1,
           "count": [
             0,
             2,
@@ -510,11 +585,72 @@
           "zone": 2
         },
         {
+          "monster": "gnoll-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "death-dog",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "skeleton",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            2,
+            2,
+            4,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ghoul",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "berserker",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "berserker",
+          "team": 1,
           "count": [
             0,
             1,
@@ -524,11 +660,12 @@
           "zone": 1
         },
         {
+          "monster": "bandit-captain",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "bandit-captain",
+          "team": 1,
           "count": [
             1,
             1,
@@ -538,53 +675,57 @@
           "zone": 2
         },
         {
+          "monster": "goblin-boss",
           "levels": {
-            "min": 7,
-            "max": 8
+            "min": 5,
+            "max": 6
           },
-          "monster": "warrior-veteran",
+          "team": 2,
           "count": [
+            0,
             1,
-            2,
-            1,
-            2
+            4,
+            4
           ],
           "zone": 1
         },
         {
+          "monster": "ogre",
           "levels": {
-            "min": 7,
-            "max": 8
+            "min": 5,
+            "max": 6
           },
-          "monster": "tough-boss",
+          "team": 2,
           "count": [
-            0,
-            0,
+            1,
             2,
-            2
+            4,
+            5
           ],
           "zone": 2
         },
         {
+          "monster": "ghast",
           "levels": {
-            "min": 9,
-            "max": 10
+            "min": 5,
+            "max": 6
           },
-          "monster": "knight",
+          "team": 3,
           "count": [
             1,
             1,
-            1,
+            2,
             2
           ],
           "zone": 1
         },
         {
+          "monster": "wight",
           "levels": {
-            "min": 9,
-            "max": 10
+            "min": 5,
+            "max": 6
           },
-          "monster": "gladiator",
+          "team": 3,
           "count": [
             0,
             1,
@@ -594,11 +735,192 @@
           "zone": 2
         },
         {
+          "monster": "warrior-veteran",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough-boss",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "minotaur-of-baphomet",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "azer-sentinel",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "salamander",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "knight",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            2,
+            2,
+            4,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bearded-devil",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "barbed-devil",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hill-giant",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "hill-giant",
+          "team": 1,
           "count": [
             1,
             0,
@@ -608,26 +930,81 @@
           "zone": 1
         },
         {
+          "monster": "frost-giant",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "frost-giant",
+          "team": 1,
           "count": [
             0,
             1,
             1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-ape",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "barbed-devil",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chain-devil",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
             2
           ],
           "zone": 2
         }
-      ],
-      "tactics": "Öndekiler doğruca en yakına yürür, arkadakiler yandan dolanır. Sonuncusu kalınca geri çekilmez; kum son taneye kadar dövüşür.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Eşikte rakibin duruşunu taklit eden (Performance ya da Athletics, DC 13) kumun onu kendinden saymasını sağlar; kum dağılır, kapı geçilmiş olur."
-      ],
-      "aftermath": "Kum düzleşir, kapı iner. Çıngırak dövüşe bir ad takar. İlk kapıysa ilk-kapi bayrağını işaretle ve sıradaki kapıyı sor."
+      ]
     },
     {
       "id": "yay-kapisi",
@@ -635,19 +1012,65 @@
       "kind": "combat",
       "location": "avlu",
       "trigger": "Oyuncular Yay Kapısı'nı, yay levhasını ya da okçularla dövüşmeyi seçince.",
-      "situation": "Avlunun kumu bir yamaca dönüşür. Rakipler yukarıdan atıyor; grubun siperden sipere ilerlemesi gerekiyor.",
+      "again": true,
+      "situation": "Avlunun kumu bir yamaca dönüşür. Yukarıdan atış gelir, siperden sipere ilerlemek gerekir.",
       "zones": [
         "Çukur",
         "Gevşek yamaç",
         "Yıkık sur"
       ],
+      "tactics": "Yukarıdakiler yerinden ayrılmaz ve en açıkta duranı vurur. Aşağıdakiler grubu siperden çıkarmaya çalışır.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Yamaç çöker, kapı iner.",
+      "told": {
+        "start": [
+          "Avlu yana yatıyor, kum yamaç oluyor; yukarıdaki yıkık surda bir kiriş geriliyor.",
+          "Zil çalıyor ve ilk atış ayağınızın dibine saplanıyor. Yamacın tepesi dolu.",
+          "Yay Kapısı kalkıyor; açık alan geniş, siper az, yukarıdaki sizi çoktan gördü."
+        ],
+        "won": [
+          "Yamaç çöküyor, surdakiler taneleriyle birlikte aşağı akıyor.",
+          "Son atış boşa gidiyor, Yay Kapısı iniyor.",
+          "Surda ayakta kimse kalmadı; Çıngırak zile iki kez vuruyor."
+        ],
+        "lost": [
+          "Yamaç altınızdan kayıp sizi avlunun dışına bırakıyor; Safran revakta sargıları açmış bile.",
+          "Atışlar kesiliyor, kapı iniyor. Revakta gece başlıyor."
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "jackal",
+          "zone": 0
+        },
+        {
+          "monster": "bandit",
+          "zone": 1
+        },
+        {
+          "monster": "skeleton",
+          "zone": 2
+        },
+        {
+          "monster": "scout",
+          "zone": 2
+        },
+        {
+          "monster": "spy",
+          "zone": 1
+        }
+      ],
       "creatures": [
         {
+          "monster": "kobold-warrior",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "kobold-warrior",
+          "team": 1,
           "count": [
             2,
             3,
@@ -657,11 +1080,12 @@
           "zone": 1
         },
         {
+          "monster": "scout",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "scout",
+          "team": 1,
           "count": [
             0,
             0,
@@ -671,11 +1095,72 @@
           "zone": 2
         },
         {
+          "monster": "goblin-minion",
           "levels": {
-            "min": 3,
-            "max": 4
+            "min": 1,
+            "max": 2
           },
+          "team": 2,
+          "count": [
+            2,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "skeleton",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bandit",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "goblin-warrior",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
           "monster": "spy",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 1,
           "count": [
             1,
             2,
@@ -685,11 +1170,12 @@
           "zone": 1
         },
         {
+          "monster": "scout",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "scout",
+          "team": 1,
           "count": [
             0,
             0,
@@ -699,11 +1185,72 @@
           "zone": 2
         },
         {
+          "monster": "goblin-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hobgoblin-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bugbear-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "skeleton",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "scout",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "scout",
+          "team": 1,
           "count": [
             0,
             1,
@@ -713,312 +1260,27 @@
           "zone": 2
         },
         {
-          "levels": {
-            "min": 5,
-            "max": 6
-          },
           "monster": "manticore",
-          "count": [
-            1,
-            1,
-            2,
-            3
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "manticore",
-          "count": [
-            1,
-            2,
-            2,
-            2
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "barbed-devil",
-          "count": [
-            0,
-            0,
-            1,
-            2
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "guard-captain",
-          "count": [
-            1,
-            2,
-            1,
-            1
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "pirate-captain",
-          "count": [
-            0,
-            0,
-            1,
-            2
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 11,
-            "max": 12
-          },
-          "monster": "guard-captain",
-          "count": [
-            1,
-            0,
-            0,
-            0
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 11,
-            "max": 12
-          },
-          "monster": "stone-giant",
-          "count": [
-            0,
-            1,
-            3,
-            2
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 11,
-            "max": 12
-          },
-          "monster": "assassin",
-          "count": [
-            0,
-            0,
-            0,
-            1
-          ],
-          "zone": 2
-        }
-      ],
-      "tactics": "Yukarıdakiler yerinden ayrılmaz ve en açıkta duranı vurur. Aşağıdakiler grubu siperden çıkarmaya çalışır.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Yamacı görünmeden tırmanan grup (Stealth, DC 13, yarısı başarırsa) surdaki yayların kirişini keser; atacak bir şeyi kalmayan kum dağılır."
-      ],
-      "aftermath": "Yamaç çöker, oklar kuma karışır. Gürz siperi en iyi kullananı adıyla söyler."
-    },
-    {
-      "id": "su-kapisi",
-      "name": "Su Kapısı: Bataktan Çıkanlar",
-      "kind": "combat",
-      "location": "avlu",
-      "trigger": "Oyuncular Su Kapısı'nı, dalga levhasını ya da suda dövüşmeyi seçince.",
-      "situation": "Kapıdan su boşalır, avlunun yarısı sazlı bir bataklık olur. Rakipler tutup suya çekmek istiyor.",
-      "zones": [
-        "Taş kıyı",
-        "Sığ su",
-        "Sazlık"
-      ],
-      "creatures": [
-        {
-          "levels": {
-            "min": 1,
-            "max": 2
-          },
-          "monster": "giant-frog",
-          "count": [
-            1,
-            1,
-            2,
-            3
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 1,
-            "max": 2
-          },
-          "monster": "crocodile",
-          "count": [
-            0,
-            1,
-            2,
-            2
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 3,
-            "max": 4
-          },
-          "monster": "giant-toad",
-          "count": [
-            1,
-            1,
-            1,
-            2
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 3,
-            "max": 4
-          },
-          "monster": "merrow",
-          "count": [
-            0,
-            1,
-            2,
-            2
-          ],
-          "zone": 2
-        },
-        {
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "giant-toad",
+          "team": 1,
           "count": [
+            1,
+            1,
             2,
-            2,
-            2,
-            2
+            3
           ],
           "zone": 1
         },
         {
+          "monster": "bandit-captain",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "chuul",
-          "count": [
-            0,
-            1,
-            2,
-            3
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "merrow",
-          "count": [
-            2,
-            0,
-            0,
-            0
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "chuul",
-          "count": [
-            0,
-            0,
-            1,
-            2
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "water-elemental",
-          "count": [
-            0,
-            1,
-            1,
-            1
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "merrow",
-          "count": [
-            2,
-            0,
-            0,
-            0
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "shambling-mound",
-          "count": [
-            0,
-            1,
-            2,
-            3
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "hydra",
-          "count": [
-            0,
-            0,
-            1,
-            1
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 11,
-            "max": 12
-          },
-          "monster": "otyugh",
+          "team": 2,
           "count": [
             1,
             2,
@@ -1028,11 +1290,698 @@
           "zone": 1
         },
         {
+          "monster": "pirate",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            3,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hobgoblin-warrior",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            0,
+            2,
+            3,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "barbed-devil",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "knight",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            2,
+            3,
+            4,
+            7
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "spy",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            0,
+            2,
+            4,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "guard-captain",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "pirate-captain",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "phase-spider",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            2,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "drider",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "guard-captain",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "hydra",
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "stone-giant",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "assassin",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "winter-wolf",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            2,
+            3,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "frost-giant",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            2,
+            5,
+            2,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "cloud-giant",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ]
+    },
+    {
+      "id": "su-kapisi",
+      "name": "Su Kapısı: Bataktan Çıkanlar",
+      "kind": "combat",
+      "location": "avlu",
+      "trigger": "Oyuncular Su Kapısı'nı, dalga levhasını ya da suda dövüşmeyi seçince.",
+      "again": true,
+      "situation": "Kapıdan su boşalır, avlunun yarısı sazlı bir bataklık olur. Rakipler tutup suya çeker.",
+      "zones": [
+        "Taş kıyı",
+        "Sığ su",
+        "Sazlık"
+      ],
+      "tactics": "Birini yakalayan bırakmaz ve suya doğru geri çekilir. Kıyıda kalanlara ancak sudakiler bitince saldırırlar.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Su kapıya geri akar, sazlar kurur.",
+      "told": {
+        "start": [
+          "Kapının altından su boşalıyor; sazlar bir anda boy atıyor ve aralarında bir şey yüzüyor.",
+          "Zil çalıyor, avlunun yarısı batıyor. Kıyıya vuran dalga geri çekilmiyor, sürünüyor.",
+          "Su Kapısı kalkıyor. Sığ suda halkalar beliriyor, hepsi size doğru geliyor."
+        ],
+        "won": [
+          "Su kapıya geri akıyor, geride ıslak kum kalıyor.",
+          "Sazlar kuruyup devriliyor, Su Kapısı iniyor.",
+          "Halkalar duruyor. Zil iki kez vuruyor, avlu yeniden kuru."
+        ],
+        "lost": [
+          "Su sizi revağın basamağına bırakıp çekiliyor; Safran elinde havluyla bekliyor.",
+          "Dalga üstünüzden geçiyor, kapı iniyor. Kum saati döndü, sabaha kadar vakit var."
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "giant-crab",
+          "zone": 1
+        },
+        {
+          "monster": "giant-frog",
+          "zone": 1
+        },
+        {
+          "monster": "crocodile",
+          "zone": 1
+        },
+        {
+          "monster": "giant-toad",
+          "zone": 2
+        }
+      ],
+      "creatures": [
+        {
+          "monster": "giant-frog",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 1,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "crocodile",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-crab",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "constrictor-snake",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            2,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-venomous-snake",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "merfolk-skirmisher",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-toad",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 1,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "merrow",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "sahuagin-warrior",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "sea-hag",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "crocodile",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            2,
+            3,
+            6,
+            6
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gibbering-mouther",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-toad",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 1,
+          "count": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "merrow",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "sea-hag",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "crocodile",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            4,
+            0,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "green-hag",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            3,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "merrow",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
           "count": [
             0,
             1,
@@ -1040,14 +1989,263 @@
             1
           ],
           "zone": 2
+        },
+        {
+          "monster": "sea-hag",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            2,
+            1,
+            4,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "otyugh",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-toad",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            2,
+            2,
+            1,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "merrow",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "shambling-mound",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hydra",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "green-hag",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "otyugh",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 1,
+          "count": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hydra",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shambling-mound",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "water-elemental",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chuul",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "troll",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
         }
-      ],
-      "tactics": "Birini yakalayan bırakmaz ve suya doğru geri çekilir. Kıyıda kalanlara ancak sudakiler bitince saldırırlar.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Kapının altındaki savak kapatılırsa (Athletics, DC 14) su çekilir; susuz kalan kum tutunamaz ve dağılır."
-      ],
-      "aftermath": "Su kapıya geri akar, sazlar kurur. Safran ıslananlara havlu atar."
+      ]
     },
     {
       "id": "ucurum-kapisi",
@@ -1055,19 +2253,61 @@
       "kind": "combat",
       "location": "avlu",
       "trigger": "Oyuncular Uçurum Kapısı'nı, kanat levhasını ya da uçan rakipleri seçince.",
-      "situation": "Avlunun ortası çöker, iki yaka arasında derin bir yarık açılır. Kanatlılar karşı kayalıktan havalanıyor.",
+      "again": true,
+      "situation": "Avlunun ortası çöker, iki yaka arasında derin bir yarık açılır. Rakipler karşı kayalıktan havalanır.",
       "zones": [
         "Karlı set",
         "Yarık",
         "Karşı kayalık"
       ],
+      "tactics": "Dalıp vurur, yeniden yükselirler. Yarığın kenarında duranı öncelikle seçerler.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Yarık dolar, kar erir.",
+      "told": {
+        "start": [
+          "Avlunun ortası çöküyor, yarığın karşı yakasında kanatlar açılıyor.",
+          "Zil çalıyor, kar yağıyor ve üstünüzden hızlı bir gölge geçiyor.",
+          "Uçurum Kapısı kalkıyor; arkanızda set, önünüzde boşluk, havada rakibiniz var."
+        ],
+        "won": [
+          "Son kanat da kum olup yarığa dökülüyor, yarık doluyor.",
+          "Gökyüzü boş, kar eriyor. Uçurum Kapısı iniyor.",
+          "Zil iki kez vuruyor; düşen siz değilsiniz."
+        ],
+        "lost": [
+          "Boşluk sizi yutmuyor, revağın önüne bırakıyor. Yataklar serili.",
+          "Kanat sesleri uzaklaşıyor, kapı iniyor. Safran sedirde yer açıyor."
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "stirge",
+          "zone": 1
+        },
+        {
+          "monster": "giant-owl",
+          "zone": 2
+        },
+        {
+          "monster": "cockatrice",
+          "zone": 0
+        },
+        {
+          "monster": "hippogriff",
+          "zone": 2
+        }
+      ],
       "creatures": [
         {
-          "levels": {
-            "min": 1,
-            "max": 2
-          },
           "monster": "stirge",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 1,
           "count": [
             1,
             0,
@@ -1077,25 +2317,27 @@
           "zone": 1
         },
         {
-          "levels": {
-            "min": 1,
-            "max": 2
-          },
           "monster": "giant-bat",
-          "count": [
-            0,
-            0,
-            1,
-            2
-          ],
-          "zone": 1
-        },
-        {
           "levels": {
             "min": 1,
             "max": 2
           },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
           "monster": "hippogriff",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 1,
           "count": [
             0,
             1,
@@ -1105,25 +2347,87 @@
           "zone": 2
         },
         {
+          "monster": "swarm-of-ravens",
           "levels": {
-            "min": 3,
-            "max": 4
+            "min": 1,
+            "max": 2
           },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-owl",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "steam-mephit",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "imp",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
           "monster": "harpy",
-          "count": [
-            1,
-            0,
-            2,
-            2
-          ],
-          "zone": 2
-        },
-        {
           "levels": {
             "min": 3,
             "max": 4
           },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
           "monster": "griffon",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 1,
           "count": [
             0,
             1,
@@ -1133,11 +2437,72 @@
           "zone": 1
         },
         {
+          "monster": "hippogriff",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-eagle",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cockatrice",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "white-dragon-wyrmling",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gargoyle",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "gargoyle",
+          "team": 1,
           "count": [
             1,
             2,
@@ -1147,11 +2512,12 @@
           "zone": 1
         },
         {
-          "levels": {
-            "min": 5,
-            "max": 6
-          },
           "monster": "air-elemental",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 1,
           "count": [
             0,
             0,
@@ -1161,11 +2527,72 @@
           "zone": 2
         },
         {
+          "monster": "griffon",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "will-o-wisp",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "nightmare",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gargoyle",
           "levels": {
             "min": 7,
             "max": 8
           },
-          "monster": "gargoyle",
+          "team": 1,
           "count": [
             1,
             3,
@@ -1175,11 +2602,12 @@
           "zone": 1
         },
         {
+          "monster": "wyvern",
           "levels": {
             "min": 7,
             "max": 8
           },
-          "monster": "wyvern",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1189,39 +2617,57 @@
           "zone": 2
         },
         {
+          "monster": "manticore",
           "levels": {
-            "min": 9,
-            "max": 10
+            "min": 7,
+            "max": 8
           },
-          "monster": "gargoyle",
+          "team": 2,
           "count": [
+            1,
+            0,
             2,
-            0,
-            0,
-            0
+            2
           ],
           "zone": 1
         },
         {
+          "monster": "chimera",
           "levels": {
-            "min": 9,
-            "max": 10
+            "min": 7,
+            "max": 8
           },
-          "monster": "wyvern",
+          "team": 2,
           "count": [
             0,
-            0,
             1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "nightmare",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
             1
           ],
           "zone": 1
         },
         {
+          "monster": "vrock",
           "levels": {
-            "min": 9,
-            "max": 10
+            "min": 7,
+            "max": 8
           },
-          "monster": "young-white-dragon",
+          "team": 3,
           "count": [
             0,
             1,
@@ -1231,11 +2677,117 @@
           "zone": 2
         },
         {
+          "monster": "gargoyle",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "wyvern",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "young-white-dragon",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "manticore",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "chimera",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "griffon",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            2,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "young-copper-dragon",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gargoyle",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "gargoyle",
+          "team": 1,
           "count": [
             3,
             0,
@@ -1245,11 +2797,12 @@
           "zone": 1
         },
         {
+          "monster": "wyvern",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "wyvern",
+          "team": 1,
           "count": [
             0,
             2,
@@ -1259,26 +2812,81 @@
           "zone": 1
         },
         {
+          "monster": "roc",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "roc",
+          "team": 1,
           "count": [
             0,
             0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "chimera",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "cloaker",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "vrock",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bone-devil",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
             1,
             1
           ],
           "zone": 2
         }
-      ],
-      "tactics": "Dalıp vurur, yeniden yükselirler. Yarığın kenarında duranı öncelikle seçerler.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Karşı kayalıktaki yuvaya dokunmadan geçileceği gösterilirse (Animal Handling, DC 14) kanatlılar iner ve kuma döner."
-      ],
-      "aftermath": "Yarık dolar, kar erir. Çıngırak düşmeyenlerin sayısını sorar ve deftere yazar."
+      ]
     },
     {
       "id": "buyu-kapisi",
@@ -1286,19 +2894,61 @@
       "kind": "combat",
       "location": "avlu",
       "trigger": "Oyuncular Büyü Kapısı'nı, göz levhasını ya da büyücülerle dövüşmeyi seçince.",
-      "situation": "Kumdan sütunlu bir salon yükselir. Arkadaki kürsüden büyü geliyor, öndekiler yolu kesiyor.",
+      "again": true,
+      "situation": "Kumdan sütunlu bir salon yükselir. Yol sütunların arasından geçer, kürsüden büyü gelir.",
       "zones": [
         "Eşik",
         "Sütunlar",
         "Kürsü"
       ],
+      "tactics": "Büyücüler sütunların arkasından atar, yakına gelenden uzaklaşır. Öndekiler onlara giden yolu kapatır.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Salon çöker, havada yanık kokusu kalır.",
+      "told": {
+        "start": [
+          "Kumdan sütunlar yükseliyor, kürsüde soğuk bir ışık yanıyor.",
+          "Zil çalıyor, ama ses yarıda kesiliyor. Salonun sonunda biri parmağını kaldırmış.",
+          "Büyü Kapısı kalkıyor; levhadaki göz açılıyor ve size bakıyor."
+        ],
+        "won": [
+          "Işık sönüyor, salon sütun sütun çöküyor.",
+          "Yarım kalan son büyü havada kum olup dağılıyor, Büyü Kapısı iniyor.",
+          "Levhadaki göz kapanıyor. Zil iki kez vuruyor."
+        ],
+        "lost": [
+          "Salon karanlığa gömülüyor; gözünüzü açtığınızda revaktasınız, kum saati dönmüş.",
+          "Göz kapanıyor, kapı iniyor. Gürz revağı gösteriyor: \"Yarın bir daha.\""
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "cultist",
+          "zone": 1
+        },
+        {
+          "monster": "steam-mephit",
+          "zone": 1
+        },
+        {
+          "monster": "shadow",
+          "zone": 1
+        },
+        {
+          "monster": "imp",
+          "zone": 2
+        }
+      ],
       "creatures": [
         {
+          "monster": "animated-flying-sword",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "animated-flying-sword",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1308,11 +2958,12 @@
           "zone": 1
         },
         {
+          "monster": "priest-acolyte",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "priest-acolyte",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1322,11 +2973,87 @@
           "zone": 2
         },
         {
+          "monster": "cultist",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ice-mephit",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "shadow",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "quasit",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cultist",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            2,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "specter",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "specter",
+          "team": 1,
           "count": [
             1,
             1,
@@ -1336,11 +3063,12 @@
           "zone": 1
         },
         {
+          "monster": "cultist-fanatic",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "cultist-fanatic",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1350,11 +3078,72 @@
           "zone": 2
         },
         {
+          "monster": "animated-armor",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "druid",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "priest-acolyte",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            2,
+            4,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "priest",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cultist-fanatic",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "cultist-fanatic",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1364,11 +3153,12 @@
           "zone": 1
         },
         {
+          "monster": "druid",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "druid",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1378,11 +3168,12 @@
           "zone": 2
         },
         {
+          "monster": "priest",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "priest",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1392,11 +3183,72 @@
           "zone": 1
         },
         {
+          "monster": "shadow",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            3,
+            1,
+            6,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ghost",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "quasit",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "green-hag",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cultist-fanatic",
           "levels": {
             "min": 7,
             "max": 8
           },
-          "monster": "cultist-fanatic",
+          "team": 1,
           "count": [
             2,
             4,
@@ -1406,11 +3258,12 @@
           "zone": 1
         },
         {
+          "monster": "green-hag",
           "levels": {
             "min": 7,
             "max": 8
           },
-          "monster": "green-hag",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1420,11 +3273,12 @@
           "zone": 1
         },
         {
+          "monster": "mage",
           "levels": {
             "min": 7,
             "max": 8
           },
-          "monster": "mage",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1434,11 +3288,72 @@
           "zone": 2
         },
         {
+          "monster": "priest",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            1,
+            2,
+            3,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "lamia",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "mummy",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ghost",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "cultist-fanatic",
           "levels": {
             "min": 9,
             "max": 10
           },
-          "monster": "cultist-fanatic",
+          "team": 1,
           "count": [
             3,
             0,
@@ -1448,11 +3363,12 @@
           "zone": 1
         },
         {
+          "monster": "night-hag",
           "levels": {
             "min": 9,
             "max": 10
           },
-          "monster": "night-hag",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1462,11 +3378,12 @@
           "zone": 1
         },
         {
+          "monster": "mage",
           "levels": {
             "min": 9,
             "max": 10
           },
-          "monster": "mage",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1476,11 +3393,87 @@
           "zone": 2
         },
         {
+          "monster": "flesh-golem",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wight",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "lamia",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "oni",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "night-hag",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "night-hag",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1490,11 +3483,12 @@
           "zone": 1
         },
         {
+          "monster": "spirit-naga",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "spirit-naga",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1504,11 +3498,12 @@
           "zone": 1
         },
         {
+          "monster": "archmage",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "archmage",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1516,14 +3511,98 @@
             1
           ],
           "zone": 2
+        },
+        {
+          "monster": "shield-guardian",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mage",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "flesh-golem",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "medusa",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "oni",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "lamia",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
         }
-      ],
-      "tactics": "Büyücüler sütunların arkasından atar, yakına gelenden uzaklaşır. Öndekiler onlara giden yolu kapatır.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Kürsüdeki göz kabartması örtülürse (sütunların arasından ulaşıp Sleight of Hand, DC 14) kumdan büyücüler kimseyi göremez ve dağılır."
-      ],
-      "aftermath": "Salon çöker, havada yanık kokusu kalır. Gürz büyüyü kimin bozduğunu ya da bozabileceğini sorar."
+      ]
     },
     {
       "id": "dev-kapisi",
@@ -1531,19 +3610,65 @@
       "kind": "combat",
       "location": "avlu",
       "trigger": "Oyuncular Dev Kapısı'nı, ayak izi levhasını ya da tek ve güçlü bir rakibi seçince.",
-      "situation": "Kapı sonuna kadar kalkar, yine de dar gelir. Az sayıda ama çok ağır vuran rakip.",
+      "again": true,
+      "situation": "Kapı sonuna kadar kalkar, yine de dar gelir. Rakip az, darbesi ağırdır.",
       "zones": [
         "Geniş meydan",
         "Devrik direkler",
         "Kapı ağzı"
       ],
+      "tactics": "En çok canını yakana döner ve onu bırakmaz. Direklerin arasına sıkışanı ezmeye çalışır.",
+      "otherWays": [
+        "Silahını kuma bırakan teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
+        "Eşiğin dışına çıkan grup dövüşü yarım bırakır: end_combat, sonuç no_winner. Kapı iner, başka bir kapı seçilir."
+      ],
+      "aftermath": "Yer son bir kez sarsılır, kapı iner.",
+      "told": {
+        "start": [
+          "Kapı sonuna kadar kalkıyor ve yine de dar geliyor.",
+          "Zil çalıyor. İkinci sarsıntı zilden değil, kapının ardındaki adımdan geliyor.",
+          "Dev Kapısı'nın çerçevesi çatlıyor, devrik direkler yerinden oynuyor. Geliyor."
+        ],
+        "won": [
+          "Yer son bir kez sarsılıyor ve koca gövde kum yığınına dönüyor.",
+          "Toz iniyor, Dev Kapısı da. Çıngırak deftere tek kelime yazıyor: \"Vay.\"",
+          "Zil iki kez vuruyor; avludaki en büyük şey artık sizin gölgeniz."
+        ],
+        "lost": [
+          "Kum sizi ezmeden önce dağılıyor; Safran düşeni omzuna alıp revağa taşıyor.",
+          "Yer susuyor, kapı iniyor. Revakta kazan kaynıyor, yataklar hazır."
+        ]
+      },
+      "reserve": [
+        {
+          "monster": "jackal",
+          "zone": 1
+        },
+        {
+          "monster": "mastiff",
+          "zone": 1
+        },
+        {
+          "monster": "wolf",
+          "zone": 1
+        },
+        {
+          "monster": "worg",
+          "zone": 1
+        },
+        {
+          "monster": "dire-wolf",
+          "zone": 1
+        }
+      ],
       "creatures": [
         {
+          "monster": "boar",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "boar",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1553,11 +3678,12 @@
           "zone": 1
         },
         {
+          "monster": "black-bear",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "black-bear",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1567,11 +3693,12 @@
           "zone": 1
         },
         {
+          "monster": "brown-bear",
           "levels": {
             "min": 1,
             "max": 2
           },
-          "monster": "brown-bear",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1581,11 +3708,102 @@
           "zone": 2
         },
         {
+          "monster": "ape",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bugbear-warrior",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "wolf",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "worg",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "animated-armor",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "mastiff",
+          "levels": {
+            "min": 1,
+            "max": 2
+          },
+          "team": 3,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "dire-wolf",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "dire-wolf",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1595,11 +3813,12 @@
           "zone": 1
         },
         {
+          "monster": "owlbear",
           "levels": {
             "min": 3,
             "max": 4
           },
-          "monster": "owlbear",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1609,81 +3828,87 @@
           "zone": 2
         },
         {
+          "monster": "ape",
           "levels": {
-            "min": 5,
-            "max": 6
+            "min": 3,
+            "max": 4
           },
-          "monster": "ankheg",
+          "team": 2,
           "count": [
             1,
-            0,
-            0,
-            0
+            1,
+            2,
+            2
           ],
           "zone": 1
         },
         {
+          "monster": "ogre",
           "levels": {
-            "min": 5,
-            "max": 6
+            "min": 3,
+            "max": 4
           },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "awakened-tree",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
           "monster": "giant-scorpion",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
           "count": [
             0,
-            2,
             1,
-            2
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "brown-bear",
+          "levels": {
+            "min": 3,
+            "max": 4
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            0,
+            0
           ],
           "zone": 1
         },
         {
+          "monster": "ankheg",
           "levels": {
             "min": 5,
             "max": 6
           },
-          "monster": "triceratops",
-          "count": [
-            0,
-            0,
-            1,
-            1
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "minotaur-of-baphomet",
-          "count": [
-            1,
-            3,
-            0,
-            1
-          ],
-          "zone": 1
-        },
-        {
-          "levels": {
-            "min": 7,
-            "max": 8
-          },
-          "monster": "tyrannosaurus-rex",
-          "count": [
-            0,
-            0,
-            1,
-            1
-          ],
-          "zone": 2
-        },
-        {
-          "levels": {
-            "min": 9,
-            "max": 10
-          },
-          "monster": "bulette",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1693,11 +3918,222 @@
           "zone": 1
         },
         {
+          "monster": "giant-scorpion",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 1,
+          "count": [
+            0,
+            2,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "triceratops",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "minotaur-of-baphomet",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            2,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "basilisk",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gorgon",
+          "levels": {
+            "min": 5,
+            "max": 6
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "minotaur-of-baphomet",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            1,
+            3,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tyrannosaurus-rex",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 1,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "owlbear",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "triceratops",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "basilisk",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            1,
+            3,
+            2,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-ape",
+          "levels": {
+            "min": 7,
+            "max": 8
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bulette",
           "levels": {
             "min": 9,
             "max": 10
           },
+          "team": 1,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
           "monster": "flesh-golem",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 1,
           "count": [
             0,
             2,
@@ -1707,11 +4143,12 @@
           "zone": 1
         },
         {
+          "monster": "stone-golem",
           "levels": {
             "min": 9,
             "max": 10
           },
-          "monster": "stone-golem",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1721,11 +4158,102 @@
           "zone": 2
         },
         {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-giant",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "ogre",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 2,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gorgon",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tyrannosaurus-rex",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "basilisk",
+          "levels": {
+            "min": 9,
+            "max": 10
+          },
+          "team": 3,
+          "count": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bulette",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "bulette",
+          "team": 1,
           "count": [
             1,
             0,
@@ -1735,11 +4263,12 @@
           "zone": 1
         },
         {
+          "monster": "young-green-dragon",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "young-green-dragon",
+          "team": 1,
           "count": [
             0,
             0,
@@ -1749,11 +4278,12 @@
           "zone": 2
         },
         {
+          "monster": "young-bronze-dragon",
           "levels": {
             "min": 11,
             "max": 12
           },
-          "monster": "young-bronze-dragon",
+          "team": 1,
           "count": [
             0,
             1,
@@ -1761,14 +4291,83 @@
             2
           ],
           "zone": 1
+        },
+        {
+          "monster": "giant-ape",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "fire-giant",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "hill-giant",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 2,
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "earth-elemental",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            1,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "stone-golem",
+          "levels": {
+            "min": 11,
+            "max": 12
+          },
+          "team": 3,
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
         }
-      ],
-      "tactics": "En çok canını yakana döner ve onu bırakmaz. Direklerin arasına sıkışanı ezmeye çalışır.",
-      "otherWays": [
-        "Silahını kuma bırakıp zile seslenen teslim olur: end_combat, sonuç party_defeated. Rakipler kuma döner, kimseye ceza yoktur.",
-        "Direklerin tuttuğu zincir çözülürse (Athletics ya da Sleight of Hand, DC 14) kapı rakibin üstüne iner ve kum dağılır."
-      ],
-      "aftermath": "Yer son bir kez sarsılır. Çıngırak deftere tek kelime yazar: 'Vay.'"
+      ]
     },
     {
       "id": "yedinci-kapi",
@@ -2112,12 +4711,12 @@
     {
       "id": "hatirlayan-kum",
       "name": "Hatırlayan kum",
-      "advancesWhen": "Bir kapı geçilince ilerler. Hikâyeyle ilgilenmeyen grupta yalnızca arka plan olarak kalır.",
+      "advancesWhen": "Bir kapı ilk kez geçilince. Adımı sonuç cümlesine ekle, ayrı sahne açma; hikâyeyle ilgilenmeyen grupta hiç söyleme.",
       "steps": [
         "Dağılan bir rakip kuma karışmadan önce selam verir.",
         "Avluda, son kapıya giden ayak izi belirir ve silinmez.",
         "Zil kimse vurmadan bir kez çalar. Çıngırak tokmağını gösterir: elinde.",
-        "İçerideki odadan yumruk sesi gelir. Gürz anahtarı avucunda sıkar.",
+        "İçerideki odadan yumruk sesi gelir. Gürz elini belindeki kılıca götürür.",
         "Yedinci kapı aralanır. Göktuğ oyunculardan birine adıyla seslenir ve dövüşe davet eder."
       ]
     }
@@ -2125,15 +4724,18 @@
   "flags": [
     {
       "id": "ilk-kapi",
-      "description": "Grup altı kapıdan birini ilk kez geçti."
+      "description": "Grup altı kapıdan birini ilk kez geçti.",
+      "wins": 1
     },
     {
       "id": "uc-kapi",
-      "description": "Grup üç farklı kapıyı geçti."
+      "description": "Grup üç farklı kapıyı geçti.",
+      "wins": 3
     },
     {
       "id": "alti-kapi",
-      "description": "Grup altı kapının hepsini geçti."
+      "description": "Grup altı kapının hepsini geçti.",
+      "wins": 6
     },
     {
       "id": "goktug-dinlendi",

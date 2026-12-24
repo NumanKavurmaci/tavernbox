@@ -192,7 +192,7 @@
       "id": "nuref",
       "name": "Nur'ef Shan",
       "role": "Kafesteki drow; sonra grubun yol arkadaşı.",
-      "appearance": "Geniş hasır şapka, isli cam gözlük, belinde iki eğri kılıç: Dün ve Yarın. Yalnızca Yarın'ı çeker. Dün'ün kını mumla mühürlü.",
+      "appearance": "Geniş hasır şapka, isli cam gözlük, belinde iki eğri kılıç. Birinin kını mumla mühürlü.",
       "voice": "Alçak, ölçülü, fazla kibar. Espriyi o kadar düz söyler ki karşısındaki bir an geç güler.",
       "line": "Şapkamı uzatır mısın? Teşekkür ederim. Taşı da istersen geri vereyim, güzel taş, işine yarar.",
       "wants": "Bir sabah güneşin tamamına bakabilmek ve o sırada yanında birinin durması.",
@@ -201,7 +201,8 @@
       "knows": [
         "Kendi ad levhasını defterinin kapağına dikmiş; onsuz kimse ona hükmedemez.",
         "Şehrin dilinde adı 'ele veren ışık' demek. Yüzeyde nur'un ışık olduğunu öğrendiği gün uzun süre sustu.",
-        "Bir öğretmeni vardı. Yüzünü çizebilir, adını yazamaz."
+        "Bir öğretmeni vardı. Yüzünü çizebilir, adını yazamaz.",
+        "Kılıçlarının adı Dün ve Yarın. Yalnızca Yarın'ı çeker; mühürlü olan Dün."
       ],
       "location": "sazak-meydani",
       "statBlock": "warrior-veteran"
@@ -276,13 +277,14 @@
       "id": "umut",
       "name": "Umut",
       "role": "Şapkayı tutan sekiz yaşındaki çocuk; Yamaç ailesinin küçük oğlunun arkadaşı.",
-      "appearance": "Diş yerine boşluk, cebinde taş koleksiyonu. En güzelini atmadı.",
+      "appearance": "Diş yerine boşluk, ceplerinden taş dökülüyor.",
       "voice": "Fısıldayarak bağırır.",
       "line": "Ben attım birini. Ama ıskaladım. Bilerek ıskaladım. Bunu anneme söylemeyin, köye de söylemeyin.",
       "wants": "Arkadaşının geri gelmesi.",
       "fears": "Taşın değmiş olması.",
       "knows": [
-        "Kaçırılan gece Kement'in arabasından ağlama sesi duydu."
+        "Kaçırılan gece Kement'in arabasından ağlama sesi duydu.",
+        "Taş koleksiyonunun en güzelini atmadı, hâlâ saklıyor."
       ],
       "faction": "sazak-koyu",
       "location": "sazak-meydani",

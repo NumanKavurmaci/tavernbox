@@ -47,6 +47,7 @@ export const NpcSchema = z.strictObject({
   name: text,
   /** One line: who this is to the players. */
   role: text,
+  /** Only what anyone sees by looking: the map's card shows it to players. What is hidden goes to `secret` or `knows`. */
   appearance: text,
   /** How the NPC talks, so the GM can give it a voice. */
   voice: text,
@@ -152,6 +153,8 @@ export const CreatureGroupSchema = z.strictObject({
   monster: id,
   /** The party levels that meet this group; every level when left out. Lets one encounter suit any party. */
   levels: levels.optional(),
+  /** The team it belongs to, in an encounter that comes `again`: the game sends one team at a time, in turn. A group without one is there every time. */
+  team: z.int().min(1).optional(),
   /** In-story name for these creatures, when it differs from the stat block. */
   name: text.optional(),
   /** How many take part, by party size. */
@@ -172,6 +175,12 @@ export const EncounterSchema = z.strictObject({
   levels: levels.optional(),
   /** What sets it off. */
   trigger: text,
+  /** Stands ready again after it was won, as in an arena, and grows harder with every win in a row. */
+  again: z.boolean().optional(),
+  /** Light creatures, lightest first, that come along when the next win would otherwise bring nothing harder. */
+  reserve: z.array(z.strictObject({ monster: id, zone: z.int().min(0).optional() })).optional(),
+  /** Lines for the players, shown word for word when the fight starts and when it was won or lost. One of each is enough; more take turns. */
+  told: z.strictObject({ start: z.array(text).min(1), won: z.array(text).min(1), lost: z.array(text).min(1) }).optional(),
   /** What is at stake and what the other side wants. */
   situation: text,
   /** Named areas of the scene, for the engine's zone-based combat. */
@@ -199,6 +208,8 @@ export const FlagSchema = z.strictObject({
   id,
   /** The fact to record when it becomes true, so later scenes and scenarios can build on it. */
   description: text,
+  /** Recorded by the game alone, once the party has won this many different encounters of those marked `again`. */
+  wins: z.int().min(1).optional(),
 });
 
 /**
@@ -273,6 +284,17 @@ export const RegionSchema = z.strictObject({
   locations: z.array(id).min(1),
 });
 
+export const REST_KINDS = ['short', 'long'] as const;
+
+/** A place that lets the party rest, in a scenario where the rest of the map does not. */
+export const RestSchema = z.strictObject({
+  location: id,
+  /** A place for a Long Rest is good for a Short Rest as well. */
+  kind: z.enum(REST_KINDS),
+  /** The flag that makes the place safe; safe from the start when left out. */
+  flag: id.optional(),
+});
+
 /**
  * How the GM makes new parts of the world during play. A scenario with this
  * is an open world: its own places are where the story starts, not all there is.
@@ -298,6 +320,7 @@ export const SCENARIO_KINDS = [
   'adventure',
   'mystery',
   'horror',
+  'survival',
   'family',
   'intrigue',
   'exploration',
@@ -333,6 +356,8 @@ export const ScenarioSchema = z.strictObject({
   }),
   regions: z.array(RegionSchema).default([]),
   openWorld: OpenWorldSchema.optional(),
+  /** When any are named, the party rests in these places and nowhere else. */
+  rests: z.array(RestSchema).default([]),
   factions: z.array(FactionSchema).default([]),
   npcs: z.array(NpcSchema).default([]),
   locations: z.array(LocationSchema).min(1),
@@ -361,6 +386,8 @@ export type Draw = z.infer<typeof DrawSchema>;
 export type Reward = z.infer<typeof RewardSchema>;
 export type Ending = z.infer<typeof EndingSchema>;
 export type Region = z.infer<typeof RegionSchema>;
+export type RestKind = (typeof REST_KINDS)[number];
+export type Rest = z.infer<typeof RestSchema>;
 export type OpenWorld = z.infer<typeof OpenWorldSchema>;
 export type Scenario = z.infer<typeof ScenarioSchema>;
 /** A scenario as written in a data file, before defaults are filled in. */

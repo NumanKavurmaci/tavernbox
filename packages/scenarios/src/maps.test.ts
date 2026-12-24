@@ -35,6 +35,28 @@ describe('battle maps', () => {
     expect(encounterMap(scenario, 'ustanin-terazisi')).not.toHaveProperty('light');
   });
 
+  it('says which fights are under water, and only on the sea floor', () => {
+    const scenario = loadScenario('kirk-gun');
+    const fleet = encounterMap(scenario, 'filonun-nobeti');
+    expect(fleet?.underwater).toBe(true);
+    expect(fleet?.seed).not.toContain('underwater');
+    // The cabin on the sea floor is dry.
+    expect(encounterMap(scenario, 'yoklama')).not.toHaveProperty('underwater');
+    const wet = Object.values(encounterMaps()).flatMap((maps) => Object.values(maps)).filter((map) => map.underwater);
+    expect([...new Set(wet.map((map) => map.theme))]).toEqual(['deep']);
+  });
+
+  it('puts in a lair only fights with a monster that has one', () => {
+    expect(encounterMap(loadScenario('adsiz-derin'), 'derinin-teklifi')?.lair).toBe(true);
+    const homeless = scenarioIds().flatMap((id) => {
+      const scenario = loadScenario(id);
+      return scenario.encounters
+        .filter((encounter) => encounterMap(scenario, encounter.id)?.lair && !encounter.creatures.some(({ monster }) => getMonster(monster).lairXp))
+        .map((encounter) => `${id}/${encounter.id}`);
+    });
+    expect(homeless).toEqual([]);
+  });
+
   it('leaves in the dark only creatures that can see there', () => {
     const blind = scenarioIds().flatMap((id) => {
       const scenario = loadScenario(id);

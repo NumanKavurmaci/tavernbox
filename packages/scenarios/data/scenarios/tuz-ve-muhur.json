@@ -95,10 +95,11 @@
       "id": "kutalmis",
       "name": "Yüzbaşı Kutalmış",
       "role": "Şehir muhafızlarının komutanı.",
-      "appearance": "Kır bıyıklı, dimdik, zırhı pırıl pırıl. Göğüs cebinde katlanmış fermanı taşıyor ve sık sık yokluyor.",
+      "appearance": "Kır bıyıklı, dimdik, zırhı pırıl pırıl. Eli sık sık göğüs cebine gidiyor.",
       "voice": "Resmî ve kısa. 'Emir böyle' der, ama gözünü kaçırarak.",
       "line": "Emir böyle. ...Şafağa kadar vaktiniz var. Bunu söylemedim.",
       "wants": "Kendi halkına mızrak çevirmemek için geçerli bir neden.",
+      "secret": "Göğüs cebinde katlanmış fermanı taşıyor.",
       "knows": [
         "Şafak emri yazılı ve mühürlü geldi; Hazinedar yüzüne bakmadan verdi.",
         "Hazinedar son bir haftada üç kez gece yarısı kasaya indi.",
@@ -112,12 +113,12 @@
       "id": "yuzsuz",
       "name": "Yüzsüz",
       "role": "Hazinedar Gülfem'in yerine geçmiş doppelganger.",
-      "appearance": "Gülfem Hanım'ın tıpatıp aynısı: gri topuz, gözlük, koyu kadife. Fazla kıpırtısız oturuyor ve göz kırpmayı unutuyor.",
+      "appearance": "Gri topuz, gözlük, koyu kadife. Kıpırdamadan oturuyor, gözünü hiç kırpmıyor.",
       "voice": "Gülfem'in sesi, ama fazla düzgün. Sorulara karşısındakinin duymak istediği cevabı verir.",
       "line": "Elbette endişelisiniz. Ben de olurdum. Size tam olarak ne söylersem rahatlarsınız?",
       "wants": "Şafaktaki kargaşada Meclis kasasını boşaltıp ortadan kaybolmak.",
       "fears": "Gerçek Gülfem ile aynı odada görülmek.",
-      "secret": "Düşünceleri okuyabildiği için ezberlenmiş sorularla sınanamaz; ama Gülfem'in bedeninin alışkanlıklarını bilmiyor.",
+      "secret": "Düşünceleri okuyabildiği için ezberlenmiş sorularla sınanamaz; ama Gülfem'in bedeninin alışkanlıklarını bilmiyor. Görünüşü Gülfem Hanım'ın tıpatıp aynısı; yalnızca göz kırpmayı unutuyor.",
       "knows": [
         "Deponun boş olduğunu.",
         "Başkan Sungur'un onu tutanın kendisi olduğunu; sıkışırsa bunu koz olarak kullanır."

@@ -17,6 +17,7 @@ const heard = scenarios.flatMap((scenario) => [
     { where: `${scenario.id}/${location.id}`, text: location.description },
     ...location.features.map((feature) => ({ where: `${scenario.id}/${location.id}/${feature.id}`, text: feature.description })),
   ]),
+  ...scenario.encounters.flatMap(({ id, told }) => Object.values(told ?? {}).flat().map((text) => ({ where: `${scenario.id}/${id} told`, text }))),
 ]);
 
 /** Shared by many people of the world, so they do not tell two characters apart. */

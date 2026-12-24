@@ -133,11 +133,11 @@
       "id": "kaval",
       "name": "Kaval",
       "role": "Şenlikte kaval çalan gezgin; aslında korudan gelmiş bir satyr.",
-      "appearance": "Geniş şapkalı, uzun pelerinli, hep gülümseyen bir çalgıcı. Şapkanın altında boynuzlar, pelerinin altında toynaklar var.",
+      "appearance": "Geniş şapkalı, uzun pelerinli, hep gülümseyen bir çalgıcı.",
       "voice": "Bilmece ve şarkı sözüyle konuşur. Doğrudan soruya dolaylı ama doğru cevap verir.",
       "line": "Üç ayaklı at su içmez, dört ayaklı insan ekmek yemez. Hangisini gördün, onu söyle.",
       "wants": "Salkım'ın yaşaması. İnsanların ne kadar zeki olduğunu görmek.",
-      "secret": "Uyurgezerlerin mırıldandığı ezgiyi o çalıyor; ezgi olmasa yollarını kaybedip dereye düşerlerdi.",
+      "secret": "Uyurgezerlerin mırıldandığı ezgiyi o çalıyor; ezgi olmasa yollarını kaybedip dereye düşerlerdi. Şapkanın altında boynuzlar, pelerinin altında toynaklar var.",
       "knows": [
         "'Kalbi sökülen ağaç, kalbi dönen taşta atıyor.' Öz odunun değirmende olduğunu kastediyor.",
         "Salkım üç gece daha dayanamaz.",

@@ -411,12 +411,12 @@
       "id": "zuhre",
       "name": "Zühre",
       "role": "Son İskele'nin liman reisi; grubun ev sahibi.",
-      "appearance": "Altmışlarında, dik, yaz kış ince deri eldivenli. Dönen her tekneyi parmağıyla sayar, bir tane fazla sayar.",
+      "appearance": "Altmışlarında, dik, ellerinde ince deri eldivenler. Gözü hep denizde.",
       "voice": "Kuru ve kısa; şefkatini işle gösterir.",
       "line": "Çorba ocakta. Kaç kişi gittiniz, kaç kişi döndünüz? Peki. Bir tabak daha koyun, belli olmaz.",
       "wants": "Bu limanın bir gün daha yanması.",
       "fears": "Grubun avuçlarına bakması.",
-      "secret": "Çizilmiş. Otuz yıl önce öğrendi. Kimseye söylemedi, çünkü söylediği ilk kişi denize yürüdü.",
+      "secret": "Çizilmiş. Otuz yıl önce öğrendi. Kimseye söylemedi, çünkü söylediği ilk kişi denize yürüdü. Eldiveni yaz kış çıkarmaz. Dönen her tekneyi parmağıyla sayar, bir tane fazla sayar.",
       "knows": [
         "Soru Feneri doğru cevabı değil, gerçek cevabı ister.",
         "İlk Kaptan Ümran bir gün feneri söndürüp yola çıktı, dönmedi.",
@@ -465,11 +465,11 @@
       "id": "findik",
       "name": "Fındık",
       "role": "Handa bulaşık yıkayan on bir yaşında halfling; kaçak yolculuğun ustası.",
-      "appearance": "Önlüğü yere değiyor. Her şeyi 'ilk kez görmüş' gibi inceler, çünkü öyle.",
+      "appearance": "Önlüğü yere değiyor. Eline geçen her şeyi evirip çeviriyor.",
       "voice": "Soru üstüne soru; cevabı beklemeden bir sonrakine geçer.",
       "line": "Ada yapılırken ses çıkıyor mu? Ben de yapılabilir miyim? Balıklar da soruyor mu? Pasta kaldı mı?",
       "wants": "Bir kere feneri tutmak.",
-      "secret": "Çizilmiş ve bilmiyor. Annesini sorana hep aynı üç cümleyi söyler.",
+      "secret": "Çizilmiş ve bilmiyor. Annesini sorana hep aynı üç cümleyi söyler. Her şeyi 'ilk kez görmüş' gibi inceler, çünkü öyle.",
       "knows": [
         "Zühre teyze geceleri eldivenini çıkarıp ellerine bakıyor.",
         "Kaçak binmek için en iyi yer yedek yelkenin içi."
@@ -532,11 +532,12 @@
       "id": "nigar",
       "name": "Nigâr",
       "role": "Avuçsuzların önderi; çizildiğini öğrenmiş ve yine de kahvaltısını etmiş bir terzi.",
-      "appearance": "Avuçlarına kendi eliyle çizgi işlemiş: kırmızı ibrişimle, incecik.",
+      "appearance": "Avuçlarında kırmızı ibrişimle işlenmiş incecik çizgiler var.",
       "voice": "Sıcak, alaycı, dikiş terimleriyle düşünür.",
       "line": "Kumaş benim, dikiş benim, patronu başkası çizmiş. Olsun. Etek boyunu ben kısalttım.",
       "wants": "Halkına bir geçmiş değil, bir gelecek dikmek.",
       "fears": "Gençlerinin sahte bir gerçekliğe özenip kendini harcaması.",
+      "secret": "Avuçlarındaki çizgileri kendi eliyle işledi.",
       "knows": [
         "Sis dışında üç gün yaşanıyor; dördüncü gün renkler akmaya başlıyor. Soru Feneri'nin ışığı altında bu süre duruyor.",
         "Zühre'yi tanıyor; aynı terziden eldiven alıyorlar."
@@ -567,11 +568,12 @@
       "id": "umran",
       "name": "İlk Kaptan Ümran",
       "role": "Feneri ilk yakan kişi; yüz yıldır kendi sorusunun karşısında oturuyor.",
-      "appearance": "Yirmi sekizinde ve yüz yirmi sekizinde. Önünde soğumuş iki çay; biri hep dolu.",
+      "appearance": "Genç bir yüz, çok yaşlı gözler. Önünde soğumuş iki çay var, biri dolu.",
       "voice": "Uzun yolculuktan yeni dönmüş gibi: dalgın, neşeli, haber soran.",
       "line": "İskelede han duruyor mu? Zühre hâlâ fazladan tabak koyuyor mu? Ben ona gelirim demiştim. Geliyorum. Şimdi.",
       "wants": "Gerçek evine dönmek; ama hangisinin gerçek olduğunu artık bilmiyor.",
       "fears": "Dönerse Son İskele'nin gereksiz kalıp silinmesi.",
+      "secret": "Yirmi sekizinde ve yüz yirmi sekizinde. Çaylardan biri hep dolu.",
       "knows": [
         "Sis ona 'Dönmek ister misin?' diye sordu. O hâlâ cevap veriyor; Son İskele, bu bitmeyen cevap.",
         "Fener bir kişiye değil, bir soruya bağlı. Soru değişirse deniz de değişir."

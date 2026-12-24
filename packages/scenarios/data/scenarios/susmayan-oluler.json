@@ -145,11 +145,12 @@
       "id": "yusuf",
       "name": "Gassal Yusuf",
       "role": "Şehrin ölü yıkayıcısı; dokuz gündür iki yüz on dört kişinin derdini dinliyor.",
-      "appearance": "Yetmişinde, elleri sabundan bembeyaz. Kulaklarına pamuk tıkamış ama kimseye belli etmiyor.",
+      "appearance": "Yetmişinde, elleri sabundan bembeyaz.",
       "voice": "Kısık ve sabırlı; ölüyle de diriyle de aynı tonda konuşur.",
       "line": "Suyu soğuk buldular, sabunu kokulu buldular. Kırk yıldır yıkarım, ilk defa şikâyet alıyorum.",
       "wants": "Bir gün uyumak ve bir gün, sırası gelince, düzgün gitmek.",
       "fears": "Karısının da orada, sırada olması. Kendisi henüz listeye bakamadı.",
+      "secret": "Kulaklarına pamuk tıkamış ama kimseye belli etmiyor.",
       "knows": [
         "Kimse ondan önce fark etmedi: ilk konuşan ölü dokuz gece önce, on ikiyi on bir geçe geldi.",
         "Hekimbaşı Perihan her sabah soğukluğa uğrardı, dokuz gündür gelmedi.",
@@ -163,12 +164,12 @@
       "id": "gunnur",
       "name": "Rahibe Günnur",
       "role": "Çulha tapınağının başrahibesi; geçidin anahtarını veren kişi.",
-      "appearance": "Uzun, ince, parmaklarının arasında hep bir iplik. Yalan söylerken iplik düğümlenir.",
+      "appearance": "Uzun, ince, parmaklarının arasında hep bir iplik.",
       "voice": "Duaların diliyle başlar, yorulunca sade konuşur.",
       "line": "İplik uzun ya da kısa olmaz, iplik yeter. Böyle derdik. Böyle derdim. Çayınız soğuyor.",
       "wants": "Yaptığını geri almak, ama bir çocuğun kapısını çalmadan.",
       "fears": "Çulha'nın ona kızmamış olması.",
-      "secret": "Perihan'a yolu o gösterdi. Kendi oğlu da o yaşta ölmüştü.",
+      "secret": "Perihan'a yolu o gösterdi. Kendi oğlu da o yaşta ölmüştü. Yalan söylerken iplik düğümlenir.",
       "knows": [
         "Makas'ın çalındığını, yalnızca tanrıçanın buyruğuyla kesebileceğini, ama eline alan herkesin kesmeyi deneyebileceğini biliyor.",
         "Dokumahane'ye inen geçit sunağın altındadır; geri dönüş için yukarıda ipin ucunu tutan biri gerekir."

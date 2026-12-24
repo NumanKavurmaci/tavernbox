@@ -5,6 +5,7 @@ export * from './load.ts';
 export * from './levels.ts';
 export * from './difficulty.ts';
 export * from './draws.ts';
+export * from './rests.ts';
 export * from './chronicle.ts';
 export * from './brief.ts';
 export * from './world.ts';
