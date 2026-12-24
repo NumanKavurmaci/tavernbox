@@ -213,6 +213,10 @@ describe('a player in the Game Master\'s seat', () => {
     expect(game.scenario?.id).toBe('sonen-fener');
     expect(seats.ada.last('gm_inbox')!.inbox).toMatchObject([{ kind: 'scenario' }]);
     await settled();
+    // Read and put away: it does not come back.
+    seats.ada.say({ type: 'gm_done', ids: [seats.ada.last('gm_inbox')!.inbox[0]!.id] });
+    await settled();
+    expect(seats.ada.last('gm_inbox')!.inbox).toEqual([]);
     const flag = loadScenario('sonen-fener', 'en').flags[0]!.id;
     expect(await act(seats.ada, 'mark_flag', { flag })).toMatchObject({ ok: true });
     expect(seats.ada.last('gm_state')!.state.scenario!.flags).toContain(flag);
