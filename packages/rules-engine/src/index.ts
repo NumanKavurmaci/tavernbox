@@ -27,3 +27,5 @@ export * from './combat/options.ts';
 export * from './combat/grid.ts';
 export * from './combat/areas.ts';
 export * from './rest.ts';
+// How a monster would cast one of its spells now, for a Game Master who picks the spell.
+export { planCast, spellPlan } from './combat/monsters.ts';

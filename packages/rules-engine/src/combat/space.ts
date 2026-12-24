@@ -147,6 +147,12 @@ export function wallCells(enc: Encounter, cells: readonly Cell[]): Cell[] {
 /** The squares a creature stands on. */
 export const squaresOf = (c: Combatant): Cell[] => (c.at ? cellsOf(c.at, side(c)) : []);
 
+/** How far an Antimagic Field reaches from the creature that carries it. */
+export const ANTIMAGIC_FEET = 10;
+
+/** The creatures that carry an Antimagic Field. */
+export const fieldBearers = (enc: Encounter): Combatant[] => Object.values(enc.combatants).filter((c) => !c.dead && c.at !== undefined && c.effects.some((state) => state.id === 'antimagic-field'));
+
 /** In the way on the board: the dead are not, nor is a creature that a spell sent elsewhere. */
 /** On another plane for now: banished, or blinked to the Ethereal Plane. Nothing here reaches the creature, and it holds no square. */
 export const elsewhere = (c: Pick<Combatant, 'effects'>): boolean => c.effects.some((state) => state.id === 'banished' || state.id === 'ethereal' || state.id === 'possessing');
@@ -742,6 +748,23 @@ export function routeInSight(enc: Encounter, mover: Combatant, target: Combatant
   });
 }
 
+/**
+ * The way to the nearest square this turn's movement reaches where the
+ * creature has Three-Quarters or Total Cover from the eyes of every one of
+ * these creatures and stands in the reach of none: a place to hide. Empty when
+ * it stands on one; undefined when it gets to none.
+ */
+export function routeToCover(enc: Encounter, mover: Combatant, from: readonly Combatant[]): Step[] | undefined {
+  if (!mapOf(enc) || !mover.at) return undefined;
+  const screened = (at: Cell): boolean =>
+    from.every((foe) => foe.at !== undefined && coverAt(enc, foe, foe.at, mover, at, 'sight') !== 'none' && coverAt(enc, foe, foe.at, mover, at, 'sight') !== 'half') && foesAt(enc, mover, at).length === 0;
+  if (screened(mover.at)) return [];
+  return firstWay(enc, mover, stride(enc, mover), (steps) => {
+    const goal = steps.find((step) => !step.through && screened(step));
+    return goal ? pathTo(steps, goal)! : undefined;
+  });
+}
+
 /** The way a creature runs from another with so many feet: to the square that leaves it furthest away, the nearest of those. Undefined when no step takes it further off. */
 export function routeFleeing(enc: Encounter, mover: Combatant, from: Combatant, feet: number): Step[] | undefined {
   if (!mapOf(enc) || !mover.at || !from.at) return undefined;
@@ -832,6 +855,8 @@ export function landingAway(enc: Encounter, c: Combatant, from: readonly Combata
 export function canLandOn(enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean {
   const board = mapOf(enc);
   if (!board || !c.at || (leap.sight && c.inside)) return false;
+  // Antimagic Field: nobody teleports out of one, or into one.
+  if (!leap.thrown && (c.nulled || fieldBearers(enc).some((bearer) => bearer.id !== c.id && feetFrom(enc, c, to, bearer) <= ANTIMAGIC_FEET))) return false;
   const bearer = enc.combatants[borne(c)?.on ?? ''];
   const taken = [...bodies(enc, c), ...(bearer && present(bearer) ? cellsOf(bearer.at!, side(bearer)) : [])];
   return canLand(board, c.at, footprint(c.size), to, leap, taken);
@@ -945,4 +970,12 @@ export function swapPlaces(enc: Encounter, a: Combatant, b: Combatant): void {
   // Creatures of different sizes do not fit each other's space exactly.
   settle(enc, a);
   settle(enc, b);
+}
+
+/** Sets a creature down on a square by hand, when it can stand there. Returns whether it could. */
+export function standOn(enc: Encounter, c: Combatant, at: Cell): boolean {
+  const board = mapOf(enc);
+  if (!board || !canStand(board, at, side(c), moveRules(enc, c))) return false;
+  put(enc, c, at);
+  return true;
 }

@@ -37,7 +37,6 @@ import {
   canReactNow,
   carries,
   suffocate,
-  ANTIMAGIC_FEET,
   castingBlocked,
   closeIn,
   comeInReach,
@@ -77,6 +76,7 @@ import {
   loads,
   lowestSlot,
   mod,
+  nullify,
   monkDc,
   profileOf,
   pruneGrapples,
@@ -174,7 +174,7 @@ import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
 import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeStored, usePower, type StoreInReach } from './items.ts';
-import type { Cell, Step } from './grid.ts';
+import { CELL_FEET, type Cell, type Step } from './grid.ts';
 import { squareOf, type Leap } from './areas.ts';
 import {
   adjacent,
@@ -216,6 +216,7 @@ import {
   weaponReach,
   within,
   acts,
+  ANTIMAGIC_FEET,
   DUEL_FEET,
   SHELL_FEET,
   keptOut,
@@ -262,6 +263,10 @@ import {
   monsterTurnEnd,
   monsterTurnStart,
   presences,
+  pursuits,
+  flingSpot,
+  gulpOf,
+  whirlAway,
   planCast,
   useSpecial,
   settleDeaths,
@@ -1733,17 +1738,36 @@ export function pickTarget(enc: Encounter, actor: Combatant, exclude?: string): 
   return candidates.sort((a, b) => score(a) - score(b))[0];
 }
 
-function multiattack(ctx: Ctx, actor: Combatant, first: Combatant): void {
+/**
+ * What a special action is worth to a monster on these creatures: its average
+ * damage and the conditions it gives, by head. A throw counts the enemy it
+ * would land on, and one that swallows goes before everything.
+ */
+export function specialWorth(enc: Encounter, actor: Combatant, action: MonsterAction, targets: readonly Combatant[]): number {
+  const damage = (action.damage ?? []).reduce((total, roll) => total + averageDamage(roll.dice), 0);
+  const conditions = (action.effects ?? []).reduce((total, entry) => total + (entry.conditions?.length ?? 0), 0);
+  const heads = targets.length + (action.fling && targets[0] && flingSpot(enc, actor, action, targets[0]).mark ? 1 : 0);
+  return heads * (damage * 0.75 + conditions * 10) + (gulpOf(action) ? 1000 : 0);
+}
+
+function multiattack(ctx: Ctx, actor: Combatant, first: Combatant, wanted: readonly string[] = []): void {
   if (!actor.multiattack?.length) throw new RuleError('no-multiattack', `${actor.name} has no Multiattack`);
   spendAction(ctx, actor);
   let target: Combatant | undefined = first;
   let made = 0;
+  /** Attacks of the routine come to so far, made or not. */
+  let struck = 0;
   const limit = effect(actor, 'slow') ? 1 : Infinity;
-  /** Uses each special action that Multiattack works in this way, when it is ready and has someone to use it on. */
+  /** Uses the special actions that Multiattack works in this way, each of them or the one of them its sentence allows, when it is ready and has someone to use it on. */
   const specials = (how: NonNullable<MonsterAction['multiattack']>): number => {
     let used = 0;
-    for (const action of actor.actions ?? []) {
-      if (action.multiattack !== how || action.time !== 'action' || !specialReady(actor, action) || !isActive(actor) || made + used >= limit) continue;
+    // (Ready as the routine starts: the roar that comes after this one waits for another turn.)
+    const named = (actor.actions ?? []).filter((action) => action.multiattack === how && action.time === 'action' && specialReady(actor, action));
+    // "... and uses Fling, Lightning Strike, or Swallow": one of them, the one worth most as the fight stands.
+    const worth = (action: MonsterAction): number => specialWorth(ctx.enc, actor, action, specialTargets(ctx.enc, actor, action));
+    const order = how === 'either' ? named.map((action) => ({ action, worth: worth(action) })).sort((a, b) => b.worth - a.worth).map((entry) => entry.action) : named;
+    for (const action of order) {
+      if (!isActive(actor) || made + used >= limit) continue;
       const caught = specialTargets(ctx.enc, actor, action);
       if (caught.length === 0) continue;
       try {
@@ -1753,7 +1777,7 @@ function multiattack(ctx: Ctx, actor: Combatant, first: Combatant): void {
         // It cannot get next to them: the attacks go on without it.
         if (!(error instanceof RuleError)) throw error;
       }
-      if (how === 'replaces') break;
+      if (how === 'replaces' || (how === 'either' && used > 0)) break;
     }
     return used;
   };
@@ -1776,6 +1800,10 @@ function multiattack(ctx: Ctx, actor: Combatant, first: Combatant): void {
         skip -= 1;
         continue;
       }
+      // The Game Master named whom this attack is for.
+      const named = ctx.enc.combatants[wanted[struck] ?? ''];
+      struck += 1;
+      if (named && isActive(named) && hostile(actor, named)) target = named;
       if (!target || !isActive(target)) target = pickTarget(ctx.enc, actor);
       if (!target || !isActive(actor)) return;
       const usable = entry.options
@@ -1787,7 +1815,7 @@ function multiattack(ctx: Ctx, actor: Combatant, first: Combatant): void {
     }
   }
   // "... and uses ...": after the attacks, on whoever they left in its grip.
-  made += specials('adds') || spell('adds');
+  made += specials('adds') + specials('either') || spell('adds');
   if (made === 0) throw new RuleError('out-of-reach', `${first.name} is out of reach of ${actor.name}`);
 }
 
@@ -1866,10 +1894,13 @@ function takeLegendary(ctx: Ctx, c: Combatant, option: LegendaryAction): boolean
 function legendaryActions(ctx: Ctx, after: Combatant): void {
   for (const c of all(ctx.enc)) {
     if (!c.legendary || c.id === after.id || !isActive(c) || isIncapacitated(c) || effect(c, 'time-stopped') || resource(c, LEGENDARY_ACTIONS) < 1) continue;
+    // The Game Master's word: none at all, or one before the others.
+    if (c.legendaryWish === '') continue;
     const options = c.legendary.actions.filter((option) => !(option.once && c.legendaryTaken?.includes(option.name)));
     // (A teleport that takes it off its enemies waits until it has nothing else to do to them.)
     const flees = (entry: LegendaryAction): boolean => legendarySpecial(c, entry)?.leap !== undefined;
-    for (const option of [...options.filter((entry) => !entry.attack && !flees(entry)), ...options.filter(flees), ...options.filter((entry) => entry.attack)]) {
+    const own = [...options.filter((entry) => !entry.attack && !flees(entry)), ...options.filter(flees), ...options.filter((entry) => entry.attack)];
+    for (const option of [...own.filter((entry) => entry.name === c.legendaryWish), ...own.filter((entry) => entry.name !== c.legendaryWish)]) {
       const mark = ctx.events.length;
       try {
         if (!takeLegendary(ctx, c, option)) continue;
@@ -1966,6 +1997,7 @@ export const layOnHandsCures = (paladin: Combatant): Record<string, readonly Con
  * melee attack missed them, with a Superiority Die on the damage (Riposte).
  */
 function settleRetaliations(ctx: Ctx): void {
+  whirlAway(ctx);
   settleDeaths(ctx);
   if (ctx.twists) settleTwists(ctx);
   for (let guard = 0; guard < 8 && ctx.retaliations?.length; guard++) {
@@ -2577,10 +2609,15 @@ boardWalk.carry = (ctx, c, path, how, fell = 0, by) => {
   const mount = c.riding ? legsOf(ctx.enc, c) : undefined;
   let from = placeOf(c);
   let stretch: Cell[] = [];
+  let stood = c.at;
   const tell = (): void => {
     if (stretch.length === 0) return;
-    ctx.events.push({ type: 'move', combatantId: c.id, from, to: placeOf(c), how, at: c.at!, path: stretch, ...(by ? { by } : {}) });
+    // Thrown through the air: the path holds only where it came down, and the event says how far that was.
+    const flown = stood && how !== 'teleport' ? Math.max(Math.abs(stretch[0]!.x - stood.x), Math.abs(stretch[0]!.y - stood.y)) : 1;
+    const feet = flown > 1 ? { feet: (flown + stretch.length - 1) * CELL_FEET } : {};
+    ctx.events.push({ type: 'move', combatantId: c.id, from, to: placeOf(c), how, at: c.at!, path: stretch, ...(by ? { by } : {}), ...feet });
     from = placeOf(c);
+    stood = c.at;
     stretch = [];
   };
   for (const square of path) {
@@ -2690,17 +2727,21 @@ function crowned(ctx: Ctx, c: Combatant): boolean {
 }
 
 /**
- * Confusion: a d10 at the start of the turn decides what the creature does.
- * Returns true when the turn is lost.
+ * A die at the start of the turn decides what the creature does: Confusion's
+ * d10, or the d8 of whoever failed its save against a Gibbering Mouther as
+ * the turn began. Returns true when the turn is lost.
  */
 function bewildered(ctx: Ctx, c: Combatant): boolean {
-  if (!effect(c, 'confused')) return false;
-  const roll = ctx.rng.die(10);
+  const babble = c.turn.addled === true;
+  if (!babble && !effect(c, 'confused')) return false;
+  const roll = ctx.rng.die(babble ? 8 : 10);
+  // Confusion leaves the turn alone on a 9 or a 10; the d8 has no such face.
   if (roll >= 9) return false;
   // 7 or 8: one melee attack against a creature picked at random from those next to it. Lower: nothing at all.
   const near = neighbours(ctx.enc, c).filter(isActive);
   const victim = roll < 7 ? undefined : near.length > 1 ? near[ctx.rng.die(near.length) - 1] : near[0];
-  ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'confusion', targets: victim ? [victim.id] : [] });
+  // (The babble was told with the save against it.)
+  if (!babble) ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'confusion', targets: victim ? [victim.id] : [] });
   if (victim) reflexStrike(ctx, c, victim);
   return true;
 }
@@ -4951,6 +4992,7 @@ function deathSave(ctx: Ctx, c: Combatant): void {
 
 function endOfTurn(ctx: Ctx, c: Combatant): void {
   monsterTurnEnd(ctx, c);
+  pursuits(ctx, c);
   heave(ctx);
   suffocate(ctx, c);
   // Delayed Blast Fireball: a d6 more for each turn of its caster the bead has waited through.
@@ -5139,6 +5181,8 @@ function passTurn(ctx: Ctx, c: Combatant): void {
   settleRetaliations(ctx);
   settleDeaths(ctx);
   if (checkOver(ctx)) return;
+  // A field that ended with the turn holds nobody into the next one.
+  nullify(ctx);
   nextIndex(ctx);
   beginTurn(ctx);
 }
@@ -5181,6 +5225,7 @@ export function applyCommand(encounter: Encounter, command: CombatCommand, rng: 
   }
   const { enc } = ctx;
   untangle(enc);
+  nullify(ctx);
   // Time Stop ends when what its caster did was about another creature.
   for (const c of all(enc)) if (effect(c, 'time-stop') && c.id === command.actorId && touchesOthers(ctx.events, c.id)) resumeTime(ctx, c);
   // Merge with Shadows is over once what ended it is done; a Reaction taken in another's turn ends it too.
@@ -5231,7 +5276,7 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       break;
     }
     case 'multiattack':
-      multiattack(ctx, actor, get(enc, command.targetId));
+      multiattack(ctx, actor, get(enc, command.targetId), command.targets);
       break;
     case 'special': {
       const action = findSpecial(actor, command.action);
@@ -5429,4 +5474,93 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
   ctx.enc.over = { winner, xp: 0, ...sparedIn(ctx.enc) };
   ctx.events.push({ type: 'combat_end', ...ctx.enc.over });
   return { encounter: ctx.enc, events: ctx.events };
+}
+
+// Kept with the function that needs it, at the end of the file, so that the long import list above stays as it was.
+import { dismiss } from './core.ts';
+import { standOn } from './space.ts';
+
+/**
+ * What a Game Master sets right in a fight by hand, outside anybody's turn: Hit Points up or down to a number,
+ * temporary Hit Points, a condition put on or taken off, a creature taken out of the fight.
+ */
+export interface FightAdjustment {
+  targetId: string;
+  /** The Hit Points the creature is to have. Going down is damage nothing lessens; going up is healing. */
+  hp?: number;
+  tempHp?: number;
+  addCondition?: ConditionId;
+  endCondition?: ConditionId;
+  /** The creature leaves the fight. Not for a player's character. */
+  remove?: true;
+  /** A monster made the Game Master's own: its name, its Hit Point maximum (one at full Hit Points stays full) and its Armor Class. Not for a player's character. */
+  name?: string;
+  hpMax?: number;
+  ac?: number;
+  /** The square of the battle map the creature is set down on. Nobody gets an Opportunity Attack for it. */
+  at?: Cell;
+  /** A legendary monster: the Legendary Action it takes first from now on by name, '' for none, null to let it choose again. */
+  legendary?: string | null;
+}
+
+/** The label of what the Game Master does by hand, in the events it leaves. */
+export const GM_HAND = 'Game Master';
+
+/** Applies a Game Master's adjustment with the rules' own consequences: a creature at 0 Hit Points falls, and a fight with one side left is over. */
+export function adjustFight(encounter: Encounter, change: FightAdjustment, rng: Rng, decisions?: Decisions): CommandResult {
+  const ctx: Ctx = { enc: structuredClone(encounter), rng, events: [], ...(decisions ? { decisions } : {}) };
+  const { enc } = ctx;
+  if (enc.over) throw new RuleError('combat-over', 'The fight is over');
+  const target = get(enc, change.targetId);
+  if (target.gone) throw new RuleError('invalid-target', `${target.name} has left the fight`);
+  if (change.remove) {
+    if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character and stays in the fight`);
+    dismiss(ctx, target);
+  }
+  if (change.name !== undefined || change.hpMax !== undefined || change.ac !== undefined) {
+    if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character: its name, Hit Point maximum and Armor Class come from its sheet`);
+    if (change.name?.trim()) target.name = change.name.trim();
+    if (change.ac !== undefined) target.ac = change.ac;
+    if (change.hpMax !== undefined) {
+      const whole = target.hp >= target.hpMax;
+      target.hpMax = Math.max(1, change.hpMax);
+      if (!target.dead) target.hp = whole ? target.hpMax : Math.min(target.hp, target.hpMax);
+    }
+  }
+  if (change.hp !== undefined && !change.remove) {
+    const wanted = Math.max(0, Math.min(change.hp, target.hpMax));
+    if (wanted < target.hp) {
+      // Temporary Hit Points would take the blow first: the number asked for is the one the creature ends at.
+      const amount = target.hp - wanted + target.tempHp;
+      applyDamage(ctx, target, [{ label: GM_HAND, dice: String(amount), rolls: [], total: amount, type: 'force' }], { source: GM_HAND, unstoppable: true });
+    } else if (wanted > target.hp) {
+      if (target.dead) throw new RuleError('invalid-target', `${target.name} is dead: Hit Points alone do not bring it back`);
+      heal(ctx, target, wanted - target.hp, { source: GM_HAND });
+    }
+  }
+  if (change.tempHp !== undefined && !target.dead) {
+    target.tempHp = 0;
+    if (change.tempHp > 0) grantTempHp(ctx, target, change.tempHp, GM_HAND);
+  }
+  if (change.at && !change.remove) {
+    const from = placeOf(target);
+    if (!standOn(enc, target, change.at)) throw new RuleError('invalid-target', `${target.name} cannot stand on square ${change.at.x},${change.at.y}: it is taken, blocked or off the map`);
+    ctx.events.push({ type: 'move', combatantId: target.id, from, to: placeOf(target), how: 'teleport', at: change.at, by: GM_HAND });
+  }
+  if (change.legendary !== undefined) {
+    if (!target.legendary) throw new RuleError('invalid-target', `${target.name} has no Legendary Actions`);
+    const named = change.legendary ? target.legendary.actions.find((option) => option.name.toLowerCase() === change.legendary!.trim().toLowerCase()) : undefined;
+    if (change.legendary && !named) throw new RuleError('invalid-target', `${target.name} has no Legendary Action called "${change.legendary}". It has: ${target.legendary.actions.map((option) => option.name).join(', ')}`);
+    if (change.legendary === null) delete target.legendaryWish;
+    else target.legendaryWish = named?.name ?? '';
+  }
+  if (change.endCondition) removeConditions(ctx, target, (state) => state.id === change.endCondition);
+  if (change.addCondition && !target.dead) addCondition(ctx, target, { id: change.addCondition, source: GM_HAND });
+  untangle(enc);
+  pruneGrapples(ctx);
+  if (inCombat(ctx) && !checkOver(ctx)) {
+    const current = enc.combatants[currentId(enc) ?? ''];
+    if (current && isIncapacitated(current)) passTurn(ctx, current);
+  }
+  return { encounter: enc, events: ctx.events };
 }

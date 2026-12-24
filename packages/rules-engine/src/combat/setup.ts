@@ -682,7 +682,8 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   const sheet = combatant.sheet;
   if (!sheet) throw new Error(`${combatant.name} is not a character`);
   // One that the fight began with keeps the hour it runs out at; one cast in it has none yet.
-  const longEffects = combatant.effects.flatMap((effect): LongEffect[] => {
+  // What an Antimagic Field had set aside when the fight ended is on the creature still.
+  const longEffects = [...combatant.effects, ...(combatant.muted?.effects ?? [])].flatMap((effect): LongEffect[] => {
     const lasting = OUTLASTING[effect.id]?.(effect);
     return lasting ? [{ ...lasting, ...(effect.endsAt !== undefined ? { endsAt: effect.endsAt } : {}) }] : [];
   });
@@ -725,7 +726,7 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   };
   // Conditions that outlast the fight stay; whatever was cured in it is gone.
   for (const waiting of combatant.dormant ?? []) afflict(next, sheet, waiting);
-  for (const { id, source, lasting, endsOnDamage, rides, slows, daily } of combatant.conditions) {
+  for (const { id, source, lasting, endsOnDamage, rides, slows, daily } of [...combatant.conditions, ...(combatant.muted?.conditions ?? [])]) {
     if (lasting) afflict(next, sheet, { id, source, ends: lasting, ...(endsOnDamage ? { wakes: true } : {}), ...(rides ? { rides } : {}), ...(slows ? { slows } : {}), ...(daily ? { daily } : {}) });
   }
   relieve(next, () => false);

@@ -103,6 +103,8 @@ export interface Leap {
   sight: boolean;
   /** The square the distance is measured from when that is not where the creature stands: an illusion that is moved. */
   from?: Cell;
+  /** The creature is thrown there, by no magic: an Antimagic Field does not stop it. */
+  thrown?: true;
 }
 
 /**

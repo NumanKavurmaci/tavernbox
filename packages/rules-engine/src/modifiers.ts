@@ -159,6 +159,14 @@ export function exhausted(mods: Modifiers, level = 0): Modifiers {
   return next;
 }
 
+/** What is left of the sum where no magic item works (an Antimagic Field): the weight of Exhaustion. */
+export function unaided(mods: Modifiers | undefined): Modifiers | undefined {
+  const kept = (parts: readonly Named[] | undefined): Named[] => (parts ?? []).filter((part) => part.label === EXHAUSTION);
+  const d20 = kept(mods?.d20);
+  const speed = kept(mods?.speed);
+  return d20.length + speed.length === 0 ? undefined : { ...(d20.length > 0 ? { d20 } : {}), ...(speed.length > 0 ? { speed } : {}) };
+}
+
 /**
  * What one source gives, before the source has a name: the numbers as a
  * table of rule data writes them down. `named` makes `Modifiers` of them.

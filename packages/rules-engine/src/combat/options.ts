@@ -501,6 +501,8 @@ export interface TurnOptions {
   powers?: PowerOption[];
   /** In a form that has special actions: those it can use now. Left out when there is none. */
   specials?: SpecialOption[];
+  /** A monster with a Multiattack: those it can be made at now (a `multiattack` command's `targetId`). Left out when it has none, or no action. */
+  multiattack?: string[];
   /** The items within reach a spell of the character's own can be cast into, to wait there. Left out when there is none with room, or no slot for it. */
   storing?: StoreOption[];
 }
@@ -1846,6 +1848,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   if (actor.lamp && lampAtHand(enc, actor) && pays[LAMP_COST]) items.push({ item: actor.lamp.item, name: actor.lamp.name, count: 1, cost: LAMP_COST, lit: litLamp(enc, actor) !== undefined });
   const powers = powerOptions(enc, actor, pays);
   const specials = specialOptions(enc, actor, pays);
+  // A monster's Multiattack takes the action whole, at one of those an attack of its reaches.
+  const multi = !actor.sheet && actor.multiattack?.length && hasAction ? [...new Set(attacks.flatMap((attack) => attack.targets.map((target) => target.id)))] : [];
   const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
 
   return {
@@ -1877,6 +1881,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),
     ...(powers.length > 0 ? { powers } : {}),
     ...(specials.length > 0 ? { specials } : {}),
+    ...(multi.length > 0 ? { multiattack: multi } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
     features: inSight(features).map((option) => {

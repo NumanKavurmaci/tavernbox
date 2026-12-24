@@ -1,10 +1,10 @@
 import type { Decisions } from '../decisions.ts';
 import type { Rng } from '../rng.ts';
-import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange } from './commands.ts';
-import { all, effectiveSpeed, has, hostile, isActive, isIncapacitated, present, ready, profileOf } from './core.ts';
-import { sees, sought } from './sight.ts';
-import { ANY_WAY, closeCost, longWayRound, reachOf, riderOf, routeInSight, within } from './space.ts';
-import { gulpOf, leapSpot, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
+import { applyCommand, averageDamage, escapesOf, pickTarget, shotRange, specialWorth } from './commands.ts';
+import { all, bonusActions, effectiveSpeed, has, hostile, isActive, isIncapacitated, present, ready, profileOf, threats } from './core.ts';
+import { sees, sought, stealthOf } from './sight.ts';
+import { ANY_WAY, closeCost, longWayRound, reachOf, riderOf, routeInSight, routeToCover, within } from './space.ts';
+import { leapSpot, planCast, specialReady, specialTargets, spellPlan, type SpellPlan } from './monsters.ts';
 import { RuleError, currentId, type CombatCommand, type CombatEvent, type Combatant, type CommandResult, type Encounter } from './types.ts';
 
 /**
@@ -62,10 +62,8 @@ function specialCommands(enc: Encounter, actor: Combatant, time: 'action' | 'bon
     .filter((action) => action.time === time && specialReady(actor, action) && !(action.multiattack && actor.multiattack?.length))
     .map((action) => {
       const targets = specialTargets(enc, actor, action);
-      const damage = (action.damage ?? []).reduce((total, roll) => total + averageDamage(roll.dice), 0);
-      const conditions = (action.effects ?? []).reduce((total, entry) => total + (entry.conditions?.length ?? 0), 0);
       const scarce = action.recharge !== undefined || action.perDay !== undefined;
-      return { action, targets, worth: targets.length * (damage * 0.75 + conditions * 10) + (scarce || time === 'bonus' || gulpOf(action) ? 1000 : 0) };
+      return { action, targets, worth: specialWorth(enc, actor, action, targets) + (scarce || time === 'bonus' ? 1000 : 0) };
     })
     .filter((entry) => entry.targets.length > 0 && entry.worth > (time === 'bonus' ? 0 : plain))
     .sort((a, b) => b.worth - a.worth)
@@ -156,6 +154,19 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
     return attempt({ type: 'move', actorId: id, toward: target.id }) && stillThisTurn() && special('action');
   };
 
+  /**
+   * A goblin's Nimble Escape, a spy's Cunning Action: a monster with its Bonus Action still to spend and nobody on it
+   * hides where it stands, or a few steps off behind cover, and has Advantage on its next attack from there.
+   */
+  const lurk = (): void => {
+    if (!stillThisTurn() || me().sheet || me().turn.bonusUsed || !bonusActions(me()).includes('hide') || stealthOf(me()) !== undefined || threats(enc, me()).length > 0) return;
+    const hide: CombatCommand = { type: 'action', actorId: id, action: 'hide', bonus: true };
+    if (attempt(hide)) return;
+    const way = routeToCover(enc, me(), all(enc).filter((c) => hostile(me(), c) && isActive(c) && present(c)));
+    const end = way?.[way.length - 1];
+    if (end && attempt({ type: 'move', actorId: id, to: { x: end.x, y: end.y } }) && stillThisTurn()) attempt(hide);
+  };
+
   /** A teleport of its stat block, for this turn's action or Bonus Action, that sets it down within reach of a target it cannot walk up to. */
   const leapTo = (target: Combatant, time: 'action' | 'bonus'): boolean => {
     if (!enc.board || (time === 'bonus' ? me().turn.bonusUsed : me().turn.actions < 1)) return false;
@@ -230,6 +241,7 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
   }
 
   if (!ridden && !me().turn.bonusUsed) special('bonus');
+  if (!ridden) lurk();
   if (stillThisTurn()) attempt({ type: 'end_turn', actorId: id });
   return { encounter: enc, events };
 }

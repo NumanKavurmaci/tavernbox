@@ -721,6 +721,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('item'), actorId: id, item: itemKey, targetId: id.optional(), power: id.optional(), targets, at: point.optional(), toward: point.optional() }),
   // A special action of the form the creature is in (`specials`): its name, and whom or where it is aimed.
   z.object({ type: z.literal('special'), actorId: id, action: z.string().min(1).max(60), targets: z.array(id).max(12), at: point.optional(), toward: point.optional() }),
+  // A monster's Multiattack at one of `multiattack`: the Game Master's, for an enemy they play.
+  z.object({ type: z.literal('multiattack'), actorId: id, targetId: id, targets: z.array(id).max(12).optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
   // Getting on one of `mounts`, and off the mount one rides.
   z.object({ type: z.literal('mount'), actorId: id, targetId: id }),
@@ -758,6 +760,55 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
 export const MAX_ACTION_LENGTH = 500;
 /** What a player in the Game Master's seat can tell at once. */
 export const MAX_NARRATION_LENGTH = 4000;
+
+/**
+ * A picture the Game Master puts on the table for everyone: one of the game's own scenes by its tag, or a picture
+ * from the web by its https address. It stays until the GM takes it away.
+ */
+export const ShownPictureSchema = z
+  .object({
+    scene: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
+    url: z.string().max(500).regex(/^https:\/\/[^\s"'<>]+$/).optional(),
+    caption: z.string().trim().max(200).optional(),
+  })
+  .refine((picture) => (picture.scene === undefined) !== (picture.url === undefined), { message: 'A scene or an address, one of the two' });
+export type ShownPicture = z.infer<typeof ShownPictureSchema>;
+
+/** How many notes a Game Master keeps at one table, and how long one may be. */
+export const GM_NOTES_MOST = 1000;
+export const GM_NOTE_LENGTH = 4000;
+export const GM_NOTE_KINDS = ['note', 'person', 'place'] as const;
+
+/** A note of the Game Master's own: a thought, somebody the party met, a place. It stays with the table and is shown to whoever holds the seat. */
+export const GmNoteSchema = z.object({
+  id: z.number().int().min(1),
+  kind: z.enum(GM_NOTE_KINDS),
+  title: z.string().trim().max(80),
+  text: z.string().max(GM_NOTE_LENGTH),
+  /** Marked to come back to. */
+  later: z.boolean().optional(),
+});
+export type GmNote = z.infer<typeof GmNoteSchema>;
+
+/** A monster in the Game Master's list: its index for the tools, its Challenge Rating and its Experience Points. */
+export interface GmMonster {
+  index: string;
+  name: string;
+  cr: number;
+  xp: number;
+}
+
+/** What the Game Master may look for in what has happened. */
+export const GM_SEARCH_KINDS = ['all', 'story', 'players', 'dice', 'fight', 'characters'] as const;
+export type GmSearchKind = (typeof GM_SEARCH_KINDS)[number];
+
+/** One thing that happened, as the Game Master's search shows it. */
+export interface GmFoundLine {
+  seq: number;
+  at: string;
+  kind: Exclude<GmSearchKind, 'all'>;
+  text: string;
+}
 
 export const ClientMessageSchema = z.discriminatedUnion('type', [
   /** The first message of a connection: who the player is and which party's table to sit at. */
@@ -905,6 +956,18 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /** The GM tells the story in writing, and may offer the players up to four next steps. Either may be left out, not both. */
   z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(4).optional() }),
   /** The GM has dealt with what waited in the inbox: these entries, or all of them when none is named. */
+  /** A note from the Game Master that only one member of the table is shown. */
+  z.object({ type: z.literal('gm_note'), to: z.string().min(1).max(40), text: z.string().trim().min(1).max(1000) }),
+  /** The Game Master leaves the rest of the enemy's turn that is waiting to the game. */
+  z.object({ type: z.literal('gm_auto') }),
+  /** The Game Master puts a picture on the table for everyone, or takes it away with null. */
+  z.object({ type: z.literal('gm_show'), picture: ShownPictureSchema.nullable() }),
+  /** The Game Master's own notes, all of them: the list replaces the one kept. */
+  z.object({ type: z.literal('gm_notes'), notes: z.array(GmNoteSchema).max(GM_NOTES_MOST) }),
+  /** The Game Master looks through everything that has happened at the table; the answer is `gm_found` with this id. Without `text`, everything of `kind`. */
+  z.object({ type: z.literal('gm_search'), id: z.number().int().min(0), text: z.string().trim().max(80), kind: z.enum(GM_SEARCH_KINDS), before: z.number().int().min(1).optional() }),
+  /** The Game Master is writing what happens next; sent again every few seconds for as long as they write. */
+  z.object({ type: z.literal('gm_typing') }),
   z.object({ type: z.literal('gm_done'), ids: z.array(z.number().int()).max(50).optional() }),
   /** Hands the Game Master's seat to a member of the table by username, or to the AI. `summary` tells whoever takes over what happened so far. */
   z.object({ type: z.literal('gm_seat'), to: z.union([z.object({ username: z.string().min(1).max(100) }), z.literal('ai')]), summary: z.string().trim().max(MAX_NARRATION_LENGTH).optional() }),
@@ -1002,6 +1065,12 @@ export interface GmState {
   budget: { low: number; moderate: number; high: number } | null;
   /** Dead characters the story may bring back. */
   raisable: string[];
+  /** Each character's Passive Perception, by character id: what it notices without a roll. */
+  passive?: Record<string, number>;
+  /** In a fight, with an enemy up that the GM plays: the spells it could cast now, each aimed as the game would aim it. */
+  foeSpells?: Array<{ index: string; name: string; cost: 'action' | 'bonus'; targets: string[]; /** The GM may name whom it is for. */ pick?: boolean }>;
+  /** In a fight: the legendary enemies, the Legendary Actions each has left, and the GM's word on them ('' is none; unset, the game chooses). */
+  legendary?: Array<{ id: string; name: string; left: number; options: string[]; wish?: string }>;
   /** The GM's actions on offer now, by name. */
   actions: string[];
 }
@@ -1060,6 +1129,11 @@ export const TableSettingsSchema = z.object({
    * itself changes hands at the table (`gm_seat`), never through the settings form.
    */
   gm: z.enum(['ai', 'player']),
+  /**
+   * At a table whose Game Master is a player: who plays the enemies in a fight. 'gm' stops at each enemy's turn for
+   * the Game Master to play it; 'server' has the game play them, as it does at an AI's table.
+   */
+  enemies: z.enum(['gm', 'server']),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -1084,6 +1158,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   gameSpeed: 'standard',
   voices: 'speech',
   gm: 'ai',
+  enemies: 'gm',
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -1114,6 +1189,7 @@ export function tableSettings(saved: unknown): TableSettings {
     gameSpeed: read('gameSpeed'),
     voices: read('voices'),
     gm: read('gm'),
+    enemies: read('enemies'),
   };
 }
 
@@ -1224,6 +1300,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */
   z.object({ type: z.literal('gm_status'), busy: z.boolean(), turn: z.number().int().optional() }),
+  /** A player in the Game Master's seat is writing. Nobody is held up by it; it lapses by itself after a few seconds. */
+  z.object({ type: z.literal('gm_writing') }),
   /** A piece of narration that is still being written. */
   z.object({ type: z.literal('narration_delta'), text: z.string(), turn: z.number().int().optional() }),
   /** Two to four next steps the GM offers the players. Empty clears them. */
@@ -1244,6 +1322,16 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   /** To the Game Master alone: what at the table waits for the GM's answer. */
   z.object({ type: z.literal('gm_inbox'), inbox: typed<GmInboxItem[]>() }),
   /** To the Game Master alone: how the action with this id went. `warning` asks whether to go through with it all the same (`force`). */
+  /** A note for this player's eyes alone, from the Game Master. It is not kept: a player who is away does not get it. */
+  z.object({ type: z.literal('secret_note'), from: z.string(), text: z.string() }),
+  /** To everyone: the picture on the table, or null once it is taken away. */
+  z.object({ type: z.literal('shown'), picture: ShownPictureSchema.nullable() }),
+  /** To the Game Master alone, once: every monster of the game to choose from, with what it is worth. */
+  z.object({ type: z.literal('gm_monsters'), monsters: typed<GmMonster[]>() }),
+  /** To the Game Master alone: the notes kept for the seat. */
+  z.object({ type: z.literal('gm_notes'), notes: z.array(GmNoteSchema) }),
+  /** To the Game Master alone: what the search found, newest first. `more` when there is more, older than the last line: ask again with its `seq` as `before`. */
+  z.object({ type: z.literal('gm_found'), id: z.number().int(), lines: typed<GmFoundLine[]>(), more: z.boolean() }),
   z.object({ type: z.literal('gm_result'), id: z.number().int(), ok: z.boolean(), text: z.string(), warning: z.boolean().optional() }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;

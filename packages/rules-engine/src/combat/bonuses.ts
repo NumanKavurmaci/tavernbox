@@ -6,7 +6,7 @@
  * (`Combatant.mods`) and what lies on it right now.
  */
 import type { Ability } from '../abilities.ts';
-import { type Bonuses, type Modifiers, combine, named } from '../modifiers.ts';
+import { type Bonuses, type Modifiers, combine, named, unaided } from '../modifiers.ts';
 import type { Combatant, EffectId, EffectState } from './types.ts';
 
 interface EffectBonus {
@@ -48,7 +48,9 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
 /** Everything that reaches the creature's numbers from outside its sheet right now; undefined when nothing does. */
 export function modsOf(c: Combatant): Modifiers | undefined {
   const given = effectMods(c.effects);
-  return given.length === 0 ? c.mods : combine([c.mods ?? {}, ...given]);
+  // In an Antimagic Field what the creature's magic items give is gone; the spells on it wait elsewhere (`Combatant.muted`).
+  const own = c.nulled ? unaided(c.mods) : c.mods;
+  return given.length === 0 ? own : combine([own ?? {}, ...given]);
 }
 
 /**

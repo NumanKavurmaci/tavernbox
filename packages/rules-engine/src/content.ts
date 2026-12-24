@@ -407,6 +407,11 @@ export interface MonsterEffect {
   /** The monster swallows the creature. */
   swallow?: Swallow;
   /**
+   * The creature's turn goes by a d8: most of the time it does nothing, and on a 7 or an 8 it makes one melee attack
+   * against a creature next to it, picked at random. For a `presence`, which comes to a creature as its turn starts.
+   */
+  addles?: boolean;
+  /**
    * The creature is Charmed by the monster and fights for it. `hurt`: it repeats the save whenever it takes damage.
    * `possession`: the monster goes into the creature and is nowhere to be found until that body drops to 0 Hit Points.
    */
@@ -494,13 +499,20 @@ export interface MonsterAction {
    * the teleport is all there is to it.
    */
   leap?: { feet: number; strikes?: 'after' };
+  /**
+   * The monster throws the creature the action is used on to a free square within so many feet of itself. One enemy
+   * of the monster that it lands next to is caught in the action with it.
+   */
+  fling?: { feet: number };
   onSuccess: 'half' | 'none';
   effects?: readonly MonsterEffect[];
   /** Recharge: after a use, a d6 at the start of each of its turns brings it back on this number or higher. */
   recharge?: number;
   perDay?: number;
-  /** How Multiattack uses it: along with its attacks, or in place of one of them. */
-  multiattack?: 'adds' | 'replaces';
+  /** Ready only once the action of this name is used up: a sphinx's roars come in their order. */
+  after?: string;
+  /** How Multiattack uses it: along with its attacks, as the one of several that suits the moment ("uses X, Y, or Z"), or in place of one of the attacks. */
+  multiattack?: 'adds' | 'either' | 'replaces';
 }
 
 /** Stat block traits the engine plays. */
@@ -540,6 +552,19 @@ export interface MonsterPassives {
   unimpeded?: boolean;
   /** Heated Body: a creature that hits it with a melee attack takes this damage. */
   heated?: DamageRoll;
+  /** Standard actions it takes as a Bonus Action: a goblin's Nimble Escape, a spy's Cunning Action. */
+  bonusActions?: ReadonlyArray<'dash' | 'disengage' | 'hide'>;
+  /**
+   * Reaction to a hit by an attack roll (a Mummy Lord's Whirlwind of Sand): this much Armor Class against it, and when
+   * the attack is over a teleport of up to so many feet. Each enemy within 5 feet of where it lands has the condition
+   * until the end of the monster's next turn.
+   */
+  whirl?: { name: string; bonus: number; feet: number; condition?: ConditionId };
+  /**
+   * Reaction to an enemy that ends its turn within so many feet and in sight (a Nalfeshnee's Pursuit): the monster
+   * teleports to within `within` feet of it.
+   */
+  pursuit?: { name: string; feet: number; within: number };
 }
 
 export interface MonsterDef {

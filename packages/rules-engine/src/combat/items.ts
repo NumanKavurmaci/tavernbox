@@ -1,7 +1,7 @@
 import { storedSpell, type GearSpell, type KnownSpell } from '../character.ts';
 import type { ConditionId, DamageType, ItemBoon, MonsterAction, StoredSpell } from '../content.ts';
 import { roomIn, type GearPower, type SpellStore } from '../gear.ts';
-import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
+import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type ItemUse, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
 import {
   addCondition,
   addEffect,
@@ -163,6 +163,9 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
 /** The DC of the Strength (Athletics) check that gets a creature out of a net. */
 export const NET_ESCAPE_DC = 10;
 
+/** A potion is a magic item: it does nothing for whoever drinks it in an Antimagic Field. */
+const inert = (use: ItemUse | undefined, drinker: Combatant): boolean => use?.aim === 'drink' && drinker.nulled === true;
+
 /**
  * The creatures an item can be used on right now. Undefined for an item its
  * user takes itself, which needs no choice.
@@ -170,7 +173,7 @@ export const NET_ESCAPE_DC = 10;
 export function itemTargets(enc: Encounter, user: Combatant, index: string): Combatant[] | undefined {
   const use = itemUse(index);
   if (!use || use.aim === 'self') return undefined;
-  const fits = EFFECTS[index as UsableItem].fits ?? (() => true);
+  const fits = (c: Combatant): boolean => !inert(use, c) && (EFFECTS[index as UsableItem].fits?.(c) ?? true);
   const here = (c: Combatant): boolean => present(c) && fits(c);
   if (use.aim === 'throw') return all(enc).filter((c) => hostile(user, c) && mayHarm(enc, user, c) === undefined && fits(c) && distanceFeet(enc, user, c) <= (use.feet ?? 0) && clearTo(enc, user, c, 'missile'));
   const friends = all(enc).filter((c) => c.id !== user.id && !hostile(user, c) && here(c) && within(enc, c, user, 5));
@@ -179,7 +182,7 @@ export function itemTargets(enc: Encounter, user: Combatant, index: string): Com
 }
 
 /** Whether the item does anything for a user who takes it itself. */
-export const itemFits = (user: Combatant, index: string): boolean => EFFECTS[index as UsableItem]?.fits?.(user) ?? true;
+export const itemFits = (user: Combatant, index: string): boolean => !inert(itemUse(index), user) && (EFFECTS[index as UsableItem]?.fits?.(user) ?? true);
 
 /** The dice the item rolls when this creature uses it. Undefined for an item that rolls none. */
 export const itemRolls = (user: Combatant, index: string): RollPreview | undefined => EFFECTS[index as UsableItem]?.rolls?.(user);
@@ -214,7 +217,7 @@ export function toggleLamp(enc: Encounter, c: Combatant): boolean {
 /* ------------------------------ the powers of magic items ------------------------------ */
 
 /** The powers the creature's magic items give its turn; the Reactions they take by themselves are not among them. */
-export const powersOf = (c: Combatant): GearPower[] => (c.form ? [] : (c.sheet?.gearPowers ?? []).filter((power) => power.time !== 'reaction'));
+export const powersOf = (c: Combatant): GearPower[] => (c.form || c.nulled ? [] : (c.sheet?.gearPowers ?? []).filter((power) => power.time !== 'reaction'));
 
 /** What a power does to others, as the special action of whoever uses the item. */
 export const powerAction = (power: GearPower): MonsterAction | undefined => power.action && { ...power.action, name: power.title, time: 'action' };

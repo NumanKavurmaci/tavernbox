@@ -397,7 +397,9 @@ describe('monsters', () => {
       { dice: '1d4', type: 'slashing', condition: 'if the attack roll had Advantage' },
     ]);
     expect(goblin.attacks[1]).toMatchObject({ kind: 'ranged', range: { normal: 80, long: 320 } });
-    expect(goblin.notes?.join('\n')).toContain('Nimble Escape');
+    // Nimble Escape is the engine's to play: no note for the Game Master.
+    expect(goblin.passives?.bonusActions).toEqual(['disengage', 'hide']);
+    expect(goblin.notes?.join('\n') ?? '').not.toContain('Nimble Escape');
 
     expect(getMonster('swarm-of-rats').attacks[0]).toMatchObject({
       damage: [{ dice: '2d4', type: 'piercing' }],

@@ -82,6 +82,8 @@ const UNPLAYABLE = /attach|instead of dealing damage|is cursed|infernal wound|sw
 export function parseEffects(text: string): MonsterEffect[] | undefined {
   const curse = curseOf(text);
   if (UNPLAYABLE.test(curse ? text.replace(/is cursed/g, '') : text)) return undefined;
+  // A Gibbering Mouther's babble: the d8 table is the engine's to roll.
+  if (/rolls 1d8 to determine what it does during the current turn/.test(text)) return [{ addles: true }];
   const becomes = /Second Failure: The target has the ([A-Z][a-z]+) condition/.exec(text)?.[1]?.toLowerCase();
   const body = text.split(/\b(?:Second Failure|Failure by 5 or More|Success|Failure or Success|Hit or Miss):/)[0]!.replace(/\b(?:First )?Failure: /g, '');
 
@@ -425,14 +427,27 @@ function shockWave(ability: MonsterAbility): MonsterAction | undefined {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** How the Multiattack sentence works the action in: "... and uses X", "It can replace one attack with a use of X". */
+/** How the Multiattack sentence works the action in: "... and uses X", "... and uses X, Y, or Z", "It can replace one attack with a use of X". */
 function inMultiattack(name: string, text: string | undefined): MonsterAction['multiattack'] {
   if (!text) return undefined;
   const escaped = escapeRegExp(name);
   if (new RegExp(`replace [^.]*? with a use of [^.]*?\\b${escaped}\\b`).test(text)) return 'replaces';
-  if (new RegExp(`\\buses? (?!of )[^.]*?\\b${escaped}\\b`).test(text)) return 'adds';
-  return undefined;
+  const uses = new RegExp(`\\buses? (?!of )[^.]*?\\b${escaped}\\b[^.]*`).exec(text);
+  if (!uses) return undefined;
+  return /\bor\b/.test(uses[0]) ? 'either' : 'adds';
 }
+
+/** "The kraken throws a Large or smaller creature Grappled by it to a space it can see within 60 feet": the save is for the thrown creature and for whoever it lands on. */
+function flingAction(ability: MonsterAbility, time: MonsterAction['time']): MonsterAction | undefined {
+  const thrown = new RegExp(`throws an? ${SIZED} creature Grappled by it to a space it can see within (\\d+) feet`).exec(ability.description);
+  if (!thrown) return undefined;
+  const held = ability.description.replace('the creature thrown and each creature in the destination space', `one ${thrown[1]} creature Grappled by the monster`);
+  const action = saveAction({ ...ability, description: held }, time);
+  return action && { ...action, fling: { feet: Number(thrown[2]) } };
+}
+
+/** "Whenever it roars, the roar has a different effect, as detailed below": the entries named after it come in their order, each once, and Multiattack's "uses Roar" means the next of them. */
+const IN_TURN = /has a different effect, as detailed below/;
 
 /* ------------------------------ traits ------------------------------ */
 
@@ -481,14 +496,31 @@ export function monsterSpecials(block: {
     if (effects || extra.length > 0) out.attacks.set(attack.name, { ...(effects ? { effects } : {}), ...(extra.length > 0 ? { conditional: extra } : {}) });
   }
 
-  const add = (kind: string, ability: MonsterAbility, action: MonsterAction | undefined): void => {
+  const add = (kind: string, ability: MonsterAbility, action: MonsterAction | undefined, series?: { name: string; after?: string }): void => {
     if (!action) return;
-    const how = action.time === 'action' ? inMultiattack(action.name, block.multiattackText) : undefined;
-    out.actions.push({ ...action, ...(how ? { multiattack: how } : {}) });
+    const how = action.time === 'action' ? inMultiattack(series?.name ?? action.name, block.multiattackText) : undefined;
+    const ordered = series ? { perDay: 1, ...(series.after ? { after: series.after } : {}) } : {};
+    out.actions.push({ ...action, ...ordered, ...(how ? { multiattack: how } : {}) });
     out.played.add(`${kind}: ${ability.name}`);
   };
-  for (const ability of block.otherActions) add('Action', ability, saveAction(ability, 'action') ?? leapAction(ability, 'action'));
-  for (const ability of block.bonusActions) add('Bonus Action', ability, saveAction(ability, 'bonus') ?? leapAction(ability, 'bonus'));
+  const series = block.otherActions.filter((ability) => IN_TURN.test(ability.description)).map((ability) => baseName(ability.name));
+  const last = new Map<string, string>();
+  for (const ability of block.otherActions) {
+    const name = baseName(ability.name);
+    const of = series.find((header) => name.endsWith(` ${header}`));
+    const action = flingAction(ability, 'action') ?? saveAction(ability, 'action') ?? leapAction(ability, 'action');
+    add('Action', ability, action, of ? { name: of, ...(last.has(of) ? { after: last.get(of)! } : {}) } : undefined);
+    if (of && action) last.set(of, action.name);
+    if (series.includes(name) && block.otherActions.some((other) => baseName(other.name).endsWith(` ${name}`))) out.played.add(`Action: ${ability.name}`);
+  }
+  for (const ability of block.bonusActions) {
+    // Nimble Escape, Cunning Action, Shadow Stealth: "The goblin takes the Disengage or Hide action."
+    const quick = /^(?:While in Dim Light or Darkness, )?[Tt]he [a-z -]+ takes the ((?:Dash|Disengage|Hide)(?:(?:,? or |, )(?:Dash|Disengage|Hide))*) action\.$/.exec(ability.description);
+    if (quick) {
+      out.passives.bonusActions = (['dash', 'disengage', 'hide'] as const).filter((action) => quick[1]!.toLowerCase().includes(action));
+      out.played.add(`Bonus Action: ${ability.name}`);
+    } else add('Bonus Action', ability, saveAction(ability, 'bonus') ?? leapAction(ability, 'bonus'));
+  }
 
   for (const trait of block.traits) {
     const name = baseName(trait.name);
@@ -518,9 +550,20 @@ export function monsterSpecials(block: {
 
   for (const reaction of block.reactions) {
     const name = baseName(reaction.name);
-    const bonus = /adds (\d+) to its AC against that attack/.exec(reaction.description);
-    if ((name !== 'Parry' && name !== 'Riposte') || !bonus) continue;
-    out.passives.parry = { bonus: Number(bonus[1]), ...(name === 'Riposte' ? { riposte: true } : {}) };
+    const text = reaction.description;
+    const bonus = /adds (\d+) to its AC against that attack/.exec(text);
+    // Whirlwind of Sand: "... is hit by an attack roll. Response: The mummy adds 2 to its AC against the attack, ... and the mummy teleports up to 60 feet ..."
+    const whirl = /is hit by an attack roll\.\s*Response: The [a-z -]+ adds (\d+) to its AC against the attack, possibly causing the attack to miss, and the [a-z -]+ teleports up to (\d+) feet to an unoccupied space it can see\.(?: Each creature of its choice that it can see within 5 feet of its destination space has the ([A-Z][a-z]+) condition until the end of the [a-z -]+[’']s next turn\.)?/.exec(text);
+    // Pursuit: "Another creature the nalfeshnee can see ends its move within 120 feet ... uses Teleport, but its destination space must be within 10 feet of the triggering creature."
+    const pursuit = /ends its move within (\d+) feet of the [a-z -]+\.\s*Response: The [a-z -]+ uses Teleport, but its destination space must be within (\d+) feet of the triggering creature/.exec(text);
+    if ((name === 'Parry' || name === 'Riposte') && bonus) out.passives.parry = { bonus: Number(bonus[1]), ...(name === 'Riposte' ? { riposte: true } : {}) };
+    else if (whirl) {
+      const condition = whirl[3]?.toLowerCase();
+      out.passives.whirl = { name, bonus: Number(whirl[1]), feet: Number(whirl[2]), ...(condition && isCondition(condition) ? { condition } : {}) };
+    }
+    else if (pursuit) out.passives.pursuit = { name, feet: Number(pursuit[1]), within: Number(pursuit[2]) };
+    // Protective Magic: the engine casts these two by itself when their trigger comes (they are read with the monster's other spells).
+    else if (!/^The [a-z -]+ casts (?:Counterspell|Shield)(?: or (?:Counterspell|Shield))* in response to the spell[’']s trigger/.test(text)) continue;
     out.played.add(`Reaction: ${reaction.name}`);
   }
   return out;

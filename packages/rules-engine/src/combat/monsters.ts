@@ -4,6 +4,8 @@ import type { ConditionId, DamageRoll, LegendaryAction, MonsterAction, MonsterAt
 import {
   LEGENDARY_ACTIONS,
   addCondition,
+  boardWalk,
+  canReactNow,
   addEffect,
   all,
   applyDamage,
@@ -46,7 +48,8 @@ import {
   swallowOf,
   unsaddle,
 } from './core.ts';
-import { OWN_AREA_FEET, adjacent, canLandOn, clearTo, distanceFeet, engulf, inGrip, landingAway, landingBeside, neighbours, placeOf, rangeFeet, swallowedBy, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, canLandOn, clearTo, distanceFeet, engulf, inGrip, landingAway, landingBeside, neighbours, placeOf, rangeFeet, reachOf, swallowedBy, within } from './space.ts';
+import { sees } from './sight.ts';
 import { SPELLS, aimArea, areaReach, areaWorth, inSightFor, resolveArea, resolveTargets, spellChoices, targetSpec, teleport, type AreaHit, type AreaSpec } from './spells/index.ts';
 import type { Leap } from './areas.ts';
 import type { Cell } from './grid.ts';
@@ -201,6 +204,7 @@ export function applyMonsterEffects(ctx: Ctx, actor: Combatant, target: Combatan
     }
     if (entry.curse) curse(ctx, target, entry.curse, actor.name);
     if (entry.exhaustion) tire(ctx, target, entry.exhaustion);
+    if (entry.addles) target.turn.addled = true;
     if (entry.unfocuses && target.concentration) breakConcentration(ctx, target);
     if (entry.slays && !target.dead) {
       // Legendary Resistance turns aside a death that came without a save to spend it on.
@@ -265,8 +269,9 @@ export function findSpecial(actor: Combatant, name: string): MonsterAction {
 
 const limited = (action: MonsterAction): boolean => action.recharge !== undefined || action.perDay !== undefined;
 
-/** False while a Recharge action waits for its d6 or a daily one is used up. */
-export const specialReady = (actor: Combatant, action: MonsterAction): boolean => !limited(action) || resource(actor, specialKey(action.name)) > 0;
+/** False while a Recharge action waits for its d6, a daily one is used up, or the one that comes before it is not. */
+export const specialReady = (actor: Combatant, action: MonsterAction): boolean =>
+  (!limited(action) || resource(actor, specialKey(action.name)) > 0) && (action.after === undefined || resource(actor, specialKey(action.after)) <= 0);
 
 const conditionsOf = (action: MonsterAction): ConditionId[] => (action.effects ?? []).flatMap((entry) => (entry.conditions ?? []).map((condition) => condition.id));
 
@@ -357,6 +362,7 @@ export function specialReach(enc: Encounter, actor: Combatant, action: MonsterAc
  * whoever else stands in it.
  */
 export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[], aim: Aim = {}): void {
+  if (action.fling) return throwSpecial(ctx, actor, action, ids, aim);
   const leap = leapOf(action);
   if (!leap || !ctx.enc.board || !actor.at) return strikeSpecial(ctx, actor, action, ids, aim);
   // A teleport: the square is checked before anything happens, and whoever is around the space it leaves, or the one it lands on, is caught.
@@ -371,6 +377,56 @@ export function useSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, id
   if (action.leap!.strikes !== 'after') strike();
   teleport(ctx, actor, aim.at, leap);
   if (action.leap!.strikes === 'after' && isActive(actor)) strike();
+}
+
+/** How far a throw goes: measured from the monster, and no magic. */
+const flingOf = (actor: Combatant, action: MonsterAction): Leap | undefined =>
+  action.fling && actor.at ? { feet: action.fling.feet, sight: true, from: actor.at, thrown: true } : undefined;
+
+/** The enemies of the monster that a creature it threw would land on: those next to the thrown one, the weakest first. */
+const struckBy = (enc: Encounter, actor: Combatant, thrown: Combatant): Combatant[] =>
+  neighbours(enc, thrown).filter((c) => hostile(actor, c) && isActive(c) && present(c)).sort((a, b) => a.hp - b.hp);
+
+/**
+ * Where a monster would throw the creature it holds: next to the weakest
+ * other enemy the throw reaches, which is then caught in it too, or as far
+ * from the monster as the throw goes. Without `to` there is nowhere to throw it.
+ */
+export function flingSpot(enc: Encounter, actor: Combatant, action: MonsterAction, thrown: Combatant): { to?: Cell; mark?: Combatant } {
+  const leap = flingOf(actor, action);
+  if (!leap || !thrown.at) return {};
+  const others = all(enc).filter((c) => c !== thrown && hostile(actor, c) && isActive(c) && present(c)).sort((a, b) => a.hp - b.hp);
+  for (const mark of others) {
+    const to = landingBeside(enc, thrown, mark, leap, REACH);
+    if (to) return { to, mark };
+  }
+  const to = landingAway(enc, thrown, [actor], leap);
+  return to ? { to } : {};
+}
+
+/**
+ * A throw: the creature in the monster's grip is let go and lands where the
+ * monster aims it ("at"), or where `flingSpot` would. It and one enemy it
+ * lands next to make the save. With nowhere to throw it, it is dashed down where it is.
+ */
+function throwSpecial(ctx: Ctx, actor: Combatant, action: MonsterAction, ids: readonly string[], aim: Aim): void {
+  const [thrown] = resolveTargets(ctx, actor, action.name, { type: 'area', max: 1, range: action.target.range }, ids, 0);
+  if (!thrown || !canCatch(ctx.enc, actor, thrown, action)) throw new RuleError('invalid-target', `${action.name} takes a creature ${actor.name} holds`);
+  const leap = flingOf(actor, action);
+  const to = aim.at ? { x: Math.floor(aim.at.x), y: Math.floor(aim.at.y) } : flingSpot(ctx.enc, actor, action, thrown).to;
+  if (aim.at && !(leap && canLandOn(ctx.enc, thrown, to!, leap))) {
+    throw new RuleError('out-of-range', `${actor.name} throws ${thrown.name} to a free square within ${action.fling!.feet} feet that it can see ("at")`);
+  }
+  const before = ctx.events.length;
+  if (to) {
+    removeConditions(ctx, thrown, (state) => (state.id === 'grappled' && state.source === 'grapple' && state.sourceId === actor.id) || state.whileGrappledBy === actor.id);
+    boardWalk.carry?.(ctx, thrown, [to], 'push', 0, action.name);
+  }
+  const struck = to ? struckBy(ctx.enc, actor, thrown).slice(0, 1) : [];
+  const flight = ctx.events.splice(before);
+  runSpecial(ctx, actor, action, [thrown, ...struck].filter(isActive));
+  // The throw is told first, then the flight, then how it ended.
+  ctx.events.splice(before + 1, 0, ...flight);
 }
 
 /** The reach of the teleport a special action begins or ends with: to a square the monster sees. */
@@ -612,6 +668,53 @@ export function presences(ctx: Ctx, c: Combatant): void {
       const failed = runSpecial(ctx, monster, action, [c]);
       if (action.inures && !failed.includes(c)) addEffect(ctx, c, { id: 'inured', sourceId: monster.id });
     }
+  }
+}
+
+/**
+ * The second half of a Whirlwind of Sand, once the attack it answered is over:
+ * the monster lands within 5 feet of whoever hit it, and its enemies around
+ * the landing have the condition until the end of its next turn. With no such
+ * square in reach it stays where it is.
+ */
+export function whirlAway(ctx: Ctx): void {
+  const queue = ctx.whirls ?? [];
+  delete ctx.whirls;
+  for (const { by, from } of queue) {
+    const monster = ctx.enc.combatants[by];
+    const foe = ctx.enc.combatants[from];
+    const whirl = monster?.passives?.whirl;
+    if (!monster || !whirl || !foe || !isActive(monster) || !present(monster) || !present(foe)) continue;
+    const leap: Leap = { feet: whirl.feet, sight: true };
+    const to = landingBeside(ctx.enc, monster, foe, leap, REACH);
+    if (!to) continue;
+    teleport(ctx, monster, to, leap);
+    if (!whirl.condition || !isActive(monster)) continue;
+    for (const near of neighbours(ctx.enc, monster)) {
+      if (!hostile(monster, near) || !isActive(near) || !present(near)) continue;
+      addCondition(ctx, near, { id: whirl.condition, source: whirl.name, sourceId: monster.id, until: untilEndOfNextTurn(ctx, monster) });
+    }
+  }
+}
+
+/**
+ * Pursuit: when an enemy ends its turn in sight and in range of a monster that
+ * has nobody to strike where it stands, the monster's Reaction teleports it
+ * to that enemy.
+ */
+export function pursuits(ctx: Ctx, mover: Combatant): void {
+  if (!isActive(mover) || !present(mover)) return;
+  for (const monster of all(ctx.enc)) {
+    const pursuit = monster.passives?.pursuit;
+    if (!pursuit || !hostile(monster, mover) || !isActive(monster) || !present(monster) || !canReactNow(monster) || rangeFeet(ctx.enc, monster, mover) > pursuit.feet) continue;
+    if (all(ctx.enc).some((c) => hostile(monster, c) && isActive(c) && present(c) && within(ctx.enc, monster, c, reachOf(monster)))) continue;
+    if (!sees(ctx.enc, monster, mover)) continue;
+    const leap: Leap = { feet: pursuit.feet, sight: true };
+    const to = landingBeside(ctx.enc, monster, mover, leap, Math.min(pursuit.within, reachOf(monster)));
+    if (!to) continue;
+    monster.reactionUsed = true;
+    ctx.events.push({ type: 'feature', combatantId: monster.id, feature: pursuit.name, targets: [mover.id] });
+    teleport(ctx, monster, to, leap);
   }
 }
 

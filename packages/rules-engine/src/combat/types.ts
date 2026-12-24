@@ -447,6 +447,8 @@ export interface TurnState {
   resurgenceUsed?: boolean;
   /** Abjure Foes: the one thing the creature chose to do this turn. */
   limited?: 'move' | 'action' | 'bonus';
+  /** The creature failed its save against a Gibbering Mouther's babble as this turn started: a d8 decides what it does with it. */
+  addled?: true;
   /** Features with one use per turn that were used this turn; emptied for everyone when a turn starts. */
   once: string[];
 }
@@ -600,6 +602,12 @@ export interface Combatant {
    */
   summoned?: { origin?: SpellOrigin; concentrationOf?: string };
   /**
+   * The creature stands in an Antimagic Field (`nullify` keeps this). Its magic items do nothing there, nothing
+   * teleports it, and the ongoing spells on it wait in `muted`, where no rule reads them, until it stands outside again.
+   */
+  nulled?: true;
+  muted?: { effects: EffectState[]; conditions: ConditionState[] };
+  /**
    * A called creature that has left the fight (`dismiss`). It keeps its entry,
    * so that the log can still name it, and is dead to everything else: it is
    * not on the map, takes no turn and cannot be raised.
@@ -688,6 +696,8 @@ export interface Combatant {
   legendary?: MonsterLegendary;
   /** Legendary Actions taken since its last turn that it cannot take twice. */
   legendaryTaken?: string[];
+  /** A Game Master's standing word on its Legendary Actions: the one to take first by name, or '' to take none. Unset, the monster chooses. */
+  legendaryWish?: string;
 }
 
 export interface Zone {
@@ -1163,7 +1173,8 @@ export type CombatCommand =
       /** Psi Warrior level 18, Telekinetic Master: the Bonus Action weapon attack of a turn spent concentrating on Telekinesis. */
       telekinetic?: boolean;
     }
-  | { type: 'multiattack'; actorId: string; targetId: string }
+  /** `targets`: whom each attack of the routine is for, in order; attacks past its end, and ones whose target is down or out of reach, go on as the monster would. */
+  | { type: 'multiattack'; actorId: string; targetId: string; targets?: string[] }
   /** A monster's special action by name: a breath, a gaze. */
   | { type: 'special'; actorId: string; action: string; targets: string[]; at?: Cell; toward?: Cell }
   | {
@@ -1306,7 +1317,7 @@ export type CombatEvent =
    * or pulled in a straight line. On a map `at` is where the creature ends up
    * and `path` the squares it passed.
    */
-  | { type: 'move'; combatantId: string; from: string; to: string; how: 'walk' | 'teleport' | 'push' | 'pull'; at?: Cell; path?: Cell[]; /** The feature that pushed or pulled it, where no other event says so. */ by?: string }
+  | { type: 'move'; combatantId: string; from: string; to: string; how: 'walk' | 'teleport' | 'push' | 'pull'; at?: Cell; path?: Cell[]; /** The feature that pushed or pulled it, where no other event says so. */ by?: string; /** How far it went, when it was thrown through the air and `path` holds only where it came down. */ feet?: number }
   /** The creature fell so many feet where it stands; the damage and Prone follow as their own events. */
   | { type: 'fall'; combatantId: string; feet: number }
   | { type: 'engage'; combatantId: string; targetId: string }

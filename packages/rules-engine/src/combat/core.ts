@@ -49,7 +49,7 @@ import {
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, inShadow, sees, sunstruck } from './sight.ts';
-import { HELD_ALOFT, REACH, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, swimming, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
+import { ANTIMAGIC_FEET, HELD_ALOFT, REACH, fieldBearers, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, swimming, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
 
 export { grappledBy } from './space.ts';
 
@@ -90,6 +90,8 @@ export interface Ctx {
   spared?: { source: string; ids: readonly string[] };
   /** Monsters that died and have something to do about it (Death Burst), with who stood next to them; commands settle these. */
   deaths?: Array<{ id: string; around: string[] }>;
+  /** Monsters that answered a hit with a Whirlwind of Sand, and who hit them: commands carry them off once the attack is over. */
+  whirls?: Array<{ by: string; from: string }>;
   /** Whether the command has rolled or told nothing yet: until then it can start over with a walk first (see `closeIn`). */
   untouched?: () => boolean;
   /** Knocking Out: this creature's melee attack is meant to spare; what it would drop to 0 Hit Points is left at 1, Unconscious. */
@@ -424,9 +426,9 @@ export function leaveForm(c: Combatant): void {
   if (spell !== undefined && spell !== 'gaseous-form') c.tempHp = 0;
 }
 
-/** Standard actions the creature can take as a Bonus Action: Cunning Action, a Monk's Focus, and spells that say so. */
+/** Standard actions the creature can take as a Bonus Action: Cunning Action, a Monk's Focus, spells that say so, and what a stat block gives (Nimble Escape). */
 export function bonusActions(c: Combatant): StandardAction[] {
-  const allowed = new Set<StandardAction>();
+  const allowed = new Set<StandardAction>(c.passives?.bonusActions);
   if (hasFeature(c, 'cunning-action')) for (const action of ['dash', 'disengage', 'hide'] as const) allowed.add(action);
   if (hasFeature(c, 'monks-focus') || effect(c, 'expeditious-retreat')) allowed.add('dash');
   // Boon of Speed, Escape Artist.
@@ -485,12 +487,8 @@ export const beyond = (c: Combatant): boolean => elsewhere(c) || effect(c, 'resi
 /** Globe of Invulnerability: the highest level of spell a globe of the 6th level stops. */
 const GLOBE_STOPS = 5;
 
-/** How far an Antimagic Field reaches from the creature that carries it. */
-export const ANTIMAGIC_FEET = 10;
-
 /** Antimagic Field: the creature stands where no spell is cast and none reaches, its own caster's included. */
-export const antimagic = (enc: Encounter, c: Combatant): boolean =>
-  all(enc).some((source) => !source.dead && effect(source, 'antimagic-field') !== undefined && within(enc, source, c, ANTIMAGIC_FEET));
+export const antimagic = (enc: Encounter, c: Combatant): boolean => fieldBearers(enc).some((bearer) => within(enc, bearer, c, ANTIMAGIC_FEET));
 
 /**
  * Globe of Invulnerability: a spell of this level, cast by this creature,
@@ -1146,11 +1144,13 @@ export function jolt(ctx: Ctx, mount: Combatant, down = false): void {
 export function removeConditions(ctx: Ctx, target: Combatant, match: (state: ConditionState) => boolean): void {
   // A cure reaches what is not felt yet, too.
   if (target.dormant) target.dormant = target.dormant.filter(({ id, source }) => !match({ id, source }));
-  // What held only while another condition did goes with it.
+  // What held only while another condition did goes with it. What an Antimagic Field has set aside ends where it waits.
   const left = conditionsLeft(target.conditions, match);
-  const removed = target.conditions.filter((state) => !left.includes(state));
+  const waiting = conditionsLeft(target.muted?.conditions ?? [], match);
+  const removed = [...target.conditions, ...(target.muted?.conditions ?? [])].filter((state) => !left.includes(state) && !waiting.includes(state));
   if (removed.length === 0) return;
   target.conditions = left;
+  if (target.muted) target.muted.conditions = waiting;
   for (const state of removed) {
     ctx.events.push({ type: 'condition', targetId: target.id, condition: state.id, added: false, source: state.source });
   }
@@ -1169,9 +1169,11 @@ export function addEffect(ctx: Ctx, target: Combatant, state: EffectState): void
 }
 
 export function removeEffects(ctx: Ctx, target: Combatant, match: (state: EffectState) => boolean): void {
-  const removed = target.effects.filter(match);
+  // What an Antimagic Field has set aside ends where it waits.
+  const removed = [...target.effects, ...(target.muted?.effects ?? [])].filter(match);
   if (removed.length === 0) return;
   target.effects = target.effects.filter((state) => !match(state));
+  if (target.muted) target.muted.effects = target.muted.effects.filter((state) => !match(state));
   for (const state of removed) {
     if (!BOOKKEEPING.has(state.id)) ctx.events.push({ type: 'effect', targetId: target.id, effect: state.id, added: false });
     if (FORM_EFFECTS.includes(state.id)) {
@@ -1392,9 +1394,10 @@ export function tickExpiries(ctx: Ctx, at: Expiry['at'], of: string): void {
     for (const hazard of over) if (hazard.layers !== undefined) fallWall(ctx, hazard);
   }
   for (const c of all(ctx.enc)) {
-    const endingConditions = c.conditions.filter((s) => due(s.until));
+    // The time of what waits in an Antimagic Field runs on.
+    const endingConditions = [...c.conditions, ...(c.muted?.conditions ?? [])].filter((s) => due(s.until));
     if (endingConditions.length > 0) removeConditions(ctx, c, (s) => endingConditions.includes(s));
-    const endingEffects = c.effects.filter((e) => due(e.until));
+    const endingEffects = [...c.effects, ...(c.muted?.effects ?? [])].filter((e) => due(e.until));
     if (endingEffects.length === 0) continue;
     removeEffects(ctx, c, (e) => endingEffects.includes(e));
     for (const ended of endingEffects) {
@@ -2307,6 +2310,54 @@ const FIRM_SPELLS: readonly string[] = ['forcecage', 'antimagic-field', 'prismat
 /** The spell a state on a creature came from, where Dispel Magic can end it. */
 const dispellable = (state: ConditionState | EffectState): SpellOrigin | undefined => (state.origin && !FIRM_SPELLS.includes(state.origin.spell) ? state.origin : undefined);
 
+/** What an Antimagic Field sets aside: all that Dispel Magic could end, but for a form the creature wears, which it keeps. */
+const mutable = (state: ConditionState | EffectState): boolean => dispellable(state) !== undefined && !(FORM_EFFECTS as readonly string[]).includes(state.id);
+
+/** The mark on a creature that an ongoing spell called, while an Antimagic Field has it gone from the fight. */
+const WINKED_OUT = 'antimagic-field';
+
+/**
+ * Antimagic Field, reckoned when a creature has done what it was doing. Whoever stands in one has the ongoing spells
+ * on it set aside (`muted`), where no rule reads them, and has them back as they are once it stands outside again.
+ * Their time runs on meanwhile, and what ends them ends them where they wait (`removeEffects`, `removeConditions`,
+ * `tickExpiries`). A creature that an ongoing spell called is not there at all while the field is on it.
+ */
+export function nullify(ctx: Ctx): void {
+  const bearers = fieldBearers(ctx.enc);
+  if (bearers.length === 0 && !all(ctx.enc).some((c) => c.nulled)) return;
+  for (const c of all(ctx.enc)) {
+    // A creature on another plane is in no field; one the field itself has sent off is, for as long as the field is where it stood.
+    const inside = !c.dead && !c.gone && (c.nulled || present(c)) && bearers.some((bearer) => within(ctx.enc, bearer, c, ANTIMAGIC_FEET));
+    if (inside) {
+      if (!c.nulled) {
+        c.nulled = true;
+        // The field's own bearer was told when it began.
+        if (!effect(c, 'antimagic-field')) ctx.events.push({ type: 'effect', targetId: c.id, effect: 'antimagic-field', added: true });
+        if (c.summoned?.origin) {
+          addCondition(ctx, c, { id: 'incapacitated', source: WINKED_OUT });
+          addEffect(ctx, c, { id: 'banished', choice: WINKED_OUT });
+        }
+      }
+      const effects = c.effects.filter(mutable);
+      const conditions = c.conditions.filter(mutable);
+      if (effects.length === 0 && conditions.length === 0) continue;
+      c.effects = c.effects.filter((state) => !effects.includes(state));
+      c.conditions = c.conditions.filter((state) => !conditions.includes(state));
+      c.muted = { effects: [...(c.muted?.effects ?? []), ...effects], conditions: [...(c.muted?.conditions ?? []), ...conditions] };
+    } else if (c.nulled) {
+      delete c.nulled;
+      c.effects.push(...(c.muted?.effects ?? []));
+      c.conditions.push(...(c.muted?.conditions ?? []));
+      delete c.muted;
+      removeConditions(ctx, c, (state) => state.source === WINKED_OUT);
+      removeEffects(ctx, c, (state) => state.id === 'banished' && state.choice === WINKED_OUT);
+      // The field's own bearer was told when it ended.
+      const told = ctx.events.some((event) => event.type === 'effect' && event.targetId === c.id && event.effect === 'antimagic-field' && !event.added);
+      if (!c.dead && !told) ctx.events.push({ type: 'effect', targetId: c.id, effect: 'antimagic-field', added: false });
+    }
+  }
+}
+
 /** A spell is at work on the creature, or it keeps one up: something for Dispel Magic to end. */
 export const enchanted = (c: Combatant): boolean =>
   c.concentration !== undefined || (c.summoned?.origin !== undefined && !c.gone) || [...c.conditions, ...c.effects].some((state) => dispellable(state) !== undefined);
@@ -2437,7 +2488,7 @@ export function endOn(ctx: Ctx, target: Combatant, match: (state: EffectState) =
 
 /** The spell a creature concentrates on still has something to hold: a state on someone, or an area. */
 export const holdsOn = (enc: Encounter, caster: Combatant): boolean =>
-  all(enc).some((c) => [...c.conditions, ...c.effects].some((state) => state.concentrationOf === caster.id) || (!c.gone && c.summoned?.concentrationOf === caster.id)) ||
+  all(enc).some((c) => [...c.conditions, ...c.effects, ...(c.muted?.conditions ?? []), ...(c.muted?.effects ?? [])].some((state) => state.concentrationOf === caster.id) || (!c.gone && c.summoned?.concentrationOf === caster.id)) ||
   [...(enc.hazards ?? []), ...(enc.barriers ?? [])].some((laid) => laid.casterId === caster.id && laid.spell === caster.concentration) ||
   (enc.lights ?? []).some((light) => light.casterId === caster.id && light.source === caster.concentration);
 
@@ -2778,6 +2829,15 @@ export function rollAttack(
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: parry.riposte ? 'Riposte' : 'Parry', targets: [attacker.id] });
     hit = false;
     if (parry.riposte) (ctx.retaliations ??= []).push({ by: target.id, against: attacker.id, parried: true });
+  }
+  // Whirlwind of Sand: a monster's Reaction to any hit adds to its Armor Class against it, and carries the monster off once the attack is over.
+  const whirl = target.passives?.whirl;
+  if (hit && whirl && hostile(attacker, target) && canReactNow(target)) {
+    target.reactionUsed = true;
+    ctx.events.push({ type: 'feature', combatantId: target.id, feature: whirl.name, targets: [attacker.id] });
+    warded += whirl.bonus;
+    if (roll.natural !== 20 && !critical && result.total < ac() + warded) hit = false;
+    (ctx.whirls ??= []).push({ by: target.id, from: attacker.id });
   }
   // Glorious Defense: a Paladin within 10 feet adds its Charisma modifier to the Armor Class with its Reaction, when that turns this hit, and strikes back if it stands next to the attacker.
   if (hit && roll.natural !== 20 && !critical && hostile(attacker, target)) {
