@@ -454,7 +454,7 @@ function CharacterSheet(props: {
                 <Icon name={featureIcon(resource.key)} />
                 <span className="skill-name">{resourceName(resource.key)}</span>
                 <span className="skill-mod">
-                  {resource.key === 'overchannel' ? (resource.left === resource.max ? t('bedelsiz') : t('yakar')) : `${resource.left}/${resource.max}`}
+                  {resource.key === 'overchannel' ? (resource.left === resource.max ? t('bedelsiz') : t('yakar')) : resource.waits ? t('{count} Long Rest sonra', { count: resource.waits }) : `${resource.left}/${resource.max}`}
                 </span>
               </li>
             ))}

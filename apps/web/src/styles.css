@@ -3318,6 +3318,13 @@ button.round {
   border-radius: 50%;
 }
 
+.spell-picker {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
 .check-line select,
 .ability-row select {
   min-height: 2.25rem;

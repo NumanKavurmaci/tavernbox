@@ -772,8 +772,8 @@ button.bt-row.bt-now {
   }
 
   /* Scrolled into view, the open move stops above that bar. */
-  .bt-main :is(.turn-target, .turn-group),
-  .bt-main .turn-target button {
+  .bt-main :is(.turn-target, .turn-group, .spell-picker),
+  .bt-main :is(.turn-target, .spell-picker) button {
     scroll-margin-bottom: 4.5rem;
     /* The map waits above, 48dvh high. */
     scroll-margin-top: calc(48dvh + 0.5rem);

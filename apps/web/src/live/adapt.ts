@@ -146,7 +146,7 @@ export function toPartyMembers(
         : {}),
       ...(view.itemPowers && !combat ? { itemPowers: view.itemPowers } : {}),
       ...(view.storing && !combat ? { storing: view.storing } : {}),
-      resources: resources ? Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: resources[key] ?? 0, max })) : [],
+      resources: resources ? Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: resources[key] ?? 0, max, ...(view.waits?.[key] ? { waits: view.waits[key] } : {}) })) : [],
       heroicInspiration: view.heroicInspiration,
       xp: { current: view.xp, next: view.xpForNextLevel ?? null },
       progress: {

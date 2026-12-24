@@ -2,6 +2,7 @@ import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type
 import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
 import { Powers, SlotStars } from '../battle/Powers.tsx';
+import { SpellPicker } from '../battle/SpellPicker.tsx';
 import { CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
@@ -620,7 +621,7 @@ function ButtonName({ icon, cost, children }: { icon: IconName; cost?: TurnCost 
 /** The spell slot and the points that what is being aimed would take. */
 function spendingOf(armed: Armed | null, runs: (option: FeatureOption) => boolean, sorcery?: SorceryOptions): { slot: number | null; points: Record<string, number> } {
   if (armed?.kind === 'attack') return { slot: armed.onHit?.slotLevel ?? null, points: {} };
-  if (armed?.kind === 'spell') return { slot: armed.option.from ? null : armed.slotLevel, points: { 'sorcery-points': metamagicCost(armed.metamagic, sorcery) } };
+  if (armed?.kind === 'spell') return { slot: armed.option.from ? null : isWish(armed.option) ? WISH_LEVEL : armed.slotLevel, points: { 'sorcery-points': metamagicCost(armed.metamagic, sorcery) } };
   // A feature with uses of its own takes one; Lay on Hands takes as much as it is told to.
   if (armed?.kind === 'feature' && !runs(armed.option) && armed.option.feature !== 'lay-on-hands') {
     const focus = FOCUS_PRICES[armed.option.feature];
@@ -654,9 +655,14 @@ function attackInfo(option: AttackOption): MoveInfo {
   };
 }
 
+/** The slot a Wish takes, whatever it copies. */
+const WISH_LEVEL = 9;
+/** Cast by a Wish of the caster's own; the one a Cleric's god grants takes no slot. */
+const isWish = (option: SpellOption): boolean => option.wish === true && !option.divine;
+
 function spellInfo(option: SpellOption): MoveInfo {
   const level = option.level === 0 || option.free || option.divine || option.again ? null : (option.slotLevels[0] ?? null);
-  const slot = option.from ? null : level;
+  const slot = option.from ? null : isWish(option) ? WISH_LEVEL : level;
   const own = option.area?.origin === 'self';
   return {
     name: option.name,
@@ -845,6 +851,7 @@ function TurnControls(props: {
       ...(state.choice ? { choice: state.choice } : {}),
       ...(placed ? spot : {}),
       ...(state.option.divine ? { divine: true } : {}),
+      ...(state.option.wish ? { wish: true } : {}),
       ...(state.metamagic.length > 0 ? { metamagic: state.metamagic } : {}),
       ...(state.transmute ? { transmute: state.transmute } : {}),
       ...(state.overchannel && canOverchannel(state) ? { overchannel: true } : {}),
@@ -1079,6 +1086,10 @@ function TurnControls(props: {
   /** What a power's item is in the rule data and in a picture. */
   const itemOf = ({ item }: PowerOption) => member?.equipment?.items.find(({ key }) => key === item);
 
+  /** What the caster has ready, and what a god or a Wish would cast for them out of far longer lists. */
+  const own = options.spells.filter(({ divine, wish }) => !divine && !wish);
+  const granted = options.spells.filter(({ divine }) => divine);
+  const wished = options.spells.filter(isWish);
   /** The spells of magic items, item by item. */
   const lent = [...new Set(options.itemSpells?.map(({ from }) => from?.key))].map((key) => (options.itemSpells ?? []).filter(({ from }) => from?.key === key));
   /** What an attack is made with here: the first weapon that reaches somebody. */
@@ -1113,7 +1124,7 @@ function TurnControls(props: {
   };
   const spellButton = (option: SpellOption) => (
     <button
-      key={`${option.spell}:${option.divine === true}:${option.again === true}:${option.from?.level}`}
+      key={`${option.spell}:${option.divine === true}:${option.wish === true}:${option.again === true}:${option.from?.level}`}
       type="button"
       className="ghost small"
       disabled={disabled}
@@ -1124,7 +1135,7 @@ function TurnControls(props: {
       <small lang="en">
         {option.level === 0 ? 'Cantrip' : `Lv ${option.level}`}
         {option.concentration ? ' · Concentration' : ''}
-        {option.divine ? ' · Divine Intervention' : ''}
+        {option.divine && option.wish ? ' · 2d4 Long Rest' : ''}
         {option.costless ? ' · Bewitching Magic' : ''}
       </small>
     </button>
@@ -1253,7 +1264,17 @@ function TurnControls(props: {
 
       {open === 'spells' && (
         <div className="turn-group">
-          {options.spells.length > 0 && <div className="turn-buttons">{options.spells.map(spellButton)}</div>}
+          {own.length > 0 && <div className="turn-buttons">{own.map(spellButton)}</div>}
+          {granted.length > 0 && (
+            <SpellPicker
+              icon={featureIcon('divine-intervention')}
+              title="Divine Intervention"
+              hint={granted.some(({ wish }) => wish) ? t('Slot harcamaz. “2d4 Long Rest” yazan büyülerden sonra tanrın o kadar Long Rest boyunca yanıt vermez.') : t('Slot harcamaz.')}
+              spells={granted}
+              button={spellButton}
+            />
+          )}
+          {wished.length > 0 && <SpellPicker icon={spellIcon('wish')} title={t('Wish ile büyü kopyala')} hint={t('9. seviye slot harcar; büyü kendi seviyesinde işler.')} spells={wished} button={spellButton} />}
           {lent.map((spells) => (
             <Fragment key={spells[0]?.from?.key}>
               <h3 lang="en">
@@ -2080,7 +2101,7 @@ function SpellChoice(props: {
   const { state, sorcery, surges, starsOf, nameOf, onMap, area, disabled, onChange, onCast, storing, actorId, onStore } = props;
   const { option } = state;
   // A spell that waits in an item is cast plainly, with a slot of the caster's own.
-  const stores = option.from || option.divine || option.again || option.level === 0 || state.metamagic.length > 0 ? [] : storesFor(storing, option.slotLevels, state.slotLevel);
+  const stores = option.from || option.divine || option.wish || option.again || option.level === 0 || state.metamagic.length > 0 ? [] : storesFor(storing, option.slotLevels, state.slotLevel);
   const limit = spellTargetLimit(state);
   const single = limit === 1;
   const self = limit === 0;
@@ -2099,6 +2120,7 @@ function SpellChoice(props: {
       <span className="entry-who" lang="en">
         {option.name}
         {option.from && ` · ${option.from.name}`}
+        {option.divine ? ' · Divine Intervention' : option.wish && ' · Wish'}
       </span>
       {option.narrative && <p className="hint">{t('Bu büyünün sonucuna GM karar verir.')}</p>}
       {option.level > 0 && (option.slotLevels.length > 0 || option.free) && (

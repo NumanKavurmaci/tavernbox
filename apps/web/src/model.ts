@@ -70,6 +70,8 @@ export interface ResourceStat {
   key: string;
   left: number;
   max: number;
+  /** The Long Rests it still needs, where one is not enough. */
+  waits?: number;
 }
 
 export interface SpellStat {

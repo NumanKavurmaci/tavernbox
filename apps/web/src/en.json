@@ -951,5 +951,12 @@
   "Aklın, HP’n ve büyülerin sende kalır; formun HP’si Temporary HP olur. Büyü sürerken yeni forma slot harcamadan geçersin.": "You keep your mind, your HP and your spells; the form’s HP comes as Temporary HP. While the spell lasts you can take a new form without a slot.",
   "Hedef her şeyiyle o yaratık olur. Kendi Challenge Rating’inden (karakterse seviyesinden) güçlü bir form alamaz.": "The target becomes that creature in every way. The form cannot be stronger than its own Challenge Rating (or level, for a character).",
   "Hedefe göre en uygunu": "The best one for the target",
+  "{count} büyü": "{count} spells",
+  "Bu adda büyü yok.": "No spell by that name.",
+  "Slot harcamaz.": "It takes no slot.",
+  "Slot harcamaz. “2d4 Long Rest” yazan büyülerden sonra tanrın o kadar Long Rest boyunca yanıt vermez.": "It takes no slot. After a spell marked “2d4 Long Rest” your god does not answer for that many Long Rests.",
+  "Wish ile büyü kopyala": "Copy a spell with Wish",
+  "9. seviye slot harcar; büyü kendi seviyesinde işler.": "It takes a level 9 slot; the spell works at its own level.",
+  "{count} Long Rest sonra": "in {count} Long Rests",
   "Kazanılmadı": "Not won"
 }
