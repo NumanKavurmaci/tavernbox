@@ -13,7 +13,7 @@ import { buildSystemPrompt, buildTurnPrompt } from './gm/prompt.ts';
 import { buildGmTools, gmToolNames } from './gm/tools.ts';
 import { Hub } from './hub.ts';
 import { PartySave, unsavedParty } from './party-save.ts';
-import { hero, type HeroId } from './rules/helpers.ts';
+import { hero, knowing, type HeroId } from './rules/helpers.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
 import { Seat, ada, bora, fight, move, quiet } from './seats.ts';
 import { GameStore } from './store.ts';
@@ -343,7 +343,7 @@ describe('the tone of a table', () => {
   });
 });
 
-describe('a character that comes in the place of one that left', () => {
+describe('a character that joins the party', () => {
   const newcomer = { ...SAMPLE_BUILDS.lira, name: 'Kestrel' };
   const party: Array<[HeroId, number]> = [['doran', 5], ['maren', 3], ['lira', 3]];
 
@@ -356,12 +356,27 @@ describe('a character that comes in the place of one that left', () => {
     expect(game.views().find((view) => view.id === kestrel.id)!.canLevelUp).toBe(true);
     expect(lines().slice(-3)).toEqual(['Lira left the party.', 'Kestrel joined the party: level 1 Fighter.', `Kestrel gained ${most} XP to keep up with the party.`]);
     expect(events.at(-1)).toMatchObject({ type: 'character', kind: 'xp', characterId: kestrel.id, amount: most });
-    // One place was left, so one character comes in it: the next sits down as it was made.
-    expect(game.createCharacter({ ...newcomer, name: 'Wren' }).xp).toBe(0);
+    // Whoever sits down after it keeps up too.
+    expect(game.createCharacter({ ...newcomer, name: 'Wren' }).xp).toBe(most);
   });
 
-  it('starts as it was made when nobody left before it', () => {
-    const { game, lines } = table({ heroes: party });
+  it('keeps up as well when nobody left before it, and levels up together with the others', () => {
+    const { game } = table({ heroes: [['doran', 1]] });
+    game.awardXp(250, 'a quest done alone');
+    const kestrel = game.createCharacter(newcomer);
+    expect(kestrel.xp).toBe(250);
+    game.awardXp(100, 'a quest done together');
+    expect(game.views().map((view) => [view.xp, view.canLevelUp])).toEqual([[300, true], [300, true]]);
+  });
+
+  it('keeps up when its player brings it from another party', () => {
+    const { game } = table({ heroes: party });
+    const saved = { uid: 'saved', ownerId: null, character: { ...hero('tavi', 1), xp: 40 } };
+    expect(game.addCharacter(saved).xp).toBe(game.character('doran').xp);
+  });
+
+  it('starts as it was made in a party that has earned nothing yet', () => {
+    const { game, lines } = table({ heroes: [['doran', 1]] });
     expect(game.createCharacter(newcomer).xp).toBe(0);
     expect(lines().at(-1)).toBe('Kestrel joined the party: level 1 Fighter.');
   });
@@ -460,6 +475,28 @@ describe('a character that has died', () => {
     expect(buildGmTools(game).map((entry) => entry.name)).not.toContain('revive_character');
     expect(() => game.revive('lira', 'again')).toThrow(/is not dead/);
     expect(now(game)).not.toMatch(/Dead:/);
+  });
+
+  it('earns nothing while it is dead, and is level with the party again once the GM raises it', () => {
+    const { game, lines } = fallen();
+    const before = game.character('lira').xp;
+    game.awardXp(300, 'the way out');
+    expect(game.party.map((character) => character.xp - before)).toEqual([100, 100, 0, 100]);
+    game.revive('lira', 'the temple');
+    expect(new Set(game.party.map((character) => character.xp))).toEqual(new Set([before + 100]));
+    expect(lines().at(-1)).toBe('Lira gained 100 XP to keep up with the party.');
+  });
+
+  it('is level with the party again after a Raise Dead the players cast themselves', () => {
+    const { game } = table({ heroes: [['doran', 9], ['lira', 9]] });
+    game.createCharacter(knowing(hero('maren', 9), 'raise-dead').build);
+    game.giveItems('maren', [], 500);
+    game.damage('lira', 400, 'a dragon');
+    game.awardXp(200, 'the way out');
+    const most = game.character('maren').xp;
+    expect(game.character('lira').xp).toBe(most - 100);
+    game.command({ type: 'cast', actorId: 'maren', spell: 'raise-dead', targets: ['lira'] });
+    expect(game.character('lira')).toMatchObject({ dead: false, xp: most });
   });
 
   it('stays dead at a table that plays on with new characters', () => {

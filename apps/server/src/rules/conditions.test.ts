@@ -417,7 +417,7 @@ describe('Exhaustion', () => {
     expect(act(stone, { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'], choice: 'exhaustion' }).encounter.combatants.lira).toMatchObject({ exhaustion: 2, conditions: [{ id: 'petrified' }] });
     // Between fights the spell is offered for the one who is worn out.
     const cast = outsideCasts(partyAtRest([maren, lira], content), 'maren').find((entry) => entry.spell === 'greater-restoration')!;
-    expect(cast).toMatchObject({ slotLevels: [5], targets: { useful: ['lira'], max: 1 }, choices: ['exhaustion', 'charmed', 'petrified', 'curse'] });
+    expect(cast).toMatchObject({ slotLevels: [5], targets: { useful: ['lira'], max: 1 }, choices: ['exhaustion', 'charmed', 'petrified', 'curse', 'befuddlement'] });
     const rested = act(partyAtRest([maren, lira], content), { type: 'cast', actorId: 'maren', spell: 'greater-restoration', targets: ['lira'] }).encounter;
     expect(applyCombatant(lira, rested.combatants.lira!).exhaustion).toBe(2);
   });

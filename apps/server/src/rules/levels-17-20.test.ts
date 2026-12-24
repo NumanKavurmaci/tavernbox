@@ -1,4 +1,4 @@
-import { MAX_LEVEL, SPELLS, seededRng, TAMED_SURGES, applyCombatant, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, longRest, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { MAX_LEVEL, SPELLS, seededRng, TAMED_SURGES, applyCombatant, changeRestChoices, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, longRest, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { combatView } from '../combat-view.ts';
 import { EventLog } from '../event-log.ts';
@@ -819,6 +819,22 @@ describe('levels 17 to 20', () => {
       // A higher level asks for the slot.
       expect(act(enc, cast('tavi', 'magic-missile', { slotLevel: 3, targets: ['o1', 'o1', 'o1', 'o1', 'o1'] }), d20s([], 2)).encounter.combatants.tavi!.slots![2]).toBe(slots[2]! - 1);
 
+      // A Long Rest replaces one of the two with another spell of the book of the same level, and not both.
+      const tavi = hero('tavi', 18);
+      const other = (level: number, not: string): string =>
+        tavi.build.spellbook!.find((index) => index !== not && content.spell(index)?.level === level && content.spell(index)?.castingTime === 'action')!;
+      expect(() => changeRestChoices(tavi, content, { spellMastery: [other(1, 'magic-missile'), 'scorching-ray'] })).toThrow(/after a rest/);
+      const rested = longRest(tavi, content).character;
+      expect(rested.restChoices).toContain('spellMastery');
+      expect(longRest(hero('tavi', 17), content).character.restChoices ?? []).not.toContain('spellMastery');
+      expect(() => changeRestChoices(rested, content, { spellMastery: [other(1, 'magic-missile'), other(2, 'scorching-ray')] })).toThrow(/one Spell Mastery spell/);
+      expect(() => changeRestChoices(rested, content, { spellMastery: ['magic-missile', other(1, 'magic-missile')] })).toThrow(/level 1 spell and a level 2 spell/);
+      const studied = changeRestChoices(rested, content, { spellMastery: [other(1, 'magic-missile'), 'scorching-ray'] });
+      const sheet = characterView(studied, content).sheet;
+      expect(sheet.spells.find((spell) => spell.index === other(1, 'magic-missile'))).toMatchObject({ atWill: 'any' });
+      expect(sheet.spells.find((spell) => spell.index === 'magic-missile') ?? {}).not.toHaveProperty('atWill');
+      expect(studied.restChoices ?? []).not.toContain('spellMastery');
+
       // The choice comes at level 18 and is checked: a level 1 and a level 2 spell of the book that take an action.
       expect(levelUpChoices(hero('tavi', 17).build)).toContain('spellMastery');
       expect(levelUpChoices(hero('tavi', 18).build)).not.toContain('spellMastery');
@@ -1035,6 +1051,47 @@ describe('levels 17 to 20', () => {
       expect(dodged.encounter.combatants.tavi!.hp).toBe(hp);
       expect(used(act(enc, cast('tavi', 'fire-bolt', { targets: ['zehra'] }), d20s([15, 2], 3)))).not.toContain('energy-redirection');
       expect(used(act(without(enc, 'zehra', 'energy-redirection'), cast('tavi', 'ray-of-frost', { targets: ['zehra'] }), d20s([15, 2], 3)))).not.toContain('energy-redirection');
+    });
+
+    it('takes two other kinds of energy after a Long Rest (Energy Resistance)', () => {
+      // (The same rest lets a Wizard study its book: see Spell Mastery.)
+      const zehra = hero('zehra', 19);
+      expect(() => changeRestChoices(zehra, content, { energyResistances: ['fire', 'acid'] })).toThrow(/after a rest/);
+      expect(shortRest(zehra, content, noDice).character.restChoices ?? []).not.toContain('energyResistances');
+      const rested = longRest(zehra, content).character;
+      expect(rested.restChoices).toContain('energyResistances');
+      expect(longRest(hero('zehra', 18), content).character.restChoices ?? []).not.toContain('energyResistances');
+      // Two of the Boon's list, and not one twice.
+      for (const types of [['fire'], ['fire', 'fire'], ['fire', 'force']]) expect(() => changeRestChoices(rested, content, { energyResistances: types as ['fire'] })).toThrow(/choose 2 different types/);
+      const changed = changeRestChoices(rested, content, { energyResistances: ['fire', 'acid'] });
+      const sheet = characterView(changed, content).sheet;
+      expect(sheet.energyResistances).toEqual(['fire', 'acid']);
+      expect(sheet.resistances).toEqual(expect.arrayContaining(['fire', 'acid']));
+      expect(sheet.resistances).not.toContain('lightning');
+      expect(changed.restChoices ?? []).not.toContain('energyResistances');
+      expect(() => changeRestChoices(changed, content, { energyResistances: ['cold', 'acid'] })).toThrow(/after a rest/);
+      // Energy Redirection answers the new kinds, and no longer the old ones.
+      const enc = arena([foe(hero('tavi', 5)), pc(changed)]);
+      expect(used(act(enc, cast('tavi', 'fire-bolt', { targets: ['zehra'] }), d20s([15, 2], 3)))).toContain('energy-redirection');
+      expect(used(act(enc, cast('tavi', 'ray-of-frost', { targets: ['zehra'] }), d20s([15, 2], 3)))).not.toContain('energy-redirection');
+      // The next Long Rest opens the choice again; the types without the Boon are an error of the build.
+      expect(longRest(changed, content).character.restChoices).toContain('energyResistances');
+      expect(validateBuild({ ...hero('zehra', 18).build, energyResistances: ['fire', 'acid'] }, content).map((issue) => issue.code)).toContain('energy-resistance-unused');
+    });
+
+    it('has the table change those kinds after a Long Rest, and says so in the log', () => {
+      const save = unsavedParty();
+      const log = new EventLog(save);
+      const game = new Game({ log, rng: seededRng(4), store: new GameStore(save), language: 'en' });
+      const id = game.createCharacter(hero('zehra', 19).build).id;
+      expect(() => game.restChoice(id, { energyResistances: ['fire', 'acid'] })).toThrow(/after a rest/);
+      const told = game.longRest().join(' ');
+      expect(told).not.toContain('Boon of Energy Resistance');
+      expect(game.views()[0]!.restChoices).toContain('energyResistances');
+      game.restChoice(id, { energyResistances: ['fire', 'acid'] });
+      expect(game.views()[0]!.sheet.energyResistances).toEqual(['fire', 'acid']);
+      expect(game.views()[0]!.restChoices ?? []).not.toContain('energyResistances');
+      expect(JSON.stringify(log.recent(1)[0])).toContain('Boon of Energy Resistance: Fire, Acid');
     });
 
     it('has 40 more Hit Points and gains its Constitution modifier with healing, once a round (Fortitude)', () => {

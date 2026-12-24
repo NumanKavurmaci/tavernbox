@@ -1,9 +1,11 @@
 import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand, type RollHelp } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
-import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
+import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
-import { runGmTurn, type GmTurnResult } from './gm/gm.ts';
+import { AiSeat } from './gm/ai-seat.ts';
+import { runGmTurn } from './gm/gm.ts';
+import { gmActionForms, gmActionNames, narrate, runGmAction } from './gm/human-seat.ts';
 import { PHRASES, type Phrases } from './phrases.ts';
 
 const HISTORY_ON_JOIN = 100;
@@ -39,7 +41,10 @@ export interface PartyInfo {
   members: readonly User[];
 }
 
-/** The browsers connected to one party's table, and the one GM turn that may run there at a time. */
+/**
+ * The browsers connected to one party's table, and its Game Master's seat: the AI, whose one turn at a time runs
+ * in `ai`, or a player, who is sent what only the GM may know and whose actions are let through.
+ */
 export class Hub {
   private readonly sockets = new Map<WebSocket, Player>();
   /** By user id: the places of those whose connection dropped. They count as at the table. */
@@ -47,10 +52,8 @@ export class Hub {
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   /** Why nobody can sit here any more, once the table was closed for good. */
   private closedFor: string | undefined;
-  private gmBusy = false;
-  private gmTurns = 0;
-  /** Something happened while the GM was busy that it should narrate next. */
-  private gmQueued = false;
+  /** The Game Master's seat while the AI sits in it. */
+  private readonly ai: AiSeat;
   /** Makes the roll the game waits for when its player does not. */
   private rollTimer: ReturnType<typeof setTimeout> | undefined;
   private rollDeadline: number | undefined;
@@ -61,12 +64,13 @@ export class Hub {
     private readonly game: Game,
     private party: PartyInfo,
     private readonly logger: Logger,
-    private readonly gmTurn: typeof runGmTurn = runGmTurn,
+    gmTurn: typeof runGmTurn = runGmTurn,
     /** How long a player has to roll before the game rolls for them, where a test sets it: the table's settings say it otherwise. */
     private readonly rollTimeoutMs?: number,
     private readonly holdSeatMs = HOLD_SEAT_MS,
   ) {
     this.say = PHRASES[game.language];
+    this.ai = new AiSeat(game, gmTurn, logger, this.say, (message) => this.broadcast(message));
     game.log.subscribe((event) => this.broadcast({ type: 'event', event }));
     game.subscribe((change) => {
       if (change === 'party') this.broadcastParty();
@@ -77,9 +81,13 @@ export class Hub {
       if (change === 'roll') this.announceRoll();
       if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
       if (change === 'time') this.broadcast({ type: 'time', time: this.game.timeView() });
+      if (change === 'gm') this.toGm({ type: 'gm_inbox', inbox: this.game.gmInbox });
+      if (change === 'scenario') this.toGm({ type: 'gm_scenario', scenario: this.game.gmScenario() });
+      // What stands behind the GM's screen moves with nearly everything.
+      if (change === 'party' || change === 'combat' || change === 'scenario') this.tellGmState();
     });
     // A roll waits for a player only while someone who may make it is at the table.
-    game.attended = (characterId) => this.isOnline(game.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
+    game.attended = (characterId) => this.isOnline(this.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
   }
 
   /** Tells the table which roll the game waits for, and makes it when its player takes too long. */
@@ -117,7 +125,111 @@ export class Hub {
 
   private afterRoll(report: CombatReport | undefined): void {
     // The fight ended with this roll: the GM tells how, without waiting to be asked.
-    if (report?.over) this.requestGm();
+    if (report?.over) this.gmWanted({ kind: 'fight' });
+  }
+
+  /* ------------------------------ the Game Master's seat ------------------------------ */
+
+  /** Whether the user is the player in the Game Master's seat. */
+  private isGm(user: User): boolean {
+    return this.game.gmSeat === user.id;
+  }
+
+  /** The user a character belongs to as far as playing it goes: the Game Master plays none, so theirs is free for others to play. */
+  private ownerOf(characterId: string): string | null {
+    const owner = this.game.ownerOf(characterId);
+    return owner !== null && owner === this.game.gmSeat ? null : owner;
+  }
+
+  /** Something happened that the GM answers: the AI takes a turn, a player finds it in the inbox. */
+  private gmWanted(item: Omit<GmInboxItem, 'id'>): void {
+    if (this.closedFor !== undefined) return;
+    if (this.game.humanGm) this.game.noteForGm(item);
+    else this.ai.request();
+  }
+
+  /** Sends to the Game Master's connections alone. What only the GM may know goes this way and never through `broadcast`. */
+  private toGm(message: ServerMessage): void {
+    const seat = this.game.gmSeat;
+    if (seat === null) return;
+    for (const [socket, player] of this.sockets) {
+      if (player.user.id === seat) this.send(socket, message);
+    }
+  }
+
+  private gmStateSoon = false;
+
+  /** Tells the GM where the game stands, once for everything that changed in one step. */
+  private tellGmState(): void {
+    if (this.gmStateSoon || this.game.gmSeat === null) return;
+    this.gmStateSoon = true;
+    queueMicrotask(() => {
+      this.gmStateSoon = false;
+      this.toGm({ type: 'gm_state', state: { ...this.game.gmState(), actions: gmActionNames(this.game) } });
+    });
+  }
+
+  /** Everything only the GM is sent, for a GM who sits down. */
+  private briefGm(socket: WebSocket): void {
+    this.send(socket, { type: 'gm_forms', forms: gmActionForms(this.game) });
+    this.send(socket, { type: 'gm_scenario', scenario: this.game.gmScenario() });
+    this.send(socket, { type: 'gm_state', state: { ...this.game.gmState(), actions: gmActionNames(this.game) } });
+    this.send(socket, { type: 'gm_inbox', inbox: this.game.gmInbox });
+  }
+
+  /**
+   * The seat changes hands. The GM gives it away; the founder takes or gives it where the AI is the GM or the GM is
+   * away from the table. `summary` is written to the log, so that an AI that takes over knows what was told aloud.
+   */
+  private seatGm(player: Player, to: { username: string } | 'ai', summary: string | undefined): void {
+    const founder = this.party.members[0]?.id === player.user.id;
+    const seat = this.game.gmSeat;
+    const vacant = seat === null || !this.isOnline(seat);
+    if (!(this.isGm(player.user) || (founder && vacant))) throw new SeatError(this.say.gmSeatNotYours);
+    const next = to === 'ai' ? null : this.party.members.find((member) => member.username === to.username);
+    if (next === undefined) throw new SeatError(this.say.gmSeatUnknown);
+    this.game.seatGm(next?.id ?? null);
+    if (summary) this.game.log.append({ type: 'narration', text: this.say.gmHandover(summary) });
+    // The new GM plays no character; whoever it was theirs to play may be played by others.
+    for (const other of this.seats()) {
+      if (other.user.id === next?.id) other.characterId = null;
+    }
+    this.broadcast({ type: 'table', table: this.tableView() });
+    this.broadcastParty();
+    this.broadcastCombat();
+    if (next) {
+      this.ai.stop();
+      for (const [socket, other] of this.sockets) {
+        if (other.user.id === next.id) this.briefGm(socket);
+      }
+    } else {
+      this.ai.open();
+      // What the players did and nobody answered is the AI's to answer now.
+      const waiting = this.game.gmInbox.length > 0;
+      this.game.gmDone();
+      if (waiting) this.ai.request();
+    }
+  }
+
+  /** One of the GM's actions, sent from the GM screen. The answer follows when the game has it: a roll waits for its player. */
+  private async gmAct(socket: WebSocket, message: Extract<ClientMessage, { type: 'gm_action' }>): Promise<void> {
+    const { id } = message;
+    try {
+      const text = await runGmAction(this.game, this.say, message.name, message.args, message.force === true);
+      this.send(socket, { type: 'gm_result', id, ok: true, text });
+    } catch (error) {
+      const known = error instanceof GameError || error instanceof RuleError || error instanceof CharacterError || error instanceof RestError || error instanceof DiceSyntaxError || error instanceof ScenarioError || error instanceof ScenarioLookupError;
+      if (!known) this.logger.error({ err: error }, 'GM action failed');
+      this.send(socket, {
+        type: 'gm_result',
+        id,
+        ok: false,
+        text: known ? (error as Error).message : this.say.unexpected,
+        ...(error instanceof GameError && error.code === 'waivable' ? { warning: true } : {}),
+      });
+    }
+    // A find that waits or a poison that hides changes nothing the table is told of.
+    this.tellGmState();
   }
 
   /** Everyone at the table: each connection, and each place kept for a connection that dropped. */
@@ -158,13 +270,14 @@ export class Hub {
   private tableView(): TableView {
     const { id, name, members } = this.party;
     const seen = (member: User) => ({ username: member.username, online: this.isOnline(member.id), ...(this.held.has(member.id) ? { away: true as const } : {}) });
-    return { id, name, founder: members[0]?.username ?? '', members: members.map(seen) };
+    const gm = members.find((member) => member.id === this.game.gmSeat);
+    return { id, name, founder: members[0]?.username ?? '', members: members.map(seen), ...(gm ? { gm: gm.username } : {}) };
   }
 
   /** Sends everyone away for good and lets nobody in again. The game is not played on: no more GM turns, no roll is waited for. */
   close(message: string): void {
     this.closedFor = message;
-    this.gmQueued = false;
+    this.ai.stop();
     clearTimeout(this.rollTimer);
     clearInterval(this.heartbeat);
     for (const { timer } of this.held.values()) clearTimeout(timer);
@@ -208,13 +321,17 @@ export class Hub {
     for (const [socket, player] of this.sockets) this.send(socket, { type: 'combat', combat: this.combatFor(player) });
   }
 
-  /** The party as this player is shown it: what a character has left to spend is for whoever may play it. */
+  /** The party as this player is shown it: what a character has left to spend is for whoever may play it, and for the GM. */
   private partyFor(player: Player): SeenCharacter[] {
-    return this.game.views().map((view) => (this.mayPlay(player.user, view.id) ? view : asOthersSee(view)));
+    return this.game.views().map((view) => (this.isGm(player.user) || this.mayPlay(player.user, view.id) ? view : asOthersSee(view)));
   }
 
-  /** The fight as this player is shown it: the options of the turn are for whoever may take it. */
+  /** The fight as this player is shown it: the options of the turn are for whoever may take it. The GM sees behind the screen and takes no turn of the party's. */
   private combatFor(player: Player): CombatView | null {
+    if (this.isGm(player.user)) {
+      const behind = this.game.combatView(true);
+      return behind && asOnlookersSee(behind);
+    }
     const combat = this.game.combatView();
     return combat?.options && !this.mayPlay(player.user, combat.currentId) ? asOnlookersSee(combat) : combat;
   }
@@ -306,10 +423,10 @@ export class Hub {
     const { user } = player;
     // Whoever stood in for this player's characters gives them back.
     for (const other of this.seats()) {
-      if (other.user.id !== user.id && other.characterId && this.game.ownerOf(other.characterId) === user.id) other.characterId = null;
+      if (other.user.id !== user.id && other.characterId && this.ownerOf(other.characterId) === user.id) other.characterId = null;
     }
-    // The player goes on with the character this browser played last, or else with one of their own.
-    const own = this.game.party.filter((character) => this.game.ownerOf(character.id) === user.id);
+    // The player goes on with the character this browser played last, or else with one of their own. The GM plays none.
+    const own = this.game.party.filter((character) => this.ownerOf(character.id) === user.id);
     const wanted = this.game.party.find((character) => character.id === characterId && this.mayPlay(user, character.id));
     player.characterId = (wanted ?? own.find((character) => !character.dead) ?? own[0])?.id ?? null;
     this.send(socket, {
@@ -318,7 +435,7 @@ export class Hub {
       name: user.username,
       characterId: player.characterId,
       history: this.game.log.latest(HISTORY_ON_JOIN),
-      gmBusy: this.gmBusy,
+      gmBusy: this.ai.busy,
       party: this.partyFor(player),
       claims: this.claims(),
       owners: this.owners(),
@@ -335,6 +452,7 @@ export class Hub {
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
     });
+    if (this.isGm(user)) this.briefGm(socket);
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
   }
@@ -345,7 +463,18 @@ export class Hub {
         return this.fail(socket, 'bad-message', this.say.alreadySeated);
       case 'ping':
         return this.send(socket, { type: 'pong' });
+      case 'gm_seat':
+        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        return this.seatGm(player, message.to, message.summary || undefined);
+      case 'gm_action':
+      case 'gm_narrate':
+      case 'gm_done':
+        if (!this.isGm(player.user)) return this.fail(socket, 'not-gm', this.say.notGm);
+        if (message.type === 'gm_action') return void this.gmAct(socket, message);
+        if (message.type === 'gm_done') return this.game.gmDone(message.ids);
+        return narrate(this.game, this.say, message.text, message.suggestions);
       case 'claim':
+        if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         if (message.characterId === null) player.characterId = null;
         else this.claim(player, message.characterId);
         return this.broadcastParty();
@@ -353,7 +482,8 @@ export class Hub {
         this.game.rollDice(player.user.username, message.expression, message.reason);
         return;
       case 'action': {
-        if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.isGm(player.user)) return this.fail(socket, 'rule', this.say.gmNarrates);
+        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         const say = (): void => {
           this.game.log.append({
             type: 'player_action',
@@ -367,14 +497,16 @@ export class Hub {
         else if (!player.characterId) throw new OwnershipError(this.say.pickCharacter);
         else this.game.command({ type: 'cast', actorId: player.characterId, ...message.cast } as CombatCommand, say);
         this.game.setSuggestions([]);
-        void this.runGm();
+        // The AI answers at once and the players wait for it; a player who is the GM finds it in the inbox, and nobody waits.
+        if (this.game.humanGm) this.game.noteForGm({ kind: 'action', actor: player.user.username, ...(player.characterId ? { characterId: player.characterId } : {}), text: message.text });
+        else void this.ai.run();
         return;
       }
       case 'command': {
         if (!this.mayPlay(player.user, message.command.actorId)) throw new OwnershipError();
         const report = this.game.command(message.command as CombatCommand);
         // The fight just ended, or a spell was cast that only the story can answer: the GM tells, without waiting to be asked.
-        if (report.over || report.story) this.requestGm();
+        if (report.over || report.story) this.gmWanted({ kind: report.over ? 'fight' : 'spell', actor: player.user.username, characterId: message.command.actorId });
         return;
       }
       case 'help_roll':
@@ -384,6 +516,7 @@ export class Hub {
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
         return this.afterRoll(this.game.answerRoll(message.characterId, message.accept));
       case 'create_character': {
+        if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         // A new character is made the way the table allows.
         this.game.checkAbilityMethod(message.build);
         const character = this.game.createCharacter(message.build, player.user.id, message.replaces);
@@ -436,15 +569,15 @@ export class Hub {
         this.game.sell(message.characterId, message.item, message.count ?? 1);
         return;
       case 'start_scenario':
-        if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
-        if (!this.mayChangeScenario(player.user, message.id, message.resume === true)) return this.fail(socket, 'rule', this.say.founderChangesScenario);
+        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (!this.mayChangeScenario(player.user, message.id, message.resume === true)) return this.fail(socket, 'rule', this.game.humanGm ? this.say.gmChangesScenario : this.say.founderChangesScenario);
         if (message.resume && message.id !== null) this.game.resumeScenario(message.id);
         else this.game.startScenario(message.id);
         // The GM opens the scenario with its first scene, or takes it up where it was left.
-        if (message.id !== null) this.requestGm();
+        if (message.id !== null) this.gmWanted({ kind: 'scenario' });
         return;
       case 'raise_party':
-        if (this.gmBusy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         return this.game.raiseParty(message.scenarioId);
       case 'settings': {
         this.own(player, message.characterId);
@@ -457,9 +590,11 @@ export class Hub {
   /**
    * Anyone may choose what to play while no scenario is on. To leave the one
    * being played, or to throw away the place kept in another by starting it
-   * anew, is up to the table's founder.
+   * anew, is up to whoever rules the table: its founder, or the player who is
+   * its Game Master, who also is the only one to choose what is played.
    */
   private mayChangeScenario(user: User, id: string | null, resume: boolean): boolean {
+    if (this.game.humanGm) return this.isGm(user) || (this.game.gmSeat === null && this.party.members[0]?.id === user.id);
     if (this.party.members[0]?.id === user.id) return true;
     return this.game.scenario === null && (resume || !this.game.shelvedScenarios().some((kept) => kept.id === id));
   }
@@ -475,16 +610,18 @@ export class Hub {
    * in, so that a fight does not wait for someone who has left.
    */
   private mayPlay(user: User, actorId: string): boolean {
+    if (this.isGm(user)) return false;
     // What a character called into a fight is played by whoever plays that character.
     const characterId = this.game.speakerFor(actorId);
-    const owner = this.game.ownerOf(characterId);
+    const owner = this.ownerOf(characterId);
     if (owner === user.id) return true;
     return (owner === null || !this.isOnline(owner)) && !this.claimedByOther(user, characterId);
   }
 
   /** What stays with a character, such as its levels and spells, is for its owner alone. */
   private own(player: Player, characterId: string): void {
-    const owner = this.game.ownerOf(characterId);
+    const owner = this.ownerOf(characterId);
+    if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
     if (owner === null ? this.claimedByOther(player.user, characterId) : owner !== player.user.id) {
       throw new OwnershipError(this.say.ownerOnly);
     }
@@ -495,6 +632,7 @@ export class Hub {
       return this.send(socket, { type: 'error', code: 'invalid-build', message: this.say.invalidBuild, issues: error.issues });
     }
     if (error instanceof OwnershipError) return this.fail(socket, 'not-your-character', error.message || this.say.playedByOther);
+    if (error instanceof SeatError) return this.fail(socket, 'not-gm', error.message);
     if (error instanceof DiceSyntaxError) return this.fail(socket, 'dice-syntax', this.say.diceSyntax);
     if (error instanceof RuleError || error instanceof CharacterError || error instanceof RestError) {
       return this.fail(socket, 'rule', error.message);
@@ -506,55 +644,6 @@ export class Hub {
     }
     this.logger.error({ err: error }, 'Message handling failed');
     this.fail(socket, 'bad-message', this.say.unexpected);
-  }
-
-  /** Runs a GM turn now, or right after the one in progress. */
-  private requestGm(): void {
-    if (this.closedFor !== undefined) return;
-    if (this.gmBusy) this.gmQueued = true;
-    else void this.runGm();
-  }
-
-  private async runGm(): Promise<void> {
-    this.gmTurns += 1;
-    const turn = this.gmTurns;
-    this.setGmBusy(true, turn);
-    try {
-      const result: GmTurnResult = await this.gmTurn(this.game, (text) =>
-        this.broadcast({ type: 'narration_delta', text, turn }),
-      );
-      this.game.log.append({ type: 'narration', text: result.narration });
-      this.game.setSuggestions(result.suggestions);
-      this.logger.info(
-        {
-          ms: result.durationMs,
-          modelCalls: result.modelCalls,
-          costUsd: result.costUsd,
-          inputTokens: result.inputTokens,
-          cacheReadTokens: result.cacheReadTokens,
-          outputTokens: result.outputTokens,
-        },
-        'GM turn finished',
-      );
-    } catch (error) {
-      this.logger.error({ err: error }, 'GM turn failed');
-      this.broadcast({
-        type: 'error',
-        code: 'gm-failed',
-        message: this.say.gmFailed,
-      });
-    } finally {
-      this.setGmBusy(false, turn);
-    }
-    if (this.gmQueued) {
-      this.gmQueued = false;
-      void this.runGm();
-    }
-  }
-
-  private setGmBusy(busy: boolean, turn: number): void {
-    this.gmBusy = busy;
-    this.broadcast({ type: 'gm_status', busy, turn });
   }
 
   private fail(socket: WebSocket, code: ErrorCode, message: string): void {
@@ -575,3 +664,6 @@ export class Hub {
 
 /** A character someone else plays or owns; without a message of its own, the player is told the first. */
 class OwnershipError extends Error {}
+
+/** The Game Master's seat was asked for by someone who may not have it, or for someone who cannot take it. */
+class SeatError extends Error {}

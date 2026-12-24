@@ -1288,6 +1288,37 @@ describe('levels 13 to 16', () => {
       expect(effectsOf(saved.encounter, 'zehra')).not.toContain('befuddled');
     });
 
+    it('mends a shattered mind with Heal or with Greater Restoration', () => {
+      const addled = (): Encounter => {
+        const enc = arena([pc(knowing(hero('maren', 15), 'heal', 'greater-restoration')), pc(hero('tavi', 15)), monster('ogre', 'o1', 'far')]);
+        enc.combatants.tavi!.effects.push({ id: 'befuddled', sourceId: 'o1' });
+        enc.combatants.tavi!.hp = 10;
+        return enc;
+      };
+      expect(turnOptions(addled(), 'maren').spells.find((spell) => spell.spell === 'greater-restoration')!.choices).toContain('befuddlement');
+      for (const spell of [cast('maren', 'heal', { targets: ['tavi'] }), cast('maren', 'greater-restoration', { targets: ['tavi'], choice: 'befuddlement' }), cast('maren', 'greater-restoration', { targets: ['tavi'] })]) {
+        const mended = act(addled(), spell, d20s([]));
+        expect(effectsOf(mended.encounter, 'tavi')).not.toContain('befuddled');
+        expect(eventsOf(mended.events, 'effect')).toContainEqual({ type: 'effect', targetId: 'tavi', effect: 'befuddled', added: false });
+      }
+      // Asked for something else, the spell leaves the mind as it is.
+      const tired = addled();
+      tired.combatants.tavi!.exhaustion = 1;
+      expect(effectsOf(act(tired, cast('maren', 'greater-restoration', { targets: ['tavi'], choice: 'exhaustion' }), d20s([])).encounter, 'tavi')).toContain('befuddled');
+    });
+
+    it('adds what a Disciple of Life adds to the Hit Points of a Heal', () => {
+      const hurt = (healer: Parameters<typeof hero>[0]): Encounter => {
+        const enc = arena([pc(knowing(hero(healer, 15), 'heal')), pc(hero('lira', 15)), monster('ogre', 'o1', 'far')]);
+        enc.combatants.lira!.hp = 1;
+        return enc;
+      };
+      // 70 Hit Points, and 2 + the slot's level for a Life Domain Cleric: 78 with a level 6 slot, 89 with a level 7 slot.
+      expect(eventsOf(act(hurt('maren'), cast('maren', 'heal', { targets: ['lira'] }), d20s([])).events, 'heal')[0]).toMatchObject({ targetId: 'lira', amount: 78 });
+      expect(eventsOf(act(hurt('maren'), cast('maren', 'heal', { targets: ['lira'], slotLevel: 7 }), d20s([])).events, 'heal')[0]).toMatchObject({ amount: 89 });
+      expect(eventsOf(act(hurt(CLERIC), cast(CLERIC, 'heal', { targets: ['lira'] }), d20s([])).events, 'heal')[0]).toMatchObject({ amount: 70 });
+    });
+
     it('shakes the ground under the enemies with Earthquake, and opens fissures under them', () => {
       const enc = arena([pc(cleric('earthquake')), pc(hero('lira', 15)), monster('ogre', 'o1', 'far'), monster('ogre', 'o2', 'far')]);
       enc.combatants.o1!.concentration = 'bless';

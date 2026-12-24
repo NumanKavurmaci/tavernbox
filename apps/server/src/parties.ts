@@ -5,7 +5,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { AccountError, FailureLimit } from './accounts.ts';
 import type { Database } from './db.ts';
 import { EventLog } from './event-log.ts';
-import { Game, PENDING_SETTINGS_KEY, SETTINGS_KEY } from './game.ts';
+import { GM_SEAT_KEY, Game, PENDING_SETTINGS_KEY, SETTINGS_KEY } from './game.ts';
 import type { runGmTurn } from './gm/gm.ts';
 import { Hub } from './hub.ts';
 import { freeSlug, newSignupCode, signupCodeKey, slugOf } from './invites.ts';
@@ -32,7 +32,10 @@ export interface PartiesOptions {
   language?: Language | undefined;
 }
 
+/** Players at a table. */
 const MAX_MEMBERS = 4;
+/** A player who is the Game Master sits beside them and plays no character. */
+const MAX_WITH_GM = MAX_MEMBERS + 1;
 
 const hero = ({ name, classId, level }: SavedHero): HeroSummary => ({
   name,
@@ -147,6 +150,8 @@ export class Parties {
       { sql: 'INSERT INTO party_members (party_id, user_id, joined_at) VALUES (?, ?, ?)', params: [partyId, user.id, now] },
       // How the table plays is part of its saved game: a table founded without settings plays by the defaults.
       ...(settings ? [{ sql: 'INSERT INTO party_state (party_id, key, value) VALUES (?, ?, ?)', params: [partyId, SETTINGS_KEY, JSON.stringify(settings)] }] : []),
+      // Where a player is the Game Master, whoever founds the table sits in that seat first.
+      ...(settings?.gm === 'player' ? [{ sql: 'INSERT INTO party_state (party_id, key, value) VALUES (?, ?, ?)', params: [partyId, GM_SEAT_KEY, JSON.stringify(user.id)] }] : []),
     ]);
     return { partyId, slug };
   }
@@ -183,11 +188,25 @@ export class Parties {
     await this.db.query('UPDATE parties SET slug = ?, signup_code = ? WHERE id = ?', [slug, signupCode, partyId]);
   }
 
-  /** Changes how a table plays. Only the player who founded the party may; a fight going on is played out under the settings it began with. */
+  /**
+   * Changes how a table plays. Only whoever rules it may: the player who is its Game Master, or else the player who
+   * founded the party. A fight going on is played out under the settings it began with.
+   */
   async setSettings(user: User, partyId: string, settings: TableSettings): Promise<TableSettingsView> {
     const { members } = await this.info(partyId);
-    if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Masa ayarlarını yalnızca partiyi kuran değiştirebilir.', 403);
-    return (await this.tableFor(user, partyId)).game.changeSettings(settings);
+    const { game } = await this.tableFor(user, partyId);
+    if (game.humanGm && game.gmSeat !== null ? game.gmSeat !== user.id : members[0]?.id !== user.id) {
+      throw new AccountError('not-founder', game.humanGm ? 'Masa ayarlarını yalnızca Game Master değiştirebilir.' : 'Masa ayarlarını yalnızca partiyi kuran değiştirebilir.', 403);
+    }
+    return game.changeSettings(settings);
+  }
+
+  /** How many members the party takes: one more where a player is the Game Master. */
+  private async seats(partyId: string): Promise<number> {
+    const open = await this.tables.get(partyId)?.catch(() => undefined);
+    if (open) return open.game.humanGm ? MAX_WITH_GM : MAX_MEMBERS;
+    const [row] = await this.db.query<{ value: string }>('SELECT value FROM party_state WHERE party_id = ? AND key = ?', [partyId, SETTINGS_KEY]);
+    return row && tableSettings(JSON.parse(row.value)).gm === 'player' ? MAX_WITH_GM : MAX_MEMBERS;
   }
 
   /**
@@ -227,27 +246,29 @@ export class Parties {
 
   /** Refuses when no one else fits at the table. */
   async checkSeat(partyId: string): Promise<void> {
-    if ((await this.info(partyId)).members.length >= MAX_MEMBERS) throw this.full();
+    const most = await this.seats(partyId);
+    if ((await this.info(partyId)).members.length >= most) throw this.full(most);
   }
 
   private unknown(): AccountError {
     return new AccountError('no-party', 'Bu adreste bir masa yok. Davet linkini kontrol et.', 404);
   }
 
-  private full(): AccountError {
-    return new AccountError('party-full', `Bu masa dolu: en çok ${MAX_MEMBERS} oyuncu olabilir.`, 409);
+  private full(most: number): AccountError {
+    return new AccountError('party-full', most > MAX_MEMBERS ? `Bu masa dolu: en çok ${MAX_MEMBERS} oyuncu ve bir Game Master olabilir.` : `Bu masa dolu: en çok ${MAX_MEMBERS} oyuncu olabilir.`, 409);
   }
 
   /** Makes the user a member of the party. Doing it again changes nothing. */
   async seat(user: User, partyId: string): Promise<void> {
+    const most = await this.seats(partyId);
     await this.db.query(
       `INSERT INTO party_members (party_id, user_id, joined_at)
        SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT) WHERE (SELECT COUNT(*) FROM party_members WHERE party_id = ?) < ?
        ON CONFLICT (party_id, user_id) DO NOTHING`,
-      [partyId, user.id, new Date().toISOString(), partyId, MAX_MEMBERS],
+      [partyId, user.id, new Date().toISOString(), partyId, most],
     );
     const { members } = await this.info(partyId);
-    if (!members.some((member) => member.id === user.id)) throw this.full();
+    if (!members.some((member) => member.id === user.id)) throw this.full(most);
     const table = this.tables.get(partyId);
     if (table) (await table).hub.setMembers(members);
   }
@@ -257,6 +278,7 @@ export class Parties {
   /** Brings a character the user keeps outside any party into one; with `replaces`, into the place of the user's dead character there. */
   async bringCharacter(user: User, partyId: string, characterId: string, replaces?: string): Promise<void> {
     const { game } = await this.tableFor(user, partyId);
+    if (game.gmSeat === user.id) throw new AccountError('invalid', 'Game Master karakter oynamaz. Karakter getirmek için önce GM koltuğunu devret.', 409);
     game.checkRoom(user.id, replaces);
     await this.settle();
     // Taking the row and checking that it is free are one statement: two parties cannot both get the character.
@@ -316,8 +338,8 @@ export class Parties {
           )
         : [],
       this.db.query<{ party_id: string; key: string; value: string }>(
-        `SELECT party_id, key, value FROM party_state WHERE key IN (?, ?) AND party_id ${mine}`,
-        [SETTINGS_KEY, PENDING_SETTINGS_KEY, user.id],
+        `SELECT party_id, key, value FROM party_state WHERE key IN (?, ?, ?) AND party_id ${mine}`,
+        [SETTINGS_KEY, PENDING_SETTINGS_KEY, GM_SEAT_KEY, user.id],
       ),
     ]);
     // A table from before the settings existed has none saved and plays by the defaults.
@@ -337,14 +359,20 @@ export class Parties {
       parties: parties
         .map((party) => {
           const narration = narrations.find((row) => row.party_id === party.id);
+          const isFounder = membersOf.get(party.id)?.[0]?.user_id === user.id;
+          const current = tableSettings(saved(party.id, SETTINGS_KEY));
+          // The seat of a table where a player is the Game Master; with the AI there, or the seat empty, the founder rules.
+          const gm = current.gm === 'player' ? membersOf.get(party.id)?.find((row) => row.user_id === saved(party.id, GM_SEAT_KEY)) : undefined;
           return {
             id: party.id,
             name: party.name,
             slug: party.slug,
             signupCode: party.signup_code,
-            isFounder: membersOf.get(party.id)?.[0]?.user_id === user.id,
+            isFounder,
+            mayRule: gm ? gm.user_id === user.id : isFounder,
+            gm: gm?.username ?? null,
             settings: {
-              current: tableSettings(saved(party.id, SETTINGS_KEY)),
+              current,
               pending: saved(party.id, PENDING_SETTINGS_KEY) === undefined ? null : tableSettings(saved(party.id, PENDING_SETTINGS_KEY)),
             },
             members: (membersOf.get(party.id) ?? []).map((row) => row.username),

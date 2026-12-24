@@ -10,6 +10,7 @@ import {
   type Encounter,
 } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
+import { describeCombatEvents } from '../describe.ts';
 import { ZONES, act, arena, content, d20s, engaged, eventsOf, hero, melee, monster, noDice, pc, turnOf, plain } from './helpers.ts';
 
 const code = (run: () => unknown): string => {
@@ -260,6 +261,46 @@ describe('dying', () => {
 
     enc = word.encounter;
     expect(applyCombatant(doran, enc.combatants.doran!)).toMatchObject({ hp: 8, dead: false });
+  });
+
+  it('takes 2 from a Death Saving Throw for each level of Exhaustion, as from every d20 Test', () => {
+    const down = (exhaustion: number) => {
+      const doran = { ...hero('doran'), hp: 1, ...(exhaustion ? { exhaustion } : {}) };
+      const enc = arena([monster('goblin-warrior', 'g1', 'near'), pc(doran), pc(hero('maren'))]);
+      return act(enc, { type: 'attack', actorId: 'g1', targetId: 'doran', weapon: 'Scimitar' }, [15, 3]).encounter;
+    };
+    const save = (exhaustion: number, face: number) => eventsOf(act(down(exhaustion), { type: 'end_turn', actorId: 'g1' }, [face]).events, 'death_save')[0]!;
+    // An 11 is a success for one who is rested, and a 9 for one with a level of Exhaustion.
+    expect(save(0, 11)).toMatchObject({ natural: 11, result: 'success' });
+    expect(save(0, 11)).not.toHaveProperty('modifier');
+    expect(save(1, 11)).toMatchObject({ natural: 11, modifier: -2, result: 'failure', failures: 1 });
+    expect(save(1, 12)).toMatchObject({ natural: 12, modifier: -2, result: 'success' });
+    expect(save(3, 15)).toMatchObject({ modifier: -6, result: 'failure' });
+    // The die's own 20 brings the character back all the same.
+    expect(save(3, 20)).toMatchObject({ natural: 20, result: 'revived' });
+    const told = act(down(1), { type: 'end_turn', actorId: 'g1' }, [11]);
+    expect(describeCombatEvents(told.events, told.encounter, 'en').join(' ')).toContain('Death Saving Throw: d20 11 - 2, failure');
+  });
+
+  it('adds Bless, Bane and an Aura of Protection to a Death Saving Throw, the saving throw of no ability', () => {
+    const down = (paladin: 'near' | 'far', ...effects: Array<'bless' | 'bane'>) => {
+      const enc = arena([monster('goblin-warrior', 'g1', 'near'), pc({ ...hero('doran'), hp: 1 }), pc(hero('maren')), pc(hero('aldric', 6), paladin)]);
+      const next = act(enc, { type: 'attack', actorId: 'g1', targetId: 'doran', weapon: 'Scimitar' }, [15, 3]).encounter;
+      for (const id of effects) next.combatants.doran!.effects.push({ id, sourceId: 'maren' });
+      return next;
+    };
+    const save = (enc: ReturnType<typeof down>, ...faces: number[]) => eventsOf(act(enc, { type: 'end_turn', actorId: 'g1' }, faces).events, 'death_save')[0]!;
+    // The d4 of Bless is rolled after the d20: an 8 with a 2 is a 10.
+    expect(save(down('far', 'bless'), 8, 2)).toMatchObject({ natural: 8, modifier: 2, result: 'success' });
+    expect(save(down('far', 'bless'), 8, 1)).toMatchObject({ natural: 8, modifier: 1, result: 'failure' });
+    expect(save(down('far', 'bane'), 11, 2)).toMatchObject({ natural: 11, modifier: -2, result: 'failure' });
+    // Aldric's Charisma modifier is +2, for whoever lies within 10 feet of him.
+    expect(save(down('near'), 8)).toMatchObject({ natural: 8, modifier: 2, result: 'success' });
+    expect(save(down('far'), 8)).toMatchObject({ natural: 8, result: 'failure' });
+    // The die's own 1 is two failures whatever is added to it (Doran is a Halfling: his Luck rolls the first 1 again).
+    expect(save(down('near', 'bless'), 1, 1, 4)).toMatchObject({ natural: 1, modifier: 6, result: 'failure', failures: 2 });
+    const told = act(down('near', 'bless'), { type: 'end_turn', actorId: 'g1' }, [6, 3]);
+    expect(describeCombatEvents(told.events, told.encounter, 'en').join(' ')).toContain('Death Saving Throw: d20 6 + 5, success');
   });
 
   it('kills a character on the third failed Death Saving Throw and ends a fight the party has lost', () => {

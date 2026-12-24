@@ -641,6 +641,12 @@ const VARIANTS = {
   'yaren-stars': { base: 'yaren', subclassId: 'circle-of-the-stars', without: ['landType'] },
   'suna-mercy': { base: 'suna', subclassId: 'warrior-of-mercy' },
   'doran-soulknife': { base: 'doran', subclassId: 'soulknife' },
+  'aldric-glory': { base: 'aldric', subclassId: 'oath-of-glory' },
+  'nira-fey': { base: 'nira', subclassId: 'fey-wanderer', without: ['huntersPrey', 'defensiveTactics'], choices: () => ({ bonusSkills: ['persuasion'] }) },
+  'lira-psi': { base: 'lira', subclassId: 'psi-warrior', without: ['additionalFightingStyle'] },
+  'kaan-aberrant': { base: 'kaan', subclassId: 'aberrant-sorcery', without: ['elementalAffinity'] },
+  'korg-world-tree': { base: 'korg', subclassId: 'path-of-the-world-tree' },
+  'melis-dance': { base: 'melis', subclassId: 'college-of-dance', without: ['bonusSkills', 'magicalDiscoveries'], choices: withoutLore },
   'tavi-diviner': {
     base: 'tavi',
     subclassId: 'diviner',
@@ -795,6 +801,9 @@ const VARIANTS = {
 /** Low-level spells of the other classes that stand in for the ones a subclass already gives. */
 const SPARES: Partial<Record<string, { cantrips: string[]; spells: string[] }>> = {
   druid: { cantrips: ['guidance', 'resistance', 'thorn-whip', 'druidcraft'], spells: ['entangle', 'goodberry', 'jump', 'longstrider', 'charm-person', 'detect-magic', 'animal-friendship', 'create-or-destroy-water', 'purify-food-and-drink'] },
+  // Keyed by subclass where a class's own stand-ins would not do: Paladin spells for the ones the Oath of Glory gives.
+  'oath-of-glory': { cantrips: [], spells: ['bless', 'command', 'cure-wounds', 'shield-of-faith', 'divine-favor', 'detect-magic', 'protection-from-evil-and-good', 'compelled-duel', 'aid', 'lesser-restoration', 'zone-of-truth', 'locate-object'] },
+  'aberrant-sorcery': { cantrips: ['light', 'mage-hand', 'prestidigitation', 'message', 'minor-illusion', 'shocking-grasp'], spells: ['mage-armor', 'shield', 'feather-fall', 'jump', 'detect-magic', 'false-life', 'sleep', 'color-spray', 'chromatic-orb', 'expeditious-retreat', 'fog-cloud', 'silent-image', 'comprehend-languages', 'charm-person'] },
   warlock: { cantrips: ['chill-touch', 'poison-spray', 'minor-illusion'], spells: ['charm-person', 'comprehend-languages', 'detect-magic', 'expeditious-retreat', 'bane', 'armor-of-agathys', 'arms-of-hadar', 'witch-bolt', 'unseen-servant', 'protection-from-evil-and-good'] },
 };
 /** Level 1 and 2 Cleric spells that stand in for the ones a domain already gives. */
@@ -813,7 +822,7 @@ function choicesOf(variant: Variant, level: number): Partial<CharacterBuild> {
   if (!variant.subclassId) return { ...choices, ...(level >= 3 ? variant.choices?.(level) : {}) };
   // Spells the new subclass keeps prepared give their place to others from the class list.
   const granted = level >= 3 ? subclassSpells(TEST_BUILDS[variant.base].classId, level, variant.subclassId) : [];
-  const spares = SPARES[TEST_BUILDS[variant.base].classId];
+  const spares = SPARES[variant.subclassId] ?? SPARES[TEST_BUILDS[variant.base].classId];
   const swap = (chosen: string[], pool: string[]): string[] => {
     const kept = chosen.filter((index) => !granted.includes(index));
     const spare = pool.filter((index) => !kept.includes(index) && !granted.includes(index));

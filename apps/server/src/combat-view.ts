@@ -30,8 +30,9 @@ function states(c: Combatant, encounter: Encounter): StateView[] {
 /** What the people of the scenario look like, by name. */
 type Looks = ReadonlyMap<string, string>;
 
-function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, looks: Looks, shadows: boolean): CombatantView {
-  const lost = lostToParty(encounter, c);
+function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, looks: Looks, shadows: boolean, behind: boolean): CombatantView {
+  // Nothing is lost to the Game Master.
+  const lost = !behind && lostToParty(encounter, c);
   /** Where it stands is told: the party sees it, or the table shows what it does not see as a shadow. */
   const placed = !lost || shadows;
   const known = states(c, encounter);
@@ -62,13 +63,17 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     ...(c.form ? { form: { index: c.form.index, name: c.form.name } } : {}),
     ...(ahead > 0 ? { turnsAhead: ahead } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.
-    ...(homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
+    ...(behind || homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
+    ...(behind ? { armorClass: c.ac } : {}),
     ...(homeSide(c) === 'party' && airless(encounter, c) ? { breath: Math.max(0, breathTurns(c) - (c.breath ?? 0)) } : {}),
   };
 }
 
-/** What the players may see of a fight. Enemy Hit Points and stat blocks stay on the server. With `shadows`, the table is shown where the enemies it does not see are. */
-export function combatView(encounter: Encounter, looks: Looks = new Map(), shadows = false): CombatView {
+/**
+ * What the players may see of a fight. Enemy Hit Points and stat blocks stay on the server. With `shadows`, the table is shown where the enemies it does not see are.
+ * `behind` is the Game Master's side of the screen: every creature where it stands, with its Hit Points and Armor Class. It goes to the GM's connection alone.
+ */
+export function combatView(encounter: Encounter, looks: Looks = new Map(), shadows = false, behind = false): CombatView {
   const current = currentId(encounter) ?? '';
   const actor = encounter.combatants[current];
   const lit = lightRows(encounter);
@@ -79,7 +84,7 @@ export function combatView(encounter: Encounter, looks: Looks = new Map(), shado
     round: encounter.round,
     currentId: current,
     order,
-    combatants: order.map((id) => view(encounter.combatants[id]!, encounter, actor, looks, shadows)),
+    combatants: order.map((id) => view(encounter.combatants[id]!, encounter, actor, looks, shadows, behind)),
     ...(encounter.board ? { board: encounter.board } : {}),
     ...(lastingAreas(encounter).length > 0 ? { areas: lastingAreas(encounter) } : {}),
     ...(encounter.underwater ? { underwater: true as const } : {}),

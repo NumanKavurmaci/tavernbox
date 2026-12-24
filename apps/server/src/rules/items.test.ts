@@ -1,4 +1,4 @@
-import { ITEM_USES, applyCombatant, autoTurn, characterView, fixedRng, longRest, seededRng, startEncounter, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { ITEM_USES, applyCombatant, autoTurn, characterView, fixedRng, handIn, longRest, seededRng, startEncounter, turnOptions, type Character, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { findEquipment, findSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { field as onBoard, ground, on, who } from './board-helpers.ts';
@@ -139,6 +139,8 @@ describe('items in a fight: potions', () => {
     // Antitoxin first: the save is rolled with Advantage.
     const careful = act(field([carrying('lira', 5, { 'potion-of-poison': 1, antitoxin: 1 })]), item('lira', 'antitoxin')).encounter;
     expect(offered(enc, 'lira', 'antitoxin')).toBeUndefined();
+    // What is used on its user alone is not poured into somebody else by naming them.
+    expect(() => act(field([carrying('lira', 5, { antitoxin: 1 }), hero('maren')]), item('lira', 'antitoxin', 'maren'))).toThrow(/Antitoxin cannot be used on Maren/);
     const ready = turnOf(act(careful, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
     expect(saveOf(act(ready, item('lira', 'potion-of-poison'), [1, 1, 1, 1, 2, 19])).roll).toMatchObject({ mode: 'advantage', advantage: ['Antitoxin'] });
   });
@@ -323,6 +325,23 @@ describe('Ammunition', () => {
     expect(arrows(applyCombatant(lira, who(volley(enc, 15), 'lira')))).toBe(18);
     // What was thrown, swung or left in the quiver changes nothing.
     expect(arrows(applyCombatant(lira, who(onBoard([on(pc(lira), 3, 4), ogre()]), 'lira')))).toBe(20);
+  });
+
+  it('keeps the arrows and the coins a character is handed in the middle of a fight', () => {
+    const lira = hero('lira');
+    const enc = volley(onBoard([on(pc(lira), 3, 4), ogre()]), 15);
+    // The record has what was given already: twenty more arrows, five more coins.
+    const richer: Character = { ...lira, gp: lira.gp + 5, inventory: lira.inventory.map((entry) => (entry.index === 'arrows' ? { ...entry, count: entry.count + 20 } : entry)) };
+    const fighting = structuredClone(who(enc, 'lira'));
+    handIn(fighting, [{ index: 'arrows', count: 20 }, { index: 'potion-of-healing', count: 1 }], 5);
+    expect(fighting).toMatchObject({ ammo: { arrows: 39 }, items: { 'potion-of-healing': 1 }, gp: lira.gp + 5 });
+    expect(applyCombatant(richer, fighting)).toMatchObject({ gp: lira.gp + 5 });
+    expect(arrows(applyCombatant(richer, fighting))).toBe(39);
+    // A table that does not count arrows has none to add to.
+    const free = structuredClone(who(startEncounter({ zones: ZONES, combatants: [on(pc(lira), 3, 4), ogre()], board: ground(), freeAmmunition: true }, fixedRng([20, 1, 1, 1])).encounter, 'lira'));
+    handIn(free, [{ index: 'arrows', count: 20 }]);
+    expect(free.ammo).toBeUndefined();
+    expect(arrows(applyCombatant(richer, free))).toBe(40);
   });
 
   it('leaves a bow with nothing to shoot shown, with no targets and a refusal', () => {

@@ -81,6 +81,34 @@ describe('the fight log', () => {
     ]);
   });
 
+  it('names the features behind what happened', () => {
+    const part = { dice: '1d6', rolls: [3], total: 3, type: 'slashing' };
+    const vexed = { ...roll, mode: 'advantage', rolls: [4, 15], advantage: ['Vex', 'target Prone'] };
+    const told = [
+      { type: 'attack', attackerId: 'lira', targetId: 'g1', attack: 'Greatsword', roll: vexed, armorClass: 15, hit: true, critical: false },
+      { type: 'damage', targetId: 'g1', amount: 3, parts: [{ ...part, label: 'Graze' }], adjustments: [], source: 'Greatsword' },
+      { type: 'damage', targetId: 'g1', amount: 6, parts: [{ ...part, label: 'Greatsword' }, { ...part, label: 'Sneak Attack' }], boosts: ['Rage'], soaks: ['Heavy Armor Master'], adjustments: ['reduced'], source: 'Greatsword' },
+      { type: 'condition', targetId: 'g1', condition: 'prone', added: true, source: 'topple' },
+      { type: 'condition', targetId: 'g1', condition: 'unconscious', added: true, source: 'dying' },
+      { type: 'move', combatantId: 'g1', from: 'near', to: 'near', how: 'push', at: { x: 2, y: 0 }, path: [{ x: 1, y: 0 }, { x: 2, y: 0 }], by: 'Push' },
+      { type: 'effect', targetId: 'g1', effect: 'vexed', added: true },
+    ] as CombatEvent[];
+    expect(describeCombatEvents(told, enc, 'tr')).toEqual([
+      "Lira, Goblin Warrior'a Greatsword ile saldırıyor: d20 4/15 (Advantage: Vex, hedef Prone) + 7 = 22, isabet.",
+      'Goblin Warrior, 3 Slashing damage alıyor (Greatsword, Graze).',
+      'Goblin Warrior, 6 Slashing damage alıyor (Greatsword + Rage + Sneak Attack, azaltıldı: Heavy Armor Master).',
+      'Goblin Warrior artık Prone (Topple).',
+      'Goblin Warrior artık Unconscious.',
+      'Goblin Warrior 10 ft itiliyor (Push).',
+      'Goblin Warrior: Vex etkisi başladı.',
+    ]);
+    expect(describeCombatEvents(told, enc, 'en').slice(1, 4)).toEqual([
+      'Goblin Warrior takes 3 Slashing damage (Greatsword, Graze).',
+      'Goblin Warrior takes 6 Slashing damage (Greatsword + Rage + Sneak Attack, reduced: Heavy Armor Master).',
+      'Goblin Warrior is now Prone (Topple).',
+    ]);
+  });
+
   it('names who was knocked out and left alive', () => {
     const spared: CombatEvent[] = [{ type: 'knocked_out', combatantId: 'g1' }, { type: 'combat_end', winner: 'party', xp: 50, spared: ['g1'] }];
     expect(describeCombatEvents(spared, enc, 'tr')).toEqual([

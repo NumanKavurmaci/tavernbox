@@ -69,6 +69,9 @@ type AttackResult = 'critical' | 'hit' | 'miss';
 const against = (armorClass: number | undefined, cover: string): string => `${armorClass === undefined ? '' : `, AC ${armorClass}`}${cover ? `, ${cover}` : ''}`;
 type SpellChange = 'all' | 'one' | undefined;
 
+/** What is added to a die, after the die: " + 1", " - 4", and nothing for nothing. */
+const added = (modifier: number): string => (modifier === 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` - ${-modifier}`);
+
 const tr = {
   someone: 'Biri',
   and: ' ve ',
@@ -82,7 +85,8 @@ const tr = {
   move: (who: string, zone: string, teleport: boolean): string => `${who} "${zone}" bölgesine ${teleport ? 'ışınlanıyor' : 'geçiyor'}.`,
   step: (who: string): string => `${who} yer değiştiriyor.`,
   blink: (who: string): string => `${who} ışınlanıyor.`,
-  shift: (who: string, feet: number, pulled: boolean): string => `${who} ${feet} ft ${pulled ? 'çekiliyor' : 'itiliyor'}.`,
+  /** `by`: the feature that did it, where nothing else in the log says so. */
+  shift: (who: string, feet: number, pulled: boolean, by?: string): string => `${who} ${feet} ft ${pulled ? 'çekiliyor' : 'itiliyor'}${by ? ` (${by})` : ''}.`,
   fall: (who: string, feet: number): string => `${who} ${feet} ft düşüyor.`,
   engage: (who: string, target: string): string => `${who}, ${target} ile yakın dövüşe giriyor.`,
   withdraw: (who: string, forced: boolean): string => `${who} yakın dövüşten ${forced ? 'itiliyor' : 'çekiliyor'}.`,
@@ -94,8 +98,29 @@ const tr = {
     `${attacker}, ${withSuffix(target, 'dative')} ${attack} ile saldırıyor: ${roll}${against(armorClass, cover)}, ${result === 'critical' ? 'Critical Hit' : result === 'hit' ? 'isabet' : 'ıska'}.`,
   damage: (who: string, amount: number, types: string, details: string): string => `${who}, ${amount} ${types} damage alıyor (${details}).`,
   adjustments: { halved: 'yarıya indi', reduced: 'azaltıldı' },
+  /** Why a roll had Advantage or Disadvantage, where no rule has a name for it: by the words the rules engine uses. */
+  circumstances: {
+    'enemy within 5 feet': '5 ft içinde düşman var',
+    'long range': 'uzun menzil',
+    underwater: 'su altı',
+    'species trait': 'species özelliği',
+    'high ground': 'yüksek yer',
+    'low ground': 'alçak yer',
+    'target Prone': 'hedef Prone',
+    'target Blinded': 'hedef Blinded',
+    'target Restrained': 'hedef Restrained',
+    'target dancing': 'hedef dans ediyor',
+    'target helpless': 'hedef kendini koruyamıyor',
+    'target reckless': 'hedef Reckless Attack yaptı',
+    'unseen attacker': 'hedef saldıranı görmüyor',
+    'unseen target': 'hedef görünmüyor',
+    hurt: 'hasar aldı',
+    'in a fight': 'dövüş sırasında',
+    'Heavy weapon': 'Heavy silah',
+  },
   heal: (who: string, amount: number, source: string): string => `${who}, ${amount} Hit Points kazanıyor (${source}).`,
-  condition: (who: string, condition: string, added: boolean): string => `${who} artık ${condition}${added ? '' : ' değil'}.`,
+  /** `from`: the spell, feature or attack that brought it. */
+  condition: (who: string, condition: string, added: boolean, from?: string): string => `${who} artık ${condition}${added ? '' : ' değil'}${from ? ` (${from})` : ''}.`,
   effect: (who: string, effect: string, added: boolean): string => `${who}: ${effect} etkisi ${added ? 'başladı' : 'bitti'}.`,
   effectNames: {
     'mark-free': "Hunter's Mark (yeni hedefe taşınabilir)",
@@ -108,9 +133,9 @@ const tr = {
     'no-healing': 'Hit Points geri kazanamaz',
     inured: 'Yaratığın aurasına bağışık',
   },
-  deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number): string => {
+  deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number, modifier = 0): string => {
     const told = { success: 'başarılı', failure: 'başarısız', stable: 'stabil hale geldi', dead: 'öldü', revived: '1 Hit Point ile kendine geldi' }[result];
-    return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} başarı, ${failures} başarısızlık).`;
+    return `${who}, Death Saving Throw: d20 ${natural}${added(modifier)}, ${told} (${successes} başarı, ${failures} başarısızlık).`;
   },
   down: (who: string): string => `${who}, 0 Hit Points: yere düştü.`,
   stabilized: (who: string): string => `${who} stabil hale geldi: 0 Hit Points ile Unconscious, artık Death Saving Throw atmıyor.`,
@@ -201,6 +226,7 @@ const tr = {
   caughtUp: (name: string, amount: number): string => `${name} partinin gerisinde kalmasın diye ${amount} XP aldı.`,
   received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
   handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
+  takenBack: (name: string, items: string): string => `GM, ${withSuffix(name, 'genitive')} çantasından şunları geri aldı: ${items}.`,
   bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${gp} GP ödeyip şunu satın aldı: ${items}.`,
   sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${gp} GP karşılığında şunu sattı: ${items}.`,
   findReason: (name: string, what: string): string => `${name} ne buluyor: ${what}`,
@@ -223,6 +249,16 @@ const tr = {
   gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
   ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
   founderChangesScenario: 'Oynanan senaryoyu yalnızca partiyi kuran değiştirebilir.',
+  gmChangesScenario: 'Oynanan senaryoyu yalnızca Game Master değiştirebilir.',
+  notGm: 'Bunu yalnızca Game Master yapabilir.',
+  gmPlaysNoCharacter: 'Game Master karakter oynamaz. Karakter oynamak için önce GM koltuğunu devret.',
+  gmNarrates: 'Game Master eylem yazmaz, anlatır: GM ekranındaki anlatım kutusunu kullan.',
+  gmSeatNotYours: 'GM koltuğunu yalnızca Game Master devredebilir; GM masada yoksa partiyi kuran devralabilir.',
+  gmSeatUnknown: 'Bu kişi masanın üyesi değil.',
+  gmSaysNothing: 'Anlatım ya da öneri yaz.',
+  gmActionUnknown: (name: string) => `"${name}" diye bir GM işlemi şu an yok.`,
+  gmActionFields: (what: string) => `İşlemin alanları eksik ya da hatalı: ${what}`,
+  gmHandover: (text: string) => `Şimdiye kadar olanlar: ${text}`,
   nothingToResume: 'Bu senaryoda saklanan bir yeriniz yok. Baştan başlatabilirsiniz.',
   playedByOther: 'Bu karakteri başka bir oyuncu oynuyor.',
   pickCharacter: 'Büyü yapmak için önce bir karakter seç.',
@@ -246,7 +282,7 @@ const en: Phrases = {
   move: (who, zone, teleport) => `${who} ${teleport ? 'teleports' : 'moves'} to "${zone}".`,
   step: (who) => `${who} moves.`,
   blink: (who) => `${who} teleports.`,
-  shift: (who, feet, pulled) => `${who} is ${pulled ? 'pulled' : 'pushed'} ${feet} feet.`,
+  shift: (who, feet, pulled, by) => `${who} is ${pulled ? 'pulled' : 'pushed'} ${feet} feet${by ? ` (${by})` : ''}.`,
   fall: (who, feet) => `${who} falls ${feet} feet.`,
   engage: (who, target) => `${who} closes to melee with ${target}.`,
   withdraw: (who, forced) => (forced ? `${who} is pushed out of melee.` : `${who} withdraws from melee.`),
@@ -257,8 +293,27 @@ const en: Phrases = {
     `${attacker} attacks ${target} with ${attack}: ${roll}${against(armorClass, cover)}, ${result === 'critical' ? 'Critical Hit' : result}.`,
   damage: (who, amount, types, details) => `${who} takes ${amount} ${types} damage (${details}).`,
   adjustments: { halved: 'halved', reduced: 'reduced' },
+  circumstances: {
+    'enemy within 5 feet': 'enemy within 5 feet',
+    'long range': 'long range',
+    underwater: 'underwater',
+    'species trait': 'species trait',
+    'high ground': 'high ground',
+    'low ground': 'low ground',
+    'target Prone': 'target Prone',
+    'target Blinded': 'target Blinded',
+    'target Restrained': 'target Restrained',
+    'target dancing': 'target dancing',
+    'target helpless': 'target helpless',
+    'target reckless': 'target used Reckless Attack',
+    'unseen attacker': 'unseen attacker',
+    'unseen target': 'unseen target',
+    hurt: 'hurt',
+    'in a fight': 'in a fight',
+    'Heavy weapon': 'Heavy weapon',
+  },
   heal: (who, amount, source) => `${who} regains ${amount} Hit Points (${source}).`,
-  condition: (who, condition, added) => `${who} is ${added ? 'now' : 'no longer'} ${condition}.`,
+  condition: (who, condition, added, from) => `${who} is ${added ? 'now' : 'no longer'} ${condition}${from ? ` (${from})` : ''}.`,
   effect: (who, effect, added) => `${who}: ${effect} ${added ? 'begins' : 'ends'}.`,
   effectNames: {
     'mark-free': "Hunter's Mark (can move to a new target)",
@@ -271,9 +326,9 @@ const en: Phrases = {
     'no-healing': 'Cannot regain Hit Points',
     inured: "Immune to the creature's aura",
   },
-  deathSave: (who, natural, result, successes, failures) => {
+  deathSave: (who, natural, result, successes, failures, modifier = 0) => {
     const told = { success: 'success', failure: 'failure', stable: 'is now stable', dead: 'died', revived: 'is back up with 1 Hit Point' }[result];
-    return `${who}, Death Saving Throw: d20 ${natural}, ${told} (${successes} successes, ${failures} failures).`;
+    return `${who}, Death Saving Throw: d20 ${natural}${added(modifier)}, ${told} (${successes} successes, ${failures} failures).`;
   },
   down: (who) => `${who}, 0 Hit Points: is down.`,
   stabilized: (who) => `${who} is now Stable: Unconscious at 0 Hit Points, with no more Death Saving Throws to make.`,
@@ -356,6 +411,7 @@ const en: Phrases = {
   caughtUp: (name, amount) => `${name} gained ${amount} XP to keep up with the party.`,
   received: (name, items) => `${name} received: ${items}.`,
   handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
+  takenBack: (name, items) => `The GM took back from ${name}: ${items}.`,
   bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${gp} GP: ${items}.`,
   sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${gp} GP: ${items}.`,
   findReason: (name, what) => `What ${name} finds: ${what}`,
@@ -376,6 +432,16 @@ const en: Phrases = {
   gmBusy: 'The GM is narrating right now; try again when it is done.',
   ownerOnly: 'Only its owner can change this character.',
   founderChangesScenario: 'Only the founder of the party can change the scenario in play.',
+  gmChangesScenario: 'Only the Game Master can change the scenario in play.',
+  notGm: 'Only the Game Master can do that.',
+  gmPlaysNoCharacter: 'The Game Master plays no character. Hand the GM seat over first to play one.',
+  gmNarrates: 'The Game Master does not write actions but tells the story: use the narration box of the GM screen.',
+  gmSeatNotYours: 'Only the Game Master can hand the GM seat over; with the GM away from the table, the founder of the party can take it.',
+  gmSeatUnknown: 'That person is not a member of this table.',
+  gmSaysNothing: 'Write what you tell, or an option to offer.',
+  gmActionUnknown: (name: string) => `There is no GM action "${name}" right now.`,
+  gmActionFields: (what: string) => `The fields of the action are missing or wrong: ${what}`,
+  gmHandover: (text: string) => `The story so far: ${text}`,
   nothingToResume: 'You have no saved place in this scenario. You can start it from the beginning.',
   playedByOther: 'Another player is playing this character.',
   pickCharacter: 'Pick a character before you cast a spell.',

@@ -572,7 +572,12 @@ describe('items on the server', () => {
     expect(game.combatView()!.options!.items.find((option) => option.item === 'potion-of-heroism')).toMatchObject({ name: 'Potion of Heroism', count: 1, cost: 'bonus' });
     game.command({ type: 'item', actorId: up, item: 'potion-of-heroism' });
     expect(game.combatView()!.combatants.find((c) => c.id === up)!.tempHp).toBe(10);
+    // Coins handed over in the fight are still in the purse after it.
+    const purse = game.character(up).gp;
+    game.giveItems(up, [], 7);
+    expect(game.views().find((view) => view.id === up)!.gp).toBe(purse + 7);
     game.endCombat('party');
+    expect(game.character(up).gp).toBe(purse + 7);
     expect(count(game, up, 'potion-of-heroism')).toBe(0);
     expect(count(game, 'lira', 'potion-of-healing')).toBe(1);
   });

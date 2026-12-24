@@ -4,6 +4,7 @@ import {
   RollExchange,
   RuleError,
   applyCombatant,
+  handIn,
   PLAYER_ROLLS,
   applyCommand,
   bleedOut,
@@ -112,7 +113,7 @@ import {
   rollHelp,
   withUsesOutside,
 } from '@dnd/rules-engine';
-import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
+import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -156,14 +157,16 @@ import type { GameStore } from './store.ts';
 export class GameError extends Error {
   constructor(
     message: string,
-    readonly code: 'unknown-character' | 'in-combat' | 'not-in-combat' | 'no-roll' | 'invalid' = 'invalid',
+    /** `waivable`: a rule that holds the AI back and that a player in the Game Master's seat may set aside (`Game.waiving`). */
+    readonly code: 'unknown-character' | 'in-combat' | 'not-in-combat' | 'no-roll' | 'waivable' | 'invalid' = 'invalid',
   ) {
     super(message);
     this.name = 'GameError';
   }
 }
 
-export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop' | 'time';
+/** `gm`: what waits for a player in the Game Master's seat changed. */
+export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop' | 'time' | 'gm';
 
 interface CheckInput {
   characterId: string;
@@ -279,6 +282,11 @@ const ROLLS_PLAYED: Readonly<Record<TableSettings['playerRolls'], readonly Playe
 const SEEDED_KEY = 'seeded';
 const SCENARIO_KEY = 'scenario';
 const FINDS_KEY = 'finds';
+/** The user in the Game Master's seat, at a table where a player is the GM. */
+export const GM_SEAT_KEY = 'gm-seat';
+const GM_INBOX_KEY = 'gm-inbox';
+/** What can wait for a Game Master at once; the oldest gives way. */
+const GM_INBOX_MOST = 40;
 const SHOPS_KEY = 'shops';
 const FOUGHT_KEY = 'fought';
 /** The scenario encounters the party won, and the one being fought right now. */
@@ -292,8 +300,6 @@ const RUN_KEY = 'run';
 const SHELF_KEY = 'shelved';
 /** Which part of the log is the story being played. */
 const STORY_KEY = 'story';
-/** How many characters have left the party since someone last sat down in one's place. */
-const VACATED_KEY = 'vacated';
 /** The minute of the game's clock, and the minute the party's last Long Rest was over. */
 const TIME_KEY = 'time';
 const RESTED_KEY = 'rested';
@@ -312,9 +318,11 @@ const REST_CHOICE_NAMES: Record<RestChoice, string> = {
   fiendishResilience: 'Fiendish Resilience',
   companion: 'Primal Companion',
   weaponMasteries: 'Weapon Mastery',
+  energyResistances: 'Boon of Energy Resistance',
+  spellMastery: 'Spell Mastery',
 };
-/** Open after every Long Rest for most who carry a weapon: the screen offers them, the rest's log line leaves them out. */
-const QUIET_REST_CHOICES: readonly RestChoice[] = ['weaponMasteries'];
+/** Open after every Long Rest for whoever has them: the screen offers them, the rest's log line leaves them out. */
+const QUIET_REST_CHOICES: readonly RestChoice[] = ['weaponMasteries', 'energyResistances', 'spellMastery'];
 
 /** What a rested character may choose again, for the rest's log line. */
 const restChoiceLine = (character: Character, say: Phrases): string => {
@@ -408,7 +416,8 @@ export class Game {
     this.fought = this.store.get<string[]>(FOUGHT_KEY) ?? [];
     // Each telling of the GM's is a turn a find has waited through, and a seller has stood there unasked.
     this.log.subscribe((event) => {
-      if (event.type !== 'narration') return;
+      // A player who is the GM tells in as many short pieces as they like: there the GM puts a find or a seller away.
+      if (event.type !== 'narration' || this.settings.gm === 'player') return;
       this.ageFinds();
       this.ageShop();
     });
@@ -441,7 +450,8 @@ export class Game {
 
   /** The table's founder changes its settings. A fight is played out under those it began with. */
   changeSettings(wanted: TableSettings): TableSettingsView {
-    const next = tableSettings(wanted);
+    // Who the GM is changes with the seat (`seatGm`), not with the settings form.
+    const next = { ...tableSettings(wanted), gm: this.settings.gm };
     if (this.inCombat) this.pendingSettings = sameSettings(next, this.settings) ? null : next;
     else {
       this.settings = next;
@@ -451,6 +461,70 @@ export class Game {
     this.store.set(PENDING_SETTINGS_KEY, this.pendingSettings);
     this.emit('settings');
     return this.settingsView();
+  }
+
+  /** The user who is the Game Master; null where the AI is, or where the seat stands empty. */
+  get gmSeat(): string | null {
+    return this.settings.gm === 'player' ? (this.store.get<string>(GM_SEAT_KEY) ?? null) : null;
+  }
+
+  /** Whether a player is the Game Master, and not the AI. */
+  get humanGm(): boolean {
+    return this.settings.gm === 'player';
+  }
+
+  /** Hands the Game Master's seat to a user, or with null to the AI. Not in a fight: it is played out by whoever began it. */
+  seatGm(userId: string | null): void {
+    this.outsideCombat('Changing the Game Master');
+    this.store.set(GM_SEAT_KEY, userId);
+    this.settings = { ...this.settings, gm: userId === null ? 'ai' : 'player' };
+    this.store.set(SETTINGS_KEY, this.settings);
+    this.emit('settings');
+  }
+
+  /** What waits for the player who is the Game Master, oldest first. */
+  get gmInbox(): GmInboxItem[] {
+    return structuredClone(this.store.get<GmInboxItem[]>(GM_INBOX_KEY) ?? []);
+  }
+
+  /** Something happened that the Game Master should answer. */
+  noteForGm(item: Omit<GmInboxItem, 'id'>): void {
+    const inbox = this.gmInbox;
+    this.keepInbox([...inbox, { ...item, id: (inbox.at(-1)?.id ?? 0) + 1 }].slice(-GM_INBOX_MOST));
+  }
+
+  /** The Game Master has dealt with these entries; without ids, with every one of `kind`, or with all of them. */
+  gmDone(ids?: readonly number[], kind?: GmInboxItem['kind']): void {
+    const inbox = this.gmInbox;
+    const left = inbox.filter((item) => (ids ? !ids.includes(item.id) : kind !== undefined && item.kind !== kind));
+    if (left.length !== inbox.length) this.keepInbox(left);
+  }
+
+  private keepInbox(inbox: GmInboxItem[]): void {
+    this.store.set(GM_INBOX_KEY, inbox);
+    this.emit('gm');
+  }
+
+  /** Set while a player in the Game Master's seat goes through with what the game warned about. */
+  private waived = false;
+
+  /**
+   * Runs what a Game Master asked for with the rules set aside that only hold the AI back: a fight above the
+   * budget, a rest where it is not safe or too soon, an encounter already won, a load too heavy. What the game
+   * cannot do at all is refused as ever. It holds until `run` returns: an action sets its refusals before it waits.
+   */
+  waiving<T>(run: () => T): T {
+    this.waived = true;
+    try {
+      return run();
+    } finally {
+      this.waived = false;
+    }
+  }
+
+  /** Whether the Game Master set the warnings aside for what runs now. */
+  get waives(): boolean {
+    return this.waived;
   }
 
   /** With no fight on, what was decided during the last one counts. */
@@ -668,11 +742,11 @@ export class Game {
    * character as it would be; nothing is saved yet.
    */
   private mustCarry(after: Character): void {
-    if (!this.settings.encumbrance) return;
+    if (!this.settings.encumbrance || this.waived) return;
     const { carried, capacity } = this.loadOf(after);
     if (carried <= capacity || carried <= carriedWeight(this.character(after.id), this.content)) return;
     const name = after.build.name;
-    throw new GameError(`${name} cannot carry that: the load would be ${carried} lb, and ${name} carries ${capacity} lb at most. Give it to someone else, or have ${name} hand over or sell something first.`);
+    throw new GameError(`${name} cannot carry that: the load would be ${carried} lb, and ${name} carries ${capacity} lb at most. Give it to someone else, or have ${name} hand over or sell something first.`, 'waivable');
   }
 
   character(idOrName: string): Character {
@@ -727,23 +801,29 @@ export class Game {
   }
 
   /**
-   * A character sits down: in a free seat, or in that of the dead one it replaces, which leaves. One that comes in
-   * the place of a character that left or died does not start behind: it then has at least the Experience Points
-   * of whoever in the party has most, and of the dead one. Its player levels it up from there the usual way.
+   * A character sits down: in a free seat, or in that of the dead one it replaces, which leaves. It does not start
+   * behind: it has at least the Experience Points of whoever in the party has most, and of the dead one. Its player
+   * levels it up from there the usual way.
    */
   private seat(joining: Character, fallen: Character | null, record: Parameters<GameStore['register']>[1]): Character {
-    const vacated = fallen ? 0 : (this.store.get<number>(VACATED_KEY) ?? 0);
     if (fallen) this.leave(fallen, this.say.gaveWay(fallen.build.name));
-    if (vacated > 0) this.store.set(VACATED_KEY, vacated - 1 || null);
-    const xp = fallen || vacated > 0 ? Math.max(joining.xp, fallen?.xp ?? 0, ...this.party.map((other) => other.xp)) : joining.xp;
-    const character = { ...joining, xp };
-    this.store.register(character.id, record);
-    this.put(character);
-    const sheet = sheetOf(character, this.content);
-    this.note(character, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
-    if (xp > joining.xp) this.note(character, 'xp', this.say.caughtUp(sheet.name, xp - joining.xp), xp - joining.xp);
+    this.store.register(joining.id, record);
+    this.put(joining);
+    const sheet = sheetOf(joining, this.content);
+    this.note(joining, 'created', this.say.joined(sheet.name, sheet.level, sheet.className));
+    const character = this.catchUp(joining, fallen?.xp);
     this.emit('party');
     return character;
+  }
+
+  /** Brings a character that joins the party, or comes back to life in it, level with whoever has the most Experience Points. */
+  private catchUp(character: Character, atLeast = 0): Character {
+    const xp = Math.max(character.xp, atLeast, ...this.party.map((other) => other.xp));
+    if (xp === character.xp) return character;
+    const next = { ...character, xp };
+    this.put(next);
+    this.note(next, 'xp', this.say.caughtUp(next.build.name, xp - character.xp), xp - character.xp);
+    return next;
   }
 
   /** The party, and its owner's keeping, see a character go. */
@@ -780,8 +860,6 @@ export class Game {
     this.outsideCombat('Removing a character');
     const character = this.character(id);
     this.leave(character, this.say.left(character.build.name));
-    // Whoever sits down next comes in this one's place; with nobody left there is no party to keep up with.
-    this.store.set(VACATED_KEY, this.characters.size > 0 ? (this.store.get<number>(VACATED_KEY) ?? 0) + 1 : null);
     this.emit('party');
   }
 
@@ -814,15 +892,17 @@ export class Game {
 
   /**
    * Makes a build choice a rest opened again (the land of a Circle of the Land
-   * Druid, a Fiend Warlock's Fiendish Resilience). Throws RestError when the
-   * choice is not open or not one of the options.
+   * Druid, a Fiend Warlock's Fiendish Resilience, the damage types of a Boon of
+   * Energy Resistance). Throws RestError when the choice is not open or not one
+   * of the options.
    */
   restChoice(id: string, choices: Partial<Pick<CharacterBuild, RestChoice>>): Character {
     this.outsideCombat('Changing a rest choice');
     const next = changeRestChoices(this.character(id), this.content, choices);
     this.put(next);
-    const named = (value: unknown): string => (Array.isArray(value) ? value.map((entry) => itemTitle(String(entry), this.content)).join(', ') : title(String(value)));
-    const made = Object.entries(choices).map(([field, value]) => `${REST_CHOICE_NAMES[field as RestChoice]}: ${named(value)}`);
+    // Weapons go by the name of the item; a land or a damage type by its own.
+    const named = (field: string, value: unknown): string => [value].flat().map((entry) => (field === 'weaponMasteries' ? itemTitle(String(entry), this.content) : title(String(entry)))).join(', ');
+    const made = Object.entries(choices).map(([field, value]) => `${REST_CHOICE_NAMES[field as RestChoice]}: ${named(field, value)}`);
     this.note(next, 'spells', this.say.choseAgain(next.build.name, made.join(', ')));
     this.emit('party');
     return next;
@@ -1120,6 +1200,8 @@ export class Game {
     this.put(next);
     const text = this.say.revived(character.build.name, reason);
     this.note(next, 'healing', text, next.hp);
+    // The dead earn nothing, so it makes up here for what the others gained meanwhile.
+    this.catchUp(next);
     this.emit('party');
     return text;
   }
@@ -1189,11 +1271,38 @@ export class Game {
     // In a fight the combatant keeps the count of what it can use.
     const fighting = this.encounter?.combatants[character.id];
     if (this.encounter && fighting) {
-      for (const item of items) if (itemUse(item.index)) (fighting.items ??= {})[item.index] = (fighting.items[item.index] ?? 0) + item.count;
+      handIn(fighting, items, gp);
       this.setEncounter(this.encounter);
     }
     const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])];
     const text = giver ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', ')) : this.say.received(character.build.name, parts.join(', '));
+    this.note(character, 'items', text);
+    this.emit('party');
+    return text;
+  }
+
+  /**
+   * The Game Master takes back what should not have been given: equipment out of a pack, coins out of a purse.
+   * Everything has to be there, or nothing is taken. Not in a fight.
+   */
+  takeItems(id: string, items: ReadonlyArray<{ index: string; count: number; base?: string }>, gp = 0): string {
+    this.outsideCombat('Taking items back');
+    const character = structuredClone(this.character(id));
+    const name = character.build.name;
+    if (items.length === 0 && gp === 0) throw new GameError('Say what to take back: items, coins or both');
+    if (character.gp < gp) throw new GameError(`${name} has only ${character.gp} GP`);
+    const taken = items.map((item) => this.heldBy(character, item));
+    for (const item of taken) {
+      const held = character.inventory.find((entry) => itemKey(entry) === itemKey(item));
+      if (!held || held.count < item.count) throw new GameError(`${name} has ${held && held.count > 0 ? `only ${held.count} x` : 'no'} ${itemKey(item)}`);
+      held.count -= item.count;
+    }
+    character.inventory = character.inventory.filter((entry) => entry.count > 0);
+    character.gp -= gp;
+    // What is no longer in the pack is no longer worn, and the bond with it is gone.
+    settleGear(character, this.content);
+    this.put(character);
+    const text = this.say.takenBack(name, [...taken.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])].join(', '));
     this.note(character, 'items', text);
     this.emit('party');
     return text;
@@ -1513,7 +1622,7 @@ export class Game {
    * nobody left who can act does not choose its place: it comes to where it fell, or where it was carried.
    */
   private safeToRest(kind: RestKind): void {
-    if (!this.scenarioState || this.party.every((character) => character.dead || cannotAct(character))) return;
+    if (this.waived || !this.scenarioState || this.party.every((character) => character.dead || cannotAct(character))) return;
     const { scenario, state } = this.activeScenario();
     const allows = (locationId: string): boolean => {
       const longest = restAt(scenario, locationId, state.flags);
@@ -1525,6 +1634,7 @@ export class Game {
     const lesser = kind === 'long' && restAt(scenario, state.locationId, state.flags) === 'short' ? ' A Short Rest can finish here.' : '';
     throw new GameError(
       `No ${name} can finish in ${this.place(state.locationId).name}: in this scenario the party rests only where it is safe.${lesser} ${safe.length > 0 ? `Safe for a ${name} now: ${safe.join(', ')}.` : `No place is safe for a ${name} yet.`}`,
+      'waivable',
     );
   }
 
@@ -1592,9 +1702,10 @@ export class Game {
     this.outsideCombat('A Long Rest');
     this.safeToRest('long');
     const wait = this.longRestIn() - before;
-    if (wait > 0) {
+    if (wait > 0 && !this.waived) {
       throw new GameError(
         `No Long Rest can begin yet: the party finished one ${span(BETWEEN_LONG_RESTS - this.longRestIn())} ago, and 16 hours lie between two (${span(wait)} to go). ${this.timeBrief()} A Short Rest is possible. If more time has gone by in the story than the clock shows, call rest again with minutes.`,
+        'waivable',
       );
     }
     this.leaveShop();
@@ -1710,8 +1821,9 @@ export class Game {
     return this.encounter !== null || this.starting !== null;
   }
 
-  combatView(): CombatView | null {
-    return this.encounter ? combatView(this.encounter, this.looks(), this.shadows()) : null;
+  /** The fight as the players may see it; with `behind`, as the Game Master does: every creature where it stands, with its numbers. */
+  combatView(behind = false): CombatView | null {
+    return this.encounter ? combatView(this.encounter, this.looks(), this.shadows(), behind) : null;
   }
 
   /** The table shows the enemies nobody of the party sees as shadows on the map. */
@@ -1997,11 +2109,17 @@ export class Game {
     const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined), command, this.rng);
     // The rules allowed it: now the words it came with are said, and then what it did.
     said?.();
-    for (const character of this.party) this.put(applyCombatant(character, result.encounter.combatants[character.id]!));
+    const raised: Character[] = [];
+    for (const character of this.party) {
+      const next = applyCombatant(character, result.encounter.combatants[character.id]!);
+      this.put(next);
+      if (character.dead && !next.dead) raised.push(next);
+    }
     // A spell that goes into a waiting roll is applied there, so nothing of it is left to the GM.
     const events = applied ? result.events.map((event) => (event.type === 'spell' ? { ...event, narrative: false } : event)) : result.events;
     const lines = describeCombatEvents(events, result.encounter, this.language);
     this.log.append({ type: 'combat', events: seenEvents(events, result.encounter, this.shadows()), lines, ...this.storyRules(events) });
+    for (const character of raised) this.catchUp(character);
     this.emit('party');
     return { lines, story: events.some((event) => (event.type === 'spell' || event.type === 'item') && event.narrative) };
   }
@@ -2318,6 +2436,29 @@ export class Game {
     return told;
   }
 
+  /**
+   * The Game Master sets right what was recorded by mistake: a flag that is not true after all, a clock at the
+   * wrong step, a reward marked as given or not. Nothing is handed out or taken back by it: only the record changes.
+   */
+  amendScenario(change: { flag?: { id: string; on: boolean }; clock?: { id: string; step: number }; reward?: { id: string; given: boolean } }): string {
+    const { scenario, state } = this.activeScenario();
+    const known = <T extends { id: string }>(list: readonly T[], id: string, what: string): T => {
+      const entry = list.find((candidate) => candidate.id === id);
+      if (!entry) throw new GameError(`"${id}" is not a ${what} of this scenario. Known: ${list.map((candidate) => candidate.id).join(', ')}`);
+      return entry;
+    };
+    const toggled = (ids: readonly string[], id: string, on: boolean): string[] => (on ? [...new Set([...ids, id])] : ids.filter((entry) => entry !== id));
+    const next = { ...state };
+    if (change.flag) next.flags = toggled(state.flags, known(scenario.flags, change.flag.id, 'flag').id, change.flag.on);
+    if (change.clock) {
+      const clock = known(scenario.clocks, change.clock.id, 'clock');
+      next.clocks = { ...state.clocks, [clock.id]: Math.min(clock.steps.length, Math.max(0, change.clock.step)) };
+    }
+    if (change.reward) next.rewards = toggled(state.rewards, known(scenario.rewards, change.reward.id, 'reward').id, change.reward.given);
+    this.saveScenario(next);
+    return 'Recorded.';
+  }
+
   advanceClock(clockId: string, steps = 1): string {
     const { scenario, state } = this.activeScenario();
     const clock = scenario.clocks.find((entry) => entry.id === clockId);
@@ -2358,8 +2499,8 @@ export class Game {
     const { scenario } = this.activeScenario();
     const played = `${scenario.id}:${encounterId}`;
     // A fight the party fled or lost can come again; one it won is over.
-    if (this.store.get<string[]>(WON_KEY)?.includes(played) && !getEncounter(scenario, encounterId).again) {
-      throw new GameError(`The party already won "${encounterId}": those enemies are beaten. For enemies that come back, or a new danger in the same place, use start_combat`);
+    if (!this.waived && this.store.get<string[]>(WON_KEY)?.includes(played) && !getEncounter(scenario, encounterId).again) {
+      throw new GameError(`The party already won "${encounterId}": those enemies are beaten. For enemies that come back, or a new danger in the same place, use start_combat`, 'waivable');
     }
     // An encounter that comes again sends its teams in turn. One fought before there were teams sent the first.
     const teams = this.store.get<Record<string, number>>(TEAMS_KEY) ?? {};
@@ -2424,6 +2565,42 @@ export class Game {
     const done = journalForGm(scenario, this.journal);
     return `${done ? `${done}\n\n` : ''}Scenario state. Flags recorded: ${state.flags.join(', ') || 'none'}. Rewards given: ${state.rewards.join(', ') || 'none'}.${fought.length > 0 ? ` Encounters already fought, not to be started again: ${fought.join(', ')}.` : ''}${again.length > 0 ? ` Encounters that can be started again and again, won or not: ${again.join(', ')}.` : ''} Clocks:
 ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
+  }
+
+  /** The scenario being played as its Game Master reads it, with every encounter as it would start for this party now. Never sent to a player. */
+  gmScenario(): GmScenario | null {
+    if (!this.scenarioState) return null;
+    const { scenario } = this.activeScenario();
+    const shape = { ...this.partyShape(), wins: this.store.get<number>(RUN_KEY) ?? 0 };
+    const encounters = Object.fromEntries(
+      scenario.encounters.map((encounter) => {
+        const { creatures, rating } = resolveEncounter(scenario, encounter.id, shape);
+        return [encounter.id, { creatures: creatures.map(({ monster, name, count }) => ({ monster, name, count })), ...(rating ? { xp: rating.xp, difficulty: rating.difficulty } : {}) }];
+      }),
+    );
+    return { scenario, encounters };
+  }
+
+  /** Where the game stands behind the Game Master's screen. Never sent to a player. */
+  gmState(): Omit<GmState, 'actions'> {
+    const state = this.scenarioState;
+    const won = new Set(this.store.get<string[]>(WON_KEY) ?? []);
+    const fought = this.encountersFought;
+    return {
+      scenario: state && {
+        locationId: state.locationId,
+        flags: [...state.flags],
+        clocks: { ...state.clocks },
+        rewards: [...state.rewards],
+        fought,
+        won: fought.filter((id) => won.has(`${state.id}:${id}`)),
+        chronicle: structuredClone(state.chronicle),
+      },
+      finds: this.finds.waiting.map(({ id, what, place }) => ({ id, what, place })),
+      poisons: this.hiddenPoisons,
+      budget: this.fightBudget() ?? null,
+      raisable: this.raisable.map((character) => character.id),
+    };
   }
 
   /* ------------------------------ GM suggestions ------------------------------ */

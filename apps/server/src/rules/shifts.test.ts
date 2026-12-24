@@ -25,9 +25,9 @@ function passTo(encounter: Encounter, id: string): Encounter {
 describe('a push on a board', () => {
   it('moves the creature 10 feet straight away with the Push mastery, and says so', () => {
     const pushed = act(field([on(pc(hero('lira', 9)), 3, 6), captain('h1', 4, 6)]), push('lira', 'h1'), d20s([15], 1));
-    expect(moves(pushed.events)).toEqual([{ type: 'move', combatantId: 'h1', from: 'near', to: 'near', how: 'push', at: { x: 6, y: 6 }, path: [{ x: 5, y: 6 }, { x: 6, y: 6 }] }]);
+    expect(moves(pushed.events)).toEqual([{ type: 'move', combatantId: 'h1', from: 'near', to: 'near', how: 'push', at: { x: 6, y: 6 }, path: [{ x: 5, y: 6 }, { x: 6, y: 6 }], by: 'Push' }]);
     expect(eventsOf(pushed.events, 'withdraw')).toEqual([]);
-    expect(describeCombatEvents(pushed.events, pushed.encounter, 'en').some((line) => line.endsWith('is pushed 10 feet.'))).toBe(true);
+    expect(describeCombatEvents(pushed.events, pushed.encounter, 'en').some((line) => line.endsWith('is pushed 10 feet (Push).'))).toBe(true);
     // From the corner it goes off along the diagonal.
     const aslant = act(field([on(pc(hero('lira', 9)), 3, 5), captain('h1', 4, 6)]), push('lira', 'h1'), d20s([15], 1));
     expect(square(aslant.encounter, 'h1')).toEqual({ x: 6, y: 8 });
