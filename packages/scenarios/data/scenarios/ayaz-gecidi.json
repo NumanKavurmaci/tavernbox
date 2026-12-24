@@ -2,17 +2,26 @@
   "id": "ayaz-gecidi",
   "title": "Ayaz Geçidi",
   "teaser": "Yaz ortasında Kırık Diş'in tek kervan geçidine kar yağdı ve bir daha durmadı. Geçit hanında kırk kişi mahsur, odun bitiyor. Yukarıdaki eski gözcü kulesinin tepesinde ise beyaz kanatlı bir şey kendine yuva yaptı.",
-  "levels": { "min": 5, "max": 6 },
-  "estimatedMinutes": 110,
+  "levels": {
+    "min": 5,
+    "max": 6
+  },
+  "estimatedMinutes": 150,
   "kinds": ["adventure", "action", "drama"],
-  "tags": ["dağ", "ejderha", "pazarlık"],
+  "tags": [
+    "dağ",
+    "ejderha",
+    "pazarlık"
+  ],
   "premise": "Kışı getiren ejderha değil, Goliath'ların Buzyele obası. Oba, geçidin altındaki buz mağarasında atalarını saklar. Tuzkapılı maden şirketi Derinkazı, geçidin dibinde gümüş bulunca mağaranın tavanını barutla çökertmeye başladı. Obanın yaşlısı Zirve Ana bunu durdurmak için geçidi ısıtan eski Birlik ateşini, Ayaz Ocağı'nı söndürdü ve kuzeyden kovulmuş genç bir white dragon'ı, Kırağı'yı, gümüş vaadiyle kuleye çağırdı. Hesabı tutmadı: Kırağı söz verilen gümüşü şirketin kasasında görüyor, obayı hizmetkârı sayıyor ve artık kimseyi dinlemiyor. Derinkazı'nın ustabaşısı Bürke grubu 'ejderha avı' için tutuyor; mağaradaki patlatmalardan ve obayla bozduğu anlaşmadan hiç söz etmiyor. Handa mahsur kalanların ise ne gümüşle ne atalarla ilgisi var: yalnızca üşüyorlar.",
   "guidance": [
     "Soğuğu sürekli hissettir: nefes buharı, çatlayan dudak, donmuş su mataraları. Kar sesi yutar; uzaktaki her gürültü çığ korkusudur.",
     "Kırağı genç, kibirli ve açgözlüdür ama aptal değildir. Övülmeye bayılır, tehdit edilince saldırır, daha iyi bir teklif duyunca düşünür. Kuleyi değil hazineyi sever.",
     "Buzyele obası düşman değil, köşeye sıkışmış bir taraf. Zirve Ana hatasını bilir ama obasının önünde kabul edemez.",
     "Bürke kötü biri gibi konuşmaz; işini yapan, hesabı veren biridir. Mağaradaki mezarları 'eski buz' diye anar.",
-    "Ejderhayla açık dövüş beş-altıncı seviyede bile ağır bir iştir. Tek ya da iki oyuncuyla Kırağı'yı konuşmaya ve pazarlığa açık oynat; dövüşte yaralanınca uçup kaçsın."
+    "Ejderhayla açık dövüş beş-altıncı seviyede bile ağır bir iştir. Tek ya da iki oyuncuyla Kırağı'yı konuşmaya ve pazarlığa açık oynat; dövüşte yaralanınca uçup kaçsın.",
+    "Dağ bir oyun alanıdır: maden galerisinde raylı vagonlar, barut fıçıları ve şirketin kasası var. Oyuncular kasayı soymak, vagonla kaçmak ya da çığı bilerek indirmek isterse buna izin ver ve sonucunu büyük oynat.",
+    "Tirşe bu hikâyenin kötüsüdür. Ejderha gururludur, oba öfkelidir, Bürke korkaktır; Tirşe ise yalnızca kelle sayar ve mezarları yem olarak kullanmakta bir sakınca görmez."
   ],
   "start": {
     "location": "gecit-hani",
@@ -139,6 +148,24 @@
       "faction": "han-halki",
       "location": "gecit-hani",
       "statBlock": "commoner"
+    },
+    {
+      "id": "tirse",
+      "name": "Kelleci Tirşe",
+      "role": "Derinkazı'nın Tuzkapı'dan getirttiği ejderha avcısı; grubun rakibi.",
+      "appearance": "Kürkünün yakasında dizili dişler var: kurt, ayı, bir tanesi insan. Sırtında katlanır bir balista taşıyor ve onu bebeği gibi siliyor.",
+      "voice": "Sakin, neredeyse sıkılmış. İnsanlarla değil, ağırlıklarıyla ilgilenir.",
+      "line": "Ejderha yuvasından çıkmaz. O yüzden yuvasını değil, sevdiği şeyi patlatırsın. Ya da başkasının sevdiğini.",
+      "wants": "Kırağı'nın başını, şirketin ödülünü ve geçitte adının söylenmesini.",
+      "fears": "Avın başkasına gitmesi. Ödülü paylaşmaz.",
+      "secret": "Planı hazır: mağaranın tavanına altı fıçı barut yerleştirdi. Tavan çökünce ejderha gürültüye ve açılan gümüş damarına iner; o da balistayla bekler. Mezarların üstünde olması onun için yalnızca iyi bir siperdir.",
+      "knows": [
+        "Kırağı'nın sol kanadının sakat olduğunu ve uzun uçamadığını.",
+        "Fitilin nerede olduğunu ve kaç dakika yandığını."
+      ],
+      "faction": "derinkazi",
+      "location": "maden-galerisi",
+      "statBlock": "gladiator"
     }
   ],
   "locations": [
@@ -157,7 +184,10 @@
           "check": {
             "purpose": "Anlatılanlardaki sırayı fark etmek",
             "skill": "investigation",
-            "alternatives": ["insight", "history"],
+            "alternatives": [
+              "insight",
+              "history"
+            ],
             "dc": 13,
             "onSuccess": "Kışın ejderhadan önce başladığını ve madenle ilgili olduğunu anlarlar.",
             "onFailure": "Yalnızca Bürke'nin bu konuda konuşmak istemediğini fark ederler."
@@ -165,7 +195,11 @@
         }
       ],
       "exits": [
-        { "to": "kar-yolu", "description": "Hanın arkasından kuleye ve mağaraya çıkan, kara gömülmüş keçi yolu.", "obstacle": "Kılavuzsuz çıkanlar tipide yolu kaybedebilir." }
+        {
+          "to": "kar-yolu",
+          "description": "Hanın arkasından kuleye ve mağaraya çıkan, kara gömülmüş keçi yolu.",
+          "obstacle": "Kılavuzsuz çıkanlar tipide yolu kaybedebilir."
+        }
       ]
     },
     {
@@ -182,7 +216,10 @@
           "check": {
             "purpose": "Yamacın altından sessizce ve doğru yerden geçmek",
             "skill": "survival",
-            "alternatives": ["nature", "stealth"],
+            "alternatives": [
+              "nature",
+              "stealth"
+            ],
             "dc": 14,
             "onSuccess": "Güvenli geçerler; isterlerse çığı sonradan birinin üstüne indirebileceklerini görürler.",
             "onFailure": "Küçük bir çığ kopar: herkes Dexterity saving throw atar, başaramayan 3d6 Bludgeoning hasar alır ve kara gömülür."
@@ -190,9 +227,24 @@
         }
       ],
       "exits": [
-        { "to": "gecit-hani", "description": "Aşağıda hanın duman tütmeyen bacası." },
-        { "to": "buz-magarasi", "description": "Kayaların arasında mavi ışık sızan yarık.", "obstacle": "Obanın gözcüleri yolu tutar; Doruk yanlarındaysa geçirirler." },
-        { "to": "gozcu-kulesi", "description": "Yukarıda, tipinin içinde bir görünüp bir kaybolan kule." }
+        {
+          "to": "gecit-hani",
+          "description": "Aşağıda hanın duman tütmeyen bacası."
+        },
+        {
+          "to": "buz-magarasi",
+          "description": "Kayaların arasında mavi ışık sızan yarık.",
+          "obstacle": "Obanın gözcüleri yolu tutar; Doruk yanlarındaysa geçirirler."
+        },
+        {
+          "to": "gozcu-kulesi",
+          "description": "Yukarıda, tipinin içinde bir görünüp bir kaybolan kule."
+        },
+        {
+          "to": "maden-galerisi",
+          "description": "Yamaçta kalaslarla desteklenmiş bir maden ağzı; içeriden ray çıkıyor.",
+          "obstacle": "Ağzı iki şirket nöbetçisi tutuyor. Bürke'nin adıyla gelen geçer."
+        }
       ]
     },
     {
@@ -215,7 +267,10 @@
           "check": {
             "purpose": "Çatlakların nedenini ve ne kadar dayanacağını anlamak",
             "skill": "investigation",
-            "alternatives": ["nature", "perception"],
+            "alternatives": [
+              "nature",
+              "perception"
+            ],
             "dc": 12,
             "onSuccess": "Çatlakların aşağıdan gelen patlamalarla açıldığını ve tavanın bir sarsıntı daha kaldırmayacağını görürler.",
             "onFailure": "Yalnızca mağaranın sağlam olmadığını sezerler."
@@ -223,7 +278,61 @@
         }
       ],
       "exits": [
-        { "to": "kar-yolu", "description": "Yarıktan geri, patikaya." }
+        {
+          "to": "kar-yolu",
+          "description": "Yarıktan geri, patikaya."
+        },
+        {
+          "to": "maden-galerisi",
+          "description": "Mağaranın dibinde, buzun içinden kazmayla açılmış taze bir delik; aşağıdan fener ışığı geliyor."
+        }
+      ]
+    },
+    {
+      "id": "maden-galerisi",
+      "name": "Derinkazı galerisi",
+      "scene": "tunnel",
+      "description": "Dağın içine dik inen, kalaslarla tutturulmuş bir galeri. Raylar karanlığa doğru eğimle iniyor; üstlerinde üç cevher vagonu frenleri çekili bekliyor. Duvar dibinde mumlu bezle örtülü fıçılar dizili. Tavandan ince bir buz tozu yağıyor ve yukarıdan, çok uzaktan, tok bir uğultu geliyor. Galerinin sonunda demir kapılı bir oda var.",
+      "gmNotes": "Galeri mezar mağarasının tam altından geçer; tavandaki uğultu mağaradır. Demir kapılı oda şirketin kasasıdır: içinde üç yüz külçe gümüş var, Kırağı'ya vaat edilenin on katı. Vagonlar freni boşalınca galerinin dibine kadar iner; yolun sonunda bir makas var, bir kolu kasaya, öbürü uçuruma gider.",
+      "features": [
+        {
+          "id": "vagonlar",
+          "name": "Cevher vagonları",
+          "description": "Demir tekerlekli üç vagon. Fren kolları buzdan parlıyor.",
+          "hidden": "Bir vagon dört kişi ya da iki fıçı alır. Freni boşalan vagon her tur iki bölge gider ve önüne çıkana 3d6 Bludgeoning hasar verir, Dexterity saving throw DC 14 yarıya indirir."
+        },
+        {
+          "id": "barut-ficilari",
+          "name": "Mumlu bezin altındaki fıçılar",
+          "description": "On iki fıçı olması gereken yerde altı fıçı var; kalan altısının yerinde karda yuvarlak izler duruyor.",
+          "hidden": "Eksik altı fıçı mezar mağarasının tavanında. Bir fıçı patlarsa bölgesindeki herkese 4d6 Fire ve Thunder hasar verir, Dexterity saving throw DC 14 yarıya indirir; galeride patlarsa 'Odun bitiyor' saati bir adım atar, çünkü çığ hanın yolunu kapatır."
+        },
+        {
+          "id": "sirket-kasasi",
+          "name": "Şirketin kasası",
+          "description": "Perçinli demir bir kapı; üstünde Derinkazı'nın çekiç damgası ve üç sürgü.",
+          "hidden": "Anahtar Bürke'nin boynunda. Kapı Thieves' Tools ile DC 16, ya da tam hızla gelen bir vagonla açılır. Külçeler ağırdır: bir kişi on tane taşır. Kırağı otuz külçeyi borcun ödenmesi sayar ve bunu bir kez olsun dinler.",
+          "check": {
+            "purpose": "Kasanın üç sürgüsünü açmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "investigation"
+            ],
+            "dc": 16,
+            "onSuccess": "Üçüncü sürgü de kayıyor. İçeride, fener ışığında, gümüş bir duvar parlıyor.",
+            "onFailure": "Sürgü geri atıyor ve yukarıda bir çan çalmaya başlıyor. Nöbetçiler iki dakikada burada olur."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kar-yolu",
+          "description": "Raylar boyunca yukarı, maden ağzına."
+        },
+        {
+          "to": "buz-magarasi",
+          "description": "Tavandaki kazma deliğinden, ip merdivenle mezar mağarasına."
+        }
       ]
     },
     {
@@ -241,7 +350,10 @@
           "check": {
             "purpose": "Ocağın yazısını okumak",
             "skill": "history",
-            "alternatives": ["arcana", "religion"],
+            "alternatives": [
+              "arcana",
+              "religion"
+            ],
             "dc": 13,
             "onSuccess": "Ocağı yakmak için hem obadan hem geçit halkından birer kişinin el vermesi gerektiğini öğrenirler.",
             "onFailure": "Közün nerede olduğunu bilmeden ocağın işe yaramayacağını anlarlar."
@@ -249,7 +361,10 @@
         }
       ],
       "exits": [
-        { "to": "kar-yolu", "description": "Buz tutmuş merdivenlerden aşağı." }
+        {
+          "to": "kar-yolu",
+          "description": "Buz tutmuş merdivenlerden aşağı."
+        }
       ]
     }
   ],
@@ -258,31 +373,73 @@
       "id": "kis-ejderhadan-once",
       "text": "Kar, ejderha gelmeden önce ve madendeki patlamaların hemen ardından başladı.",
       "pointsTo": "Kışı getiren ejderha değil.",
-      "foundAt": ["gecit-hani", "hanci", "doruk", "kiragi"]
+      "foundAt": [
+        "gecit-hani",
+        "hanci",
+        "doruk",
+        "kiragi"
+      ]
     },
     {
       "id": "mezarlar-patlatiliyor",
       "text": "Maden şirketi, Goliath'ların atalarının yattığı buz mağarasının altını barutla oyuyor.",
       "pointsTo": "Obanın öfkesinin nedeni; Bürke'nin sakladığı şey.",
-      "foundAt": ["doruk", "buz-magarasi", "zirve-ana"]
+      "foundAt": [
+        "doruk",
+        "buz-magarasi",
+        "zirve-ana"
+      ]
     },
     {
       "id": "koz-saklaniyor",
       "text": "Geçidi ılık tutan ateşin közü yok edilmedi; buz mağarasında saklanıyor.",
       "pointsTo": "Kış bir saatte bitirilebilir, eğer iki taraf razı olursa.",
-      "foundAt": ["zirve-ana", "buz-magarasi", "kiragi", "gozcu-kulesi"]
+      "foundAt": [
+        "zirve-ana",
+        "buz-magarasi",
+        "kiragi",
+        "gozcu-kulesi"
+      ]
     },
     {
       "id": "ejderha-alacakli",
       "text": "Ejderhaya gümüş sözü verildi ve söz tutulmadı; o da gümüşü şirketin kasasında görüyor.",
       "pointsTo": "Kırağı satın alınabilir, kandırılabilir ya da başka yere yönlendirilebilir.",
-      "foundAt": ["kiragi", "zirve-ana", "burke"]
+      "foundAt": [
+        "kiragi",
+        "zirve-ana",
+        "burke"
+      ]
     },
     {
       "id": "yarali-kanat",
       "text": "Ejderhanın bir kanadı sakat: uzun uçamıyor ve kuzeyden kaçarak gelmiş.",
       "pointsTo": "Korkutulabilir; gidecek güvenli bir yer gösterilirse gider.",
-      "foundAt": ["kar-yolu", "gozcu-kulesi", "zirve-ana"]
+      "foundAt": [
+        "kar-yolu",
+        "gozcu-kulesi",
+        "zirve-ana"
+      ]
+    },
+    {
+      "id": "eksik-ficilar",
+      "text": "Maden galerisindeki barut fıçılarının altısı eksik. Karda, fıçı izleri tavandaki bir deliğe, ip merdivenin dibine gidiyor.",
+      "pointsTo": "Biri mezar mağarasının tavanını bilerek çökertmeye hazırlanıyor.",
+      "foundAt": [
+        "maden-galerisi",
+        "tirse",
+        "buz-magarasi"
+      ]
+    },
+    {
+      "id": "kasadaki-gumus",
+      "text": "Şirketin galerideki kasasında üç yüz külçe gümüş duruyor. Bürke hancıya 'damar daha çıkmadı' demişti.",
+      "pointsTo": "Ejderhaya verilen söz kolayca tutulabilir; gümüş hazır.",
+      "foundAt": [
+        "maden-galerisi",
+        "burke",
+        "kiragi"
+      ]
     }
   ],
   "encounters": [
@@ -293,8 +450,24 @@
       "location": "kar-yolu",
       "trigger": "Grup patikada katır leşine yaklaştığında ya da tipide yolunu kaybettiğinde.",
       "situation": "Winter wolf'lar ejderhanın artıklarıyla besleniyor ve geçitteki her canlıyı av sayıyor. Karın içinden, rüzgârı arkalarına alarak gelirler.",
-      "zones": ["Patika", "Kar yığınları", "Çığ yamacının altı"],
-      "creatures": [{ "monster": "winter-wolf", "name": "Winter wolf", "count": [1, 2, 3, 4], "zone": 1 }],
+      "zones": [
+        "Patika",
+        "Kar yığınları",
+        "Çığ yamacının altı"
+      ],
+      "creatures": [
+        {
+          "monster": "winter-wolf",
+          "name": "Winter wolf",
+          "count": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "zone": 1
+        }
+      ],
       "tactics": "Önce soğuk nefesle açar, sonra en yavaş olanı yere yıkıp sürüklerler. Sürünün yarısı düşünce çekilirler.",
       "otherWays": [
         "Winter wolf'lar konuşur: katır leşini ya da daha iyi bir av sözünü kabul edebilirler.",
@@ -305,7 +478,10 @@
         {
           "purpose": "Sürüyle pazarlık etmek",
           "skill": "intimidation",
-          "alternatives": ["persuasion", "animal-handling"],
+          "alternatives": [
+            "persuasion",
+            "animal-handling"
+          ],
           "dc": 14,
           "onSuccess": "Sürü geri çekilir ve 'Beyaz Kraliçe'nin artık avını paylaşmadığını', onun gitmesini istediklerini söyler.",
           "onFailure": "Sürü zayıflık kokusu alır ve saldırır."
@@ -319,10 +495,34 @@
       "location": "kar-yolu",
       "trigger": "Grup, yanında obadan biri olmadan buz mağarasının yarığına yöneldiğinde.",
       "situation": "Buzyele savaşçıları kayaların üstünden yolu keser. Öldürmek değil geri çevirmek isterler; ama şirketin adamı sandıkları herkese mızrak atarlar.",
-      "zones": ["Patika", "Kaya terasları", "Yarığın ağzı"],
+      "zones": [
+        "Patika",
+        "Kaya terasları",
+        "Yarığın ağzı"
+      ],
       "creatures": [
-        { "monster": "berserker", "name": "Buzyele savaşçısı", "count": [1, 1, 3, 5], "zone": 1 },
-        { "monster": "warrior-veteran", "name": "Gözcübaşı Heybet", "count": [0, 1, 1, 1], "zone": 2 }
+        {
+          "monster": "berserker",
+          "name": "Buzyele savaşçısı",
+          "count": [
+            1,
+            1,
+            3,
+            5
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "warrior-veteran",
+          "name": "Gözcübaşı Heybet",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        }
       ],
       "tactics": "Yukarıdan kaya yuvarlar, sonra iner. Grubun şirketten olmadığına ikna olurlarsa dururlar. Gözcübaşı düşerse geri çekilip Zirve Ana'ya haber verirler.",
       "otherWays": [
@@ -334,7 +534,10 @@
         {
           "purpose": "Gözcüleri konuşmaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["insight", "religion"],
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
           "dc": 14,
           "onSuccess": "Gözcübaşı mızrağını indirir ve grubu Zirve Ana'ya götürür.",
           "onFailure": "Gözcüler son kez uyarır; grup ilerlerse saldırırlar."
@@ -343,17 +546,99 @@
       "aftermath": "Obadan biri ölürse Zirve Ana'yla her pazarlık zorlaşır."
     },
     {
+      "id": "vagon-inisi",
+      "name": "Vagon inişi",
+      "kind": "hazard",
+      "location": "maden-galerisi",
+      "trigger": "Grup bir vagonun frenini boşaltır, nöbetçilerden kaçar ya da galeride bir fıçı patlar.",
+      "situation": "Vagon hızlanıyor. Galeri dar, tavan alçak, raylar buzlu. Arkadan ikinci bir vagon geliyor; içinde şirket nöbetçileri ya da yuvarlanan bir fıçı var. Önde üç şey sırayla beliriyor: sarkan bir kalas, kırık bir ray ve makas. Üç başarı vagonu istenen kola sokar; her başarısızlık bir bedel öder.",
+      "otherWays": [
+        "Vagondan atlayıp yürümek: yavaş ama güvenli; arkadaki vagon önden geçer ve makası o seçer.",
+        "Freni yarı çekili tutmak: denemeler bir zar kolaylaşır, ama arkadaki vagon yetişir.",
+        "Makası önceden kilitlemek: galeriyi yürüyerek keşfeden bunu yapabilir."
+      ],
+      "checks": [
+        {
+          "purpose": "Sarkan kalasın altından eğilmek",
+          "skill": "acrobatics",
+          "alternatives": [
+            "perception"
+          ],
+          "dc": 13,
+          "onSuccess": "Kalas saçınızı okşayıp geçiyor.",
+          "onFailure": "Kalas göğsünüze çarpıyor: 2d8 Bludgeoning hasar ve vagondan yarı sarkıyorsunuz."
+        },
+        {
+          "purpose": "Kırık rayın üstünden vagonu sıçratmak",
+          "skill": "athletics",
+          "alternatives": [
+            "survival"
+          ],
+          "dc": 14,
+          "onSuccess": "Herkes aynı anda öne yükleniyor. Vagon bir an havada, sonra yine rayda.",
+          "onFailure": "Vagon iki teker üstünde kıvılcım saçarak gidiyor. İçindeki bir eşya ya da bir fıçı dışarı fırlıyor."
+        },
+        {
+          "purpose": "Tam hızda makasın kolunu çevirmek",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "athletics",
+            "perception"
+          ],
+          "dc": 14,
+          "onSuccess": "Kol dönüyor. Vagon istediğiniz kola giriyor; kasaya giden koldaysa demir kapıya bindiriyor ve kapı içeri devriliyor.",
+          "onFailure": "Vagon öbür kola giriyor. Uçurum kolundaysa atlamak için bir tur var: Dexterity saving throw DC 13, başaramayan 3d6 Bludgeoning hasar alır."
+        }
+      ],
+      "aftermath": "Kasa bu yolla açıldıysa gümüş ortada ve herkes duydu: Bürke, Tirşe ve belki ejderha."
+    },
+    {
       "id": "kulenin-kralicesi",
       "name": "Kulenin kraliçesi",
       "kind": "social",
       "location": "gozcu-kulesi",
       "trigger": "Grup kulenin üst katına çıktığında.",
       "situation": "Kırağı grubu duyar ve bekler: sıkılmıştır, açtır ve seyirci ister. Önce konuşur. Onu öven, ona haraç getiren ya da ona bir şey öğreten biriyle pazarlık eder. Tehdit edilirse ya da yuvasına el uzatılırsa saldırır.",
-      "zones": ["Buzlu merdiven", "Ocak katı", "Çökmüş çatı"],
+      "zones": [
+        "Buzlu merdiven",
+        "Ocak katı",
+        "Çökmüş çatı"
+      ],
       "creatures": [
-        { "monster": "young-white-dragon", "name": "Kırağı", "count": [1, 1, 1, 1], "zone": 1 },
-        { "monster": "ice-mephit", "name": "Ice mephit", "count": [0, 0, 2, 1], "zone": 2 },
-        { "monster": "winter-wolf", "name": "Artık bekleyen kurt", "count": [0, 0, 0, 1], "zone": 0, "notes": "Kırağı'nın avından kalanla beslenir; dövüşün sesine merdivenden çıkar." }
+        {
+          "monster": "young-white-dragon",
+          "name": "Kırağı",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "ice-mephit",
+          "name": "Ice mephit",
+          "count": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "winter-wolf",
+          "name": "Artık bekleyen kurt",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 0,
+          "notes": "Kırağı'nın avından kalanla beslenir; dövüşün sesine merdivenden çıkar."
+        }
       ],
       "tactics": "Soğuk nefesle açar, buzlu zeminde rahatça yürür, yaralanınca çatıdan havalanıp tepeden saldırır. Canının yarısını yitirirse pazarlık teklif eder; dörtte birine düşerse kaçar ve geçide bir daha dönmez.",
       "otherWays": [
@@ -366,7 +651,10 @@
         {
           "purpose": "Kırağı'yı geçitten ayrılmaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["deception", "intimidation"],
+          "alternatives": [
+            "deception",
+            "intimidation"
+          ],
           "dc": 15,
           "onSuccess": "Kırağı gururunu kurtaracak bir bahaneyle ('bu geçit bana küçük') ayrılmayı kabul eder; karşılığında gümüş ya da bir yer ister.",
           "onFailure": "Kırağı alay eder ve haraç ister: bir büyülü eşya ya da grubun bütün altını. Verilmezse saldırır."
@@ -392,12 +680,115 @@
         {
           "purpose": "İki tarafı ocağı birlikte yakmaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["history", "insight"],
+          "alternatives": [
+            "history",
+            "insight"
+          ],
           "dc": 15,
           "onSuccess": "Zirve Ana közü kendi eliyle taşımayı kabul eder; Bürke damarı başka yönden açmaya yemin eder.",
           "onFailure": "Taraflardan biri masadan kalkar. Grup birini seçmek ya da başka bir yol bulmak zorunda kalır."
         }
       ]
+    },
+    {
+      "id": "fitil-yaniyor",
+      "name": "Fitil yanıyor",
+      "kind": "combat",
+      "location": "buz-magarasi",
+      "trigger": "Grup Zirve Ana ile konuşurken, közü aldıktan sonra ya da Tirşe grubun ejderhayla pazarlık ettiğini öğrenince.",
+      "situation": "Mağaranın tavanında bir kıvılcım cızırdayarak ilerliyor. Tirşe buz bir çıkıntıda balistasını kurmuş, adamları ip merdivenin başında. Fitil dört tur yanar. Tavana varırsa mağara çöker: içerideki herkes 6d6 Bludgeoning hasar alır, Dexterity saving throw DC 15 yarıya indirir, atalar gömülür ve Kırağı beş tur sonra gelir. Fitile ulaşmak buz duvara tırmanmayı gerektirir.",
+      "zones": [
+        "Ataların durduğu buz duvar",
+        "Mağaranın ortası",
+        "Tirşe'nin çıkıntısı ve ip merdiven"
+      ],
+      "creatures": [
+        {
+          "monster": "berserker",
+          "name": "Kelleci Tirşe",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "warrior-veteran",
+          "name": "Kelleci Tirşe",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "gladiator",
+          "name": "Kelleci Tirşe",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "tough",
+          "name": "Şirket kazmacısı",
+          "count": [
+            0,
+            1,
+            1,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "Tirşe'nin izcisi",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Tirşe fitile tırmananı balistayla vurur; başka kimseyle ilgilenmez. Adamları merdiveni ve fıçıları korur. Buzyele savaşçıları mağaradaysa atalarının önünde saf tutar ve fitile gidenin yolunu açar. Tirşe yarı canına inince 'Av bitmedi' deyip ip merdivenden galeriye iner.",
+      "otherWays": [
+        "Fitili uzaktan söndürmek: su, buz, bir ok ya da bir büyü; hedef küçük ve yüksek.",
+        "Bürke'yi buraya getirmek: ustabaşı duvardaki yüzleri görünce adamlarına 'Bırakın' der ve kazmacılar çekilir.",
+        "Közü fitile tutmak yerine buza koymak: köz çevresini eritir, su fitili boğar, ama köz bir gün için soğur."
+      ],
+      "checks": [
+        {
+          "purpose": "Buz duvara tırmanıp fitile ulaşmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics"
+          ],
+          "dc": 14,
+          "onSuccess": "Parmaklarınız yarıklara oturuyor. Fitil bir kol boyu ötede.",
+          "onFailure": "Buz kopuyor. Altı adım aşağıdasınız ve bir tur gitti."
+        },
+        {
+          "purpose": "Fitili uzaktan vurmak ya da söndürmek",
+          "skill": "perception",
+          "alternatives": [
+            "sleight-of-hand",
+            "arcana"
+          ],
+          "dc": 15,
+          "onSuccess": "Kıvılcım bir kez daha cızırdıyor ve sönüyor.",
+          "onFailure": "Iskaladınız. Kıvılcım bir karış daha ilerledi."
+        }
+      ],
+      "aftermath": "Tavan kurtulursa Zirve Ana grubu obanın dostu sayar ve közü yeminsiz verir. Tirşe kaçarsa son sahnede, grup ejderhayla konuşurken ya da dövüşürken, uzaktan tek bir balista oku atar."
     }
   ],
   "clocks": [
@@ -414,11 +805,34 @@
     }
   ],
   "flags": [
-    { "id": "ayaz-ocagi-yandi", "description": "Kırık Diş geçidindeki Ayaz Ocağı yeniden yakıldı; geçit açık." },
-    { "id": "kiragi-olduruldu", "description": "Geçitteki genç white dragon Kırağı öldürüldü." },
-    { "id": "kiragi-gonderildi", "description": "White dragon Kırağı geçitten sağ ayrıldı ve grubu hatırlıyor." },
-    { "id": "buzyele-mezarlari-korundu", "description": "Buzyele obasının buz mezarları korundu; oba gruba dost." },
-    { "id": "gecit-hani-dondu", "description": "Geçit Hanı'nda mahsur kalanlar kurtarılamadı." }
+    {
+      "id": "ayaz-ocagi-yandi",
+      "description": "Kırık Diş geçidindeki Ayaz Ocağı yeniden yakıldı; geçit açık."
+    },
+    {
+      "id": "kiragi-olduruldu",
+      "description": "Geçitteki genç white dragon Kırağı öldürüldü."
+    },
+    {
+      "id": "kiragi-gonderildi",
+      "description": "White dragon Kırağı geçitten sağ ayrıldı ve grubu hatırlıyor."
+    },
+    {
+      "id": "buzyele-mezarlari-korundu",
+      "description": "Buzyele obasının buz mezarları korundu; oba gruba dost."
+    },
+    {
+      "id": "gecit-hani-dondu",
+      "description": "Geçit Hanı'nda mahsur kalanlar kurtarılamadı."
+    },
+    {
+      "id": "fitil-sonduruldu",
+      "description": "Mezar mağarasının tavanındaki fitil söndürüldü."
+    },
+    {
+      "id": "sirket-kasasi-acildi",
+      "description": "Derinkazı'nın kasası açıldı."
+    }
   ],
   "rewards": [
     {
@@ -430,10 +844,20 @@
     {
       "id": "ejderha-meselesi",
       "when": "Kırağı öldürüldüğünde, kaçırıldığında ya da gitmeye ikna edildiğinde",
-      "follows": { "flags": ["kiragi-olduruldu", "kiragi-gonderildi"] },
+      "follows": {
+        "flags": [
+          "kiragi-olduruldu",
+          "kiragi-gonderildi"
+        ]
+      },
       "description": "Kule boşaldı. Yuvadaki yığının içinden işe yarar tek şey çıkar.",
       "xp": 3000,
-      "items": [{ "index": "weapon-1", "count": 1 }]
+      "items": [
+        {
+          "index": "weapon-1",
+          "count": 1
+        }
+      ]
     },
     {
       "id": "gecit-acildi",
@@ -451,11 +875,60 @@
     {
       "id": "obanin-armagani",
       "when": "Mezarlar güvenceye alındığında",
-      "follows": { "flags": ["buzyele-mezarlari-korundu"] },
+      "follows": {
+        "flags": [
+          "buzyele-mezarlari-korundu"
+        ]
+      },
       "description": "Zirve Ana, atalarından kalan iki armağanı verir.",
       "items": [
-        { "index": "boots-of-the-winterlands", "count": 1 },
-        { "index": "ring-of-warmth", "count": 1 }
+        {
+          "index": "boots-of-the-winterlands",
+          "count": 1
+        },
+        {
+          "index": "ring-of-warmth",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sonen-fitil",
+      "when": "Fitil tavana varmadan söndürülür.",
+      "follows": {
+        "flags": [
+          "fitil-sonduruldu"
+        ]
+      },
+      "description": "Mağara susuyor. Buzun içindeki siluetlerden biri, elini göğsünden bir parmak kaldırmış duruyor; daha önce öyle miydi, kimse emin değil. Tirşe'nin çıkıntısında bir boru kalmış.",
+      "xp": 2500,
+      "items": [
+        {
+          "index": "horn-of-blasting",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "kasanin-gumusu",
+      "when": "Grup şirketin kasasını açar.",
+      "follows": {
+        "flags": [
+          "sirket-kasasi-acildi"
+        ]
+      },
+      "description": "Külçeler soğuk ve ağır. Aralarında, mühürlü bir kutuda, şirketin acil durum şişeleri duruyor.",
+      "xp": 1000,
+      "gp": 300,
+      "items": [
+        {
+          "index": "potion-of-giant-strength-hill",
+          "count": 1
+        },
+        {
+          "index": "potion-of-flying",
+          "count": 1
+        }
       ]
     }
   ],
@@ -465,7 +938,10 @@
       "title": "İki el, bir ateş",
       "when": "Ocak, obadan ve geçit halkından birer kişinin eliyle yeniden yakıldı.",
       "outcome": "Kar bir gecede yağmura döner. Kervanlar yola çıkar. Şirket damarı başka yönden açar ve daha az kazanır; oba geçitten geçen her kervana kılavuz verir.",
-      "sets": ["ayaz-ocagi-yandi", "buzyele-mezarlari-korundu"],
+      "sets": [
+        "ayaz-ocagi-yandi",
+        "buzyele-mezarlari-korundu"
+      ],
       "followUp": "Kırağı sağsa, bir gün hazinesinin hesabını sormaya gelebilir."
     },
     {
@@ -473,7 +949,9 @@
       "title": "Ejderha avcıları",
       "when": "Kırağı öldürüldü ve ödül alındı.",
       "outcome": "Handa grubun adı türkü olur. Ama kar durmaz; köz obada kaldıkça geçit kapalıdır. Kış ancak başka bir anlaşmayla ya da zorla biter.",
-      "sets": ["kiragi-olduruldu"],
+      "sets": [
+        "kiragi-olduruldu"
+      ],
       "followUp": "Kuzeydeki yaşlı ejderha, genç olanın öldürüldüğünü duyar."
     },
     {
@@ -481,7 +959,10 @@
       "title": "Kraliçeye yeni taht",
       "when": "Kırağı ikna edilerek ya da kandırılarak gönderildi ve ocak yandı.",
       "outcome": "Beyaz bir gölge güneye doğru uçar. Geçit açılır. Bir yerlerde, grubun gösterdiği dorukta, küçük bir hazine büyümeye başlar.",
-      "sets": ["kiragi-gonderildi", "ayaz-ocagi-yandi"],
+      "sets": [
+        "kiragi-gonderildi",
+        "ayaz-ocagi-yandi"
+      ],
       "followUp": "Bir ejderha size borçlu olduğunu düşünüyor. Ya da siz ona."
     },
     {
@@ -489,7 +970,9 @@
       "title": "Beyaz sessizlik",
       "when": "Saat doldu.",
       "outcome": "Mağara çöker, oba hana yürür, han söner. Baharda geçide çıkanlar buz tutmuş bir kapı ve içeride kımıldamadan oturan kırk kişi bulur.",
-      "sets": ["gecit-hani-dondu"],
+      "sets": [
+        "gecit-hani-dondu"
+      ],
       "followUp": "Oba artık bütün kıyı halkını düşman sayıyor."
     }
   ]

@@ -23,23 +23,23 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 
 | Dosya | Ad | Seviye | Süre |
 | --- | --- | --- | --- |
-| `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 2 saat |
+| `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 160 dk |
 | `kusen-pinar` | Küsen Pınar, aileye uygun, ilk kez oynayanlar için | 1-2 | 3-4 saat |
 | `tingirin-yuku` | Tıngır'ın Yükü, komedi; eşyaları her oyunda çekilir | 1-2 | 130 dk |
-| `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 75 dk |
-| `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 90 dk |
-| `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 100 dk |
-| `batik-can` | Batık Çan | 4-5 | 110 dk |
+| `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 120 dk |
+| `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 130 dk |
+| `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 140 dk |
+| `batik-can` | Batık Çan | 4-5 | 150 dk |
 | `gecikme-bedeli` | Gecikme Bedeli; eşyaları her oyunda çekilir | 4-5 | 160 dk |
-| `ayaz-gecidi` | Ayaz Geçidi | 5-6 | 110 dk |
-| `koru-mahkemesi` | Koru Mahkemesi | 6-7 | 2 saat |
-| `kurucularin-mahzeni` | Kurucuların Mahzeni | 7-8 | 2 saat |
-| `on-ucuncu-parca` | On Üçüncü Parça; eşyaları her oyunda çekilir | 7-8 | 170 dk |
-| `firtinanin-adi` | Fırtınanın Adı | 8-9 | 2 saat |
-| `demirin-bedeli` | Demirin Bedeli | 9-10 | 130 dk |
-| `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 3 saat |
-| `boguk-sehir` | Boğuk Şehir | 10-11 | 130 dk |
-| `adsiz-derin` | Adsız Derin (final) | 11-12 | 150 dk |
+| `ayaz-gecidi` | Ayaz Geçidi | 5-6 | 150 dk |
+| `koru-mahkemesi` | Koru Mahkemesi | 6-7 | 145 dk |
+| `kurucularin-mahzeni` | Kurucuların Mahzeni | 7-8 | 145 dk |
+| `on-ucuncu-parca` | On Üçüncü Parça; eşyaları her oyunda çekilir | 7-8 | 190 dk |
+| `firtinanin-adi` | Fırtınanın Adı | 8-9 | 140 dk |
+| `demirin-bedeli` | Demirin Bedeli | 9-10 | 150 dk |
+| `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 200 dk |
+| `boguk-sehir` | Boğuk Şehir | 10-11 | 155 dk |
+| `adsiz-derin` | Adsız Derin (final) | 11-12 | 170 dk |
 | `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-16 | istendiği kadar |
 
 Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:

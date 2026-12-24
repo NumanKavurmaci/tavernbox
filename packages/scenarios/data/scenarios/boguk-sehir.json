@@ -2,17 +2,26 @@
   "id": "boguk-sehir",
   "title": "Boğuk Şehir",
   "teaser": "Yüz yılda bir gelen Büyük Cezir üç gün sürecek. Deniz çekildiğinde Boğuk Sığlık'ın altından, haritalarda olmayan bir şehrin kuleleri çıkacak. Kıyının bütün define avcıları, Meclis'in kurtarma filosu ve denizin kendi bekçileri o üç günü bekliyor.",
-  "levels": { "min": 10, "max": 11 },
-  "estimatedMinutes": 130,
+  "levels": {
+    "min": 10,
+    "max": 11
+  },
+  "estimatedMinutes": 155,
   "kinds": ["exploration", "adventure", "action"],
-  "tags": ["keşif", "yarış", "su altı", "harabe"],
+  "tags": [
+    "keşif",
+    "yarış",
+    "su altı",
+    "harabe"
+  ],
   "premise": "Şehrin adı Serenköy'dü ve bir felaketle batmadı: kendi halkı batırdı. Ortasındaki Gelgit Çarkı, denizi istediği gibi çekip salabilen dev bir düzenek; Serenköylüler onu, kıyıya yürüyen bir donanmayı boğmak için son kez çevirdi ve şehirleriyle birlikte dibe indiler. Çark hâlâ çalışır durumda ve Büyük Cezir aslında onun yüz yılda bir kendi kendine 'soluk alması'. Tuzkapı Meclisi bunu eski bir haritadan biliyor: Amiral Tuğrul'ın kurtarma filosunun gerçek görevi hazine değil, Çark'ın anahtarı olan Gelgit Tacı'nı ele geçirmek. Tacı takan, kıyının bütün limanlarında suyu yükseltip alçaltabilir: hangi kasabanın gemisinin yüzeceğine Meclis karar verir. Tacı, kasa dairesinde Serenköy'ün son bekçisi, spirit naga Saklayan korur ve onu 'çarkı durduracak olana' vermeye yeminlidir. Şehrin kapısında ise sığlığın efendisi, dragon turtle Kabuklu Ada yatar: herkesten geçiş haracı alır ve en çok ödeyenin rakiplerini batırır. Su üç gün sonra geri gelir; Çark durdurulmazsa yüz yıl sonra yeniden, durdurulursa bir daha asla.",
   "guidance": [
     "Bu bir yarış. Her sahnede rakiplerin izini göster: taze kazma izleri, kırılmış bir kapı, uzakta bir fener. Saat hep görünür olsun.",
     "Şehri güzel ve hüzünlü anlat: yosun tutmuş sofralar, kapısı kilitli evler, kendi isteğiyle yerinde kalmış insanların mercanlaşmış siluetleri.",
     "Kabuklu Ada bir canavar değil, bir gümrük memuru: kibirli, açgözlü, sözünde durur. Onunla dövüşmek bu seviyede bile ölümdür; pazarlık, haraç ya da kurnazlık gerekir.",
     "Saklayan bilgedir, yorgundur ve ölümsüzdür: öldürülse de günler sonra geri döner. Yeminini bozacak birini değil, yeminini bitirecek birini bekliyor.",
-    "Amiral Tuğrul inanmış bir adamdır: Tacı Meclis'e götürmenin kıyıya düzen getireceğini düşünür. Onu ikna etmek zor, adamlarını ikna etmek daha kolaydır."
+    "Amiral Tuğrul inanmış bir adamdır: Tacı Meclis'e götürmenin kıyıya düzen getireceğini düşünür. Onu ikna etmek zor, adamlarını ikna etmek daha kolaydır.",
+    "Batık şehir bir yağma alanıdır ve saat işliyor: oyuncuların eline define haritası gibi küçük hedefler ver. Kütüphane kulesi, amfinin sahne altı ve tüccar sokağı ayrı ayrı soyulabilir; her biri zamandan yer. Su döndüğünde kaçışı büyük oynat."
   ],
   "start": {
     "location": "sigligin-agzi",
@@ -157,7 +166,10 @@
           "check": {
             "purpose": "Kabuklu Ada'nın neye değer verdiğini anlamak",
             "skill": "insight",
-            "alternatives": ["history", "perception"],
+            "alternatives": [
+              "history",
+              "perception"
+            ],
             "dc": 15,
             "onSuccess": "Az ama eşsiz bir haracın, sandık dolusu altından iyi olduğunu anlarlar.",
             "onFailure": "Yalnızca fiyatın yüksek olduğunu görürler: kişi başı beş yüz altın ya da dengi."
@@ -165,8 +177,16 @@
         }
       ],
       "exits": [
-        { "to": "cark-meydani", "description": "Yosunlu kemerden şehrin ana caddesine.", "obstacle": "Kabuklu Ada'nın izni gerekir: haraç, pazarlık ya da başka bir yol." },
-        { "to": "batik-amfi", "description": "Kemerin güneyinde, hâlâ su altında kalan çökük surların arasından dalış.", "obstacle": "Su altında nefes almak ve bulanık suda yön bulmak gerekir." }
+        {
+          "to": "cark-meydani",
+          "description": "Yosunlu kemerden şehrin ana caddesine.",
+          "obstacle": "Kabuklu Ada'nın izni gerekir: haraç, pazarlık ya da başka bir yol."
+        },
+        {
+          "to": "batik-amfi",
+          "description": "Kemerin güneyinde, hâlâ su altında kalan çökük surların arasından dalış.",
+          "obstacle": "Su altında nefes almak ve bulanık suda yön bulmak gerekir."
+        }
       ]
     },
     {
@@ -184,7 +204,10 @@
           "check": {
             "purpose": "Siluetlerin ne anlattığını okumak",
             "skill": "history",
-            "alternatives": ["insight", "religion"],
+            "alternatives": [
+              "insight",
+              "religion"
+            ],
             "dc": 14,
             "onSuccess": "Serenköylülerin şehirlerini bilerek ve birlikte batırdığını anlarlar.",
             "onFailure": "Yalnızca felaketin çok ani olduğunu düşünürler."
@@ -192,8 +215,14 @@
         }
       ],
       "exits": [
-        { "to": "sigligin-agzi", "description": "Çökük surlardan geri." },
-        { "to": "cark-meydani", "description": "Amfinin üst kapısından şehrin içine." }
+        {
+          "to": "sigligin-agzi",
+          "description": "Çökük surlardan geri."
+        },
+        {
+          "to": "cark-meydani",
+          "description": "Amfinin üst kapısından şehrin içine."
+        }
       ]
     },
     {
@@ -211,7 +240,10 @@
           "check": {
             "purpose": "Çark'ın yazısını ve işleyişini çözmek",
             "skill": "arcana",
-            "alternatives": ["history", "investigation"],
+            "alternatives": [
+              "history",
+              "investigation"
+            ],
             "dc": 15,
             "onSuccess": "Tacın hem anahtar hem kilit olduğunu ve cezrin çarkın kendi hareketi olduğunu anlarlar.",
             "onFailure": "Çarkın denizle bir ilgisi olduğunu sezerler; Saklayan ya da Ilgaz açıklayabilir."
@@ -222,12 +254,39 @@
           "name": "Kütüphane kulesi",
           "description": "Rafları bal mumu kaplı tabletlerle dolu, yarısı çökmüş bir kule.",
           "hidden": "Son kayıt tabletinde şehrin son günü yazılı: kıyıya yürüyen bir donanma, mecliste yapılan oylama ve Tacı takan kişinin adı. Altında tek satır: 'Bir daha çevrilmesin.'"
+        },
+        {
+          "id": "tuccar-sokagi",
+          "name": "Sarraflar sokağı",
+          "description": "Meydana açılan dar bir sokak; dükkânların demir kepenkleri mercanla kaynamış. Birinin kepengi içeriden bükülmüş.",
+          "hidden": "Üç dükkân sağlam. Birinde iki bin altınlık Serenköy sikkesi var; ikincisinde cam bir kürenin içinde dönen küçük bir gemi; üçüncüsünde katlanmış siyah bir bez. Bükük kepengin ardındaki dükkânda bir mimic kolonisi yaşıyor: sandık, tezgâh ve kapı aynı yaratıktır. Her dükkân on dakika alır ve 'Dönen su' saatini bir adım ilerletir.",
+          "check": {
+            "purpose": "Mercanla kaynamış kepengi sessizce açmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "athletics",
+              "investigation"
+            ],
+            "dc": 16,
+            "onSuccess": "Mercan ince bir çıtırtıyla kırılıyor ve kepenk yukarı kayıyor.",
+            "onFailure": "Kepenk gürültüyle düşüyor. Meydandaki filo nöbetçileri sesi duyuyor ve bükük kepenkli dükkânda bir şey kıpırdıyor."
+          }
         }
       ],
       "exits": [
-        { "to": "sigligin-agzi", "description": "Ana caddeden kemere." },
-        { "to": "batik-amfi", "description": "Meydanın güneyindeki basamaklardan amfiye." },
-        { "to": "kasa-dairesi", "description": "Kapısında yılan kabartması olan mühürlü kule.", "obstacle": "Kapı zorla açılmaz; içeriden biri açar ya da bilmecesi çözülür. Filonun büyücüsü üstünde çalışıyor." }
+        {
+          "to": "sigligin-agzi",
+          "description": "Ana caddeden kemere."
+        },
+        {
+          "to": "batik-amfi",
+          "description": "Meydanın güneyindeki basamaklardan amfiye."
+        },
+        {
+          "to": "kasa-dairesi",
+          "description": "Kapısında yılan kabartması olan mühürlü kule.",
+          "obstacle": "Kapı zorla açılmaz; içeriden biri açar ya da bilmecesi çözülür. Filonun büyücüsü üstünde çalışıyor."
+        }
       ]
     },
     {
@@ -245,7 +304,10 @@
         }
       ],
       "exits": [
-        { "to": "cark-meydani", "description": "Mühürlü kapıdan meydana." }
+        {
+          "to": "cark-meydani",
+          "description": "Mühürlü kapıdan meydana."
+        }
       ]
     }
   ],
@@ -254,31 +316,53 @@
       "id": "sehir-kendini-batirdi",
       "text": "Serenköy bir felaketle değil, kendi halkının kararıyla, bir donanmayı boğmak için battı.",
       "pointsTo": "Şehirdeki düzenek bir silah.",
-      "foundAt": ["batik-amfi", "cark-meydani", "saklayan", "ilgaz"]
+      "foundAt": [
+        "batik-amfi",
+        "cark-meydani",
+        "saklayan",
+        "ilgaz"
+      ]
     },
     {
       "id": "tac-anahtar",
       "text": "Gelgit Tacı, Çark'ı çevirir: takan kişi kıyının bütün limanlarında suyu yükseltip alçaltabilir.",
       "pointsTo": "Filonun aradığı hazine değil, kıyıya hükmetmenin yolu.",
-      "foundAt": ["cark-meydani", "amiral-tugrul", "korgut", "saklayan"]
+      "foundAt": [
+        "cark-meydani",
+        "amiral-tugrul",
+        "korgut",
+        "saklayan"
+      ]
     },
     {
       "id": "birakan-durdurur",
       "text": "Taç çarkın göbeğindeki yuvaya konup bırakılırsa çark sonsuza dek kilitlenir.",
       "pointsTo": "Tacı kimseye vermeden işi bitirmenin yolu.",
-      "foundAt": ["cark-meydani", "saklayan", "kasa-dairesi"]
+      "foundAt": [
+        "cark-meydani",
+        "saklayan",
+        "kasa-dairesi"
+      ]
     },
     {
       "id": "kaplumbaga-satilik",
       "text": "Kabuklu Ada filodan haraç aldı ve rakipleri durdurması için fazlası vadedildi; daha iyi teklife açık.",
       "pointsTo": "Kapıdaki bekçi taraf değiştirebilir.",
-      "foundAt": ["sigligin-agzi", "kabuklu-ada", "korgut"]
+      "foundAt": [
+        "sigligin-agzi",
+        "kabuklu-ada",
+        "korgut"
+      ]
     },
     {
       "id": "tayfa-bilmiyor",
       "text": "Filonun tayfası Tacın ne işe yaradığını bilmiyor; çoğu küçük kıyı köylerinden.",
       "pointsTo": "Amiral ikna edilemese de adamları edilebilir.",
-      "foundAt": ["korgut", "batik-amfi", "amiral-tugrul"]
+      "foundAt": [
+        "korgut",
+        "batik-amfi",
+        "amiral-tugrul"
+      ]
     }
   ],
   "encounters": [
@@ -300,7 +384,10 @@
         {
           "purpose": "Kabuklu Ada ile pazarlık etmek",
           "skill": "persuasion",
-          "alternatives": ["deception", "performance"],
+          "alternatives": [
+            "deception",
+            "performance"
+          ],
           "dc": 16,
           "onSuccess": "Kabuklu Ada grubu geçirir ve üstüne bir bilgi verir: filonun nerede karargâh kurduğu ve suyun tam dönüş saati.",
           "onFailure": "Fiyat ikiye katlanır. Ödemeyen kemerden geçemez; dalış yolu kalır."
@@ -315,10 +402,35 @@
       "location": "batik-amfi",
       "trigger": "Grup amfiye girdiğinde ya da mahsur tayfalara yardıma gittiğinde.",
       "situation": "Hydra yüz yıldır burada, cezirde avlanıyor. Filonun keşif kolunu dağıttı; kurtulanlar üst sıralara tırmandı. Su göğüs hizasında: yürümek zor, yüzmek gürültülü.",
-      "zones": ["Üst sıralar", "Sular altındaki sahne", "Sahne altı kemerler"],
+      "zones": [
+        "Üst sıralar",
+        "Sular altındaki sahne",
+        "Sahne altı kemerler"
+      ],
       "creatures": [
-        { "monster": "hydra", "name": "Hydra", "count": [0, 1, 1, 1], "zone": 1 },
-        { "monster": "giant-shark", "name": "Giant shark", "count": [1, 1, 3, 4], "zone": 1, "notes": "Çökük surlardan içeri süzülen fırsatçı." }
+        {
+          "monster": "hydra",
+          "name": "Hydra",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "giant-shark",
+          "name": "Giant shark",
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 1,
+          "notes": "Çökük surlardan içeri süzülen fırsatçı."
+        }
       ],
       "tactics": "Hydra en yakın hedefe bütün başlarıyla saldırır, sığ suda kalır, kuru sıralara çıkmaz. Kesilen başın yerine ikisi çıkar; ateş bunu durdurur.",
       "otherWays": [
@@ -330,7 +442,10 @@
         {
           "purpose": "Hydra'yı uyandırmadan tayfaları kurtarmak",
           "skill": "stealth",
-          "alternatives": ["athletics", "survival"],
+          "alternatives": [
+            "athletics",
+            "survival"
+          ],
           "dc": 15,
           "onSuccess": "Tayfalar sessizce çekilir. Lostromo Korgut gruba borçlanır.",
           "onFailure": "Su çalkalanır ve başlar birer birer yüzeye çıkar."
@@ -345,12 +460,56 @@
       "location": "cark-meydani",
       "trigger": "Grup kasa dairesine yöneldiğinde ya da Tacla meydana çıktığında.",
       "situation": "Amiral önce işbirliği önerir: 'Tacı birlikte çıkaralım, payınızı Meclis öder.' Reddedilirse yolu keser. Adamları disiplinlidir ama neyi koruduklarını bilmezler.",
-      "zones": ["Çadırlar", "Çark'ın kenarı", "Kasa dairesinin kapısı"],
+      "zones": [
+        "Çadırlar",
+        "Çark'ın kenarı",
+        "Kasa dairesinin kapısı"
+      ],
       "creatures": [
-        { "monster": "pirate-captain", "name": "Amiral Tuğrul", "count": [1, 1, 1, 1], "zone": 1 },
-        { "monster": "gladiator", "name": "Filo silahşoru", "count": [0, 0, 1, 0], "zone": 0 },
-        { "monster": "mage", "name": "Meclis büyücüsü Şule", "count": [0, 0, 0, 1], "zone": 2 },
-        { "monster": "pirate", "name": "Filo tayfası", "count": [0, 3, 1, 1], "zone": 0 }
+        {
+          "monster": "pirate-captain",
+          "name": "Amiral Tuğrul",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "gladiator",
+          "name": "Filo silahşoru",
+          "count": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "mage",
+          "name": "Meclis büyücüsü Şule",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "pirate",
+          "name": "Filo tayfası",
+          "count": [
+            0,
+            3,
+            1,
+            1
+          ],
+          "zone": 0
+        }
       ],
       "tactics": "Silahşorlar saf tutar, büyücü geriden destekler, Amiral Tacı taşıyanı hedef alır. Amiral düşerse ya da tayfa gerçeği öğrenirse filo dövüşü bırakır.",
       "otherWays": [
@@ -363,7 +522,10 @@
         {
           "purpose": "Tayfayı Amiralin emrini sorgulamaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["intimidation", "history"],
+          "alternatives": [
+            "intimidation",
+            "history"
+          ],
           "dc": 16,
           "onSuccess": "Silahşorlar silah indirir. Amiral yalnız kalır ve ilk kez tereddüt eder.",
           "onFailure": "Tayfa emre uyar. Dövüş sırasında Amiral yaralanırsa deneme yinelenebilir."
@@ -377,10 +539,34 @@
       "location": "kasa-dairesi",
       "trigger": "Grup kasa dairesine girdiğinde.",
       "situation": "Saklayan üç soru sorar: 'Kim için istiyorsun? Çevirecek misin? Bırakabilir misin?' Yalanı sezer. Tacı zorla almaya kalkana saldırır; öldürülürse birkaç gün sonra geri döner ve Tacın peşine düşer.",
-      "zones": ["Kapı eşiği", "Sığ su", "Sütun ve taç"],
+      "zones": [
+        "Kapı eşiği",
+        "Sığ su",
+        "Sütun ve taç"
+      ],
       "creatures": [
-        { "monster": "spirit-naga", "name": "Saklayan", "count": [1, 1, 1, 1], "zone": 2 },
-        { "monster": "water-elemental", "name": "Kasa suyu", "count": [0, 0, 1, 2], "zone": 1 }
+        {
+          "monster": "spirit-naga",
+          "name": "Saklayan",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "water-elemental",
+          "name": "Kasa suyu",
+          "count": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        }
       ],
       "tactics": "Önce Hold Person ile en tehlikeli görüneni durdurur, sonra Lightning Bolt ve ısırıkla saldırır. Tacı sütundan indireni hedef alır. Kapıyı kapatıp odayı suyla doldurabilir.",
       "otherWays": [
@@ -392,13 +578,65 @@
         {
           "purpose": "Saklayan'ı Tacı vermeye ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["insight", "religion"],
+          "alternatives": [
+            "insight",
+            "religion"
+          ],
           "dc": 16,
           "onSuccess": "Saklayan sütundan çözülür ve Tacı bırakır. 'Bırakamazsan, seni bulurum' der.",
           "onFailure": "Saklayan 'Sen de çevireceksin' der ve kapıyı kapatır."
         }
       ],
       "aftermath": "Tacı takan kişi her çevirişte Serenköy'ün son gününü görür: Wisdom saving throw (DC 16), başaramazsa çevirmek ister."
+    },
+    {
+      "id": "donen-suyun-onunde",
+      "name": "Dönen suyun önünde",
+      "kind": "hazard",
+      "location": "cark-meydani",
+      "trigger": "'Dönen su' saati son adımına gelir ya da Çark çevrilir.",
+      "situation": "Ufukta beyaz bir çizgi beliriyor ve büyüyor. Deniz şehre sokak sokak geri giriyor; önünde balık, enkaz ve filonun terk ettiği sandallar sürükleniyor. Sığlığın ağzı bin adım ötede. Yürüyerek yetişilmez: bir sandal, bir dam, bir akıntı ya da Kabuklu Ada'nın sırtı gerekir. Üç başarı grubu kuru çıkarır; her başarısızlıkta su bir karakteri ya da bir sandık ganimeti alır.",
+      "otherWays": [
+        "Kabuklu Ada'ya önceden haraç ödemek: sırtını bir kez, tek yön için kiralar.",
+        "Çark'ı bir dakika için ters çevirmek: su durur, ama Taç'ı takan bunun bedelini bedeniyle öder.",
+        "Filonun sandallarını önceden bağlamak ya da çalmak."
+      ],
+      "checks": [
+        {
+          "purpose": "Sürüklenen bir sandalı yakalayıp doğrultmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "survival"
+          ],
+          "dc": 16,
+          "onSuccess": "Sandal dalganın sırtına oturuyor. Sokaklar altınızda bir nehir gibi akıyor.",
+          "onFailure": "Sandal bir sütuna çarpıp ikiye ayrılıyor: içindekiler 4d10 Bludgeoning hasar alır, Dexterity saving throw DC 16 yarıya indirir."
+        },
+        {
+          "purpose": "Batık sokaklarda en kısa yolu seçmek",
+          "skill": "survival",
+          "alternatives": [
+            "investigation",
+            "history"
+          ],
+          "dc": 16,
+          "onSuccess": "Amfinin üst sırasından sarraflar sokağına, oradan kemere. Su hep bir sokak geride.",
+          "onFailure": "Çıkmaz bir avlu. Duvara tırmanmak bir tur alır ve su bileklerde."
+        },
+        {
+          "purpose": "Geride kalanı ya da ganimeti sudan çekip almak",
+          "skill": "athletics",
+          "alternatives": [
+            "sleight-of-hand",
+            "animal-handling"
+          ],
+          "dc": 17,
+          "onSuccess": "Bir el, bir halat, bir çekiş. Hepiniz ve her şey sandalda.",
+          "onFailure": "Seçmek gerekiyor: sandık ya da arkadaşınız. Biri gidiyor."
+        }
+      ],
+      "aftermath": "Kuru çıkan grup, sığlığın ağzında filonun sağ kalanlarını ve Kabuklu Ada'yı bulur. Suda kalan karakter ölmez: Saklayan onu bir hava cebine çeker ve bir sonraki cezirde bir bedel karşılığında bırakır."
     }
   ],
   "clocks": [
@@ -415,11 +653,30 @@
     }
   ],
   "flags": [
-    { "id": "gelgit-carki-durdu", "description": "Serenköy'ün Gelgit Çarkı sonsuza dek durduruldu; Büyük Cezir bir daha gelmeyecek." },
-    { "id": "tac-mecliste", "description": "Gelgit Tacı Tuzkapı Meclisi'nin elinde." },
-    { "id": "tac-grupta", "description": "Gelgit Tacı grubun elinde kaldı." },
-    { "id": "kabuklu-ada-memnun", "description": "Dragon turtle Kabuklu Ada grubu iyi müşteri sayıyor." },
-    { "id": "filo-sehirde-kaldi", "description": "Meclis'in kurtarma filosu Boğuk Şehir'de sular altında kaldı." }
+    {
+      "id": "gelgit-carki-durdu",
+      "description": "Serenköy'ün Gelgit Çarkı sonsuza dek durduruldu; Büyük Cezir bir daha gelmeyecek."
+    },
+    {
+      "id": "tac-mecliste",
+      "description": "Gelgit Tacı Tuzkapı Meclisi'nin elinde."
+    },
+    {
+      "id": "tac-grupta",
+      "description": "Gelgit Tacı grubun elinde kaldı."
+    },
+    {
+      "id": "kabuklu-ada-memnun",
+      "description": "Dragon turtle Kabuklu Ada grubu iyi müşteri sayıyor."
+    },
+    {
+      "id": "filo-sehirde-kaldi",
+      "description": "Meclis'in kurtarma filosu Boğuk Şehir'de sular altında kaldı."
+    },
+    {
+      "id": "sudan-kuru-cikildi",
+      "description": "Grup dönen suyun önünden kuru çıktı."
+    }
   ],
   "rewards": [
     {
@@ -431,12 +688,24 @@
     {
       "id": "tac-elde",
       "when": "Taç ele geçtiğinde ya da kimin alacağı kesinleştiğinde",
-      "follows": { "flags": ["tac-mecliste", "tac-grupta", "gelgit-carki-durdu"] },
+      "follows": {
+        "flags": [
+          "tac-mecliste",
+          "tac-grupta",
+          "gelgit-carki-durdu"
+        ]
+      },
       "description": "Saklayan'ın dairesinden çıkarken sütunun dibinde iki eski eşya bulunur.",
       "xp": 7000,
       "items": [
-        { "index": "ring-of-free-action", "count": 1 },
-        { "index": "necklace-of-adaptation", "count": 1 }
+        {
+          "index": "ring-of-free-action",
+          "count": 1
+        },
+        {
+          "index": "necklace-of-adaptation",
+          "count": 1
+        }
       ]
     },
     {
@@ -449,15 +718,37 @@
     {
       "id": "bekcinin-vedasi",
       "when": "Çark durdurulduğunda",
-      "follows": { "flags": ["gelgit-carki-durdu"] },
+      "follows": {
+        "flags": [
+          "gelgit-carki-durdu"
+        ]
+      },
       "description": "Saklayan yemininden kurtulur ve geride bir armağan bırakır.",
-      "items": [{ "index": "robe-of-stars", "count": 1 }]
+      "items": [
+        {
+          "index": "robe-of-stars",
+          "count": 1
+        }
+      ]
     },
     {
       "id": "meclisin-odemesi",
       "when": "Taç filoya teslim edildiğinde",
       "description": "Meclis cömert davranır.",
       "gp": 8000
+    },
+    {
+      "id": "sarraflarin-mali",
+      "when": "Grup sarraflar sokağındaki bir dükkânı açar.",
+      "description": "Siyah bez açılınca yerde bir gölge gibi yatıyor. İçine uzattığınız kol dirseğe kadar kayboluyor.",
+      "xp": 3000,
+      "gp": 2000,
+      "items": [
+        {
+          "index": "portable-hole",
+          "count": 1
+        }
+      ]
     }
   ],
   "endings": [
@@ -466,7 +757,9 @@
       "title": "Bırakan durdurur",
       "when": "Taç çarkın göbeğine konup bırakıldı.",
       "outcome": "Çark son bir kez inler ve durur. Deniz olağan gelgitine döner, şehir sessizce sulara gömülür ve bir daha çıkmaz. Saklayan sütununda gözlerini kapar. Kıyıda hiçbir liman kimsenin keyfine kalmaz.",
-      "sets": ["gelgit-carki-durdu"],
+      "sets": [
+        "gelgit-carki-durdu"
+      ],
       "followUp": "Meclis, yüz yıllık bir fırsatı kimin yok ettiğini öğrenir."
     },
     {
@@ -474,7 +767,9 @@
       "title": "Meclis'in gelgiti",
       "when": "Taç filoyla Tuzkapı'ya gitti.",
       "outcome": "O kış vergisini ödemeyen bir balıkçı kasabasının limanı bir gecede kurur. Kimse nedenini söylemez, herkes bilir. Grup zengindir ve adları Meclis'in dostları arasında anılır.",
-      "sets": ["tac-mecliste"],
+      "sets": [
+        "tac-mecliste"
+      ],
       "followUp": "Limanı kuruyan kasaba yardım arıyor."
     },
     {
@@ -482,7 +777,9 @@
       "title": "Tacın yeni sahibi",
       "when": "Grup Tacı kendine sakladı.",
       "outcome": "Şehir batar, çark dönmeyi sürdürür ve Taç bir sırt çantasında kıyıya çıkar. Saklayan yeminini bitirememiştir; Meclis kaybettiğini bilir. İkisi de aramaya başlar.",
-      "sets": ["tac-grupta"],
+      "sets": [
+        "tac-grupta"
+      ],
       "followUp": "Tacı takan her gece aynı rüyayı görür: bir donanma ve bir oylama."
     },
     {
@@ -490,7 +787,9 @@
       "title": "Sular altında",
       "when": "Saat doldu.",
       "outcome": "Deniz bir duvar gibi döner. Kurtulanlar kemerden son anda çıkar; ötekiler mercan siluetlere yeni komşu olur. Kabuklu Ada haracını sayar ve yüz yıl sonrasını beklemek üzere kumuna gömülür.",
-      "sets": ["filo-sehirde-kaldi"],
+      "sets": [
+        "filo-sehirde-kaldi"
+      ],
       "followUp": "Taç hâlâ aşağıda mı, yoksa son anda biri mi çıkardı?"
     }
   ]

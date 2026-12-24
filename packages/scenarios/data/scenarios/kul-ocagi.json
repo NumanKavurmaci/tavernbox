@@ -6,7 +6,7 @@
     "min": 2,
     "max": 3
   },
-  "estimatedMinutes": 90,
+  "estimatedMinutes": 130,
   "kinds": ["exploration", "action", "adventure"],
   "tags": [
     "zindan",
@@ -20,7 +20,9 @@
     "Rakipleri düşman olarak değil, aynı işi yapan meslektaşlar olarak oynat. Selam verirler, şaka yaparlar, işbirliği önerirler ve çıkarlarına gelirse sözlerinden dönerler.",
     "Ocağın içi sıcak, loş ve düzenlidir: yüz yıldır biri burayı her gün süpürmüş. Terk edilmişlik değil, bekleyiş hissi ver.",
     "Usta Kor'u acele ettirme. Ağır konuşur, sorulara soruyla karşılık verir, her şeyi sözleşmenin maddeleriyle tartar.",
-    "Rakipler saati görünür kılsın: ilerideki salondan gelen sesler, açık bırakılmış kapılar, devrilmiş bir bekçi."
+    "Rakipler saati görünür kılsın: ilerideki salondan gelen sesler, açık bırakılmış kapılar, devrilmiş bir bekçi.",
+    "Bu bir zindan: oyuncular kurcalasın. Kalıp salonundaki anahtar bulmacası, arkasındaki hata rafı ve ana ocağın zincirleri oynamak içindir. Bir şeyi çekip çevirmek isteyene her zaman bir sonuç ver.",
+    "Mirza kibar yüzdür, Şahmerdan yumruk. Şahmerdan'ı sevimli yapma: kırmayı sever, ocağın ne olduğu umurunda değildir ve Mirza'nın sözünü yalnızca işine gelince dinler."
   ],
   "start": {
     "location": "muhurlu-kapi",
@@ -103,6 +105,24 @@
       "faction": "nobetciler",
       "location": "ana-ocak",
       "statBlock": "azer-sentinel"
+    },
+    {
+      "id": "sahmerdan",
+      "name": "Şahmerdan",
+      "role": "Meclis'in Mirza'nın ekibine kattığı yıkıcı; ocağı söndürme emrini asıl taşıyan o.",
+      "appearance": "Kapıdan yan geçen bir adam. Sırtında fıçı çemberinden bir kalkan, elinde sapı üç kez kırılıp sarılmış bir balyoz.",
+      "voice": "Az konuşur, konuşurken bir şeye vurur. Sayı saymayı sever: 'Üç vuruş. Belki iki.'",
+      "line": "Yüz yıllık duvar. Üç vuruş. Belki iki.",
+      "wants": "Söndürme savağını açmak, ocağın soğuduğunu görmek ve primini almak.",
+      "fears": "Kırılmayan şeyler. Usta Kor'a bakmamaya çalışır.",
+      "secret": "Cebinde Meclis mühürlü ikinci bir emir var: Mirza yumuşarsa işi tek başına bitirecek ve Mirza'nın payını da alacak.",
+      "knows": [
+        "Söndürme savağının ana ocağın kubbesinde, zincirlerin ucunda olduğunu.",
+        "Meclis'in ocağı söndürene iki yüz altın prim vereceğini."
+      ],
+      "faction": "meclis-ekibi",
+      "location": "muhurlu-kapi",
+      "statBlock": "berserker"
     }
   ],
   "locations": [
@@ -168,6 +188,23 @@
             "onSuccess": "Sözleşmenin özeti kazınmış: 'Nöbetçi, bir fenerin adına konuşan onu azledene dek ateşi söndürmez, kasayı açmaz.' Usta Kor'un ne istediğini önceden anlarlar.",
             "onFailure": "Yalnızca birinin burada çok uzun süredir beklediğini anlarlar."
           }
+        },
+        {
+          "id": "anahtar-kalibi",
+          "name": "Üç oluklu döküm masası",
+          "description": "Ortadaki masada üç oluk tek bir küçük kalıba akıyor. Her oluğun başında bir pota askısı ve silinmiş bir simge var: alev, cam ve açık bir el.",
+          "hidden": "Kalıp bir anahtar döker. Sıra fenerin kuruluş sırasıdır: önce el (bekçi), sonra cam, en son alev. Nöbet defterinin ilk sayfası bunu söyler: 'Önce bekleyen gelir.' Doğru dökülen anahtar, raflardan birinin arkasındaki bakır kapıyı açar.",
+          "check": {
+            "purpose": "Üç potayı doğru sırayla dökmek",
+            "skill": "investigation",
+            "alternatives": [
+              "history",
+              "arcana"
+            ],
+            "dc": 13,
+            "onSuccess": "Metal üç renkte akıp birleşiyor. Kalıp açılınca içinden hâlâ ılık, dişleri alev biçiminde bir anahtar çıkıyor.",
+            "onFailure": "Metal taşıyor ve masadan sıçrıyor: yakındaki herkes Dexterity saving throw DC 12, 1d6 Fire hasar. Potalar yeniden dolana kadar on dakika geçer ve 'Rakipler ilerliyor' saati bir adım atar."
+          }
         }
       ],
       "exits": [
@@ -178,6 +215,49 @@
         {
           "to": "buhar-tuneli",
           "description": "Salonun dibinde, içinden sıcak nemli hava gelen alçak bir kemer."
+        },
+        {
+          "to": "hata-rafi",
+          "description": "Kalıp raflarından birinin arkasında, anahtar deliği alev biçiminde bir bakır kapı.",
+          "obstacle": "Kapı yalnızca dökülen anahtarla açılır. Zorlanırsa bütün salonun bekçileri uyanır."
+        }
+      ]
+    },
+    {
+      "id": "hata-rafi",
+      "name": "Hata rafı",
+      "scene": "vault",
+      "description": "Alçak, sıcak bir oda. Duvarlar boyunca Birliğin yüz yılda yanlış döktüğü her şey dizili: eğri fenerler, yarım çanlar, kendi kendine tıkırdayan bir pusula. Her birinin altında düzgün bir etiket var. Odanın ortasında bir sandık duruyor; etiketi yok. Yerde, bir zırhın yalnızca deri kayışları kalmış.",
+      "gmNotes": "Birlik hatalarını atmaz, saklardı. Odada iki sakin var: metal yiyen bir rust monster (Usta Kor ona Pasaklı der ve hurdayla besler) ve etiketsiz sandık, ki bir mimic'tir. Usta Kor ikisini de bilir, ikisinden de söz etmez; sorulursa 'Hata rafına etiketsiz bir şey koymadım' der.",
+      "features": [
+        {
+          "id": "etiketler",
+          "name": "Etiketli hatalar",
+          "description": "Her etikette bir tarih, bir usta adı ve tek satırlık bir kusur yazıyor.",
+          "hidden": "Üçü hâlâ işe yarar. 'Karanlıkta görüyor ama gündüz gıdıklıyor': goggles of night. 'Bırakıldığı yerde kalıyor, inatçı': immovable rod. 'İçine konan çıkmıyor diye şikâyet edildi, çıkıyor': bag of holding. Usta Kor'dan izin alan üçünü de götürebilir; izinsiz alan birini götürür, kalanını rampada bekçiler geri ister."
+        },
+        {
+          "id": "etiketsiz-sandik",
+          "name": "Etiketsiz sandık",
+          "description": "Demir köşeli, sağlam bir sandık. Kilidi yok. Kapağı çok hafif inip kalkıyor.",
+          "hidden": "Mimic'tir. Odadaki her şeyin etiketi olduğunu fark eden, dokunmadan anlar.",
+          "check": {
+            "purpose": "Sandığın ne olduğunu dokunmadan anlamak",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "nature"
+            ],
+            "dc": 12,
+            "onSuccess": "Kapak nefes alıyor. Köşe demirlerinde pas yiyenin diş izi yok; demek metal değil.",
+            "onFailure": "Sandık sandık gibi duruyor. İçinde bir şey şıngırdıyor."
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "kalip-salonu",
+          "description": "Bakır kapıdan kalıp salonuna."
         }
       ]
     },
@@ -322,6 +402,16 @@
       "foundAt": [
         "fitil-kasasi",
         "usta-kor"
+      ]
+    },
+    {
+      "id": "ikinci-emir",
+      "text": "Şahmerdan'ın cebinde Meclis mühürlü bir kâğıt var: 'Aracı yumuşarsa işi sen bitir. Onun payı da senindir.'",
+      "pointsTo": "Meclis Mirza'ya da güvenmiyor; Mirza bunu öğrenirse taraf değiştirebilir.",
+      "foundAt": [
+        "sahmerdan",
+        "ana-ocak",
+        "kayrak"
       ]
     }
   ],
@@ -470,6 +560,63 @@
       "aftermath": "Bekçiler yok edilirse Usta Kor bunu sorar: 'Yüz yıllık arkadaşlarımdı. Yetkili miydiniz, yoksa yalnızca güçlü mü?'"
     },
     {
+      "id": "hata-rafinin-sakinleri",
+      "name": "Hata rafının sakinleri",
+      "kind": "combat",
+      "location": "hata-rafi",
+      "trigger": "Biri sandığa dokunur ya da odaya metal zırhla, çekili kılıçla girer.",
+      "situation": "Rafların altından antenli, böcek gövdeli bir yaratık koşarak çıkıyor ve en yakın metal parçasına sevinçle atılıyor. Sandığa dokunulduysa kapak dişlerle açılıyor ve dokunan ele yapışıyor. Pasaklı can almak istemez, akşam yemeği ister: değdiği metal silah ya da zırh paslanır.",
+      "zones": [
+        "Bakır kapının önü",
+        "Raflar arası",
+        "Etiketsiz sandık"
+      ],
+      "creatures": [
+        {
+          "monster": "rust-monster",
+          "name": "Pasaklı",
+          "count": [
+            1,
+            2,
+            1,
+            3
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "mimic",
+          "name": "Etiketsiz sandık",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Pasaklı en çok metal taşıyana gider ve doyunca rafların altına çekilir. Mimic yapıştığını bırakmaz, yerinden az oynar. İkisi birbirini sevmez: mimic'e metal atılırsa Pasaklı ona saldırır.",
+      "otherWays": [
+        "Pasaklı'ya hurda atmak: bir avuç çivi ya da eski bir kalıp onu bir dakika oyalar, bir kova hurda dost eder.",
+        "Metalleri kapının dışında bırakıp girmek: Pasaklı ilgilenmez.",
+        "Sandığa hiç dokunmamak ve etiketlileri almak."
+      ],
+      "checks": [
+        {
+          "purpose": "Pasaklı'yı hurdayla sakinleştirmek",
+          "skill": "animal-handling",
+          "alternatives": [
+            "nature",
+            "sleight-of-hand"
+          ],
+          "dc": 11,
+          "onSuccess": "Antenler titriyor, yaratık çivileri çıtır çıtır yiyor ve ayağınızın dibine kıvrılıyor.",
+          "onFailure": "Hurdayı beğenmiyor. Kemer tokanızı beğeniyor."
+        }
+      ],
+      "aftermath": "Pasaklı dost edildiyse grubun peşine takılır ve çıkıştaki pusuda Mirza'nın adamlarının silahlarını yer. Öldürüldüyse Usta Kor bir süre konuşmaz."
+    },
+    {
       "id": "buhar-mephitleri",
       "name": "Buhar tünelinin yaramazları",
       "kind": "hazard",
@@ -596,6 +743,84 @@
       "aftermath": "Usta Kor azledilirse gitmeden önce onu azledene alevinden bir kıvılcım verir. Ocak söndüyse dönüş yolunda bekçi zırhları oldukları yere yığılır."
     },
     {
+      "id": "zincirlerde-yaris",
+      "name": "Zincirlerde yarış",
+      "kind": "combat",
+      "location": "ana-ocak",
+      "trigger": "Usta Kor'un terazisi Mirza'nın aleyhine dönmeye başlar, ya da Mirza grupla anlaşmaya yanaşır.",
+      "situation": "Şahmerdan beklemeyi bırakıyor. Kubbedeki söndürme savağına giden tek yol, ocağın üstünde sallanan pota zincirleri. Balyozunu sırtına atıp tırmanıyor; adamları aşağıda yolu tutuyor. Savağa üç tur sonra varır ve onu açmak bir Action ister: açılırsa ocak söner. Zincirden düşen ocağın kenarına düşer: 2d6 Bludgeoning ve 1d6 Fire hasar.",
+      "zones": [
+        "Örsler ve körükler",
+        "Pota zincirleri",
+        "Kubbedeki savak"
+      ],
+      "creatures": [
+        {
+          "monster": "tough",
+          "name": "Şahmerdan",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "berserker",
+          "name": "Şahmerdan",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bandit",
+          "name": "Meclis'in kırıcısı",
+          "count": [
+            0,
+            2,
+            4,
+            5
+          ],
+          "zone": 0
+        }
+      ],
+      "tactics": "Şahmerdan dövüşmek için değil varmak için tırmanır; yolunu keseni zincirden itmeye çalışır. Adamları aşağıda zincir makaralarını tutar. Usta Kor sözleşme gereği karışamaz: 'Ocağı ben korurum, savağı korumak yazmıyor.' Ama biri ona bir fenerin adıyla seslenirse körüğe basar ve zincirler grubun lehine sallanır.",
+      "otherWays": [
+        "Makarayı boşaltmak: zincir Şahmerdan'la birlikte aşağı iner ve yarış yerde biter.",
+        "Mirza'ya ikinci emri göstermek ya da söylemek: Mirza adamlarını geri çeker ve Şahmerdan tek kalır.",
+        "Savağın kolunu önce varıp immovable rod ile ya da bir zincirle kilitlemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Sallanan potaların üstünden koşmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics"
+          ],
+          "dc": 13,
+          "onSuccess": "Bir potadan ötekine, Şahmerdan'ın bir zincir önüne.",
+          "onFailure": "Pota dönüyor. Zincire tek elle asılı kalıyorsunuz ve bir tur kaybediyorsunuz."
+        },
+        {
+          "purpose": "Makarayı adamların elinden almak",
+          "skill": "athletics",
+          "alternatives": [
+            "intimidation",
+            "sleight-of-hand"
+          ],
+          "dc": 12,
+          "onSuccess": "Mandal atıyor, zincir gürleyerek boşalıyor.",
+          "onFailure": "Makara kilitleniyor ve zincir daha da yükseliyor."
+        }
+      ],
+      "aftermath": "Savak açılırsa 'Ateş söndü' sonuna gidilir. Şahmerdan durdurulursa cebindeki ikinci emir Mirza'yı da grubu da ilgilendirir: Mirza bunu görürse pusudan vazgeçer."
+    },
+    {
       "id": "cikista-pusu",
       "name": "Çıkışta pusu",
       "kind": "combat",
@@ -701,6 +926,14 @@
     {
       "id": "fenerci-yemini",
       "description": "Gruptan biri ya da bir yakınları bir feneri ömür boyu yakmaya yemin etti."
+    },
+    {
+      "id": "savak-korundu",
+      "description": "Şahmerdan söndürme savağına varamadan durduruldu."
+    },
+    {
+      "id": "hata-rafi-acildi",
+      "description": "Hata rafının bakır kapısı açıldı."
     }
   ],
   "rewards": [
@@ -742,6 +975,45 @@
       "when": "Grup Mirza ile anlaşıp fitilleri ya da bilgiyi sattığında",
       "description": "Meclis iyi öder.",
       "gp": 150
+    },
+    {
+      "id": "hata-rafindan",
+      "when": "Grup hata rafından bir eşya alıp çıkar.",
+      "description": "Etiketi okuyorsunuz: 'Bırakıldığı yerde kalıyor, inatçı.' Çubuk avucunuzda ağır ve kendinden emin.",
+      "xp": 400,
+      "items": [
+        {
+          "index": "immovable-rod",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ustanin-izni",
+      "when": "Usta Kor hata rafındaki eşyalar için izin verir.",
+      "description": "Usta Kor etiketleri tek tek söküp cebine koyuyor. 'Hata değillermiş. Bekliyorlarmış.'",
+      "items": [
+        {
+          "index": "goggles-of-night",
+          "count": 1
+        },
+        {
+          "index": "bag-of-holding",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "savagin-onunde",
+      "when": "Şahmerdan savağa varamadan durdurulur.",
+      "follows": {
+        "flags": [
+          "savak-korundu"
+        ]
+      },
+      "description": "Balyoz ocağın kenarından sekip susuyor. Beyaz ateş bir kez derin soluyor, sonra eski ağır ritmine dönüyor.",
+      "xp": 700,
+      "gp": 40
     }
   ],
   "endings": [

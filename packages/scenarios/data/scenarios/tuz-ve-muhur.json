@@ -6,7 +6,7 @@
     "min": 3,
     "max": 4
   },
-  "estimatedMinutes": 100,
+  "estimatedMinutes": 140,
   "kinds": ["intrigue", "mystery"],
   "tags": [
     "şehir",
@@ -19,7 +19,9 @@
     "Kimse karikatür değil. İşçiler haklı ama öfkeli, muhafızlar emir kulu ama huzursuz, Başkan Sungur korkak ama cani değil.",
     "Doppelganger zekidir: sıkışınca suçlayanın yüzüne bürünür, tanıkları birbirine düşürür. Onu yenmenin en kolay yolu gerçek Gülfem'i yanına getirmektir.",
     "Deponun boş olduğu sırrı bu maceranın asıl ağırlığı: açıklanırsa şehir paniğe kapılır, saklanırsa yalan sürer. Kararı oyunculara bırak.",
-    "Bir ya da iki oyuncuyla doppelganger ile açık dövüşten kaçın; kâtip Arel ya da Yüzbaşı Kutalmış yanlarında durabilir."
+    "Bir ya da iki oyuncuyla doppelganger ile açık dövüşten kaçın; kâtip Arel ya da Yüzbaşı Kutalmış yanlarında durabilir.",
+    "Bu bir entrika, ama yalnızca konuşma değil: damlarda bir kovalamaca, kaynar tavaların üstünde bir baskın ve soyulabilecek bir kasa var. Oyuncular plan kurmaya başlarsa plana zaman ver ve işe yaramasına izin ver.",
+    "Yüzsüz bir oyuncunun yüzünü en az bir kez takınsın. Masada herkesin 'hangisi gerçek' diye birbirine baktığı an bu maceranın en eğlenceli anıdır."
   ],
   "start": {
     "location": "tuz-meydani",
@@ -161,6 +163,24 @@
       "faction": "tuz-fareleri",
       "location": "tuz-mahzenleri",
       "statBlock": "wererat-hybrid"
+    },
+    {
+      "id": "kiskac",
+      "name": "Kıskaç",
+      "role": "Tuz Fareleri'nin kaçakçıbaşı; deponun gerçek yağını geceleri tavalardan denize kaçıran adam.",
+      "appearance": "Sol eli yok; yerine bir tuzcu kıskacı takmış ve onunla ceviz kırıyor. Çizmeleri tuzdan bembeyaz.",
+      "voice": "Neşeli ve acımasız. Tehdit ederken fiyat söyler.",
+      "line": "Tavaya düşen kırk saniyede pişer. Saydım. Otuz sekizde bağırmayı kesiyorlar.",
+      "wants": "Son altmış fıçıyı bu gece gemiye yüklemek ve şehir karanlıkta kalınca yağı on katına satmak.",
+      "fears": "Dişlek Ana'nın onun kendi hesabına çalıştığını öğrenmesi.",
+      "secret": "Depo kendiliğinden boşalmadı. Sulandırılan yağın gerçeği yıllardır onun teknesiyle çıkıyor; alıcısını Dişlek Ana bile bilmiyor.",
+      "knows": [
+        "Tavaların altındaki kanalın depoya çıktığını.",
+        "Hazinedarın kasaya hangi gece ineceğini; kayığı o ayarladı."
+      ],
+      "faction": "tuz-fareleri",
+      "location": "kaynar-tavalar",
+      "statBlock": "bandit-captain"
     }
   ],
   "locations": [
@@ -197,6 +217,10 @@
         {
           "to": "tuz-mahzenleri",
           "description": "Limanın ötesinde, tuz tavalarının altına inen yük rampası."
+        },
+        {
+          "to": "kaynar-tavalar",
+          "description": "Limana inen sokak, buharı damların üstünden görünen tuz tavalarına çıkar."
         }
       ]
     },
@@ -295,6 +319,37 @@
       ]
     },
     {
+      "id": "kaynar-tavalar",
+      "name": "Kaynar tavalar",
+      "scene": "coastal-village",
+      "description": "Kıyı boyunca kırk bakır tava, her biri bir avlu büyüklüğünde, altlarında gece gündüz yanan ocaklar. Tuzlu su fokurduyor, buhar göz gözü göstermiyor. Tavaların üstünden dar tahta iskeleler geçiyor; bir vinç kolu denize doğru uzanmış. Grev var, kimse çalışmıyor olmalı. Ama iskelelerde fıçı yuvarlayan gölgeler var.",
+      "gmNotes": "Kıskaç deponun gerçek yağını buradan kaçırıyor. Tavaya düşen her tur başında 2d6 Fire hasar alır. Vinç kolu çevrilebilir ve bir fıçıyı ya da bir adamı iskeleden süpürür. Altmış fıçı geri alınırsa şehrin altı haftalık yağı on altı haftaya çıkar: depo sırrı artık bir felaket değil, bir pazarlık kozudur.",
+      "features": [
+        {
+          "id": "vinc",
+          "name": "Tuz vinci",
+          "description": "Uzun kollu, zincirli bir vinç; kolun ucunda fıçı kancası sallanıyor.",
+          "hidden": "Kolu çevirmek bir Action'dır: iskeledeki herkes Strength saving throw DC 13, başaramayan tavanın kenarına savrulur ve Prone olur; ikinci kez başaramayan tavaya düşer."
+        },
+        {
+          "id": "kacak-ficilar",
+          "name": "Damgasız fıçılar",
+          "description": "İskele boyunca dizilmiş altmış fıçı. Meclis damgaları kazınmış.",
+          "hidden": "İçlerindeki yağ sulandırılmamış: alevi beyaz yanar. Fıçılardan birinin içinde yağ yok; Kıskaç'ın kendi zulası var."
+        }
+      ],
+      "exits": [
+        {
+          "to": "tuz-meydani",
+          "description": "Liman sokağından meydana."
+        },
+        {
+          "to": "yag-deposu",
+          "description": "Tavaların altındaki ıslak kanaldan depoya."
+        }
+      ]
+    },
+    {
       "id": "yag-deposu",
       "name": "Işıkyağı deposu",
       "scene": "cellar",
@@ -306,6 +361,23 @@
           "name": "Boş raflar",
           "description": "Toz içinde yüzlerce boş fıçı yuvası; her birinin altında bir köyün adı yazılı.",
           "hidden": "Kalan kırk bir fıçının yarısının üstünde 'Meclis hanelerine ayrılmıştır' damgası var."
+        },
+        {
+          "id": "kasa-kapisi",
+          "name": "Meclis kasası",
+          "description": "Tuz kayasına gömülü demir bir kapı. Üstünde üç mühür yuvası var ve yanında, tuzlu suyla çalışan bir saat damlıyor.",
+          "hidden": "Kapı üç şeyle açılır: Başkan'ın yüzüğü, hazinedarın anahtarı ve doğru saat. Saat yalnızca şafaktan önceki bir saatte kilidi bırakır; su haznesi elle doldurulursa saat ileri alınır. İçeride şehrin iki bin altını, grev fermanının mühür kalıbı ve yeşil kadife bir kese var. Parayı alan şehri de Yüzsüz kadar soymuş olur; bunu söyle, sonra oyunculara bırak.",
+          "check": {
+            "purpose": "Tuzlu su saatini kandırmak",
+            "skill": "sleight-of-hand",
+            "alternatives": [
+              "investigation",
+              "arcana"
+            ],
+            "dc": 14,
+            "onSuccess": "Hazne doluyor, çarklar hızlanıyor ve kilit bir saat erken 'tık' diyor.",
+            "onFailure": "Saat taşıyor ve bir çan çalmaya başlıyor. Konaktaki muhafızlar on dakika içinde iner."
+          }
         }
       ],
       "exits": [
@@ -316,6 +388,11 @@
         {
           "to": "tuz-mahzenleri",
           "description": "Arka duvardaki ızgaradan tuz kuyusuna inilir."
+        },
+        {
+          "to": "kaynar-tavalar",
+          "description": "Rafların arkasında, fıçı yuvarlamaya yetecek genişlikte ıslak bir kanal.",
+          "obstacle": "Kanalın ağzı boş fıçılarla örtülü. Yerdeki taze yuvarlama izlerini izleyen bulur."
         }
       ]
     }
@@ -371,6 +448,16 @@
         "kutalmis",
         "dislek-ana",
         "yag-deposu"
+      ]
+    },
+    {
+      "id": "kacak-yag",
+      "text": "Grev varken tuz tavalarında geceleri fıçı yuvarlanıyor. Fıçıların Meclis damgası kazınmış ve içlerindeki yağın alevi beyaz yanıyor.",
+      "pointsTo": "Depo kendiliğinden boşalmadı; gerçek yağ yıllardır kaçırılıyor ve bir bölümü hâlâ geri alınabilir.",
+      "foundAt": [
+        "kaynar-tavalar",
+        "yag-deposu",
+        "dislek-ana"
       ]
     }
   ],
@@ -502,6 +589,94 @@
       "aftermath": "Çete dost ayrılırsa tuz kuyusunun yolunu gösterir. Düşman ayrılırsa şafakta kasa soygununda Yüzsüz'ün yanında yer alır."
     },
     {
+      "id": "tavalarda-baskin",
+      "name": "Tavalarda baskın",
+      "kind": "combat",
+      "location": "kaynar-tavalar",
+      "trigger": "Grup gece tavalara gelir, kanalı izler ya da çeteden kaçak yağın yerini öğrenir.",
+      "situation": "Kıskaç iskelede fıçı sayıyor, adamları yuvarlıyor, açıkta fenersiz bir tekne bekliyor. Buhar yüzünden iki bölge ötesi görünmüyor. Tavaya düşen her tur başında 2d6 Fire hasar alır. Fıçılar yanıcıdır: ateş değen fıçı patlar ve bölgesindeki herkese 3d6 Fire hasar verir, Dexterity saving throw DC 13 yarıya indirir.",
+      "zones": [
+        "Kıyı ve ocak ağızları",
+        "Tavaların üstündeki iskeleler",
+        "Vinç ve yükleme ucu"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Kıskaç",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "tough",
+          "name": "Fıçı yuvarlayan",
+          "count": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bandit",
+          "name": "Kaçakçı",
+          "count": [
+            1,
+            1,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "Teknedeki gözcü",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Kaçakçılar dövüşmekten çok yüklemeye bakar: her tur bir fıçı tekneye gider. Kıskaç iskelede durur ve yaklaşanı tavaya itmeye çalışır. Yarı canına inince son fıçıyı, kendi zulasını kapıp tekneye atlar.",
+      "otherWays": [
+        "Vinç kolunu çevirip iskeleyi süpürmek.",
+        "Dişlek Ana'ya Kıskaç'ın kendi hesabına çalıştığını söylemek: çete onu kendi eliyle getirir.",
+        "Tekneyi önce batırmak ya da halatını kesmek: yüklenecek yer kalmayınca kaçakçılar dağılır."
+      ],
+      "checks": [
+        {
+          "purpose": "Buharın içinde iskeleye görünmeden çıkmak",
+          "skill": "stealth",
+          "alternatives": [
+            "acrobatics"
+          ],
+          "dc": 12,
+          "onSuccess": "İlk tur sizindir ve Kıskaç sırtı dönük sayıyor.",
+          "onFailure": "Bir tahta gıcırdıyor. Kıskaç dönmeden sesleniyor: 'Kırk saniye. Saydım.'"
+        },
+        {
+          "purpose": "Vinç kolunu çevirmek",
+          "skill": "athletics",
+          "alternatives": [
+            "sleight-of-hand"
+          ],
+          "dc": 13,
+          "onSuccess": "Kol buharı yararak dönüyor; kanca iskeleyi boydan boya tarıyor.",
+          "onFailure": "Zincir boşalıyor ve kanca tavaya dalıp bir dalga kaynar su sıçratıyor."
+        }
+      ],
+      "aftermath": "Kurtarılan her on fıçı şehre iki hafta kazandırır. Kıskaç'ın zula fıçısında yüz yirmi altın ve bir çift eldiven var. Kıskaç konuşursa yağın yıllardır kime gittiğini söyler: bir Meclis üyesine."
+    },
+    {
       "id": "maske-dusuyor",
       "name": "Maske düşüyor",
       "kind": "social",
@@ -569,6 +744,54 @@
         }
       ],
       "aftermath": "Doppelganger tanıkların önünde açığa çıkarsa şafak emri geçersiz olur."
+    },
+    {
+      "id": "damlarda-kovalamaca",
+      "name": "Damlarda kovalamaca",
+      "kind": "hazard",
+      "location": "tuz-meydani",
+      "trigger": "Yüzsüz köşeye sıkışıp kaçar, ya da grup onu bir yerde tanıyıp peşine düşer.",
+      "situation": "Yüzsüz pencereden dama atlıyor. Meydanın çevresindeki damlar tuz kurutma tablalarıyla, çamaşır ipleriyle ve grevi seyreden insanlarla dolu. Her köşeyi döndüğünde başka bir yüz takınıyor: bir çamaşırcı, bir muhafız, sonra gruptan biri. Üç başarı onu yakalar; üç başarısızlık kalabalığa karıştırır.",
+      "otherWays": [
+        "Kovalamak yerine önünü kesmek: şehri bilen biri onun limana, kayığa gittiğini tahmin eder.",
+        "Kalabalığa seslenmek: 'Ayakkabısı ıslak olanı tutun!' Yüzünü değiştirir, çizmesini değiştiremez.",
+        "Bilerek kaçırmak ve nereye gittiğini izlemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Damdan dama atlayıp arayı kapatmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics"
+          ],
+          "dc": 13,
+          "onSuccess": "Tuz tablaları ayağınızın altında çatırdıyor ama tutuyor. Bir dam yakınsınız.",
+          "onFailure": "Bir tabla devriliyor ve bir avluya, bir yığın ıslak çamaşırın üstüne iniyorsunuz."
+        },
+        {
+          "purpose": "Yüz değiştirdikten sonra onu yeniden seçmek",
+          "skill": "perception",
+          "alternatives": [
+            "insight",
+            "investigation"
+          ],
+          "dc": 14,
+          "onSuccess": "Çamaşırcının çizmeleri tuzlu ve erkek numarası. O.",
+          "onFailure": "Yanlış kişiyi yakalıyorsunuz. Gerçek bir çamaşırcı size sopayla vuruyor."
+        },
+        {
+          "purpose": "Kendi yüzünüzü taşıyan birine karşı kalabalığı ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "deception",
+            "performance"
+          ],
+          "dc": 13,
+          "onSuccess": "Bir çocuk bağırıyor: 'Öbürünün gölgesi yanlış duruyor!' Kalabalık ona dönüyor.",
+          "onFailure": "Kalabalık ikinizi de tutuyor. Biriniz kurtuluyor; o siz değilsiniz."
+        }
+      ],
+      "aftermath": "Yakalanırsa 'Maske düşüyor' sahnesi tanıkların önünde oynanır ve onun sözü artık geçmez. Kaçarsa şafaktan önce kasada görünür."
     },
     {
       "id": "safakta-kasa",
@@ -659,6 +882,14 @@
     {
       "id": "tuz-fareleri-dost",
       "description": "Tuz Fareleri çetesi gruba bir iyilik borçlu."
+    },
+    {
+      "id": "kacak-yag-kurtarildi",
+      "description": "Tavalardaki kaçak fıçılar geri alındı."
+    },
+    {
+      "id": "kasa-acildi",
+      "description": "Meclis kasası grup tarafından açıldı."
     }
   ],
   "rewards": [
@@ -707,6 +938,41 @@
       "items": [
         {
           "index": "cloak-of-protection",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tavalardan-donen",
+      "when": "Kaçak fıçıların en az yarısı geri alınır.",
+      "follows": {
+        "flags": [
+          "kacak-yag-kurtarildi"
+        ]
+      },
+      "description": "Fıçılar tek tek kıyıya yuvarlanıyor. Grevcilerden biri parmağını yağa batırıp yakıyor; alev bembeyaz.",
+      "xp": 900,
+      "gp": 120,
+      "items": [
+        {
+          "index": "gloves-of-swimming-and-climbing",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "kasadaki-kese",
+      "when": "Grup Meclis kasasını açar.",
+      "follows": {
+        "flags": [
+          "kasa-acildi"
+        ]
+      },
+      "description": "Yeşil kadife kesenin içinde un gibi ince, gri bir toz var. Avucunuza dökülen kadarı avucunuzu görünmez yapıyor.",
+      "xp": 400,
+      "items": [
+        {
+          "index": "dust-of-disappearance",
           "count": 1
         }
       ]

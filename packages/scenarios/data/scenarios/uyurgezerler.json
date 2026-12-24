@@ -6,7 +6,7 @@
     "min": 1,
     "max": 3
   },
-  "estimatedMinutes": 75,
+  "estimatedMinutes": 120,
   "kinds": ["mystery", "horror"],
   "tags": [
     "gizem",
@@ -20,7 +20,9 @@
     "Şenliği canlı tut: müzik, elma şırası, güreş, çocuklar. Tuhaflık bu neşenin içinden sızsın.",
     "Salkım kötü biri değil, boğulan biri. Konuşurken cümleleri yarım kalır, sesi yaprak hışırtısına karışır. İnsanları ağaçlarından ayırt etmekte zorlanır.",
     "Selcen Hanım kibar, mantıklı ve cömert görünür. Yalan söylemez, yalnızca eksik anlatır.",
-    "Tek oyuncuyla Salkım'a karşı dövüş kazanılacak bir seçenek değildir; çocuk Cemre ya da rahibe Başak Ana yol arkadaşı olabilir."
+    "Tek oyuncuyla Salkım'a karşı dövüş kazanılacak bir seçenek değildir; çocuk Cemre ya da rahibe Başak Ana yol arkadaşı olabilir.",
+    "Oyunculara oyuncak ver: şenlikte güreş, elma okçuluğu ve şıra yarışı var; kütüğün altında bulmacalı bir mahzen, değirmende un tozuyla dolu bir dövüş bekliyor. Soruşturma tıkanırsa bunlardan birini öne sür.",
+    "Selcen'in tetikçisi Çakmak gerçek bir kötüdür: işini sever, pazarlık etmez, yangını kaza gibi göstermeye bayılır. Onunla dövüşmek temiz bir zevk olsun."
   ],
   "start": {
     "location": "koy-meydani",
@@ -165,6 +167,39 @@
       "faction": "koru-halki",
       "location": "koru-kalbi",
       "statBlock": "dryad"
+    },
+    {
+      "id": "cakmak",
+      "name": "Çakmak",
+      "role": "Selcen'in tuttuğu kundakçı; şenliğe ateşbaz kılığında geldi.",
+      "appearance": "Kaşları yanık, parmakları is içinde, belinde altı meşale. Gülünce ağzından duman çıkıyor.",
+      "voice": "Şakacı ve yüksek sesli. Tehdidini hep bir gösteri numarası gibi sunar.",
+      "line": "Sayın seyirciler! Şimdi göreceğiniz numarada bir değirmen ortadan kaybolacak.",
+      "wants": "Mili yakmak, parasını almak ve bunu alkışla yapmak.",
+      "fears": "Islak odun ve sıkıcı seyirci.",
+      "secret": "Selcen'in ona yazdığı pusula hâlâ cebinde: 'Mil yanacak. Kaza olacak.'",
+      "knows": [
+        "Selcen'in baharda üç yüz gövde kestireceğini.",
+        "Un tozunun kıvılcımla patladığını; planı da bu."
+      ],
+      "location": "koy-meydani",
+      "statBlock": "tough"
+    },
+    {
+      "id": "pehlivan",
+      "name": "Pehlivan Kırbaş",
+      "role": "Yedisöğüt'ün yedi yıldır yenilmeyen güreşçisi ve şenlik oyunlarının hakemi.",
+      "appearance": "Kapı gibi omuzlar, çocuk gibi bir gülüş. Üç gecedir uyurgezer; güreşin ortasında esniyor.",
+      "voice": "Yavaş ve iyi huylu. Rakibini yere sermeden önce özür diler.",
+      "line": "Kusura bakma kardeş, şimdi seni şu saman balyasına bırakacağım.",
+      "wants": "Bir kez olsun dişine göre bir rakip.",
+      "fears": "Uykusunda birini incitmek.",
+      "knows": [
+        "Rüyasında kütüğün altına inen taş basamaklar gördüğünü.",
+        "Çakmak'ın gece değirmenin çevresinde dolaştığını."
+      ],
+      "location": "koy-meydani",
+      "statBlock": "tough"
     }
   ],
   "locations": [
@@ -208,6 +243,12 @@
             "onSuccess": "Kereste siparişini ve Kutay'ın borç kaydını okurlar.",
             "onFailure": "Kâtip defteri kapatır. Selcen gülümseyerek 'Merak ettiğiniz bir şey varsa bana sorabilirsiniz' der ve o andan sonra grubu izletir."
           }
+        },
+        {
+          "id": "oyun-alani",
+          "name": "Şenlik oyunları",
+          "description": "Saman balyalarıyla çevrili bir güreş halkası, direğe asılı elmalar ve yan yana dizilmiş şıra testileri. Ödül masasında kurdeleli bir kese duruyor.",
+          "hidden": "Ödül kesesinde on beş altın ve Tuzkapılı bir gezginin bıraktığı tuhaf bir tüy var. Kazanan seçer; ikisini birden isteyen köyün gönlünü kaybeder."
         }
       ],
       "exits": [
@@ -316,6 +357,55 @@
           "to": "koru-kalbi",
           "description": "Ağaçların arasına dalan çatallı patika.",
           "obstacle": "Koru yolunu şaşırtır. Kaval'ın ezgisini mırıldanan ya da bir uyurgezeri izleyen doğrudan varır; diğerleri yolu bulmak zorundadır."
+        },
+        {
+          "to": "kok-mahzeni",
+          "description": "Kütüğün kökleri arasında, kesimden sonra açığa çıkmış taş basamaklar.",
+          "obstacle": "Girişi kökler örtüyor. Kırbaş'ın rüyasını dinleyen ya da kütüğü dikkatle arayan bulur."
+        }
+      ]
+    },
+    {
+      "id": "kok-mahzeni",
+      "name": "Söz Mahzeni",
+      "scene": "cellar",
+      "description": "Basamaklar kütüğün altında yuvarlak bir odaya iniyor. Tavan köklerden örülmüş ve kökler ağır ağır kımıldıyor. Duvar boyunca yedi taş söğüt dizili; her birinin dalları başka yöne dönük. Ortada yosun tutmuş bir levha, levhanın dibinde mantarlar var. Biri çok hafif horluyor.",
+      "gmNotes": "Köy ile koru sözlerini burada verdi. Söğüt kesilince mahzenin mührü de kırıldı ve içerideki mantarlar uyandı. Yedi taş, ezginin yedi notasının sırasıyla çevrilirse levha açılır.",
+      "features": [
+        {
+          "id": "yedi-tas",
+          "name": "Yedi taş söğüt",
+          "description": "Her taş ağaç kaidesinde dönüyor ve dönerken tek bir nota çınlıyor.",
+          "hidden": "Doğru sıra Kaval'ın ezgisidir. Yanlış sırada çevrilen taş uyku sporu püskürtür: Constitution saving throw DC 11, başaramayan bir dakika boyunca ayakta uyur ve yürümeye başlar.",
+          "check": {
+            "purpose": "Yedi taşı doğru sırayla çevirmek",
+            "skill": "performance",
+            "alternatives": [
+              "investigation",
+              "insight"
+            ],
+            "dc": 12,
+            "onSuccess": "Yedinci nota çınlayınca levha kayıyor. Altında söz tableti ve adak sandığı duruyor. Ezgiyi bilen bu denemeyi Advantage ile yapar.",
+            "onFailure": "Yanlış nota. Taş hapşırıyor, oda sarı bir tozla doluyor ve mantarlar uyanıyor."
+          }
+        },
+        {
+          "id": "soz-tableti",
+          "name": "Söz tableti",
+          "description": "Kil bir tablet; üstünde yedi parmak izi ve yedi yaprak izi yan yana.",
+          "hidden": "Yazı kısa: 'Köy balta sokmaz. Koru suyu kesmez. Sözü bozan, bozduğunu kendi eliyle onarır.' Meydanda okunursa köy Selcen'i değil tableti dinler."
+        },
+        {
+          "id": "adak-sandigi",
+          "name": "Adak sandığı",
+          "description": "Söğüt dalından örülmüş, kilidi olmayan bir sandık. İçinde yüz yılın adakları: bozuk paralar, düğmeler, bir çift çizme.",
+          "hidden": "Kırk altınlık bozukluk ve bir çift boots of elvenkind. Bir şey alıp yerine bir şey bırakan rahat çıkar. Hiçbir şey bırakmadan alanın arkasından kökler basamakları kapatır; çıkmak için bir adak gerekir."
+        }
+      ],
+      "exits": [
+        {
+          "to": "koru-kiyisi",
+          "description": "Köklerin arasından yukarı çıkan taş basamaklar."
         }
       ]
     },
@@ -395,6 +485,25 @@
         "kaval",
         "salkim"
       ]
+    },
+    {
+      "id": "eski-soz",
+      "text": "Kütüğün altındaki mahzende köy ile korunun eski sözü yazılı: 'Sözü bozan, bozduğunu kendi eliyle onarır.'",
+      "pointsTo": "Mili Kutay kendi eliyle geri dikerse söz yenilenmiş sayılır.",
+      "foundAt": [
+        "kok-mahzeni",
+        "pehlivan"
+      ]
+    },
+    {
+      "id": "kundakci-pusulasi",
+      "text": "Ateşbazın cebindeki pusulada Selcen'in el yazısı var: 'Mil yanacak. Kaza olacak.'",
+      "pointsTo": "Selcen kanıtı yok etmek istiyor; mil korunmalı.",
+      "foundAt": [
+        "cakmak",
+        "degirmen",
+        "koy-meydani"
+      ]
     }
   ],
   "encounters": [
@@ -434,6 +543,54 @@
         }
       ],
       "aftermath": "Alayı izleyen grup, fidan diken köylüleri ve kütüğün yanında ağlayan Salkım'ı uzaktan görür."
+    },
+    {
+      "id": "senlik-oyunlari",
+      "name": "Şenlik oyunları",
+      "kind": "social",
+      "location": "koy-meydani",
+      "trigger": "Grup gündüz meydanda vakit geçirir ya da köylülerin güvenini kazanmak ister.",
+      "situation": "Üç oyun var: Pehlivan Kırbaş'la güreş, direkteki elmaya ok ve şıra yarışı. Kırbaş güreşin ortasında uyuyakalır ve uykusunda güreşmeye devam eder; uyurken çok daha iyi güreşir. Çakmak yan tarafta ateş yutuyor ve seyirciyi değirmenden uzak tutuyor.",
+      "otherWays": [
+        "Oyunlara girmeyip hakemlik yapmak: köylüler dedikodusunu hakemle paylaşır.",
+        "Kırbaş'a bile bile yenilmek: uyanınca mahcup olur ve rüyasını anlatır.",
+        "Çakmak'ın gösterisine çıkıp numarasını bozmak: cebindeki pusula yere düşer."
+      ],
+      "checks": [
+        {
+          "purpose": "Kırbaş'ı güreşte yenmek",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics"
+          ],
+          "dc": 13,
+          "onSuccess": "Kırbaş saman balyasına oturur, güler ve elini uzatır. Köy sizi bağrına basar; o gün herkes bildiğini anlatır.",
+          "onFailure": "Kırbaş özür diler ve sizi nazikçe balyaya bırakır. Sonra horlayarak bir tur daha atar."
+        },
+        {
+          "purpose": "Direkteki elmayı vurmak",
+          "skill": "perception",
+          "alternatives": [
+            "sleight-of-hand",
+            "acrobatics"
+          ],
+          "dc": 12,
+          "onSuccess": "Elma ikiye bölünür, çocuklar yarısını kapışır.",
+          "onFailure": "Ok şenlik bayrağına saplanır. Bayrak Selcen'in masasına iner."
+        },
+        {
+          "purpose": "Şıra yarışında ayakta kalmak",
+          "skill": "athletics",
+          "alternatives": [
+            "medicine",
+            "deception"
+          ],
+          "dc": 11,
+          "onSuccess": "Son testiyi siz bitirirsiniz. Rakibiniz, kâtibin defterinde ne gördüğünü anlatmaya başlar.",
+          "onFailure": "Meydan dönüyor. Bir saat boyunca her denemeniz bir zar daha zor."
+        }
+      ],
+      "aftermath": "Bir oyunu kazanan ödül kesesinden seçer. Üçünü de kazanan grubun sözü, meydandaki hesaplaşmada Advantage ile dinlenir."
     },
     {
       "id": "baltacilar",
@@ -491,6 +648,174 @@
         }
       ],
       "aftermath": "Fidanlar korunduysa Salkım grubu 'fidan bekçileri' olarak tanır ve konuşmaya hazır karşılar. Söküldüyse Salkım bir gece daha kaybeder: 'Kök salma' saati bir adım ilerler."
+    },
+    {
+      "id": "mahzenin-uyananlari",
+      "name": "Mahzenin uyananları",
+      "kind": "combat",
+      "location": "kok-mahzeni",
+      "trigger": "Yanlış bir taş çevrilir, mantarlara dokunulur ya da sandıktan adak bırakmadan bir şey alınır.",
+      "situation": "Horlayan mantar çığlığı basıyor. Levhanın dibindeki mor mantarlar kollarını açıyor, tavandaki köklerden iri örümcekler sarkıyor. Çığlık sürdükçe yukarıdaki uyurgezerler mahzene doğru yürümeye başlar.",
+      "zones": [
+        "Basamakların dibi",
+        "Taş söğütler",
+        "Levha ve mantarlar"
+      ],
+      "creatures": [
+        {
+          "monster": "shrieker-fungus",
+          "name": "Horlayan mantar",
+          "count": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "violet-fungus",
+          "name": "Mor mantar",
+          "count": [
+            1,
+            1,
+            2,
+            3
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-wolf-spider",
+          "name": "Kök örümceği",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Mantarlar yerinden kıpırdamaz, yanına gelene sarılır. Örümcekler tavandan iner, ısırır ve yeniden köklere çekilir. Çığlık atan mantar susturulursa örümcekler ürker.",
+      "otherWays": [
+        "Ezgiyi mırıldanmak: mantarlar yeniden uykuya dalar.",
+        "Taşları doğru sırayla çevirmek: yedinci notada her şey durur.",
+        "Basamaklardan çekilip beklemek: bir saat sonra oda sakinleşir, ama gece alayı o gün buraya iner."
+      ],
+      "checks": [
+        {
+          "purpose": "Çığlık atan mantarı vurmadan susturmak",
+          "skill": "nature",
+          "alternatives": [
+            "animal-handling",
+            "performance"
+          ],
+          "dc": 11,
+          "onSuccess": "Üstüne bir pelerin örtülünce horlamaya geri dönüyor.",
+          "onFailure": "Daha yüksek bağırıyor. Tavandan bir örümcek daha iniyor."
+        }
+      ],
+      "aftermath": "Oda sakinleşince levha açılabilir. Mantarlar öldürüldüyse Salkım bunu hisseder ve grubu daha soğuk karşılar."
+    },
+    {
+      "id": "un-ve-kivilcim",
+      "name": "Un ve kıvılcım",
+      "kind": "combat",
+      "location": "degirmen",
+      "trigger": "İkinci gece, ya da grup milin ne olduğunu öğrendikten sonra değirmene döndüğünde.",
+      "situation": "Çakmak ve adamları un çuvallarını yarmış; hava bembeyaz. Çark dönüyor, dişliler gıcırdıyor, Kutay bir direğe bağlı. Çakmak elinde yanmayan bir meşaleyle selam veriyor. Havadaki un tozu ilk açık alevde ya da Fire hasarında patlar: o bölgedeki herkes Dexterity saving throw DC 12, 2d6 Fire hasar, başaran yarısını alır. Toz bir kez patlar.",
+      "zones": [
+        "Değirmen kapısı ve çuvallar",
+        "Dişliler ve öğütme taşı",
+        "Çarkın köprüsü"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit",
+          "name": "Çakmak",
+          "count": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "scout",
+          "name": "Çakmak",
+          "count": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Çakmak",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "bandit",
+          "name": "Çakmak'ın çırağı",
+          "count": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "zone": 0
+        },
+        {
+          "monster": "scout",
+          "name": "Meşaleci",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 2
+        }
+      ],
+      "tactics": "Çakmak önce gösteri yapar, sonra meşaleyi yakmaya çalışır; bunun için bir Action harcar. Çırakları grubu dişlilerin arasına iter. Çakmak yarı canına inince çarkın köprüsünden dereye atlar ve yüzerek kaçmayı dener.",
+      "otherWays": [
+        "Savak kapağını açıp çarkı hızlandırmak: su içeri sıçrar, toz yatışır ve patlama tehlikesi biter.",
+        "Çakmak'ı seyircisiz bırakmak: çırakları kaçırılırsa hevesi söner ve pazarlığa oturur.",
+        "Tozu bile bile dışarıdan patlatmak: değirmenin kapısı uçar, içeridekiler sersemler, ama mil de kavrulur."
+      ],
+      "checks": [
+        {
+          "purpose": "Dövüşün ortasında savak kapağına ulaşmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics"
+          ],
+          "dc": 12,
+          "onSuccess": "Kapak açılıyor, çark kükrüyor, herkes sırılsıklam. Un hamura dönüyor.",
+          "onFailure": "Kol elinizde kalıyor. Çark aynı hızla dönüyor ve Çakmak kahkaha atıyor."
+        },
+        {
+          "purpose": "Kutay'ı dişlilere kapılmadan çözmek",
+          "skill": "sleight-of-hand",
+          "alternatives": [
+            "acrobatics",
+            "athletics"
+          ],
+          "dc": 11,
+          "onSuccess": "Kutay kurtuluyor ve ilk işi mili gövdesiyle korumak oluyor.",
+          "onFailure": "İp dişliye dolanıyor. Kutay çarka doğru çekiliyor; bir tur içinde biri onu tutmalı."
+        }
+      ],
+      "aftermath": "Çakmak yakalanırsa cebindeki pusula Selcen'i ele verir. Mil yanarsa Salkım o gece ölür; öz odundan geriye yalnızca avuç kadar bir parça kalır ve onu dikmek 'Kök salma' saatini durdurur ama geri almaz."
     },
     {
       "id": "salkimla-yuzlesme",
@@ -648,6 +973,14 @@
     {
       "id": "uyurgezerler-kok-saldi",
       "description": "Yedisöğüt'ün uyurgezerleri söğüde dönüştü."
+    },
+    {
+      "id": "cakmak-durduruldu",
+      "description": "Kundakçı Çakmak değirmende durduruldu."
+    },
+    {
+      "id": "eski-soz-bulundu",
+      "description": "Söz Mahzeni'ndeki tablet bulundu."
     }
   ],
   "rewards": [
@@ -702,6 +1035,48 @@
       },
       "description": "Selcen sözünü tutar ve peşin öder.",
       "gp": 100
+    },
+    {
+      "id": "senlik-odulu",
+      "when": "Grup şenlik oyunlarından birini kazanır.",
+      "description": "Kırbaş keseyi iki eliyle uzatır. İçinden çıkan tüy avucunuzda filiz gibi kıpırdar.",
+      "xp": 300,
+      "items": [
+        {
+          "index": "feather-token-tree",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mahzenin-sozu",
+      "when": "Söz tableti mahzenden çıkarılır ya da orada okunur.",
+      "follows": {
+        "flags": [
+          "eski-soz-bulundu"
+        ]
+      },
+      "description": "Tablet avucunuzda ılık. Sandıktaki çizmeler tam ayağınıza göre; yüz yıl önce kim bıraktıysa sizi düşünmüş.",
+      "xp": 600,
+      "gp": 40,
+      "items": [
+        {
+          "index": "boots-of-elvenkind",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sonen-mesale",
+      "when": "Çakmak değirmende durdurulur.",
+      "follows": {
+        "flags": [
+          "cakmak-durduruldu"
+        ]
+      },
+      "description": "Kutay un içinde, bembeyaz, size sarılıyor. Çakmak'ın altı meşalesi dereyle birlikte uzaklaşıyor.",
+      "xp": 700,
+      "gp": 25
     }
   ],
   "endings": [

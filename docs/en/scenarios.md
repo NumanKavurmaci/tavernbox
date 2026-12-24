@@ -23,23 +23,23 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 
 | File | Name | Level | Length |
 | --- | --- | --- | --- |
-| `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 2 hours |
+| `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 160 min |
 | `kusen-pinar` | The Sulking Spring (Küsen Pınar), family friendly, for first-time players | 1-2 | 3-4 hours |
 | `tingirin-yuku` | Clatter's Load (Tıngır'ın Yükü), a comedy; items drawn for each game | 1-2 | 130 min |
-| `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 75 min |
-| `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 90 min |
-| `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 100 min |
-| `batik-can` | The Sunken Bell (Batık Çan) | 4-5 | 110 min |
+| `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 120 min |
+| `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 130 min |
+| `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 140 min |
+| `batik-can` | The Sunken Bell (Batık Çan) | 4-5 | 150 min |
 | `gecikme-bedeli` | The Late Fee (Gecikme Bedeli); items drawn for each game | 4-5 | 160 min |
-| `ayaz-gecidi` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 110 min |
-| `koru-mahkemesi` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 2 hours |
-| `kurucularin-mahzeni` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 2 hours |
-| `on-ucuncu-parca` | Lot Thirteen (On Üçüncü Parça); items drawn for each game | 7-8 | 170 min |
-| `firtinanin-adi` | The Storm's Name (Fırtınanın Adı) | 8-9 | 2 hours |
-| `demirin-bedeli` | The Price of Iron (Demirin Bedeli) | 9-10 | 130 min |
-| `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 3 hours |
-| `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 130 min |
-| `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 150 min |
+| `ayaz-gecidi` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 150 min |
+| `koru-mahkemesi` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 145 min |
+| `kurucularin-mahzeni` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 145 min |
+| `on-ucuncu-parca` | Lot Thirteen (On Üçüncü Parça); items drawn for each game | 7-8 | 190 min |
+| `firtinanin-adi` | The Storm's Name (Fırtınanın Adı) | 8-9 | 140 min |
+| `demirin-bedeli` | The Price of Iron (Demirin Bedeli) | 9-10 | 150 min |
+| `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 200 min |
+| `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 155 min |
+| `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 170 min |
 | `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-16 | as long as you like |
 
 Long scenarios last several levels and are divided into regions; the party visits the regions in any order:

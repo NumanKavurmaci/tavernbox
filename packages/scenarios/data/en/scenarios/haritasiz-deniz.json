@@ -556,5 +556,7 @@
   "endings.baska-yol.title": "Off the map",
   "endings.baska-yol.when": "If the party chooses an entirely different life: settling somewhere, founding a harbor of their own, turning pirate, leaving the sea behind.",
   "endings.baska-yol.outcome": "The place they choose fills with people who know them. The sea's question stays unanswered; that is an answer too, and somewhere in the Fog it draws a small, stubborn island.",
-  "endings.baska-yol.followUp": "One day that island comes to their door."
+  "endings.baska-yol.followUp": "One day that island comes to their door.",
+  "openWorld.principles.12": "Let one place in three be openly a game: a trapped ruin, a mechanism to solve, a vault to rob, a race or a tournament to win. If the players are tired of thinking, build the next place this way.",
+  "openWorld.principles.13": "Every two or three places, let someone truly bad turn up: understandable, but not needing to be forgiven, and a joy to the table when beaten. And let every place have a prize that can be held: an odd item, a mount, a map, a title."
 }

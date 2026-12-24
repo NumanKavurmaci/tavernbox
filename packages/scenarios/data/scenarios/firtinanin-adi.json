@@ -2,17 +2,25 @@
   "id": "firtinanin-adi",
   "title": "Fırtınanın Adı",
   "teaser": "Kırk gündür aynı fırtına kıyının aynı burnunu dövüyor ve kırk günde on bir gemi aynı kayalara oturdu. Balıkçılar fırtınanın gözünde, bulutların içinde ışıklı pencereler gördüklerine yemin ediyor.",
-  "levels": { "min": 8, "max": 9 },
-  "estimatedMinutes": 120,
+  "levels": {
+    "min": 8,
+    "max": 9
+  },
+  "estimatedMinutes": 140,
   "kinds": ["adventure", "mystery", "action"],
-  "tags": ["gökyüzü", "dev", "bahis"],
+  "tags": [
+    "gökyüzü",
+    "dev",
+    "bahis"
+  ],
   "premise": "Fırtına bir hava olayı değil, bir tutsak. Adı Yeldeğirmeni olan kadim bir hava ruhu, cloud giant Boranhan'ın bulut konağındaki bronz bir kafese adıyla bağlanmış durumda; Boranhan onu bir bahiste, kıyının son fırtına okuyucusu Poyraz Nine'den kazandı. Boranhan zalim değil, sıkılmış bir koleksiyoncu: fırtınayı kıyıya salıp gemileri kayalara oturtuyor, çünkü batıkların yüklerini 'toplamak' ve aşağıdaki küçük insanların telaşını seyretmek hoşuna gidiyor. Aşağıda işin başka bir yüzü var: Karaburun'un enkaz toplayıcıları, başlarında Kazazede Reis, fırtına sayesinde zenginleşti ve artık gemileri kayalara çekmek için sahte fener yakıyor. Fırtınanın bitmesini en az isteyen onlar. Poyraz Nine ise bahsi bile bile kaybetti: Boranhan torununu rehin tutuyordu. Torun çoktan serbest; Nine'nin utancı sürüyor. Fırtınanın gerçek adını yalnızca o biliyor ve ad söylenirse kafes açılıyor.",
   "guidance": [
     "Ölçeği hissettir: bulut konağında her şey üç kat büyük. Karakterler masanın altından yürür, basamaklara tırmanır.",
     "Boranhan bahis delisidir ve sözünün eridir. Dövüşmek yerine kumar, bilmece, yarış ya da güç gösterisi önerir; kaybederse öder, kazanırsa alır. Hile yapanı affetmez, iyi bir hileyi ise takdir eder.",
     "Yeldeğirmeni acı çekiyor. Rüzgârın uğultusunda ara ara bir sözcük duyulur. Serbest kalırsa intikam almaz; yalnızca gider.",
     "Enkazcılar sıradan, yoksul insanlardı; şimdi ilk kez paraları var. Reis'in gerekçeleri dinlenebilir olsun.",
-    "Cloud giant ile açık dövüş bu seviyelerde bile çok ağırdır. Tek ya da iki oyuncuyla Boranhan'ı tümüyle bahisçi oynat; kafes dövüşünü küçült."
+    "Cloud giant ile açık dövüş bu seviyelerde bile çok ağırdır. Tek ya da iki oyuncuyla Boranhan'ı tümüyle bahisçi oynat; kafes dövüşünü küçült.",
+    "Bu macera yüksekte geçer: bunu kullandır. Grifonlar binilebilir, bulutun kenarından düşülebilir, devin koleksiyonu kurcalanabilir. Boranhan'ın en sevdiği oyun grifon yarışıdır; oyuncular bir bahis ararsa bunu öner."
   ],
   "start": {
     "location": "karaburun",
@@ -157,7 +165,10 @@
           "check": {
             "purpose": "Enkazdan gemilerin nasıl battığını okumak",
             "skill": "investigation",
-            "alternatives": ["survival", "perception"],
+            "alternatives": [
+              "survival",
+              "perception"
+            ],
             "dc": 14,
             "onSuccess": "Son gemilerin sahte bir ışığa doğru dümen kırdığını anlarlar.",
             "onFailure": "Yalnızca köyün enkazdan iyi geçindiğini görürler."
@@ -165,8 +176,15 @@
         }
       ],
       "exits": [
-        { "to": "yalanci-fener", "description": "Burnun ucundaki eski tuz ambarına giden kıyı yolu." },
-        { "to": "grifon-kayaligi", "description": "Ambarın ötesinde, rüzgârın uğuldadığı sarp kayalık.", "obstacle": "Fırtınada tırmanmak tehlikeli; enkazcılar yabancıları oraya yollamak istemez." }
+        {
+          "to": "yalanci-fener",
+          "description": "Burnun ucundaki eski tuz ambarına giden kıyı yolu."
+        },
+        {
+          "to": "grifon-kayaligi",
+          "description": "Ambarın ötesinde, rüzgârın uğuldadığı sarp kayalık.",
+          "obstacle": "Fırtınada tırmanmak tehlikeli; enkazcılar yabancıları oraya yollamak istemez."
+        }
       ]
     },
     {
@@ -184,8 +202,14 @@
         }
       ],
       "exits": [
-        { "to": "karaburun", "description": "Kıyı yolundan köye." },
-        { "to": "grifon-kayaligi", "description": "Ambarın arkasından kayalığa tırmanan keçi yolu." }
+        {
+          "to": "karaburun",
+          "description": "Kıyı yolundan köye."
+        },
+        {
+          "to": "grifon-kayaligi",
+          "description": "Ambarın arkasından kayalığa tırmanan keçi yolu."
+        }
       ]
     },
     {
@@ -203,7 +227,10 @@
           "check": {
             "purpose": "Bulut basamaklarını tırmanmak",
             "skill": "acrobatics",
-            "alternatives": ["athletics", "arcana"],
+            "alternatives": [
+              "athletics",
+              "arcana"
+            ],
             "dc": 15,
             "onSuccess": "Konağın kapısına fark edilmeden ulaşırlar.",
             "onFailure": "Biri düşer: 4d10 Bludgeoning hasar alır ya da bir grifonun pençesinde bulur kendini. Konak gelenleri fark eder."
@@ -211,8 +238,15 @@
         }
       ],
       "exits": [
-        { "to": "yalanci-fener", "description": "Keçi yolundan aşağı." },
-        { "to": "taht-sofasi", "description": "Yukarı: bulutların içindeki kapı.", "obstacle": "Uçmak, grifona binmek ya da bulut basamaklarını tırmanmak gerekir." }
+        {
+          "to": "yalanci-fener",
+          "description": "Keçi yolundan aşağı."
+        },
+        {
+          "to": "taht-sofasi",
+          "description": "Yukarı: bulutların içindeki kapı.",
+          "obstacle": "Uçmak, grifona binmek ya da bulut basamaklarını tırmanmak gerekir."
+        }
       ]
     },
     {
@@ -230,16 +264,32 @@
           "check": {
             "purpose": "Boranhan'ın neye zaafı olduğunu anlamak",
             "skill": "insight",
-            "alternatives": ["investigation", "perception"],
+            "alternatives": [
+              "investigation",
+              "perception"
+            ],
             "dc": 14,
             "onSuccess": "Bahiste ortaya ne konursa devin dayanamayacağını anlarlar: kendi adlarını taşıyan, gönüllü verilmiş bir şey.",
             "onFailure": "Yalnızca devin övülmekten ve seyircisi olmasından hoşlandığını görürler."
           }
+        },
+        {
+          "id": "cam-fanuslar",
+          "name": "Koleksiyonun küçük rafı",
+          "description": "Devin diz hizasında, insan boyunda bir raf. Cam fanusların altında batıklardan toplanmış küçük şeyler duruyor; her birinin önünde dev el yazısıyla bir etiket var.",
+          "hidden": "Etiketler: 'Uçan süpürge. Çok küçük.' 'Şişede duman. Sıkıcı.' 'Fırlatınca dönen çekiç. Güzel.' Boranhan bunları oyuncak sayar ve bir oyunu kazanana birini seçtirir. İzinsiz alınan fanus çınlar ve görünmez kâhya gelir."
         }
       ],
       "exits": [
-        { "to": "grifon-kayaligi", "description": "Bulut kapısından aşağı." },
-        { "to": "kafes-kulesi", "description": "Tahtın arkasındaki dev basamaklı sarmal merdiven.", "obstacle": "Davetsiz çıkanı konağın görünmez kâhyası durdurur." }
+        {
+          "to": "grifon-kayaligi",
+          "description": "Bulut kapısından aşağı."
+        },
+        {
+          "to": "kafes-kulesi",
+          "description": "Tahtın arkasındaki dev basamaklı sarmal merdiven.",
+          "obstacle": "Davetsiz çıkanı konağın görünmez kâhyası durdurur."
+        }
       ]
     },
     {
@@ -257,7 +307,10 @@
           "check": {
             "purpose": "Uğultudaki adı çözmek",
             "skill": "perception",
-            "alternatives": ["arcana", "performance"],
+            "alternatives": [
+              "arcana",
+              "performance"
+            ],
             "dc": 15,
             "onSuccess": "Adı tam olarak duyarlar.",
             "onFailure": "Yalnızca heceleri yakalarlar; Nine'nin ipuçları olmadan birleştiremezler."
@@ -265,7 +318,10 @@
         }
       ],
       "exits": [
-        { "to": "taht-sofasi", "description": "Sarmal merdivenden aşağı." }
+        {
+          "to": "taht-sofasi",
+          "description": "Sarmal merdivenden aşağı."
+        }
       ]
     }
   ],
@@ -274,31 +330,54 @@
       "id": "firtina-tutsak",
       "text": "Fırtına bulut konağındaki bronz bir kafese bağlı bir hava ruhu.",
       "pointsTo": "Fırtınayı bitirmek için onu öldürmek değil, serbest bırakmak gerekir.",
-      "foundAt": ["poyraz-nine", "esinti", "kafes-kulesi", "boranhan"]
+      "foundAt": [
+        "poyraz-nine",
+        "esinti",
+        "kafes-kulesi",
+        "boranhan"
+      ]
     },
     {
       "id": "ad-cozer",
       "text": "Kafesi anahtar açar ama ruhu çözen kendi adıdır; adı bilen tek kişi onu söyleyemiyor.",
       "pointsTo": "Adı Nine'nin bilmecelerinden ve rüzgârın uğultusundan çıkarmak gerekir.",
-      "foundAt": ["poyraz-nine", "esinti", "kafes-kulesi"]
+      "foundAt": [
+        "poyraz-nine",
+        "esinti",
+        "kafes-kulesi"
+      ]
     },
     {
       "id": "dev-bahisci",
       "text": "Boranhan hiçbir bahsi geri çevirmez ve kaybederse öder.",
       "pointsTo": "Fırtına, kaybedildiği gibi bir bahiste geri kazanılabilir.",
-      "foundAt": ["poyraz-nine", "taht-sofasi", "kazazede-reis", "esinti"]
+      "foundAt": [
+        "poyraz-nine",
+        "taht-sofasi",
+        "kazazede-reis",
+        "esinti"
+      ]
     },
     {
       "id": "sahte-fener",
       "text": "Son dört gemi fırtınadan değil, burundaki ambarda yakılan sahte fenerden battı.",
       "pointsTo": "Fırtına bitse de Karaburun'da hesabı sorulacak bir suç var.",
-      "foundAt": ["karaburun", "yalanci-fener", "cinar", "boranhan"]
+      "foundAt": [
+        "karaburun",
+        "yalanci-fener",
+        "cinar",
+        "boranhan"
+      ]
     },
     {
       "id": "bos-raf",
       "text": "Devin koleksiyonunda 'bir kahramanın kendi eliyle verdiği şey' için ayrılmış boş bir raf var.",
       "pointsTo": "Bahiste ortaya konacak en iyi koz.",
-      "foundAt": ["taht-sofasi", "esinti", "boranhan"]
+      "foundAt": [
+        "taht-sofasi",
+        "esinti",
+        "boranhan"
+      ]
     }
   ],
   "encounters": [
@@ -309,10 +388,34 @@
       "location": "yalanci-fener",
       "trigger": "Grup ambarı kurcaladığında ya da gece feneri yakarlarken bastığında.",
       "situation": "Reis ve en güvendiği adamları sırlarını korur. Önce parayla, sonra tehditle, en son silahla. Köyün geri kalanı duymazdan gelir.",
-      "zones": ["Kıyı yolu", "Ambarın içi", "Çatı ve ateş çanağı"],
+      "zones": [
+        "Kıyı yolu",
+        "Ambarın içi",
+        "Çatı ve ateş çanağı"
+      ],
       "creatures": [
-        { "monster": "gladiator", "name": "Kazazede Reis", "count": [1, 1, 1, 1], "zone": 1 },
-        { "monster": "berserker", "name": "Enkazcı", "count": [0, 1, 3, 6], "zone": 1 }
+        {
+          "monster": "gladiator",
+          "name": "Kazazede Reis",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "berserker",
+          "name": "Enkazcı",
+          "count": [
+            0,
+            1,
+            3,
+            6
+          ],
+          "zone": 1
+        }
       ],
       "tactics": "Dar kapıyı tutarlar, ağ ve kanca kullanırlar. Reis yaralanınca pazarlık eder: sessizlik karşılığı pay. Adamlarının yarısı düşerse teslim olur.",
       "otherWays": [
@@ -324,7 +427,10 @@
         {
           "purpose": "Enkazcıları Reis'i bırakmaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["intimidation", "insight"],
+          "alternatives": [
+            "intimidation",
+            "insight"
+          ],
           "dc": 15,
           "onSuccess": "Adamlar silah indirir; Reis yalnız kalır ve teslim olur.",
           "onFailure": "Adamlar Reis'in arkasında kenetlenir."
@@ -339,8 +445,24 @@
       "location": "grifon-kayaligi",
       "trigger": "Grup kayalığa tırmandığında.",
       "situation": "Fırtına grifonların avını kaçırdı; yuvada yavrular var. Tırmanan her şey yem.",
-      "zones": ["Keçi yolu", "Yuvalar", "Fırtınanın gözü"],
-      "creatures": [{ "monster": "griffon", "name": "Griffon", "count": [1, 3, 5, 7], "zone": 1 }],
+      "zones": [
+        "Keçi yolu",
+        "Yuvalar",
+        "Fırtınanın gözü"
+      ],
+      "creatures": [
+        {
+          "monster": "griffon",
+          "name": "Griffon",
+          "count": [
+            1,
+            3,
+            5,
+            7
+          ],
+          "zone": 1
+        }
+      ],
       "tactics": "Dalış yapar, kapar, uçurumdan bırakırlar. Yuvaya yaklaşana daha sert saldırırlar. Doyurulurlarsa sakinleşirler.",
       "otherWays": [
         "Enkazdan bir at leşi ya da bir fıçı tuzlu et getirmek.",
@@ -351,7 +473,10 @@
         {
           "purpose": "Bir grifonu binek olarak kazanmak",
           "skill": "animal-handling",
-          "alternatives": ["nature", "persuasion"],
+          "alternatives": [
+            "nature",
+            "persuasion"
+          ],
           "dc": 15,
           "onSuccess": "Grifonlar grubu konağın kapısına taşır.",
           "onFailure": "Grifon yemi alır ve yine de saldırır."
@@ -365,10 +490,36 @@
       "location": "taht-sofasi",
       "trigger": "Grup Boranhan'ın sofasına oturduğunda.",
       "situation": "Boranhan fırtınayı ortaya koymaya razıdır, eğer karşılığında değerli bir şey konursa. Üç oyun önerir ve grubun birini seçmesine izin verir: bilmece (akıl), bilek ya da taş atma (güç, ama kendi boyunda biriyle değil, konağın en küçük hizmetkârıyla), ya da 'beni şaşırt' (hüner). Kazanılırsa anahtarı verir. Hile yakalanırsa bahis bozulur ve dev öfkelenir.",
-      "zones": ["Konuk masası", "Koleksiyon rafları", "Taht"],
+      "zones": [
+        "Konuk masası",
+        "Koleksiyon rafları",
+        "Taht"
+      ],
       "creatures": [
-        { "monster": "cloud-giant", "name": "Boranhan", "count": [1, 1, 1, 1], "zone": 2, "notes": "Yalnızca hile yakalanırsa, koleksiyonuna el uzatılırsa ya da saldırıya uğrarsa dövüşür." },
-        { "monster": "air-elemental", "name": "Sofanın rüzgârı", "count": [0, 0, 0, 1], "zone": 1, "notes": "Boranhan dövüşürse çağırır; o durunca dağılır." }
+        {
+          "monster": "cloud-giant",
+          "name": "Boranhan",
+          "count": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "zone": 2,
+          "notes": "Yalnızca hile yakalanırsa, koleksiyonuna el uzatılırsa ya da saldırıya uğrarsa dövüşür."
+        },
+        {
+          "monster": "air-elemental",
+          "name": "Sofanın rüzgârı",
+          "count": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "zone": 1,
+          "notes": "Boranhan dövüşürse çağırır; o durunca dağılır."
+        }
       ],
       "tactics": "Önce sis ve gök gürültüsüyle korkutur, sonra konukları kapıdan aşağı atmaya çalışır. Öldürmekten çok kovmak ister. Canının yarısını yitirirse 'yeter, eğlendim' diye durur ve yeniden pazarlık önerir.",
       "otherWays": [
@@ -381,7 +532,10 @@
         {
           "purpose": "Bahsi kazanmak (seçilen oyuna göre beceri değişir)",
           "skill": "insight",
-          "alternatives": ["athletics", "performance"],
+          "alternatives": [
+            "athletics",
+            "performance"
+          ],
           "dc": 16,
           "onSuccess": "Boranhan kahkahayla güler, anahtarı boynundan çıkarıp masaya bırakır.",
           "onFailure": "Dev kazanır ve ortaya konanı alır. İkinci bir bahse razı olur, ama ortaya daha değerlisi konmalıdır."
@@ -389,7 +543,10 @@
         {
           "purpose": "Devi fırtınayı onuruyla bırakmaya ikna etmek",
           "skill": "persuasion",
-          "alternatives": ["deception", "history"],
+          "alternatives": [
+            "deception",
+            "history"
+          ],
           "dc": 16,
           "onSuccess": "Boranhan 'Zaten sıkılmıştım' der ve grubu kafes kulesine kendisi götürür.",
           "onFailure": "Boranhan 'Kazandığımı geri vermem; ama kaybedebilirim' der ve bahis önerir."
@@ -398,17 +555,102 @@
       "aftermath": "Boranhan öldürülürse konak dağılmaya başlar: bulut çözülür ve kafes denize düşer."
     },
     {
+      "id": "grifon-yarisi",
+      "name": "Grifon yarışı",
+      "kind": "hazard",
+      "location": "taht-sofasi",
+      "trigger": "Grup Boranhan'la bahse girer ve yarışı seçer, ya da konaktan grifonla kaçmaya çalışır.",
+      "situation": "Parkur konağın çevresinde üç tur: bulut kemerlerinin altından, şimşek çakan bir bacanın içinden ve kafes kulesinin zincirleri arasından. Boranhan'ın binicisi görünmez kâhyadır; grifonu boş görünür. Dev kahkahalarla seyreder ve sıkılırsa parkura bir sağanak yollar. Üç başarı yarışı kazandırır. Grifondan düşen altı yüz adım düşer; feather fall ya da bir başka binici onu tutabilir.",
+      "otherWays": [
+        "Yarışmak yerine devi güldürmek: en gösterişli düşüşü yapan da bir ödül alır.",
+        "Grifonu ambardan kurtarılan balıkla önceden dost etmek: ilk deneme Advantage ile yapılır.",
+        "Görünmez biniciyi un ya da yağmurla görünür kılıp onunla anlaşmak: Esinti de özgürlük ister."
+      ],
+      "checks": [
+        {
+          "purpose": "Grifonu bulut kemerlerinin altından geçirmek",
+          "skill": "animal-handling",
+          "alternatives": [
+            "acrobatics",
+            "nature"
+          ],
+          "dc": 15,
+          "onSuccess": "Kanatlar tam zamanında kapanıyor. Kemer başınızın bir karış üstünden geçiyor.",
+          "onFailure": "Grifon kemerin üstünden gidiyor ve yarım tur kaybediyor. Dev 'Yuuuh!' diye bağırıyor."
+        },
+        {
+          "purpose": "Şimşekli bacadan geçmek",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "perception"
+          ],
+          "dc": 16,
+          "onSuccess": "İki çakış arasındaki sessizliği yakalıyorsunuz. Tüyleriniz diken diken, ama öndesiniz.",
+          "onFailure": "Şimşek sizi buluyor: 6d6 Lightning hasar, Dexterity saving throw DC 15 yarıya indirir."
+        },
+        {
+          "purpose": "Kafes zincirlerinin arasından son düzlüğe çıkmak",
+          "skill": "athletics",
+          "alternatives": [
+            "animal-handling",
+            "survival"
+          ],
+          "dc": 15,
+          "onSuccess": "Zincirler iki yanınızdan akıyor. Kafesteki fırtına sizi tanıyor ve arkanızdan itiyor.",
+          "onFailure": "Bir zincir kanada çarpıyor. Grifon dönerek alçalıyor ve siz eyerde asılı kalıyorsunuz."
+        }
+      ],
+      "aftermath": "Yarışı kazanan küçük raftan bir şey seçer ve Boranhan'dan bir dilek hakkı kazanır; dev sözünü tutar ama dileği kelimesi kelimesine dinler. Kaybeden, konulan bahsi öder."
+    },
+    {
       "id": "kafesteki-firtina",
       "name": "Kafesteki fırtına",
       "kind": "combat",
       "location": "kafes-kulesi",
       "trigger": "Grup kafese yaklaştığında ya da kafes ad söylenmeden açıldığında.",
       "situation": "Kafesin çevresindeki küçük rüzgârlar acıdan çıldırmış durumda ve yaklaşan herkese saldırır. Grup davetsizse görünmez kâhya da emrini uygular. Kafes ad söylenmeden açılırsa Yeldeğirmeni kulenin üstünde kontrolsüzce döner ve her şeyi savurur.",
-      "zones": ["Merdiven başı", "Kafesin altı", "Kule kenarı"],
+      "zones": [
+        "Merdiven başı",
+        "Kafesin altı",
+        "Kule kenarı"
+      ],
       "creatures": [
-        { "monster": "air-elemental", "name": "Bağlı rüzgâr", "count": [0, 1, 0, 1], "zone": 1 },
-        { "monster": "invisible-stalker", "name": "Esinti", "count": [0, 0, 1, 1], "zone": 0, "notes": "Grup davetliyse ya da anahtarı Boranhan'ın eliyle aldıysa dövüşmez." },
-        { "monster": "griffon", "name": "Fırtınadan çıldırmış griffon", "count": [1, 1, 2, 1], "zone": 2, "notes": "Kafesin çevresindeki rüzgâra kapılmış; ad söylenince uçup gider." }
+        {
+          "monster": "air-elemental",
+          "name": "Bağlı rüzgâr",
+          "count": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "invisible-stalker",
+          "name": "Esinti",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 0,
+          "notes": "Grup davetliyse ya da anahtarı Boranhan'ın eliyle aldıysa dövüşmez."
+        },
+        {
+          "monster": "griffon",
+          "name": "Fırtınadan çıldırmış griffon",
+          "count": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "zone": 2,
+          "notes": "Kafesin çevresindeki rüzgâra kapılmış; ad söylenince uçup gider."
+        }
       ],
       "tactics": "Rüzgârlar savurur ve kulenin kenarından atmaya çalışır. Esinti en tehlikeli görüneni arkadan vurur. Ad söylendiği an hepsi durur.",
       "otherWays": [
@@ -421,7 +663,10 @@
         {
           "purpose": "Uğultunun içinde adı doğru söylemek",
           "skill": "performance",
-          "alternatives": ["arcana", "nature"],
+          "alternatives": [
+            "arcana",
+            "nature"
+          ],
           "dc": 15,
           "onSuccess": "Ad kulede yankılanır. Rüzgârlar bir an durur, sonra hepsi birden açık göğe akar.",
           "onFailure": "Ad rüzgârda bozulur; rüzgârlar daha da azar. Bir tur sonra yeniden denenebilir."
@@ -444,20 +689,48 @@
     }
   ],
   "flags": [
-    { "id": "yeldegirmeni-ozgur", "description": "Karaburun'u döven fırtına ruhu Yeldeğirmeni serbest bırakıldı." },
-    { "id": "boranhan-dost", "description": "Cloud giant Boranhan grubu iyi bahisçiler olarak anıyor." },
-    { "id": "boranhan-olduruldu", "description": "Cloud giant Boranhan öldürüldü; bulut konağı dağıldı." },
-    { "id": "sahte-fener-sonduruldu", "description": "Karaburun'un sahte feneri söndürüldü ve enkazcıların suçu ortaya çıktı." },
-    { "id": "gumus-yelken-batti", "description": "Yolcu gemisi Gümüş Yelken Karaburun kayalarında battı." }
+    {
+      "id": "yeldegirmeni-ozgur",
+      "description": "Karaburun'u döven fırtına ruhu Yeldeğirmeni serbest bırakıldı."
+    },
+    {
+      "id": "boranhan-dost",
+      "description": "Cloud giant Boranhan grubu iyi bahisçiler olarak anıyor."
+    },
+    {
+      "id": "boranhan-olduruldu",
+      "description": "Cloud giant Boranhan öldürüldü; bulut konağı dağıldı."
+    },
+    {
+      "id": "sahte-fener-sonduruldu",
+      "description": "Karaburun'un sahte feneri söndürüldü ve enkazcıların suçu ortaya çıktı."
+    },
+    {
+      "id": "gumus-yelken-batti",
+      "description": "Yolcu gemisi Gümüş Yelken Karaburun kayalarında battı."
+    },
+    {
+      "id": "grifon-yarisi-kazanildi",
+      "description": "Grup Boranhan'ın grifon yarışını kazandı."
+    }
   ],
   "rewards": [
     {
       "id": "yalanci-isik",
       "when": "Sahte fenerin sırrı çözüldüğünde ya da tayfalar kurtarıldığında",
-      "follows": { "flags": ["sahte-fener-sonduruldu"] },
+      "follows": {
+        "flags": [
+          "sahte-fener-sonduruldu"
+        ]
+      },
       "description": "Kurtulan tayfalar ellerinde kalanı verir.",
       "xp": 4500,
-      "items": [{ "index": "potion-of-flying", "count": 2 }]
+      "items": [
+        {
+          "index": "potion-of-flying",
+          "count": 2
+        }
+      ]
     },
     {
       "id": "bulutlarin-ustu",
@@ -468,7 +741,12 @@
     {
       "id": "dinen-firtina",
       "when": "Fırtına sona erdiğinde",
-      "follows": { "flags": ["yeldegirmeni-ozgur", "boranhan-olduruldu"] },
+      "follows": {
+        "flags": [
+          "yeldegirmeni-ozgur",
+          "boranhan-olduruldu"
+        ]
+      },
       "description": "Tuzkapı armatörleri ilan ettikleri ödülü öder.",
       "xp": 6500,
       "gp": 3000
@@ -478,15 +756,43 @@
       "when": "Yeldeğirmeni adıyla serbest bırakıldığında",
       "description": "Nine bileğindeki son düğümü çözer; rüzgâr geride iki şey bırakır.",
       "items": [
-        { "index": "wind-fan", "count": 1 },
-        { "index": "wings-of-flying", "count": 1 }
+        {
+          "index": "wind-fan",
+          "count": 1
+        },
+        {
+          "index": "wings-of-flying",
+          "count": 1
+        }
       ]
     },
     {
       "id": "devin-hediyesi",
       "when": "Boranhan bahsi kaybedip dostça ayrıldığında",
       "description": "Dev koleksiyonundan 'küçük dostlarına' bir şey seçer.",
-      "items": [{ "index": "ring-of-feather-falling", "count": 1 }]
+      "items": [
+        {
+          "index": "ring-of-feather-falling",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "kucuk-raftan",
+      "when": "Grup grifon yarışını kazanır.",
+      "follows": {
+        "flags": [
+          "grifon-yarisi-kazanildi"
+        ]
+      },
+      "description": "Boranhan fanusu iki parmağıyla kaldırıyor. 'Al. Zaten çok küçüktü.' Süpürge avucunuzda sabırsızca titriyor.",
+      "xp": 3000,
+      "items": [
+        {
+          "index": "broom-of-flying",
+          "count": 1
+        }
+      ]
     }
   ],
   "endings": [
@@ -495,7 +801,9 @@
       "title": "Adıyla çağrılan",
       "when": "Yeldeğirmeni adı söylenerek serbest bırakıldı.",
       "outcome": "Gök yırtılır gibi açılır. Kırk günlük bulut bir saatte dağılır. Poyraz Nine ilk kez başını kaldırıp göğe bakar. Karaburun'da enkaz gelmez olur; köy ya yeniden ağ atmayı öğrenecek ya da dağılacak.",
-      "sets": ["yeldegirmeni-ozgur"],
+      "sets": [
+        "yeldegirmeni-ozgur"
+      ],
       "followUp": "Özgür bir fırtına borcunu unutmaz: bir gün, açık denizde, grubun yelkenleri kendiliğinden dolabilir."
     },
     {
@@ -503,7 +811,10 @@
       "title": "İyi bir bahis",
       "when": "Boranhan bahsi kaybetti ya da onuruyla vazgeçti.",
       "outcome": "Dev anahtarı verir, kahkahası koyda yankılanır. Konağını toplar ve 'daha eğlenceli bir kıyı' aramaya gider. Boş rafında artık bir şey durmaktadır.",
-      "sets": ["boranhan-dost", "yeldegirmeni-ozgur"],
+      "sets": [
+        "boranhan-dost",
+        "yeldegirmeni-ozgur"
+      ],
       "followUp": "Bir cloud giant grubun adını öbür devlere anlatıyor."
     },
     {
@@ -511,7 +822,9 @@
       "title": "Düşen konak",
       "when": "Boranhan öldürüldü.",
       "outcome": "Bulut çözülür. Koleksiyon denize yağar: çanlar, çıpalar, gemi başları. Kafes sulara gömülür; içindeki, ad söylenmediyse, artık dipten uğulduyor. Fırtına diner ama deniz o koyda bir daha durulmaz.",
-      "sets": ["boranhan-olduruldu"],
+      "sets": [
+        "boranhan-olduruldu"
+      ],
       "followUp": "Dipteki kafes ve Boranhan'ın akrabaları."
     },
     {
@@ -519,7 +832,9 @@
       "title": "Karaburun'un hasadı",
       "when": "Saat doldu.",
       "outcome": "Gümüş Yelken batar. Enkazcılar o kış hiç olmadığı kadar zengin olur, baharda ise Tuzkapı'nın askerleri köyü boşaltır. Fırtına sürer; kıyının bu burnu haritalardan silinir.",
-      "sets": ["gumus-yelken-batti"],
+      "sets": [
+        "gumus-yelken-batti"
+      ],
       "followUp": "Altmış kişiden kurtulanlar grubun orada olduğunu hatırlıyor."
     }
   ]

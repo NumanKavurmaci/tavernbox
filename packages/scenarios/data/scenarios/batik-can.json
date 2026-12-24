@@ -6,7 +6,7 @@
     "min": 4,
     "max": 5
   },
-  "estimatedMinutes": 110,
+  "estimatedMinutes": 150,
   "kinds": ["action", "adventure", "exploration"],
   "tags": [
     "deniz",
@@ -19,7 +19,9 @@
     "Karakterlerin su altında nefes alması için Sedef'in armağanını ya da Reis'in iksirlerini baştan ver; nefes hesabı tutturma, süre baskısını saat yapsın.",
     "Sahuagin'ler kötü niyetli değil, yanlış inançlı. Derinsöz samimidir: çan gerçekten ona konuşuyor, yalnızca ne dediğini anlamıyor.",
     "Dalga insan gibi düşünmez. Çan vuruşlarıyla, akıntıyla ve karakterlerin zihninde beliren deniz görüntüleriyle konuşur. Üç yüz yıllık öfkesi ile kurtulma umudu arasında gidip gelir.",
-    "Bir ya da iki oyuncuyla çan odasındaki dövüşü küçült ve Sedef'i yanlarına ver; Dalga ile dövüşmek hiçbir grup için akıllıca değildir."
+    "Bir ya da iki oyuncuyla çan odasındaki dövüşü küçült ve Sedef'i yanlarına ver; Dalga ile dövüşmek hiçbir grup için akıllıca değildir.",
+    "Batık kule bir zindandır ve yan yatmıştır: bunu oynat. Merdivenler duvarda, kapılar tavanda, hava cepleri oda oda. Kulenin içinden geçen yol dışarıdan yüzmekten yavaştır ama oyuncaklarla doludur: su kapakları, Birliğin dolabı ve hâlâ nöbette olan bir şey.",
+    "Kaptan Zıpkın'ı masaya geç getir, ama geldiğinde her şeyi hızlandırsın: dalış çanı iner, zincirler gerilir, mercek sökülmeye başlar. O bir tartışma değil, bir sayaçtır."
   ],
   "start": {
     "location": "canburnu",
@@ -145,6 +147,24 @@
       "faction": "kasaba",
       "location": "batik-kule",
       "statBlock": "commoner"
+    },
+    {
+      "id": "zipkin",
+      "name": "Kaptan Zıpkın",
+      "role": "Tuzkapılı enkaz avcısı; 'Kargaburun' adlı kurtarma gemisinin kaptanı.",
+      "appearance": "Kısa, geniş bir kadın. Mantar yeleğinin üstünde bir sıra pirinç anahtar, belinde zıpkın tüfeği yerine geçen ağır bir arbalet. Bir kulağı yok; yerine bir deniz kabuğu dikmiş.",
+      "voice": "Hızlı, kesin, pazarlıksız. Her cümlesi bir fiyatla biter.",
+      "line": "Denizin dibindeki şey kimsenin değildir. Zincirimi bağladığım an benimdir. Bin iki yüz altın.",
+      "wants": "Merceği, içindekiyle birlikte, kasnağına dokunmadan çıkarmak. Alıcısı içi dolu mercek istiyor.",
+      "fears": "Boş bir ambarla limana dönmek; tayfasına üç aydır borçlu.",
+      "secret": "Reis Baturalp onu da tuttu, gruptan habersiz. Kim önce çıkarırsa ona ödeyecek. Zıpkın tutsakların varlığını biliyor ve umursamıyor: çan odasının tavanını söküp merceği vinçle alacak, oda dolacak.",
+      "knows": [
+        "Reis'in iki ekip tuttuğunu.",
+        "Merceğin içi boşalırsa alıcının beş para vermeyeceğini."
+      ],
+      "faction": "kasaba",
+      "location": "acik-deniz",
+      "statBlock": "bandit-captain"
     }
   ],
   "locations": [
@@ -250,6 +270,59 @@
         {
           "to": "batik-kule",
           "description": "Kulenin kırık pencereleri ve en üstteki, içinden ışık sızan çan odası."
+        },
+        {
+          "to": "devrik-katlar",
+          "description": "Kulenin dibinde, yosunların arasında yarı açık bir bronz kapı. Şimdi bir kuyu ağzı gibi yukarı bakıyor."
+        }
+      ]
+    },
+    {
+      "id": "devrik-katlar",
+      "name": "Devrik katlar",
+      "scene": "sunken-ruin",
+      "description": "Kulenin içi yana devrilmiş bir ev: merdiven bir duvar boyunca yatay uzanıyor, kapılar başın üstünde ve ayağın altında. Her katta su başka yükseklikte duruyor; kimi oda dolu, kimi yarı kuru. Bir duvarda dört pirinç çark var. Suyun içinde raflardan dökülmüş fenerler, şişeler ve çok düzgün dizilmiş bir sıra parlak eşya duruyor.",
+      "gmNotes": "Birliğin eski bekçisi hâlâ burada: bir chuul. Görevi 'kuleye ait olanı toplamak ve saklamak'tır; üç yüz yıldır batıklardan topladığı büyülü eşyaları sıraya diziyor. Büyülü eşya taşıyanı sezer ve eşyayı ister, sahibini değil. Dört çark dört katın su kapağıdır: doğru sırayla çevrilirse çan odasına kadar kuru bir yol açılır ve tutsaklar buradan yürüyerek indirilebilir.",
+      "features": [
+        {
+          "id": "dort-cark",
+          "name": "Dört pirinç çark",
+          "description": "Her çarkın üstünde bir kat numarası ve bir ok var. Oklar artık yukarıyı değil yanı gösteriyor.",
+          "hidden": "Kule yan yattığı için su en alttaki odadan değil, en yandaki odadan boşalır. Sıra: üç, bir, dört, iki. Yanlış çark açılırsa bulunulan oda dolar: içindekiler bir tur içinde yüzmeye başlar ve akıntı herkesi bir kat aşağı sürükler.",
+          "check": {
+            "purpose": "Su kapaklarının doğru sırasını çıkarmak",
+            "skill": "investigation",
+            "alternatives": [
+              "perception",
+              "survival"
+            ],
+            "dc": 14,
+            "onSuccess": "Su çekiliyor, katlar sırayla boşalıyor ve yatay merdiven çan odasına kadar kuru uzanıyor.",
+            "onFailure": "Oda gürleyerek doluyor. Akıntı sizi bir kat aşağı, parlak eşyaların dizildiği odaya bırakıyor."
+          }
+        },
+        {
+          "id": "duzgun-sira",
+          "name": "Düzgün dizilmiş eşyalar",
+          "description": "Bir pusula, bir kadeh, bir miğfer, bir kolye, katlanmış tahta bir kutu. Aralarındaki boşluklar eşit.",
+          "hidden": "Çoğu büyüsünü yitirmiş. İkisi sağlam: necklace of adaptation ve folding boat. Sıradan bir şey alınıp yerine büyülü bir şey bırakılırsa bekçi takası kabul eder. Karşılıksız alınırsa peşine düşer."
+        },
+        {
+          "id": "fenerci-dolabi",
+          "name": "Fenercinin dolabı",
+          "description": "Tavana dönmüş bir duvarda, kapağı aşağı sarkmış demir bir dolap.",
+          "hidden": "İçinde Birliğin bağlama kitabının su geçirmez bir kopyası var: kasnaktaki yemini okuma denemesi bununla Advantage ile yapılır. Yanında bir sürahi duruyor; tıpası çıkarılınca içinden durmadan su akıyor."
+        }
+      ],
+      "exits": [
+        {
+          "to": "yosun-ormani",
+          "description": "Dipteki bronz kapıdan yosun ormanına."
+        },
+        {
+          "to": "batik-kule",
+          "description": "Yatay merdivenin sonundaki kapaktan çan odasına.",
+          "obstacle": "Üstteki iki kat su dolu. Kapaklar açılmadıysa nefes tutarak ya da büyüyle geçilir."
         }
       ]
     },
@@ -288,6 +361,10 @@
         {
           "to": "yosun-ormani",
           "description": "Tabandaki su kapağından ya da kırık pencereden yosun ormanına çıkış."
+        },
+        {
+          "to": "devrik-katlar",
+          "description": "Çan odasının zeminindeki kapak, yan yatmış merdiven kovasına açılır."
         }
       ]
     }
@@ -343,6 +420,16 @@
         "baturalp",
         "yagiz",
         "canburnu"
+      ]
+    },
+    {
+      "id": "iki-ekip",
+      "text": "Burnun açığında ikinci bir gemi demirli: vinçli, zincirli bir kurtarma gemisi. Kaptanının cebinde Reis Baturalp'in mührüyle bir sözleşme var.",
+      "pointsTo": "Reis iki ekip tuttu; ikincisi tutsakları umursamıyor.",
+      "foundAt": [
+        "acik-deniz",
+        "zipkin",
+        "baturalp"
       ]
     }
   ],
@@ -461,6 +548,63 @@
       ]
     },
     {
+      "id": "kulenin-bekcisi",
+      "name": "Kulenin bekçisi",
+      "kind": "combat",
+      "location": "devrik-katlar",
+      "trigger": "Düzgün sıradan karşılıksız bir şey alınır, ya da büyülü eşya taşıyan biri bekçinin odasına girer.",
+      "situation": "Suyun altında iri, kabuklu bir gövde doğruluyor; ağzının çevresindeki dokunaçlar havayı yokluyor. Bekçi büyülü eşyayı taşıyana yürür ve onu ister. Yanında, kulenin çatlaklarına yerleşmiş ahtapotlar kıpırdanıyor; onlar yalnızca aç.",
+      "zones": [
+        "Yatay merdiven",
+        "Yarı dolu oda",
+        "Eşyaların dizildiği köşe"
+      ],
+      "creatures": [
+        {
+          "monster": "chuul",
+          "name": "Bekçi",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "giant-octopus",
+          "name": "Kule ahtapotu",
+          "count": [
+            1,
+            2,
+            2,
+            3
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Bekçi kıskacıyla tutar, dokunaçlarıyla felç eder ve tuttuğunun üstündeki büyülü eşyayı söküp sıraya koymaya gider. Eşya verilirse dövüşü bırakır. Ahtapotlar tuttuğunu su dolu odaya çeker.",
+      "otherWays": [
+        "Büyülü bir eşyayı sıraya kendi eliyle koymak: bekçi durur, eşyayı düzeltir ve çekilir.",
+        "Çarkla odayı boşaltmak: ahtapotlar suyla birlikte gider, bekçi karada ağırlaşır.",
+        "Bağlama kitabındaki Birlik selamını söylemek: bekçi konuşanı fenerci sayar."
+      ],
+      "checks": [
+        {
+          "purpose": "Bekçinin ne istediğini anlamak",
+          "skill": "insight",
+          "alternatives": [
+            "arcana",
+            "nature"
+          ],
+          "dc": 13,
+          "onSuccess": "Dokunaçlar size değil, belinizdeki şeye uzanıyor. Sıradaki boşluk tam o büyüklükte.",
+          "onFailure": "Yalnızca aç bir canavar görüyorsunuz."
+        }
+      ],
+      "aftermath": "Bekçi sağ kalır ve fenerci sayılan biri isterse, Zıpkın'ın dalgıçlarına karşı kuleyi savunur."
+    },
+    {
       "id": "can-odasi",
       "name": "Çan odası",
       "kind": "combat",
@@ -527,6 +671,84 @@
         }
       ],
       "aftermath": "Sahuagin'ler ikna olarak ayrılırsa bir daha Çanburnu'na akın yapmazlar. Rahibeleri öldürülürse başka bir rahiple, öç için dönerler."
+    },
+    {
+      "id": "dalis-cani",
+      "name": "Dalış çanı",
+      "kind": "combat",
+      "location": "batik-kule",
+      "trigger": "Grup çan odasına vardıktan sonra, ya da 'Dolunay kurbanı' saatinin üçüncü adımında.",
+      "situation": "Tavan gümlüyor. Yukarıdan zincirle sarkıtılmış demir bir dalış çanı odanın çatısına oturuyor; dalgıçlar kancaları merceğin kasnağına geçiriyor. Kaptan Zıpkın çanın penceresinden işaret veriyor ve vinç çekmeye başlıyor. Üç tur sonra tavan sökülür: oda dolar, mercek yukarı gider, tutsaklar suyun altında kalır. Her kanca bir Action ile çıkarılır; dört kanca var.",
+      "zones": [
+        "Tabandaki su kapağı",
+        "Mercek ve çan",
+        "Tavandaki yarık ve dalış çanı"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit-captain",
+          "name": "Kaptan Zıpkın",
+          "count": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "pirate",
+          "name": "Kargaburun dalgıcı",
+          "count": [
+            0,
+            0,
+            3,
+            4
+          ],
+          "zone": 1
+        },
+        {
+          "monster": "tough",
+          "name": "Kancacı",
+          "count": [
+            2,
+            1,
+            0,
+            1
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Dalgıçlar dövüşmez, kancaları korur. Zıpkın çanın içinden arbaletle ateş eder ve yalnızca kanca çıkarana nişan alır. Tek oyuncuya karşı çandan hiç çıkmaz; kancacılar yeter. İki kanca çıkarsa pazarlığa oturur; dördü çıkarsa zinciri kendi keser ve gider.",
+      "otherWays": [
+        "Dalga'ya sormak: çan iki kez çalarsa zincir akıntıya kapılır ve bir tur kazanılır.",
+        "Zıpkın'a Reis'in oğlunun burada olduğunu söylemek: Reis'ten daha fazlasını koparacağını hesaplar ve vinci durdurur.",
+        "Merceği boşaltmak: içi boş mercek Zıpkın'ın işine yaramaz, kancaları kendi toplar."
+      ],
+      "checks": [
+        {
+          "purpose": "Gergin zincirdeki kancayı sökmek",
+          "skill": "athletics",
+          "alternatives": [
+            "sleight-of-hand"
+          ],
+          "dc": 13,
+          "onSuccess": "Kanca kasnaktan kurtulup tavana çarpıyor.",
+          "onFailure": "Zincir geriliyor ve parmaklarınız arada kalıyor: 1d8 Bludgeoning hasar."
+        },
+        {
+          "purpose": "Zıpkın'ı vinci durdurmaya ikna etmek",
+          "skill": "persuasion",
+          "alternatives": [
+            "intimidation",
+            "deception"
+          ],
+          "dc": 14,
+          "onSuccess": "Deniz kabuğu kulağını kaşıyor. 'Söyle. Kaç altın?'",
+          "onFailure": "'Güzel hikâye. Çek!'"
+        }
+      ],
+      "aftermath": "Zıpkın sağ kalırsa yüzeyde Reis'le hesaplaşır ve Reis'in iki ekip tuttuğu ortaya çıkar. Tavan söküldüyse tutsaklar için her tur bir Constitution saving throw DC 12 atılır; üç başarısızlıkta biri boğulur."
     },
     {
       "id": "dalganin-ofkesi",
@@ -621,6 +843,14 @@
     {
       "id": "canburnunu-dalga-vurdu",
       "description": "Çanburnu'nun aşağı mahallesi dev dalgada yok oldu."
+    },
+    {
+      "id": "zipkin-durduruldu",
+      "description": "Kaptan Zıpkın merceği sökemeden durduruldu."
+    },
+    {
+      "id": "kuru-yol-acildi",
+      "description": "Kulenin su kapakları açıldı ve çan odasına kuru bir yol var."
     }
   ],
   "rewards": [
@@ -693,6 +923,46 @@
       "when": "Mercek sağlam çıkarılıp satıldığında",
       "description": "Tuzkapı'dan gelen alıcı söz verilen parayı öder; yarısı grubun.",
       "gp": 1000
+    },
+    {
+      "id": "bekcinin-sirasi",
+      "when": "Grup bekçinin sırasından bir eşyayla ayrılır.",
+      "description": "Kolye boynunuza oturuyor ve suyun içinde ilk kez rahat bir nefes alıyorsunuz. Katlanmış kutu avucunuzda tıkırdıyor.",
+      "xp": 1200,
+      "items": [
+        {
+          "index": "necklace-of-adaptation",
+          "count": 1
+        },
+        {
+          "index": "folding-boat",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "fenercinin-surahisi",
+      "when": "Grup fenercinin dolabını açar.",
+      "description": "Tıpayı çıkarıyorsunuz. Denizin dibinde, elinizdeki sürahiden tatlı su akıyor.",
+      "xp": 500,
+      "items": [
+        {
+          "index": "decanter-of-endless-water",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "kesilen-zincir",
+      "when": "Zıpkın'ın kancaları mercekten sökülür ya da Zıpkın vinci durdurur.",
+      "follows": {
+        "flags": [
+          "zipkin-durduruldu"
+        ]
+      },
+      "description": "Zincir gevşiyor ve dalış çanı karanlığa doğru yükseliyor. Bronz çan bir kez, alçak sesle vuruyor.",
+      "xp": 1500,
+      "gp": 200
     }
   ],
   "endings": [

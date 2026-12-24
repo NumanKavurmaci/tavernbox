@@ -6,7 +6,7 @@
     "min": 7,
     "max": 8
   },
-  "estimatedMinutes": 170,
+  "estimatedMinutes": 190,
   "kinds": ["mystery", "intrigue"],
   "tags": [
     "müzayede",
@@ -21,7 +21,8 @@
     "Vitrindeki parçalar bu oyunun çekilişinden gelir. Her notun içinde eşyanın sahibi, o geceye dair tanıklığı ve konakta işe yarayacağı yer var. Satın alınan eşya gerçekten verilir ve gecenin geri kalanında kullanılır.",
     "Grup oyuncu sayısından çok parça alamaz: Bülbül kürsüde bunu baştan söyler.",
     "Ferhunde de Raif de haklı. Birinin annesi, ötekinin verdiği söz var. Ayna açılırsa, kapalı kalırsa ya da kırılırsa ne olacağını oyuncular önceden öğrenebilmeli.",
-    "Reyhan aynada yaşlanmadı. Kızı bugün ondan büyük. Bu anı acele etmeden oyna."
+    "Reyhan aynada yaşlanmadı. Kızı bugün ondan büyük. Bu anı acele etmeden oyna.",
+    "Müzayede bir oyundur, seyirlik değil: oyuncular pey sürsün, blöf yapsın, rakibin peyini şişirsin. İlk iki turda satılan parçalar gerçek ve işe yarar eşyalardır; onları kazanan, gecenin sonunda eli daha güçlü oturur. Aynayı çalmak isteyen çıkarsa soygunu ciddiye al ve planı dinle."
   ],
   "start": {
     "location": "avlu",
@@ -473,6 +474,54 @@
       "aftermath": "Oda sakinleşir. Bülbül suçsuz çıkanlara bir yankı ‘özür payı' yazar."
     },
     {
+      "id": "acik-artirma",
+      "name": "Açık artırma",
+      "kind": "social",
+      "location": "salon",
+      "trigger": "Birinci ya da ikinci satış turu başlar ve grup salondadır.",
+      "situation": "Bülbül tokmağı kaldırır. Bu salonda yalnızca altınla pey sürülmez: bir sır, bir yıl, bir hatıra, bir iyilik de geçer ve salon doğru söyleneni yankılar. Dört parça satılacak: tıpası açılınca oda dolusu duman salan bir şişe, takanın düşünce duyduğu bir miğfer, hiç bitmeyen bir yumak ip ve üstünde kimsenin tanımadığı bir armayla bir kalkan. Tahir hepsine pey sürer ama hiçbirini istemez; yalnızca kimin neyi istediğini görmek ister.",
+      "otherWays": [
+        "Pey sürmek yerine satıcıyı bulmak: parçaların eski sahipleri salonda oturuyor ve çoğu satmaya gönülsüz.",
+        "Tahir'in peyini şişirip onu istemediği bir parçayla baş başa bırakmak: kasası hafifler ve öfkesi görünür.",
+        "Bir sırla ödemek: salon sırrı yankılar ve herkes duyar; bu bir bedeldir, ama bazen bir silahtır."
+      ],
+      "checks": [
+        {
+          "purpose": "Rakibin kaça kadar çıkacağını okumak",
+          "skill": "insight",
+          "alternatives": [
+            "perception",
+            "investigation"
+          ],
+          "dc": 15,
+          "onSuccess": "Kadının parmağı üç yüzde titriyor. Üç yüz bir altın, parça sizin.",
+          "onFailure": "Yanlış okudunuz. Ya iki katını ödersiniz ya da parça gider."
+        },
+        {
+          "purpose": "Olmayan bir peyle salonu kandırmak",
+          "skill": "deception",
+          "alternatives": [
+            "performance",
+            "sleight-of-hand"
+          ],
+          "dc": 16,
+          "onSuccess": "Arka sıradan gelen 'beş yüz!' sesini herkes duyuyor. Kimse kimin dediğini bilmiyor ve rakip çekiliyor.",
+          "onFailure": "Salon yalanı yankılamıyor. Sessizlik herkese kimin blöf yaptığını söylüyor."
+        },
+        {
+          "purpose": "Tahir'in hangi parçaya gerçekten baktığını görmek",
+          "skill": "perception",
+          "alternatives": [
+            "insight"
+          ],
+          "dc": 15,
+          "onSuccess": "Peylerini kürsüye bakarak sürüyor, ama gözü hep örtülü kaidede. Bir kez de eldivenini düzeltiyor; altındaki ten mavi.",
+          "onFailure": "Tahir size gülümsüyor ve kadehini kaldırıyor. Ne gördüğünüzü görmüş."
+        }
+      ],
+      "aftermath": "Miğfer bu gece çok işe yarar: takan, uşaklardan birinin düşüncesinin başkasının sesiyle konuştuğunu duyar. Duman şişesi sergi odasındaki bekçilerin gözünü kapatır. Kazanılmayan parçaları Tahir alır."
+    },
+    {
       "id": "gece-hirsizlari",
       "name": "Gece hırsızları",
       "kind": "combat",
@@ -695,6 +744,10 @@
     {
       "id": "gece-bitti",
       "description": "Aynanın kaderi belli oldu."
+    },
+    {
+      "id": "parca-kazanildi",
+      "description": "Grup müzayedede bir parça kazandı."
     }
   ],
   "draws": [
@@ -858,6 +911,31 @@
       "items": [
         {
           "index": "elixir-of-health"
+        }
+      ]
+    },
+    {
+      "id": "kazanilan-parca",
+      "when": "Grup müzayedede miğferi ya da şişeyi kazanır.",
+      "follows": {
+        "flags": [
+          "parca-kazanildi"
+        ]
+      },
+      "description": "Bülbül tokmağı indiriyor ve salon sizin sesinizi üç kez yankılıyor. Uşak parçaları kadife bir yastıkta getiriyor.",
+      "xp": 2000,
+      "items": [
+        {
+          "index": "helm-of-telepathy",
+          "count": 1
+        },
+        {
+          "index": "eversmoking-bottle",
+          "count": 1
+        },
+        {
+          "index": "rope-of-climbing",
+          "count": 1
         }
       ]
     }

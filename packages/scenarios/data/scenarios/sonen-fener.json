@@ -6,7 +6,7 @@
     "min": 1,
     "max": 2
   },
-  "estimatedMinutes": 120,
+  "estimatedMinutes": 160,
   "kinds": ["mystery", "adventure", "beginner"],
   "tags": [
     "başlangıç",
@@ -21,7 +21,9 @@
     "Yosun Ana asla yalan söylemez ve verdiği sözü kelimesi kelimesine tutar. Oyuncular anlaşmanın boşluklarını ararsa buna izin ver; o da onların sözlerindeki boşlukları arar.",
     "Zaman baskısını hissettir. Her gün batımında fener hâlâ sönükse saati bir adım ilerlet ve sonucunu sahnede göster, anlatma.",
     "Tek ya da iki oyuncuyla dövüşleri seyrek tut. Ilgın ya da Çapraz yol gösteren, fener tutan, haber taşıyan bir yol arkadaşı olabilir; dövüşmezler.",
-    "Oyuncular burada yazmayan bir yol bulursa (yağı Tuzkapı'dan getirtmek, köyü Yosun Ana ile masaya oturtmak, kaçakçıları fenerci yapmak) tarafların ne istediğine bak ve ona göre karşılık ver."
+    "Oyuncular burada yazmayan bir yol bulursa (yağı Tuzkapı'dan getirtmek, köyü Yosun Ana ile masaya oturtmak, kaçakçıları fenerci yapmak) tarafların ne istediğine bak ve ona göre karşılık ver.",
+    "İlk macera olduğu için oyunculara D&D'nin oyuncaklarını tattır: koyun arkasındaki zulada tuzak, sandık ve bir bekçi var; sisin içinde bir sandal kovalamacası çıkabilir; fener yanınca ışığı bir silah gibi çevirebilirler.",
+    "Dümenci Kanca'ya acıma payı bırakma. Yelda zor durumda bir kaptandır; Kanca arkadaşlarını inciye satmış bir adamdır ve bundan pişman değildir."
   ],
   "start": {
     "location": "martidere",
@@ -210,6 +212,24 @@
       "faction": "derindekiler",
       "location": "batik",
       "statBlock": "sea-hag"
+    },
+    {
+      "id": "kanca",
+      "name": "Dümenci Kanca",
+      "role": "Tuzdiş'in dümencisi; Yelda'nın sağ kolu görünür.",
+      "appearance": "Uzun, kuru bir adam. Kulağında üç inci küpe var ve hiçbiri eski değil. Konuşurken tırnaklarını bir balık kancasıyla temizliyor.",
+      "voice": "Yumuşak ve sabırlı. Herkese 'evladım' der, kaptanına bile.",
+      "line": "Kaptan duygusaldır evladım. Ben hesap tutarım. İki tayfa eder altı inci.",
+      "wants": "Yağı bu gece batığa götürmek, kalan incilerini almak ve Tuzdiş'in kaptanı olmak.",
+      "fears": "Yelda'nın küpelerin nereden geldiğini sorması.",
+      "secret": "İki tayfa rehin alınmadı: Kanca onları Yosun Ana'ya kendisi götürdü ve karşılığında inci aldı. Köyün karanlıkta kalması umurunda değil.",
+      "knows": [
+        "Zulanın yerini ve tuzağını; ikisini de o kurdu.",
+        "Yosun Ana'nın yağla değil karanlıkla ilgilendiğini."
+      ],
+      "faction": "kacakcilar",
+      "location": "kacakci-koyu",
+      "statBlock": "tough"
     }
   ],
   "locations": [
@@ -431,6 +451,55 @@
           "to": "batik",
           "description": "Sığ suyun içinden batığa giden kayalık geçit ya da kumluktaki sandal.",
           "obstacle": "Gelgit çekilmemişse yürünmez; sandal için Yelda'nın izni ya da yokluğu gerekir."
+        },
+        {
+          "to": "tuzdis-zulasi",
+          "description": "Mağaranın dibinde, yalnızca su çekilince açılan alçak bir kaya ağzı.",
+          "obstacle": "Gelgit yükselince ağız kapanır. İçeridekiler altı saat bekler ya da yüzerek çıkar."
+        }
+      ]
+    },
+    {
+      "id": "tuzdis-zulasi",
+      "name": "Tuzdiş zulası",
+      "scene": "sea-cave",
+      "description": "Dizlere kadar su dolu, kubbeli küçük bir mağara. Tavandan balık ağları ve bir sıra bakır çıngırak sarkıyor. Kuru bir kaya çıkıntısında demir bantlı bir sandık duruyor; üstüne tebeşirle bir kurukafa çizilmiş, kurukafanın gülümsemesi ters. Bir köşede, kafeste, tüyleri yolunmuş bir papağan uyukluyor.",
+      "gmNotes": "Tayfanın on yıllık zulası. Suyun altında gerili bir ip çıngırakları çaldırır ve ağı düşürür. Çıngırak sesi sudaki yengeçleri çağırır; Kanca onları balık artığıyla besleyip alıştırdı. Papağan Gevezebey duyduğu her şeyi tekrarlar ve Kanca'nın Yosun Ana ile pazarlığını ezbere bilir.",
+      "features": [
+        {
+          "id": "cingirakli-ip",
+          "name": "Su altındaki ip",
+          "description": "Bulanık suyun altında, ayak bileği hizasında bir şey parlıyor.",
+          "hidden": "İpe takılan çıngırakları çaldırır ve ağı düşürür: ağın altındaki herkes Dexterity saving throw DC 11, başaramayan Restrained olur. Ağdan çıkmak bir Action ve Athletics DC 10 ister.",
+          "check": {
+            "purpose": "İpi görmek ve çıngırakları susturmadan geçmek",
+            "skill": "perception",
+            "alternatives": [
+              "investigation",
+              "sleight-of-hand"
+            ],
+            "dc": 11,
+            "onSuccess": "İp görünüyor. Üstünden atlamak ya da çıngırakların dilini bezle sarmak yetiyor.",
+            "onFailure": "Çıngıraklar çalıyor, ağ iniyor ve suyun yüzeyinde bir sıra göz beliriyor."
+          }
+        },
+        {
+          "id": "ters-gulen-sandik",
+          "name": "Ters gülen sandık",
+          "description": "Kilidi büyük ve paslı. Anahtar deliğinin çevresi parlak; biri onu sık kullanıyor.",
+          "hidden": "Kilidin içinde bir iğne var: Thieves' Tools ile DC 12 ya da Kanca'nın boynundaki anahtar. Zorlayana iğne batar: Constitution saving throw DC 11, başaramayan bir saat Poisoned olur. İçinde seksen altın, altı inci (her biri on altın), bir şişe ve katlanmış bir yelken bezi var; bezin içinde bir çift ayakkabı."
+        },
+        {
+          "id": "gevezebey",
+          "name": "Papağan Gevezebey",
+          "description": "Bir gözünü açıyor, grubu süzüyor ve Kanca'nın sesiyle konuşuyor: 'Evladım.'",
+          "hidden": "Bir bisküvi ya da iltifat karşılığında duyduklarını tekrarlar. Sırasıyla: 'İki tayfa eder altı inci.' 'Karanlık kalsın, gerisi senin.' 'Kaptan bilmesin evladım.' Yelda bunu duyarsa Kanca'nın yanında tek adam kalmaz."
+        }
+      ],
+      "exits": [
+        {
+          "to": "kacakci-koyu",
+          "description": "Alçak kaya ağzından koya."
         }
       ]
     },
@@ -535,6 +604,16 @@
         "kekik-nine",
         "nazende",
         "ilgin"
+      ]
+    },
+    {
+      "id": "satilan-tayfa",
+      "text": "Zuladaki papağan dümencinin sesiyle konuşuyor: 'İki tayfa eder altı inci. Kaptan bilmesin evladım.'",
+      "pointsTo": "Rehineler alınmadı, satıldı; Yelda bunu öğrenirse grubun yanına geçer.",
+      "foundAt": [
+        "tuzdis-zulasi",
+        "kanca",
+        "yosun-ana"
       ]
     }
   ],
@@ -724,6 +803,129 @@
       "aftermath": "En az bir fıçı fenere ulaşırsa Ilgın ya da Nazende feneri yakabilir. Fener yandığı anda Sis çekilir, Boğulmuşlar suya döner ve Yosun Ana'nın sabrı tükenir: ertesi gece inciyi istemeye bir aracı yollar."
     },
     {
+      "id": "zulanin-bekcileri",
+      "name": "Zulanın bekçileri",
+      "kind": "combat",
+      "location": "tuzdis-zulasi",
+      "trigger": "Çıngıraklar çalar ya da biri sandığı zorlar.",
+      "situation": "Sudan tabak büyüklüğünde kıskaçlar çıkıyor. Yengeçler çıngırak sesini yemek zili bilir ve suda duran her bacağı yemek sayar. Ağa yakalanan varsa önce ona giderler.",
+      "zones": [
+        "Kaya ağzı",
+        "Dizlere kadar su",
+        "Sandığın durduğu çıkıntı"
+      ],
+      "creatures": [
+        {
+          "monster": "giant-crab",
+          "name": "Zula yengeci",
+          "count": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Yengeçler tuttuğunu bırakmaz ve suya çeker. Kuru çıkıntıya çıkmazlar. Çıngıraklar susarsa şaşırır ve bir tur dururlar.",
+      "otherWays": [
+        "Çıngırakları susturmak: yengeçler yemek zilinin bittiğini sanıp dağılır.",
+        "Suya balık ya da erzak atmak: yengeçler ona üşüşür.",
+        "Kuru çıkıntıdan çıkıntıya atlayarak suya hiç girmemek."
+      ],
+      "checks": [
+        {
+          "purpose": "Suya basmadan sandığa ulaşmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics"
+          ],
+          "dc": 11,
+          "onSuccess": "Üç sıçrayış, kuru ayak. Yengeçler aşağıda kıskaç şaklatıyor.",
+          "onFailure": "Yosunlu kaya kayıyor. Suyun ortasındasınız ve bir kıskaç çizmenizi tutuyor."
+        }
+      ],
+      "aftermath": "Gelgit bir saat sonra yükselir. Sandık ağırdır: iki kişi taşır ya da içi yerinde boşaltılır."
+    },
+    {
+      "id": "siste-sandal",
+      "name": "Siste sandal",
+      "kind": "combat",
+      "location": "kacakci-koyu",
+      "trigger": "Yelda grupla anlaşmaya yanaşır, Gevezebey'in sözleri duyulur ya da grup fıçılara el koyar.",
+      "situation": "Kanca fıçıları çoktan sandala yüklemiş. Halatı kesip sise doğru kürek çekiyor; hedefi batık. Koyda ikinci bir sandal var. Kayaların arası dar, sis kalın, suda Boğulmuşların elleri küreklere uzanıyor. Sandaldan düşen yüzmek için her tur Athletics DC 10 atar; başaramayanı bir el dibe çeker ve 1d6 Cold hasar alır.",
+      "zones": [
+        "Koyun kumluğu",
+        "Kayaların arasındaki dar su",
+        "Sisin içi"
+      ],
+      "creatures": [
+        {
+          "monster": "bandit",
+          "name": "Dümenci Kanca",
+          "count": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "tough",
+          "name": "Dümenci Kanca",
+          "count": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "zone": 2
+        },
+        {
+          "monster": "bandit",
+          "name": "Kanca'nın kürekçisi",
+          "count": [
+            0,
+            1,
+            3,
+            4
+          ],
+          "zone": 1
+        }
+      ],
+      "tactics": "Kanca dövüşmez, kürek çeker; yaklaşan sandala kancalı bir sırık sallar ve fıçıların arkasına siper alır. Kürekçileri kayalara tutunmuş bekler ve ikinci sandalı devirmeye çalışır. Kanca sise üç turda girer; girerse yağ batığa gider.",
+      "otherWays": [
+        "Yelda'ya papağanı dinletmek: kaptan ıslık çalar, kürekçiler küreği bırakır ve Kanca tek kalır.",
+        "Fenerdeki çanı ya da bir boruyu çalmak: sisin içinde yön şaşar ve Kanca kayalara oturur.",
+        "Kayalardan koşup dar ağızda sandala atlamak."
+      ],
+      "checks": [
+        {
+          "purpose": "İkinci sandalı kayalara çarpmadan sürmek",
+          "skill": "athletics",
+          "alternatives": [
+            "survival",
+            "nature"
+          ],
+          "dc": 11,
+          "onSuccess": "Kürekler birlikte iniyor. Bir sandal boyu kaldı.",
+          "onFailure": "Sandal kayaya biniyor. İçindeki herkes Dexterity saving throw DC 11 atar; başaramayan suya düşer."
+        },
+        {
+          "purpose": "Kayalardan Kanca'nın sandalına atlamak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics"
+          ],
+          "dc": 12,
+          "onSuccess": "Fıçıların üstüne iniyorsunuz. Kanca 'evladım' diyemeden sırığı elinden gidiyor.",
+          "onFailure": "Küpeşteyi tutuyorsunuz ama bacaklarınız suda. Bir şey ayak bileğinizi kavrıyor."
+        }
+      ],
+      "aftermath": "Yağ kurtulursa fener o gece yanabilir. Kanca yakalanırsa Yelda onu kendi yöntemiyle yargılamak ister; grup karışabilir. Küpelerindeki üç inci Yosun Ana'nın malıdır ve Yosun Ana verdiği inciyi tanır."
+    },
+    {
       "id": "yosun-ana-ile-hesap",
       "name": "Yosun Ana ile hesap",
       "kind": "social",
@@ -892,6 +1094,14 @@
     {
       "id": "martidere-bosaldi",
       "description": "Martıdere terk edildi."
+    },
+    {
+      "id": "kanca-durduruldu",
+      "description": "Dümenci Kanca yağı batığa götüremeden durduruldu."
+    },
+    {
+      "id": "zula-bulundu",
+      "description": "Tuzdiş zulası bulundu."
     }
   ],
   "rewards": [
@@ -969,6 +1179,35 @@
           "count": 2
         }
       ]
+    },
+    {
+      "id": "zulanin-sandigi",
+      "when": "Grup zuladaki sandığı açar.",
+      "description": "Yelken bezinin içinden bir çift yumuşak ayakkabı çıkıyor; tabanlarında örümcek ağı deseni var. Şişenin etiketinde tek sözcük: 'Tırman.'",
+      "xp": 100,
+      "gp": 140,
+      "items": [
+        {
+          "index": "slippers-of-spider-climbing",
+          "count": 1
+        },
+        {
+          "index": "potion-of-climbing",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sisten-donen-yag",
+      "when": "Kanca sise girmeden durdurulur.",
+      "follows": {
+        "flags": [
+          "kanca-durduruldu"
+        ]
+      },
+      "description": "Sandal kumluğa geri çekiliyor. Fıçılar yerinde, Kanca'nın üç küpesi avucunuzda soğuk.",
+      "xp": 150,
+      "gp": 30
     }
   ],
   "endings": [

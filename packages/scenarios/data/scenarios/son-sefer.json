@@ -6,7 +6,7 @@
     "min": 9,
     "max": 10
   },
-  "estimatedMinutes": 180,
+  "estimatedMinutes": 200,
   "kinds": ["action", "drama", "adventure"],
   "tags": [
     "konuşan silah",
@@ -21,7 +21,9 @@
     "Öldürmeden bitirilen dövüş bedel istemez. Dilsiz bunu her seferinde fark eder ve teşekkür eder.",
     "Eski sahiplerin eşyaları da çekilişten gelir. Her birinin notunda, sahibinin silahı neden bıraktığı yazılı.",
     "Gökbörü'yü kötü adam yapma. Her karşılaşmada bir adım yaklaşsın, her seferinde bir şey teklif etsin. Karasur'un kaderi sonda gerçek bir sonuç olsun.",
-    "Üçüncü yol var ama hazır verilmez: ses ile çelik ayrılabilir. Hacer'in ölümü silahtan çıkarılırsa ne silah yok olur ne Hacer o an ölür; usta sıradan bir insan gibi yaşlanmaya başlar. Oyuncular buna kendileri ulaşsın."
+    "Üçüncü yol var ama hazır verilmez: ses ile çelik ayrılabilir. Hacer'in ölümü silahtan çıkarılırsa ne silah yok olur ne Hacer o an ölür; usta sıradan bir insan gibi yaşlanmaya başlar. Oyuncular buna kendileri ulaşsın.",
+    "Dilsiz ağır bir yük, ama aynı zamanda iyi bir yol arkadaşı: dövüşlerde kuru yorumlar yapsın, eski sahiplerinin huylarını anlatsın, grubun planlarına üç yüz yıllık bir askerin gözüyle not versin. Hüzün, araya gülme girdiğinde daha iyi işler.",
+    "Yol bir kovalamacadır: geçitte masa kurulmadan önce ya da sonra grifonlu süvariler grubu bir kez yakalamaya çalışsın. Dövüşmek zorunda kalmadan kaçmanın yolu olsun ve kaçış gösterişli olsun."
   ],
   "start": {
     "location": "han",
@@ -662,6 +664,55 @@
       "aftermath": "Karasur'un kaderi burada şekillenir. Ordu nereye yürürse sonda oradan haber gelir."
     },
     {
+      "id": "yamacta-kovalamaca",
+      "name": "Yamaçta kovalamaca",
+      "kind": "hazard",
+      "location": "gecit",
+      "trigger": "Grup masadan anlaşmadan kalkar, geçidi gizlice aşmaya çalışır ya da 'Kovalayan' saati üçüncü adımına gelir.",
+      "situation": "Borular çalıyor. Gökte üç grifon süvarisi dönüyor, aşağıda atlılar yayılıyor. Ocağa inen yol dik bir moloz yamacı: taşlar ayağın altında akıyor, sis vadiyi dolduruyor. Süvariler öldürmek için değil, silahı taşıyanı kaldırıp götürmek için pike yapıyor. Üç başarı grubu sisin içine sokar; her başarısızlıkta bir grifon bir karakteri kavrar ve onu kurtarmak bir tur alır.",
+      "otherWays": [
+        "Moloz kaydırmak: yamacın tepesindeki kaya itilirse atlıların yolu kapanır, ama handaki yol da kapanır.",
+        "Bir grifonu binicisinden ayırıp ona binmek.",
+        "Dilsiz'i havaya kaldırıp göstermek: süvariler emre uyar ve 'ona zarar vermeyin' emri onları bir tur durdurur."
+      ],
+      "checks": [
+        {
+          "purpose": "Akan molozun üstünde ayakta kalıp koşmak",
+          "skill": "acrobatics",
+          "alternatives": [
+            "athletics",
+            "survival"
+          ],
+          "dc": 16,
+          "onSuccess": "Taşlarla birlikte kayıyorsunuz, onların hızında. Yamaç sizi sise doğru taşıyor.",
+          "onFailure": "Yuvarlanıyorsunuz: 4d6 Bludgeoning hasar ve bir grifonun gölgesi üstünüzde."
+        },
+        {
+          "purpose": "Pike yapan grifonun pençesinden sıyrılmak",
+          "skill": "athletics",
+          "alternatives": [
+            "acrobatics",
+            "animal-handling"
+          ],
+          "dc": 16,
+          "onSuccess": "Pençeler pelerininizi alıyor, sizi değil.",
+          "onFailure": "Ayaklarınız yerden kesiliyor. Altınızda yamaç küçülüyor."
+        },
+        {
+          "purpose": "Sisin içinde izi kaybettirmek",
+          "skill": "stealth",
+          "alternatives": [
+            "survival",
+            "deception"
+          ],
+          "dc": 15,
+          "onSuccess": "Borular uzaklaşıyor. Dilsiz alçak sesle sayıyor: 'Sıfır. Güzel sayı.'",
+          "onFailure": "Bir grifon sisin üstünde dönüyor ve binicisi aşağı bağırıyor: 'Buradalar!'"
+        }
+      ],
+      "aftermath": "Kimse ölmeden kaçıldıysa Gökbörü bunu bilir ve bir sonraki karşılaşmada sayar. Bir süvari öldüyse 'Unutuş' saati işler."
+    },
+    {
       "id": "ustanin-ocagi",
       "name": "Ustanın ocağı",
       "kind": "social",
@@ -795,6 +846,10 @@
     {
       "id": "sefer-bitti",
       "description": "Silahın kaderi belli oldu."
+    },
+    {
+      "id": "kansiz-kacis",
+      "description": "Grup yamaçtaki kovalamacadan kimseyi öldürmeden kurtuldu."
     }
   ],
   "draws": [
@@ -984,6 +1039,47 @@
       "description": "Unutulan adlar dönüyorsa hepsi aynı anda döner. Hacer örsün altındaki üç yüz yıllık ücretini çıkarır: hiç harcamamış.",
       "xp": 6500,
       "gp": 5000
+    },
+    {
+      "id": "sahiplerin-yadigari",
+      "when": "Mezardaki eski sahipler gruba izin verir.",
+      "follows": {
+        "flags": [
+          "sahipler-izin-verdi"
+        ]
+      },
+      "description": "Alp Timur boş yatağın başından iki şey alıp uzatıyor. 'Bunlar onun değildi. Bizimdi. Artık sizin.'",
+      "items": [
+        {
+          "index": "periapt-of-wound-closure",
+          "count": 1
+        },
+        {
+          "index": "bracers-of-archery",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sisten-cikis",
+      "when": "Grup yamaçtaki kovalamacadan kimseyi öldürmeden kurtulur.",
+      "follows": {
+        "flags": [
+          "kansiz-kacis"
+        ]
+      },
+      "description": "Sisin dibinde, bir süvarinin düşürdüğü eyer çantası duruyor. Dilsiz: 'Ganimet sayılmaz. Buluntu.'",
+      "xp": 3000,
+      "items": [
+        {
+          "index": "potion-of-flying",
+          "count": 1
+        },
+        {
+          "index": "ring-of-feather-falling",
+          "count": 1
+        }
+      ]
     }
   ],
   "endings": [
