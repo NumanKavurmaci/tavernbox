@@ -1109,21 +1109,23 @@ export class Game {
   }
 
   /**
-   * The whole party rolls the same check or saving throw at once, outside a fight: every character that can still
-   * act, each with its own numbers. Nobody waits for anybody: the game throws all the dice together and the table
-   * sees every roll. With `take`, the one roll that stands for the group: its lowest or its highest total.
+   * The whole party makes the same check or saving throw, outside a fight: every character that can still act, each
+   * with its own numbers. Each player rolls their own die, one after another around the table, as every roll a GM
+   * asks for is made; a character nobody is there for is rolled at once. With `take`, the one roll that stands for
+   * the group: its lowest or its highest total.
    */
-  groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string }, take: 'each' | 'lowest' | 'highest' = 'each'): {
+  async groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string }, take: 'each' | 'lowest' | 'highest' = 'each'): Promise<{
     rolls: Array<AbilityCheckEvent | SavingThrowEvent>;
     taken?: AbilityCheckEvent | SavingThrowEvent;
-  } {
+  }> {
     this.outsideCombat('A roll for the whole party');
-    this.noRollOwed();
     const rolling = this.party.filter((character) => !character.dead);
     if (rolling.length === 0) throw new GameError('There is nobody left to roll');
     const { kind, ...asked } = input;
-    const rolls = rolling.map((character) =>
-      kind === 'save' ? this.savingThrow({ ...asked, ability: input.ability!, characterId: character.id }) : this.abilityCheck({ ...(asked as Omit<CheckInput, 'characterId'>), characterId: character.id }),
+    const rolls = await Promise.all(
+      rolling.map((character): Promise<AbilityCheckEvent | SavingThrowEvent> =>
+        kind === 'save' ? this.askSavingThrow({ ...asked, ability: input.ability!, characterId: character.id }) : this.askAbilityCheck({ ...(asked as Omit<CheckInput, 'characterId'>), characterId: character.id }),
+      ),
     );
     if (take === 'each') return { rolls };
     const sorted = [...rolls].sort((a, b) => a.total - b.total);

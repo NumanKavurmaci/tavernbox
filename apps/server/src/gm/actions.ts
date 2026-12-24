@@ -208,7 +208,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     ),
     action(
       'group_roll',
-      'Outside a fight, the same ability check or saving throw for the whole party at once: stealth as a group, everyone caught in the same hazard, who notices something. The rules engine rolls for every character at the same moment, each with its own numbers, and nobody waits. take says which roll decides for the group: "lowest" when the weakest link gives the party away, "highest" when one success is enough, "each" when everyone stands or falls alone.',
+      'Outside a fight, the same ability check or saving throw for the whole party at once: stealth as a group, everyone caught in the same hazard, who notices something. One call asks every character: each player rolls their own die, each with its own numbers, and the result lists them all. take says which roll decides for the group: "lowest" when the weakest link gives the party away, "highest" when one success is enough, "each" when everyone stands or falls alone.',
       {
         kind: z.enum(['check', 'save']),
         skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional().describe('For a check'),
@@ -218,11 +218,11 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         mode,
         reason,
       },
-      (args) => {
+      async (args) => {
         if (args.kind === 'save' && !args.ability) throw new Error('A saving throw needs an ability');
         if (args.kind === 'check' && !args.skill && !args.ability) throw new Error('Give a skill, an ability or both');
         const shared = { dc: args.dc, reason: args.reason, ...(args.mode ? { mode: args.mode } : {}) };
-        const { rolls, taken } = game.groupRoll(
+        const { rolls, taken } = await game.groupRoll(
           args.kind === 'save' ? { kind: 'save', ability: args.ability!, ...shared } : { kind: 'check', ...(args.skill ? { skill: args.skill } : {}), ...(args.ability ? { ability: args.ability } : {}), ...shared },
           args.take ?? 'each',
         );

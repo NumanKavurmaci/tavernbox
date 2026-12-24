@@ -396,8 +396,8 @@ describe('a picture on the table', () => {
 });
 
 describe('a roll for the whole party', () => {
-  it('is thrown for everyone at once, and the lowest or the highest stands for the group', async () => {
-    const { game, seats, act } = seated();
+  it('asks every player for their own die, and the lowest or the highest stands for the group', async () => {
+    const { game, seats, act, lira, maren } = seated();
     const living = game.party.filter((character) => !character.dead).length;
     const before = game.log.lastSeq;
     const each = await act(seats.ada, 'group_roll', { kind: 'check', skill: 'stealth', dc: 12, reason: 'past the guards' });
@@ -405,8 +405,23 @@ describe('a roll for the whole party', () => {
     const checks = game.log.recent(50).filter((event) => event.seq > before && event.type === 'ability_check');
     expect(checks).toHaveLength(living);
     expect(new Set(checks.map((event) => (event.type === 'ability_check' ? event.characterId : ''))).size).toBe(living);
-    // Nobody is asked to roll: nothing waits.
     expect(game.rollRequest()).toBeNull();
+    // Each player at the table rolls their own die: the game waits for one, then for the next.
+    seats.ada.say({ type: 'gm_action', id: 900, name: 'group_roll', args: { kind: 'check', skill: 'perception', dc: 10, reason: 'a noise' } });
+    await settled();
+    const first = game.rollRequest();
+    expect([lira, maren]).toContain(first?.characterId);
+    expect(seats.bora.last('roll_request')).toMatchObject({ request: { characterId: first!.characterId } });
+    expect(seats.ada.got.some((message) => message.type === 'gm_result' && message.id === 900)).toBe(false);
+    const player = (id: string) => (id === lira ? seats.bora : seats.cem);
+    player(first!.characterId).say({ type: 'answer_roll', characterId: first!.characterId, accept: true });
+    await settled();
+    const second = game.rollRequest();
+    expect([lira, maren].filter((id) => id !== first!.characterId)).toContain(second?.characterId);
+    player(second!.characterId).say({ type: 'answer_roll', characterId: second!.characterId, accept: true });
+    await settled();
+    expect(game.rollRequest()).toBeNull();
+    expect(seats.ada.got.find((message) => message.type === 'gm_result' && message.id === 900)).toMatchObject({ ok: true });
     const mark = game.log.lastSeq;
     const lowest = await act(seats.ada, 'group_roll', { kind: 'save', ability: 'dex', dc: 13, take: 'lowest', reason: 'the bridge gives way' });
     expect(lowest).toMatchObject({ ok: true });
