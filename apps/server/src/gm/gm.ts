@@ -1,5 +1,6 @@
 import { config } from '../config.ts';
 import type { Game } from '../game.ts';
+import { arenaOptions, arenaTurn } from './arena.ts';
 import type { GmBackend, GmTrace } from './backends/types.ts';
 import { HISTORY_WINDOW, buildSystemPrompt, buildTurnPrompt } from './prompt.ts';
 import type { GmProvider, GmSettings } from './settings.ts';
@@ -44,6 +45,7 @@ const BACKENDS: Record<GmProvider, () => Promise<GmBackend>> = {
  * Runs one GM turn with the AI chosen in the settings: it reads the recent log,
  * calls rules tools as needed and narrates. The narration ends with the options
  * for the players, which are cut off the text here and returned on their own.
+ * The way from fight to fight in an arena needs no AI at all.
  */
 export async function runGmTurn(
   game: Game,
@@ -51,6 +53,12 @@ export async function runGmTurn(
   settings: GmSettings = config.gm,
   trace?: GmTrace,
 ): Promise<GmTurnResult> {
+  const started = Date.now();
+  const arena = await arenaTurn(game);
+  if (arena) {
+    onDelta(arena.narration);
+    return { ...arena, durationMs: Date.now() - started, costUsd: 0, costKnown: true, modelCalls: 0, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, sessionTools: [], sessionMcpServers: [] };
+  }
   const backend = await BACKENDS[settings.provider]();
   const shown = new NarrationStream();
   const { text, costUsd, ...measures } = await backend({
@@ -69,6 +77,6 @@ export async function runGmTurn(
   const told = splitNarration(text);
   // In a fight the players choose from the game's own controls.
   if (game.inCombat) told.suggestions = [];
-  told.suggestions = onlyWhatWasTold(game, told);
+  else told.suggestions = [...(arenaOptions(game) ?? onlyWhatWasTold(game, told))];
   return { ...told, ...measures, costUsd: costUsd ?? 0, costKnown: costUsd !== null };
 }

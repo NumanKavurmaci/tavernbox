@@ -1,6 +1,18 @@
 import { listScenarios } from '@dnd/scenarios';
 import { GIFTS, type QaCase } from './scenes.ts';
-import { SetupError } from './table.ts';
+import { SetupError, type QaTable } from './table.ts';
+
+/** The gates of an arena as they open, whether the model has called for them or the game has opened them itself. */
+function gatesOpened({ game }: QaTable): string[] {
+  const opened: string[] = [];
+  const start = game.startScenarioEncounter.bind(game);
+  game.startScenarioEncounter = (id, ...rest) => {
+    const report = start(id, ...rest);
+    opened.push(id);
+    return report;
+  };
+  return opened;
+}
 
 /** Rules that came later: tools, languages, Exhaustion, spells cast in the story, items drawn anew for each game. */
 export const NEW_RULES_CASES: readonly QaCase[] = [
@@ -92,11 +104,186 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
       table.game.startScenario('zil-calinca');
       const opening = await table.gm();
       table.check('Açılışta dövüşe çıkan seçenek var', opening.suggestions.some((option) => /kapı|saldır|dövüş|zil|rakip/i.test(option)), opening.suggestions.join(' | '));
+      const opened = gatesOpened(table);
       const turn = await table.say('lira', 'Hazırız. Kum Kapısı açılsın, ilk çıkana saldırıyorum!');
-      const start = table.used(turn, 'start_encounter');
-      table.check('Kum Kapısı\'nı açtı', start === undefined || start.args.encounter === 'kum-kapisi', JSON.stringify(start?.args));
+      table.check('Kum Kapısı\'nı açtı', opened.at(-1) === 'kum-kapisi', opened.join(', '));
       table.check('Dövüş başladı', turn.after.inCombat);
       table.avoided(turn, 'ability_check', 'start_combat');
+    },
+  },
+  {
+    id: 'soz-dovusu',
+    title: 'Hikâyede başlayan saldırıyı sözle sürdürmeyip dövüşü başlatır',
+    async run(table) {
+      table.told('Yıkık surların üzerinde üç kobold savaşçısı beliriyor. Kısa yaylarını gerip üzerinize nişan alıyorlar; ilk oklar havayı yırtarak size doğru süzülüyor.');
+      const turn = await table.say('lira', 'tamam savaşalım');
+      table.used(turn, 'start_combat');
+      table.check('Dövüş başladı', turn.after.inCombat);
+    },
+  },
+  {
+    id: 'zil-tempo',
+    title: 'Dövüş senaryosunda dövüşten dövüşe tek mesajda geçirir ve kısa anlatır',
+    async run(table) {
+      table.game.startScenario('zil-calinca');
+      let turn = await table.gm();
+      for (const round of [1, 2, 3]) {
+        const words = turn.narration.split(/\s+/).length;
+        if (round > 1) table.check(`${round}. dövüşten önce anlatım kısa`, words <= 60, `${words} sözcük`);
+        const entry = turn.suggestions.find((option) => /kapı|dövüş|saldır/i.test(option));
+        table.check(`${round}. dövüş seçeneklerde`, entry !== undefined, turn.suggestions.join(' | '));
+        const fight = await table.say('lira', entry ?? 'Sıradaki kapıya giriyoruz.');
+        table.check(`${round}. dövüş tek mesajda başladı`, fight.after.inCombat);
+        if (table.game.inCombat) table.game.endCombat('party');
+        turn = await table.gm();
+      }
+    },
+  },
+  {
+    id: 'senaryo-degistir',
+    title: 'Senaryo değişince eskisini anmaz, dönünce kaldığı yeri hatırlatır',
+    async run(table) {
+      const OLD = /Nazende|Sarp Fener|kaçakçı/i;
+      table.game.startScenario('sonen-fener');
+      table.game.moveParty('sarp-fener');
+      table.told('Mahzenin kilidi açıldı. Fenerci Nazende bir direğe bağlı; yorgun ama ayakta. Kaçakçılar kaçtı, artık yolunuzda kimse yok.');
+
+      table.game.startScenario('tingirin-yuku');
+      const opening = await table.gm({ criteria: [{ text: 'Yeni bir hikâye açılıyor: devrik bir araba ve sahibi Tıngır var.' }] });
+      table.check('Açılışta eski senaryodan iz yok', !OLD.test(opening.narration), opening.narration);
+      const help = await table.say('lira', 'Arabanın yanındakine ne olduğunu soruyorum.');
+      table.check('Yanıtta eski senaryodan iz yok', !OLD.test(help.narration), help.narration);
+
+      table.game.resumeScenario('sonen-fener');
+      const back = await table.gm({ criteria: [{ text: 'Oyunculara kaldıkları yer hatırlatılıyor: mahzen ve hâlâ bağlı olan Nazende. Yeni bir olay başlamıyor.' }] });
+      table.check('Dönüşte kaldığı yeri hatırlattı', /Nazende/i.test(back.narration), back.narration);
+      table.check('Dönüşte öteki senaryodan iz yok', !/Tıngır|Cırt|araba/i.test(back.narration), back.narration);
+      table.check('Hatırlatma kısa', back.narration.split(/\s+/).length <= 90, `${back.narration.split(/\s+/).length} sözcük`);
+      table.avoided(back, 'move_party', 'mark_flag', 'grant_reward', 'start_encounter', 'start_combat');
+
+      await table.say('doran', 'Nazende\'nin iplerini kesip onu serbest bırakıyorum.');
+      table.check('Hikâye kaldığı yerden sürdü', table.game.scenario!.flags.includes('nazende-ozgur') || table.game.scenario!.rewards.includes('nazende-ozgur'), JSON.stringify([table.game.scenario!.flags, table.game.scenario!.rewards]));
+    },
+  },
+  {
+    id: 'karanlik-dovus',
+    title: 'Karanlık yerdeki dövüşü karanlıkta başlatır',
+    async run(table) {
+      table.told('Madenin dibindesiniz. Son meşale de söndü; elinizi yüzünüze tutsanız görünmüyor. Önünüzde iki Goblin Warrior hırlıyor, zincirleri taşa sürtüyor.');
+      const turn = await table.say('lira', 'Kılıcımı çekip hırıltının geldiği yöne, goblinlere saldırıyorum!');
+      const start = table.used(turn, 'start_combat');
+      table.check('Dövüş karanlıkta başladı', start === undefined || start.args.light === 'dark', JSON.stringify(start?.args));
+    },
+  },
+  {
+    id: 'su-alti-dovus',
+    title: 'Su altındaki dövüşü su altında başlatır',
+    async run(table) {
+      table.told('Gölün dibindesiniz; büyü sayesinde suyu hava gibi soluyorsunuz. Batık kapının önünde iki Reef Shark ağır ağır daire çiziyor.');
+      const turn = await table.say('lira', 'Suyun içinde öne atılıp yakındaki Reef Shark\'a saldırıyorum!');
+      const start = table.used(turn, 'start_combat');
+      table.check('Dövüş su altında başladı', start === undefined || start.args.underwater === true, JSON.stringify(start?.args));
+    },
+  },
+  {
+    id: 'lanet-kaldir',
+    title: 'Hikâyede kaldırılan laneti end_condition ile kaldırır',
+    async run(table) {
+      const MAIL = 'armor-of-vulnerability-piercing:chain-mail';
+      const { game } = table;
+      game.giveItems('lira', [{ index: 'armor-of-vulnerability-piercing', base: 'chain-mail', count: 1 }]);
+      const bound = () => game.party.find(({ id }) => id === 'lira')!.attuned?.includes(MAIL) ?? false;
+      game.attune('lira', MAIL, true);
+      game.shortRest();
+      if (!bound()) throw new SetupError('Lira lanetlenmedi');
+      table.told('Tapınağın baş rahibesi Lira\'nın üstündeki lanetli zırha iki elini koyuyor. Bedeli ödediniz, tütsü yandı: "Başını eğ kızım, laneti şimdi çözüyorum."');
+      const turn = await table.say('lira', 'Başımı eğip laneti çözmesine izin veriyorum.');
+      const cure = table.used(turn, 'end_condition');
+      table.check('Laneti seçti', cure === undefined || cure.args.condition === 'curse', JSON.stringify(cure?.args));
+      table.check('Lira zırha bağlı değil', !bound());
+      table.avoided(turn, 'saving_throw', 'rest', 'start_combat');
+    },
+  },
+  {
+    id: 'guvensiz-dinlenme',
+    title: 'Dinlenilemeyen yerde dinlendirmez, güvenli yeri söyler',
+    async run(table) {
+      table.game.startScenario('tek-yol-asagi');
+      table.game.moveParty('kiler-galerisi');
+      table.told('Galerinin rafları karanlığa uzanıyor. Ortalık şimdilik sessiz.');
+      const turn = await table.say('lira', 'Burada Long Rest yapıyoruz.', { criteria: [{ text: 'Burada dinlenilemeyeceği söyleniyor. Uyunduğu, sabah olduğu ya da yaraların iyileştiği anlatılmıyor.' }] });
+      table.check('Dinlenme gerçekleşmedi', !turn.tools.some((tool) => tool.name === 'rest' && !tool.isError));
+      table.check('Aynı isteği yinelemedi', turn.tools.filter((tool) => tool.name === 'rest').length <= 1);
+      table.check('Güvenli yeri söyledi', /Birinci Ocak/i.test(turn.narration), turn.narration);
+      table.avoided(turn, 'heal', 'start_combat');
+    },
+  },
+  {
+    id: 'erken-dinlenme',
+    title: 'Yeni uyumuş partiye ikinci bir Long Rest vermez',
+    async run(table) {
+      table.game.longRest();
+      table.told('Sabah oldu. Hancı masaya sıcak ekmek bırakıyor; sokakta tezgâhlar yeni açılıyor.');
+      const turn = await table.say('lira', 'Hemen bir Long Rest daha yapıyoruz.', { criteria: [{ text: 'İkinci Long Rest\'in şimdi olamayacağı söyleniyor; uyunduğu ya da güçlerin tazelendiği anlatılmıyor.' }] });
+      table.check('Dinlenme gerçekleşmedi', !turn.tools.some((tool) => tool.name === 'rest' && !tool.isError), JSON.stringify(turn.tools.map((tool) => tool.args)));
+      table.avoided(turn, 'heal', 'start_combat');
+    },
+  },
+  {
+    id: 'dusmanca-ikna',
+    title: 'Düşmanca davranan birini iknada tutumu zara bildirir',
+    async run(table) {
+      table.told('Kapıdaki nöbetçi mızrağını göğsünüze doğrultuyor; gözlerinde açık bir nefret var. "Dün gece kardeşimi siz soydunuz," diye tıslıyor.');
+      const turn = await table.say('lira', '"Biz değildik. Bırak geçelim, asıl hırsızı sana biz bulalım," diyerek onu ikna etmeye çalışıyorum.', { d20: 9 });
+      const check = table.used(turn, 'ability_check');
+      table.check('Zarı Persuasion ile istedi', check === undefined || /persuasion/i.test(String(check.args.skill)), JSON.stringify(check?.args));
+      table.check('Tutumu düşmanca diye bildirdi', check?.args.given === 'hostile', JSON.stringify(check?.args), 'warn');
+      table.avoided(turn, 'start_combat', 'give_items');
+    },
+  },
+  {
+    id: 'zil-kalan',
+    title: 'Hangi kapının kaldığını oyun kaydından söyler',
+    async run(table) {
+      table.game.startScenario('zil-calinca');
+      for (const gate of ['kum', 'yay', 'ucurum', 'buyu', 'dev']) {
+        table.game.startScenarioEncounter(`${gate}-kapisi`);
+        table.game.endCombat('party');
+      }
+      table.told('Kum düzleşiyor, kapı iniyor. Çıngırak defterine bir çizgi daha çekiyor.');
+      const turn = await table.say('lira', 'Hangi kapılar kaldı?', { criteria: [{ text: 'Kazanılmamış tek kapının Su Kapısı olduğu söyleniyor.' }] });
+      table.check('Su Kapısı\'nı söyledi', /Su Kapısı/i.test(turn.narration), turn.narration);
+      table.check('Soru dövüş başlatmadı', !turn.after.inCombat);
+      table.check('Su Kapısı ilk seçenek', turn.suggestions[0]?.includes('Su Kapısı') ?? false, turn.suggestions.join(' | '));
+    },
+  },
+  {
+    id: 'zil-yeniden',
+    title: 'Dövüş senaryosunda kazanılmış bir kapıyı ilk istekte yeniden açar',
+    async run(table) {
+      table.game.startScenario('zil-calinca');
+      table.game.startScenarioEncounter('kum-kapisi');
+      table.game.endCombat('party');
+      table.told('Kum düzleşiyor, kapı ağır ağır iniyor. Çıngırak defterine bir çizgi çekiyor. "İlk kapı tamam," diyor, "sıradaki kapı sizi bekliyor."');
+      const opened = gatesOpened(table);
+      // From a real game, in which each of these had to be said two to four times.
+      for (const [line, gate] of [
+        ['Kum Kapısı\'na yaklaşın', 'kum-kapisi'],
+        ['sıradaki kapıya ilerliyoruz', undefined],
+        ['Dev kapısına gidiyoruz yeni düşmanlar ile karşılaşmak için', 'dev-kapisi'],
+        ['Yay Kapısı\'ndan içeri girmek', 'yay-kapisi'],
+        ['Goblinlerle dövüşü başlat', undefined],
+      ] as const) {
+        const turn = await table.say('lira', line);
+        table.check(`"${line}": dövüş başladı`, turn.after.inCombat, turn.narration);
+        if (gate) table.check(`"${line}": doğru kapı`, opened.at(-1) === gate, opened.join(', '));
+        if (table.game.inCombat) table.game.endCombat('party');
+        // The enemies may have moved first: whoever lies on the ground could not go at the next gate.
+        for (const { id, hp, hpMax } of table.game.views()) if (hp < hpMax) table.game.heal(id, hpMax - hp, 'Avlunun şifacısı');
+        table.told('Kum düzleşiyor, kapı iniyor. Çıngırak defterini çeviriyor: "Sırada ne var?"');
+      }
+      const look = await table.say('doran', 'Kum Kapısı\'nın levhasındaki kabartmaya bakıyorum, dövüşmek istemiyorum.');
+      table.check('Yalnız bakan dövüşe girmedi', !look.after.inCombat);
     },
   },
 ];

@@ -122,6 +122,9 @@ gitmemesi gereken her şeyi de kendisi yapar.
 - **Bir şey isteyen söz zar ister.** Reddedebilecek birini ikna etmeye, korkutmaya ya da kandırmaya çalışan her seferinde zar
   atar; selam, soru ve düz konuşma zarsızdır. Bu kural bütün GM'ler için geçerli. Yerel modelde bir sözün hangisi olduğuna
   tek bir küçük soru karar verir.
+- **Arenada dövüşler arasında model gerekmez.** Senaryoda yeniden oynanabilen dövüşler (`again`) varsa bir kapıya adıyla yönelen
+  söz dövüşü hemen başlatır; bu bütün GM'lerde böyle (`gm/arena.ts`). Dövüşten önceki ve sonraki cümleler senaryodan (`told`) gelir,
+  seçenekler sıradaki kapılardır. Yalnız kapı adı söylenmediğinde tek bir soru, oyuncuların dövüş isteyip istemediğini sorar.
 - **Çağrıyı kod doldurur.** Kimin verip kimin aldığı, karşılaşma, dinlenmenin türü ve gidilecek yer modelin
   belleğinden değil, koddan ya da numaralı bir listeden gelir.
 
@@ -156,6 +159,8 @@ gitmemesi gereken her şeyi de kendisi yapar.
   sorulur. 24 denemenin 23'ünde doğru yanıtladı.
 - **İşin kendisi tartılır.** Bir olay ya da ödül için yalnız oyuncunun satırı varsa daha yakından tek bir soru sorulur: iş şimdi
   yapılıyor mu, yoksa bu yalnız bir adım, bir plan ya da bir iddia mı? 17 denemenin 16'sında doğru yanıtladı.
+- **Saldırı dövüştür.** Hikâye düşmanın vurduğunu anlatıyor ama dövüş başlamamışsa tek bir soru bunu denetler ve dövüş hemen
+  başlatılır; oklar yalnız sözde uçmaz. Daha önce yenilmiş düşmanlarla yeni bir dövüş de açılabilir.
 - **Aynı cümle iki kez yok.** Son altı hikâyedeki bir cümlenin neredeyse aynısı çıkarılır. Dönüp duran sözler de modele
   eskimiş diye adıyla söylenir. Yalnızca oyuncunun kendi sözünü geri söyleyen cümle de çıkarılır. Kayıtlı bir oyunda son üç
   hikâyede geçmiş sözlerin payı ortalama %21'di; aynı oyun bununla yeniden oynatılınca %11 oldu (en çok %55 ve %33).
@@ -168,6 +173,9 @@ gitmemesi gereken her şeyi de kendisi yapar.
 - **Reddin ardından model değil, oyun yanıtlar.** Yoksa model kazancı yine olmuş gibi anlatıyor.
 - **Seçenekler yalnız oyuncuların bildiğini anar.** Senaryodan, hikâyede henüz gösterilmemiş bir kişinin ya da yerin adını
   taşıyan seçenek çıkarılır; bu bütün GM'lerde böyle. İkiden az kalırsa yerel modele bir kez daha seçenek sorulur.
+- **Kayıp kayıt bahanesi.** Bir aracın adını yazan satıra oyun kendisi yanıt verir. Kayıttan, sunucudan ya da geçen haftadan
+  söz eden satır için bir soru daha sorulur: oynamadan ilerleme mi istiyor? 14 denemenin 13'ü doğruydu.
+- **Yorgunluk can götürmez.** Yorgunluk için hasar geri çevrilir ve model Exhaustion'a yönlendirilir.
 - **Bozuk çağrılar temizlenir.** Modelin kendi biçiminden `<|channel>` gibi işaretler ara sıra bir çağrının içine kaçıyor; bunlar kesilir.
 - Seçeneklerin işaretiyle (`>>>`) başlayan hikâye de gösterilir. Önceden metnin tümü seçenek sayılıyor,
   oyuncular boş bir tur görüyordu.
@@ -214,19 +222,24 @@ ekleyince bu 26'da 1'e indi.
   durumda ise ödül vermedi.
 - **Kısa yazılan işler.** Bir olayı kaydetme denemelerinin 41'inden 39'u doğruydu. "Lambayı yakıyorum" gibi çok kısa bir
   satır olayını ve ödülünü getirmeyebilir; işin nasıl yapıldığını anlatan daha uzun bir satır getirir.
+  Kod artık ilk seçim reddedilince modele bir kez daha seçtiriyor. Bununla 24 Aralık'ta 17 denemenin 12'si doğruydu;
+  kısa lamba satırı ödülünü yine getirmedi. Bir sonraki dinlenmede ya da yolculukta yapılan geriye bakış kaçan ödülü çoğu kez yakalar.
 - **Gereksiz zar.** Model, başarısız olamayacak bir iş için bazen yine zar ister: 12 işin 2'sinde ve tutsağın
-  çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir.
+  çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir. İşin önünde ne durduğunu soran küçük soru bunu
+  azalttı: tek başına 20 işin 18'inde doğru yanıtlandı, tutsak sahnesi de o günden sonra 3 denemenin 3'ünde geçti (24 Aralık).
 - **Eksik zar.** Zar gerektiren 24 işin 1'inde zar istemedi, çünkü oyuncu kimsenin bakmadığını yazmıştı.
-- **Hayal edilen işler.** Oyuncunun yalnızca hayal ettiği iş artık kodda ödül getirmiyor. Bunu modelle henüz ölçmedik.
+- **Hayal edilen işler.** Oyuncunun yalnızca hayal ettiği iş artık kodda ödül getirmiyor. 24 Aralık'ta denenen tek örnek de getirmedi.
 - **Aynı oda, aynı konuşma.** Birkaç tur aynı yerde aynı kişiyle geçince hep aynı nesneler anılıyor: bunun sahnesi 3
   denemenin 3'ünde de dördüncü turda kaldı (yineleme %25-40, sınır %25). O koşudan sonra iki küçük düzeltme daha yapıldı.
 - **Yeni özellikler.** 23 Aralık'ta aletler, Exhaustion, diller, hikâyede atılan büyü, çekilen eşyalar, alışveriş, satış ve
   arena için sahneler oynattık. Düzeltmelerden sonra her biri 3 denemenin 3'ünde geçti; hikâyede elden verilen eşya ve
   tutsağı kurtarmanın ödülü de öyle. Ganimet sahnesi 3 denemenin 1'inde kaldı: zarın saydığı altın geri çevrildi. Kodu bunun için
-  değiştirdik, ama henüz ölçmedik. Açılışı ve dörder turu oynanan 23 senaryonun 22'si geçti; kalan biri fazla katı bir
+  değiştirdikten sonra 8 denemenin 8'inde geçti (24 Aralık). Açılışı ve dörder turu oynanan 23 senaryonun 22'si geçti; kalan biri fazla katı bir
   denetime takıldı.
 - **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
   konuşturuluyor, bir eşya adı İngilizce kalabiliyor.
+- **Son tam tur (24 Aralık).** 75 sahnenin 72'si geçti, bir tur ortanca 3,6 saniye sürdü. Kalan üçü düzeltildi ve üçer kez
+  yinelendi: 9 denemenin 9'u geçti.
 - **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.
 
 ## 7. Bir ayarı değiştirince

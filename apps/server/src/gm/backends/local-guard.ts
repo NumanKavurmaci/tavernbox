@@ -8,6 +8,9 @@ import type { ApiTool } from './tools.ts';
 /** The tools that act on the whole table: a turn needs each of them once at most. */
 const ONCE = new Set(['start_combat', 'start_encounter', 'end_combat', 'rest', 'award_xp']);
 
+/** What Exhaustion stands for, where a small model takes a Hit Point or two. */
+const WORN_OUT = /bitkin|yorgun|uykusuz|susuzlu|exhaust|weary|weariness|fatigue|sleepless|thirst/iu;
+
 /** What makes two calls the same deed, however they are worded. */
 function deed(name: string, args: Record<string, unknown>): string {
   if (ONCE.has(name)) return name;
@@ -38,6 +41,9 @@ export function guardTools(tools: readonly ApiTool[], game: Game): ApiTool[] {
       if (tool.name === 'deal_damage' && [...done.keys()].some((other) => other === deed('saving_throw', args))) {
         return { text: 'Not done: the saving throw of this turn has settled the harm already.', isError: true };
       }
+      if (tool.name === 'deal_damage' && WORN_OUT.test(String(args.reason ?? ''))) {
+        return { text: 'Not done: weariness costs no Hit Points. Call saving_throw instead, with ability "con", a dc and on_fail with exhaustion 1.', isError: true };
+      }
       if (tool.name === 'saving_throw' && !args.on_fail && !args.poison) {
         return { text: 'Say in on_fail what a failure does: damage as dice with damage_type, and condition "poisoned" with hours for venom.', isError: true };
       }
@@ -53,7 +59,7 @@ export function guardTools(tools: readonly ApiTool[], game: Game): ApiTool[] {
 }
 
 const narrations = (game: Game): string[] => game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [event.text] : []));
-const lastStory = (game: Game): string => narrations(game).at(-1) ?? '';
+export const lastStory = (game: Game): string => narrations(game).at(-1) ?? '';
 
 const TENS = {
   tr: ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'],
@@ -86,6 +92,24 @@ function mentions(text: string, n: number, language: string): boolean {
   const lower = text.toLocaleLowerCase(language);
   return spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word}(?![\\p{L}\\d])`, 'u').test(lower));
 }
+
+/** Words of a story that may tell of an attack; only then is the model asked. */
+const BLOWS = /saldır|üzerinize|üzerine doğru|atıl|nişan|okla|yaylar|ateşle|savur|hamle|darbe|pençe|ısır|dövüş|savaş|attack|charg|lung|arrow|aim|swing|strik|claw|bite|fight/iu;
+
+/**
+ * Whether a story tells of an attack on the party while the rules engine knows
+ * of no fight: arrows would fly there that nobody rolls for, turn after turn.
+ */
+export const blowQuestion = (text: string): string | undefined =>
+  BLOWS.test(text)
+    ? `The game master told: "${text}"
+
+What do these words tell at their end?
+1. enemies attack the party at this moment, or a fight with the party has just begun: arrows are loosed at them, blades come down, creatures charge at them
+2. no attack on the party yet: a threat, a warning, somebody armed who waits or talks, a noise, a danger that may come
+3. a fight that is over, that others fight, that somebody remembers or speaks of, or a practice without an enemy
+Answer with the number alone.`
+    : undefined;
 
 /** What the player wrote for this turn; nothing in a turn the GM opens. */
 export function playerLine(game: Game): string {
@@ -232,6 +256,26 @@ export const NOT_SO = {
   },
 } as const;
 
+/** Words that make a place worth asking about: most fights are in good light, on dry land. */
+const GLOOMY = /karanlı|zifiri|loş|alaca|gece|ay ışı|su(?:yun|da|lar)? ?(?:alt|dib|iç)|dibinde|dark|gloom|dim|dusk|night|moonl|under ?water|seabed/i;
+
+/** Asked before a fight begins: the model tells of the dark, and leaves it out of its call. */
+export function placeQuestion(game: Game): string | undefined {
+  const story = `${lastStory(game)}\n${playerLine(game)}`;
+  return GLOOMY.test(story)
+    ? `The game master told: "${story}"\n\nA fight begins right there and now. What is the place of the fight like?\n1. light enough to see: day, lamps, torches or a fire that burn, or nothing is said of it\n2. weak light: dusk, moonlight, embers, thick fog\n3. pitch dark: no light burns, nobody sees a hand before their eyes\n4. under water: the characters are down in the water themselves\nAnswer with the number alone.`
+    : undefined;
+}
+
+/** What the answer to it adds to the call that starts the fight. */
+export const placeOf = (answer: string): Record<string, unknown> => ({ 2: { light: 'dim' }, 3: { light: 'dark' }, 4: { underwater: true } })[/\d/.exec(answer)?.[0] ?? ''] ?? {};
+
+/** Told when the model falls silent after its tools have done their work: the players never read nothing at all. */
+export const SILENT = {
+  tr: { story: 'Kısa bir sessizlik oluyor; herkes bir an birbirine bakıyor. Şimdi ne yapıyorsunuz?', fight: 'Silahlar çekiliyor, dövüş başladı. Sıran gelince hamleni seç.' },
+  en: { story: 'A short silence falls, and everyone looks at each other. What do you do now?', fight: 'Weapons are drawn and the fight is on. Choose your move when your turn comes.' },
+} as const;
+
 const NEEDLES = /iğne|diken|\bok(?:lar)?\b|bıçak|needle|dart|spike|blade/i;
 
 /** Poisoned needles both prick and poison, and a small model leaves out one or the other. */
@@ -339,7 +383,7 @@ export function leftOut(game: Game, name: string, args: Record<string, unknown>)
 }
 
 /** The newest stories the players have read. */
-export const lately = (game: Game): string => narrations(game).slice(-6).join('\n');
+export const lately = (game: Game, count = 6): string => narrations(game).slice(-count).join('\n');
 
 /** Leaves out the paragraphs the players have already read. */
 export function unsaid(text: string, told: string): string {

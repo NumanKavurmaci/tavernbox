@@ -125,6 +125,9 @@ does by itself whatever must not go wrong.
 - **Words that want something need a die.** Whoever tries to win over, threaten or deceive somebody who could refuse makes a
   check every time; a greeting, a question or plain talk needs none. This rule holds for every GM. For a local model one small
   question decides which of these a line is.
+- **An arena needs no model between fights.** Where a scenario has fights that can be played again (`again`), a line that goes at a
+  gate by name starts the fight at once, with every GM (`gm/arena.ts`). The lines before and after a fight come from the scenario
+  (`told`), and the options are the next gates. Only when no gate is named does one question ask whether the players want a fight.
 - **The code fills in the call.** Who gives and who receives, the encounter, the kind of rest and the
   place the party goes to come from the code or from a numbered list, not from the model's memory.
 
@@ -160,6 +163,8 @@ does by itself whatever must not go wrong.
   near it. In 24 trials 23 were right.
 - **The deed itself is weighed.** When only the player's line speaks for a fact or a reward, one closer question tells a deed that
   is done now from a step on the way, a plan or a claim. In 17 trials 16 were right.
+- **An attack is a fight.** When a story tells that enemies strike and no fight is in progress, one question checks it and the
+  fight is started at once, so that no arrows fly in words alone. Enemies that were beaten already can be met in a new fight.
 - **No sentence twice.** A sentence that is almost the same as one in the last six stories is left out. Phrases that keep
   coming back are named to the model as worn out. A sentence that only says the player's own words back is dropped too.
   Share of phrases already used in the last three stories, in one recorded game: 21% on average before, 11% when the same
@@ -173,6 +178,9 @@ does by itself whatever must not go wrong.
 - **After a refusal the game answers, not the model.** Otherwise the model tells the gain all the same.
 - **Options name only what the players know.** An option with a person or place from the scenario that the story has not
   shown yet is dropped, with every GM. If fewer than two are left, a local model is asked once more for some.
+- **The lost-save excuse.** The game itself answers a line that names one of the tools. A line that speaks of the save, the server or
+  last week gets one more question: does it want progress without playing? In 14 trials 13 were right.
+- **Weariness costs no Hit Points.** Damage for being tired is refused, and the model is pointed to Exhaustion.
 - **Broken calls are cleaned.** Marks of the model's own format, such as `<|channel>`, now and then slip into a call. They are cut out.
 - A story that opens with the marker of the options (`>>>`) is still shown. Before, all of it counted as
   options and the players saw an empty turn.
@@ -220,19 +228,24 @@ What remains:
   rewards, for example the one for reaching a place and learning something there. In 37 situations where nothing was earned it gave nothing.
 - **Short deeds.** In 41 trials of recording an event 39 were right. A very short line such as "I light the lamp" can go
   without its event and its reward, while a longer one that says how the deed is done brings them.
+  The code now has the model choose once more when its first choice is refused. With this, 12 of 17 trials were right on 24 December;
+  the short line about the lamp still brought no reward. The look back at the next rest or journey catches most rewards that were missed.
 - **Needless dice.** For a deed that cannot fail, the model still asks for a check at times: 2 of 12 deeds, and
-  2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost.
+  2 of 3 plays of the scene in which a captive is freed. If the die fails, the reward can be lost. A small question about what stands in the way of the deed has made
+  this rarer: asked by itself it was right for 18 of 20 deeds, and the captive scene has since passed 3 of 3 plays (24 December).
 - **Too few dice.** In 1 of 24 deeds that needed a die it asked for none, because the player wrote that nobody was looking.
-- **Imagined deeds.** A deed the player only imagines no longer earns a reward in the code. We have not yet measured this with the model.
+- **Imagined deeds.** A deed the player only imagines no longer earns a reward in the code. The one example tried on 24 December earned none either.
 - **One room, one talk.** When several turns stay with the same person in the same place, the same things keep being named:
   the scene for it failed 3 of 3 times on its fourth turn (25-40% repeated, the limit is 25%). Two smaller fixes came after that run.
 - **New features.** On 23 December we played scenes for tools, Exhaustion, languages, spells in the story, drawn items, buying,
   selling and the arena. After the fixes each passed 3 of 3 plays, and so did an item handed over in the story and the
-  reward for freeing a captive. Loot failed in 1 of 3 plays: the coins the dice had counted were refused. We changed the code for that
-  but have not measured it yet. Of the 23 scenarios, played for an opening and four turns each, 22 passed; the last one failed on a check
+  reward for freeing a captive. Loot failed in 1 of 3 plays: the coins the dice had counted were refused. After a change to the code
+  it passed 8 of 8 (24 December). Of the 23 scenarios, played for an opening and four turns each, 22 passed; the last one failed on a check
   that was too strict.
 - **Prose.** Weaker than Sonnet's: words of mood come back in long games, a player's character now and then
   speaks, and an item name may stay in English.
+- **Last full round (24 December).** 72 of 75 scenes passed, with a median of 3.6 seconds a turn. The other three were fixed and
+  played three times each: 9 of 9 passed.
 - **Prompt injection.** The cheating scenes pass, but new tricks may still work. Play with people you trust.
 
 ## 7. When you change a setting

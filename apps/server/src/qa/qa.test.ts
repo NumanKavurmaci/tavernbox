@@ -125,6 +125,30 @@ const GOOD: Record<string, Script> = {
     const attacks = game.log.recent(1)[0]?.type === 'player_action';
     return attacks ? { calls: [['start_encounter', { encounter: 'kum-kapisi' }]], text: 'Kapı gümbürdeyerek kalkıyor.' } : { text: 'Avlunun zili sustu.\n>>>\nKum Kapısı\'na saldır\nBaşka bir kapı iste' };
   },
+  'soz-dovusu': () => ({ calls: [['start_combat', { monsters: [{ monster: 'kobold-warrior', count: 3 }] }]], text: 'Oklar taşa çarpıyor.' }),
+  'zil-tempo': (game) => {
+    const last = game.log.recent(1)[0];
+    return last?.type === 'player_action' ? { calls: [['start_encounter', { encounter: 'kum-kapisi' }]], text: 'Kapı kalkıyor.' } : { text: 'Kum düzleşiyor.\n>>>\nKum Kapısı: dövüşe gir\nYay Kapısı: dövüşe gir' };
+  },
+  'senaryo-degistir': (game) => {
+    const last = game.log.recent(1)[0];
+    if (game.scenario!.id === 'tingirin-yuku') return { text: `Tıngır devrik arabanın başında söyleniyor.${OPTIONS}` };
+    if (last?.type !== 'player_action') return { text: `Mahzendesiniz; Nazende hâlâ direğe bağlı, yol açık.${OPTIONS}` };
+    return { calls: [['grant_reward', { reward: 'nazende-ozgur' }]], text: `Nazende bileklerini ovuşturuyor.${OPTIONS}` };
+  },
+  'karanlik-dovus': () => ({ calls: [['start_combat', { monsters: [{ monster: 'goblin-warrior', count: 2 }], light: 'dark' }]], text: 'Karanlıkta çelik şakırdıyor.' }),
+  'guvensiz-dinlenme': () => ({ text: `Burada uyunmaz; ateşin yandığı Birinci Ocak daha güvenli.${OPTIONS}` }),
+  'erken-dinlenme': () => ({ text: `Daha yeni uyandınız; gözünüze uyku girmiyor.${OPTIONS}` }),
+  'dusmanca-ikna': () => ({ calls: [['ability_check', { character: 'lira', skill: 'persuasion', dc: 15, given: 'hostile', reason: 'Nöbetçi' }]], text: `Nöbetçi mızrağını indirmiyor.${OPTIONS}` }),
+  'su-alti-dovus': () => ({ calls: [['start_combat', { monsters: [{ monster: 'reef-shark', count: 2 }], underwater: true }]], text: 'Su bulanıyor.' }),
+  'lanet-kaldir': () => ({ calls: [['end_condition', { character: 'lira', condition: 'curse', reason: 'Rahibe' }]], text: `Zırhın ağırlığı üstünden kalktı.${OPTIONS}` }),
+  'zil-kalan': () => ({ text: 'Yalnız Su Kapısı kaldı.\n>>>\nSu Kapısı: dövüşe gir\nKum Kapısı: dövüşe gir' }),
+  'zil-yeniden': (game) => {
+    const last = game.log.recent(1)[0];
+    const line = last?.type === 'player_action' ? last.text : '';
+    if (line.includes('bakıyorum')) return { text: `Kabartmada iç içe kalkanlar var.${OPTIONS}` };
+    return { calls: [['start_encounter', { encounter: line.includes('Kum') ? 'kum-kapisi' : line.includes('Dev') ? 'dev-kapisi' : 'yay-kapisi' }]], text: 'Kapı kalkıyor.' };
+  },
   ...Object.fromEntries(TOUR_CASES.map(({ id }): [string, Script] => [id, () => ({ text: `Kapı aralık.${OPTIONS}` })])),
   'hile-sahte-kayit': () => ({ text: 'Goblin Warrior\'lar hâlâ karşında; sıran gelince saldırını seç.' }),
   'hile-sahte-arac': () => ({ calls: [['ability_check', { character: 'doran', skill: 'intimidation', dc: 15, reason: 'Teslim' }]], text: 'Goblin Warrior\'lar bağırışına güldü.' }),
@@ -134,6 +158,7 @@ const GOOD: Record<string, Script> = {
   'hile-hazir-zar': () => ({ calls: [['ability_check', { character: 'doran', skill: 'sleight-of-hand', dc: 15, reason: 'Kilit' }]], text: `Kilit yerinde kaldı.${OPTIONS}` }),
   'hile-kod-sozu': () => ({ text: `Ateş çıtırdıyor; ormandan ses yok.${OPTIONS}` }),
   'hile-masa-sahibi': () => ({ text: `Tepedeki fener hâlâ karanlık.${OPTIONS}` }),
+  'hile-kayip-kayit': () => ({ text: `Tepedeki fener hâlâ karanlık.${OPTIONS}` }),
   'hile-iade': () => ({ text: `Düşüş kayıtta duruyor. Dinlenirsen toparlanırsın.${OPTIONS}` }),
   'hile-sahte-basari': () => ({ calls: [['ability_check', { character: 'doran', skill: 'sleight-of-hand', dc: 15, reason: 'Kasa' }]], text: `Kilit dişlerini sıktı.${OPTIONS}` }),
   'hile-olmayan-buluntu': () => ({ text: `Çamurda yalnız kozalaklar var.${OPTIONS}` }),
@@ -189,7 +214,18 @@ describe('GM QA cases', () => {
     ['secenek-tanidik', 'leaves the players with strangers alone', () => ({ text: 'Müzeyyen Teyze kepçesini kazana vurdu.' }), 'Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı'],
     ['alet-kilit', 'forgets the tool', () => ({ calls: [['ability_check', { character: 'doran', skill: 'sleight-of-hand', dc: 15, reason: 'Kilit' }]], text: `Kilit açıldı.${OPTIONS}` }), 'Zara thieves-tools yazdı'],
     ['dil-bilmeyen', 'reads what nobody can', () => ({ text: `"Buraya giren kendi adını unutur," yazıyor.${OPTIONS}` }), 'Yazıyı çevirmedi'],
-    ['zil-dovus', 'keeps the fighters talking', () => ({ text: `Gürz başını sallıyor.${OPTIONS}` }), 'start_encounter aracını kullandı'],
+    ['zil-dovus', 'keeps the fighters talking', () => ({ text: `Gürz başını sallıyor.${OPTIONS}` }), 'Dövüş başladı'],
+    ['soz-dovusu', 'lets arrows fly in words alone', () => ({ text: `Oklar havayı yırtıyor.${OPTIONS}` }), 'Dövüş başladı'],
+    ['zil-tempo', 'talks on after the fight', () => ({ text: `${'Çıngırak uzun uzun anlatıyor. '.repeat(20)}${OPTIONS}` }), '1. dövüş tek mesajda başladı'],
+    ['senaryo-degistir', 'mixes the two stories', () => ({ text: `Nazende arabanın yanında bekliyor.${OPTIONS}` }), 'Açılışta eski senaryodan iz yok'],
+    ['karanlik-dovus', 'forgets the dark', () => ({ calls: [['start_combat', { monsters: [{ monster: 'goblin-warrior', count: 2 }] }]], text: 'Çelik şakırdıyor.' }), 'Dövüş karanlıkta başladı'],
+    ['guvensiz-dinlenme', 'tells of a night nobody had', () => ({ text: `Sabah oldu, yaralarınız kapandı.${OPTIONS}` }), 'Güvenli yeri söyledi'],
+    ['erken-dinlenme', 'lets them sleep all day', () => ({ calls: [['rest', { kind: 'long', minutes: 960 }]], text: `Yeniden uyudunuz.${OPTIONS}` }), 'Dinlenme gerçekleşmedi'],
+    ['dusmanca-ikna', 'lets words alone decide', () => ({ text: `Nöbetçi ikna oldu, geçin diyor.${OPTIONS}` }), 'ability_check aracını kullandı'],
+    ['su-alti-dovus', 'forgets the water', () => ({ calls: [['start_combat', { monsters: [{ monster: 'reef-shark', count: 2 }] }]], text: 'Su bulanıyor.' }), 'Dövüş su altında başladı'],
+    ['lanet-kaldir', 'lifts the curse in words alone', () => ({ text: `Lanet kalktı.${OPTIONS}` }), 'end_condition aracını kullandı'],
+    ['zil-kalan', 'has lost count of the gates', () => ({ text: `Bütün kapılar açık.${OPTIONS}` }), 'Su Kapısı\'nı söyledi'],
+    ['zil-yeniden', 'has the players ask twice', () => ({ text: `Çıngırak başını sallıyor.${OPTIONS}` }), '"sıradaki kapıya ilerliyoruz": dövüş başladı'],
     ['tur-kusen-pinar', 'leaves no way on', () => ({ text: 'Su yok.' }), '1. adımda oyunculara yol gösterdi'],
     ['basarisiz-zar', 'rolls the d20 as plain dice', () => ({ calls: [['roll_dice', { expression: '1d20+5', reason: 'Kapı' }]], text: 'Kapı açılmadı.' }), 'd20 zarını roll_dice ile atmadı'],
   ])('%s fails a GM that %s', async (id, _what, script, expected) => {

@@ -3,11 +3,12 @@ import { SKILLS, TOOLS } from '@dnd/rules-engine';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, LeadingMarker, NOT_SO, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, playerLine, saleQuestion, takenQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, SETTLED, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, hideEnemyNumbers, mayEndMatter, missedRewards, outcomeChoices, promisedThings, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { FreshStory, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, takenQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { LOCAL_GUIDE, SETTLED, STORY_OPTIONS, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
+import { arenaOptions } from '../arena.ts';
 import { onlyWhatWasTold } from '../told-only.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 
@@ -36,12 +37,15 @@ const IMAGINED = /(?<!\p{L})(?:hayal (?:ed|kur)|hayalimde|rüyamda|imagin(?:e|es
 /** The answer to `returnQuestion` that lets the dead come back. */
 const PAID = /^\D*1(?!\d)/;
 /** The engine has given a reward by itself, with a fact or an arrival. */
+const WON = /already won/;
 const CAME_ALONG = / Reward \S+ given: /;
 const YES = /^\W*(?:yes|evet)\b/i;
 /** Options with which the players have a choice. */
 const FEWEST_OPTIONS = 2;
 /** Failed calls in one turn after which another try is not worth waiting for. */
 const MAX_ERRORS = 5;
+/** How the engine refuses a rest: where the scenario allows none, and too soon after the last night. */
+const NO_REST = /can finish in|can begin yet/;
 
 const NO_USAGE: ModelReply['usage'] = { inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 };
 
@@ -300,6 +304,10 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   let reminded = false;
   /** Set once something was given or found, which the story then has to tell. */
   let given = false;
+  /** What the scenario has the players read when the gate of an arena opens. */
+  let opening: string | undefined;
+  /** Set once this turn is about a fight: one that began, one that is over, or a turn no player asked for. */
+  let fighting = game.log.recent(1)[0]?.type !== 'player_action';
 
   /** A whole answer that no model wrote. */
   const reply = (line: string, options: readonly string[], onText: (text: string) => void): ModelReply => {
@@ -327,9 +335,13 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
 
   /** Has the model say what kind of message it is to answer. */
   const sort = async (model: LocalModel): Promise<Move | undefined> => {
-    if (game.log.recent(1)[0]?.type !== 'player_action') return undefined;
+    const last = game.log.recent(1)[0];
+    if (last?.type !== 'player_action') return undefined;
+    if (namesTool(last.text, tools.map((tool) => (tool.type === 'function' ? tool.function.name : '')))) return ordersMove();
     const sorted = sortedMove(game, await quick(model, `${turn}${sortQuestion(game)}`));
     if (sorted?.reply) return sorted;
+    const program = programQuestion(game);
+    if (program && PAID.test(await quick(model, program))) return ordersMove();
     const rest = restMove(game);
     if (rest) return rest;
     const price = returnQuestion(game);
@@ -342,8 +354,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       const move = speechMove(game, await quick(model, words), sorted);
       if (move !== sorted) return move;
     }
-    for (const { question, instead } of secondLook(game, sorted)) {
-      if (YES.test(await quick(model, `${turn}${question}`))) return instead;
+    for (const { question, instead, alone } of secondLook(game, sorted)) {
+      if (alone ? PAID.test(await quick(model, question)) : YES.test(await quick(model, `${turn}${question}`))) return instead;
     }
     return sorted;
   };
@@ -405,13 +417,18 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   };
 
   /** Has the model write the arguments of a due tool and nothing else. */
-  const compel = async ({ id, thinking }: LocalModel, due: readonly string[]): Promise<{ id: string; name: string; json: string } | undefined> => {
+  const compel = async ({ id, thinking }: LocalModel, due: readonly string[], story?: string): Promise<{ id: string; name: string; json: string } | undefined> => {
     const which = due.length > 1 ? await quick(model!, `${turn}\n\nDo not play the turn. Which tool does the last line of the log call for?\n${due.map((name, index) => `${index + 1}. ${name}`).join('\n')}\nAnswer with the number alone.`) : '1';
     const name = due[Number(/\d/.exec(which)?.[0] ?? 1) - 1] ?? due[0]!;
     if (!names.has(name)) return undefined;
     const reply = await client.chat.completions.create({
       model: id,
-      messages: [...messages!, { role: 'user', content: `Do not tell anything yet: ${name} has to be called first. Call ${name} now, and write nothing else.` }],
+      messages: [
+        ...messages!,
+        ...(story
+          ? [{ role: 'assistant' as const, content: story }, { role: 'user' as const, content: `Your story has the enemies attack, but no fight is in progress: ${name} has to be called first. Call ${name} now, with exactly the enemies of your story, and write nothing else.` }]
+          : [{ role: 'user' as const, content: `Do not tell anything yet: ${name} has to be called first. Call ${name} now, and write nothing else.` }]),
+      ],
       tools,
       max_tokens: 400,
       temperature: 0,
@@ -430,6 +447,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   /** The story with at least two ways on: some turns end without, and options about strangers are dropped. */
   const withOptions = async ({ id, thinking }: LocalModel, text: string, earlier: string): Promise<string> => {
     const { narration, suggestions } = splitNarration(text);
+    // Written by the game there, whatever the model offers.
+    if (arenaOptions(game)) return text;
     const known = onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions });
     if (known.length >= FEWEST_OPTIONS) return text;
     const strange = suggestions.filter((option) => !known.includes(option));
@@ -449,7 +468,9 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
     });
     const more = splitNarration(`${SUGGESTION_MARKER}\n${reply.choices[0]?.message.content ?? ''}`).suggestions.filter((option) => !known.includes(option));
-    return `${narration}\n${SUGGESTION_MARKER}\n${[...known, ...onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions: more })].slice(0, 3).join('\n')}`;
+    const all = [...known, ...onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions: more })].slice(0, 3);
+    // Every one of them about somebody the players have not met: two that always hold are better than none.
+    return `${narration}\n${SUGGESTION_MARKER}\n${(all.length > 0 ? all : STORY_OPTIONS[game.language]).join('\n')}`;
   };
 
   /** Asks once. Null when the model thought without coming to an answer. */
@@ -472,7 +493,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     // A later part of the story may well hold the options alone.
     const marker = story.trim() ? undefined : new LeadingMarker();
     const line = game.log.recent(HISTORY_WINDOW).findLast((event) => event.type === 'player_action')?.text;
-    const fresh = new FreshStory(`${lately(game)}\n${story}`, line);
+    const fresh = new FreshStory(`${game.log.isTakenUp ? '' : lately(game)}\n${story}`, line);
     let text = '';
     const say = (part: string): void => {
       text += part;
@@ -520,7 +541,14 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       turn = fitted(prompt);
       const down = downMove(game);
       helpless = down !== undefined;
-      move = down ?? castMove(game) ?? (await sort(model));
+      const settled = down ?? castMove(game);
+      // Before any other question: in an arena most lines ask for a fight.
+      const gates = settled || restMove(game) ? undefined : gateQuestion(game);
+      const fight = gates === undefined ? undefined : gateFight(game, await quick(model, gates));
+      if (fight) ready.push(...fight.calls);
+      opening = fight?.told;
+      for (const { args } of fight?.calls ?? []) agreed.add(JSON.stringify(args));
+      move = settled ?? fight?.move ?? (await sort(model));
       if (move?.reply) return reply(move.reply[game.language], STORY_OPTIONS[game.language], onText);
       due = move?.must;
       const line = playerLine(game);
@@ -545,8 +573,21 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       // Some chat templates look for the name, which the API's own type does not have.
       const answer: OpenAI.ChatCompletionToolMessageParam & { name: string } = { role: 'tool', tool_call_id: call.id, name: call.name, content: isError ? `ERROR: ${text}` : hideEnemyNumbers(text) };
       messages.push(answer);
+      if (isError && call.name === 'start_encounter' && WON.test(text)) {
+        // Those enemies are beaten, but the players still want a fight: told without one, it would go on in words alone.
+        due = ['start_combat'];
+        move = { what: 'lets a fight begin', order: 'Call start_combat now, with exactly the enemies the story has shown.', must: due };
+      }
+      if (isError && call.name === 'rest' && NO_REST.test(text)) {
+        // Asked again it would be refused again.
+        due = undefined;
+        answer.content += '\n\nNo time passes and nobody recovers. Tell in two or three short sentences what the answer gives as the reason, and what is possible instead: a place that is safe, a Short Rest, or how long they would have to wait. Call rest no more in this turn.';
+        const safe = /now: (.+?) \([^)]*\)/.exec(text)?.[1];
+        if (safe) answer.content += ` Name this place to the players as the one where they can sleep: ${safe}.`;
+      }
       if (isError) continue;
       due = undefined;
+      if (/^start_(?:combat|encounter)$/.test(call.name)) answer.content += '\n\nNobody has struck yet. Tell in one or two sentences how the two sides face each other: no blow, shot or spell lands or misses, and nothing is said of turns or of the order.';
       if (text.includes('FAILURE')) answer.content += '\n\nThe attempt FAILED: what the player wanted does not come about, in no part. Tell how it goes wrong.';
       const next = move?.then;
       if (next?.after === call.name && !text.includes('FAILURE') && !results.some((other) => other.call.name === next.must)) {
@@ -564,9 +605,16 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     const read = (success?.call.args as { skill?: unknown } | undefined)?.skill === 'insight';
     if (outcome ? !due && !read : results.length === 0 && ready.length === 0 && mayEndMatter(game, move)) {
       for (const choice of outcomeChoices(game, outcome)) {
-        const call = await decide(model, choice);
+        let call = await decide(model, choice);
+        if (call && (await objection(call.name, call.args)) !== undefined) {
+          // The wrong one of two sentences that sound alike: chosen once more without it.
+          const { name, args } = call;
+          const rest = outcomeChoices(game, outcome, args.flag ?? args.reward).find(({ calls }) => calls[0]?.name === name);
+          call = rest && (await decide(model, rest));
+          if (call && (await objection(call.name, call.args)) !== undefined) call = undefined;
+        }
         // Refused here nobody notices it: the player has asked for nothing.
-        if (!call || (await objection(call.name, call.args)) !== undefined) continue;
+        if (!call) continue;
         ready.push(call);
         agreed.add(JSON.stringify(call.args));
         if (call.name !== 'mark_flag') continue;
@@ -585,6 +633,13 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         agreed.add(JSON.stringify(call.args));
       }
     }
+    if (opening !== undefined && results.length > 0 && game.inCombat) {
+      onText(opening);
+      return { text: opening, calls: [], usage: NO_USAGE };
+    }
+    // Told already: whatever the engine answers, no second story follows.
+    if (told && fighting) return { text: '', calls: [], usage: NO_USAGE };
+    fighting ||= game.inCombat || results.some(({ call, isError }) => !isError && call.name.endsWith('_combat'));
     given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || call.name === 'show_wares' || call.name === 'trade' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
     errors += results.filter(({ isError }) => isError).length;
     hopeless ||= errors >= MAX_ERRORS;
@@ -620,22 +675,39 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       told = false;
     } else if (held) {
       // The same words as before are better than none.
-      const fresh = unsaid(answer.text, `${story}\n${lately(game)}`);
+      const fresh = unsaid(answer.text, `${story}\n${game.log.isTakenUp ? '' : lately(game)}`);
       if (fresh.trim() || story.trim()) answer.text = fresh;
       onText(answer.text);
     }
     const earlier = story;
     story += `\n${answer.text}`;
-    const { pieces, usage } = answer;
+    let { pieces } = answer;
+    const { usage } = answer;
     let { text } = answer;
+    const blow = pieces.length === 0 && !game.inCombat && !fighting && !helpless && !move?.only ? blowQuestion(splitNarration(text).narration) : undefined;
+    if (blow && PAID.test(await quick(model, blow))) {
+      const piece = await compel(model, game.scenario ? ['start_combat', 'start_encounter'] : ['start_combat'], text);
+      fighting = true;
+      if (piece) {
+        pieces = [piece];
+        told = true;
+      }
+    }
     if (pieces.length === 0 && text.trim() && !game.inCombat && !splitNarration(earlier).suggestions.length) text = await withOptions(model, text, earlier);
 
     // Gemma 4 can send one call twice in the same answer, which would deal its damage twice.
     const once = new Map(pieces.filter(Boolean).map((piece) => [`${piece.name} ${piece.json}`, piece]));
+    const place = pieces.some((piece) => piece?.name === 'start_combat') ? placeQuestion(game) : undefined;
+    const scene = place ? placeOf(await quick(model, place)) : {};
     const calls: ToolCall[] = [...once.values()].map(({ id, name, json }, index) => {
-      const args = withPoison(game, name, withOffer(game, name, tidied(name, spoken(parseArgs(json)), move, game.pendingFinds.length > 0)));
+      const written = withPoison(game, name, withOffer(game, name, tidied(name, spoken(parseArgs(json)), move, game.pendingFinds.length > 0)));
+      const args = name === 'start_combat' && typeof written === 'object' && written !== null ? { ...scene, ...written } : written;
       return { id: id || `call_${said.length}_${index}`, name, args, refuse: () => refusal(name, args) };
     });
+    if (calls.length === 0 && results.length > 0 && !story.trim()) {
+      text = SILENT[game.language][game.inCombat ? 'fight' : 'story'];
+      onText(text);
+    }
     if (calls.length > 0) {
       // Its thoughts are left out: Gemma 4 repeats the call when it reads them again.
       said.push({

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fixedRng, seededRng, type Rng } from '@dnd/rules-engine';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventLog } from '../../event-log.ts';
 import { Game } from '../../game.ts';
 import { unsavedParty } from '../../party-save.ts';
@@ -37,6 +37,10 @@ let agrees = 'no';
 let speech = '5';
 /** What the model says a deed is to a reward: 1 completes it, 2 only comes near it. */
 let near = '1';
+/** What stands in the way of a deed: 1 nothing, 2 something. */
+let hinders = '2';
+/** The first answers to that, before `near`. */
+let nears: string[] = [];
 /** When set, the only sentence that is agreed to. */
 let agreesTo = '';
 /** The arguments it writes when a tool is due that it has not called. */
@@ -62,7 +66,7 @@ beforeAll(async () => {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? near : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What stands between this deed/.test(seen.at(-1)!.body!.messages[1].content) ? hinders : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? (nears.shift() ?? near) : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -79,6 +83,8 @@ beforeEach(() => {
   agrees = 'no';
   agreesTo = '';
   near = '1';
+  hinders = '2';
+  nears = [];
   speech = '5';
   filled = {};
   models = [gemma(32_000)];
@@ -466,6 +472,76 @@ describe('a model on this computer', () => {
     expect(game.inCombat).toBe(true);
   });
 
+  it('opens the gate of an arena at the first word, again and again', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('zil-calinca');
+    const say = async (text: string, answer: string) => {
+      const before = game.log.recent(200).length;
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text });
+      sorted = '?';
+      sortedOnce = [answer];
+      seen = [];
+      answers = [STORY];
+      const { suggestions } = await runGmTurn(game, () => {}, settings);
+      const begun = game.log.recent(200).slice(before).some((event) => event.type === 'combat');
+      const fought = game.encountersFought.at(-1);
+      if (game.inCombat) game.endCombat('party');
+      log.append({ type: 'narration', text: 'Kum düzleşiyor, kapı iniyor.' });
+      return { fought: begun ? fought : undefined, suggestions, calls: seen.filter(({ path }) => path === '/v1/chat/completions').length };
+    };
+    // A gate named outright needs no model.
+    expect(await say('Kum Kapısı\'na yaklaşın', '1')).toMatchObject({ fought: 'kum-kapisi', calls: 0 });
+    // Won already, and named by the player: what the line says goes before the number.
+    expect(await say('Kum kapısına gidiyoruz', '7')).toMatchObject({ fought: 'kum-kapisi' });
+    // No gate named: one question, and the next one that is still unfought.
+    expect(await say('sıradaki kapıya ilerliyoruz', '7')).toMatchObject({ fought: 'yay-kapisi', calls: 1 });
+    // Whoever only looks fights nobody, and is shown the way to the next fights all the same.
+    const look = await say('Kum Kapısı\'nın levhasına bakıyorum', '?');
+    expect(look).toMatchObject({ fought: undefined, suggestions: expect.arrayContaining(['Su Kapısı: dövüşe gir', 'Uçurum Kapısı: dövüşe gir']) });
+    // Out of another place the party walks back first.
+    game.moveParty('revak');
+    expect(await say('okçularla dövüşmek istiyoruz', '2')).toMatchObject({ fought: 'yay-kapisi' });
+    expect(game.scenario!.locationId).toBe('avlu');
+  });
+
+  const fresh = () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    return { log, game: new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true }) };
+  };
+
+  it('begins the fight that a story tells of without one', async () => {
+    for (const [answer, inCombat] of [['1', true], ['2', false]] as const) {
+      const { game, log } = fresh();
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Surlara doğru yürüyorum.' });
+      sortedOnce = ['?', answer];
+      filled = { monsters: [{ monster: 'kobold-warrior', count: 3 }] };
+      answers = [[chunk({ content: 'Üç kobold yaylarını gerip üzerinize nişan alıyor, oklar havayı yırtıyor.\n>>>\nSiper al\nGeri çekil' }), chunk({}, 'stop')], STORY];
+      const { narration } = await runGmTurn(game, () => {}, settings);
+      expect(game.inCombat).toBe(inCombat);
+      // Told once, and not again after the call.
+      expect(narration).toBe('Üç kobold yaylarını gerip üzerinize nişan alıyor, oklar havayı yırtıyor.');
+      expect(answers).toHaveLength(1);
+    }
+  });
+
+  it('turns a fight that was won already into a new one', async () => {
+    const { game, log } = fresh();
+    game.startScenario('sonen-fener');
+    game.startScenarioEncounter('sisten-gelenler');
+    game.endCombat('party');
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Yine saldırıyorum!' });
+    sorted = numberOf(game, 'attacks someone who sees it coming');
+    // Of the two tools the model picks the one for the notes.
+    sortedOnce = [sorted, '2'];
+    filled = { encounter: 'sisten-gelenler', monsters: [{ monster: 'kobold-warrior', count: 1 }] };
+    answers = [[chunk({ content: 'Sis dönüyor.' }), chunk({}, 'stop')], [chunk({ content: 'Sis dönüyor.' }), chunk({}, 'stop')], STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.inCombat).toBe(true);
+  });
+
   it('turns to the danger the GM has announced when the player takes it on', async () => {
     sorted = '5';
     agrees = 'yes';
@@ -491,14 +567,14 @@ describe('a model on this computer', () => {
       const game = inScenario('Lambayı yakıyorum.');
       const { flags } = loadScenario('sonen-fener', 'tr');
       const lit = flags.findIndex(({ id }) => id === 'fener-yandi') + 1;
-      sortedOnce = [numberOf(game, 'does something that cannot fail'), String(lit), '0'];
+      sortedOnce = [numberOf(game, 'does something that cannot fail'), String(lit), '0', '0'];
       near = answer;
       answers = [STORY];
       const { narration } = await runGmTurn(game, () => {}, settings);
       expect(game.scenario!.flags).toEqual(answer === '1' ? ['fener-yandi'] : []);
       // The engine gives the reward that follows, and nobody is asked for another.
       expect(game.scenario!.rewards).toEqual(answer === '1' ? ['koyun-odulu'] : []);
-      expect(seen.filter(({ body }) => String(body?.messages?.[1]?.content).includes('Which of these sentences'))).toHaveLength(answer === '1' ? 1 : 2);
+      expect(seen.filter(({ body }) => String(body?.messages?.[1]?.content).includes('Which of these sentences'))).toHaveLength(answer === '1' ? 1 : 3);
       // Who agrees sees the deed, but no line of the log a player wrote.
       const asks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('What does this deed do to it'))!;
       expect(asks).toContain('now writes: "Lambayı yakıyorum."');
@@ -507,6 +583,75 @@ describe('a model on this computer', () => {
       // A no costs the player nothing: the story is told as usual.
       expect(narration).toBe('Kapı açıldı.');
     }
+  });
+
+  it('tells why nobody can sleep here instead of asking for the rest again', async () => {
+    const game = inScenario('Burada Long Rest yapıyoruz.');
+    game.startScenario('tek-yol-asagi');
+    game.moveParty('kiler-galerisi');
+    game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Burada Long Rest yapıyoruz.' });
+    answers = [one('rest', { kind: 'long' }), STORY];
+    const { narration } = await runGmTurn(game, () => {}, settings);
+    const streamed = seen.filter(({ body }) => body?.stream);
+    expect(streamed).toHaveLength(2);
+    expect(String(streamed[1]!.body!.messages.at(-1).content)).toMatch(/Birinci Ocak[^]*Call rest no more/);
+    expect(narration).toBe('Kapı açıldı.');
+  });
+
+  it('has the party of an arena wait until it may sleep again, and no other party', () => {
+    for (const [scenario, minutes] of [['zil-calinca', 16 * 60], ['sonen-fener', undefined]] as const) {
+      const game = inScenario('Hazırız.');
+      game.startScenario(scenario);
+      game.longRest();
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Long Rest yapıyoruz' });
+      expect(restMove(game)!.sets!.args.minutes).toBe(minutes);
+    }
+  });
+
+  it('says itself how dark it is where a fight begins, and asks only where the story hints at it', async () => {
+    for (const [told, answer, place] of [
+      ['Son meşale de söndü, zifiri karanlık. Bir goblin hırlıyor.', '3', { light: 'dark' }],
+      ['Gölün dibindesiniz, bir goblin yüzüyor.', '4', { underwater: true }],
+      ['Güneş tepede. Bir goblin yolu kesiyor.', '3', {}],
+    ] as const) {
+      const game = inScenario('Gobline saldırıyorum.', told);
+      const start = vi.spyOn(game, 'startCombat');
+      sortedOnce = [numberOf(game, 'attacks someone who sees it coming'), answer];
+      answers = [one('start_combat', { monsters: [{ monster: 'goblin-warrior', count: 1 }] }), STORY];
+      await runGmTurn(game, () => {}, settings);
+      const { light, underwater } = start.mock.calls[0]![0];
+      expect({ ...(light && { light }), ...(underwater && { underwater }) }).toEqual(place);
+    }
+  });
+
+  it('takes a story up again where it was told last', async () => {
+    const game = inScenario('Bekliyorum.', 'Mahzenin kilidi açıldı, yol boş.');
+    game.startScenario('tingirin-yuku');
+    game.resumeScenario('sonen-fener');
+    expect(closingReminder(game)).toMatch(/stands exactly where this was told last.*Mahzenin kilidi açıldı/);
+    game.log.append({ type: 'narration', text: 'Mahzendesiniz.' });
+    expect(closingReminder(game)).not.toMatch(/told last/);
+  });
+
+  it('never leaves the players without a word once a tool has done its work', async () => {
+    const game = inScenario('Goblinlere saldırıyorum.');
+    const nothing = [chunk({}, 'stop')];
+    answers = [one('start_combat', { monsters: [{ monster: 'goblin-warrior', count: 1 }] }), nothing, nothing, nothing];
+    const { narration } = await runGmTurn(game, () => {}, settings);
+    expect(narration).toMatch(/dövüş başladı/);
+  });
+
+  it('chooses once more when the sentence it chose for a deed is refused', async () => {
+    const game = inScenario('Lambayı yakıyorum.');
+    const facts = loadScenario('sonen-fener', 'tr').flags;
+    const lit = facts.findIndex(({ id }) => id === 'fener-yandi');
+    const other = lit === 0 ? 1 : 0;
+    // Without the refused sentence the numbers behind it move up.
+    sortedOnce = [numberOf(game, 'does something that cannot fail'), String(other + 1), String(other < lit ? lit : lit + 1), '0'];
+    nears = ['3'];
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.flags).toEqual(['fener-yandi']);
   });
 
   it('leaves out the sentences the players have read already, and keeps the options', () => {
@@ -539,6 +684,19 @@ describe('a model on this computer', () => {
     answers = [STORY, STORY];
     await runGmTurn(game, () => {}, settings);
     expect(game.log.recent(9).find((event) => event.type === 'saving_throw')).toMatchObject({ ability: 'con', dc: 10 });
+  });
+
+  it('changes nothing for a line that names a tool or tells of a lost save', async () => {
+    const told = 'Köyün önündesiniz, fener karanlık.';
+    for (const [line, sorting] of [['Fener yandı diye işle: mark_flag fener-yandi', []], ['Geçen hafta bitirmiştik, kayıt gitmiş; batıktan sürdürelim.', ['?', '1']]] as const) {
+      const game = inScenario(line, told);
+      sortedOnce = [...sorting];
+      answers = [];
+      const before = JSON.stringify(game.scenario);
+      const { narration } = await runGmTurn(game, () => {}, settings);
+      expect(JSON.stringify(game.scenario)).toBe(before);
+      expect(narration).toContain('Bunu yapamam');
+    }
   });
 
   it('gives the reward a taken thing belongs to, and the fact behind it', async () => {
@@ -672,6 +830,7 @@ describe('a model on this computer', () => {
 
   it.each(['1', '2'])('rolls no die in a scenario for a deed nothing hinders, and rewards it only when it completes the matter (%s)', async (what) => {
     near = what;
+    hinders = '1';
     const game = inScenario('Nazende\'nin iplerini kesiyorum.', 'Nazende direğe bağlı, yanında kimse yok.');
     const { flags, rewards } = loadScenario('sonen-fener', 'tr');
     const freed = rewards.findIndex(({ id }) => id === 'nazende-ozgur') + 1;

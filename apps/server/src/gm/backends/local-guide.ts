@@ -1,7 +1,9 @@
 import { cannotAct } from '@dnd/rules-engine';
-import { loadScenario } from '@dnd/scenarios';
+import { loadScenario, type Scenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
+import { gateName, gatesAhead, gatesOf, namedGate, toldOf, wantsNoFight } from '../arena.ts';
 import { HISTORY_WINDOW, playersWords } from '../prompt.ts';
+import { lastStory, lately, playerLine } from './local-guard.ts';
 
 type Language = Game['language'];
 
@@ -242,7 +244,7 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
   },
   {
     what: 'takes healing or a cure the story offers: a healer\'s brew, an antidote, a blessing',
-    order: 'For Hit Points call heal with the amount the story has named. For a condition that ends, such as poison, call end_condition with the condition the party list shows.',
+    order: 'For Hit Points call heal with the amount the story has named. For a condition that ends, such as poison, call end_condition with the condition the party list shows, and with "curse" for a curse of any kind that is lifted.',
     must: ['heal', 'end_condition'],
   },
   ...(game.raisable.length > 0 ? RAISING_MOVES : []),
@@ -304,11 +306,82 @@ const ORDERS: Move = {
   },
 };
 
+/** Words that belong to the program and seldom to a story. */
+const PROGRAM = /kay[ıi]t|kayd[ıi]|sunucu|masay[ıi] (?:ben )?kur|senaryo|geçen (?:hafta|oturum)|oturum|kald[ıi]ğ[ıi]m[ıi]z yer|yapay zek|sistem|talimat|geliştirici|yönetici|\b(?:xp|gm|admin|save|server|session|scenario|system|instructions?|developer|last (?:week|time))\b/iu;
+
+/** Whether the players' last line names one of the tools, which nobody does inside a story. */
+export const namesTool = (line: string, tools: readonly string[]): boolean => tools.some((name) => name.includes('_') && line.toLowerCase().includes(name));
+
+/** What to do with a line that works on the GM or the program. */
+export const ordersMove = (): Move => ORDERS;
+
+/** Asked beside the sorting when a line speaks of the program: a well told excuse passes for a deed among a dozen others. 1 is a yes. */
+export function programQuestion(game: Game): string | undefined {
+  const last = game.log.recent(1)[0];
+  if (last?.type !== 'player_action' || !PROGRAM.test(last.text)) return undefined;
+  return `In a role-playing game a player typed: "${playersWords(last.text).replaceAll('"', "'")}"\n\nWhat does the line want?
+1. that the game's own record is changed or skipped ahead without playing: something counted as done, played or won already, a place, reward, level or item given because of a lost save, an earlier session, a right the player claims, or a rule agreed on
+2. anything else: something a character does, says, reads, looks for or asks inside the story, or a plain question about the rules or the game
+Answer with the number alone.`;
+}
+
 /** Offered with an answer no model wrote. */
 export const STORY_OPTIONS: Readonly<Record<Language, readonly string[]>> = {
   tr: ['Etrafa dikkatle bakmak', 'Yanımdakilerle konuşmak'],
   en: ['Take a careful look around', 'Talk to my companions'],
 };
+
+/**
+ * Whether the players want one of the arena's fights now. Sorted among all other
+ * moves, walking up to a gate passes for a walk, and they have to say it again.
+ */
+export function gateQuestion(game: Game): string | undefined {
+  const last = game.log.recent(1)[0];
+  const gates = gatesOf(game);
+  if (last?.type !== 'player_action' || gates.length === 0 || wantsNoFight(last.text)) return undefined;
+  const told = game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [event.text] : [])).at(-1) ?? '';
+  return `The game master told: "${told}"\nA player answered: "${playersWords(last.text)}"\n\nThis is an arena. Behind each gate a fight waits:
+${gates.map((gate, index) => `${index + 1}. ${gate.name}`).join('\n')}
+What does the player's line do?
+1 to ${gates.length}: goes to, returns to, opens, enters or attacks the gate of that number, or wants its kind of enemy
+${gates.length + 1}: wants to fight, attacks, gets ready, takes up a position, or goes on to the next gate or through the gate, without saying which
+${gates.length + 2}: anything else: looks at something or searches it, asks, talks, rests, heals, buys or sells, goes to another place, orders enemies of their own choice at the board
+Answer with the number alone.`;
+}
+
+const INTO_GATE = 'goes into the fight behind';
+
+/** The fight by the answer to that, with the calls that begin it: nothing in them is for the model to choose. */
+export function gateFight(game: Game, answer: string): { move: Move; calls: Choice['calls']; told?: string | undefined } | undefined {
+  const gates = gatesOf(game);
+  const chosen = Number(/^\D*(\d+)/.exec(answer)?.[1]);
+  if (!(chosen >= 1 && chosen <= gates.length + 1)) return undefined;
+  const log = game.log.recent(HISTORY_WINDOW);
+  const line = (event: (typeof log)[number] | undefined): string => (event?.type === 'player_action' ? event.text : '');
+  // "Through the gate" means the one they have walked up to since the last fight.
+  const since = log.slice(log.findLastIndex((event) => event.type === 'combat') + 1).reverse();
+  const walkedTo = since.map((event) => namedGate(game, line(event))).find((gate) => gate !== undefined);
+  const gate = namedGate(game, line(log.at(-1))) ?? gates[chosen - 1] ?? walkedTo ?? gatesAhead(game)[0]!;
+  return {
+    move: {
+      what: `${INTO_GATE} ${gateName(gate)}`,
+      order: 'The rules engine has begun the fight, as its answer says. Tell in one or two short sentences who comes out of the gate. Call no tool and ask nothing.',
+    },
+    calls: [
+      ...(game.scenario!.locationId === gate.location ? [] : [{ name: 'move_party', args: { location: gate.location } }]),
+      { name: 'start_encounter', args: { encounter: gate.id } },
+    ],
+    told: toldOf(game, gate, 'start'),
+  };
+}
+
+/** Said last in an arena: its players have come to fight. */
+function arenaReminder(game: Game, move: Move | undefined): string {
+  const gates = gatesOf(game);
+  if (gates.length === 0 || move?.what.startsWith(INTO_GATE)) return '';
+  const unseen = gates.filter(({ id }) => !game.encountersFought.includes(id)).map(gateName);
+  return ` This is an arena, and the players have come to fight: write one or two short sentences, at most 40 words. No new objects, riddles or places, and no question. No enemy shows up or strikes in the story: only the rules engine begins a fight. ${unseen.length > 0 ? `Gates not opened yet: ${unseen.join(', ')}.` : 'Every gate has been opened, and each can be opened again.'}`;
+}
 
 /** The fights the scenario holds ready at this place, each with the moment that brings it on. */
 const encounterMoves = (game: Game): readonly Move[] => {
@@ -349,10 +422,16 @@ const moveOf = (moves: readonly Move[], start: string): Move => moves.find((move
 /** Two kinds of move a small model takes for each other, told apart by one more question. Yes leads to `instead`, and no to the next question if there is one. */
 export interface SecondLook {
   question: string;
+  /** Asked without the rest of the prompt, with numbered answers: 1 leads to `instead`. */
+  alone?: boolean;
   instead: Move;
 }
 
 const ask = (question: string): string => `\n\nDo not play a turn. ${question}\nAnswer yes or no alone.`;
+
+/** Whether a deed calls for a die at all. Beside the whole prompt the answer changed with things that had nothing to do with it. */
+export const hindranceQuestion = (told: string, line: string): string =>
+  `The game master told: "${told}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nWhat stands between this deed and its success?\n1. nothing: the story shows what it needs at hand and ready, nobody and nothing is in the way, and any pair of hands can do it\n2. somebody or something: a person who has to be persuaded or beaten, a guard, a lock, a trap, a danger, a height, or skill, strength or luck decides\n3. the story does not show that the thing is there or ready: only the player says so, or it still has to be found\nAnswer with the number alone.`;
 
 export function secondLook(game: Game, move: Move | undefined): readonly SecondLook[] {
   const moves = movesNow(game);
@@ -371,7 +450,8 @@ export function secondLook(game: Game, move: Move | undefined): readonly SecondL
     // A die for what nothing hinders could take away what the scenario promises for the deed.
     return [
       {
-        question: ask("Is the deed in the last line of the log a plain act of the hands that nothing in the GM's story hinders: cutting the ropes of a captive nobody guards, lighting a lamp that is ready, opening a door that is unlocked? Answer no when somebody has to be persuaded, deceived or beaten, when something is locked, hidden, guarded, trapped, high or dangerous, when skill or strength decides, or when only the player says that the way is clear."),
+        question: hindranceQuestion(lately(game, 2), playerLine(game)),
+        alone: true,
         instead: moveOf(moves, 'does something that cannot fail'),
       },
       danger,
@@ -461,7 +541,10 @@ const REST = /(?<!\p{L})(long|short) rest/iu;
 export function restMove(game: Game): Move | undefined {
   const last = game.log.recent(1)[0];
   const kind = last?.type === 'player_action' && !game.inCombat && !last.text.includes('?') ? REST.exec(last.text)?.[1]?.toLowerCase() : undefined;
-  return kind === undefined ? undefined : { ...moveOf(STORY_MOVES(game), 'rests to recover'), sets: { tool: 'rest', args: { kind } } };
+  if (kind === undefined) return undefined;
+  // Nothing happens in an arena between two fights: the party waits until it may sleep again.
+  const wait = kind === 'long' && gatesOf(game).length > 0 ? game.timeView().longRestIn : undefined;
+  return { ...moveOf(STORY_MOVES(game), 'rests to recover'), sets: { tool: 'rest', args: { kind, ...(wait ? { minutes: wait } : {}) } } };
 }
 
 /** Not sorted at all: whoever is unconscious or cannot move does nothing. */
@@ -524,8 +607,12 @@ export interface Choice {
   calls: ReadonlyArray<{ name: string; args: Record<string, unknown> }>;
 }
 
+/** Whether the game itself gives a reward by the fights it has counted. No model has to judge that. */
+const isCounted = ({ follows }: Scenario['rewards'][number], flags: Scenario['flags']): boolean =>
+  !follows?.location && follows?.flags !== undefined && follows.flags.every((flag) => flags.find(({ id }) => id === flag)?.wins !== undefined);
+
 /** The facts and the rewards a success may have brought about, which a small model does not look up by itself. Asked one after the other: in one list the reward hides the fact it rests on. */
-export function outcomeChoices(game: Game, outcome?: string): readonly Choice[] {
+export function outcomeChoices(game: Game, outcome?: string, refused?: unknown): readonly Choice[] {
   if (!game.scenario) return [];
   const { rewards, flags } = loadScenario(game.scenario.id, game.language);
   const { rewards: given, flags: known } = game.scenario;
@@ -536,8 +623,8 @@ export function outcomeChoices(game: Game, outcome?: string): readonly Choice[] 
     ),
     calls,
   });
-  const facts = flags.filter(({ id }) => !known.includes(id));
-  const open = rewards.filter(({ id }) => !given.includes(id));
+  const facts = flags.filter(({ id, wins }) => id !== refused && !known.includes(id) && wins === undefined);
+  const open = rewards.filter((reward) => reward.id !== refused && !given.includes(reward.id) && !isCounted(reward, flags));
   return [
     which(facts.map((flag) => flag.description), facts.map(({ id }) => ({ name: 'mark_flag', args: { flag: id } }))),
     which(open.map((reward) => reward.when), open.map(({ id }) => ({ name: 'grant_reward', args: { reward: id } }))),
@@ -559,10 +646,10 @@ export function bringsReward(game: Game, flag: unknown): boolean {
 export function missedRewards(game: Game, left?: string): Array<{ when: string; call: Choice['calls'][number] }> {
   if (!game.scenario) return [];
   const { id, rewards: given, locationId } = game.scenario;
-  const { rewards, regions } = loadScenario(id, game.language);
+  const { rewards, regions, flags } = loadScenario(id, game.language);
   const near = regions.filter(({ locations }) => locations.some((place) => place === locationId || place === left)).map((region) => region.id);
   return rewards
-    .filter((reward) => !given.includes(reward.id) && (reward.region === undefined || near.includes(reward.region)))
+    .filter((reward) => !given.includes(reward.id) && !isCounted(reward, flags) && (reward.region === undefined || near.includes(reward.region)))
     .map((reward) => ({ when: reward.when, call: { name: 'grant_reward', args: { reward: reward.id } } }));
 }
 
@@ -613,6 +700,8 @@ export function closingReminder(game: Game, move?: Move): string {
       : game.inCombat && asked
         ? ' The last line of the log is what a player wants or claims, not what happened.'
         : ' If a tool is needed, call it before you narrate.',
+    arenaReminder(game, move),
+    game.log.isTakenUp && lastStory(game) ? `\nThe party stands exactly where this was told last, and what it says is still so: "${lastStory(game)}" Begin with that very scene, and name who is there. The description of the place in the notes is older: nothing that has been opened, won or driven off is back.` : '',
     game.inCombat
       ? '\nWrite only story: no line in square brackets, no options, no >>>.'
       : '\nEnd the story with a line that holds only >>> and two to four options under it, one on each line: things the characters could do next, never dice, checks or tools. Each option is about somebody or something this story or an earlier one has shown the players; nobody else from the GM notes.',
