@@ -56,7 +56,8 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     ...(actor && placed && Number.isFinite(distanceFeet(encounter, actor, c)) ? { feet: distanceFeet(encounter, actor, c) } : {}),
     initiative: encounter.initiative[c.id] ?? 0,
     conditions: [...new Set(c.conditions.map((state) => state.id))],
-    effects: [...new Set(c.effects.map((state) => state.id))],
+    // Whoever stands in an Antimagic Field shows it, as its bearer does.
+    effects: [...new Set([...c.effects.map((state) => state.id), ...(c.nulled ? (['antimagic-field'] as const) : [])])],
     ...(known.length > 0 ? { states: known } : {}),
     health: health(c),
     ...(c.concentration ? { concentration: c.concentration } : {}),
@@ -73,7 +74,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
  * What the players may see of a fight. Enemy Hit Points and stat blocks stay on the server. With `shadows`, the table is shown where the enemies it does not see are.
  * `behind` is the Game Master's side of the screen: every creature where it stands, with its Hit Points and Armor Class. It goes to the GM's connection alone.
  */
-export function combatView(encounter: Encounter, looks: Looks = new Map(), shadows = false, behind = false): CombatView {
+export function combatView(encounter: Encounter, looks: Looks = new Map(), shadows = false, behind = false, foes = false): CombatView {
   const current = currentId(encounter) ?? '';
   const actor = encounter.combatants[current];
   const lit = lightRows(encounter);
@@ -93,6 +94,7 @@ export function combatView(encounter: Encounter, looks: Looks = new Map(), shado
     zones: encounter.zones.map((zone) => ({ ...zone })),
     links: encounter.links.map(([a, b]) => [a, b]),
     canHide: encounter.canHide,
-    ...(actor && actor.side === 'party' && !encounter.over ? { options: turnOptions(encounter, current) } : {}),
+    // `foes`: the enemy that is up is the Game Master's to play, so its options go with the view from behind the screen.
+    ...(actor && (actor.side === 'party' || foes) && !encounter.over ? { options: turnOptions(encounter, current) } : {}),
   };
 }

@@ -71,6 +71,13 @@ export class Hub {
   ) {
     this.say = PHRASES[game.language];
     this.ai = new AiSeat(game, gmTurn, logger, this.say, (message) => this.broadcast(message));
+    // A table that opens with a fight waiting for its Game Master gives them as long as a dropped connection gets.
+    if (game.humanGm && holdSeatMs > 0) {
+      setTimeout(() => {
+        const seat = this.game.gmSeat;
+        if (this.closedFor === undefined && seat !== null && !this.isOnline(seat)) this.game.setGmAway(true);
+      }, holdSeatMs).unref();
+    }
     game.log.subscribe((event) => this.broadcast({ type: 'event', event }));
     game.subscribe((change) => {
       if (change === 'party') this.broadcastParty();
@@ -175,6 +182,8 @@ export class Hub {
     this.send(socket, { type: 'gm_scenario', scenario: this.game.gmScenario() });
     this.send(socket, { type: 'gm_state', state: { ...this.game.gmState(), actions: gmActionNames(this.game) } });
     this.send(socket, { type: 'gm_inbox', inbox: this.game.gmInbox });
+    this.send(socket, { type: 'gm_notes', notes: this.game.gmNotes });
+    this.send(socket, { type: 'gm_monsters', monsters: this.game.gmMonsters() });
   }
 
   /**
@@ -330,7 +339,8 @@ export class Hub {
   private combatFor(player: Player): CombatView | null {
     if (this.isGm(player.user)) {
       const behind = this.game.combatView(true);
-      return behind && asOnlookersSee(behind);
+      // The options that come with it are an enemy's, whose turn is the GM's to play; a character's are its player's.
+      return behind && (this.game.gmPlays(behind.currentId) ? behind : asOnlookersSee(behind));
     }
     const combat = this.game.combatView();
     return combat?.options && !this.mayPlay(player.user, combat.currentId) ? asOnlookersSee(combat) : combat;
@@ -358,6 +368,7 @@ export class Hub {
       if (earlier.user.id === user.id) this.ask(other, earlier, true);
     }
     this.sockets.set(socket, player);
+    if (this.isGm(user)) this.game.setGmAway(false);
     this.heartbeat ??= setInterval(() => this.askAll(), HEARTBEAT_MS).unref();
     this.welcome(socket, player, characterId ?? kept?.characterId ?? undefined, arrived);
     socket.on('pong', () => delete player.asked);
@@ -398,6 +409,8 @@ export class Hub {
 
   /** A player is gone from the table: nothing waits for them any more, and others may play what was theirs. */
   private vacated(player: Player): void {
+    // With the Game Master gone for long the game plays the enemies, so that a fight does not stand still.
+    if (this.isGm(player.user) && !this.isOnline(player.user.id)) this.game.setGmAway(true);
     const owed = this.game.rollRequest();
     if (owed && !this.game.attended(owed.characterId)) this.settleRoll();
     if (player.characterId) this.broadcastParty();
@@ -452,6 +465,7 @@ export class Hub {
       ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
     });
+    if (this.game.shown) this.send(socket, { type: 'shown', picture: this.game.shown });
     if (this.isGm(user)) this.briefGm(socket);
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
@@ -502,9 +516,46 @@ export class Hub {
         else void this.ai.run();
         return;
       }
+      case 'gm_note': {
+        if (!this.isGm(player.user)) throw new SeatError(this.say.notGm);
+        // To the connections of that one member, and to nobody else: it is neither logged nor kept.
+        const theirs = [...this.sockets].filter(([, other]) => other.user.username === message.to && other.user.id !== player.user.id);
+        if (theirs.length === 0) return this.fail(socket, 'rule', this.say.gmNoteAway(message.to));
+        for (const [other] of theirs) this.send(other, { type: 'secret_note', from: player.user.username, text: message.text });
+        return;
+      }
+      case 'gm_show':
+        if (!this.isGm(player.user)) throw new SeatError(this.say.notGm);
+        this.game.show(message.picture);
+        return this.broadcast({ type: 'shown', picture: message.picture });
+      case 'gm_notes':
+        if (!this.isGm(player.user)) throw new SeatError(this.say.notGm);
+        this.game.keepGmNotes(message.notes);
+        // The GM's other screens follow; the one that wrote already has them.
+        for (const [other, seat] of this.sockets) if (other !== socket && this.isGm(seat.user)) this.send(other, { type: 'gm_notes', notes: message.notes });
+        return;
+      case 'gm_search':
+        if (!this.isGm(player.user)) throw new SeatError(this.say.notGm);
+        return void this.game
+          .gmSearch(message.text, message.kind, message.before)
+          .then((found) => this.send(socket, { type: 'gm_found', id: message.id, ...found }))
+          .catch((error: unknown) => {
+            this.logger.error({ err: error }, 'GM search failed');
+            this.send(socket, { type: 'gm_found', id: message.id, lines: [], more: false });
+          });
+      case 'gm_typing':
+        if (this.isGm(player.user)) this.broadcast({ type: 'gm_writing' });
+        return;
+      case 'gm_auto': {
+        if (!this.isGm(player.user)) throw new SeatError(this.say.notGm);
+        if (this.game.gmAuto().over) this.gmWanted({ kind: 'fight', actor: player.user.username });
+        return;
+      }
       case 'command': {
-        if (!this.mayPlay(player.user, message.command.actorId)) throw new OwnershipError();
-        const report = this.game.command(message.command as CombatCommand);
+        // The Game Master's command is an enemy's move; a character's is its player's.
+        const mine = this.isGm(player.user);
+        if (!mine && !this.mayPlay(player.user, message.command.actorId)) throw new OwnershipError();
+        const report = mine ? this.game.gmCommand(message.command as CombatCommand) : this.game.command(message.command as CombatCommand);
         // The fight just ended, or a spell was cast that only the story can answer: the GM tells, without waiting to be asked.
         if (report.over || report.story) this.gmWanted({ kind: report.over ? 'fight' : 'spell', actor: player.user.username, characterId: message.command.actorId });
         return;

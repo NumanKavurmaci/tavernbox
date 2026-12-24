@@ -209,7 +209,7 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'move': {
         // Pushed or pulled across the map: how far, whatever part of it that ends in.
         if (event.how === 'push' || event.how === 'pull') {
-          lines.push(say.shift(name(event.combatantId), (event.path?.length ?? 1) * CELL_FEET, event.how === 'pull', event.by));
+          lines.push(say.shift(name(event.combatantId), event.feet ?? (event.path?.length ?? 1) * CELL_FEET, event.how === 'pull', event.by));
           break;
         }
         if (event.from !== event.to || !event.at) {

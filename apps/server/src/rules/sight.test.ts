@@ -1,7 +1,7 @@
 import { applyCommand, autoTurn, canHideAt, concealedFrom, inShadow, isHidden, obscuredAt, passivePerception, sees, stealthOf, turnOptions, type CombatCommand, type Combatant, type Encounter, type Rng } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { field, on, walkTo, wall, who } from './board-helpers.ts';
-import { arena, cast, code, d20s, eventsOf, hero, hit, knowing, monster, noDice, pc, turnOf } from './helpers.ts';
+import { arena, cast, code, content, d20s, eventsOf, hero, hit, knowing, monster, noDice, pc, turnOf } from './helpers.ts';
 
 /**
  * Who sees whom (combat/sight.ts). An Invisible creature is out of sight
@@ -236,5 +236,52 @@ describe('Hide and Search', () => {
     const feeler: Combatant = { ...monster('goblin-warrior', 'g', 'near'), senses: { tremorsense: 60 } };
     const enc = field([on(lira(), 4, 1), on(feeler, 6, 4)], wall());
     expect(canHideAt(enc, who(enc, 'lira'))).toBe(false);
+  });
+});
+
+describe('enemies that hide', () => {
+  const goblin = () => monster('goblin-warrior', 'g', 'near');
+  const actions = (events: Parameters<typeof eventsOf>[0]) => eventsOf(events, 'action').map((event) => [event.action, event.bonus]);
+
+  it('reads Nimble Escape and Cunning Action as standard actions for a Bonus Action, and offers them to whoever plays the monster', () => {
+    expect(goblin().passives?.bonusActions).toEqual(['disengage', 'hide']);
+    expect(monster('spy', 's', 'near').passives?.bonusActions).toEqual(['dash', 'disengage', 'hide']);
+    expect(monster('shadow', 's', 'near').passives?.bonusActions).toEqual(['hide']);
+    expect(content.monster('goblin-warrior')!.notes?.join(' ') ?? '').not.toContain('Nimble Escape');
+    // Behind the wall of board-helpers the goblin can hide; in the open it has only its Disengage.
+    const quick = (enc: Encounter) => turnOptions(turnOf(enc, 'g'), 'g').standardActions.filter((option) => option.bonus).map((option) => option.action);
+    expect(quick(field([on(lira(), 4, 4), on(goblin(), 6, 4)], wall()))).toEqual(['disengage', 'hide']);
+    expect(quick(field([on(lira(), 4, 9), on(goblin(), 6, 4)], wall()))).toEqual(['disengage']);
+  });
+
+  it('has a goblin step out to shoot, go back behind the wall and hide, and shoot from hiding the turn after', () => {
+    // The wall stands at x = 5, y = 3 to 5: from 13, 4 the goblin has no shot at Lira on 2, 4, and she is too far to run up to.
+    const enc = turnOf(field([on(lira(), 2, 4), on(goblin(), 13, 4)], wall()), 'g');
+    const first = autoTurn(enc, d20s([12, 18], 3));
+    expect(eventsOf(first.events, 'attack')).toMatchObject([{ attackerId: 'g', attack: 'Shortbow' }]);
+    expect(actions(first.events)).toEqual([['hide', true]]);
+    expect(isHidden(who(first.encounter, 'g'))).toBe(true);
+    expect(sees(first.encounter, who(first.encounter, 'lira'), who(first.encounter, 'g'))).toBe(false);
+    // Out of hiding its arrow has Advantage, and the shot gives it away; then it hides again.
+    const second = autoTurn(act(first.encounter, { type: 'end_turn', actorId: 'lira' }, d20s([])).encounter, d20s([12, 12, 18], 3));
+    expect(eventsOf(second.events, 'attack')[0]!.roll).toMatchObject({ mode: 'advantage', advantage: ['unseen attacker'] });
+    expect(actions(second.events)).toEqual([['hide', true]]);
+    expect(isHidden(who(second.encounter, 'g'))).toBe(true);
+  });
+
+  it('hides nowhere in plain sight, and not with an enemy on it', () => {
+    // Open ground: nowhere to go.
+    const open = autoTurn(turnOf(field([on(lira(), 2, 4), on(goblin(), 13, 4)]), 'g'), d20s([12, 18], 3));
+    expect(actions(open.events)).toEqual([]);
+    // Behind the wall, but Korg stands next to it.
+    const pressed = autoTurn(turnOf(field([on(lira(), 2, 4), on(goblin(), 12, 4), on(pc(hero('korg', 5)), 13, 4)], wall()), 'g'), d20s([12, 12, 18], 3));
+    expect(actions(pressed.events)).toEqual([]);
+    expect(isHidden(who(pressed.encounter, 'g'))).toBe(false);
+  });
+
+  it('leaves a character the game plays for an absent player where it stands', () => {
+    const rogue = pc(hero('doran', 5));
+    const enc = turnOf(field([on(rogue, 8, 4), on(ogre(), 2, 4)], wall()), rogue.id);
+    expect(actions(autoTurn(enc, d20s([12, 12, 12, 12], 3)).events).filter(([action]) => action === 'hide')).toEqual([]);
   });
 });

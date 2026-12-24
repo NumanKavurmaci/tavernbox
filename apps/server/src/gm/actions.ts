@@ -421,6 +421,38 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   ];
   // For a player in the GM's seat alone: setting right what a wrong click did. The AI is not offered them.
   const amending = [
+    // For the player in the seat only, until the AI's tool list is extended and tried with a real model.
+    action(
+      'group_roll',
+      'Outside a fight, the same ability check or saving throw for the whole party at once: stealth as a group, everyone caught in the same hazard, who notices something. The rules engine rolls for every character at the same moment, each with its own numbers, and nobody waits. take says which roll decides for the group: "lowest" when the weakest link gives the party away, "highest" when one success is enough, "each" when everyone stands or falls alone.',
+      {
+        kind: z.enum(['check', 'save']),
+        skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional().describe('For a check'),
+        ability: z.enum(ABILITIES).optional().describe('Required for a save, and for a check without a skill'),
+        dc,
+        take: z.enum(['each', 'lowest', 'highest']).optional().describe('"each" without it'),
+        mode,
+        reason,
+      },
+      (args) => {
+        if (args.kind === 'save' && !args.ability) throw new Error('A saving throw needs an ability');
+        if (args.kind === 'check' && !args.skill && !args.ability) throw new Error('Give a skill, an ability or both');
+        const shared = { dc: args.dc, reason: args.reason, ...(args.mode ? { mode: args.mode } : {}) };
+        const { rolls, taken } = game.groupRoll(
+          args.kind === 'save' ? { kind: 'save', ability: args.ability!, ...shared } : { kind: 'check', ...(args.skill ? { skill: args.skill } : {}), ...(args.ability ? { ability: args.ability } : {}), ...shared },
+          args.take ?? 'each',
+        );
+        const what = (event: (typeof rolls)[number]): string => (event.type === 'saving_throw' ? `${event.ability} saving throw` : `${event.skill ? `${event.skill} (${event.ability})` : event.ability} check`);
+        return [...rolls.map((event) => describeD20(event, what(event))), ...(taken ? [`For the party the ${args.take} roll counts: ${taken.characterName} with ${taken.total}, ${taken.success ? 'SUCCESS' : 'FAILURE'}. Narrate one outcome for the whole group.`] : [])].join('\n');
+      },
+    ),
+    action(
+      'grant',
+      'Outside a fight, give a player character something by the Game Master\'s word: every spell slot back, every use of its class features back, or the next level.',
+      { character, spell_slots: z.boolean().optional(), class_points: z.boolean().optional(), next_level: z.boolean().optional() },
+      (args) => game.gmGrant(args.character, { ...(args.spell_slots ? { slots: true } : {}), ...(args.class_points ? { points: true } : {}), ...(args.next_level ? { level: true } : {}) }),
+    ),
+    action('secret_roll', 'Roll dice behind the screen: the players see neither the roll nor its result.', { expression: z.string().min(1).max(60) }, (args) => game.secretRoll(args.expression)),
     action(
       'take_items',
       'Take back equipment or coins a player character should not have.',
@@ -444,8 +476,65 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       (args) => game.amendScenario({ ...(args.flag ? { flag: args.flag } : {}), ...(args.clock ? { clock: args.clock } : {}), ...(args.reward ? { reward: args.reward } : {}) }),
     ),
   ];
+  // In a fight, for a player in the GM's seat: what the rules would not do by themselves, and one step back.
+  const inFight = [
+    action(
+      'adjust_combatant',
+      'In a fight, set a creature right by hand: its Hit Points, temporary Hit Points, a condition on or off, for a monster a name, Hit Point maximum (hp_max) and Armor Class (ac) of its own, the square it stands on (x and y), which Legendary Action it takes first (legendary: a name, "none" or "choose"), or take it out of the fight.',
+      {
+        combatant: z.string().min(1).max(80),
+        hp: z.number().int().min(0).max(2000).optional(),
+        temp_hp: z.number().int().min(0).max(500).optional(),
+        add_condition: z.enum(CONDITIONS).optional(),
+        end_condition: z.enum(CONDITIONS).optional(),
+        remove: z.boolean().optional(),
+        x: z.number().int().min(0).max(200).optional(),
+        y: z.number().int().min(0).max(200).optional(),
+        legendary: z.string().max(80).optional(),
+        name: z.string().trim().min(1).max(60).optional(),
+        hp_max: z.number().int().min(1).max(2000).optional(),
+        ac: z.number().int().min(1).max(40).optional(),
+      },
+      (args) =>
+        game.gmAdjust(args.combatant, {
+          ...(args.hp !== undefined ? { hp: args.hp } : {}),
+          ...(args.temp_hp !== undefined ? { tempHp: args.temp_hp } : {}),
+          ...(args.add_condition ? { addCondition: args.add_condition } : {}),
+          ...(args.end_condition ? { endCondition: args.end_condition } : {}),
+          ...(args.remove ? { remove: true as const } : {}),
+          ...(args.name ? { name: args.name } : {}),
+          ...(args.hp_max !== undefined ? { hpMax: args.hp_max } : {}),
+          ...(args.ac !== undefined ? { ac: args.ac } : {}),
+          ...(args.x !== undefined && args.y !== undefined ? { at: { x: args.x, y: args.y } } : {}),
+          // 'choose' gives the choice back to the game, 'none' holds its Legendary Actions back, anything else is the one to take first.
+          ...(args.legendary !== undefined ? { legendary: args.legendary === 'choose' ? null : args.legendary === 'none' ? '' : args.legendary } : {}),
+        }),
+    ),
+    action(
+      'add_monsters',
+      'In a fight, bring more enemies in. They appear beside an enemy that is already there and act at the end of the round.',
+      {
+        monsters: z
+          .array(z.object({ monster: z.string().min(1).max(80), count: z.number().int().min(1).max(12).optional(), name: z.string().max(60).optional(), hp_max: z.number().int().min(1).max(2000).optional(), ac: z.number().int().min(1).max(40).optional() }))
+          .min(1)
+          .max(6),
+      },
+      (args) =>
+        game.gmReinforce(
+          args.monsters.map((entry) => ({
+            monster: entry.monster,
+            ...(entry.count !== undefined ? { count: entry.count } : {}),
+            ...(entry.name ? { name: entry.name } : {}),
+            ...(entry.hp_max !== undefined ? { hpMax: entry.hp_max } : {}),
+            ...(entry.ac !== undefined ? { ac: entry.ac } : {}),
+          })),
+        ),
+    ),
+    action('monster_spell', 'In a fight, have the enemy whose turn it is cast one of its spells. The game aims it unless a target is named.', { spell: z.string().min(1).max(80), target: z.string().max(80).optional() }, (args) => game.gmCast(args.spell, args.target || undefined)),
+    action('undo_move', 'In a fight, take the last move back: Hit Points, the turn order and what was spent are as before it.', {}, () => game.gmUndo()),
+  ];
   // `every`: all of them, whatever the game offers right now, for a screen that draws their forms once.
   const offered = [...core, ...(every || game.raisable.length > 0 ? raising : []), ...(every || game.scenario !== null ? scenario : [])];
-  return seat === 'ai' ? offered : [...offered, ...amending, ...(every || game.scenario !== null ? amendingScenario : [])];
+  return seat === 'ai' ? offered : [...offered, ...amending, ...(every || game.scenario !== null ? amendingScenario : []), ...(every || game.combatView() !== null ? inFight : [])];
 }
 

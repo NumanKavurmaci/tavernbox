@@ -5,6 +5,8 @@ type Listener = (event: GameEvent) => void;
 
 /** How many events stay in memory: more than the GM or a joining player is ever shown. */
 export const EVENTS_KEPT = 500;
+/** How many stored events a look into the past reads at a time. */
+const HISTORY_PAGE = 2000;
 
 /**
  * Which part of the log belongs to the story being played. A party that changes
@@ -49,6 +51,22 @@ export class EventLog {
   /** The latest events, whatever story they belong to, oldest first. At most `EVENTS_KEPT`. */
   latest(limit: number): GameEvent[] {
     return this.events.slice(-limit);
+  }
+
+  /**
+   * Everything that ever happened at this table, newest first, in pages: first what is in memory, then what only
+   * the save still holds. Events numbered `before` and later are left out.
+   */
+  async *history(before = Infinity): AsyncGenerator<GameEvent[]> {
+    const held = this.events.filter((event) => event.seq < before).reverse();
+    if (held.length > 0) yield held;
+    let oldest = Math.min(before, this.events[0]?.seq ?? Infinity);
+    while (oldest > 1 && Number.isFinite(oldest)) {
+      const page = await this.save.olderEvents(oldest, HISTORY_PAGE);
+      if (page.length === 0) return;
+      yield page;
+      oldest = page.at(-1)!.seq;
+    }
   }
 
   /** The latest events of the story being played, oldest first: what the GM goes by. */

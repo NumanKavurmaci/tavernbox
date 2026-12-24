@@ -59,6 +59,13 @@ export class PartySave {
     this.writing ??= this.drain();
   }
 
+  /** Stored events older than `before`, newest first, at most `limit`: the part of the story the running game no longer holds. */
+  async olderEvents(before: number, limit: number): Promise<GameEvent[]> {
+    await this.writing;
+    const rows = await this.db.query<EventRow>('SELECT seq, at, type, payload FROM party_events WHERE party_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?', [this.partyId, before, limit]);
+    return rows.map(eventOf);
+  }
+
   /** Resolves when everything written so far is stored. */
   async flush(): Promise<void> {
     await this.writing;
@@ -98,6 +105,15 @@ export class PartySave {
   }
 }
 
+interface EventRow {
+  seq: number;
+  at: string;
+  type: string;
+  payload: string;
+}
+
+const eventOf = (row: EventRow): GameEvent => GameEventSchema.parse({ ...(JSON.parse(row.payload) as object), type: row.type, seq: row.seq, at: row.at });
+
 /** Reads a party's saved game. */
 export async function loadParty(db: Database, partyId: string, onError?: (error: unknown) => void): Promise<PartySave> {
   const [characters, state, events, adventures] = await Promise.all([
@@ -106,7 +122,7 @@ export async function loadParty(db: Database, partyId: string, onError?: (error:
       [partyId],
     ),
     db.query<{ key: string; value: string }>('SELECT key, value FROM party_state WHERE party_id = ?', [partyId]),
-    db.query<{ seq: number; at: string; type: string; payload: string }>(
+    db.query<EventRow>(
       'SELECT seq, at, type, payload FROM party_events WHERE party_id = ? ORDER BY seq DESC LIMIT ?',
       [partyId, EVENTS_KEPT],
     ),
@@ -122,9 +138,7 @@ export async function loadParty(db: Database, partyId: string, onError?: (error:
     {
       characters: characters.map((row) => ({ uid: row.id, ownerId: row.user_id, character: JSON.parse(row.data) as Character })),
       state: Object.fromEntries(state.map((row) => [row.key, JSON.parse(row.value) as unknown])),
-      events: events
-        .reverse()
-        .map((row) => GameEventSchema.parse({ ...(JSON.parse(row.payload) as object), type: row.type, seq: row.seq, at: row.at })),
+      events: events.reverse().map(eventOf),
       adventure: adventure ? { id: adventure.id, heroes: JSON.parse(adventure.heroes) as SavedAdventure['heroes'] } : null,
     },
     onError,

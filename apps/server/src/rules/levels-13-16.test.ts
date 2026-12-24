@@ -1386,6 +1386,79 @@ describe('levels 13 to 16', () => {
       expect(eventsOf(act(open, cast(CLERIC, 'sacred-flame', { targets: ['o1'] }), d20s([1])).events, 'damage')).toHaveLength(1);
     });
 
+    it('sets aside the spells on whoever stands in an Antimagic Field, and gives them back outside it', () => {
+      const lira = withMagic(carrying(hero('lira', 15), 'potion-of-healing'), [{ index: 'ring-of-protection', count: 1 }]);
+      const enc = arena([pc(cleric('antimagic-field')), pc({ ...lira, hp: 20 }), monster('ogre', 'o1', 'far')]);
+      stand(enc, CLERIC, 3, 7);
+      stand(enc, 'lira', 4, 7);
+      stand(enc, 'o1', 5, 7);
+      enc.combatants.lira!.effects.push({ id: 'bless', sourceId: CLERIC, origin: { spell: 'bless', level: 1 }, until: { at: 'end', of: CLERIC, turns: 3 } }, { id: 'reckless' });
+      enc.combatants.lira!.conditions.push({ id: 'restrained', source: 'web', origin: { spell: 'web', level: 2 } });
+      const armor = (state: Encounter): number => eventsOf(act(turnOf(state, 'o1'), hit('o1', 'lira', 'Greatclub'), d20s([10, 10])).events, 'attack')[0]!.armorClass;
+      const worn = armor(enc);
+      const laid = act(enc, cast(CLERIC, 'antimagic-field'), d20s([]));
+      const field = laid.encounter;
+      expect(field.combatants.lira).toMatchObject({ nulled: true, muted: { effects: [{ id: 'bless' }], conditions: [{ id: 'restrained' }] } });
+      // What no spell laid on her stays, and everyone in the field is told that they stand in it.
+      expect(effectsOf(field, 'lira')).toEqual(['reckless']);
+      expect(conditionsOf(field, 'lira')).toEqual([]);
+      expect(eventsOf(laid.events, 'effect').map((event) => [event.targetId, event.effect, event.added])).toEqual([[CLERIC, 'antimagic-field', true], ['lira', 'antimagic-field', true], ['o1', 'antimagic-field', true]]);
+      // Her Ring of Protection adds nothing there, and a potion does nothing for her.
+      expect(armor(field)).toBe(worn - 1);
+      const hers = turnOf(field, 'lira');
+      expect(turnOptions(hers, 'lira').items.map((option) => option.item)).not.toContain('potion-of-healing');
+      expect(code(() => act(hers, { type: 'item', actorId: 'lira', item: 'potion-of-healing' }))).toBe('invalid-target');
+      // The time of what waits runs on: the Bless is over after three of the Cleric's turns.
+      expect(after(after(field, CLERIC), CLERIC).combatants.lira!.muted!.effects).toHaveLength(1);
+      expect(after(after(after(field, CLERIC), CLERIC), CLERIC).combatants.lira!.muted!.effects).toEqual([]);
+      // Outside the field she has everything back as it was.
+      const walked = structuredClone(field);
+      stand(walked, 'lira', 15, 12);
+      const left = act(walked, { type: 'end_turn', actorId: CLERIC }, d20s(Array(30).fill(3)));
+      expect(left.encounter.combatants.lira).not.toHaveProperty('nulled');
+      expect(left.encounter.combatants.lira).not.toHaveProperty('muted');
+      expect(effectsOf(left.encounter, 'lira')).toEqual(['reckless', 'bless']);
+      expect(conditionsOf(left.encounter, 'lira')).toEqual(['restrained']);
+      expect(eventsOf(left.events, 'effect')).toContainEqual({ type: 'effect', targetId: 'lira', effect: 'antimagic-field', added: false });
+      expect(armor(left.encounter)).toBe(worn);
+      // When the field ends, it ends for everyone in it.
+      const dropped = act(after(laid.encounter, CLERIC), { type: 'drop_concentration', actorId: CLERIC });
+      expect(eventsOf(dropped.events, 'effect').map((event) => [event.targetId, event.added])).toEqual([[CLERIC, false], ['lira', false], ['o1', false]]);
+      expect(effectsOf(dropped.encounter, 'lira')).toEqual(['reckless', 'bless']);
+    });
+
+    it('has no place in an Antimagic Field for a creature a spell called, or for a teleport', () => {
+      const enc = arena([pc(cleric('antimagic-field')), pc(knowing(hero('yaren', 15), 'summon-beast', 'misty-step')), monster('ogre', 'o1', 'far')]);
+      stand(enc, CLERIC, 3, 7);
+      stand(enc, 'yaren', 8, 7);
+      stand(enc, 'o1', 18, 7);
+      const field = turnOf(act(enc, cast(CLERIC, 'antimagic-field'), d20s([])).encounter, 'yaren');
+      // Nobody teleports into the field.
+      expect(code(() => act(field, cast('yaren', 'misty-step', { at: { x: 5, y: 7 } })))).toBe('out-of-range');
+      expect(eventsOf(act(field, cast('yaren', 'misty-step', { at: { x: 6, y: 7 } })).events, 'move')).toHaveLength(1);
+      const called = act(field, cast('yaren', 'summon-beast', { slotLevel: 2, choice: 'land' })).encounter;
+      const SPIRIT = 'yaren-bestial-spirit';
+      // The spirit walks into the field and is gone while the field is on it: the spell goes on.
+      stand(called, SPIRIT, 4, 8);
+      const gone = act(called, { type: 'end_turn', actorId: 'yaren' }, d20s(Array(30).fill(3)));
+      expect(gone.encounter.combatants[SPIRIT]).toMatchObject({ nulled: true });
+      expect(effectsOf(gone.encounter, SPIRIT)).toContain('banished');
+      expect(conditionsOf(gone.encounter, SPIRIT)).toContain('incapacitated');
+      expect(gone.encounter.combatants.yaren!.concentration).toBe('summon-beast');
+      // Nobody teleports out of the field either.
+      const inside = turnOf(structuredClone(called), 'yaren');
+      stand(inside, 'yaren', 4, 6);
+      const held = act(inside, { type: 'end_turn', actorId: 'yaren' }, d20s(Array(30).fill(3))).encounter;
+      expect(held.combatants.yaren).toMatchObject({ nulled: true });
+      // The field moves off it, and the spirit is back.
+      const back = structuredClone(gone.encounter);
+      stand(back, CLERIC, 3, 1);
+      const returned = act(back, { type: 'end_turn', actorId: currentId(back)! }, d20s(Array(30).fill(3)));
+      expect(returned.encounter.combatants[SPIRIT]).not.toHaveProperty('nulled');
+      expect(effectsOf(returned.encounter, SPIRIT)).not.toContain('banished');
+      expect(conditionsOf(returned.encounter, SPIRIT)).not.toContain('incapacitated');
+    });
+
     it('guards the caster and its friends within 30 feet with a Holy Aura', () => {
       const enc = arena([pc(cleric('holy-aura')), pc(hero('lira', 15)), monster('ghoul', 'g1', 'near'), monster('ogre', 'o1', 'near')]);
       stand(enc, 'g1', 3, 6);

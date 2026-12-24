@@ -351,3 +351,177 @@ describe('enemies that are shut in or shut out', () => {
     expect(actions(turn.events)).toEqual(['dodge']);
   });
 });
+
+describe('what was left of the stat blocks', () => {
+  const multi = (actorId: string, targetId: string): CombatCommand => ({ type: 'multiattack', actorId, targetId });
+  /** Low d20s for as long as anyone asks: the monster's attacks miss, and the saves against it fail. */
+  const lows = Array.from({ length: 30 }, () => 2);
+  const within5 = (enc: Encounter, a: string, b: string): boolean => {
+    const [p, q] = [of(enc, a).at!, of(enc, b).at!];
+    return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
+  };
+  const gripped = (enc: Encounter, id: string, by: string): void => {
+    of(enc, id).conditions.push({ id: 'grappled', source: 'grapple', sourceId: by, escapeDc: 20 }, { id: 'restrained', source: 'Tentacle', sourceId: by, whileGrappledBy: by });
+  };
+
+  it('lets a sphinx roar three times a day, each roar in its turn', () => {
+    const roars = content.monster('sphinx-of-valor')!.actions!.filter((action) => action.name.endsWith('Roar'));
+    expect(roars.map((action) => [action.name, action.perDay, action.after, action.multiattack])).toEqual([
+      ['First Roar', 1, undefined, 'adds'],
+      ['Second Roar', 1, 'First Roar', 'adds'],
+      ['Third Roar', 1, 'Second Roar', 'adds'],
+    ]);
+    const field = turnOf(engaged(arena([monster('sphinx-of-valor', 'm', 'near'), pc(hero('korg', 17)), pc(hero('tavi', 17))]), 'm', 'korg'), 'm');
+    // The second roar waits for the first.
+    expect(() => act(field, special('m', 'Second Roar', 'korg', 'tavi'), d20s([2, 2]))).toThrow(/again yet/);
+    // Multiattack: two claws and the next roar, which frightens.
+    const first = act(field, multi('m', 'korg'), d20s(lows, 3));
+    expect(used(first)).toEqual(['First Roar']);
+    expect(conditions(first.encounter, 'tavi')).toContain('frightened');
+    // The next round it is the second, which paralyzes; then the third, which is thunder; and then there is no roar left.
+    const again = (enc: Encounter): Encounter => {
+      const next = structuredClone(enc);
+      of(next, 'm').turn.actions = 1;
+      return next;
+    };
+    const second = act(again(first.encounter), multi('m', 'korg'), d20s(lows, 3));
+    expect(used(second)).toEqual(['Second Roar']);
+    expect(conditions(second.encounter, 'tavi')).toContain('paralyzed');
+    const third = act(again(second.encounter), multi('m', 'korg'), d20s(lows, 3));
+    expect(used(third)).toEqual(['Third Roar']);
+    expect(eventsOf(third.events, 'damage').some((event) => event.parts.some((part) => part.type === 'thunder'))).toBe(true);
+    expect(used(act(again(third.encounter), multi('m', 'korg'), d20s(lows, 3)))).toEqual([]);
+  });
+
+  it('has a kraken throw what it holds at another enemy: both save, and the grip is gone', () => {
+    expect(content.monster('kraken')!.actions!.map((action) => [action.name, action.multiattack])).toEqual([
+      ['Fling', 'either'],
+      ['Lightning Strike', 'either'],
+      ['Swallow', 'either'],
+    ]);
+    const field = turnOf(engaged(arena([monster('kraken', 'm', 'near'), pc(hero('korg', 17)), pc(hero('tavi', 17))]), 'm', 'korg'), 'm');
+    stand(field, 'tavi', 14, 12);
+    gripped(field, 'korg', 'm');
+    const thrown = act(field, special('m', 'Fling', 'korg'), d20s(lows, 3));
+    expect(eventsOf(thrown.events, 'move')).toMatchObject([{ combatantId: 'korg', how: 'push', by: 'Fling', feet: 55 }]);
+    expect(thrown.events[0]).toMatchObject({ type: 'feature', feature: 'Fling', targets: ['korg', 'tavi'] });
+    expect(describeCombatEvents(thrown.events, thrown.encounter, 'en').join(' ')).toContain('pushed 55 feet (Fling)');
+    expect(within5(thrown.encounter, 'korg', 'tavi')).toBe(true);
+    expect(eventsOf(thrown.events, 'save').map((event) => [event.combatantId, event.ability, event.dc])).toEqual([
+      ['korg', 'dex', 25],
+      ['tavi', 'dex', 25],
+    ]);
+    expect(conditions(thrown.encounter, 'korg')).toEqual(['prone']);
+    expect(conditions(thrown.encounter, 'tavi')).toEqual(['prone']);
+    // Nobody in its grip: nothing to throw.
+    expect(() => act(thrown.encounter, special('m', 'Fling', 'korg'), d20s(lows, 3))).toThrow();
+    // The Game Master names the square; one out of the throw's reach is refused.
+    const aimed = act(field, { ...special('m', 'Fling', 'korg'), at: { x: 14, y: 8 } } as CombatCommand, d20s(lows, 3));
+    expect(of(aimed.encounter, 'korg').at).toEqual({ x: 14, y: 8 });
+    expect(eventsOf(aimed.events, 'save')).toHaveLength(1);
+    expect(() => act(field, { ...special('m', 'Fling', 'korg'), at: { x: 19, y: 15 } } as CombatCommand, d20s(lows, 3))).toThrow(/within 60 feet/);
+  });
+
+  it('uses one of the three after a kraken\'s tentacles, the one worth most', () => {
+    const start = (...heroes: Combatant[]): Encounter => {
+      const field = turnOf(engaged(arena([monster('kraken', 'm', 'near'), ...heroes]), 'm', 'korg'), 'm');
+      gripped(field, 'korg', 'm');
+      return field;
+    };
+    const extras = (enc: Encounter): string[] => used(act(enc, multi('m', 'korg'), d20s(lows, 3))).filter((name) => ['Fling', 'Lightning Strike', 'Swallow'].includes(name));
+    // It swallows what it holds before anything else.
+    expect(extras(start(pc(hero('korg', 17)), pc(hero('tavi', 17))))).toEqual(['Swallow']);
+    // With a full belly it throws the one at the other, and with nobody to throw at the lightning is worth more.
+    const full = (enc: Encounter): Encounter => {
+      of(enc, 'm').actions = of(enc, 'm').actions!.filter((action) => action.name !== 'Swallow');
+      return enc;
+    };
+    expect(extras(full(start(pc(hero('korg', 17)), pc(hero('tavi', 17)))))).toEqual(['Fling']);
+    expect(extras(full(start(pc(hero('korg', 17)))))).toEqual(['Lightning Strike']);
+  });
+
+  it('answers a hit on a Mummy Lord with a Whirlwind of Sand: 2 more Armor Class, a teleport, and sand in the eyes around it', () => {
+    expect(content.monster('mummy-lord')!.passives).toMatchObject({ whirl: { name: 'Whirlwind of Sand', bonus: 2, feet: 60, condition: 'blinded' } });
+    const field = turnOf(arena([pc(hero('korg', 15)), pc(hero('lira', 15)), monster('mummy-lord', 'm', 'far')]), 'korg');
+    stand(field, 'korg', 4, 4);
+    stand(field, 'm', 5, 4);
+    stand(field, 'lira', 14, 10);
+    const weapon = of(field, 'korg').weapons![0]!.def.index;
+    // A hit that 2 more Armor Class does not turn: the blow lands, and then the mummy is beside him on another square, with sand in his eyes.
+    const lands = act(field, hit('korg', 'm', weapon), d20s([19], 3));
+    const blow = eventsOf(lands.events, 'attack')[0]!;
+    expect(blow.hit).toBe(true);
+    expect(used(lands)).toContain('Whirlwind of Sand');
+    expect(eventsOf(lands.events, 'move')).toMatchObject([{ combatantId: 'm', how: 'teleport' }]);
+    expect(of(lands.encounter, 'm').at).not.toEqual({ x: 5, y: 4 });
+    expect(within5(lands.encounter, 'm', 'korg')).toBe(true);
+    expect(conditions(lands.encounter, 'korg')).toContain('blinded');
+    expect(conditions(lands.encounter, 'lira')).toEqual([]);
+    // One Reaction a round: the next hit is only a hit.
+    expect(of(lands.encounter, 'm').reactionUsed).toBe(true);
+    // A hit by less than 2 is turned.
+    const bonus = blow.roll.total - 19;
+    const turned = act(field, hit('korg', 'm', weapon), d20s([17 + 1 - bonus], 3));
+    expect(eventsOf(turned.events, 'attack')[0]).toMatchObject({ hit: false, roll: { total: 18 }, armorClass: 19 });
+    expect(used(turned)).toContain('Whirlwind of Sand');
+    expect(conditions(turned.encounter, 'korg')).toContain('blinded');
+  });
+
+  it('brings a Nalfeshnee to an enemy that ends its turn far from it, with Pursuit', () => {
+    expect(content.monster('nalfeshnee')!.passives).toMatchObject({ pursuit: { name: 'Pursuit', feet: 120, within: 10 } });
+    const field = inOrder(arena([pc(hero('tavi', 13)), pc(hero('korg', 13)), monster('nalfeshnee', 'm', 'far')]), 'tavi', 'korg', 'm');
+    stand(field, 'm', 2, 2);
+    stand(field, 'tavi', 15, 12);
+    stand(field, 'korg', 16, 3);
+    const fled = end(field, 'tavi');
+    expect(used(fled)).toEqual(['Pursuit']);
+    expect(eventsOf(fled.events, 'move')).toMatchObject([{ combatantId: 'm', how: 'teleport' }]);
+    const [m, tavi] = [of(fled.encounter, 'm').at!, of(fled.encounter, 'tavi').at!];
+    expect(Math.max(tavi.x - (m.x + 1), m.x - tavi.x, tavi.y - (m.y + 1), m.y - tavi.y)).toBeLessThanOrEqual(2);
+    // Its Reaction is spent: Korg's turn ends with it where it is.
+    expect(used(end(fled.encounter, 'korg'))).toEqual([]);
+    // With an enemy in its reach it has no reason to go.
+    const held = structuredClone(field);
+    stand(held, 'korg', 4, 2);
+    expect(used(end(held, 'tavi'))).toEqual([]);
+  });
+
+  it('takes the turn of whoever fails the save against a Gibbering Mouther\'s babble', () => {
+    expect(content.monster('gibbering-mouther')!.actions!.find((action) => action.name === 'Gibbering')).toMatchObject({
+      time: 'presence',
+      save: { ability: 'wis', dc: 10 },
+      target: { range: 20 },
+      effects: [{ addles: true }],
+    });
+    // (It comes in from afar: a fight that opens in earshot asks for the save at once.)
+    const field = inOrder(arena([monster('gibbering-mouther', 'm', 'far'), pc(hero('korg', 3)), pc(hero('lira', 3))]), 'm', 'korg', 'lira');
+    stand(field, 'm', 6, 4);
+    stand(field, 'korg', 7, 4);
+    stand(field, 'lira', 8, 4);
+    // Korg fails, and the d8 shows a 3: he does nothing, and the turn is Lira's, who makes her save.
+    const idle = end(field, 'm', [3, 18], 3);
+    expect(saveOf(idle)).toMatchObject({ combatantId: 'korg', ability: 'wis', dc: 10, success: false });
+    expect(eventsOf(idle.events, 'attack')).toEqual([]);
+    expect(idle.encounter.order[idle.encounter.turnIndex]).toBe('lira');
+    // A 7 or an 8: one melee attack against a creature next to him, picked at random. Here the second of the two, his friend.
+    const wild = end(field, 'm', [3, 15, 15, 18], 7);
+    expect(eventsOf(wild.events, 'attack')[0]).toMatchObject({ attackerId: 'korg', targetId: 'lira' });
+    expect(wild.encounter.order[wild.encounter.turnIndex]).toBe('lira');
+    // Whoever makes the save has the turn to itself.
+    const clear = end(field, 'm', [18], 7);
+    expect(clear.encounter.order[clear.encounter.turnIndex]).toBe('korg');
+    expect(of(clear.encounter, 'korg').turn.addled).toBeUndefined();
+    // The babble is told once, with the save: the lost turn adds no line of its own.
+    expect(used(idle)).toEqual(['Gibbering', 'Gibbering']);
+  });
+
+  it('leaves no note for the Game Master about the reactions the engine plays', () => {
+    const notes = (index: string): string => (content.monster(index)!.notes ?? []).join(' ');
+    for (const index of ['lich', 'mage', 'archmage']) expect(notes(index)).not.toContain('Protective Magic');
+    expect(notes('mummy-lord')).not.toContain('Whirlwind of Sand');
+    expect(notes('nalfeshnee')).not.toContain('Pursuit');
+    expect(notes('kraken')).not.toContain('Action: Fling');
+    expect(notes('sphinx-of-valor')).not.toContain('Action: Roar');
+    expect(notes('sphinx-of-valor')).not.toContain('Action: First Roar');
+  });
+});

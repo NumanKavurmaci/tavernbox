@@ -8,6 +8,10 @@ import {
   PLAYER_ROLLS,
   applyCommand,
   bleedOut,
+  adjustFight,
+  planCast,
+  spellPlan,
+  arrive,
   autoTurn,
   beforeInitiative,
   companionBodies,
@@ -46,6 +50,7 @@ import {
   timeOfDay,
   timePasses,
   turnOfDay,
+  type FightAdjustment,
   type LingeringSave,
   type CheckGiven,
   type WentWithout,
@@ -112,8 +117,9 @@ import {
   partyAtRest,
   rollHelp,
   withUsesOutside,
+  LEGENDARY_ACTIONS,
 } from '@dnd/rules-engine';
-import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
+import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -284,6 +290,8 @@ const SCENARIO_KEY = 'scenario';
 const FINDS_KEY = 'finds';
 /** The user in the Game Master's seat, at a table where a player is the GM. */
 export const GM_SEAT_KEY = 'gm-seat';
+/** How many moves of a fight are kept for the Game Master to take back. */
+const UNDO_MOST = 10;
 const GM_INBOX_KEY = 'gm-inbox';
 /** What can wait for a Game Master at once; the oldest gives way. */
 const GM_INBOX_MOST = 40;
@@ -359,6 +367,35 @@ const slug = (text: string): string =>
  * these methods: the rules engine decides the outcome, the result is stored
  * and logged, and listeners hear that something changed.
  */
+const GM_NOTES_KEY = 'gm-notes';
+const GM_SHOWN_KEY = 'gm-shown';
+/** How many lines one search of the Game Master's shows. */
+const GM_FOUND_MOST = 60;
+
+/** An event as one line of the Game Master's search. Numbers and rules terms need no translating. */
+function foundLine(event: GameEvent): GmFoundLine {
+  const base = { seq: event.seq, at: event.at };
+  switch (event.type) {
+    case 'narration':
+      return { ...base, kind: 'story', text: event.text };
+    case 'player_action':
+      return { ...base, kind: 'players', text: `${event.actor}: ${event.text}` };
+    case 'dice_roll':
+      return { ...base, kind: 'dice', text: `${event.actor}: ${event.reason ? `${event.reason} ` : ''}${event.result.expression} = ${event.result.total}` };
+    case 'ability_check':
+    case 'saving_throw':
+      return {
+        ...base,
+        kind: 'dice',
+        text: `${event.characterName}: ${event.type === 'saving_throw' ? `${event.ability} save` : (event.skill ?? event.tool ?? event.ability)} ${event.total} / DC ${event.dc} ${event.success ? '✓' : '✗'}${event.reason ? ` (${event.reason})` : ''}`,
+      };
+    case 'combat':
+      return { ...base, kind: 'fight', text: event.lines.join(' ') };
+    case 'character':
+      return { ...base, kind: 'characters', text: event.text };
+  }
+}
+
 export class Game {
   readonly log: EventLog;
   readonly content: Content;
@@ -477,9 +514,54 @@ export class Game {
   seatGm(userId: string | null): void {
     this.outsideCombat('Changing the Game Master');
     this.store.set(GM_SEAT_KEY, userId);
+    this.gmAway = false;
     this.settings = { ...this.settings, gm: userId === null ? 'ai' : 'player' };
     this.store.set(SETTINGS_KEY, this.settings);
     this.emit('settings');
+  }
+
+  /** Every monster a fight can be made of, by name, for a Game Master who picks from a list. */
+  gmMonsters(): GmMonster[] {
+    return allMonsters()
+      .map(({ index, name, challengeRating, xp }) => ({ index, name, cr: challengeRating, xp }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The picture the Game Master has put on the table, if any. */
+  get shown(): ShownPicture | null {
+    return this.store.get<ShownPicture>(GM_SHOWN_KEY) ?? null;
+  }
+
+  show(picture: ShownPicture | null): void {
+    this.store.set(GM_SHOWN_KEY, picture);
+  }
+
+  /** The Game Master's own notes. They stay with the table when the seat changes hands. */
+  get gmNotes(): GmNote[] {
+    return structuredClone(this.store.get<GmNote[]>(GM_NOTES_KEY) ?? []);
+  }
+
+  keepGmNotes(notes: readonly GmNote[]): void {
+    this.store.set(GM_NOTES_KEY, notes.length > 0 ? notes : undefined);
+  }
+
+  /**
+   * What has happened that has these words in it, newest first: what the table was told, never more. It goes back
+   * to the first day of the table; `before` asks for what is older than the last line already shown.
+   */
+  async gmSearch(text: string, kind: GmSearchKind, before?: number): Promise<{ lines: GmFoundLine[]; more: boolean }> {
+    const fold = (words: string): string => words.toLocaleLowerCase(this.language);
+    const wanted = fold(text).split(/\s+/).filter(Boolean);
+    const lines: GmFoundLine[] = [];
+    for await (const page of this.log.history(before)) {
+      for (const event of page) {
+        const line = foundLine(event);
+        if ((kind !== 'all' && line.kind !== kind) || !wanted.every((word) => fold(line.text).includes(word))) continue;
+        if (lines.length === GM_FOUND_MOST) return { lines, more: true };
+        lines.push(line);
+      }
+    }
+    return { lines, more: false };
   }
 
   /** What waits for the player who is the Game Master, oldest first. */
@@ -950,6 +1032,41 @@ export class Game {
    * The GM rewards a player with Heroic Inspiration. A character holds only
    * as much as the table's rules allow; returns one line for the GM.
    */
+  /**
+   * The Game Master's gift outside a fight: every spell slot back, every use of a class feature back, or the
+   * Experience Points the character lacks for its next level. The player takes the level on their own screen.
+   */
+  gmGrant(id: string, gift: { slots?: boolean; points?: boolean; level?: boolean }): string {
+    this.outsideCombat('A gift of the Game Master');
+    const character = this.character(id);
+    if (character.dead) throw new GameError(`${character.build.name} is dead`);
+    if (!gift.slots && !gift.points && !gift.level) throw new GameError('Choose what to grant: spell slots, class points or a level');
+    const name = character.build.name;
+    const next = structuredClone(character);
+    const told: string[] = [];
+    if (gift.slots) {
+      next.slotsUsed = [];
+      this.note(next, 'spells', this.say.gmGaveSlots(name));
+      told.push(this.say.gmGaveSlots(name));
+    }
+    if (gift.points) {
+      next.resourcesUsed = {};
+      delete next.waits;
+      this.note(next, 'spells', this.say.gmGavePoints(name));
+      told.push(this.say.gmGavePoints(name));
+    }
+    if (gift.level) {
+      if (character.build.level >= MAX_LEVEL) throw new GameError(`${name} is at level ${MAX_LEVEL}, the highest there is`);
+      const lacks = Math.max(0, XP_FOR_LEVEL[character.build.level + 1]! - character.xp);
+      next.xp = character.xp + lacks;
+      this.note(next, 'xp', this.say.gmGaveLevel(name, character.build.level + 1), lacks);
+      told.push(this.say.gmGaveLevel(name, character.build.level + 1));
+    }
+    this.put(next);
+    this.emit('party');
+    return told.join(' ');
+  }
+
   grantInspiration(id: string, reason?: string): string {
     const character = this.character(id);
     const fighting = this.encounter?.combatants[character.id];
@@ -976,11 +1093,43 @@ export class Game {
     return this.log.append({ type: 'dice_roll', actor, ...(reason ? { reason } : {}), result }) as DiceRollEvent;
   }
 
+  /** Dice rolled behind the Game Master's screen: nothing is logged, and only the GM is told what came up. */
+  secretRoll(expression: string): string {
+    const result = rollDice(expression, this.rng);
+    if (result.terms.length === 0) throw new GameError(`"${expression}" has no dice in it; give an expression such as "2d6+3"`);
+    const dice = result.terms.flatMap((term) => term.rolls).join(', ');
+    return `${expression}: ${result.total}${dice ? ` (${dice})` : ''}`;
+  }
+
   /** An ability check rolled at once, with nobody asked. */
   abilityCheck(input: CheckInput): AbilityCheckEvent {
     let event: AbilityCheckEvent | undefined;
     this.rollCheck(input, (made) => (event = made), { unattended: true });
     return event!;
+  }
+
+  /**
+   * The whole party rolls the same check or saving throw at once, outside a fight: every character that can still
+   * act, each with its own numbers. Nobody waits for anybody: the game throws all the dice together and the table
+   * sees every roll. With `take`, the one roll that stands for the group: its lowest or its highest total.
+   */
+  groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string }, take: 'each' | 'lowest' | 'highest' = 'each'): {
+    rolls: Array<AbilityCheckEvent | SavingThrowEvent>;
+    taken?: AbilityCheckEvent | SavingThrowEvent;
+  } {
+    this.outsideCombat('A roll for the whole party');
+    this.noRollOwed();
+    const rolling = this.party.filter((character) => !character.dead);
+    if (rolling.length === 0) throw new GameError('There is nobody left to roll');
+    const { kind, ...asked } = input;
+    const rolls = rolling.map((character) =>
+      kind === 'save' ? this.savingThrow({ ...asked, ability: input.ability!, characterId: character.id }) : this.abilityCheck({ ...(asked as Omit<CheckInput, 'characterId'>), characterId: character.id }),
+    );
+    if (take === 'each') return { rolls };
+    const sorted = [...rolls].sort((a, b) => a.total - b.total);
+    const taken = take === 'lowest' ? sorted[0]! : sorted.at(-1)!;
+    this.log.append({ type: 'narration', text: this.say.groupRoll(take, taken.characterName, taken.total, taken.dc, taken.success) });
+    return { rolls, taken };
   }
 
   /** An ability check its player rolls: it waits for them when they are at the table. */
@@ -1823,7 +1972,7 @@ export class Game {
 
   /** The fight as the players may see it; with `behind`, as the Game Master does: every creature where it stands, with its numbers. */
   combatView(behind = false): CombatView | null {
-    return this.encounter ? combatView(this.encounter, this.looks(), this.shadows(), behind) : null;
+    return this.encounter ? combatView(this.encounter, this.looks(), this.shadows(), behind, behind && this.gmPlays(currentId(this.encounter))) : null;
   }
 
   /** The table shows the enemies nobody of the party sees as shadows on the map. */
@@ -2009,6 +2158,16 @@ export class Game {
     const current = enc.combatants[currentId(enc) ?? ''];
     // A creature somebody called plays its own turn, whichever side it is on, until the screens let its master's player take it.
     if (guard >= 200 || !current || (current.side === 'party' && !current.masterId)) return this.fightMoved();
+    // An enemy's turn is the Game Master's to play, where a player is one and the table leaves the enemies to them.
+    if (this.gmPlays(current.id)) return this.fightMoved();
+    this.playItself(report, guard);
+  }
+
+  /** The game plays the whole turn of whoever is up, or what is left of it, and goes on from there. */
+  private playItself(report: CombatReport, guard = 0): void {
+    const enc = this.encounter;
+    const current = enc?.combatants[currentId(enc) ?? ''];
+    if (!enc || !current) return;
     this.exchange(
       (rng, decisions) => autoTurn(enc, rng, decisions),
       (turn) => {
@@ -2051,6 +2210,7 @@ export class Game {
       this.put(next);
       if (!next.dead) survivors.push(next);
     }
+    this.past = [];
     report.over = { ...over, ...(over.spared ? { spared: over.spared.map((id) => enc.combatants[id]!.name) } : {}) };
     this.setEncounter(null);
     this.settleSettings();
@@ -2067,6 +2227,197 @@ export class Game {
     this.emit('combat');
   }
 
+  /** One command of a turn in the fight, and whatever turns the game plays after it. */
+  private fightCommand(command: CombatCommand, actor: string, report: CombatReport): CombatReport {
+    this.noRollOwed();
+    const enc = this.encounter!;
+    this.remember();
+    this.exchange(
+      (rng, decisions) => applyCommand(enc, command, rng, decisions),
+      (result) => {
+        this.record(result.encounter, result.events, report);
+        this.advance(report);
+      },
+      { report, actor },
+    );
+    return report;
+  }
+
+  /** The Game Master is away for long: the game plays the enemies meanwhile, so that the fight does not stand still. */
+  private gmAway = false;
+
+  /** Whether this combatant's turn waits for the Game Master: an enemy, at a table where a player is the GM and plays them. */
+  gmPlays(combatantId: string | undefined): boolean {
+    const actor = this.encounter?.combatants[combatantId ?? ''];
+    return actor?.side === 'enemy' && this.humanGm && this.settings.enemies === 'gm' && !this.gmAway;
+  }
+
+  /** The Game Master left for long, or is back. A turn that waited for them is played by the game. */
+  setGmAway(away: boolean): void {
+    if (this.gmAway === away) return;
+    this.gmAway = away;
+    if (away && this.encounter && !this.encounter.over && !this.rollRequest()) this.advance({ lines: [] });
+    else if (this.encounter) this.emit('combat');
+  }
+
+  /** The Game Master's move for the enemy whose turn it is. The rules and the dice are the game's, as for a player. */
+  gmCommand(command: CombatCommand): CombatReport {
+    const enc = this.encounter;
+    if (!enc) throw new RuleError('not-in-combat', 'There is no fight going on');
+    const actor = enc.combatants[command.actorId];
+    if (!actor || actor.side !== 'enemy' || !this.gmPlays(actor.id)) throw new RuleError('not-your-character', 'The Game Master plays the enemies, at a table that leaves them to the GM');
+    return this.fightCommand(command, actor.name, { lines: [] });
+  }
+
+  /** The fight as it stood before each of the last moves, newest last, for the Game Master to take one back. Not saved: gone with a restart. */
+  private past: Encounter[] = [];
+
+  /** Remembers the fight as it stands, before a move changes it. */
+  private remember(): void {
+    if (!this.encounter || !this.humanGm) return;
+    this.past = [...this.past.slice(-(UNDO_MOST - 1)), this.encounter];
+  }
+
+  /** How many moves of the fight the Game Master could still take back. */
+  get undoable(): number {
+    return this.encounter && !this.encounter.over ? this.past.length : 0;
+  }
+
+  /** The Game Master takes the last move of the fight back: Hit Points, the turn order and what was spent are as before it. */
+  gmUndo(): string {
+    const enc = this.encounter;
+    if (!enc || enc.over) throw new GameError('There is no fight going on');
+    this.noRollOwed();
+    const before = this.past.at(-1);
+    if (!before) throw new GameError('There is no move to take back');
+    this.past = this.past.slice(0, -1);
+    this.setEncounter(before);
+    this.log.append({ type: 'narration', text: this.say.gmUndid });
+    this.fightMoved();
+    const up = before.combatants[currentId(before) ?? '']?.name;
+    return `${this.say.gmUndid}${up ? ` ${this.say.gmTurnOf(up)}` : ''}`;
+  }
+
+  /** The Game Master sets something right in the fight by hand; the rules draw their own consequences. */
+  gmAdjust(who: string, change: Omit<FightAdjustment, 'targetId'>): string {
+    const enc = this.encounter;
+    if (!enc || enc.over) throw new GameError('There is no fight going on');
+    this.noRollOwed();
+    const wanted = who.trim().toLowerCase();
+    const target = Object.values(enc.combatants).find((c) => !c.gone && (c.id === who || c.name.toLowerCase() === wanted));
+    if (!target) throw new GameError(`Nobody in the fight is called "${who}". In the fight: ${enc.order.map((id) => enc.combatants[id]!.name).join(', ')}`);
+    this.remember();
+    const report: CombatReport = { lines: [] };
+    this.exchange(
+      (rng, decisions) => adjustFight(enc, { ...change, targetId: target.id }, rng, decisions),
+      (result) => {
+        this.log.append({ type: 'narration', text: this.say.gmAdjusted(target.name) });
+        this.record(result.encounter, result.events, report);
+        this.advance(report);
+      },
+      { report, actor: target.name },
+    );
+    const now = this.encounter?.combatants[target.id];
+    return this.say.gmStands(target.name, now && { hp: now.hp, hpMax: now.hpMax, tempHp: now.tempHp, conditions: [...new Set(now.conditions.map((state) => state.id))], gone: now.gone === true }, report.over !== undefined);
+  }
+
+  /**
+   * More enemies walk into the fight that is going on. Each appears beside an enemy that is already there and acts
+   * at the end of the round, after everyone who rolled Initiative.
+   */
+  gmReinforce(monsters: ReadonlyArray<CombatSetup['monsters'][number] & { hpMax?: number; ac?: number }>): string {
+    const before = this.encounter;
+    if (!before || before.over) throw new GameError('There is no fight going on');
+    this.noRollOwed();
+    const enc = structuredClone(before);
+    const foes = Object.values(enc.combatants).filter((c) => c.side === 'enemy' && !c.gone);
+    const beside = foes.find((c) => !c.dead && c.at !== undefined) ?? foes[0];
+    if (!beside) throw new GameError('No enemy is left to come in beside');
+    const coming = monsters.reduce((sum, entry) => sum + (entry.count ?? 1), 0);
+    if (coming < 1) throw new GameError('Name at least one monster');
+    if (foes.filter((c) => !c.dead).length + coming > MAX_MONSTERS) throw new GameError(`At most ${MAX_MONSTERS} monsters in one fight`);
+    const last = Math.min(0, ...Object.values(enc.initiative)) - 1;
+    const names: string[] = [];
+    for (const entry of monsters) {
+      const def = this.resolveMonster(entry.monster);
+      for (let n = 0; n < (entry.count ?? 1); n += 1) {
+        let number = 1;
+        while (enc.combatants[`${def.index}-${number}`]) number += 1;
+        const name = entry.name && (entry.count ?? 1) === 1 ? entry.name : `${entry.name ?? def.name} ${number}`;
+        const creature = monsterCombatant(def, { id: `${def.index}-${number}`, name, zone: beside.zone });
+        // The Game Master's own numbers for it.
+        if (entry.hpMax !== undefined) creature.hp = creature.hpMax = entry.hpMax;
+        if (entry.ac !== undefined) creature.ac = entry.ac;
+        enc.combatants[creature.id] = creature;
+        arrive(enc, creature, beside);
+        enc.order = [...enc.order, creature.id];
+        enc.initiative = { ...enc.initiative, [creature.id]: last };
+        names.push(name);
+      }
+    }
+    this.remember();
+    this.setEncounter(enc);
+    this.log.append({ type: 'narration', text: this.say.reinforced(names.join(', ')) });
+    this.fightMoved();
+    return this.say.gmJoined(names.join(', '));
+  }
+
+  /** The spells the enemy that is up could cast now, each with whom the game would aim it at. Empty unless its turn is the Game Master's. */
+  foeSpells(): NonNullable<GmState['foeSpells']> {
+    const enc = this.encounter;
+    const actor = enc?.combatants[currentId(enc) ?? ''];
+    if (!enc || !actor || !this.gmPlays(actor.id)) return [];
+    return (actor.spellcasting?.spells ?? []).flatMap((entry) => {
+      const plan = entry.time === 'legendary' ? undefined : spellPlan(enc, actor, entry);
+      if (!plan || (plan.time === 'bonus' ? actor.turn.bonusUsed : actor.turn.actions < 1)) return [];
+      return [{ index: entry.spell.index, name: entry.spell.name, cost: plan.time, targets: plan.targets.map((id) => enc.combatants[id]?.name ?? id), ...(plan.area || plan.mends ? {} : { pick: true }) }];
+    });
+  }
+
+  /** The legendary enemies of the fight a Game Master plays: what each may do between turns and what it was told to. */
+  legendaries(): NonNullable<GmState['legendary']> {
+    const enc = this.encounter;
+    if (!enc || enc.over || !this.humanGm) return [];
+    return Object.values(enc.combatants).flatMap((c) =>
+      c.legendary && c.side === 'enemy' && !c.dead && !c.gone
+        ? [{ id: c.id, name: c.name, left: c.resources?.[LEGENDARY_ACTIONS] ?? 0, options: c.legendary.actions.map((option) => option.name), ...(c.legendaryWish !== undefined ? { wish: c.legendaryWish } : {}) }]
+        : [],
+    );
+  }
+
+  /** The Game Master has the enemy that is up cast one of its spells; the game aims it unless a target is named. */
+  gmCast(spell: string, at?: string): string {
+    const enc = this.encounter;
+    const actor = enc?.combatants[currentId(enc) ?? ''];
+    if (!enc || !actor || !this.gmPlays(actor.id)) throw new GameError('No enemy is waiting for the Game Master');
+    const entry = (actor.spellcasting?.spells ?? []).find((known) => known.time !== 'legendary' && (known.spell.index === spell || known.spell.name.toLowerCase() === spell.trim().toLowerCase()));
+    const plan = entry && spellPlan(enc, actor, entry);
+    if (!plan) throw new GameError(`${actor.name} cannot cast "${spell}" right now. It could cast: ${this.foeSpells().map((known) => known.name).join(', ') || 'nothing'}`);
+    let targets = plan.targets;
+    if (at !== undefined) {
+      if (plan.area || plan.mends) throw new GameError(`The game aims ${entry.spell.name}: it covers an area or mends a friend. Leave the target out`);
+      const wanted = at.trim().toLowerCase();
+      const target = Object.values(enc.combatants).find((c) => !c.gone && (c.id === at || c.name.toLowerCase() === wanted));
+      if (!target) throw new GameError(`Nobody in the fight is called "${at}"`);
+      // Every dart of a spell that sends several at one creature; otherwise the named one first, then those the game chose.
+      const others = [...new Set(plan.targets)].filter((id) => id !== target.id);
+      targets = new Set(plan.targets).size === 1 ? plan.targets.map(() => target.id) : [target.id, ...others].slice(0, plan.targets.length);
+    }
+    const report = this.fightCommand(planCast(actor, { ...plan, targets }), actor.name, { lines: [] });
+    return report.lines.join(' ') || `${actor.name} casts ${entry.spell.name}.`;
+  }
+
+  /** The Game Master leaves what is left of the enemy's turn to the game. */
+  gmAuto(): CombatReport {
+    const enc = this.encounter;
+    if (!enc || !this.gmPlays(currentId(enc))) throw new RuleError('not-your-turn', 'No enemy is waiting for the Game Master');
+    this.noRollOwed();
+    this.remember();
+    const report: CombatReport = { lines: [] };
+    this.playItself(report);
+    return report;
+  }
+
   /**
    * A player's move. In a fight it is a turn command; outside one only spells,
    * features and items make sense, and they resolve at once. Throws RuleError when
@@ -2079,17 +2430,7 @@ export class Game {
     if (this.encounter) {
       const actor = this.encounter.combatants[command.actorId];
       if (!actor || actor.side !== 'party') throw new RuleError('not-your-character', 'Players command only their own characters');
-      this.noRollOwed();
-      const enc = this.encounter;
-      this.exchange(
-        (rng, decisions) => applyCommand(enc, command, rng, decisions),
-        (result) => {
-          this.record(result.encounter, result.events, report);
-          this.advance(report);
-        },
-        { report, actor: actor.name },
-      );
-      return report;
+      return this.fightCommand(command, actor.name, report);
     }
     if (command.type !== 'cast' && command.type !== 'feature' && command.type !== 'item') {
       throw new RuleError('not-in-combat', 'There is no fight going on: describe what your character does instead');
@@ -2598,8 +2939,11 @@ ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
       },
       finds: this.finds.waiting.map(({ id, what, place }) => ({ id, what, place })),
       poisons: this.hiddenPoisons,
+      ...(this.foeSpells().length > 0 ? { foeSpells: this.foeSpells() } : {}),
+      ...(this.legendaries().length > 0 ? { legendary: this.legendaries() } : {}),
       budget: this.fightBudget() ?? null,
       raisable: this.raisable.map((character) => character.id),
+      passive: Object.fromEntries([...this.characters.values()].map((character) => [character.id, sheetOf(character, this.content).passivePerception])),
     };
   }
 
