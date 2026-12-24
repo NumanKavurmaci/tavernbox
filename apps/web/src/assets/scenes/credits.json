@@ -219,5 +219,17 @@
   "date": "1881",
   "license": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Ram%C3%B3n_Tusquets_y_Maignon_-_Dante%27s_Inferno_(detail).jpg"
+ },
+ "heaven-gate": {
+  "title": "Walhalla (1896) by Max Brückner.jpg",
+  "artist": "Max Brückner",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Walhalla_(1896)_by_Max_Br%C3%BCckner.jpg"
+ },
+ "battlefield": {
+  "title": "Igorsvyat.jpg",
+  "artist": "Viktor Vasnetsov",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Igorsvyat.jpg"
  }
 }
