@@ -4,7 +4,7 @@ coverage/
 *.tsbuildinfo
 *.log
 
-# Anahtarlar ve ayarlar: yalnız .env.example dosyaları depoya girer.
+# Keys and settings: only the .env.example files belong in the repository.
 .env
 .env.*
 !.env.example
@@ -18,19 +18,19 @@ credentials*.json
 .vercel/
 .claude/settings.local.json
 
-# Kayıtlar, hesaplar, yedekler, günlükler ve indirilen araçlar.
+# Saves, accounts, backups, logs and downloaded tools.
 data/
 !apps/**/data/
 !packages/**/data/
 *.db
 *.db-*
 
-# Eski sürümler, denemeler ve aday görseller.
+# Old versions, experiments and candidate pictures.
 _eski*/
 _gm-token-tasarrufu/
 _yedek*
 *.eski
 .scene-candidates*/
 
-# Diyagramın tarayıcıdan kaydedilmiş kopyası (aslı docs/tr/sistem-diyagrami.html).
+# A copy of the diagram saved from a browser (the original is docs/tr/sistem-diyagrami.html).
 docs/system diagramhtml*
