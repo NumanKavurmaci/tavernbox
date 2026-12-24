@@ -2,9 +2,9 @@
 
 **English** · [Türkçe](README.tr.md)
 
-A web-based DnD game to play with friends. The Game Master (GM) is an AI, Claude by default;
-the dice and the rules are run by the rules engine on the server. The GM cannot change the state
-of the game directly: it can only call the rules tools and narrate the result.
+A web-based DnD game to play with friends. The Game Master (GM) is an AI, Claude by default, or
+one of the players; the dice and the rules are run by the rules engine on the server. The AI cannot
+change the state of the game directly: it can only call the rules tools and narrate the result.
 
 How the parts fit together: [architecture](docs/en/architecture.md) and
 [system diagram](docs/en/system-diagram.png). All documents: [docs](docs/README.md).
@@ -14,8 +14,9 @@ How the parts fit together: [architecture](docs/en/architecture.md) and
 What works: dice and checks, character creation and leveling (12 classes, levels 1-20), combat on
 a square grid map, rests, 31 original scenarios, saved games, and GM turns. Players sign in with a
 username and password, then create a party or join one with a code. The game can be played in
-Turkish or English. Classes, items and monsters have icons; there are no illustrated portraits of
-characters or items yet.
+Turkish or English. A player can take the GM's seat instead of the AI: they narrate, call the same
+rules tools and play the enemies. This is new and has been tried less than the AI. Places and most
+monsters have pictures; characters and items have icons.
 
 ## To play
 
@@ -85,7 +86,7 @@ For settings, copy `.env.example` to `.env`. The defaults work too.
 | `packages/shared` | Schemas of the messages between the browser and the server, and of the game events |
 | `packages/scenarios` | Original scenarios and ready-made characters. Details: [scenarios](docs/en/scenarios.md) |
 | `apps/server` | Fastify server, WebSocket, users and saves (SQLite or Postgres), the connection to the GM |
-| `apps/web` | React client (dark theme). Details: [web client](docs/en/web-client.md) |
+| `apps/web` | React client. Details: [web client](docs/en/web-client.md) |
 | `apps/host` | Setup panel. It has no dependencies, because it opens before `pnpm install` has run |
 
 ## Users and saves
@@ -105,7 +106,7 @@ are kept. When the party returns to the table, the game continues where it left 
   free seat.
 - On a site shared by several hosts, the invite link carries the table's code:
   `/games/numans-game?signup-code=1234`. The code only works at its own table.
-- A table seats at most 4 players. The first account is always created on the computer the server
+- A table seats at most 4 players, and one more when a player is the GM. The first account is always created on the computer the server
   runs on.
 - A new password for a player who forgot theirs: `pnpm user:password <username>`.
 
@@ -223,3 +224,19 @@ To keep the same address, the web client can also be hosted on Vercel (not publi
 
 **Warning:** anyone who has the invite link can sit at that table, have the GM play and use up your
 Claude usage. Give the link only to the people you will play with.
+
+## Licenses and content
+
+- **The code and the scenarios** are under the [MIT license](LICENSE). It does not cover the material of
+  others listed below.
+- **Rules data.** This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by
+  Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under
+  the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode).
+  Some subclasses, spells, feats and backgrounds are not part of the SRD and are not covered by that
+  license; the list is in the [rules data notice](packages/srd-data/NOTICE.md).
+- **Pictures, icons and sounds** keep the licenses of their artists. They are listed in the
+  [web client notice](apps/web/NOTICE.md) and, for the monsters, in
+  [CREDITS.md](apps/web/src/assets/creatures/CREDITS.md).
+
+Tavernbox is an unofficial project. It is not made, approved or endorsed by Wizards of the Coast.
+Dungeons & Dragons and D&D are trademarks of Wizards of the Coast LLC.

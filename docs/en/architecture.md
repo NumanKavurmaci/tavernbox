@@ -2,13 +2,13 @@
 
 **English** · [Türkçe](../tr/mimari.md)
 
-Last checked against the code: 22 December 2026. The same thing in one picture:
+Last checked against the code: 24 December 2026. The same thing in one picture:
 [system diagram](system-diagram.png).
 
 Tavernbox is a TypeScript application that runs on a single computer in the host's house. One to
 four players connect with their own browsers, from the home network or over the internet. The server
 holds the dice, the rules and the saves. An AI tells the story, plays the NPCs and asks the rules
-engine for what it needs.
+engine for what it needs. A player can take that seat instead; see [A player as the GM](#a-player-as-the-gm).
 
 **The main principle:** the AI cannot change the state of the game directly. Dice results, hit
 points, items and levels change only through the rules engine. The GM says "Lira forces the door,
@@ -57,7 +57,7 @@ browser.
 5. The GM narrates the result and suggests next steps. The text streams to every screen.
 
 **In a fight** the players' commands go straight to the rules engine, without waiting for the AI. The
-server plays the enemies' turns with its own tactics. The GM narrates the beginning and the end of the
+server plays the enemies' turns with its own tactics, unless a player is the GM. The GM narrates the beginning and the end of the
 fight. Fights take place on a map of 5-foot squares, with cover, height and difficult ground.
 
 **At a seller** the GM calls `show_wares` with the seller's name and kind (general store, smith,
@@ -96,6 +96,23 @@ The same prompt and the same tools work with six providers: the Claude subscript
 - Local models are weaker at calling tools, so they get extra guidance and guards; see
   [local model settings](local-model-settings.md).
 
+## A player as the GM
+
+Whoever creates a party chooses between the AI and a player as the GM. The seat can change hands during
+the game, to another player or back to the AI. A player in the seat does not count toward the four
+players.
+
+- The GM has the same actions as the AI, drawn as forms (`apps/server/src/gm/actions.ts`), and a few
+  more, such as taking an item away or changing the scenario's notes. The rules engine still rolls and
+  checks; where the game only warns, the GM can go ahead anyway.
+- Nothing runs in turns outside a fight: what the players write waits in the GM's inbox.
+- In a fight the GM plays the enemies with the same buttons the players have. A table setting leaves
+  them to the server instead, and the server also takes over while the GM is disconnected.
+- What only the GM may know (the scenario's notes, secret rolls, private notes to a player) is sent
+  to the GM's connection and to nobody else's.
+
+The AI's seat is `gm/ai-seat.ts` and the player's is `gm/human-seat.ts`.
+
 ## Accounts and saves
 
 Each party is one save: members, characters, an append-only event log, the state of the scenario and
@@ -129,7 +146,7 @@ are apart need a separate tool to talk.
 
 ## Known limits
 
-- Levels stop at 12.
+- A player as the GM is new and has been tried less than the AI.
 - The engine simplifies some class features, spells and monster abilities.
 - Actions are not collected: each message starts its own GM turn.
 - The AI can still narrate something that did not happen. The state stays correct, but the text and

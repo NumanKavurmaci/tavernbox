@@ -104,7 +104,7 @@ A draw makes the same scenario play differently each time. It lists more items t
 
 ## Writing rules
 
-The full guide, in Turkish: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). New text is written by it. The rules that can be counted are checked by `src/prose.test.ts`, and in the English text by `src/translate.test.ts`. The short version for the GM's narration during play is `narrationCraft(language)` (`src/narration.ts`), and it is also used in a game without a scenario.
+The full writing guide is not in the repository. The rules that can be counted are checked by `src/prose.test.ts`, and in the English text by `src/translate.test.ts`. The short version for the GM's narration during play is `narrationCraft(language)` (`src/narration.ts`), and it is also used in a game without a scenario.
 
 The `line` field of each character is a single sample line that shows their voice. It gives away no secrets; the GM does not read it out as it is but takes its rhythm.
 

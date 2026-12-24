@@ -5,7 +5,8 @@
 In Tavernbox, the dice and the rules are run by the game's own rules engine. The Game Master (GM),
 who tells the story and calls the right rule at the right moment, is an AI, and you choose which one.
 This document gives the results of the tests we ran on 22 and 23 December 2026 and what you need to know to
-choose.
+choose. The scenes have grown since: on 24 December the local model passed 72 of 75
+([local model settings](local-model-settings.md#6-known-gaps)); the other models were not tried on the new ones.
 
 ## In short
 
@@ -201,7 +202,7 @@ that the code can count, 97% held in the last full round. Details are in
 [Local model settings](local-model-settings.md).
 
 **Setting it up on your computer.** Load the model yourself with GPU Offload at the maximum, a context of
-24,576 and parallel 1. All settings, their reasons and what to do when it is slow are in
+20,480 and parallel 1. All settings, their reasons and what to do when it is slow are in
 [Local model settings](local-model-settings.md).
 
 ## Cost
@@ -280,8 +281,8 @@ To try the model you chose:
 
 ```
 pnpm gm:smoke                              # one turn; prints the time and the approximate cost
-pnpm gm:qa                                 # 51 scenes with Sonnet; costs money, more than $1.06 with the narration check
-pnpm gm:qa --provider local --no-judge     # 51 scenes with the model in the local setting, without the narration check
+pnpm gm:qa                                 # every scene with Sonnet; costs money: 51 scenes were $1.06 without the narration check
+pnpm gm:qa --provider local --no-judge     # every scene with the model in the local setting, without the narration check
 ```
 
 A detailed report of each test, with all the narrations, is written to the `data/gm-qa/` folder.

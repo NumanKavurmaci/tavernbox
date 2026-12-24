@@ -7,7 +7,7 @@ start is enough. The sections after it explain each setting, and what we did for
 game's code. Test results and a comparison with other models are in
 [GM model tests](gm-model-tests.md).
 
-Last updated: 23 December 2026.
+Last updated: 24 December 2026.
 
 ## Quick start
 

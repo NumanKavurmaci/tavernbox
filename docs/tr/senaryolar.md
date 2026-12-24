@@ -104,7 +104,7 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 
 ## Yazım kuralları
 
-Rehberin tamamı: [Senaryo Yazım Rehberi](https://claude.ai/artifact/YGZKnsPJbFjJQTfRcGb8JJ). Yeni metin ona göre yazılır. Sayılabilen kuralları `src/prose.test.ts`, İngilizce metinde `src/translate.test.ts` denetler. GM'in oyun sırasındaki anlatımı için olan kısa sürüm `narrationCraft(language)` (`src/narration.ts`) içindedir ve senaryosuz oyunda da kullanılır.
+Yazım rehberinin tamamı depoda değildir. Sayılabilen kuralları `src/prose.test.ts`, İngilizce metinde `src/translate.test.ts` denetler. GM'in oyun sırasındaki anlatımı için olan kısa sürüm `narrationCraft(language)` (`src/narration.ts`) içindedir ve senaryosuz oyunda da kullanılır.
 
 Her karakterin `line` alanı, sesini gösteren tek bir örnek repliktir. Sır vermez; GM onu aynen okumaz, ritmini alır.
 

@@ -2,7 +2,7 @@
 
 [English](../en/web-client.md) · **Türkçe**
 
-Oyunun tarayıcı arayüzü: React, Vite, yalnızca koyu tema.
+Oyunun tarayıcı arayüzü: React, Vite, gece ve gündüz görünümü.
 
 ## Çalıştırma
 
@@ -19,11 +19,16 @@ tarayıcıda canlandırır. Deneme kipinde hiçbir şey sunucuya gitmez.
 | `src/model.ts` | Ekranların çizdiği görünüm modeli (`GameView`). Ekranlar yalnızca bunu bilir |
 | `src/useGame.ts` | Gerçek sunucuya WebSocket bağlantısı; mesajları görünüm modeline çevirir |
 | `src/mock/` | Deneme kipi: aynı görünüm modelini sunucusuz üretir |
-| `src/route.ts` | Adresler: `/` partiler, `/games/<masa>` bir masa; davet linkini okur ve yazar |
+| `src/route.ts` | Adresler: `/` partiler, `/games/<masa>` bir masa, `/guide` kural rehberi; davet linkini okur ve yazar |
 | `src/account/` | Giriş ve kayıt ekranı; partiler, davet, karakterler ve maceralar (`/api/me`); `TableGate.tsx` adresten masaya geçirir |
 | `src/live/adapt.ts` | Sunucunun karakter görünümünü ekranların çizdiği biçime çevirir |
 | `src/components/` | Ekran parçaları: grup, sahne ve eylem çubuğu, yan panel, zar anı, savaş |
 | `src/battle/` | Savaş haritası: zemin, yaratıklar, hareket, alanların nişanı |
+| `src/gm/` | GM olan oyuncunun ekranı: GM işlemlerinin formları, anlatım, not defteri, koltuğu devretme |
+| `src/guide/` | `/guide` adresindeki kural rehberi: nasıl oynanır, sınıflar, büyüler, eşyalar, canavarlar, görsellerin kaynakları (`/api/guide`) |
+| `src/dice/` | 3 boyutlu zarlar ve atılışları |
+| `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sesler: çoğu tarayıcıda üretilir, adım sesleri `src/assets/steps` içindedir |
+| `src/appearance.ts` | Cihazda saklanan ayarlar: görünüm, yanıp sönen ışık ve ani ses duyarlılığı, yaratık görselleri |
 | `src/creation/` | Karakter oluşturma: hazır karakterler ya da adım adım. Seçenekler `/api/creation`'dan, denetim `/api/characters/preview`'dan gelir. Aynı ekran seviye atlamada da kullanılır; `PrepareSpells.tsx` hazır büyüleri değiştirir |
 | `src/components/Scenarios.tsx` | Senaryo seçimi (`/api/scenarios`, `start_scenario`) ve yarım kalana dönme (`resume`); üst çubuktaki sahne adına basınca açılır |
 | `src/scenes.ts`, `src/assets/scenes/` | Hikaye panelinin arka plan görselleri; dosya adı sahne etiketidir (`lighthouse.jpg`) |

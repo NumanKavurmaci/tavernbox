@@ -5,7 +5,8 @@
 Tavernbox'ta zarları ve kuralları oyunun kendi kural motoru yönetir. Hikâyeyi anlatan ve doğru
 anda doğru kuralı çağıran Game Master (GM) ise bir yapay zekâdır ve hangisi olacağını sen
 seçersin. Bu belge, 22 ve 23 Aralık 2026'da yaptığımız testlerin sonuçlarını ve seçim için
-bilmen gerekenleri anlatır.
+bilmen gerekenleri anlatır. Sahneler o günden beri çoğaldı: 24 Aralık'ta yerel model 75 sahnenin 72'sini geçti
+([yerel model ayarları](yerel-model-ayarlari.md#6-bilinen-açıklar)); öteki modeller yeni sahnelerle denenmedi.
 
 ## Kısa sonuç
 
@@ -193,7 +194,7 @@ Bu karşılaştırmadan sonra istemin sonuna hikâyenin dilinde kısa bir yöner
 konuşma geçen tur 25'te 6'dan 26'da 17'ye çıktı. Anlatımın kodla sayılabilen ölçütlerinin son tam turda %97'si
 tuttu. Ayrıntılar [Yerel model ayarları](yerel-model-ayarlari.md) belgesinde.
 
-**Bilgisayarında kurarken.** Modeli GPU Offload en yüksekte, bağlam 24.576 ve parallel 1 ile kendin yükle.
+**Bilgisayarında kurarken.** Modeli GPU Offload en yüksekte, bağlam 20.480 ve parallel 1 ile kendin yükle.
 Bütün ayarlar, nedenleri ve yavaşlarsa ne yapılacağı
 [Yerel model ayarları](yerel-model-ayarlari.md) belgesinde.
 
@@ -272,8 +273,8 @@ Seçtiğin modeli denemek için:
 
 ```
 pnpm gm:smoke                              # tek tur; süreyi ve yaklaşık ücreti yazar
-pnpm gm:qa                                 # Sonnet ile 51 sahne; ücretli, anlatım denetimiyle 1,06 $'dan fazla
-pnpm gm:qa --provider local --no-judge     # yerel ayardaki modelle 51 sahne, anlatım denetimi olmadan
+pnpm gm:qa                                 # Sonnet ile bütün sahneler; ücretli: 51 sahne anlatım denetimi olmadan 1,06 $ tuttu
+pnpm gm:qa --provider local --no-judge     # yerel ayardaki modelle bütün sahneler, anlatım denetimi olmadan
 ```
 
 Her testin ayrıntılı raporu, bütün anlatımlarla birlikte `data/gm-qa/` klasörüne yazılır.

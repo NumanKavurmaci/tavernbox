@@ -20,11 +20,16 @@ demo mode nothing is sent to the server.
 | `src/model.ts` | The view model the screens draw (`GameView`). It is all the screens know |
 | `src/useGame.ts` | WebSocket connection to the real server; turns messages into the view model |
 | `src/mock/` | Demo mode: produces the same view model without a server |
-| `src/route.ts` | Addresses: `/` is the parties, `/games/<table>` is a table; reads and writes the invite link |
+| `src/route.ts` | Addresses: `/` is the parties, `/games/<table>` is a table, `/guide` is the rules guide; reads and writes the invite link |
 | `src/account/` | Sign-in and signup screen; parties, invites, characters and adventures (`/api/me`); `TableGate.tsx` leads from the address to the table |
 | `src/live/adapt.ts` | Turns the server's view of a character into the shape the screens draw |
 | `src/components/` | Parts of the screen: party, scene and action bar, side panel, the dice moment, combat |
 | `src/battle/` | The battle map: ground, creatures, movement, aiming of areas |
+| `src/gm/` | The screen of a player who is the GM: forms for the GM's actions, narration, notebook, handing the seat over |
+| `src/guide/` | The rules guide at `/guide`: how to play, classes, spells, items, monsters, picture credits (`/api/guide`) |
+| `src/dice/` | The 3D dice and how they are thrown |
+| `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sounds: most are made in the browser, footsteps come from `src/assets/steps` |
+| `src/appearance.ts` | Settings kept on the device: look, sensitivity to flashing and sudden sounds, pictures of creatures |
 | `src/creation/` | Character creation: ready-made characters, or step by step. The options come from `/api/creation` and the checks from `/api/characters/preview`. The same screen is used for leveling up; `PrepareSpells.tsx` changes the prepared spells |
 | `src/components/Scenarios.tsx` | Choosing a scenario (`/api/scenarios`, `start_scenario`) and going back to one left unfinished (`resume`); opens from the scene name in the top bar |
 | `src/scenes.ts`, `src/assets/scenes/` | Background pictures of the story panel; the file name is the scene tag (`lighthouse.jpg`) |

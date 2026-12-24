@@ -2,13 +2,13 @@
 
 [English](../en/architecture.md) · **Türkçe**
 
-Kodla son karşılaştırma: 22 Aralık 2026. Aynı şeyin tek resimlik hâli:
+Kodla son karşılaştırma: 24 Aralık 2026. Aynı şeyin tek resimlik hâli:
 [sistem diyagramı](sistem-diyagrami.png).
 
 Tavernbox, ev sahibinin evindeki tek bir bilgisayarda çalışan bir TypeScript uygulamasıdır. Bir ile
 dört arası oyuncu, ev ağından ya da internet üzerinden kendi tarayıcısıyla bağlanır. Zarlar, kurallar
 ve kayıtlar sunucudadır. Hikâyeyi bir yapay zekâ anlatır, NPC'leri o oynatır ve gerekeni kural
-motorundan ister.
+motorundan ister. O koltuğa bir oyuncu da oturabilir; bkz. [GM bir oyuncuysa](#gm-bir-oyuncuysa).
 
 **Ana ilke:** Yapay zekâ oyun durumunu doğrudan değiştiremez. Zar sonucu, can puanı, eşya ve seviye
 yalnızca kural motorundan geçerek değişir. GM "Lira kapıyı zorluyor, Athletics, DC 15" der; zarı motor
@@ -56,7 +56,7 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 5. GM sonucu anlatır ve sonraki adımları önerir. Metin bütün ekranlara akarak gelir.
 
 **Savaşta** oyuncuların komutları yapay zekâyı beklemeden doğrudan kural motoruna gider. Düşmanların
-turlarını sunucu kendi taktiğiyle oynar. GM savaşın başını ve sonunu anlatır. Dövüşler 5 feet'lik
+turlarını, GM bir oyuncu değilse, sunucu kendi taktiğiyle oynar. GM savaşın başını ve sonunu anlatır. Dövüşler 5 feet'lik
 karelerden oluşan bir haritada geçer; siper, yükseklik ve zorlu zemin hesaba katılır.
 
 **Satıcının yanında** GM, satıcının adı ve türüyle (bakkal, demirci, simyacı, büyü dükkânı, tapınak
@@ -94,6 +94,22 @@ SDK), Claude API, OpenAI, Gemini, Grok ve yerel bir model. Her birinin dosyası
 - Yerel modeller araç çağırmada daha zayıftır; onlara ek yönlendirme ve korumalar uygulanır, bkz.
   [yerel model ayarları](yerel-model-ayarlari.md).
 
+## GM bir oyuncuysa
+
+Partiyi kuran, GM'in yapay zekâ mı yoksa bir oyuncu mu olacağını seçer. Koltuk oyun sürerken başka bir
+oyuncuya ya da yeniden yapay zekâya geçebilir. GM olan oyuncu dört kişilik sınıra girmez.
+
+- GM, yapay zekânın kullandığı işlemlerin aynısını form olarak görür (`apps/server/src/gm/actions.ts`);
+  bir eşyayı geri almak ya da senaryonun notlarını değiştirmek gibi birkaç işlem yalnız onundur. Zarı
+  yine kural motoru atar ve denetler; oyunun yalnızca uyardığı yerde GM "yine de yap" diyebilir.
+- Savaş dışında sıra yoktur: oyuncuların yazdıkları GM'in gelen kutusunda bekler.
+- Savaşta düşmanları GM, oyuncuların kullandığı düğmelerle oynatır. Bir masa ayarı onları sunucuya
+  bırakır; GM'in bağlantısı kopunca da düşmanları sunucu oynatır.
+- Yalnız GM'in bilebileceği şeyler (senaryonun notları, gizli zarlar, bir oyuncuya özel notlar) sadece
+  ilgili bağlantıya gönderilir.
+
+Yapay zekânın koltuğu `gm/ai-seat.ts`, oyuncununki `gm/human-seat.ts` dosyasındadır.
+
 ## Hesaplar ve kayıtlar
 
 Her parti bir kayıttır: üyeler, karakterler, yalnızca sonuna eklenen olay günlüğü, senaryonun durumu
@@ -128,7 +144,7 @@ oyuncular konuşmak için ayrı bir araç kullanır.
 
 ## Bilinen sınırlar
 
-- Seviyeler 12'de biter.
+- GM'in bir oyuncu olması yenidir ve yapay zekâdan daha az denendi.
 - Motor bazı sınıf özelliklerini, büyüleri ve canavar yeteneklerini sadeleştirir.
 - Eylemler toplanmaz: her mesaj kendi GM turunu başlatır.
 - Yapay zekâ yine de olmamış bir şeyi anlatabilir. Oyunun durumu doğru kalır, ama metin ile ekran

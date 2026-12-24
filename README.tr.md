@@ -3,20 +3,21 @@
 [English](README.md) · **Türkçe**
 
 Arkadaşlarla oynamak için web tabanlı bir DnD oyunu. Oyun yöneticisi (GM) bir yapay
-zekâdır, varsayılanı Claude'dur; zarları ve kuralları ise sunucudaki kural motoru
-işletir. GM oyun durumunu doğrudan değiştiremez, yalnızca kural araçlarını çağırır ve
-sonucu anlatır.
+zekâdır (varsayılanı Claude) ya da oyunculardan biridir; zarları ve kuralları ise sunucudaki
+kural motoru işletir. Yapay zekâ oyun durumunu doğrudan değiştiremez, yalnızca kural
+araçlarını çağırır ve sonucu anlatır.
 
 Parçalar nasıl bir araya geliyor: [mimari](docs/tr/mimari.md) ve
 [sistem diyagramı](docs/tr/sistem-diyagrami.png). Bütün belgeler: [docs](docs/README.md).
 
 ## Durum: geliştiriliyor
 
-Çalışanlar: zarlar ve kontroller, karakter yaratma ve seviye atlama (12 sınıf, 1-12. seviye),
-kareli haritada savaş, dinlenme, 16 özgün senaryo, kayıtlar ve GM turları. Oyuncular
+Çalışanlar: zarlar ve kontroller, karakter yaratma ve seviye atlama (12 sınıf, 1-20. seviye),
+kareli haritada savaş, dinlenme, 31 özgün senaryo, kayıtlar ve GM turları. Oyuncular
 kullanıcı adı ve şifreyle girer, parti kurar ya da kodla bir partiye katılır. Oyun Türkçe ya da
-İngilizce oynanabilir. Sınıfların, eşyaların ve canavarların ikonları var; karakterlerin ve
-eşyaların çizilmiş görselleri henüz yok.
+İngilizce oynanabilir. Yapay zekânın yerine bir oyuncu GM koltuğuna geçebilir: hikâyeyi o anlatır,
+aynı kural araçlarını kullanır ve düşmanları oynatır. Bu yenidir ve yapay zekâdan daha az
+denendi. Mekânların ve canavarların çoğunun görseli var; karakterler ve eşyalar ikonla görünür.
 
 ## Oynamak için
 
@@ -83,7 +84,7 @@ Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarl
 | `packages/shared` | Tarayıcı ile sunucu arasındaki mesajların ve oyun olaylarının şemaları |
 | `packages/scenarios` | Özgün senaryolar ve hazır karakterler. Ayrıntı: [senaryolar](docs/tr/senaryolar.md) |
 | `apps/server` | Fastify sunucusu, WebSocket, kullanıcılar ve kayıtlar (SQLite ya da Postgres), GM bağlantısı |
-| `apps/web` | React arayüzü (koyu tema). Ayrıntı: [arayüz](docs/tr/arayuz.md) |
+| `apps/web` | React arayüzü. Ayrıntı: [arayüz](docs/tr/arayuz.md) |
 | `apps/host` | Kurulum paneli. Bağımlılığı yoktur, çünkü `pnpm install` çalışmadan önce açılır |
 
 ## Kullanıcılar ve kayıtlar
@@ -102,7 +103,7 @@ savaşı saklanır. Parti masaya döndüğünde oyun kaldığı yerden sürer.
   oturtur, sitenin ana sayfasından giren boş yeri olan masalardan birini seçer.
 - Birden çok ev sahibinin paylaştığı ortak sitede davet linki masanın kodunu taşır:
   `/games/numans-game?signup-code=1234`. Kod yalnızca kendi masasında geçer.
-- Masada en çok 4 oyuncu olur. İlk hesap hep sunucunun çalıştığı bilgisayardan açılır.
+- Masada en çok 4 oyuncu olur; GM bir oyuncuysa bir kişi daha oturur. İlk hesap hep sunucunun çalıştığı bilgisayardan açılır.
 - Şifresini unutan oyuncuya yeni şifre: `pnpm user:password <kullanıcı adı>`.
 
 Kayıtlar `data/dnd.db` dosyasındadır (SQLite). Yedek almak için sunucuyu kapatıp dosyayı
@@ -144,7 +145,7 @@ GM'i kendi bilgisayarındaki bir modele oynatabilirsin. Ücretsizdir ve internet
 anlatımın kalitesi ve hızı modele ve ekran kartına bağlıdır.
 
 1. LM Studio'da araç kullanabilen (tool use) bir model indir.
-2. Modeli bağlam uzunluğu (context length) en az 28.000 olacak şekilde yükle, GPU Offload'u en yükseğe al. Küçük bağlam
+2. Modeli bağlam uzunluğu (context length) 20.480 olacak şekilde yükle, GPU Offload'u en yükseğe al. Küçük bağlam
    oyuna yetmez: 16.384'ün altında tur başlamaz ve hata ne yapılacağını söyler.
 3. Developer sekmesinden sunucuyu başlat. Adres `http://127.0.0.1:1234` olmalı.
 4. `.env` içine `GM_PROVIDER=local` yaz (ya da panelden "Yerel yapay zekâ"yı seç) ve
@@ -153,8 +154,8 @@ anlatımın kalitesi ve hızı modele ve ekran kartına bağlıdır.
 `GM_MODEL` boşken yüklü olan model oynatır. Adını yazarsan ve model yüklü değilse oyun onu
 LM Studio'ya kendisi yükletir. Sunucu başka bir adresteyse `LOCAL_AI_URL`, anahtar istiyorsa
 `LOCAL_AI_KEY` ekle. Aynı API'yi konuşan başka sunucular (Ollama, llama.cpp) da bağlanabilir;
-onlarda bağlam uzunluğunu oyun denetleyemez, kendin ayarla. Denediğimiz ayarlar ve
-öğrendiklerimiz: [yerel model ayarları](docs/tr/yerel-model-ayarlari.md).
+onlarda bağlam uzunluğunu oyun denetleyemez, kendin ayarla. Önerdiğimiz model ve ayarlar,
+hızlı kurulum ve yavaşlayınca ne yapılacağı: [yerel model ayarları](docs/tr/yerel-model-ayarlari.md).
 
 ### Gerçek GM ile QA testi
 
@@ -215,3 +216,19 @@ Adresin hep aynı kalması için arayüz ayrıca Vercel'de durabilir (henüz yay
 
 **Uyarı:** Davet linkini bilen herkes o masaya oturup GM'i oynatabilir ve Claude kullanımını
 harcayabilir. Linki yalnızca oynayacağın kişilere ver.
+
+## Lisanslar ve içerik
+
+- **Kod ve senaryolar** [MIT lisansıyla](LICENSE) açıktır. Bu lisans, aşağıda sayılan başkalarına ait
+  içeriği kapsamaz.
+- **Kural verisi.** Oyun, Wizards of the Coast LLC'nin System Reference Document 5.2.1 ("SRD 5.2.1")
+  belgesinden içerik kullanır (https://www.dndbeyond.com/srd). SRD 5.2.1,
+  [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.tr) ile
+  lisanslıdır. Bazı subclass, büyü, feat ve background'lar SRD'nin parçası değildir ve bu lisansın
+  kapsamına girmez; listesi [kural verisinin kaynağı](packages/srd-data/NOTICE.tr.md) belgesindedir.
+- **Görseller, ikonlar ve sesler** çizerlerinin ve yapımcılarının lisansıyla kalır. Listeleri
+  [arayüzdeki içeriğin kaynağı](apps/web/NOTICE.tr.md) belgesinde, canavarlarınki
+  [CREDITS.md](apps/web/src/assets/creatures/CREDITS.md) dosyasındadır.
+
+Tavernbox resmî bir ürün değildir; Wizards of the Coast tarafından yapılmadı ve onaylanmadı.
+Dungeons & Dragons ve D&D, Wizards of the Coast LLC'nin markalarıdır.
