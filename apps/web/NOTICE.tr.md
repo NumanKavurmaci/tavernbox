@@ -27,3 +27,8 @@ Wikimedia Commons'tan alındı; her birinin çizeri, lisansı ve kaynağı
 için çizilmiş bir yer tutucudur. Wikimedia Commons'tan alınan kamu malı tabloların kaynağı
 aynı klasördeki `credits.json` dosyasındadır (`scripts/fetch-scenes.mjs` yazar).
 `sky-castle.jpg` ve `cellar.jpg` ChatGPT ile bu oyun için üretildi (22 Aralık 2026).
+
+## Adım sesleri
+
+`src/assets/steps/steps.mp3` içindeki adımlar, hepsi [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile
+kamu malına bırakılmış kayıtlardan kesildi ve birleştirildi. Kaynakların listesi [NOTICE.md](NOTICE.md) içindedir.

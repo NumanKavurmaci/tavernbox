@@ -101,3 +101,13 @@ The pictures in `src/assets/scenes/` are named by scene tag. `watermill.svg` is 
 this project. The sources of the public domain paintings taken from Wikimedia Commons are in the
 `credits.json` file in the same folder (written by `scripts/fetch-scenes.mjs`). `sky-castle.jpg` and
 `cellar.jpg` were made for this game with ChatGPT (22 December 2026).
+
+## Footsteps
+
+The steps in `src/assets/steps/steps.mp3` are cut, layered and levelled from recordings that are all dedicated to the
+public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Credit is not required; it is given with thanks:
+[Kenney](https://kenney.nl) (Impact Sounds, RPG Audio), [TinyWorlds](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud)
+(steps on wood, leaves, gravel and mud), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) (steps on sand),
+and from [OpenGameArt](https://opengameart.org): qubodup's rustling leaves, "Squish sounds effects", "100 CC0 SFX", "6 short water splashes",
+"Tiny naval battle sounds set", "Skippy fish water sound collection", "Various sound effects", "40 CC0 water, splash, slime SFX",
+"Bubble sound effects", "Fire crackling", "80 CC0 RPG SFX" and "Fantasy sound effects (tinysized)".
