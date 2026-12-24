@@ -23,7 +23,7 @@
   "premise": "Ulukanat çalmayı sevdiği için çalmadı. Çaldığı beş şeyin her biri bir felaketin yarısıydı. Karaburç'un çanı her çaldığında yerin altındaki solucanları çağırıyordu. Kraliçenin adı bir şeytan sözleşmesinin altındaki imzaydı. Kuru Liman'ın denizi bir kasabayı yutmak üzereydi. Yumurtanın annesi Kızılana, yavrusunu savaşa süreceğini ilan etmişti. Çocuk ise köylülerin ejderhaya kurban diye bıraktığı bir bebekti. Ulukanat nedenlerini kimseye anlatmadı; hırsız diye anıldı ve buna alıştı. Son yıllarında yalnızlaştı, kendinden kuşkulandı ve 'Belki onlara sormalıydım,' diyerek vasiyetini yazdı. Nedenleri ise ayrı bir deftere yazıp hazinenin altına sakladı. İki evlatlığı var: yas tutan gümüş ejderha Ayışık ve vasiyeti bozmak isteyen genç mavi Şimşekan. Şimşekan haksız değil: babasının sırrını biliyor ve iadelerin felaket getireceğini söylüyor. Ama hazineyi de istiyor.",
   "guidance": [
     "Bu bir yolculuk ve özür öyküsü. Her iadede aynı soru başka yüzle gelsin: bir şey sahibine geri verilmeli mi, zararlı olsa bile? Doğru yanıtı sen bilme.",
-    "Vasiyetname konuşur. Ulukanat'ın sesi kâğıda işlenmiştir; esprili, kibirli ve yorgundur. Yeni soruya yanıt veremez, ama kendi maddelerini yorumlarken ağzından fazlası kaçar. Onu grubun sevmesini sağla.",
+    "Konuşan hep kâğıttır: Ulukanat'ın sesi vasiyetnameden çıkar, ölü ejderha kımıldamaz. Sesi esprili, kibirli ve yorgundur. Yeni soruya yanıt veremez, ama kendi maddelerini yorumlarken ağzından fazlası kaçar. Onu grubun sevmesini sağla. Ulukanat ile Şimşekan erkek; Ayışık, Belgin ve Kızılana kadındır.",
     "Beş iade istenen sırayla yapılabilir; bölgelerin seviyeleri yalnızca önerilen yoldur. Atlanan bir iade unutulmaz: sahibi onları aramaya başlar.",
     "Şimşekan'ı kötü adam yapma. Her karşılaşmada bir gerçeği söylesin ve bir bedel istesin. Grubun canını almak istemez; vasiyeti ve kararı ister.",
     "Her iade dünyayı görünür biçimde değiştirsin. Çan geri dönerse sesi uzak yerlerden duyulsun. Deniz döner ise haritadaki kıyı çizgisi değişsin.",
@@ -34,7 +34,7 @@
   ],
   "start": {
     "location": "hazine-salonu",
-    "opening": "Altın soğuk. İlk fark ettiğiniz şey bu. Dağ kadar bir yığının üstünde bir ejderha yatıyor; gözleri kapalı, patileri kedi patisi gibi içeri kıvrılmış, burnunun ucunda okuma gözlüğü. Bir haftadır ölü. Cüppeli küçük bir noter boğazını temizleyip parşömeni açıyor. Kâğıt ondan önce davranıyor. Derin, keyifli bir ses salonu dolduruyor: 'Geç kaldınız. Ben de öyle.'",
+    "opening": "Altın soğuk. İlk fark ettiğiniz şey bu. Dağ kadar bir yığının üstünde bir ejderha yatıyor; gözleri kapalı, patileri kedi patisi gibi içeri kıvrılmış, burnunun ucunda okuma gözlüğü. Bir haftadır ölü. Cüppeli küçük bir noter boğazını temizleyip vasiyetnameyi açıyor. Kâğıt ondan önce davranıyor: parşömenin içinden derin, keyifli bir erkek sesi yükseliyor. 'Geç kaldınız. Ben de öyle.'",
     "hooks": [
       "Noterden bir mektup geldi. İçinde isminiz, bir harita ve yol parası olarak tek bir altın pul vardı.",
       "Çocukken sizi bir yangından bir ejderha çıkardı. Kimse inanmadı. Cenazesi olduğunu duyunca yola çıktınız.",
@@ -159,10 +159,10 @@
     {
       "id": "ulukanat",
       "name": "Ulukanat",
-      "role": "Ölmüş altın ejderha; sesi vasiyetnamenin içinde yaşıyor.",
+      "role": "Ölmüş altın ejderha, iki kardeşin babası. Sesi yalnızca vasiyetnameden, kâğıttan gelir.",
       "appearance": "Bir parşömen. Köşeleri yanık, mührü ejderha pulu. Konuşurken kıvrılıyor.",
       "voice": "Keyifli ve kibirli. Üzüldüğü yerde öksürüyormuş gibi yapar; kâğıt öksüremez.",
-      "line": "Madde bir: Ağlamayın. Madde iki: Biraz ağlayın. Madde üç: Yeter, yolunuz uzun.",
+      "line": "Ağlamayın. Peki, biraz ağlayın. Yeter; yolunuz uzun.",
       "wants": "Çaldıklarını geri vermek ve bir kişinin 'Haklıymışsın' ya da 'Haksızmışsın' demesi.",
       "fears": "İkisini de duymadan kâğıdın eskimesi.",
       "secret": "Nedenlerini yazdığı defteri kendisi sakladı. Okunursa özrünün değerinin düşeceğini düşünüyor.",
@@ -176,7 +176,7 @@
     {
       "id": "ayisik",
       "name": "Ayışık",
-      "role": "Ulukanat'ın evlat edindiği gümüş ejderha.",
+      "role": "Ulukanat'ın evlat edindiği kızı; gümüş bir ejderha.",
       "appearance": "İnsan kılığında kısa gümüş saçlı bir kadın; cebinden taşan mendiller.",
       "voice": "Yumuşak ve dolambaçlı. Önemli şeyi en sona bırakır.",
       "line": "Çay ister misiniz? Yemek de var. Bir de babam öldü. Pardon. Onu önce söylemeliydim.",
@@ -193,7 +193,7 @@
     {
       "id": "simsekan",
       "name": "Şimşekan",
-      "role": "Ulukanat'ın öteki evladı; genç bir mavi ejderha.",
+      "role": "Ulukanat'ın oğlu; genç bir mavi ejderha.",
       "appearance": "Boynuzunda tek altın halka, çok bakımlı pullar, uykusuz gözler.",
       "voice": "Avukat gibi tartışır, kaybedince kardeşi gibi konuşur.",
       "line": "Babamı severdim. Bu yüzden söylüyorum: o çanı geri götürürseniz bir şehir ölür. Şimdi bana hırsız deyin.",
@@ -384,7 +384,7 @@
     {
       "id": "kizilana",
       "name": "Kızılana",
-      "role": "Yumurtası çalınmış kızıl ejderha.",
+      "role": "Yumurtası çalınmış anne; kızıl bir ejderha.",
       "appearance": "Kanadında eski bir yırtık, boynunda kopmuş bir zincir, gözlerinde sürekli bir ışık.",
       "voice": "Az ve ağır konuşur. Öfkesi duyulur, yası sorulursa görülür.",
       "line": "Kırk kış saydım. Her birinde kabuğun ısısını düşündüm. Siz neyi saydınız?",
@@ -406,12 +406,12 @@
       "name": "Hazine Salonu",
       "scene": "dragon-lair",
       "description": "Altının üstünde bir ejderha, altının kıyısında kırk sandalye. Yarısı boş. Sandalyelerin önünde kurabiye tabakları duruyor, el değmemiş. Tavandaki delikten düşen gün ışığı gövdenin üstünde yavaşça ilerliyor ve pulları teker teker yakıyor. Son pul parladığında salon bir an sıcacık oluyor.",
-      "gmNotes": "Beş çalıntı ayrı bir köşede, cam kapaklar altında. Hazinenin geri kalanı ortadadır ve herkesin gözü ondadır.",
+      "gmNotes": "Beş çalıntı ayrı bir köşede, cam kapaklar altında. Kapak ile madde numarası aynıdır: 1 çan, 2 şişe, 3 zarf, 4 yumurta, 5 Belgin. Altıncı madde kâğıtta görünmez. Hazinenin geri kalanı ortadadır ve herkesin gözü ondadır.",
       "features": [
         {
           "id": "bes-kapak",
           "name": "Beş cam kapak",
-          "description": "Bir çan, bir şişe, bir zarf, bir yumurta; beşinci kapağın altı boş.",
+          "description": "Birinci kapağın altında bir çan, ikincide bir şişe, üçüncüde bir zarf, dördüncüde bir yumurta. Beşincinin altı boş.",
           "hidden": "Beşincide yalnızca bir not var: 'Kitaplıkta. Öğleden önce konuşmaz.'"
         },
         {
@@ -1020,7 +1020,7 @@
     },
     {
       "id": "bolunen-borc",
-      "text": "Sözleşme, adın birden çok sahibi olursa borcun bölüneceğini söylüyor.",
+      "text": "Kraliçenin adını rehin alan sözleşme, adın birden çok sahibi olursa borcun bölüneceğini söylüyor.",
       "pointsTo": "Kraliçenin adı bütün halka verilirse sözleşme boşa düşer.",
       "foundAt": [
         "imza-odasi",
@@ -1039,7 +1039,7 @@
     },
     {
       "id": "yavas-dokus",
-      "text": "Tapınaktaki taş avucun parmakları kapanıyor; o zaman su otuz günde gelir.",
+      "text": "Şişe Tapınağı'ndaki taş avucun parmakları kapanabiliyor. Kapalı avuca konan şişe denizi üç saatte değil, otuz günde geri getirir.",
       "pointsTo": "Deniz kimseyi boğmadan geri dönebilir.",
       "foundAt": [
         "sise-tapinagi",

@@ -111,8 +111,8 @@
     },
     {
       "id": "yuzsuz",
-      "name": "Yüzsüz",
-      "role": "Hazinedar Gülfem'in yerine geçmiş doppelganger.",
+      "name": "Hazinedar",
+      "role": "Hazinedar Gülfem'in yerine geçmiş doppelganger; çetedeki adı Yüzsüz. Grup bunu anlayana kadar ona yalnızca 'hazinedar' de.",
       "appearance": "Gri topuz, gözlük, koyu kadife. Kıpırdamadan oturuyor, gözünü hiç kırpmıyor.",
       "voice": "Gülfem'in sesi, ama fazla düzgün. Sorulara karşısındakinin duymak istediği cevabı verir.",
       "line": "Elbette endişelisiniz. Ben de olurdum. Size tam olarak ne söylersem rahatlarsınız?",
@@ -129,7 +129,7 @@
     },
     {
       "id": "gulfem",
-      "name": "Hazinedar Gülfem",
+      "name": "Gülfem",
       "role": "Meclis'in gerçek hazinedarı; tuz mahzenlerinde tutsak.",
       "appearance": "Altmışlarında, zayıf düşmüş, gözlüğünün bir camı kırık. Sol bileğinde zincir izi.",
       "voice": "Kuru, kesin, rakamlarla konuşur. Bir haftalık tutsaklık esprisini köreltmemiş.",

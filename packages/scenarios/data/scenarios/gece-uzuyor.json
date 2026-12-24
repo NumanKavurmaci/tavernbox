@@ -22,7 +22,7 @@
   "standalone": true,
   "premise": "Geceyi uzatan şey gece değil, bir gölge. Vadinin doğu duvarı sandıkları Yatık Dağ, on bin yıldır yan yatıp uyuyan bir dev ve ayağa kalkıyor. Her gün biraz daha doğruldukça gölgesi vadinin üstünde biraz daha uzun kalıyor. Dağın öte yanında öğlen güneşi her zamanki gibi parlıyor. Onu uyutan bir ninniydi: vadinin çobanları bunu her akşam yamaçta söylerdi, kimse nedenini hatırlamazdı. Uzun Gece Şatosu'nun beyi Harun, bir vampir, bunu eski bir kitaptan öğrendi. Son ninnicileri bir düğüne çağırdı ve bir daha evlerine göndermedi. Ayrıca devin omzuna remorhaz yumurtaları bıraktı; kaşıntı uyutmuyor. Harun devin tam ayağa kalkmasını istiyor: vadide bir daha sabah olmayacak. Hesap etmediği bir şey var. Dev kötü değil, yalnızca güneşi görmek istiyor. Ama bir adımı üç köy demek.",
   "guidance": [
-    "Bu bir hayatta kalma ve korku öyküsü. Korku canavardan değil eksilmeden gelsin: bir mum daha az, bir ses daha az, dün sayılan on kişinin bugün dokuz olması.",
+    "Bu bir hayatta kalma ve korku öyküsü. Korku canavardan değil sayılardan gelsin: bir mum daha az, bir ses daha az. İlk soru da bir sayıdır ve değişmez: listede 47 ad, salonda 48 kişi. Bunu ilk turda açıkça söyle; fazla olan o bir kişiyi oyuncular arasın.",
     "Yakacak bir sayıdır. Son Ocak'ta 'Yakacak' saati işler. Her uzun dinlenme bir gün, her gün bir ölçü odun. Oyuncular odun için ne feda edeceklerini seçsin: kapılar, kemanlar, kitaplar, tabutlar.",
     "Gerçeği parça parça ver. Gökyüzünde omuz biçiminde yıldızsız bir boşluk. Yerin çok yavaş yükselip alçalması. Rüzgârın soluk almaya benzer düzeni. 'Dağ ayağa kalkıyor' cümlesini sen söyleme; onlar söylesin.",
     "Vampirler davetsiz bir eve giremez. Korku kapının iki yanında dursun: dışarıdaki, içeridekinin annesinin sesini bilir. Kapıyı kimin açacağı her gece yeni bir sorudur.",
@@ -34,7 +34,7 @@
   ],
   "start": {
     "location": "son-ocak-hani",
-    "opening": "Saat öğleni gösteriyor ve pencerede yıldızlar var. Son Ocak Hanı'nda kırk yedi kişi ateşin çevresine sıkışmış; hancı kadın listeye bakarak adları okuyor, her ad bir 'burada' alıyor. Kırk yedinci addan sonra bir an durup bir kez daha sayıyor. Kırk sekiz kişi var. Ateş çıtırdıyor. Kimse yanındakine bakmak istemiyor. Kapının sürgüsü hâlâ kapalı, içeriden.",
+    "opening": "Saat öğleni gösteriyor ve pencerede yıldızlar var. Son Ocak Hanı'nda bütün kasaba ateşin çevresine sıkışmış. Hancı kadın listesinden kırk yedi ad okuyor, kırk yedi kez 'burada' sesi geliyor. Sonra başları sayıyor: kırk sekiz. Bir daha sayıyor. Yine kırk sekiz. İçeride, adı listede olmayan biri var. Ateş çıtırdıyor. Kimse yanındakine bakmak istemiyor. Kapının sürgüsü hâlâ kapalı, içeriden.",
     "hooks": [
       "Vadinin öbür ucundaki başkentten geliyorsunuz. Orada güneş zamanında doğuyor; burada doğmuyor ve bunu kimse açıklayamadı.",
       "Bir düğün davetiyesi aldınız. Altın yaldızlı, isminizle yazılmış, tarihi yok: 'Sabah olmadan önce.'",
@@ -1035,7 +1035,7 @@
     },
     {
       "id": "obur-yanda-ogle",
-      "text": "Dağın arkasında öğlen güneşi parlıyor ve çizgi yerde bıçak gibi keskin.",
+      "text": "Dağın arkasında öğlen güneşi parlıyor. Işıkla karanlığın sınırı yerde bıçakla çizilmiş gibi keskin.",
       "pointsTo": "Güneşe bir şey olmadı; vadi yalnızca gölgede.",
       "foundAt": [
         "gunun-kenari",
@@ -1044,7 +1044,7 @@
     },
     {
       "id": "bedia-raporu",
-      "text": "Bölüğün defterinde dağın çizimleri var: her gün başı biraz daha yukarıda.",
+      "text": "Gün Kapısı bölüğünün defterinde dağın çizimleri var: her gün başı biraz daha yukarıda.",
       "pointsTo": "Dev birkaç gün içinde ayağa kalkmış olacak.",
       "foundAt": [
         "gunun-kenari",
@@ -1073,7 +1073,7 @@
     },
     {
       "id": "kendi-istegi",
-      "text": "Rüyada dev, küçük bir kızdan kalkmak isterse kendisine şarkı söylemesini istiyor.",
+      "text": "Dev, uyumadan önce küçük bir kızdan söz almış: 'Bir gün kalkmak istersem bana şarkı söyle.'",
       "pointsTo": "Ninni bir zincir değil, bir söz. Onunla konuşulabilir.",
       "foundAt": [
         "goz-kapagi",
@@ -1082,7 +1082,7 @@
     },
     {
       "id": "oturtma-ezgisi",
-      "text": "Kulaktaki sekizinci kaval ve Mestan'ın koyun hikâyesi aynı şeyi anlatıyor: oturtmanın da bir ezgisi var.",
+      "text": "Devi uyutan ezgiden başka, onu oturtan bir ezgi de var: kulaktaki sekizinci kaval ve Mestan'ın koyun hikâyesi aynı şeyi anlatıyor.",
       "pointsTo": "Dev oturursa gölgesi vadiye düşmez.",
       "foundAt": [
         "kulak-magarasi",
@@ -1092,7 +1092,7 @@
     },
     {
       "id": "susan-gelin",
-      "text": "Gelin üç haftadır evet demiyor. Heybedeki mektup Filiz'e yazılmış.",
+      "text": "Gelin üç haftadır evet demiyor. Bir çoban heybesinde bulunan, gönderilmemiş mektubu da Filiz'e yazılmış.",
       "pointsTo": "Sırma, Filiz'in annesi; son dizeyi biliyor ve grubun yanında olabilir.",
       "foundAt": [
         "sato-avlusu",

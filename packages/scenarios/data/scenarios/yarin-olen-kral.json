@@ -142,8 +142,8 @@
   "npcs": [
     {
       "id": "kerem",
-      "name": "Perdeci Kerem",
-      "role": "Tahtta oturan adam; aslında tiyatronun başrol oyuncusu.",
+      "name": "Tahttaki Kral",
+      "role": "Tahtta oturan ve herkesin Kral Alaz bildiği adam. Gerçekte bir oyuncu: Perdeci Kerem. Grup bunu öğrenene kadar ona yalnızca 'kral' de.",
       "appearance": "Kusursuz bir duruş, boyanmış şakaklar, büyük gelen bir taç. Tek başınayken omuzları iner.",
       "voice": "Sahnede konuşur gibi yuvarlak; korkunca doğduğu mahallenin ağzı çıkar.",
       "line": "Kral nasıl ölür, çok çalıştım. Elini göğsüne koyar, iki adım. Üçüncü adımı hiç prova etmedim.",
@@ -165,7 +165,7 @@
       "role": "Krallığı on iki yıldır yöneten kadın; taç giydirme hilesinin sahibi.",
       "appearance": "Dümdüz saçlar, mürekkepli parmaklar, dört gündür aynı gömlek. Cebinde küçük siyah bir defter.",
       "voice": "Cümleleri kısa ve numaralı: birincisi, ikincisi.",
-      "line": "Birincisi, bunu ben yaptım. İkincisi, daha iyi bir fikriniz varsa çanlara dört saat var.",
+      "line": "Birincisi, bunu ben yaptım. İkincisi, daha iyi bir fikriniz varsa çan çalmadan söyleyin.",
       "wants": "Bu işin bir gün mahkemede konuşulması ve yargıcın kendisini beraat ettirmemesi.",
       "fears": "Beşinci adı deftere yazmak.",
       "secret": "Fikri ona Elçi Zerdüz bir satranç oyununda verdi. Kendi buluşu sanıyor.",
@@ -180,8 +180,8 @@
     },
     {
       "id": "alaz",
-      "name": "Kral Alaz",
-      "role": "Gerçek kral; mutfakta soğan soyan adam.",
+      "name": "Soğan Soyan Adam",
+      "role": "Gerçek Kral Alaz; mutfakta saklanıyor. Grup kim olduğunu anlayana kadar adını söyleme.",
       "appearance": "Otuzunda, kızarmış gözler, tırnağının altında toprak. Önlüğü ters bağlanmış.",
       "voice": "Alçak sesle konuşur, emir vermemek için cümlelerini soruya çevirir.",
       "line": "Soğan soyarken herkes ağlar, kimse sebebini sormaz. Bu evde başka böyle iş yok.",
@@ -1026,7 +1026,7 @@
     },
     {
       "id": "satranc-oyunu",
-      "text": "Vezir çareyi elçiyle satranç oynarken buldu; elçi o akşam bilerek yenildi.",
+      "text": "Vezir bu haftaki çaresini elçiyle satranç oynarken buldu. Elçi o akşam bilerek yenildi.",
       "pointsTo": "Taç giydirme hilesi Zerdüz'ün planı.",
       "foundAt": [
         "sureyya",
@@ -1064,7 +1064,7 @@
     },
     {
       "id": "kazinan-kelime",
-      "text": "Senedi yazan Emin 'insan' kelimesini kazıyıp yalnızca 'taç takan' yazmış.",
+      "text": "Borç senedinde bir kelime kazınmış: önce 'taç takan insan' yazıyormuş, geriye yalnızca 'taç takan' kalmış. Kazıyan, senedi yazan Emin.",
       "pointsTo": "Tacı takan alacaklının kendisi bile olsa sayılır.",
       "foundAt": [
         "bos-lahit",
@@ -1074,7 +1074,7 @@
     },
     {
       "id": "karsilikli-bag",
-      "text": "İkinci yaprak, alacaklının da senede borçlu kadar bağlı olduğunu söylüyor.",
+      "text": "Kandilova senedinin ikinci yaprağı, alacaklının da senede borçlu kadar bağlı olduğunu söylüyor.",
       "pointsTo": "Zerdüz'e tacı giydirmek ya da onu tanık önünde konuşturmak senedi kendi üstüne çevirir.",
       "foundAt": [
         "bos-lahit",
@@ -1165,8 +1165,8 @@
             "insight"
           ],
           "dc": 15,
-          "onSuccess": "Masa devriliyor, taç yuvarlanıyor, Kerem altında. Yaşıyor.",
-          "onFailure": "Kerem yaşıyor ama yara aldı. Üçüncü adımı prova etmiş oldu."
+          "onSuccess": "Masa devriliyor, taç yuvarlanıyor, kral altında. Yaşıyor.",
+          "onFailure": "Kral yaşıyor ama yara aldı. Bütün salon aynı anda nefes veriyor."
         }
       ],
       "aftermath": "Gece yarısı kitap yeni bir sayfa açar ve aynı cümleyi yazar. Süreyya siyah defterini grubun önüne koyar."
@@ -2016,11 +2016,11 @@
   "flags": [
     {
       "id": "kerem-yasiyor",
-      "description": "Perdeci Kerem ilk akşamı sağ atlattı."
+      "description": "Tahttaki kral ilk akşamı sağ atlattı."
     },
     {
       "id": "alaz-bulundu",
-      "description": "Gerçek kralın mutfakta olduğu öğrenildi."
+      "description": "Grup, soğan soyan adamın gerçek kral olduğunu anladı."
     },
     {
       "id": "dort-ad-anildi",
@@ -2212,13 +2212,13 @@
           "kerem-yasiyor"
         ]
       },
-      "description": "Kerem hayatında ilk kez bir ölüm sahnesini yarıda bırakır. Süreyya kasadan bir kese çıkarır, elleri titrer.",
+      "description": "Tahttaki adam önce gülüyor, sonra tacı çıkarıp uzun uzun ellerine bakıyor. Süreyya kasadan bir kese çıkarır, elleri titrer.",
       "xp": 3500,
       "gp": 1500
     },
     {
       "id": "soganin-ardindaki",
-      "when": "Gerçek kral bulunur.",
+      "when": "Grup, mutfakta soğan soyan adamın gerçek kral olduğunu anlar ve bunu onunla konuşur. Onu görmek yetmez.",
       "follows": {
         "flags": [
           "alaz-bulundu"
