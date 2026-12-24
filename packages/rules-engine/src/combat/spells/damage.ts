@@ -1,7 +1,7 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type AreaShape, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isIncapacitated, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { squareOf } from '../areas.ts';
 import { engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
 import { raise } from '../summons.ts';
@@ -957,7 +957,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
     cast(c) {
       const target = c.targets[0]!;
-      if (saveForDamage(c, target, 'wis', dice(3 + c.up, 6), 'psychic', 'half') || target.dead || target.reactionUsed || effectiveSpeed(target) === 0) return;
+      if (saveForDamage(c, target, 'wis', dice(3 + c.up, 6), 'psychic', 'half') || target.dead || target.reactionUsed || isIncapacitated(target) || effectiveSpeed(target) === 0) return;
       // It spends its Reaction to run: as far from the caster as its Speed takes it.
       target.reactionUsed = true;
       flee(c.ctx, target, c.caster);

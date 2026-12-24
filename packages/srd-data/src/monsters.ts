@@ -1,6 +1,7 @@
 import type { ConditionId, DamageRoll, DamageType, MonsterAttack, MonsterDef, Size } from '@dnd/rules-engine';
 import { ABILITIES, CONDITIONS, DAMAGE_TYPES, asAbility, isSkill, pick, type Ability, type Skill } from './ids.ts';
 import { DAMAGE, diceOf, monsterLegendary, monsterSpecials, monsterSpellcasting } from './monster-specials.ts';
+import { lazyJson } from './json.ts';
 import { defineView, type SrdRef } from './raw.ts';
 import { findSpell } from './spells.ts';
 
@@ -199,6 +200,9 @@ const SIZES: Record<string, Size> = {
 
 const note = (kind: string, entry: MonsterAbility): string => `${kind}: ${entry.name}. ${entry.description}`;
 
+/** The Initiative bonus of the stat blocks that add Proficiency to it: the files in data/ leave it out. */
+const initiatives = lazyJson<Record<string, number>>('data-extra/monster-initiative.json');
+
 const monsterView = defineView<SrdMonster>('monsters', (raw) => {
   const abilities = Object.fromEntries(
     ABILITIES.map((a) => [a, raw[SCORE_FIELDS[a]] as number]),
@@ -274,6 +278,7 @@ const monsterView = defineView<SrdMonster>('monsters', (raw) => {
     ...(speeds.swim ? { swim: speeds.swim } : {}),
     abilities,
     proficiencyBonus: raw.proficiency_bonus,
+    ...(initiatives()[raw.index] !== undefined ? { initiative: initiatives()[raw.index] } : {}),
     savingThrows,
     skills,
     resistances: pick<DamageType>(DAMAGE_TYPES, raw.damage_resistances ?? []),

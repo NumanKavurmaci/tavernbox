@@ -88,7 +88,7 @@ describe('what a seller has', () => {
   });
 
   it('offers special wares by the tier the party plays in, and never a Legendary one', () => {
-    expect([1, 4, 5, 10, 11, 12].map(tierOf)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect([1, 4, 5, 10, 11, 16, 17, 20].map(tierOf)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
     const rarities = (level: number, kind: 'magic' | 'smith' | 'alchemist' | 'temple' | 'peddler', seed: number): string[] => {
       const { game } = table([['aldric', level], ['tavi', level]], seededRng(seed));
       return drawSpecial(kind, tierOf(level), game.party, content, seededRng(seed)).map((piece) => content.magicItem?.(piece.index)?.rarity ?? 'healing');
@@ -98,7 +98,10 @@ describe('what a seller has', () => {
       expect(rarities(2, 'smith', seed)).toEqual(['uncommon']);
       expect(rarities(6, 'smith', seed).sort()).toEqual(['rare', 'uncommon', 'uncommon']);
       expect(rarities(12, 'magic', seed)).toContain('very-rare');
-      for (const kind of ['magic', 'smith', 'alchemist', 'temple', 'peddler'] as const) expect(rarities(12, kind, seed)).not.toContain('legendary');
+      // From level 17 every seller of magic has something Very Rare, and the smith more of it than before.
+      for (const kind of ['magic', 'smith', 'alchemist', 'peddler'] as const) expect(rarities(18, kind, seed)).toContain('very-rare');
+      expect(rarities(18, 'temple', seed)).toEqual(['healing', 'healing', 'healing']);
+      for (const kind of ['magic', 'smith', 'alchemist', 'temple', 'peddler'] as const) for (const level of [12, 18]) expect(rarities(level, kind, seed)).not.toContain('legendary');
     }
   });
 

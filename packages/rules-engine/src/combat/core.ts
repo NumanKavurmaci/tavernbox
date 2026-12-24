@@ -541,7 +541,7 @@ export function spendResource(c: Combatant, id: string, label: string): void {
   c.resources![id] = resource(c, id) - 1;
 }
 
-const SPEED_ZERO: readonly ConditionId[] = ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
+const SPEED_ZERO: readonly ConditionId[] = ['grappled', 'restrained', 'paralyzed', 'petrified', 'unconscious'];
 
 export function effectiveSpeed(c: Combatant): number {
   if (c.conditions.some((s) => SPEED_ZERO.includes(s.id)) || effect(c, 'steady-aim') || effect(c, 'lethargy') || effect(c, 'dancing') || effect(c, 'halted') || effect(c, 'forcecage') || c.effects.some((state) => HELD_ALOFT.includes(state.id))) return 0;
@@ -1124,8 +1124,8 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
       // Its own size again: where that no longer fits, the nearest room.
       if (grew) settle(ctx.enc, target);
     }
-    // Back from the Ethereal Plane, where there is room for it.
-    if (state.id === 'ethereal') settle(ctx.enc, target);
+    // Back from the Ethereal Plane, or from wherever it was banished to, where there is room for it.
+    if (state.id === 'ethereal' || state.id === 'banished') settle(ctx.enc, target);
     // Delayed Blast Fireball: the spell is over, however that came about, and the bead bursts.
     if (state.id === 'delayed-blast-fireball') blast(ctx, target, state);
     // Corona of Light, Holy Nimbus: the sunlight goes out with them.

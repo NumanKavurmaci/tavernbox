@@ -11,7 +11,7 @@ export const CLASS_IDS = ['fighter', 'rogue', 'cleric', 'wizard', 'barbarian', '
 export type ClassId = (typeof CLASS_IDS)[number];
 
 /** Highest character level the engine supports so far. */
-export const MAX_LEVEL = 16;
+export const MAX_LEVEL = 20;
 /** Experience Points needed to reach each level a character can have; index is the level. */
 export const XP_FOR_LEVEL: readonly number[] = [
   0, 0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000,

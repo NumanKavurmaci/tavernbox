@@ -1,10 +1,14 @@
-import { MAX_LEVEL, SPELLS, TAMED_SURGES, applyCombatant, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, longRest, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
+import { MAX_LEVEL, SPELLS, seededRng, TAMED_SURGES, applyCombatant, characterView, clocked, currentId, flying, freeEncounter, lastingAreas, levelUpChoices, longRest, shortRest, spellRule, startEncounter, turnOptions, validateBuild, type Character, type CharacterBuild, type CombatCommand, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { combatView } from '../combat-view.ts';
+import { EventLog } from '../event-log.ts';
+import { Game } from '../game.ts';
+import { unsavedParty } from '../party-save.ts';
+import { GameStore } from '../store.ts';
 import { describeCombatEvents } from '../describe.ts';
 import { ZONES, act, arena, cast, code, content, custom, d20s, engaged, eventsOf, foe, hero, hit, ids, knowing, monster, noDice, parts, pc, plain, saveOf, stand, turnOf, use, used, without } from './helpers.ts';
 
-/** What the classes gain from level 17 to level 20. Closed until the table reaches those levels. */
+/** What the classes gain from level 17 to level 20. */
 
 /** Ends turns until it is this creature's: every d20 on the way shows the given face, and every other die a 1. */
 const until = (encounter: Encounter, id: string, face = 3): Encounter => {
@@ -19,7 +23,7 @@ const optionOf = (enc: Encounter, id: string, feature: string) => turnOptions(en
 const sheetOf = (id: Parameters<typeof hero>[0], level: number) => characterView(hero(id, level), content).sheet;
 const dying = { hp: 0, conditions: [{ id: 'unconscious', source: 'dying' }, { id: 'prone', source: 'dying' }], deathSaves: { successes: 0, failures: 0 } };
 
-describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
+describe('levels 17 to 20', () => {
   describe('Fighter', () => {
     const duel = (id: Parameters<typeof hero>[0], level: number): Encounter => arena([pc(hero(id, level)), monster('ogre', 'o1', 'near'), monster('ogre', 'o2', 'near')]);
     const sword = (target: string, extra: Partial<Extract<CombatCommand, { type: 'attack' }>> = {}, by = 'lira'): CombatCommand => hit(by, target, 'greatsword', extra);
@@ -1628,6 +1632,8 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       expect(offered.map((spell) => spell.spell)).toEqual(expect.arrayContaining(['cure-wounds', 'fireball', 'stoneskin', 'power-word-stun']));
       expect(offered.some((spell) => ['wish', 'shield', 'counterspell', 'meteor-swarm'].includes(spell.spell))).toBe(false);
       const { gp, slots } = enc.combatants[WIZ]!;
+      // The offer says what the spell rolls, cast without a slot at its own level.
+      expect(turnOptions(enc, WIZ).spells.find((spell) => spell.wish && spell.spell === 'fireball')!.rolls).toMatchObject({ 0: { save: { ability: 'dex', half: true }, damage: [{ dice: '8d6', type: 'fire' }] } });
       // Stoneskin asks for diamond dust worth 100 GP, and a Wizard does not have it in its book: a Wish asks for neither.
       const skin = act(enc, cast(WIZ, 'stoneskin', { wish: true, targets: ['lira'] }), d20s([]));
       expect(skin.encounter.combatants[WIZ]).toMatchObject({ gp, slots: slots!.map((left, index) => (index === 8 ? left - 1 : left)) });
@@ -1716,7 +1722,21 @@ describe.skipIf(MAX_LEVEL < 17)('levels 17 to 20', () => {
       // A prayer for a Cleric spell is back after one Long Rest, as ever.
       const cure = act(enc, cast('maren', 'cure-wounds', { divine: true, targets: ['lira'] }), d20s([]));
       expect(cure.encounter.combatants.maren!.waits).toBeUndefined();
+      expect(turnOptions(enc, 'maren').spells.find((spell) => spell.divine && !spell.wish && spell.spell === 'cure-wounds')!.rolls).toMatchObject({ 0: { healing: expect.stringMatching(/^2d8\+\d$/) } });
       expect(code(() => act(arena([pc(hero('maren', 19)), monster('ogre', 'o1', 'far')]), cast('maren', 'fireball', { divine: true, wish: true, targets: ['o1'] }), d20s([2])))).toBe('no-wish');
+    });
+
+    it('shows that wait on the sheet while the fight still goes on', () => {
+      const save = unsavedParty();
+      const game = new Game({ log: new EventLog(save), rng: seededRng(4), store: new GameStore(save), language: 'en' });
+      const id = game.createCharacter(hero('maren', 20).build).id;
+      game.startCombat({ monsters: [{ monster: 'ogre' }] });
+      while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
+      expect(game.views()[0]).not.toHaveProperty('waits');
+      const inner = game as unknown as { encounter: Encounter };
+      inner.encounter = structuredClone(inner.encounter);
+      Object.assign(inner.encounter.combatants[id]!, { waits: { 'divine-intervention': 5 } });
+      expect(game.views()[0]).toMatchObject({ waits: { 'divine-intervention': 5 } });
     });
   });
 });

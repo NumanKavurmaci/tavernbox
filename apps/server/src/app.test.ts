@@ -155,9 +155,9 @@ describe('characters and fights over the socket', () => {
     expect(options.languages).toEqual(expect.arrayContaining(['common-sign-language', 'elvish', 'orc']));
     expect(options.languages).toHaveLength(9);
     expect(Object.keys(options.spells)).toEqual(['cleric', 'wizard', 'paladin', 'ranger', 'bard', 'druid', 'sorcerer', 'warlock']);
-    // Up to level 16. A Warlock's slots stop at level 5, but its Mystic Arcanum reaches a level 8 spell by then.
+    // Up to level 20. A Warlock's slots stop at level 5, but its Mystic Arcanum reaches a level 9 spell by then.
     const highest = (classId: string): number => Math.max(...options.spells[classId].map((spell: { level: number }) => spell.level));
-    expect([highest('warlock'), highest('wizard'), highest('paladin')]).toEqual([8, 8, 4]);
+    expect([highest('warlock'), highest('wizard'), highest('paladin')]).toEqual([9, 9, 5]);
     expect(options.items).toMatchObject({ 'scholars-pack': "Scholar's Pack", greataxe: 'Greataxe', lute: 'Lute' });
     // What a kit holds, as real items: armor with its numbers, a pack with its contents, a tool a class lets the player pick.
     expect(options.itemDetails['chain-mail']).toMatchObject({ kind: 'armor', costGp: 75, armor: { category: 'heavy', baseAc: 16, stealthDisadvantage: true } });

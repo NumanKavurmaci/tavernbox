@@ -1,7 +1,7 @@
 import { currentId, turnOptions, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { combatView } from '../combat-view.ts';
-import { act, arena, cast, code, d20s, eventsOf, hero, hit, monster, pc, stand, turnOf } from './helpers.ts';
+import { act, arena, cast, code, d20s, eventsOf, hero, hit, knowing, monster, pc, stand, turnOf } from './helpers.ts';
 
 /**
  * Swallow: the creature is inside the monster, on its square, Blinded and
@@ -122,6 +122,25 @@ describe('A Purple Worm', () => {
     const hp = enc.combatants.aldric!.hp;
     const next = round(enc, 'w1');
     expect(next.combatants.aldric!.hp).toBe(hp - 10);
+  });
+
+  it('lets magic that needs to see no square carry the creature out, alone and on a square of its own size', () => {
+    let enc = arena([pc(knowing(hero('tavi', 9), 'misty-step', 'dimension-door')), pc(hero('aldric', 9)), monster('giant-toad', 't1', 'near')]);
+    stand(enc, 't1', 4, 6);
+    enc = act(turnOf(enc, 't1'), hit('t1', 'tavi', 'Bite'), d20s([19])).encounter;
+    enc = act(turnOf(act(enc, { type: 'end_turn', actorId: 't1' }).encounter, 't1'), special('t1', ['tavi'])).encounter;
+    enc = until(enc, 'tavi');
+    expect(enc.combatants.tavi!.inside).toMatchObject({ on: 't1' });
+    // Misty Step goes to a square the caster sees, and in there it sees none: the spell is not offered, and not taken.
+    const offered = turnOptions(enc, 'tavi').spells.filter((spell) => spell.teleport).map((spell) => spell.spell);
+    expect(offered).toEqual(['dimension-door']);
+    expect(code(() => act(enc, cast('tavi', 'misty-step', { at: { x: 10, y: 2 } })))).toBe('out-of-range');
+    // Dimension Door sets down a Medium creature on one free square, however large the toad is; not on the toad.
+    expect(code(() => act(enc, cast('tavi', 'dimension-door', { at: { x: 5, y: 7 } })))).toBe('out-of-range');
+    const out = act(enc, cast('tavi', 'dimension-door', { at: { x: 10, y: 2 } })).encounter;
+    expect(out.combatants.tavi).toMatchObject({ at: { x: 10, y: 2 } });
+    expect(out.combatants.tavi!.inside).toBeUndefined();
+    expect(conditions(out, 'tavi')).toEqual([]);
   });
 
   it('keeps a Fireball thrown at it away from the creature inside', () => {

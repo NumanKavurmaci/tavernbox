@@ -538,6 +538,8 @@ export interface MonsterDef {
   swim?: number;
   abilities: AbilityScores;
   proficiencyBonus: number;
+  /** The Initiative bonus of the stat block, where it is more than the Dexterity modifier. */
+  initiative?: number;
   /** Total saving throw bonuses for the saves the monster is proficient in. */
   savingThrows: Partial<Record<Ability, number>>;
   /** Total skill bonuses listed in the stat block. */

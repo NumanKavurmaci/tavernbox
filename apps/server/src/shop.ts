@@ -156,16 +156,16 @@ type Draw = Readonly<Partial<Record<'common' | 'uncommon' | 'rare' | 'very-rare'
 /**
  * The special wares of each kind of seller: the shelves of the rule data they
  * come from, how many of each rarity a party is offered in each tier of play
- * (levels 1-4, 5-10, 11 and up), and how many of the stronger Potions of
- * Healing stand beside them. Legendary items are never for sale.
+ * (levels 1-4, 5-10, 11-16, 17 and up), and how many of the stronger Potions
+ * of Healing stand beside them. Legendary items are never for sale.
  */
-const SPECIAL: Readonly<Record<ShopKind, { shelves: readonly string[]; draws: readonly [Draw, Draw, Draw]; healing: readonly [number, number, number] }>> = {
-  general: { shelves: [], draws: [{}, {}, {}], healing: [0, 0, 0] },
-  smith: { shelves: ['weapons', 'armor'], draws: [{ uncommon: 1 }, { uncommon: 2, rare: 1 }, { uncommon: 2, rare: 2, 'very-rare': 1 }], healing: [0, 0, 0] },
-  alchemist: { shelves: ['potions'], draws: [{ common: 1, uncommon: 2 }, { uncommon: 3, rare: 2 }, { uncommon: 2, rare: 3, 'very-rare': 1 }], healing: [1, 2, 3] },
-  magic: { shelves: ['wondrous-items', 'rings', 'wands', 'staffs'], draws: [{ common: 1, uncommon: 3 }, { uncommon: 4, rare: 2 }, { uncommon: 3, rare: 3, 'very-rare': 1 }], healing: [0, 1, 1] },
-  temple: { shelves: [], draws: [{}, {}, {}], healing: [1, 2, 3] },
-  peddler: { shelves: ['potions', 'wondrous-items', 'rings', 'weapons'], draws: [{ uncommon: 1 }, { uncommon: 1, rare: 1 }, { rare: 2 }], healing: [1, 1, 1] },
+const SPECIAL: Readonly<Record<ShopKind, { shelves: readonly string[]; draws: readonly [Draw, Draw, Draw, Draw]; healing: readonly [number, number, number, number] }>> = {
+  general: { shelves: [], draws: [{}, {}, {}, {}], healing: [0, 0, 0, 0] },
+  smith: { shelves: ['weapons', 'armor'], draws: [{ uncommon: 1 }, { uncommon: 2, rare: 1 }, { uncommon: 2, rare: 2, 'very-rare': 1 }, { uncommon: 1, rare: 2, 'very-rare': 2 }], healing: [0, 0, 0, 0] },
+  alchemist: { shelves: ['potions'], draws: [{ common: 1, uncommon: 2 }, { uncommon: 3, rare: 2 }, { uncommon: 2, rare: 3, 'very-rare': 1 }, { uncommon: 1, rare: 3, 'very-rare': 2 }], healing: [1, 2, 3, 3] },
+  magic: { shelves: ['wondrous-items', 'rings', 'wands', 'staffs'], draws: [{ common: 1, uncommon: 3 }, { uncommon: 4, rare: 2 }, { uncommon: 3, rare: 3, 'very-rare': 1 }, { uncommon: 2, rare: 3, 'very-rare': 2 }], healing: [0, 1, 1, 2] },
+  temple: { shelves: [], draws: [{}, {}, {}, {}], healing: [1, 2, 3, 3] },
+  peddler: { shelves: ['potions', 'wondrous-items', 'rings', 'weapons'], draws: [{ uncommon: 1 }, { uncommon: 1, rare: 1 }, { rare: 2 }, { rare: 1, 'very-rare': 1 }], healing: [1, 1, 1, 1] },
 };
 
 /** The stronger Potions of Healing a seller has by the tier it is stocked for: so many kinds, and how many flasks of each. */
@@ -178,8 +178,8 @@ const HEALING_STOCK: ReadonlyArray<readonly [string, number]> = [
 /** Never drawn: what harms its buyer without saying so, and magic ammunition, which is sold by the piece at the price of a potion. */
 const NOT_DRAWN = /^(?:ammunition-|armor-of-vulnerability|bag-of-devouring|berserker-axe|demon-armor|potion-of-poison|shield-of-missile-attraction)/;
 
-/** The tier of play a party of this level is in: 1 for levels 1-4, 2 for 5-10, 3 from 11 on. */
-export const tierOf = (level: number): number => (level >= 11 ? 3 : level >= 5 ? 2 : 1);
+/** The tier of play a party of this level is in: 1 for levels 1-4, 2 for 5-10, 3 for 11-16, 4 from 17 on. */
+export const tierOf = (level: number): number => (level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1);
 
 /** The tier the living party plays in, by its average level. */
 export function partyTier(party: readonly Character[]): number {

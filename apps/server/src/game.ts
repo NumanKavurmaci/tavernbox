@@ -623,9 +623,9 @@ export class Game {
     if (!combatant?.sheet) return character;
     // The arrows that will be found again after the fight are not in the quiver yet.
     const { shot: _found, ...now } = combatant;
-    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp, companions } = applyCombatant(character, now, followersOf(this.encounter!, combatant));
-    const { portent: _stale, stored: _before, companions: _beside, ...rest } = character;
-    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, gp, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}), ...(companions ? { companions } : {}) };
+    const { slotsUsed, resourcesUsed, portent, heroicInspiration, inventory, stored, gp, companions, waits } = applyCombatant(character, now, followersOf(this.encounter!, combatant));
+    const { portent: _stale, stored: _before, companions: _beside, waits: _waited, ...rest } = character;
+    return { ...rest, slotsUsed, resourcesUsed, heroicInspiration, inventory, gp, ...(portent ? { portent } : {}), ...(stored ? { stored } : {}), ...(companions ? { companions } : {}), ...(waits ? { waits } : {}) };
   }
 
   /** What the characters had left to spend when the players were last told. */

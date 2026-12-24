@@ -33,7 +33,7 @@ import { beginTurn, freshTurn } from './commands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put } from './space.ts';
 import { modsOf } from './bonuses.ts';
-import { LEGENDARY_ACTIONS, WISH, hasFeature, heal, innateKey, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
+import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
@@ -58,6 +58,10 @@ export function characterCombatant(character: Character, content: Content, zone:
   // A Wish duplicates other spells, by the spell itself or through Greater Divine Intervention: Polymorph among them.
   const wishes = sheet.spells.some((spell) => spell.index === WISH) || sheet.features.includes('greater-divine-intervention');
   const shapes = knows('shapechange', 'true-polymorph') ? shapesOf(content, true) : knows('polymorph') || wishes ? shapesOf(content, false) : [];
+  const divineSpells = sheet.features.includes('divine-intervention') ? grantedSpells(sheet, content, DIVINE_LEVELS, 'cleric') : undefined;
+  const wishSpells = wishes ? grantedSpells(sheet, content, WISH_LEVELS) : undefined;
+  // What the rule data says its spells roll: the prepared ones, those of its gear, and those it can be granted.
+  const spellDice = diceOf([...sheet.spells, ...(sheet.gearSpells ?? []), ...(divineSpells ?? []), ...(wishSpells ?? [])], content);
   const down = character.hp <= 0 && !character.dead;
   // A Beast Master's Primal Companion is with the Ranger without a spell: the beast the sheet names, as the record left it.
   const beside = structuredClone(character.companions ?? []);
@@ -134,9 +138,9 @@ export function characterCombatant(character: Character, content: Content, zone:
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && weapons.some((carried) => carried.def.ammunition === item.index)).map((item) => [item.index, item.count])),
-    ...(sheet.features.includes('divine-intervention') ? { divineSpells: grantedSpells(sheet, content, DIVINE_LEVELS, 'cleric') } : {}),
-    ...(wishes ? { wishSpells: grantedSpells(sheet, content, WISH_LEVELS) } : {}),
-    ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice: diceOf(sheet, content) } : {}),
+    ...(divineSpells ? { divineSpells } : {}),
+    ...(wishSpells ? { wishSpells } : {}),
+    ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
     ...(forms.length > 0 ? { forms } : {}),
     ...(shapes.length > 0 ? { shapes } : {}),
     // Feral Senses: Blindsight out to 30 feet.
@@ -150,11 +154,10 @@ export function characterCombatant(character: Character, content: Content, zone:
   return combatant;
 }
 
-/** Divine Intervention: every Cleric spell of level 1 to 5 the engine has mechanics for, except Reactions. */
-/** What the rule data says the character's spells roll. */
-function diceOf(sheet: CharacterSheet, content: Content): Record<string, SpellDice> {
+/** What the rule data says these spells roll. */
+function diceOf(spells: readonly KnownSpell[], content: Content): Record<string, SpellDice> {
   return Object.fromEntries(
-    [...sheet.spells, ...(sheet.gearSpells ?? [])].flatMap((known): Array<[string, SpellDice]> => {
+    spells.flatMap((known): Array<[string, SpellDice]> => {
       const dice = spellDice(content.spell(known.index));
       return dice ? [[known.index, dice]] : [];
     }),
@@ -330,7 +333,7 @@ export function monsterCombatant(def: MonsterDef, options: MonsterOptions): Comb
     hpMax: hp,
     tempHp: 0,
     ...gaitOf(def),
-    initiativeBonus: abilityModifier(def.abilities.dex),
+    initiativeBonus: def.initiative ?? abilityModifier(def.abilities.dex),
     resistances: [...def.resistances],
     vulnerabilities: [...def.vulnerabilities],
     immunities: [...def.immunities],
@@ -494,8 +497,8 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
   const rolls = Object.values(enc.combatants).filter((c) => !c.masterId || !enc.combatants[c.masterId]).map((c) => {
     const edges = edgesFor(modsOf(c), INITIATIVE);
     const outside = partsFor(modsOf(c), INITIATIVE);
-    const advantage = [...INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title), ...edges.advantage];
-    const disadvantage = [...(setup.surprised === c.side ? ['Surprised'] : []), ...edges.disadvantage];
+    const advantage = [...INITIATIVE_EDGES.filter((feature) => c.sheet?.features.includes(feature)).map(title), ...(has(c, 'invisible') ? ['Invisible'] : []), ...edges.advantage];
+    const disadvantage = [...(setup.surprised === c.side ? ['Surprised'] : []), ...(isIncapacitated(c) ? ['Incapacitated'] : []), ...edges.disadvantage];
     const dex = abilityModifier(c.abilities.dex);
     // What a sheet adds to Initiative, by the name the player knows it by; whatever is left has none.
     const alert = c.sheet?.feats.includes('alert') ? c.sheet.proficiencyBonus : 0;

@@ -1158,6 +1158,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
   /** A teleport is offered with its reach; the player picks the square. Outside a fight there is nowhere to go. */
   const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight } } : {});
   const leaps = (feature: FeatureCommand): { teleport?: Leap } => leapOf(featureLeap(actor, feature));
+  /** Swallowed, a creature sees no square to land on: a teleport that needs one is not offered (see canLandOn). */
+  const inSight = <T extends { teleport?: Leap }>(list: T[]): T[] => (actor.inside ? list.filter((option) => !option.teleport?.sight) : list);
   /** The square a spell asks its caster to name: where it lands, or where what it calls appears. */
   const placing = (mechanics: SpellMechanics | undefined): { teleport?: Leap; calls?: Leap } => ({
     ...(mechanics?.leap ? leapOf(LEAPS[mechanics.leap]) : {}),
@@ -1266,6 +1268,8 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       ...areaOf(enc, mechanics?.target),
       ...placing(mechanics),
       ...reachOf(mechanics?.target),
+      // Cast without a slot, at the spell's own level.
+      ...spellRolls(actor, known, [0]),
     });
   };
   // Divine Intervention: any Cleric spell of level 1 to 5, as one action and without a slot.
@@ -1790,13 +1794,13 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     canStand: prone && halfLeft,
     ...(onBoard ? { steps: canMove ? walkable(enc, actor) : [] } : {}),
     attacks: attacks.map((attack) => ({ ...attack, cost: attack.cost ?? attackCost(attack) })),
-    spells,
-    ...(itemSpells.length > 0 ? { itemSpells } : {}),
+    spells: inSight(spells),
+    ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),
     ...(powers.length > 0 ? { powers } : {}),
     ...(specials.length > 0 ? { specials } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
-    features: features.map((option) => {
+    features: inSight(features).map((option) => {
       const range = (FEATURE_FEET as Partial<Record<FeatureCommand, number>>)[option.feature];
       return range !== undefined && option.targets ? { ...option, range } : option;
     }),

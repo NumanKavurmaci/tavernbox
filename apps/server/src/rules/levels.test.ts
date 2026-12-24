@@ -598,6 +598,12 @@ describe('whole fights at higher levels', () => {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
+    /** From level 17 a spell on creatures names any of them, and as many as it takes: below that it names the first, as it always did. */
+    const wide = level >= 17;
+    const among = (list: readonly string[], count: number): string[] => {
+      const from = rng.die(list.length) - 1;
+      return [...list.slice(from), ...list.slice(0, from)].slice(0, count);
+    };
     /** A Brutal Strike effect, and from level 17 a second one that differs. */
     const brutalEffects = (effects: readonly BrutalStrike[], two: boolean): { brutal: BrutalStrike; brutalAlso?: BrutalStrike } => {
       const brutal = pick(effects);
@@ -711,7 +717,12 @@ describe('whole fights at higher levels', () => {
           const wanted = spell.target?.type === 'creatures' && spell.target.who !== 'enemy' && friendly.length > 0 && hostile.length === 0 ? friendly : hostile.length > 0 ? hostile : friendly;
           const zone = wanted[0] ? encounter.combatants[wanted[0]]!.zone : undefined;
           // On a board an area is aimed: at one of those it could catch, or at nobody.
-          const targets = spell.target?.type === 'area' && !spell.area ? wanted.filter((target) => encounter.combatants[target]!.zone === zone).slice(0, spell.target.max) : wanted.slice(0, 1);
+          const targets =
+            spell.target?.type === 'area' && !spell.area
+              ? wanted.filter((target) => encounter.combatants[target]!.zone === zone).slice(0, spell.target.max)
+              : wide && spell.target?.type === 'creatures' && wanted.length > 1
+                ? among(wanted, coin() ? spell.target.count : 1)
+                : wanted.slice(0, 1);
           const aim = spell.area && (targets.length === 0 || coin()) && !walled(spell.area, targets[0]) ? aimAt(spell.area, targets[0]) : {};
           if (spell.target?.type !== 'self' && targets.length === 0 && (!spell.area || spell.area.choose)) continue;
           // Metamagic: as many options as one spell takes, those that join any other on top, while the points last.
@@ -926,6 +937,36 @@ describe('whole fights at higher levels', () => {
       });
     }
   }, 60_000 + SEEDS.length * HIGH_PARTIES.length * 12_000);
+
+  // Levels 17 to 20, with the spells of level 9, the Epic Boons and the strongest stat blocks. Each party meets half of the lineups.
+  const EPIC_LINEUPS: Array<[number, string[]]> = [
+    [17, ['adult-red-dragon', 'archmage', 'mage']],
+    [18, ['lich', 'mage', 'vampire-spawn', 'vampire-spawn']],
+    [19, ['balor', 'marilith', 'mage']],
+    [20, ['pit-fiend', 'archmage', 'iron-golem']],
+    [20, ['solar', 'adult-blue-dragon']],
+    [20, ['tarrasque']],
+  ];
+  const EPIC_PARTIES: ReadonlyArray<readonly HeroId[]> = [
+    ['tavi', 'maren', 'kaan', 'melis'],
+    ['yaren', 'zehra', 'aldric', 'nira'],
+    ['lira', 'korg', 'doran', 'suna'],
+    ['lira-battle-master', 'korg-zealot', 'doran-assassin', 'suna-shadow'],
+    ['lira-eldritch', 'korg-wild-heart', 'doran-trickster', 'suna-elements'],
+    ['doran-soulknife', 'suna-mercy', 'tavi-archmage', 'maren-herald'],
+  ];
+
+  it('plays to the end at levels 17 to 20 as well', () => {
+    EPIC_PARTIES.forEach((members, party) => {
+      EPIC_LINEUPS.forEach(([level, enemies], lineup) => {
+        if ((party + lineup) % 2 !== 0) return;
+        for (const seed of SEEDS) {
+          const { encounter, refused } = runFight(seed * 31 + level + lineup, level, enemies, members);
+          endedWell(`${members.join(', ')} at level ${level} against ${enemies[0]}, seed ${seed}`, encounter, refused);
+        }
+      });
+    });
+  }, 60_000 + SEEDS.length * EPIC_PARTIES.length * 20_000);
 
   it('plays to the end in Dim Light and in Darkness, where half the party sees nothing', () => {
     for (const light of ['dim', 'dark'] as const) {

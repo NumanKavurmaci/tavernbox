@@ -44,6 +44,9 @@ Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeter
   `src/raw.ts` SRD dosyalarının biçimine çevirir. Eşya ve altın toplamının 50 GP ettiği testle denetlenir.
 - `species.json`: Player's Handbook 2024'teki Aasimar ve özellikleri, `data/` dosyalarının biçiminde.
 - `wild-magic-surge.json`: Wild Magic Surge tablosu (25 satır).
+- `monster-initiative.json`: Initiative bonusu Dexterity modifier'dan yüksek olan 118 canavarın
+  bonusu. Sayılar SRD 5.2.1'den, [open5e/open5e-api](https://github.com/open5e/open5e-api) verisi
+  üzerinden alındı; Archmage +6 olarak düzeltildi.
 
 Alt sınıflar, büyüler, feat'ler, background'lar, maneuver'lar ve Aasimar SRD'nin parçası değildir ve CC-BY-4.0 kapsamında değildir.
 İngilizce ve Türkçe metinler kitaptan kopyalanmadı, kuralların kısa anlatımı olarak yazıldı; sayılar

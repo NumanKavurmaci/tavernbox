@@ -791,9 +791,19 @@ export const squareBeside = (enc: Encounter, c: Combatant, cell: Cell): boolean 
 export const landingNear = (enc: Encounter, c: Combatant, leap: Leap): Cell | undefined =>
   mapOf(enc) && c.at ? spotNear(enc, c, leap.from ?? c.at, (at) => canLandOn(enc, c, at, leap)) : undefined;
 
-/** Whether a teleport can set the creature down on this square of the board. */
-export const canLandOn = (enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean =>
-  mapOf(enc) !== undefined && c.at !== undefined && canLand(mapOf(enc)!, c.at, side(c), to, leap, bodies(enc, c));
+/**
+ * Whether a teleport can set the creature down on this square of the board.
+ * It takes the creature alone, with the space of its own body: out of the
+ * saddle, and out of whatever swallowed it. From in there no square outside is
+ * in sight, so only magic that needs to see none leaves.
+ */
+export function canLandOn(enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean {
+  const board = mapOf(enc);
+  if (!board || !c.at || (leap.sight && c.inside)) return false;
+  const bearer = enc.combatants[borne(c)?.on ?? ''];
+  const taken = [...bodies(enc, c), ...(bearer && present(bearer) ? cellsOf(bearer.at!, side(bearer)) : [])];
+  return canLand(board, c.at, footprint(c.size), to, leap, taken);
+}
 
 /**
  * Whether a grapple still holds: a monster keeps what it grabbed within the
