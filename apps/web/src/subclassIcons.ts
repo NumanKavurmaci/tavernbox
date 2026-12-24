@@ -48,6 +48,12 @@ const SUBCLASS_ICONS: Readonly<Record<string, IconName>> = {
   'celestial-patron': 'angel-wings',
   'archfey-patron': 'butterfly',
   'great-old-one-patron': 'brain-tentacle',
+  'oath-of-glory': 'laurels-trophy',
+  'fey-wanderer': 'vine-flower',
+  'psi-warrior': 'mighty-force',
+  'aberrant-sorcery': 'tentacle-strike',
+  'path-of-the-world-tree': 'oak',
+  'college-of-dance': 'ballerina-shoes',
 };
 
 export const subclassIcon = (id: string): IconName => SUBCLASS_ICONS[id] ?? 'feature';

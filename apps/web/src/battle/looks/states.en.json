@@ -177,5 +177,11 @@
   "true-polymorph": "Turned wholly into another creature by magic.",
   "weakened": "Sapped of strength: its STR rolls have Disadvantage and it deals less damage.",
   "inured": "It withstood what a creature spreads around itself, and that no longer affects it.",
+  "peerless-athlete": "It has Advantage on Athletics and Acrobatics checks and jumps 10 ft farther.",
+  "alacrity": "Its Speed is 10 ft higher.",
+  "living-legend": "Once a turn it turns a missed weapon attack into a hit; it can reroll a failed saving throw as a Reaction. It has Advantage on Charisma checks.",
+  "psi-leap": "It has a Fly Speed of twice its Speed until the end of the turn.",
+  "bulwark-of-force": "It has Half Cover: +2 to AC and Dexterity saving throws.",
+  "revelation-in-flesh": "Its body has changed: the gifts it chose of flying, swimming, seeing the invisible or squeezing through last on.",
   "coated": "Its weapon is poisoned: the next hit deals 1d4 more Poison damage."
 }

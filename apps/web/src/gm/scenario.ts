@@ -30,3 +30,46 @@ export interface ScenarioNotes {
 }
 
 export const notesOf = (scenario: GmScenario | null): ScenarioNotes | null => (scenario ? (scenario.scenario as ScenarioNotes) : null);
+
+/** One thing of the scenario that a search found: what it is, its name, and the words that say most about it. */
+export interface NoteHit {
+  kind: 'location' | 'npc' | 'clue' | 'encounter' | 'feature';
+  id: string;
+  name: string;
+  text: string;
+  /** Where it is, for what has a place. */
+  locationId?: string;
+}
+
+/**
+ * Looks through the whole scenario for these words, whatever place the party is in: places and what stands in
+ * them, people, clues and encounters. Every word must be there, in any order and in any case.
+ */
+export function searchNotes(notes: ScenarioNotes, text: string, fold: (words: string) => string = (words) => words.toLowerCase()): NoteHit[] {
+  const wanted = fold(text).split(/\s+/).filter(Boolean);
+  if (wanted.length === 0) return [];
+  const all: Array<NoteHit & { words: string }> = [
+    ...notes.locations.flatMap((place) => [
+      { kind: 'location' as const, id: place.id, name: place.name, text: place.description, locationId: place.id, words: [place.name, place.description, place.gmNotes ?? ''].join(' ') },
+      ...place.features.map((feature) => ({ kind: 'feature' as const, id: feature.id, name: feature.name, text: [feature.description, feature.hidden].filter(Boolean).join(' '), locationId: place.id, words: [feature.name, feature.description, feature.hidden ?? ''].join(' ') })),
+    ]),
+    ...notes.npcs.map((npc) => ({
+      kind: 'npc' as const,
+      id: npc.id,
+      name: npc.name,
+      text: [npc.role, npc.wants, npc.secret].filter(Boolean).join(' · '),
+      ...(npc.location ? { locationId: npc.location } : {}),
+      words: [npc.name, npc.role, npc.appearance, npc.voice, npc.line, npc.wants, npc.fears ?? '', npc.secret ?? '', ...npc.knows].join(' '),
+    })),
+    ...notes.clues.map((clue) => ({ kind: 'clue' as const, id: clue.id, name: clue.pointsTo, text: clue.text, words: [clue.text, clue.pointsTo].join(' ') })),
+    ...notes.encounters.map((encounter) => ({
+      kind: 'encounter' as const,
+      id: encounter.id,
+      name: encounter.name,
+      text: [encounter.trigger, encounter.situation].join(' '),
+      locationId: encounter.location,
+      words: [encounter.name, encounter.trigger, encounter.situation, encounter.tactics ?? '', encounter.aftermath ?? '', ...encounter.otherWays].join(' '),
+    })),
+  ];
+  return all.filter((entry) => wanted.every((word) => fold(entry.words).includes(word))).map(({ words: _words, ...hit }) => hit);
+}

@@ -8,6 +8,10 @@ import {
   type CombatView,
   type GameEvent,
   type GmInboxItem,
+  type GmMonster,
+  type GmNote,
+  type GmSearchKind,
+  type ShownPicture,
   type GmScenario,
   type GmState,
   type ScenarioView,
@@ -24,7 +28,7 @@ import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, ConnectionStatus, GameView, GmDesk, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
+import type { AutomaticId, ConnectionStatus, GameView, GmDesk, GmFound, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
@@ -33,6 +37,8 @@ const ERROR_VISIBLE_MS = 7_000;
 /** How often a line that says nothing is asked whether it is alive, and how long it has to answer. */
 const CHECK_EVERY_MS = 25_000;
 const ANSWER_MS = 5_000;
+/** How long "the GM is writing" stays up after its last sign. */
+const GM_WRITING_MS = 6_000;
 /** A new line that has not brought the table by now will not. */
 const OPENING_MS = 12_000;
 /** The character this browser last played, for each party. */
@@ -83,9 +89,13 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [everConnected, setEverConnected] = useState(false);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [gmBusy, setGmBusy] = useState(false);
+  const [gmWriting, setGmWriting] = useState(false);
+  const writingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [secretNotes, setSecretNotes] = useState<Array<{ id: number; from: string; text: string }>>([]);
+  const dismissNote = useCallback((id: number) => setSecretNotes((known) => known.filter((note) => note.id !== id)), []);
   const [liveCheck, setLiveCheck] = useState<LandedRoll | null>(null);
   const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null; help: RollHelp[] } | null>(null);
   /** Whose roll this player just made: a fight reports it only among its own events. */
@@ -107,6 +117,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [gmInbox, setGmInbox] = useState<GmInboxItem[]>([]);
   const [gmForms, setGmForms] = useState<GmForm[]>([]);
   /** The GM's actions the server has not answered yet, by the number they were sent with. */
+  const [gmNotes, setGmNotes] = useState<GmNote[]>([]);
+  const [shown, setShown] = useState<ShownPicture | null>(null);
+  const [gmMonsters, setGmMonsters] = useState<GmMonster[]>([]);
+  const gmSought = useRef(new Map<number, (found: GmFound) => void>());
   const gmAsked = useRef(new Map<number, (result: GmResult) => void>());
   const gmAsks = useRef(0);
 
@@ -179,7 +193,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setEvents((previous) =>
               previous.some((known) => known.seq === event.seq) ? previous : [...previous, event],
             );
-            if (event.type === 'narration') setDraft('');
+            if (event.type === 'narration') {
+              setDraft('');
+              setGmWriting(false);
+            }
             if (event.type === 'ability_check' || event.type === 'saving_throw') setLiveCheck(event);
             if (event.type === 'combat' && rolledRef.current) {
               const made = rollInFight(event, rolledRef.current);
@@ -228,6 +245,11 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmBusy(message.busy);
             setDraft('');
             return;
+          case 'gm_writing':
+            setGmWriting(true);
+            clearTimeout(writingTimer.current);
+            writingTimer.current = setTimeout(() => setGmWriting(false), GM_WRITING_MS);
+            return;
           case 'gm_forms':
             setGmForms(message.forms);
             return;
@@ -237,9 +259,27 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
           case 'gm_state':
             setGmState(message.state);
             return;
+          case 'secret_note':
+            setSecretNotes((known) => [...known, { id: Date.now() + known.length, from: message.from, text: message.text }]);
+            return;
           case 'gm_inbox':
             setGmInbox(message.inbox);
             return;
+          case 'gm_notes':
+            setGmNotes(message.notes);
+            return;
+          case 'gm_monsters':
+            setGmMonsters(message.monsters);
+            return;
+          case 'shown':
+            setShown(message.picture);
+            return;
+          case 'gm_found': {
+            const { id, lines, more } = message;
+            gmSought.current.get(id)?.({ lines, more });
+            gmSought.current.delete(id);
+            return;
+          }
           case 'gm_result': {
             const { id, ok, text, warning } = message;
             gmAsked.current.get(id)?.({ ok, text: fromServer(text), ...(warning ? { warning } : {}) });
@@ -470,6 +510,42 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const gmAuto = useCallback(() => {
+    send({ type: 'gm_auto' });
+  }, [send]);
+  const keepGmNotes = useCallback(
+    (notes: GmNote[]) => {
+      setGmNotes(notes);
+      send({ type: 'gm_notes', notes });
+    },
+    [send],
+  );
+  const searches = useRef(0);
+  const gmSearch = useCallback(
+    (text: string, kind: GmSearchKind, before?: number) =>
+      new Promise<GmFound>((resolve) => {
+        const id = (searches.current += 1);
+        gmSought.current.set(id, resolve);
+        if (!send({ type: 'gm_search', id, text, kind, ...(before ? { before } : {}) })) {
+          gmSought.current.delete(id);
+          resolve({ lines: [], more: false });
+        }
+      }),
+    [send],
+  );
+  const show = useCallback(
+    (picture: ShownPicture | null) => {
+      send({ type: 'gm_show', picture });
+    },
+    [send],
+  );
+  const lastTyping = useRef(0);
+  const gmTyping = useCallback(() => {
+    if (Date.now() - lastTyping.current < GM_WRITING_MS / 2) return;
+    lastTyping.current = Date.now();
+    send({ type: 'gm_typing' });
+  }, [send]);
+  const gmNote = useCallback((to: string, text: string) => send({ type: 'gm_note', to, text }), [send]);
   const seatGm = useCallback(
     (to: { username: string } | 'ai', summary?: string) => {
       send({ type: 'gm_seat', to, ...(summary ? { summary } : {}) });
@@ -478,8 +554,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   );
   const isGm = room?.gm === username;
   const gm = useMemo<GmDesk | undefined>(
-    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone } : undefined),
-    [isGm, gmScenario, gmState, gmInbox, gmForms, gmAct, gmNarrate, gmDone],
+    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone, auto: gmAuto, note: gmNote, typing: gmTyping, notes: gmNotes, keepNotes: keepGmNotes, search: gmSearch, monsters: gmMonsters } : undefined),
+    [gmMonsters, isGm, gmScenario, gmState, gmInbox, gmForms, gmAct, gmNarrate, gmDone, gmAuto, gmNote, gmTyping, gmNotes, keepGmNotes, gmSearch],
   );
   // Whoever rules the table: its Game Master where a player is one, and otherwise its founder.
   const rules = room !== null && mayRule(room, username);
@@ -502,9 +578,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     mock: false,
     events,
     gmBusy,
+    gmWriting: gmWriting && !isGm,
     draft,
     error,
     notice,
+    secretNotes,
+    dismissNote,
+    shown,
+    ...(isGm ? { show } : {}),
     liveCheck,
     dismissCheck,
     rollRequest: pendingRoll?.request ?? null,

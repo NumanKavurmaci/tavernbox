@@ -18,6 +18,7 @@ import { TableSettingsDialog } from './TableSettings.tsx';
 import { SeatHandover } from '../gm/SeatHandover.tsx';
 
 // Character creation brings its own rule texts, so it loads only when someone opens it.
+import { ShownPicture } from '../gm/ShownPicture.tsx';
 const CreateCharacter = lazy(() => import('../creation/CreateCharacter.tsx'));
 const PrepareSpells = lazy(() => import('../creation/PrepareSpells.tsx'));
 // The battle map comes with its drawings, so it loads with the first fight.
@@ -242,6 +243,17 @@ export function Play(props: {
           {t('Bağlantı koptu. Yeniden bağlanmayı deniyorum; oyun kaldığı yerden sürecek.')}
         </p>
       )}
+      <ShownPicture game={game} />
+      {game.secretNotes?.map((note) => (
+        <div key={note.id} className="notice notice-rise" role="status">
+          <span>
+            <strong>{t('{from} yalnız sana yazdı:', { from: note.from })}</strong> {note.text}
+          </span>
+          <button type="button" className="small" onClick={() => game.dismissNote?.(note.id)}>
+            {t('Tamam')}
+          </button>
+        </div>
+      ))}
       {game.notice && (
         <p className="notice notice-warn" role="status">
           {game.notice}

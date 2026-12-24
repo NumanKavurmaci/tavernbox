@@ -24,6 +24,27 @@ export interface Known {
   party: readonly PartyMember[];
   notes: ScenarioNotes | null;
   finds: ReadonlyArray<{ id: string; what: string }>;
+  /** Whoever is in the fight that is going on. */
+  combatants: ReadonlyArray<{ id: string; name: string }>;
+  /** Every monster of the game, and what a fight may be worth for this party. */
+  monsters: ReadonlyArray<{ index: string; name: string; cr: number; xp: number }>;
+  budget: { low: number; moderate: number; high: number } | null;
+}
+
+/** A Challenge Rating as the books print it. */
+const crText = (cr: number): string => (cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr));
+
+/** What the monsters chosen so far are worth, next to what this party can take. */
+function FightWorth({ rows, known }: { rows: Values[]; known: Known }) {
+  const xp = rows.reduce((sum, row) => sum + (known.monsters.find((monster) => monster.index === row.monster)?.xp ?? 0) * (typeof row.count === 'number' ? row.count : 1), 0);
+  const budget = known.budget;
+  if (xp === 0 || !budget) return null;
+  const level = xp > budget.high ? t('partinin taşıyabileceğinden fazla') : xp > budget.moderate ? t('zor') : xp > budget.low ? t('orta') : t('kolay');
+  return (
+    <p className={`hint${xp > budget.high ? ' gm-over' : ''}`} role="status">
+      {t('Toplam {xp} XP: {level}. Bu parti için kolay {low}, orta {moderate}, zor {high} XP’ye kadar.', { xp, level, low: budget.low, moderate: budget.moderate, high: budget.high })}
+    </p>
+  );
 }
 
 const DCS = [5, 10, 15, 20, 25];
@@ -36,6 +57,7 @@ const valueName = (value: string): string => VALUE_NAMES[value] ?? value.replace
 function choicesFor(key: string, known: Known): Array<{ id: string; name: string }> | null {
   const named = (list: ReadonlyArray<{ id: string; name: string }> | undefined) => (list && list.length > 0 ? list.map(({ id, name }) => ({ id, name })) : null);
   if (key === 'character' || key === 'from') return named(known.party);
+  if (key === 'combatant') return named(known.combatants);
   if (key === 'encounter') return named(known.notes?.encounters);
   if (key === 'location') return named(known.notes?.locations);
   if (key === 'clock') return named(known.notes?.clocks);
@@ -90,6 +112,7 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
             ))}
           </div>
         ))}
+        {name === 'monsters' && <FightWorth rows={rows} known={known} />}
         {rows.length < most && (
           <button type="button" className="ghost small" onClick={() => onChange([...rows, {}])}>
             {t('Satır ekle')}
@@ -116,6 +139,20 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
         <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked ? true : undefined)} />
         {label}
       </label>
+    );
+  } else if (name === 'monster' && known.monsters.length > 0) {
+    // Hundreds of them: typed and found, not scrolled through. What is sent is the index the game knows it by.
+    input = (
+      <>
+        <input list="gm-monsters" value={typeof value === 'string' ? value : ''} placeholder={t('Adını yaz')} onChange={(event) => onChange(event.target.value)} />
+        <datalist id="gm-monsters">
+          {known.monsters.map((monster) => (
+            <option key={monster.index} value={monster.index}>
+              {`${monster.name} · CR ${crText(monster.cr)} · ${monster.xp} XP`}
+            </option>
+          ))}
+        </datalist>
+      </>
     );
   } else if (choices) {
     input = (

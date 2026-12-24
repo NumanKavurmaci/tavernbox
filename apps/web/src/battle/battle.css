@@ -807,6 +807,10 @@ button.bt-row.bt-now {
     white-space: normal;
   }
 
+  .bt-main .turn-tabs .turn-hold {
+    margin-left: 0;
+  }
+
   .bt-main .turn-tabs .turn-name {
     flex-direction: column;
     gap: 0.15rem;

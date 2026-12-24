@@ -9,7 +9,12 @@ import type {
   CombatView,
   FoeView,
   GameEvent,
+  GmFoundLine,
   GmInboxItem,
+  GmMonster,
+  GmNote,
+  GmSearchKind,
+  ShownPicture,
   GmScenario,
   GmState,
   SavingThrowEvent,
@@ -358,6 +363,13 @@ export interface GmForm {
   fields: unknown;
 }
 
+/** What a search of the story found, newest first. */
+export interface GmFound {
+  lines: GmFoundLine[];
+  /** There is more, older than the last line. */
+  more: boolean;
+}
+
 /** What the player in the Game Master's seat has before them, and what they can do from there. */
 export interface GmDesk {
   /** The scenario being played, secrets included; null in free play. */
@@ -373,6 +385,21 @@ export interface GmDesk {
   narrate(text: string, suggestions?: string[]): boolean;
   /** Takes entries off the inbox: these, or all of them. */
   done(ids?: number[]): void;
+  /** Leaves what is left of the waiting enemy's turn to the game. */
+  auto(): void;
+  /** A note that only this member of the table sees. */
+  note(to: string, text: string): boolean;
+  /** Tells the table that the GM is writing. Safe to call on every keystroke. */
+  typing(): void;
+  /** Every monster of the game, to pick from. */
+  monsters: readonly GmMonster[];
+  /** The GM's own notes, kept with the table. */
+  notes: readonly GmNote[];
+  /** Keeps this list of notes in place of the one kept. */
+  keepNotes(notes: GmNote[]): void;
+  /** Looks through what has happened. */
+  /** Looks through everything that has happened; `before` asks for what is older than that line. */
+  search(text: string, kind: GmSearchKind, before?: number): Promise<GmFound>;
 }
 
 export interface GameView {
@@ -391,11 +418,19 @@ export interface GameView {
   mock: boolean;
   events: readonly GameEvent[];
   gmBusy: boolean;
+  /** A player in the Game Master's seat is writing what happens next. */
+  gmWriting?: boolean;
   /** Narration the GM is still writing. */
   draft: string;
   error: string | null;
   /** Something wrong that stays true until it is fixed, such as a server of another version. */
   notice: string | null;
+  /** The picture the Game Master has put on the table, and (for the GM) putting one there or taking it away. */
+  shown?: ShownPicture | null;
+  show?: (picture: ShownPicture | null) => void;
+  /** Notes from the Game Master for this player alone, oldest first, and putting one away. */
+  secretNotes?: readonly { id: number; from: string; text: string }[];
+  dismissNote?: (id: number) => void;
   /** A check or save that was rolled just now, for the dice moment. History never sets it. */
   liveCheck: LandedRoll | null;
   dismissCheck(): void;

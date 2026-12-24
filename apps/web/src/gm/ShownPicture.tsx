@@ -1,0 +1,90 @@
+import type { ShownPicture as Picture } from '@dnd/shared';
+import { useEffect, useState } from 'react';
+import { t } from '../i18n.ts';
+import type { GameView } from '../model.ts';
+import { sceneImage, sceneTags } from '../scenes.ts';
+import './gm.css';
+
+const addressOf = (picture: Picture): string | null => (picture.scene ? sceneImage(picture.scene) : (picture.url ?? null));
+
+/**
+ * The picture the Game Master has put on the table, over the story for everyone. A player may put it aside for
+ * themselves; it comes back when the GM shows another. Only the GM takes it off the table.
+ */
+export function ShownPicture({ game }: { game: GameView }) {
+  const picture = game.shown ?? null;
+  const [aside, setAside] = useState(false);
+  useEffect(() => setAside(false), [picture]);
+  const address = picture && addressOf(picture);
+  if (!picture || !address || aside) return null;
+  return (
+    <div className="gm-shown" role="dialog" aria-label={t('Game Master’ın gösterdiği resim')}>
+      <figure>
+        <img src={address} alt={picture.caption ?? ''} referrerPolicy="no-referrer" />
+        {picture.caption && <figcaption>{picture.caption}</figcaption>}
+      </figure>
+      <div className="gm-form-foot">
+        {game.show && (
+          <button type="button" className="ghost small" onClick={() => game.show?.(null)}>
+            {t('Masadan kaldır')}
+          </button>
+        )}
+        <button type="button" className="small" onClick={() => setAside(true)}>
+          {t('Kapat')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The GM's side of it: choose one of the game's scenes or paste the address of a picture, and show it to everyone. */
+export function ShowPicture({ game }: { game: GameView }) {
+  const [scene, setScene] = useState('');
+  const [url, setUrl] = useState('');
+  const [caption, setCaption] = useState('');
+  const address = url.trim();
+  const valid = address === '' ? scene !== '' : /^https:\/\/[^\s"'<>]+$/.test(address);
+  const preview = address === '' ? sceneImage(scene) : valid ? address : null;
+  return (
+    <section className="gm-block">
+      <h3>{t('Masaya resim koy')}</h3>
+      <label className="gm-field">
+        <span>{t('Oyunun sahnelerinden')}</span>
+        <select value={scene} onChange={(event) => setScene(event.target.value)} disabled={address !== ''}>
+          <option value="">{t('Seç')}</option>
+          {sceneTags().map((tag) => (
+            <option key={tag} value={tag}>
+              {tag.replaceAll('-', ' ')}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="gm-field">
+        <span>{t('Ya da internetteki bir resmin adresi (https)')}</span>
+        <input type="url" value={url} maxLength={500} placeholder="https://" onChange={(event) => setUrl(event.target.value)} />
+      </label>
+      {address !== '' && !valid && <p className="hint">{t('Adres https:// ile başlamalı.')}</p>}
+      {address !== '' && valid && <p className="hint">{t('Bu resim oyuncuların tarayıcısında o siteden yüklenir.')}</p>}
+      <label className="gm-field">
+        <span>{t('Altına yazı (isteğe bağlı)')}</span>
+        <input value={caption} maxLength={200} onChange={(event) => setCaption(event.target.value)} />
+      </label>
+      {preview && <img className="gm-shown-preview" src={preview} alt="" referrerPolicy="no-referrer" />}
+      <div className="gm-form-foot">
+        {game.shown && (
+          <button type="button" className="ghost small" onClick={() => game.show?.(null)}>
+            {t('Masadan kaldır')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="small"
+          disabled={!valid || game.status !== 'open'}
+          onClick={() => game.show?.({ ...(address !== '' ? { url: address } : { scene }), ...(caption.trim() ? { caption: caption.trim() } : {}) })}
+        >
+          {t('Herkese göster')}
+        </button>
+      </div>
+    </section>
+  );
+}

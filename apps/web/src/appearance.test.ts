@@ -23,6 +23,11 @@ describe('lookFrom', () => {
     expect(lookFrom({ lights: 'strobe' as never })).toMatchObject({ lights: 'full' });
   });
 
+  it('leaves ending the turn to the player until told otherwise', () => {
+    expect(lookFrom({}).endTurn).toBe('press');
+    expect(lookFrom({ endTurn: 'auto' }).endTurn).toBe('auto');
+  });
+
   it('shows the pictures of creatures until they are switched off', () => {
     expect(lookFrom({}).creatures).toBe('on');
     expect(lookFrom({ creatures: 'off' }).creatures).toBe('off');

@@ -1,13 +1,16 @@
+import { GM_NOTE_LENGTH, GM_NOTES_MOST } from '@dnd/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { t } from '../i18n.ts';
+import { locale, t } from '../i18n.ts';
 import type { GameView, GmDesk as Desk, PartyMember } from '../model.ts';
 import { ActionForm, type Known } from './ActionForm.tsx';
+import { History, Notes } from './GmNotes.tsx';
 import { ACTION_NAMES } from './names.ts';
 import { SeatHandover } from './SeatHandover.tsx';
-import { notesOf, type Check, type ScenarioNotes } from './scenario.ts';
+import { ShowPicture } from './ShownPicture.tsx';
+import { notesOf, searchNotes, type Check, type NoteHit, type ScenarioNotes } from './scenario.ts';
 import './gm.css';
 
-type Tab = 'inbox' | 'scene' | 'party' | 'fight' | 'actions' | 'table';
+type Tab = 'inbox' | 'scene' | 'party' | 'fight' | 'notes' | 'history' | 'actions' | 'table';
 
 /** An action whose form is open, with the fields that are known from where it was opened. */
 interface Open {
@@ -21,8 +24,16 @@ const INBOX_KINDS: Readonly<Record<string, string>> = {
   scenario: t('Senaryo açıldı. Açılış sahnesini anlat.'),
 };
 
+const HIT_KINDS: Readonly<Record<NoteHit['kind'], string>> = {
+  location: t('Yer'),
+  feature: t('Yerdeki şey'),
+  npc: t('Kişi'),
+  clue: t('İpucu'),
+  encounter: t('Karşılaşma'),
+};
+
 /** What a GM reaches for most, one tap away. */
-const QUICK = ['ability_check', 'saving_throw', 'deal_damage', 'start_combat'];
+const QUICK = ['ability_check', 'saving_throw', 'group_roll', 'secret_roll', 'deal_damage', 'start_combat'];
 
 /**
  * The Game Master's side of the screen, in the place a player's character sheet has: what waits for an answer, the
@@ -33,7 +44,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
   const [form, setForm] = useState<Open | null>(null);
   const [told, setTold] = useState<string | null>(null);
   const notes = notesOf(gm.scenario);
-  const known = useMemo<Known>(() => ({ party: game.party, notes, finds: gm.state?.finds ?? [] }), [game.party, notes, gm.state]);
+  const known = useMemo<Known>(() => ({ party: game.party, notes, finds: gm.state?.finds ?? [], combatants: game.combat?.combatants ?? [], monsters: gm.monsters, budget: gm.state?.budget ?? null }), [game.party, notes, gm.state, game.combat, gm.monsters]);
   const offered = new Set(gm.state?.actions ?? []);
   const fighting = game.combat !== null;
   // A fight brings its own page forward, and takes it away again.
@@ -45,7 +56,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
   const run = async (name: string, args: Record<string, unknown>, force = false) => {
     const answer = await gm.act(name, args, force);
     setAsking(answer.warning ? { name, args, text: answer.text } : null);
-    setTold(answer.warning ? null : answer.text);
+    setTold(answer.warning ? null : answer.ok ? answer.text : t('Olmadı: {reason}', { reason: answer.text }));
   };
 
   const tabs: Array<[Tab, string]> = [
@@ -53,6 +64,8 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
     ['scene', t('Senaryo')],
     ['party', t('Parti')],
     ...(fighting ? ([['fight', t('Savaş')]] as Array<[Tab, string]>) : []),
+    ['notes', gm.notes.length > 0 ? t('Notlarım ({count})', { count: gm.notes.length }) : t('Notlarım')],
+    ['history', t('Geçmiş')],
     ['actions', t('İşlemler')],
     ['table', t('Masa')],
   ];
@@ -106,9 +119,19 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
           ) : tab === 'scene' ? (
             <Scene gm={gm} notes={notes} onForm={openForm} onRun={(name, args) => void run(name, args)} />
           ) : tab === 'party' ? (
-            <Party party={game.party} offered={offered} onForm={openForm} />
+            <Party party={game.party} gm={gm} offered={offered} onForm={openForm} />
           ) : tab === 'fight' ? (
-            <Fight game={game} onForm={openForm} />
+            <Fight game={game} gm={gm} onForm={openForm} onRun={(name, args) => void run(name, args)} />
+          ) : tab === 'notes' ? (
+            <Notes gm={gm} />
+          ) : tab === 'history' ? (
+            <History
+              gm={gm}
+              onNote={(text) => {
+                gm.keepNotes([{ id: Math.max(0, ...gm.notes.map((note) => note.id)) + 1, kind: 'note' as const, title: '', text: text.slice(0, GM_NOTE_LENGTH) }, ...gm.notes].slice(0, GM_NOTES_MOST));
+                setTab('notes');
+              }}
+            />
           ) : tab === 'actions' ? (
             <ul className="gm-actions">
               {gm.forms
@@ -122,7 +145,10 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
                 ))}
             </ul>
           ) : (
-            <SeatHandover game={game} />
+            <>
+              <ShowPicture game={game} />
+              <SeatHandover game={game} />
+            </>
           )}
         </div>
       </aside>
@@ -227,6 +253,7 @@ function CheckLine({ check, onForm }: { check: Check; onForm: (name: string, pre
 /** The scenario's notes for where the party is now: read, and run with a tap. */
 function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: string, preset?: Record<string, unknown>) => void; onRun: (name: string, args: Record<string, unknown>) => void }) {
   const { gm, notes, onForm, onRun } = props;
+  const [sought, setSought] = useState('');
   const state = gm.state?.scenario;
   if (!notes || !state) return <p className="empty">{t('Senaryo oynanmıyor. Üstteki sahne düğmesinden bir senaryo seçebilir ya da serbest oynatabilirsin.')}</p>;
   const here = notes.locations.find((location) => location.id === state.locationId);
@@ -234,8 +261,27 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
   const people = notes.npcs.filter((npc) => npc.location === state.locationId);
   const fights = notes.encounters.filter((encounter) => encounter.location === state.locationId);
   const clues = notes.clues.filter((clue) => clue.foundAt.includes(state.locationId) || people.some((npc) => clue.foundAt.includes(npc.id)));
+  const hits = searchNotes(notes, sought, (words) => words.toLocaleLowerCase(locale()));
   return (
     <>
+      <label className="gm-field">
+        <span>{t('Bütün senaryoda ara')}</span>
+        <input type="search" value={sought} maxLength={80} placeholder={t('Bir yer, bir kişi, bir ipucu')} onChange={(event) => setSought(event.target.value)} />
+      </label>
+      {sought.trim() !== '' && (
+        <Block title={t('Bulunanlar ({count})', { count: hits.length })} secret>
+          {hits.length === 0 && <p className="hint">{t('Bir şey bulunamadı.')}</p>}
+          {hits.slice(0, 40).map((hit) => (
+            <div key={`${hit.kind}:${hit.id}`} className="gm-item">
+              <p>
+                <span className="gm-note-kind">{HIT_KINDS[hit.kind]}</span> <strong>{hit.name}</strong>
+                {hit.locationId && hit.kind !== 'location' ? ` · ${placeName(hit.locationId)}` : ''}
+              </p>
+              <p>{hit.text}</p>
+            </div>
+          ))}
+        </Block>
+      )}
       {here && (
         <Block title={here.name}>
           <p>{here.description}</p>
@@ -432,10 +478,10 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
 }
 
 /** Every character with what only its player is told, and the things a GM does to one of them. */
-function Party({ party, offered, onForm }: { party: readonly PartyMember[]; offered: ReadonlySet<string>; onForm: (name: string, preset?: Record<string, unknown>) => void }) {
+function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; gm: Desk; offered: ReadonlySet<string>; onForm: (name: string, preset?: Record<string, unknown>) => void }) {
   if (party.length === 0) return <p className="empty">{t('Masada henüz karakter yok.')}</p>;
-  const forOne = ['ability_check', 'saving_throw', 'deal_damage', 'heal', 'give_items', 'take_items', 'grant_inspiration', 'end_condition', 'revive_character'];
-  const forAll = ['award_xp', 'rest', 'show_wares'];
+  const forOne = ['ability_check', 'saving_throw', 'deal_damage', 'heal', 'give_items', 'take_items', 'grant_inspiration', 'grant', 'end_condition', 'revive_character'];
+  const forAll = ['group_roll', 'award_xp', 'rest', 'show_wares'];
   return (
     <>
       {party.map((member) => (
@@ -457,6 +503,7 @@ function Party({ party, offered, onForm }: { party: readonly PartyMember[]; offe
                 </button>
               ))}
           </div>
+          {member.player && <SecretNote gm={gm} to={member.player} />}
         </details>
       ))}
       <Block title={t('Bütün parti')}>
@@ -472,10 +519,30 @@ function Party({ party, offered, onForm }: { party: readonly PartyMember[]; offe
   );
 }
 
+/** One square in each direction on the map, as a pad of three rows; the middle is empty. */
+const STEPS: ReadonlyArray<readonly [number, number, string]> = [
+  [-1, -1, '↖'], [0, -1, '↑'], [1, -1, '↗'],
+  [-1, 0, '←'], [0, 0, ''], [1, 0, '→'],
+  [-1, 1, '↙'], [0, 1, '↓'], [1, 1, '↘'],
+];
+
 /** The fight behind the screen: every creature with its numbers. */
-function Fight({ game, onForm }: { game: GameView; onForm: (name: string, preset?: Record<string, unknown>) => void }) {
+function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: (name: string, preset?: Record<string, unknown>) => void; onRun: (name: string, args: Record<string, unknown>) => void }) {
   const combat = game.combat;
   if (!combat) return null;
+  const current = combat.combatants.find((combatant) => combatant.id === combat.currentId);
+  const foe = current?.side === 'enemy' ? current : undefined;
+  const busy = game.status !== 'open' || Boolean(game.rollRequest);
+  /** Whom each attack of the Multiattack is for, in the order the GM tapped them. */
+  const [marks, setMarks] = useState<string[]>([]);
+  /** Whom the next spell is for; '' leaves the choice to the game. */
+  const [aim, setAim] = useState('');
+  /** The creature the GM is moving by hand. */
+  const [moving, setMoving] = useState<string | null>(null);
+  const nameOf = (id: string): string => combat.combatants.find((combatant) => combatant.id === id)?.name ?? id;
+  const reach = combat.options?.multiattack ?? [];
+  const aimed = marks.filter((id) => reach.includes(id));
+  const spells = foe ? (gm.state?.foeSpells ?? []) : [];
   return (
     <>
       <table className="gm-fight">
@@ -485,6 +552,7 @@ function Fight({ game, onForm }: { game: GameView; onForm: (name: string, preset
             <th>HP</th>
             <th>AC</th>
             <th>{t('Durum')}</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -494,14 +562,162 @@ function Fight({ game, onForm }: { game: GameView; onForm: (name: string, preset
               <td>{combatant.health === 'dead' ? t('öldü') : combatant.hp !== undefined ? `${combatant.hp}/${combatant.hpMax}` : ''}</td>
               <td>{combatant.armorClass ?? ''}</td>
               <td>{combatant.conditions.join(', ')}</td>
+              <td>
+                <button type="button" className="ghost small" onClick={() => onForm('adjust_combatant', { combatant: combatant.id })}>
+                  {t('Düzelt')}
+                </button>
+                {combatant.at && (
+                  <button type="button" className={`ghost small${moving === combatant.id ? ' armed' : ''}`} aria-pressed={moving === combatant.id} onClick={() => setMoving(moving === combatant.id ? null : combatant.id)}>
+                    {t('Taşı')}
+                  </button>
+                )}
+                {moving === combatant.id && combatant.at && (
+                  <div className="gm-pad" role="group" aria-label={t('{name}: haritada bir kare taşı', { name: combatant.name })}>
+                    {STEPS.map(([dx, dy, arrow]) =>
+                      arrow ? (
+                        <button key={arrow} type="button" className="ghost small" disabled={busy} aria-label={arrow} onClick={() => onRun('adjust_combatant', { combatant: combatant.id, x: combatant.at!.x + dx, y: combatant.at!.y + dy })}>
+                          {arrow}
+                        </button>
+                      ) : (
+                        <span key="middle" />
+                      ),
+                    )}
+                  </div>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="hint">{t('Bu sürümde düşmanları sunucu oynar. Savaşı istediğin an bitirebilirsin.')}</p>
-      <button type="button" className="ghost small" onClick={() => onForm('end_combat')}>
-        {ACTION_NAMES.end_combat}
-      </button>
+      {foe && combat.options ? (
+        <Block title={t('Sıra sende: {name}', { name: foe.name })}>
+          <p className="hint">{t('Hamleyi haritadaki savaş düğmeleriyle yap: yürü, saldır, özel aksiyonunu kullan, turu bitir. Zarları ve kuralları oyun işler.')}</p>
+          {reach.length > 0 && (
+            <div className="gm-field">
+              <span>{t('Multiattack: saldırıların hedeflerini sırayla seç. Seçmediğin saldırılar son hedefe gider.')}</span>
+              <div className="gm-buttons">
+                {reach.map((id) => (
+                  <button key={id} type="button" className="ghost small" disabled={busy} onClick={() => setMarks([...aimed, id])}>
+                    + {nameOf(id)}
+                  </button>
+                ))}
+              </div>
+              {aimed.length > 0 && (
+                <div className="gm-buttons">
+                  <button
+                    type="button"
+                    className="small"
+                    disabled={busy}
+                    onClick={() => {
+                      game.command?.({ type: 'multiattack', actorId: foe.id, targetId: aimed[0]!, targets: aimed });
+                      setMarks([]);
+                    }}
+                  >
+                    {t('Multiattack yap: {names}', { names: aimed.map(nameOf).join(', ') })}
+                  </button>
+                  <button type="button" className="ghost small" onClick={() => setMarks([])}>
+                    {t('Temizle')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {spells.some((spell) => spell.pick) && (
+            <label className="gm-field">
+              <span>{t('Büyünün hedefi')}</span>
+              <select value={aim} onChange={(event) => setAim(event.target.value)}>
+                <option value="">{t('Oyun seçsin')}</option>
+                {combat.combatants
+                  .filter((combatant) => combatant.side !== 'enemy' && combatant.health !== 'dead')
+                  .map((combatant) => (
+                    <option key={combatant.id} value={combatant.id}>
+                      {combatant.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <div className="gm-buttons">
+            {spells.map((spell) => (
+              <button
+                key={spell.index}
+                type="button"
+                className="ghost small"
+                disabled={busy}
+                title={spell.targets.length > 0 ? t('hedef: {names}', { names: spell.targets.join(', ') }) : undefined}
+                onClick={() => onRun('monster_spell', { spell: spell.index, ...(spell.pick && aim ? { target: aim } : {}) })}
+              >
+                {t('Büyü: {name}', { name: spell.name })}
+              </button>
+            ))}
+            <button type="button" className="small" disabled={busy} onClick={gm.auto}>
+              {t('Bu turu oyun oynasın')}
+            </button>
+          </div>
+        </Block>
+      ) : (
+        <p className="hint">{t('Düşmanın sırası gelince hamlesini sen yaparsın. Savaşı istediğin an bitirebilirsin.')}</p>
+      )}
+      {(gm.state?.legendary ?? []).map((monster) => (
+        <label key={monster.id} className="gm-field">
+          <span>{t('{name}: Legendary Action (kalan {left})', { name: monster.name, left: monster.left })}</span>
+          <select value={monster.wish === undefined ? 'choose' : monster.wish === '' ? 'none' : monster.wish} disabled={busy} onChange={(event) => onRun('adjust_combatant', { combatant: monster.id, legendary: event.target.value })}>
+            <option value="choose">{t('Oyun seçsin')}</option>
+            <option value="none">{t('Kullanmasın')}</option>
+            {monster.options.map((option) => (
+              <option key={option} value={option}>
+                {t('Önce: {name}', { name: option })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <div className="gm-buttons">
+        <button type="button" className="ghost small" disabled={busy} onClick={() => onRun('undo_move', {})}>
+          {ACTION_NAMES.undo_move}
+        </button>
+        <button type="button" className="ghost small" onClick={() => onForm('add_monsters')}>
+          {ACTION_NAMES.add_monsters}
+        </button>
+        <button type="button" className="ghost small" onClick={() => onForm('end_combat')}>
+          {ACTION_NAMES.end_combat}
+        </button>
+      </div>
     </>
+  );
+}
+
+/** A note that only one player sees: what their character alone notices. */
+function SecretNote({ gm, to }: { gm: Desk; to: string }) {
+  const [text, setText] = useState('');
+  const [sent, setSent] = useState(false);
+  return (
+    <div className="gm-field gm-note">
+      <span>{t('{name} için gizli not', { name: to })}</span>
+      <textarea
+        rows={2}
+        maxLength={1000}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setSent(false);
+        }}
+      />
+      <div className="gm-form-foot">
+        {sent && <span className="hint">{t('Gönderildi.')}</span>}
+        <button
+          type="button"
+          className="ghost small"
+          disabled={!text.trim()}
+          onClick={() => {
+            if (!gm.note(to, text.trim())) return;
+            setText('');
+            setSent(true);
+          }}
+        >
+          {t('Yalnız ona gönder')}
+        </button>
+      </div>
+    </div>
   );
 }

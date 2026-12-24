@@ -110,6 +110,12 @@ const GM_OPTIONS = [
 ];
 const gmTold = (settings: TableSettings, name: string | null | undefined) => (settings.gm === 'player' ? (name ?? t('Bir oyuncu')) : t('Yapay zekâ'));
 
+/** Asked only where a player is the Game Master. */
+const ENEMIES = choice('enemies', t('Düşmanları kim oynar?'), [
+  { value: 'gm', name: 'Game Master', text: t('Savaşta sıra düşmana gelince oyun durur, hamleyi Game Master yapar.') },
+  { value: 'server', name: t('Oyun'), text: t('Düşmanları oyun kendisi oynar; Game Master anlatıma ve kararlara bakar.') },
+]);
+
 const EVERY_METHOD = DEFAULT_TABLE_SETTINGS.abilityMethods;
 const METHODS = t('Ability yöntemleri');
 const chosen = ({ key, options }: Choice, settings: TableSettings) => options.find(({ value }) => value === settings[key]) ?? options[0]!;
@@ -176,7 +182,7 @@ export function TableSettingsDialog(props: {
                   <Told title="Game Master" name={gmTold(saved, gmName)} />
                 </dl>
               )}
-              {MAIN.map((one) => (
+              {(settings.gm === 'player' ? [ENEMIES, ...MAIN] : MAIN).map((one) => (
                 <Setting key={one.key} title={one.title}>
                   <Cards
                     options={one.options.map(({ value, name, text }) => ({ id: String(value), name, description: text }))}
@@ -214,7 +220,7 @@ export function TableSettingsDialog(props: {
               <p className="cc-hint">{saved.gm === 'player' ? t('Bunları yalnız Game Master değiştirebilir.') : t('Bunları yalnız partiyi kuran değiştirebilir.')}</p>
               <dl className="table-settings-list">
                 <Told title="Game Master" name={gmTold(saved, gmName)} />
-                {[...MAIN, ...MORE].map((one) => {
+                {[...(saved.gm === 'player' ? [ENEMIES] : []), ...MAIN, ...MORE].map((one) => {
                   const { name, text } = chosen(one, saved);
                   return <Told key={one.key} title={one.title} name={name} text={text} />;
                 })}

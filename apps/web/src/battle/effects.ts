@@ -171,6 +171,12 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   coated: 'Basic Poison',
   weakened: 'Weakening Breath',
   inured: 'Aura Immunity',
+  'peerless-athlete': null,
+  alacrity: 'Aura of Alacrity',
+  'living-legend': null,
+  'psi-leap': 'Psi-Powered Leap',
+  'bulwark-of-force': null,
+  'revelation-in-flesh': null,
 };
 
 /** What an effect is called; null for the bookkeeping of the rules. */

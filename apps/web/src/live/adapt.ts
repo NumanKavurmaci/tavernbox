@@ -203,8 +203,13 @@ export function rollInFight(event: CombatLogEvent, request: RollRequest): Landed
     case 'death': {
       const save = findEvent(event, 'death_save', (entry) => entry.combatantId === characterId);
       if (!save) return null;
-      const { natural, modifier = 0, successes, failures, result } = save;
-      return { type: 'fight_roll', roll, ...who, mode: request.mode, rolls: [natural], natural, modifier, total: natural + modifier, result, deathSaves: { successes, failures } };
+      const { natural, modifier: added = 0, successes, failures, result } = save;
+      // The report says only what the bonuses come to: past the fixed ones the rest is what a single die, such as Bless, showed.
+      const dice = request.bonuses.filter((bonus) => bonus.dice);
+      const fixed = request.bonuses.reduce((sum, { value = 0 }) => sum + value, 0);
+      const [die] = dice.length === 1 && added !== fixed ? dice : [];
+      const modifier = die ? fixed : added;
+      return { type: 'fight_roll', roll, ...who, mode: request.mode, rolls: [natural], natural, modifier, ...(die ? { extra: [{ label: die.label, value: added - fixed }] } : {}), total: natural + added, result, deathSaves: { successes, failures } };
     }
     case 'initiative': {
       const place = findEvent(event, 'combat_start', () => true)?.order.find((entry) => entry.id === characterId);

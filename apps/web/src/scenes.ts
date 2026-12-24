@@ -24,3 +24,6 @@ export function sceneImage(tag: string | null | undefined): string | null {
   if (!tag) return null;
   return byTag.get(tag) ?? null;
 }
+
+/** Every scene the game has a picture for, by tag, in the order of the alphabet. */
+export const sceneTags = (): string[] => [...byTag.keys()].sort();

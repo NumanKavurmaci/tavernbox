@@ -139,8 +139,20 @@
   border-bottom: 1px solid var(--border);
 }
 
-.turn-tabs .turn-end {
+.turn-tabs :is(.turn-end, .turn-hold) {
   margin-left: auto;
+}
+
+.turn-tabs .turn-hold + .turn-end {
+  margin-left: 0;
+}
+
+/* The seconds until the turn ends by itself. */
+.turn-count {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-left: 0.4em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* On the map the line of what is left never breaks before there is no other way. */

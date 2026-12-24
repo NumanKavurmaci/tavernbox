@@ -37,6 +37,10 @@ const ROWS: readonly Row[] = [
     { value: 'show', name: t('Çıksın, zarı ben atayım') },
     { value: 'hide', name: t('Çıkmasın, zar kendi atılsın') },
   ]),
+  row('endTurn', t('Turu kendiliğinden bitir'), [
+    { value: 'press', name: t('Kapalı') },
+    { value: 'auto', name: t('Açık') },
+  ]),
 ];
 
 const CALM_ROWS: readonly Row[] = [
@@ -53,6 +57,7 @@ const CALM_ROWS: readonly Row[] = [
 
 /** What each of them does, under its choices. */
 const HINTS: Readonly<Partial<Record<keyof Look, string>>> = {
+  endTurn: t('Açıkken Action, Bonus Action ve hareketin bitip yapacak bir şey kalmayınca “Turu bitir” 3 saniye sonra kendiliğinden basılır. İstersen geri sayımı durdurursun.'),
   lights: t('Yumuşak: parlama, titreme ve yanıp sönme olmaz, büyüler yavaşça belirip söner. Kapalı: hiçbir animasyon oynamaz, olanlar yazıyla ve sayıyla görünür.'),
   sounds: t('Yumuşatınca sesler birden patlamaz, tiz sesler ve çatırtılar kısılır. Tamamen kapatmak ya da düzeyleri ayarlamak için Ses sekmesine bak.'),
 };

@@ -47,6 +47,14 @@ const AUTOMATICS: Readonly<Record<string, { feature?: string; text: string } | u
   'spell-thief': { text: t('Bir düşman seni etkileyen bir büyü yaparken Intelligence save atar; başaramazsa büyü boşa gider ve dövüş boyunca senin olur.') },
   'improve-fate': { text: t('60 ft içindeki bir dostuna az farkla isabet edecek saldırının zarından 2d4 düşersin.') },
   'energy-redirection': { text: t('Direncin olan türden hasar alınca enerjiyi yakındaki bir düşmana yollarsın; Dexterity save atar.') },
+  'glorious-defense': { text: t('Sana ya da 10 ft içindeki dostuna isabet edecek saldırıyı AC’ye Charisma modifier’ını ekleyerek boşa çıkarır, saldırana vurursun.') },
+  'beguiling-twist': { text: t('Yakında biri Charmed ya da Frightened olmaktan kurtulunca etkiyi bir düşmana çevirirsin; Wisdom save atar.') },
+  'protective-field': { text: t('Sen ya da 30 ft içindeki bir dostun ağır hasar alırken bir Psionic Energy Die ile hasarı azaltırsın.') },
+  'psi-guarded-mind': { text: t('Turuna Charmed ya da Frightened başlarsan bir Psionic Energy Die ile kurtulursun.') },
+  'vitality-of-the-tree': { text: t('Rage sürerken her turunun başında 10 ft içindeki bir dostuna Temporary Hit Points verirsin.') },
+  'branches-of-the-tree': { text: t('Rage sürerken 30 ft içinde turuna başlayan düşman Strength save atar; başaramazsa yanına çekilir ve Speed’i 0 olur.') },
+  'inspiring-movement': { text: t('Yanında turunu bitiren bir düşman olunca bir Bardic Inspiration ile sen ve bir dostun uzaklaşırsınız.') },
+  'tandem-footwork': { text: t('Initiative atılırken bir Bardic Inspiration zarı sana ve 30 ft içindeki dostlarına eklenir.') },
   counterspell: { text: t('60 ft içinde gördüğün bir düşman 2. seviye ya da üstü bir büyü yaparken Counterspell ile bozmayı denersin.') },
 };
 

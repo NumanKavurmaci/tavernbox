@@ -217,6 +217,12 @@ export function Story(props: {
               {game.draft ? <Paragraphs text={game.draft} /> : <p className="thinking">{t('GM düşünüyor…')}</p>}
             </article>
           )}
+          {game.gmWriting && !game.gmBusy && (
+            <article className="entry narration draft">
+              <span className="entry-who">GM</span>
+              <p className="thinking">{t('GM yazıyor…')}</p>
+            </article>
+          )}
         </Words>
         </Fight>
         {quiet && firstCharacter && (

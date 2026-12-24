@@ -69,6 +69,7 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
         onChange={(event) => {
           dictation.drop();
           setText(event.target.value);
+          if (event.target.value.trim()) gm.typing();
         }}
         onKeyDown={onKeyDown}
       />

@@ -177,5 +177,11 @@
   "true-polymorph": "Büyüyle bütünüyle başka bir yaratığa dönüştü.",
   "weakened": "Gücü çekildi: STR kullanan zarlarında Disadvantage var ve verdiği hasar azalıyor.",
   "inured": "Bir yaratığın çevresine yaydığı etkiye karşı koydu, artık ondan etkilenmez.",
+  "peerless-athlete": "Athletics ve Acrobatics check’lerinde Advantage alır; 10 ft daha uzağa atlar.",
+  "alacrity": "Speed’i 10 ft artar.",
+  "living-legend": "Turda bir ıskalayan silah saldırısını isabete çevirir; başarısız bir saving throw’u Reaction ile yeniden atabilir. Charisma check’lerinde Advantage alır.",
+  "psi-leap": "Turun sonuna kadar Speed’inin iki katı Fly Speed’i var.",
+  "bulwark-of-force": "Half Cover alır: AC’si ve Dexterity saving throw’ları +2.",
+  "revelation-in-flesh": "Bedeni değişti: uçma, yüzme, görünmeyeni görme ya da kıvrılıp geçme güçlerinden seçtikleri sürüyor.",
   "coated": "Silahı zehirli: sıradaki isabeti 1d4 Poison hasar ekler."
 }
