@@ -1,4 +1,4 @@
-import { MAX_ACTION_LENGTH, type CombatLogEvent, type GameEvent } from '@dnd/shared';
+import { MAX_ACTION_LENGTH, MAX_ACTION_LENGTH_HUMAN_GM, type CombatLogEvent, type GameEvent } from '@dnd/shared';
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { changeLook, useLook } from '../appearance.ts';
 import { castingInText, castOf, castSummary, lacksTarget, namedInText, optionOf, paymentsOf, planOf, spellInText, type CastDraft } from '../casting.ts';
@@ -173,7 +173,7 @@ export function Story(props: {
   onShop?: () => void;
   /** In a fight the number keys belong to the moves. */
   fighting?: boolean;
-  /** What stands under the story in place of the player's own box: the Game Master's. */
+  /** What stands under the story in place of the player's own box: the Game Master's, or that of a table with no Game Master. */
   composer?: ReactNode;
 }) {
   const { game, typed, drafted, name, onCreate, onChooseScenario, onRejoin, onShop, fighting = false, composer } = props;
@@ -195,7 +195,7 @@ export function Story(props: {
         style={picture ? { backgroundImage: `url("${picture}")` } : undefined}
         aria-hidden="true"
       />
-      {game.time && hasCharacter && <StoryTime time={game.time} supplies={game.supplies} />}
+      {game.time && (hasCharacter || game.gm !== undefined) && <StoryTime time={game.time} supplies={game.supplies} />}
       {/* Read out once the GM has finished, not word by word. */}
       <div ref={scrollRef} className="story-scroll" role="log" aria-busy={game.gmBusy} tabIndex={0} aria-label={t('Hikâye')}>
         <Fight value={fight}>
@@ -244,8 +244,8 @@ export function Story(props: {
             </button>
           </div>
         )}
-        {composer !== undefined && entries.length === 0 && <p className="empty">{t('Henüz bir şey olmadı. Sahneyi anlatarak başla; oyuncuların yazdıkları gelen kutusuna düşer.')}</p>}
-        {quiet && hasCharacter && (game.scene !== null || !onChooseScenario) && entries.length === 0 && (
+        {game.gm && entries.length === 0 && <p className="empty">{t('Henüz bir şey olmadı. Sahneyi anlatarak başla; oyuncuların yazdıkları gelen kutusuna düşer.')}</p>}
+        {quiet && hasCharacter && (game.scene !== null || !onChooseScenario) && entries.length === 0 && composer === undefined && (
           <p className="empty">{t('Henüz bir şey olmadı. Karakterinin ne yaptığını yaz, GM oradan devam etsin.')}</p>
         )}
       </div>
@@ -671,7 +671,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
               rows={game.combat ? 1 : 2}
               enterKeyHint="send"
               value={text}
-              maxLength={MAX_ACTION_LENGTH}
+              maxLength={game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH}
               placeholder={
                 game.gmBusy
                   ? t('GM anlatıyor…')
@@ -696,8 +696,8 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
               <span className={`hint${dictation.listening ? ' hint-live' : ''}`}>
                 {dictation.listening
                   ? t('Dinliyorum… Bitirince mikrofona tekrar bas.')
-                  : text.length > MAX_ACTION_LENGTH * 0.8
-                    ? `${text.length}/${MAX_ACTION_LENGTH}`
+                  : text.length > (game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH) * 0.8
+                    ? `${text.length}/${game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH}`
                     : t('Enter gönderir, Shift+Enter satır atlar')}
               </span>
               <div className="composer-buttons">

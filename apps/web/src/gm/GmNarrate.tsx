@@ -1,11 +1,14 @@
 import { MAX_NARRATION_LENGTH } from '@dnd/shared';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { locale, t } from '../i18n.ts';
 import type { GameView, GmDesk } from '../model.ts';
 import { useDictation } from '../useDictation.ts';
 
 const MOST_OPTIONS = 8;
+
+/** Sent on the window with a text for the GM's box: the GM screen puts a scenario's own words there. */
+export const GM_DRAFT_EVENT = 'tavernbox-gm-draft';
 
 /** The Game Master's box under the story: what is told goes to everyone, with next steps for the players: a line that starts with a character's name and a colon goes to that player alone. */
 export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /** Kept while a fight or a side screen takes the box away. */ typed: { current: string } }) {
@@ -21,6 +24,17 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
     const head = base.current.trimEnd();
     setText((head && spoken.trim() ? `${head} ${spoken.trim()}` : head || spoken.trim()).slice(0, MAX_NARRATION_LENGTH));
   });
+  // A text of the scenario the GM chose to tell comes into the box, to be changed before it is told.
+  useEffect(() => {
+    const take = (event: Event) => {
+      const words = (event as CustomEvent<string>).detail;
+      const head = typed.current.trimEnd();
+      setText((head ? `${head}\n\n${words}` : words).slice(0, MAX_NARRATION_LENGTH));
+    };
+    window.addEventListener(GM_DRAFT_EVENT, take);
+    return () => window.removeEventListener(GM_DRAFT_EVENT, take);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const connected = game.status === 'open';
   const offered = options.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, MOST_OPTIONS);
   const words = text.trim();

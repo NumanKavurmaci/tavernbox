@@ -2,8 +2,8 @@ import type { CombatView } from '@dnd/shared';
 import type { PlayerCommand } from '../model.ts';
 import data from './battle.json';
 
-/** `?mock=savas` opens the demo table in the middle of this fight, to look at the battle map without a server. */
-export const isMockBattle = (): boolean => new URLSearchParams(window.location.search).get('mock') === 'savas';
+/** `?mock=harita` opens the demo table in the middle of this fight, to look at the battle map without a server. */
+export const isMockBattle = (): boolean => new URLSearchParams(window.location.search).get('mock') === 'harita';
 
 type Combatant = CombatView['combatants'][number];
 
@@ -71,6 +71,8 @@ export const MOCK_BATTLE = {
     ],
     help: [{ id: 'g1', how: 'distract' }],
     steps: data.steps,
+    // The far squares draw an Opportunity Attack, so that the warning can be looked at.
+    risks: data.steps.filter(([, , cost]) => (cost ?? 0) >= 20).map(([x, y]) => [x, y, ['g1']]),
   },
 } as unknown as CombatView;
 

@@ -546,6 +546,8 @@ function rollsOf(armed: Armed, targetId?: string): RollPreview | null {
 export interface MapControls {
   steps: Steps;
   goal: Square | null;
+  /** The walk to the goal draws an Opportunity Attack: what to say of it on the map. */
+  goalRisk: string | null;
   onGoal: (square: Square) => void;
   targets: ReadonlySet<string>;
   picked: readonly string[];
@@ -1069,12 +1071,20 @@ function TurnControls(props: {
     // Whoever was picked beside another square may be out of reach from this one.
     setArmed({ ...armed, picked: [] });
   };
+  /** The enemies that get an Opportunity Attack on the walk to the goal, by name. */
+  const risk =
+    goal && !disabled && !armed && !ready
+      ? (options.risks?.find(([x, y]) => x === goal.x && y === goal.y)?.[2] ?? [])
+          .map((id) => combat.combatants.find((combatant) => combatant.id === id)?.name ?? id)
+          .join(', ')
+      : '';
   const controls: MapControls = {
     leap: leap && caster && !disabled ? { from: leap.from ?? mover?.at ?? caster.at, squares: leapSquares, goal: landing, onPick: land, ...(cubed ? { cube: 3 } : {}) } : null,
     area: lying && { drawing: lying.drawing, mood: lying.outside ? 'far' : placed ? 'fixed' : 'aim', caught: new Set(caught.map(({ id }) => id)), endangered: new Set(endangered.map(({ id }) => id)) },
     onAim: area && !disabled && askedOf(area.shape).length > 0 && !(placed && area.choose !== undefined) ? place : null,
     steps: disabled || armed || ready ? [] : steps,
     goal,
+    goalRisk: risk ? t('Opportunity Attack: {names}', { names: risk }) : null,
     // The first tap shows the way and its cost, the second walks it.
     onGoal: (square) => (goal && goal.x === square.x && goal.y === square.y ? walk(square) : setGoal(square)),
     targets: new Set(aims),
@@ -1428,6 +1438,11 @@ function TurnControls(props: {
                 <ButtonName icon={ACTION_ICONS.walk} cost="movement">{prone ? t('Buraya sürün') : options.riding ? t('Buraya sür') : t('Buraya yürü')}</ButtonName>
                 <small>{goalCost} ft</small>
               </button>
+            )}
+            {goal && goalCost && risk && (
+              <span className="turn-risk" role="status">
+                {t('Dikkat: bu yürüyüş {names} için Opportunity Attack fırsatı verir. Disengage ile güvenle çekilirsin.', { names: risk })}
+              </span>
             )}
             {options.canStand && (
               <button type="button" className="ghost small" disabled={disabled} onClick={() => run({ type: 'stand', actorId })}>

@@ -1,0 +1,146 @@
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lobby > .site-head {
+  margin-bottom: 1.25rem;
+}
+
+.site-head nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.site-head :is(nav a, summary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.site-head nav .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--accent);
+}
+
+.site-head details {
+  position: relative;
+}
+
+.site-head summary {
+  list-style: none;
+}
+
+.site-head summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-head summary::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: -0.2rem 0 0 0.15rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.site-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 13rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 60%);
+}
+
+.site-head .site-menu a {
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .site-head :is(nav > a, summary):hover {
+    color: var(--accent-strong);
+  }
+
+  .site-head .site-menu a:hover {
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+  }
+}
+
+.site-head .lobby-user {
+  margin-left: auto;
+}
+
+/* On the sign-in screen it lies over the picture, above the card. */
+.gate:has(> .site-head) {
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  padding-bottom: 3rem;
+}
+
+.gate > .site-head {
+  position: relative;
+  z-index: 1;
+  width: min(70rem, 100%);
+}
+
+@media (max-width: 700px) {
+  .site-head {
+    column-gap: 0.5rem;
+  }
+
+  .site-head .lobby-user {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .site-head .lobby-user > .icon {
+    display: none;
+  }
+
+  .site-head .lobby-user > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .site-head .lobby-user button {
+    flex: none;
+  }
+
+  .site-head nav {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .site-head :is(nav > a, summary) {
+    min-height: 44px;
+  }
+
+  .site-menu {
+    left: 50%;
+    translate: -50% 0;
+  }
+}

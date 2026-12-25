@@ -360,6 +360,8 @@ export interface FightOver {
 export interface GmResult {
   ok: boolean;
   text: string;
+  /** The action's own account, written for an AI GM: shown on request under what the table was told. */
+  detail?: string;
   warning?: boolean;
 }
 
@@ -443,6 +445,8 @@ export interface GameView {
   /** Notes from the Game Master for this player alone, oldest first, and putting one away. */
   secretNotes?: readonly { id: number; from: string; text: string }[];
   dismissNote?: (id: number) => void;
+  /** Every note the Game Master wrote for this player alone, oldest first: put away or not, it can be read again. */
+  keptNotes?: readonly { from: string; text: string }[];
   /** A check or save that was rolled just now, for the dice moment. History never sets it. */
   liveCheck: LandedRoll | null;
   dismissCheck(): void;

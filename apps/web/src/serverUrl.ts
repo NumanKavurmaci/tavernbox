@@ -63,10 +63,19 @@ export function inviteBase(publicUrl: string | null): string | null {
 /** Whether the address bar names the server, as in 1. */
 export const isServerFromAddress = (): boolean => origin(new URLSearchParams(window.location.search).get('server')) !== undefined;
 
-/** `?mock` in the address bar runs the demo table in the browser instead of connecting to a server. */
-export function isMockMode(): boolean {
-  return new URLSearchParams(window.location.search).has('mock');
+const mock = (): string | null => new URLSearchParams(window.location.search).get('mock');
+
+/** `?mock=savas` opens the practice fight: the server's rules, and no Game Master. */
+export const isPractice = (): boolean => mock() === 'savas';
+export function practiceHref(): string {
+  const query = new URLSearchParams({ mock: 'savas' });
+  const server = new URLSearchParams(window.location.search).get('server');
+  if (server) query.set('server', server);
+  return `/?${query.toString()}`;
 }
+
+/** Any other `?mock` in the address bar runs the demo table in the browser instead of connecting to a server. */
+export const isMockMode = (): boolean => mock() !== null && !isPractice();
 
 /** The demo has no server to ask: `?mock&lang=en` shows it in English. */
 export const mockLanguage = (): 'tr' | 'en' => (new URLSearchParams(window.location.search).get('lang') === 'en' ? 'en' : 'tr');

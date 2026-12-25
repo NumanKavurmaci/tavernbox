@@ -96,6 +96,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [secretNotes, setSecretNotes] = useState<Array<{ id: number; from: string; text: string }>>([]);
+  const [keptNotes, setKeptNotes] = useState<Array<{ from: string; text: string }>>([]);
   const dismissNote = useCallback((id: number) => setSecretNotes((known) => known.filter((note) => note.id !== id)), []);
   const [liveCheck, setLiveCheck] = useState<LandedRoll | null>(null);
   const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null; help: RollHelp[] } | null>(null);
@@ -265,6 +266,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'secret_note':
             setSecretNotes((known) => [...known, { id: Date.now() + known.length, from: message.from, text: message.text }]);
+            setKeptNotes((known) => [...known, { from: message.from, text: message.text }]);
+            return;
+          case 'secret_notes':
+            setKeptNotes(message.notes);
             return;
           case 'gm_inbox':
             setGmInbox(message.inbox);
@@ -285,8 +290,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           }
           case 'gm_result': {
-            const { id, ok, text, warning } = message;
-            gmAsked.current.get(id)?.({ ok, text: fromServer(text), ...(warning ? { warning } : {}) });
+            const { id, ok, text, warning, told } = message;
+            // What the table was told comes first; what an AI GM would read of it stays at hand as the detail.
+            gmAsked.current.get(id)?.({ ok, text: told ? told.map(fromServer).join('\n') : fromServer(text), ...(told ? { detail: fromServer(text) } : {}), ...(warning ? { warning } : {}) });
             gmAsked.current.delete(id);
             return;
           }
@@ -596,6 +602,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     notice,
     secretNotes,
     dismissNote,
+    keptNotes,
     shown,
     ...(isGm ? { show } : {}),
     liveCheck,

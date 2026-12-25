@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, tx } from '../i18n.ts';
 import { optionOf, type CastDraft } from '../casting.ts';
 import type { ConnectionStatus, GameView } from '../model.ts';
@@ -52,8 +52,12 @@ export function Play(props: {
   serverUrl?: string;
   /** Back to the player's parties; absent in the demo. */
   onLeave?: () => void;
+  /** The button that copies the table's invitation link, where there is a table to invite to. */
+  invite?: ReactNode;
+  /** What stands in place of the message box, at a table with no Game Master to write to. */
+  composer?: ReactNode;
 }) {
-  const { game, name, serverLabel, serverUrl, onLeave } = props;
+  const { game, name, serverLabel, serverUrl, onLeave, invite, composer } = props;
   // One side screen at a time: a new character, a level-up or the prepared spells of one character.
   const [creating, setCreating] = useState<
     { kind: 'new' } | { kind: 'level'; characterId: string } | { kind: 'spells'; characterId: string } | null
@@ -163,7 +167,9 @@ export function Play(props: {
     <Suspense fallback={null}>
       <GmNarrate game={game} gm={game.gm} typed={typed} />
     </Suspense>
-  ) : undefined;
+  ) : (
+    composer
+  );
   const sidePanel = game.gm ? (
     <Suspense fallback={null}>
       <GmDesk game={game} gm={game.gm} open={sideOpen} onClose={closeSide} />
@@ -219,6 +225,7 @@ export function Play(props: {
               {game.gm ? t('GM ekranı') : me ? t('Karakter') : t('Zarlar')}
             </button>
             <MuteButton />
+            {invite}
             <button type="button" className="ghost player-name" onClick={() => setSettling('look')} title={t('Ayarlar')}>
               <Icon name="gears" />
               <span>{t('Ayarlar')}</span>
@@ -254,6 +261,14 @@ export function Play(props: {
           </button>
         </div>
       ))}
+      {game.keptNotes && game.keptNotes.length > 0 && (
+        <details className="kept-notes">
+          <summary>{t('GM’in yalnız sana yazdıkları ({count})', { count: game.keptNotes.length })}</summary>
+          {game.keptNotes.map((note, index) => (
+            <p key={index}>{note.text}</p>
+          ))}
+        </details>
+      )}
       {game.notice && (
         <p className="notice notice-warn" role="status">
           {game.notice}

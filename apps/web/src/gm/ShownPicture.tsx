@@ -7,18 +7,38 @@ import './gm.css';
 
 const addressOf = (picture: Picture): string | null => (picture.scene ? sceneImage(picture.scene) : (picture.url ?? null));
 
+const ASIDE_KEY = 'tavernbox-picture-aside';
+const asideKey = (): string | null => {
+  try {
+    return sessionStorage.getItem(ASIDE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 /**
  * The picture the Game Master has put on the table, over the story for everyone. A player may put it aside for
  * themselves; it comes back when the GM shows another. Only the GM takes it off the table.
  */
 export function ShownPicture({ game }: { game: GameView }) {
   const picture = game.shown ?? null;
-  const [aside, setAside] = useState(false);
-  useEffect(() => setAside(false), [picture]);
+  // Put aside on this device until the GM shows another: a reload does not bring back what the player closed.
+  const key = picture ? JSON.stringify(picture) : '';
+  const [aside, setAsideNow] = useState(() => asideKey() === key);
+  useEffect(() => setAsideNow(asideKey() === key), [key]);
+  const setAside = (on: boolean) => {
+    try {
+      if (on) sessionStorage.setItem(ASIDE_KEY, key);
+      else sessionStorage.removeItem(ASIDE_KEY);
+    } catch {
+      // No storage: the picture is put aside until the page is loaded again.
+    }
+    setAsideNow(on);
+  };
   const address = picture && addressOf(picture);
   if (!picture || !address || aside) return null;
   return (
-    <div className="gm-shown" role="dialog" aria-label={t('Game Master’ın gösterdiği resim')}>
+    <div className="gm-shown" role="dialog" aria-label={t('GM’in gösterdiği resim')}>
       <figure>
         <img src={address} alt={picture.caption ?? ''} referrerPolicy="no-referrer" />
         {picture.caption && <figcaption>{picture.caption}</figcaption>}

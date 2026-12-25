@@ -31,7 +31,9 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
   mark_flag: t('Bayrağı işaretle'),
   advance_clock: t('Saati ilerlet'),
   grant_reward: t('Ödülü ver'),
-  take_items: t('Eşya ya da para geri al'),
+  take_items: t('Eşya, para ya da XP geri al'),
+  story_item: t('Hikâye eşyası ver'),
+  withdraw_roll: t('Zarı geri çek'),
   amend_scenario: t('Senaryo kaydını düzelt'),
 };
 
@@ -128,7 +130,7 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   disadvantage: t('Dezavantaj'),
   party: t('Parti'),
   enemy: t('Düşman'),
-  party_wins: t('Parti kazandı'),
+  party_wins: t('Parti kazandı (düşman yenildi, kaçtı ya da teslim oldu)'),
   no_winner: t('Kazanan yok'),
   party_defeated: t('Parti yenildi'),
   short: t('Kısa Dinlenme'),

@@ -16,11 +16,11 @@ import { SoundDialog } from '../components/SoundSettings.tsx';
 import { classIcon, Icon } from '../components/Icon.tsx';
 import { TableSettingsDialog } from '../components/TableSettings.tsx';
 import { copyText } from '../copyText.ts';
-import { guideHref } from '../guide/route.ts';
 import { fromServer, locale, t, tx } from '../i18n.ts';
 import { inviteLink, readInviteLink } from '../route.ts';
 import { inviteBase } from '../serverUrl.ts';
 import { accountApi, ApiError, wentWrong } from './api.ts';
+import { SiteHeader } from './SiteHeader.tsx';
 import type { StoredSession } from './session.ts';
 import './account.css';
 
@@ -76,12 +76,10 @@ export function Lobby(props: {
 
   return (
     <div className="lobby">
-      <header className="lobby-head">
-        <h1>Tavernbox</h1>
+      <SiteHeader>
         <div className="lobby-user">
           <Icon name="adventurer" />
           <span>{session.username}</span>
-          <a href={guideHref()}>{t('Rehber')}</a>
           <button type="button" className="ghost small" onClick={() => setSettling('look')}>
             {t('Ayarlar')}
           </button>
@@ -89,7 +87,7 @@ export function Lobby(props: {
             {t('Çıkış yap')}
           </button>
         </div>
-      </header>
+      </SiteHeader>
       {settling === 'look' && <AppearanceDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'sound' && <SoundDialog {...settingsTabs} onClose={() => setSettling(null)} />}
       {settling === 'calm' && <CalmDialog {...settingsTabs} onClose={() => setSettling(null)} />}
@@ -275,7 +273,7 @@ function PartyCard(props: {
       <div>
         <h3>{party.name}</h3>
         <p className="hint">{tx('Oyuncular: {join}', { join: party.members.join(', ') })}</p>
-        {party.gm && <p className="hint">{t('Game Master: {name}', { name: party.gm })}</p>}
+        {party.gm && <p className="hint">{t('GM: {name}', { name: party.gm })}</p>}
       </div>
       {party.characters.length > 0 && <Heroes heroes={party.characters} />}
       {party.lastPlayedAt && (

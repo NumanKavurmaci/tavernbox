@@ -3,6 +3,7 @@ import battle from './battle/en.json';
 import english from './en.json';
 import gm from './gm/en.json';
 import guide from './guide/en.json';
+import practice from './practice/en.json';
 
 const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
 /** The demo table's story exists in Turkish only; keywords.ts reads what the server wrote, in both languages. */
@@ -15,11 +16,11 @@ const files = Object.entries(import.meta.glob<string>('./**/*.{ts,tsx}', { query
 const CALL = /\btx?\(\s*'((?:[^'\\]|\\.)*)'/g;
 const used = new Set(files.flatMap(({ code }) => [...code.matchAll(CALL)].map((call) => call[1]!.replaceAll("\\'", "'"))));
 
-const texts: Readonly<Record<string, string>> = { ...english, ...battle, ...gm, ...guide };
+const texts: Readonly<Record<string, string>> = { ...english, ...battle, ...gm, ...guide, ...practice };
 
 /** What the server and the shared schemas say to players, with their numbers and values as slots. */
 const fromServer = Object.values(
-  import.meta.glob<string>(['../../server/src/{accounts,account-routes,gateway,parties}.ts', '../../../packages/shared/src/account.ts'], { query: '?raw', import: 'default', eager: true }),
+  import.meta.glob<string>(['../../server/src/{accounts,account-routes,gateway,parties,practice}.ts', '../../../packages/shared/src/account.ts'], { query: '?raw', import: 'default', eager: true }),
 )
   .join('\n')
   .replace(/\$\{\w+\}|\d+/g, '{0}');

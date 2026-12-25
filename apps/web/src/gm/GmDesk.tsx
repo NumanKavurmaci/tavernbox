@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { locale, t } from '../i18n.ts';
 import type { GameView, GmDesk as Desk, PartyMember } from '../model.ts';
 import { ActionForm, type Known } from './ActionForm.tsx';
+import { GM_DRAFT_EVENT } from './GmNarrate.tsx';
 import { History, Notes } from './GmNotes.tsx';
 import { ACTION_NAMES } from './names.ts';
 import { SeatHandover } from './SeatHandover.tsx';
@@ -33,6 +34,7 @@ const HIT_KINDS: Readonly<Record<NoteHit['kind'], string>> = {
 };
 
 /** What a GM reaches for most, one tap away. */
+const FIGHT_ONLY = new Set(['adjust_combatant', 'add_monsters', 'monster_spell', 'undo_move', 'withdraw_roll']);
 const QUICK = ['ability_check', 'saving_throw', 'group_roll', 'secret_roll', 'deal_damage', 'start_combat'];
 
 /**
@@ -50,13 +52,19 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
   // A fight brings its own page forward, and takes it away again.
   useEffect(() => setTab((now) => (fighting ? 'fight' : now === 'fight' ? 'inbox' : now)), [fighting]);
 
+  // What an action came to is read and goes: it does not stay over the screen until it is tapped away.
+  useEffect(() => {
+    if (!told) return;
+    const timer = window.setTimeout(() => setTold(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [told]);
   const openForm = (name: string, preset?: Record<string, unknown>) => setForm({ name, ...(preset ? { preset } : {}) });
   /** An action that needs no form: its answer is shown under the tabs, with the question a warning asks. */
   const [asking, setAsking] = useState<{ name: string; args: Record<string, unknown>; text: string } | null>(null);
   const run = async (name: string, args: Record<string, unknown>, force = false) => {
     const answer = await gm.act(name, args, force);
-    setAsking(answer.warning ? { name, args, text: answer.text } : null);
-    setTold(answer.warning ? null : answer.ok ? answer.text : t('Olmadı: {reason}', { reason: answer.text }));
+    setAsking(answer.warning ? { name, args, text: [answer.text, answer.detail].filter(Boolean).join('\n') } : null);
+    setTold(answer.warning ? null : answer.ok ? answer.text : t('Olmadı: {reason}', { reason: [answer.text, answer.detail].filter(Boolean).join(' ') }));
   };
 
   const tabs: Array<[Tab, string]> = [
@@ -73,11 +81,22 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
   return (
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
-      <aside id="side-panel" className={`panel side gm-desk${open ? ' side-open' : ''}`} aria-label={t('Game Master ekranı')}>
+      <aside id="side-panel" className={`panel side gm-desk${open ? ' side-open' : ''}`} aria-label={t('GM ekranı')}>
         <div className="tabs tabs-stacked">
           <div className="tab-list" role="tablist">
             {tabs.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className="tab" onClick={() => setTab(id)}>
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className="tab"
+                onClick={() => {
+                  // A form left open belongs to the tab it was opened from.
+                  setTab(id);
+                  setForm(null);
+                }}
+              >
                 {label}
               </button>
             ))}
@@ -105,6 +124,14 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
                   {t('Yine de yap')}
                 </button>
               </div>
+            </div>
+          )}
+          {game.rollRequest && !fighting && (game.rollRequest.kind === 'check' || game.rollRequest.kind === 'save') && (
+            <div className="notice gm-waits">
+              <span>{t('{name} zarını atmadı; oyun onu bekliyor.', { name: game.rollRequest.characterName })}</span>
+              <button type="button" className="ghost small" onClick={() => void run('withdraw_roll', {})}>
+                {t('Zarı geri çek')}
+              </button>
             </div>
           )}
           {told && (
@@ -135,7 +162,8 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
           ) : tab === 'actions' ? (
             <ul className="gm-actions">
               {gm.forms
-                .filter((entry) => offered.has(entry.name))
+                // What is done to a fight has its own tab, with the creatures and their spells to choose from.
+                .filter((entry) => offered.has(entry.name) && !FIGHT_ONLY.has(entry.name))
                 .map((entry) => (
                   <li key={entry.name}>
                     <button type="button" className="ghost" onClick={() => openForm(entry.name)}>
@@ -286,8 +314,8 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
       {here && (
         <Block title={here.name}>
           <p>{here.description}</p>
-          <button type="button" className="ghost small" onClick={() => gm.narrate(here.description)}>
-            {t('Bunu anlat')}
+          <button type="button" className="ghost small" onClick={() => window.dispatchEvent(new CustomEvent(GM_DRAFT_EVENT, { detail: here.description }))}>
+            {t('Anlatım kutusuna koy')}
           </button>
           <Secret label={t('GM notu')} text={here.gmNotes} />
           {here.features.map((feature) => (
@@ -457,8 +485,10 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
         <Block title={t('Ödüller')}>
           {notes.rewards.map((reward) => {
             const given = state.rewards.includes(reward.id);
+            const due = !given && state.due?.includes(reward.id);
             return (
-              <div key={reward.id} className={`gm-item gm-toggle${given ? ' gm-on' : ''}`}>
+              <div key={reward.id} className={`gm-item gm-toggle${given ? ' gm-on' : ''}${due ? ' gm-due' : ''}`}>
+                {due && <strong className="hint">{t('Zamanı geldi: bayrağı işaretlendi ya da parti oraya vardı.')}</strong>}
                 <p>
                   {reward.description}
                   {reward.xp ? ` ${reward.xp} XP` : ''}
@@ -508,6 +538,16 @@ function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; 
               ))}
           </div>
           {member.player && <SecretNote gm={gm} to={member.player} />}
+          {member.player && gm.state?.sentNotes?.some((note) => note.to === member.player) && (
+            <details className="gm-detail">
+              <summary>{t('Gönderdiğin gizli notlar')}</summary>
+              {gm.state.sentNotes
+                .filter((note) => note.to === member.player)
+                .map((note, index) => (
+                  <p key={index}>{note.text}</p>
+                ))}
+            </details>
+          )}
         </details>
       ))}
       <Block title={t('Bütün parti')}>
@@ -676,6 +716,16 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
           </select>
         </label>
       ))}
+      {gm.state?.foeRolls && (
+        <div className="gm-foe-rolls">
+          <h4>{t('Düşmanın son zarları')}</h4>
+          {gm.state.foeRolls.map((line, index) => (
+            <p key={index} className="hint">
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="gm-buttons">
         <button type="button" className="ghost small" disabled={busy} onClick={() => onRun('undo_move', {})}>
           {ACTION_NAMES.undo_move}
@@ -683,7 +733,7 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
         <button type="button" className="ghost small" onClick={() => onForm('add_monsters')}>
           {ACTION_NAMES.add_monsters}
         </button>
-        <button type="button" className="ghost small" onClick={() => onForm('end_combat')}>
+        <button type="button" className="ghost small" onClick={() => onForm('end_combat', gm.state?.fightXp ? { xp: gm.state.fightXp } : undefined)}>
           {ACTION_NAMES.end_combat}
         </button>
       </div>

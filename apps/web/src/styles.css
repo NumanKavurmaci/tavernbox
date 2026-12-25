@@ -145,7 +145,8 @@ h3 {
   font-size: 0.8rem;
   font-family: var(--ui);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* No uppercase: Turkish and English stand in one line, and no one rule capitalises both i's right. */
+  text-transform: none;
   color: var(--muted);
   margin: 1rem 0 0.5rem;
 }
@@ -698,7 +699,8 @@ button.tab[aria-selected='true'] {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* No uppercase: Turkish and English stand in one line, and no one rule capitalises both i's right. */
+  text-transform: none;
   color: var(--muted);
   margin-bottom: 0.2rem;
 }
@@ -1981,7 +1983,8 @@ button.member-button {
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* No uppercase: Turkish and English stand in one line, and no one rule capitalises both i's right. */
+  text-transform: none;
   color: var(--accent-ink);
   background: var(--accent);
   border-radius: 4px;

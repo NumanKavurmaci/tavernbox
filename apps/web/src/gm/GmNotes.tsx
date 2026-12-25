@@ -62,7 +62,7 @@ export function Notes({ gm }: { gm: Desk }) {
           </button>
         ))}
       </div>
-      {shown.length === 0 && <p className="hint">{t('Burada henüz not yok. Notlarını yalnız sen görürsün; koltuğu devredersen yeni Game Master’a kalır.')}</p>}
+      {shown.length === 0 && <p className="hint">{t('Burada henüz not yok. Notlarını yalnız sen görürsün; koltuğu devredersen yeni GM’e kalır.')}</p>}
       {shown.map((note) => (
         <details key={note.id} className="gm-item gm-own-note" open={open === note.id} onToggle={(event) => setOpen(event.currentTarget.open ? note.id : open === note.id ? null : open)}>
           <summary>

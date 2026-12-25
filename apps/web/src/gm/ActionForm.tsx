@@ -248,9 +248,17 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
           />
         ))}
       {result && (
-        <p className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
-          {result.text}
-        </p>
+        <div className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
+          {result.text.split('\n').map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+          {result.detail && (
+            <details className="gm-detail">
+              <summary>{t('Ayrıntı')}</summary>
+              <p lang="en">{result.detail}</p>
+            </details>
+          )}
+        </div>
       )}
       <div className="gm-form-foot">
         {onClose && (

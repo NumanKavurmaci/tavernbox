@@ -1,3 +1,4 @@
+import { feetBetween } from '@dnd/shared';
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { classIcon } from '../components/Icon.tsx';
 import { t } from '../i18n.ts';
@@ -57,6 +58,8 @@ function Token(props: {
   caught: boolean;
   /** And it is a friend, who should not be in it. */
   endangered: boolean;
+  /** How far it is from whoever acts, where that is worth telling: it is aimed at or looked at. */
+  feet?: number | undefined;
   /** How often it is picked, where that can be more than once. */
   times: number;
   /** It is being called into the fight right now, or goes from it. */
@@ -64,7 +67,7 @@ function Token(props: {
   onPick: () => void;
   onPoint: OnPoint;
 }) {
-  const { fighter, icon, current, selected, target, distant, caught, endangered, times, passing, onPick, onPoint } = props;
+  const { fighter, icon, current, selected, target, distant, caught, endangered, feet, times, passing, onPick, onPoint } = props;
   const side = discOf(fighter);
   const middle = (side * CELL) / 2;
   const radius = discRadius(side);
@@ -116,6 +119,12 @@ function Token(props: {
         <g className="map-warning" transform={`translate(${middle + radius * 0.75} ${middle - radius * 0.75})`}>
           <path d="M0 -13L13 10H-13Z" />
           <text y="7">!</text>
+        </g>
+      )}
+      {feet !== undefined && (
+        <g className="map-feet">
+          <rect x={middle - 24} y={middle + radius - 3} width="48" height="16" rx="8" />
+          <text x={middle} y={middle + radius + 8.5}>{feet} ft</text>
         </g>
       )}
       {tag && (
@@ -222,6 +231,8 @@ export function BattleMap(props: {
   /** Where the creature whose turn it is can walk; empty when it is not this player's turn. */
   steps: Steps;
   goal: Square | null;
+  /** The walk to the goal draws an Opportunity Attack: the warning that stands over it. */
+  goalRisk?: string | null;
   onGoal: (square: Square) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -248,7 +259,7 @@ export function BattleMap(props: {
   /** While an area is being aimed the whole map takes the mouse, in squares and parts of them. */
   onAim?: ((point: Square, place: boolean) => void) | null;
 }) {
-  const { battle, party, steps, goal, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], gloom, caught, endangered, leap, onAim } = props;
+  const { battle, party, steps, goal, goalRisk, onGoal, selectedId, onSelect, targets, picked, range, distant, beat, lingering = [], onPoint, areas = [], gloom, caught, endangered, leap, onAim } = props;
   const { board, fighters, currentId } = battle;
   const current = fighters.find((fighter) => fighter.id === currentId);
   /** Who rides moves and reaches as its mount does, but leaps through the air alone. */
@@ -300,12 +311,19 @@ export function BattleMap(props: {
         {current && range?.far && range.far > range.near && <RangeRing at={current.at} side={side} feet={range.far} long />}
         {current && range && <RangeRing at={current.at} side={side} feet={range.near} />}
         {way && goal && (
-          <g className="map-way">
+          <g className={`map-way${goalRisk ? ' map-way-risk' : ''}`}>
             <path d={wayLine(way, side)} />
             <rect x={goal.x * CELL + 4} y={goal.y * CELL + 4} width={side * CELL - 8} height={side * CELL - 8} rx="7" />
             <text x={(goal.x + side / 2) * CELL} y={(goal.y + side / 2) * CELL + 5}>
               {goalCost} ft
             </text>
+            {goalRisk && (
+              // Drawn inside the map, over the goal or under it near the top edge, and never wider than it needs.
+              <g className="map-risk" transform={`translate(${Math.min(Math.max((goal.x + side / 2) * CELL, goalRisk.length * 3.6 + 12), board.width * CELL - goalRisk.length * 3.6 - 12)} ${goal.y > 0 ? goal.y * CELL - 16 : (goal.y + side) * CELL + 16})`}>
+                <rect x={-(goalRisk.length * 3.6 + 10)} y={-13} width={goalRisk.length * 7.2 + 20} height={26} rx="6" />
+                <text y={4}>{goalRisk}</text>
+              </g>
+            )}
           </g>
         )}
         {areas.map(({ key, area, mood }) => (
@@ -341,6 +359,7 @@ export function BattleMap(props: {
               distant={distant.has(fighter.id)}
               caught={caught?.has(fighter.id) === true}
               endangered={endangered?.has(fighter.id) === true}
+              feet={current && fighter.id !== current.id && (targets.has(fighter.id) || fighter.id === selectedId) ? feetBetween(board, current.at, spaceOf(current), fighter.at, spaceOf(fighter)) : undefined}
               passing={beat?.came?.ids.includes(fighter.id) ? 'coming' : beat?.left?.includes(fighter.id) ? 'leaving' : null}
               times={picked.filter((id) => id === fighter.id).length}
               onPick={() => onSelect(fighter.id)}

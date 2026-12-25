@@ -1,6 +1,7 @@
 import type { Session } from '@dnd/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AuthScreen } from './account/AuthScreen.tsx';
+import { InviteButton } from './account/InviteButton.tsx';
 import { Lobby } from './account/Lobby.tsx';
 import { readSession, storeSession, type StoredSession } from './account/session.ts';
 import { TableGate } from './account/TableGate.tsx';
@@ -10,13 +11,15 @@ import { t } from './i18n.ts';
 import type { GameView } from './model.ts';
 import { useMockGame } from './mock/useMockGame.ts';
 import { useRoute, type Route } from './route.ts';
-import { findServer, isMockMode, isServerFromAddress, type GameServer } from './serverUrl.ts';
+import { findServer, isMockMode, isPractice, isServerFromAddress, type GameServer } from './serverUrl.ts';
 import { useGame, type SeatLoss } from './useGame.ts';
 import { useFightOpening } from './useFightOpening.ts';
 import { useHeldResult } from './useHeldResult.ts';
 import { setPace } from './pace.ts';
 import { useQuietDice } from './useQuietDice.ts';
 import { usePacedFight } from './usePacedFight.ts';
+
+const Practice = lazy(() => import('./practice/Practice.tsx').then((module) => ({ default: module.Practice })));
 
 export function App() {
   return useMemo(isMockMode, []) ? <MockGame /> : <LiveApp />;
@@ -112,6 +115,21 @@ function OnServer(props: { server: GameServer; route: Route; goTo: (slug: string
       />
     );
   }
+  if (isPractice()) {
+    return (
+      <Suspense fallback={null}>
+        <Practice
+          serverUrl={server.url}
+          session={session}
+          onSignOut={signOut}
+          onLeave={() => window.location.assign('/')}
+          fight={(controls, onLost) => (
+            <LiveGame serverUrl={server.url} session={session} partyId="practice" onSeatLost={onLost} onLeave={() => window.location.assign('/')} controls={controls} />
+          )}
+        />
+      </Suspense>
+    );
+  }
   if (!slug) return <Lobby serverUrl={server.url} session={session} notice={notice} onPlay={play} onSignOut={signOut} />;
   return (
     <TableGate
@@ -136,12 +154,22 @@ function useAtPace(game: GameView): GameView {
   return game;
 }
 
-function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void }) {
-  const { serverUrl, session, partyId, onSeatLost, onLeave } = props;
+function LiveGame(props: { serverUrl: string; session: StoredSession; partyId: string; onSeatLost: (loss: SeatLoss) => void; onLeave: () => void; /** Set at a practice fight: what stands in place of the message box. */ controls?: ReactNode }) {
+  const { serverUrl, session, partyId, onSeatLost, onLeave, controls } = props;
   const game = usePacedFight(useFightOpening(useHeldResult(useQuietDice(useAtPace(useGame(serverUrl, session, partyId, onSeatLost))))));
+  if (controls) {
+    // There is the fight and nothing around it: no table to rule, no party to change, no scenario.
+    const { saveSettings: _rules, seatGm: _seat, startScenario: _scenario, removeCharacter: _remove, ...fight } = game;
+    return (
+      <>
+        <Play game={fight} name={session.username} serverLabel={serverUrl} onLeave={onLeave} composer={controls} />
+        <RollPrompt game={fight} />
+      </>
+    );
+  }
   return (
     <>
-      <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} />
+      <Play game={game} name={session.username} serverLabel={serverUrl} serverUrl={serverUrl} onLeave={onLeave} invite={<InviteButton serverUrl={serverUrl} token={session.token} partyId={partyId} />} />
       <RollPrompt game={game} />
     </>
   );

@@ -1260,3 +1260,41 @@ button.bt-row.bt-now {
     animation: none;
   }
 }
+
+.map-way-risk path,
+.map-way-risk > rect {
+  stroke: #e2543e;
+}
+.map-risk rect {
+  fill: rgb(60 14 10 / 92%);
+  stroke: #e2543e;
+  stroke-width: 1.5;
+}
+.map-risk text {
+  fill: #ffd9d2;
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.turn-risk {
+  color: #ffb4a8;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+html[data-theme='day'] .turn-risk {
+  color: #a3261a;
+}
+
+.map-feet {
+  pointer-events: none;
+}
+.map-feet rect {
+  fill: rgb(0 0 0 / 78%);
+  stroke: rgb(255 255 255 / 40%);
+}
+.map-feet text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+}

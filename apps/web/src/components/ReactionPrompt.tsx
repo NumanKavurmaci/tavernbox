@@ -5,7 +5,7 @@ import { Icon } from './Icon.tsx';
 import { RuleText } from './RuleText.tsx';
 
 /** What is used without a Reaction: it only takes a use of the feature. */
-const FREE: ReadonlySet<string> = new Set(['autoIndomitable', 'autoDarkOnesLuck', 'fanatical-focus', 'disciplined-survivor', 'guarded-mind', 'lucky', 'peerless-skill', 'stroke-of-luck', 'searing-vengeance']);
+const FREE: ReadonlySet<string> = new Set(['autoTacticalMind', 'autoIndomitable', 'autoDarkOnesLuck', 'fanatical-focus', 'disciplined-survivor', 'guarded-mind', 'lucky', 'peerless-skill', 'stroke-of-luck', 'searing-vengeance']);
 
 /** What just happens, told to the player `me` is played by. */
 export function momentText({ when, by = '', target, amount }: ReactionAsked, me: string): string {

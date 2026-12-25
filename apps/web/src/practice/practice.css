@@ -1,0 +1,76 @@
+/* The practice fight: its setup borrows the lobby's look. */
+
+.practice .lobby-head {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+
+.practice .lobby-head .hint {
+  margin-top: 0.35rem;
+}
+
+.practice .lobby-rows select {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: none;
+}
+
+.practice-running,
+.practice-title,
+.practice-count,
+.practice-start,
+.practice-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.practice-running,
+.practice-title {
+  justify-content: space-between;
+}
+
+.practice-count strong {
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.practice-place {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+}
+
+.practice-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 12rem;
+}
+
+.practice-level {
+  flex: none;
+  max-width: 28rem;
+}
+
+.practice-level input {
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.practice-add {
+  align-self: flex-start;
+}
+
+.practice-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.practice-start {
+  position: sticky;
+  bottom: -2rem;
+  padding: 0.75rem 0;
+  background: var(--bg);
+}

@@ -1,4 +1,4 @@
-import type { AccountErrorCode, AccountHome, Invite, Session, SignupInfo, TableDoor, TableSettings } from '@dnd/shared';
+import type { AccountErrorCode, AccountHome, Invite, PracticeOptions, PracticeSetup, Session, SignupInfo, TableDoor, TableSettings } from '@dnd/shared';
 import { fromServer, t } from '../i18n.ts';
 
 /** A refusal from the server, in words for the player. */
@@ -49,6 +49,8 @@ export function accountApi(serverUrl: string, token: string) {
   return {
     home: () => call<AccountHome>('/api/me'),
     logout: () => call('/api/auth/logout', { method: 'POST' }),
+    practice: () => call<PracticeOptions>('/api/practice'),
+    startPractice: (setup: PracticeSetup) => call('/api/practice', { body: setup }),
     createParty: (name: string, settings: TableSettings) => call<{ partyId: string; slug: string }>('/api/parties', { body: { name, settings } }),
     saveSettings: (partyId: string, settings: TableSettings) => call(`/api/parties/${partyId}/settings`, { body: settings }),
     joinParty: (game: string, code?: string) => call<{ partyId: string }>('/api/parties/join', { body: { game, code } }),

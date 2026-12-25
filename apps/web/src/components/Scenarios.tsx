@@ -135,7 +135,7 @@ export default function Scenarios(props: {
             {game.founder !== undefined && currentId !== null && (
               <p className="cc-hint">
                 {game.gmName
-                  ? t('Oynanan senaryoyu yalnızca Game Master ({founder}) değiştirebilir.', { founder: game.founder })
+                  ? t('Oynanan senaryoyu yalnızca GM ({founder}) değiştirebilir.', { founder: game.founder })
                   : t('Oynanan senaryoyu yalnızca partiyi kuran ({founder}) değiştirebilir.', { founder: game.founder })}
               </p>
             )}
@@ -182,7 +182,8 @@ export default function Scenarios(props: {
                         {scenario.kinds.map((id) => KINDS.has(id) && <li key={id}>{KINDS.get(id)}</li>)}
                       </ul>
                     )}
-                    <div className="cc-pregen-actions">
+                    {/* Whoever may not change the scenario is not shown the buttons for it: the line above says who may. */}
+                    <div className="cc-pregen-actions" {...(game.founder !== undefined ? { style: { display: 'none' } } : {})}>
                       {scenario.id === currentId ? (
                         <button type="button" className="ghost" disabled={blocked || game.founder !== undefined} onClick={() => start(null)}>
                           {t('Senaryoyu bırak, serbest oyuna dön')}
