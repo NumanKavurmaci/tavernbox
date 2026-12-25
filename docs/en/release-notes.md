@@ -2,6 +2,35 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.6 Alpha (26 December 2026)
+
+Fixes for what four AI players, one of them the Game Master, found in a test game: 63 bugs in the rules, the
+screens and the wording. With them come more fixes for the Game Master running on your own computer.
+
+Rules and spells
+
+- Rage, Cleave, Weapon Mastery, Escape, Web and others now do what the 2024 rules say.
+- A spell cast between fights lasts its full time, asks for its target, and is at work when a fight begins.
+- Polymorph, Shapechange and True Polymorph offer no form that is too strong for the target.
+
+Screens
+
+- On a phone, the attacks and "End turn" stay within reach in a fight. Held sideways, the map and the buttons
+  stand side by side.
+- Names on the map no longer lie over each other, and Concentration shows on the map and in the order of the fight.
+- A lost connection shows at once, and a message that is too long says what was cut.
+
+Wording
+
+- In the Turkish game, the fight log, the guide and what a human Game Master is told use Turkish rules terms.
+- The guide also finds spells by their Turkish names.
+
+The Game Master on your own computer (LM Studio)
+
+- No fight starts with those who talk first until someone uses force.
+- A plain question opens no shop and moves nobody.
+- The story and the options are free of talk about game rules.
+
 ## 1.0.5 Alpha (25 December 2026)
 
 More fixes for the Game Master running on your own computer (LM Studio).
