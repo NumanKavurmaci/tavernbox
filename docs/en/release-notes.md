@@ -2,6 +2,13 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.4 Alpha (25 December 2026)
+
+Two more fixes for the Game Master running on your own computer (LM Studio).
+
+- A reward that is made good later also records the fact it follows.
+- Holding something out to a stranger no longer moves coins to a companion.
+
 ## 1.0.3 Alpha (25 December 2026)
 
 Fixes for the Game Master running on your own computer (LM Studio).
