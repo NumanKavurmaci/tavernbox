@@ -14,7 +14,7 @@ import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
 import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards } from './local-guide.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
@@ -997,6 +997,14 @@ describe('a model on this computer', () => {
       expect(looks).toHaveLength(rewards.length);
       expect(looks.join()).not.toContain('[player Ada');
     }
+  });
+
+  it('takes a way further into the place the party is at for no road', () => {
+    const game = inScenario('Merdivenlere yöneliyorum.');
+    game.startScenario('ayaz-gecidi');
+    const road = roadChoice(game)!;
+    expect(road.question).toContain('where the party already is');
+    expect(chosen(road, String(road.calls.length + 1))).toBeUndefined();
   });
 
   it('records the fact with a missed reward that follows one', () => {

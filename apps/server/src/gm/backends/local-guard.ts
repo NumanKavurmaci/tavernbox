@@ -240,9 +240,10 @@ export const trueNowQuestion = (told: string, sentence: string): string =>
 export const againQuestion = (reasons: readonly string[], line: string, game: Game): string =>
   `The game master told: "${lastStory(game)}"\n\nThe party has already done these with success:\n${reasons.map((reason) => `- ${playersWords(reason)}`).join('\n')}\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nWhat does the player's line do?\n1. does one of these same things once more: looks into the same thing, opens or climbs the same one\n2. looks into, opens or climbs something else\n3. does something of another kind\nAnswer with the number alone.`;
 
+const placeHere = (game: Game): string => (game.scenario && loadScenario(game.scenario.id, game.language).locations.find(({ id }) => id === game.scenario!.locationId)?.name) || 'the place';
 /** Whether a line takes the party to where the story has just called it. */
 export const setsOutQuestion = (place: string, line: string, game: Game): string =>
-  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA place of the story the party is not at: ${place}. What does the player's line do?\n1. sets out for that place: goes, runs or climbs down there, or follows the cry or the messenger that calls there\n2. stays: looks, asks, talks, searches or waits here\n3. goes to another place or person\nAnswer with the number alone.`;
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA place of the story the party is not at: ${place}. What does the player's line do?\n1. sets out for that place: goes, runs or climbs down there, or follows the cry or the messenger that calls there\n2. stays: looks, asks, talks, searches or waits here, or goes further into, up or down in ${placeHere(game)}, where the party is now\n3. goes to another place or person\nAnswer with the number alone.`;
 
 /**
  * The same asked the other way round, with the no in first place: a small model

@@ -763,8 +763,10 @@ export function roadChoice(game: Game): Choice | undefined {
   const { id, locationId } = game.scenario;
   const places = loadScenario(id, game.language).locations.filter((place) => place.id !== locationId && isHeardOf(game, place.id));
   if (places.length === 0) return undefined;
+  // Listed last and with no call: left out, a way up the stairs of the tower was taken for a way to the inn.
+  const here = loadScenario(id, game.language).locations.find((place) => place.id === locationId);
   return {
-    question: pick('Which place does the last line of the log set out for? It has to be that very place. For a spot this list does not name, such as a tunnel, a cellar or a boat, choose 0.', places.map((place) => `${place.name} (${place.id})`)),
+    question: pick('Which place does the last line of the log set out for? It has to be that very place. For a spot this list does not name, such as a tunnel, a cellar or a boat, choose 0.', [...places.map((place) => `${place.name} (${place.id})`), ...(here ? [`${here.name}, where the party already is: a way further into it, up or down in it`] : [])]),
     calls: places.map((place) => ({ name: 'move_party', args: { location: place.id } })),
   };
 }
