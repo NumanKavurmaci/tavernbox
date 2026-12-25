@@ -496,6 +496,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       const scene = waitingScenes(game, true).find(({ id }) => id === args.encounter);
       if (scene && !THREE.test(await quick(model!, sceneQuestion(scene.trigger, playerLine(game), game)))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
     }
+    // Reaching for a bottle at an auction opened a shop.
+    if (name === 'show_wares' && !args.closed && !game.shopView() && move?.must?.[0] !== 'show_wares' && move?.then?.must !== 'show_wares' && !speaksOfTrade(playerLine(game) ?? '')) return 'Not done: nobody has asked to buy or sell. Tell what comes of the deed and call no tool.';
     if (rewarded && name === 'give_items') return 'Not done: the reward has put its coins and items into the bags already. Tell the story now and call no tool.';
     // The engine answers that it was given already, which harms nothing.
     if (rewarded && name === 'grant_reward' && game.scenario?.rewards.includes(String(args.reward))) return undefined;
