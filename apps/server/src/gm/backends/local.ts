@@ -420,6 +420,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   let opening: string | undefined;
   /** Set once this turn is about a fight: one that began, one that is over, or a turn no player asked for. */
   let fighting = game.log.recent(1)[0]?.type !== 'player_action';
+  // The story struck a blow of its own: the fight is asked for once, and its scene is still checked.
+  let struck = false;
 
   /** A whole answer that no model wrote. */
   const reply = (line: string, options: readonly string[], onText: (text: string) => void): ModelReply => {
@@ -907,7 +909,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       return { text: opening, calls: [], usage: NO_USAGE };
     }
     // Told already: whatever the engine answers, no second story follows.
-    if (told && fighting) return { text: '', calls: [], usage: NO_USAGE };
+    if (told && (fighting || struck)) return { text: '', calls: [], usage: NO_USAGE };
     fighting ||= game.inCombat || results.some(({ call, isError }) => !isError && call.name.endsWith('_combat'));
     given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || call.name === 'show_wares' || call.name === 'trade' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
     errors += results.filter(({ isError }) => isError).length;
@@ -967,10 +969,10 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     let { pieces } = answer;
     const { usage } = answer;
     let { text } = answer;
-    const blow = pieces.length === 0 && !game.inCombat && !fighting && !helpless && !move?.only ? blowQuestion(splitNarration(text).narration) : undefined;
+    const blow = pieces.length === 0 && !game.inCombat && !fighting && !struck && !helpless && !move?.only ? blowQuestion(splitNarration(text).narration) : undefined;
     if (blow && PAID.test(await quick(model, blow))) {
       const piece = await compel(model, game.scenario ? ['start_combat', 'start_encounter'] : ['start_combat'], text);
-      fighting = true;
+      struck = true;
       if (piece) {
         pieces = [piece];
         told = true;

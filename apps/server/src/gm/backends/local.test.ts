@@ -18,7 +18,7 @@ import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sor
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
-import { lowered } from '../story-push.ts';
+import { lowered, waitingScenes } from '../story-push.ts';
 
 /** Stands in for LM Studio: its own model list and loading, and Chat Completions. No model runs. */
 type Json = Record<string, any>;
@@ -1059,6 +1059,22 @@ describe('a model on this computer', () => {
     answers = [one('move_party', { location: 'gol-evi' }), STORY, STORY, STORY];
     await runGmTurn(game, () => {}, settings);
     expect(game.scenario!.locationId).toBe('gol-evi');
+  });
+
+  it('checks the scene of a fight that only its own story struck', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('gecikme-bedeli');
+    game.moveParty('kurucay');
+    log.append({ type: 'narration', text: 'Köy sessiz.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kadına yolu soruyorum.' });
+    sortedOnce = ['?', '1', '2'];
+    filled = { encounter: waitingScenes(game, true)[0]!.id };
+    answers = [[chunk({ content: 'Haydutlar kılıçlarını savurup üstünüze atılıyor.\n>>>\nKaç\nSavun' }), chunk({}, 'stop'), usage], STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(seen.some(({ body }) => String(body?.messages?.at(-1)?.content).includes('has to be called'))).toBe(true);
+    expect(game.inCombat).toBe(false);
   });
 
   it('takes a way further into the place the party is at for no road', () => {
