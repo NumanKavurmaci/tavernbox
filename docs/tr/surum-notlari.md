@@ -2,6 +2,14 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.5 Alpha (25 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM (LM Studio) için yeni düzeltmeler.
+
+- Bulunulan yerin içinde ilerlemek (ör. kuleye tırmanmak) artık grubu başka yere taşımaz.
+- Hasarı iki türle yazılan kurtulma atışı reddedilmek yerine atılır.
+- Oyuncu teklif etmedikçe çantadan hiçbir şey satılmaz.
+
 ## 1.0.4 Alpha (25 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM (LM Studio) için iki düzeltme daha.
