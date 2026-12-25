@@ -4,7 +4,7 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions } from './local-guard.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade } from './local-guard.ts';
 import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
@@ -703,6 +703,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       if (price && PAID.test(await quick(model, price))) move = PRICE_PAID;
       // The same seller goes on talking: the wares are on the screens.
       if (move?.must?.[0] === 'show_wares' && pantry(game) && storesAsked(line ?? '')) move = undefined;
+      // Left to the model, which still holds the tool.
+      if (move?.must?.[0] === 'show_wares' && !move.then && !game.shopView() && line && !speaksOfTrade(line)) move = undefined;
       if (move?.must?.[0] === 'show_wares' && !move.then && !WARES.test(line ?? '') && game.shopView()) move = WARES_OPEN;
       if (!settled && ready.length === 0 && line && !move?.only && (move?.must === undefined || move.must[0] === 'ability_check')) {
         for (const { id, trigger } of waitingScenes(game)) {

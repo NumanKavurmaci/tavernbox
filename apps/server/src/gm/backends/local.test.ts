@@ -13,7 +13,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions } from './local-guard.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, speaksOfTrade } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
@@ -1370,4 +1370,11 @@ describe('a story without its repeated sentences', () => {
 
 it('options carry no rules wording', () => {
   expect(plainOptions(['İnceleme (Investigation) yapmak', 'Zekâsıyla bir Kabiliyet Denemesi yapar', 'Tavi: ...', 'Lira: Kapıyı açmak'])).toEqual(['İnceleme yapmak', 'Lira: Kapıyı açmak']);
+});
+
+it('a plain question is no shopping', () => {
+  expect(speaksOfTrade('Kutunun içinde ne olduğunu biliyor musun?')).toBe(false);
+  expect(speaksOfTrade('Bu halat kaça?')).toBe(true);
+  expect(speaksOfTrade('Neler satıyorsun?')).toBe(true);
+  expect(plainOptions(['Tavi parçayı bırakabilir'])).toEqual([]);
 });

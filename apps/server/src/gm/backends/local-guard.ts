@@ -636,5 +636,12 @@ const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw/iu;
 
 /** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
 export function plainOptions(options: readonly string[]): string[] {
-  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !/^(?:[^:]*:)?\s*(?:\.{3}|…)$/u.test(option));
+  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !TOLD_ABOUT.test(option) && !/^(?:[^:]*:)?\s*(?:\.{3}|…)$/u.test(option));
 }
+
+/** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */
+const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın|göster|mal(?!um)|dükk|tezg|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
+export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
+
+/** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
+const TOLD_ABOUT = /\p{L}[ae]bilir\.?$/u;
