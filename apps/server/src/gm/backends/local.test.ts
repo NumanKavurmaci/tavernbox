@@ -18,6 +18,7 @@ import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sor
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
+import { lowered } from '../story-push.ts';
 
 /** Stands in for LM Studio: its own model list and loading, and Chat Completions. No model runs. */
 type Json = Record<string, any>;
@@ -1400,4 +1401,8 @@ it('asking the way is no walking, and listed roll names leave an option', () => 
   expect(plainOptions(['Yarayı incele (Medicine/Nature/Arcana)'])).toEqual(['Yarayı incele']);
   expect(plainOptions(['Kapağı kaldır (Kuvvet veya Çeviklik)', 'Gölgede bekle (Perception/Ste…'])).toEqual(['Kapağı kaldır', 'Gölgede bekle']);
   expect(plainOptions(['Rafı ara (İnceleme)'])).toEqual(['Rafı ara']);
+});
+
+it('lowers a capital dotted I to a plain one', () => {
+  expect(lowered('Eski İskele')).toBe('eski iskele');
 });
