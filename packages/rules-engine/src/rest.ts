@@ -171,10 +171,11 @@ export function clocked(character: Character, now: number): Character {
 export function timePasses(earlier: Character, now: number, content: Content): Character {
   const character = regrown(earlier, now, content);
   const over = (endsAt: number | undefined): boolean => endsAt !== undefined && endsAt <= now;
-  if (!character.longEffects.some((effect) => over(effect.endsAt)) && !character.companions?.some((kept) => over(kept.endsAt))) return character;
-  const { companions: before, ...rest } = character;
+  if (!character.longEffects.some((effect) => over(effect.endsAt)) && !character.companions?.some((kept) => over(kept.endsAt)) && !character.running?.some((spell) => over(spell.endsAt))) return character;
+  const { companions: before, running: cast, ...rest } = character;
+  const running = (cast ?? []).filter((spell) => !over(spell.endsAt));
   const companions = (before ?? []).filter((kept) => !over(kept.endsAt));
-  const next: Character = { ...rest, longEffects: character.longEffects.filter((effect) => !over(effect.endsAt)), ...(companions.length > 0 ? { companions } : {}) };
+  const next: Character = { ...rest, longEffects: character.longEffects.filter((effect) => !over(effect.endsAt)), ...(companions.length > 0 ? { companions } : {}), ...(running.length > 0 ? { running } : {}) };
   next.hp = Math.min(next.hp, hitPointMaximum(sheetOf(next, content), next.longEffects));
   return next;
 }
@@ -223,7 +224,7 @@ const SLOT_RECOVERY = [
 const SLOT_RECOVERY_MAX_LEVEL = 5;
 
 /** The slot recovery feature the character has and has not used since the last Long Rest. */
-function slotRecoveryOf(character: Character, sheet: CharacterSheet): (typeof SLOT_RECOVERY)[number] | undefined {
+export function slotRecoveryOf(character: Character, sheet: CharacterSheet): (typeof SLOT_RECOVERY)[number] | undefined {
   return SLOT_RECOVERY.find((entry) => sheet.features.includes(entry.feature) && (character.resourcesUsed[entry.resource] ?? 0) < 1);
 }
 

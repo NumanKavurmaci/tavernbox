@@ -61,11 +61,6 @@ function trip(c: CastContext, target: Combatant, ability: Ability): void {
   addCondition(c.ctx, target, { id: 'prone', source: c.spell.index, sourceId: c.caster.id });
 }
 
-/** A save against being held by the spell. */
-function snare(c: CastContext, target: Combatant, ability: Ability): void {
-  if (!rollSave(c.ctx, target, ability, c.dc, { source: c.spell.index, against: ['restrained'] })) bind(c, target);
-}
-
 /** The save against a spell that charms: with Advantage for a creature the caster's side is fighting. */
 function resistsCharm(c: CastContext, target: Combatant): boolean {
   const fighting = c.ctx.enc.mode === 'combat' && hostile(c.caster, target) && c.spell.index !== 'suggestion' && c.spell.index !== 'mass-suggestion';
@@ -121,6 +116,17 @@ const WALL = { kind: 'line', feet: 60 } as const;
 /** The forms a caster's spell can give: the Beasts, and with `greater` the other creatures among them. */
 const shapesFor = (caster: Combatant, greater: boolean): Shape[] => (caster.shapes ?? []).filter((shape) => greater || !shape.greater);
 
+/** Whether a creature can be turned into a shape: one no stronger than itself. The weakest of them is open to everyone. */
+const mayBecome = (shapes: readonly Shape[], shape: Shape, target: Combatant): boolean =>
+  shape === shapes[0] || (target.kind === 'character' ? shape.challengeRating <= target.level : shape.xp <= target.xp);
+
+/** `mayBecome`, for a form a casting names. */
+const formFits = (greater: boolean) => (choice: string, target: Combatant, caster: Combatant): boolean => {
+  const shapes = shapesFor(caster, greater);
+  const shape = shapes.find((entry) => entry.index === choice);
+  return shape !== undefined && mayBecome(shapes, shape, target);
+};
+
 /**
  * The form a Polymorph gives: one with a Challenge Rating no higher than the
  * target's (its level, for a character). The caster's shapes run from the
@@ -130,7 +136,7 @@ const shapesFor = (caster: Combatant, greater: boolean): Shape[] => (caster.shap
  */
 function shapeFor(c: CastContext, target: Combatant, greater = false): Shape | undefined {
   const shapes = shapesFor(c.caster, greater);
-  const allowed = shapes.filter((shape, index) => index === 0 || (target.kind === 'character' ? shape.challengeRating <= target.level : shape.xp <= target.xp));
+  const allowed = shapes.filter((shape) => mayBecome(shapes, shape, target));
   const named = shapes.findIndex((shape) => shape.index === c.choice);
   const wished = named >= 0 ? named : hostile(c.caster, target) ? 0 : shapes.length - 1;
   return allowed[Math.min(wished, allowed.length - 1)];
@@ -146,6 +152,7 @@ function polymorphing(spell: 'polymorph' | 'true-polymorph', range: number, grea
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range },
     choices: (caster) => shapesFor(caster, greater).map((shape) => shape.index),
+    choiceFits: formFits(greater),
     fits: (target) => target.hp > 0,
     cast(c) {
       concentrate(c);
@@ -214,8 +221,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
           source: c.spell.index,
           sourceId: c.caster.id,
           concentrationOf: c.caster.id,
-          // Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns.
-          save: { ability: 'str', dc: c.dc },
+          // Breaking free is a Strength (Athletics) check with an action.
+          escapeDc: c.dc,
           until: forOneMinute(c.caster),
         });
       }
@@ -387,6 +394,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'self' },
     choices: (caster) => shapesFor(caster, true).map((shape) => shape.index),
+    choiceFits: formFits(true),
     again: 'shapechange',
     cast(c) {
       const shape = shapeFor(c, c.caster, true);
@@ -571,8 +579,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'area', max: 4, range: 60, shape: { kind: 'cube', feet: 20 } },
     cast(c) {
+      // It catches whoever enters it or starts a turn there, not when it is spun.
       concentrate(c);
-      for (const target of c.targets) snare(c, target, 'dex');
       hazard(c, 'dex', '', 'bludgeoning', 'enemies', true, { causes: 'restrained', atStart: true, rough: true });
     },
   },

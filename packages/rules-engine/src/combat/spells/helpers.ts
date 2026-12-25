@@ -243,9 +243,9 @@ export function areaDamage(
   return burst(c.ctx, c.caster, caught, parts, { name: c.spell.name, source: c.spell.index, ability, dc: c.dc, onSuccess, potent: potent(c), boosts, ...piercing(c) });
 }
 
-/** The spell holds a creature until it breaks free or the spell ends. Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns. */
+/** The spell holds a creature until it breaks free, a Strength (Athletics) check with an action, or the spell ends. */
 export function bind(c: CastContext, target: Combatant): void {
-  addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, ...held(c), save: { ability: 'str', dc: c.dc } });
+  addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, ...held(c), escapeDc: c.dc });
 }
 
 /**

@@ -1,4 +1,5 @@
 import { readJson } from './json.ts';
+import type { Glossary } from './terms.ts';
 
 /**
  * The languages the game can be played in. Names and rules terms are English
@@ -73,4 +74,24 @@ export function ruleTexts(section: TextSection, language: Language = DEFAULT_LAN
 /** The explanation of one entry, or undefined when none has been written. */
 export function ruleText(section: TextSection, index: string, language: Language = DEFAULT_LANGUAGE): string | undefined {
   return ruleTexts(section, language)[index];
+}
+
+const glossaries = new Map<Language, Glossary>();
+function glossary(language: Language): Glossary {
+  const known = glossaries.get(language) ?? readJson<Glossary>(`${language}/glossary.json`);
+  glossaries.set(language, known);
+  return known;
+}
+
+const ABILITY_TERMS: Readonly<Record<string, string>> = { str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' };
+
+/** What a rules term is called in a language, by its index: a condition, a damage type, an ability, a skill, an action. Undefined for the name of anything else. */
+export function ruleName(index: string, language: Language = DEFAULT_LANGUAGE): string | undefined {
+  const terms = glossary(language);
+  return (terms[ABILITY_TERMS[index] ?? index] ?? terms[`skill-${index}`])?.name;
+}
+
+/** The same by what the rulebooks call it, "Half Cover" or "Prone"; undefined where that is no rules term, or is called the same. */
+export function ruleWord(english: string, language: Language = DEFAULT_LANGUAGE): string | undefined {
+  return Object.values(glossary(language)).find((entry) => entry.english === english)?.name;
 }

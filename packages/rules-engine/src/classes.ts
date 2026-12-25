@@ -704,6 +704,8 @@ export interface ClassDef {
   skillChoices: { choose: number; from: readonly Skill[] };
   armorTraining: readonly ArmorTraining[];
   weaponTraining: readonly WeaponTraining[];
+  /** Weapon Mastery takes Melee weapons only (Barbarian). */
+  meleeMastery?: true;
   tools: readonly string[];
   /** Tool proficiencies the player picks, with `classTools`: three Musical Instruments for a Bard, one tool for a Monk. */
   toolChoices?: { choose: number; from: readonly string[] };
@@ -1332,6 +1334,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     skillChoices: { choose: 2, from: BARBARIAN_SKILLS },
     armorTraining: ['light', 'medium', 'shield'],
     weaponTraining: ['simple', 'martial'],
+    meleeMastery: true,
     tools: [],
     featLevels: [4, 8, 12, 16, 19],
     subclasses: [

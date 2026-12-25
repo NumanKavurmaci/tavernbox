@@ -137,6 +137,8 @@ export interface WeaponMagic {
   properties?: readonly WeaponProperty[];
   /** The range that comes with a Thrown property it adds. */
   range?: RangeBand;
+  /** Thrown, it flies back to the hand. */
+  returns?: true;
   riders?: readonly WeaponRider[];
 }
 
@@ -635,6 +637,13 @@ export interface SpellInfo {
   concentration: boolean;
   /** As the rules word it: "Instantaneous", "up to 1 minute", "8 hours". */
   duration?: string;
+  /** As the rules word it: "Action", "1 minute", "8 hours". */
+  castingTimeText?: string;
+  /** As the rules word it: "Self", "Touch", "60 feet". */
+  range?: string;
+  /** What a higher spell slot adds, where one adds anything. */
+  higherLevel?: string;
+  description?: string;
   /** Set when the spell makes a spell attack roll. */
   attack?: 'melee' | 'ranged';
   /** Set when the spell's targets make a saving throw. `onSuccess` says what a success does to the damage. */
@@ -695,11 +704,20 @@ export function componentCost(material: string | undefined): SpellCost | undefin
 
 const SPAN_MINUTES = { round: 0.1, minute: 1, hour: 60, day: 1440 } as const;
 
+/** The minutes a duration or a casting time takes as the rules word it, or undefined where it names none. */
+export function spanMinutes(text: string | undefined): number | undefined {
+  const span = /(\d+) (round|minute|hour|day)/i.exec(text ?? '');
+  return span ? Number(span[1]) * SPAN_MINUTES[span[2]!.toLowerCase() as keyof typeof SPAN_MINUTES] : undefined;
+}
+
+/** How long a casting keeps its caster outside a fight: nothing for one of a turn, and ten minutes more for a Ritual. */
+export const castingMinutes = (info: SpellInfo | undefined, ritual = false): number =>
+  (info?.castingTime === 'minutes' ? (spanMinutes(/^\d/.test(info.castingTimeText ?? '') ? info.castingTimeText : undefined) ?? 0) : 0) + (ritual ? 10 : 0);
+
 /** A spell its rules give ten minutes or more: one for the road as much as for a fight. One without an end is among them. */
 export function lastsLong(duration: string | undefined): boolean {
   if (!duration || /instantaneous/i.test(duration)) return false;
-  const span = /(\d+) (round|minute|hour|day)/i.exec(duration);
-  return !span || Number(span[1]) * SPAN_MINUTES[span[2]!.toLowerCase() as keyof typeof SPAN_MINUTES] >= 10;
+  return (spanMinutes(duration) ?? Infinity) >= 10;
 }
 
 /** Spells that deal damage though the rule data lists no dice for them, because the caster divides them among its targets. */

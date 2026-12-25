@@ -391,8 +391,9 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
     Object.assign(c, { resistances: [], vulnerabilities: [], immunities: [], conditionImmunities: [] });
   }
   const more = 'greater' in form ? form.greater : undefined;
-  if (more) {
-    const { actions, passives, ...shrugs } = more;
+  const actions = 'actions' in form ? form.actions : undefined;
+  if (more || actions) {
+    const { passives, ...shrugs } = more ?? {};
     c.form.uses = specialUses(c);
     for (const key of Object.keys(c.form.uses)) delete c.resources![key];
     Object.assign(c, structuredClone(shrugs));
@@ -462,6 +463,9 @@ export const ready = (c: Combatant, carried: CarriedWeapon): boolean => carried.
 
 /** A shot was made with the weapon: one piece of its ammunition is spent. */
 export function shoot(c: Combatant, def: WeaponDef | undefined): void {
+  // What is thrown lies where it fell until the fight is over: the next one starts with everything picked up again.
+  const thrown = def?.properties.includes('thrown') && def.index !== PSYCHIC_BLADE.index && !def.magic?.returns ? c.weapons?.find((carried) => carried.def.index === def.index) : undefined;
+  if (thrown) thrown.count -= 1;
   const left = ammoLeft(c, def);
   if (left === undefined || left <= 0) return;
   const index = def!.ammunition!;
@@ -1374,9 +1378,10 @@ export function exile(ctx: Ctx, target: Combatant, source: string): void {
 
 /**
  * A called creature leaves the fight: it dropped to 0 Hit Points, or what
- * held it there ended. The one way out for whatever `join` brought in.
+ * held it there ended. The one way out for whatever `join` brought in. `by`:
+ * the hand that took it out, where that is not the rules' own doing.
  */
-export function dismiss(ctx: Ctx, c: Combatant): void {
+export function dismiss(ctx: Ctx, c: Combatant, by?: string): void {
   if (c.gone) return;
   c.gone = true;
   if (!c.dead) {
@@ -1384,7 +1389,7 @@ export function dismiss(ctx: Ctx, c: Combatant): void {
     c.dead = true;
     breakConcentration(ctx, c);
     strainBonds(ctx);
-    ctx.events.push({ type: 'vanish', combatantId: c.id });
+    ctx.events.push({ type: 'vanish', combatantId: c.id, ...(by !== undefined ? { by } : {}) });
     unsaddle(ctx, c);
   }
   // A companion that is gone is gone from its master's record too, until a spell calls it again.
@@ -1515,6 +1520,9 @@ export function settleTwists(ctx: Ctx): void {
 const MIND_SAVES: readonly Ability[] = ['int', 'wis', 'cha'];
 
 export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options: SaveOptions): boolean {
+  // Forcing an enemy to make a saving throw (Grapple, Shove, Topple) keeps a Rage going, as an attack does. The save that keeps up Concentration is nobody's doing.
+  const forcing = ctx.enc.mode === 'combat' && options.source !== 'concentration' ? ctx.enc.combatants[currentId(ctx.enc) ?? ''] : undefined;
+  if (forcing && hostile(forcing, target)) stoke(ctx, forcing);
   let success = save(ctx, target, ability, dc, options);
   // Mind Sliver weighs on one saving throw only, and so does a Staggering Blow, which goes on keeping Opportunity Attacks away.
   removeEffects(ctx, target, (e) => e.id === 'mind-sliver');
@@ -1550,6 +1558,12 @@ export function rollSave(ctx: Ctx, target: Combatant, ability: Ability, dc: numb
     (ctx.twists ??= []).push(target.id);
   }
   return success;
+}
+
+/** A Rage goes on to the end of the Barbarian's next turn. */
+function stoke(ctx: Ctx, c: Combatant): void {
+  const rage = effect(c, 'rage');
+  if (rage?.until) rage.until = untilEndOfNextTurn(ctx, c);
 }
 
 /** Spends a use of Legendary Resistance; false when the creature has none left. */
@@ -2825,8 +2839,7 @@ export function rollAttack(
   // The opening a Stunning Strike leaves is for one attack; the halved Speed stays.
   if (staggered) staggered.value = 0;
   // An attack roll against an enemy keeps a Rage going to the end of the Barbarian's next turn.
-  const rage = effect(attacker, 'rage');
-  if (rage?.until && hostile(attacker, target)) rage.until = untilEndOfNextTurn(ctx, attacker);
+  if (hostile(attacker, target)) stoke(ctx, attacker);
 
   const helpless = nextTo && spec.melee && (has(target, 'paralyzed') || has(target, 'unconscious'));
   let critical = roll.natural >= (spec.critOn ?? 20);

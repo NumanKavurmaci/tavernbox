@@ -1,0 +1,85 @@
+[
+  {
+    "name": "Octopus",
+    "size": "Small",
+    "type": "beast",
+    "alignment": "unaligned",
+    "armor_class": [
+      {
+        "value": 12
+      }
+    ],
+    "hit_points": 3,
+    "hit_dice": "1d6",
+    "speed": {
+      "walk": "5 ft.",
+      "swim": "30 ft."
+    },
+    "strength": 4,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 3,
+    "wisdom": 10,
+    "charisma": 4,
+    "damage_resistances": [],
+    "damage_vulnerabilities": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "30 ft.",
+      "passive_perception": 12
+    },
+    "languages": "None",
+    "challenge_rating": 0,
+    "special_abilities": [
+      {
+        "name": "Compression",
+        "desc": "The octopus can move through a space as narrow as 1 inch without expending extra movement to do so."
+      },
+      {
+        "name": "Water Breathing",
+        "desc": "The octopus can breathe only underwater."
+      }
+    ],
+    "actions": [
+      {
+        "name": "Tentacles",
+        "desc": "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Bludgeoning damage.",
+        "attack_bonus": 4
+      }
+    ],
+    "reactions": [
+      {
+        "name": "Ink Cloud",
+        "desc": "Trigger: A creature ends its turn within 5 feet of the octopus while underwater. Response: The octopus releases ink that fills a 5-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink.",
+        "usage": {
+          "type": "per day",
+          "times": 1
+        }
+      }
+    ],
+    "legendary_actions": [],
+    "index": "octopus",
+    "hit_points_roll": "1d6",
+    "proficiencies": [
+      {
+        "value": 2,
+        "proficiency": {
+          "index": "skill-perception",
+          "name": "Skill: Perception",
+          "url": "/api/2024/proficiencies/skill-perception"
+        }
+      },
+      {
+        "value": 6,
+        "proficiency": {
+          "index": "skill-stealth",
+          "name": "Skill: Stealth",
+          "url": "/api/2024/proficiencies/skill-stealth"
+        }
+      }
+    ],
+    "proficiency_bonus": 2,
+    "xp": 10
+  }
+]

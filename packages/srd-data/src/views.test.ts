@@ -344,7 +344,7 @@ describe('spells', () => {
 describe('monsters', () => {
   it('converts every monster to the engine shape', () => {
     const monsters = allMonsters();
-    expect(monsters).toHaveLength(341);
+    expect(monsters).toHaveLength(342);
     for (const monster of monsters) {
       const label = monster.index;
       expect(monster.armorClass, label).toBeGreaterThan(0);

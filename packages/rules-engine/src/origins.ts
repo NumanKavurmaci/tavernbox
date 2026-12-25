@@ -145,8 +145,10 @@ export interface LineageDef {
   resistances?: readonly DamageType[];
   /** Breath Weapon damage type (Dragonborn). */
   breathDamage?: DamageType;
-  /** Cantrip known from level 1. */
-  cantrip?: string;
+  /** Cantrips known from level 1. */
+  cantrips?: readonly string[];
+  /** Spell always prepared from level 1, cast without a slot as many times as the Proficiency Bonus per Long Rest. */
+  spell?: string;
   /** Spell always prepared from level 3, castable once per Long Rest without a slot. */
   level3Spell?: string;
   traits?: readonly SpeciesTrait[];
@@ -257,9 +259,9 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     needsSpellAbility: true,
     lineageLabel: 'Elven Lineage',
     lineages: [
-      { id: 'elven-lineage-drow', name: 'Drow', darkvision: 120, cantrip: 'dancing-lights', level3Spell: 'faerie-fire' },
-      { id: 'elven-lineage-high-elf', name: 'High Elf', cantrip: 'prestidigitation', level3Spell: 'detect-magic' },
-      { id: 'elven-lineage-wood-elf', name: 'Wood Elf', speed: 35, cantrip: 'druidcraft', level3Spell: 'longstrider' },
+      { id: 'elven-lineage-drow', name: 'Drow', darkvision: 120, cantrips: ['dancing-lights'], level3Spell: 'faerie-fire' },
+      { id: 'elven-lineage-high-elf', name: 'High Elf', cantrips: ['prestidigitation'], level3Spell: 'detect-magic' },
+      { id: 'elven-lineage-wood-elf', name: 'Wood Elf', speed: 35, cantrips: ['druidcraft'], level3Spell: 'longstrider' },
     ],
   },
   gnome: {
@@ -274,8 +276,8 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     needsSpellAbility: true,
     lineageLabel: 'Gnomish Lineage',
     lineages: [
-      { id: 'gnomish-lineage-forest-gnome', name: 'Forest Gnome', cantrip: 'minor-illusion' },
-      { id: 'gnomish-lineage-rock-gnome', name: 'Rock Gnome', cantrip: 'mending' },
+      { id: 'gnomish-lineage-forest-gnome', name: 'Forest Gnome', cantrips: ['minor-illusion'], spell: 'speak-with-animals' },
+      { id: 'gnomish-lineage-rock-gnome', name: 'Rock Gnome', cantrips: ['mending', 'prestidigitation'] },
     ],
   },
   goliath: {
@@ -343,21 +345,21 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
         id: 'fiendish-legacy-abyssal',
         name: 'Abyssal',
         resistances: ['poison'],
-        cantrip: 'poison-spray',
+        cantrips: ['poison-spray'],
         level3Spell: 'ray-of-sickness',
       },
       {
         id: 'fiendish-legacy-chthonic',
         name: 'Chthonic',
         resistances: ['necrotic'],
-        cantrip: 'chill-touch',
+        cantrips: ['chill-touch'],
         level3Spell: 'false-life',
       },
       {
         id: 'fiendish-legacy-infernal',
         name: 'Infernal',
         resistances: ['fire'],
-        cantrip: 'fire-bolt',
+        cantrips: ['fire-bolt'],
         level3Spell: 'hellish-rebuke',
       },
     ],

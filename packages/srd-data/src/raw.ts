@@ -134,7 +134,7 @@ interface ExtraSpecies extends SrdEntry {
 
 /** The data-extra entries of a collection, in the shape the SRD files use. */
 function extraEntries(collection: SrdCollection): SrdEntry[] {
-  if (collection === 'spells' || collection === 'feats') {
+  if (collection === 'spells' || collection === 'feats' || collection === 'monsters') {
     return readJson<SrdEntry[]>(`data-extra/${collection}.json`);
   }
   if (collection === 'backgrounds') return readJson<ExtraBackground[]>('data-extra/backgrounds.json').map(backgroundEntry);

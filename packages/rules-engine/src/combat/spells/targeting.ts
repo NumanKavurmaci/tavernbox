@@ -15,6 +15,15 @@ import type { SpellMechanics, SpellTarget } from './types.ts';
 export const spellChoices = (mechanics: SpellMechanics | undefined, caster: Combatant): readonly string[] | undefined =>
   typeof mechanics?.choices === 'function' ? mechanics.choices(caster) : mechanics?.choices;
 
+/** Those of the values that fit at least one of the creatures the spell can be cast on. */
+export function openChoices(mechanics: SpellMechanics | undefined, caster: Combatant, targets: readonly Combatant[]): readonly string[] | undefined {
+  const choices = spellChoices(mechanics, caster);
+  const fits = mechanics?.choiceFits?.bind(mechanics);
+  if (!choices || !fits) return choices;
+  const reached = mechanics!.target.type === 'self' ? [caster] : targets;
+  return reached.length > 0 ? choices.filter((choice) => reached.some((target) => fits(choice, target, caster))) : choices;
+}
+
 /** The targets of a spell as this caster casts it: the repeated action, more beams, a longer range. */
 export function targetSpec(caster: Combatant, spell: KnownSpell, mechanics: SpellMechanics, options: { again?: boolean; distant?: boolean } = {}): SpellTarget {
   const spec = options.again ? (mechanics.againTarget ?? mechanics.target) : mechanics.target;

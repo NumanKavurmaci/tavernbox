@@ -492,7 +492,7 @@ const score = z.number().int().min(1).max(30);
 const increase = z.number().int().min(0).max(2).optional();
 
 const originFeatOptions = [
-  z.object({ id: z.literal('skilled'), skills: z.array(SkillSchema).max(3) }),
+  z.object({ id: z.literal('skilled'), skills: z.array(SkillSchema).max(3), tools: z.array(index).max(3).optional() }),
   z.object({ id: z.literal('musician'), instruments: z.array(index).max(3) }),
   z.object({ id: z.literal('crafter'), tools: z.array(index).max(3) }),
   z.object({

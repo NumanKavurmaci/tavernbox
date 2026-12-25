@@ -13,7 +13,7 @@ export type PlainOriginFeat = (typeof PLAIN_ORIGIN_FEATS)[number];
 
 export const isPlainOriginFeat = (id: string): id is PlainOriginFeat => (PLAIN_ORIGIN_FEATS as readonly string[]).includes(id);
 
-/** Tools a feat that trains tools gives: Musical Instruments for a Musician, Artisan's Tools for a Crafter. */
+/** Choices a feat that trains gives: skills and tools for Skilled, Musical Instruments for a Musician, Artisan's Tools for a Crafter. */
 export const FEAT_TOOLS = 3;
 
 /**
@@ -35,7 +35,8 @@ export const CRAFTER_TOOLS = Object.keys(FAST_CRAFTING) as Array<keyof typeof FA
 /** An Origin feat with what it asks the player to choose. */
 export type FeatChoice =
   | { id: PlainOriginFeat }
-  | { id: 'skilled'; skills: Skill[] }
+  /** Three in all, in any mix. */
+  | { id: 'skilled'; skills: Skill[]; tools?: string[] }
   /** Three Musical Instruments. */
   | { id: 'musician'; instruments: string[] }
   /** Three kinds of Artisan's Tools from the Fast Crafting table. */
@@ -56,7 +57,7 @@ const TOOL_FEATS: Partial<Record<OriginFeat, { from: readonly string[]; code: st
   crafter: { from: CRAFTER_TOOLS, code: 'crafter-tools', message: `Crafter gives ${FEAT_TOOLS} different Artisan's Tools from the Fast Crafting table: ${CRAFTER_TOOLS.join(', ')}` },
 };
 
-const pickedTools = (feat: FeatChoice): string[] => (feat.id === 'musician' ? feat.instruments : feat.id === 'crafter' ? feat.tools : undefined) ?? [];
+const pickedTools = (feat: FeatChoice): string[] => (feat.id === 'musician' ? feat.instruments : feat.id === 'crafter' || feat.id === 'skilled' ? feat.tools : undefined) ?? [];
 
 /** The tools an Origin feat trains. */
 export const featTools = (feat: FeatChoice): string[] => pickedTools(feat).slice(0, FEAT_TOOLS);

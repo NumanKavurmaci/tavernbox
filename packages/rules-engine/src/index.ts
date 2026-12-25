@@ -21,6 +21,7 @@ export * from './combat/spells/index.ts';
 export * from './combat/wild-magic.ts';
 export * from './combat/commands.ts';
 export * from './combat/setup.ts';
+export * from './combat/carried.ts';
 export * from './combat/ai.ts';
 export * from './combat/summons.ts';
 export * from './combat/options.ts';

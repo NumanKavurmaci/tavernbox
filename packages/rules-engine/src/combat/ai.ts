@@ -128,8 +128,9 @@ export function autoTurn(encounter: Encounter, rng: Rng, decisions?: Decisions):
   const stillThisTurn = (): boolean => myTurn() && enc.round === startRound;
 
   if (has(me(), 'prone')) attempt({ type: 'stand', actorId: id });
-  // A creature caught in a net spends its action trying to get out of it.
-  if (escapesOf(me()).includes('net')) attempt({ type: 'escape', actorId: id, from: 'net' });
+  // A creature caught in a net or by a spell spends its action trying to get out of it.
+  const caught = escapesOf(me()).find((from) => from === 'net' || from === 'bonds');
+  if (caught) attempt({ type: 'escape', actorId: id, from: caught });
   const special = (time: 'action' | 'bonus'): boolean =>
     stillThisTurn() && (specialCommands(enc, me(), time).some(attempt) || spellCommands(enc, me(), time).some(attempt));
 

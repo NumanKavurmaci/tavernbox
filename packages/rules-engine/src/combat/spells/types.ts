@@ -112,6 +112,8 @@ export interface SpellMechanics {
   target: SpellTarget;
   /** Values `choice` can take; a function when they depend on who casts. Read them with `spellChoices`. */
   choices?: readonly string[] | ((caster: Combatant) => readonly string[] | undefined);
+  /** Whether a choice does for a target: a form is no stronger than whoever takes it (Polymorph). A choice no target can take is not offered. */
+  choiceFits?(choice: string, target: Combatant, caster: Combatant): boolean;
   /** While the caster has this effect from an earlier casting, casting again costs no spell slot. */
   again?: EffectId;
   /** Casting time and targets of the repeated action, where they differ from the first casting. */

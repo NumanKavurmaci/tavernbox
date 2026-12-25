@@ -182,6 +182,7 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
       bonus: 3,
       properties: ['thrown'],
       range: { normal: 20, long: 60 },
+      returns: true,
       riders: [{ ranged: true, notTypes: ['giant'], ...more('1d8', 'force') }, { ranged: true, types: ['giant'], ...more('2d8', 'force') }],
     },
   },

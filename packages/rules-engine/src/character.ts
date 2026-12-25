@@ -73,6 +73,7 @@ import {
   type MetamagicId,
   type PrimalOrder,
   type WeaponTraining,
+  TOOLS,
 } from './classes.ts';
 import { effectMods } from './combat/bonuses.ts';
 import type { PowerOption, StoreOption } from './combat/options.ts';
@@ -110,6 +111,7 @@ import {
   ENERGY_RESISTANCE_TYPES,
   EPIC_BOON_LEVEL,
   FAST_CRAFTING,
+  FEAT_TOOLS,
   FEAT_SCORE_MAX,
   GENERAL_FEAT_DEFS,
   featScoreMax,
@@ -304,6 +306,10 @@ export interface KnownSpell {
    * Intervention ask for no components and have none here.
    */
   components?: SpellCost;
+  /** Its range is Self: nobody else is a target of it. */
+  self?: true;
+  /** A higher spell slot adds nothing to it. */
+  flat?: true;
   /** The spell deals damage (see `dealsDamage`): Sanctuary keeps it from the creature it wards. */
   harms?: true;
   /** It has no Verbal component, or comes from an item: it can be cast where nothing sounds (Silence). */
@@ -750,6 +756,8 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
     ...(lastsLong(info?.duration) ? { lasts: true as const } : {}),
     ...(rolls.length > 0 ? { rolls } : {}),
     ...(components ? { components } : {}),
+    ...(info?.range === 'Self' ? { self: true as const } : {}),
+    ...(info?.description !== undefined && info.level > 0 && !info.higherLevel && !/higher/i.test(info.description) ? { flat: true as const } : {}),
     ...(dealsDamage(info) ? { harms: true as const } : {}),
     ...(source === 'item' || (info?.components && !info.components.includes('V')) ? { unspoken: true as const } : {}),
   };
@@ -948,7 +956,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
 
   const speciesAbility: Ability = species.spellAbility ?? build.speciesSpellAbility ?? 'int';
   if (species.cantrip) addSpell(species.cantrip, speciesAbility, 'species');
-  if (lineage?.cantrip) addSpell(lineage.cantrip, speciesAbility, 'species');
+  for (const cantrip of lineage?.cantrips ?? []) addSpell(cantrip, speciesAbility, 'species');
+  if (lineage?.spell) addSpell(lineage.spell, speciesAbility, 'species', `free-cast:${lineage.spell}`);
   if (lineage?.level3Spell && level >= 3) {
     addSpell(lineage.level3Spell, speciesAbility, 'species', `free-cast:${lineage.level3Spell}`);
   }
@@ -1011,6 +1020,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (traits.includes('relentless-endurance')) resourcesMax['relentless-endurance'] = 1;
   for (const once of ['draconic-flight', 'large-form', 'healing-hands', 'celestial-revelation'] as const) if (traits.includes(once)) resourcesMax[once] = 1;
   if (lineage && species.id === 'goliath') resourcesMax['giant-ancestry'] = pb;
+  if (lineage?.spell) resourcesMax[`free-cast:${lineage.spell}`] = pb;
   for (const spell of spells) if (spell.freeCast) resourcesMax[spell.freeCast] ??= 1;
   if (features.includes('favored-enemy')) resourcesMax['free-cast:hunters-mark'] = row.favoredEnemy ?? 2;
   if (features.includes('rage')) resourcesMax['rage'] = row.rages ?? 2;
@@ -1280,8 +1290,9 @@ function validateFeat(
   if (tools) issue(field, tools.code, tools.message);
   if (feat.id === 'skilled') {
     const skills = feat.skills ?? [];
-    if (skills.length !== 3 || hasDuplicates(skills) || skills.some((s) => !(SKILLS as readonly string[]).includes(s))) {
-      issue(field, 'skilled-count', 'Skilled gives three different skills');
+    const picked = [...skills, ...(feat.tools ?? [])];
+    if (picked.length !== FEAT_TOOLS || hasDuplicates(picked) || (feat.tools ?? []).some((tool) => !TOOLS.includes(tool)) || skills.some((s) => !(SKILLS as readonly string[]).includes(s))) {
+      issue(field, 'skilled-count', 'Skilled gives three different skills or tools');
     } else if (skills.some((skill) => taken.skills.includes(skill))) {
       issue(field, 'skilled-duplicate', 'Skilled must add skills the character is not proficient in yet');
     }
@@ -1397,6 +1408,13 @@ function validateInvocations(
 }
 
 /** Lists what is missing or against the rules in a build. An empty list means it is playable. */
+/** The cantrips a build has from its species. */
+function speciesCantrips(build: CharacterBuild): string[] {
+  const species = SPECIES[build.speciesId];
+  const lineage = species?.lineages?.find((option) => option.id === build.lineage);
+  return [...(species?.cantrip ? [species.cantrip] : []), ...(lineage?.cantrips ?? [])];
+}
+
 export function validateBuild(build: CharacterBuild, content: Content): BuildIssue[] {
   const issues: BuildIssue[] = [];
   const issue = (field: keyof CharacterBuild, code: string, message: string) => {
@@ -1611,6 +1629,8 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
       if (!weapon?.mastery) issue('weaponMasteries', 'mastery-weapon', `"${index}" is not a weapon with a mastery property`);
       else if (!isProficientWithWeapon(cls.weaponTraining, weapon)) {
         issue('weaponMasteries', 'mastery-proficiency', `${cls.name} is not proficient with ${weapon.name}`);
+      } else if (cls.meleeMastery && weapon.ranged) {
+        issue('weaponMasteries', 'mastery-ranged', `${cls.name} masters Melee weapons only: not ${weapon.name}`);
       }
     }
   }
@@ -1636,6 +1656,8 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     const granted = subclassSpells(build.classId, build.level, build.subclassId);
     if (cantrips.length !== cantripCount || hasDuplicates(cantrips) || cantrips.some((i) => !onList(i) || levelOf(i) !== 0 || granted.includes(i))) {
       issue('cantrips', 'cantrips', `Choose ${cantripCount} different ${listName} cantrips`);
+    } else if (cantrips.some((index) => speciesCantrips(build).includes(index))) {
+      issue('cantrips', 'cantrip-known', `The species already gives ${cantrips.filter((index) => speciesCantrips(build).includes(index)).join(', ')}: choose another cantrip`);
     }
     const leveled = (index: string) => canPrepare(index) && levelOf(index) >= 1 && levelOf(index) <= topLevel;
     if (build.classId === 'wizard') {
@@ -2199,6 +2221,8 @@ export type CompanionKind = (typeof COMPANION_KINDS)[number];
 /** A creature that stays with a character between fights, as the character's record keeps it. */
 export interface CompanionState {
   kind: CompanionKind;
+  /** What its master calls it, where the Game Master gave it a name. */
+  name?: string;
   /** What it is: the Beast whose form a familiar has (a monster index), the creature type of an Otherworldly Steed, which Primal Companion a Beast Master has, the monster a raised corpse is. */
   form: string;
   /** Which one, where a character can keep several of a kind (the undead of Animate Dead and Create Undead). */
@@ -2213,6 +2237,20 @@ export interface CompanionState {
   renewed?: true;
   /** The minute of the game's clock it is gone at, where a clock runs (`rest.ts`, `clocked`): then the Long Rest leaves it be. */
   endsAt?: number;
+}
+
+/** A spell cast between fights that goes on: one its caster concentrates on, or one that runs by the clock (`combat/carried.ts`). */
+export interface RunningSpell {
+  spell: string;
+  name: string;
+  slotLevel: number;
+  /** Characters of the party it was cast on; none where it is for the story. */
+  targets: string[];
+  /** What was chosen with it, such as the form of Polymorph. */
+  choice?: string;
+  concentration?: true;
+  /** The minute of the game's clock it is over at. */
+  endsAt: number;
 }
 
 /** A companion as the player is shown it on the character's sheet. */
@@ -2270,6 +2308,8 @@ export interface Character {
   curses?: CurseState[];
   /** The familiar and the steed that spells called to the character's side; they are in its fights, and gone once they drop to 0 Hit Points. */
   companions?: CompanionState[];
+  /** The character's own spells that go on between fights. */
+  running?: RunningSpell[];
   settings: CharacterSettings;
   /**
    * A rest lets the character change prepared spells once: all of them after
@@ -2737,6 +2777,9 @@ export function canLevelUp(character: Character): boolean {
   return !character.dead && next <= MAX_LEVEL && character.xp >= (XP_FOR_LEVEL[next] ?? Infinity);
 }
 
+/** Rules the game did not always check: a character that broke one of them before it did goes on as it is. */
+const GRANDFATHERED: readonly string[] = ['mastery-ranged', 'cantrip-known'];
+
 /**
  * Raises the character one level. `choices` carries the build fields the new
  * level changes, for example a longer spellbook or the Scholar skill.
@@ -2754,7 +2797,9 @@ export function levelUp(character: Character, choices: Partial<CharacterBuild>, 
     ...(next === SUBCLASS_LEVEL && subclassId !== undefined ? { subclassId } : {}),
     level: next,
   };
-  const issues = validateBuild(build, content);
+  // What a character made under looser rules already had does not hold it back from its next level.
+  const old = validateBuild(character.build, content);
+  const issues = validateBuild(build, content).filter(({ field, code }) => !(GRANDFATHERED.includes(code) && old.some((issue) => issue.field === field && issue.code === code)));
   // A level adds spells to the spellbook; it never takes one out.
   if ((character.build.spellbook ?? []).some((index) => !(build.spellbook ?? []).includes(index))) {
     issues.push({ field: 'spellbook', code: 'spellbook-kept', message: 'The spellbook keeps every spell it already holds' });
@@ -3030,6 +3075,8 @@ export interface CharacterView {
   stored?: Record<string, StoredView>;
   /** Where the character could cast a spell of its own to have it wait: its items and those of its friends that have room. Filled in by `withUsesOutside`; in a fight the turn's options have the list. */
   storing?: StoreOption[];
+  /** The spells that go on between fights, the character's own and those of others on it; `by` is who cast each. Not there without any. */
+  running?: Array<RunningSpell & { by: string }>;
   longEffects: LongEffect[];
   /**
    * Outside a fight: the conditions the character feels, each with what ends
@@ -3246,6 +3293,9 @@ export function characterView(character: Character, content: Content, party: rea
   if (pact && !attacks.some((attack) => attack.weapon === pact.index)) attacks.push(weaponAttack(sheet, pact, { unarmored }));
   attacks.push(weaponAttack(sheet, UNARMED, { unarmored }));
   const next = XP_FOR_LEVEL[sheet.level + 1];
+  const running = (party.some((member) => member.id === character.id) ? party : [character, ...party]).flatMap((caster) =>
+    (caster.running ?? []).filter((spell) => caster.id === character.id || spell.targets.includes(character.id)).map((spell) => ({ ...structuredClone(spell), by: caster.id })),
+  );
   const felt = feltConditions(character);
   const worn = armorClassFrom(sheet, character.equipped, content, character.longEffects);
   const from: ArmorClassFrom = { ...worn, parts: [...worn.parts, ...(mods.ac ?? []).filter((part) => part.value !== 0)] };
@@ -3283,6 +3333,7 @@ export function characterView(character: Character, content: Content, party: rea
     ...(charges.length > 0 ? { charges: Object.fromEntries(charges) } : {}),
     ...(stored.length > 0 ? { stored: Object.fromEntries(stored) } : {}),
     longEffects: character.longEffects.map((effect) => ({ ...effect })),
+    ...(running.length > 0 ? { running } : {}),
     ...(character.exhaustion ? { exhaustion: character.exhaustion } : {}),
     ...(character.hunger ? { hunger: character.hunger } : {}),
     ...(character.thirst ? { thirst: character.thirst } : {}),
