@@ -277,6 +277,14 @@ function named({ monsters }: { monsters?: unknown }): object {
   return { monsters: monsters.map((each) => (typeof each?.name === 'string' ? { ...each, name: each.name.split(/["\\{}[\]]/)[0]!.trim() || undefined } : each)) };
 }
 
+/** A boat at the jetty was taken for the road to a pass two days off: a place with no way from here has to be called for. */
+function reachable(game: Parameters<typeof playerLine>[0], to: string): boolean {
+  const { id, locationId } = game.scenario!;
+  const exits = loadScenario(id, game.language).locations.find((place) => place.id === locationId)?.exits ?? [];
+  const line = playerLine(game) ?? '';
+  return exits.length === 0 || exits.some((exit) => exit.to === to) || visitedPlaces(game).has(to) || namedPlace(game, line)?.to === to || meantPlace(game, line)?.to === to;
+}
+
 /** A blast was written as "fire and thunder" damage: the save was refused, and the story told how it went all the same. */
 function oneType({ on_fail: fail }: { on_fail?: unknown }): object {
   const type = (fail as { damage_type?: unknown } | undefined)?.damage_type;
@@ -478,6 +486,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (name === 'grant_inspiration' && !move?.must?.includes(name)) return 'Not done: Heroic Inspiration is for a real sacrifice in the story, and never for asking.';
     // A party that is all down sleeps it off, stores or none: refused, it would never get up.
     if (name === 'rest' && args.kind === 'long' && !downMove(game)?.must?.includes('rest') && emptyStores(game)) return 'Not done: the stores are empty, and without food and fuel there is no Long Rest. Say so to the players, and what they could look for.';
+    if (name === 'move_party' && game.scenario && !move?.must?.includes(name) && !reachable(game, String(args.location))) return 'Not done: no road leads from here to that place, and the player has not named it. The party stays where it is; call no tool.';
     if (walked && name === 'move_party') return 'Not done: the party has moved in this turn already. Tell of the place where it is now, and call no tool.';
     if (name === 'ability_check' && !move?.sets && !game.inCombat && game.scenario && isDone(String(args.reason ?? ''), foundOut(game), game.language)) return SHOWN;
     if (name === 'ability_check' && !move?.must?.includes(name) && !game.inCombat && game.scenario && SPEAKING.has(String(args.skill)) && !winsOver(playerLine(game) ?? '')) return 'Not done: talking and asking take no die. Call no tool: whoever the player turns to answers in plain words, with something of what the GM notes say they know, or names what they want for it.';

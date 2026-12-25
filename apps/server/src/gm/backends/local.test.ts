@@ -1033,6 +1033,19 @@ describe('a model on this computer', () => {
     }
   });
 
+  it('takes no party to a place with no road and no name in the line', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('ejderhanin-vasiyeti');
+    const start = game.scenario!.locationId;
+    log.append({ type: 'narration', text: 'Tekne iskelede duruyor.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Teknenin içine giriyorum.' });
+    answers = [one('move_party', { location: 'yanik-gecit' }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe(start);
+  });
+
   it('takes a way further into the place the party is at for no road', () => {
     const game = inScenario('Merdivenlere yöneliyorum.');
     game.startScenario('ayaz-gecidi');
