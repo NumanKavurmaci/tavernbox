@@ -9,6 +9,7 @@ import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCo
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
 import { nothingLeft } from '../battle/turnOver.ts';
+import { identityOf, rearm } from '../battle/rearm.ts';
 import { useAutoEnd } from '../battle/useAutoEnd.ts';
 import { useFightKeys } from '../battle/useFightKeys.ts';
 import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '../battle/aiming.ts';
@@ -266,7 +267,8 @@ function choiceName(choice: string, feature?: string): string {
   return CHOICE_NAMES[choice] ?? termName(choice);
 }
 
-type Armed =
+/** A move the player has chosen, with what is still to be said about it. */
+export type Armed =
   | {
       kind: 'attack';
       option: AttackOption;
@@ -757,6 +759,19 @@ const powerInfo = (option: PowerOption | FormPower, item?: string): MoveInfo => 
   ...(item ? { text: { table: 'item', key: item } } : {}),
 });
 
+const NO_CASTING: Readonly<Record<NonNullable<NonNullable<TurnOptions['withheld']>['casting']>, string>> = {
+  raging: t('Rage sürerken büyü yapılamaz.'),
+  befuddled: t('Befuddlement altındayken büyü yapılamaz.'),
+  antimagic: t('Antimagic Field içindesin: büyü yapılamaz.'),
+  silenced: t('Silence içindesin: sözlü bileşeni olan büyü yapılamaz.'),
+  'wild-shaped': t('Bu biçimdeyken büyü yapılamaz.'),
+};
+const NO_HIDING: Readonly<Record<NonNullable<NonNullable<TurnOptions['withheld']>['hide']>, string>> = {
+  near: t('Dibinde düşman varken saklanılmaz.'),
+  seen: t('Bir düşman seni görüyor: Dörtte Üç Siper, Tam Siper ya da zifiri karanlık gerekir.'),
+  barred: t('Burada saklanacak yer yok.'),
+};
+
 function TurnControls(props: {
   /** Nobody else at the table can move this character. */
   alone: boolean;
@@ -792,14 +807,33 @@ function TurnControls(props: {
   const [spot, setSpot] = useState<Aim | null>(null);
   const [trial, setTrial] = useState<Aim | null>(null);
 
-  // Every change to the fight can change what is possible, so a half-made choice is dropped.
+  // Every change to the fight can change what is possible: a half-made choice goes on where it still stands, and
+  // where it does not the player is told why it is gone.
   const [goal, setGoal] = useState<Square | null>(null);
+  const [lost, setLost] = useState<string | null>(null);
+  /** On a touch screen: whom the next tap strikes. The first one only shows whom it would be. */
+  const [marked, setMarked] = useState<string | null>(null);
+  const known = useRef(options);
+  /** Takes up the plain move that waits for its button again; set further down, where the moves are. */
+  const renew = useRef<() => boolean>(() => false);
   useEffect(() => {
-    setArmed(null);
-    setReady(null);
-    setGoal(null);
+    if (known.current === options) return;
+    known.current = options;
     tip.close();
+    if (goal && !options.steps?.some(([x, y]) => x === goal.x && y === goal.y)) setGoal(null);
+    if (ready && !renew.current()) {
+      setReady(null);
+      setLost(t('Seçtiğin hamle artık yapılamıyor: {name}.', { name: ready.info.name }));
+    }
+    if (!armed) return;
+    const next = rearm(armed, options);
+    setArmed(next.armed);
+    if (next.armed === null) setLost(t('Seçtiğin hamle artık yapılamıyor: {name}.', { name: armed.option && 'name' in armed.option ? armed.option.name : termName(armed.kind === 'feature' ? armed.option.feature : 'help') }));
+    else if (next.dropped > 0) setLost(t('Seçtiğin hedeflerden bazıları artık uygun değil; yeniden seç.'));
   }, [options]);
+  useEffect(() => {
+    if (armed === null || armed.kind !== 'attack') setMarked(null);
+  }, [armed]);
 
   // Aiming and walking take turns on the map.
   useEffect(() => {
@@ -814,7 +848,7 @@ function TurnControls(props: {
   useEffect(() => {
     setSpot(area && askedOf(area.shape).length === 0 ? {} : null);
     setTrial(null);
-  }, [armed?.option, shapeKey]);
+  }, [armed && identityOf(armed), shapeKey]);
   /** Where the creature a spell calls may appear. The square is the player's to name or to leave to the rules. */
   const calls = battle && caster && armed?.kind === 'spell' ? (armed.option.calls ?? null) : null;
   const leap = battle && caster && armed && 'teleport' in armed.option ? (armed.option.teleport ?? calls) : calls;
@@ -858,6 +892,7 @@ function TurnControls(props: {
   }, [armed?.option, ready, armed && 'choice' in armed ? armed.choice : null]);
 
   const run = (command: PlayerCommand) => {
+    setLost(null);
     setArmed(null);
     setReady(null);
     send(command);
@@ -1086,7 +1121,7 @@ function TurnControls(props: {
     // The first tap shows the way and its cost, the second walks it.
     onGoal: (square) => (goal && goal.x === square.x && goal.y === square.y ? walk(square) : setGoal(square)),
     targets: new Set(aims),
-    picked: armed && 'picked' in armed ? armed.picked : [],
+    picked: marked !== null ? [marked] : armed && 'picked' in armed ? armed.picked : [],
     range,
     distant,
     rolls: (id) => {
@@ -1098,7 +1133,9 @@ function TurnControls(props: {
       if (!armed || !aims.includes(id)) return false;
       if (armed.kind === 'attack') {
         const target = attackTargets(armed).find((one) => one.id === id);
-        if (target) attack(armed, target);
+        // A finger covers more than one square: on a touch screen the first tap marks, the second strikes.
+        if (target && TOUCH && marked !== id) setMarked(id);
+        else if (target) attack(armed, target);
         return true;
       }
       if (armed.kind === 'help') {
@@ -1247,6 +1284,27 @@ function TurnControls(props: {
     const picture = <Icon name={icon} />;
     return { key, group: 'acts', info, picture, cost: info.cost ?? null, mark, pick: () => setReady({ info, picture, go: () => run(command) }) };
   };
+  /** What the rules have an action for and this turn cannot offer: shown all the same, with the reason. */
+  const idle = (key: 'hide' | 'help' | 'search', why: string): Move => ({
+    key: key === 'help' ? 'help' : `${key}:false:false`,
+    group: 'acts',
+    info: { name: termName(key), cost: 'action', text: { table: 'action', key } },
+    picture: <Icon name={ACTION_ICONS[key]} />,
+    cost: 'action',
+    pick: () => {},
+    off: why,
+  });
+  const { withheld = {} } = options;
+  /** What the game has no rules for: the Game Master settles it in words. */
+  const byWord = (key: 'ready' | 'influence', name: string): Move => ({
+    key,
+    group: 'acts',
+    info: { name, cost: 'action', text: { table: 'action', key } },
+    picture: <Icon name={key === 'ready' ? 'hourglass' : 'talk'} />,
+    cost: 'action',
+    pick: () => {},
+    off: t('Bunun düğmesi yok: ne yapmak istediğini GM’e yaz.'),
+  });
   const actMoves: Move[] = [
     ...options.standardActions.map((entry) =>
       plainMove(
@@ -1269,6 +1327,10 @@ function TurnControls(props: {
           } satisfies Move,
         ]
       : []),
+    ...(withheld.hide ? [idle('hide', NO_HIDING[withheld.hide])] : []),
+    ...(withheld.search ? [idle('search', t('Saklanan bir düşman yok.'))] : []),
+    ...(withheld.help ? [idle('help', t('Yardım edebileceğin kimse 5 ft içinde değil.'))] : []),
+    ...(options.actions > 0 && member ? [byWord('ready', t('Hazırlan')), byWord('influence', t('Etkile'))] : []),
     ...(options.escapes ?? []).map((hold) =>
       plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, cost: 'action', text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
     ),
@@ -1389,14 +1451,29 @@ function TurnControls(props: {
     { id: 'items', name: t('Eşya'), icon: 'round-potion' },
     { id: 'acts', name: t('Diğer'), icon: 'sprint' },
   ];
-  const spentWhy = ({ cost, group }: Move): string => {
+  const spentWhy = ({ key, cost, group }: Move): string => {
     const gone = (cost === 'action' && options.actions === 0) || (cost === 'bonus' && !options.bonusAction);
     if (gone) return t('{cost} bu tur harcandı.', { cost: COST_NAMES[cost!] });
     const slot = slots.find(({ level }) => group === `level:${level}`);
-    return slot?.left === 0 ? t('Büyü Hanesi kalmadı.') : t('Şu an yapılamaz.');
+    if (slot?.left === 0) return t('Büyü Hanesi kalmadı.');
+    const { withheld } = options;
+    if (withheld?.casting && (group.startsWith('level:') || group.startsWith('item:'))) return NO_CASTING[withheld.casting];
+    if (slot && withheld?.slots) return t('Bu tur zaten bir Büyü Hanesi harcadın.');
+    const pool = group === 'features' && member?.resources.find((resource) => key.startsWith(`feature:${resource.key}:`));
+    if (pool && pool.left === 0) return t('Kullanım hakkın kalmadı.');
+    if (group === 'features') return t('Bu tur kullandın ya da şu an uygun bir hedef yok.');
+    if (group.startsWith('level:') || group.startsWith('item:')) return t('Şu an uygun bir hedef yok.');
+    if (group === 'items') return t('Kalmadı ya da şu an kimsenin işine yaramaz.');
+    return t('Durum değişti, artık yapılamaz.');
   };
   const chosenKey = armed || ready ? held : null;
+  renew.current = () => {
+    const again = moves.find((move) => move.key === held && move.off === undefined);
+    again?.pick();
+    return again !== undefined;
+  };
   const letGo = () => {
+    setLost(null);
     setArmed(null);
     setReady(null);
   };
@@ -1423,6 +1500,7 @@ function TurnControls(props: {
     </div>
   ) : (
     <div className="turn">
+      {lost && <p className="turn-lost" role="status">{lost}</p>}
       {!armed && !ready && (
         <div className="turn-head">
           <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
@@ -1516,6 +1594,7 @@ function TurnControls(props: {
           {armed.kind === 'attack' && (
             <>
               <span className="entry-who">{tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              {marked !== null && <span className="turn-sure" role="status">{t('Saldırmak için aynı hedefe bir daha dokun: {name}.', { name: nameOf(marked) })}</span>}
               {armed.option.twoHandedDamage && (
                 <label className="check-line">
                   <input

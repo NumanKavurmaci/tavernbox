@@ -7,15 +7,15 @@ import { RuleText } from './RuleText.tsx';
 /** What is used without a Reaction: it only takes a use of the feature. */
 const FREE: ReadonlySet<string> = new Set(['autoTacticalMind', 'autoIndomitable', 'autoDarkOnesLuck', 'fanatical-focus', 'disciplined-survivor', 'guarded-mind', 'lucky', 'peerless-skill', 'stroke-of-luck', 'searing-vengeance']);
 
-/** What just happens, told to the player `me` is played by. */
-export function momentText({ when, by = '', target, amount }: ReactionAsked, me: string): string {
+/** What just happens, told to the player `me` is played by, or with null to a Game Master, who plays more than one creature. */
+export function momentText({ when, by = '', target, amount }: ReactionAsked, me: string | null): string {
   const mine = target === me;
   const other = target ?? '';
   switch (when) {
     case 'attack':
       return mine ? t('{by} sana saldırıyor.', { by }) : t('{by} saldırıyor. Hedefi: {target}.', { by, target: other });
     case 'hit':
-      if (target === undefined) return t('{by} yanında başkasına vurdu ya da geri çekiliyor.', { by });
+      if (target === undefined) return me === null ? t('{by} başkasına vurdu ya da geri çekiliyor.', { by }) : t('{by} yanında başkasına vurdu ya da geri çekiliyor.', { by });
       return mine ? t('{by} sana isabet ettirmek üzere.', { by }) : t('{by} isabet ettirmek üzere. Hedefi: {target}.', { by, target: other });
     case 'miss':
       if (by === me) return t('Saldırın ıskalamak üzere. Hedefin: {target}.', { target: other });
@@ -23,11 +23,12 @@ export function momentText({ when, by = '', target, amount }: ReactionAsked, me:
     case 'damage':
       return mine ? t('{amount} hasar almak üzeresin.', { amount: amount ?? 0 }) : t('{target} {amount} hasar almak üzere.', { target: other, amount: amount ?? 0 });
     case 'hurt':
+      if (me === null) return t('{by}, {target} adlı yaratığa {amount} hasar verdi.', { by, target: other, amount: amount ?? 0 });
       return by && amount !== undefined ? t('{by} sana {amount} hasar verdi.', { by, amount }) : t('Hasar aldın.');
     case 'leave':
-      return t('{by} yanından uzaklaşıyor.', { by });
+      return me === null ? t('{by} uzaklaşıyor.', { by }) : t('{by} yanından uzaklaşıyor.', { by });
     case 'near':
-      return t('{by} silahının menziline girdi.', { by });
+      return me === null ? t('{by} yakına geldi.', { by }) : t('{by} silahının menziline girdi.', { by });
     case 'spell':
       return t('{by} bir büyü yapıyor.', { by });
     case 'fall':
@@ -46,18 +47,19 @@ function price({ id, by, slot, left }: ReactionAsked, me: string): string {
 }
 
 /** The question before a Reaction or a feature is used for the player's character. */
-export function ReactionQuestion({ request, reaction, closed, onAnswer }: { request: RollRequest; reaction: ReactionAsked; closed: boolean; onAnswer: (accept: boolean) => void }) {
-  const { name, icon, text } = automaticLook(reaction.id);
+export function ReactionQuestion({ request, reaction, foe, closed, onAnswer }: { request: RollRequest; reaction: ReactionAsked; /** An enemy's, asked of the Game Master who plays it. */ foe: boolean; closed: boolean; onAnswer: (accept: boolean) => void }) {
+  const { name: known, icon, text } = automaticLook(reaction.id);
+  const name = reaction.name ?? known;
   const cost = price(reaction, request.characterName);
   return (
     <>
       <span className="dice-who">{request.characterName}</span>
-      <span className="dice-subject">{momentText(reaction, request.characterName)}</span>
+      <span className="dice-subject">{momentText(reaction, foe ? null : request.characterName)}</span>
       <div className="reaction-asked">
         <Icon name={icon} />
         <span>
           <strong lang="en">{name}</strong>
-          {text && <small><RuleText plain text={text} /></small>}
+          {text && !foe && <small><RuleText plain text={text} /></small>}
           {cost && <small className="reaction-cost">{cost}</small>}
         </span>
       </div>

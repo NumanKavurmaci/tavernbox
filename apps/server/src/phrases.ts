@@ -335,6 +335,7 @@ const tr = {
   gmClue: (text: string) => `Oyuncuların günlüğüne ipucu yazıldı: ${text}`,
   gmFlag: (text: string, due: string[]) => `Kaydedildi: ${text}${due.length > 0 ? ` Verilmeyi bekleyen ödül: ${due.join(', ')}.` : ''}`,
   gmClock: (name: string, at: number, of: number, now: string | undefined) => (at === 0 || now === undefined ? `${name}: henüz adım atılmadı.` : `${name}: ${of} adımın ${at}. adımı${at === of ? ' (saat doldu)' : ''}. Şimdi: ${now}`),
+  restGoesOn: 'Kısa Dinlenme beklemeden tamamlandı; seçmeyenlerin yerine oyun seçti.',
   rollWithdrawn: (name: string) => `GM, ${name} için istediği zarı geri çekti.`,
   xpTakenBack: (name: string, xp: number) => `GM, ${name} adlı karakterden ${xp} XP geri aldı.`,
   gmRefused: (code: string): string =>
@@ -600,6 +601,7 @@ const en: Phrases = {
   gmClue: (text) => `A clue is in the players' journal: ${text}`,
   gmFlag: (text, due) => `Recorded: ${text}${due.length > 0 ? ` A reward waits to be given: ${due.join(', ')}.` : ''}`,
   gmClock: (name, at, of, now) => (at === 0 || now === undefined ? `${name}: no step taken yet.` : `${name}: step ${at} of ${of}${at === of ? ' (the clock has run out)' : ''}. Now: ${now}`),
+  restGoesOn: 'The Short Rest went on without waiting; the game chose for those who had not.',
   rollWithdrawn: (name: string) => `The GM took back the roll asked of ${name}.`,
   xpTakenBack: (name: string, xp: number) => `The GM took ${xp} XP back from ${name}.`,
   gmRefused: (code: string): string =>

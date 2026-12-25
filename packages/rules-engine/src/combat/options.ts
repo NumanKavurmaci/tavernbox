@@ -448,6 +448,19 @@ export interface FeatureOption {
   teleport?: Leap;
 }
 
+/** Why something of a turn that a player may look for is not offered now. */
+export interface Withheld {
+  /** One spell slot a turn, and it is spent. */
+  slots?: 'spent';
+  /** No spell at all, by the code of the refusal. */
+  casting?: 'raging' | 'befuddled' | 'antimagic' | 'silenced' | 'wild-shaped';
+  /** An enemy is next to it, or watches it, or the scene has nowhere to hide. */
+  hide?: 'near' | 'seen' | 'barred';
+  /** Nobody is there whom it could be for. */
+  help?: 'nobody';
+  search?: 'nobody';
+}
+
 export interface TurnOptions {
   combatantId: string;
   canAct: boolean;
@@ -490,6 +503,8 @@ export interface TurnOptions {
   metamagic?: { points: number; costs: Partial<Record<MetamagicId, number>>; limit: number; transmute: readonly DamageType[]; free?: true };
   /** Wild Magic Sorcery, Tamed Surge: the entries of the Wild Magic Surge table a Sorcerer spell cast with a slot can call this turn (send `surge` with the cast). */
   surges?: readonly WildSurge[];
+  /** What is not offered though the action for it is there, and why. Left out when there is nothing to say. */
+  withheld?: Withheld;
   canStand: boolean;
   /**
    * In a fight: every square the creature can walk to and stop on this turn,
@@ -979,7 +994,9 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         )
       : [];
 
-  const canHide = canHideAt(enc, actor) && threats(enc, actor).length === 0;
+  const inTheOpen = !canHideAt(enc, actor);
+  const beset = threats(enc, actor).length > 0;
+  const canHide = !inTheOpen && !beset;
   const standardActions: TurnOptions['standardActions'] = [];
   if (hasAction) {
     standardActions.push({ action: 'dash', bonus: false }, { action: 'disengage', bonus: false }, { action: 'dodge', bonus: false });
@@ -1889,6 +1906,15 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const multi = !actor.sheet && actor.multiattack?.length && hasAction ? [...new Set(attacks.flatMap((attack) => attack.targets.map((target) => target.id)))] : [];
   const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
 
+  const barred = castingBlocked(enc, actor)?.code as Withheld['casting'];
+  const withheld: Withheld = {
+    ...(turn.slotSpent && actor.slots?.some((left) => left > 0) ? { slots: 'spent' as const } : {}),
+    ...(barred && actor.sheet?.spells.length ? { casting: barred } : {}),
+    ...(hasAction && !canHide ? { hide: beset ? ('near' as const) : enc.noHiding ? ('barred' as const) : ('seen' as const) } : {}),
+    ...(hasAction && help.length === 0 ? { help: 'nobody' as const } : {}),
+    ...(hasAction && sought(enc, actor).length === 0 ? { search: 'nobody' as const } : {}),
+  };
+
   return {
     combatantId,
     canAct: true,
@@ -1911,6 +1937,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       ? { metamagic: { points, costs: Object.fromEntries(actor.sheet.metamagic.map((id) => [id, METAMAGIC[id]])), limit: metamagicLimit(actor), transmute: TRANSMUTED_TYPES, ...(metamagicCost(enc, actor, actor.sheet.metamagic).waived ? { free: true as const } : {}) } }
       : {}),
     ...(hasFeature(actor, 'tamed-surge') && resource(actor, 'tamed-surge') > 0 ? { surges: TAMED_SURGES } : {}),
+    ...(Object.keys(withheld).length > 0 ? { withheld } : {}),
     canStand: prone && halfLeft,
     ...(onBoard ? { steps: canMove ? walkable(enc, actor) : [] } : {}),
     ...(risks.length > 0 ? { risks } : {}),

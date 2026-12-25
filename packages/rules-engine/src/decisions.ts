@@ -41,7 +41,9 @@ export type PlayerRoll = (typeof PLAYER_ROLLS)[number];
 
 /** What a player is asked about a feature or a spell their character could use this moment. */
 export interface ReactionAsked {
-  id: AskedReaction;
+  /** `monster`: a Reaction out of an enemy's stat block, by its `name`. */
+  id: AskedReaction | 'monster';
+  name?: string;
   /**
    * What just happens. `attack`: `by` attacks `target`, and no die is rolled yet. `hit`: the attack is about to land; without
    * `target`, it has landed on somebody else.
@@ -95,6 +97,8 @@ export interface RollRequest {
 export interface Decisions {
   /** The player's answer: roll it, or spend the Heroic Inspiration. Throws `PendingRoll` while there is none. */
   ask(request: RollRequest): boolean;
+  /** Whether a Game Master plays this enemy and is asked before it uses a Reaction. */
+  plays?(id: string): boolean;
 }
 
 /** The engine stopped at a question for a player. Nothing has changed; run it again with the answer. */
@@ -119,9 +123,10 @@ export class RollExchange {
 
   /**
    * Runs `work`. `attended` says whether someone is there to answer a
-   * question; a question nobody attends gets its fallback at once.
+   * question; a question nobody attends gets its fallback at once. `plays`
+   * names the enemies whose Reactions somebody is asked about too.
    */
-  run<T>(live: Rng, attended: (request: RollRequest) => boolean, work: (rng: Rng, decisions: Decisions) => T): ExchangeOutcome<T> {
+  run<T>(live: Rng, attended: (request: RollRequest) => boolean, work: (rng: Rng, decisions: Decisions) => T, plays?: (id: string) => boolean): ExchangeOutcome<T> {
     let die = 0;
     let answer = 0;
     const rng: Rng = {
@@ -135,6 +140,7 @@ export class RollExchange {
       },
     };
     const decisions: Decisions = {
+      ...(plays ? { plays } : {}),
       ask: (request) => {
         const question = questionOf(request);
         if (answer === this.answers.length) {

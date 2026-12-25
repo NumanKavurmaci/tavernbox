@@ -2955,6 +2955,58 @@ div.roll-wait {
   color: var(--accent);
 }
 
+/* What a Short Rest is used for */
+
+.rest-card {
+  align-items: stretch;
+  gap: 0.7rem;
+  width: min(26rem, 100%);
+}
+
+.rest-line,
+.rest-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.rest-recovery {
+  justify-content: flex-start;
+}
+
+.rest-line small,
+.rest-recovery small {
+  display: block;
+  color: var(--muted);
+}
+
+.rest-steps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rest-steps button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.rest-steps output {
+  min-width: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sheet-rest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+}
+
 /* Character creation */
 
 button.party-add {
@@ -4791,6 +4843,13 @@ button.scene-button {
   justify-content: flex-end;
   gap: 0.4rem;
   padding: 0.2rem 0 0.4rem;
+}
+
+.deal-warning {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--failure);
 }
 
 .deal-count {

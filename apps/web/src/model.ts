@@ -16,6 +16,7 @@ import type {
   GmSearchKind,
   ShownPicture,
   GmScenario,
+  RestAskedView,
   GmState,
   SavingThrowEvent,
   RollPreview,
@@ -242,6 +243,8 @@ export interface PartyMember {
   unarmored?: NonNullable<CharacterView['unarmored']>;
   /** Walking speed in feet. */
   speed: number | null;
+  /** Hit Point Dice: how many are left to spend on a Short Rest, and their sides. */
+  hitDice?: { left: number; sides: number };
   /** The player who speaks for the character, when someone has picked it. */
   player: string | null;
   conditions: readonly string[];
@@ -480,6 +483,9 @@ export interface GameView {
   /** Spells of this player's own characters that would help the roll the game waits for. */
   rollHelp?: readonly RollHelp[];
   helpRoll?: (help: RollHelp) => void;
+  /** The Short Rest that waits for the players' choices, and when the game chooses by itself. */
+  restAsked?: { rest: RestAskedView; deadline: number | null } | null;
+  chooseRest?: (characterId: string, hitDice: number, slots: number[]) => void;
   /** The party's name, once the server has said it. */
   partyName: string | null;
   /** The scenario being played. */

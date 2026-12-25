@@ -11,6 +11,7 @@ import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
 import { LootCards } from './LootCards.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
+import { RestPrompt } from './RestPrompt.tsx';
 import { Shop, ShopButton } from './Shop.tsx';
 import { SidePanel, type TabId } from './SidePanel.tsx';
 import { Story } from './Story.tsx';
@@ -404,6 +405,7 @@ export function Play(props: {
           onClose={() => setSettling(null)}
         />
       )}
+      <RestPrompt game={game} />
       {game.fightOpening && <FightOpening foes={game.fightFoes ?? []} onClose={game.fightOpening} />}
     </div>
   );

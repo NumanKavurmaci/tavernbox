@@ -47,6 +47,7 @@ import {
   removeConditions,
   swallowOf,
   unsaddle,
+  wants,
 } from './core.ts';
 import { OWN_AREA_FEET, REACH, adjacent, canLandOn, clearTo, distanceFeet, engulf, inGrip, landingAway, landingBeside, neighbours, placeOf, rangeFeet, reachOf, swallowedBy, within } from './space.ts';
 import { sees } from './sight.ts';
@@ -714,7 +715,7 @@ export function pursuits(ctx: Ctx, mover: Combatant): void {
     if (!sees(ctx.enc, monster, mover)) continue;
     const leap: Leap = { feet: pursuit.feet, sight: true };
     const to = landingBeside(ctx.enc, monster, mover, leap, Math.min(pursuit.within, reachOf(monster)));
-    if (!to) continue;
+    if (!to || !wants(ctx, monster, 'monster', { when: 'near', by: mover, name: pursuit.name })) continue;
     monster.reactionUsed = true;
     ctx.events.push({ type: 'feature', combatantId: monster.id, feature: pursuit.name, targets: [mover.id] });
     teleport(ctx, monster, to, leap);

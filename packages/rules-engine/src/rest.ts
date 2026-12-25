@@ -221,7 +221,7 @@ const SLOT_RECOVERY = [
   { feature: 'natural-recovery', resource: 'natural-recovery-rest', name: 'Natural Recovery' },
 ] as const;
 /** Slots of this level and lower can be recovered. */
-const SLOT_RECOVERY_MAX_LEVEL = 5;
+export const SLOT_RECOVERY_MAX_LEVEL = 5;
 
 /** The slot recovery feature the character has and has not used since the last Long Rest. */
 export function slotRecoveryOf(character: Character, sheet: CharacterSheet): (typeof SLOT_RECOVERY)[number] | undefined {

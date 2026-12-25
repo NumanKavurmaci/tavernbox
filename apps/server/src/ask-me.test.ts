@@ -1,4 +1,4 @@
-import { seededRng } from '@dnd/rules-engine';
+import { asksFirst, seededRng } from '@dnd/rules-engine';
 import type { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
@@ -44,12 +44,21 @@ it('asks the player, keeps the price from the others, and takes no for an answer
   expect(game.combatView()?.combatants.find((c) => c.id === tavi)?.hp ?? 0).toBeLessThan(hp);
 });
 
-it('uses it when the player does not answer in time', () => {
-  const { game, tavi } = seated();
-  const hp = game.combatView()!.combatants.find((c) => c.id === tavi)!.hp!;
+it('spends nothing when the player does not answer in time', () => {
+  const { game, slots } = seated();
   const before = game.log.recent(500).length;
+  const spent = JSON.stringify(slots());
   game.settleRoll();
   const told = game.log.recent(500).slice(before).flatMap((event) => (event.type === 'combat' ? event.events : []));
-  expect(JSON.stringify(told)).toContain('shield');
-  expect(hp).toBeGreaterThan(0);
+  expect(told.length).toBeGreaterThan(0);
+  expect(JSON.stringify(told)).not.toContain('shield');
+  expect(JSON.stringify(slots())).toBe(spent);
+});
+
+it('asks before what costs something without being told to, and not before what is free', () => {
+  expect(asksFirst(undefined, 'autoShield')).toBe(true);
+  expect(asksFirst({}, 'autoIndomitable')).toBe(true);
+  expect(asksFirst(undefined, 'autoOpportunityAttack')).toBe(false);
+  expect(asksFirst({ ask: { autoShield: false, autoOpportunityAttack: true } }, 'autoShield')).toBe(false);
+  expect(asksFirst({ ask: { autoOpportunityAttack: true } }, 'autoOpportunityAttack')).toBe(true);
 });

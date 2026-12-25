@@ -60,10 +60,13 @@ function ItemRow(props: { item: EquipmentItem; icon: IconName; book: ItemBook | 
 }
 
 /** The way to sell a thing, where the seller wants it. */
+/** The game keeps a Wizard's prepared spells whatever the bag holds; the story does not. */
+const SPELLBOOK_GOES = t('Bu bir büyü kitabı. Bir Wizard isen bütün büyülerin onun içinde yazılı: satarsan hikâyede hepsi satıcıda kalır ve geri almak GM’e bağlı olur.');
+
 function saleOf(item: EquipmentItem, trade: Trade | undefined): ReactNode {
   const price = trade?.offers[item.key];
   // One that is worn stays; the rest of its kind can go.
-  return trade && price !== undefined ? <Deal kind="sell" name={item.name} price={price} most={item.worn ? item.count - 1 : item.count} onDeal={(count) => trade.onSell(item.key, count)} /> : null;
+  return trade && price !== undefined ? <Deal kind="sell" name={item.name} price={price} most={item.worn ? item.count - 1 : item.count} {...(item.index === 'spellbook' ? { warning: SPELLBOOK_GOES } : {})} onDeal={(count) => trade.onSell(item.key, count)} /> : null;
 }
 
 /**

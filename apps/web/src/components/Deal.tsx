@@ -29,8 +29,8 @@ export function HowMany({ count, most, all = true, onChange }: { count: number; 
 }
 
 /** A button with a price; pressed, it asks how many and for how much in all before anything changes hands. Stands in a row that wraps. */
-export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number; most: number; /** Why it cannot be done now. */ trouble?: string | null; onDeal: (count: number) => void }) {
-  const { kind, name, price, most, trouble = null, onDeal } = props;
+export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number; most: number; /** Why it cannot be done now. */ trouble?: string | null; /** What goes with it that a player may not think of. */ warning?: string; onDeal: (count: number) => void }) {
+  const { kind, name, price, most, trouble = null, warning, onDeal } = props;
   const [asking, setAsking] = useState(false);
   const [wanted, setWanted] = useState(1);
   const count = Math.max(1, Math.min(wanted, most));
@@ -59,6 +59,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
       </button>
       {open && (
         <div ref={question} className="deal" role="group" aria-label={`${verb}: ${name}`}>
+          {warning && <p className="deal-warning">{warning}</p>}
           {most > 1 && <HowMany count={count} most={most} all={kind === 'sell'} onChange={setWanted} />}
           <button
             type="button"

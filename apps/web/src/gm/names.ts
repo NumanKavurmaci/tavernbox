@@ -34,6 +34,7 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
   take_items: t('Eşya, para ya da XP geri al'),
   story_item: t('Hikâye eşyası ver'),
   withdraw_roll: t('Zarı geri çek'),
+  end_rest: t('Dinlenme seçimini beklemeden bitir'),
   amend_scenario: t('Senaryo kaydını düzelt'),
 };
 

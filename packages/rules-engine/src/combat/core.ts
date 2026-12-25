@@ -1,5 +1,5 @@
 import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
-import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
+import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { chargesOf, isGearCharge, type GearPower } from '../gear.ts';
 import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
@@ -899,11 +899,11 @@ export interface Moment extends Omit<ReactionAsked, 'id' | 'by' | 'target'> {
 
 /**
  * The last word before the engine uses something for a character: its player's,
- * where they want to be asked. Everything else has to hold already, so that
+ * where they want to be asked, or a Game Master's for an enemy they play. Everything else has to hold already, so that
  * nobody is asked about what could not be done.
  */
-export function wants(ctx: Ctx, c: Combatant, id: AskedReaction, { by, target, ...moment }: Moment): boolean {
-  if (c.settings?.ask?.[id] !== true || !playerRolls(ctx, c)) return true;
+export function wants(ctx: Ctx, c: Combatant, id: AskedReaction | 'monster', { by, target, ...moment }: Moment): boolean {
+  if (playerRolls(ctx, c) ? id !== 'monster' && !asksFirst(c.settings, id) : !(c.kind === 'monster' && ctx.decisions?.plays?.(c.id))) return true;
   return askToReact(ctx.decisions, c.id, { id, ...moment, ...(by ? { by: by.name } : {}), ...(target ? { target: target.name } : {}) });
 }
 
@@ -2870,7 +2870,7 @@ export function rollAttack(
   }
   // A monster's Parry: its Reaction adds to its Armor Class against a melee hit, when that turns the hit. Riposte strikes back.
   const parry = target.passives?.parry;
-  if (hit && parry && roll.natural !== 20 && !critical && spec.melee && canReactNow(target) && result.total < ac() + warded + parry.bonus) {
+  if (hit && parry && roll.natural !== 20 && !critical && spec.melee && canReactNow(target) && result.total < ac() + warded + parry.bonus && wants(ctx, target, 'monster', { when: 'hit', by: attacker, target, name: parry.riposte ? 'Riposte' : 'Parry' })) {
     target.reactionUsed = true;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: parry.riposte ? 'Riposte' : 'Parry', targets: [attacker.id] });
     hit = false;
@@ -2878,7 +2878,7 @@ export function rollAttack(
   }
   // Whirlwind of Sand: a monster's Reaction to any hit adds to its Armor Class against it, and carries the monster off once the attack is over.
   const whirl = target.passives?.whirl;
-  if (hit && whirl && hostile(attacker, target) && canReactNow(target)) {
+  if (hit && whirl && hostile(attacker, target) && canReactNow(target) && wants(ctx, target, 'monster', { when: 'hit', by: attacker, target, name: whirl.name })) {
     target.reactionUsed = true;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: whirl.name, targets: [attacker.id] });
     warded += whirl.bonus;

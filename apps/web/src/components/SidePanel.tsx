@@ -135,6 +135,7 @@ export function SidePanel(props: {
                 : {})}
               {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
               {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
+              {...(me.mine && !me.dead && game.combat === null && !game.gm ? { onAskRest: (text: string) => game.act(text), restBusy: game.gmBusy || game.status !== 'open' || Boolean(game.restAsked) } : {})}
               {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
             />
           )}
@@ -218,8 +219,11 @@ function CharacterSheet(props: {
   onLevelUp?: () => void;
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
+  /** Tells the Game Master, in the player's words, that they would like to rest. */
+  onAskRest?: (text: string) => void;
+  restBusy?: boolean;
 }) {
-  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft, onAskRest, restBusy } = props;
   const starving = member.hunger !== undefined || member.thirst === true;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
@@ -296,7 +300,29 @@ function CharacterSheet(props: {
             </dd>
           </div>
         )}
+        {member.hitDice && (
+          <div title={t('Kısa Dinlenmede harcayıp Sağlık Puanı kazandığın zarlar. Uzun Dinlenmede hepsi geri gelir.')}>
+            <dt>
+              <DieShape sides={member.hitDice.sides} />
+              {t('Sağlık Zarı')}
+            </dt>
+            <dd>
+              {member.hitDice.left}
+              <small>/{member.level} d{member.hitDice.sides}</small>
+            </dd>
+          </div>
+        )}
       </dl>
+      {onAskRest && (
+        <div className="sheet-rest">
+          <button type="button" className="ghost small" disabled={restBusy} onClick={() => onAskRest(t('Kısa Dinlenme yapmak istiyorum.'))}>
+            {t('Kısa Dinlenme iste')}
+          </button>
+          <button type="button" className="ghost small" disabled={restBusy} onClick={() => onAskRest(t('Uzun Dinlenme yapmak istiyorum.'))}>
+            {t('Uzun Dinlenme iste')}
+          </button>
+        </div>
+      )}
       {((member.lasting?.length ?? 0) > 0 || member.exhaustion || starving || member.curses || member.vulnerabilities) && (
         <>
           <h3>{t('Durum Etkileri')}</h3>

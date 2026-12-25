@@ -272,5 +272,6 @@
   "En az {minimum} olabilir.": "It has to be at least {minimum}.",
   "Bir tam sayı yaz.": "Enter a whole number.",
   "Bütün düşmanlar etkisiz. İstersen aşağıdan savaşı bitir.": "No enemy can act any more. You can end the fight below.",
-  "Dikkat: bu yürüyüş {names} için Fırsat Saldırısı hakkı doğurur. Geri Çekilme ile güvenle uzaklaşırsın.": "Careful: this walk gives {names} an Opportunity Attack. Disengage to get away safely."
+  "Dikkat: bu yürüyüş {names} için Fırsat Saldırısı hakkı doğurur. Geri Çekilme ile güvenle uzaklaşırsın.": "Careful: this walk gives {names} an Opportunity Attack. Disengage to get away safely.",
+  "Dinlenme seçimini beklemeden bitir": "End the rest without waiting for choices"
 }

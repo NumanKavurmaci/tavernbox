@@ -333,7 +333,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       'rest',
       'The whole party finishes a Short Rest (1 hour) or a Long Rest (8 hours; 16 hours lie between two). Call it only when the story lets the rest finish undisturbed.',
       { kind: z.enum(['short', 'long']), minutes: minutes.describe('Time that went by in the story before the rest and is not on the clock yet') },
-      (args) => (args.kind === 'short' ? game.shortRest(args.minutes) : game.longRest(args.minutes)).join('\n'),
+      async (args) => (args.kind === 'long' ? game.longRest(args.minutes) : seat === 'player' ? await game.askShortRest(args.minutes) : game.shortRest(args.minutes)).join('\n'),
     ),
     action(
       'award_xp',
@@ -482,6 +482,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     action('story_item', 'Give a player character a thing of the story with no rules of its own: a letter, a key, a keepsake. It has a name and a note.', { character, name: z.string().trim().min(1).max(60), note: z.string().trim().max(200).optional() }, (args) =>
       game.giveStoryItem(args.character, args.name, args.note),
     ),
+    action('end_rest', 'Do not wait any longer for the players who have not chosen what to do with the Short Rest: the game chooses for them.', {}, () => game.gmEndRest()),
     action('withdraw_roll', 'Take back a check or a saving throw that still waits for its player.', {}, () => game.gmWithdrawRoll()),
   ];
   const amendingScenario = [

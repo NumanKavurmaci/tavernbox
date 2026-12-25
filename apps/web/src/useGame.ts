@@ -99,6 +99,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [keptNotes, setKeptNotes] = useState<Array<{ from: string; text: string }>>([]);
   const dismissNote = useCallback((id: number) => setSecretNotes((known) => known.filter((note) => note.id !== id)), []);
   const [liveCheck, setLiveCheck] = useState<LandedRoll | null>(null);
+  const [restAsked, setRestAsked] = useState<NonNullable<GameView['restAsked']> | null>(null);
   const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null; help: RollHelp[] } | null>(null);
   /** Whose roll this player just made: a fight reports it only among its own events. */
   const rolledRef = useRef<RollRequest | null>(null);
@@ -186,6 +187,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmState(null);
             setGmInbox([]);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
+            // A rest that waits is told of right after this.
+            setRestAsked(null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
                 ? null
@@ -241,6 +244,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'roll_request':
             setPendingRoll(message.request ? { request: message.request, deadline: message.deadline ?? null, help: message.help ?? [] } : null);
+            return;
+          case 'rest_asked':
+            setRestAsked(message.rest ? { rest: message.rest, deadline: message.deadline ?? null } : null);
             return;
           case 'suggestions':
             setSuggestions(message.actions);
@@ -411,12 +417,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send, pendingRoll],
   );
+  const rollerId = pendingRoll?.request.characterId;
   const helpRoll = useCallback(
     ({ casterId, spell }: RollHelp) => {
-      send({ type: 'help_roll', characterId: casterId, spell });
+      send({ type: 'help_roll', characterId: casterId, spell, ...(rollerId ? { for: rollerId } : {}) });
     },
-    [send],
+    [send, rollerId],
   );
+  const chooseRest = useCallback((characterId: string, hitDice: number, slots: number[]) => send({ type: 'short_rest', characterId, hitDice, slots }), [send]);
   const claim = useCallback(
     (characterId: string | null) => {
       send({ type: 'claim', characterId });
@@ -618,6 +626,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     answerRoll,
     rollHelp: pendingRoll?.help ?? [],
     helpRoll,
+    restAsked,
+    chooseRest,
     partyName: room?.name ?? null,
     ...(settings ? { settings } : {}),
     ...(settings && rules ? { saveSettings } : {}),

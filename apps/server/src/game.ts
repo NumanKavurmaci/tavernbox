@@ -78,6 +78,9 @@ import {
   shedForms,
   slotRecoveryOf,
   suggestSlotRecovery,
+  arcaneRecoveryBudget,
+  SLOT_RECOVERY_MAX_LEVEL,
+  type ShortRestChoices,
   withRunning,
   addItems,
   asCarried,
@@ -127,7 +130,7 @@ import {
   withUsesOutside,
   LEGENDARY_ACTIONS,
 } from '@dnd/rules-engine';
-import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
+import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RestOffer, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
   ChronicleEntrySchema,
   ScenarioLookupError,
@@ -182,7 +185,7 @@ export class GameError extends Error {
 }
 
 /** `gm`: what waits for a player in the Game Master's seat changed. */
-export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop' | 'time' | 'gm';
+export type GameChange = 'party' | 'combat' | 'suggestions' | 'scenario' | 'roll' | 'settings' | 'shop' | 'time' | 'gm' | 'rest';
 
 interface CheckInput {
   characterId: string;
@@ -274,7 +277,7 @@ export interface CombatReport {
 
 /** Engine work that stopped for a player, and how it goes on. */
 interface OwedRoll {
-  exchange: RollExchange;
+  exchange: Pick<RollExchange, 'answer'>;
   request: RollRequest;
   actor?: string;
   resume(): void;
@@ -285,6 +288,22 @@ interface OwedRoll {
   again(): void;
   /** Outside a fight: gives the roll up, for whoever asked for it. */
   drop?(error: unknown): void;
+  /** When it was asked, in milliseconds since 1970. */
+  since: number;
+  /** It is one of several that are asked for at the same time, each of its own player. */
+  together?: true;
+}
+
+/** Tells one roll of a character from another. */
+const rollKey = (request: RollRequest): string => `${request.roll} ${request.characterId}`;
+
+/** A Short Rest that waits for the players' choices. */
+interface RestWait {
+  offers: RestOffer[];
+  chosen: Map<string, Required<ShortRestChoices>>;
+  since: number;
+  finish(chosen: ReadonlyMap<string, Required<ShortRestChoices>>): void;
+  drop(error: unknown): void;
 }
 
 /** A spell cast on a roll that waits, and the die it adds. */
@@ -439,7 +458,8 @@ export class Game {
   /** The language the game is played in: the log, the scenarios and the GM's prose. */
   readonly language: Language;
   private readonly say: Phrases;
-  private owed: OwedRoll | null = null;
+  /** The rolls the game waits for: one, or one of each player where everybody rolls at the same time. */
+  private owed: OwedRoll[] = [];
   /** While a fight is closed by hand: whether its Experience Points were written by a player who is the GM. */
   private xpByHand = false;
   /** The enemies' last attack rolls in full, for a player in the GM's seat: the table's log tells the die alone. */
@@ -679,23 +699,30 @@ export class Game {
    * Runs engine work that may stop for a player: a saving throw or an ability
    * check its player rolls, Heroic Inspiration its player may spend. `done`
    * gets the result, now or once the players have answered. Only one roll is
-   * owed at a time; a second one that comes up meanwhile is made at once.
+   * owed at a time, apart from those asked for `together`; another one that
+   * comes up meanwhile is made at once. `agreed`: the rolls their players
+   * have said yes to already, which are made without asking again.
    */
   private exchange<T>(
     work: (rng: Rng, decisions: Decisions) => T,
     done: (value: T) => void,
-    options: { report?: CombatReport; actor?: string; fail?: (error: unknown) => void; unattended?: boolean; aid?: GivenAid[] } = {},
+    options: { report?: CombatReport; actor?: string; fail?: (error: unknown) => void; unattended?: boolean; aid?: GivenAid[]; together?: true; agreed?: ReadonlySet<string> } = {},
   ): void {
     let exchange = new RollExchange();
     let asked = false;
+    let owed: OwedRoll | undefined;
     // A roll the table does not leave to its players is made at once, like one nobody is there for.
     const theirs = (request: RollRequest): boolean => request.kind === 'inspiration' || request.kind === 'reaction' || this.rules.playerRolls.includes(request.roll);
-    const attended = (request: RollRequest): boolean => !options.unattended && this.owed === null && theirs(request) && this.attended(request.characterId);
+    const attended = (request: RollRequest): boolean => {
+      if (options.unattended || !theirs(request) || options.agreed?.has(rollKey(request))) return false;
+      if (options.together ? this.owed.some((owed) => !owed.together || owed.request.characterId === request.characterId) : this.owed.length > 0) return false;
+      return this.answers(request.characterId);
+    };
     const resume = (): void => {
       let outcome: ExchangeOutcome<T>;
       try {
         try {
-          outcome = exchange.run(this.rng, attended, work);
+          outcome = exchange.run(this.rng, attended, work, (id) => !options.unattended && this.gmPlays(id));
         } catch (error) {
           if (!asked) throw error;
           // What the roll waited on changed meanwhile and the dice no longer fit: it is made again, with nobody asked.
@@ -710,13 +737,16 @@ export class Game {
       asked = true;
       // What the fight looks like while it waits.
       if (options.report && this.encounter) this.fightMoved();
-      this.owed = { exchange, request: outcome.request, resume, again, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}), ...(options.fail && !options.report ? { drop: options.fail } : {}) };
+      owed = {
+        exchange, request: outcome.request, resume, again, since: Date.now(), ...(options.together ? { together: true as const } : {}), ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}), ...(options.fail && !options.report ? { drop: options.fail } : {}),
+      };
+      this.owed.push(owed);
       this.emit('roll');
     };
     // What goes into the roll changed while it waited: it is asked for again from the start, and no die was rolled yet.
     const again = (): void => {
       exchange = new RollExchange();
-      this.owed = null;
+      this.settled(owed);
       resume();
     };
     resume();
@@ -729,12 +759,60 @@ export class Game {
     return made;
   }
 
-  /** The roll the game waits for, as the table sees it. */
-  rollRequest(): RollRequestView | null {
-    if (!this.owed) return null;
-    const { fallback: _fallback, ...request } = this.owed.request;
+  /** Whether somebody is there to answer for this creature: its player, or the Game Master for an enemy they play. */
+  answers(id: string): boolean {
+    return this.characters.has(id) ? this.attended(id) : this.gmPlays(id);
+  }
+
+  /**
+   * Work that starts with a die of each player's: every one of them is asked for theirs at the same time, and the
+   * work is done once the last has rolled. What it asks after that is asked as ever.
+   */
+  private allAtOnce<T>(work: (rng: Rng, decisions: Decisions) => T, start: (agreed: ReadonlySet<string>) => void, options: { report?: CombatReport }): void {
+    const asked: RollRequest[] = [];
+    // A dry run finds out who rolls: nothing of it is kept, and none of the game's own dice are used.
+    work({ die: (sides) => Math.ceil(sides / 2) }, { ask: (request) => {
+      asked.push(request);
+      return request.fallback;
+    } });
+    const agreed = new Set<string>();
+    const rolling = this.owed.length > 0 ? [] : asked.filter((request) => request.kind === request.roll && this.rules.playerRolls.includes(request.roll) && this.answers(request.characterId));
+    if (rolling.length < 2) return start(agreed);
+    for (const request of rolling) {
+      const exchange = { answer: () => undefined };
+      const resume = (): void => {
+        agreed.add(rollKey(request));
+        if (agreed.size === rolling.length) start(agreed);
+      };
+      this.owed.push({ exchange, request, resume, again: () => undefined, since: Date.now(), together: true, ...(options.report ? { report: options.report } : {}) });
+    }
+    this.emit('roll');
+  }
+
+  /** The game waits for this roll no longer. */
+  private settled(owed: OwedRoll | undefined): void {
+    this.owed = this.owed.filter((other) => other !== owed);
+  }
+
+  private owedBy(characterId: string | undefined): OwedRoll | undefined {
+    return characterId === undefined ? this.owed[0] : this.owed.find((owed) => owed.request.characterId === characterId);
+  }
+
+  /** The roll the game waits for, as the table sees it; of several, this character's. */
+  rollRequest(characterId?: string): RollRequestView | null {
+    const owed = this.owedBy(characterId);
+    return owed ? this.asSeen(owed) : null;
+  }
+
+  /** Every roll the game waits for, and when each was asked. */
+  rollRequests(): Array<{ request: RollRequestView; since: number }> {
+    return this.owed.map((owed) => ({ request: this.asSeen(owed), since: owed.since }));
+  }
+
+  private asSeen({ request: { fallback: _fallback, ...request }, actor }: OwedRoll): RollRequestView {
     const foes = request.roll === 'initiative' ? (this.starting?.foes ?? []) : [];
-    return { ...request, characterName: this.characters.get(request.characterId)?.build.name ?? request.characterId, ...(this.owed.actor ? { actor: this.owed.actor } : {}), ...(foes.length > 0 ? { foes } : {}) };
+    const name = this.characters.get(request.characterId)?.build.name ?? this.encounter?.combatants[request.characterId]?.name ?? request.characterId;
+    return { ...request, characterName: name, ...(actor ? { actor } : {}), ...(foes.length > 0 ? { foes } : {}) };
   }
 
   /**
@@ -743,38 +821,44 @@ export class Game {
    * of the fight the roll belonged to, if it did.
    */
   answerRoll(characterId: string, accept: boolean): CombatReport | undefined {
-    const owed = this.owed;
-    if (!owed || owed.request.characterId !== characterId) throw new GameError('No roll is waiting for this character', 'no-roll');
-    this.owed = null;
+    const owed = this.owedBy(characterId);
+    if (!owed) throw new GameError('No roll is waiting for this character', 'no-roll');
+    this.settled(owed);
+    const left = this.owed.length;
     // A saving throw or a check is rolled whatever the answer says; Heroic Inspiration and a Reaction can be declined.
     owed.exchange.answer(owed.request.kind === 'inspiration' || owed.request.kind === 'reaction' ? accept : true);
     try {
       owed.resume();
     } finally {
-      if (this.owed === null) this.emit('roll');
+      // A question that followed has been told already.
+      if (this.owed.length === left) this.emit('roll');
     }
     return owed.report;
   }
 
   /**
    * A player in the GM's seat takes back a check or a saving throw that waits for its player, before the die is
-   * rolled: nothing comes of it, and the action that asked for it ends with the refusal.
+   * rolled: nothing comes of it, and the action that asked for it ends with the refusal. Of a roll for the whole
+   * party, what nobody has rolled yet goes together.
    */
   gmWithdrawRoll(): string {
-    const owed = this.owed;
-    if (!owed) throw new GameError('No roll is waiting', 'no-roll');
-    if (!owed.drop || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) throw new GameError('This roll belongs to something already under way and cannot be taken back');
-    const name = this.characters.get(owed.request.characterId)?.build.name ?? owed.request.characterId;
-    this.owed = null;
+    const waiting = this.owed;
+    if (waiting.length === 0) throw new GameError('No roll is waiting', 'no-roll');
+    if (this.inCombat || waiting.some(({ drop, request }) => !drop || (request.kind !== 'check' && request.kind !== 'save'))) throw new GameError('This roll belongs to something already under way and cannot be taken back');
+    const told = this.say.rollWithdrawn(waiting.map(({ request }) => this.characters.get(request.characterId)?.build.name ?? request.characterId).join(', '));
+    this.owed = [];
     this.emit('roll');
-    owed.drop(new GameError(this.say.rollWithdrawn(name)));
-    return this.say.rollWithdrawn(name);
+    for (const { drop } of waiting) drop!(new GameError(told));
+    return told;
   }
 
-  /** Makes the roll the game waits for as it would be made with nobody at the table. */
-  settleRoll(): CombatReport | undefined {
-    const owed = this.owed;
-    return owed ? this.answerRoll(owed.request.characterId, owed.request.fallback) : undefined;
+  /**
+   * Makes the roll the game waits for as it would be made with nobody at the table; of several, this character's. A
+   * Reaction or a feature its player was asked about and said nothing to is not used: nothing is spent without their word.
+   */
+  settleRoll(characterId?: string): CombatReport | undefined {
+    const owed = this.owedBy(characterId);
+    return owed ? this.answerRoll(owed.request.characterId, owed.request.kind !== 'reaction' && owed.request.fallback) : undefined;
   }
 
   private noRollOwed(): void {
@@ -1177,8 +1261,7 @@ export class Game {
 
   /**
    * The whole party makes the same check or saving throw, outside a fight: every character that can still act, each
-   * with its own numbers. Each player rolls their own die, one after another around the table, as every roll a GM
-   * asks for is made; a character nobody is there for is rolled at once. With `take`, the one roll that stands for
+   * with its own numbers. Each player rolls their own die, all of them at the same time; a character nobody is there for is rolled at once. With `take`, the one roll that stands for
    * the group: its lowest or its highest total.
    */
   async groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string }, take: 'each' | 'lowest' | 'highest' = 'each'): Promise<{
@@ -1189,11 +1272,14 @@ export class Game {
     const rolling = this.party.filter((character) => !character.dead);
     if (rolling.length === 0) throw new GameError('There is nobody left to roll');
     const { kind, ...asked } = input;
-    const rolls = await Promise.all(
-      rolling.map((character): Promise<AbilityCheckEvent | SavingThrowEvent> =>
-        kind === 'save' ? this.askSavingThrow({ ...asked, ability: input.ability!, characterId: character.id }) : this.askAbilityCheck({ ...(asked as Omit<CheckInput, 'characterId'>), characterId: character.id }),
-      ),
-    );
+    const rolls = await this.inTurn<Array<AbilityCheckEvent | SavingThrowEvent>>((resolve, fail) => {
+      const each = rolling.map(({ id: characterId }) => new Promise<AbilityCheckEvent | SavingThrowEvent>((done, refuse) => {
+        const options = { fail: refuse, together: true as const };
+        if (kind === 'save') this.rollSave({ ...asked, ability: input.ability!, characterId }, done, options);
+        else this.rollCheck({ ...(asked as Omit<CheckInput, 'characterId'>), characterId }, done, options);
+      }));
+      Promise.all(each).then(resolve, fail);
+    });
     if (take === 'each') return { rolls };
     const sorted = [...rolls].sort((a, b) => a.total - b.total);
     const taken = take === 'lowest' ? sorted[0]! : sorted.at(-1)!;
@@ -1206,7 +1292,7 @@ export class Game {
     return this.inTurn((resolve, fail) => this.rollCheck(input, resolve, { fail }));
   }
 
-  private rollCheck(input: CheckInput, done: (event: AbilityCheckEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean }): void {
+  private rollCheck(input: CheckInput, done: (event: AbilityCheckEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean; together?: true }): void {
     const { characterId, reason, tool, ...asked } = input;
     const check = { ...asked, ...(tool ? { tool: this.toolNamed(tool) } : {}) };
     const { id } = this.character(characterId);
@@ -1222,16 +1308,16 @@ export class Game {
    * coming. Nothing in a fight, where those spells run as effects, and nothing
    * once the die is rolled.
    */
-  rollHelp(): RollHelp[] {
-    const owed = this.owed;
+  rollHelp(characterId?: string): RollHelp[] {
+    const owed = this.owedBy(characterId);
     if (!owed?.aid || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) return [];
     return rollHelp(partyAtRest(this.party, this.content), owed.request.kind, owed.aid.map((given) => given.spell));
   }
 
   /** A character casts a spell on the roll the game waits for: the spell is paid for and told like any other, and its die goes into the roll. */
-  helpRoll(casterId: string, spell: string, slotLevel?: number): void {
-    const owed = this.owed;
-    const help = this.rollHelp().find((entry) => entry.casterId === casterId && entry.spell === spell);
+  helpRoll(casterId: string, spell: string, slotLevel?: number, rollerId?: string): void {
+    const owed = this.owedBy(rollerId);
+    const help = this.rollHelp(rollerId).find((entry) => entry.casterId === casterId && entry.spell === spell);
     if (!owed?.aid || !help) throw new RuleError('invalid-option', `${title(spell)} cannot help a roll right now`);
     const level = slotLevel ?? help.slotLevels[0];
     this.atRest({ type: 'cast', actorId: casterId, spell, targets: [owed.request.characterId], ...(level !== undefined ? { slotLevel: level } : {}) }, undefined, true);
@@ -1282,7 +1368,7 @@ export class Game {
     return this.inTurn((resolve, fail) => this.rollSave(input, resolve, { fail }));
   }
 
-  private rollSave(input: SaveInput, done: (event: SavingThrowEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean }): void {
+  private rollSave(input: SaveInput, done: (event: SavingThrowEvent) => void, options: { fail?: (error: unknown) => void; unattended?: boolean; together?: true }): void {
     const { characterId, reason, poison, ability, dc, ...rest } = input;
     const { id } = this.character(characterId);
     const ready = poison === undefined ? undefined : this.poison(poison);
@@ -1936,16 +2022,116 @@ export class Game {
   shortRest(before = 0): string[] {
     this.outsideCombat('A Short Rest');
     this.safeToRest('short');
+    return this.takeShortRest(before, new Map());
+  }
+
+  /** The Short Rest that waits for its players, if any. */
+  private resting: RestWait | null = null;
+
+  /**
+   * A Short Rest at a table where a player is the GM: each player at the table chooses how many Hit Point Dice their
+   * character spends and which spell slots it gets back, all at the same time. The game chooses for the others.
+   */
+  async askShortRest(before = 0): Promise<string[]> {
+    this.outsideCombat('A Short Rest');
+    if (this.resting) throw new GameError('A Short Rest already waits for its players');
+    this.safeToRest('short');
+    const offers = this.party.flatMap((character) => {
+      const offer = !character.dead && this.attended(character.id) ? this.restOffer(character) : undefined;
+      return offer ? [offer] : [];
+    });
+    if (offers.length === 0) return this.takeShortRest(before, new Map());
+    return new Promise((resolve, fail) => {
+      this.resting = { offers, chosen: new Map(), since: Date.now(), finish: (chosen) => {
+        try {
+          resolve(this.takeShortRest(before, chosen));
+        } catch (error) {
+          fail(error);
+        }
+      }, drop: fail };
+      this.emit('rest');
+    });
+  }
+
+  /** What the character could choose, or nothing where there is no choice in it. */
+  private restOffer(character: Character): RestOffer | undefined {
+    const sheet = sheetOf(character, this.content);
+    const { hitDice, slotRecovery } = this.restPlan(character);
+    const hpMax = hitPointMaximum(sheet, character.longEffects);
+    const left = sheet.level - character.hitDiceSpent;
+    const heals = left > 0 && character.hp < hpMax;
+    if (!heals && slotRecovery.length === 0) return undefined;
+    const spent = character.slotsUsed.flatMap((count, index) => (count > 0 && index < SLOT_RECOVERY_MAX_LEVEL ? [{ level: index + 1, count }] : []));
+    return {
+      characterId: character.id,
+      characterName: character.build.name,
+      hp: character.hp,
+      hpMax,
+      hitDie: sheet.hitDie,
+      perDie: sheet.abilityModifiers.con,
+      hitDiceLeft: heals ? left : 0,
+      hitDice,
+      ...(slotRecovery.length > 0 ? { recovery: { feature: slotRecoveryOf(character, sheet)!.name, budget: arcaneRecoveryBudget(sheet.level), spent, slots: slotRecovery } } : {}),
+    };
+  }
+
+  /** What the game chooses for a character on a Short Rest: a die for as long as it would not be wasted, and the highest slots. */
+  private restPlan(character: Character): Required<ShortRestChoices> {
+    const sheet = sheetOf(character, this.content);
+    const missing = hitPointMaximum(sheet, character.longEffects) - Math.max(1, character.hp);
+    const average = sheet.hitDie / 2 + 0.5 + sheet.abilityModifiers.con;
+    return { hitDice: Math.min(sheet.level - character.hitDiceSpent, Math.max(0, Math.round(missing / Math.max(1, average)))), slotRecovery: suggestSlotRecovery(character, this.content) };
+  }
+
+  /** The Short Rest that waits: what each character is offered, whom it still waits for and since when. */
+  restAsked(): { offers: RestOffer[]; since: number } | null {
+    const resting = this.resting;
+    return resting && { offers: resting.offers.filter(({ characterId }) => !resting.chosen.has(characterId)), since: resting.since };
+  }
+
+  /** A player's choice for the Short Rest that waits. Tried out first, so that what the rules refuse is said at once. */
+  chooseRest(characterId: string, choices: Required<ShortRestChoices>): void {
+    const resting = this.resting;
+    if (!resting?.offers.some((offer) => offer.characterId === characterId) || resting.chosen.has(characterId)) throw new GameError('No Short Rest waits for this character');
+    shortRest(this.character(characterId), this.content, { die: () => 1 }, choices);
+    resting.chosen.set(characterId, choices);
+    if (resting.chosen.size === resting.offers.length) this.settleRest();
+    else this.emit('rest');
+  }
+
+  /** The Short Rest that waits goes on without those who have not chosen: the game chooses for them. */
+  settleRest(): void {
+    const resting = this.resting;
+    if (!resting) return;
+    this.resting = null;
+    this.emit('rest');
+    resting.finish(resting.chosen);
+  }
+
+  /** Somebody left the table: the Short Rest does not wait for the characters nobody is there for. */
+  releaseRest(): void {
+    const resting = this.resting;
+    if (!resting) return;
+    resting.offers = resting.offers.filter(({ characterId }) => resting.chosen.has(characterId) || this.attended(characterId));
+    if (resting.chosen.size === resting.offers.length) this.settleRest();
+    else this.emit('rest');
+  }
+
+  /** The Game Master does not wait for the rest of the choices. */
+  gmEndRest(): string {
+    if (!this.resting) throw new GameError('No Short Rest is waiting');
+    this.settleRest();
+    return this.say.restGoesOn;
+  }
+
+  private takeShortRest(before: number, chosen: ReadonlyMap<string, Required<ShortRestChoices>>): string[] {
     this.leaveShop();
     const passed = this.passTime(before);
     this.keepFinds({ ...this.finds, rolls: 0 });
     const lines: string[] = [];
     for (const character of this.party.filter((c) => !c.dead)) {
       const sheet = sheetOf(character, this.content);
-      const missing = hitPointMaximum(sheet, character.longEffects) - Math.max(1, character.hp);
-      const average = sheet.hitDie / 2 + 0.5 + sheet.abilityModifiers.con;
-      const hitDice = Math.min(sheet.level - character.hitDiceSpent, Math.max(0, Math.round(missing / Math.max(1, average))));
-      const slotRecovery = suggestSlotRecovery(character, this.content);
+      const { hitDice, slotRecovery } = chosen.get(character.id) ?? this.restPlan(character);
       const rest = shortRest(character, this.content, this.rng, { hitDice, slotRecovery });
       this.put(rest.character);
       // What came back to spend is its own player's to know: the GM hears it, the table's log does not.
@@ -2238,18 +2424,28 @@ export class Game {
       starting.done();
     };
     this.starting = starting;
+    // Weapons are out: the rest that waited comes to nothing.
+    if (this.resting) {
+      const { drop } = this.resting;
+      this.resting = null;
+      this.emit('rest');
+      drop(new GameError('A fight broke out before the Short Rest was over'));
+    }
     // Nobody trades once weapons are out.
     this.leaveShop();
-    try {
+    const work = (rng: Rng, decisions: Decisions) => startEncounter(fight, rng, decisions);
+    const start = (agreed: ReadonlySet<string>): void =>
       this.exchange(
-        (rng, decisions) => startEncounter(fight, rng, decisions),
+        work,
         (started) => {
           begin();
           this.record(started.encounter, started.events, report);
           this.advance(report);
         },
-        { report },
+        { report, agreed },
       );
+    try {
+      this.allAtOnce(work, start, { report });
     } catch (error) {
       begin();
       throw error;
@@ -2678,8 +2874,8 @@ export class Game {
   endCombat(winner: Side | 'none', xp = 0): CombatReport {
     if (!this.encounter) throw new GameError('There is no fight to end', 'not-in-combat');
     // A roll the fight waited for is not made any more.
-    if (this.owed?.report) {
-      this.owed = null;
+    if (this.owed.some(({ report }) => report)) {
+      this.owed = [];
       this.emit('roll');
     }
     const report: CombatReport = { lines: [] };

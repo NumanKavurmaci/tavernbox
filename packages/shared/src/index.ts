@@ -143,6 +143,30 @@ export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
   actor?: string;
   /** An Initiative roll: the enemies the party sees as the fight begins. */
   foes?: FoeView[];
+  /** Everybody rolls at the same time: the others the game still waits for. */
+  others?: string[];
+}
+
+/** What a character could do with the Short Rest that waits for its player. */
+export interface RestOffer {
+  characterId: string;
+  characterName: string;
+  hp: number;
+  hpMax: number;
+  /** The sides of its Hit Point Die, what is added to each one spent, and how many are left. */
+  hitDie: number;
+  perDie: number;
+  hitDiceLeft: number;
+  /** How many of them the game would spend. */
+  hitDice: number;
+  /** Arcane Recovery or Natural Recovery: the combined levels it can bring back, the spent slots by level, and what the game would choose. */
+  recovery?: { feature: string; budget: number; spent: Array<{ level: number; count: number }>; slots: number[] };
+}
+
+/** A Short Rest that waits for its players: what this connection's characters may choose, and whom else it waits for. */
+export interface RestAskedView {
+  offers: RestOffer[];
+  waiting: string[];
 }
 
 /**
@@ -866,12 +890,19 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
   /**
+   * What a character does with the Short Rest a "rest_asked" offered: how many
+   * Hit Point Dice it spends, and the levels of the spell slots Arcane
+   * Recovery or Natural Recovery brings back, for example [1, 1] or [2].
+   */
+  z.object({ type: z.literal('short_rest'), characterId: id, hitDice: z.number().int().min(0).max(20), slots: z.array(z.number().int().min(1).max(9)).max(20) }),
+  /**
    * Casts a spell on the roll the game waits for, before it is rolled: one of
    * those the "roll_request" offered this connection under `help`.
    * `characterId` is the caster. The roll is then asked for again, with the
-   * spell's die among its bonuses.
+   * spell's die among its bonuses. `for` is the character that rolls, where
+   * several are asked at the same time.
    */
-  z.object({ type: z.literal('help_roll'), characterId: id, spell: z.string().min(1).max(60), slotLevel: z.number().int().min(1).max(9).optional() }),
+  z.object({ type: z.literal('help_roll'), characterId: id, spell: z.string().min(1).max(60), slotLevel: z.number().int().min(1).max(9).optional(), for: id.optional() }),
   /**
    * `replaces` is a dead character the sender may play: it leaves the party and the new one takes its place and
    * its Experience Points, so the player levels it up to where the dead one stood. Refused unless the table's
@@ -1335,6 +1366,12 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
    * before it is made ("help_roll"); there only while there are any.
    */
   z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional(), help: typed<RollHelp[]>().optional() }),
+  /**
+   * The party takes a Short Rest and the players choose what their characters
+   * do with it ("short_rest"), all at the same time; null once it is over. At
+   * `deadline` (milliseconds since 1970) the game chooses for whoever has not.
+   */
+  z.object({ type: z.literal('rest_asked'), rest: typed<RestAskedView>().nullable(), deadline: z.number().optional() }),
   /**
    * A seller laid out wares, something about them changed (a purchase, a
    * sale, a new price), or with null the party has left the seller.
