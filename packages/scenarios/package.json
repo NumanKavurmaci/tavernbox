@@ -1,6 +1,6 @@
 {
   "name": "@dnd/scenarios",
-  "version": "1.0.6-alpha",
+  "version": "1.0.7-alpha",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

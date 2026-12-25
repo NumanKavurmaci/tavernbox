@@ -2,6 +2,44 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.7 Alpha (26 Aralık 2026)
+
+Önceki sürümün deneme oyunundan çıkan istekler: oyunculara daha çok karar, GM olan oyuncuya daha iyi araçlar ve
+daha hızlı turlar. Yanında, kendi bilgisayarınızda çalışan GM için yeni düzeltmeler var.
+
+Oyuncular
+
+- GM bir oyuncuysa, Kısa Dinlenme'de herkes kaç Sağlık Zarı harcayacağını kendi seçiyor.
+- Bir Reaksiyon büyü hanesi harcayacaksa oyun önce soruyor.
+- Bütün parti zar atarken herkes aynı anda atıyor.
+- 0 Sağlık Puanı'na düşen oyuncu sırada ne olduğunu ve Ölüm Kurtarma Atışlarının durumunu görüyor.
+- Arkadaşınıza altın verebiliyorsunuz.
+- Yeni seviye kutlanıyor; alışverişin, hediyenin, iksirin ve yeni seviyenin sesi var.
+
+GM olan oyuncu
+
+- Canavarlar, karakterlerle aynı savaş çubuğundan oynanıyor: saldırıları, Multiattack'leri ve büyüleriyle.
+- Yeni işlemler: hikâyedeki biri için zar atma, gizli zar, alan hasarı, bütün partiye zar attırma.
+- Savaşın haritası resimlerden seçiliyor; canavarlar türe ve Tehlike Derecesi'ne göre süzülüyor.
+- Dükkânın malları ve fiyatları değiştirilebiliyor.
+- Bir cevap yalnız seçtiğiniz oyunculara gidebiliyor; ötekiler beklemeye devam ediyor.
+
+Masalar ve karakterler
+
+- Yeni masa ayarları: başlangıç seviyesi ve 4d6 atış sınırı. Seviyeleri oyuncular kendileri tek tek atlıyor.
+- Silah Ustalığı'nda başlangıç eşyasındaki silahlar seçili geliyor.
+- Davet kutusu, arkadaşların nasıl katılacağını anlatıyor.
+
+Ekranlar
+
+- Sütunlar sürüklenerek genişletilip daraltılıyor, yazı kutuları yazdıkça büyüyor.
+- Yerleşim tabletlere de uyuyor.
+
+Kendi bilgisayarınızda çalışan GM (LM Studio)
+
+- Hikâye bir yeri başka sözlerle andığında da o yer bulunuyor.
+- Arena dövüşünün sonunda, yapılan dövüş anlatılıyor.
+
 ## 1.0.6 Alpha (26 Aralık 2026)
 
 Biri GM olan dört yapay oyuncunun deneme oyununda bulduğu hataların düzeltmeleri: kurallarda, ekranlarda ve
