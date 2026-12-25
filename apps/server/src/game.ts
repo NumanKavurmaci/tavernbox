@@ -319,6 +319,8 @@ const FOUGHT_KEY = 'fought';
 /** The scenario encounters the party won, and the one being fought right now. */
 const WON_KEY = 'won';
 const FIGHTING_KEY = 'fighting';
+/** The encounter started last, kept after the fight: an arena tells its end by it. */
+const LAST_FOUGHT_KEY = 'last-fought';
 /** The team each encounter with teams sent last, by scenario and encounter. */
 const TEAMS_KEY = 'teams';
 /** How many encounters that come again the party has won in a row: the next one is that much harder. */
@@ -3091,6 +3093,7 @@ export class Game {
       ...options,
     });
     this.store.set(FIGHTING_KEY, played);
+    this.store.set(LAST_FOUGHT_KEY, encounterId);
     if (team !== undefined) this.store.set(TEAMS_KEY, { ...teams, [played]: team });
     if (!this.fought.includes(played)) this.store.set(FOUGHT_KEY, (this.fought = [...this.fought, played]));
     return report;
@@ -3101,6 +3104,11 @@ export class Game {
     if (!this.scenarioState) return false;
     const { scenario } = this.activeScenario();
     return scenario.encounters.some(({ id, again }) => again && played === `${scenario.id}:${id}`);
+  }
+
+  /** The encounter started last, by id; it stays after the fight. */
+  get lastFought(): string | undefined {
+    return this.store.get<string>(LAST_FOUGHT_KEY) ?? undefined;
   }
 
   /** The encounters of the scenario being played that were already started, by id. */

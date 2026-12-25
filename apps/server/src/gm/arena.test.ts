@@ -1,4 +1,5 @@
 import { seededRng } from '@dnd/rules-engine';
+import { loadScenario } from '@dnd/scenarios';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from '../event-log.ts';
 import { Game } from '../game.ts';
@@ -33,6 +34,15 @@ describe('an arena', () => {
       log.append({ type: 'narration', text: after!.narration });
     }
     expect(game.encountersFought).toEqual(['yay-kapisi', 'kum-kapisi', 'buyu-kapisi', 'dev-kapisi', 'su-kapisi']);
+  });
+
+  it('tells the end of the gate that was fought, whatever was spoken of since', async () => {
+    const { game, log, say } = arena();
+    await say('Kum Kapısı: dövüşe gir');
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Büyü Kapısı açılmasın!' });
+    game.endCombat('party');
+    const { told } = loadScenario('zil-calinca', 'tr').encounters.find(({ id }) => id === 'kum-kapisi')!;
+    expect(told!.won).toContain((await arenaTurn(game))!.narration);
   });
 
   it('leaves to the GM what has to be judged', async () => {
