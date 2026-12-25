@@ -2,6 +2,15 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.2 Alpha (25 December 2026)
+
+The rules and the stories are the same as in 1.0.1 Alpha.
+
+- The source of the package for players (installer and ZIP for Windows) is in the repository. How to build it is
+  in [setup and settings](setup.md#the-package-for-players).
+- A packaged copy brings its own Node.js and does not offer the sign-in with a Claude subscription.
+- The pictures in the "How to play" guide show the current screens, in Turkish and English.
+
 ## 1.0.1 Alpha (25 December 2026)
 
 Documentation only; the game itself is the same as 1.0.0 Alpha.
