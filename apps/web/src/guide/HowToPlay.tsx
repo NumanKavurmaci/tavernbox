@@ -8,21 +8,21 @@ import { shot, type Shot } from './shots.ts';
 
 const PILLARS: readonly { icon: IconName; title: string; text: string }[] = [
   { icon: 'adventurer', title: t('Sen anlatırsın'), text: t('Karakterinin ne yaptığını kendi cümlelerinle yazarsın.') },
-  { icon: 'open-book', title: t('GM yanıtlar'), text: t('GM (Game Master) hikâyeyi anlatan yapay zekâdır. Köylüleri, canavarları ve olup biten her şeyi o canlandırır.') },
+  { icon: 'open-book', title: t('GM yanıtlar'), text: t('GM (Game Master) hikâyeyi anlatandır: köylüleri, canavarları ve olup biten her şeyi o canlandırır. Masanıza göre bu, yapay zekâ ya da aranızdan biridir.') },
   { icon: 'rolling-dices', title: t('Zar karar verir'), text: t('Sonucu belli olmayan işlerde zar atılır. Toplamayı ve kuralları oyun halleder.') },
 ];
 
 const WORDS: readonly [string, string][] = [
-  ['GM', t('Game Master: hikâyeyi anlatan ve dünyayı yöneten. Bu masada yapay zekâ.')],
-  ['HP', t('Sağlık Puanı: canın. Hasar aldıkça azalır.')],
-  ['AC', t('Zırh Sınıfı: sana vurmanın ne kadar zor olduğu. Saldıranın toplamı buna ulaşamazsa ıskalar.')],
-  ['DC', t('Zorluk Derecesi: zarda ulaşman gereken sayı.')],
+  ['GM', t('Game Master: hikâyeyi anlatan ve dünyayı yöneten. Yapay zekâ ya da masadaki bir oyuncu.')],
+  [t('Sağlık Puanı'), t('Canın, İngilizcesi HP. Hasar aldıkça azalır.')],
+  [t('Zırh Sınıfı'), t('Sana vurmanın ne kadar zor olduğu, İngilizcesi AC. Saldıranın toplamı buna ulaşamazsa ıskalar.')],
+  [t('Zorluk Derecesi'), t('Zarda ulaşman gereken sayı, İngilizcesi DC.')],
   ['d20', t('20 yüzlü zar. “2d6” ise iki tane 6 yüzlü zar demek.')],
-  ['Check', t('Bir işi başarıp başaramadığını görmek için attığın zar.')],
-  ['Saving Throw', t('Bir tehlikeden kaçmak ya da ona dayanmak için attığın zar.')],
-  ['Advantage', t('İki d20 atıp yükseğini alırsın. Dezavantaj tersi: düşük olan sayılır.')],
-  ['Spell slot', t('Büyü yapma hakkın. Çoğu büyü bir Büyü Hanesi harcar, dinlenince geri gelir.')],
-  ['Cantrip', t('Büyü Hanesi harcamayan küçük büyü. İstediğin kadar yaparsın.')],
+  [t('Deneme'), t('Bir işi başarıp başaramadığını görmek için attığın zar.')],
+  [t('Kurtarma Atışı'), t('Bir tehlikeden kaçmak ya da ona dayanmak için attığın zar.')],
+  [t('Avantaj'), t('İki d20 atıp yükseğini alırsın. Dezavantaj tersi: düşük olan sayılır.')],
+  [t('Büyü Hanesi'), t('Büyü yapma hakkın. Çoğu büyü bir Büyü Hanesi harcar, dinlenince geri gelir.')],
+  [t('Bazbüyü'), t('Büyü Hanesi harcamayan küçük büyü. İstediğin kadar yaparsın.')],
 ];
 
 const HELP = [
@@ -53,6 +53,7 @@ export function HowToPlay() {
       <Step n={1} title={t('Masaya otur')} picture={<Picture name="join" alt={t('Davet linkiyle açılan kayıt ekranı')} />}>
         <p>{tx('Arkadaşının gönderdiği davet linkini aç. Bir kullanıcı adı ve şifre seçip {button} düğmesine bas. Kurulacak bir şey yok, telefonda da bilgisayarda da tarayıcıda açılır.', { button: <b>{t('Kayıt ol')}</b> })}</p>
         <Tip>{tx('Masayı sen kuruyorsan {parties} ekranında {found} kutusunu doldur, sonra davet linkini arkadaşlarına gönder.', { parties: <b>{t('Partilerim')}</b>, found: <b>{t('Yeni parti kur')}</b> })}</Tip>
+        <Tip>{t('GM’i aranızdan biri de oynayabilir: partiyi kurarken GM olarak “Bir oyuncu” seçilir. O kişi karakter oynamaz, hikâyeyi kendisi yazar ve kuralları GM ekranından yürütür.')}</Tip>
       </Step>
 
       <Step n={2} title={t('Karakterini seç')} picture={<Picture name="heroes" phone alt={t('Hazır karakter kartları')} />} wide>
@@ -60,7 +61,7 @@ export function HowToPlay() {
         <Tip>{tx('Karar veremiyorsan bir {fighter} seç. Dayanıklıdır, kuralları da en sadesidir. Kendi karakterini yapmak istersen {scratch} seni adım adım götürür; önce {classes} sayfasına göz atabilirsin.', {
           fighter: <a href={guideHref(['classes', 'fighter'])}>Fighter</a>,
           scratch: <b>{t('Sıfırdan oluştur')}</b>,
-          classes: <a href={guideHref(['classes'])}>Classes</a>,
+          classes: <a href={guideHref(['classes'])}>{t('Sınıflar')}</a>,
         })}</Tip>
       </Step>
 

@@ -15,7 +15,7 @@ import { aimAt, aimedArea, askedOf, isPlaced, sameAim, type AimedArea } from '..
 import type { AreaMood } from '../battle/AreaShape.tsx';
 import { surgeText } from '../battle/moveTexts.ts';
 import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
-import { castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
+import { FORM_SPELLS, castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { currentLanguage, ruleTermOf, t, tx } from '../i18n.ts';
 import { abilityName, healthText, plainDamage, signed, spellLevelName, termName } from '../labels.ts';
@@ -103,6 +103,7 @@ const kindsOf = (option: AttackOption) => ATTACK_KINDS.filter(({ key }) => optio
 const HOLDS: Readonly<Record<Escape, { name: string; note: string }>> = {
   grapple: { name: 'Escape', note: t('Grapple’dan kurtul') },
   net: { name: 'Escape', note: t('Ağdan kurtul') },
+  bonds: { name: 'Escape', note: t('Büyünün bağından kurtul') },
   burning: { name: 'Extinguish', note: t('Yere yatıp ateşi söndür') },
   'gaseous-form': { name: 'End Gaseous Form', note: t('Sis hâlinden çık, büyü senin için biter') },
 };
@@ -171,9 +172,6 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Tehlike Derecesinden (karakterse seviyesinden) güçlü bir form alamaz.'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
-
-/** Spells that turn a creature into another: a long list of forms, and the server knows the best one a target can take. */
-const FORM_SPELLS: ReadonlySet<string> = new Set(['polymorph', 'shapechange', 'true-polymorph']);
 
 /** Bard level 20, Words of Creation: these reach a second creature that stands near the first. */
 const WORDS_OF_CREATION: ReadonlySet<string> = new Set(['power-word-heal', 'power-word-kill']);
@@ -1441,7 +1439,7 @@ function TurnControls(props: {
             )}
             {goal && goalCost && risk && (
               <span className="turn-risk" role="status">
-                {t('Dikkat: bu yürüyüş {names} için Opportunity Attack fırsatı verir. Disengage ile güvenle çekilirsin.', { names: risk })}
+                {t('Dikkat: bu yürüyüş {names} için Fırsat Saldırısı hakkı doğurur. Geri Çekilme ile güvenle uzaklaşırsın.', { names: risk })}
               </span>
             )}
             {options.canStand && (

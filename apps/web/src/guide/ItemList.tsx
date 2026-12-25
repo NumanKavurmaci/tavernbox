@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo } from 'react';
 import { t } from '../i18n.ts';
-import { termName } from '../labels.ts';
+import { rarityName, termName } from '../labels.ts';
 import type { GuideItem } from './api.ts';
 import { ItemArt } from './ItemArt.tsx';
 import { KINDS, RARITIES, filterItems, readItemFilter, writeItemFilter, type ItemFilter } from './items.ts';
@@ -10,7 +10,7 @@ import { armorClassText, priceText } from './words.ts';
 
 /** What an item is told apart by in a list: a sword by its damage, armor by its AC, a ring by its rarity. */
 const itemKind = ({ magic, rarity, weapon, armor, costGp }: GuideItem): string =>
-  [magic && (rarity ? termName(rarity) : 'Magic'), weapon && `${weapon.damageDice}${weapon.bonus ? `+${weapon.bonus}` : ''} ${termName(weapon.damageType)}`, armor && armorClassText(armor), costGp !== undefined && priceText(costGp)].filter(Boolean).join(' · ');
+  [magic && (rarity ? rarityName(rarity) : t('Büyülü')), weapon && `${weapon.damageDice}${weapon.bonus ? `+${weapon.bonus}` : ''} ${termName(weapon.damageType)}`, armor && armorClassText(armor), costGp !== undefined && priceText(costGp)].filter(Boolean).join(' · ');
 
 export function ItemCard({ item }: { item: GuideItem }) {
   const marks = [item.attunement && 'Attunement', item.magic && !item.supported && t('GM anlatır')].filter(Boolean);
@@ -34,7 +34,7 @@ export function ItemList({ items, search, filter: show }: { items: readonly Guid
   const filtered = Object.keys(writeItemFilter(filter)).length > 0;
   return (
     <>
-      <h1>Items</h1>
+      <h1>{t('Eşyalar')}</h1>
       <div className="guide-filters">
         <input type="search" value={filter.text} placeholder={t('Eşya adı')} aria-label={t('Eşya adı')} onChange={(event) => change({ text: event.target.value })} />
         <Pick label={t('Tür')} value={filter.kind} onChange={(kind) => change({ kind })} options={KINDS.filter(([kind]) => items.some((item) => item.kind === kind))} />
@@ -42,7 +42,7 @@ export function ItemList({ items, search, filter: show }: { items: readonly Guid
           label={t('Büyülü mü')}
           value={filter.magic}
           onChange={(magic) => change({ magic })}
-          options={[['plain', t('Büyülü olmayanlar')], ['magic', t('Bütün büyülü eşyalar')], ...RARITIES.map((rarity) => [rarity, termName(rarity)] as const)]}
+          options={[['plain', t('Büyülü olmayanlar')], ['magic', t('Bütün büyülü eşyalar')], ...RARITIES.map((rarity) => [rarity, rarityName(rarity)] as const)]}
         />
         <Toggle label={t('Motorun hesapladıkları')} on={filter.engine} onChange={(engine) => change({ engine })} />
       </div>

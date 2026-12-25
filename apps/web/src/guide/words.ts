@@ -28,7 +28,7 @@ export function durationText({ duration, concentration }: Pick<GuideSpell, 'dura
   const most = /^up to (.+)$/i.exec(duration)?.[1];
   const time = most && timeLength(most);
   const text = time ? t('en çok {time}', { time }) : (DURATIONS[duration] ?? timeLength(duration) ?? duration);
-  return concentration ? `Concentration, ${text}` : text;
+  return concentration ? `${t('Konsantrasyon')}, ${text}` : text;
 }
 
 /** Only the kind of action: what sets off a Reaction is in the spell's text. */
@@ -58,14 +58,14 @@ export function rollText({ attack, save }: Pick<GuideSpell, 'attack' | 'save'>):
 }
 
 const TRAINING: Readonly<Record<string, string>> = {
-  light: 'Light',
-  medium: 'Medium',
-  heavy: 'Heavy',
-  shield: 'Shield',
-  simple: 'Simple',
-  martial: 'Martial',
-  'martial-finesse-or-light': t('Finesse ya da Light olan Martial'),
-  'martial-light': t('Light olan Martial'),
+  light: t('Hafif zırh'),
+  medium: t('Orta zırh'),
+  heavy: t('Ağır zırh'),
+  shield: t('Kalkan'),
+  simple: t('Basit silahlar'),
+  martial: t('Savaş silahları'),
+  'martial-finesse-or-light': t('Kıvrak ya da Hafif olan savaş silahları'),
+  'martial-light': t('Hafif olan savaş silahları'),
 };
 
 /** A kind of armor or weapon a class is trained with. */
@@ -74,9 +74,9 @@ export const trainingText = (training: string): string => TRAINING[training] ?? 
 export const priceText = (gp: number): string => (gp >= 1 || gp === 0 ? `${gp} GP` : gp >= 0.1 ? `${Math.round(gp * 10)} SP` : `${Math.round(gp * 100)} CP`);
 
 export function armorClassText({ category, baseAc, dexBonus, maxDexBonus }: NonNullable<GuideItem['armor']>): string {
-  if (category === 'shield') return `AC +${baseAc}`;
+  if (category === 'shield') return `${t('Zırh Sınıfı')} +${baseAc}`;
   const most = maxDexBonus ? t(' (en çok {maxDexBonus})', { maxDexBonus }) : '';
-  return `AC ${baseAc}${dexBonus ? ` + DEX${most}` : ''}`;
+  return `${t('Zırh Sınıfı')} ${baseAc}${dexBonus ? ` + ${abilityFullName('dex')}${most}` : ''}`;
 }
 
 export function attunementText(attunement: NonNullable<GuideItem['attunement']>): string {

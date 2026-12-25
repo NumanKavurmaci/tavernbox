@@ -132,6 +132,8 @@ export interface CastOption {
   level: number;
   /** It does something only in a fight. */
   fightOnly: boolean;
+  /** The GM tells what comes of it: it can be for somebody outside the party, so nobody has to be picked. */
+  narrative?: boolean;
   /** Levels of the slots that can pay for it; for an item's spell the levels to choose from, each paid with charges. */
   slotLevels: readonly number[];
   /** It can be cast without a slot. */
@@ -249,6 +251,8 @@ export interface PartyMember {
   companions?: NonNullable<CharacterView['companions']>;
   /** What outlasts a fight on this character, such as Mage Armor. */
   longEffects?: CharacterView['longEffects'];
+  /** The spells that go on between fights: its own, and those of others on it. */
+  running?: NonNullable<CharacterView['running']>;
   /** The level, 1 to 6; what it takes away is already in the numbers. */
   exhaustion?: number;
   /** Days in a row without food, and whether the last one went without water: until both are met, a Long Rest takes no Exhaustion away. */

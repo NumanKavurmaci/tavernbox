@@ -29,6 +29,12 @@ export interface ScenarioNotes {
   rewards: Array<{ id: string; when: string; description: string; xp?: number; gp?: number }>;
 }
 
+/** Where somebody can be: the scenario's places, and those the GM wrote down since (`record_world`). */
+export const placesOf = (notes: ScenarioNotes | null, chronicle: readonly unknown[] = []): Array<{ id: string; name: string }> => [
+  ...(notes?.locations ?? []).map(({ id, name }) => ({ id, name })),
+  ...(chronicle as ReadonlyArray<{ id: string; kind: string; name: string }>).filter(({ kind }) => kind === 'place').map(({ id, name }) => ({ id, name })),
+];
+
 export const notesOf = (scenario: GmScenario | null): ScenarioNotes | null => (scenario ? (scenario.scenario as ScenarioNotes) : null);
 
 /** One thing of the scenario that a search found: what it is, its name, and the words that say most about it. */

@@ -351,10 +351,13 @@ function alwaysPrepared(data: CreationData, draft: Draft): string[] {
   );
 }
 
-/** Spells that feats and invocations already give; the class lists may not repeat them. */
+/** Spells that the species, feats and invocations already give; the class lists may not repeat them. */
 function grantedSpells(data: CreationData, draft: Draft): string[] {
   const invocations = draft.invocations ?? [];
+  const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
   return [
+    ...(species?.cantrip ? [species.cantrip] : []),
+    ...(species?.lineages?.find((option) => option.id === draft.lineage)?.cantrips ?? []),
     ...[draft.backgroundFeat, draft.humanFeat, ...(draft.feats ?? []), ...invocations.map((entry) => entry.feat)].flatMap((feat) => {
       if (!feat) return [];
       if (feat.id === 'magic-initiate') return [...feat.cantrips, feat.spell];
@@ -795,7 +798,7 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
               {state.pool.length > 0 ? t('Yeniden at') : t('Zarları at')}
             </button>
             {state.pool.length > 0 &&
-              t(' Gelen sayılar: {numbers}. sınıfına göre dağıtıldı; bir sayıyı değiştirince iki kabiliyet yer değiştirir.', { numbers: state.pool.join(', ') })}
+              t(' Gelen sayılar: {numbers}. Sınıfına göre dağıtıldı; bir sayıyı değiştirince iki kabiliyet yer değiştirir.', { numbers: state.pool.join(', ') })}
             {rollFailed && <span className="cc-warn">{t(' Zar atılamadı; sunucuya ulaşılamıyor.')}</span>}
           </p>
         )}
@@ -1155,7 +1158,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
           shows(feature, 'bonusSkills', draft.bonusSkills) && (
             <Field
               key={feature}
-              title={`${termName(feature)}: skill`}
+              title={t('{feature}: beceri', { feature: termName(feature) })}
               count={[draft.bonusSkills?.length ?? 0, choose]}
               hint={featureText(data, cls, feature)}
               issues={ctx.issues('bonusSkills')}
@@ -2188,7 +2191,9 @@ export default function CreateCharacter(props: {
         {steps.length > 1 && (
           <nav className="cc-steps" aria-label={t('Adımlar')}>
             {steps.map((candidate, index) => {
-              const open = ctx.issues(...candidate.fields).length;
+              // The server asks for a name only once the character is to be made.
+              const nameless = candidate.fields.includes('name') && !draft.name?.trim() && ctx.issues('name').length === 0;
+              const open = ctx.issues(...candidate.fields).length + (nameless ? 1 : 0);
               const current = candidate.id === step.id;
               const picked = pickedIn(candidate, data, draft, before?.build);
               const state = current ? ' current' : !visited.has(candidate.id) ? '' : open > 0 ? ' unfinished' : ' done';

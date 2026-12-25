@@ -29,6 +29,8 @@ export interface Known {
   /** Every monster of the game, and what a fight may be worth for this party. */
   monsters: ReadonlyArray<{ index: string; name: string; cr: number; xp: number }>;
   budget: { low: number; moderate: number; high: number } | null;
+  /** The scenario's places and those the GM recorded. */
+  places: ReadonlyArray<{ id: string; name: string }>;
 }
 
 /** A Challenge Rating as the books print it. */
@@ -47,6 +49,16 @@ function FightWorth({ rows, known }: { rows: Values[]; known: Known }) {
   );
 }
 
+/** A whole number without a limit of its own comes with those of JavaScript. */
+const bounded = (limit: number | undefined): limit is number => limit !== undefined && Math.abs(limit) < Number.MAX_SAFE_INTEGER;
+const outOfRange = ({ type, minimum, maximum }: Schema, value: unknown): boolean =>
+  typeof value === 'number' && ((bounded(minimum) && value < minimum) || (bounded(maximum) && value > maximum) || (type === 'integer' && !Number.isInteger(value)));
+function limitText({ minimum, maximum }: Schema): string {
+  if (bounded(minimum) && bounded(maximum)) return t('{minimum} ile {maximum} arasında bir tam sayı yaz.', { minimum, maximum });
+  if (bounded(maximum)) return t('En çok {maximum} olabilir.', { maximum });
+  return bounded(minimum) ? t('En az {minimum} olabilir.', { minimum }) : t('Bir tam sayı yaz.');
+}
+
 const DCS = [5, 10, 15, 20, 25];
 
 const nameOf = (key: string): string => FIELD_NAMES[key] ?? key.replaceAll('_', ' ');
@@ -60,6 +72,8 @@ function choicesFor(key: string, known: Known): Array<{ id: string; name: string
   if (key === 'combatant') return named(known.combatants);
   if (key === 'encounter') return named(known.notes?.encounters);
   if (key === 'location') return named(known.notes?.locations);
+  // Where somebody of the GM's own is.
+  if (key === 'at') return named(known.places);
   if (key === 'clock') return named(known.notes?.clocks);
   if (key === 'flag') return named(known.notes?.flags.map((flag) => ({ id: flag.id, name: flag.description })));
   if (key === 'reward') return named(known.notes?.rewards.map((reward) => ({ id: reward.id, name: reward.description })));
@@ -181,7 +195,8 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
   } else if (schema.type === 'integer' || schema.type === 'number') {
     input = (
       <>
-        <input type="number" inputMode="numeric" min={schema.minimum} max={schema.maximum} value={typeof value === 'number' ? value : ''} onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} />
+        <input type="number" inputMode="numeric" min={schema.minimum} max={schema.maximum} aria-invalid={outOfRange(schema, value)} value={typeof value === 'number' ? value : ''} onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} />
+        {outOfRange(schema, value) && <small className="gm-limit">{limitText(schema)}</small>}
         {name === 'dc' && (
           <span className="gm-presets">
             {DCS.map((dc) => (
@@ -221,6 +236,9 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
     const missing = (schema.required ?? []).filter((key) => args[key] === undefined && !HIDDEN_FIELDS.has(key));
     // Said here and in the GM's own words: the server would answer with the name of the field in its schema.
     if (missing.length > 0) return setResult({ ok: false, text: t('Şu alanlar boş kalamaz: {fields}.', { fields: missing.map(nameOf).join(', ') }) });
+    // The field says it as well, but it can be out of sight. The browser would say it in its own language.
+    const wrong = Object.entries(schema.properties ?? {}).find(([key, field]) => outOfRange(field, args[key]));
+    if (wrong) return setResult({ ok: false, text: `${nameOf(wrong[0])}: ${limitText(wrong[1])}` });
     setBusy(true);
     // What the last try said no longer holds while this one is on its way.
     setResult(null);
@@ -235,7 +253,7 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
   };
 
   return (
-    <form className="gm-form" onSubmit={submit}>
+    <form className="gm-form" noValidate onSubmit={submit}>
       <h3>{ACTION_NAMES[name] ?? name}</h3>
       {Object.entries(schema.properties ?? {})
         .filter(([key]) => !HIDDEN_FIELDS.has(key))

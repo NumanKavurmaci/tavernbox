@@ -6,7 +6,7 @@ import { SpellArt } from './SpellArt.tsx';
 import { levelName } from './words.ts';
 
 export function SpellCard({ spell }: { spell: GuideSpell }) {
-  const marks = [spell.concentration && 'Concentration', spell.ritual && 'Ritual', !spell.supported && t('GM anlatır')].filter(Boolean);
+  const marks = [spell.concentration && t('Konsantrasyon'), spell.ritual && t('Ritüel'), !spell.supported && t('GM anlatır')].filter(Boolean);
   return (
     <a className="guide-card" href={guideHref(['spells', spell.index])}>
       <SpellArt spell={spell} />

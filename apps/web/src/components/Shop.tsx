@@ -5,7 +5,7 @@ import { useMoveText } from '../battle/useMoveText.ts';
 import type { IconName } from '../iconPaths.ts';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
-import { termName } from '../labels.ts';
+import { rarityName, termName } from '../labels.ts';
 import type { GameView, PartyMember } from '../model.ts';
 import { Deal } from './Deal.tsx';
 import { Load } from './Equipment.tsx';
@@ -147,7 +147,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
 function Ware({ ware, book, trouble, most, onBuy }: { ware: WareView; book: ItemBook | null; trouble: string | null; most: number; onBuy: (count: number) => void }) {
   const { index, name, price, bundle, left, magic } = ware;
   const [open, setOpen] = useState(false);
-  const notes = [magic && termName(magic.rarity), magic?.attunement && 'Attunement', left !== undefined && t('{left} tane kaldı', { left })].filter(Boolean);
+  const notes = [magic && rarityName(magic.rarity), magic?.attunement && t('Attunement ister'), left !== undefined && t('{left} tane kaldı', { left })].filter(Boolean);
   return (
     <li className="item-row">
       <Icon name={wareIcon(ware)} />

@@ -15,6 +15,7 @@ const castOption = (view: NonNullable<SeenCharacter['casts']>[number], casterId:
   level: view.from?.level ?? spells.find((spell) => spell.index === view.spell)?.level ?? 0,
   slotLevels: view.slotLevels,
   fightOnly: view.fightOnly ?? false,
+  ...(view.narrative ? { narrative: true } : {}),
   free: view.free ?? false,
   ritual: view.ritual ?? false,
   freeFor: view.freeSelf ? casterId : null,
@@ -119,6 +120,7 @@ export function toPartyMembers(
       abilities: ABILITY_ORDER.map((key) => ({ key, score: sheet.abilities[key], modifier: sheet.abilityModifiers[key] })),
       skills,
       ...(view.longEffects?.length ? { longEffects: view.longEffects } : {}),
+      ...(view.running?.length ? { running: view.running } : {}),
       ...(view.companions?.length ? { companions: view.companions } : {}),
       attacks: view.attacks.map((attack) => ({
         weapon: attack.weapon,

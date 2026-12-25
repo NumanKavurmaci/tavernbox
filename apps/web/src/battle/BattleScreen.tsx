@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CombatView } from '@dnd/shared';
 import { CombatPanel } from '../components/Combat.tsx';
 import { t } from '../i18n.ts';
@@ -9,6 +9,7 @@ import { BattleMap } from './BattleMap.tsx';
 import { Caption } from './Caption.tsx';
 import { FightEnd } from './FightEnd.tsx';
 import { fightTale } from './fightTale.ts';
+import { foesHelpless } from './helpless.ts';
 import { burstOf, lastingAreas, useLingering } from './bursts.ts';
 import { RollLines, type RollPreview } from './RollPreview.tsx';
 import { LookCard, useHeldCreature } from './looks/LookCard.tsx';
@@ -35,8 +36,8 @@ function RollTip({ name, rolls, box }: { name: string; rolls: RollPreview; box: 
 }
 
 /** The table during a fight: the turn order, the map with the turn's choices under it, and the story beside it. */
-export default function BattleScreen(props: { game: GameView; combat: CombatView; battle: Battle; side?: ReactNode; children: ReactNode }) {
-  const { game, combat, battle, side, children } = props;
+export default function BattleScreen(props: { game: GameView; combat: CombatView; battle: Battle; side?: ReactNode; /** Puts it to the Game Master to end the fight, where somebody is there to be asked. */ onTruce?: () => void; children: ReactNode }) {
+  const { game, combat, battle, side, onTruce, children } = props;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pointed, setPointed] = useState<Pointed | null>(null);
   // Leaving one creature must not take the note off another the mouse is on already.
@@ -45,6 +46,14 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
   const held = useHeldCreature(screen);
   const lasting = useMemo(() => lastingAreas(combat.areas), [combat.areas]);
   const lingering = useLingering(game.beat);
+  const [asked, setAsked] = useState(false);
+  const over = !game.fightOver && foesHelpless(combat);
+  useEffect(() => setAsked(false), [over]);
+  // On a phone the page may lie where the story is: the player's turn brings the map back.
+  const mine = combat.options !== undefined && combat.options !== null;
+  useEffect(() => {
+    if (mine) screen.current?.scrollTo({ top: 0 });
+  }, [mine, combat.currentId]);
   return (
     <CombatPanel
       game={game}
@@ -75,6 +84,21 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
               {game.fightOver && <FightEnd over={game.fightOver} tale={fightTale(game.events)} />}
             </section>
             <div className="bt-right">
+              {over && onTruce && !asked && (
+                <div className="notice bt-truce" role="status">
+                  <span>{t('Bütün düşmanlar etkisiz.')}</span>
+                  <button
+                    type="button"
+                    className="small"
+                    onClick={() => {
+                      setAsked(true);
+                      onTruce();
+                    }}
+                  >
+                    {t('Dövüşü bitirelim mi?')}
+                  </button>
+                </div>
+              )}
               <BattleCard battle={battle} party={game.party} selectedId={selectedId} onClose={() => setSelectedId(null)} />
               {children}
             </div>

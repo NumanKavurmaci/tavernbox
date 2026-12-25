@@ -62,6 +62,16 @@
   align-items: center;
   gap: 0.4rem;
 }
+.gm-limit {
+  color: var(--danger);
+}
+.gm-check input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  padding: 0;
+}
 .gm-options {
   display: flex;
   flex-direction: column;

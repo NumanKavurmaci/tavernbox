@@ -94,11 +94,11 @@ const ANYWHERE: ReadonlyArray<readonly [WordKind, string]> = [
 ];
 /** Said this way only by the rules, where the words follow a pattern; in a story they are just words. */
 const IN_RULES: ReadonlyArray<readonly [WordKind, string]> = [
-  ['bad', "başarısız|ıska|öldü|yere düştü|0 Hit Points|(?<=, )(?:miss|failure|died|automatic failure)|(?<= )(?:is down|died)(?=\\.)"],
-  ['good', 'başarılı|isabet|Critical Hit|(?<=, )(?:hit|success|automatic success)(?=[ .,])'],
-  ['math', 'd20 \\d+(?:/\\d+)*(?: [+−-] \\d+)*(?: = \\d+)?|(?<=\\) )[+−-] \\d+(?: [+−-] \\d+)*(?: = \\d+)?|(?:DC|AC) \\d+'],
+  ['bad', "başarısız|ıska|öldü|yere düştü|0 Hit Points|0 Sağlık Puanı|(?<=, )(?:miss|failure|died|automatic failure)|(?<= )(?:is down|died)(?=\\.)"],
+  ['good', 'başarılı|isabet|Critical Hit|Kritik Vuruş|(?<=, )(?:hit|success|automatic success)(?=[ .,])'],
+  ['math', 'd20 \\d+(?:/\\d+)*(?: [+−-] \\d+)*(?: = \\d+)?|(?<=\\) )[+−-] \\d+(?: [+−-] \\d+)*(?: = \\d+)?|(?:DC|AC|Zorluk Derecesi|Zırh Sınıfı) \\d+|\\+ (?:gizli|hidden) bonus'],
   // Slow is left to the spell of that name: what the mastery does is told as "Slowed".
-  ['feature', 'Advantage|Disadvantage|Opportunity Attack|Resistance|Vulnerability|Immunity|Evasion|Cleave|Graze|Nick|Push|Sap|Slowed|Topple|Vex'],
+  ['feature', 'Advantage|Disadvantage|Avantaj|Dezavantaj|Opportunity Attack|Fırsat Saldırısı|Resistance|Vulnerability|Immunity|Direnç|Savunmasızlık|Bağışıklık|Evasion|Cleave|Graze|Nick|Push|Sap|Slowed|Topple|Vex'],
 ];
 
 /** Finds the words of a text that have a colour. `rules`: the text is a line of the rules, not someone's story. */

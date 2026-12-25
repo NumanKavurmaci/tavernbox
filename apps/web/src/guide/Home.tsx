@@ -13,7 +13,7 @@ import { ItemCard } from './ItemList.tsx';
 import { guideHref } from './route.ts';
 import { SECTIONS } from './sections.ts';
 import { SpellCard } from './SpellCard.tsx';
-import { nameHas } from './spells.ts';
+import { nameHas, spellHas } from './spellNames.ts';
 
 const SHOWN = 12;
 
@@ -91,7 +91,7 @@ export function Home(data: GuideData) {
 
 function Results({ data, typed }: { data: GuideData; typed: string }) {
   const named = ({ name }: { name: string }) => nameHas(name, typed);
-  const spells = data.spells.filter(named);
+  const spells = data.spells.filter((spell) => spellHas(spell, typed));
   const items = data.items.filter(named);
   const rest = others(data).filter(named);
   const count = spells.length + items.length + rest.length;

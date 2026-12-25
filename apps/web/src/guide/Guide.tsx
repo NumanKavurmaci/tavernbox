@@ -106,7 +106,7 @@ function pageAt({ parts, search }: GuidePlace, data: GuideData, filter: (href: s
   if (section === 'monsters' && !part) return [t('Canavarlar'), <MonsterList key="monsters" monsters={monsters} search={search} filter={filter} open={index} />];
   if (section === 'rules' && !index) return [t('Kurallar'), <Rules key="rules" />];
   if (section === 'classes') {
-    if (!index) return ['Classes', <ClassList key="classes" classes={classes} />];
+    if (!index) return [t('Sınıflar'), <ClassList key="classes" classes={classes} />];
     const cls = classes.find(({ id }) => id === index);
     if (!cls || !part) return cls ? [cls.name, <ClassPage key={index} cls={cls} spells={spells} />] : null;
     const subclass = cls.subclasses.find(({ id }) => id === part);

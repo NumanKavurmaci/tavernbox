@@ -151,6 +151,13 @@ export function Play(props: {
   // The same fight stays the same object, so that the map can tell when it changed.
   const field = game.combat ?? game.fightOver?.combat ?? null;
   const battle = useMemo(() => battleOf(field), [field]);
+  // A fight takes the screen: what was open beside the story would lie over the map.
+  const fighting = game.combat !== null;
+  useEffect(() => {
+    if (!fighting) return;
+    setSideOpen(false);
+    setShopping(false);
+  }, [fighting]);
   const hasParty = game.party.length > 0;
   const unreachable = !game.everConnected && game.status === 'closed';
   const dropped = game.everConnected && game.status !== 'open';
@@ -339,7 +346,7 @@ export function Play(props: {
         </Suspense>
       ) : battle && field ? (
         <Suspense fallback={<main className="cc"><p className="hint">{t('Yükleniyor…')}</p></main>}>
-          <BattleScreen game={game} combat={field} battle={battle} side={sidePanel}>
+          <BattleScreen game={game} combat={field} battle={battle} side={sidePanel} {...(serverUrl && !game.gm && game.act ? { onTruce: () => game.act?.(t('Düşmanların hepsi etkisiz kaldı. Dövüşü bitirelim mi?')) } : {})}>
             {/* The fight has the stage, so the story keeps to its own column without the combat panel. */}
             <Story game={{ ...game, combat: null }} typed={typed} drafted={drafted} name={name} fighting {...(gmComposer ? { composer: gmComposer } : {})} />
           </BattleScreen>

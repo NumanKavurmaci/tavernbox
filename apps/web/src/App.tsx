@@ -108,7 +108,7 @@ function OnServer(props: { server: GameServer; route: Route; goTo: (slug: string
         key={slug}
         serverUrl={server.url}
         showServer={isServerFromAddress()}
-        notice={notice}
+        notice={notice ?? (isPractice() ? t('Deneme dövüşü kendi karakterinle ya da hazır bir karakterle oynanır. Önce giriş yap ya da kayıt ol, dövüş ardından açılır.') : null)}
         slug={slug}
         signupCode={signupCode}
         onSignedIn={signIn}

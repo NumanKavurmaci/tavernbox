@@ -37,11 +37,12 @@ export const asksChoices = (id: string): boolean => ['skilled', 'musician', 'cra
 
 /** An Origin feat with its choices still to make. */
 export function blankFeat(id: string, list?: string): FeatChoice {
-  if (id === 'skilled') return { id, skills: [] };
+  if (id === 'skilled') return { id, skills: [], tools: [] };
   if (id === 'musician') return { id, instruments: [] };
   if (id === 'crafter') return { id, tools: [] };
   if (id === 'magic-initiate') {
-    return { id, list: (list ?? INITIATE_LISTS[0]) as MagicInitiate['list'], ability: 'wis', cantrips: [], spell: '' };
+    const from = (list ?? INITIATE_LISTS[0]) as MagicInitiate['list'];
+    return { id, list: from, ability: from === 'wizard' ? 'int' : 'wis', cantrips: [], spell: '' };
   }
   return { id } as FeatChoice;
 }
@@ -62,7 +63,9 @@ function PickedFeat({ id, onReopen }: { id: string; onReopen: () => void }) {
 /** Whether every choice of an Origin feat is made: two cantrips, or three skills or tools. The server says whether they fit. */
 export const featIsFull = (feat: FeatChoice | undefined): boolean =>
   FeatChoiceSchema.safeParse(feat).success &&
-  Object.entries(feat ?? {}).every(([key, picks]) => !Array.isArray(picks) || picks.length === (key === 'cantrips' ? 2 : 3));
+  (feat?.id === 'skilled'
+    ? feat.skills.length + (feat.tools?.length ?? 0) === 3
+    : Object.entries(feat ?? {}).every(([key, picks]) => !Array.isArray(picks) || picks.length === (key === 'cantrips' ? 2 : 3)));
 
 /** What the rest of a build already has, so that a feat does not give it a second time. */
 export interface Held {
@@ -155,7 +158,7 @@ function trainedWith(training: string, weapon: WeaponOption): boolean {
 /** The weapons a class can learn the mastery of, each with what its mastery is called and does. */
 export function masteryOptions(data: CreationData, cls: ClassOption): Option[] {
   return data.weapons
-    .filter((weapon) => weapon.mastery && cls.weaponTraining.some((training) => trainedWith(training, weapon)))
+    .filter((weapon) => weapon.mastery && !(cls.meleeMastery && weapon.ranged) && cls.weaponTraining.some((training) => trainedWith(training, weapon)))
     .map((weapon) => ({ id: weapon.index, name: weapon.name, note: termName(weapon.mastery ?? ''), description: describe.mastery(weapon.mastery) }));
 }
 
@@ -273,6 +276,7 @@ export function FeatPicker(props: {
     setOpen(false);
   };
 
+  const skilled = { skills: value?.id === 'skilled' ? value.skills : [], tools: (value?.id === 'skilled' && value.tools) || [] };
   const initiate = value?.id === 'magic-initiate' ? value : null;
   const initiateSpells = initiate ? (data.spells[initiate.list] ?? []) : [];
 
@@ -289,14 +293,25 @@ export function FeatPicker(props: {
       {id && !open && <p className="cc-desc"><RuleText text={describe.feat(id) ?? ''} /></p>}
 
       {id === 'skilled' && (
-        <Field title={t('Skilled: üç beceri')}>
-          <Chips
-            options={ALL_SKILLS.map((skill) => skillOption(skill, held.skills.includes(skill)))}
-            value={value?.id === 'skilled' ? value.skills : []}
-            max={3}
-            onChange={(skills) => onChange({ id: 'skilled', skills: skills as Skill[] })}
-          />
-        </Field>
+        <>
+          <Field title={t('Skilled: üç beceri ya da alet')} count={[skilled.skills.length + skilled.tools.length, 3]}>
+            <Chips
+              options={ALL_SKILLS.map((skill) => skillOption(skill, held.skills.includes(skill)))}
+              value={skilled.skills}
+              max={3 - skilled.tools.length}
+              onChange={(skills) => onChange({ id: 'skilled', skills: skills as Skill[], tools: skilled.tools })}
+            />
+          </Field>
+          <details className="cc-more" open={skilled.tools.length > 0 || undefined}>
+            <summary>{t('Beceri yerine alet seç')}</summary>
+            <Chips
+              options={data.tools.map((tool) => toolOption(data, tool))}
+              value={skilled.tools}
+              max={3 - skilled.skills.length}
+              onChange={(tools) => onChange({ id: 'skilled', skills: skilled.skills, tools })}
+            />
+          </details>
+        </>
       )}
 
       {id === 'musician' && (
@@ -343,7 +358,7 @@ export function FeatPicker(props: {
                 value={[initiate.list]}
                 max={1}
                 onChange={([list]) =>
-                  list && onChange({ ...initiate, list: list as MagicInitiate['list'], cantrips: [], spell: '' })
+                  list && onChange(blankFeat('magic-initiate', list))
                 }
               />
             </Field>
