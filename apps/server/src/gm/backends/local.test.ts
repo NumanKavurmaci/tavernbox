@@ -376,6 +376,13 @@ describe('a model on this computer', () => {
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Bir de hançer alıyorum, topuzlu zincirimi satıyorum.' });
     sorted = numberOf(game, 'buys one thing from Tüccar');
     seen = [];
+    // What the player has not offered stays in the bag.
+    answers = [one('trade', { character: 'lira', sells: [{ index: 'flail' }] }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/has not offered flail/);
+    expect(lira().inventory.some(({ index }) => index === 'flail')).toBe(true);
+    agrees = 'yes';
+    seen = [];
     answers = [one('trade', { character: 'lira', buys: [{ index: 'dagger' }], sells: [{ index: 'flail' }] }), STORY];
     await runGmTurn(game, () => {}, settings);
     expect(asked()[1]!.messages.at(-1).content).toMatch(/Lira, Tüccar adlı satıcıya 5 GP karşılığında şunu sattı: 1 x Flail\.\nLira, Tüccar adlı satıcıdan 2 GP ödeyip şunu satın aldı: 1 x Dagger\./);
@@ -997,6 +1004,17 @@ describe('a model on this computer', () => {
       expect(looks).toHaveLength(rewards.length);
       expect(looks.join()).not.toContain('[player Ada');
     }
+  });
+
+  it('rolls a save whose damage was given two types', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    log.append({ type: 'narration', text: 'Fıçı patlamak üzere.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Fıçıya doğru koşuyorum.' });
+    answers = [one('saving_throw', { character: 'lira', ability: 'dex', dc: 14, on_fail: { damage: '1d6', damage_type: 'fire and thunder' }, reason: 'Patlama' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).not.toMatch(/^ERROR/);
   });
 
   it('takes a way further into the place the party is at for no road', () => {

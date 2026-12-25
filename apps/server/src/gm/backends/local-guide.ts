@@ -757,6 +757,9 @@ export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !ga
 /** Whether a thing held out goes to this companion, when the line does not name them. */
 export const handedQuestion = (name: string, line: string): string => `The player now writes: "${line}"\nIs it ${name}, a companion of their own party, that they hand something to? Answer no when it goes to anybody else or to nobody. Answer yes or no alone.`;
 
+/** Whether the player gives up what a sale takes from their bag. */
+export const soldQuestion = (things: string, line: string): string => `The player now writes: "${line}"\nDoes the player give up their own ${things} here: sells it, trades it in or pays with it? Answer no when they speak of another thing, only ask, or buy. Answer yes or no alone.`;
+
 /** Where the party sets out for: read off the notes alone, a small model confuses the places. Only places the players can know of: a tunnel one of them made up led to a quarry they had never heard of. */
 export function roadChoice(game: Game): Choice | undefined {
   if (!game.scenario) return undefined;
@@ -766,7 +769,7 @@ export function roadChoice(game: Game): Choice | undefined {
   // Listed last and with no call: left out, a way up the stairs of the tower was taken for a way to the inn.
   const here = loadScenario(id, game.language).locations.find((place) => place.id === locationId);
   return {
-    question: pick('Which place does the last line of the log set out for? It has to be that very place. For a spot this list does not name, such as a tunnel, a cellar or a boat, choose 0.', [...places.map((place) => `${place.name} (${place.id})`), ...(here ? [`${here.name}, where the party already is: a way further into it, up or down in it`] : [])]),
+    question: pick('Which place does the last line of the log set out for? It has to be that very place. For a spot this list does not name, such as a tunnel, a cellar or a boat, choose 0.', [...places.map((place) => `${place.name} (${place.id})`), ...(here ? [`${here.name}, where the party already is: a way further into it, up or down in it${here.features.length > 0 ? `, or to ${here.features.map(({ name }) => name).join(', ')}, which are in it` : ''}`] : [])]),
     calls: places.map((place) => ({ name: 'move_party', args: { location: place.id } })),
   };
 }
