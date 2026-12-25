@@ -2,6 +2,14 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.1 Alpha (25 December 2026)
+
+Documentation only; the game itself is the same as 1.0.0 Alpha.
+
+- The README is shorter; the details are in [setup and settings](setup.md).
+- It explains that a player can be the GM, without any AI.
+- Claude Code is described as one of the AI options, and Tailscale as an optional helper for invite links.
+
 ## 1.0.0 Alpha (25 December 2026)
 
 The first released version of Tavernbox (`1.0.0-alpha`): a DnD game for 1 to 4 friends that runs on the

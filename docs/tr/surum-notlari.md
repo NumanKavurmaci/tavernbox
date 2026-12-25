@@ -2,6 +2,15 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.1 Alpha (25 Aralık 2026)
+
+Yalnız belgeler değişti; oyun 1.0.0 Alpha ile aynıdır.
+
+- README kısaldı; ayrıntılar [kurulum ve ayarlar](kurulum.md) belgesinde.
+- Bir oyuncunun yapay zekâ olmadan GM olabileceği anlatılıyor.
+- Claude Code yapay zekâ seçeneklerinden biri, Tailscale ise davet linkleri için isteğe bağlı bir yardımcı
+  olarak anlatılır.
+
 ## 1.0.0 Alpha (25 Aralık 2026)
 
 Tavernbox'ın ilan edilen ilk sürümü (`1.0.0-alpha`): 1-4 arkadaşın oynadığı, ev sahibinin kendi
