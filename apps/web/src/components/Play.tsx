@@ -9,6 +9,7 @@ import { AppearanceDialog, CalmDialog, SettingsTabs, type SettingsTab } from './
 import { MuteButton, SoundDialog } from './SoundSettings.tsx';
 import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
+import { LevelUps } from './LevelUps.tsx';
 import { LootCards } from './LootCards.tsx';
 import { restoreWidths } from './Resizer.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
@@ -305,6 +306,7 @@ export function Play(props: {
         </div>
       )}
       <LootCards game={game} />
+      <LevelUps game={game} />
       {game.error && (
         <p className="toast" role="alert">
           {game.error}

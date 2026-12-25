@@ -3,6 +3,7 @@ import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
 import { allPoisons, findPoison } from '@dnd/srd-data';
 import { SHOP_KINDS, SHOP_PRICES, type AbilityCheckEvent, type DiceRollEvent, type SavingThrowEvent } from '@dnd/shared';
 import { z } from 'zod';
+import { FIGHT_MAPS, fightMap, type FightMapId } from '../fight-maps.ts';
 import { GameError, type CombatReport, type Game } from '../game.ts';
 
 const signed = (n: number): string => (n >= 0 ? `+${n}` : `${n}`);
@@ -273,6 +274,8 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         underwater: z.boolean().optional().describe('True for a fight under water'),
         lair: z.boolean().optional().describe('True when a legendary monster fights in its own lair'),
         surprised: side,
+        // A person picks the ground from small pictures; the AI names the zones, and the ground follows.
+        ...(seat === 'player' ? { map: z.enum(FIGHT_MAPS).optional() } : {}),
         deadly: z.boolean().optional().describe('Allow a fight above the high budget, for an enemy the party is not meant to beat head-on'),
       },
       async (args) => {
@@ -290,6 +293,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
               ...(entry.name !== undefined ? { name: entry.name } : {}),
             })),
             ...(args.zones ? { zones: args.zones } : {}),
+            ...(args.map ? { map: fightMap(args.map as FightMapId) } : {}),
             ...(args.can_hide !== undefined ? { canHide: args.can_hide } : {}),
             ...(args.light ? { light: args.light } : {}),
             ...(args.underwater ? { underwater: true } : {}),

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
 import type { GmDesk, GmResult, PartyMember } from '../model.ts';
 import { ACTION_NAMES, FIELD_NAMES, HIDDEN_FIELDS, OLD_FIELDS, RARE_FIELDS, VALUE_NAMES } from './names.ts';
+import { MapField } from './MapField.tsx';
 import type { ScenarioNotes } from './scenario.ts';
 
 /** A field of an action as the server's JSON Schema describes it. */
@@ -244,6 +245,8 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
         {label}
       </label>
     );
+  } else if (name === 'map') {
+    return <MapField label={label} value={value} onChange={onChange} />;
   } else if (name === 'monster' && known.monsters.length > 0) {
     return <MonsterField label={label} value={value} known={known} onChange={onChange} />;
   } else if (choices) {

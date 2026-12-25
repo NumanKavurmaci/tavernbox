@@ -418,6 +418,76 @@ label {
   }
 }
 
+/* Somebody took a level: a card in the middle of everybody's screen, which nobody has to tap away. */
+.risen {
+  position: fixed;
+  top: 22vh;
+  left: 50%;
+  z-index: 38;
+  translate: -50%;
+  pointer-events: none;
+}
+
+.risen-card {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  padding: 0.9rem 1.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  text-align: center;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+}
+
+.risen-level {
+  color: var(--accent-strong);
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.risen-card small {
+  color: var(--muted);
+}
+
+.risen-sparks {
+  position: absolute;
+  top: 2.1rem;
+  left: 50%;
+}
+
+.risen-sparks i {
+  position: absolute;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .risen-card {
+    animation: loot-card 0.45s ease-out backwards;
+  }
+
+  .risen-sparks i {
+    animation: risen-spark 1.3s ease-out 0.25s;
+  }
+}
+
+@keyframes risen-spark {
+  from {
+    opacity: 0.9;
+    transform: rotate(var(--turn)) translateY(-1.2rem);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-6.5rem);
+  }
+}
+
 @keyframes loot-card {
   from {
     opacity: 0;
@@ -5099,5 +5169,26 @@ button.scene-button {
 
 .cc-more > summary {
   color: var(--accent);
+  cursor: pointer;
+}
+
+/* The way in for friends. */
+.invite-link {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.invite-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.invite-steps {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+}
+
+.lobby-invite-help summary {
+  color: var(--muted);
   cursor: pointer;
 }

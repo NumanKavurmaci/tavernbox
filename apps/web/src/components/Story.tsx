@@ -135,10 +135,9 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   return { text, setText, leave, waiting };
 }
 
-/** An event with the one before it, which can say what it answers. */
+/** An event, and whether a fight was on when it came. */
 interface Told {
   event: GameEvent;
-  before: GameEvent | undefined;
   /** Told in the middle of a fight, where a casting is a line among the others. */
   amid: boolean;
 }
@@ -153,11 +152,11 @@ const FEW = 3;
 function gathered(entries: readonly GameEvent[]): Told[][] {
   const runs: Told[][] = [];
   let amid = false;
-  entries.forEach((event, index) => {
+  entries.forEach((event) => {
     if (event.type === 'combat') {
       for (const { type } of event.events) if (type === 'combat_start' || type === 'turn_start') amid = true;
     }
-    const told = { event, before: entries[index - 1], amid };
+    const told = { event, amid };
     if (event.type === 'combat' && event.events.some(({ type }) => type === 'combat_end')) amid = false;
     const last = runs.at(-1);
     if (last?.[0] && isBookkeeping(last[0]) && isBookkeeping(told)) last.push(told);
@@ -207,8 +206,8 @@ export function Story(props: {
         <Fight value={fight}>
         <Words value={reader}>
           {gathered(entries).map((run) => {
-            const entry = ({ event, before, amid }: Told) => (
-              <StoryEntry key={event.seq} event={event} before={before} amid={amid} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
+            const entry = ({ event, amid }: Told) => (
+              <StoryEntry key={event.seq} event={event} amid={amid} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
             );
             if (run.length < FEW) return run.map(entry);
             return (
@@ -327,7 +326,7 @@ function actionWho(event: Extract<GameEvent, { type: 'player_action' }>, party: 
   return character && character.name !== event.actor ? `${character.name} (${event.actor})` : event.actor;
 }
 
-function StoryEntry({ event, before, amid, party, mine }: Told & { party: readonly PartyMember[]; mine: boolean }) {
+function StoryEntry({ event, amid, party, mine }: Told & { party: readonly PartyMember[]; mine: boolean }) {
   switch (event.type) {
     case 'narration':
       return (
@@ -360,7 +359,7 @@ function StoryEntry({ event, before, amid, party, mine }: Told & { party: readon
         </article>
       );
     case 'combat': {
-      const short = amid ? null : castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
+      const short = amid ? null : castSummary(event, party);
       return short === null ? <FightLines event={event} /> : (
         <article className="entry rules" lang="en">
           <p>

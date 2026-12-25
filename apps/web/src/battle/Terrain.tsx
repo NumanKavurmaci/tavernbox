@@ -56,27 +56,28 @@ function FlatGround({ board }: { board: Board }) {
   });
 }
 
-/** The painted ground; null until it is there. */
-function useGroundPicture(board: Board): string | null {
+/** The painted ground; null until it is there, and where it is not wanted. */
+function useGroundPicture(board: Board, wanting: boolean): string | null {
   const [picture, setPicture] = useState<{ of: string; url: string } | null>(null);
   const name = groundKey(board);
   useEffect(() => {
+    if (!wanting) return;
     let wanted = true;
     groundPicture(board).then((url) => wanted && setPicture({ of: name, url }), () => undefined);
     return () => {
       wanted = false;
     };
     // The board is a new object with every message; its ground is the same as long as the name is.
-  }, [name]);
+  }, [name, wanting]);
   return picture?.of === name ? picture.url : null;
 }
 
-/** Everything on the map that does not move. */
-export const Terrain = memo(function Terrain({ board }: { board: Board }) {
+/** Everything on the map that does not move. `small`: a picture of the map to choose by, in flat colours and with nothing to point at. */
+export const Terrain = memo(function Terrain({ board, small = false }: { board: Board; small?: boolean }) {
   const palette = PALETTES[board.theme] ?? PALETTES['grass']!;
   const width = board.width * CELL;
   const height = board.height * CELL;
-  const picture = useGroundPicture(board);
+  const picture = useGroundPicture(board, !small);
   const things = useMemo(() => thingsOf(board), [board]);
   const kind = (letter: string): Square[] => board.ground.flatMap((row, y) => [...row].flatMap((ground, x) => (ground === letter ? [{ x, y }] : [])));
   const slopes = kind('/');
@@ -134,7 +135,7 @@ export const Terrain = memo(function Terrain({ board }: { board: Board }) {
       {things.map((thing) => (
         <ThingShape key={key(thing.x, thing.y)} thing={thing} theme={themeAt(board, thing.x, thing.y)} />
       ))}
-      <GroundTip board={board} things={things} />
+      {!small && <GroundTip board={board} things={things} />}
     </g>
   );
 });

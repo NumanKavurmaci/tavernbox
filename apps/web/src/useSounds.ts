@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { GameView } from './model.ts';
 import { ARRIVES_MS, BREAKS_MS, LANDS_MS } from './battle/replay.ts';
 import { spellSounds } from './battle/spells/sounds.ts';
@@ -10,7 +10,7 @@ import { playSound, playSpell, playStep, readySteps } from './sound.ts';
 const CRITICAL_LEAD_MS = 110;
 
 /** Lets the table be heard: the fight as it is played, its beginning and its end. The dice and the loot make their own. */
-export function useSounds({ beat, combat, fightOpening, fightOver }: GameView): void {
+export function useSounds({ beat, combat, fightOpening, fightOver, events, status }: GameView): void {
   useEffect(() => {
     if (!beat) return;
     const { strike, marks, fallen } = beat;
@@ -38,6 +38,26 @@ export function useSounds({ beat, combat, fightOpening, fightOver }: GameView): 
     const timers = stepSounds(beat).map((step) => setTimeout(() => playStep(step), step.at));
     return () => timers.forEach((timer) => clearTimeout(timer));
   }, [beat]);
+
+  // What changes hands, is drunk or is reached outside a fight. What was there when the player arrived is not news.
+  const heard = useRef<number | null>(null);
+  const newest = events.at(-1)?.seq ?? -1;
+  useEffect(() => {
+    if (status !== 'open') {
+      heard.current = null;
+      return;
+    }
+    const last = heard.current;
+    heard.current = newest;
+    if (last === null) return;
+    for (const event of events) {
+      if (event.seq <= last) continue;
+      if (event.type === 'character' && event.kind === 'level_up') playSound('level-up');
+      else if (event.type === 'character' && event.by) playSound(event.by);
+      // In a fight the drink is played with the turn it is part of.
+      else if (event.type === 'combat' && !combat && event.events.some((one) => one.type === 'item' && one.item.startsWith('potion'))) playSound('potion');
+    }
+  }, [newest, status]);
 
   const fighting = Boolean(combat?.board);
   useEffect(() => {

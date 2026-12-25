@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { playSound } from '../sound.ts';
 import {
   CharacterBuildSchema,
   CharacterDraftSchema,
@@ -758,6 +759,11 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
   const { ctx, state, onChange } = props;
   const { data, draft, patch, sheet } = ctx;
   const { sets, limit, roll } = ctx.rolls;
+  const before = useRef(sets.length);
+  useEffect(() => {
+    if (sets.length > before.current) playSound('dice');
+    before.current = sets.length;
+  }, [sets.length]);
   const [rolling, setRolling] = useState(false);
   const spent = limit !== null && sets.length >= limit;
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;

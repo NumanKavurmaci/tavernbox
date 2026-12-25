@@ -59,6 +59,7 @@ import { Accounts } from './accounts.ts';
 import { openDatabase } from './db.ts';
 import { gateway } from './gateway.ts';
 import type { runGmTurn } from './gm/gm.ts';
+import { fightMapBoards } from './fight-maps.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
 import { lostPage } from './lost-page.ts';
@@ -279,6 +280,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Scenarios to pick from, without spoilers, and what everyone knows about the world.
   // `scene` is the scene tag of the place each one opens at, for its picture.
+  app.get('/api/fight-maps', async () => fightMapBoards());
   app.get('/api/scenarios', async () => ({
     scenarios: listScenarios(language).map((summary) => {
       const scenario = loadScenario(summary.id, language);

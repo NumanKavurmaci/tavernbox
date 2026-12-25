@@ -32,6 +32,13 @@ const SOUNDS = {
   flame: { tones: [{ from: 95, to: 48, ms: 420, gain: 0.35 }], noises: [{ from: 350, to: 1500, ms: 520, gain: 0.5, type: 'lowpass' }] },
   heal: { tones: bells([523, 659, 784, 1047], 80, 460, 0.13) },
   loot: { tones: bells([1319, 1976], 75, 330, 0.15) },
+  // Coins on a counter.
+  trade: { tones: [...bells([2093, 2637], 60, 150, 0.1), ...bells([2349, 2093], 70, 190, 0.07).map((one) => ({ ...one, at: one.at! + 170 }))], noises: [0, 60, 170].map((at) => ({ from: 5200, to: 3800, ms: 40, gain: 0.14, q: 3, at })) },
+  // A cork, and three gulps.
+  potion: { tones: [{ from: 420, to: 950, ms: 55, gain: 0.3 }, ...[190, 350, 510].map((at) => ({ from: 170, to: 330, ms: 95, gain: 0.32, at }))], noises: [{ from: 1500, to: 900, ms: 40, gain: 0.3, q: 2 }] },
+  // A thing passes from one hand to the other.
+  hand: { tones: [{ from: 330, ms: 130, gain: 0.1, type: 'triangle', at: 60 }, { from: 440, ms: 190, gain: 0.1, type: 'triangle', at: 170 }], noises: [{ from: 900, to: 1900, ms: 170, gain: 0.32, q: 1.2 }] },
+  'level-up': { tones: [...bells([392, 523, 659, 784, 1047], 90, 620, 0.12), ...[1047, 1319, 1568].map((from) => ({ from, ms: 1100, gain: 0.06, at: 470 }))] },
   start: { tones: [{ from: 105, to: 52, ms: 300, gain: 0.8 }, { from: 105, to: 52, ms: 420, gain: 0.8, at: 260 }, { from: 196, ms: 700, gain: 0.12, type: 'triangle', at: 260 }, { from: 294, ms: 700, gain: 0.1, type: 'triangle', at: 260 }], noises: [0, 260].map((at) => ({ from: 700, to: 160, ms: 130, gain: 0.3, type: 'lowpass' as const, at })) },
   win: { tones: bells([523, 659, 784, 1047, 1319], 110, 620, 0.15) },
   lose: { tones: [392, 349, 311, 262].map((from, index) => ({ from, ms: 520, gain: 0.2, type: 'triangle' as const, at: index * 190 })) },
@@ -51,6 +58,10 @@ const KINDS: Readonly<Record<SoundName, SoundKind>> = {
   flame: 'spell',
   heal: 'spell',
   loot: 'event',
+  trade: 'event',
+  potion: 'event',
+  hand: 'event',
+  'level-up': 'event',
   start: 'event',
   win: 'event',
   lose: 'event',

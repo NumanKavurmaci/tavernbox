@@ -103,6 +103,7 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   gp: 'GP',
   what: t('Ne buldu'),
   place: t('Nerede'),
+  map: t('Harita'),
   seller: t('Satıcı'),
   price: t('Fiyat (GP)'),
   prices: t('Fiyatlar'),

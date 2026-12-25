@@ -173,6 +173,7 @@ import { SAMPLE_BUILDS } from './sample-party.ts';
 import { endOf, type Shelf, type Shelved } from './shelf.ts';
 import { pantry } from './gm/pantry.ts';
 import { MAX_SUGGESTIONS } from './gm/suggestions.ts';
+import { seedOf } from './fight-maps.ts';
 import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, withWare, withoutWare, worthOf, type Shop, type Shops } from './shop.ts';
 import type { GameStore } from './store.ts';
 
@@ -262,13 +263,6 @@ export interface CombatSetup {
 
 /** How far back the log is read for whom the story has named already, in a game saved before that was kept. */
 const LOOK_BACK = 200;
-
-/** A number out of a text, the same every time. */
-function seedOf(text: string): number {
-  let hash = 2166136261;
-  for (const letter of text) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
-  return hash >>> 0;
-}
 
 export interface CombatReport {
   /** What happened, in Turkish with the rules terms left in English. */
@@ -923,7 +917,7 @@ export class Game {
     this.store.set(ENCOUNTER_KEY, encounter);
   }
 
-  private note(character: Character, kind: CharacterEvent['kind'], text: string, amount?: number): void {
+  private note(character: Character, kind: CharacterEvent['kind'], text: string, amount?: number, by?: CharacterEvent['by']): void {
     this.log.append({
       type: 'character',
       kind,
@@ -931,6 +925,7 @@ export class Game {
       characterName: character.build.name,
       text,
       ...(amount !== undefined ? { amount } : {}),
+      ...(by ? { by } : {}),
     });
   }
 
@@ -1713,7 +1708,7 @@ export class Game {
     }
     const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])];
     const text = giver ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', ')) : this.say.received(character.build.name, parts.join(', '));
-    this.note(character, 'items', text);
+    this.note(character, 'items', text, undefined, giver && 'hand');
     this.emit('party');
     return text;
   }
@@ -1910,7 +1905,7 @@ export class Game {
     this.put(character);
     this.shops = { ...this.shops, idle: 0, known: this.shops.known.map((other) => (other.id === shop.id ? shop : other)) };
     this.store.set(SHOPS_KEY, this.shops);
-    this.note(character, 'items', text);
+    this.note(character, 'items', text, undefined, 'trade');
     // The table hears of the bags and, with them, of the counter.
     this.emit('party');
     return text;
@@ -1998,7 +1993,7 @@ export class Game {
     this.put(giver);
     this.put(taker);
     const text = this.say.handedOver(giver.build.name, taker.build.name, `${count} x ${name}`);
-    this.note(taker, 'items', text);
+    this.note(taker, 'items', text, undefined, 'hand');
     this.emit('party');
     return text;
   }
@@ -2023,7 +2018,7 @@ export class Game {
     for (const other of others) this.put({ ...structuredClone(other), gp: other.gp + each });
     const text = this.say.sharedOut(name, gp, each);
     // Every one of them hears of it: the screen tells of coins by the line that brings them.
-    for (const other of others) this.note(other, 'items', text);
+    for (const other of others) this.note(other, 'items', text, undefined, 'hand');
     this.emit('party');
     return text;
   }

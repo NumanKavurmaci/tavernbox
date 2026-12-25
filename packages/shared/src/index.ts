@@ -333,6 +333,8 @@ export const CharacterEventSchema = z.object({
   text: z.string(),
   /** Hit Points regained or lost, Experience Points gained: the number the kind is about. */
   amount: z.number().int().optional(),
+  /** How things changed hands: at a counter or between friends. Left out for what the story gave. */
+  by: z.enum(['trade', 'hand']).optional(),
 });
 
 export const GameEventSchema = z.discriminatedUnion('type', [

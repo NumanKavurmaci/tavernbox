@@ -49,6 +49,11 @@
     animation-timing-function: ease-in-out;
   }
 
+  /* The sparks around a new level. */
+  .risen-sparks {
+    display: none;
+  }
+
   .map-coming,
   .map-leaving {
     animation-name: calm-in;

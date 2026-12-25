@@ -31,11 +31,12 @@ export function LootCards({ game }: { game: GameView }) {
 }
 
 function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (key: string) => void; /** The friends a share goes to. */ others?: number; onShare?: (gp: number) => void }) {
-  const { key, who, mine, gp, items } = loot;
+  const { key, who, mine, passed, gp, items } = loot;
   const coins = Math.floor(gp);
   const shares = onShare !== undefined && coins > others;
   useEffect(() => {
-    playSound('loot');
+    // What a friend hands over has a sound of its own.
+    if (!passed) playSound('loot');
     // A choice takes longer to make than a line to read.
     const timer = setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
     return () => clearTimeout(timer);
