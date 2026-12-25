@@ -2,6 +2,14 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.5 Alpha (25 December 2026)
+
+More fixes for the Game Master running on your own computer (LM Studio).
+
+- Going further into a place, such as up a tower, no longer moves the party somewhere else.
+- A saving throw whose damage was given two types is rolled instead of refused.
+- Nothing is sold from a bag unless the player offers it.
+
 ## 1.0.4 Alpha (25 December 2026)
 
 Two more fixes for the Game Master running on your own computer (LM Studio).

@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { SKILLS, TOOLS } from '@dnd/rules-engine';
+import { DAMAGE_TYPES, SKILLS, TOOLS } from '@dnd/rules-engine';
 import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -277,6 +277,14 @@ function named({ monsters }: { monsters?: unknown }): object {
   return { monsters: monsters.map((each) => (typeof each?.name === 'string' ? { ...each, name: each.name.split(/["\\{}[\]]/)[0]!.trim() || undefined } : each)) };
 }
 
+/** A blast was written as "fire and thunder" damage: the save was refused, and the story told how it went all the same. */
+function oneType({ on_fail: fail }: { on_fail?: unknown }): object {
+  const type = (fail as { damage_type?: unknown } | undefined)?.damage_type;
+  if (typeof type !== 'string' || (DAMAGE_TYPES as readonly string[]).includes(type)) return {};
+  const known = type.toLowerCase().match(/[a-z]+/g)?.find((word) => (DAMAGE_TYPES as readonly string[]).includes(word));
+  return { on_fail: { ...(fail as object), damage_type: known } };
+}
+
 /** The arguments with what the kind of move settles, and a reason that fits. */
 function tidied(name: string, args: unknown, move: Move | undefined, finds: boolean): unknown {
   if (typeof args !== 'object' || args === null) return args;
@@ -292,6 +300,7 @@ function tidied(name: string, args: unknown, move: Move | undefined, finds: bool
     // Nothing waits: the model takes a thing of the story for a find.
     ...(name === 'give_items' && !finds ? { find: undefined, name: undefined, note: undefined, index: undefined } : {}),
     ...(name === 'ability_check' ? skilled(args) : {}),
+    ...(name === 'saving_throw' ? oneType(args as { on_fail?: unknown }) : {}),
     ...Object.fromEntries(ids.map(([key, value]) => [key, (value as string).replaceAll('_', '-')])),
     ...(name === 'start_combat' ? named(args as { monsters?: unknown }) : {}),
     ...(handed && !isFind && typeof gp === 'number' ? { gp: Math.abs(gp) } : {}),
@@ -477,6 +486,12 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (rewarded && name === 'grant_reward' && game.scenario?.rewards.includes(String(args.reward))) return undefined;
     if (rewarded && name === 'grant_reward') return 'Not done: one reward is enough for one deed.';
     if (name === 'give_items' && args.from === undefined && Array.isArray(args.items) && args.items.length > 0 && args.items.every((item) => typeof item?.index === 'string' && !isRecorded(item.index))) return TRIFLE;
+    // A toll paid with a locket the player did not have took the spellbook instead.
+    if (name === 'trade' && Array.isArray(args.sells) && args.sells.length > 0) {
+      const line = playerLine(game);
+      const things = args.sells.map((item) => String(item?.index)).join(', ');
+      if (line && !YES.test(await quick(model!, `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\n${soldQuestion(things, line)}`))) return `Not done: the player has not offered ${things}. Nothing leaves their bag. Call no tool and ask them what they give.`;
+    }
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
     // Held out to a stranger, it went into the bags of a companion nobody had spoken of.

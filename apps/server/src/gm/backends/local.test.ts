@@ -14,7 +14,7 @@ import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
 import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards } from './local-guide.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
@@ -375,6 +375,13 @@ describe('a model on this computer', () => {
     // With the wares laid out a purchase is one call, and so is a sale.
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Bir de hançer alıyorum, topuzlu zincirimi satıyorum.' });
     sorted = numberOf(game, 'buys one thing from Tüccar');
+    seen = [];
+    // What the player has not offered stays in the bag.
+    answers = [one('trade', { character: 'lira', sells: [{ index: 'flail' }] }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/has not offered flail/);
+    expect(lira().inventory.some(({ index }) => index === 'flail')).toBe(true);
+    agrees = 'yes';
     seen = [];
     answers = [one('trade', { character: 'lira', buys: [{ index: 'dagger' }], sells: [{ index: 'flail' }] }), STORY];
     await runGmTurn(game, () => {}, settings);
@@ -997,6 +1004,25 @@ describe('a model on this computer', () => {
       expect(looks).toHaveLength(rewards.length);
       expect(looks.join()).not.toContain('[player Ada');
     }
+  });
+
+  it('rolls a save whose damage was given two types', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    log.append({ type: 'narration', text: 'Fıçı patlamak üzere.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Fıçıya doğru koşuyorum.' });
+    answers = [one('saving_throw', { character: 'lira', ability: 'dex', dc: 14, on_fail: { damage: '1d6', damage_type: 'fire and thunder' }, reason: 'Patlama' }), STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[1]!.messages.at(-1).content).not.toMatch(/^ERROR/);
+  });
+
+  it('takes a way further into the place the party is at for no road', () => {
+    const game = inScenario('Merdivenlere yöneliyorum.');
+    game.startScenario('ayaz-gecidi');
+    const road = roadChoice(game)!;
+    expect(road.question).toContain('where the party already is');
+    expect(chosen(road, String(road.calls.length + 1))).toBeUndefined();
   });
 
   it('records the fact with a missed reward that follows one', () => {
