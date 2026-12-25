@@ -42,6 +42,12 @@ export const emptyStores = (game: Game): boolean => {
   return now !== undefined && (now.food < 1 || now.fuel < 1);
 };
 
+const ASKS = /(?<!\p{L})(kaç(?!\p{L})|ne kadar|how (much|many))/iu;
+const STORES = /(yemek|yemeğ|yakacak|yakacağ|kiler|erzak|food|fuel|stores)/i;
+
+/** Asking how much is left is not buying: the answer once opened a seller's list and gave no number. */
+export const storesAsked = (line: string): boolean => ASKS.test(line) && STORES.test(line);
+
 /** The record to write after a Long Rest, and what is left, for the players to hear. */
 export function afterLongRest(game: Game): { call: { name: string; args: Record<string, unknown> }; left: string } | undefined {
   const now = pantry(game);

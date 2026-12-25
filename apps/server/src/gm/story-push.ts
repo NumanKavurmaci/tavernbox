@@ -452,9 +452,12 @@ export function elsewhere(game: Game): string {
   // Where somebody is can be a secret of its own: a boy lost for years was told to wait among the wrecks.
   const visited = visitedPlaces(game);
   const known = (id: string): boolean => visited.has(id) || told.toLocaleLowerCase(game.language).includes(placeOf(id).toLocaleLowerCase(game.language).slice(0, -1));
+  // The miller sweeping by his wheel was told to be nowhere about.
+  const here = npcs.filter(({ location }) => location === locationId).map(({ name }) => name);
   return [
     // Moonlight and noon came four turns apart, in one and the same talk.
     `\nThe party is at ${placeOf(locationId)}. The clock of the game says ${String(game.timeView().hour).padStart(2, '0')}:${String(game.timeView().minute).padStart(2, '0')}, ${game.timeView().part}: light and sky fit that. Whoever the GM notes place somewhere else is not here, unless the story has told that they came along: they do not speak or act in this turn, and no option talks to them.`,
+    here.length > 0 ? ` The GM notes place these here: ${here.join(', ')}. Do not tell that they are away or nowhere to be seen, unless the story has already told that they left.` : '',
     away.length > 0 ? ` Not here: ${away.map(({ name, location }) => (known(location!) ? `${name} (${placeOf(location!)})` : name)).join(', ')}. Do not say where anybody is, unless the players ask for it and could know.` : '',
     ...sought.map(({ name, location }) => ` The player's line turns to ${name}, who does not hear it and does not answer: say in half a sentence that ${name} is ${known(location!) ? `at ${placeOf(location!)}` : 'not here, and not where'}, and tell what else the deed brings here.`),
   ].join('');
