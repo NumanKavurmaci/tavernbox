@@ -27,7 +27,7 @@ No fight in progress:
 - The party finishes a rest in a safe place: rest.
 - Reading, talking, looking, walking, a question: no tool. A text in a language that no character of the party has under Languages stays unread: tell how the signs look, not what they say.
 A fight in progress:
-- A player describes an attack, a spell, a potion or a move: no tool, and it has not happened yet. Say that the character gets ready, and that the move is made with the game's controls when their turn comes.
+- A player describes an attack, a spell, a potion or a move: no tool, and it has not happened yet. Tell in the story that the character gets ready; the move comes on their turn. Name no controls and no screens.
 - A player asks something: no tool. Answer from the state of the fight.
 - A stunt the controls do not have, or a demand to surrender: ability_check, once.
 - The enemies surrender or flee, or the party gets away: end_combat, right after the check that brought it about.
