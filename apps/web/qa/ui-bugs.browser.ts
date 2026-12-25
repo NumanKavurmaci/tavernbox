@@ -351,12 +351,12 @@ describe('without a table', () => {
     expect(await page.locator('body').innerText()).not.toBe(plain);
   });
 
-  it('a character without a name has no tick at "Eşya ve ad"', async () => {
+  it('a character without a name has no tick at "Ad ve eşya"', async () => {
     const table = await seat({ lira: 'Lira' });
     const page = await table.look(table.players[0]!.user);
     await page.getByRole('button', { name: /Yeni karakter/ }).first().click();
     await page.getByRole('button', { name: 'Sıfırdan oluştur' }).click();
-    const step = page.locator('.cc-step', { hasText: 'Eşya ve ad' });
+    const step = page.locator('.cc-step', { hasText: 'Ad ve eşya' });
     await step.click();
     await page.locator('.cc-step').first().click();
     await page.waitForTimeout(300);

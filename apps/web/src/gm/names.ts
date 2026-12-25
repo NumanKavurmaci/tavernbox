@@ -3,7 +3,7 @@ import { t } from '../i18n.ts';
 /** The Game Master's actions as the GM screen calls them. D&D terms stay English. */
 export const ACTION_NAMES: Readonly<Record<string, string>> = {
   ability_check: t('Kabiliyet Denemesi iste'),
-  saving_throw: t('Saving throw iste'),
+  saving_throw: t('Kurtarma Atışı iste'),
   roll_dice: t('Zar at'),
   group_roll: t('Bütün partiye zar attır'),
   grant_inspiration: t('Heroic Inspiration ver'),

@@ -81,9 +81,9 @@ export async function openTable(browser: Browser, heroes: Partial<Record<Built, 
     return page;
   };
   /** Starts a fight and rolls Initiative on every page given. Its monsters are weak, and the server plays them. */
-  const fight = async (pages: Page[], monster = 'rat'): Promise<void> => {
+  const fight = async (pages: Page[], monster = 'rat', map?: string): Promise<void> => {
     let started = false;
-    const starting = act('start_combat', { monsters: [{ monster }] }).then((result) => {
+    const starting = act('start_combat', { monsters: [{ monster }], ...(map ? { map } : {}) }).then((result) => {
       if (!result.ok) throw new Error(result.text);
       started = true;
     });

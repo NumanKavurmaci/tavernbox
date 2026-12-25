@@ -13,6 +13,9 @@
 .gm-quick {
   padding: 0.5rem 0.75rem 0;
 }
+.gm-quick[hidden] {
+  display: none;
+}
 .gm-told {
   cursor: pointer;
   white-space: pre-wrap;
@@ -390,7 +393,8 @@
   gap: 0.4rem;
 }
 
-.gm-map {
+.gm-map,
+.gm-map:hover:not(:disabled) {
   display: grid;
   gap: 0.25rem;
   padding: 0.3rem;
@@ -401,7 +405,8 @@
   font-weight: 400;
 }
 
-.gm-map.picked {
+.gm-map.picked,
+.gm-map.picked:hover:not(:disabled) {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
