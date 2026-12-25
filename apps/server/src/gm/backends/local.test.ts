@@ -13,7 +13,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
@@ -1366,4 +1366,8 @@ describe('a story without its repeated sentences', () => {
     expect(told([])).not.toContain('Kıtır');
     expect(told(['Kıtır'])).toContain('Kıtır Nine');
   });
+});
+
+it('options carry no rules wording', () => {
+  expect(plainOptions(['İnceleme (Investigation) yapmak', 'Zekâsıyla bir Kabiliyet Denemesi yapar', 'Tavi: ...', 'Lira: Kapıyı açmak'])).toEqual(['İnceleme yapmak', 'Lira: Kapıyı açmak']);
 });

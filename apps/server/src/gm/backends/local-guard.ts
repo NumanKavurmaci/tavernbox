@@ -630,3 +630,11 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
   const [sure] = named.length > 0 ? named : told.length === 1 ? told : [];
   return { ...(args as object), index: sure ?? (find.offers.includes(String(index)) ? index : (told[0] ?? find.offers[0])) };
 }
+
+const ROLL_NAMES = /\s*\((?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)\)/giu;
+const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw/iu;
+
+/** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
+export function plainOptions(options: readonly string[]): string[] {
+  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !/^(?:[^:]*:)?\s*(?:\.{3}|…)$/u.test(option));
+}

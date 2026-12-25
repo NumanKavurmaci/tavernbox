@@ -4,7 +4,7 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions } from './local-guard.ts';
 import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
@@ -585,7 +585,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     // Written by the game there, whatever the model offers.
     if (arenaOptions(game)) return text;
     const told = onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions });
-    const known = freshOptions(game, withoutWayBack(game, told));
+    const known = freshOptions(game, withoutWayBack(game, plainOptions(told)));
     if (known.length >= FEWEST_OPTIONS) return known.join('\n') === suggestions.join('\n') ? text : `${narration}\n${SUGGESTION_MARKER}\n${known.join('\n')}`;
     const strange = suggestions.filter((option) => !known.includes(option));
     const reply = await client.chat.completions.create({
@@ -603,7 +603,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       temperature: 0,
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
     });
-    const more = splitNarration(`${SUGGESTION_MARKER}\n${reply.choices[0]?.message.content ?? ''}`).suggestions.filter((option) => !known.includes(option));
+    const more = plainOptions(splitNarration(`${SUGGESTION_MARKER}\n${reply.choices[0]?.message.content ?? ''}`).suggestions).filter((option) => !known.includes(option));
     const fresh = freshOptions(game, more.filter((option) => !known.includes(option)));
     const all = oneWayEach(game, withoutTwins([...known, ...withoutWayBack(game, onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions: fresh.length > 0 ? fresh : more }))], game.language)).slice(0, 3);
     // Every one of them about somebody the players have not met: two that always hold are better than none.
