@@ -1,3 +1,4 @@
+import { lowered } from '../story-push.ts';
 import { findEquipment, findSrd } from '@dnd/srd-data';
 import { loadScenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
@@ -430,7 +431,7 @@ export function writtenCalls(lines: readonly string[], tools: ReadonlySet<string
 export function leftOut(game: Game, name: string, args: Record<string, unknown>): string | undefined {
   const last = game.log.recent(1)[0];
   if (name !== 'give_items' || args.from === undefined || last?.type !== 'player_action') return undefined;
-  const words = last.text.toLowerCase();
+  const words = lowered(last.text);
   const items = (Array.isArray(args.items) ? args.items : []) as Array<{ index?: string }>;
   const giver = game.views().find(({ id, build }) => [id, build.name.toLowerCase()].includes(String(args.from).toLowerCase()));
   const missing = giver?.inventory.find(({ index }) => words.includes(index.replaceAll('-', ' ')) && !items.some((item) => item.index === index));
@@ -450,7 +451,7 @@ export function unsaid(text: string, told: string): string {
 }
 
 /** The beginnings of the words that carry a sentence: Turkish puts the rest behind them. */
-const stems = (text: string): string[] => (text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5));
+const stems = (text: string): string[] => (lowered(text).match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5));
 
 /** Not before a small letter: `"Kim var orada?" diye sordu` is one sentence. */
 const SENTENCE_END = /[.!?…]["”']?\s+(?!\s|\p{Ll})|\n+/gu;
@@ -479,7 +480,7 @@ const SAME = 0.75;
 const OF_THE_RULES = /(?<!\p{L})(?:kontrol(?:e|ün)?|zar(?: atma\p{L}*)?|check|roll)(?!\p{L})[^.!?]*(?:gerek (?:yok|kalma)|gerekmi|gerekmez|not (?:needed|necessary)|no need|unnecessary)|no (?:new |further )?(?:check|roll) is (?:needed|necessary)/iu;
 
 /** The words alone, with a space on both sides of each. */
-const spoken = (text: string): string => ` ${(text.toLowerCase().match(/\p{L}+/gu) ?? []).join(' ')} `;
+const spoken = (text: string): string => ` ${(lowered(text).match(/\p{L}+/gu) ?? []).join(' ')} `;
 
 /**
  * Passes a story on sentence by sentence and leaves out what the players have

@@ -68,7 +68,9 @@ export interface Push {
   call?: { name: 'advance_clock'; args: { clock: string } };
 }
 
-const stems = (text: string): Set<string> => new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5)));
+/** Lower case in any language of the game: "İ" must become a plain "i", or "İskele" matches no "iskeleye". */
+export const lowered = (text: string): string => text.replaceAll('İ', 'i').toLowerCase();
+const stems = (text: string): Set<string> => new Set((lowered(text).match(/\p{L}{4,}/gu) ?? []).map((word) => word.slice(0, 5)));
 
 const stories = (game: Game): Set<string>[] => game.log.recent(HISTORY_WINDOW).flatMap((event) => (event.type === 'narration' ? [stems(event.text)] : []));
 
@@ -284,7 +286,7 @@ function saidTwice(game: Game): string[] {
   for (const event of game.log.recent(HISTORY_WINDOW)) {
     if (event.type !== 'narration') continue;
     const lines = [...event.text.matchAll(/["“]([^"“”]+)["”]/g)].flatMap(([, words]) => words!.split(/(?<=[.!?…])\s+/)).map((line) => line.trim());
-    for (const [key, line] of new Map(lines.map((line) => [(line.toLowerCase().match(/\p{L}+/gu) ?? []).join(' '), line]))) {
+    for (const [key, line] of new Map(lines.map((line) => [(lowered(line).match(/\p{L}+/gu) ?? []).join(' '), line]))) {
       if (key.includes(' ')) said.set(key, { line, times: (said.get(key)?.times ?? 0) + 1 });
     }
   }
