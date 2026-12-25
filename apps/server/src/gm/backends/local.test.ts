@@ -1046,6 +1046,20 @@ describe('a model on this computer', () => {
     expect(game.scenario!.locationId).toBe(start);
   });
 
+  it('takes the party two roads off to a place called for in other words', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('gecikme-bedeli');
+    game.moveParty('kurucay');
+    log.append({ type: 'narration', text: 'Dere yatağı kuru.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Gölün kıyısındaki eve yürüyorum.' });
+    agrees = 'yes';
+    answers = [one('move_party', { location: 'gol-evi' }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe('gol-evi');
+  });
+
   it('takes a way further into the place the party is at for no road', () => {
     const game = inScenario('Merdivenlere yöneliyorum.');
     game.startScenario('ayaz-gecidi');

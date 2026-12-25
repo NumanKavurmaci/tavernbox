@@ -280,9 +280,21 @@ function named({ monsters }: { monsters?: unknown }): object {
 /** A boat at the jetty was taken for the road to a pass two days off: a place with no way from here has to be called for. */
 function reachable(game: Parameters<typeof playerLine>[0], to: string): boolean {
   const { id, locationId } = game.scenario!;
-  const exits = loadScenario(id, game.language).locations.find((place) => place.id === locationId)?.exits ?? [];
+  const { locations } = loadScenario(id, game.language);
+  const exitsOf = (at: string) => locations.find((place) => place.id === at)?.exits ?? [];
+  const exits = exitsOf(locationId);
   const line = playerLine(game) ?? '';
-  return exits.length === 0 || exits.some((exit) => exit.to === to) || visitedPlaces(game).has(to) || namedPlace(game, line)?.to === to || meantPlace(game, line)?.to === to;
+  if (exits.length === 0 || exits.some((exit) => exit.to === to) || visitedPlaces(game).has(to) || namedPlace(game, line)?.to === to || meantPlace(game, line)?.to === to) return true;
+  // Two roads off, a place may be called for in other words: "the house by the lake" for the Lake House.
+  return exits.some((exit) => exitsOf(exit.to).some((next) => next.to === to)) && callsBy(line, locations.find((place) => place.id === to)?.name ?? '', game.language);
+}
+
+/** Whether a line holds every word of a name, in any order and with any ending. */
+function callsBy(line: string, name: string, language: string): boolean {
+  const words = (text: string): string[] => text.toLocaleLowerCase(language).match(/\p{L}+/gu) ?? [];
+  const said = words(line);
+  const stems = words(name).map((word) => word.replace(/[dt][ae]ki$/u, '')).filter((word) => word !== 'the');
+  return stems.length > 0 && stems.every((stem) => said.some((word) => word.startsWith(stem)));
 }
 
 /** A blast was written as "fire and thunder" damage: the save was refused, and the story told how it went all the same. */
