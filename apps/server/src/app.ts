@@ -61,6 +61,7 @@ import type { runGmTurn } from './gm/gm.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
 import { Parties } from './parties.ts';
+import { Practice } from './practice.ts';
 import { PHRASES, installLanguage, type Language } from './phrases.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
 
@@ -115,6 +116,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const content = srdContent();
   const accounts = new Accounts(db);
   const parties = new Parties({ db, logger: app.log, rng, gmTurn: options.gmTurn, seedParty: options.seedParty, openTables: options.openTables, language });
+  const practice = new Practice({ logger: app.log, rng, language, charactersOf: (user) => parties.charactersOf(user) });
   app.addHook('onClose', async () => {
     await parties.close();
     await db.close();
@@ -123,7 +125,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(cors, { origin: [...options.webOrigins], methods: ['GET', 'POST', 'DELETE'] });
   await app.register(websocket, { options: { maxPayload: 16 * 1024 } });
 
-  accountRoutes(app, accounts, parties, options.publicUrl);
+  accountRoutes(app, accounts, parties, practice, options.publicUrl);
   guideRoutes(app);
 
   // The language is part of the answer so that the sign-in screen can speak it before anyone signs in.
@@ -307,7 +309,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         }
       },
     },
-    (socket) => gateway(socket, accounts, parties, app.log),
+    (socket) => gateway(socket, accounts, parties, practice, app.log),
   );
 
   if (options.webDistPath && existsSync(options.webDistPath)) {

@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { WebSocket } from 'ws';
 import { AccountError, type Accounts } from './accounts.ts';
 import type { Parties } from './parties.ts';
+import { PRACTICE_ID, type Practice } from './practice.ts';
 
 const HELLO_WITHIN_MS = 10_000;
 
@@ -11,7 +12,7 @@ const HELLO_WITHIN_MS = 10_000;
  * player is and which party they want; until both check out the connection sees
  * nothing of any game.
  */
-export function gateway(socket: WebSocket, accounts: Accounts, parties: Parties, logger: FastifyBaseLogger): void {
+export function gateway(socket: WebSocket, accounts: Accounts, parties: Parties, practice: Practice, logger: FastifyBaseLogger): void {
   const refuse = (code: ErrorCode, message: string) => {
     if (socket.readyState !== socket.OPEN) return;
     socket.send(JSON.stringify({ type: 'error', code, message } satisfies ServerMessage));
@@ -37,6 +38,7 @@ export function gateway(socket: WebSocket, accounts: Accounts, parties: Parties,
     if (hello.type !== 'hello') return refuse('auth', 'Önce giriş yapmalısın.');
     try {
       const user = await accounts.authenticate(hello.token);
+      if (hello.partyId === PRACTICE_ID) return practice.seat(socket, user, hello.characterId);
       const { hub } = await parties.tableFor(user, hello.partyId);
       hub.connect(socket, user, hello.characterId);
     } catch (error) {

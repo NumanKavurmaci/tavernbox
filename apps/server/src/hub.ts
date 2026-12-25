@@ -1,6 +1,6 @@
 import { BuildError, CharacterError, DiceSyntaxError, RestError, RuleError, type CombatCommand, type RollHelp } from '@dnd/rules-engine';
 import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
-import { ClientMessageSchema, LEFT_TABLE, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type RollRequestView, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
+import { ClientMessageSchema, LEFT_TABLE, MAX_ACTION_LENGTH, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type RollRequestView, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
 import { AiSeat } from './gm/ai-seat.ts';
@@ -17,7 +17,7 @@ const HEARTBEAT_MS = 30_000;
 /** How long a connection has to answer that question before it is taken for dead. */
 const ANSWER_WITHIN_MS = 5_000;
 
-interface Logger {
+export interface Logger {
   info(details: object, message: string): void;
   error(details: object, message: string): void;
 }
@@ -29,6 +29,9 @@ interface Player {
   /** When the connection was asked whether it is still there, while it has not answered. */
   asked?: number;
 }
+
+/** What a player sends for a Game Master to answer, or to take the seat. */
+const NEEDS_GM: ReadonlySet<ClientMessage['type']> = new Set(['action', 'gm_seat', 'start_scenario', 'raise_party']);
 
 /** The place of a player whose connection dropped, kept until they are back or the time is up. */
 interface HeldSeat extends Player {
@@ -54,7 +57,7 @@ export class Hub {
   /** Why nobody can sit here any more, once the table was closed for good. */
   private closedFor: string | undefined;
   /** The Game Master's seat while the AI sits in it. */
-  private readonly ai: AiSeat;
+  private readonly ai: AiSeat | null;
   /** Makes the roll the game waits for when its player does not. */
   private rollTimer: ReturnType<typeof setTimeout> | undefined;
   private rollDeadline: number | undefined;
@@ -65,13 +68,14 @@ export class Hub {
     private readonly game: Game,
     private party: PartyInfo,
     private readonly logger: Logger,
-    gmTurn: typeof runGmTurn = runGmTurn,
+    /** The AI's turn; null at a table that is there for its fight alone and has no Game Master at all. */
+    gmTurn: typeof runGmTurn | null = runGmTurn,
     /** How long a player has to roll before the game rolls for them, where a test sets it: the table's settings say it otherwise. */
     private readonly rollTimeoutMs?: number,
     private readonly holdSeatMs = HOLD_SEAT_MS,
   ) {
     this.say = PHRASES[game.language];
-    this.ai = new AiSeat(game, gmTurn, logger, this.say, (message) => this.broadcast(message));
+    this.ai = gmTurn && new AiSeat(game, gmTurn, logger, this.say, (message) => this.broadcast(message));
     // A table that opens with a fight waiting for its Game Master gives them as long as a dropped connection gets.
     if (game.humanGm && holdSeatMs > 0) {
       setTimeout(() => {
@@ -161,7 +165,7 @@ export class Hub {
   private gmWanted(item: Omit<GmInboxItem, 'id'>): void {
     if (this.closedFor !== undefined) return;
     if (this.game.humanGm) this.game.noteForGm(item);
-    else this.ai.request();
+    else this.ai?.request();
   }
 
   /** Sends to the Game Master's connections alone. What only the GM may know goes this way and never through `broadcast`. */
@@ -216,16 +220,16 @@ export class Hub {
     this.broadcastParty();
     this.broadcastCombat();
     if (next) {
-      this.ai.stop();
+      this.ai?.stop();
       for (const [socket, other] of this.sockets) {
         if (other.user.id === next.id) this.briefGm(socket);
       }
     } else {
-      this.ai.open();
+      this.ai?.open();
       // What the players did and nobody answered is the AI's to answer now.
       const waiting = this.game.gmInbox.length > 0;
       this.game.gmDone();
-      if (waiting) this.ai.request();
+      if (waiting) this.ai?.request();
     }
   }
 
@@ -233,8 +237,17 @@ export class Hub {
   private async gmAct(socket: WebSocket, message: Extract<ClientMessage, { type: 'gm_action' }>): Promise<void> {
     const { id } = message;
     try {
+      const before = this.game.log.lastSeq;
       const text = await runGmAction(this.game, this.say, message.name, message.args, message.force === true);
-      this.send(socket, { type: 'gm_result', id, ok: true, text });
+      // The player in the seat reads what the table was told, in the game's language; the text of the action is written for an AI.
+      const told = this.game.log.recent(60).flatMap((event): string[] => {
+        if (event.seq <= before) return [];
+        if (event.type === 'narration' || event.type === 'character') return [event.text];
+        if (event.type === 'combat') return event.lines;
+        if (event.type === 'ability_check' || event.type === 'saving_throw') return [this.say.rolled(event.characterName, event.type === 'ability_check' ? (event.skill ?? event.ability) : event.ability, event.type === 'saving_throw', event.total, event.dc, event.success)];
+        return [];
+      });
+      this.send(socket, { type: 'gm_result', id, ok: true, text, ...(told.length > 0 ? { told: told.slice(-12) } : {}) });
     } catch (error) {
       const known = error instanceof GameError || error instanceof RuleError || error instanceof CharacterError || error instanceof RestError || error instanceof DiceSyntaxError || error instanceof ScenarioError || error instanceof ScenarioLookupError;
       if (!known) this.logger.error({ err: error }, 'GM action failed');
@@ -243,6 +256,8 @@ export class Hub {
         id,
         ok: false,
         text: known ? (error as Error).message : this.say.unexpected,
+        // The refusals are written for an AI GM, in English: the player in the seat reads first what kind of refusal it is.
+        ...(known ? { told: [this.say.gmRefused(error instanceof GameError ? error.code : 'invalid')] } : {}),
         ...(error instanceof GameError && error.code === 'waivable' ? { warning: true } : {}),
       });
     }
@@ -295,7 +310,7 @@ export class Hub {
   /** Sends everyone away for good and lets nobody in again. The game is not played on: no more GM turns, no roll is waited for. */
   close(message: string): void {
     this.closedFor = message;
-    this.ai.stop();
+    this.ai?.stop();
     clearTimeout(this.rollTimer);
     clearInterval(this.heartbeat);
     for (const { timer } of this.held.values()) clearTimeout(timer);
@@ -475,7 +490,7 @@ export class Hub {
       name: user.username,
       characterId: player.characterId,
       history: this.game.log.latest(HISTORY_ON_JOIN),
-      gmBusy: this.ai.busy,
+      gmBusy: this.ai?.busy ?? false,
       party: this.partyFor(player),
       claims: this.claims(),
       owners: this.owners(),
@@ -494,19 +509,22 @@ export class Hub {
       ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
     });
     if (this.game.shown) this.send(socket, { type: 'shown', picture: this.game.shown });
+    const kept = this.game.secretNotes.filter((note) => note.to === user.username);
+    if (kept.length > 0) this.send(socket, { type: 'secret_notes', notes: kept.map(({ from, text }) => ({ from, text })) });
     if (this.isGm(user)) this.briefGm(socket);
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
   }
 
   private handle(socket: WebSocket, player: Player, message: ClientMessage): void {
+    if (!this.ai && NEEDS_GM.has(message.type)) return this.fail(socket, 'rule', this.say.noGm);
     switch (message.type) {
       case 'hello':
         return this.fail(socket, 'bad-message', this.say.alreadySeated);
       case 'ping':
         return this.send(socket, { type: 'pong' });
       case 'gm_seat':
-        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         return this.seatGm(player, message.to, message.summary || undefined);
       case 'gm_action':
       case 'gm_narrate':
@@ -525,7 +543,9 @@ export class Hub {
         return;
       case 'action': {
         if (this.isGm(player.user)) return this.fail(socket, 'rule', this.say.gmNarrates);
-        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        // An AI GM reads every word of it at a price: the longer message is for a table with a player as its GM.
+        if (!this.game.humanGm && message.text.length > MAX_ACTION_LENGTH) return this.fail(socket, 'rule', this.say.actionTooLong(MAX_ACTION_LENGTH));
         const say = (): void => {
           this.game.log.append({
             type: 'player_action',
@@ -541,7 +561,7 @@ export class Hub {
         this.game.setSuggestions([]);
         // The AI answers at once and the players wait for it; a player who is the GM finds it in the inbox, and nobody waits.
         if (this.game.humanGm) this.game.noteForGm({ kind: 'action', actor: player.user.username, ...(player.characterId ? { characterId: player.characterId } : {}), text: message.text });
-        else void this.ai.run();
+        else void this.ai?.run();
         return;
       }
       case 'gm_note': {
@@ -550,6 +570,9 @@ export class Hub {
         const theirs = [...this.sockets].filter(([, other]) => other.user.username === message.to && other.user.id !== player.user.id);
         if (theirs.length === 0) return this.fail(socket, 'rule', this.say.gmNoteAway(message.to));
         for (const [other] of theirs) this.send(other, { type: 'secret_note', from: player.user.username, text: message.text });
+        // Kept with the table for the two of them, and in nobody else's log.
+        this.game.keepSecretNote({ to: message.to, from: player.user.username, text: message.text });
+        this.tellGmState();
         return;
       }
       case 'gm_show':
@@ -652,7 +675,7 @@ export class Hub {
         this.game.handItem(message.characterId, message.item, message.to, message.count ?? 1);
         return;
       case 'start_scenario':
-        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         if (!this.mayChangeScenario(player.user, message.id, message.resume === true)) return this.fail(socket, 'rule', this.game.humanGm ? this.say.gmChangesScenario : this.say.founderChangesScenario);
         if (message.resume && message.id !== null) this.game.resumeScenario(message.id);
         else this.game.startScenario(message.id);
@@ -660,7 +683,7 @@ export class Hub {
         if (message.id !== null) this.gmWanted({ kind: 'scenario' });
         return;
       case 'raise_party':
-        if (this.ai.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
+        if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         return this.game.raiseParty(message.scenarioId);
       case 'settings': {
         this.own(player, message.characterId);

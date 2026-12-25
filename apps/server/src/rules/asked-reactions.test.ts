@@ -1,4 +1,4 @@
-import { RollExchange, applyCommand, characterView, type Character, type CombatCommand, type Decisions, type Encounter, type Rng, type RollRequest } from '@dnd/rules-engine';
+import { RollExchange, applyCommand, characterCheck, characterView, type Character, type CombatCommand, type Decisions, type Encounter, type Rng, type RollRequest } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
 import { arena, content, d20s, eventsOf, hero, monster, pc, type Step } from './helpers.ts';
 import { field, on } from './board-helpers.ts';
@@ -98,8 +98,25 @@ it('tells a player what can be asked about', () => {
   const automatic = characterView(asking(hero('lira', 9), { autoIndomitable: true }), content).automatic;
   expect(automatic).toEqual([
     { id: 'autoOpportunityAttack', on: true, ask: false },
-    { id: 'autoTacticalMind', on: true },
+    { id: 'autoTacticalMind', on: true, ask: true },
     { id: 'autoInspiration', on: true },
     { id: 'autoIndomitable', on: true, ask: true },
   ]);
+});
+
+it('asks before Tactical Mind spends Second Wind on a check that failed, unless its player wants it unasked', () => {
+  const lira = hero('lira', 2);
+  const answered = (answer: boolean, character = lira) => {
+    const requests: RollRequest[] = [];
+    const decisions: Decisions = { ask: (request) => (request.kind === 'reaction' ? (requests.push(request), answer) : true) };
+    return { requests, check: characterCheck(character, content, { skill: 'perception', dc: 12 }, d20s([5], 6), decisions) };
+  };
+  const no = answered(false);
+  expect(no.requests).toMatchObject([{ kind: 'reaction', characterId: lira.id, reaction: { id: 'autoTacticalMind', when: 'failed' } }]);
+  expect(no.check.extra.some((entry) => entry.label === 'Tactical Mind')).toBe(false);
+  expect(no.check.character.resourcesUsed['second-wind'] ?? 0).toBe(0);
+  const yes = answered(true);
+  expect(yes.check.extra.some((entry) => entry.label === 'Tactical Mind')).toBe(true);
+  // Told to use it unasked, nobody is asked.
+  expect(answered(false, asking(lira, { autoTacticalMind: false })).requests).toEqual([]);
 });

@@ -192,6 +192,9 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
             ? `${waits.poison.name} is in ${waits.characterName}'s blood. Nothing is rolled and nothing is felt now, so tell the players nothing of it. The rules engine asks for the save when midnight comes on the game's clock. Until then, anything that ends the Poisoned condition (a spell, a potion, your end_condition) undoes it.\nThe poison as the rules give it: ${waits.poison.text}`
             : `${waits.characterName} is immune to poison: ${waits.poison.name} does nothing.`;
         }
+        // In a fight the consequence goes in by the GM's own hand, as "set right" does: for a player in the seat alone.
+        const byHand = seat === 'player' && game.inCombat && fail !== undefined && !args.poison;
+        if (byHand && (fail.exhaustion || fail.hours)) throw new Error('In a fight a failed save can deal damage and give a condition; Exhaustion and a condition that lasts hours wait until the fight is over');
         const event = await game.askSavingThrow({
           characterId: args.character,
           reason: args.reason,
@@ -200,8 +203,15 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
           ...(args.mode ? { mode: args.mode } : {}),
           ...(args.against ? { against: args.against } : {}),
           ...(args.foreseen ? { foreseen: true } : {}),
-          ...(args.poison ? { poison: args.poison } : onFail ? { onFail } : {}),
+          ...(args.poison ? { poison: args.poison } : onFail && !byHand ? { onFail } : {}),
         });
+        if (byHand) {
+          const rolled = fail.damage && (!event.success || fail.half) ? game.rollDice('GM', fail.damage, args.reason).result.total : 0;
+          const damage = event.success ? Math.floor(rolled / 2) : rolled;
+          const condition = event.success ? undefined : fail.condition;
+          const after = damage > 0 || condition ? game.gmHarm(args.character, damage, condition) : undefined;
+          return [describeD20(event, `${event.ability} saving throw`), ...(after ? [after] : [])].join('\n');
+        }
         const rule = args.poison ? findPoison(args.poison)?.text : undefined;
         return [describeD20(event, `${event.ability} saving throw`), ...describeOutcome(event), ...(rule ? [`The poison as the rules give it: ${rule}`] : [])].join('\n');
       },
@@ -316,7 +326,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       'end_condition',
       'End a condition a player character carries outside a fight when the story cures it: an antidote, a healer, time. Rests, spells and potions end conditions by themselves. "curse" lifts every curse on the character and its bond with a cursed item.',
       { character, condition: z.enum([...LASTING_CONDITIONS, 'curse'] as unknown as [ConditionId | 'curse', ...Array<ConditionId | 'curse'>]), reason },
-      (args) => game.endCondition(args.character, args.condition, args.reason),
+      (args) => (seat === 'player' && game.inCombat && args.condition !== 'curse' ? game.gmAdjust(args.character, { endCondition: args.condition }) : game.endCondition(args.character, args.condition, args.reason)),
     ),
     action(
       'rest',
@@ -460,9 +470,18 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         character,
         items: z.array(z.object({ index: z.string().max(130), count: z.number().int().min(1).max(99), base: z.string().max(60).optional() })).max(8).optional(),
         gp: z.number().int().min(0).max(100000).optional(),
+        xp: z.number().int().min(1).max(400000).optional(),
       },
-      (args) => game.takeItems(args.character, (args.items ?? []).map((item) => ({ index: item.index, count: item.count, ...(item.base !== undefined ? { base: item.base } : {}) })), args.gp ?? 0),
+      (args) =>
+        [
+          ...(args.items?.length || args.gp ? [game.takeItems(args.character, (args.items ?? []).map((item) => ({ index: item.index, count: item.count, ...(item.base !== undefined ? { base: item.base } : {}) })), args.gp ?? 0)] : []),
+          ...(args.xp ? [game.takeXp(args.character, args.xp)] : []),
+        ].join(' ') || game.takeItems(args.character, [], 0),
     ),
+    action('story_item', 'Give a player character a thing of the story with no rules of its own: a letter, a key, a keepsake. It has a name and a note.', { character, name: z.string().trim().min(1).max(60), note: z.string().trim().max(200).optional() }, (args) =>
+      game.giveStoryItem(args.character, args.name, args.note),
+    ),
+    action('withdraw_roll', 'Take back a check or a saving throw that still waits for its player.', {}, () => game.gmWithdrawRoll()),
   ];
   const amendingScenario = [
     action(

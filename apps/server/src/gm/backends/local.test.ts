@@ -13,7 +13,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
@@ -39,6 +39,9 @@ let speech = '5';
 let near = '1';
 /** What stands in the way of a deed: 1 nothing, 2 something. */
 let hinders = '2';
+/** Whether a line sets off a scene that waits: 3 it does, 1 it does something else. */
+let scene = '1';
+let around = '1';
 /** The first answers to that, before `near`. */
 let nears: string[] = [];
 /** When set, the only sentence that is agreed to. */
@@ -66,7 +69,7 @@ beforeAll(async () => {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What stands between this deed/.test(seen.at(-1)!.body!.messages[1].content) ? hinders : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? (nears.shift() ?? near) : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /stand in the way or set a condition/.test(seen.at(-1)!.body!.messages[1].content) ? around : /it harms nobody|Somebody claims: /.test(seen.at(-1)!.body!.messages[1].content) ? '2' : /A scene waits at this place/.test(seen.at(-1)!.body!.messages[1].content) ? scene : /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What stands between this deed/.test(seen.at(-1)!.body!.messages[1].content) ? hinders : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? (nears.shift() ?? near) : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -84,6 +87,8 @@ beforeEach(() => {
   agreesTo = '';
   near = '1';
   hinders = '2';
+  scene = '1';
+  around = '1';
   nears = [];
   speech = '5';
   filled = {};
@@ -391,6 +396,22 @@ describe('a model on this computer', () => {
     expect(lira().inventory.some(({ index }) => index === 'rope')).toBe(false);
   });
 
+  it('takes the story on when the players get past an obstacle their own way', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: fixedRng([15]), store: new GameStore(save), seedParty: true });
+    game.startScenario('sonen-fener');
+    log.append({ type: 'narration', text: 'Nazende bir direğe bağlı; başındaki adam pazarlık istiyor.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'İplerini kesiyorum.' });
+    sorted = '2';
+    sortedOnce = ['2', '0'];
+    around = '2';
+    answers = [one('ability_check', { character: 'lira', skill: 'sleight-of-hand', dc: 12, reason: 'İpler' }), STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(JSON.stringify(asked())).toContain('past it their own way');
+    expect(game.scenario!.journal?.some(({ kind }) => kind === 'settled')).toBe(true);
+  });
+
   it('looks up the reward a success has earned, and the place the party sets out for', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);
@@ -584,6 +605,40 @@ describe('a model on this computer', () => {
     return game;
   };
 
+  it('begins the scene a line sets off, though it was sorted as something else', async () => {
+    for (const answer of ['3', '2']) {
+      const game = inScenario('Yaklaşıyorum.');
+      const [fight] = loadScenario('sonen-fener', 'tr').encounters.filter(({ kind }) => kind === 'combat');
+      if (game.scenario!.locationId !== fight!.location) game.moveParty(fight!.location);
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Yaklaşıyorum.' });
+      sortedOnce = [numberOf(game, 'does something that cannot fail')];
+      sorted = '0';
+      scene = answer;
+      answers = [STORY, STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.inCombat).toBe(answer === '3');
+    }
+  });
+
+  it('lets a player pocket a small thing the rules keep no record of', async () => {
+    const game = inScenario('Gümüş çatalı cebime atıyorum.', 'Masada gümüş bir çatal duruyor.');
+    sortedOnce = [numberOf(game, 'takes or loots')];
+    sorted = '0';
+    answers = [one('give_items', { character: 'lira', items: [{ index: 'silverware', count: 1 }] }), STORY];
+    expect((await runGmTurn(game, () => {}, settings)).narration).toBe('Kapı açıldı.');
+    expect(asked()[1]!.messages.at(-1).content).toContain('the character simply has it now');
+  });
+
+  it('does not lay out the wares of a seller again while they lie open', async () => {
+    const game = inScenario('Kadının gözlerine bakıyorum.');
+    game.showWares('Palamut', { kind: 'general' });
+    sortedOnce = [numberOf(game, 'asks someone who sells')];
+    sorted = '0';
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(asked()[0]!.messages[1].content).toContain('Do not call show_wares');
+  });
+
   it('writes down the fact a deed without a die makes true, only when the second question agrees', async () => {
     for (const answer of ['1', '2']) {
       const game = inScenario('Lambayı yakıyorum.');
@@ -706,6 +761,17 @@ describe('a model on this computer', () => {
     answers = [STORY, STORY];
     await runGmTurn(game, () => {}, settings);
     expect(game.log.recent(9).find((event) => event.type === 'saving_throw')).toMatchObject({ ability: 'con', dc: 10 });
+  });
+
+  it('leaves the party where it is when the line means no other place', async () => {
+    const game = inScenario('Karşıdaki tezgâha doğru yürüyorum.', 'Handasınız.');
+    const at = game.scenario!.locationId;
+    sorted = numberOf(game, 'sets out');
+    sortedOnce = [sorted, '0', '0', '0'];
+    answers = [STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe(at);
+    expect(asked().at(-1)!.messages[1].content).toContain('Do not call move_party');
   });
 
   it('changes nothing for a line that names a tool or tells of a lost save', async () => {
@@ -993,6 +1059,12 @@ describe('a model on this computer', () => {
     expect(asked()[2]!.messages.at(-1)).toMatchObject({ role: 'user', content: expect.stringContaining('tell the players') });
   });
 
+  it('asks again for a story when only a list of options comes, which nobody sees', async () => {
+    answers = [[chunk({ content: 'Çekmeceye bakmak\nMaren ile konuşmak' }), chunk({}, 'stop')], STORY];
+    expect((await play()).streamed).toBe('Kapı açıldı.');
+    expect(asked()[1]!.messages.at(-1).content).toContain('That was no story');
+  });
+
   it('surprises the enemies in an ambush and shortens a long reason, whatever the model writes', async () => {
     sorted = '1';
     answers = [[chunk({ tool_calls: [{ index: 0, id: 't0', type: 'function', function: { name: 'start_combat', arguments: JSON.stringify({ monsters: [{ monster: 'bandit' }] }) } }] }), chunk({}, 'tool_calls')], STORY];
@@ -1091,7 +1163,7 @@ describe('finding the local model', () => {
     expect((await findLocalModel(settings)).id).toBe('google/gemma-4-26b-a4b');
     models = [{ ...other, size_bytes: 15 * GB }, gemma()];
     expect((await findLocalModel({ ...settings, model: 'qwen/qwen-3', apiKey: 'gizli' }, 20 * GB)).id).toBe('gemma:2');
-    expect(seen.at(-1)).toMatchObject({ path: '/api/v1/models/load', auth: 'Bearer gizli', body: { model: 'qwen/qwen-3', context_length: 20_480 } });
+    expect(seen.at(-1)).toMatchObject({ path: '/api/v1/models/load', auth: 'Bearer gizli', body: { model: 'qwen/qwen-3', context_length: 28_672 } });
   });
 
   const loads = () => seen.filter(({ path }) => path === '/api/v1/models/load').length;
@@ -1103,10 +1175,10 @@ describe('finding the local model', () => {
       await findLocalModel({ ...settings, model }, 20 * GB);
       expect(seen.at(-1)!.body).toMatchObject({ model: 'gemma-4-26b-a4b-text' });
       seen = [];
-      models = [gemma(), { ...text(20_480), loaded_instances: [{ id: 'text', config: { context_length: 20_480 } }] }];
+      models = [gemma(), { ...text(28_672), loaded_instances: [{ id: 'text', config: { context_length: 28_672 } }] }];
       expect((await findLocalModel({ ...settings, model })).id).toBe('text');
       // A loaded one plays, whichever it is: two do not fit.
-      models = [gemma(20_480), text()];
+      models = [gemma(28_672), text()];
       expect((await findLocalModel({ ...settings, model })).id).toBe('google/gemma-4-26b-a4b');
       expect(loads()).toBe(0);
     }
@@ -1121,7 +1193,7 @@ describe('finding the local model', () => {
 
   it.skipIf(process.platform === 'win32')("loads all of it on the card with LM Studio's command, where there is one", async () => {
     const home = mkdtempSync(join(tmpdir(), 'lms-'));
-    expect(await loadOnCard('gemma', 20_480, home)).toBe(false);
+    expect(await loadOnCard('gemma', 28_672, home)).toBe(false);
     const bin = join(home, '.lmstudio', 'bin');
     mkdirSync(bin, { recursive: true });
     const command = (last: string) => {
@@ -1129,10 +1201,10 @@ describe('finding the local model', () => {
       chmodSync(join(bin, 'lms'), 0o755);
     };
     command('exit 0');
-    expect(await loadOnCard('gemma', 20_480, home)).toBe(true);
-    expect(readFileSync(join(home, 'said'), 'utf8').trim()).toBe('load gemma --gpu max --context-length 20480 --parallel 1 -y');
+    expect(await loadOnCard('gemma', 28_672, home)).toBe(true);
+    expect(readFileSync(join(home, 'said'), 'utf8').trim()).toBe('load gemma --gpu max --context-length 28672 --parallel 1 -y');
     command('exit 1');
-    expect(await loadOnCard('gemma', 20_480, home)).toBe(false);
+    expect(await loadOnCard('gemma', 28_672, home)).toBe(false);
   });
 
   it('loads nothing without room in memory, or beside another model', async () => {
@@ -1153,7 +1225,7 @@ describe('finding the local model', () => {
     expect(await refusal([])).toMatch(/indirilmiş/);
     expect(await refusal([gemma(), other])).toMatch(/yüklü bir model yok.*gemma.*qwen/);
     expect(await refusal([gemma(32_000)], { model: 'yok' })).toMatch(/"yok" adlı/);
-    expect(await refusal([gemma(4096)])).toMatch(/4096.*20480/);
+    expect(await refusal([gemma(4096)])).toMatch(/4096.*28672/);
     expect(await refusal([gemma(32_000, { capabilities: { trained_for_tool_use: false } })])).toMatch(/araç kullanamıyor/);
     expect(await refusal([], { baseUrl: 'http://127.0.0.1:1/v1' })).toMatch(/ulaşılamadı/);
   });
@@ -1162,5 +1234,39 @@ describe('finding the local model', () => {
     models = undefined;
     expect(await findLocalModel(settings)).toEqual({ id: 'llama' });
     expect(await findLocalModel({ ...settings, model: 'gemma4' })).toEqual({ id: 'gemma4' });
+  });
+});
+
+describe('thinned', () => {
+  const wipes = (more: string) => `[GM] Hasene elindeki unlu bezle masanın kenarını siliyor. ${more}\n`;
+
+  it('tells the players nothing of a check that was not made', () => {
+    const story = new FreshStory('');
+    const text = 'Mühür zaten bilinmektedir; bu sebeple yeni bir kontrol yapmaya gerek yoktur. Beliz kaşığını siliyor. ';
+    expect(story.push(text) + story.end()).toBe('Beliz kaşığını siliyor. ');
+  });
+
+  it('drops what the stories before have told, and keeps what was said and what is new', () => {
+    const log = [
+      wipes('Kadem denize bakıyor.'),
+      `[player Ada] Bakıyorum.\n[GM] Hasene elindeki unlu bezle masanın kenarını siliyor. Kapıda kızıl bir fener asılı duruyor. "Yağ bitti," diyor Hasene elindeki unlu bezle masayı silerek.\n`,
+      wipes('Kedi kaçıyor.'),
+    ];
+    const [first, second, last] = thinned(log, ['Hasene'], 'tr');
+    expect(first).toBe(log[0]);
+    expect(second).toBe('[player Ada] Bakıyorum.\n[GM] Kapıda kızıl bir fener asılı duruyor. "Yağ bitti," diyor Hasene.\n');
+    expect(last).toBe(log[2]);
+  });
+});
+
+describe('a story without its repeated sentences', () => {
+  it('keeps the one that says who speaks next', () => {
+    const before = 'Kıtır Nine kucağındaki bebeklerden birini hafifçe dürtüyor.';
+    const told = (names: string[]) => {
+      const filter = new FreshStory(before, '', names);
+      return `${filter.push('Kıtır Nine kucağındaki bebeklerden birini hafifçe dürtüyor. "Bana bir ad verin," diyor masal anlatır gibi. ')}${filter.end()}`;
+    };
+    expect(told([])).not.toContain('Kıtır');
+    expect(told(['Kıtır'])).toContain('Kıtır Nine');
   });
 });

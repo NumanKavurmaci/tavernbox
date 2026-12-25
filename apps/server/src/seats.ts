@@ -25,6 +25,10 @@ export class Seat extends EventEmitter {
   terminate(): void {
     this.drop();
   }
+  /** The server sends this browser away. */
+  close(): void {
+    this.drop();
+  }
   /** The player leaves the table on purpose. */
   leave(): void {
     this.readyState = 3;

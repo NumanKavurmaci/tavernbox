@@ -1,4 +1,5 @@
 import {
+  GM_HAND,
   DEFAULT_TABLE_RULES,
   ROLL_AIDS,
   RollExchange,
@@ -275,6 +276,8 @@ interface OwedRoll {
   /** A roll that a friend's spell may still help: what was cast on it so far. `again` asks for the roll anew with it. */
   aid?: GivenAid[];
   again(): void;
+  /** Outside a fight: gives the roll up, for whoever asked for it. */
+  drop?(error: unknown): void;
 }
 
 /** A spell cast on a roll that waits, and the die it adds. */
@@ -282,7 +285,7 @@ interface GivenAid extends RollAid {
   spell: string;
 }
 
-const MAX_MONSTERS = 12;
+export const MAX_MONSTERS = 12;
 const MAX_PARTY = 4;
 const ENCOUNTER_KEY = 'encounter';
 const SUGGESTIONS_KEY = 'suggestions';
@@ -378,6 +381,9 @@ const slug = (text: string): string =>
  */
 const GM_NOTES_KEY = 'gm-notes';
 const GM_SHOWN_KEY = 'gm-shown';
+const GM_SECRET_NOTES_KEY = 'gm-secret-notes';
+/** The notes for one player's eyes a table keeps, newest last. */
+const SECRET_NOTES_KEPT = 40;
 /** How many lines one search of the Game Master's shows. */
 const GM_FOUND_MOST = 60;
 
@@ -425,6 +431,10 @@ export class Game {
   readonly language: Language;
   private readonly say: Phrases;
   private owed: OwedRoll | null = null;
+  /** While a fight is closed by hand: whether its Experience Points were written by a player who is the GM. */
+  private xpByHand = false;
+  /** The enemies' last attack rolls in full, for a player in the GM's seat: the table's log tells the die alone. */
+  private foeRolls: string[] = [];
   private finds: Finds = structuredClone(NO_FINDS);
   /** The game's clock, in minutes: a game from before there was one wakes on the morning of its first day. */
   private time = FIRST_MINUTE;
@@ -544,6 +554,15 @@ export class Game {
 
   show(picture: ShownPicture | null): void {
     this.store.set(GM_SHOWN_KEY, picture);
+  }
+
+  /** The notes a GM wrote for one player's eyes, oldest first: the GM and that player can read them again. */
+  get secretNotes(): Array<{ to: string; from: string; text: string }> {
+    return structuredClone(this.store.get<Array<{ to: string; from: string; text: string }>>(GM_SECRET_NOTES_KEY) ?? []);
+  }
+
+  keepSecretNote(note: { to: string; from: string; text: string }): void {
+    this.store.set(GM_SECRET_NOTES_KEY, [...this.secretNotes, note].slice(-SECRET_NOTES_KEPT));
   }
 
   /** The Game Master's own notes. They stay with the table when the seat changes hands. */
@@ -682,7 +701,7 @@ export class Game {
       asked = true;
       // What the fight looks like while it waits.
       if (options.report && this.encounter) this.fightMoved();
-      this.owed = { exchange, request: outcome.request, resume, again, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}) };
+      this.owed = { exchange, request: outcome.request, resume, again, ...(options.report ? { report: options.report } : {}), ...(options.actor ? { actor: options.actor } : {}), ...(options.aid ? { aid: options.aid } : {}), ...(options.fail && !options.report ? { drop: options.fail } : {}) };
       this.emit('roll');
     };
     // What goes into the roll changed while it waited: it is asked for again from the start, and no die was rolled yet.
@@ -726,6 +745,21 @@ export class Game {
       if (this.owed === null) this.emit('roll');
     }
     return owed.report;
+  }
+
+  /**
+   * A player in the GM's seat takes back a check or a saving throw that waits for its player, before the die is
+   * rolled: nothing comes of it, and the action that asked for it ends with the refusal.
+   */
+  gmWithdrawRoll(): string {
+    const owed = this.owed;
+    if (!owed) throw new GameError('No roll is waiting', 'no-roll');
+    if (!owed.drop || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) throw new GameError('This roll belongs to something already under way and cannot be taken back');
+    const name = this.characters.get(owed.request.characterId)?.build.name ?? owed.request.characterId;
+    this.owed = null;
+    this.emit('roll');
+    owed.drop(new GameError(this.say.rollWithdrawn(name)));
+    return this.say.rollWithdrawn(name);
   }
 
   /** Makes the roll the game waits for as it would be made with nobody at the table. */
@@ -1470,6 +1504,32 @@ export class Game {
     return text;
   }
 
+  /** A player in the GM's seat takes Experience Points back from a character: a reward given by mistake. A level already taken stays. */
+  takeXp(id: string, xp: number): string {
+    const character = structuredClone(this.character(id));
+    const taken = Math.min(xp, character.xp);
+    character.xp -= taken;
+    this.put(character);
+    const text = this.say.xpTakenBack(character.build.name, taken);
+    this.note(character, 'xp', text, -taken);
+    this.emit('party');
+    return text;
+  }
+
+  /** A thing of the story's own, with a name and a note and no rules: a letter, a key, a keepsake. */
+  giveStoryItem(id: string, name: string, note?: string): string {
+    const character = structuredClone(this.character(id));
+    const taken = new Set([...this.characters.values()].flatMap((member) => member.inventory.map((item) => item.index)));
+    let number = 1;
+    while (taken.has(`found-s${number}`)) number += 1;
+    addItems(character.inventory, [{ index: `found-s${number}`, count: 1, name: name.trim(), gp: 0, ...(note?.trim() ? { note: note.trim() } : {}) }]);
+    this.put(character);
+    const text = this.say.received(character.build.name, name.trim());
+    this.note(character, 'items', text);
+    this.emit('party');
+    return text;
+  }
+
   /* ------------------------------ sellers ------------------------------ */
 
   private keepShops(shops: Shops): void {
@@ -2103,7 +2163,7 @@ export class Game {
     this.outsideCombat('Starting another fight');
     const fighters = this.party.filter((character) => !character.dead);
     if (fighters.length === 0) throw new GameError('There is no living character to fight');
-    const names = setup.zones?.length ? setup.zones.slice(0, 5) : ['Near', 'Far'];
+    const names = setup.zones?.length ? setup.zones.slice(0, 5) : this.humanGm ? [...this.say.zones] : ['Near', 'Far'];
     const zones = names.map((name, index) => ({ id: `z${index + 1}`, name }));
     const zoneAt = (index: number | undefined, fallback: number) => zones[Math.min(Math.max(0, index ?? fallback), zones.length - 1)]!.id;
 
@@ -2188,9 +2248,20 @@ export class Game {
   }
 
   /** Logs one batch of engine events and keeps the fight. */
-  private record(encounter: Encounter, events: readonly CombatEvent[], report: CombatReport): void {
+  private record(encounter: Encounter, events: readonly CombatEvent[], report: CombatReport, unsaid?: (event: CombatEvent) => boolean): void {
     this.setEncounter(encounter);
-    const lines = describeCombatEvents(events, encounter, this.language);
+    // `unsaid`: what happened and is shown on the map, and is told in other words than the rules' own.
+    const lines = describeCombatEvents(unsaid ? events.filter((event) => !unsaid(event)) : events, encounter, this.language);
+    if (this.humanGm) {
+      for (const event of events) {
+        if (event.type !== 'attack') continue;
+        const attacker = encounter.combatants[event.attackerId];
+        if (!attacker || attacker.side !== 'enemy') continue;
+        const { roll } = event;
+        const bonus = [roll.modifier, ...roll.extra.map((entry) => entry.value)].map((value) => (value < 0 ? `- ${-value}` : `+ ${value}`)).join(' ');
+        this.foeRolls = [...this.foeRolls, `${attacker.name}, ${event.attack}: d20 ${roll.rolls.length > 1 ? roll.rolls.join('/') : roll.natural} ${bonus} = ${roll.total} (${encounter.combatants[event.targetId]?.name ?? event.targetId}, AC ${event.armorClass})`].slice(-4);
+      }
+    }
     if (events.length > 0) this.log.append({ type: 'combat', events: seenEvents(events, encounter, this.shadows()), lines, ...this.storyRules(events) });
     report.lines.push(...lines);
   }
@@ -2270,6 +2341,7 @@ export class Game {
       if (!next.dead) survivors.push(next);
     }
     this.past = [];
+    this.foeRolls = [];
     report.over = { ...over, ...(over.spared ? { spared: over.spared.map((id) => enc.combatants[id]!.name) } : {}) };
     this.setEncounter(null);
     this.settleSettings();
@@ -2278,7 +2350,8 @@ export class Game {
     if (played && over.winner === 'party') this.store.set(WON_KEY, [...new Set([...(this.store.get<string[]>(WON_KEY) ?? []), played])]);
     if (played && this.comesAgain(played)) this.store.set(RUN_KEY, runAfter(this.store.get<number>(RUN_KEY) ?? 0, over.winner === 'party'));
     this.store.set(FIGHTING_KEY, null);
-    if (over.winner === 'party' && over.xp > 0 && survivors.length > 0) {
+    // A fight nobody won pays nothing by itself; what a player who is the GM wrote for it by hand is theirs to give.
+    if ((over.winner === 'party' || this.xpByHand) && over.xp > 0 && survivors.length > 0) {
       report.lines.push(this.awardXp(over.xp, this.say.fightReason));
     }
     if (played && over.winner === 'party' && this.scenarioState) report.lines.push(...this.countWins());
@@ -2351,10 +2424,20 @@ export class Game {
     if (!before) throw new GameError('There is no move to take back');
     this.past = this.past.slice(0, -1);
     this.setEncounter(before);
-    this.log.append({ type: 'narration', text: this.say.gmUndid });
-    this.fightMoved();
+    // The log keeps what was written: the line under it says that the move above did not happen, and whose turn it is again.
     const up = before.combatants[currentId(before) ?? '']?.name;
-    return `${this.say.gmUndid}${up ? ` ${this.say.gmTurnOf(up)}` : ''}`;
+    const told = `${this.say.gmUndid}${up ? ` ${this.say.gmTurnOf(up)}` : ''}`;
+    this.log.append({ type: 'narration', text: told });
+    this.fightMoved();
+    return told;
+  }
+
+  /** In a fight, what a failed saving throw the GM asked for does, put in by the GM's hand: damage nothing lessens, and a condition. */
+  gmHarm(who: string, damage: number, condition?: ConditionId): string {
+    const { id } = this.character(who);
+    const target = Object.values(this.encounter?.combatants ?? {}).find((c) => !c.gone && c.id === id);
+    if (!target) throw new GameError(`"${who}" is not in the fight`);
+    return this.gmAdjust(id, { ...(damage > 0 ? { hp: Math.max(0, target.hp - damage) } : {}), ...(condition ? { addCondition: condition } : {}) });
   }
 
   /** The Game Master sets something right in the fight by hand; the rules draw their own consequences. */
@@ -2370,8 +2453,10 @@ export class Game {
     this.exchange(
       (rng, decisions) => adjustFight(enc, { ...change, targetId: target.id }, rng, decisions),
       (result) => {
-        this.log.append({ type: 'narration', text: this.say.gmAdjusted(target.name) });
-        this.record(result.encounter, result.events, report);
+        // Said as what it is, a correction by the GM's hand: not as a blow of Force damage or a creature that teleports.
+        this.log.append({ type: 'narration', text: this.say.gmAdjusted(target.name, this.say.gmChanges({ ...change, ...(change.hp !== undefined ? { hp: result.encounter.combatants[target.id]?.hp ?? change.hp } : {}) }, target.side === 'enemy')) });
+        const byHand = new Set<CombatEvent['type']>(['move', 'damage', 'heal', 'condition', 'temp_hp']);
+        this.record(result.encounter, result.events, report, (event) => byHand.has(event.type) && JSON.stringify(event).includes(`"${GM_HAND}"`));
         this.advance(report);
       },
       { report, actor: target.name },
@@ -2395,7 +2480,6 @@ export class Game {
     const coming = monsters.reduce((sum, entry) => sum + (entry.count ?? 1), 0);
     if (coming < 1) throw new GameError('Name at least one monster');
     if (foes.filter((c) => !c.dead).length + coming > MAX_MONSTERS) throw new GameError(`At most ${MAX_MONSTERS} monsters in one fight`);
-    const last = Math.min(0, ...Object.values(enc.initiative)) - 1;
     const names: string[] = [];
     for (const entry of monsters) {
       const def = this.resolveMonster(entry.monster);
@@ -2409,8 +2493,13 @@ export class Game {
         if (entry.ac !== undefined) creature.ac = entry.ac;
         enc.combatants[creature.id] = creature;
         arrive(enc, creature, beside);
-        enc.order = [...enc.order, creature.id];
-        enc.initiative = { ...enc.initiative, [creature.id]: last };
+        // It rolls Initiative as everyone did and takes its place in the order; whoever is up stays up.
+        const rolled = this.rng.die(20) + creature.initiativeBonus;
+        const place = enc.order.findIndex((id) => (enc.initiative[id] ?? 0) < rolled);
+        const index = place === -1 ? enc.order.length : place;
+        enc.order = [...enc.order.slice(0, index), creature.id, ...enc.order.slice(index)];
+        if (index <= enc.turnIndex) enc.turnIndex += 1;
+        enc.initiative = { ...enc.initiative, [creature.id]: rolled };
         names.push(name);
       }
     }
@@ -2554,8 +2643,13 @@ export class Game {
     const ended = endEncounter(this.encounter, winner);
     if (ended.encounter.over && xp > 0) ended.encounter.over.xp = xp;
     this.record(ended.encounter, ended.events, report);
+    this.xpByHand = xp > 0 && this.humanGm;
     // The GM closes the fight in one step: nobody is asked to roll for what follows.
-    this.finish(report, true);
+    try {
+      this.finish(report, true);
+    } finally {
+      this.xpByHand = false;
+    }
     return report;
   }
 
@@ -2838,11 +2932,18 @@ export class Game {
    * and says what was given for the GM to tell. One that cannot be given now,
    * with nobody standing to take it, waits for the next flag or arrival.
    */
-  private giveWhatFollows(): string {
+  /** The rewards whose flag is recorded or whose place the party is at, and that were not given. */
+  private dueRewards() {
     const { scenario, state } = this.activeScenario();
-    const due = scenario.rewards.filter(
+    return scenario.rewards.filter(
       ({ id, follows }) => !state.rewards.includes(id) && follows !== undefined && (follows.flags?.some((flag) => state.flags.includes(flag)) || follows.location === state.locationId),
     );
+  }
+
+  private giveWhatFollows(): string {
+    const due = this.dueRewards();
+    // A player in the GM's seat hands rewards out by their own hand: the GM screen shows which are due.
+    if (this.humanGm) return due.length > 0 ? ` Due and not given yet: ${due.map((reward) => reward.id).join(', ')}.` : '';
     let told = '';
     for (const reward of due) {
       try {
@@ -3011,6 +3112,7 @@ ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
         flags: [...state.flags],
         clocks: { ...state.clocks },
         rewards: [...state.rewards],
+        due: this.dueRewards().map((reward) => reward.id),
         clues: [...(state.clues ?? [])],
         fought,
         won: fought.filter((id) => won.has(`${state.id}:${id}`)),
@@ -3021,6 +3123,8 @@ ${clocks.join('\n') || '- none'}${world ? `\n\n${world}` : ''}`;
       ...(this.foeSpells().length > 0 ? { foeSpells: this.foeSpells() } : {}),
       ...(this.legendaries().length > 0 ? { legendary: this.legendaries() } : {}),
       budget: this.fightBudget() ?? null,
+      ...(this.encounter ? { fightXp: this.fightWorth(), ...(this.foeRolls.length > 0 ? { foeRolls: this.foeRolls } : {}) } : {}),
+      ...(this.secretNotes.length > 0 ? { sentNotes: this.secretNotes.slice(-12).map(({ to, text }) => ({ to, text })) } : {}),
       raisable: this.raisable.map((character) => character.id),
       passive: Object.fromEntries([...this.characters.values()].map((character) => [character.id, sheetOf(character, this.content).passivePerception])),
     };

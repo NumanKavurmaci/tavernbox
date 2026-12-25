@@ -48,12 +48,20 @@ export function encounterMaps(): z.infer<typeof EncounterMapsSchema> {
   return maps;
 }
 
+/** Every map on this kind of ground: for a fight that belongs to no scenario. */
+export const encounterMapsOn = (theme: Floor): EncounterMap[] =>
+  Object.entries(encounterMaps()).flatMap(([scenario, maps]) => Object.entries(maps).flatMap(([id, map]) => (map.theme === theme ? [drawn(map, `${scenario}/${id}`)] : [])));
+
 /** What the battle map of an encounter is made of. It has no words in it, so it is the same in every language. */
 export function encounterMap(scenario: Scenario, encounterId: string): EncounterMap | undefined {
   const map = encounterMaps()[scenario.id]?.[encounterId];
   const place = scenario.encounters.find((encounter) => encounter.id === encounterId)?.location;
-  return map && {
-    seed: `${scenario.id}/${place} ${map.theme} ${map.zones.map((words) => words.join(' ')).join('|')}`,
+  return map && drawn(map, `${scenario.id}/${place}`);
+}
+
+function drawn(map: z.infer<typeof MapSchema>, place: string): EncounterMap {
+  return {
+    seed: `${place} ${map.theme} ${map.zones.map((words) => words.join(' ')).join('|')}`,
     theme: map.theme,
     ...(map.light && { light: map.light }),
     ...(map.underwater && { underwater: map.underwater }),

@@ -295,6 +295,13 @@ export class Parties {
     }
   }
 
+  /** The user's characters as they stand now, in a party or outside one. */
+  async charactersOf(user: User): Promise<Array<{ uid: string; character: Character }>> {
+    await this.settle();
+    const rows = await this.db.query<{ id: string; data: string }>('SELECT id, data FROM characters WHERE user_id = ? ORDER BY position', [user.id]);
+    return rows.map(({ id, data }) => ({ uid: id, character: JSON.parse(data) as Character }));
+  }
+
   /** Deletes a character for good. One that is in a party has to leave it first. */
   async deleteCharacter(user: User, characterId: string): Promise<void> {
     await this.settle();

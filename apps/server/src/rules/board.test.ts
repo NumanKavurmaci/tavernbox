@@ -197,6 +197,21 @@ describe('the step up to a target', () => {
     expect(() => act(enc, hit('lira', 'g2', 'greatsword'))).toThrow(RuleError);
   });
 
+  it('tells which squares of a walk draw an Opportunity Attack, and from whom', () => {
+    const enc = field([on(pc(hero('lira', 5)), 5, 6), on(monster('goblin-warrior', 'g1', 'near'), 6, 6)]);
+    const { risks = [] } = turnOptions(enc, 'lira', { risks: true });
+    const riskAt = (x: number, y: number) => risks.find((risk) => risk[0] === x && risk[1] === y)?.[2];
+    // Around the goblin she stays within its reach; three squares off she has left it.
+    expect(riskAt(5, 5)).toBeUndefined();
+    expect(riskAt(2, 6)).toEqual(['g1']);
+    // A goblin whose Reaction is spent strikes nobody.
+    const spent = structuredClone(enc);
+    who(spent, 'g1').reactionUsed = true;
+    expect(turnOptions(spent, 'lira', { risks: true }).risks).toBeUndefined();
+    // Nobody but a screen asks.
+    expect(turnOptions(enc, 'lira').risks).toBeUndefined();
+  });
+
   it('costs no action when an Opportunity Attack cuts it short', () => {
     const enc = field([on(pc(hero('doran', 5)), 5, 4), sentinel(5, 5), on(monster('goblin-warrior', 'g1', 'near'), 1, 4)]);
     const before = who(enc, 'doran').turn;
@@ -352,6 +367,13 @@ describe('cover on a board', () => {
     expect(target(enc, 'nira-sharpshooter', 'dagger')).not.toHaveProperty('cover');
     const hidden = field([on(pc(hero('nira-sharpshooter', 8)), 2, 6), on(monster('goblin-warrior', 'g1', 'near'), 6, 4)], wall());
     expect(target(hidden, 'nira-sharpshooter', 'longbow')).toBeUndefined();
+  });
+
+  it('throws a weapon that can be thrown at whoever is out of its reach, and walks nowhere', () => {
+    const far = field([on(pc(hero('nira-sharpshooter', 8)), 2, 6), on(monster('goblin-warrior', 'g1', 'near'), 6, 6)], ground());
+    expect(target(far, 'nira-sharpshooter', 'dagger')).toMatchObject({ how: 'ranged' });
+    const near = field([on(pc(hero('nira-sharpshooter', 8)), 2, 6), on(monster('goblin-warrior', 'g1', 'near'), 3, 6)], ground());
+    expect(target(near, 'nira-sharpshooter', 'dagger')).toMatchObject({ how: 'melee' });
   });
 
   it('adds to a Dexterity save against what starts from a creature', () => {

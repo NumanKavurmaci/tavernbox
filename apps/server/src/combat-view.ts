@@ -97,6 +97,6 @@ export function combatView(encounter: Encounter, looks: Looks = new Map(), shado
     links: encounter.links.map(([a, b]) => [a, b]),
     canHide: encounter.canHide,
     // `foes`: the enemy that is up is the Game Master's to play, so its options go with the view from behind the screen.
-    ...(actor && (actor.side === 'party' || foes) && !encounter.over ? { options: turnOptions(encounter, current) } : {}),
+    ...(actor && (actor.side === 'party' || foes) && !encounter.over ? { options: turnOptions(encounter, current, { risks: true }) } : {}),
   };
 }

@@ -2051,7 +2051,7 @@ export type AutoReaction = (typeof AUTO_REACTIONS)[number];
  * another creature's move or on a die that failed.
  */
 export const ASKED_REACTIONS = [
-  'autoOpportunityAttack', 'autoShield', 'autoIndomitable', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'autoCuttingWords', 'autoDarkOnesLuck', 'autoHellishRebuke',
+  'autoOpportunityAttack', 'autoShield', 'autoTacticalMind', 'autoIndomitable', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'autoCuttingWords', 'autoDarkOnesLuck', 'autoHellishRebuke',
   'warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection',
   'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense',
   'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field',
@@ -2162,6 +2162,12 @@ export interface AutomaticView {
   ask?: boolean;
 }
 
+/**
+ * Whether the character's player is asked before the engine uses it. Tactical Mind is asked about unless its player
+ * says otherwise: it spends a use of Second Wind, on a check the player may not care to win.
+ */
+export const asksFirst = (settings: CharacterSettings, id: AskedReaction): boolean => (id === 'autoTacticalMind' ? settings.ask?.[id] !== false : settings.ask?.[id] === true);
+
 export const isAskedReaction = (id: string): id is AskedReaction => (ASKED_REACTIONS as readonly string[]).includes(id);
 
 const isAutoReaction = (id: string): id is AutoReaction => (AUTO_REACTIONS as readonly string[]).includes(id);
@@ -2183,7 +2189,7 @@ export function automatics(sheet: CharacterSheet, settings: CharacterSettings, p
   const ids = Object.keys(AUTO_SOURCES) as Array<AutoSetting | AutoReaction>;
   return ids
     .filter((id) => has(AUTO_SOURCES[id]))
-    .map((id) => ({ id, on: (isAutoReaction(id) ? settings.reactions?.[id] : settings[id]) !== false, ...(isAskedReaction(id) ? { ask: settings.ask?.[id] === true } : {}) }));
+    .map((id) => ({ id, on: (isAutoReaction(id) ? settings.reactions?.[id] : settings[id]) !== false, ...(isAskedReaction(id) ? { ask: asksFirst(settings, id) } : {}) }));
 }
 
 /** The creatures that stay with a character between fights: one of each kind at most. */

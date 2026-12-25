@@ -145,8 +145,8 @@ export async function loadParty(db: Database, partyId: string, onError?: (error:
   );
 }
 
-/** A game that is not kept, for tests and trial runs. */
-export function unsavedParty(): PartySave {
+/** A game that is not kept, for tests, trial runs and practice fights. */
+export function unsavedParty(characters: SavedCharacter[] = []): PartySave {
   const nowhere: Database = { query: async () => [], batch: async () => {}, close: async () => {} };
-  return new PartySave(nowhere, 'unsaved', { characters: [], state: {}, events: [], adventure: null });
+  return new PartySave(nowhere, 'unsaved', { characters, state: {}, events: [], adventure: null });
 }

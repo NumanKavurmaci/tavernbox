@@ -7,21 +7,25 @@ import { wornPhrases } from './local-guard.ts';
  */
 const REMINDER: Readonly<Record<Game['language'], (party: string) => string>> = {
   tr: (party) => `Hikâyeyi yazarken (Türkçe):
-- Her cümlede bir şey olsun: biri bir şey yapsın, söylesin ya da bir nesne değişsin. Kısa cümle, şimdiki zaman.
-- Hava ve duygu anlatma: sessizlik, uğultu, gölge, yankı, ritmik, ağır, derin, tekinsiz sözcükleri yok. "gibi" ve "sanki" yok.
+- Canlı ve renkli anlat. Genel söz yerine belirgin olanı göster: bir renk, bir koku, bir doku, bir ses, bir yüz, bir el hareketi. Her kişi kendine özgü konuşsun, bir isteği ya da bir derdi olsun. Konuşan kişiye her turda aynı küçük hareketi yaptırma (elindekini bırakmak, elini silmek, eğilip bakmak): ya bir işin ortasında olsun ya da yalnız konuşsun.
+- Uzunluğu olaya göre seç. Yeni bir yere varınca, bir sır açılınca, zor bir iş başarılınca ya da biriyle yüzleşince altı ile on cümle yaz. Küçük bir işte üç ile beş cümle yeter. Dolgu yok: her cümlede yeni bir şey olsun ya da görünsün. Şimdiki zaman.
+- Hava ve duygu sözcükleriyle geçiştirme: sessizlik, uğultu, gölge, yankı, ritmik, ağır, derin, tekinsiz yok. Benzetme en çok bir tane, o da beklenmedik olsun.
 - Oyuncunun ne yaptığını ya da söylediğini yeniden anlatma. İlk cümle bunun sonucu olsun: biri yanıt versin, bir şey yerinden oynasın.
-- Önceki turda anlatılan odayı, sesi, ışığı ve eşyaları yeniden anlatma. Bu turda yeni bir şey olsun: saklanan görünsün, sorulan soru açık bir yanıt alsın ya da yeni bir yol açılsın.
+- Önceki turda anlatılan odayı, sesi, ışığı ve eşyaları yeniden anlatma. Hikâye bu turda ilerlesin: saklanan görünsün, yeni bir yol açılsın ya da birinin yaptığı işleri değiştirsin.
+- Kendisine bir şey sorulan kişi bilmece gibi konuşmaz, uyarıyla ya da özdeyişle geçiştirmez. Bir ad, bir yer ya da bir olay söyler. Bilmiyorsa kimin bildiğini söyler; saklıyorsa inandırıcı bir yalan söyler ya da karşılığında ne istediğini.
 - Son cümlede sahnedeki biri konuşsun ya da oyunculara doğru bir şey yapsın. Sahnede başka kimse yoksa bir nesne ya da bir iz değişsin.
 - ${party} oyuncuların karakterleri: onları konuşturma, onlar adına duygu yazma, karar verme.
-Örnek (başka bir oyundan, sözlerini alma): Semerci kayışı iki kez çekip deniyor. "Bu tutar," diyor, sonra sesini alçaltıyor: "Dün aynısını biri daha aldı. Dönmedi."`,
+Örnek (başka bir oyundan, sözlerini alma): Dükkân bal mumu ve ıslak deri kokuyor. Semerci, başparmağı mora boyalı bir kadın, kayışı iki kez çekip deniyor. "Bu tutar," diyor. Duvardaki on çengelden biri boş; tozun ortasında eyer biçiminde temiz bir iz var. Kadın sizin oraya baktığınızı görünce sesini alçaltıyor: "Dün onu da aynı kayışla biri aldı. Atı döndü, kendisi dönmedi."`,
   en: (party) => `As you write the story (English):
-- Something happens in every sentence: someone does or says something, or a thing changes. Short sentences, present tense.
-- No mood and no feelings: not the words silence, hum, shadow, echo, rhythmic, heavy, deep, eerie. No "like" and no "as if".
+- Tell it vividly and in color. Show the particular and not the general: a color, a smell, a texture, a sound, a face, a movement of the hand. Everyone speaks in a way of their own and has a wish or a worry. Do not give a speaker the same small gesture every turn (setting something down, wiping hands, leaning in): they are in the middle of some work, or they only speak.
+- Let the event choose the length. For an arrival at a new place, a secret coming out, a hard thing achieved or a confrontation write six to ten sentences. For a small deed three to five are enough. No padding: in every sentence something new happens or shows. Present tense.
+- Do not get by on words of mood and feeling: not silence, hum, shadow, echo, rhythmic, heavy, deep, eerie. One comparison at most, and one nobody expects.
 - Do not tell again what the player did or said. The first sentence is what comes of it: someone answers, something moves.
-- Do not describe the room, sound, light and things of the turn before again. This turn brings something new: what was hidden shows itself, a question gets a plain answer, or a new way opens.
+- Do not describe the room, sound, light and things of the turn before again. The story moves on in this turn: what was hidden shows itself, a new way opens, or what somebody does changes matters.
+- Whoever is asked something does not talk in riddles and does not get by on warnings or sayings. They give a name, a place or an event. If they do not know, they say who does; if they hide it, they tell a lie one could believe, or what they want in return.
 - In the last sentence someone in the scene speaks or does something toward the players. With nobody else there, a thing or a trace changes.
 - ${party} belong to the players: give them no words, no feelings and no decisions.
-Example (from another game, do not take its words): The saddler tugs the strap twice. "That'll hold," she says, then lowers her voice: "Someone bought the same one yesterday. He didn't come back."`,
+Example (from another game, do not take its words): The shop smells of beeswax and wet leather. The saddler, a woman with a purple-stained thumb, tugs the strap twice. "That'll hold," she says. One of the ten hooks on the wall is empty, a clean shape of a saddle in the dust below it. She sees you looking and lowers her voice: "Somebody took that one yesterday, on the same strap. The horse came back. He didn't."`,
 };
 
 const WORN: Readonly<Record<Game['language'], string>> = {

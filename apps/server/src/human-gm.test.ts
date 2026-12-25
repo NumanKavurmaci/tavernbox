@@ -168,7 +168,7 @@ describe('a player in the Game Master\'s seat', () => {
     expect(seats.ada.last('gm_result')).not.toHaveProperty('warning');
     // The AI is offered what it always was: what sets a wrong click right is for a player alone.
     expect(gmToolNames(game)).toHaveLength(16);
-    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'grant', 'secret_roll', 'take_items']);
+    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'grant', 'secret_roll', 'take_items', 'story_item', 'withdraw_roll']);
   });
 
   it('is warned where the AI is refused, and goes through with it on saying so', async () => {
@@ -404,6 +404,68 @@ describe('a picture on the table', () => {
   });
 });
 
+describe('what a play-test of two found', () => {
+  it('pays the Experience Points the GM wrote for a fight nobody won, and none unasked', async () => {
+    const { game, seats, act, lira } = seated();
+    await act(seats.ada, 'start_combat', { monsters: [{ monster: 'goblin-warrior' }] }, true);
+    expect(seats.ada.last('gm_state')!.state.fightXp).toBeGreaterThan(0);
+    const before = game.character(lira).xp;
+    expect(await act(seats.ada, 'end_combat', { outcome: 'no_winner', xp: 120 })).toMatchObject({ ok: true });
+    expect(game.character(lira).xp).toBe(before + 60);
+    await act(seats.ada, 'start_combat', { monsters: [{ monster: 'goblin-warrior' }] }, true);
+    await act(seats.ada, 'end_combat', { outcome: 'no_winner' });
+    expect(game.character(lira).xp).toBe(before + 60);
+  });
+
+  it('lets a failed save the GM asked for in a fight hurt, and ends a condition there', async () => {
+    const { game, seats, act, lira } = seated();
+    await act(seats.ada, 'start_combat', { monsters: [{ monster: 'goblin-warrior' }] }, true);
+    const hp = () => game.combatView()!.combatants.find((c) => c.id === lira)!.hp;
+    const before = hp()!;
+    // DC 30: nobody makes it.
+    const failed = await act(seats.ada, 'saving_throw', { character: lira, ability: 'dex', dc: 30, on_fail: { damage: '1d4', condition: 'blinded' }, reason: 'a net of chains' });
+
+    expect(failed).toMatchObject({ ok: true });
+    expect(hp()).toBeLessThan(before);
+    const conditions = (): string[] => game.combatView()!.combatants.find((c) => c.id === lira)!.conditions;
+    expect(conditions()).toContain('blinded');
+    expect(await act(seats.ada, 'end_condition', { character: lira, condition: 'blinded', reason: 'wipes the eyes' })).toMatchObject({ ok: true });
+    expect(conditions()).not.toContain('blinded');
+  });
+});
+
+describe('what the GM can take back', () => {
+  it('takes Experience Points back, gives a thing of the story, and takes back a roll that waits', async () => {
+    const { game, seats, act, lira } = seated();
+    await act(seats.ada, 'award_xp', { amount: 100, reason: 'a riddle' });
+    const had = game.character(lira).xp;
+    expect(await act(seats.ada, 'take_items', { character: lira, xp: 30 })).toMatchObject({ ok: true });
+    expect(game.character(lira).xp).toBe(had - 30);
+    expect(await act(seats.ada, 'story_item', { character: lira, name: 'The harbourmaster\'s letter', note: 'Sealed with green wax.' })).toMatchObject({ ok: true });
+    expect(game.character(lira).inventory.find((item) => item.name === 'The harbourmaster\'s letter')).toMatchObject({ index: 'found-s1', count: 1, note: 'Sealed with green wax.' });
+    // A check that waits for its player is taken back: no die is rolled and the game waits for nothing.
+    const before = game.log.lastSeq;
+    seats.ada.say({ type: 'gm_action', id: 950, name: 'ability_check', args: { character: lira, skill: 'perception', dc: 10, reason: 'a noise' } });
+    await settled();
+    expect(game.rollRequest()?.characterId).toBe(lira);
+    seats.ada.say({ type: 'gm_action', id: 951, name: 'withdraw_roll', args: {} });
+    await settled();
+    expect(game.rollRequest()).toBeNull();
+    expect(seats.ada.got.find((message) => message.type === 'gm_result' && message.id === 951)).toMatchObject({ ok: true });
+    expect(seats.ada.got.find((message) => message.type === 'gm_result' && message.id === 950)).toMatchObject({ ok: false });
+    expect(game.log.recent(20).some((event) => event.seq > before && event.type === 'ability_check')).toBe(false);
+    // The game goes on: the next check is asked and made.
+    expect(await act(seats.ada, 'ability_check', { character: lira, skill: 'perception', dc: 10, reason: 'a noise' })).toMatchObject({ ok: true });
+  });
+
+  it('keeps a note for one player\'s eyes for the two of them', () => {
+    const { seats, game } = seated();
+    seats.ada.say({ type: 'gm_note', to: 'bora', text: 'The seal is forged.' });
+    expect(game.secretNotes).toEqual([{ to: 'bora', from: 'ada', text: 'The seal is forged.' }]);
+    expect(game.gmState().sentNotes).toEqual([{ to: 'bora', text: 'The seal is forged.' }]);
+  });
+});
+
 describe('a roll for the whole party', () => {
   it('asks every player for their own die, and the lowest or the highest stands for the group', async () => {
     const { game, seats, act, lira, maren } = seated();
@@ -572,6 +634,16 @@ describe('the enemies in a fight at a table with a player as its Game Master', (
     expect(numbers().conditions).not.toContain('prone');
     // The players are told that it happened, never the numbers.
     expect(narrations(game).some((text) => text.includes('set it right'))).toBe(true);
+    // Said as a correction, with what kind it was; the log has no blow of Force damage and nobody teleports.
+    expect(narrations(game).some((text) => /set it right: .*\(Hit Points changed, Prone added\)/.test(text))).toBe(true);
+    expect(narrations(game).some((text) => /\b(3|7) HP\b/.test(text))).toBe(false);
+    const fought = game.log.recent(80).flatMap((event) => (event.type === 'combat' ? event.lines : []));
+    expect(fought.some((line) => /Game Master|Force|teleport/i.test(line))).toBe(false);
+    // The GM reads what the table was told; what an AI would read of it comes along as the detail.
+    const answer = (await act(seats.ada, 'adjust_combatant', { combatant: foe, hp: 5 })) as { ok: boolean; text: string; told?: string[] };
+    expect(answer.told?.join(' ')).toMatch(/The GM set it right/);
+    const refused = (await act(seats.ada, 'adjust_combatant', { combatant: 'nobody at all', hp: 1 })) as { ok: boolean; told?: string[] };
+    expect(refused).toMatchObject({ ok: false, told: [expect.stringMatching(/did not accept/)] });
     expect(await act(seats.ada, 'adjust_combatant', { combatant: 'nobody at all', hp: 1 })).toMatchObject({ ok: false });
     // A player's character stays in the fight; the last enemy taken out ends it.
     expect(await act(seats.ada, 'adjust_combatant', { combatant: table.lira, remove: true })).toMatchObject({ ok: false });
@@ -625,8 +697,10 @@ describe('the enemies in a fight at a table with a player as its Game Master', (
     const after = game.combatView(true)!;
     expect(after.combatants.filter((combatant) => combatant.side === 'enemy')).toHaveLength(3);
     expect(new Set(after.order).size).toBe(before.order.length + 2);
-    // They stand on the map and come up after everyone else.
-    expect(after.order.slice(0, before.order.length)).toEqual(before.order);
+    // They roll Initiative and take their place in the order; whoever was up is still up, and the others keep their order.
+    expect(after.order.filter((id) => before.order.includes(id))).toEqual(before.order);
+    expect(after.currentId).toBe(before.currentId);
+    for (const id of after.order) expect(after.combatants.find((combatant) => combatant.id === id)!.initiative).toBeGreaterThan(0);
     expect(await act(seats.ada, 'add_monsters', { monsters: [{ monster: 'goblin-warrior', count: 12 }] })).toMatchObject({ ok: false });
     // The round goes on through the newcomers without stopping the game.
     for (let turn = 0; turn < 8 && game.combatView(); turn += 1) {

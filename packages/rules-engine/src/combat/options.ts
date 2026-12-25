@@ -63,7 +63,7 @@ import {
 import { aimOf, type Leap } from './areas.ts';
 import { canHideAt, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
-import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkable, weaponReach, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
 import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
@@ -490,6 +490,11 @@ export interface TurnOptions {
    * "move" command with `to`, and an attack walks up to its target by itself.
    */
   steps?: Array<[number, number, number]>;
+  /**
+   * Those of the `steps` whose way draws an Opportunity Attack, as `[x, y, ids]` with the enemies that would make
+   * one: the creature walks out of their reach, they see it and have their Reaction. Left out when no square has any.
+   */
+  risks?: Array<[number, number, string[]]>;
   attacks: AttackOption[];
   spells: SpellOption[];
   /** The spells the character's magic items can cast now, each with the item in `from`. Left out when there are none. */
@@ -878,7 +883,8 @@ function spellTargets(
     .map((c) => c.id);
 }
 
-export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
+/** `ask.risks`: also tell which squares of a walk draw an Opportunity Attack (`TurnOptions.risks`); only a screen asks for it. */
+export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: boolean } = {}): TurnOptions {
   const actor = enc.combatants[combatantId];
   const empty: TurnOptions = {
     combatantId,
@@ -944,6 +950,25 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
 
   /** A fight is on a board, and offers the squares to walk to; outside one nobody stands anywhere. */
   const onBoard = enc.board !== undefined;
+  // Whoever would take an Opportunity Attack as the creature walks off, as `opportunityAttacks` decides it then.
+  const careful = effect(actor, 'disengage') !== undefined;
+  const risks =
+    ask.risks && onBoard && canMove && enc.mode === 'combat' && !actor.passives?.flyby
+      ? walkRisks(
+          enc,
+          actor,
+          (foe) =>
+            sees(enc, foe, actor) &&
+            (!careful || (hasFeat(foe, 'sentinel') && foe.settings?.reactions?.sentinel !== false)) &&
+            !foe.reactionUsed &&
+            !effect(foe, 'no-reactions') &&
+            !effect(foe, 'time-stopped') &&
+            !effect(foe, 'reeling') &&
+            !effect(foe, 'slow') &&
+            !effect(foe, 'confused') &&
+            foe.settings?.autoOpportunityAttack !== false,
+        )
+      : [];
 
   const canHide = canHideAt(enc, actor) && threats(enc, actor).length === 0;
   const standardActions: TurnOptions['standardActions'] = [];
@@ -1024,10 +1049,11 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
       const reach = def ? weaponReach(props) + rootedReach(enc, actor, def) : attuned ? ATTUNED_REACH : REACH;
       const targets = foes
         .flatMap((c): AttackTarget[] => {
-          if (!def?.ranged && meleeReach(c, reach)) return [{ id: c.id, how: 'melee', longRange: false }];
           const feet = distanceFeet(enc, actor, c);
-          if (flies && feet <= carries(enc, flies, def) && clearTo(enc, actor, c, 'missile')) return [{ id: c.id, how: 'ranged', longRange: feet > flies.normal }];
-          return [];
+          const thrown = flies && feet <= carries(enc, flies, def) && clearTo(enc, actor, c, 'missile') ? [{ id: c.id, how: 'ranged' as const, longRange: feet > flies.normal }] : [];
+          // A weapon that can be thrown is thrown at whoever stands out of its reach: nobody walks up to a creature with a Javelin in hand unasked.
+          if (!def?.ranged && meleeReach(c, reach) && (thrown.length === 0 || !props.includes('thrown') || stepUpCost(c, reach) === 0)) return [{ id: c.id, how: 'melee', longRange: false }];
+          return thrown;
         })
         .map((t) => seen(t, specFor(t), reach));
       if (def) for (const target of targets) armed.add(target.id);
@@ -1876,6 +1902,7 @@ export function turnOptions(enc: Encounter, combatantId: string): TurnOptions {
     ...(hasFeature(actor, 'tamed-surge') && resource(actor, 'tamed-surge') > 0 ? { surges: TAMED_SURGES } : {}),
     canStand: prone && halfLeft,
     ...(onBoard ? { steps: canMove ? walkable(enc, actor) : [] } : {}),
+    ...(risks.length > 0 ? { risks } : {}),
     attacks: attacks.map((attack) => ({ ...attack, cost: attack.cost ?? attackCost(attack) })),
     spells: inSight(spells),
     ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),

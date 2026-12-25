@@ -1,4 +1,4 @@
-import { findEquipment } from '@dnd/srd-data';
+import { findEquipment, findSrd } from '@dnd/srd-data';
 import { loadScenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
 import { HISTORY_WINDOW, playersWords } from '../prompt.ts';
@@ -232,6 +232,49 @@ export const takenQuestion = (sentence: string, line: string, game: Game): strin
 export const deedQuestion = (sentence: string, line: string, game: Game): string =>
   `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA sentence from the notes of the game: "${sentence}"\nWhat does this deed do to it?\n1. the story shows everything the deed needs at hand and nothing in the way, and once it is done the sentence is true\n2. the deed is only a step towards it: a look, a search, a question, a plan, a promise, or something is still missing or in the way\n3. the deed is about something else, or the line only claims, dreams or asks for it\nAnswer with the number alone.`;
 
+/** Whether the last stories have made a fact of the scenario true. */
+export const trueNowQuestion = (told: string, sentence: string): string =>
+  `${told}\n\nA sentence from the notes of the game: "${sentence}"\nHow does it stand at the end of what was told?\n1. it is true now: both sides have said yes to it, or the story shows it done or found out\n2. it is only offered, asked for, planned, feared or looked for, or one side has not agreed yet\n3. it was not spoken of, or a player alone claims it\nAnswer with the number alone.`;
+
+/** Whether a line looks into what a check has shown, told in other words: the same scratches were searched six times. */
+export const againQuestion = (reasons: readonly string[], line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe party has already done these with success:\n${reasons.map((reason) => `- ${playersWords(reason)}`).join('\n')}\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nWhat does the player's line do?\n1. does one of these same things once more: looks into the same thing, opens or climbs the same one\n2. looks into, opens or climbs something else\n3. does something of another kind\nAnswer with the number alone.`;
+
+/** Whether a line takes the party to where the story has just called it. */
+export const setsOutQuestion = (place: string, line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA place of the story the party is not at: ${place}. What does the player's line do?\n1. sets out for that place: goes, runs or climbs down there, or follows the cry or the messenger that calls there\n2. stays: looks, asks, talks, searches or waits here\n3. goes to another place or person\nAnswer with the number alone.`;
+
+/**
+ * The same asked the other way round, with the no in first place: a small model
+ * leans to the first answer, and called a king saved for a proverb about blood.
+ */
+export const reallySoQuestion = (told: string, sentence: string): string =>
+  `${told}\n\nSomebody claims: "${sentence}"\nDoes the text above show it?\n1. no: it speaks of something else, or this has yet to happen, or one would have to guess\n2. yes: a sentence of the text tells that this very thing has happened\nAnswer with the number alone.`;
+
+/** Whether a line raises a hand against anybody. */
+export const strikeQuestion = (line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nWhat does the player's line do?\n1. it harms nobody: it looks, talks, takes, spills, breaks a thing, hides, goes somewhere\n2. it attacks somebody or something alive, or lies in wait to attack: strikes, shoots, charges, draws a weapon to fight\nAnswer with the number alone.`;
+
+/** Whether the game keeps a record of a thing. A fork from the table is in no list of the rules. */
+export const isRecorded = (index: string): boolean => {
+  const key = index.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9+]+/g, '-');
+  return key.includes('+') || findEquipment(key) !== undefined || findSrd('magic-items', key) !== undefined;
+};
+
+/** Told for such a thing: no turn is lost over it. */
+export const TRIFLE = 'Not done, and no harm in it: this is a small thing the rules keep no record of, worth no coins. Call no tool again. If the story has it lying there, the character simply has it now: tell that, and what comes of taking it, whether anybody has seen it.';
+
+/**
+ * Whether a deed went around what stood in the way. The players are co-authors: a
+ * bargain they never strike, because they took the back way, is over with all the same.
+ */
+export const aroundQuestion = (line: string | undefined): string =>
+  `\n\nDo not play the turn. The player wrote: "${line ?? ''}". It worked. Before this, did somebody in the story stand in the way or set a condition (a price, a favour, a refusal, a guard), and has the player now got past it WITHOUT meeting it, by a way of their own?\n1. No.\n2. Yes.\nAnswer with the number alone.`;
+
+/** Whether a line sets off a scene that waits at this place. */
+export const sceneQuestion = (trigger: string, line: string, game: Game): string =>
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA scene waits at this place. This sets it off: "${trigger}"\nWhat does the player's line do?\n1. it does something else: it talks, looks at or touches another thing, or goes on with something\n2. it only comes near it: it speaks of it, plans it, or could lead there later\n3. it does this very thing, or one of the things named, here and now: the same deed with the same person or thing\n4. what sets the scene off is an hour, an event or a deed of others, and not in the players' hands\nAnswer with the number alone.`;
+
 /** The same about something that should lie behind the party already. */
 export const pastQuestion = (sentence: string): string =>
   `\n\nDo not play a turn. A sentence from the notes: "${sentence}"\nHas this already happened in the story above, all of it? Name to yourself the line that shows it. Answer yes when a line of the story or of the rules engine shows it done. Answer no when it is only planned, promised, talked about or begun, when it happened to somebody or something else, or when you would have to guess.\nAnswer yes or no alone.`;
@@ -314,6 +357,9 @@ export class LeadingMarker {
   }
 }
 
+/** An id of the rules in the middle of a story: `potion-of-healing`. */
+const words = (text: string): string => text.replace(/`([^`\n]*)`?/g, (_, id: string) => id.replaceAll('-', ' '));
+
 /** Passes streamed text on without what only the game may write. */
 export class StoryFilter {
   private line = '';
@@ -326,7 +372,7 @@ export class StoryFilter {
     for (const part of delta.split(/(?<=\n)/)) {
       this.line += part;
       if (this.line.endsWith('\n')) out += this.close();
-      else if (this.shown > 0 || !(GAME_LINE.test(this.line) || MAYBE_GAME_LINE.test(this.line))) out += this.show();
+      else if (this.shown > 0 || !('thought'.startsWith(this.line.trim()) || GAME_LINE.test(this.line) || MAYBE_GAME_LINE.test(this.line))) out += this.show();
     }
     return out;
   }
@@ -339,20 +385,23 @@ export class StoryFilter {
   private show(): string {
     const fresh = this.line.slice(this.shown);
     const open = fresh.lastIndexOf('[');
-    const ready = open >= 0 && !/\][^]/.test(fresh.slice(open)) ? fresh.slice(0, open) : fresh;
+    const whole = open >= 0 && !/\][^]/.test(fresh.slice(open)) ? fresh.slice(0, open) : fresh;
+    const ready = whole.split('`').length % 2 === 0 ? whole.slice(0, whole.lastIndexOf('`')) : whole;
     this.shown += ready.length;
-    return ready.replace(GAME_NOTE, '');
+    return words(ready.replace(GAME_NOTE, ''));
   }
 
   private close(): string {
     const { line, shown } = this;
     this.line = '';
     this.shown = 0;
+    // The bare name of the thinking channel can leak out as a line of the story.
+    if (shown === 0 && line.trim() === 'thought') return '';
     if (shown === 0 && GAME_LINE.test(line)) {
       this.held.push(line.trim());
       return '';
     }
-    const rest = line.slice(shown).replace(GAME_NOTE, '');
+    const rest = words(line.slice(shown).replace(GAME_NOTE, ''));
     // A line that held nothing else leaves no empty line behind.
     return shown === 0 && line.trim() && !rest.trim() ? '' : rest;
   }
@@ -420,6 +469,9 @@ function sentencesOf(text: string): string[] {
 /** How much of a sentence an earlier one has to hold already for it to count as said. */
 const SAME = 0.75;
 
+/** A sentence that explains to the players why nothing was rolled. */
+const OF_THE_RULES = /(?<!\p{L})(?:kontrol(?:e|ün)?|zar(?: atma\p{L}*)?|check|roll)(?!\p{L})[^.!?]*(?:gerek (?:yok|kalma)|gerekmi|gerekmez|not (?:needed|necessary)|no need|unnecessary)|no (?:new |further )?(?:check|roll) is (?:needed|necessary)/iu;
+
 /** The words alone, with a space on both sides of each. */
 const spoken = (text: string): string => ` ${(text.toLowerCase().match(/\p{L}+/gu) ?? []).join(' ')} `;
 
@@ -432,12 +484,14 @@ export class FreshStory {
   private pending = '';
   private readonly read: Array<ReadonlySet<string>>;
   private dropped = '';
+  /** The sentence left out just before, when it says who does what follows. */
+  private subject = '';
   private kept = false;
   private options = false;
   private readonly line: string;
 
   /** `line` is what the player has just written: a story that quotes it back tells nothing. */
-  constructor(told: string, line = '') {
+  constructor(told: string, line = '', private readonly names: readonly string[] = []) {
     this.line = spoken(line);
     this.read = sentencesOf(told).map((sentence) => new Set(stems(sentence)));
   }
@@ -470,6 +524,8 @@ export class FreshStory {
   }
 
   private pass(sentence: string): string {
+    // The players see no tools, and are not told that one was not called.
+    if (OF_THE_RULES.test(sentence)) return /\n/.exec(sentence) && this.kept ? '\n' : '';
     const words = new Set(stems(sentence));
     // A quotation that never closes stays: what follows it would lose its beginning.
     const whole = (sentence.match(/["“”]/g)?.length ?? 0) % 2 === 0;
@@ -480,12 +536,49 @@ export class FreshStory {
     const known = back || (whole && words.size >= 4 && this.read.some((earlier) => [...words].filter((word) => earlier.has(word)).length / words.size >= SAME));
     if (known) {
       this.dropped += sentence;
+      this.subject = this.names.some((name) => sentence.includes(name)) ? sentence : this.subject;
       return /\n/.exec(sentence) && this.kept ? '\n' : '';
     }
     this.read.push(words);
+    // One story began with three dashes.
+    if (!this.kept) sentence = sentence.replace(/^(\s*)[-–—*_#]{2,}\s*/, '$1');
     this.kept ||= sentence.trim() !== '';
-    return sentence;
+    // Without it nobody knows whose golden tooth it is, or who says the words.
+    const who = this.names.some((name) => sentence.replace(/["“][^"“”]+["”]/g, ' ').includes(name)) ? '' : this.subject;
+    if (sentence.trim()) this.subject = '';
+    return `${who}${sentence}`;
   }
+}
+
+/** How many stories back a description counts as told, and how much of it they must hold. */
+const TOLD_LATELY = 4;
+const ALREADY = 0.5;
+
+/**
+ * The log for a small model, without what its stories keep saying. It goes on
+ * the way the log goes: a baker who wiped the same table in three stories wiped
+ * it in the next ten too, whatever the prompt said against it. The newest story
+ * stays whole, and so does all that was said aloud.
+ */
+export function thinned(told: readonly string[], names: readonly string[], language: Game['language']): string[] {
+  const earlier: Array<ReadonlySet<string>> = [];
+  return told.map((piece, index) => {
+    const at = piece.lastIndexOf('[GM] ');
+    if (at < 0) return piece;
+    const text = piece.slice(at + 5);
+    const known = new Set(earlier.slice(-TOLD_LATELY).flatMap((words) => [...words]));
+    earlier.push(new Set(stems(text)));
+    if (index === told.length - 1) return piece;
+    const kept = sentencesOf(text).flatMap((sentence) => {
+      const quotes = sentence.match(/["“][^"“”]+["”]/g) ?? [];
+      const around = stems(sentence.replace(/["“][^"“”]+["”]/g, ' '));
+      if (around.length < 4 || around.filter((word) => known.has(word)).length / around.length < ALREADY) return [sentence];
+      if (quotes.length === 0) return [];
+      const speaker = names.find((name) => sentence.includes(name));
+      return [`${quotes.join(' ')}${speaker ? (language === 'tr' ? ` diyor ${speaker}.` : ` says ${speaker}.`) : ''}`];
+    });
+    return `${piece.slice(0, at + 5)}${kept.join(' ')}\n`;
+  });
 }
 
 /** Turns of phrase of the last stories, which a small model otherwise puts into every one that follows. */

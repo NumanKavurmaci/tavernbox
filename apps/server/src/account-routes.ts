@@ -1,9 +1,10 @@
-import { BringCharacterSchema, InviteSchema, JoinPartySchema, LoginSchema, NewTableSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type SignupInfo, type TableDoor } from '@dnd/shared';
+import { BringCharacterSchema, InviteSchema, JoinPartySchema, LoginSchema, NewTableSchema, PracticeSetupSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type PracticeOptions, type SignupInfo, type TableDoor } from '@dnd/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { AccountError, type Accounts } from './accounts.ts';
 import { GameError } from './game.ts';
 import type { Parties } from './parties.ts';
+import type { Practice } from './practice.ts';
 
 /** Headers a tunnel or proxy adds. A request that carries one did not start on this computer, whatever its address says. */
 const FORWARDED = ['x-forwarded-for', 'forwarded', 'cf-connecting-ip', 'x-real-ip'];
@@ -21,7 +22,7 @@ function read<Schema extends z.ZodType>(schema: Schema, body: unknown): z.output
 const bearer = (request: FastifyRequest): string | undefined => /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
 
 /** Registering, signing in, and what a signed-in user has: parties, characters and adventures. */
-export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties: Parties, publicUrl: () => string | undefined = () => undefined): void {
+export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties: Parties, practice: Practice, publicUrl: () => string | undefined = () => undefined): void {
   app.register(async (routes) => {
     routes.setErrorHandler((error, request, reply: FastifyReply) => {
       if (error instanceof AccountError) return reply.code(error.status).send({ code: error.code, error: error.message });
@@ -69,6 +70,13 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
     });
 
     routes.get('/api/me', async (request): Promise<AccountHome> => ({ ...(await parties.home(await signedIn(request))), publicUrl: publicUrl() ?? null }));
+    // A fight without a Game Master, for trying the rules out; the player then sits down at it over /ws.
+    routes.get('/api/practice', async (request): Promise<PracticeOptions> => practice.options(await signedIn(request)));
+    routes.post('/api/practice', async (request) => {
+      const user = await signedIn(request);
+      await practice.prepare(user, read(PracticeSetupSchema, request.body));
+      return { ok: true };
+    });
     routes.post('/api/parties', async (request) => {
       const { name, settings } = read(NewTableSchema, request.body);
       return parties.create(await signedIn(request), name, settings);

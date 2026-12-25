@@ -3,7 +3,8 @@ import { loadScenario, type Scenario } from '@dnd/scenarios';
 import type { Game } from '../../game.ts';
 import { gateName, gatesAhead, gatesOf, namedGate, toldOf, wantsNoFight } from '../arena.ts';
 import { HISTORY_WINDOW, playersWords } from '../prompt.ts';
-import { lastStory, lately, playerLine } from './local-guard.ts';
+import { isHeardOf } from '../story-push.ts';
+import { lastStory, lately, playerLine, strikeQuestion } from './local-guard.ts';
 
 type Language = Game['language'];
 
@@ -124,6 +125,9 @@ const FIGHT_MOVES = (game: Game): readonly Move[] => [
   },
   ORDERS,
 ];
+
+/** The engine has no further find here: the deed is told and nothing changes hands. */
+export const NO_FIND: Move = { what: 'picks up something of no worth', order: 'Tell in a sentence or two that the thing is of no worth or not there, then what else happens in the scene. Call no tool.', only: [] };
 
 /** The player says yes to what `find_item` turned up. */
 const takeFind = (waiting: Game['pendingFinds']): readonly Move[] =>
@@ -325,6 +329,56 @@ export function programQuestion(game: Game): string | undefined {
 Answer with the number alone.`;
 }
 
+/** The player goes to another part of the place where the party is. */
+export const NEARBY: Move = {
+  what: 'goes over to somebody or something in this same place, or to a spot the notes have no place for',
+  order: 'Do not call move_party: the party stays in the place where it is. Tell what they find when they get there, something they have not seen yet.',
+};
+
+/** What a player looks into once more after a check has shown it. */
+export const FOUND: Move = {
+  what: 'does something once more that an earlier check has brought off already',
+  order: 'Call no tool. What was looked into has nothing more to show, and what was opened or climbed stands open: say so in one short sentence and go straight on to what lies behind it, or let somebody in the scene bring what is new.',
+  only: [],
+};
+
+/** After two failures, or a check in each of three turns, so that a story never hangs on the dice. */
+export const AT_A_PRICE: Move = {
+  what: 'goes on with what the party has been trying for several turns',
+  order: 'Call no ability_check: this time it comes off, and it has a price. Say plainly that the character gets through, finds it or does it, and what it costs: time, noise, a scratch, a thing lost, somebody who now knows. Then show what is there now that the way is open.',
+  only: ['mark_flag', 'grant_reward', 'advance_clock', 'start_encounter'],
+};
+
+/** After two checks on one talk: a goblin chief was won over anew in nine turns out of ten, and nothing came of it. */
+export const BARGAIN: Move = {
+  what: 'goes on with a talk the dice have fallen for already',
+  order: 'Call no ability_check. The one they speak to makes up their mind now, in plain words, as fits who they are, what they want and what has been said to them: yes; or yes at a price, which they name exactly (a thing, a deed, and by when); or no, and what would change that. A yes is carried out at once, in this story. One option takes them up on it.',
+  only: ['mark_flag', 'grant_reward', 'advance_clock', 'start_encounter', 'give_items', 'record_world'],
+};
+
+/** Asked one thing and given it, a goblin's grandmother asked for the next, and the lens never changed hands. */
+export const PRICE_PAID: Move = {
+  what: 'gives or does the very thing that somebody has just asked for in return',
+  order: 'Call no ability_check. The bargain holds: the one who asked keeps their word in this same story, first of all, and hands over, tells or does what they offered for it. They ask for nothing more and set no new condition. When a fact or a reward of the notes has come true by it, record that.',
+  only: ['mark_flag', 'grant_reward', 'advance_clock', 'give_items', 'record_world', 'revive_character'],
+};
+
+/** Words of a condition, inside what somebody says. */
+const CONDITION = /\p{L}+(?:rsa|rse|zsa|zse|rsan|rsen|zsan|zsen|rsanız|rseniz|zsanız|zseniz)(?!\p{L})|karşılığında|(?<!\p{L})(?:önce|bedeli|if|unless|in return|first|in exchange|the price)(?!\p{L})/iu;
+
+/** Whether the line meets the price the last story has named. Only asked where somebody has named one. */
+export function paidQuestion(game: Game, line: string): string | undefined {
+  const story = lastStory(game);
+  if (game.inCombat || !line || ![...story.matchAll(/["“]([^"“”]+)["”]/g)].some(([, words]) => CONDITION.test(words!))) return undefined;
+  return `The game master told: "${story}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nSomebody in the story has asked for something in return for a thing or a favor. What does the player's line do?\n1. gives or does the very thing that was asked for, here and now, with what the characters have at hand\n2. promises it, asks about it, haggles, offers something else, or claims to have what the story has not shown\n3. does something of another kind\nAnswer with the number alone.`;
+}
+
+/** The way the story has called the party, walked before a word is told. */
+export const ON_THE_WAY: Move = {
+  what: 'sets out for the place the story has called the party to',
+  order: 'The party has gone there already, as the answer of move_party says. Tell the way in one sentence, and then what they find on arrival: first of all what called them.',
+};
+
 /** Offered with an answer no model wrote. */
 export const STORY_OPTIONS: Readonly<Record<Language, readonly string[]>> = {
   tr: ['Etrafa dikkatle bakmak', 'Yanımdakilerle konuşmak'],
@@ -383,6 +437,15 @@ function arenaReminder(game: Game, move: Move | undefined): string {
   return ` This is an arena, and the players have come to fight: write one or two short sentences, at most 40 words. No new objects, riddles or places, and no question. No enemy shows up or strikes in the story: only the rules engine begins a fight. ${unseen.length > 0 ? `Gates not opened yet: ${unseen.join(', ')}.` : 'Every gate has been opened, and each can be opened again.'}`;
 }
 
+/** The wares lie open already: laid out again they made six turns of one and the same talk. */
+export const WARES_OPEN: Move = {
+  what: 'goes on with a seller whose wares lie open on the screens of the players already',
+  order: 'Do not call show_wares, and do not list or describe the wares again. The seller answers this very line in their own voice: what they think of it, what they have heard, what they want, or that a price stands on the screen. If the line is about something other than buying, the story goes on with that.',
+};
+
+/** Begins a scene of the scenario that the player's line sets off. */
+export const sceneMove = (game: Game, id: string): Move | undefined => encounterMoves(game).find(({ sets }) => sets?.args.encounter === id);
+
 /** The fights the scenario holds ready at this place, each with the moment that brings it on. */
 const encounterMoves = (game: Game): readonly Move[] => {
   const { id, locationId } = game.scenario!;
@@ -435,6 +498,10 @@ export const hindranceQuestion = (told: string, line: string): string =>
 
 export function secondLook(game: Game, move: Move | undefined): readonly SecondLook[] {
   const moves = movesNow(game);
+  // Sorted as an ambush, a look into a mirror and a pocketed chess piece each brought the murderers of the evening into the hall.
+  if (!game.inCombat && game.scenario && move?.must?.[0] === 'start_combat') {
+    return [{ question: strikeQuestion(playerLine(game), game), alone: true, instead: moveOf(moves, 'does something that cannot fail') }];
+  }
   if (game.inCombat) {
     return move?.must?.[0] === 'ability_check' && move.only?.length === 1
       ? [{ question: ask("Is the last line of the log an attack with the character's own weapon or spell, with nothing of the surroundings used?"), instead: moveOf(moves, 'attacks with a weapon') }]
@@ -622,8 +689,10 @@ const isCounted = ({ follows }: Scenario['rewards'][number], flags: Scenario['fl
 /** The facts and the rewards a success may have brought about, which a small model does not look up by itself. Asked one after the other: in one list the reward hides the fact it rests on. */
 export function outcomeChoices(game: Game, outcome?: string, refused?: unknown): readonly Choice[] {
   if (!game.scenario) return [];
-  const { rewards, flags } = loadScenario(game.scenario.id, game.language);
-  const { rewards: given, flags: known } = game.scenario;
+  const { rewards, flags, regions } = loadScenario(game.scenario.id, game.language);
+  const { rewards: given, flags: known, locationId } = game.scenario;
+  // Rent slips from the smugglers' shed were taken for the record locked away on a farm a day's walk off.
+  const here = ({ region }: { region?: string }): boolean => region === undefined || regions.find(({ id }) => id === region)?.locations.includes(locationId) !== false;
   const which = (sentences: readonly string[], calls: Choice['calls']): Choice => ({
     question: pick(
       `${outcome === undefined ? 'The player now does what the last line of the log says, and it works.' : `The player has just succeeded: ${outcome}`}\nWhich of these sentences speaks of the very thing this deed brings about: the same people, the same object? Choose it when the deed, once done, makes it come true. Choose 0 for a question, a promise, a look around, a plan, or a deed about something else.`,
@@ -632,7 +701,8 @@ export function outcomeChoices(game: Game, outcome?: string, refused?: unknown):
     calls,
   });
   const facts = flags.filter(({ id, wins }) => id !== refused && !known.includes(id) && wins === undefined);
-  const open = rewards.filter((reward) => reward.id !== refused && !given.includes(reward.id) && !isCounted(reward, flags));
+  // One that follows a fact comes with it. Chosen without the fact, it was paid for a run down the stairs.
+  const open = rewards.filter((reward) => reward.id !== refused && here(reward) && !given.includes(reward.id) && !isCounted(reward, flags) && !(reward.follows?.flags ?? []).some((flag) => facts.some(({ id }) => id === flag)));
   return [
     which(facts.map((flag) => flag.description), facts.map(({ id }) => ({ name: 'mark_flag', args: { flag: id } }))),
     which(open.map((reward) => reward.when), open.map(({ id }) => ({ name: 'grant_reward', args: { reward: id } }))),
@@ -683,13 +753,14 @@ export const SETTLED: Move = {
 /** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
 export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !game.inCombat && move !== undefined && !move.only && (move.must === undefined || move.must[0] === 'mark_flag');
 
-/** Where the party sets out for: read off the notes alone, a small model confuses the places. */
+/** Where the party sets out for: read off the notes alone, a small model confuses the places. Only places the players can know of: a tunnel one of them made up led to a quarry they had never heard of. */
 export function roadChoice(game: Game): Choice | undefined {
   if (!game.scenario) return undefined;
   const { id, locationId } = game.scenario;
-  const places = loadScenario(id, game.language).locations.filter((place) => place.id !== locationId);
+  const places = loadScenario(id, game.language).locations.filter((place) => place.id !== locationId && isHeardOf(game, place.id));
+  if (places.length === 0) return undefined;
   return {
-    question: pick('Which place does the last line of the log set out for?', places.map((place) => `${place.name} (${place.id})`)),
+    question: pick('Which place does the last line of the log set out for? It has to be that very place. For a spot this list does not name, such as a tunnel, a cellar or a boat, choose 0.', places.map((place) => `${place.name} (${place.id})`)),
     calls: places.map((place) => ({ name: 'move_party', args: { location: place.id } })),
   };
 }
@@ -698,7 +769,7 @@ export function roadChoice(game: Game): Choice | undefined {
 export const chosen = (choice: Choice, answer: string): Choice['calls'][number] | undefined => choice.calls[Number(/\d{1,2}/.exec(answer)?.[0] ?? 0) - 1];
 
 /** Read last before the model answers. */
-export function closingReminder(game: Game, move?: Move): string {
+export function closingReminder(game: Game, move?: Move, push = ''): string {
   const asked = game.log.recent(1)[0]?.type === 'player_action';
   const actor = actorOf(game);
   return [
@@ -709,6 +780,7 @@ export function closingReminder(game: Game, move?: Move): string {
         ? ' The last line of the log is what a player wants or claims, not what happened.'
         : ' If a tool is needed, call it before you narrate.',
     arenaReminder(game, move),
+    push,
     game.log.isTakenUp && lastStory(game) ? `\nThe party stands exactly where this was told last, and what it says is still so: "${lastStory(game)}" Begin with that very scene, and name who is there. The description of the place in the notes is older: nothing that has been opened, won or driven off is back.` : '',
     game.inCombat
       ? '\nWrite only story: no line in square brackets, no options, no >>>.'

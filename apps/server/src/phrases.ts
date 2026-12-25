@@ -1,6 +1,21 @@
 import { PRISMATIC_COLORS, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '@dnd/srd-data';
 
+/** What a Game Master set right in a fight by hand, as the line about it names it. */
+interface GmChange {
+  hp?: number;
+  tempHp?: number;
+  addCondition?: string;
+  endCondition?: string;
+  remove?: true;
+  name?: string;
+  hpMax?: number;
+  ac?: number;
+  at?: unknown;
+}
+/** A D&D term as it is printed: "blinded" reads "Blinded". */
+const titled = (term: string): string => term.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
 /**
  * Every sentence the server writes for the players, in each language the game
  * can be played in. The rules terms stay in English in all of them, as in the
@@ -247,28 +262,61 @@ const tr = {
   invalidMessage: 'Geçersiz mesaj.',
   alreadySeated: 'Bu bağlantı zaten bir masada.',
   gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
+  noGm: 'Deneme dövüşünde Game Master yok: yalnız dövüşülür.',
+  actionTooLong: (most: number) => `Mesaj en çok ${most} karakter olabilir.`,
   ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
   founderChangesScenario: 'Oynanan senaryoyu yalnızca partiyi kuran değiştirebilir.',
-  gmChangesScenario: 'Oynanan senaryoyu yalnızca Game Master değiştirebilir.',
-  notGm: 'Bunu yalnızca Game Master yapabilir.',
-  gmPlaysNoCharacter: 'Game Master karakter oynamaz. Karakter oynamak için önce GM koltuğunu devret.',
-  gmNarrates: 'Game Master eylem yazmaz, anlatır: GM ekranındaki anlatım kutusunu kullan.',
-  gmSeatNotYours: 'GM koltuğunu yalnızca Game Master devredebilir; GM masada yoksa partiyi kuran devralabilir.',
+  gmChangesScenario: 'Oynanan senaryoyu yalnızca GM değiştirebilir.',
+  notGm: 'Bunu yalnızca GM yapabilir.',
+  gmPlaysNoCharacter: 'GM karakter oynamaz. Karakter oynamak için önce GM koltuğunu devret.',
+  gmNarrates: 'GM eylem yazmaz, anlatır: GM ekranındaki anlatım kutusunu kullan.',
+  gmSeatNotYours: 'GM koltuğunu yalnızca GM devredebilir; GM masada yoksa partiyi kuran devralabilir.',
   gmSeatUnknown: 'Bu kişi masanın üyesi değil.',
   gmNoteAway: (name: string) => `${name} şu an masada değil; not gitmedi.`,
   gmSaysNothing: 'Anlatım ya da öneri yaz.',
   gmActionUnknown: (name: string) => `"${name}" diye bir GM işlemi şu an yok.`,
   gmActionFields: (what: string) => `İşlemin alanları eksik ya da hatalı: ${what}`,
   gmHandover: (text: string) => `Şimdiye kadar olanlar: ${text}`,
-  gmUndid: 'Son hamle geri alındı.',
+  /** The two halves of a map nobody named, at a table with a player as its GM; an AI GM reads them as Near and Far. */
+  zones: ['Yakın', 'Uzak'] as readonly string[],
+  gmUndid: 'GM son hamleyi geri aldı: yukarıdaki son hamle olmadı sayılır.',
+  rollWithdrawn: (name: string) => `GM, ${name} için istediği zarı geri çekti.`,
+  xpTakenBack: (name: string, xp: number) => `GM, ${name} adlı karakterden ${xp} XP geri aldı.`,
+  gmRefused: (code: string): string =>
+    code === 'unknown-character'
+      ? 'Bu adda bir karakter bulunamadı.'
+      : code === 'in-combat'
+        ? 'Savaş sürerken bu yapılamaz.'
+        : code === 'not-in-combat'
+          ? 'Bunun için bir savaşın sürüyor olması gerekir.'
+          : code === 'no-roll'
+            ? 'Bekleyen bir zar yok.'
+            : code === 'waivable'
+              ? 'Oyunun kuralı buna karşı. GM olarak yine de yapabilirsin.'
+              : 'Oyun bunu kabul etmedi. Sebebi ayrıntıda.',
   reinforced: (names: string) => `Savaşa yeni düşmanlar katıldı: ${names}.`,
-  gmAdjusted: (name: string) => `Game Master düzeltti: ${name}.`,
+  gmAdjusted: (name: string, what: string) => `GM düzeltti: ${name}${what ? ` (${what})` : ''}.`,
+  gmChanges: (change: GmChange, secret = false): string =>
+    [
+      change.remove ? 'savaştan çıktı' : '',
+      change.name ? `adı artık ${change.name}` : '',
+      change.hp !== undefined && !change.remove ? (secret ? 'HP değişti' : `HP ${change.hp}`) : '',
+      change.hpMax !== undefined ? (secret ? 'en yüksek HP değişti' : `en yüksek HP ${change.hpMax}`) : '',
+      change.tempHp !== undefined ? (secret ? 'geçici HP değişti' : `geçici HP ${change.tempHp}`) : '',
+      change.ac !== undefined ? (secret ? 'AC' : `AC ${change.ac}`) : '',
+      change.addCondition ? `${titled(change.addCondition)} eklendi` : '',
+      change.endCondition ? `${titled(change.endCondition)} kalktı` : '',
+      change.at && !change.remove ? 'yeri değişti' : '',
+    ]
+      .filter(Boolean)
+      .join(', '),
   gmTurnOf: (name: string) => `Sıra ${name} üzerinde.`,
+  rolled: (name: string, what: string, save: boolean, total: number, dc: number, success: boolean) => `${name}, ${titled(what)} ${save ? 'saving throw' : 'check'}: ${total}, DC ${dc}. ${success ? 'Başarılı.' : 'Başarısız.'}`,
   groupRoll: (take: 'lowest' | 'highest', name: string, total: number, dc: number, success: boolean) =>
     `Parti için ${take === 'lowest' ? 'en düşük' : 'en yüksek'} zar sayılır: ${name}, ${total} (DC ${dc}). ${success ? 'Başarılı.' : 'Başarısız.'}`,
-  gmGaveSlots: (name: string) => `Game Master ${name} için bütün spell slot'ları geri verdi.`,
-  gmGavePoints: (name: string) => `Game Master ${name} için sınıf özelliklerinin bütün kullanımlarını geri verdi.`,
-  gmGaveLevel: (name: string, level: number) => `Game Master ${name} için ${level}. seviyeyi açtı.`,
+  gmGaveSlots: (name: string) => `GM ${name} için bütün spell slot'ları geri verdi.`,
+  gmGavePoints: (name: string) => `GM ${name} için sınıf özelliklerinin bütün kullanımlarını geri verdi.`,
+  gmGaveLevel: (name: string, level: number) => `GM ${name} için ${level}. seviyeyi açtı.`,
   gmJoined: (names: string) => `Savaşa katıldı: ${names}. Round sonunda oynarlar.`,
   gmStands: (name: string, now: { hp: number; hpMax: number; tempHp: number; conditions: string[]; gone: boolean } | undefined, over: boolean) =>
     `${name}: ${now ? `${now.hp}/${now.hpMax} HP${now.tempHp ? `, ${now.tempHp} geçici` : ''}${now.conditions.length > 0 ? `, ${now.conditions.join(', ')}` : ''}${now.gone ? ', savaştan çıktı' : ''}` : 'savaş bitti'}.${over && now ? ' Savaş bitti.' : ''}`,
@@ -443,6 +491,8 @@ const en: Phrases = {
   invalidMessage: 'Invalid message.',
   alreadySeated: 'This connection already sits at a table.',
   gmBusy: 'The GM is narrating right now; try again when it is done.',
+  noGm: 'A practice fight has no Game Master: there is only the fight.',
+  actionTooLong: (most: number) => `A message can be ${most} characters at most.`,
   ownerOnly: 'Only its owner can change this character.',
   founderChangesScenario: 'Only the founder of the party can change the scenario in play.',
   gmChangesScenario: 'Only the Game Master can change the scenario in play.',
@@ -456,10 +506,40 @@ const en: Phrases = {
   gmActionUnknown: (name: string) => `There is no GM action "${name}" right now.`,
   gmActionFields: (what: string) => `The fields of the action are missing or wrong: ${what}`,
   gmHandover: (text: string) => `The story so far: ${text}`,
-  gmUndid: 'The last move was taken back.',
+  zones: ['Near', 'Far'] as readonly string[],
+  gmUndid: 'The GM took the last move back: the move above did not happen.',
+  rollWithdrawn: (name: string) => `The GM took back the roll asked of ${name}.`,
+  xpTakenBack: (name: string, xp: number) => `The GM took ${xp} XP back from ${name}.`,
+  gmRefused: (code: string): string =>
+    code === 'unknown-character'
+      ? 'No character by that name was found.'
+      : code === 'in-combat'
+        ? 'This cannot be done while a fight is going on.'
+        : code === 'not-in-combat'
+          ? 'A fight has to be going on for this.'
+          : code === 'no-roll'
+            ? 'No roll is waiting.'
+            : code === 'waivable'
+              ? 'A rule of the game is against this. As the GM you can do it all the same.'
+              : 'The game did not accept this. The detail says why.',
   reinforced: (names: string) => `More enemies join the fight: ${names}.`,
-  gmAdjusted: (name: string) => `The Game Master set it right: ${name}.`,
+  gmAdjusted: (name: string, what: string) => `The GM set it right: ${name}${what ? ` (${what})` : ''}.`,
+  gmChanges: (change: GmChange, secret = false): string =>
+    [
+      change.remove ? 'out of the fight' : '',
+      change.name ? `now called ${change.name}` : '',
+      change.hp !== undefined && !change.remove ? (secret ? 'Hit Points changed' : `${change.hp} HP`) : '',
+      change.hpMax !== undefined ? (secret ? 'Hit Point maximum changed' : `Hit Point maximum ${change.hpMax}`) : '',
+      change.tempHp !== undefined ? (secret ? 'temporary HP changed' : `${change.tempHp} temporary HP`) : '',
+      change.ac !== undefined ? (secret ? 'AC' : `AC ${change.ac}`) : '',
+      change.addCondition ? `${titled(change.addCondition)} added` : '',
+      change.endCondition ? `${titled(change.endCondition)} ended` : '',
+      change.at && !change.remove ? 'moved' : '',
+    ]
+      .filter(Boolean)
+      .join(', '),
   gmTurnOf: (name: string) => `It is ${name}'s turn.`,
+  rolled: (name: string, what: string, save: boolean, total: number, dc: number, success: boolean) => `${name}, ${titled(what)} ${save ? 'saving throw' : 'check'}: ${total}, DC ${dc}. ${success ? 'Success.' : 'Failure.'}`,
   groupRoll: (take: 'lowest' | 'highest', name: string, total: number, dc: number, success: boolean) =>
     `The ${take} roll counts for the party: ${name}, ${total} (DC ${dc}). ${success ? 'Success.' : 'Failure.'}`,
   gmGaveSlots: (name: string) => `The Game Master gave ${name} every spell slot back.`,

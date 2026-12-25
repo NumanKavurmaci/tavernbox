@@ -153,3 +153,38 @@ export type AccountErrorCode =
   | 'party-full'
   | 'party-busy'
   | 'no-character';
+
+/* ------------------------------ the practice fight ------------------------------ */
+
+/** The kinds of ground a practice fight can be on: those of the battle maps. */
+export const PRACTICE_THEMES = ['grass', 'stone', 'wood', 'city', 'swamp', 'sand', 'snow', 'lava', 'sea', 'deep'] as const;
+export const PRACTICE_LIGHTS = ['bright', 'dim', 'dark'] as const;
+
+/** A fight without a Game Master, for trying the rules out. */
+export const PracticeSetupSchema = z.object({
+  /** One of the user's own characters, or a ready-made hero of `level`. */
+  heroes: z
+    .array(z.union([z.object({ character: z.string().min(1).max(100) }), z.object({ ready: z.string().min(1).max(100) })]))
+    .min(1, 'En az bir kahraman seç.')
+    .max(4, 'En çok 4 kahraman olabilir.'),
+  level: z.number().int().min(1).max(20),
+  monsters: z.array(z.object({ monster: z.string().min(1).max(100), count: z.number().int().min(1).max(20) })).min(1, 'En az bir düşman seç.').max(20),
+  theme: z.enum(PRACTICE_THEMES),
+  light: z.enum(PRACTICE_LIGHTS),
+});
+export type PracticeSetup = z.output<typeof PracticeSetupSchema>;
+
+/** What a practice fight can be made of. */
+export interface PracticeOptions {
+  /** The user has a practice fight that is not over. */
+  running: boolean;
+  maxLevel: number;
+  maxMonsters: number;
+  /** Ready-made heroes of every class and subclass; the subclass counts from level 3 on. */
+  heroes: Array<{ id: string; className: string; subclassName: string }>;
+  /** The user's own characters. They take part as copies, rested. */
+  characters: Array<{ id: string; name: string; className: string; level: number; dead: boolean }>;
+  monsters: Array<{ index: string; name: string; cr: number; xp: number }>;
+  /** By level, from 1: the Experience Points one character of it adds to what a fight may be worth. */
+  budgets: Array<{ low: number; moderate: number; high: number }>;
+}

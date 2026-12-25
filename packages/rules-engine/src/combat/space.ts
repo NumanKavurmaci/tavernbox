@@ -675,6 +675,43 @@ export function walkable(enc: Encounter, mover: Combatant): Array<[number, numbe
     .sort((a, b) => a[2] - b[2]);
 }
 
+/**
+ * The squares of `walkable` whose way leaves the reach of an enemy that `strikes` then: `[x, y, ids]` with those
+ * enemies, for the squares that have any. The way is the one the creature will be walked.
+ */
+export function walkRisks(enc: Encounter, mover: Combatant, strikes: (foe: Combatant) => boolean): Array<[number, number, string[]]> {
+  // Nobody to strike: nothing is walked through.
+  if (!Object.values(enc.combatants).some((foe) => foe !== mover && present(foe) && strikes(foe))) return [];
+  const seen = new Set<string>();
+  const risks: Array<[number, number, string[]]> = [];
+  const start = mover.at!;
+  const able = new Map<string, boolean>();
+  const may = (foe: Combatant): boolean => able.get(foe.id) ?? (able.set(foe.id, strikes(foe)), able.get(foe.id)!);
+  for (const steps of waysBy(enc, mover, stride(enc, mover))) {
+    // Each square's enemies are those of the square before it and whoever the last step leaves: a way is read once.
+    const byCell = new Map(steps.map((step) => [`${step.x},${step.y}`, step]));
+    const known = new Map<string, readonly string[]>([[`${start.x},${start.y}`, []]]);
+    const struckOn = (step: Step): readonly string[] => {
+      const key = `${step.x},${step.y}`;
+      const done = known.get(key);
+      if (done) return done;
+      const before = byCell.get(`${step.from.x},${step.from.y}`);
+      const earlier = before && before !== step ? struckOn(before) : [];
+      const fresh = leavers(enc, mover, step.from, step).filter((foe) => !earlier.includes(foe.id) && may(foe)).map((foe) => foe.id);
+      const all = fresh.length > 0 ? [...earlier, ...fresh] : earlier;
+      known.set(key, all);
+      return all;
+    };
+    for (const step of steps) {
+      if (step.through || seen.has(`${step.x},${step.y}`)) continue;
+      seen.add(`${step.x},${step.y}`);
+      const struck = struckOn(step);
+      if (struck.length > 0) risks.push([step.x, step.y, [...struck]]);
+    }
+  }
+  return risks;
+}
+
 /** The way to a square, when the creature can walk there this turn and stop on it. */
 export const routeTo = (enc: Encounter, mover: Combatant, to: Cell): Step[] | undefined => firstWay(enc, mover, stride(enc, mover), (steps) => pathTo(steps, to) ?? undefined);
 

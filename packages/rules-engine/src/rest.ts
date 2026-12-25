@@ -6,6 +6,7 @@ import {
   conditionsThat,
   characterModifiers,
   settleAttunement,
+  asksFirst,
   sheetOf,
   fastCraftingOptions,
   hitPointMaximum,
@@ -32,7 +33,7 @@ import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
 import { rollDice } from './dice.ts';
-import { aidBonuses, askToReroll, askToRoll, type Decisions, type RollAid, type RollAsked } from './decisions.ts';
+import { aidBonuses, askToReact, askToReroll, askToRoll, type Decisions, type RollAid, type RollAsked } from './decisions.ts';
 import { title } from './names.ts';
 import { cryptoRng, type Rng } from './rng.ts';
 import { DEFAULT_TABLE_RULES, type TableRules } from './table-rules.ts';
@@ -943,7 +944,10 @@ export function characterCheck(character: Character, content: Content, input: Sh
     const sides = rescue.sides(sheet);
     const spent = next.resourcesUsed[rescue.resource] ?? 0;
     if (miss <= 0 || miss > sides || !sheet.features.includes(rescue.feature) || !rescue.fits(next, sheet, input.skill)) continue;
-    if (spent >= (sheet.resourcesMax[rescue.resource] ?? 0)) continue;
+    const uses = sheet.resourcesMax[rescue.resource] ?? 0;
+    if (spent >= uses) continue;
+    // Tactical Mind is its player's to spend: asked first, unless they told the game to use it unasked.
+    if (rescue.feature === 'tactical-mind' && asksFirst(next.settings, 'autoTacticalMind') && !askToReact(decisions, character.id, { id: 'autoTacticalMind', when: 'failed', target: character.build.name, left: uses - spent })) continue;
     const bonus = rng.die(sides);
     extra.push({ label: rescue.label, value: bonus });
     total += bonus;

@@ -772,6 +772,8 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
 /* ------------------------------------------------------------------ */
 
 export const MAX_ACTION_LENGTH = 500;
+/** At a table with a player as its GM nobody pays for the words: a player may write at more length. */
+export const MAX_ACTION_LENGTH_HUMAN_GM = 1000;
 /** What a player in the Game Master's seat can tell at once. */
 export const MAX_NARRATION_LENGTH = 4000;
 
@@ -850,7 +852,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({
     type: z.literal('action'),
-    text: z.string().trim().min(1).max(MAX_ACTION_LENGTH),
+    text: z.string().trim().min(1).max(MAX_ACTION_LENGTH_HUMAN_GM),
     cast: z
       .object({ spell: index, slotLevel: z.number().int().min(1).max(9).optional(), free: z.boolean().optional(), from: itemKey.optional(), targets, choice: z.string().max(32).optional() })
       .optional(),
@@ -1075,6 +1077,8 @@ export interface GmState {
     flags: string[];
     clocks: Record<string, number>;
     rewards: string[];
+    /** Rewards whose flag or place has come and that wait for the GM's hand. */
+    due?: string[];
     /** Clues the party has found. */
     clues?: string[];
     /** Encounters already started, and those of them the party won. */
@@ -1088,6 +1092,12 @@ export interface GmState {
   poisons: Array<{ characterName: string; source: string }>;
   /** What a fight may be worth for this party. */
   budget: { low: number; moderate: number; high: number } | null;
+  /** In a fight: the Experience Points its enemies are worth together, as a fight won to the end would pay. */
+  fightXp?: number;
+  /** The notes written for one player's eyes, oldest first. */
+  sentNotes?: Array<{ to: string; text: string }>;
+  /** In a fight: the enemies' last attack rolls with their bonus, which the table's log leaves out. */
+  foeRolls?: string[];
   /** Dead characters the story may bring back. */
   raisable: string[];
   /** Each character's Passive Perception, by character id: what it notices without a roll. */
@@ -1361,6 +1371,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   /** To the Game Master alone: how the action with this id went. `warning` asks whether to go through with it all the same (`force`). */
   /** A note for this player's eyes alone, from the Game Master. It is not kept: a player who is away does not get it. */
   z.object({ type: z.literal('secret_note'), from: z.string(), text: z.string() }),
+  /** For one member, as they sit down: the notes a GM wrote for their eyes alone, oldest first. */
+  z.object({ type: z.literal('secret_notes'), notes: z.array(z.object({ from: z.string(), text: z.string() })) }),
   /** To everyone: the picture on the table, or null once it is taken away. */
   z.object({ type: z.literal('shown'), picture: ShownPictureSchema.nullable() }),
   /** To the Game Master alone, once: every monster of the game to choose from, with what it is worth. */
@@ -1369,6 +1381,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gm_notes'), notes: z.array(GmNoteSchema) }),
   /** To the Game Master alone: what the search found, newest first. `more` when there is more, older than the last line: ask again with its `seq` as `before`. */
   z.object({ type: z.literal('gm_found'), id: z.number().int(), lines: typed<GmFoundLine[]>(), more: z.boolean() }),
-  z.object({ type: z.literal('gm_result'), id: z.number().int(), ok: z.boolean(), text: z.string(), warning: z.boolean().optional() }),
+  /** `told`: for a player in the GM's seat, what the action wrote to the log, in the game's language; `text` is what an AI GM is told of it. */
+  z.object({ type: z.literal('gm_result'), id: z.number().int(), ok: z.boolean(), text: z.string(), warning: z.boolean().optional(), told: z.array(z.string()).optional() }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;

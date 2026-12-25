@@ -11,4 +11,4 @@ export * from './brief.ts';
 export * from './world.ts';
 export * from './pregens.ts';
 export * from './narration.ts';
-export { encounterMap, type EncounterMap } from './maps.ts';
+export { encounterMap, encounterMapsOn, type EncounterMap } from './maps.ts';
