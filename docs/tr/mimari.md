@@ -92,7 +92,7 @@ oyuncular için yazılmış satır (`told`) gider. Senaryoların biçimi
 Aynı istem ve aynı araçlar altı seçenekle çalışır: bu bilgisayardaki Claude aboneliği (Claude Agent
 SDK), Claude API, OpenAI, Gemini, Grok ve yerel bir model. Her birinin dosyası
 `apps/server/src/gm/backends` içindedir. Seçim `.env` içindeki tek satırdır; bkz.
-[README](../../README.tr.md#gmi-oynatan-yapay-zekâ).
+[Kurulum ve ayarlar](kurulum.md#gmi-oynatan-yapay-zekâ).
 
 - GM'e yalnızca oyunun araçları verilir. Dosyalara, komut satırına ve Claude hesabının
   bağlayıcılarına erişemez.

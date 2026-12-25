@@ -8,7 +8,8 @@ esastır. Birini değiştirince ötekini de aynı commit'te değiştir.
 
 | English | Türkçe | |
 | --- | --- | --- |
-| [README](../README.md) | [README](../README.tr.md) | Setup, commands, saves, choosing the GM / Kurulum, komutlar, kayıtlar, GM seçimi |
+| [README](../README.md) | [README](../README.tr.md) | What the game is and how to start / Oyun nedir, nasıl başlanır |
+| [Setup and settings](en/setup.md) | [Kurulum ve ayarlar](tr/kurulum.md) | The AI, invite links, saves, commands / Yapay zekâ, davet linkleri, kayıtlar, komutlar |
 | [Release notes](en/release-notes.md) | [Sürüm notları](tr/surum-notlari.md) | What each version contains / Hangi sürümde ne var |
 | [Architecture](en/architecture.md) | [Mimari](tr/mimari.md) | How the game works and why / Oyun nasıl çalışır, neden böyle |
 | [System diagram](en/system-diagram.png) ([PDF](en/system-diagram.pdf), [HTML](en/system-diagram.html)) | [Sistem diyagramı](tr/sistem-diyagrami.png) ([PDF](tr/sistem-diyagrami.pdf), [HTML](tr/sistem-diyagrami.html)) | One-page picture / Tek sayfalık çizim |

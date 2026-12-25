@@ -94,7 +94,7 @@ is in [scenarios](scenarios.md).
 The same prompt and the same tools work with six providers: the Claude subscription on this computer
 (Claude Agent SDK), the Claude API, OpenAI, Gemini, Grok, and a local model. Each has a file in
 `apps/server/src/gm/backends`. The choice is one line in `.env`; see the
-[README](../../README.md#the-ai-that-plays-the-gm).
+[Setup and settings](setup.md#the-ai-that-plays-the-gm).
 
 - The GM is given only the game's tools. It cannot reach files, the command line or the connectors
   of the Claude account.

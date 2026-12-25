@@ -275,7 +275,7 @@ LOCAL_AI_KEY=your-key
 ```
 
 For a model in LM Studio, `GM_PROVIDER=local` is enough. The other options are in the
-[README](../../README.md#the-ai-that-plays-the-gm).
+[Setup and settings](setup.md#the-ai-that-plays-the-gm).
 
 To try the model you chose:
 

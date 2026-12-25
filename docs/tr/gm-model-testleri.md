@@ -267,7 +267,7 @@ LOCAL_AI_KEY=anahtarın
 ```
 
 LM Studio'daki bir model için yalnız `GM_PROVIDER=local` yeter. Öteki seçenekler
-[README](../../README.tr.md#gmi-oynatan-yapay-zekâ) içindedir.
+[Kurulum ve ayarlar](kurulum.md#gmi-oynatan-yapay-zekâ) içindedir.
 
 Seçtiğin modeli denemek için:
 
