@@ -2,6 +2,15 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.3 Alpha (25 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM (LM Studio) için düzeltmeler.
+
+- Erzak boşken, oyuncular adıyla istese de Long Rest yapılmaz.
+- "Ne kadar yemek ve yakacak kaldı?" sorusu satış listesiyle değil, sayılarla yanıtlanır.
+- Başka bir konudaki iş için artık ödül verilmez.
+- Anlatıcıya o yerde kimin olduğu söylenir; senaryoda olmayan yaratık ya da sır uydurmaması istenir.
+
 ## 1.0.2 Alpha (25 Aralık 2026)
 
 Kurallar ve hikâyeler 1.0.1 Alpha ile aynıdır.
