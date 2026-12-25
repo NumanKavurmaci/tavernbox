@@ -145,7 +145,7 @@ describe('Find Familiar', () => {
 
   it('takes an hour: outside a fight it is a Ritual that burns 10 gp of incense, and in a fight it is not on offer', () => {
     const camp = freeEncounter([characterCombatant(tavi, content, 'here')]);
-    expect(outsideCasts(camp, 'tavi').find((entry) => entry.spell === 'find-familiar')).toMatchObject({ ritual: true, free: true, choices: ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'rat', 'raven', 'spider', 'weasel'] });
+    expect(outsideCasts(camp, 'tavi').find((entry) => entry.spell === 'find-familiar')).toMatchObject({ ritual: true, free: true, choices: ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'octopus', 'rat', 'raven', 'spider', 'weasel'] });
     const made = applyCommand(camp, cast('tavi', 'find-familiar', { free: true, choice: 'cat' }), noDice);
     const keeper = kept(tavi, made.encounter);
     expect(keeper.companions).toEqual([{ kind: 'familiar', form: 'cat' }]);
@@ -525,7 +525,7 @@ describe('Wild Companion', () => {
 
   it('calls a familiar for a use of Wild Shape, there at once and gone after the Druid\'s next Long Rest', () => {
     const offer = turnOptions(glade(), 'yaren').features.find((feature) => feature.feature === 'wild-companion')!;
-    expect(offer).toMatchObject({ cost: 'action', uses: 2, choices: ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'rat', 'raven', 'spider', 'weasel'] });
+    expect(offer).toMatchObject({ cost: 'action', uses: 2, choices: ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'octopus', 'rat', 'raven', 'spider', 'weasel'] });
     const called = act(glade(), use('yaren', 'wild-companion', { choice: 'hawk' }));
     expect(eventsOf(called.events, 'summon')).toEqual([{ type: 'summon', combatantId: 'yaren', creatureId: 'yaren-hawk' }]);
     expect(beside(called.encounter, 'yaren')).toMatchObject([{ id: 'yaren-hawk', creatureType: 'fey', attacks: [], companion: 'familiar', masterId: 'yaren' }]);
@@ -678,10 +678,10 @@ describe('companions at the table', () => {
     while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
     expect(game.combatView()!.combatants.filter((c) => c.masterId === 'tavi').map((c) => c.id)).toEqual(['tavi-zombie', 'tavi-zombie-2', 'tavi-zombie-3', 'tavi-zombie-4']);
     game.endCombat('party');
-    // They obey for a day: a Long Rest in it does not end that, the same hour of the next day does.
+    // They obey for a day from the minute the casting took: a Long Rest in it does not end that, the same hour of the next day does.
     game.longRest();
     expect(game.character('tavi').companions).toMatchObject(Array(4).fill({ kind: 'undead', endsAt: 32 * 60 }));
-    game.passTime(16 * 60 - 1);
+    game.passTime(16 * 60 - 2);
     expect(game.character('tavi').companions).toHaveLength(4);
     game.passTime(1);
     expect(game.character('tavi')).not.toHaveProperty('companions');

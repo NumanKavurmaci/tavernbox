@@ -14,7 +14,7 @@ import { GameStore } from './store.ts';
 
 /**
  * The language the game is played in: one per install, chosen in .env. It
- * decides the log, the scenarios and the GM's prose; rules terms are English
+ * decides the log, the scenarios and the GM's prose; names are English
  * in every language.
  */
 
@@ -65,9 +65,9 @@ describe('the fight log', () => {
     expect(describeCombatEvents(events, enc)).toEqual(describeCombatEvents(events, enc, 'tr'));
     expect(describeCombatEvents(events, enc, 'tr')).toEqual([
       "Lira, Goblin Warrior'a Greatsword ile saldırıyor: d20 15 + 7 = 22, isabet.",
-      'Goblin Warrior, 9 Slashing damage alıyor (Greatsword, yarıya indi).',
-      'Goblin Warrior artık Prone.',
-      'Goblin Warrior DEX saving throw (Web): otomatik başarısız.',
+      'Goblin Warrior, 9 Kesme hasarı alıyor (Greatsword, yarıya indi).',
+      'Goblin Warrior artık Düşmüş.',
+      'Goblin Warrior, Çeviklik Kurtarma Atışı (Web): otomatik başarısız.',
       'Goblin Warrior öldü.',
       'Savaş bitti: parti kazandı ve 50 XP kazanıyor.',
     ]);
@@ -94,11 +94,11 @@ describe('the fight log', () => {
       { type: 'effect', targetId: 'g1', effect: 'vexed', added: true },
     ] as CombatEvent[];
     expect(describeCombatEvents(told, enc, 'tr')).toEqual([
-      "Lira, Goblin Warrior'a Greatsword ile saldırıyor: d20 4/15 (Advantage: Vex, hedef Prone) + 7 = 22, isabet.",
-      'Goblin Warrior, 3 Slashing damage alıyor (Greatsword, Graze).',
-      'Goblin Warrior, 6 Slashing damage alıyor (Greatsword + Rage + Sneak Attack, azaltıldı: Heavy Armor Master).',
-      'Goblin Warrior artık Prone (Topple).',
-      'Goblin Warrior artık Unconscious.',
+      "Lira, Goblin Warrior'a Greatsword ile saldırıyor: d20 4/15 (Avantaj: Vex, hedef Düşmüş) + 7 = 22, isabet.",
+      'Goblin Warrior, 3 Kesme hasarı alıyor (Greatsword, Graze).',
+      'Goblin Warrior, 6 Kesme hasarı alıyor (Greatsword + Rage + Sneak Attack, azaltıldı: Heavy Armor Master).',
+      'Goblin Warrior artık Düşmüş (Topple).',
+      'Goblin Warrior artık Bilinçsiz.',
       'Goblin Warrior 10 ft itiliyor (Push).',
       'Goblin Warrior: Vex etkisi başladı.',
     ]);
@@ -112,7 +112,7 @@ describe('the fight log', () => {
   it('names who was knocked out and left alive', () => {
     const spared: CombatEvent[] = [{ type: 'knocked_out', combatantId: 'g1' }, { type: 'combat_end', winner: 'party', xp: 50, spared: ['g1'] }];
     expect(describeCombatEvents(spared, enc, 'tr')).toEqual([
-      'Goblin Warrior bayıltıldı: 1 Hit Point ile Unconscious, öldürülmedi.',
+      'Goblin Warrior bayıltıldı: 1 Sağlık Puanı ile Bilinçsiz, öldürülmedi.',
       'Savaş bitti: parti kazandı ve 50 XP kazanıyor.',
       'Bayıltılıp sağ bırakılanlar: Goblin Warrior.',
     ]);
@@ -150,7 +150,7 @@ describe('a game played in English', () => {
     expect(game.language).toBe('tr');
     game.damage('lira', 3, 'tuzak');
     game.grantInspiration('doran');
-    expect(texts()).toEqual(['Lira 3 damage aldı (tuzak). Hit Points: 9.', 'Doran Heroic Inspiration kazandı.']);
+    expect(texts()).toEqual(['Lira 3 hasar aldı (tuzak). Sağlık Puanı: 9.', 'Doran Heroic Inspiration kazandı.']);
   });
 
   it('tells the GM to narrate and to offer the options in English', () => {

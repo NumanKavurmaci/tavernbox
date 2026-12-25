@@ -52,10 +52,12 @@ describe('the spells a sheet offers between fights', () => {
     expect(cast('maren', 'bless')).toEqual({ spell: 'bless', slotLevels: [1, 2, 3, 4, 5], narrative: true, fightOnly: true });
     expect(cast('maren', 'sacred-flame')).toMatchObject({ free: true, narrative: true, fightOnly: true });
     expect(cast('maren', 'spirit-guardians')).toMatchObject({ narrative: true, fightOnly: true });
-    // What lasts and harms nobody has its place in the story: Fly, Suggestion, a step through the mist.
-    for (const spell of ['fly', 'suggestion', 'charm-person', 'misty-step']) expect(cast('zehra', spell), spell).toEqual({ spell, slotLevels: [3], narrative: true });
-    // A spell with the Ritual tag that is prepared: with a slot, or as a Ritual without one.
-    expect(cast('yaren', 'speak-with-animals')).toEqual({ spell: 'speak-with-animals', slotLevels: [1, 2, 3], free: true, ritual: true, narrative: true });
+    // What lasts and harms nobody has its place in the story: Suggestion, a step through the mist. One that a fight
+    // begins with, such as Fly, asks whom it is for.
+    expect(cast('zehra', 'fly')).toMatchObject({ slotLevels: [3], narrative: true, targets: { useful: ['maren', 'yaren', 'zehra', 'lira'], max: 1 } });
+    for (const spell of ['suggestion', 'charm-person', 'misty-step']) expect(cast('zehra', spell), spell).toEqual({ spell, slotLevels: [3], narrative: true });
+    // A spell with the Ritual tag that is prepared: with a slot, or as a Ritual without one. A higher slot does nothing more for it, so only the lowest is offered.
+    expect(cast('yaren', 'speak-with-animals')).toEqual({ spell: 'speak-with-animals', slotLevels: [1], free: true, ritual: true, narrative: true });
     // A Reaction and a smite have no moment outside a fight; one who casts nothing has no list.
     expect(casts('zehra').map((entry) => entry.spell)).not.toContain('hellish-rebuke');
     expect(game.views().find((view) => view.id === 'lira')).not.toHaveProperty('casts');
@@ -207,7 +209,7 @@ describe("Heroes' Feast", () => {
       expect(bonus).toBeGreaterThanOrEqual(2);
       expect(bonus).toBeLessThanOrEqual(20);
       expect(view.hp).toBe(view.hpMax);
-      expect(game.character(view.id).longEffects).toContainEqual({ id: 'heroes-feast', hpBonus: bonus });
+      expect(game.character(view.id).longEffects).toContainEqual({ id: 'heroes-feast', hpBonus: bonus, endsAt: 32 * 60 });
     }
     expect(game.character('lira').conditions ?? []).toEqual([]);
     // Nobody eats twice, and a poison that comes later finds no hold.

@@ -396,7 +396,7 @@ describe('cover on a board', () => {
     const enc = range(terrain([[4, 6, 'o']]));
     const shot = act(enc, hit('doran', 'g1', 'shortbow'), d20s([10], 1));
     expect(describeCombatEvents(shot.events, shot.encounter, 'en')[0]).toMatch(/^Doran attacks Goblin Warrior with Shortbow: d20 10 \+ 7 = 17, Half Cover, hit\.$/);
-    expect(describeCombatEvents(shot.events, shot.encounter, 'tr')[0]).toMatch(/Half Cover, isabet\.$/);
+    expect(describeCombatEvents(shot.events, shot.encounter, 'tr')[0]).toMatch(/Yarım Siper, isabet\.$/);
   });
 });
 
@@ -512,7 +512,7 @@ describe('what the table sees of a fight on a board', () => {
     const bite = seenEvents(away.events, away.encounter).find((event) => event.type === 'attack')!;
     expect(bite).not.toHaveProperty('roll');
     expect(bite).toHaveProperty('armorClass');
-    expect(describeCombatEvents(away.events, away.encounter, 'en')).toContainEqual(expect.stringMatching(/^Opportunity Attack: Goblin Warrior attacks Lira with \w+: d20 12, AC \d+, (hit|miss)\.$/));
+    expect(describeCombatEvents(away.events, away.encounter, 'en')).toContainEqual(expect.stringMatching(/^Opportunity Attack: Goblin Warrior attacks Lira with \w+: d20 12 \+ hidden bonus, AC \d+, (hit|miss)\.$/));
     // A walk inside one zone is one short line.
     expect(describeCombatEvents(away.events, away.encounter, 'en').at(-1)).toBe('Lira moves.');
   });

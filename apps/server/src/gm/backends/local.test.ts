@@ -1078,7 +1078,7 @@ describe('a model on this computer', () => {
     filled = { kind: 'short' };
     answers = [STORY, STORY];
     await runGmTurn(rested, () => {}, settings);
-    expect(asked()[1]!.messages.at(-1).content).toMatch(/Long Rest/);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/Uzun Dinlenme/);
     expect(restMove(inScenario('Long Rest yapabilir miyiz?'))).toBeUndefined();
   });
 

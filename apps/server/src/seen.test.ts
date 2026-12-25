@@ -116,7 +116,7 @@ describe('what the others at the table are shown of a character', () => {
     const zehra = game.createCharacter(hero('zehra', 10).build);
     game.command({ type: 'cast', actorId: zehra.id, spell: 'fly', targets: [zehra.id] });
     // The GM's tool hears it; the line everyone reads says only that she rested.
-    expect(game.shortRest()[0]).toMatch(/geri gelen spell slot: 5\. seviye/);
+    expect(game.shortRest()[0]).toMatch(/geri gelen Büyü Haneleri: 5\. seviye/);
     expect(told.some((line) => /short_rest/.test(line))).toBe(true);
     expect(told.join('\n')).not.toMatch(/geri gelen/);
   });
