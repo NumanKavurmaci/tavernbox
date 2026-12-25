@@ -243,6 +243,9 @@ export interface PartyMember {
   unarmored?: NonNullable<CharacterView['unarmored']>;
   /** Walking speed in feet. */
   speed: number | null;
+  /** What it adds to each saving throw, and what it notices without a roll. */
+  saves?: ReadonlyArray<{ key: string; modifier: number }>;
+  passivePerception?: number;
   /** Hit Point Dice: how many are left to spend on a Short Rest, and their sides. */
   hitDice?: { left: number; sides: number };
   /** The player who speaks for the character, when someone has picked it. */
@@ -392,12 +395,14 @@ export interface GmDesk {
   /** Null until the server has said where the game stands. */
   state: GmState | null;
   inbox: readonly GmInboxItem[];
+  /** What the players said that has been answered, newest first, as far back as this visit goes. */
+  answered: readonly GmInboxItem[];
   /** Every action a GM can take, with its fields as a JSON Schema. */
   forms: readonly GmForm[];
   /** One of the GM's actions, by the name and with the fields the server knows. `force` goes through a warning. */
   act(name: string, args: Record<string, unknown>, force?: boolean): Promise<GmResult>;
   /** Tells the story in writing, with up to four next steps offered to the players. */
-  narrate(text: string, suggestions?: string[]): boolean;
+  narrate(text: string, suggestions?: string[], /** The entries of the inbox this answers; without them it answers all. */ answers?: number[]): boolean;
   /** Takes entries off the inbox: these, or all of them. */
   done(ids?: number[]): void;
   /** Leaves what is left of the waiting enemy's turn to the game. */

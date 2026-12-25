@@ -325,6 +325,8 @@ export type Armed =
   | { kind: 'item'; option: ItemOption }
   /** What a magic item does for its user, apart from casting a spell. */
   | { kind: 'power'; option: PowerOption | FormPower; picked: string[] }
+  /** A monster's Multiattack, for the Game Master who plays it: whom each attack is for, in order. */
+  | { kind: 'multi'; option: { name: string; targets: readonly string[]; count: number; range?: undefined; rolls?: undefined }; picked: string[] }
   | { kind: 'help'; option: { targets: readonly HelpTarget[] } };
 
 /** Overchannel works with a slot of this level or lower. */
@@ -581,7 +583,7 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const currentMember = current?.kind === 'character' ? game.party.find((member) => member.id === current.ref) : undefined;
   // The server lets a player act for their own character and for one nobody has picked.
   // The Game Master is sent the options of an enemy whose turn is theirs to play, and of nobody else.
-  const mayAct = (currentMember !== undefined && (currentMember.isMe || currentMember.player === null)) || (game.gm !== undefined && current?.side === 'enemy' && combat.options !== undefined);
+  const mayAct = (currentMember !== undefined && (currentMember.isMe || currentMember.player === null)) || (game.gm !== undefined && current !== undefined && currentMember === undefined && combat.options !== undefined);
   const options = combat.options && mayAct && game.command ? combat.options : null;
 
   const stepIn = <StepIn game={game} combat={combat} />;
@@ -734,7 +736,7 @@ function spellInfo(option: SpellOption): MoveInfo {
     kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
-    price: option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
+    price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
     text: { table: 'spell', key: option.spell },
   };
@@ -977,6 +979,8 @@ function TurnControls(props: {
     });
   };
 
+  const useMulti = (picked: readonly string[]) => run({ type: 'multiattack', actorId, targetId: picked[0]!, targets: [...picked] });
+
   const usePower = (option: PowerOption | FormPower, targets: string[]) => {
     const where = placed ? spot : {};
     if ('action' in option) run({ type: 'special', actorId, action: option.action, targets, ...where });
@@ -1067,7 +1071,7 @@ function TurnControls(props: {
         ? armed.option.targets.map(({ id }) => id)
       : armed.kind === 'spell'
         ? leap ? (armed.option.guests ?? []) : spellTargetLimit(armed) === 0 ? [] : spellTargets(armed)
-        : armed.kind === 'item' || armed.kind === 'power'
+        : armed.kind === 'item' || armed.kind === 'power' || armed.kind === 'multi'
           ? (armed.option.targets ?? [])
           : (targetsOf(armed) ?? []).filter((id) => !leap || lifting || guests || besideLanding(id));
   const range = armed && rangeOf(armed);
@@ -1146,6 +1150,10 @@ function TurnControls(props: {
         useOn(armed.option, id);
         return true;
       }
+      if (armed.kind === 'multi') {
+        setArmed({ ...armed, picked: armed.picked.length < armed.option.count ? [...armed.picked, id] : [id] });
+        return true;
+      }
       const limit = area?.choose ?? (armed.kind === 'spell' ? (guests ? 1 : spellTargetLimit(armed)) : (armed.option.maxTargets ?? null));
       // One target is all it takes, unless something else is still to be chosen. A spell waits for its button.
       if (limit === 1 && !area && !leap && armed.kind === 'feature' && !optionalTarget(armed.option)) {
@@ -1219,7 +1227,21 @@ function TurnControls(props: {
     return slot ? <SlotStars slot={slot} spend={spend ? 1 : 0} /> : 'slot';
   };
   const spending = spendingOf(armed, runs, options.metamagic);
-  const attackMoves = [
+  const { multiattack } = options;
+  const multi: Move[] = multiattack
+    ? [
+        {
+          key: 'multiattack',
+          group: 'attacks',
+          info: { name: 'Multiattack', cost: 'action', kind: t('{count} saldırı', { count: options.multiattacks ?? 1 }) },
+          picture: <Icon name="sword-clash" />,
+          cost: 'action',
+          pick: () => setArmed({ kind: 'multi', option: { name: 'Multiattack', targets: multiattack, count: options.multiattacks ?? 1 }, picked: [] }),
+        },
+      ]
+    : [];
+  const attackMoves: Move[] = [
+    ...multi,
     ...usable.map((option): Move => {
       const kinds = kindsOf(option);
       return {
@@ -1369,6 +1391,7 @@ function TurnControls(props: {
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
       cost: option.costless ? null : option.time,
+      mark: option.innate?.left !== undefined ? String(option.innate.left) : undefined,
       pick: () => armSpell(option),
     };
   };
@@ -1589,6 +1612,28 @@ function TurnControls(props: {
                   </button>
                 </div>
               )}
+            </>
+          )}
+          {armed.kind === 'multi' && (
+            <>
+              <span className="entry-who">{tx('{option}: kime?', { option: <span lang="en">{armed.option.name}</span> })}</span>
+              <span className="hint">
+                {armed.picked.length === 0
+                  ? t('{count} saldırının hedeflerini sırayla seç. Bir hedefe birden çok saldırı verebilirsin.', { count: armed.option.count })
+                  : armed.picked.map((id, index) => `${index + 1}. ${nameOf(id)}`).join(' · ')}
+              </span>
+              {!wrap && <PickList ids={armed.option.targets} picked={armed.picked} nameOf={nameOf} limit={armed.option.count} repeat onChange={(picked) => setArmed({ ...armed, picked })} />}
+              {armed.picked.length > 0 && armed.picked.length < armed.option.count && <span className="hint">{t('Seçmediğin saldırılar son hedefe gider.')}</span>}
+              <div className="turn-buttons">
+                <button type="button" className="small" disabled={disabled || armed.picked.length === 0} onClick={() => useMulti(armed.picked)}>
+                  {t('Saldır')}
+                </button>
+                {armed.picked.length > 0 && (
+                  <button type="button" className="ghost small" onClick={() => setArmed({ ...armed, picked: [] })}>
+                    {t('Temizle')}
+                  </button>
+                )}
+              </div>
             </>
           )}
           {armed.kind === 'attack' && (

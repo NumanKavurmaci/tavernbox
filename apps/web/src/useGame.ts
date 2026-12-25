@@ -119,6 +119,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [gmScenario, setGmScenario] = useState<GmScenario | null>(null);
   const [gmState, setGmState] = useState<GmState | null>(null);
   const [gmInbox, setGmInbox] = useState<GmInboxItem[]>([]);
+  const [gmAnswered, setGmAnswered] = useState<GmInboxItem[]>([]);
   const [gmForms, setGmForms] = useState<GmForm[]>([]);
   /** The GM's actions the server has not answered yet, by the number they were sent with. */
   const [gmNotes, setGmNotes] = useState<GmNote[]>([]);
@@ -186,6 +187,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmScenario(null);
             setGmState(null);
             setGmInbox([]);
+            setGmAnswered([]);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
             // A rest that waits is told of right after this.
             setRestAsked(null);
@@ -278,7 +280,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setKeptNotes(message.notes);
             return;
           case 'gm_inbox':
-            setGmInbox(message.inbox);
+            // What went off the list was answered: it stays to be looked up.
+            setGmInbox((before) => {
+              const gone = before.filter((item) => item.kind === 'action' && !message.inbox.some(({ id }) => id === item.id));
+              if (gone.length > 0) setGmAnswered((known) => [...gone.reverse(), ...known.filter(({ id }) => !gone.some((item) => item.id === id))].slice(0, 20));
+              return message.inbox;
+            });
             return;
           case 'gm_notes':
             setGmNotes(message.notes);
@@ -535,7 +542,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
       }),
     [send],
   );
-  const gmNarrate = useCallback((text: string, offered?: string[]) => send({ type: 'gm_narrate', text, ...(offered ? { suggestions: offered } : {}) }), [send]);
+  const gmNarrate = useCallback((text: string, offered?: string[], answers?: number[]) => send({ type: 'gm_narrate', text, ...(offered ? { suggestions: offered } : {}), ...(answers?.length ? { answers } : {}) }), [send]);
   const gmDone = useCallback(
     (ids?: number[]) => {
       send({ type: 'gm_done', ...(ids ? { ids } : {}) });
@@ -586,8 +593,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   );
   const isGm = room?.gm === username;
   const gm = useMemo<GmDesk | undefined>(
-    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone, auto: gmAuto, note: gmNote, typing: gmTyping, notes: gmNotes, keepNotes: keepGmNotes, search: gmSearch, monsters: gmMonsters } : undefined),
-    [gmMonsters, isGm, gmScenario, gmState, gmInbox, gmForms, gmAct, gmNarrate, gmDone, gmAuto, gmNote, gmTyping, gmNotes, keepGmNotes, gmSearch],
+    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, answered: gmAnswered, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone, auto: gmAuto, note: gmNote, typing: gmTyping, notes: gmNotes, keepNotes: keepGmNotes, search: gmSearch, monsters: gmMonsters } : undefined),
+    [gmMonsters, isGm, gmScenario, gmState, gmInbox, gmAnswered, gmForms, gmAct, gmNarrate, gmDone, gmAuto, gmNote, gmTyping, gmNotes, keepGmNotes, gmSearch],
   );
   // Whoever rules the table: its Game Master where a player is one, and otherwise its founder.
   const rules = room !== null && mayRule(room, username);

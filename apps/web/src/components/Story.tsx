@@ -10,6 +10,7 @@ import { checkMath, checkTitle } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
+import { useGrow } from '../useGrow.ts';
 import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
@@ -536,11 +537,12 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   const spokenBaseRef = useRef('');
   const dictation = useDictation(DICTATION_LANGUAGE, (spoken) => setText(withSpoken(spokenBaseRef.current, spoken, most)));
   const { drop: dropDictation, listening } = dictation;
-  // The box is one line on a phone: the newest words have to stay in sight.
+  // The box stops growing at some point: the newest words have to stay in sight.
   const boxRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (listening) boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight });
   }, [listening, text]);
+  useGrow(boxRef, text);
   /** What the player writes or picks takes over from what is being said. */
   const write = useCallback(
     (next: string) => {

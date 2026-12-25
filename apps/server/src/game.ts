@@ -10,6 +10,9 @@ import {
   applyCommand,
   bleedOut,
   adjustFight,
+  afflict,
+  spanOf,
+  strikeArea,
   planCast,
   spellPlan,
   arrive,
@@ -94,6 +97,7 @@ import {
   type CombatCommand,
   type CombatEvent,
   type Combatant,
+  type DamageType,
   type ConditionId,
   type Content,
   type Decisions,
@@ -572,7 +576,7 @@ export class Game {
   /** Every monster a fight can be made of, by name, for a Game Master who picks from a list. */
   gmMonsters(): GmMonster[] {
     return allMonsters()
-      .map(({ index, name, challengeRating, xp }) => ({ index, name, cr: challengeRating, xp }))
+      .map(({ index, name, challengeRating, xp, type }) => ({ index, name, cr: challengeRating, xp, type }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -895,7 +899,7 @@ export class Game {
     });
   }
 
-  private outsideCombat(what: string): void {
+  outsideCombat(what: string): void {
     if (this.encounter || this.starting) throw new GameError(`${what} is not possible in the middle of a fight`, 'in-combat');
   }
 
@@ -1252,6 +1256,93 @@ export class Game {
     return `${expression}: ${result.total}${dice ? ` (${dice})` : ''}`;
   }
 
+  /**
+   * A roll for somebody of the story who has no sheet: a d20 and the bonus the Game Master gives it. An open one is in
+   * the log, without the DC; of a secret one only the GM hears. With `against`, a player's character rolls an ability
+   * check to reach the total.
+   */
+  async gmNpcRoll(input: { name: string; bonus: number; dc?: number; secret?: boolean; reason?: string; against?: { characterId: string; skill?: Skill; ability?: Ability } }): Promise<string> {
+    const { name, bonus, against } = input;
+    if (against) {
+      this.character(against.characterId);
+      if (!against.skill && !against.ability) throw new GameError('Give a skill or an ability for the player to roll');
+    }
+    const expression = `1d20${bonus === 0 ? '' : bonus > 0 ? `+${bonus}` : `${bonus}`}`;
+    const { total, terms } = input.secret ? rollDice(expression, this.rng) : this.rollDice(name, expression, input.reason).result;
+    const lines = [this.say.npcRolled(name, terms[0]!.rolls[0]!, bonus, total, input.dc)];
+    if (against) {
+      const { characterId, ...what } = against;
+      const answer = await this.askAbilityCheck({ characterId, ...what, dc: Math.min(40, Math.max(1, total)), reason: input.reason ?? this.say.npcAgainst(name) });
+      lines.push(this.say.npcBeaten(name, total, answer.characterName, answer.total));
+    }
+    this.tellGm(...lines);
+    return lines.join('\n');
+  }
+
+  /**
+   * One danger for several at once: everyone named makes the saving throw, all of them at the same time, and takes what
+   * comes of it. The damage is rolled once. In a fight anybody in it can be named; without a name it is the whole party.
+   */
+  async gmHazard(input: { source: string; who?: readonly string[]; ability: Ability; dc: number; damage?: { dice: string; type: DamageType; half?: boolean }; condition?: ConditionId }): Promise<string> {
+    const { source, who, ability, dc, damage, condition } = input;
+    if (!damage && !condition) throw new GameError('Say what a failed save does: damage, a condition or both');
+    // A bare number is damage as well; only what is neither is refused.
+    const diced = damage !== undefined && rollDice(damage.dice, { die: () => 1 }).terms.length > 0;
+    const enc = this.encounter;
+    if (!enc || enc.over) {
+      const rolled = damage && (diced ? this.rollDice('GM', damage.dice, source).result.total : Number(damage.dice));
+      const { rolls } = await this.groupRoll(
+        {
+          kind: 'save',
+          ability,
+          dc,
+          reason: source,
+          onFail: { ...(damage ? { damage: { dice: String(Math.max(0, rolled!)), type: damage.type, ...(damage.half ? { half: true } : {}) } } : {}), ...(condition ? { condition } : {}) },
+        },
+        'each',
+        who?.length ? who : undefined,
+      );
+      return rolls.map((event) => `${event.characterName}: ${event.total}, ${event.success ? 'SUCCESS' : 'FAILURE'}`).join('\n');
+    }
+    this.noRollOwed();
+    const targetIds = (who?.length ? who : this.party.map((character) => character.id)).map((name) => this.inFight(name).id);
+    this.remember();
+    const report: CombatReport = { lines: [] };
+    this.exchange(
+      (rng, decisions) => strikeArea(enc, { source, targetIds, ability, dc, ...(damage ? { damage } : {}), ...(condition ? { condition } : {}) }, rng, decisions),
+      (result) => {
+        this.record(result.encounter, result.events, report);
+        this.advance(report);
+      },
+      { report, actor: source },
+    );
+    return report.lines.join('\n') || source;
+  }
+
+  /** Whoever of the fight that is going on has this id or this name. */
+  private inFight(who: string): Combatant {
+    const enc = this.encounter;
+    if (!enc || enc.over) throw new GameError('There is no fight going on');
+    const wanted = who.trim().toLowerCase();
+    const target = Object.values(enc.combatants).find((c) => !c.gone && (c.id === who || c.name.toLowerCase() === wanted));
+    if (!target) throw new GameError(`Nobody in the fight is called "${who}". In the fight: ${enc.order.map((id) => enc.combatants[id]!.name).join(', ')}`);
+    return target;
+  }
+
+  /** The story gives a character a condition with no roll about it. Returns one line for the GM. */
+  giveCondition(id: string, condition: ConditionId, hours: number, reason: string): string {
+    if (this.inCombat) return this.gmAdjust(id, { addCondition: condition });
+    const character = structuredClone(this.character(id));
+    const { name } = character.build;
+    const ends = spanOf(hours);
+    if (!afflict(character, sheetOf(character, this.content), { id: condition, source: reason, ends })) throw new GameError(`${name} is immune to the ${title(condition)} condition or has it already`);
+    this.put(character);
+    const text = this.say.afflicted(name, this.say.term(condition), reason, ends);
+    this.note(character, 'condition', text);
+    this.emit('party');
+    return text;
+  }
+
   /** An ability check rolled at once, with nobody asked. */
   abilityCheck(input: CheckInput): AbilityCheckEvent {
     let event: AbilityCheckEvent | undefined;
@@ -1264,12 +1355,13 @@ export class Game {
    * with its own numbers. Each player rolls their own die, all of them at the same time; a character nobody is there for is rolled at once. With `take`, the one roll that stands for
    * the group: its lowest or its highest total.
    */
-  async groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string }, take: 'each' | 'lowest' | 'highest' = 'each'): Promise<{
+  async groupRoll(input: { kind: 'check'; skill?: Skill; ability?: Ability; dc: number; mode?: CheckInput['mode']; reason?: string } | { kind: 'save'; ability: Ability; dc: number; mode?: CheckInput['mode']; reason?: string; onFail?: SaveConsequence }, take: 'each' | 'lowest' | 'highest' = 'each', who?: readonly string[]): Promise<{
     rolls: Array<AbilityCheckEvent | SavingThrowEvent>;
     taken?: AbilityCheckEvent | SavingThrowEvent;
   }> {
     this.outsideCombat('A roll for the whole party');
-    const rolling = this.party.filter((character) => !character.dead);
+    const wanted = who && new Set(who.map((name) => this.character(name).id));
+    const rolling = this.party.filter((character) => !character.dead && (!wanted || wanted.has(character.id)));
     if (rolling.length === 0) throw new GameError('There is nobody left to roll');
     const { kind, ...asked } = input;
     const rolls = await this.inTurn<Array<AbilityCheckEvent | SavingThrowEvent>>((resolve, fail) => {
@@ -1466,13 +1558,13 @@ export class Game {
   /* ------------------------------ between fights ------------------------------ */
 
   /** Damage from a trap, a fall or another hazard. Returns one line for the GM. */
-  damage(id: string, amount: number, reason: string): string {
+  damage(id: string, amount: number, reason: string, type?: DamageType): string {
     this.outsideCombat('Damage outside the turn order');
     const character = this.character(id);
-    const result = hurt(character, this.content, amount);
+    const result = hurt(character, this.content, amount, type);
     this.put(result.character);
-    const text = this.say.hurt(character.build.name, amount, reason, result.character.dead ? 'dead' : result.down ? 'down' : undefined, result.character.hp);
-    this.note(result.character, 'damage', text, amount);
+    const text = this.say.hurt(character.build.name, result.taken, reason, result.character.dead ? 'dead' : result.down ? 'down' : undefined, result.character.hp);
+    this.note(result.character, 'damage', text, result.taken);
     this.emit('party');
     return text;
   }
@@ -2512,7 +2604,7 @@ export class Game {
     if (enc.over) return this.finish(report);
     const current = enc.combatants[currentId(enc) ?? ''];
     // A creature somebody called plays its own turn, whichever side it is on, until the screens let its master's player take it.
-    if (guard >= 200 || !current || (current.side === 'party' && !current.masterId)) return this.fightMoved();
+    if (guard >= 200 || !current || (current.side === 'party' && !current.masterId && current.kind === 'character')) return this.fightMoved();
     // An enemy's turn is the Game Master's to play, where a player is one and the table leaves the enemies to them.
     if (this.gmPlays(current.id)) return this.fightMoved();
     this.playItself(report, guard);
@@ -2603,10 +2695,13 @@ export class Game {
   /** The Game Master is away for long: the game plays the enemies meanwhile, so that the fight does not stand still. */
   private gmAway = false;
 
-  /** Whether this combatant's turn waits for the Game Master: an enemy, at a table where a player is the GM and plays them. */
+  /**
+   * Whether this combatant's turn waits for the Game Master: an enemy, a creature that is on nobody's side or one that
+   * helps the party without belonging to any of them, at a table where a player is the GM and plays them.
+   */
   gmPlays(combatantId: string | undefined): boolean {
     const actor = this.encounter?.combatants[combatantId ?? ''];
-    return actor?.side === 'enemy' && this.humanGm && this.settings.enemies === 'gm' && !this.gmAway;
+    return actor !== undefined && (actor.side !== 'party' || (actor.kind === 'monster' && !actor.masterId)) && this.humanGm && this.settings.enemies === 'gm' && !this.gmAway;
   }
 
   /** The Game Master left for long, or is back. A turn that waited for them is played by the game. */
@@ -2622,7 +2717,7 @@ export class Game {
     const enc = this.encounter;
     if (!enc) throw new RuleError('not-in-combat', 'There is no fight going on');
     const actor = enc.combatants[command.actorId];
-    if (!actor || actor.side !== 'enemy' || !this.gmPlays(actor.id)) throw new RuleError('not-your-character', 'The Game Master plays the enemies, at a table that leaves them to the GM');
+    if (!actor || !this.gmPlays(actor.id)) throw new RuleError('not-your-character', 'The Game Master plays the enemies, at a table that leaves them to the GM');
     return this.fightCommand(command, actor.name, { lines: [] });
   }
 
@@ -2667,19 +2762,18 @@ export class Game {
 
   /** The Game Master sets something right in the fight by hand; the rules draw their own consequences. */
   gmAdjust(who: string, change: Omit<FightAdjustment, 'targetId'>): string {
-    const enc = this.encounter;
-    if (!enc || enc.over) throw new GameError('There is no fight going on');
+    const target = this.inFight(who);
+    const enc = this.encounter!;
     this.noRollOwed();
-    const wanted = who.trim().toLowerCase();
-    const target = Object.values(enc.combatants).find((c) => !c.gone && (c.id === who || c.name.toLowerCase() === wanted));
-    if (!target) throw new GameError(`Nobody in the fight is called "${who}". In the fight: ${enc.order.map((id) => enc.combatants[id]!.name).join(', ')}`);
     this.remember();
     const report: CombatReport = { lines: [] };
     this.exchange(
       (rng, decisions) => adjustFight(enc, { ...change, targetId: target.id }, rng, decisions),
       (result) => {
         // Said as what it is, a correction by the GM's hand: not as a blow of Force damage or a creature that teleports.
-        this.log.append({ type: 'narration', text: this.say.gmAdjusted(target.name, this.say.gmChanges({ ...change, ...(change.hp !== undefined ? { hp: result.encounter.combatants[target.id]?.hp ?? change.hp } : {}) }, target.side === 'enemy')) });
+        const what = this.say.gmChanges({ ...change, ...(change.hp !== undefined ? { hp: result.encounter.combatants[target.id]?.hp ?? change.hp } : {}) }, target.side === 'enemy');
+        // Who falls or dies by the GM's word is told by the fight's own line about it.
+        if (what || change.state === undefined) this.log.append({ type: 'narration', text: this.say.gmAdjusted(target.name, what) });
         const byHand = new Set<CombatEvent['type']>(['move', 'damage', 'heal', 'condition', 'temp_hp', 'vanish']);
         this.record(result.encounter, result.events, report, (event) => byHand.has(event.type) && JSON.stringify(event).includes(`"${GM_HAND}"`));
         this.advance(report);
@@ -2691,20 +2785,20 @@ export class Game {
   }
 
   /**
-   * More enemies walk into the fight that is going on. Each appears beside an enemy that is already there and acts
-   * at the end of the round, after everyone who rolled Initiative.
+   * More creatures walk into the fight that is going on, against the party or to its help. Each appears beside one of
+   * its side that is already there and takes its own place in the order.
    */
-  gmReinforce(monsters: ReadonlyArray<CombatSetup['monsters'][number] & { hpMax?: number; ac?: number }>): string {
+  gmReinforce(monsters: ReadonlyArray<CombatSetup['monsters'][number] & { hpMax?: number; ac?: number }>, side: Side = 'enemy'): string {
     const before = this.encounter;
     if (!before || before.over) throw new GameError('There is no fight going on');
     this.noRollOwed();
     const enc = structuredClone(before);
-    const foes = Object.values(enc.combatants).filter((c) => c.side === 'enemy' && !c.gone);
+    const foes = Object.values(enc.combatants).filter((c) => c.side === side && !c.gone);
     const beside = foes.find((c) => !c.dead && c.at !== undefined) ?? foes[0];
     if (!beside) throw new GameError('No enemy is left to come in beside');
     const coming = monsters.reduce((sum, entry) => sum + (entry.count ?? 1), 0);
     if (coming < 1) throw new GameError('Name at least one monster');
-    if (foes.filter((c) => !c.dead).length + coming > MAX_MONSTERS) throw new GameError(`At most ${MAX_MONSTERS} monsters in one fight`);
+    if (Object.values(enc.combatants).filter((c) => c.kind === 'monster' && !c.gone && !c.dead).length + coming > MAX_MONSTERS) throw new GameError(`At most ${MAX_MONSTERS} monsters in one fight`);
     const names: string[] = [];
     for (const entry of monsters) {
       const def = this.resolveMonster(entry.monster);
@@ -2712,7 +2806,7 @@ export class Game {
         let number = 1;
         while (enc.combatants[`${def.index}-${number}`]) number += 1;
         const name = entry.name && (entry.count ?? 1) === 1 ? entry.name : `${entry.name ?? def.name} ${number}`;
-        const creature = monsterCombatant(def, { id: `${def.index}-${number}`, name, zone: beside.zone });
+        const creature = monsterCombatant(def, { id: `${def.index}-${number}`, name, zone: beside.zone, side });
         // The Game Master's own numbers for it.
         if (entry.hpMax !== undefined) creature.hp = creature.hpMax = entry.hpMax;
         if (entry.ac !== undefined) creature.ac = entry.ac;
@@ -2730,7 +2824,7 @@ export class Game {
     }
     this.remember();
     this.setEncounter(enc);
-    this.log.append({ type: 'narration', text: this.say.reinforced(names.join(', ')) });
+    this.log.append({ type: 'narration', text: this.say.reinforced(names.join(', '), side) });
     this.fightMoved();
     return this.say.gmJoined(names.join(', '));
   }
@@ -2802,7 +2896,8 @@ export class Game {
     if (said) this.outsideCombat('Casting a spell along with what you say');
     if (this.encounter) {
       const actor = this.encounter.combatants[command.actorId];
-      if (!actor || actor.side !== 'party') throw new RuleError('not-your-character', 'Players command only their own characters');
+      // A creature that helps the party on its own is nobody's to command.
+      if (!actor || actor.side !== 'party' || (actor.kind === 'monster' && !actor.masterId)) throw new RuleError('not-your-character', 'Players command only their own characters');
       return this.fightCommand(command, actor.name, report);
     }
     if (command.type !== 'cast' && command.type !== 'feature' && command.type !== 'item') {

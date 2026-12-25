@@ -28,6 +28,8 @@ import {
   hostile,
   itemLevels,
   isActive,
+  innateKey,
+  innateReady,
   isIncapacitated,
   knowsManeuver,
   superiority,
@@ -385,6 +387,8 @@ export interface SpellOption {
    * Cleric of level 20 casts the Wish through Divine Intervention, which then stays away for 2d4 Long Rests.
    */
   wish?: true;
+  /** Out of a monster's stat block: it takes no slot; `left` is how often it can still be cast today, where the stat block counts. */
+  innate?: { left?: number };
   /** No engine mechanics: the GM decides the outcome. */
   narrative: boolean;
   concentration: boolean;
@@ -530,6 +534,8 @@ export interface TurnOptions {
   specials?: SpecialOption[];
   /** A monster with a Multiattack: those it can be made at now (a `multiattack` command's `targetId`). Left out when it has none, or no action. */
   multiattack?: string[];
+  /** How many attacks it makes: a `multiattack` command can name a target for each, in order. */
+  multiattacks?: number;
   /** The items within reach a spell of the character's own can be cast into, to wait there. Left out when there is none with room, or no slot for it. */
   storing?: StoreOption[];
 }
@@ -811,7 +817,7 @@ function specialAim(enc: Encounter, actor: Combatant, action: MonsterAction): Pi
  * those it can pay the action for (`pays`), that are ready and reach someone.
  */
 function specialOptions(enc: Encounter, actor: Combatant, pays: Readonly<Record<'action' | 'bonus', boolean>>): SpecialOption[] {
-  if (!actor.form) return [];
+  if (!actor.form && actor.sheet) return [];
   return (actor.actions ?? []).flatMap((action): SpecialOption[] => {
     if ((action.time !== 'action' && action.time !== 'bonus') || !pays[action.time] || !specialReady(actor, action)) return [];
     // A Teleport of the form: offered with its reach, for the square to be picked (not to a creature that sees none from inside another).
@@ -1902,6 +1908,41 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   if (actor.lamp && lampAtHand(enc, actor) && pays[LAMP_COST]) items.push({ item: actor.lamp.item, name: actor.lamp.name, count: 1, cost: LAMP_COST, lit: litLamp(enc, actor) !== undefined });
   const powers = powerOptions(enc, actor, pays);
   const specials = specialOptions(enc, actor, pays);
+  // A monster's own spells, for whoever plays it: no slots, the level and the daily uses of its stat block.
+  for (const entry of actor.spellcasting?.spells ?? []) {
+    const { spell: known, level } = entry;
+    const mechanics = SPELLS[known.index];
+    if (entry.time === 'reaction' || entry.time === 'legendary' || !mechanics || mechanics.onHit || mechanics.weapon || castingBlocked(enc, actor, known)) continue;
+    const again = mechanics.again !== undefined && effect(actor, mechanics.again) !== undefined;
+    const time = again ? (mechanics.againTime ?? mechanics.time) : (entry.time ?? mechanics.time);
+    if (time !== 'action' && time !== 'bonus') continue;
+    if ((!again && !innateReady(actor, entry)) || (again && mechanics.later && turn.begun?.includes(known.index)) || !pays[time] || full(known.index, mechanics)) continue;
+    const spec = targetSpec(actor, known, mechanics, { again });
+    // Its darts and rays are those of the level the stat block casts it at.
+    const target: SpellTarget = spec.type === 'creatures' ? { ...spec, count: spec.count + (spec.perSlot ?? 0) * (level - known.level) } : spec;
+    const targets = spellTargets(enc, actor, target, again && mechanics.againFits ? (c) => mechanics.againFits!(c, actor, enc) : mechanics.fits, touchReach, areas);
+    const left = entry.perDay === undefined ? undefined : resource(actor, innateKey(entry));
+    spells.push({
+      spell: known.index,
+      name: known.name,
+      level,
+      time,
+      slotLevels: [],
+      free: false,
+      innate: left === undefined ? {} : { left },
+      ...(again ? { again: true } : {}),
+      narrative: false,
+      concentration: known.concentration,
+      target,
+      ...choicesOf(mechanics, actor, targets.map((id) => enc.combatants[id]!)),
+      targets,
+      ...areaOf(enc, target),
+      ...spellSights(enc, actor, known, target, targets, (c) => stepUpCost(c) > 0),
+      ...placing(mechanics),
+      ...reachOf(target),
+      ...(again ? {} : spellRolls(actor, { ...known, level }, [0])),
+    });
+  }
   // A monster's Multiattack takes the action whole, at one of those an attack of its reaches.
   const multi = !actor.sheet && actor.multiattack?.length && hasAction ? [...new Set(attacks.flatMap((attack) => attack.targets.map((target) => target.id)))] : [];
   const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
@@ -1946,7 +1987,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),
     ...(powers.length > 0 ? { powers } : {}),
     ...(specials.length > 0 ? { specials } : {}),
-    ...(multi.length > 0 ? { multiattack: multi } : {}),
+    ...(multi.length > 0 ? { multiattack: multi, multiattacks: actor.multiattack!.reduce((sum, entry) => sum + entry.count, 0) } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
     features: inSight(features).flatMap((option) => {

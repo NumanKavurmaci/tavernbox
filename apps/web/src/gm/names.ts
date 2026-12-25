@@ -34,6 +34,9 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
   take_items: t('Eşya, para ya da XP geri al'),
   story_item: t('Hikâye eşyası ver'),
   withdraw_roll: t('Zarı geri çek'),
+  npc_roll: t('Oyuncu olmayan biri için zar at'),
+  area_damage: t('Alan hasarı: herkes Kurtarma Atışı yapsın'),
+  give_condition: t('Durum Etkisi ver'),
   end_rest: t('Dinlenme seçimini beklemeden bitir'),
   amend_scenario: t('Senaryo kaydını düzelt'),
 };
@@ -67,7 +70,7 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   given: t('Koşul'),
   reason: t('Gerekçe'),
   on_fail: t('Başarısız olursa'),
-  damage: t('Hasar zarı'),
+  damage: t('Hasar (zar ya da sayı)'),
   damage_type: t('Hasar türü'),
   half: t('Başarıda yarım hasar'),
   condition: t('Durum Etkisi'),
@@ -116,6 +119,13 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   steps: t('Adım'),
   step: t('Adım'),
   reward: t('Ödül'),
+  side: t('Kimin yanında'),
+  state: t('Hâli'),
+  spend: t('Sözle yaptığı şeyin bedeli'),
+  bonus: t('Zara eklenecek sayı'),
+  secret: t('Gizli: yalnız sen görürsün'),
+  versus: t('Karşısındaki oyuncu (isteğe bağlı)'),
+  targets: t('Kimler (seçmezsen bütün parti)'),
   on: t('Doğru'),
 };
 
@@ -130,6 +140,13 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   advantage: t('Avantaj'),
   disadvantage: t('Dezavantaj'),
   party: t('Parti'),
+  'side:party': t('Partinin yanında'),
+  'side:enemy': t('Partinin düşmanı'),
+  'side:neutral': t('Kimsenin yanında değil'),
+  unconscious: t('Baygın'),
+  dead: t('Ölü'),
+  action: t('Aksiyon'),
+  bonus: t('Bonus Aksiyon'),
   enemy: t('Düşman'),
   party_wins: t('Parti kazandı (düşman yenildi, kaçtı ya da teslim oldu)'),
   no_winner: t('Kazanan yok'),
@@ -163,6 +180,14 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   wis: 'Wisdom',
   cha: 'Charisma',
 };
+
+/** Fields of an action that are seldom needed: they wait under "Gelişmiş". */
+export const RARE_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = {
+  adjust_combatant: new Set(['temp_hp', 'spend', 'x', 'y', 'legendary', 'name', 'hp_max', 'ac']),
+};
+
+/** Fields of an action that another one says better on a form. */
+export const OLD_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = { deal_damage: new Set(['amount']) };
 
 /** Fields the AI needs and a person at the GM screen does not: the map draws the zones, and a warning is gone through by saying so. */
 export const HIDDEN_FIELDS: ReadonlySet<string> = new Set(['zones', 'zone', 'deadly']);

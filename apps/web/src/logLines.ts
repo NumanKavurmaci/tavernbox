@@ -1,4 +1,4 @@
-import type { CombatLogEvent, CombatView, GameEvent } from '@dnd/shared';
+import type { CombatantView, CombatLogEvent, CombatView, GameEvent } from '@dnd/shared';
 import type { Told } from './battle/voices.ts';
 import type { IconName } from './iconPaths.ts';
 
@@ -7,7 +7,7 @@ export type LineKind = 'round' | 'hit' | 'miss' | 'critical' | 'damage' | 'heal'
 export type Side = 'party' | 'enemy';
 export interface Someone {
   name: string;
-  side: Side;
+  side: CombatantView['side'];
   /** Of a monster: its SRD index. */
   ref?: string;
 }

@@ -1193,11 +1193,13 @@ export function characterSave(character: Character, content: Content, input: She
  * unconscious rather than dying, except that damage left over that equals the
  * Hit Point maximum kills outright.
  */
-export function hurt(character: Character, content: Content, amount: number): { character: Character; taken: number; down: boolean } {
+export function hurt(character: Character, content: Content, amount: number, type?: DamageType): { character: Character; taken: number; down: boolean } {
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError('Damage must be a whole number of 0 or more');
   const next = structuredClone(character);
   if (next.dead) return { character: next, taken: 0, down: false };
-  return { character: next, taken: amount, down: wound(next, sheetOf(next, content), amount) };
+  const sheet = sheetOf(next, content);
+  const taken = type !== undefined && sheet.resistances.includes(type) ? Math.floor(amount / 2) : amount;
+  return { character: next, taken, down: wound(next, sheet, taken) };
 }
 
 /** Takes the Hit Points from the character itself. Damage ends what ends when the creature takes damage. Returns whether it went down. */

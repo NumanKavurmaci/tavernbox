@@ -32,6 +32,7 @@ import {
   type EffectId,
   type EffectState,
   type Encounter,
+  type Allegiance,
   type Side,
   type Expiry,
   type SpellOrigin,
@@ -50,9 +51,9 @@ import {
 import { modsOf } from './bonuses.ts';
 import { COVER_BONUS, type Cell, type Cover, type Point } from './grid.ts';
 import { afraid, concealedFrom, inShadow, sees, sunstruck } from './sight.ts';
-import { ANTIMAGIC_FEET, HELD_ALOFT, REACH, fieldBearers, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, swimming, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
+import { ANTIMAGIC_FEET, HELD_ALOFT, hostile, REACH, fieldBearers, adjacent, alight, areaCells, beside, blockAround, closeCost, arrive, emerge, legsOf, riderOf, coverFrom, coverOf, distanceFeet, elsewhere, flying, swimming, freeMoving, heightEdge, inGrip, inSilence, neighbours, pointFeet, sameSquare, settle, shiftOf, squareBeside, standingOn, standsOn, swallowedBy, sealed, within } from './space.ts';
 
-export { grappledBy } from './space.ts';
+export { grappledBy, hostile } from './space.ts';
 
 /**
  * The shared mechanics of combat: distances, d20 rolls, attacks, saving throws,
@@ -145,9 +146,8 @@ export const hasFeature = (c: Combatant, id: FeatureId): boolean => itself(c) &&
 export const hasTrait = (c: Combatant, id: SpeciesTrait): boolean => itself(c) && (c.sheet?.traits.includes(id) ?? false);
 export const hasInvocation = (c: Combatant, id: InvocationId): boolean => itself(c) && (c.sheet?.invocations.some((entry) => entry.id === id) ?? false);
 export const mod = (c: Combatant, ability: Ability): number => abilityModifier(c.abilities[ability]);
-export const hostile = (a: Combatant, b: Combatant): boolean => a.side !== b.side;
 /** The side a creature belongs to when nobody dominates it: whose numbers it keeps to itself, and which side it counts for when the fight is over. */
-export const homeSide = (c: Combatant): Side => c.swayed?.from ?? c.side;
+export const homeSide = (c: Combatant): Allegiance => c.swayed?.from ?? c.side;
 export const sizeRank = (size: Size): number => SIZES.indexOf(size);
 
 export const raging = (c: Combatant): boolean => effect(c, 'rage') !== undefined;
@@ -3089,7 +3089,7 @@ const sparing = (ctx: Ctx, target: Combatant, options: DamageOptions): boolean =
  * out of the fight (`isActive`) and counts as beaten, until it regains Hit
  * Points; more damage kills it.
  */
-function subdue(ctx: Ctx, target: Combatant): void {
+export function subdue(ctx: Ctx, target: Combatant): void {
   if (target.subdued) return;
   target.subdued = true;
   ctx.events.push({ type: 'knocked_out', combatantId: target.id });

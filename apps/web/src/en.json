@@ -1261,5 +1261,14 @@
   "Kısa Dinlenme yapmak istiyorum.": "I want to take a Short Rest.",
   "Kısa Dinlenme iste": "Ask for a Short Rest",
   "Uzun Dinlenme yapmak istiyorum.": "I want to take a Long Rest.",
-  "Uzun Dinlenme iste": "Ask for a Long Rest"
+  "Uzun Dinlenme iste": "Ask for a Long Rest",
+  "Yan panel": "Side panel",
+  "Sıra listesi": "Turn order",
+  "{panel}: genişliğini ayarla": "{panel}: set its width",
+  "Genişliği ayarlamak için sürükle, eski hâli için çift tıkla": "Drag to set the width, double-click to reset it",
+  "Bugün {count} hakkı kaldı": "{count} left today",
+  "{count} saldırı": "{count} attacks",
+  "{count} saldırının hedeflerini sırayla seç. Bir hedefe birden çok saldırı verebilirsin.": "Choose the targets of the {count} attacks in order. One target can take more than one.",
+  "Seçmediğin saldırılar son hedefe gider.": "Attacks you do not assign go to the last target.",
+  "Saldır": "Attack"
 }

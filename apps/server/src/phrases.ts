@@ -12,6 +12,8 @@ interface GmChange {
   hpMax?: number;
   ac?: number;
   at?: unknown;
+  side?: 'party' | 'enemy' | 'neutral';
+  spend?: 'action' | 'bonus';
 }
 const SMALL_WORDS = new Set(['of', 'the', 'on', 'from', 'and', 'to', 'with']);
 /** An index as the name it stands for is printed: "sleight-of-hand" reads "Sleight of Hand". */
@@ -335,6 +337,10 @@ const tr = {
   gmClue: (text: string) => `Oyuncuların günlüğüne ipucu yazıldı: ${text}`,
   gmFlag: (text: string, due: string[]) => `Kaydedildi: ${text}${due.length > 0 ? ` Verilmeyi bekleyen ödül: ${due.join(', ')}.` : ''}`,
   gmClock: (name: string, at: number, of: number, now: string | undefined) => (at === 0 || now === undefined ? `${name}: henüz adım atılmadı.` : `${name}: ${of} adımın ${at}. adımı${at === of ? ' (saat doldu)' : ''}. Şimdi: ${now}`),
+  npcRolled: (name: string, d20: number, bonus: number, total: number, dc?: number) =>
+    `${name}: d20 ${d20}${bonus === 0 ? '' : bonus > 0 ? ` + ${bonus}` : ` - ${-bonus}`} = ${total}.${dc !== undefined ? ` Zorluk Derecesi ${dc}: ${total >= dc ? 'başarılı' : 'başarısız'}.` : ''}`,
+  npcAgainst: (name: string) => `${name} karşısında`,
+  npcBeaten: (name: string, theirs: number, who: string, own: number) => (own >= theirs ? `${who} ${own} attı ve ${name} adlı kişiyi yendi (${theirs}).` : `${name} kazandı: ${theirs}, ${who} ${own} attı.`),
   restGoesOn: 'Kısa Dinlenme beklemeden tamamlandı; seçmeyenlerin yerine oyun seçti.',
   rollWithdrawn: (name: string) => `GM, ${name} için istediği zarı geri çekti.`,
   xpTakenBack: (name: string, xp: number) => `GM, ${name} adlı karakterden ${xp} XP geri aldı.`,
@@ -350,7 +356,7 @@ const tr = {
             : code === 'waivable'
               ? 'Oyunun kuralı buna karşı. GM olarak yine de yapabilirsin.'
               : 'Oyun bunu kabul etmedi. Sebebi ayrıntıda.',
-  reinforced: (names: string) => `Savaşa yeni düşmanlar katıldı: ${names}.`,
+  reinforced: (names: string, side: 'party' | 'enemy' = 'enemy') => (side === 'party' ? `Partinin yanında savaşa katıldı: ${names}.` : `Savaşa yeni düşmanlar katıldı: ${names}.`),
   gmAdjusted: (name: string, what: string) => `GM düzeltti: ${name}${what ? ` (${what})` : ''}.`,
   gmChanges: (change: GmChange, secret = false): string =>
     [
@@ -363,6 +369,8 @@ const tr = {
       change.addCondition ? `${tr.term(change.addCondition)} eklendi` : '',
       change.endCondition ? `${tr.term(change.endCondition)} kalktı` : '',
       change.at && !change.remove ? 'yeri değişti' : '',
+      change.side && !change.remove ? { party: 'artık partinin yanında', enemy: 'artık partinin düşmanı', neutral: 'artık kimsenin yanında değil' }[change.side] : '',
+      change.spend ? `${change.spend === 'action' ? 'Aksiyonunu' : 'Bonus Aksiyonunu'} harcadı` : '',
     ]
       .filter(Boolean)
       .join(', '),
@@ -601,6 +609,9 @@ const en: Phrases = {
   gmClue: (text) => `A clue is in the players' journal: ${text}`,
   gmFlag: (text, due) => `Recorded: ${text}${due.length > 0 ? ` A reward waits to be given: ${due.join(', ')}.` : ''}`,
   gmClock: (name, at, of, now) => (at === 0 || now === undefined ? `${name}: no step taken yet.` : `${name}: step ${at} of ${of}${at === of ? ' (the clock has run out)' : ''}. Now: ${now}`),
+  npcRolled: (name, d20, bonus, total, dc) => `${name}: d20 ${d20}${bonus === 0 ? '' : bonus > 0 ? ` + ${bonus}` : ` - ${-bonus}`} = ${total}.${dc !== undefined ? ` DC ${dc}: ${total >= dc ? 'success' : 'failure'}.` : ''}`,
+  npcAgainst: (name) => `against ${name}`,
+  npcBeaten: (name, theirs, who, own) => (own >= theirs ? `${who} rolled ${own} and beat ${name} (${theirs}).` : `${name} won with ${theirs}; ${who} rolled ${own}.`),
   restGoesOn: 'The Short Rest went on without waiting; the game chose for those who had not.',
   rollWithdrawn: (name: string) => `The GM took back the roll asked of ${name}.`,
   xpTakenBack: (name: string, xp: number) => `The GM took ${xp} XP back from ${name}.`,
@@ -616,7 +627,7 @@ const en: Phrases = {
             : code === 'waivable'
               ? 'A rule of the game is against this. As the GM you can do it all the same.'
               : 'The game did not accept this. The detail says why.',
-  reinforced: (names: string) => `More enemies join the fight: ${names}.`,
+  reinforced: (names: string, side: 'party' | 'enemy' = 'enemy') => (side === 'party' ? `Joined the fight on the party's side: ${names}.` : `More enemies join the fight: ${names}.`),
   gmAdjusted: (name: string, what: string) => `The GM set it right: ${name}${what ? ` (${what})` : ''}.`,
   gmChanges: (change: GmChange, secret = false): string =>
     [
@@ -629,6 +640,8 @@ const en: Phrases = {
       change.addCondition ? `${title(change.addCondition)} added` : '',
       change.endCondition ? `${title(change.endCondition)} ended` : '',
       change.at && !change.remove ? 'moved' : '',
+      change.side && !change.remove ? { party: 'now on the party\'s side', enemy: 'now the party\'s enemy', neutral: 'now on nobody\'s side' }[change.side] : '',
+      change.spend ? `spent its ${change.spend === 'action' ? 'Action' : 'Bonus Action'}` : '',
     ]
       .filter(Boolean)
       .join(', '),

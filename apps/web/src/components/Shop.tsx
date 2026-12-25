@@ -67,8 +67,10 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
   const book = useItemBook(true);
   const here = Boolean(shop && customer);
   useEffect(() => {
-    if (here) dialogRef.current?.showModal();
-    else onClose();
+    if (!here) return onClose();
+    dialogRef.current?.showModal();
+    // A dialog gives its first box the focus, which on a touch screen brings the keyboard up over the wares.
+    if (window.matchMedia('(pointer: coarse)').matches) dialogRef.current?.focus();
   }, [here]);
   if (!shop || !customer?.equipment || !trade) return null;
   const { gp } = customer.equipment;
@@ -89,7 +91,7 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
     />
   );
   return (
-    <dialog ref={dialogRef} className="table-settings shop panel" aria-labelledby={titleId} onCancel={onClose}>
+    <dialog ref={dialogRef} tabIndex={-1} className="table-settings shop panel" aria-labelledby={titleId} onCancel={onClose}>
       <div className="table-settings-form">
         <div className="shop-head">
           <div>

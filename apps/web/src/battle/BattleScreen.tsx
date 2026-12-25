@@ -4,6 +4,7 @@ import { CombatPanel } from '../components/Combat.tsx';
 import { t } from '../i18n.ts';
 import type { GameView } from '../model.ts';
 import './battle.css';
+import { Resizer } from '../components/Resizer.tsx';
 import { BattleCard, InitiativeList } from './BattleSides.tsx';
 import { BattleMap } from './BattleMap.tsx';
 import { Caption } from './Caption.tsx';
@@ -78,12 +79,14 @@ export default function BattleScreen(props: { game: GameView; combat: CombatView
           <main className="layout layout-battle" ref={screen}>
             <InitiativeList {...seen} />
             <section className="panel bt-main" aria-label={t('Savaş alanı')}>
+              <Resizer column="order" before />
               {game.beat && <Caption beat={game.beat} />}
               <BattleMap {...seen} steps={controls.steps} goal={controls.goal} goalRisk={controls.goalRisk} onGoal={controls.onGoal} range={controls.range} distant={controls.distant} gloom={combat} beat={game.beat} lingering={lingering} areas={[...lasting, ...lingering.flatMap(burstOf), ...(controls.area ? [{ key: 'aim', area: controls.area.drawing, mood: controls.area.mood }] : [])]} caught={controls.area?.caught} endangered={controls.area?.endangered} leap={controls.leap} onAim={controls.onAim} />
               {turn}
               {game.fightOver && <FightEnd over={game.fightOver} tale={fightTale(game.events)} />}
             </section>
             <div className="bt-right">
+              <Resizer column="story" />
               {over && onTruce && !asked && (
                 <div className="notice bt-truce" role="status">
                   <span>{t('Bütün düşmanlar etkisiz.')}</span>

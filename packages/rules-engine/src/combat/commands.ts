@@ -310,6 +310,7 @@ import {
   type OnHitSpell,
   type OpenHandTechnique,
   type ShieldBash,
+  type Allegiance,
   type Side,
   type StandardAction,
   type TacticalMastery,
@@ -5565,7 +5566,7 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
 
 // Kept with the function that needs it, at the end of the file, so that the long import list above stays as it was.
 import { CARRIED } from './carried.ts';
-import { dismiss, holdsOn } from './core.ts';
+import { dismiss, holdsOn, subdue, unsaddle } from './core.ts';
 import { standOn } from './space.ts';
 
 /**
@@ -5579,6 +5580,12 @@ export interface FightAdjustment {
   tempHp?: number;
   addCondition?: ConditionId;
   endCondition?: ConditionId;
+  /** Whose side the creature is on from now on. Not for a player's character, nor for a creature that follows one. */
+  side?: Allegiance;
+  /** What the Game Master let the creature do in words, on its own turn, costs it this. */
+  spend?: 'action' | 'bonus';
+  /** Knocked out (a player's character drops to 0 Hit Points), or dead. */
+  state?: 'unconscious' | 'dead';
   /** The creature leaves the fight. Not for a player's character. */
   remove?: true;
   /** A monster made the Game Master's own: its name, its Hit Point maximum (one at full Hit Points stays full) and its Armor Class. Not for a player's character. */
@@ -5605,6 +5612,28 @@ export function adjustFight(encounter: Encounter, change: FightAdjustment, rng: 
     if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character and stays in the fight`);
     dismiss(ctx, target, GM_HAND);
   }
+  if (change.side !== undefined && !change.remove) {
+    if (target.sheet || target.companion || target.summoned) throw new RuleError('invalid-target', `${target.name} belongs to the party and does not change sides`);
+    // Whoever dominated it does no longer: the Game Master's word goes over the spell's.
+    delete target.swayed;
+    delete target.masterId;
+    if (target.side !== change.side) unsaddle(ctx, target);
+    target.side = change.side;
+  }
+  if (change.spend) {
+    if (currentId(enc) !== target.id) throw new RuleError('not-your-turn', `It is not ${target.name}'s turn`);
+    if (change.spend === 'action') spendAction(ctx, target);
+    else spendBonus(ctx, target);
+  }
+  if (change.state === 'dead' && !change.remove && !target.dead) kill(ctx, target);
+  if (change.state === 'unconscious' && !change.remove) {
+    if (target.dead) throw new RuleError('invalid-target', `${target.name} is dead`);
+    if (target.kind === 'monster') {
+      target.hp = 1;
+      target.tempHp = 0;
+      subdue(ctx, target);
+    }
+  }
   if (change.name !== undefined || change.hpMax !== undefined || change.ac !== undefined) {
     if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character: its name, Hit Point maximum and Armor Class come from its sheet`);
     if (change.name?.trim()) {
@@ -5620,8 +5649,9 @@ export function adjustFight(encounter: Encounter, change: FightAdjustment, rng: 
       if (!target.dead) target.hp = whole ? target.hpMax : Math.min(target.hp, target.hpMax);
     }
   }
-  if (change.hp !== undefined && !change.remove) {
-    const wanted = Math.max(0, Math.min(change.hp, target.hpMax));
+  const hp = change.state === undefined ? change.hp : change.state === 'unconscious' && target.kind === 'character' ? 0 : undefined;
+  if (hp !== undefined && !change.remove) {
+    const wanted = Math.max(0, Math.min(hp, target.hpMax));
     if (wanted < target.hp) {
       // Temporary Hit Points would take the blow first: the number asked for is the one the creature ends at.
       const amount = target.hp - wanted + target.tempHp;
@@ -5652,6 +5682,43 @@ export function adjustFight(encounter: Encounter, change: FightAdjustment, rng: 
   untangle(enc);
   pruneGrapples(ctx);
   if (inCombat(ctx) && !checkOver(ctx)) {
+    const current = enc.combatants[currentId(enc) ?? ''];
+    if (current && isIncapacitated(current)) passTurn(ctx, current);
+  }
+  return { encounter: enc, events: ctx.events };
+}
+
+/** What a Game Master lets loose on several creatures of a fight at once, outside anybody's turn: a collapsing roof, a burst of steam. */
+export interface FightHazard {
+  /** What it is, as the log calls it. */
+  source: string;
+  targetIds: readonly string[];
+  ability: Ability;
+  dc: number;
+  /** Rolled once for everyone. */
+  damage?: { dice: string; type: DamageType; /** A success still takes half. */ half?: boolean };
+  /** What a failure also gives. */
+  condition?: ConditionId;
+}
+
+/** Everyone caught makes the saving throw and takes what comes of it. */
+export function strikeArea(encounter: Encounter, hazard: FightHazard, rng: Rng, decisions?: Decisions): CommandResult {
+  const ctx: Ctx = { enc: structuredClone(encounter), rng, events: [], ...(decisions ? { decisions } : {}) };
+  const { enc } = ctx;
+  if (enc.over) throw new RuleError('combat-over', 'The fight is over');
+  const { source, ability, dc, damage, condition } = hazard;
+  const caught = hazard.targetIds.map((id) => get(enc, id)).filter((c) => !c.gone && !c.dead);
+  if (caught.length === 0) throw new RuleError('no-target', 'Nobody is caught in it');
+  const rolled = damage && rollDamage(ctx, { dice: damage.dice, type: damage.type, label: source });
+  for (const target of caught) {
+    const saved = rollSave(ctx, target, ability, dc, { source, ...(condition ? { against: [condition] } : {}) });
+    if (rolled && (!saved || damage.half)) applyDamage(ctx, target, [structuredClone(rolled)], { source, ...(saved ? { halved: true } : {}) });
+    if (!saved && condition && !target.dead) addCondition(ctx, target, { id: condition, source });
+  }
+  untangle(enc);
+  pruneGrapples(ctx);
+  settleDeaths(ctx);
+  if (!checkOver(ctx)) {
     const current = enc.combatants[currentId(enc) ?? ''];
     if (current && isIncapacitated(current)) passTurn(ctx, current);
   }

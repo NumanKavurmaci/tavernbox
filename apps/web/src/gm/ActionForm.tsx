@@ -1,7 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
 import type { GmDesk, GmResult, PartyMember } from '../model.ts';
-import { ACTION_NAMES, FIELD_NAMES, HIDDEN_FIELDS, VALUE_NAMES } from './names.ts';
+import { ACTION_NAMES, FIELD_NAMES, HIDDEN_FIELDS, OLD_FIELDS, RARE_FIELDS, VALUE_NAMES } from './names.ts';
 import type { ScenarioNotes } from './scenario.ts';
 
 /** A field of an action as the server's JSON Schema describes it. */
@@ -27,7 +27,7 @@ export interface Known {
   /** Whoever is in the fight that is going on. */
   combatants: ReadonlyArray<{ id: string; name: string }>;
   /** Every monster of the game, and what a fight may be worth for this party. */
-  monsters: ReadonlyArray<{ index: string; name: string; cr: number; xp: number }>;
+  monsters: ReadonlyArray<{ index: string; name: string; cr: number; xp: number; type: string }>;
   budget: { low: number; moderate: number; high: number } | null;
   /** The scenario's places and those the GM recorded. */
   places: ReadonlyArray<{ id: string; name: string }>;
@@ -63,13 +63,14 @@ const DCS = [5, 10, 15, 20, 25];
 
 const nameOf = (key: string): string => FIELD_NAMES[key] ?? key.replaceAll('_', ' ');
 /** A value without a name of its own is a D&D term, which stays English: "sleight-of-hand" reads "Sleight Of Hand". */
-const valueName = (value: string): string => VALUE_NAMES[value] ?? value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+const valueName = (value: string, key = ''): string => VALUE_NAMES[`${key}:${value}`] ?? VALUE_NAMES[value] ?? value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 /** The choices of a field that names something of the game, by the field's key. */
 function choicesFor(key: string, known: Known): Array<{ id: string; name: string }> | null {
   const named = (list: ReadonlyArray<{ id: string; name: string }> | undefined) => (list && list.length > 0 ? list.map(({ id, name }) => ({ id, name })) : null);
-  if (key === 'character' || key === 'from') return named(known.party);
+  if (key === 'character' || key === 'from' || key === 'versus') return named(known.party);
   if (key === 'combatant') return named(known.combatants);
+  if (key === 'targets') return named(known.combatants.length > 0 ? known.combatants : known.party);
   if (key === 'encounter') return named(known.notes?.encounters);
   if (key === 'location') return named(known.notes?.locations);
   // Where somebody of the GM's own is.
@@ -111,9 +112,85 @@ function named(value: unknown, key?: string): unknown {
   return value;
 }
 
+const CRS = [0, 0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 30];
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** Hundreds of monsters: typed and found, or narrowed to a type and a range of Challenge Ratings and picked. What is sent is the index the game knows one by. */
+function MonsterField({ label, value, known, onChange }: { label: string; value: unknown; known: Known; onChange: (next: unknown) => void }) {
+  const [type, setType] = useState('');
+  const [low, setLow] = useState('');
+  const [high, setHigh] = useState('');
+  const types = useMemo(() => [...new Set(known.monsters.map((monster) => monster.type))].sort(), [known.monsters]);
+  const narrowed = type !== '' || low !== '' || high !== '';
+  const fitting = known.monsters.filter((monster) => (type === '' || monster.type === type) && (low === '' || monster.cr >= Number(low)) && (high === '' || monster.cr <= Number(high)));
+  const picked = typeof value === 'string' ? value : '';
+  const lineOf = (monster: Known['monsters'][number]) => `${monster.name} · CR ${crText(monster.cr)} · ${monster.xp} XP`;
+  const ratings = CRS.map((cr) => (
+    <option key={cr} value={cr}>
+      {crText(cr)}
+    </option>
+  ));
+  return (
+    <div className="gm-monster">
+      <div className="gm-sieve" role="group" aria-label={t('Canavarları süz')}>
+        <label className="gm-field">
+          <span>{t('Yaratık türü')}</span>
+          <select value={type} onChange={(event) => setType(event.target.value)}>
+            <option value="">{t('Hepsi')}</option>
+            {types.map((one) => (
+              <option key={one} value={one} lang="en">
+                {capital(one)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="gm-field">
+          <span>{t('En az CR')}</span>
+          <select value={low} onChange={(event) => setLow(event.target.value)}>
+            <option value="">-</option>
+            {ratings}
+          </select>
+        </label>
+        <label className="gm-field">
+          <span>{t('En çok CR')}</span>
+          <select value={high} onChange={(event) => setHigh(event.target.value)}>
+            <option value="">-</option>
+            {ratings}
+          </select>
+        </label>
+      </div>
+      {narrowed ? (
+        <label className="gm-field">
+          <span>{t('{label}: {count} sonuç', { label, count: fitting.length })}</span>
+          <select value={fitting.some((monster) => monster.index === picked) ? picked : ''} onChange={(event) => onChange(event.target.value)}>
+            <option value="">{fitting.length > 0 ? t('Seç') : t('Uyan canavar yok')}</option>
+            {fitting.map((monster) => (
+              <option key={monster.index} value={monster.index}>
+                {lineOf(monster)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <label className="gm-field">
+          <span>{label}</span>
+          <input list="gm-monsters" value={picked} placeholder={t('Adını yaz')} onChange={(event) => onChange(event.target.value)} />
+          <datalist id="gm-monsters">
+            {known.monsters.map((monster) => (
+              <option key={monster.index} value={monster.index}>
+                {lineOf(monster)}
+              </option>
+            ))}
+          </datalist>
+        </label>
+      )}
+    </div>
+  );
+}
+
 function Field({ name, schema, value, known, onChange }: { name: string; schema: Schema; value: unknown; known: Known; onChange: (next: unknown) => void }) {
   const label = nameOf(name);
-  const choices = schema.enum ? schema.enum.map((id) => ({ id, name: valueName(id) })) : schema.type === 'string' ? choicesFor(name, known) : null;
+  const choices = schema.enum ? schema.enum.map((id) => ({ id, name: valueName(id, name) })) : schema.type === 'string' ? choicesFor(name, known) : null;
   let input: ReactNode;
   if (schema.type === 'object') {
     const inner = (value ?? {}) as Values;
@@ -153,9 +230,9 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
     const picked = (value as string[] | undefined) ?? [];
     input = (
       <span className="cc-chips">
-        {(schema.items?.enum ?? []).map((id) => (
+        {(schema.items?.enum?.map((id) => ({ id, name: valueName(id) })) ?? choicesFor(name, known) ?? []).map(({ id, name: said }) => (
           <button key={id} type="button" className={`cc-chip${picked.includes(id) ? ' picked' : ''}`} aria-pressed={picked.includes(id)} onClick={() => onChange(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id])}>
-            {valueName(id)}
+            {said}
           </button>
         ))}
       </span>
@@ -168,19 +245,7 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
       </label>
     );
   } else if (name === 'monster' && known.monsters.length > 0) {
-    // Hundreds of them: typed and found, not scrolled through. What is sent is the index the game knows it by.
-    input = (
-      <>
-        <input list="gm-monsters" value={typeof value === 'string' ? value : ''} placeholder={t('Adını yaz')} onChange={(event) => onChange(event.target.value)} />
-        <datalist id="gm-monsters">
-          {known.monsters.map((monster) => (
-            <option key={monster.index} value={monster.index}>
-              {`${monster.name} · CR ${crText(monster.cr)} · ${monster.xp} XP`}
-            </option>
-          ))}
-        </datalist>
-      </>
-    );
+    return <MonsterField label={label} value={value} known={known} onChange={onChange} />;
   } else if (choices) {
     input = (
       <select value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)}>
@@ -252,19 +317,33 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
     void run();
   };
 
+  const rare = RARE_FIELDS[name];
+  const fields = Object.entries(schema.properties ?? {}).filter(([key]) => !HIDDEN_FIELDS.has(key) && !OLD_FIELDS[name]?.has(key));
+  const draw = ([key, field]: [string, Schema]) => (
+    <Field
+      key={key}
+      name={key}
+      schema={field}
+      value={values[key]}
+      known={known}
+      onChange={(next) => {
+        // The players see that the GM is at something, as they do while a story is typed.
+        gm.typing();
+        setValues((now) => ({ ...now, [key]: next }));
+      }}
+    />
+  );
+
   return (
     <form className="gm-form" noValidate onSubmit={submit}>
       <h3>{ACTION_NAMES[name] ?? name}</h3>
-      {Object.entries(schema.properties ?? {})
-        .filter(([key]) => !HIDDEN_FIELDS.has(key))
-        .map(([key, field]) => (
-          <Field key={key} name={key} schema={field} value={values[key]} known={known} onChange={(next) => {
-              // The players see that the GM is at something, as they do while a story is typed.
-              gm.typing();
-              setValues((now) => ({ ...now, [key]: next }));
-            }}
-          />
-        ))}
+      {fields.filter(([key]) => !rare?.has(key)).map(draw)}
+      {rare && fields.some(([key]) => rare.has(key)) && (
+        <details className="gm-more" open={Object.keys(preset).some((key) => rare.has(key))}>
+          <summary>{t('Gelişmiş')}</summary>
+          <div className="gm-form">{fields.filter(([key]) => rare.has(key)).map(draw)}</div>
+        </details>
+      )}
       {result && (
         <div className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
           {result.text.split('\n').map((line, index) => (

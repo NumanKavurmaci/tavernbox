@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { locale, t } from '../i18n.ts';
 import type { GameView, GmDesk } from '../model.ts';
+import { useGrow } from '../useGrow.ts';
 import { useDictation } from '../useDictation.ts';
 
 const MOST_OPTIONS = 8;
@@ -15,6 +16,12 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
   const [text, setTextState] = useState(typed.current);
   const [offering, setOffering] = useState(false);
   const [options, setOptions] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  useGrow(box, text);
+  /** What the players said that this is the answer to; with nothing chosen it answers all of it. */
+  const [chosen, setChosen] = useState<readonly number[]>([]);
+  const said = gm.inbox.filter((item) => item.kind === 'action');
+  const answers = chosen.filter((id) => said.some((item) => item.id === id));
   const setText = (next: string) => {
     typed.current = next;
     setTextState(next);
@@ -43,11 +50,12 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
   const submit = () => {
     if (!canSend) return;
     // In a fight the players choose from the game's own controls.
-    if (!gm.narrate(words, game.combat === null && offering ? offered : undefined)) return;
+    if (!gm.narrate(words, game.combat === null && offering ? offered : undefined, answers)) return;
     dictation.drop();
     setText('');
     setOptions('');
     setOffering(false);
+    setChosen([]);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -72,8 +80,28 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
       <label htmlFor="gm-narration" className="visually-hidden">
         {t('Anlatım')}
       </label>
+      {said.length > 1 && (
+        <div className="gm-answers" role="group" aria-label={t('Bu cevap kime?')}>
+          <span className="hint">{t('Bu cevap kime? Seçmezsen hepsi yanıtlanmış sayılır.')}</span>
+          <span className="cc-chips">
+            {said.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`cc-chip${answers.includes(item.id) ? ' picked' : ''}`}
+                aria-pressed={answers.includes(item.id)}
+                title={item.text}
+                onClick={() => setChosen(answers.includes(item.id) ? answers.filter((id) => id !== item.id) : [...answers, item.id])}
+              >
+                <b>{game.party.find((member) => member.id === item.characterId)?.name ?? item.actor}</b> <span className="gm-said">{item.text}</span>
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
       <textarea
         id="gm-narration"
+        ref={box}
         rows={game.combat ? 1 : 3}
         enterKeyHint="send"
         value={text}

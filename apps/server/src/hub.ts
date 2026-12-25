@@ -441,7 +441,7 @@ export class Hub {
       return behind && (this.game.gmPlays(behind.currentId) ? behind : asOnlookersSee(behind));
     }
     const combat = this.game.combatView();
-    return combat?.options && !this.mayPlay(player.user, combat.currentId) ? asOnlookersSee(combat) : combat;
+    return combat?.options && (this.game.gmPlays(combat.currentId) || !this.mayPlay(player.user, combat.currentId)) ? asOnlookersSee(combat) : combat;
   }
 
   /** Whether another user speaks for the character. The same user in a second tab does not count. */
@@ -589,7 +589,7 @@ export class Hub {
         if (!this.isGm(player.user)) return this.fail(socket, 'not-gm', this.say.notGm);
         if (message.type === 'gm_action') return void this.gmAct(socket, message);
         if (message.type === 'gm_done') return this.game.gmDone(message.ids);
-        return narrate(this.game, this.say, message.text, message.suggestions);
+        return narrate(this.game, this.say, message.text, message.suggestions, message.answers);
       case 'claim':
         if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         if (message.characterId === null) player.characterId = null;

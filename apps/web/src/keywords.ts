@@ -47,7 +47,8 @@ export function namedAt({ party, combat, events }: Pick<GameView, 'party' | 'com
   const add = (name: string | undefined, kind: WordKind) => {
     if (name && name.length > 1 && !named.has(name)) named.set(name, kind);
   };
-  const creature = (name: string, side: 'party' | 'enemy') => {
+  const creature = (name: string, side: CombatantView['side']) => {
+    if (side === 'neutral') return;
     add(name, side === 'party' ? 'friend' : 'foe');
     if (side === 'enemy') add(unnumbered(name), 'foe');
   };

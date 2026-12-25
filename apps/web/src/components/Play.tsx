@@ -10,6 +10,7 @@ import { MuteButton, SoundDialog } from './SoundSettings.tsx';
 import { mayRejoin } from './Fallen.tsx';
 import { Icon } from './Icon.tsx';
 import { LootCards } from './LootCards.tsx';
+import { restoreWidths } from './Resizer.tsx';
 import { PartyPanel } from './PartyPanel.tsx';
 import { RestPrompt } from './RestPrompt.tsx';
 import { Shop, ShopButton } from './Shop.tsx';
@@ -28,6 +29,11 @@ const Scenarios = lazy(() => import('./Scenarios.tsx'));
 // Only the Game Master's browser loads the Game Master's screen.
 const GmDesk = lazy(() => import('../gm/GmDesk.tsx').then((module) => ({ default: module.GmDesk })));
 const GmNarrate = lazy(() => import('../gm/GmNarrate.tsx').then((module) => ({ default: module.GmNarrate })));
+
+restoreWidths();
+
+/** Wide enough for the side panel to stand next to a fight's map instead of over it: the same width as in battle.css. */
+const DOCKED = '(min-width: 1181px) and (min-height: 521px)';
 
 const PARTY_KEY = 'dnd.partyExpanded';
 
@@ -154,11 +160,13 @@ export function Play(props: {
   const battle = useMemo(() => battleOf(field), [field]);
   // A fight takes the screen: what was open beside the story would lie over the map.
   const fighting = game.combat !== null;
+  const isGm = game.gm !== undefined;
   useEffect(() => {
     if (!fighting) return;
-    setSideOpen(false);
+    // The Game Master's screen stays, where it does not cover the map.
+    setSideOpen(isGm && window.matchMedia(DOCKED).matches);
     setShopping(false);
-  }, [fighting]);
+  }, [fighting, isGm]);
   const hasParty = game.party.length > 0;
   const unreachable = !game.everConnected && game.status === 'closed';
   const dropped = game.everConnected && game.status !== 'open';

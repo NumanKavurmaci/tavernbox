@@ -20,6 +20,7 @@ import { Automatics } from './Automatics.tsx';
 import { Equipment } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
 import { abilityIcon, classIcon, conditionIcon, DieShape, Icon } from './Icon.tsx';
+import { Resizer } from './Resizer.tsx';
 import { FastCrafting, RestChoices } from './RestChoices.tsx';
 import { Journal } from './Journal.tsx';
 import { Spells } from './Spells.tsx';
@@ -94,6 +95,7 @@ export function SidePanel(props: {
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
       <aside id="side-panel" className={`panel side${open ? ' side-open' : ''}`} aria-label={t('Karakter ve zarlar')}>
+        <Resizer column="side" />
         <div className={`tabs${me ? ' tabs-stacked' : ''}`}>
           <div className="tab-list" role="tablist">
           {tabs.map((tab) => (

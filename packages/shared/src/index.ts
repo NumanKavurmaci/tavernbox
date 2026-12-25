@@ -60,7 +60,7 @@ import {
   type PlacedLight,
   type RollHelp,
   type RollRequest,
-  type Side,
+  type Allegiance,
   type Size,
   type TurnOptions,
   type Zone,
@@ -378,7 +378,7 @@ export interface StateView {
 export interface CombatantView {
   id: string;
   name: string;
-  side: Side;
+  side: Allegiance;
   kind: 'character' | 'monster';
   /** Character id, or the SRD monster index for art and descriptions. */
   ref: string;
@@ -836,6 +836,8 @@ export interface GmMonster {
   name: string;
   cr: number;
   xp: number;
+  /** Its creature type, in lower case: "undead". */
+  type: string;
 }
 
 /** What the Game Master may look for in what has happened. */
@@ -1010,7 +1012,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('gm_action'), id: z.number().int().min(0), name: z.string().min(1).max(40), args: z.record(z.string(), z.unknown()), force: z.boolean().optional() }),
   /** The GM tells the story in writing, and may offer the players up to four next steps. Either may be left out, not both. */
-  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(8).optional() }),
+  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(8).optional(), /** The entries of the inbox this answers; without them it answers every one. */ answers: z.array(z.number().int()).max(50).optional() }),
   /** The GM has dealt with what waited in the inbox: these entries, or all of them when none is named. */
   /** A note from the Game Master that only one member of the table is shown. */
   z.object({ type: z.literal('gm_note'), to: z.string().min(1).max(40), text: z.string().trim().min(1).max(1000) }),

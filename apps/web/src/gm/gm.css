@@ -294,3 +294,91 @@
   font-size: 0.9em;
   opacity: 0.85;
 }
+
+.gm-monster,
+.gm-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.gm-row > .gm-monster {
+  grid-column: 1 / -1;
+}
+
+.gm-sieve {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.gm-more > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.gm-more > .gm-form {
+  margin-top: 0.4rem;
+}
+
+/* Whom the text in the box answers. */
+.gm-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.gm-answers .cc-chips {
+  max-height: 5.5rem;
+  overflow-y: auto;
+}
+
+.gm-answers .cc-chip {
+  display: inline-flex;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.gm-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+}
+
+.gm-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.gm-member > summary {
+  position: relative;
+}
+
+.gm-peek {
+  display: none;
+}
+
+@media (hover: hover) {
+  .gm-member:not([open]) > summary:hover .gm-peek {
+    display: block;
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem 0.65rem 0.2rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+    pointer-events: none;
+  }
+}

@@ -1,7 +1,7 @@
 /* The battle map and what stands around it. Everything else of the look comes from styles.css. */
 
 .layout.layout-battle {
-  grid-template-columns: 15rem minmax(0, 1fr) 19rem;
+  grid-template-columns: clamp(10rem, var(--w-order, 15rem), 24vw) minmax(0, 1fr) clamp(14rem, var(--w-story, 19rem), 34vw);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -50,6 +50,12 @@
 
 .bt-right {
   gap: 0.75rem;
+}
+
+/* The map fills its panel to the edge, so this one lies on it. */
+.bt-main > .resizer {
+  left: 0;
+  width: 0.6rem;
 }
 
 .bt-truce {
@@ -243,6 +249,11 @@
 
 .map-enemy .map-ring {
   stroke: var(--failure);
+}
+
+/* On nobody's side. */
+.map-neutral .map-ring {
+  stroke: var(--muted);
 }
 
 .map-glyph {
@@ -662,6 +673,10 @@ button.bt-row.bt-now {
   box-shadow: inset 0 0 0 3px var(--failure);
 }
 
+.bt-portrait.bt-neutral {
+  box-shadow: inset 0 0 0 3px var(--muted);
+}
+
 .bt-who {
   flex: 1;
   min-width: 0;
@@ -809,7 +824,68 @@ button.bt-row.bt-now {
 
 @media (max-width: 1180px) {
   .layout.layout-battle {
-    grid-template-columns: 12.5rem minmax(0, 1fr) 16rem;
+    grid-template-columns: clamp(10rem, var(--w-order, 12.5rem), 24vw) minmax(0, 1fr) clamp(13rem, var(--w-story, 16rem), 34vw);
+  }
+}
+
+/* A wide screen: the side panel stands next to the map instead of over it. It shares the last column with the story, and
+   gets one of its own where there is room. Play.tsx names the same width. */
+@media (min-width: 1181px) and (min-height: 521px) {
+  .layout.layout-battle:has(> .side-open) {
+    grid-template-columns: clamp(10rem, var(--w-order, 13rem), 24vw) minmax(0, 1fr) clamp(18rem, var(--w-side, 24rem), 45vw);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .layout-battle:has(> .side-open) > :is(.bt-order, .bt-main) {
+    grid-row: 1 / -1;
+  }
+
+  .layout-battle > .side.side-open {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    grid-area: 1 / 3;
+    border-radius: var(--radius);
+  }
+
+  .layout-battle:has(> .side-open) > .bt-right {
+    grid-area: 2 / 3;
+  }
+
+  /* One edge for the column the two share. */
+  .layout-battle:has(> .side-open) > .bt-right > .resizer {
+    display: none;
+  }
+
+  .layout-battle > .side-backdrop {
+    display: none;
+  }
+}
+
+@media (min-width: 1700px) and (min-height: 521px) {
+  .layout.layout-battle:has(> .side-open) {
+    grid-template-columns: clamp(10rem, var(--w-order, 14rem), 20vw) minmax(0, 1fr) clamp(14rem, var(--w-story, 18rem), 25vw) clamp(18rem, var(--w-side, 24rem), 35vw);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .layout-battle:has(> .side-open) > .bt-right {
+    grid-area: 1 / 3;
+  }
+
+  .layout-battle > .side.side-open {
+    grid-area: 1 / 4;
+  }
+
+  .layout-battle:has(> .side-open) > .bt-right > .resizer {
+    display: block;
+  }
+}
+
+/* A panel that lies over the map has no column to widen. */
+@media (max-width: 1180px) {
+  .layout-battle > .side > .resizer {
+    display: none;
   }
 }
 

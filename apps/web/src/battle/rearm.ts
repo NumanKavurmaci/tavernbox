@@ -20,6 +20,8 @@ export function identityOf(armed: Armed): string {
       return JSON.stringify(['item', armed.option.item]);
     case 'power':
       return 'action' in armed.option ? JSON.stringify(['special', armed.option.action]) : JSON.stringify(['power', armed.option.item, armed.option.power]);
+    case 'multi':
+      return 'multi';
     case 'help':
       return 'help';
   }
@@ -67,6 +69,12 @@ export function rearm(armed: Armed, options: TurnOptions): { armed: Armed | null
       if (!option) return gone;
       const picked = keep(armed.picked, option.targets);
       return { armed: { ...armed, option, picked }, dropped: armed.picked.length - picked.length };
+    }
+    case 'multi': {
+      const { multiattack: targets, multiattacks: count = 1 } = options;
+      if (!targets) return gone;
+      const picked = keep(armed.picked, targets);
+      return { armed: { ...armed, option: { ...armed.option, targets, count }, picked }, dropped: armed.picked.length - picked.length };
     }
     case 'help':
       return options.help?.length ? { armed: { kind: 'help', option: { targets: options.help } }, dropped: 0 } : gone;
