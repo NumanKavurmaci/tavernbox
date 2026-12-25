@@ -1385,4 +1385,5 @@ it('asking the way is no walking, and listed roll names leave an option', () => 
   expect(asksTheWay('Yedi Liman\'a doğru yola çıkıyorum.')).toBe(false);
   expect(plainOptions(['Yarayı incele (Medicine/Nature/Arcana)'])).toEqual(['Yarayı incele']);
   expect(plainOptions(['Kapağı kaldır (Kuvvet veya Çeviklik)', 'Gölgede bekle (Perception/Ste…'])).toEqual(['Kapağı kaldır', 'Gölgede bekle']);
+  expect(plainOptions(['Rafı ara (İnceleme)'])).toEqual(['Rafı ara']);
 });
