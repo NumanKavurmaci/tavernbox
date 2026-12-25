@@ -632,7 +632,7 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
 }
 
 const ROLL_NAMES = /\s*\((?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)\)/giu;
-const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw/iu;
+const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw|(?:zek[âa]|irfan|bilgelik|karizma|çeviklik)(?: veya \p{L}+)? kullan/iu;
 
 /** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
 export function plainOptions(options: readonly string[]): string[] {
@@ -640,8 +640,8 @@ export function plainOptions(options: readonly string[]): string[] {
 }
 
 /** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */
-const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın|göster|mal(?!um)|dükk|tezg|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
+const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın|göster|mal(?!um)|dükk|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
 export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
 
 /** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
-const TOLD_ABOUT = /\p{L}[ae]bilir\.?$/u;
+const TOLD_ABOUT = /\p{L}[ae]bilir(?:siniz)?\.?$/u;

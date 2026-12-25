@@ -1376,5 +1376,6 @@ it('a plain question is no shopping', () => {
   expect(speaksOfTrade('Kutunun içinde ne olduğunu biliyor musun?')).toBe(false);
   expect(speaksOfTrade('Bu halat kaça?')).toBe(true);
   expect(speaksOfTrade('Neler satıyorsun?')).toBe(true);
-  expect(plainOptions(['Tavi parçayı bırakabilir'])).toEqual([]);
+  expect(speaksOfTrade('Tezgâhın altına bakıyorum.')).toBe(false);
+  expect(plainOptions(['Tavi parçayı bırakabilir', 'Nazire\'ye sorabilirsiniz', 'Zekâ veya irfan kullanın'])).toEqual([]);
 });
