@@ -59,6 +59,41 @@ describe('handing something to a friend', () => {
     expect(ClientMessageSchema.safeParse({ type: 'give_gold', characterId: 'aldric', to: 'korg', gp: -5 }).success).toBe(false);
   });
 
+  it('leaves the dead out of the share, and gives them nothing', () => {
+    const { game } = table();
+    const third = game.createCharacter(hero('suna', 1).build).id;
+    game.giveItems('aldric', [], 90);
+    game.damage('korg', 200, 'a dragon');
+    expect(game.character('korg').dead).toBe(true);
+    const purses = () => ['aldric', 'korg', third].map((id) => game.character(id).gp);
+    const [mine, dead, theirs] = purses();
+    expect(game.handGold('aldric', null, 90)).toMatch(/45 GP each/);
+    expect(purses()).toEqual([mine! - 45, dead, theirs! + 45]);
+    expect(() => game.handGold('aldric', 'korg', 1)).toThrow('is dead');
+    expect(() => game.handGold('korg', 'aldric', 1)).toThrow();
+    expect(purses()).toEqual([mine! - 45, dead, theirs! + 45]);
+  });
+
+  it('tells every friend whose purse it filled, as something handed over', () => {
+    const { game, log } = table();
+    game.giveItems('aldric', [], 20);
+    const before = log.lastSeq;
+    game.handGold('aldric', null, 20);
+    game.handGold('aldric', 'korg', 2);
+    const told = log.recent(20).filter((event) => event.seq > before && event.type === 'character');
+    expect(told.length).toBeGreaterThanOrEqual(2);
+    for (const event of told) expect(event).toMatchObject({ kind: 'items', by: 'hand' });
+    // What the Game Master gives is a find, not a friend's hand.
+    game.giveItems('aldric', [], 5);
+    expect(log.recent(1)[0]).not.toHaveProperty('by');
+  });
+
+  it('waits for the end of a fight', () => {
+    const { game } = table();
+    game.startCombat({ monsters: [{ monster: 'rat' }] });
+    expect(() => game.handGold('aldric', 'korg', 1)).toThrow();
+  });
+
   it('is a message a browser can send', () => {
     expect(ClientMessageSchema.safeParse({ type: 'give', characterId: 'aldric', item: 'dagger', to: 'korg', count: 2 }).success).toBe(true);
     expect(ClientMessageSchema.safeParse({ type: 'give', characterId: 'aldric', item: 'dagger', to: 'korg', count: 0 }).success).toBe(false);

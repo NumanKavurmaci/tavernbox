@@ -211,6 +211,8 @@ export const DiceRollEventSchema = z.object({
   ...eventBase,
   type: z.literal('dice_roll'),
   actor: z.string(),
+  /** Rolled for somebody of the story in front of everyone: the story tells of it, as of a player's roll. */
+  open: z.literal(true).optional(),
   reason: z.string().optional(),
   result: DiceRollResultSchema,
 });

@@ -81,6 +81,13 @@
   gap: 0.25rem;
   width: 100%;
 }
+.gm-needed::after {
+  content: ' *';
+  color: var(--accent);
+}
+.gm-block + .gm-field {
+  margin-top: 0.75rem;
+}
 .gm-form-foot {
   display: flex;
   justify-content: flex-end;
@@ -151,6 +158,7 @@
 }
 .gm-fight {
   width: 100%;
+  margin: 0.6rem 0;
   border-collapse: collapse;
   font-size: 0.9rem;
 }

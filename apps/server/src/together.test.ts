@@ -1,4 +1,4 @@
-import { seededRng, type PlayerRoll } from '@dnd/rules-engine';
+import { seededRng, type Character, type PlayerRoll } from '@dnd/rules-engine';
 import { DEFAULT_TABLE_SETTINGS, type ClientMessage, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ function seated(rolls: readonly PlayerRoll[] = ['initiative', 'save', 'check'], 
   const seats = { ada: sit(ada), bora: sit(bora, lira), cem: sit(cem, tavi) };
   const act = (name: string, args: Record<string, unknown>) => seats.ada.say({ type: 'gm_action', id: 1, name, args, force: true } as ClientMessage);
   const asked = (seat: Seat) => seat.last('roll_request')?.request ?? null;
-  return { game, seats, act, asked, lira, tavi };
+  return { game, seats, sit, act, asked, lira, tavi };
 }
 
 describe('rolls that everyone makes at once', () => {
@@ -143,6 +143,63 @@ describe('a Short Rest at a table with a player as its Game Master', () => {
     await settled();
     expect(game.restAsked()).toBeNull();
     expect(hp(lira)).toBe(before);
+  });
+});
+
+describe('the spell slots of a Short Rest', () => {
+  /** Tavi has cast one spell, and nobody is hurt. */
+  async function spent() {
+    const table = seated();
+    const { game, act, tavi } = table;
+    (game as unknown as { put(character: Character): void }).put({ ...structuredClone(game.character(tavi)), slotsUsed: [1] });
+    expect(game.character(tavi).slotsUsed[0]).toBe(1);
+    return { ...table, rest: () => act('rest', { kind: 'short' }) };
+  }
+
+  it('come back as their player says, and no more than Arcane Recovery gives', async () => {
+    const { game, seats, rest, tavi } = await spent();
+    rest();
+    await settled();
+    // Whoever has nothing to choose is not asked and not waited for.
+    expect(seats.bora.last('rest_asked')!.rest).toMatchObject({ offers: [], waiting: ['Tavi'] });
+    expect(seats.cem.last('rest_asked')!.rest).toMatchObject({ offers: [{ characterId: tavi, hitDiceLeft: 0, recovery: { feature: 'Arcane Recovery', budget: 1, spent: [{ level: 1, count: 1 }] } }] });
+    for (const slots of [[1, 1], [2]]) {
+      seats.cem.say({ type: 'short_rest', characterId: tavi, hitDice: 0, slots });
+      expect(seats.cem.last('error'), JSON.stringify(slots)).toBeDefined();
+      expect(game.restAsked()).not.toBeNull();
+    }
+    seats.cem.say({ type: 'short_rest', characterId: tavi, hitDice: 0, slots: [1] });
+    await settled();
+    expect(game.character(tavi).slotsUsed[0]).toBe(0);
+    // Once between two Long Rests: there is nothing left to choose next time.
+    seats.bora.got.length = 0;
+    rest();
+    await settled();
+    expect(game.restAsked()).toBeNull();
+  });
+
+  it('stay spent when their player keeps Arcane Recovery for later', async () => {
+    const { game, seats, rest, tavi } = await spent();
+    rest();
+    await settled();
+    seats.cem.say({ type: 'short_rest', characterId: tavi, hitDice: 0, slots: [] });
+    await settled();
+    expect(game.character(tavi).slotsUsed[0]).toBe(1);
+    rest();
+    await settled();
+    expect(game.restAsked()!.offers).toEqual([expect.objectContaining({ characterId: tavi, recovery: expect.anything() })]);
+  });
+
+  it('are still to be chosen by a player whose connection was gone for a moment', async () => {
+    const { game, rest, sit, tavi, seats } = await spent();
+    rest();
+    await settled();
+    seats.cem.drop();
+    await settled();
+    expect(game.restAsked()).not.toBeNull();
+    const back = sit(cem, tavi);
+    await settled();
+    expect(back.last('rest_asked')!.rest).toMatchObject({ offers: [{ characterId: tavi }] });
   });
 });
 

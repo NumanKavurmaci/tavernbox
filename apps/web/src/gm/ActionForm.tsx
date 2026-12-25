@@ -1,5 +1,6 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
+import { abilityFullName, termName } from '../labels.ts';
 import type { GmDesk, GmResult, PartyMember } from '../model.ts';
 import { ACTION_NAMES, FIELD_NAMES, HIDDEN_FIELDS, OLD_FIELDS, RARE_FIELDS, VALUE_NAMES } from './names.ts';
 import { MapField } from './MapField.tsx';
@@ -63,8 +64,8 @@ function limitText({ minimum, maximum }: Schema): string {
 const DCS = [5, 10, 15, 20, 25];
 
 const nameOf = (key: string): string => FIELD_NAMES[key] ?? key.replaceAll('_', ' ');
-/** A value without a name of its own is a D&D term, which stays English: "sleight-of-hand" reads "Sleight Of Hand". */
-const valueName = (value: string, key = ''): string => VALUE_NAMES[`${key}:${value}`] ?? VALUE_NAMES[value] ?? value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+/** A value without a name of its own is a term of the rules, called what the players' sheets call it. */
+const valueName = (value: string, key = ''): string => VALUE_NAMES[`${key}:${value}`] ?? VALUE_NAMES[value] ?? (key === 'ability' ? abilityFullName(value) : termName(value));
 
 /** The choices of a field that names something of the game, by the field's key. */
 function choicesFor(key: string, known: Known): Array<{ id: string; name: string }> | null {
@@ -125,6 +126,8 @@ function MonsterField({ label, value, known, onChange }: { label: string; value:
   const narrowed = type !== '' || low !== '' || high !== '';
   const fitting = known.monsters.filter((monster) => (type === '' || monster.type === type) && (low === '' || monster.cr >= Number(low)) && (high === '' || monster.cr <= Number(high)));
   const picked = typeof value === 'string' ? value : '';
+  // One picked before the list was narrowed is still picked, and is seen to be.
+  const kept = known.monsters.find((monster) => monster.index === picked && !fitting.includes(monster));
   const lineOf = (monster: Known['monsters'][number]) => `${monster.name} · CR ${crText(monster.cr)} · ${monster.xp} XP`;
   const ratings = CRS.map((cr) => (
     <option key={cr} value={cr}>
@@ -163,9 +166,9 @@ function MonsterField({ label, value, known, onChange }: { label: string; value:
       {narrowed ? (
         <label className="gm-field">
           <span>{t('{label}: {count} sonuç', { label, count: fitting.length })}</span>
-          <select value={fitting.some((monster) => monster.index === picked) ? picked : ''} onChange={(event) => onChange(event.target.value)}>
+          <select value={kept || fitting.some((monster) => monster.index === picked) ? picked : ''} onChange={(event) => onChange(event.target.value)}>
             <option value="">{fitting.length > 0 ? t('Seç') : t('Uyan canavar yok')}</option>
-            {fitting.map((monster) => (
+            {[...(kept ? [kept] : []), ...fitting].map((monster) => (
               <option key={monster.index} value={monster.index}>
                 {lineOf(monster)}
               </option>
@@ -189,7 +192,7 @@ function MonsterField({ label, value, known, onChange }: { label: string; value:
   );
 }
 
-function Field({ name, schema, value, known, onChange }: { name: string; schema: Schema; value: unknown; known: Known; onChange: (next: unknown) => void }) {
+function Field({ name, schema, value, known, needed = false, onChange }: { name: string; schema: Schema; value: unknown; known: Known; /** The action does not go through without it. */ needed?: boolean; onChange: (next: unknown) => void }) {
   const label = nameOf(name);
   const choices = schema.enum ? schema.enum.map((id) => ({ id, name: valueName(id, name) })) : schema.type === 'string' ? choicesFor(name, known) : null;
   let input: ReactNode;
@@ -281,7 +284,7 @@ function Field({ name, schema, value, known, onChange }: { name: string; schema:
   }
   return (
     <label className="gm-field">
-      <span>{label}</span>
+      <span className={needed ? 'gm-needed' : undefined}>{label}</span>
       {input}
     </label>
   );
@@ -297,6 +300,11 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
   const [values, setValues] = useState<Values>(preset);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<GmResult | null>(null);
+  // A long form ends below the edge of the screen, and so does what came of it.
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    answer.current?.scrollIntoView({ block: 'center' });
+  }, [result]);
   if (!schema) return <p className="hint">{t('Bu işlem şu an yok.')}</p>;
 
   const run = async (force = false) => {
@@ -310,10 +318,10 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
     setBusy(true);
     // What the last try said no longer holds while this one is on its way.
     setResult(null);
-    const answer = await gm.act(name, args, force);
+    const told = await gm.act(name, args, force);
     setBusy(false);
-    setResult(answer);
-    if (answer.ok) onDone?.(answer);
+    setResult(told);
+    if (told.ok) onDone?.(told);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -329,10 +337,13 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
       schema={field}
       value={values[key]}
       known={known}
+      needed={schema.required?.includes(key) === true}
       onChange={(next) => {
         // The players see that the GM is at something, as they do while a story is typed.
         gm.typing();
         setValues((now) => ({ ...now, [key]: next }));
+        // What was wrong with the last try is being put right.
+        setResult((now) => (now?.ok === false ? null : now));
       }}
     />
   );
@@ -348,7 +359,7 @@ export function ActionForm(props: { gm: GmDesk; name: string; known: Known; /** 
         </details>
       )}
       {result && (
-        <div className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
+        <div ref={answer} className={`notice${result.ok ? '' : ' notice-warn'}`} role="status">
           {result.text.split('\n').map((line, index) => (
             <p key={index}>{line}</p>
           ))}

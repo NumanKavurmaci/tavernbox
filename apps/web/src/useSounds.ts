@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { cuesOf } from './cues.ts';
 import type { GameView } from './model.ts';
 import { ARRIVES_MS, BREAKS_MS, LANDS_MS } from './battle/replay.ts';
 import { spellSounds } from './battle/spells/sounds.ts';
@@ -50,13 +51,7 @@ export function useSounds({ beat, combat, fightOpening, fightOver, events, statu
     const last = heard.current;
     heard.current = newest;
     if (last === null) return;
-    for (const event of events) {
-      if (event.seq <= last) continue;
-      if (event.type === 'character' && event.kind === 'level_up') playSound('level-up');
-      else if (event.type === 'character' && event.by) playSound(event.by);
-      // In a fight the drink is played with the turn it is part of.
-      else if (event.type === 'combat' && !combat && event.events.some((one) => one.type === 'item' && one.item.startsWith('potion'))) playSound('potion');
-    }
+    for (const cue of cuesOf(events, last, combat !== null)) playSound(cue);
   }, [newest, status]);
 
   const fighting = Boolean(combat?.board);

@@ -3,7 +3,9 @@ import { DEFAULT_TABLE_SETTINGS, type ClientMessage, type User } from '@dnd/shar
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { EventLog } from './event-log.ts';
+import { fightMapBoards } from './fight-maps.ts';
 import { GM_SEAT_KEY, Game, SETTINGS_KEY } from './game.ts';
+import { gmActions } from './gm/actions.ts';
 import { Hub } from './hub.ts';
 import { unsavedParty } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
@@ -131,7 +133,7 @@ describe('a monster in the GM\'s hands', () => {
     await act('start_combat', { monsters: [{ monster: 'mage' }] });
     await until('mage-1');
     const options = game.combatView(true)!.options!;
-    expect(options.multiattack?.length ?? 0).toBeGreaterThanOrEqual(0);
+    expect(options.multiattack).toContain(lira);
     const fireball = options.spells.find((spell) => spell.spell === 'fireball');
     expect(fireball).toMatchObject({ innate: expect.anything() });
     expect(fireball!.area).toBeTruthy();
@@ -141,6 +143,75 @@ describe('a monster in the GM\'s hands', () => {
     await rolled();
     const after = game.combatView(true)?.combatants.find((one) => one.id === lira);
     expect(after === undefined || after.hp! < before.hp!).toBe(true);
+    // A daily spell is spent once it is cast.
+    const casts = game.log.recent(200).flatMap((event) => (event.type === 'combat' ? event.events : [])).filter((event) => event.type === 'spell');
+    expect(casts).toEqual([expect.objectContaining({ spell: 'fireball' })]);
+  });
+
+  it('strikes with its whole Multiattack at whom the GM picks, and has it back when the move is undone', async () => {
+    const { game, seats, act, until, named, rolled, lira } = seated();
+    await act('start_combat', { monsters: [{ monster: 'brown-bear' }] });
+    await until('brown-bear-1');
+    const { options } = game.combatView(true)!;
+    const count = options!.multiattacks!;
+    expect(count).toBeGreaterThan(1);
+    // Beside its victim, so that every claw reaches.
+    const { at } = named(lira);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]] as const) {
+      if (game.combatView(true)!.options!.multiattack?.includes(lira) && Math.abs(named('brown-bear-1').at!.x - at!.x) < 3) break;
+      await act('adjust_combatant', { combatant: 'brown-bear-1', x: at!.x + dx, y: at!.y + dy });
+    }
+    const [hp, place] = [named(lira).hp!, named('brown-bear-1').at];
+    // Nobody but the GM swings for it.
+    const strike = { type: 'command', command: { type: 'multiattack', actorId: 'brown-bear-1', targetId: lira, targets: [lira, lira] } } as ClientMessage;
+    const logged = game.log.lastSeq;
+    seats.bora.say(strike);
+    expect(game.log.lastSeq).toBe(logged);
+    seats.ada.say(strike);
+    await rolled();
+    const swings = game.log.recent(200).filter((event) => event.seq > logged).flatMap((event) => (event.type === 'combat' ? event.events : [])).filter((event) => event.type === 'attack');
+    expect(swings.length).toBe(count);
+    expect(game.combatView(true)!.options?.multiattack ?? []).toEqual([]);
+
+    expect(await act('undo_move', {})).toMatchObject({ ok: true });
+    expect(named(lira).hp).toBe(hp);
+    expect(named('brown-bear-1').at).toEqual(place);
+    expect(game.combatView(true)!.options!.multiattack).toContain(lira);
+  });
+
+  it('is not handed to the players: they see neither its moves nor its spells', async () => {
+    const { act, seats, until } = seated();
+    await act('start_combat', { monsters: [{ monster: 'mage' }] });
+    await until('mage-1');
+    expect(seats.ada.last('combat')!.combat!.options).toBeTruthy();
+    for (const seat of [seats.bora, seats.cem]) expect(seat.last('combat')!.combat!.options ?? null).toBeNull();
+  });
+});
+
+describe('the ground the GM picks', () => {
+  it('is the map of the picture, or the ground of the scene without a pick, and nothing the game does not have', async () => {
+    const { game, act } = seated();
+    expect(await act('start_combat', { monsters: [{ monster: 'rat' }], map: 'moon' })).toMatchObject({ ok: false });
+    expect(game.inCombat).toBe(false);
+    expect(await act('start_combat', { monsters: [{ monster: 'rat' }], map: 'deck' })).toMatchObject({ ok: true });
+    const { board } = game.combatView(true)!;
+    expect(board!.theme).toBe(fightMapBoards().find(({ id }) => id === 'deck')!.board.theme);
+    await act('end_combat', { outcome: 'no_winner' });
+    expect(await act('start_combat', { monsters: [{ monster: 'rat' }] })).toMatchObject({ ok: true });
+  });
+
+  it('is not among the tools of an AI in the seat, nor is anything else made for a hand', () => {
+    const { game } = seated();
+    const [hand, ai] = [gmActions(game, 'player', true), gmActions(game, 'ai', true)];
+    const names = (list: typeof hand) => list.map(({ name }) => name);
+    for (const name of ['npc_roll', 'area_damage', 'give_condition', 'stock_shop', 'secret_roll', 'undo_move', 'end_rest']) {
+      expect(names(hand)).toContain(name);
+      expect(names(ai)).not.toContain(name);
+    }
+    const fields = (list: typeof hand, name: string) => Object.keys(list.find((one) => one.name === name)!.schema);
+    expect(fields(hand, 'start_combat')).toContain('map');
+    expect(fields(ai, 'start_combat')).not.toContain('map');
+    expect(fields(ai, 'deal_damage')).toEqual(['character', 'amount', 'reason']);
   });
 });
 
@@ -151,7 +222,7 @@ describe('a roll for somebody of the story', () => {
     const open = await act('npc_roll', { name: 'Captain Ros', bonus: 4, dc: 12, reason: 'spots the party' });
     expect(open).toMatchObject({ ok: true, text: expect.stringMatching(/Captain Ros/) });
     const rolled = game.log.recent(10).filter((event) => event.seq > logged);
-    expect(rolled).toEqual([expect.objectContaining({ type: 'dice_roll', actor: 'Captain Ros' })]);
+    expect(rolled).toEqual([expect.objectContaining({ type: 'dice_roll', actor: 'Captain Ros', open: true })]);
     // What it had to reach stays with the GM.
     expect(JSON.stringify(rolled)).not.toContain('"dc"');
     const quietly = game.log.lastSeq;
@@ -209,6 +280,66 @@ describe('a danger for several at once', () => {
   });
 });
 
+describe('a danger, down to its details', () => {
+  it('does half to whoever saves, or nothing without it, and leaves its condition on the others', async () => {
+    const { game, act, lira, tavi } = seated();
+    const hp = () => [lira, tavi].map((id) => game.character(id).hp);
+    const before = hp();
+    await act('area_damage', { reason: 'a gust', ability: 'dex', dc: 1, damage: '5', half: true });
+    expect(hp()).toEqual(before.map((one) => one - 2));
+    await act('area_damage', { reason: 'a gust', ability: 'dex', dc: 1, damage: '5' });
+    expect(hp()).toEqual(before.map((one) => one - 2));
+    await act('area_damage', { reason: 'spores', ability: 'con', dc: 40, condition: 'poisoned', targets: [tavi] });
+    expect(game.character(tavi).conditions?.map(({ id }) => id)).toEqual(['poisoned']);
+    expect(game.character(lira).conditions ?? []).toEqual([]);
+  });
+
+  it('refuses what does nothing, words for dice, and people who are not there', async () => {
+    const { game, act, lira } = seated();
+    const logged = game.log.lastSeq;
+    expect(await act('area_damage', { reason: 'nothing', ability: 'dex', dc: 10 })).toMatchObject({ ok: false });
+    expect(await act('area_damage', { reason: 'words', ability: 'dex', dc: 10, damage: 'a lot' })).toMatchObject({ ok: false });
+    expect(await act('area_damage', { reason: 'nobody', ability: 'dex', dc: 10, damage: '3', targets: ['nobody'] })).toMatchObject({ ok: false });
+    expect(await act('deal_damage', { character: lira, reason: 'nothing said' })).toMatchObject({ ok: false });
+    expect(game.log.lastSeq).toBe(logged);
+  });
+
+  it('counts the type of the damage against what a character resists', async () => {
+    const { game, act } = seated();
+    // A Dwarf resists Poison damage.
+    const maren = game.createCharacter(SAMPLE_BUILDS.maren).id;
+    const hp = game.character(maren).hp;
+    await act('deal_damage', { character: maren, damage: '6', damage_type: 'poison', reason: 'a needle' });
+    expect(game.character(maren).hp).toBe(hp - 3);
+    await act('deal_damage', { character: maren, damage: '2', damage_type: 'cold', reason: 'ice' });
+    expect(game.character(maren).hp).toBe(hp - 5);
+  });
+});
+
+describe('a roll behind the screen', () => {
+  it('is told to the GM alone', async () => {
+    const { game, seats, act } = seated();
+    const [logged, seen] = [game.log.lastSeq, seats.bora.got.length];
+    const answer = await act('secret_roll', { expression: '1d20+3' });
+    expect(answer).toMatchObject({ ok: true, text: expect.stringMatching(/\d/) });
+    expect(game.log.lastSeq).toBe(logged);
+    expect(seats.bora.got.slice(seen).filter(({ type }) => type === 'event')).toEqual([]);
+    expect(await act('secret_roll', { expression: 'many' })).toMatchObject({ ok: false });
+  });
+
+  it('of the whole party says who decides for it', async () => {
+    const { game, act } = seated();
+    for (const take of ['lowest', 'highest'] as const) {
+      const logged = game.log.lastSeq;
+      const answer = await act('group_roll', { kind: 'check', skill: 'stealth', dc: 12, take, reason: 'past the guard' });
+      expect(answer.ok).toBe(true);
+      const totals = game.log.recent(10).flatMap((event) => (event.seq > logged && event.type === 'ability_check' ? [event.total] : []));
+      expect(totals).toHaveLength(2);
+      expect(answer.text).toContain(String(take === 'lowest' ? Math.min(...totals) : Math.max(...totals)));
+    }
+  });
+});
+
 describe('a condition the story gives', () => {
   it('needs no roll, and is not given twice', async () => {
     const { game, act, lira } = seated();
@@ -228,5 +359,15 @@ describe('an answer to some of the players', () => {
     expect(game.gmInbox.map(({ id }) => id)).toEqual([scroll!.id]);
     seats.ada.say({ type: 'gm_narrate', text: 'The scroll crumbles.' });
     expect(game.gmInbox).toEqual([]);
+  });
+
+  it('takes no harm from an answer to something already closed, and nothing from a player', () => {
+    const { game, seats } = seated();
+    seats.bora.say({ type: 'action', text: 'I open the chest.' });
+    const [chest] = game.gmInbox;
+    seats.cem.say({ type: 'gm_narrate', text: 'It is mine now.', answers: [chest!.id] });
+    expect(game.gmInbox).toHaveLength(1);
+    seats.ada.say({ type: 'gm_narrate', text: 'Elsewhere, rain.', answers: [chest!.id + 50] });
+    expect(game.gmInbox.map(({ id }) => id)).toEqual([chest!.id]);
   });
 });

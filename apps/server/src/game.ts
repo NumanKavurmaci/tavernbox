@@ -1277,11 +1277,11 @@ export class Game {
     return `${character.build.name} now holds Heroic Inspiration: its player may spend it to roll a failed d20 again.`;
   }
 
-  rollDice(actor: string, expression: string, reason?: string): DiceRollEvent {
+  rollDice(actor: string, expression: string, reason?: string, open = false): DiceRollEvent {
     const result = rollDice(expression, this.rng);
     // A bare number is not a roll: nothing would be rolled and the log would show it as one.
     if (result.terms.length === 0) throw new GameError(`"${expression}" has no dice in it; give an expression such as "2d6+3"`);
-    return this.log.append({ type: 'dice_roll', actor, ...(reason ? { reason } : {}), result }) as DiceRollEvent;
+    return this.log.append({ type: 'dice_roll', actor, ...(open ? { open: true as const } : {}), ...(reason ? { reason } : {}), result }) as DiceRollEvent;
   }
 
   /** Dice rolled behind the Game Master's screen: nothing is logged, and only the GM is told what came up. */
@@ -1304,7 +1304,7 @@ export class Game {
       if (!against.skill && !against.ability) throw new GameError('Give a skill or an ability for the player to roll');
     }
     const expression = `1d20${bonus === 0 ? '' : bonus > 0 ? `+${bonus}` : `${bonus}`}`;
-    const { total, terms } = input.secret ? rollDice(expression, this.rng) : this.rollDice(name, expression, input.reason).result;
+    const { total, terms } = input.secret ? rollDice(expression, this.rng) : this.rollDice(name, expression, input.reason, true).result;
     const lines = [this.say.npcRolled(name, terms[0]!.rolls[0]!, bonus, total, input.dc)];
     if (against) {
       const { characterId, ...what } = against;

@@ -280,8 +280,8 @@
   "Bonus Aksiyonunu harca": "Spend its Bonus Action",
   "Bu cevap kime?": "Whom does this answer?",
   "Bu cevap kime? Seçmezsen hepsi yanıtlanmış sayılır.": "Whom does this answer? Choose nobody and it answers them all.",
-  "Oyuncu olmayan biri için zar at": "Roll for a nonplayer character",
-  "Alan hasarı: herkes Kurtarma Atışı yapsın": "Area damage: everyone makes a saving throw",
+  "Hikâyedeki biri için zar at": "Roll for someone in the story",
+  "Alan hasarı ver": "Deal area damage",
   "Durum Etkisi ver": "Give a condition",
   "Hasar (zar ya da sayı)": "Damage (dice or a number)",
   "Kimin yanında": "Whose side",
@@ -310,5 +310,6 @@
   "Harabe": "Ruins",
   "Gemi güvertesi": "Ship's deck",
   "Lav mağarası": "Lava cave",
-  "Sahneye göre": "By the scene"
+  "Sahneye göre": "By the scene",
+  "Ne oluyor?": "What happens?"
 }

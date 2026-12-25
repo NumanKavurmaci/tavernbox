@@ -116,7 +116,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
         </div>
         {/* An open form has the room to itself. */}
         <div className="gm-quick" role="group" aria-label={t('Sık kullanılanlar')} hidden={form !== null}>
-          {QUICK.filter((name) => offered.has(name)).map((name) => (
+          {QUICK.filter((name) => offered.has(name) && !(fighting && name === 'start_combat')).map((name) => (
             <button key={name} type="button" className="ghost small" onClick={() => openForm(name)}>
               {ACTION_NAMES[name]}
             </button>

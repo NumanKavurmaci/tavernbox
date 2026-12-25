@@ -6,7 +6,7 @@ import { locale, t, tx } from '../i18n.ts';
 import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
-import { checkMath, checkTitle } from '../labels.ts';
+import { checkMath, checkTitle, rollMath } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
@@ -185,7 +185,7 @@ export function Story(props: {
   const scrollRef = useStoryEnd(game);
   const reader = useReader(game);
   const fight = useFight(game);
-  const entries = game.events.filter((event) => event.type !== 'dice_roll');
+  const entries = game.events.filter((event) => event.type !== 'dice_roll' || event.open);
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
   // Until someone acts or the GM speaks, the panel says what to do next instead of standing empty.
   const quiet = !game.gmBusy && !game.events.some((event) => event.type === 'narration' || event.type === 'player_action');
@@ -377,7 +377,14 @@ function StoryEntry({ event, amid, party, mine }: Told & { party: readonly Party
         </article>
       );
     case 'dice_roll':
-      return null;
+      return event.open ? (
+        <article className="entry check">
+          <span className="check-title">{event.actor}</span>
+          <span className="check-math">{rollMath(event)}</span>
+          <strong>{event.result.total}</strong>
+          {event.reason && <span className="check-reason">{event.reason}</span>}
+        </article>
+      ) : null;
   }
 }
 

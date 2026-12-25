@@ -106,7 +106,7 @@ export function GmNarrate({ game, gm, typed }: { game: GameView; gm: GmDesk; /**
         enterKeyHint="send"
         value={text}
         maxLength={MAX_NARRATION_LENGTH}
-        placeholder={t('Ne oluyor? Anlat; konuşarak anlatıyorsan boş bırakabilirsin.')}
+        placeholder={game.combat ? t('Ne oluyor?') : t('Ne oluyor? Anlat; konuşarak anlatıyorsan boş bırakabilirsin.')}
         disabled={!connected}
         onChange={(event) => {
           dictation.drop();

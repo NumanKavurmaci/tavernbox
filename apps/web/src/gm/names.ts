@@ -35,8 +35,8 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
   stock_shop: t('Dükkânın mallarını düzenle'),
   story_item: t('Hikâye eşyası ver'),
   withdraw_roll: t('Zarı geri çek'),
-  npc_roll: t('Oyuncu olmayan biri için zar at'),
-  area_damage: t('Alan hasarı: herkes Kurtarma Atışı yapsın'),
+  npc_roll: t('Hikâyedeki biri için zar at'),
+  area_damage: t('Alan hasarı ver'),
   give_condition: t('Durum Etkisi ver'),
   end_rest: t('Dinlenme seçimini beklemeden bitir'),
   amend_scenario: t('Senaryo kaydını düzelt'),
@@ -176,12 +176,6 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   'fast-pace': t('Hızlı yürüyüş'),
   'normal-pace': t('Olağan yürüyüş'),
   'slow-pace': t('Yavaş yürüyüş'),
-  str: 'Strength',
-  dex: 'Dexterity',
-  con: 'Constitution',
-  int: 'Intelligence',
-  wis: 'Wisdom',
-  cha: 'Charisma',
 };
 
 /** Fields of an action that are seldom needed: they wait under "Gelişmiş". */

@@ -359,4 +359,41 @@ describe('a counter the Game Master rearranges', () => {
     expect(ware('dragon-orb')).toMatchObject({ left: 1, price: 90_000 });
     expect(ware('longsword')).toBeUndefined();
   });
+
+  it('counts down what there is only so much of, and takes a price of nothing', () => {
+    const { game, ware, rich, view } = table([['aldric', 1]]);
+    game.showWares('Mirza', { kind: 'smith' });
+    rich('aldric', 500);
+    game.stockShop('torch', { count: 3, price: 0 });
+    const purse = view('aldric').gp;
+    game.buy('aldric', 'torch', 2);
+    expect(view('aldric').gp).toBe(purse);
+    expect(ware('torch')).toMatchObject({ left: 1 });
+    expect(() => game.buy('aldric', 'torch', 2)).toThrow();
+    // Another price leaves the number as it is.
+    game.stockShop('torch', { price: 4 });
+    expect(ware('torch')).toMatchObject({ left: 1, price: 4 });
+  });
+
+  it('keeps what the Game Master did when the seller comes back to a stronger party, and when the server starts again', () => {
+    const { game, ware, store, save } = table([['aldric', 1]]);
+    game.showWares('Mirza', { kind: 'smith' });
+    game.stockShop('longsword', { remove: true });
+    game.stockShop('rope', { price: 9 });
+    game.showWares('Mirza', { closed: true });
+    game.awardXp(355_000, 'a long road');
+    game.showWares('Mirza');
+    expect(ware('longsword')).toBeUndefined();
+    expect(ware('rope')).toMatchObject({ price: 9 });
+    const again = new Game({ log: new EventLog(save), rng: seededRng(1), store, language: 'en' });
+    expect(again.shopView()!.wares.find(({ key }) => key === 'longsword')).toBeUndefined();
+    expect(again.shopView()!.wares.find(({ key }) => key === 'rope')).toMatchObject({ price: 9 });
+  });
+
+  it('is as closed in a fight as any other', () => {
+    const { game } = table([['aldric', 1]]);
+    game.showWares('Mirza', { kind: 'smith' });
+    game.startCombat({ monsters: [{ monster: 'rat' }] });
+    expect(() => game.stockShop('longsword', { price: 1 })).toThrow();
+  });
 });

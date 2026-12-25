@@ -1,32 +1,9 @@
-import type { Browser, Page } from 'playwright';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { chromium, openTable, type Table } from './table.ts';
+import { describe, expect, it } from 'vitest';
+import { button, fits, PHONE, stage } from './table.ts';
 
 /** What the players and the Game Master of the QA game wished for, on the screen; see `vitest.browser.config.ts` for how to run these. */
 
-let browser: Browser;
-const tables: Table[] = [];
-beforeAll(async () => {
-  browser = await chromium();
-});
-afterAll(() => browser?.close());
-afterEach(async ({ task }) => {
-  const folder = process.env.QA_SHOTS;
-  if (folder) for (const [index, page] of browser.contexts().flatMap((context) => context.pages()).entries()) await page.screenshot({ path: `${folder}/${task.name.replace(/[^a-z]+/gi, '-').slice(0, 50)}-${index}.png` });
-  for (const context of browser.contexts()) await context.close();
-  for (const table of tables.splice(0)) await table.close();
-});
-const seat = async (heroes: Parameters<typeof openTable>[1]): Promise<Table> => {
-  const table = await openTable(browser, heroes);
-  tables.push(table);
-  return table;
-};
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first();
-const shot = async (page: Page, name: string): Promise<void> => {
-  if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/${name}.png` });
-};
-/** Nothing on the page hangs over its right edge. */
-const fits = (page: Page): Promise<boolean> => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const { seat, shot } = stage();
 
 describe('the Game Master', () => {
   it('picks the map of a fight from pictures, and has the notes beside the map', async () => {
@@ -137,7 +114,7 @@ describe('a tablet held upright', () => {
     expect(side!.width).toBeGreaterThan(200);
     expect(story!.width).toBeGreaterThan(300);
     expect(await fits(page)).toBe(true);
-    const phone = await table.look(table.players[0]!.user, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const phone = await table.look(table.players[0]!.user, PHONE);
     await phone.locator('.topbar').waitFor();
     expect(await fits(phone)).toBe(true);
   });
