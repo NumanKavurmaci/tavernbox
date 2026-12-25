@@ -304,6 +304,8 @@ function tidied(name: string, args: unknown, move: Move | undefined, finds: bool
     ...Object.fromEntries(ids.map(([key, value]) => [key, (value as string).replaceAll('_', '-')])),
     ...(name === 'start_combat' ? named(args as { monsters?: unknown }) : {}),
     ...(handed && !isFind && typeof gp === 'number' ? { gp: Math.abs(gp) } : {}),
+    // A whole sentence of the player's was given as the thing to find, and the call was refused.
+    ...(name === 'find_item' && typeof (args as { what?: unknown }).what === 'string' ? { what: (args as { what: string }).what.slice(0, MAX_REASON) } : {}),
     ...(typeof reason === 'string' && reason.length > MAX_REASON ? { reason: `${reason.slice(0, MAX_REASON - 1).trimEnd()}…` } : {}),
     ...(move?.sets?.tool === name ? move.sets.args : {}),
   };

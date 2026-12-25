@@ -16,6 +16,7 @@ const REMINDER: Readonly<Record<Game['language'], (party: string) => string>> = 
 - Kendisine bir şey sorulan kişi bilmece gibi konuşmaz, uyarıyla ya da özdeyişle geçiştirmez. Bir ad, bir yer ya da bir olay söyler. Bilmiyorsa kimin bildiğini söyler; saklıyorsa inandırıcı bir yalan söyler ya da karşılığında ne istediğini.
 - Son cümlede sahnedeki biri konuşsun ya da oyunculara doğru bir şey yapsın. Sahnede başka kimse yoksa bir nesne ya da bir iz değişsin.
 - ${party} oyuncuların karakterleri: onları konuşturma, onlar adına duygu yazma, karar verme.
+- Hikâye oyunun kendisinden hiç söz etmez: "kural motoru", "oyun mekanikleri", "araç" gibi sözler yazma.
 Örnek (başka bir oyundan, sözlerini alma): Dükkân bal mumu ve ıslak deri kokuyor. Semerci, başparmağı mora boyalı bir kadın, kayışı iki kez çekip deniyor. "Bu tutar," diyor. Duvardaki on çengelden biri boş; tozun ortasında eyer biçiminde temiz bir iz var. Kadın sizin oraya baktığınızı görünce sesini alçaltıyor: "Dün onu da aynı kayışla biri aldı. Atı döndü, kendisi dönmedi."`,
   en: (party) => `As you write the story (English):
 - Tell it vividly and in color. Show the particular and not the general: a color, a smell, a texture, a sound, a face, a movement of the hand. Everyone speaks in a way of their own and has a wish or a worry. Do not give a speaker the same small gesture every turn (setting something down, wiping hands, leaning in): they are in the middle of some work, or they only speak.
@@ -27,6 +28,7 @@ const REMINDER: Readonly<Record<Game['language'], (party: string) => string>> = 
 - Whoever is asked something does not talk in riddles and does not get by on warnings or sayings. They give a name, a place or an event. If they do not know, they say who does; if they hide it, they tell a lie one could believe, or what they want in return.
 - In the last sentence someone in the scene speaks or does something toward the players. With nobody else there, a thing or a trace changes.
 - ${party} belong to the players: give them no words, no feelings and no decisions.
+- The story never speaks of the game itself: no rules engine, game mechanics or tools.
 Example (from another game, do not take its words): The shop smells of beeswax and wet leather. The saddler, a woman with a purple-stained thumb, tugs the strap twice. "That'll hold," she says. One of the ten hooks on the wall is empty, a clean shape of a saddle in the dust below it. She sees you looking and lowers her voice: "Somebody took that one yesterday, on the same strap. The horse came back. He didn't."`,
 };
 
