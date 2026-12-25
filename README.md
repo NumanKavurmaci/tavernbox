@@ -5,7 +5,7 @@
 **A DnD game you play with friends in the browser.** The Game Master (GM) is **one of you or an AI**.
 The server rolls the dice and applies the rules, so *the AI cannot change a result*.
 
-**Version:** 1.0.1 Alpha. *Some parts have been played little:* see the
+**Version:** 1.0.2 Alpha. *Some parts have been played little:* see the
 [release notes](docs/en/release-notes.md).
 
 ## What is in it

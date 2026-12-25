@@ -60,10 +60,19 @@ export class GameMaster {
     this.signedIn = undefined;
   }
 
+  /**
+   * The Game Masters this copy of the game can have. Signing in with a Claude
+   * subscription needs Claude Code, which the package for players does not hold:
+   * Anthropic lets a program made for others use Claude with an API key only.
+   */
+  offered() {
+    return Object.entries(GAME_MASTERS).filter(([id]) => id !== 'claude' || !this.project.isPackage());
+  }
+
   chosen(values = this.env.values()) {
     const id = values.GM_PROVIDER?.trim().toLowerCase();
-    if (id && Object.hasOwn(GAME_MASTERS, id)) return id;
-    return values.ANTHROPIC_API_KEY?.trim() ? 'claude-api' : 'claude';
+    if (this.offered().some(([offered]) => offered === id)) return id;
+    return values.ANTHROPIC_API_KEY?.trim() || this.project.isPackage() ? 'claude-api' : 'claude';
   }
 
   /** Says which keys are stored, never what they are. */
@@ -81,7 +90,7 @@ export class GameMaster {
       // Whether LM Studio is running shows only when a turn is tried.
       ready: keyName ? hasKey(keyName) : id === 'local' || this.signedIn === true,
       signedIn: this.signedIn,
-      options: Object.entries(GAME_MASTERS).map(([optionId, option]) => ({
+      options: this.offered().map(([optionId, option]) => ({
         id: optionId,
         name: option.name,
         models: option.models,
@@ -128,7 +137,7 @@ export class GameMaster {
 
   /** Changes the Game Master. A key or a model left out stays as it is, a local server's address is always given. */
   choose({ id, key, model, url }) {
-    const option = Object.hasOwn(GAME_MASTERS, id) ? GAME_MASTERS[id] : undefined;
+    const option = this.offered().find(([offered]) => offered === id)?.[1];
     if (!option) throw new Problem('Bu Game Master tanınmıyor');
     const typed = readKey(key);
     const name = model?.trim();

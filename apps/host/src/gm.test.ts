@@ -7,14 +7,14 @@ import { GAME_MASTERS, GameMaster } from './gm.mjs';
 import { listLocalModels, localAddress } from './local-ai.mjs';
 
 /** The panel's Game Master over an .env that is only an object. */
-function gameMaster(values: Record<string, string> = {}) {
+function gameMaster(values: Record<string, string> = {}, isPackage = false) {
   const env = {
     values: () => values,
     change: (changes: Record<string, string | null>) => {
       for (const [name, value] of Object.entries(changes)) value === null ? delete values[name] : (values[name] = value);
     },
   };
-  return { gm: new GameMaster({}, env), values };
+  return { gm: new GameMaster({ isPackage: () => isPackage }, env), values };
 }
 
 let server: Server | undefined;
@@ -51,6 +51,17 @@ it('tells that a key is stored, never the key', () => {
   expect(JSON.stringify(state)).not.toContain('secret');
   expect(state.options.filter(({ hasKey }) => hasKey).map(({ id }) => id)).toEqual(['openai', 'local']);
   expect(() => gm.choose({ id: 'grok' })).toThrow('{name} için anahtar gerekli');
+});
+
+it('offers no Claude sign-in in the package for players', () => {
+  for (const values of [{}, { GM_PROVIDER: 'claude' }]) {
+    const { gm } = gameMaster(values, true);
+    expect(gm.state()).toMatchObject({ id: 'claude-api', ready: false });
+    expect(gm.state().options.map(({ id }) => id)).not.toContain('claude');
+    expect(() => gm.choose({ id: 'claude' })).toThrow('Bu Game Master tanınmıyor');
+  }
+  expect(gameMaster().gm.state().id).toBe('claude');
+  expect(gameMaster({ GM_PROVIDER: 'local' }, true).gm.state().id).toBe('local');
 });
 
 it('changes between online and local without leaving a model behind', () => {

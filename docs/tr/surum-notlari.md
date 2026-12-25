@@ -2,6 +2,15 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.2 Alpha (25 Aralık 2026)
+
+Kurallar ve hikâyeler 1.0.1 Alpha ile aynıdır.
+
+- Oyuncu paketinin (Windows için kurulum programı ve ZIP) kaynağı artık depoda. Nasıl üretildiği
+  [kurulum ve ayarlar](kurulum.md) belgesinde.
+- Paketlenmiş kopya kendi Node.js'ini getirir ve Claude aboneliğiyle girişi sunmaz.
+- "Nasıl oynanır" rehberindeki görüntüler Türkçe ve İngilizce olarak güncel ekranları gösteriyor.
+
 ## 1.0.1 Alpha (25 Aralık 2026)
 
 Yalnız belgeler değişti; oyun 1.0.0 Alpha ile aynıdır.

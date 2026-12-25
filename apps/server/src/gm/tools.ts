@@ -1,4 +1,4 @@
-import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
+import type { SdkMcpToolDefinition } from '@anthropic-ai/claude-agent-sdk';
 import type { Game } from '../game.ts';
 import { gmActions } from './actions.ts';
 
@@ -19,14 +19,17 @@ const attempt = (run: () => string | Promise<string>) => async () => {
   }
 };
 
-const always = { alwaysLoad: true } as const;
-
 /**
  * The AI GM's only way to affect the game: what a GM can do (./actions.ts), each as a tool whose refusal comes
- * back as a result the AI can read.
+ * back as a result the AI can read. They are plain objects: the package for players has no Claude Agent SDK.
  */
-export function buildGmTools(game: Game) {
-  return gmActions(game).map((action) => tool(action.name, action.description, action.schema, (args) => attempt(() => action.run(args as never))(), always));
+export function buildGmTools(game: Game): SdkMcpToolDefinition[] {
+  return gmActions(game).map((action) => ({
+    name: action.name,
+    description: action.description,
+    inputSchema: action.schema,
+    handler: (args: unknown) => attempt(() => action.run(args as never))(),
+  }));
 }
 
 const CORE_TOOLS = [
@@ -60,13 +63,4 @@ export const GM_TOOL_NAMES = qualified([...CORE_TOOLS, ...RAISING_TOOLS, ...SCEN
 /** The tools of this turn, fully qualified as the Agent SDK expects them in allowedTools. */
 export function gmToolNames(game: Game): string[] {
   return qualified([...CORE_TOOLS, ...(game.raisable.length > 0 ? RAISING_TOOLS : []), ...(game.scenario === null ? [] : SCENARIO_TOOLS)]);
-}
-
-export function createGmToolServer(game: Game) {
-  const tools = buildGmTools(game);
-  const expected = gmToolNames(game);
-  if (tools.length !== expected.length || tools.some((entry, index) => qualified([entry.name])[0] !== expected[index])) {
-    throw new Error('GM tool list and tool names are out of step');
-  }
-  return createSdkMcpServer({ name: GM_SERVER_NAME, version: '0.1.0', tools });
 }

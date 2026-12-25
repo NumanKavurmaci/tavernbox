@@ -143,6 +143,26 @@ The database can later be moved to a hosted Postgres such as Neon: when `DATABAS
 `.env`, the server creates the same tables there and uses them. Existing saves are not moved by
 that setting alone.
 
+## The package for players
+
+`apps/host/package/build.mjs` makes the copy that players download, for 64-bit Windows 10 or later: an
+installer (`Tavernbox-Setup-<version>.exe`) and a ZIP. Both hold Node.js, the libraries and the built web client,
+so the first start downloads nothing. The installer needs no administrator, puts the game in
+`%LOCALAPPDATA%\Programs\Tavernbox`, and leaves saves (`data`) and settings (`.env`) alone when it updates or removes the game.
+
+```
+pnpm install
+pnpm build
+node apps/host/package/build.mjs     # writes to data/paket; needs NSIS (nsis.sourceforge.io)
+```
+
+When `apps/host/launcher/Tavernbox.cs` has changed, build `Tavernbox.exe` first; the command is at the top of that file.
+The files are not signed, so Windows warns about a downloaded copy.
+
+The package offers every GM except `claude`, the sign-in with a Claude subscription: Anthropic
+[does not allow it](https://code.claude.com/docs/en/legal-and-compliance) in programs made for others. Claude with
+an API key works.
+
 ## Setting up for development
 
 You need:

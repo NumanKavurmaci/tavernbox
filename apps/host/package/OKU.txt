@@ -1,0 +1,25 @@
+TAVERNBOX
+
+Arkadaşlarınla tarayıcıda oynanan bir DnD oyunu. Yalnız ev sahibi kurar;
+arkadaşların davet linkini açar, hiçbir şey kurmaz.
+
+BAŞLAMAK
+1. ZIP indirdiysen önce bütün klasörü çıkar (sağ tık, "Tümünü ayıkla").
+2. Tavernbox.exe dosyasına çift tıkla, "Kutuyu aç"a, sonra "Masayı aç"a bas.
+3. "Oyuna gir" ile oyunu aç, ilk hesabı sen oluştur.
+
+Windows "Windows kişisel bilgisayarınızı korudu" derse: program imzalı olmadığı
+için sorar. "Ek bilgi"ye, sonra "Yine de çalıştır"a bas.
+
+GAME MASTER
+Hikâyeyi bir yapay zekâ ya da aranızdan biri anlatır. Yapay zekâ için kutudaki
+"Game Master" bölümünden birini seç: Claude, ChatGPT, Gemini ve Grok kendi API
+anahtarınla çalışır ve kullandıkça ücretlenir; LM Studio'daki bir model ücretsizdir.
+Aranızdan biri Game Master olursa anahtar gerekmez.
+
+KAYITLAR
+Oyunların bu klasördeki "data" klasöründe, ayarların ".env" dosyasında durur.
+Klasörü silersen kayıtların da silinir. Yeni bir sürümü kurulum programıyla
+üstüne kurarsan ikisi de kalır.
+
+Lisanslar: LICENSE, "licenses" klasörü ve "node_modules" içindeki LICENSE dosyaları.
