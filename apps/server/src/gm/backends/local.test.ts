@@ -412,6 +412,20 @@ describe('a model on this computer', () => {
     expect(game.scenario!.journal?.some(({ kind }) => kind === 'settled')).toBe(true);
   });
 
+  it('gives no Long Rest with empty stores, also to a party that calls it by its name', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: fixedRng(Array(500).fill(1)), store: new GameStore(save), seedParty: true });
+    game.startScenario('tek-yol-asagi');
+    game.recordWorld({ id: 'kiler', kind: 'thread', name: 'Kiler', note: 'Yemek 1, Yakacak 0' });
+    log.append({ type: 'narration', text: 'Ocak cılız yanıyor.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Ateşin başında Long Rest yapıyoruz.' });
+    answers = [one('rest', { kind: 'long' }), STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(JSON.stringify(asked())).toContain('the stores are empty');
+    expect(game.scenario!.chronicle.find(({ id }) => id === 'kiler')!.note).toBe('Yemek 1, Yakacak 0');
+  });
+
   it('looks up the reward a success has earned, and the place the party sets out for', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);
@@ -427,7 +441,7 @@ describe('a model on this computer', () => {
     await runGmTurn(game, () => {}, settings);
     expect(game.scenario!).toMatchObject({ rewards: ['nazende-ozgur'], flags: [] });
     // For a reward the engine speaks for the deed, and never the player.
-    const proof = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('A sentence from the notes'))!;
+    const proof = seen.map(({ body }) => String(body?.messages?.[1]?.content)).find((content) => content.includes('The rules engine says'))!;
     expect(proof).toMatch(/The rules engine says of the deed: İpler/);
     expect(proof).not.toContain('İplerini kesiyorum');
     // The list of places leaves out the one they are in: the second is the lighthouse.

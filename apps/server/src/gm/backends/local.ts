@@ -12,7 +12,7 @@ import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
 import { arenaOptions } from '../arena.ts';
 import { mayStillCome } from '../ahead.ts';
 import { FINDING, alreadyKnown, broughtOff, calledTo, elsewhere, foundAgain, foundOut, freshOptions, givesWay, keepsFailing, maybeTrue, meantPlace, namedPlace, isForWaitingFight, isForWonFight, namesNobodyHere, onArrival, oneWayEach, clueFound, ownWay, storyPush, talkedOut, visitedPlaces, waitingScenes, waysOn, winsOver, withoutWayBack } from '../story-push.ts';
-import { afterLongRest, emptyStores, pantryLine } from '../pantry.ts';
+import { afterLongRest, emptyStores, pantry, pantryLine, storesAsked } from '../pantry.ts';
 import { isDone, onlyWhatWasTold, withoutTwins } from '../told-only.ts';
 import { parseArgs, toolLoop, type ModelReply, type ToolCall } from './loop.ts';
 
@@ -464,7 +464,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (move?.only && !move.only.includes(name)) return `Not done: ${name} has no place here. ${move.order}`;
     if (name === 'grant_inspiration' && !move?.must?.includes(name)) return 'Not done: Heroic Inspiration is for a real sacrifice in the story, and never for asking.';
     // A party that is all down sleeps it off, stores or none: refused, it would never get up.
-    if (name === 'rest' && args.kind === 'long' && !move?.must?.includes('rest') && emptyStores(game)) return 'Not done: the stores are empty, and without food and fuel there is no Long Rest. Say so to the players, and what they could look for.';
+    if (name === 'rest' && args.kind === 'long' && !downMove(game)?.must?.includes('rest') && emptyStores(game)) return 'Not done: the stores are empty, and without food and fuel there is no Long Rest. Say so to the players, and what they could look for.';
     if (walked && name === 'move_party') return 'Not done: the party has moved in this turn already. Tell of the place where it is now, and call no tool.';
     if (name === 'ability_check' && !move?.sets && !game.inCombat && game.scenario && isDone(String(args.reason ?? ''), foundOut(game), game.language)) return SHOWN;
     if (name === 'ability_check' && !move?.must?.includes(name) && !game.inCombat && game.scenario && SPEAKING.has(String(args.skill)) && !winsOver(playerLine(game) ?? '')) return 'Not done: talking and asking take no die. Call no tool: whoever the player turns to answers in plain words, with something of what the GM notes say they know, or names what they want for it.';
@@ -507,6 +507,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       // Won over is not yet agreed upon: one friendly word brought the peace with the goblins, cloak and all.
       // Neither does a look at a tree make the lady beside it tell what she knows.
       if ((SPEAKING.has(String(spoke)) || FINDING.has(String(spoke))) && deed && !PAID.test(await quick(model!, deedQuestion(sentence, deed, game)))) return giftRefusal;
+      // Hands may finish a thing, but not another thing: an untied wire calmed a quarrel over barrels.
+      else if (deed && !SPEAKING.has(String(spoke)) && !FINDING.has(String(spoke)) && THREE.test(await quick(model!, deedQuestion(sentence, deed, game)))) return giftRefusal;
       return (await agrees(matterQuestion(sentence, proven))) && PAID.test(await quick(model!, nearQuestion(sentence, proven, game))) ? undefined : giftRefusal;
     }
     const question = name !== 'give_items' ? giftQuestion : Number(args.gp ?? 0) < 0 ? saleQuestion : lootQuestion;
@@ -664,6 +666,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       const price = settled || ready.length > 0 || move?.must?.[0] === 'trade' ? undefined : paidQuestion(game, line ?? '');
       if (price && PAID.test(await quick(model, price))) move = PRICE_PAID;
       // The same seller goes on talking: the wares are on the screens.
+      if (move?.must?.[0] === 'show_wares' && pantry(game) && storesAsked(line ?? '')) move = undefined;
       if (move?.must?.[0] === 'show_wares' && !move.then && !WARES.test(line ?? '') && game.shopView()) move = WARES_OPEN;
       if (!settled && ready.length === 0 && line && !move?.only && (move?.must === undefined || move.must[0] === 'ability_check')) {
         for (const { id, trigger } of waitingScenes(game)) {

@@ -149,7 +149,8 @@ describe('storyPush', () => {
     const { game, log, turn } = table('sonen-fener');
     log.append({ type: 'narration', text: 'Muhtar Bozdoğan ile Sarpkan size bakıyor.' });
     turn();
-    expect(elsewhere(game)).not.toContain('Bozdoğan');
+    expect(elsewhere(game)).not.toMatch(/Not here:[^.]*Bozdoğan/);
+    expect(elsewhere(game)).toContain('place these here: Muhtar Bozdoğan');
     game.moveParty('sarp-fener');
     turn();
     expect(elsewhere(game)).toContain('Muhtar Bozdoğan (Martıdere köyü), Sarpkan (Martıdere köyü)');

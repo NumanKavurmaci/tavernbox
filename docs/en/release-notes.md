@@ -2,6 +2,15 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.3 Alpha (25 December 2026)
+
+Fixes for the Game Master running on your own computer (LM Studio).
+
+- With empty stores there is no Long Rest, also when the players ask for it by name.
+- Asking how much food and fuel is left is answered with the numbers, not with a shop list.
+- A reward is no longer given for a deed that is about another matter.
+- The narrator is told who is at the place, and not to invent creatures or secrets the scenario does not have.
+
 ## 1.0.2 Alpha (25 December 2026)
 
 The rules and the stories are the same as in 1.0.1 Alpha.
