@@ -338,6 +338,8 @@ const GM_INBOX_KEY = 'gm-inbox';
 /** What can wait for a Game Master at once; the oldest gives way. */
 const GM_INBOX_MOST = 40;
 const SHOPS_KEY = 'shops';
+/** The scores each user has rolled for the character they are making, by user id. */
+const ABILITY_ROLLS_KEY = 'ability-rolls';
 const FOUGHT_KEY = 'fought';
 /** The scenario encounters the party won, and the one being fought right now. */
 const WON_KEY = 'won';
@@ -678,10 +680,43 @@ export class Game {
   }
 
   /** A new character is made the way the table allows; one that exists already is taken as it is. */
-  checkAbilityMethod(build: CharacterBuild): void {
+  checkAbilityMethod(build: CharacterBuild, userId: string): void {
     if (!this.settings.abilityMethods.includes(build.abilityMethod)) {
       throw new GameError(`This table does not use the "${build.abilityMethod}" way of setting ability scores`);
     }
+    if (build.abilityMethod !== 'rolled' || this.settings.abilityRolls === null) return;
+    const line = (scores: readonly number[]) => [...scores].sort((a, b) => a - b).join();
+    const chosen = line(Object.values(build.baseAbilities));
+    if (!this.abilityRolls(userId).some((scores) => line(scores) === chosen)) throw new GameError('These ability scores are none of the ones rolled at this table');
+  }
+
+  /** The scores a player has rolled for the character they are making, oldest first. */
+  abilityRolls(userId: string): number[][] {
+    return this.store.get<Record<string, number[][]>>(ABILITY_ROLLS_KEY)?.[userId] ?? [];
+  }
+
+  /** Six more scores, each the best three of 4d6, as long as the table lets the player roll again. */
+  rollAbilities(userId: string): void {
+    const rolled = this.abilityRolls(userId);
+    const { abilityRolls: most } = this.settings;
+    if (most !== null && rolled.length >= most) throw new GameError(`This table allows ${most} rolls for ability scores`);
+    const scores = Array.from({ length: 6 }, () => {
+      const dice = [1, 2, 3, 4].map(() => this.rng.die(6)).sort((a, b) => b - a);
+      return dice[0]! + dice[1]! + dice[2]!;
+    });
+    this.keepAbilityRolls(userId, [...rolled, scores]);
+  }
+
+  private keepAbilityRolls(userId: string, sets: number[][]): void {
+    const { [userId]: _mine, ...others } = this.store.get<Record<string, number[][]>>(ABILITY_ROLLS_KEY) ?? {};
+    this.store.set(ABILITY_ROLLS_KEY, sets.length > 0 ? { ...others, [userId]: sets } : others);
+  }
+
+  /** The Experience Points a new character starts with at this table. */
+  private startingXp(): number {
+    const { startingLevel } = this.settings;
+    const level = startingLevel === 'scenario' ? (this.scenarioState ? this.activeScenario().scenario.levels.min : 1) : startingLevel;
+    return XP_FOR_LEVEL[Math.min(MAX_LEVEL, level)] ?? 0;
   }
 
   /* ------------------------------ plumbing ------------------------------ */
@@ -1088,7 +1123,13 @@ export class Game {
    */
   createCharacter(build: CharacterBuild, ownerId: string | null = null, replaces?: string): Character {
     const fallen = this.checkRoom(ownerId, replaces);
-    return this.seat(createCharacter(this.freeId(build.name), build, this.content), fallen, { ownerId });
+    const character = createCharacter(this.freeId(build.name), build, this.content);
+    const rolls = ownerId === null || build.abilityMethod !== 'rolled' ? 0 : this.abilityRolls(ownerId).length;
+    const seated = this.seat({ ...character, xp: Math.max(character.xp, this.startingXp()) }, fallen, { ownerId });
+    if (rolls > 0) this.tellGm(this.say.abilityRolls(seated.build.name, rolls));
+    // The next character of this player starts from no rolls.
+    if (ownerId !== null) this.keepAbilityRolls(ownerId, []);
+    return seated;
   }
 
   /** Takes a character out of the party. Its owner keeps it and can bring it to a party again. */

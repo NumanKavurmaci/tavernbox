@@ -295,14 +295,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { sheet: deriveSheet(draft, content), issues: validateBuild(draft, content) };
   });
 
-  // Six ability scores, each the best three of 4d6, rolled by the server.
-  app.post('/api/abilities/roll', async () => ({
-    scores: Array.from({ length: 6 }, () => {
-      const dice = [rng.die(6), rng.die(6), rng.die(6), rng.die(6)].sort((a, b) => b - a);
-      return dice[0]! + dice[1]! + dice[2]!;
-    }),
-  }));
-
   app.get(
     '/ws',
     {

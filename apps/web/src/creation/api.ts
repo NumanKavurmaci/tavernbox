@@ -264,9 +264,3 @@ export function previewDraft(serverUrl: string, draft: Draft, signal: AbortSigna
     signal,
   });
 }
-
-/** Six ability scores rolled by the server. */
-export async function rollAbilities(serverUrl: string): Promise<number[]> {
-  const { scores } = await request<{ scores: number[] }>(serverUrl, '/api/abilities/roll', { method: 'POST' });
-  return scores;
-}

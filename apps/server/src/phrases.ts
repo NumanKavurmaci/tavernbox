@@ -328,6 +328,7 @@ const tr = {
   gmUndid: 'GM son hamleyi geri aldı: yukarıdaki son hamle olmadı sayılır.',
   /* what the player in the GM's seat reads of an action that the table is not told of */
   gmWares: (seller: string, count: number) => `${seller} tezgâhını açtı: ${count} çeşit mal var. Oyuncular dükkânı ekranlarında görüyor.`,
+  abilityRolls: (name: string, times: number): string => `${name} Kabiliyet Puanlarını 4d6 ile attı: ${times} kez atıldı.`,
   gmWaresAway: (seller: string) => `${seller} tezgâhını kapattı.`,
   gmFound: (who: string, what: string, id: string, d20: number, gp: number, offers: string[], gearGp: number) =>
     `${who}, "${what}" için d20 ${d20} attı: ${offers.length > 0 ? `büyülü bir eşya. Şunlardan biri olabilir: ${offers.join(', ')}` : gearGp > 0 ? `en çok ${gearGp} GP değerinde bir eşya ya da ${gp} GP değerinde sıradan bir şey` : `işe yarar bir şey, değeri ${gp} GP`}. Oyuncunun kararını bekliyor (${id}).`,
@@ -601,6 +602,7 @@ const en: Phrases = {
   zones: ['Near', 'Far'] as readonly string[],
   gmUndid: 'The GM took the last move back: the move above did not happen.',
   gmWares: (seller, count) => `${seller} lays out ${count} kinds of wares. The players see the shop on their screens.`,
+  abilityRolls: (name, times) => `${name}'s ability scores were rolled with 4d6: ${times} ${times === 1 ? 'roll' : 'rolls'}.`,
   gmWaresAway: (seller) => `${seller} puts the wares away.`,
   gmFound: (who, what, id, d20, gp, offers, gearGp) => `${who} rolled d20 ${d20} for "${what}": ${offers.length > 0 ? `a magic item, one of: ${offers.join(', ')}` : gearGp > 0 ? `equipment worth ${gearGp} GP or less, or an ordinary thing worth ${gp} GP` : `something of use, worth ${gp} GP`}. It waits for the player's answer (${id}).`,
   gmFoundNothing: (who, place, d20) => `d20 ${d20} for ${who}: nothing of use in ${place}.`,

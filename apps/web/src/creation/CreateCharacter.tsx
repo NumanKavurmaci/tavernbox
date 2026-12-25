@@ -38,7 +38,6 @@ import {
 import {
   loadCreation,
   previewDraft,
-  rollAbilities,
   type BackgroundOption,
   type ClassOption,
   type CastingRow,
@@ -132,7 +131,7 @@ const STEPS: readonly Step[] = [
     ],
   },
   { id: 'spells', title: t('Büyüler'), fields: ['cantrips', 'spellbook', 'preparedSpells', 'magicalDiscoveries', 'mysticArcanum', 'mysticArcana', 'spellMastery', 'signatureSpells'] },
-  { id: 'identity', title: t('Eşya ve ad'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
+  { id: 'identity', title: t('Ad ve eşya'), fields: ['kit', 'backgroundKit', 'languages', 'name', 'backstory'] },
 ];
 
 const shape = CharacterBuildSchema.shape;
@@ -209,6 +208,8 @@ interface Ctx {
   sheet: CharacterSheet | null;
   /** The ways of setting ability scores this table allows. */
   methods: readonly AbilityMethod[];
+  /** The sets of scores this player has rolled with 4d6, how many the table allows (null: any number), and the button for one more. */
+  rolls: { sets: ReadonlyArray<readonly number[]>; limit: number | null; roll: () => boolean; failed: boolean };
   /** What the server still misses about these fields. */
   issues: (...fields: BuildField[]) => BuildIssue[];
   /** At a level-up: the character as it is, and the only choices the new level opens. Null for a new character. */
@@ -429,8 +430,13 @@ function ClassStep({ ctx }: { ctx: Ctx }) {
   );
 }
 
+type SkillField = 'classSkills' | 'speciesSkill' | 'backgroundFeat' | 'humanFeat';
+
 /** Skills the character already has from everywhere but the field being picked, so none is given twice. */
-function skillsBeside({ data, draft }: Ctx, field: 'classSkills' | 'speciesSkill' | 'backgroundFeat' | 'humanFeat'): string[] {
+const skillsBeside = (ctx: Ctx, field: SkillField): string[] => [...skillSources(ctx, field).keys()];
+
+/** The same skills, each with what gives it. */
+function skillSources({ data, draft }: Ctx, field: SkillField): Map<string, string> {
   const given: Record<typeof field, readonly string[]> = {
     classSkills: draft.classSkills ?? [],
     speciesSkill: draft.speciesSkill ? [draft.speciesSkill] : [],
@@ -438,7 +444,13 @@ function skillsBeside({ data, draft }: Ctx, field: 'classSkills' | 'speciesSkill
     humanFeat: draft.humanFeat?.id === 'skilled' ? draft.humanFeat.skills : [],
   };
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
-  return [...(background?.skills ?? []), ...Object.entries(given).flatMap(([from, skills]) => (from === field ? [] : skills))];
+  const cls = draft.classId ? data.classes[draft.classId] : undefined;
+  const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
+  const names: Record<SkillField, string> = { classSkills: cls?.name ?? '', speciesSkill: species?.name ?? '', backgroundFeat: termName('skilled'), humanFeat: termName('skilled') };
+  return new Map([
+    ...(Object.keys(given) as SkillField[]).flatMap((from) => (from === field ? [] : given[from].map((skill) => [skill, names[from]] as const))),
+    ...(background?.skills ?? []).map((skill) => [skill, background!.name] as const),
+  ]);
 }
 
 function SpeciesStep({ ctx }: { ctx: Ctx }) {
@@ -485,7 +497,7 @@ function SpeciesStep({ ctx }: { ctx: Ctx }) {
 function LineageStep({ ctx }: { ctx: Ctx }) {
   const { data, draft, patch } = ctx;
   const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
-  const known = skillsBeside(ctx, 'speciesSkill');
+  const known = skillSources(ctx, 'speciesSkill');
   const skillChoices = species?.skillChoice === 'any' ? ALL_SKILLS : (species?.skillChoice ?? []);
   return (
     <>
@@ -516,7 +528,7 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
       {skillChoices.length > 0 && (
         <Field title={t('Irk becerisi')} hint={t('Bu ırk bir beceride Yeterlilik verir.')} issues={ctx.issues('speciesSkill')}>
           <Chips
-            options={skillChoices.map((skill) => skillOption(skill, known.includes(skill)))}
+            options={skillChoices.map((skill) => skillOption(skill, known.has(skill), known.get(skill)))}
             value={draft.speciesSkill ? [draft.speciesSkill] : []}
             max={1}
             onChange={([skill]) => patch({ speciesSkill: skill as Skill | undefined })}
@@ -684,10 +696,6 @@ function creationSteps(data: CreationData, draft: Draft): Step[] {
   });
 }
 
-/** A step's number in the bar: 1, 2, and 2.5 for the half step after 2. */
-const stepNumber = (steps: readonly Step[], index: number): string =>
-  `${steps.slice(0, index + 1).filter((step) => !step.follows).length}${steps[index]?.follows ? '.5' : ''}`;
-
 /** The names of what a build field holds: an index, or a pick with choices of its own such as an invocation. */
 function pickNames(data: CreationData, value: unknown): string[] {
   if (typeof value === 'string') return [data.items?.[value] ?? termName(value)];
@@ -744,11 +752,14 @@ function freshAbilities(data: CreationData, method: AbilityMethod, recommended: 
   return method === 'point-buy' ? state : applyRecommended(state, recommended);
 }
 
+const same = (one: readonly number[], other: readonly number[]): boolean => one.length === other.length && one.every((score, index) => score === other[index]);
+
 function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: AbilityState) => void }) {
   const { ctx, state, onChange } = props;
   const { data, draft, patch, sheet } = ctx;
+  const { sets, limit, roll } = ctx.rolls;
   const [rolling, setRolling] = useState(false);
-  const [rollFailed, setRollFailed] = useState(false);
+  const spent = limit !== null && sets.length >= limit;
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
   const increases = draft.backgroundIncreases ?? {};
   const low = lowestScore(data);
@@ -758,20 +769,19 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
   const recommended = recommendedScores(data, draft.classId);
   const main = mainAbility(recommended);
 
-  const roll = () => {
-    setRolling(true);
-    setRollFailed(false);
-    rollAbilities(ctx.serverUrl).then(
-      (scores) => {
-        setRolling(false);
-        onChange(applyRecommended(startAbilities(data, 'rolled', scores), recommended));
-      },
-      () => {
-        setRolling(false);
-        setRollFailed(true);
-      },
-    );
-  };
+  const take = (scores: readonly number[]) => onChange(applyRecommended(startAbilities(data, 'rolled', [...scores]), recommended));
+  // The scores that came in answer to the button are taken at once; earlier ones wait to be picked.
+  const known = useRef(sets.length);
+  useEffect(() => {
+    if (sets.length > known.current && rolling) take(sets.at(-1)!);
+    if (sets.length !== known.current) setRolling(false);
+    known.current = sets.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sets.length]);
+  // Refused or cut off: the button is there to be pressed again.
+  useEffect(() => {
+    if (ctx.rolls.failed) setRolling(false);
+  }, [ctx.rolls.failed]);
 
   return (
     <>
@@ -794,13 +804,25 @@ function AbilitiesStep(props: { ctx: Ctx; state: AbilityState; onChange: (next: 
         {state.method === 'rolled' && (
           <p className="cc-hint">
             {t('Sunucu altı kez 4d6 atar ve her birinde en yüksek üç zarı toplar.')}{' '}
-            <button type="button" className="ghost small" disabled={rolling} onClick={roll}>
-              {state.pool.length > 0 ? t('Yeniden at') : t('Zarları at')}
+            <button type="button" className="ghost small" disabled={rolling || spent} onClick={() => setRolling(roll())}>
+              {sets.length > 0 ? t('Yeniden at') : t('Zarları at')}
             </button>
+            {limit !== null && ` ${t('Bu masada {limit} atış hakkın var, {left} kaldı.', { limit, left: Math.max(0, limit - sets.length) })}`}
             {state.pool.length > 0 &&
               t(' Gelen sayılar: {numbers}. Sınıfına göre dağıtıldı; bir sayıyı değiştirince iki kabiliyet yer değiştirir.', { numbers: state.pool.join(', ') })}
-            {rollFailed && <span className="cc-warn">{t(' Zar atılamadı; sunucuya ulaşılamıyor.')}</span>}
           </p>
+        )}
+        {state.method === 'rolled' && sets.length > 1 && (
+          <div className="cc-chips" role="group" aria-label={t('Attıkların')}>
+            {sets.map((scores, index) => {
+              const picked = same(scores, state.pool);
+              return (
+                <button key={index} type="button" className={`cc-chip${picked ? ' picked' : ''}`} aria-pressed={picked} onClick={() => !picked && take(scores)}>
+                  {scores.join(', ')}
+                </button>
+              );
+            })}
+          </div>
         )}
       </Field>
 
@@ -941,7 +963,7 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
   if (!cls) return <PickClassFirst />;
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
-  const taken = skillsBeside(ctx, 'classSkills');
+  const taken = skillSources(ctx, 'classSkills');
   return (
     <>
       <Field
@@ -951,7 +973,7 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
         issues={ctx.issues('classSkills')}
       >
         <Chips
-          options={cls.skillChoices.from.map((skill) => skillOption(skill, taken.includes(skill)))}
+          options={cls.skillChoices.from.map((skill) => skillOption(skill, taken.has(skill), taken.get(skill)))}
           value={draft.classSkills ?? []}
           max={cls.skillChoices.choose}
           onChange={(classSkills) => patch({ classSkills: classSkills as Skill[] })}
@@ -1014,11 +1036,27 @@ function SubclassStep({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/** The weapons of the chosen starting equipment that the class can master, as many as it masters. */
+function startingMasteries(data: CreationData, cls: ClassOption, draft: Draft): string[] {
+  const kit = cls.kits.find(({ id }) => id === (draft.kit ?? 'a'));
+  const mastered = new Set(masteryOptions(data, cls).map(({ id }) => id));
+  return [...new Set(kit?.items.map(({ index }) => index))].filter((index) => mastered.has(index)).slice(0, masteriesOf(cls, draft));
+}
+
 function MasteryStep({ ctx }: { ctx: Ctx }) {
-  const { data, draft, patch } = ctx;
-  const cls = draft.classId ? data.classes[draft.classId] : undefined;
-  if (!cls) return <PickClassFirst />;
+  const cls = ctx.draft.classId ? ctx.data.classes[ctx.draft.classId] : undefined;
+  return cls ? <Masteries ctx={ctx} cls={cls} /> : <PickClassFirst />;
+}
+
+function Masteries({ ctx, cls }: { ctx: Ctx; cls: ClassOption }) {
+  const { data, draft, patch, before } = ctx;
   const masteryCount = masteriesOf(cls, draft);
+  const untouched = !before && draft.weaponMasteries === undefined;
+  // The weapons it starts with are the ones it will fight with, so they are picked already.
+  useEffect(() => {
+    if (untouched) patch({ weaponMasteries: startingMasteries(data, cls, draft) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [untouched]);
   return (
     <Field
       title={t('Silah Ustalığı')}
@@ -1506,6 +1544,15 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
   const background = draft.backgroundId ? data.backgrounds[draft.backgroundId] : undefined;
   return (
     <>
+      <Field title={t('Ad')} issues={ctx.issues('name')}>
+        <input
+          className="cc-input"
+          value={draft.name ?? ''}
+          maxLength={MAX_NAME}
+          placeholder={t('Karakterinin adı')}
+          onChange={(event) => patch({ name: event.target.value })}
+        />
+      </Field>
       {cls && (
         <Field title={t('{cls} başlangıç eşyası', { cls: cls.name })} issues={ctx.issues('kit')}>
           <Cards
@@ -1515,7 +1562,13 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
               description: kit.items.length > 0 ? null : t('Eşya almadan, yalnız bu parayla başlarsın.'),
             }))}
             value={draft.kit ?? 'a'}
-            onChange={(kit) => patch({ kit: kit as CharacterBuild['kit'] })}
+            onChange={(picked) => {
+              const kit = picked as CharacterBuild['kit'];
+              const old = startingMasteries(data, cls, draft);
+              // Masteries that came with the other equipment go with it; those the player picked stay.
+              const came = draft.weaponMasteries !== undefined && draft.weaponMasteries.length === old.length && draft.weaponMasteries.every((weapon) => old.includes(weapon));
+              patch({ kit, ...(came && old.length > 0 ? { weaponMasteries: startingMasteries(data, cls, { ...draft, kit }) } : {}) });
+            }}
           />
         </Field>
       )}
@@ -1550,15 +1603,6 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
           />
         </Field>
       )}
-      <Field title={t('Ad')} issues={ctx.issues('name')}>
-        <input
-          className="cc-input"
-          value={draft.name ?? ''}
-          maxLength={MAX_NAME}
-          placeholder={t('Karakterinin adı')}
-          onChange={(event) => patch({ name: event.target.value })}
-        />
-      </Field>
       <Field title={t('Geçmiş öyküsü')} hint={t('İsteğe bağlı. GM karakterini bu birkaç cümleden tanır.')} issues={ctx.issues('backstory')}>
         <textarea
           className="cc-input"
@@ -2124,6 +2168,7 @@ export default function CreateCharacter(props: {
     patch: (change) => setDraft((previous) => ({ ...previous, ...change })),
     sheet: preview?.sheet ?? null,
     methods,
+    rolls: { sets: game.abilityRolls ?? [], limit: game.settings?.current.abilityRolls ?? null, roll: () => game.rollAbilities?.() ?? false, failed: Boolean(game.error) || game.status !== 'open' },
     issues: (...fields) => allIssues.filter((issue) => fields.includes(issue.field)),
     before,
   };
@@ -2207,7 +2252,7 @@ export default function CreateCharacter(props: {
                   onClick={() => go(candidate.id)}
                 >
                   <span className="cc-step-name">
-                    <span className="cc-step-number">{state === ' done' ? '✓' : stepNumber(steps, index)}</span>
+                    <span className="cc-step-number">{state === ' done' ? '✓' : index + 1}</span>
                     {candidate.title}
                   </span>
                   {picked && <strong>{picked}</strong>}

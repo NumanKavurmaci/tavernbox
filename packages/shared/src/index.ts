@@ -910,6 +910,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * its Experience Points, so the player levels it up to where the dead one stood. Refused unless the table's
    * `fallen` setting lets a new character in, or nobody in the party is left alive.
    */
+  /** Rolls 4d6 six times for a new character of this player. The scores come back as `ability_rolls`. */
+  z.object({ type: z.literal('roll_abilities') }),
   z.object({ type: z.literal('create_character'), build: CharacterBuildSchema, replaces: id.optional() }),
   z.object({ type: z.literal('remove_character'), characterId: id }),
   z.object({ type: z.literal('level_up'), characterId: id, choices: LevelUpChoicesSchema }),
@@ -1167,6 +1169,10 @@ export const TableSettingsSchema = z.object({
   rollTimeoutSeconds: z.union([z.literal(60), z.literal(120), z.null()]),
   /** The ways of setting ability scores a new character may use. */
   abilityMethods: z.array(z.enum(ABILITY_METHODS)).min(1),
+  /** How often a player may roll 4d6 for the scores of one new character, and then takes one of the rolls; null sets no limit. */
+  abilityRolls: z.union([z.literal(1), z.literal(3), z.null()]),
+  /** The level a new character comes in at, by the Experience Points for it: its player still levels it up one level at a time. 'scenario' is the lowest level the scenario being played is for. */
+  startingLevel: z.union([z.literal('scenario'), z.number().int().min(1).max(20)]),
   /** Standing 10 feet or more above a target gives a ranged attack Advantage, and below it Disadvantage. */
   highGround: z.boolean(),
   /** Characters whose turns follow each other, with no enemy between, take them in any order they like. Not in the rulebook; off unless the table asks for it. */
@@ -1218,6 +1224,8 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   playerRolls: 'all',
   rollTimeoutSeconds: 120,
   abilityMethods: [...ABILITY_METHODS],
+  abilityRolls: null,
+  startingLevel: 1,
   highGround: true,
   sharedTurns: false,
   finds: 'normal',
@@ -1251,6 +1259,8 @@ export function tableSettings(saved: unknown): TableSettings {
     playerRolls: read('playerRolls'),
     rollTimeoutSeconds: read('rollTimeoutSeconds'),
     abilityMethods: read('abilityMethods'),
+    abilityRolls: read('abilityRolls'),
+    startingLevel: read('startingLevel'),
     highGround: read('highGround'),
     sharedTurns: read('sharedTurns'),
     finds: read('finds'),
@@ -1399,6 +1409,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** With code "invalid-build": what is wrong with the build. */
     issues: z.array(typed<BuildIssue>()).optional(),
   }),
+  /** To one player: every set of scores rolled for the character they are making, oldest first. */
+  z.object({ type: z.literal('ability_rolls'), sets: z.array(z.array(z.number().int())) }),
   /** To the Game Master alone: the scenario being played with everything its notes hold, once on sitting down and whenever it changes. */
   z.object({ type: z.literal('gm_scenario'), scenario: typed<GmScenario>().nullable() }),
   /** To the Game Master alone, once on sitting down: every action a GM can take, with its fields as a JSON Schema to draw a form from. */

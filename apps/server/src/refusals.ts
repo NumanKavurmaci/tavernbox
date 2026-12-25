@@ -53,6 +53,9 @@ const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [
   // Hiding.
   [/^(.+) cannot hide while an enemy is next to them$/, (who) => `${who} dibinde düşman varken saklanamaz.`],
   [/^(.+) is in plain sight of an enemy.*$/, (who) => `${who} bir düşmanın gözü önünde: saklanmak için Dörtte Üç Siper, Tam Siper ya da zifiri karanlık gerekir.`],
+  // Making a character.
+  [/^This table allows (\d+) rolls for ability scores$/, (most) => `Bu masada Kabiliyet Puanı için ${most} atış hakkın vardı, hepsini kullandın.`],
+  [/^These ability scores are none of the ones rolled at this table$/, () => 'Bu puanlar bu masada attıklarından değil. Attıklarından birini seç.'],
   // Between fights.
   [/^(.+) is not possible in the middle of a fight$/, () => 'Bu savaş sürerken yapılamaz.'],
   [/^(?:Items and coins change hands between fights|Nothing is found in the middle of a fight).*$/, () => 'Bu savaş sürerken yapılamaz.'],

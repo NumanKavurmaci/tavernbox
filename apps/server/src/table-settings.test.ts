@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seededRng, type Encounter, type Rng } from '@dnd/rules-engine';
 import { DEFAULT_TABLE_SETTINGS, tableSettings, type AccountHome, type GameEvent, type TableSettings, type TableSettingsView } from '@dnd/shared';
+import { loadScenario, scenarioIds } from '@dnd/scenarios';
 import type { WebSocket } from 'ws';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
@@ -270,8 +271,8 @@ describe('what the settings change in play', () => {
   it('makes a new character the way the table allows, and takes an old one as it is', () => {
     const { game } = table({ settings: { abilityMethods: ['point-buy'] } });
     const rolled = { ...SAMPLE_BUILDS.lira, abilityMethod: 'rolled' as const };
-    expect(() => game.checkAbilityMethod(rolled)).toThrow(/does not use the "rolled" way/);
-    expect(() => game.checkAbilityMethod({ ...rolled, abilityMethod: 'point-buy' })).not.toThrow();
+    expect(() => game.checkAbilityMethod(rolled, ada.id)).toThrow(/does not use the "rolled" way/);
+    expect(() => game.checkAbilityMethod({ ...rolled, abilityMethod: 'point-buy' }, ada.id)).not.toThrow();
   });
 });
 
@@ -628,6 +629,41 @@ describe('the table and its settings', () => {
     expect(game.party.map((character) => character.id)).toEqual(['maren', 'kestrel']);
     // The player goes on with the new character.
     expect(seats.ada.last('party')).toMatchObject({ characterId: 'kestrel' });
+  });
+
+  it('lets a player roll 4d6 as often as the table says, and takes one of the rolls and no other scores', () => {
+    const { game, seats } = seated({ abilityRolls: 3 });
+    const sets = () => seats.ada.last('ability_rolls')?.sets ?? [];
+    for (let n = 1; n <= 3; n += 1) {
+      seats.ada.say({ type: 'roll_abilities' });
+      expect(sets()).toHaveLength(n);
+    }
+    for (const score of sets().flat()) expect(score >= 3 && score <= 18).toBe(true);
+    seats.ada.say({ type: 'roll_abilities' });
+    expect(seats.ada.last('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/allows 3 rolls/) });
+    // The others have their own rolls, and see none of these.
+    expect(seats.bora.last('ability_rolls')).toBeUndefined();
+
+    const scores = ([str, dex, con, int, wis, cha]: number[]) => ({ str: str!, dex: dex!, con: con!, int: int!, wis: wis!, cha: cha! });
+    const build = { ...SAMPLE_BUILDS.tavi, name: 'Kestrel', abilityMethod: 'rolled' as const };
+    seats.ada.say({ type: 'create_character', build: { ...build, baseAbilities: scores([18, 18, 18, 18, 18, 18]) } });
+    expect(game.party).toHaveLength(2);
+    seats.ada.say({ type: 'create_character', build: { ...build, baseAbilities: scores([...sets()[1]!].reverse()) } });
+    expect(game.party).toHaveLength(3);
+    expect(sets()).toEqual([]);
+  });
+
+  it('brings a new character in with the Experience Points for the level the table starts at', () => {
+    const { game, seats } = seated({ startingLevel: 7 });
+    seats.ada.say({ type: 'create_character', build: { ...SAMPLE_BUILDS.tavi, name: 'Kestrel' } });
+    // The level itself is its player's to take, one after another.
+    expect(game.character('kestrel')).toMatchObject({ xp: 23000, build: { level: 1 } });
+
+    const story = seated({ startingLevel: 'scenario' });
+    const id = scenarioIds().find((one) => loadScenario(one).levels.min === 3)!;
+    story.game.startScenario(id);
+    story.seats.ada.say({ type: 'create_character', build: { ...SAMPLE_BUILDS.tavi, name: 'Kestrel' } });
+    expect(story.game.character('kestrel').xp).toBeGreaterThanOrEqual(900);
   });
 });
 

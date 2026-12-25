@@ -118,6 +118,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   // What only the player in the Game Master's seat is sent.
   const [gmScenario, setGmScenario] = useState<GmScenario | null>(null);
   const [gmState, setGmState] = useState<GmState | null>(null);
+  const [abilityRolls, setAbilityRolls] = useState<number[][]>([]);
   const [gmInbox, setGmInbox] = useState<GmInboxItem[]>([]);
   const [gmAnswered, setGmAnswered] = useState<GmInboxItem[]>([]);
   const [gmForms, setGmForms] = useState<GmForm[]>([]);
@@ -268,6 +269,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             return;
           case 'gm_scenario':
             setGmScenario(message.scenario);
+            return;
+          case 'ability_rolls':
+            setAbilityRolls(message.sets);
             return;
           case 'gm_state':
             setGmState(message.state);
@@ -439,6 +443,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const fallenId = table.party.find((view) => view.id === myCharacterId && view.dead)?.id;
+  const rollAbilities = useCallback(() => send({ type: 'roll_abilities' }), [send]);
   const createCharacter = useCallback(
     (build: CharacterBuild) => {
       // The server hands a new character to a player who has none, so let go of the old one first. A dead one gives up its place.
@@ -652,7 +657,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     ...(scenario?.supplies ? { supplies: scenario.supplies } : {}),
     party,
     // The Game Master plays no character.
-    ...(isGm ? {} : { claim, createCharacter }),
+    ...(isGm ? {} : { claim, createCharacter, rollAbilities, abilityRolls }),
     partyFull: party.length >= MAX_PARTY,
     removeCharacter,
     levelUp,

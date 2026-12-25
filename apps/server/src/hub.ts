@@ -243,6 +243,11 @@ export class Hub {
     });
   }
 
+  /** The player sees every set of scores they have rolled for a new character, on each of their connections. */
+  private tellAbilityRolls(player: Player): void {
+    for (const [socket, { user }] of this.sockets) if (user.id === player.user.id) this.send(socket, { type: 'ability_rolls', sets: this.game.abilityRolls(user.id) });
+  }
+
   /** Everything only the GM is sent, for a GM who sits down. */
   private briefGm(socket: WebSocket): void {
     this.send(socket, { type: 'gm_forms', forms: gmActionForms(this.game) });
@@ -568,6 +573,8 @@ export class Hub {
     if (this.game.shown) this.send(socket, { type: 'shown', picture: this.game.shown });
     const kept = this.game.secretNotes.filter((note) => note.to === user.username);
     if (kept.length > 0) this.send(socket, { type: 'secret_notes', notes: kept.map(({ from, text }) => ({ from, text })) });
+    const sets = this.game.abilityRolls(user.id);
+    if (sets.length > 0) this.send(socket, { type: 'ability_rolls', sets });
     if (this.isGm(user)) this.briefGm(socket);
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
@@ -677,11 +684,16 @@ export class Hub {
       case 'short_rest':
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
         return this.game.chooseRest(message.characterId, { hitDice: message.hitDice, slotRecovery: message.slots });
+      case 'roll_abilities':
+        this.game.rollAbilities(player.user.id);
+        return this.tellAbilityRolls(player);
       case 'create_character': {
         if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         // A new character is made the way the table allows.
-        this.game.checkAbilityMethod(message.build);
+        this.game.checkAbilityMethod(message.build, player.user.id);
+        const rolled = this.game.abilityRolls(player.user.id).length > 0;
         const character = this.game.createCharacter(message.build, player.user.id, message.replaces);
+        if (rolled) this.tellAbilityRolls(player);
         if (!player.characterId) {
           player.characterId = character.id;
           this.broadcastParty();

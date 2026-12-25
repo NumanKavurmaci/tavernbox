@@ -521,6 +521,9 @@ export interface GameView {
    * server's answer is a new party, or an error. Absent when the table has fixed characters.
    */
   createCharacter?: (build: CharacterBuild) => boolean;
+  /** Rolls 4d6 for the scores of a new character; every set rolled so far is in `abilityRolls`, oldest first. */
+  rollAbilities?: () => boolean;
+  abilityRolls?: ReadonlyArray<readonly number[]>;
   /** The party already has as many characters as the server allows. */
   partyFull?: boolean;
   /** Take a character out of the party; its player keeps it. The server's answer is a new party, or an error. */

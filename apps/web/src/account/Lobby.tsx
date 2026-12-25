@@ -206,7 +206,7 @@ export function Lobby(props: {
       {founding !== null && (
         <TableSettingsDialog
           title={t('Yeni parti: {name}', { name: founding })}
-          view={{ current: DEFAULT_TABLE_SETTINGS, pending: null }}
+          view={{ current: { ...DEFAULT_TABLE_SETTINGS, startingLevel: 'scenario' }, pending: null }}
           action={t('Partiyi kur')}
           founding
           onSave={(settings) =>
