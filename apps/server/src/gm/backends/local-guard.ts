@@ -632,7 +632,7 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
 }
 
 const ROLL_NAME = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)';
-const ROLL_NAMES = new RegExp(`\\s*\\(${ROLL_NAME}(?:\\s*(?:/|,|veya|or)\\s*${ROLL_NAME})*\\)`, 'giu');
+const ROLL_NAMES = new RegExp(`\\s*\\((?:${ROLL_NAME}|Güç|Kuvvet|Çeviklik|Dayanıklılık|Zek[âa]|Bilgelik|İrfan|Karizma)(?!\\p{L})[^)]*(?:\\)|…$)`, 'giu');
 const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw|(?:zek[âa]|irfan|bilgelik|karizma|çeviklik)(?: veya \p{L}+)? kullan/iu;
 
 /** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
