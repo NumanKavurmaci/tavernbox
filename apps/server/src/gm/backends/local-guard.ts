@@ -640,7 +640,7 @@ export function plainOptions(options: readonly string[]): string[] {
 }
 
 /** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */
-const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın|göster|mal(?!um)|dükk|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
+const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın(?![ad])|göster|mal(?!um)|dükk|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
 export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
 
 /** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
