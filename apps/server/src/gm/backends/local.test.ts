@@ -1017,6 +1017,22 @@ describe('a model on this computer', () => {
     expect(asked()[1]!.messages.at(-1).content).not.toMatch(/^ERROR/);
   });
 
+  it('starts no fight with those who talk first until the players use force', async () => {
+    for (const answer of ['no', 'yes']) {
+      const save = unsavedParty();
+      const log = new EventLog(save);
+      const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+      game.startScenario('demirin-bedeli');
+      game.scenario!.locationId = 'korukcu-tuneli';
+      log.append({ type: 'narration', text: 'Çıraklar yolu kesiyor.' });
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Örse doğru yürüyüp ne yaptıklarını soruyorum.' });
+      agrees = answer;
+      answers = [one('start_encounter', { encounter: 'cirak-nobeti' }), STORY, STORY, STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.inCombat).toBe(answer === 'yes');
+    }
+  });
+
   it('takes a way further into the place the party is at for no road', () => {
     const game = inScenario('Merdivenlere yöneliyorum.');
     game.startScenario('ayaz-gecidi');

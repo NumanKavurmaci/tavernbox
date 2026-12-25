@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -391,6 +391,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   const been = visitedPlaces(game);
   /** One way in a turn: a second call took a party back to where it had just left. */
   let walked = false;
+  // Set when a scene was held back: no fight of any kind starts in that turn.
+  let peaceful = false;
   /** The skill of the check that succeeded in this turn. */
   let spoke: unknown;
   let opening: string | undefined;
@@ -477,6 +479,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (walked && name === 'move_party') return 'Not done: the party has moved in this turn already. Tell of the place where it is now, and call no tool.';
     if (name === 'ability_check' && !move?.sets && !game.inCombat && game.scenario && isDone(String(args.reason ?? ''), foundOut(game), game.language)) return SHOWN;
     if (name === 'ability_check' && !move?.must?.includes(name) && !game.inCombat && game.scenario && SPEAKING.has(String(args.skill)) && !winsOver(playerLine(game) ?? '')) return 'Not done: talking and asking take no die. Call no tool: whoever the player turns to answers in plain words, with something of what the GM notes say they know, or names what they want for it.';
+    if (peaceful && (name === 'start_encounter' || name === 'start_combat')) return 'Not done: nobody has used force, and they talk first. Call no tool: let them speak and say what they want.';
+    if (name === 'start_encounter' && waitsFirst(game, args.encounter) && move?.sets?.args.encounter !== args.encounter && !YES.test(await quick(model!, forcedQuestion(playerLine(game) ?? '')))) return 'Not done: nobody has used force, and they talk first. Call no tool: let them speak and say what they want.';
     if (name === 'start_encounter' && !game.inCombat && !fighting && !arenaOptions(game) && move?.must?.[0] !== 'start_combat' && move?.sets?.args.encounter !== args.encounter) {
       const scene = waitingScenes(game, true).find(({ id }) => id === args.encounter);
       if (scene && !THREE.test(await quick(model!, sceneQuestion(scene.trigger, playerLine(game), game)))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
@@ -695,6 +699,11 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
           move = sceneMove(game, id) ?? move;
           break;
         }
+      }
+      // Those who talk first were fought by a player who only walked up and asked.
+      if (line && move?.sets?.tool === 'start_encounter' && waitsFirst(game, move.sets.args.encounter) && !YES.test(await quick(model, forcedQuestion(line)))) {
+        move = undefined;
+        peaceful = true;
       }
       const called = move === PRICE_PAID || settled || ready.length > 0 || move?.must?.[0] === 'start_encounter' ? undefined : (calledTo(game, line) ?? namedPlace(game, line ?? '') ?? meantPlace(game, line ?? ''));
       if (called && line && PAID.test(await quick(model, setsOutQuestion(called.name, line, game)))) {

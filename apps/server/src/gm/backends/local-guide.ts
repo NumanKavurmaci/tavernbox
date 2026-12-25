@@ -446,6 +446,12 @@ export const WARES_OPEN: Move = {
 /** Begins a scene of the scenario that the player's line sets off. */
 export const sceneMove = (game: Game, id: string): Move | undefined => encounterMoves(game).find(({ sets }) => sets?.args.encounter === id);
 
+/** Somebody who talks first, or stands there until a weapon is drawn: walking up to them starts no fight. */
+const WAITS = /saldırmaz|önce konuş|(?:not|never) attack|(?:speaks?|talks?) first/iu;
+/** Whether a fight of the scenario is held by somebody who waits for a reason before fighting. */
+export const waitsFirst = (game: Game, encounter: unknown): boolean => Boolean(game.scenario && loadScenario(game.scenario.id, game.language).encounters.some(({ id, kind, situation }) => id === encounter && kind === 'combat' && WAITS.test(situation)));
+export const forcedQuestion = (line: string): string => `The player now writes: "${line}"\nDoes this line itself use force: attack, draw or raise a weapon, push past those who bar the way, or lay hands on what they guard? Walking up, looking, asking, talking and shouting are no force. Answer yes or no alone.`;
+
 /** The fights the scenario holds ready at this place, each with the moment that brings it on. */
 const encounterMoves = (game: Game): readonly Move[] => {
   const { id, locationId } = game.scenario!;
