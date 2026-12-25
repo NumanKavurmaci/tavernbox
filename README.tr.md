@@ -78,6 +78,16 @@ Diğer komutlar:
 
 Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarla da çalışır.
 
+### Dallar ve sürümler
+
+- `main` yalnız yayımlanmış sürümleri tutar. Ona doğrudan push yapılmaz.
+- Geliştirme doğrudan `development` dalına gider.
+- Yeni sürüm için bütün `package.json` dosyalarında `version` yükseltilir, sürüm iki dilde
+  [sürüm notlarına](docs/tr/surum-notlari.md) eklenir, bilgisayarda `pnpm typecheck`, `pnpm build` ve `pnpm test`
+  çalıştırılır ve `development` bir pull request ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin
+  `v1.0.0-alpha`.
+- CI yoktur: testler dakikalar sürer, bu yüzden pull request'ten önce elle çalıştırılır.
+
 ## Klasör yapısı
 
 | Klasör | İçerik |

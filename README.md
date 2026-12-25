@@ -80,6 +80,16 @@ Other commands:
 
 For settings, copy `.env.example` to `.env`. The defaults work too.
 
+### Branches and versions
+
+- `main` holds only released versions. Nothing is pushed to it directly.
+- Development goes straight to the `development` branch.
+- For a new version, raise `version` in every `package.json`, add the version to the
+  [release notes](docs/en/release-notes.md) in both languages, run `pnpm typecheck`, `pnpm build` and `pnpm test` on
+  your computer, and merge `development` into `main` with a pull request. Then tag that commit, for example
+  `v1.0.0-alpha`.
+- There is no CI: the tests take minutes, so they are run by hand before the pull request.
+
 ## Folder structure
 
 | Folder | Contents |
