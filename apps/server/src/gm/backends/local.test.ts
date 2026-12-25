@@ -13,7 +13,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, speaksOfTrade } from './local-guard.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
@@ -1000,8 +1000,8 @@ describe('a model on this computer', () => {
       expect(game.scenario!.rewards).toEqual(answer === 'yes' ? ['nazende-ozgur'] : []);
       expect(narration).toBe('Kapı açıldı.');
       const looks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).filter((content) => content.includes('The rules engine, just now: '));
-      // Each reward is asked about by itself.
-      expect(looks).toHaveLength(rewards.length);
+      // Each reward is asked about by itself, and a yes once more.
+      expect(looks).toHaveLength(rewards.length + (answer === 'yes' ? 1 : 0));
       expect(looks.join()).not.toContain('[player Ada');
     }
   });
@@ -1378,4 +1378,10 @@ it('a plain question is no shopping', () => {
   expect(speaksOfTrade('Neler satıyorsun?')).toBe(true);
   expect(speaksOfTrade('Tezgâhın altına bakıyorum.')).toBe(false);
   expect(plainOptions(['Tavi parçayı bırakabilir', 'Nazire\'ye sorabilirsiniz', 'Zekâ veya irfan kullanın'])).toEqual([]);
+});
+
+it('asking the way is no walking, and listed roll names leave an option', () => {
+  expect(asksTheWay('Yedi Liman\'a nasıl gidilir?')).toBe(true);
+  expect(asksTheWay('Yedi Liman\'a doğru yola çıkıyorum.')).toBe(false);
+  expect(plainOptions(['Yarayı incele (Medicine/Nature/Arcana)'])).toEqual(['Yarayı incele']);
 });

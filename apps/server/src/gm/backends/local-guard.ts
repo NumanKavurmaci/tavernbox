@@ -631,7 +631,8 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
   return { ...(args as object), index: sure ?? (find.offers.includes(String(index)) ? index : (told[0] ?? find.offers[0])) };
 }
 
-const ROLL_NAMES = /\s*\((?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)\)/giu;
+const ROLL_NAME = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)';
+const ROLL_NAMES = new RegExp(`\\s*\\(${ROLL_NAME}(?:\\s*(?:/|,|veya|or)\\s*${ROLL_NAME})*\\)`, 'giu');
 const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw|(?:zek[âa]|irfan|bilgelik|karizma|çeviklik)(?: veya \p{L}+)? kullan/iu;
 
 /** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
@@ -645,3 +646,7 @@ export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
 
 /** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
 const TOLD_ABOUT = /\p{L}[ae]bilir(?:siniz)?\.?$/u;
+
+/** Asking the way is not yet walking it: the party was moved by a question about the road. */
+const WAY_ASKED = /nasıl (?:gid|ulaş|var)|yolu(?:nu)? (?:nere|sor|göster|tarif)|yol(?:u)? soru|how (?:do|can) (?:i|we) (?:get|reach)|which way|the way to \S+\?/iu;
+export const asksTheWay = (line: string): boolean => WAY_ASKED.test(line);

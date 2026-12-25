@@ -4,7 +4,7 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade } from './local-guard.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
 import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
@@ -719,7 +719,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
         peaceful = true;
       }
       const called = move === PRICE_PAID || settled || ready.length > 0 || move?.must?.[0] === 'start_encounter' ? undefined : (calledTo(game, line) ?? namedPlace(game, line ?? '') ?? meantPlace(game, line ?? ''));
-      if (called && line && PAID.test(await quick(model, setsOutQuestion(called.name, line, game)))) {
+      if (called && line && !asksTheWay(line) && PAID.test(await quick(model, setsOutQuestion(called.name, line, game)))) {
         const call = { name: 'move_party', args: { location: called.to } };
         ready.push(call);
         agreed.add(JSON.stringify(call.args));
@@ -882,6 +882,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       for (const { when, call } of missed) {
         // For the fight that was won there is nothing to ask.
         if (!isForWonFight(game, when) && !YES.test(await quick(model, `${behind}${pastQuestion(when)}`))) continue;
+        // One yes was wrong: a council that never sat was entered, with its reward.
+        if (!isForWonFight(game, when) && !TWO.test(await quick(model, reallySoQuestion(behind, when)))) continue;
         ready.push(call);
         agreed.add(JSON.stringify(call.args));
       }
