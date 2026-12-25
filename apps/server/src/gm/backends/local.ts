@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, sortQuestion, sortedMove, speechMove, speechQuestion, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -479,6 +479,12 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (name === 'give_items' && args.from === undefined && Array.isArray(args.items) && args.items.length > 0 && args.items.every((item) => typeof item?.index === 'string' && !isRecorded(item.index))) return TRIFLE;
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
+    // Held out to a stranger, it went into the bags of a companion nobody had spoken of.
+    if (name === 'give_items' && typeof args.from === 'string' && args.from !== args.character) {
+      const to = game.views().find(({ id }) => id === args.character)?.build.name;
+      const line = playerLine(game);
+      if (to && line && !line.includes(to.split(' ')[0]!) && !YES.test(await quick(model!, `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\n${handedQuestion(to, line)}`))) return `Not done: the player does not hand anything to ${to}. Call no tool and tell what the one they spoke to makes of it.`;
+    }
     if (name === 'award_xp' && !succeeded && !move?.must?.includes(name)) return `Not done: Experience Points are for a problem solved or a check that succeeded. ${move?.order ?? 'Tell the story without them.'}`;
     if (!reminded) {
       const missing = leftOut(game, name, args);

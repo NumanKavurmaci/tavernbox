@@ -2,6 +2,13 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.4 Alpha (25 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM (LM Studio) için iki düzeltme daha.
+
+- Sonradan verilen bir ödül, bağlı olduğu olayı da kayda geçirir.
+- Bir yabancıya uzatılan şey artık yoldaşınızın kesesine altın aktarmaz.
+
 ## 1.0.3 Alpha (25 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM (LM Studio) için düzeltmeler.

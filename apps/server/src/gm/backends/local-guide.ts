@@ -726,9 +726,15 @@ export function missedRewards(game: Game, left?: string): Array<{ when: string; 
   const { id, rewards: given, locationId } = game.scenario;
   const { rewards, regions, flags } = loadScenario(id, game.language);
   const near = regions.filter(({ locations }) => locations.some((place) => place === locationId || place === left)).map((region) => region.id);
+  const known = game.scenario.flags;
   return rewards
     .filter((reward) => !given.includes(reward.id) && !isCounted(reward, flags) && (reward.region === undefined || near.includes(reward.region)))
-    .map((reward) => ({ when: reward.when, call: { name: 'grant_reward', args: { reward: reward.id } } }));
+    .map((reward) => {
+      // A reward that follows one fact is given by recording the fact: granted by itself, the fact stayed open.
+      const fact = !reward.follows?.location && reward.follows?.flags?.length === 1 ? reward.follows.flags[0]! : undefined;
+      const call = fact !== undefined && !known.includes(fact) ? { name: 'mark_flag', args: { flag: fact } } : { name: 'grant_reward', args: { reward: reward.id } };
+      return { when: reward.when, call };
+    });
 }
 
 /**
@@ -736,12 +742,7 @@ export function missedRewards(game: Game, left?: string): Array<{ when: string; 
  * gives each: the fact it follows, where there is one, so that both are recorded.
  */
 export function promisedThings(game: Game, move: Move | undefined): Array<{ when: string; call: Choice['calls'][number] }> {
-  if (!game.scenario || game.inCombat || !move?.what.startsWith('takes or loots')) return [];
-  const { rewards } = loadScenario(game.scenario.id, game.language);
-  return missedRewards(game).map(({ when, call }) => {
-    const facts = rewards.find(({ id }) => id === call.args.reward)?.follows?.flags ?? [];
-    return { when, call: facts.length === 1 ? { name: 'mark_flag', args: { flag: facts[0]! } } : call };
-  });
+  return !game.scenario || game.inCombat || !move?.what.startsWith('takes or loots') ? [] : missedRewards(game);
 }
 
 /** What is left to do once the reward has given the thing that was taken. */
@@ -752,6 +753,9 @@ export const SETTLED: Move = {
 
 /** Such a deed calls for no die, so no success brings the question up: it is asked before the story. */
 export const mayEndMatter = (game: Game, move: Move | undefined): boolean => !game.inCombat && move !== undefined && !move.only && (move.must === undefined || move.must[0] === 'mark_flag');
+
+/** Whether a thing held out goes to this companion, when the line does not name them. */
+export const handedQuestion = (name: string, line: string): string => `The player now writes: "${line}"\nIs it ${name}, a companion of their own party, that they hand something to? Answer no when it goes to anybody else or to nobody. Answer yes or no alone.`;
 
 /** Where the party sets out for: read off the notes alone, a small model confuses the places. Only places the players can know of: a tunnel one of them made up led to a quarry they had never heard of. */
 export function roadChoice(game: Game): Choice | undefined {

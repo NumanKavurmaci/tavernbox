@@ -14,7 +14,7 @@ import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
 import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion } from './local-guide.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
@@ -394,6 +394,22 @@ describe('a model on this computer', () => {
     await runGmTurn(game, () => {}, settings);
     expect(lira().gp).toBe(gp - 3);
     expect(lira().inventory.some(({ index }) => index === 'rope')).toBe(false);
+  });
+
+  it('moves no coins to a companion when a thing is held out to a stranger', async () => {
+    for (const answer of ['no', 'yes']) {
+      const save = unsavedParty();
+      const log = new EventLog(save);
+      const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kazmacıya bir kese uzatıyorum.' });
+      const gp = () => game.views().find((view) => view.id === 'doran')!.gp;
+      const before = gp();
+      sorted = numberOf(game, 'hands coins or an item of their own');
+      agrees = answer;
+      answers = [one('give_items', { character: 'doran', gp: 5 }), STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(gp() - before).toBe(answer === 'yes' ? 5 : 0);
+    }
   });
 
   it('takes the story on when the players get past an obstacle their own way', async () => {
@@ -981,6 +997,18 @@ describe('a model on this computer', () => {
       expect(looks).toHaveLength(rewards.length);
       expect(looks.join()).not.toContain('[player Ada');
     }
+  });
+
+  it('records the fact with a missed reward that follows one', () => {
+    const game = inScenario('Bekliyorum.');
+    game.startScenario('ayaz-gecidi');
+    const missed = () => missedRewards(game).map(({ call }) => call);
+    const fuse = { name: 'mark_flag', args: { flag: 'fitil-sonduruldu' } };
+    const { regions, rewards } = loadScenario('ayaz-gecidi', 'tr');
+    const region = rewards.find(({ id }) => id === 'sonen-fitil')!.region;
+    if (region) game.scenario!.locationId = regions.find(({ id }) => id === region)!.locations[0]!;
+    expect(missed()).toContainEqual(fuse);
+    expect(missed()).not.toContainEqual({ name: 'grant_reward', args: { reward: 'sonen-fitil' } });
   });
 
   it('tells of the power of an item that the engine leaves to the story', async () => {
