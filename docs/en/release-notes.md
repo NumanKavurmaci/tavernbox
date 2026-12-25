@@ -2,6 +2,44 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.7 Alpha (26 December 2026)
+
+What the test game of the last version wished for: more decisions for the players, better tools for a human Game
+Master, and quicker turns. With it come more fixes for the Game Master running on your own computer.
+
+Players
+
+- When a player is the Game Master, each player chooses how many Hit Dice to spend in a Short Rest.
+- The game asks before a Reaction uses a spell slot.
+- When the whole party rolls, everyone rolls at the same time.
+- Whoever lies at 0 Hit Points sees what happens next and how the Death Saving Throws stand.
+- You can give gold to a friend.
+- A new level is celebrated, and trades, gifts, drinks and new levels have sounds.
+
+A human Game Master
+
+- Monsters are played from the same combat bar as characters, with their attacks, Multiattack and spells.
+- New actions: roll for someone in the story, roll in secret, deal area damage, have the whole party roll.
+- The map of a fight is chosen from pictures, and monsters can be filtered by type and Challenge Rating.
+- The goods and prices of a shop can be changed.
+- An answer can go to the players you choose; the others keep waiting.
+
+Tables and characters
+
+- New table settings: the starting level and a limit on 4d6 rolls. Players take each level themselves.
+- The weapons of the starting equipment come picked for Weapon Mastery.
+- The invite box explains how friends can join.
+
+Screens
+
+- The columns can be made wider or narrower by dragging, and the text boxes grow as you write.
+- The layout is made for tablets as well.
+
+The Game Master on your own computer (LM Studio)
+
+- Places are found when the story calls them by other words.
+- The end of an arena fight tells of the fight that was fought.
+
 ## 1.0.6 Alpha (26 December 2026)
 
 Fixes for what four AI players, one of them the Game Master, found in a test game: 63 bugs in the rules, the

@@ -19,6 +19,8 @@ import type { WildSurge } from './wild-magic.ts';
  */
 
 export type Side = 'party' | 'enemy';
+/** Where a creature stands in a fight. A neutral one takes no part: it is nobody's enemy and nobody's friend, until a Game Master says otherwise. */
+export type Allegiance = Side | 'neutral';
 
 /** Ends at the start or end of a combatant's turn, after that boundary has passed `turns` times. */
 export interface Expiry {
@@ -510,7 +512,7 @@ export interface CarriedWeapon {
 export interface Combatant {
   id: string;
   name: string;
-  side: Side;
+  side: Allegiance;
   kind: 'character' | 'monster';
   /** Character id or monster index. */
   ref: string;
@@ -599,7 +601,7 @@ export interface Combatant {
    * `source` put on it lasts. `from` is the side it goes back to, and `master` whom it followed before. Set through
    * `dominate` only.
    */
-  swayed?: { by: string; from: Side; source: string; master?: string };
+  swayed?: { by: string; from: Allegiance; source: string; master?: string };
   /** Damage this monster took this turn from creatures it swallowed: enough of it and it may have to bring them up. */
   gnawed?: number;
   /**
@@ -851,7 +853,7 @@ export interface LastingArea {
   source: string;
   name: string;
   casterId: string;
-  side: Side;
+  side: Allegiance;
   cells: Cell[];
   /** Whom it harms: whoever stands in it, or only the enemies of its creature. */
   who: 'all' | 'enemies';
@@ -1316,7 +1318,7 @@ export interface DamagePart {
 export type CombatEvent =
   | {
       type: 'combat_start';
-      order: Array<{ id: string; name: string; side: Side; initiative: number; natural: number }>;
+      order: Array<{ id: string; name: string; side: Allegiance; initiative: number; natural: number }>;
     }
   | { type: 'round_start'; round: number }
   | { type: 'turn_start'; round: number; combatantId: string }

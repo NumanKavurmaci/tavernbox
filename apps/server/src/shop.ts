@@ -14,6 +14,8 @@ export interface Special {
   index: string;
   base?: string;
   left: number;
+  /** Put there by the Game Master. */
+  set?: true;
 }
 
 /** A seller the party has met. Its plain wares follow from its kind; the special ones were drawn once and stay. */
@@ -27,6 +29,10 @@ export interface Shop {
   special: Special[];
   /** A peddler carries only a handful of plain things: these. */
   carried?: string[];
+  /** What the Game Master changed by hand: the price asked for a ware, by its key, the plain wares taken off the counter, and those added to it. */
+  asked?: Record<string, number>;
+  gone?: string[];
+  added?: string[];
 }
 
 export interface Shops {
@@ -260,8 +266,13 @@ function plainWare(gear: EquipmentDef, prices: ShopPrices): WareView {
 }
 
 function specialWare(piece: Special, prices: ShopPrices, content: Content): WareView | undefined {
-  const worth = worthOf(piece, content);
-  if (worth === undefined || piece.left <= 0) return undefined;
+  if (piece.left <= 0) return undefined;
+  // A plain thing the Game Master has only so many of.
+  const gear = findEquipment(piece.index);
+  if (gear) return { ...plainWare(gear, prices), left: piece.left };
+  // What has no price in the rules, such as an Artifact, was given one by the Game Master.
+  const worth = worthOf(piece, content) ?? (piece.set ? 1 : undefined);
+  if (worth === undefined) return undefined;
   const def = content.magicItem?.(piece.index);
   return {
     key: itemKey(piece),
@@ -279,10 +290,33 @@ function specialWare(piece: Special, prices: ShopPrices, content: Content): Ware
 export function waresOf(shop: Shop, content: Content): WareView[] {
   const sold = shop.kind === 'peddler' ? (gear: EquipmentDef) => gear.index === 'potion-of-healing' || (shop.carried ?? []).includes(gear.index) : PLAIN[shop.kind];
   const plain = allEquipment()
-    .filter((gear) => sold(gear) && !NOT_SOLD.has(gear.index))
+    .filter((gear) => shop.added?.includes(gear.index) || (sold(gear) && !NOT_SOLD.has(gear.index) && !shop.gone?.includes(gear.index)))
     .map((gear) => plainWare(gear, shop.prices));
   const special = shop.special.flatMap((piece) => specialWare(piece, shop.prices, content) ?? []);
-  return [...special, ...plain].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.price - b.price || a.name.localeCompare(b.name));
+  const priced = [...special, ...plain].map((ware) => ({ ...ware, price: shop.asked?.[ware.key] ?? ware.price }));
+  return priced.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.price - b.price || a.name.localeCompare(b.name));
+}
+
+/** The counter without this ware. */
+export function withoutWare(shop: Shop, { key, index, left }: Pick<WareView, 'key' | 'index' | 'left'>): Shop {
+  const { [key]: _asked, ...asked } = shop.asked ?? {};
+  if (left !== undefined) return { ...shop, asked, special: shop.special.filter((piece) => itemKey(piece) !== key) };
+  return { ...shop, asked, added: (shop.added ?? []).filter((one) => one !== index), gone: [...new Set([...(shop.gone ?? []), index])] };
+}
+
+/** The counter with this ware on it, at the price and in the number the Game Master says. A plain ware without a number never runs out, a magic one is a single piece. */
+export function withWare(shop: Shop, piece: { index: string; base?: string }, { price, count }: { price?: number; count?: number }): Shop {
+  const key = itemKey(piece);
+  const held = shop.special.find((one) => itemKey(one) === key);
+  const next: Shop = { ...shop, ...(price !== undefined ? { asked: { ...shop.asked, [key]: price } } : {}) };
+  if (held) return count === undefined ? next : { ...next, special: shop.special.map((one) => (one === held ? { ...one, left: count, set: true } : one)) };
+  if (findEquipment(piece.index) && count === undefined) return { ...next, gone: (shop.gone ?? []).filter((one) => one !== piece.index), added: [...new Set([...(shop.added ?? []), piece.index])] };
+  // A plain ware that is counted from now on lies with the special ones and no longer on its shelf.
+  return {
+    ...next,
+    special: [...shop.special, { index: piece.index, ...(piece.base ? { base: piece.base } : {}), left: count ?? 1, set: true }],
+    ...(findEquipment(piece.index) ? { added: (shop.added ?? []).filter((one) => one !== piece.index), gone: [...new Set([...(shop.gone ?? []), piece.index])] } : {}),
+  };
 }
 
 /** What the seller would pay each character for one piece of each thing it carries and can part with. */

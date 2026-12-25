@@ -3,7 +3,7 @@ import { t } from '../i18n.ts';
 /** The Game Master's actions as the GM screen calls them. D&D terms stay English. */
 export const ACTION_NAMES: Readonly<Record<string, string>> = {
   ability_check: t('Kabiliyet Denemesi iste'),
-  saving_throw: t('Saving throw iste'),
+  saving_throw: t('Kurtarma Atışı iste'),
   roll_dice: t('Zar at'),
   group_roll: t('Bütün partiye zar attır'),
   grant_inspiration: t('Heroic Inspiration ver'),
@@ -32,8 +32,13 @@ export const ACTION_NAMES: Readonly<Record<string, string>> = {
   advance_clock: t('Saati ilerlet'),
   grant_reward: t('Ödülü ver'),
   take_items: t('Eşya, para ya da XP geri al'),
+  stock_shop: t('Dükkânın mallarını düzenle'),
   story_item: t('Hikâye eşyası ver'),
   withdraw_roll: t('Zarı geri çek'),
+  npc_roll: t('Hikâyedeki biri için zar at'),
+  area_damage: t('Alan hasarı ver'),
+  give_condition: t('Durum Etkisi ver'),
+  end_rest: t('Dinlenme seçimini beklemeden bitir'),
   amend_scenario: t('Senaryo kaydını düzelt'),
 };
 
@@ -66,7 +71,7 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   given: t('Koşul'),
   reason: t('Gerekçe'),
   on_fail: t('Başarısız olursa'),
-  damage: t('Hasar zarı'),
+  damage: t('Hasar (zar ya da sayı)'),
   damage_type: t('Hasar türü'),
   half: t('Başarıda yarım hasar'),
   condition: t('Durum Etkisi'),
@@ -98,7 +103,9 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   gp: 'GP',
   what: t('Ne buldu'),
   place: t('Nerede'),
+  map: t('Harita'),
   seller: t('Satıcı'),
+  price: t('Fiyat (GP)'),
   prices: t('Fiyatlar'),
   closed: t('Kapat'),
   buys: t('Aldıkları'),
@@ -115,6 +122,13 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
   steps: t('Adım'),
   step: t('Adım'),
   reward: t('Ödül'),
+  side: t('Kimin yanında'),
+  state: t('Hâli'),
+  spend: t('Sözle yaptığı şeyin bedeli'),
+  bonus: t('Zara eklenecek sayı'),
+  secret: t('Gizli: yalnız sen görürsün'),
+  versus: t('Karşısındaki oyuncu (isteğe bağlı)'),
+  targets: t('Kimler (seçmezsen bütün parti)'),
   on: t('Doğru'),
 };
 
@@ -129,6 +143,13 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   advantage: t('Avantaj'),
   disadvantage: t('Dezavantaj'),
   party: t('Parti'),
+  'side:party': t('Partinin yanında'),
+  'side:enemy': t('Partinin düşmanı'),
+  'side:neutral': t('Kimsenin yanında değil'),
+  unconscious: t('Baygın'),
+  dead: t('Ölü'),
+  action: t('Aksiyon'),
+  bonus: t('Bonus Aksiyon'),
   enemy: t('Düşman'),
   party_wins: t('Parti kazandı (düşman yenildi, kaçtı ya da teslim oldu)'),
   no_winner: t('Kazanan yok'),
@@ -155,13 +176,15 @@ export const VALUE_NAMES: Readonly<Record<string, string>> = {
   'fast-pace': t('Hızlı yürüyüş'),
   'normal-pace': t('Olağan yürüyüş'),
   'slow-pace': t('Yavaş yürüyüş'),
-  str: 'Strength',
-  dex: 'Dexterity',
-  con: 'Constitution',
-  int: 'Intelligence',
-  wis: 'Wisdom',
-  cha: 'Charisma',
 };
+
+/** Fields of an action that are seldom needed: they wait under "Gelişmiş". */
+export const RARE_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = {
+  adjust_combatant: new Set(['temp_hp', 'spend', 'x', 'y', 'legendary', 'name', 'hp_max', 'ac']),
+};
+
+/** Fields of an action that another one says better on a form. */
+export const OLD_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = { deal_damage: new Set(['amount']) };
 
 /** Fields the AI needs and a person at the GM screen does not: the map draws the zones, and a warning is gone through by saying so. */
 export const HIDDEN_FIELDS: ReadonlySet<string> = new Set(['zones', 'zone', 'deadly']);

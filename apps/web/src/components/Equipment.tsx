@@ -8,7 +8,7 @@ import { usePrice } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Deal, type Trade } from './Deal.tsx';
-import { Give, GivingTo, type Giving } from './Give.tsx';
+import { Give, GiveGold, GivingTo, type Giving } from './Give.tsx';
 import { Icon } from './Icon.tsx';
 import { ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
 
@@ -60,10 +60,13 @@ function ItemRow(props: { item: EquipmentItem; icon: IconName; book: ItemBook | 
 }
 
 /** The way to sell a thing, where the seller wants it. */
+/** The game keeps a Wizard's prepared spells whatever the bag holds; the story does not. */
+const SPELLBOOK_GOES = t('Bu bir büyü kitabı. Bir Wizard isen bütün büyülerin onun içinde yazılı: satarsan hikâyede hepsi satıcıda kalır ve geri almak GM’e bağlı olur.');
+
 function saleOf(item: EquipmentItem, trade: Trade | undefined): ReactNode {
   const price = trade?.offers[item.key];
   // One that is worn stays; the rest of its kind can go.
-  return trade && price !== undefined ? <Deal kind="sell" name={item.name} price={price} most={item.worn ? item.count - 1 : item.count} onDeal={(count) => trade.onSell(item.key, count)} /> : null;
+  return trade && price !== undefined ? <Deal kind="sell" name={item.name} price={price} most={item.worn ? item.count - 1 : item.count} {...(item.index === 'spellbook' ? { warning: SPELLBOOK_GOES } : {})} onDeal={(count) => trade.onSell(item.key, count)} /> : null;
 }
 
 /**
@@ -157,6 +160,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
             <Load load={equipment.load} /> {equipment.gp} GP
           </small>
         </h3>
+        <GiveGold purse={equipment.gp} />
         {spare.length > 0 && (
           <>
             <h4 className="magic-title">{t('Zırh')}</h4>

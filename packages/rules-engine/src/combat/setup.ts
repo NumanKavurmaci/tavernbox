@@ -39,7 +39,7 @@ import { senseFeet } from './sight.ts';
 import { outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { FAMILIAR_FORMS, familiarDef } from './summons.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
-import type { BeastForm, CarriedWeapon, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
+import type { Allegiance, BeastForm, CarriedWeapon, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
 export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
@@ -299,7 +299,7 @@ export interface MonsterOptions {
   /** Display name, for example "Goblin 2". */
   name?: string;
   zone: string;
-  side?: Side;
+  side?: Allegiance;
   /** Roll Hit Points from the Hit Dice instead of using the average. */
   rollHitPoints?: Rng;
   /** The fight is in this monster's lair, when its stat block has one (`MonsterDef.lairXp`). */

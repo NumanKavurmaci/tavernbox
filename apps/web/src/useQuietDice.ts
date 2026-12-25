@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useLook } from './appearance.ts';
 import type { GameView, RollRequest } from './model.ts';
 
-type Asked = Pick<GameView, 'combat' | 'party' | 'answerRoll'>;
+type Asked = Pick<GameView, 'combat' | 'party' | 'answerRoll' | 'gm'>;
 
 /** A roll of a fight. Initiative is asked for before there is one. */
 export const isFightRoll = ({ combat }: Pick<GameView, 'combat'>, request: RollRequest): boolean => combat !== null || request.roll === 'initiative';
 
-/** Whether this player answers the roll the game waits for. */
-export const isMyRoll = ({ party, answerRoll }: Asked, request: RollRequest): boolean =>
-  answerRoll !== undefined && party.some((member) => member.id === request.characterId && (member.mine || member.isMe));
+/** Whether this player answers the roll the game waits for: their character's, or for a Game Master an enemy's Reaction. */
+export const isMyRoll = ({ party, answerRoll, gm }: Asked, request: RollRequest): boolean =>
+  answerRoll !== undefined && (gm ? request.reaction !== undefined && !party.some((member) => member.id === request.characterId) : party.some((member) => member.id === request.characterId && (member.mine || member.isMe)));
 
 /** A roll that can be made without the player: whether to spend Heroic Inspiration or a Reaction is theirs to say. */
 export const rollsItself = (game: Asked, request: RollRequest): boolean => request.kind !== 'inspiration' && request.kind !== 'reaction' && isFightRoll(game, request) && isMyRoll(game, request);

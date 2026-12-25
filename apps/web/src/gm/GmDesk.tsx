@@ -1,8 +1,9 @@
 import { GM_NOTE_LENGTH, GM_NOTES_MOST } from '@dnd/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Resizer } from '../components/Resizer.tsx';
 import { foesHelpless } from '../battle/helpless.ts';
 import { locale, t } from '../i18n.ts';
-import { termName } from '../labels.ts';
+import { abilityName, signed, spellLevelName, termName } from '../labels.ts';
 import type { GameView, GmDesk as Desk, PartyMember } from '../model.ts';
 import { ActionForm, type Known } from './ActionForm.tsx';
 import { GM_DRAFT_EVENT } from './GmNarrate.tsx';
@@ -41,7 +42,7 @@ const DIFFICULTIES: Readonly<Record<string, string>> = { low: t('kolay'), modera
 
 /** What a GM reaches for most, one tap away. */
 const FIGHT_ONLY = new Set(['adjust_combatant', 'add_monsters', 'monster_spell', 'undo_move', 'withdraw_roll']);
-const QUICK = ['ability_check', 'saving_throw', 'group_roll', 'secret_roll', 'deal_damage', 'start_combat'];
+const QUICK = ['ability_check', 'saving_throw', 'group_roll', 'npc_roll', 'secret_roll', 'area_damage', 'deal_damage', 'start_combat'];
 
 /**
  * The Game Master's side of the screen, in the place a player's character sheet has: what waits for an answer, the
@@ -89,6 +90,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
       <aside id="side-panel" className={`panel side gm-desk${open ? ' side-open' : ''}`} aria-label={t('GM ekranı')}>
+        <Resizer column="side" />
         <div className="tabs tabs-stacked">
           <div className="tab-list" role="tablist">
             {tabs.map(([id, label]) => (
@@ -112,8 +114,9 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
             {t('Kapat')}
           </button>
         </div>
-        <div className="gm-quick" role="group" aria-label={t('Sık kullanılanlar')}>
-          {QUICK.filter((name) => offered.has(name)).map((name) => (
+        {/* An open form has the room to itself. */}
+        <div className="gm-quick" role="group" aria-label={t('Sık kullanılanlar')} hidden={form !== null}>
+          {QUICK.filter((name) => offered.has(name) && !(fighting && name === 'start_combat')).map((name) => (
             <button key={name} type="button" className="ghost small" onClick={() => openForm(name)}>
               {ACTION_NAMES[name]}
             </button>
@@ -169,8 +172,8 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
           ) : tab === 'actions' ? (
             <ul className="gm-actions">
               {gm.forms
-                // What is done to a fight has its own tab, with the creatures and their spells to choose from.
-                .filter((entry) => offered.has(entry.name) && !FIGHT_ONLY.has(entry.name))
+                // What is done to a fight has its own tab, with the creatures and their spells to choose from; a counter is rearranged on the counter.
+                .filter((entry) => offered.has(entry.name) && !FIGHT_ONLY.has(entry.name) && entry.name !== 'stock_shop' && (entry.name !== 'end_rest' || game.restAsked))
                 .map((entry) => (
                   <li key={entry.name}>
                     <button type="button" className="ghost" onClick={() => openForm(entry.name)}>
@@ -224,6 +227,16 @@ function Inbox({ game, gm, onAsk }: { game: GameView; gm: Desk; onAsk: (characte
         <button type="button" className="ghost small" onClick={() => gm.done()}>
           {t('Hepsini kapat')}
         </button>
+      )}
+      {gm.answered.length > 0 && (
+        <details className="gm-detail">
+          <summary>{t('Yanıtlananlar ({count})', { count: gm.answered.length })}</summary>
+          {gm.answered.map((item) => (
+            <p key={item.id}>
+              <strong>{nameOf(item.characterId) ?? item.actor}</strong> {item.text}
+            </p>
+          ))}
+        </details>
       )}
       {state && state.finds.length > 0 && (
         <Block title={t('Bekleyen buluntular')}>
@@ -518,11 +531,40 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
   );
 }
 
+/** What a GM asks about a character again and again: what it notices, its speed and saves, the slots it has left, what ails it. */
+function MemberFacts({ member }: { member: PartyMember }) {
+  const slots = member.spellSlots.filter((slot) => slot.max > 0);
+  return (
+    <span className="gm-facts">
+      <span>
+        {t('Zırh Sınıfı')} {member.armorClass}
+        {member.passivePerception !== undefined && ` · ${t('Pasif Tespit')} ${member.passivePerception}`}
+        {member.speed !== null && ` · ${t('Hız')} ${member.speed} ft`}
+      </span>
+      {member.saves && (
+        <span>
+          {t('Kurtarma Atışı')}: {member.saves.map(({ key, modifier }) => `${abilityName(key)} ${signed(modifier)}`).join(', ')}
+        </span>
+      )}
+      {slots.length > 0 && (
+        <span>
+          {t('Büyü Haneleri')}: {slots.map((slot) => `${spellLevelName(slot.level)} ${slot.left}/${slot.max}`).join(', ')}
+        </span>
+      )}
+      {member.conditions.length > 0 && (
+        <span>
+          {t('Durum Etkileri')}: {member.conditions.join(', ')}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Every character with what only its player is told, and the things a GM does to one of them. */
 function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; gm: Desk; offered: ReadonlySet<string>; onForm: (name: string, preset?: Record<string, unknown>) => void }) {
   if (party.length === 0) return <p className="empty">{t('Masada henüz karakter yok.')}</p>;
-  const forOne = ['ability_check', 'saving_throw', 'deal_damage', 'heal', 'give_items', 'take_items', 'grant_inspiration', 'grant', 'end_condition', 'revive_character'];
-  const forAll = ['group_roll', 'award_xp', 'rest', 'show_wares'];
+  const forOne = ['ability_check', 'saving_throw', 'deal_damage', 'heal', 'give_condition', 'end_condition', 'give_items', 'take_items', 'grant_inspiration', 'grant', 'revive_character'];
+  const forAll = ['group_roll', 'area_damage', 'award_xp', 'rest', 'show_wares'];
   return (
     <>
       {party.map((member) => (
@@ -530,11 +572,15 @@ function Party({ party, gm, offered, onForm }: { party: readonly PartyMember[]; 
           <summary>
             <strong>{member.name}</strong> {member.dead ? t('öldü') : `${member.hp.current}/${member.hp.max} HP`}
             {member.player ? ` · ${member.player}` : ''}
+            {/* The same facts under the mouse, without opening the page of the character. */}
+            <span className="gm-peek" aria-hidden="true">
+              <MemberFacts member={member} />
+            </span>
           </summary>
           <p className="hint">
-            {member.className} {member.level} · {t('Zırh Sınıfı')} {member.armorClass}
-            {member.conditions.length > 0 ? ` · ${member.conditions.join(', ')}` : ''}
+            {member.className} {member.level}
           </p>
+          <MemberFacts member={member} />
           <div className="gm-buttons">
             {forOne
               .filter((name) => offered.has(name) && (name !== 'revive_character' || member.dead))
@@ -582,24 +628,42 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
   const combat = game.combat;
   if (!combat) return null;
   const current = combat.combatants.find((combatant) => combatant.id === combat.currentId);
-  const foe = current?.side === 'enemy' ? current : undefined;
+  /** The creature that is up and the GM plays; only of such a one the options come here. */
+  const foe = combat.options && current && current.kind !== 'character' ? current : undefined;
   const busy = game.status !== 'open' || Boolean(game.rollRequest);
-  /** Whom each attack of the Multiattack is for, in the order the GM tapped them. */
-  const [marks, setMarks] = useState<string[]>([]);
-  /** Whom the next spell is for; '' leaves the choice to the game. */
-  const [aim, setAim] = useState('');
   /** The creature the GM is moving by hand. */
   const [moving, setMoving] = useState<string | null>(null);
-  const nameOf = (id: string): string => combat.combatants.find((combatant) => combatant.id === id)?.name ?? id;
-  const reach = combat.options?.multiattack ?? [];
-  const aimed = marks.filter((id) => reach.includes(id));
-  const spells = foe ? (gm.state?.foeSpells ?? []) : [];
   return (
     <>
       {foesHelpless(combat) && (
         <p className="notice" role="status">
           {t('Bütün düşmanlar etkisiz. İstersen aşağıdan savaşı bitir.')}
         </p>
+      )}
+      {foe ? (
+        <Block title={t('Sıra sende: {name}', { name: foe.name })}>
+          <p className="hint">{t('Hamleyi haritadaki savaş düğmeleriyle yap: yürü, saldır, Multiattack, büyü ve özel aksiyon hepsi orada. Zarları ve kuralları oyun işler.')}</p>
+          <div className="gm-buttons">
+            <button type="button" className="small" disabled={busy} onClick={gm.auto}>
+              {t('Bu turu oyun oynasın')}
+            </button>
+          </div>
+        </Block>
+      ) : (
+        <p className="hint">{t('Düşmanın sırası gelince hamlesini sen yaparsın. Savaşı istediğin an bitirebilirsin.')}</p>
+      )}
+      {current && (
+        <div className="gm-field">
+          <span>{t('{name} bir şeyi sözle yaptıysa bedelini harca:', { name: current.name })}</span>
+          <div className="gm-buttons">
+            <button type="button" className="ghost small" disabled={busy} onClick={() => onRun('adjust_combatant', { combatant: current.id, spend: 'action' })}>
+              {t('Aksiyonunu harca')}
+            </button>
+            <button type="button" className="ghost small" disabled={busy} onClick={() => onRun('adjust_combatant', { combatant: current.id, spend: 'bonus' })}>
+              {t('Bonus Aksiyonunu harca')}
+            </button>
+          </div>
+        </div>
       )}
       <table className="gm-fight">
         <thead>
@@ -613,7 +677,7 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
         </thead>
         <tbody>
           {combat.combatants.map((combatant) => (
-            <tr key={combatant.id} className={`${combatant.id === combat.currentId ? 'gm-acting' : ''}${combatant.side === 'enemy' ? ' gm-foe' : ''}`}>
+            <tr key={combatant.id} className={`${combatant.id === combat.currentId ? 'gm-acting' : ''}${combatant.side === 'enemy' ? ' gm-foe' : combatant.side === 'neutral' ? ' gm-neutral' : ''}`}>
               <td>{combatant.name}</td>
               <td>{combatant.health === 'dead' ? t('öldü') : combatant.hp !== undefined ? `${combatant.hp}/${combatant.hpMax}` : ''}</td>
               <td>{combatant.armorClass ?? ''}</td>
@@ -645,75 +709,6 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
           ))}
         </tbody>
       </table>
-      {foe && combat.options ? (
-        <Block title={t('Sıra sende: {name}', { name: foe.name })}>
-          <p className="hint">{t('Hamleyi haritadaki savaş düğmeleriyle yap: yürü, saldır, özel aksiyonunu kullan, turu bitir. Zarları ve kuralları oyun işler.')}</p>
-          {reach.length > 0 && (
-            <div className="gm-field">
-              <span>{t('Multiattack: saldırıların hedeflerini sırayla seç. Seçmediğin saldırılar son hedefe gider.')}</span>
-              <div className="gm-buttons">
-                {reach.map((id) => (
-                  <button key={id} type="button" className="ghost small" disabled={busy} onClick={() => setMarks([...aimed, id])}>
-                    + {nameOf(id)}
-                  </button>
-                ))}
-              </div>
-              {aimed.length > 0 && (
-                <div className="gm-buttons">
-                  <button
-                    type="button"
-                    className="small"
-                    disabled={busy}
-                    onClick={() => {
-                      game.command?.({ type: 'multiattack', actorId: foe.id, targetId: aimed[0]!, targets: aimed });
-                      setMarks([]);
-                    }}
-                  >
-                    {t('Multiattack yap: {names}', { names: aimed.map(nameOf).join(', ') })}
-                  </button>
-                  <button type="button" className="ghost small" onClick={() => setMarks([])}>
-                    {t('Temizle')}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-          {spells.some((spell) => spell.pick) && (
-            <label className="gm-field">
-              <span>{t('Büyünün hedefi')}</span>
-              <select value={aim} onChange={(event) => setAim(event.target.value)}>
-                <option value="">{t('Oyun seçsin')}</option>
-                {combat.combatants
-                  .filter((combatant) => combatant.side !== 'enemy' && combatant.health !== 'dead')
-                  .map((combatant) => (
-                    <option key={combatant.id} value={combatant.id}>
-                      {combatant.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-          <div className="gm-buttons">
-            {spells.map((spell) => (
-              <button
-                key={spell.index}
-                type="button"
-                className="ghost small"
-                disabled={busy}
-                title={spell.targets.length > 0 ? t('hedef: {names}', { names: spell.targets.join(', ') }) : undefined}
-                onClick={() => onRun('monster_spell', { spell: spell.index, ...(spell.pick && aim ? { target: aim } : {}) })}
-              >
-                {t('Büyü: {name}', { name: spell.name })}
-              </button>
-            ))}
-            <button type="button" className="small" disabled={busy} onClick={gm.auto}>
-              {t('Bu turu oyun oynasın')}
-            </button>
-          </div>
-        </Block>
-      ) : (
-        <p className="hint">{t('Düşmanın sırası gelince hamlesini sen yaparsın. Savaşı istediğin an bitirebilirsin.')}</p>
-      )}
       {(gm.state?.legendary ?? []).map((monster) => (
         <label key={monster.id} className="gm-field">
           <span>{t('{name}: Legendary Action (kalan {left})', { name: monster.name, left: monster.left })}</span>
@@ -744,6 +739,9 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
         </button>
         <button type="button" className="ghost small" onClick={() => onForm('add_monsters')}>
           {ACTION_NAMES.add_monsters}
+        </button>
+        <button type="button" className="ghost small" onClick={() => onForm('area_damage')}>
+          {ACTION_NAMES.area_damage}
         </button>
         <button type="button" className="ghost small" onClick={() => onForm('end_combat', gm.state?.fightXp ? { xp: gm.state.fightXp } : undefined)}>
           {ACTION_NAMES.end_combat}

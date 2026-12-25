@@ -73,6 +73,12 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
   align-items: center;
 }
 
+.turn-lost,
+.turn-sure {
+  margin: 0;
+  color: var(--accent);
+}
+
 .turn-breath {
   color: var(--hp);
   white-space: nowrap;

@@ -12,6 +12,8 @@ const OWN: Readonly<Record<string, string>> = {
   hide: t('Düşmanlara karşı Dörtte Üç ya da Tam Siper arkasında ya da karanlıkta olmalısın. Zorluk Derecesi 15 Çeviklik (Gizlilik) Denemesi yaparsın. Başarırsan Görünmez sayılırsın: saldırın Avantajla atılır, sana yapılanlar Dezavantajla. Saldırınca, bulununca ya da açıkta kalınca biter.'),
   search: t('Saklanan düşmanları ararsın: İrfan (Tespit) Denemesi yaparsın. Toplamın bir düşmanın saklanırken attığı Gizlilik toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.'),
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
+  ready: t('Bir şey olunca yapacağın hamleyi şimdiden söylersin (“kapı açılırsa ok atarım”). Aksiyonunu harcar, hamleyi o an Reaksiyonunla yaparsın.'),
+  influence: t('Bir yaratığı ikna etmeye, korkutmaya ya da kandırmaya çalışırsın. GM uygun görürse Karizma Denemesi ister.'),
   mount: t('Yanındaki bineğine binersin; Hareket Hızının yarısını harcar. Binekteyken onun hareketiyle gidersin.'),
   dismount: t('Bineğinin yanındaki boş bir yere inersin; Hareket Hızının yarısını harcar.'),
   'drop-concentration': t('Tuttuğun büyü hemen biter. Aksiyon harcamaz.'),

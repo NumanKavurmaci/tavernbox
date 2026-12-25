@@ -100,8 +100,9 @@ export async function arenaTurn(game: Game): Promise<{ narration: string; sugges
   if (gatesOf(game).length === 0 || game.log.isTakenUp) return undefined;
   const over = justOver(game);
   if (over) {
+    // By the fight itself: a gate the players only spoke of took the words of its victory eight times.
     const named = game.log.recent(HISTORY_WINDOW).map((event) => (event.type === 'player_action' ? namedGate(game, event.text) : undefined));
-    const gate = named.findLast((entry) => entry !== undefined) ?? gatesOf(game)[0]!;
+    const gate = gatesOf(game).find(({ id }) => id === game.lastFought) ?? named.findLast((entry) => entry !== undefined) ?? gatesOf(game)[0]!;
     // After the last fight the story ends, and that is for the GM to tell.
     const narration = gate.again && gate.location === game.scenario!.locationId ? toldOf(game, gate, over) : undefined;
     return narration === undefined ? undefined : { narration, suggestions: [...(arenaOptions(game) ?? [])] };

@@ -12,6 +12,7 @@ import { plainDamage, rollSubject } from '../labels.ts';
 import type { GameView, RollRequest } from '../model.ts';
 import { playSound } from '../sound.ts';
 import { isMyRoll, rollsItself } from '../useQuietDice.ts';
+import { useSecondsLeft } from '../useSecondsLeft.ts';
 import { ThrownRoll } from './DiceMoment.tsx';
 import { Icon } from './Icon.tsx';
 import { automaticLook } from './Automatics.tsx';
@@ -21,22 +22,8 @@ import { RollHead, RollReasons } from './RollWords.tsx';
 const READY = [{ sides: 20, value: 20 }];
 const READY_TWICE = [...READY, { sides: 20, value: 13 }];
 
-/** The server's clock may run ahead of this one; no roll waits longer than this. */
-const LONGEST_WAIT_S = 120;
 /** How long the card waits for a result after the press, before it makes way for the table. */
 const RESULT_WAIT_MS = 2500;
-
-/** Seconds until the server rolls by itself, or null when it did not say. */
-function useSecondsLeft(deadline: number | null): number | null {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (deadline === null) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [deadline]);
-  return deadline === null ? null : Math.min(LONGEST_WAIT_S, Math.max(0, Math.ceil((deadline - now) / 1000)));
-}
 
 /**
  * One card for a d20 from the question to the answer: it says what the roll is for, its die is
@@ -89,8 +76,22 @@ export function RollPrompt({ game }: { game: GameView }) {
   );
 }
 
+/** Who else has not rolled yet, where everybody does at the same time. */
+const names = (request: RollRequest): string => [request.characterName, ...(request.others ?? [])].join(', ');
+
 function Waiting({ game, request }: { game: GameView; request: RollRequest }) {
   const { reaction } = request;
+  // What an enemy could do is between the game and its Game Master.
+  if (request.kind === 'reaction' && !reaction) {
+    return (
+      <div className="roll-wait">
+        <p role="status">
+          <Icon name="dice" />
+          <span>{t('GM karar veriyor.')}</span>
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="roll-wait">
       <p role="status">
@@ -98,6 +99,8 @@ function Waiting({ game, request }: { game: GameView; request: RollRequest }) {
         <span>
           {reaction
             ? tx('{characterName} karar veriyor: {feature}', { characterName: <strong>{request.characterName}</strong>, feature: automaticLook(reaction.id).name })
+            : request.others
+              ? tx('Zar atması beklenenler: {names}. {request}', { names: <strong>{names(request)}</strong>, request: rollSubject(request) })
             : tx('{characterName} zar atıyor: {request}', { characterName: <strong>{request.characterName}</strong>, request: rollSubject(request) })}
         </span>
       </p>
@@ -170,9 +173,9 @@ function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; r
   if (request.reaction) {
     return (
       <div className="dice-moment roll-prompt">
-        <section className="dice-card" role="dialog" aria-label={automaticLook(request.reaction.id).name}>
-          <ReactionQuestion request={request} reaction={request.reaction} closed={closed} onAnswer={answer} />
-          <small className="roll-left">{left === null ? '\u00a0' : t('{left} saniye içinde seçmezsen oyun kullanır.', { left })}</small>
+        <section className="dice-card" role="dialog" aria-label={request.reaction.name ?? automaticLook(request.reaction.id).name}>
+          <ReactionQuestion request={request} reaction={request.reaction} foe={game.gm !== undefined} closed={closed} onAnswer={answer} />
+          <small className="roll-left">{left === null ? '\u00a0' : t('{left} saniye içinde seçmezsen kullanılmaz.', { left })}</small>
         </section>
       </div>
     );
@@ -204,6 +207,7 @@ function Question({ game, request, thrown, fresh, onThrow }: { game: GameView; r
         {parts.length > 0 && <AskedParts parts={parts} />}
         <RollReasons request={request} />
         {!thrown && <HelpButtons game={game} />}
+        {request.others && <small className="hint">{t('Herkes aynı anda atıyor. Beklenenler: {names}.', { names: request.others.join(', ') })}</small>}
         {again && !thrown && (
           <div className={`roll-answers${rolling ? ' roll-later' : ''}`}>
             <button type="button" disabled={closed || rolling} onClick={() => answer(true)}>

@@ -1,6 +1,6 @@
-import type { Browser, Locator, Page } from 'playwright';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { chromium, openTable, type Table } from './table.ts';
+import type { Locator, Page } from 'playwright';
+import { describe, expect, it } from 'vitest';
+import { PHONE, PHONE_ACROSS, stage } from './table.ts';
 
 /**
  * What the game of three AI players and an AI in the Game Master's seat (25 December 2026) found wrong on the
@@ -8,27 +8,7 @@ import { chromium, openTable, type Table } from './table.ts';
  * `vitest.browser.config.ts` for how to run these.
  */
 
-let browser: Browser;
-const tables: Table[] = [];
-beforeAll(async () => {
-  browser = await chromium();
-});
-afterAll(() => browser?.close());
-afterEach(async ({ task }) => {
-  // `QA_SHOTS=<folder>` keeps what every page showed at the end.
-  const folder = process.env.QA_SHOTS;
-  if (folder) for (const [index, page] of browser.contexts().flatMap((context) => context.pages()).entries()) await page.screenshot({ path: `${folder}/${task.name.replace(/[^a-z]+/gi, '-').slice(0, 50)}-${index}.png` });
-  for (const context of browser.contexts()) await context.close();
-  for (const table of tables.splice(0)) await table.close();
-});
-const seat = async (heroes: Parameters<typeof openTable>[1]): Promise<Table> => {
-  const table = await openTable(browser, heroes);
-  tables.push(table);
-  return table;
-};
-
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const PHONE_ACROSS = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+const { seat } = stage();
 
 /** Whether the middle of it is on the screen with nothing in front. */
 const reachable = (locator: Locator): Promise<boolean> =>
@@ -351,12 +331,12 @@ describe('without a table', () => {
     expect(await page.locator('body').innerText()).not.toBe(plain);
   });
 
-  it('a character without a name has no tick at "Eşya ve ad"', async () => {
+  it('a character without a name has no tick at "Ad ve eşya"', async () => {
     const table = await seat({ lira: 'Lira' });
     const page = await table.look(table.players[0]!.user);
     await page.getByRole('button', { name: /Yeni karakter/ }).first().click();
     await page.getByRole('button', { name: 'Sıfırdan oluştur' }).click();
-    const step = page.locator('.cc-step', { hasText: 'Eşya ve ad' });
+    const step = page.locator('.cc-step', { hasText: 'Ad ve eşya' });
     await step.click();
     await page.locator('.cc-step').first().click();
     await page.waitForTimeout(300);

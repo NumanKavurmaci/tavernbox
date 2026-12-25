@@ -93,16 +93,17 @@ describe('a casting in the story', () => {
     ({ events: [{ type: 'spell', casterId: 'mira', spell: 'x', name: 'Cure Wounds', slotLevel: 1, targets, narrative: false }, ...rest], lines: [] }) as unknown as CombatLogEvent;
   const heal = { type: 'heal', targetId: 'lira', source: 'Cure Wounds', amount: 13, hp: 30, hpMax: 40 };
 
-  it('says what it did, and who cast it unless their own words stand above', () => {
-    expect(castSummary(cast(['lira'], heal), party, 'mira')).toBe('Cure Wounds: Lira +13 Sağlık Puanı');
-    expect(castSummary(cast(['lira'], heal), party, null)).toBe('Mira, Cure Wounds: Lira +13 Sağlık Puanı');
-    expect(castSummary(cast(['mira']), party, 'mira')).toBe('Cure Wounds');
-    expect(castSummary(cast(['doran'], { type: 'condition', targetId: 'doran', condition: 'poisoned', added: false, source: 'x' }), party, 'mira')).toBe('Cure Wounds: Doran Poisoned geçti');
+  it('says who cast it, on whom and what it did', () => {
+    expect(castSummary(cast(['lira'], heal), party)).toBe('Mira, Cure Wounds yaptı: Lira +13 Sağlık Puanı');
+    expect(castSummary(cast(['mira']), party)).toBe('Mira, kendine Cure Wounds yaptı');
+    expect(castSummary(cast(['mira'], { ...heal, targetId: 'mira' }), party)).toBe('Mira, kendine Cure Wounds yaptı: +13 Sağlık Puanı');
+    expect(castSummary(cast([]), party)).toBe('Mira, Cure Wounds yaptı');
+    expect(castSummary(cast(['doran'], { type: 'condition', targetId: 'doran', condition: 'poisoned', added: false, source: 'x' }), party)).toBe('Mira, Cure Wounds yaptı: Doran Poisoned geçti');
   });
 
   it('leaves attacks and enemies to the full report', () => {
-    expect(castSummary(cast(['goblin-1']), party, 'mira')).toBeNull();
-    expect(castSummary(cast(['lira'], { type: 'attack' }), party, 'mira')).toBeNull();
+    expect(castSummary(cast(['goblin-1']), party)).toBeNull();
+    expect(castSummary(cast(['lira'], { type: 'attack' }), party)).toBeNull();
   });
 });
 
@@ -146,6 +147,6 @@ describe('a spell that waits in an item', () => {
 
   it('is one line in the story, with the friend who carries the item', () => {
     const event = { events: [{ type: 'spell', casterId: 'mira', spell: 'x', name: 'Cure Wounds', slotLevel: 1, targets: [], narrative: false, into: { name: 'Ring of Spell Storing', holder: 'lira' } }], lines: [] } as unknown as CombatLogEvent;
-    expect(castSummary(event, party, 'mira')).toBe('Cure Wounds → Ring of Spell Storing (Lira)');
+    expect(castSummary(event, party)).toBe('Mira büyüyü eşyaya koydu: Cure Wounds → Ring of Spell Storing (Lira)');
   });
 });

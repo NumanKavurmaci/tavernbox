@@ -138,11 +138,12 @@ export function Field(props: { title: string; /** How many are picked, of how ma
   );
 }
 
-export function skillOption(skill: string, disabled = false): Option {
+/** `from`: what gives the skill already, said on one that cannot be picked. */
+export function skillOption(skill: string, disabled = false, from?: string): Option {
   return {
     id: skill,
     name: termName(skill),
-    note: abilityName(SKILL_ABILITY[skill] ?? ''),
+    note: [abilityName(SKILL_ABILITY[skill] ?? ''), disabled && (from || t('zaten var'))].filter(Boolean).join(' · '),
     description: describe.skill(skill),
     disabled,
   };

@@ -17,6 +17,7 @@ import { classIcon, Icon } from '../components/Icon.tsx';
 import { TableSettingsDialog } from '../components/TableSettings.tsx';
 import { copyText } from '../copyText.ts';
 import { fromServer, locale, t, tx } from '../i18n.ts';
+import { InviteHelp } from './InviteButton.tsx';
 import { inviteLink, readInviteLink } from '../route.ts';
 import { inviteBase } from '../serverUrl.ts';
 import { accountApi, ApiError, wentWrong } from './api.ts';
@@ -206,7 +207,7 @@ export function Lobby(props: {
       {founding !== null && (
         <TableSettingsDialog
           title={t('Yeni parti: {name}', { name: founding })}
-          view={{ current: DEFAULT_TABLE_SETTINGS, pending: null }}
+          view={{ current: { ...DEFAULT_TABLE_SETTINGS, startingLevel: 'scenario' }, pending: null }}
           action={t('Partiyi kur')}
           founding
           onSave={(settings) =>
@@ -339,7 +340,12 @@ function PartyCard(props: {
           onClose={() => setSettling(false)}
         />
       )}
-      {!base && party.isFounder && <p className="hint">{t('Arkadaşlarını çağırmak için kurulum kutusunda “Davet et”e bas; link orada hazır olur.')}</p>}
+      {!base && party.isFounder && (
+        <details className="lobby-invite-help">
+          <summary>{t('Arkadaşlarını nasıl çağırırsın?')}</summary>
+          <InviteHelp />
+        </details>
+      )}
       {editing && (
         <InviteForm
           party={party}

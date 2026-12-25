@@ -280,9 +280,21 @@ function named({ monsters }: { monsters?: unknown }): object {
 /** A boat at the jetty was taken for the road to a pass two days off: a place with no way from here has to be called for. */
 function reachable(game: Parameters<typeof playerLine>[0], to: string): boolean {
   const { id, locationId } = game.scenario!;
-  const exits = loadScenario(id, game.language).locations.find((place) => place.id === locationId)?.exits ?? [];
+  const { locations } = loadScenario(id, game.language);
+  const exitsOf = (at: string) => locations.find((place) => place.id === at)?.exits ?? [];
+  const exits = exitsOf(locationId);
   const line = playerLine(game) ?? '';
-  return exits.length === 0 || exits.some((exit) => exit.to === to) || visitedPlaces(game).has(to) || namedPlace(game, line)?.to === to || meantPlace(game, line)?.to === to;
+  if (exits.length === 0 || exits.some((exit) => exit.to === to) || visitedPlaces(game).has(to) || namedPlace(game, line)?.to === to || meantPlace(game, line)?.to === to) return true;
+  // Two roads off, a place may be called for in other words: "the house by the lake" for the Lake House.
+  return exits.some((exit) => exitsOf(exit.to).some((next) => next.to === to)) && callsBy(line, locations.find((place) => place.id === to)?.name ?? '', game.language);
+}
+
+/** Whether a line holds every word of a name, in any order and with any ending. */
+function callsBy(line: string, name: string, language: string): boolean {
+  const words = (text: string): string[] => text.toLocaleLowerCase(language).match(/\p{L}+/gu) ?? [];
+  const said = words(line);
+  const stems = words(name).map((word) => word.replace(/[dt][ae]ki$/u, '')).filter((word) => word !== 'the');
+  return stems.length > 0 && stems.every((stem) => said.some((word) => word.startsWith(stem)));
 }
 
 /** A blast was written as "fire and thunder" damage: the save was refused, and the story told how it went all the same. */
@@ -408,6 +420,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
   let opening: string | undefined;
   /** Set once this turn is about a fight: one that began, one that is over, or a turn no player asked for. */
   let fighting = game.log.recent(1)[0]?.type !== 'player_action';
+  // The story struck a blow of its own: the fight is asked for once, and its scene is still checked.
+  let struck = false;
 
   /** A whole answer that no model wrote. */
   const reply = (line: string, options: readonly string[], onText: (text: string) => void): ModelReply => {
@@ -895,7 +909,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       return { text: opening, calls: [], usage: NO_USAGE };
     }
     // Told already: whatever the engine answers, no second story follows.
-    if (told && fighting) return { text: '', calls: [], usage: NO_USAGE };
+    if (told && (fighting || struck)) return { text: '', calls: [], usage: NO_USAGE };
     fighting ||= game.inCombat || results.some(({ call, isError }) => !isError && call.name.endsWith('_combat'));
     given ||= results.some(({ call, isError }) => !isError && (call.name === 'give_items' || call.name === 'find_item' || call.name === 'show_wares' || call.name === 'trade' || gift(game, call.name, call.args as Record<string, unknown>) !== undefined));
     errors += results.filter(({ isError }) => isError).length;
@@ -955,10 +969,10 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     let { pieces } = answer;
     const { usage } = answer;
     let { text } = answer;
-    const blow = pieces.length === 0 && !game.inCombat && !fighting && !helpless && !move?.only ? blowQuestion(splitNarration(text).narration) : undefined;
+    const blow = pieces.length === 0 && !game.inCombat && !fighting && !struck && !helpless && !move?.only ? blowQuestion(splitNarration(text).narration) : undefined;
     if (blow && PAID.test(await quick(model, blow))) {
       const piece = await compel(model, game.scenario ? ['start_combat', 'start_encounter'] : ['start_combat'], text);
-      fighting = true;
+      struck = true;
       if (piece) {
         pieces = [piece];
         told = true;

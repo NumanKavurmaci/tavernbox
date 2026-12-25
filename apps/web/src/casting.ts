@@ -208,10 +208,10 @@ export function namedInText(text: string, party: readonly PartyMember[]): string
 }
 
 /**
- * A casting in one short line, "Cure Wounds: Lira +13 HP". `teller`: whose words stand right above
- * it, so that the line need not say who cast. Null for anything that takes more words than that.
+ * A casting in one short line: "Mira, Cure Wounds yaptı: Lira +13 Sağlık Puanı". Null for anything
+ * that takes more words than that.
  */
-export function castSummary({ events }: CombatLogEvent, party: readonly PartyMember[], teller: string | null): string | null {
+export function castSummary({ events }: CombatLogEvent, party: readonly PartyMember[]): string | null {
   const names = new Map(party.map(({ id, name }) => [id, name]));
   const [cast, ...rest] = events;
   if (cast?.type !== 'spell' || !names.has(cast.casterId)) return null;
@@ -227,7 +227,10 @@ export function castSummary({ events }: CombatLogEvent, party: readonly PartyMem
   const how = cast.ritual ? t('Ritüel') : cast.item?.name;
   const holder = cast.into && cast.into.holder !== cast.casterId ? ` (${names.get(cast.into.holder)})` : '';
   const name = cast.into ? `${cast.name} → ${cast.into.name}${holder}` : how ? `${cast.name} (${how})` : cast.name;
-  const spell = teller === cast.casterId ? name : `${names.get(cast.casterId)}, ${name}`;
+  const who = names.get(cast.casterId)!;
+  if (cast.into) return t('{who} büyüyü eşyaya koydu: {spell}', { who, spell: name });
+  const own = gains.get(cast.casterId);
+  if (gains.size === (own ? 1 : 0) && (own || cast.targets.includes(cast.casterId))) return [t('{who}, kendine {spell} yaptı', { who, spell: name }), own?.join(' · ')].filter(Boolean).join(': ');
   const told = [...gains].map(([id, what]) => [names.get(id), what.join(' · ')].filter(Boolean).join(' '));
-  return told.length > 0 ? `${spell}: ${told.join(', ')}` : spell;
+  return [t('{who}, {spell} yaptı', { who, spell: name }), told.join(', ')].filter(Boolean).join(': ');
 }

@@ -10,6 +10,8 @@ import { gmActionForms, gmActionNames, narrate, runGmAction } from './gm/human-s
 import { PHRASES, type Phrases } from './phrases.ts';
 import { refusal } from './refusals.ts';
 
+/** Choosing what to do with a rest takes longer than pressing a die: it is waited for at least this long. */
+const REST_WAIT_MS = 120_000;
 const HISTORY_ON_JOIN = 100;
 /** How long a player whose connection dropped keeps the place and the character. */
 const HOLD_SEAT_MS = 5 * 60_000;
@@ -61,7 +63,7 @@ export class Hub {
   private readonly ai: AiSeat | null;
   /** Makes the roll the game waits for when its player does not. */
   private rollTimer: ReturnType<typeof setTimeout> | undefined;
-  private rollDeadline: number | undefined;
+  private restTimer: ReturnType<typeof setTimeout> | undefined;
   /** The sentences of the game's language. */
   private readonly say: Phrases;
 
@@ -92,6 +94,7 @@ export class Hub {
       if (change === 'suggestions') this.broadcastSuggestions();
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
+      if (change === 'rest') this.announceRest();
       if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
       // Whether a Long Rest has to be waited for is one of the settings, and stands with the clock.
       if (change === 'time' || change === 'settings') this.broadcast({ type: 'time', time: this.game.timeView() });
@@ -104,41 +107,91 @@ export class Hub {
     game.attended = (characterId) => this.isOnline(this.ownerOf(characterId) ?? '') || this.claims()[characterId] !== undefined;
   }
 
-  /** Tells the table which roll the game waits for, and makes it when its player takes too long. */
+  /** How long a roll waits for its player, in milliseconds; null for as long as the player is at the table. */
+  private get rollWait(): number | null {
+    const seconds = this.game.settingsView().current.rollTimeoutSeconds;
+    return this.rollTimeoutMs ?? (seconds === null ? null : seconds * 1000);
+  }
+
+  /** Tells the table which rolls the game waits for, and makes each when its player takes too long. */
   private announceRoll(): void {
     clearTimeout(this.rollTimer);
-    const request = this.game.rollRequest();
-    // A table that set no time waits for as long as the roll's player is at it.
-    const seconds = this.game.settingsView().current.rollTimeoutSeconds;
-    const wait = this.rollTimeoutMs ?? (seconds === null ? null : seconds * 1000);
-    this.rollDeadline = request && wait !== null ? Date.now() + wait : undefined;
-    if (request && wait !== null) {
-      this.rollTimer = setTimeout(() => this.settleRoll(), wait);
+    const waiting = this.game.rollRequests();
+    const wait = this.rollWait;
+    if (waiting.length > 0 && wait !== null) {
+      const first = waiting.reduce((sooner, other) => (other.since < sooner.since ? other : sooner));
+      this.rollTimer = setTimeout(() => this.settleRoll(first.request.characterId), Math.max(0, first.since + wait - Date.now()));
       this.rollTimer.unref();
     }
-    const help = this.game.rollHelp();
     for (const [socket, player] of this.sockets) {
-      this.send(socket, { type: 'roll_request', request: this.rollFor(player, request), ...(this.rollDeadline ? { deadline: this.rollDeadline } : {}), ...this.helpFor(player, help, 'help') });
+      const { roll, rollDeadline, rollHelp } = this.rollFor(player);
+      this.send(socket, { type: 'roll_request', request: roll, ...(rollDeadline ? { deadline: rollDeadline } : {}), ...(rollHelp ? { help: rollHelp } : {}) });
     }
   }
 
-  /** The question as this player gets it: what a Reaction would spend is for the character's own player to know. */
-  private rollFor(player: Player, request: RollRequestView | null): RollRequestView | null {
-    if (!request?.reaction || this.mayPlay(player.user, request.characterId)) return request;
-    const { slot: _slot, left: _left, ...reaction } = request.reaction;
-    return { ...request, reaction };
+  /** When the game chooses for whoever has not chosen what to do with the Short Rest; undefined where the table waits as long as it takes. */
+  private restDeadline(since: number): number | undefined {
+    const wait = this.rollWait;
+    return wait === null ? undefined : since + (this.rollTimeoutMs ?? Math.max(wait, REST_WAIT_MS));
   }
 
-  /** The spells that could help the waiting roll, for the characters this player may play: what a character can still cast is its own player's to know. */
-  private helpFor<Key extends string>(player: Player, help: RollHelp[], key: Key): { [K in Key]?: RollHelp[] } {
-    const own = help.filter((entry) => this.mayPlay(player.user, entry.casterId));
-    return (own.length > 0 ? { [key]: own } : {}) as { [K in Key]?: RollHelp[] };
+  /** Asks every player what their character does with the Short Rest that waits, or tells them it is over. */
+  private announceRest(): void {
+    clearTimeout(this.restTimer);
+    const rest = this.game.restAsked();
+    const deadline = rest && this.restDeadline(rest.since);
+    if (deadline) {
+      this.restTimer = setTimeout(() => this.game.settleRest(), Math.max(0, deadline - Date.now()));
+      this.restTimer.unref();
+    }
+    for (const [socket, player] of this.sockets) this.send(socket, this.restFor(player));
+  }
+
+  /** The Short Rest as this player is told of it: what their own characters may choose, and whom else it waits for. */
+  private restFor(player: Player): ServerMessage {
+    const rest = this.game.restAsked();
+    if (!rest) return { type: 'rest_asked', rest: null };
+    const offers = rest.offers.filter((offer) => this.mayPlay(player.user, offer.characterId));
+    const deadline = this.restDeadline(rest.since);
+    return { type: 'rest_asked', rest: { offers, waiting: rest.offers.filter((offer) => !offers.includes(offer)).map((offer) => offer.characterName) }, ...(deadline ? { deadline } : {}) };
+  }
+
+  /** Whether the user answers for the creature a roll waits for: its player, or the Game Master for an enemy. */
+  private mayAnswer(user: User, id: string): boolean {
+    const enemy = this.game.gmPlays(id);
+    return this.isGm(user) ? enemy : !enemy && this.mayPlay(user, id);
+  }
+
+  /**
+   * The question as this player gets it: of several, one of their own. What a Reaction would spend is for the
+   * character's own player to know, and what an enemy could do is for the Game Master alone.
+   */
+  private rollFor(player: Player): { roll: RollRequestView | null; rollDeadline?: number; rollHelp?: RollHelp[] } {
+    const waiting = this.game.rollRequests();
+    const asked = waiting.find(({ request }) => this.mayAnswer(player.user, request.characterId)) ?? waiting[0];
+    if (!asked) return { roll: null };
+    const wait = this.rollWait;
+    const others = waiting.filter((other) => other !== asked).map(({ request }) => request.characterName);
+    const help = this.game.rollHelp(asked.request.characterId).filter((entry) => this.mayPlay(player.user, entry.casterId));
+    return {
+      roll: { ...this.told(player, asked.request), ...(others.length > 0 ? { others } : {}) },
+      ...(wait !== null ? { rollDeadline: asked.since + wait } : {}),
+      ...(help.length > 0 ? { rollHelp: help } : {}),
+    };
+  }
+
+  private told(player: Player, request: RollRequestView): RollRequestView {
+    if (!request.reaction || this.mayAnswer(player.user, request.characterId)) return request;
+    const { reaction, ...bare } = request;
+    if (this.game.gmPlays(request.characterId)) return { ...bare, characterId: '', characterName: '', source: '' };
+    const { slot: _slot, left: _left, ...seen } = reaction;
+    return { ...bare, reaction: seen };
   }
 
   /** The roll's player is gone or silent: the game makes the roll. */
-  private settleRoll(): void {
+  private settleRoll(characterId: string): void {
     try {
-      this.afterRoll(this.game.settleRoll());
+      this.afterRoll(this.game.settleRoll(characterId));
     } catch (error) {
       this.logger.error({ err: error }, 'Settling a roll failed');
     }
@@ -188,6 +241,11 @@ export class Hub {
       this.gmStateSoon = false;
       this.toGm({ type: 'gm_state', state: { ...this.game.gmState(), actions: gmActionNames(this.game) } });
     });
+  }
+
+  /** The player sees every set of scores they have rolled for a new character, on each of their connections. */
+  private tellAbilityRolls(player: Player): void {
+    for (const [socket, { user }] of this.sockets) if (user.id === player.user.id) this.send(socket, { type: 'ability_rolls', sets: this.game.abilityRolls(user.id) });
   }
 
   /** Everything only the GM is sent, for a GM who sits down. */
@@ -315,6 +373,7 @@ export class Hub {
     this.closedFor = message;
     this.ai?.stop();
     clearTimeout(this.rollTimer);
+    clearTimeout(this.restTimer);
     clearInterval(this.heartbeat);
     for (const { timer } of this.held.values()) clearTimeout(timer);
     this.held.clear();
@@ -387,7 +446,7 @@ export class Hub {
       return behind && (this.game.gmPlays(behind.currentId) ? behind : asOnlookersSee(behind));
     }
     const combat = this.game.combatView();
-    return combat?.options && !this.mayPlay(player.user, combat.currentId) ? asOnlookersSee(combat) : combat;
+    return combat?.options && (this.game.gmPlays(combat.currentId) || !this.mayPlay(player.user, combat.currentId)) ? asOnlookersSee(combat) : combat;
   }
 
   /** Whether another user speaks for the character. The same user in a second tab does not count. */
@@ -455,8 +514,9 @@ export class Hub {
   private vacated(player: Player): void {
     // With the Game Master gone for long the game plays the enemies, so that a fight does not stand still.
     if (this.isGm(player.user) && !this.isOnline(player.user.id)) this.game.setGmAway(true);
-    const owed = this.game.rollRequest();
-    if (owed && !this.game.attended(owed.characterId)) this.settleRoll();
+    for (const { request } of this.game.rollRequests()) if (!this.game.answers(request.characterId)) this.settleRoll(request.characterId);
+    // Nobody chooses for them any more: the rest goes on once everyone still at the table has chosen.
+    this.game.releaseRest();
     if (player.characterId) this.broadcastParty();
     if (!this.isOnline(player.user.id)) this.broadcast({ type: 'table', table: this.tableView() });
   }
@@ -507,13 +567,14 @@ export class Hub {
       settings: this.game.settingsView(),
       shop: this.game.shopView(),
       time: this.game.timeView(),
-      roll: this.rollFor(player, this.game.rollRequest()),
-      ...(this.rollDeadline ? { rollDeadline: this.rollDeadline } : {}),
-      ...this.helpFor(player, this.game.rollHelp(), 'rollHelp'),
+      ...this.rollFor(player),
     });
+    if (this.game.restAsked()) this.send(socket, this.restFor(player));
     if (this.game.shown) this.send(socket, { type: 'shown', picture: this.game.shown });
     const kept = this.game.secretNotes.filter((note) => note.to === user.username);
     if (kept.length > 0) this.send(socket, { type: 'secret_notes', notes: kept.map(({ from, text }) => ({ from, text })) });
+    const sets = this.game.abilityRolls(user.id);
+    if (sets.length > 0) this.send(socket, { type: 'ability_rolls', sets });
     if (this.isGm(user)) this.briefGm(socket);
     if (arrived) this.broadcast({ type: 'table', table: this.tableView() });
     if (arrived || player.characterId) this.broadcastParty();
@@ -535,7 +596,7 @@ export class Hub {
         if (!this.isGm(player.user)) return this.fail(socket, 'not-gm', this.say.notGm);
         if (message.type === 'gm_action') return void this.gmAct(socket, message);
         if (message.type === 'gm_done') return this.game.gmDone(message.ids);
-        return narrate(this.game, this.say, message.text, message.suggestions);
+        return narrate(this.game, this.say, message.text, message.suggestions, message.answers);
       case 'claim':
         if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         if (message.characterId === null) player.characterId = null;
@@ -616,15 +677,23 @@ export class Hub {
       }
       case 'help_roll':
         if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
-        return this.game.helpRoll(message.characterId, message.spell, message.slotLevel);
+        return this.game.helpRoll(message.characterId, message.spell, message.slotLevel, message.for);
       case 'answer_roll':
-        if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
+        if (!this.mayAnswer(player.user, message.characterId)) throw new OwnershipError();
         return this.afterRoll(this.game.answerRoll(message.characterId, message.accept));
+      case 'short_rest':
+        if (!this.mayPlay(player.user, message.characterId)) throw new OwnershipError();
+        return this.game.chooseRest(message.characterId, { hitDice: message.hitDice, slotRecovery: message.slots });
+      case 'roll_abilities':
+        this.game.rollAbilities(player.user.id);
+        return this.tellAbilityRolls(player);
       case 'create_character': {
         if (this.isGm(player.user)) throw new OwnershipError(this.say.gmPlaysNoCharacter);
         // A new character is made the way the table allows.
-        this.game.checkAbilityMethod(message.build);
+        this.game.checkAbilityMethod(message.build, player.user.id);
+        const rolled = this.game.abilityRolls(player.user.id).length > 0;
         const character = this.game.createCharacter(message.build, player.user.id, message.replaces);
+        if (rolled) this.tellAbilityRolls(player);
         if (!player.characterId) {
           player.characterId = character.id;
           this.broadcastParty();
@@ -676,6 +745,10 @@ export class Hub {
       case 'give':
         this.own(player, message.characterId);
         this.game.handItem(message.characterId, message.item, message.to, message.count ?? 1);
+        return;
+      case 'give_gold':
+        this.own(player, message.characterId);
+        this.game.handGold(message.characterId, message.to, message.gp);
         return;
       case 'start_scenario':
         if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);

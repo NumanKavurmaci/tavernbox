@@ -2185,10 +2185,17 @@ export interface AutomaticView {
 }
 
 /**
- * Whether the character's player is asked before the engine uses it. Tactical Mind is asked about unless its player
- * says otherwise: it spends a use of Second Wind, on a check the player may not care to win.
+ * What takes a Reaction and nothing else. All the rest spends a spell slot, a
+ * die or a use that comes back only with a rest, so its player is asked
+ * unless they say otherwise.
  */
-export const asksFirst = (settings: CharacterSettings, id: AskedReaction): boolean => (id === 'autoTacticalMind' ? settings.ask?.[id] !== false : settings.ask?.[id] === true);
+const FREE_REACTIONS: ReadonlySet<AskedReaction> = new Set<AskedReaction>([
+  'autoOpportunityAttack', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'protection', 'interception', 'defensive-duelist',
+  'sentinel', 'reactive-strike', 'interpose-shield', 'shadowy-dodge', 'superior-hunters-defense', 'energy-redirection',
+]);
+
+/** Whether the character's player is asked before the engine uses it. */
+export const asksFirst = (settings: Pick<CharacterSettings, 'ask'> | undefined, id: AskedReaction): boolean => settings?.ask?.[id] ?? !FREE_REACTIONS.has(id);
 
 export const isAskedReaction = (id: string): id is AskedReaction => (ASKED_REACTIONS as readonly string[]).includes(id);
 

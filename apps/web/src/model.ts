@@ -16,6 +16,7 @@ import type {
   GmSearchKind,
   ShownPicture,
   GmScenario,
+  RestAskedView,
   GmState,
   SavingThrowEvent,
   RollPreview,
@@ -242,6 +243,11 @@ export interface PartyMember {
   unarmored?: NonNullable<CharacterView['unarmored']>;
   /** Walking speed in feet. */
   speed: number | null;
+  /** What it adds to each saving throw, and what it notices without a roll. */
+  saves?: ReadonlyArray<{ key: string; modifier: number }>;
+  passivePerception?: number;
+  /** Hit Point Dice: how many are left to spend on a Short Rest, and their sides. */
+  hitDice?: { left: number; sides: number };
   /** The player who speaks for the character, when someone has picked it. */
   player: string | null;
   conditions: readonly string[];
@@ -389,12 +395,14 @@ export interface GmDesk {
   /** Null until the server has said where the game stands. */
   state: GmState | null;
   inbox: readonly GmInboxItem[];
+  /** What the players said that has been answered, newest first, as far back as this visit goes. */
+  answered: readonly GmInboxItem[];
   /** Every action a GM can take, with its fields as a JSON Schema. */
   forms: readonly GmForm[];
   /** One of the GM's actions, by the name and with the fields the server knows. `force` goes through a warning. */
   act(name: string, args: Record<string, unknown>, force?: boolean): Promise<GmResult>;
   /** Tells the story in writing, with up to four next steps offered to the players. */
-  narrate(text: string, suggestions?: string[]): boolean;
+  narrate(text: string, suggestions?: string[], /** The entries of the inbox this answers; without them it answers all. */ answers?: number[]): boolean;
   /** Takes entries off the inbox: these, or all of them. */
   done(ids?: number[]): void;
   /** Leaves what is left of the waiting enemy's turn to the game. */
@@ -480,6 +488,9 @@ export interface GameView {
   /** Spells of this player's own characters that would help the roll the game waits for. */
   rollHelp?: readonly RollHelp[];
   helpRoll?: (help: RollHelp) => void;
+  /** The Short Rest that waits for the players' choices, and when the game chooses by itself. */
+  restAsked?: { rest: RestAskedView; deadline: number | null } | null;
+  chooseRest?: (characterId: string, hitDice: number, slots: number[]) => void;
   /** The party's name, once the server has said it. */
   partyName: string | null;
   /** The scenario being played. */
@@ -510,6 +521,9 @@ export interface GameView {
    * server's answer is a new party, or an error. Absent when the table has fixed characters.
    */
   createCharacter?: (build: CharacterBuild) => boolean;
+  /** Rolls 4d6 for the scores of a new character; every set rolled so far is in `abilityRolls`, oldest first. */
+  rollAbilities?: () => boolean;
+  abilityRolls?: ReadonlyArray<readonly number[]>;
   /** The party already has as many characters as the server allows. */
   partyFull?: boolean;
   /** Take a character out of the party; its player keeps it. The server's answer is a new party, or an error. */
@@ -524,6 +538,8 @@ export interface GameView {
   trade?: (kind: 'buy' | 'sell', characterId: string, item: string, count: number) => void;
   /** Hand something from the bag to a friend, by its key, outside a fight. */
   give?: (characterId: string, item: string, to: string, count: number) => void;
+  /** Hands coins to a friend; with null they are split evenly among everybody alive. */
+  giveGold?: (characterId: string, to: string | null, gp: number) => void;
   /** Put something on or take it off, outside a fight. */
   equip?: (characterId: string, change: ItemChange) => void;
   /** Attune to a magic item or end the bond, outside a fight. */

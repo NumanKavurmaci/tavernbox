@@ -157,6 +157,9 @@ export const fieldBearers = (enc: Encounter): Combatant[] => Object.values(enc.c
 /** On another plane for now: banished, or blinked to the Ethereal Plane. Nothing here reaches the creature, and it holds no square. */
 export const elsewhere = (c: Pick<Combatant, 'effects'>): boolean => c.effects.some((state) => state.id === 'banished' || state.id === 'ethereal' || state.id === 'possessing');
 
+/** On opposite sides of the fight. A neutral creature is hostile to nobody. */
+export const hostile = (a: Pick<Combatant, 'side'>, b: Pick<Combatant, 'side'>): boolean => a.side !== b.side && a.side !== 'neutral' && b.side !== 'neutral';
+
 const present = (c: Combatant): boolean => c.at !== undefined && !c.dead && !elsewhere(c);
 
 /** Cannot act: such a creature lets others squeeze past and threatens nobody. */
@@ -207,7 +210,7 @@ export function put(enc: Encounter, c: Combatant, at: Cell): void {
 /** Enemies that could strike a creature if it stood on this square: it is within the reach of each. */
 const foesAt = (enc: Encounter, c: Combatant, at: Cell): Combatant[] =>
   Object.values(enc.combatants).filter(
-    (other) => other.side !== c.side && present(other) && !helpless(other) && feetFrom(enc, c, at, other) <= reachOf(other) && coverAt(enc, other, other.at, c, at) !== 'total',
+    (other) => hostile(other, c) && present(other) && !helpless(other) && feetFrom(enc, c, at, other) <= reachOf(other) && coverAt(enc, other, other.at, c, at) !== 'total',
   );
 
 /** Enemies whose reach a creature leaves with a step: each may make an Opportunity Attack before it is taken. */
@@ -443,7 +446,7 @@ export const acts = (hazard: Hazard): boolean => hazard.dice !== '' || hazard.ca
 const perils = (enc: Encounter, mover: Combatant): Cell[] =>
   (enc.hazards ?? []).flatMap((hazard) => {
     const caster = enc.combatants[hazard.casterId];
-    return caster !== undefined && (hazard.who === 'all' || caster.side !== mover.side) && acts(hazard) ? (hazard.cells ?? []) : [];
+    return caster !== undefined && (hazard.who === 'all' || hostile(caster, mover)) && acts(hazard) ? (hazard.cells ?? []) : [];
   });
 
 /** How far a Compelled Duel lets the two get from one another. */
@@ -935,7 +938,7 @@ export const adjacent = (enc: Encounter, a: Combatant, b: Combatant): boolean =>
 export const neighbours = (enc: Encounter, c: Combatant): Combatant[] => Object.values(enc.combatants).filter((other) => adjacent(enc, c, other));
 
 /** Whether the creature stands in a melee: within 5 feet of someone it fights. */
-export const inMelee = (enc: Encounter, c: Combatant): boolean => neighbours(enc, c).some((other) => other.side !== c.side && other.hp > 0);
+export const inMelee = (enc: Encounter, c: Combatant): boolean => neighbours(enc, c).some((other) => hostile(other, c) && other.hp > 0);
 
 /** Two creatures of one side within 5 feet of each other. */
 export const beside = adjacent;

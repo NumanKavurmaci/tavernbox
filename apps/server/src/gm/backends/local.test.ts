@@ -18,6 +18,7 @@ import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sor
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
+import { lowered, waitingScenes } from '../story-push.ts';
 
 /** Stands in for LM Studio: its own model list and loading, and Chat Completions. No model runs. */
 type Json = Record<string, any>;
@@ -1046,6 +1047,36 @@ describe('a model on this computer', () => {
     expect(game.scenario!.locationId).toBe(start);
   });
 
+  it('takes the party two roads off to a place called for in other words', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('gecikme-bedeli');
+    game.moveParty('kurucay');
+    log.append({ type: 'narration', text: 'Dere yatağı kuru.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Gölün kıyısındaki eve yürüyorum.' });
+    agrees = 'yes';
+    answers = [one('move_party', { location: 'gol-evi' }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe('gol-evi');
+  });
+
+  it('checks the scene of a fight that only its own story struck', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('gecikme-bedeli');
+    game.moveParty('kurucay');
+    log.append({ type: 'narration', text: 'Köy sessiz.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kadına yolu soruyorum.' });
+    sortedOnce = ['?', '1', '2'];
+    filled = { encounter: waitingScenes(game, true)[0]!.id };
+    answers = [[chunk({ content: 'Haydutlar kılıçlarını savurup üstünüze atılıyor.\n>>>\nKaç\nSavun' }), chunk({}, 'stop'), usage], STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(seen.some(({ body }) => String(body?.messages?.at(-1)?.content).includes('has to be called'))).toBe(true);
+    expect(game.inCombat).toBe(false);
+  });
+
   it('takes a way further into the place the party is at for no road', () => {
     const game = inScenario('Merdivenlere yöneliyorum.');
     game.startScenario('ayaz-gecidi');
@@ -1386,4 +1417,8 @@ it('asking the way is no walking, and listed roll names leave an option', () => 
   expect(plainOptions(['Yarayı incele (Medicine/Nature/Arcana)'])).toEqual(['Yarayı incele']);
   expect(plainOptions(['Kapağı kaldır (Kuvvet veya Çeviklik)', 'Gölgede bekle (Perception/Ste…'])).toEqual(['Kapağı kaldır', 'Gölgede bekle']);
   expect(plainOptions(['Rafı ara (İnceleme)'])).toEqual(['Rafı ara']);
+});
+
+it('lowers a capital dotted I to a plain one', () => {
+  expect(lowered('Eski İskele')).toBe('eski iskele');
 });

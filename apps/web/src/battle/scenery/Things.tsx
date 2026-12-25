@@ -395,22 +395,30 @@ function Cart({ w, h }: Size) {
   );
 }
 
+/** A market stall: baskets on a counter, under cloth that sags between its poles. */
 function Stall({ w, h }: Size) {
   const across = w > h;
   const long = Math.max(w, h);
-  const stripes = Array.from({ length: Math.round(long / 12.5) }, (_, index) => index * 12.5);
+  const folds = Array.from({ length: Math.floor(long / 25) - 1 }, (_, index) => (index + 1) * 25);
+  const deep = h - 24;
   return (
     <>
       <rect x="6" y="8" width={w - 6} height={h - 5} fill="#000" opacity=".42" />
       <rect x="4" y={h - 22} width={w - 8} height="19" fill="#7c5430" {...line} />
-      {Array.from({ length: Math.floor(w / 14) }, (_, index) => (
-        <circle key={index} cx={13 + index * 14 - (across ? 1 : 3)} cy={h - 14} r="4.6" fill={['#d8443a', '#e8a132', '#6fa23c'][index % 3]} stroke={INK} strokeWidth="1.3" />
+      {Array.from({ length: Math.floor((w - 8) / 22) }, (_, index) => (
+        <g key={index} transform={`translate(${15 + index * 22} ${h - 13})`}>
+          <ellipse rx="8" ry="6" fill="#b98a4e" stroke={INK} strokeWidth="1.3" />
+          <ellipse rx="5" ry="3.4" fill={['#8a5a2c', '#a8763a', '#d9c08a'][index % 3]} />
+        </g>
       ))}
-      <rect x="1.5" y="2" width={w - 3} height={h - 24} fill="#efe5cf" {...line} />
-      {stripes.filter((_, index) => index % 2 === 0).map((at) =>
-        across ? <rect key={at} x={Math.max(1.5, at)} y="2" width="12.5" height={h - 24} fill="#c03a34" /> : <rect key={at} x="1.5" y={at + 2} width={w - 3} height={Math.max(0, Math.min(12.5, h - 24 - at))} fill="#c03a34" />,
-      )}
-      <rect x="1.5" y="2" width={w - 3} height={h - 24} fill="none" {...line} />
+      <rect x="1.5" y="2" width={w - 3} height={deep} fill="#a5834f" {...line} />
+      {folds.map((at) => (
+        <path key={at} d={across ? `M${at} 3V${deep + 1}` : `M3 ${at}H${w - 3}`} opacity={at < (across ? w : deep) ? 0.35 : 0} fill="none" stroke={INK} strokeWidth="1.6" />
+      ))}
+      <path d={across ? `M3 ${2 + deep * 0.4}H${w - 3}` : `M${w * 0.4} 3V${deep + 1}`} stroke="#fff" strokeWidth="5" opacity=".14" />
+      {[[5, 6], [w - 5, 6], [5, deep - 2], [w - 5, deep - 2]].map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="3.2" fill="#5d3d20" stroke={INK} strokeWidth="1.2" />
+      ))}
     </>
   );
 }

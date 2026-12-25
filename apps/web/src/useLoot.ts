@@ -6,6 +6,8 @@ export interface Loot {
   key: string;
   who: string;
   mine: boolean;
+  /** It came from a friend. */
+  passed: boolean;
   gp: number;
   items: ReadonlyArray<EquipmentItem>;
 }
@@ -40,7 +42,7 @@ export function traded(before: Bag, now: Bag): boolean {
  */
 export function useLoot({ status, events, party }: GameView): { loot: readonly Loot[]; dismiss: (key: string) => void; clear: () => void } {
   const [loot, setLoot] = useState<readonly Loot[]>([]);
-  const state = useRef({ joined: false, seen: -1, bags: new Map<string, Bag>(), waiting: new Set<string>() });
+  const state = useRef({ joined: false, seen: -1, bags: new Map<string, Bag>(), waiting: new Map<string, boolean>() });
   useEffect(() => {
     const now = state.current;
     const open = status === 'open';
@@ -50,7 +52,7 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
       now.waiting.clear();
       now.bags = new Map(party.flatMap(({ id, equipment }) => (equipment ? [[id, equipment] as const] : [])));
     } else {
-      for (const event of events) if (event.seq > now.seen && event.type === 'character' && event.kind === 'items') now.waiting.add(event.characterId);
+      for (const event of events) if (event.seq > now.seen && event.type === 'character' && event.kind === 'items') now.waiting.set(event.characterId, event.by === 'hand');
       const fresh: Loot[] = [];
       for (const { id, name, isMe, equipment } of party) {
         if (!equipment) continue;
@@ -58,9 +60,10 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
         if (before && now.waiting.has(id)) {
           // The word of it can come a moment before the bag.
           if (same(before, equipment)) continue;
+          const passed = now.waiting.get(id) === true;
           now.waiting.delete(id);
           const more = gained(before, equipment);
-          if (!traded(before, equipment) && (more.gp > 0 || more.items.length > 0)) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, ...more });
+          if (!traded(before, equipment) && (more.gp > 0 || more.items.length > 0)) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, passed, ...more });
         }
         now.bags.set(id, equipment);
       }

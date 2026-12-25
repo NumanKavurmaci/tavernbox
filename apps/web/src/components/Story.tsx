@@ -6,10 +6,11 @@ import { locale, t, tx } from '../i18n.ts';
 import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
-import { checkMath, checkTitle } from '../labels.ts';
+import { checkMath, checkTitle, rollMath } from '../labels.ts';
 import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
+import { useGrow } from '../useGrow.ts';
 import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
@@ -134,10 +135,9 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   return { text, setText, leave, waiting };
 }
 
-/** An event with the one before it, which can say what it answers. */
+/** An event, and whether a fight was on when it came. */
 interface Told {
   event: GameEvent;
-  before: GameEvent | undefined;
   /** Told in the middle of a fight, where a casting is a line among the others. */
   amid: boolean;
 }
@@ -152,11 +152,11 @@ const FEW = 3;
 function gathered(entries: readonly GameEvent[]): Told[][] {
   const runs: Told[][] = [];
   let amid = false;
-  entries.forEach((event, index) => {
+  entries.forEach((event) => {
     if (event.type === 'combat') {
       for (const { type } of event.events) if (type === 'combat_start' || type === 'turn_start') amid = true;
     }
-    const told = { event, before: entries[index - 1], amid };
+    const told = { event, amid };
     if (event.type === 'combat' && event.events.some(({ type }) => type === 'combat_end')) amid = false;
     const last = runs.at(-1);
     if (last?.[0] && isBookkeeping(last[0]) && isBookkeeping(told)) last.push(told);
@@ -185,7 +185,7 @@ export function Story(props: {
   const scrollRef = useStoryEnd(game);
   const reader = useReader(game);
   const fight = useFight(game);
-  const entries = game.events.filter((event) => event.type !== 'dice_roll');
+  const entries = game.events.filter((event) => event.type !== 'dice_roll' || event.open);
   const picture = game.sceneImage ?? sceneImage(TABLE_SCENE);
   // Until someone acts or the GM speaks, the panel says what to do next instead of standing empty.
   const quiet = !game.gmBusy && !game.events.some((event) => event.type === 'narration' || event.type === 'player_action');
@@ -206,8 +206,8 @@ export function Story(props: {
         <Fight value={fight}>
         <Words value={reader}>
           {gathered(entries).map((run) => {
-            const entry = ({ event, before, amid }: Told) => (
-              <StoryEntry key={event.seq} event={event} before={before} amid={amid} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
+            const entry = ({ event, amid }: Told) => (
+              <StoryEntry key={event.seq} event={event} amid={amid} party={game.party} mine={event.type === 'player_action' && event.actor === name} />
             );
             if (run.length < FEW) return run.map(entry);
             return (
@@ -326,7 +326,7 @@ function actionWho(event: Extract<GameEvent, { type: 'player_action' }>, party: 
   return character && character.name !== event.actor ? `${character.name} (${event.actor})` : event.actor;
 }
 
-function StoryEntry({ event, before, amid, party, mine }: Told & { party: readonly PartyMember[]; mine: boolean }) {
+function StoryEntry({ event, amid, party, mine }: Told & { party: readonly PartyMember[]; mine: boolean }) {
   switch (event.type) {
     case 'narration':
       return (
@@ -359,7 +359,7 @@ function StoryEntry({ event, before, amid, party, mine }: Told & { party: readon
         </article>
       );
     case 'combat': {
-      const short = amid ? null : castSummary(event, party, before?.type === 'player_action' ? (before.characterId ?? null) : null);
+      const short = amid ? null : castSummary(event, party);
       return short === null ? <FightLines event={event} /> : (
         <article className="entry rules" lang="en">
           <p>
@@ -377,7 +377,14 @@ function StoryEntry({ event, before, amid, party, mine }: Told & { party: readon
         </article>
       );
     case 'dice_roll':
-      return null;
+      return event.open ? (
+        <article className="entry check">
+          <span className="check-title">{event.actor}</span>
+          <span className="check-math">{rollMath(event)}</span>
+          <strong>{event.result.total}</strong>
+          {event.reason && <span className="check-reason">{event.reason}</span>}
+        </article>
+      ) : null;
   }
 }
 
@@ -536,11 +543,12 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   const spokenBaseRef = useRef('');
   const dictation = useDictation(DICTATION_LANGUAGE, (spoken) => setText(withSpoken(spokenBaseRef.current, spoken, most)));
   const { drop: dropDictation, listening } = dictation;
-  // The box is one line on a phone: the newest words have to stay in sight.
+  // The box stops growing at some point: the newest words have to stay in sight.
   const boxRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (listening) boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight });
   }, [listening, text]);
+  useGrow(boxRef, text);
   /** What the player writes or picks takes over from what is being said. */
   const write = useCallback(
     (next: string) => {

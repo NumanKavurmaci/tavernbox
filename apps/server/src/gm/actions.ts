@@ -3,6 +3,7 @@ import { CHRONICLE_KINDS, SCENE_TAGS } from '@dnd/scenarios';
 import { allPoisons, findPoison } from '@dnd/srd-data';
 import { SHOP_KINDS, SHOP_PRICES, type AbilityCheckEvent, type DiceRollEvent, type SavingThrowEvent } from '@dnd/shared';
 import { z } from 'zod';
+import { FIGHT_MAPS, fightMap, type FightMapId } from '../fight-maps.ts';
 import { GameError, type CombatReport, type Game } from '../game.ts';
 
 const signed = (n: number): string => (n >= 0 ? `+${n}` : `${n}`);
@@ -273,6 +274,8 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         underwater: z.boolean().optional().describe('True for a fight under water'),
         lair: z.boolean().optional().describe('True when a legendary monster fights in its own lair'),
         surprised: side,
+        // A person picks the ground from small pictures; the AI names the zones, and the ground follows.
+        ...(seat === 'player' ? { map: z.enum(FIGHT_MAPS).optional() } : {}),
         deadly: z.boolean().optional().describe('Allow a fight above the high budget, for an enemy the party is not meant to beat head-on'),
       },
       async (args) => {
@@ -290,6 +293,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
               ...(entry.name !== undefined ? { name: entry.name } : {}),
             })),
             ...(args.zones ? { zones: args.zones } : {}),
+            ...(args.map ? { map: fightMap(args.map as FightMapId) } : {}),
             ...(args.can_hide !== undefined ? { canHide: args.can_hide } : {}),
             ...(args.light ? { light: args.light } : {}),
             ...(args.underwater ? { underwater: true } : {}),
@@ -311,12 +315,26 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       },
       (args) => describeFight(game.endCombat(args.outcome === 'party_wins' ? 'party' : args.outcome === 'party_defeated' ? 'enemy' : 'none', args.xp ?? 0), game),
     ),
-    action(
-      'deal_damage',
-      'A player character takes damage outside a fight: a trap, a fall, a hazard. Roll the amount with roll_dice first unless it is fixed.',
-      { character, amount: z.number().int().min(0).max(200), reason },
-      (args) => game.damage(args.character, args.amount, args.reason),
-    ),
+    seat === 'player'
+      ? action(
+          'deal_damage',
+          'A player character takes damage outside a fight: dice the game rolls, or a fixed amount.',
+          { character, damage: z.string().trim().max(40).optional(), amount: z.number().int().min(0).max(200).optional(), damage_type: z.enum(DAMAGE_TYPES).optional(), reason },
+          (args) => {
+            if (!args.damage && args.amount === undefined) throw new GameError('Give the damage as dice or as a number');
+            // Whoever cannot be hurt now is said to be so before any die is thrown.
+            game.outsideCombat('Damage outside the turn order');
+            const amount = args.damage ? Math.max(0, /d/i.test(args.damage) ? game.rollDice('GM', args.damage, args.reason).result.total : Number(args.damage)) : args.amount!;
+            if (!Number.isInteger(amount)) throw new GameError(`"${args.damage}" has no dice in it; give an expression such as "2d6+3"`);
+            return game.damage(args.character, amount, args.reason, args.damage_type);
+          },
+        )
+      : action(
+          'deal_damage',
+          'A player character takes damage outside a fight: a trap, a fall, a hazard. Roll the amount with roll_dice first unless it is fixed.',
+          { character, amount: z.number().int().min(0).max(200), reason },
+          (args) => game.damage(args.character, args.amount, args.reason),
+        ),
     action(
       'heal',
       'A player character regains Hit Points outside a fight from something in the story, such as a potion. The players cast their own spells.',
@@ -333,7 +351,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       'rest',
       'The whole party finishes a Short Rest (1 hour) or a Long Rest (8 hours; 16 hours lie between two). Call it only when the story lets the rest finish undisturbed.',
       { kind: z.enum(['short', 'long']), minutes: minutes.describe('Time that went by in the story before the rest and is not on the clock yet') },
-      (args) => (args.kind === 'short' ? game.shortRest(args.minutes) : game.longRest(args.minutes)).join('\n'),
+      async (args) => (args.kind === 'long' ? game.longRest(args.minutes) : seat === 'player' ? await game.askShortRest(args.minutes) : game.shortRest(args.minutes)).join('\n'),
     ),
     action(
       'award_xp',
@@ -479,9 +497,68 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
           ...(args.xp ? [game.takeXp(args.character, args.xp)] : []),
         ].join(' ') || game.takeItems(args.character, [], 0),
     ),
+    action(
+      'stock_shop',
+      'Rearrange the counter of the seller whose wares are laid out: put a ware on it, take one off it, or ask another price. Without a count a plain ware never runs out.',
+      { index: z.string().trim().min(1).max(130), price: z.number().int().min(0).max(1_000_000).optional(), count: z.number().int().min(1).max(99).optional(), remove: z.boolean().optional() },
+      (args) => game.stockShop(args.index, { ...(args.price !== undefined ? { price: args.price } : {}), ...(args.count !== undefined ? { count: args.count } : {}), ...(args.remove ? { remove: true } : {}) }),
+    ),
     action('story_item', 'Give a player character a thing of the story with no rules of its own: a letter, a key, a keepsake. It has a name and a note.', { character, name: z.string().trim().min(1).max(60), note: z.string().trim().max(200).optional() }, (args) =>
       game.giveStoryItem(args.character, args.name, args.note),
     ),
+    action(
+      'npc_roll',
+      'Roll a d20 for somebody of the story who has no sheet, openly or in secret, and with versus have a player character try to reach the total with an ability check.',
+      {
+        name: z.string().trim().min(1).max(60),
+        bonus: z.number().int().min(-10).max(30).optional(),
+        dc: z.number().int().min(1).max(40).optional(),
+        secret: z.boolean().optional(),
+        versus: character.optional(),
+        skill: z.enum(SKILLS as [Skill, ...Skill[]]).optional(),
+        ability: z.enum(ABILITIES).optional(),
+        reason: z.string().trim().max(80).optional(),
+      },
+      (args) =>
+        game.gmNpcRoll({
+          name: args.name,
+          bonus: args.bonus ?? 0,
+          ...(args.dc !== undefined ? { dc: args.dc } : {}),
+          ...(args.secret ? { secret: true } : {}),
+          ...(args.reason ? { reason: args.reason } : {}),
+          ...(args.versus ? { against: { characterId: args.versus, ...(args.skill ? { skill: args.skill } : {}), ...(args.ability ? { ability: args.ability } : {}) } } : {}),
+        }),
+    ),
+    action(
+      'area_damage',
+      'One danger for several creatures at once, in a fight or outside one: everyone named makes the saving throw and takes the damage, rolled once, or the condition. Without names it is the whole party.',
+      {
+        reason,
+        targets: z.array(z.string().min(1).max(80)).max(40).optional(),
+        ability: z.enum(ABILITIES),
+        dc: z.number().int().min(1).max(40),
+        damage: z.string().trim().min(1).max(40).optional(),
+        damage_type: z.enum(DAMAGE_TYPES).optional(),
+        half: z.boolean().optional(),
+        condition: z.enum(LASTING_CONDITIONS as unknown as [ConditionId, ...ConditionId[]]).optional(),
+      },
+      (args) =>
+        game.gmHazard({
+          source: args.reason,
+          ability: args.ability,
+          dc: args.dc,
+          ...(args.targets ? { who: args.targets } : {}),
+          ...(args.damage ? { damage: { dice: args.damage, type: args.damage_type ?? 'bludgeoning', ...(args.half ? { half: true } : {}) } } : {}),
+          ...(args.condition ? { condition: args.condition } : {}),
+        }),
+    ),
+    action(
+      'give_condition',
+      'Give a player character a condition with no roll about it. hours says how long it lasts: up to 1 ends with any rest, up to 8 with a Long Rest, more lasts until it is cured.',
+      { character, condition: z.enum(LASTING_CONDITIONS as unknown as [ConditionId, ...ConditionId[]]), hours: z.number().int().min(1).max(720).optional(), reason },
+      (args) => game.giveCondition(args.character, args.condition, args.hours ?? 1, args.reason),
+    ),
+    action('end_rest', 'Do not wait any longer for the players who have not chosen what to do with the Short Rest: the game chooses for them.', {}, () => game.gmEndRest()),
     action('withdraw_roll', 'Take back a check or a saving throw that still waits for its player.', {}, () => game.gmWithdrawRoll()),
   ];
   const amendingScenario = [
@@ -501,13 +578,16 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   const inFight = [
     action(
       'adjust_combatant',
-      'In a fight, set a creature right by hand: its Hit Points, temporary Hit Points, a condition on or off, for a monster a name, Hit Point maximum (hp_max) and Armor Class (ac) of its own, the square it stands on (x and y), which Legendary Action it takes first (legendary: a name, "none" or "choose"), or take it out of the fight.',
+      'In a fight, set a creature right by hand: its Hit Points, temporary Hit Points, a condition on or off, for a monster a name, Hit Point maximum (hp_max) and Armor Class (ac) of its own, the square it stands on (x and y), which Legendary Action it takes first (legendary: a name, "none" or "choose"), whose side a monster is on, knocked out or dead, an Action spent on what it did in words, or take it out of the fight.',
       {
         combatant: z.string().min(1).max(80),
         hp: z.number().int().min(0).max(2000).optional(),
         temp_hp: z.number().int().min(0).max(500).optional(),
         add_condition: z.enum(CONDITIONS).optional(),
         end_condition: z.enum(CONDITIONS).optional(),
+        side: z.enum(['party', 'enemy', 'neutral']).optional(),
+        state: z.enum(['unconscious', 'dead']).optional(),
+        spend: z.enum(['action', 'bonus']).optional(),
         remove: z.boolean().optional(),
         x: z.number().int().min(0).max(200).optional(),
         y: z.number().int().min(0).max(200).optional(),
@@ -522,6 +602,9 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
           ...(args.temp_hp !== undefined ? { tempHp: args.temp_hp } : {}),
           ...(args.add_condition ? { addCondition: args.add_condition } : {}),
           ...(args.end_condition ? { endCondition: args.end_condition } : {}),
+          ...(args.side ? { side: args.side } : {}),
+          ...(args.state ? { state: args.state } : {}),
+          ...(args.spend ? { spend: args.spend } : {}),
           ...(args.remove ? { remove: true as const } : {}),
           ...(args.name ? { name: args.name } : {}),
           ...(args.hp_max !== undefined ? { hpMax: args.hp_max } : {}),
@@ -533,12 +616,13 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     ),
     action(
       'add_monsters',
-      'In a fight, bring more enemies in. They appear beside an enemy that is already there and act at the end of the round.',
+      'In a fight, bring more creatures in, against the party or to its help. They appear beside one of their side that is already there.',
       {
         monsters: z
           .array(z.object({ monster: z.string().min(1).max(80), count: z.number().int().min(1).max(12).optional(), name: z.string().max(60).optional(), hp_max: z.number().int().min(1).max(2000).optional(), ac: z.number().int().min(1).max(40).optional() }))
           .min(1)
           .max(6),
+        side: z.enum(['enemy', 'party']).optional(),
       },
       (args) =>
         game.gmReinforce(
@@ -549,6 +633,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
             ...(entry.hp_max !== undefined ? { hpMax: entry.hp_max } : {}),
             ...(entry.ac !== undefined ? { ac: entry.ac } : {}),
           })),
+          args.side,
         ),
     ),
     action('monster_spell', 'In a fight, have the enemy whose turn it is cast one of its spells. The game aims it unless a target is named.', { spell: z.string().min(1).max(80), target: z.string().max(80).optional() }, (args) => game.gmCast(args.spell, args.target || undefined)),

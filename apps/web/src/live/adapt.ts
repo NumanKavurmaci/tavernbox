@@ -102,6 +102,9 @@ export function toPartyMembers(
       armorClassFrom: view.armorClassFrom,
       unarmored: view.unarmored ?? [],
       speed: view.speed,
+      saves: ABILITY_ORDER.map((key) => ({ key, modifier: sheet.savingThrows[key] })),
+      passivePerception: sheet.passivePerception,
+      hitDice: { left: view.hitDiceLeft, sides: sheet.hitDie },
       // A connected player's characters are theirs alone, also the ones they do not speak for right now.
       player: claims[view.id] ?? (!mine && online ? owner : null),
       conditions: [...(combatant?.conditions ?? view.conditions?.map(({ id }) => id) ?? []).map(termName), ...(view.exhaustion ? [exhaustionName(view.exhaustion)] : [])],

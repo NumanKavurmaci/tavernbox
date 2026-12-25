@@ -59,6 +59,7 @@ import { Accounts } from './accounts.ts';
 import { openDatabase } from './db.ts';
 import { gateway } from './gateway.ts';
 import type { runGmTurn } from './gm/gm.ts';
+import { fightMapBoards } from './fight-maps.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
 import { lostPage } from './lost-page.ts';
@@ -279,6 +280,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Scenarios to pick from, without spoilers, and what everyone knows about the world.
   // `scene` is the scene tag of the place each one opens at, for its picture.
+  app.get('/api/fight-maps', async () => fightMapBoards());
   app.get('/api/scenarios', async () => ({
     scenarios: listScenarios(language).map((summary) => {
       const scenario = loadScenario(summary.id, language);
@@ -294,14 +296,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const draft = { name: '', level: 1, ...parsed.data } as CharacterBuild;
     return { sheet: deriveSheet(draft, content), issues: validateBuild(draft, content) };
   });
-
-  // Six ability scores, each the best three of 4d6, rolled by the server.
-  app.post('/api/abilities/roll', async () => ({
-    scores: Array.from({ length: 6 }, () => {
-      const dice = [rng.die(6), rng.die(6), rng.die(6), rng.die(6)].sort((a, b) => b - a);
-      return dice[0]! + dice[1]! + dice[2]!;
-    }),
-  }));
 
   app.get(
     '/ws',

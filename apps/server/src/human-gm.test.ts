@@ -168,7 +168,7 @@ describe('a player in the Game Master\'s seat', () => {
     expect(seats.ada.last('gm_result')).not.toHaveProperty('warning');
     // The AI is offered what it always was: what sets a wrong click right is for a player alone.
     expect(gmToolNames(game)).toHaveLength(16);
-    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'grant', 'secret_roll', 'take_items', 'story_item', 'withdraw_roll']);
+    expect(seats.ada.last('gm_state')!.state.actions).toEqual([...gmToolNames(game).map((name) => name.replace('mcp__game__', '')), 'grant', 'secret_roll', 'take_items', 'stock_shop', 'story_item', 'npc_roll', 'area_damage', 'give_condition', 'end_rest', 'withdraw_roll']);
   });
 
   it('is warned where the AI is refused, and goes through with it on saying so', async () => {

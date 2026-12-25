@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seededRng, type Encounter, type Rng } from '@dnd/rules-engine';
 import { DEFAULT_TABLE_SETTINGS, tableSettings, type AccountHome, type GameEvent, type TableSettings, type TableSettingsView } from '@dnd/shared';
+import { loadScenario, scenarioIds } from '@dnd/scenarios';
 import type { WebSocket } from 'ws';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
@@ -30,7 +31,8 @@ const set = (changes: Partial<TableSettings>): TableSettings => ({ ...DEFAULT_TA
 function table(options: { rng?: Rng; save?: ReturnType<typeof unsavedParty>; heroes?: Array<[HeroId, number]>; settings?: Partial<TableSettings> } = {}) {
   const save = options.save ?? unsavedParty();
   const log = new EventLog(save);
-  const game = new Game({ log, rng: options.rng ?? seededRng(2), store: new GameStore(save), language: 'en' });
+  const store = new GameStore(save);
+  const game = new Game({ log, rng: options.rng ?? seededRng(2), store, language: 'en' });
   game.attended = () => true;
   const events: GameEvent[] = [];
   log.subscribe((event) => events.push(event));
@@ -39,7 +41,7 @@ function table(options: { rng?: Rng; save?: ReturnType<typeof unsavedParty>; her
   if (options.settings) game.changeSettings(set(options.settings));
   for (const [id, level] of options.heroes ?? []) game.createCharacter(hero(id, level).build);
   const lines = () => events.flatMap((event) => (event.type === 'combat' ? event.lines : event.type === 'character' ? [event.text] : []));
-  return { game, events, changes, save, lines };
+  return { game, events, changes, save, store, lines };
 }
 
 /** A save that keeps how the table plays, the way the database does, to open the game from again. */
@@ -270,8 +272,8 @@ describe('what the settings change in play', () => {
   it('makes a new character the way the table allows, and takes an old one as it is', () => {
     const { game } = table({ settings: { abilityMethods: ['point-buy'] } });
     const rolled = { ...SAMPLE_BUILDS.lira, abilityMethod: 'rolled' as const };
-    expect(() => game.checkAbilityMethod(rolled)).toThrow(/does not use the "rolled" way/);
-    expect(() => game.checkAbilityMethod({ ...rolled, abilityMethod: 'point-buy' })).not.toThrow();
+    expect(() => game.checkAbilityMethod(rolled, ada.id)).toThrow(/does not use the "rolled" way/);
+    expect(() => game.checkAbilityMethod({ ...rolled, abilityMethod: 'point-buy' }, ada.id)).not.toThrow();
   });
 });
 
@@ -628,6 +630,82 @@ describe('the table and its settings', () => {
     expect(game.party.map((character) => character.id)).toEqual(['maren', 'kestrel']);
     // The player goes on with the new character.
     expect(seats.ada.last('party')).toMatchObject({ characterId: 'kestrel' });
+  });
+
+  it('lets a player roll 4d6 as often as the table says, and takes one of the rolls and no other scores', () => {
+    const { game, seats } = seated({ abilityRolls: 3 });
+    const sets = () => seats.ada.last('ability_rolls')?.sets ?? [];
+    for (let n = 1; n <= 3; n += 1) {
+      seats.ada.say({ type: 'roll_abilities' });
+      expect(sets()).toHaveLength(n);
+    }
+    for (const score of sets().flat()) expect(score >= 3 && score <= 18).toBe(true);
+    seats.ada.say({ type: 'roll_abilities' });
+    expect(seats.ada.last('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/allows 3 rolls/) });
+    // The others have their own rolls, and see none of these.
+    expect(seats.bora.last('ability_rolls')).toBeUndefined();
+
+    const scores = ([str, dex, con, int, wis, cha]: number[]) => ({ str: str!, dex: dex!, con: con!, int: int!, wis: wis!, cha: cha! });
+    const build = { ...SAMPLE_BUILDS.tavi, name: 'Kestrel', abilityMethod: 'rolled' as const };
+    seats.ada.say({ type: 'create_character', build: { ...build, baseAbilities: scores([18, 18, 18, 18, 18, 18]) } });
+    expect(game.party).toHaveLength(2);
+    seats.ada.say({ type: 'create_character', build: { ...build, baseAbilities: scores([...sets()[1]!].reverse()) } });
+    expect(game.party).toHaveLength(3);
+    expect(sets()).toEqual([]);
+  });
+
+  it('brings a new character in with the Experience Points for the level the table starts at', () => {
+    const { game, seats } = seated({ startingLevel: 7 });
+    seats.ada.say({ type: 'create_character', build: { ...SAMPLE_BUILDS.tavi, name: 'Kestrel' } });
+    // The level itself is its player's to take, one after another.
+    expect(game.character('kestrel')).toMatchObject({ xp: 23000, build: { level: 1 } });
+
+    const story = seated({ startingLevel: 'scenario' });
+    const id = scenarioIds().find((one) => loadScenario(one).levels.min === 3)!;
+    story.game.startScenario(id);
+    story.seats.ada.say({ type: 'create_character', build: { ...SAMPLE_BUILDS.tavi, name: 'Kestrel' } });
+    expect(story.game.character('kestrel').xp).toBeGreaterThanOrEqual(900);
+  });
+});
+
+describe('a table that starts higher up', () => {
+  it('lets a character take its levels one at a time, up to the one the table starts at', () => {
+    const { game } = table({ rng: seededRng(15), settings: { startingLevel: 3 } });
+    const { id } = game.createCharacter({ ...SAMPLE_BUILDS.lira, name: 'Kestrel' }, ada.id);
+    expect(game.character(id)).toMatchObject({ xp: 900, build: { level: 1 } });
+    game.levelUp(id, {});
+    expect(game.character(id).build.level).toBe(2);
+    game.levelUp(id, { subclassId: 'champion' });
+    expect(game.character(id).build.level).toBe(3);
+    expect(() => game.levelUp(id, {})).toThrow();
+  });
+
+  it('gives nobody less than the party has, and changes nobody who is there already', () => {
+    const { game } = table({ rng: seededRng(15), settings: { startingLevel: 2 } });
+    const first = game.createCharacter({ ...SAMPLE_BUILDS.lira, name: 'Kestrel' }, ada.id).id;
+    expect(game.character(first).xp).toBe(300);
+    game.awardXp(1000, 'a long road');
+    const late = game.createCharacter({ ...SAMPLE_BUILDS.maren, name: 'Wren' }, bora.id).id;
+    expect(game.character(late).xp).toBe(game.character(first).xp);
+    const before = game.character(first).xp;
+    game.changeSettings(set({ startingLevel: 10 }));
+    expect(game.character(first).xp).toBe(before);
+  });
+});
+
+describe('a limit on 4d6', () => {
+  it('counts for each player and outlasts a restart, and none at all lets everybody roll on', () => {
+    const { game, save, store } = table({ rng: seededRng(15), settings: { abilityRolls: 1 } });
+    game.rollAbilities(ada.id);
+    expect(() => game.rollAbilities(ada.id)).toThrow('allows 1');
+    game.rollAbilities(bora.id);
+    const again = new Game({ log: new EventLog(save), rng: seededRng(3), store, language: 'en' });
+    expect(again.abilityRolls(ada.id)).toEqual(game.abilityRolls(ada.id));
+    expect(() => again.rollAbilities(ada.id)).toThrow('allows 1');
+
+    const free = table({ rng: seededRng(15), settings: { abilityRolls: null } }).game;
+    for (let n = 0; n < 12; n += 1) free.rollAbilities(ada.id);
+    expect(free.abilityRolls(ada.id)).toHaveLength(12);
   });
 });
 

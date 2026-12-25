@@ -99,6 +99,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [keptNotes, setKeptNotes] = useState<Array<{ from: string; text: string }>>([]);
   const dismissNote = useCallback((id: number) => setSecretNotes((known) => known.filter((note) => note.id !== id)), []);
   const [liveCheck, setLiveCheck] = useState<LandedRoll | null>(null);
+  const [restAsked, setRestAsked] = useState<NonNullable<GameView['restAsked']> | null>(null);
   const [pendingRoll, setPendingRoll] = useState<{ request: RollRequest; deadline: number | null; help: RollHelp[] } | null>(null);
   /** Whose roll this player just made: a fight reports it only among its own events. */
   const rolledRef = useRef<RollRequest | null>(null);
@@ -117,7 +118,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   // What only the player in the Game Master's seat is sent.
   const [gmScenario, setGmScenario] = useState<GmScenario | null>(null);
   const [gmState, setGmState] = useState<GmState | null>(null);
+  const [abilityRolls, setAbilityRolls] = useState<number[][]>([]);
   const [gmInbox, setGmInbox] = useState<GmInboxItem[]>([]);
+  const [gmAnswered, setGmAnswered] = useState<GmInboxItem[]>([]);
   const [gmForms, setGmForms] = useState<GmForm[]>([]);
   /** The GM's actions the server has not answered yet, by the number they were sent with. */
   const [gmNotes, setGmNotes] = useState<GmNote[]>([]);
@@ -185,7 +188,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmScenario(null);
             setGmState(null);
             setGmInbox([]);
+            setGmAnswered([]);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
+            // A rest that waits is told of right after this.
+            setRestAsked(null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
                 ? null
@@ -242,6 +248,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
           case 'roll_request':
             setPendingRoll(message.request ? { request: message.request, deadline: message.deadline ?? null, help: message.help ?? [] } : null);
             return;
+          case 'rest_asked':
+            setRestAsked(message.rest ? { rest: message.rest, deadline: message.deadline ?? null } : null);
+            return;
           case 'suggestions':
             setSuggestions(message.actions);
             setOwnSuggestions(message.own ?? 0);
@@ -261,6 +270,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
           case 'gm_scenario':
             setGmScenario(message.scenario);
             return;
+          case 'ability_rolls':
+            setAbilityRolls(message.sets);
+            return;
           case 'gm_state':
             setGmState(message.state);
             return;
@@ -272,7 +284,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setKeptNotes(message.notes);
             return;
           case 'gm_inbox':
-            setGmInbox(message.inbox);
+            // What went off the list was answered: it stays to be looked up.
+            setGmInbox((before) => {
+              const gone = before.filter((item) => item.kind === 'action' && !message.inbox.some(({ id }) => id === item.id));
+              if (gone.length > 0) setGmAnswered((known) => [...gone.reverse(), ...known.filter(({ id }) => !gone.some((item) => item.id === id))].slice(0, 20));
+              return message.inbox;
+            });
             return;
           case 'gm_notes':
             setGmNotes(message.notes);
@@ -411,12 +428,14 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send, pendingRoll],
   );
+  const rollerId = pendingRoll?.request.characterId;
   const helpRoll = useCallback(
     ({ casterId, spell }: RollHelp) => {
-      send({ type: 'help_roll', characterId: casterId, spell });
+      send({ type: 'help_roll', characterId: casterId, spell, ...(rollerId ? { for: rollerId } : {}) });
     },
-    [send],
+    [send, rollerId],
   );
+  const chooseRest = useCallback((characterId: string, hitDice: number, slots: number[]) => send({ type: 'short_rest', characterId, hitDice, slots }), [send]);
   const claim = useCallback(
     (characterId: string | null) => {
       send({ type: 'claim', characterId });
@@ -424,6 +443,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   const fallenId = table.party.find((view) => view.id === myCharacterId && view.dead)?.id;
+  const rollAbilities = useCallback(() => send({ type: 'roll_abilities' }), [send]);
   const createCharacter = useCallback(
     (build: CharacterBuild) => {
       // The server hands a new character to a player who has none, so let go of the old one first. A dead one gives up its place.
@@ -473,6 +493,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const give = useCallback(
     (characterId: string, item: string, to: string, count: number) => {
       send({ type: 'give', characterId, item, to, count });
+    },
+    [send],
+  );
+  const giveGold = useCallback(
+    (characterId: string, to: string | null, gp: number) => {
+      send({ type: 'give_gold', characterId, to, gp });
     },
     [send],
   );
@@ -527,7 +553,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
       }),
     [send],
   );
-  const gmNarrate = useCallback((text: string, offered?: string[]) => send({ type: 'gm_narrate', text, ...(offered ? { suggestions: offered } : {}) }), [send]);
+  const gmNarrate = useCallback((text: string, offered?: string[], answers?: number[]) => send({ type: 'gm_narrate', text, ...(offered ? { suggestions: offered } : {}), ...(answers?.length ? { answers } : {}) }), [send]);
   const gmDone = useCallback(
     (ids?: number[]) => {
       send({ type: 'gm_done', ...(ids ? { ids } : {}) });
@@ -578,8 +604,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   );
   const isGm = room?.gm === username;
   const gm = useMemo<GmDesk | undefined>(
-    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone, auto: gmAuto, note: gmNote, typing: gmTyping, notes: gmNotes, keepNotes: keepGmNotes, search: gmSearch, monsters: gmMonsters } : undefined),
-    [gmMonsters, isGm, gmScenario, gmState, gmInbox, gmForms, gmAct, gmNarrate, gmDone, gmAuto, gmNote, gmTyping, gmNotes, keepGmNotes, gmSearch],
+    () => (isGm ? { scenario: gmScenario, state: gmState, inbox: gmInbox, answered: gmAnswered, forms: gmForms, act: gmAct, narrate: gmNarrate, done: gmDone, auto: gmAuto, note: gmNote, typing: gmTyping, notes: gmNotes, keepNotes: keepGmNotes, search: gmSearch, monsters: gmMonsters } : undefined),
+    [gmMonsters, isGm, gmScenario, gmState, gmInbox, gmAnswered, gmForms, gmAct, gmNarrate, gmDone, gmAuto, gmNote, gmTyping, gmNotes, keepGmNotes, gmSearch],
   );
   // Whoever rules the table: its Game Master where a player is one, and otherwise its founder.
   const rules = room !== null && mayRule(room, username);
@@ -618,6 +644,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     answerRoll,
     rollHelp: pendingRoll?.help ?? [],
     helpRoll,
+    restAsked,
+    chooseRest,
     partyName: room?.name ?? null,
     ...(settings ? { settings } : {}),
     ...(settings && rules ? { saveSettings } : {}),
@@ -635,7 +663,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     ...(scenario?.supplies ? { supplies: scenario.supplies } : {}),
     party,
     // The Game Master plays no character.
-    ...(isGm ? {} : { claim, createCharacter }),
+    ...(isGm ? {} : { claim, createCharacter, rollAbilities, abilityRolls }),
     partyFull: party.length >= MAX_PARTY,
     removeCharacter,
     levelUp,
@@ -645,6 +673,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     shop,
     trade,
     give,
+    giveGold,
     equip,
     attune,
     setAutomatic,

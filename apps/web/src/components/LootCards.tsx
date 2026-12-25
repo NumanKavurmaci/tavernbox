@@ -19,23 +19,30 @@ export function LootCards({ game }: { game: GameView }) {
   useEffect(() => {
     if (fighting) clear();
   }, [fighting, clear]);
+  const me = game.party.find((member) => member.isMe);
+  const others = game.party.filter((member) => !member.dead && member.id !== me?.id).length;
+  const share = me && game.giveGold && !fighting && others > 0 ? (gp: number) => game.giveGold?.(me.id, null, gp) : undefined;
   const waits = Boolean(game.fightOver || game.fightOpening || game.liveCheck);
   return (
     <div className="loot" role="status">
-      {!waits && loot.map((one) => <LootCard key={one.key} loot={one} onDone={dismiss} />)}
+      {!waits && loot.map((one) => <LootCard key={one.key} loot={one} onDone={dismiss} {...(one.mine && !one.passed && share ? { others, onShare: share } : {})} />)}
     </div>
   );
 }
 
-function LootCard({ loot, onDone }: { loot: Loot; onDone: (key: string) => void }) {
-  const { key, who, mine, gp, items } = loot;
+function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (key: string) => void; /** The friends a share goes to. */ others?: number; onShare?: (gp: number) => void }) {
+  const { key, who, mine, passed, gp, items } = loot;
+  const coins = Math.floor(gp);
+  const shares = onShare !== undefined && coins > others;
   useEffect(() => {
-    playSound('loot');
-    const timer = setTimeout(() => onDone(key), lasts(loot));
+    // What a friend hands over has a sound of its own.
+    if (!passed) playSound('loot');
+    // A choice takes longer to make than a line to read.
+    const timer = setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
     return () => clearTimeout(timer);
   }, [key]);
   const hidden = items.length - ROWS;
-  return (
+  const card = (
     <button type="button" className={`loot-card${mine ? ' loot-mine' : ''}`} onClick={() => onDone(key)} title={t('Kapat')}>
       <span className="loot-who">{tx('{who} aldı', { who: <strong>{who}</strong> })}</span>
       {gp > 0 && (
@@ -53,5 +60,21 @@ function LootCard({ loot, onDone }: { loot: Loot; onDone: (key: string) => void 
       ))}
       {hidden > 0 && <span className="loot-row">{t('ve {count} eşya daha', { count: hidden })}</span>}
     </button>
+  );
+  if (!shares) return card;
+  return (
+    <div className="loot-shared">
+      {card}
+      <button
+        type="button"
+        className="small"
+        onClick={() => {
+          onShare(coins);
+          onDone(key);
+        }}
+      >
+        {t('Eşit paylaş: herkese {each} GP', { each: Math.floor(coins / (others + 1)) })}
+      </button>
+    </div>
   );
 }

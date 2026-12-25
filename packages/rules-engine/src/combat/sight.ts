@@ -1,6 +1,6 @@
 import { abilityModifier } from '../abilities.ts';
 import type { ConditionId, Sense } from '../content.ts';
-import { coverOf, distanceFeet, elsewhere, inHazard, lightFeet, lightFeetTo, lightPlace, screened, veilsOn } from './space.ts';
+import { coverOf, distanceFeet, elsewhere, hostile, inHazard, lightFeet, lightFeetTo, lightPlace, screened, veilsOn } from './space.ts';
 import { INCAPACITATING, LIGHTS, type Combatant, type EffectId, type Encounter, type Hazard, type Light, type LightSource, type PlacedLight } from './types.ts';
 
 /**
@@ -59,7 +59,7 @@ const invisibleTo = (enc: Encounter, viewer: Combatant, target: Combatant): bool
   target.conditions.some((state) => state.id === 'invisible' && state.source !== 'hidden') && !under(viewer, 'see-invisibility') && !reaches(enc, viewer, target, 'truesight') && !fleshSees(enc, viewer, target);
 
 /** Hiding from this viewer. A creature that hides, hides from its enemies: its own side knows where it went. */
-const hidingFrom = (viewer: Combatant, target: Combatant): boolean => viewer.side !== target.side && isHidden(target);
+const hidingFrom = (viewer: Combatant, target: Combatant): boolean => hostile(viewer, target) && isHidden(target);
 
 /**
  * The light somewhere in the fight: that of the place, or better where a
@@ -220,10 +220,10 @@ export const stealthOf = (c: Combatant): number | undefined => c.conditions.find
 
 /** Its enemies that are there and awake: those it would hide from. */
 const watchers = (enc: Encounter, c: Combatant): Combatant[] =>
-  Object.values(enc.combatants).filter((foe) => foe.side !== c.side && !foe.dead && foe.hp > 0 && !elsewhere(foe) && !foe.conditions.some((state) => INCAPACITATING.includes(state.id)));
+  Object.values(enc.combatants).filter((foe) => hostile(foe, c) && !foe.dead && foe.hp > 0 && !elsewhere(foe) && !foe.conditions.some((state) => INCAPACITATING.includes(state.id)));
 
 /** The enemies of a creature that are hiding somewhere a search could find them. */
-export const sought = (enc: Encounter, c: Combatant): Combatant[] => Object.values(enc.combatants).filter((foe) => foe.side !== c.side && !foe.dead && !elsewhere(foe) && stealthOf(foe) !== undefined);
+export const sought = (enc: Encounter, c: Combatant): Combatant[] => Object.values(enc.combatants).filter((foe) => hostile(foe, c) && !foe.dead && !elsewhere(foe) && stealthOf(foe) !== undefined);
 
 /**
  * The viewer has the creature in plain sight, were it not hiding: less than

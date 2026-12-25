@@ -32,12 +32,16 @@ export function runGmAction(game: Game, say: Phrases, name: string, args: unknow
   return force ? game.waiving(run) : run();
 }
 
-/** The GM tells the story in writing, offers the players next steps, or both. What the players wrote counts as answered. */
-export function narrate(game: Game, say: Phrases, text: string, suggestions?: readonly string[]): void {
+/**
+ * The GM tells the story in writing, offers the players next steps, or both. What the players wrote counts as
+ * answered: the entries of the inbox it is for, or every one of them when none is named.
+ */
+export function narrate(game: Game, say: Phrases, text: string, suggestions?: readonly string[], answers?: readonly number[]): void {
   if (!text && !suggestions?.length) throw new GameError(say.gmSaysNothing);
   if (text) {
     game.log.append({ type: 'narration', text });
-    game.gmDone(undefined, 'action');
+    if (answers?.length) game.gmDone(answers);
+    else game.gmDone(undefined, 'action');
   }
   // In a fight the players choose from the game's own controls.
   if (suggestions && !game.inCombat) game.setSuggestions([...suggestions]);

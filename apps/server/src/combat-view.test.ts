@@ -26,3 +26,25 @@ it('tells whose doing a state is and when it ends, and no number the players hav
   ogre!.conditions = [{ id: 'invisible', source: 'hidden', stealth: 19 }];
   expect(statesOf(hero.id) ?? []).toEqual([]);
 });
+
+it('says that somebody down is stable, only while they are down and alive, and only of the party', () => {
+  const save = unsavedParty();
+  const game = new Game({ log: new EventLog(save), rng: seededRng(3), store: new GameStore(save), seedParty: true });
+  game.startCombat({ monsters: [{ monster: 'goblin-warrior' }] });
+  const encounter = structuredClone(game['encounter']!);
+  const hero = Object.values(encounter.combatants).find(({ side }) => side === 'party')!;
+  const goblin = Object.values(encounter.combatants).find(({ side }) => side === 'enemy')!;
+  const told = (id: string) => combatView(encounter).combatants.find((one) => one.id === id)!;
+  Object.assign(hero, { hp: 0, stable: false, deathSaves: { successes: 2, failures: 1 } });
+  expect(told(hero.id)).toMatchObject({ hp: 0, deathSaves: { successes: 2, failures: 1 } });
+  expect(told(hero.id).stable).toBeUndefined();
+  hero.stable = true;
+  expect(told(hero.id).stable).toBe(true);
+  hero.hp = 1;
+  expect(told(hero.id).stable).toBeUndefined();
+  Object.assign(hero, { hp: 0, dead: true });
+  expect(told(hero.id).stable).toBeUndefined();
+  Object.assign(goblin, { hp: 0, stable: true });
+  expect(told(goblin.id).stable).toBeUndefined();
+  expect(told(goblin.id).deathSaves).toBeUndefined();
+});

@@ -60,7 +60,7 @@ import {
   type PlacedLight,
   type RollHelp,
   type RollRequest,
-  type Side,
+  type Allegiance,
   type Size,
   type TurnOptions,
   type Zone,
@@ -143,6 +143,30 @@ export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
   actor?: string;
   /** An Initiative roll: the enemies the party sees as the fight begins. */
   foes?: FoeView[];
+  /** Everybody rolls at the same time: the others the game still waits for. */
+  others?: string[];
+}
+
+/** What a character could do with the Short Rest that waits for its player. */
+export interface RestOffer {
+  characterId: string;
+  characterName: string;
+  hp: number;
+  hpMax: number;
+  /** The sides of its Hit Point Die, what is added to each one spent, and how many are left. */
+  hitDie: number;
+  perDie: number;
+  hitDiceLeft: number;
+  /** How many of them the game would spend. */
+  hitDice: number;
+  /** Arcane Recovery or Natural Recovery: the combined levels it can bring back, the spent slots by level, and what the game would choose. */
+  recovery?: { feature: string; budget: number; spent: Array<{ level: number; count: number }>; slots: number[] };
+}
+
+/** A Short Rest that waits for its players: what this connection's characters may choose, and whom else it waits for. */
+export interface RestAskedView {
+  offers: RestOffer[];
+  waiting: string[];
 }
 
 /**
@@ -187,6 +211,8 @@ export const DiceRollEventSchema = z.object({
   ...eventBase,
   type: z.literal('dice_roll'),
   actor: z.string(),
+  /** Rolled for somebody of the story in front of everyone: the story tells of it, as of a player's roll. */
+  open: z.literal(true).optional(),
   reason: z.string().optional(),
   result: DiceRollResultSchema,
 });
@@ -309,6 +335,8 @@ export const CharacterEventSchema = z.object({
   text: z.string(),
   /** Hit Points regained or lost, Experience Points gained: the number the kind is about. */
   amount: z.number().int().optional(),
+  /** How things changed hands: at a counter or between friends. Left out for what the story gave. */
+  by: z.enum(['trade', 'hand']).optional(),
 });
 
 export const GameEventSchema = z.discriminatedUnion('type', [
@@ -354,7 +382,7 @@ export interface StateView {
 export interface CombatantView {
   id: string;
   name: string;
-  side: Side;
+  side: Allegiance;
   kind: 'character' | 'monster';
   /** Character id, or the SRD monster index for art and descriptions. */
   ref: string;
@@ -400,6 +428,8 @@ export interface CombatantView {
   hpMax?: number;
   tempHp?: number;
   deathSaves?: { successes: number; failures: number };
+  /** Party members only, at 0 Hit Points: it makes no more Death Saving Throws. */
+  stable?: true;
   /** Told to the Game Master alone. */
   armorClass?: number;
 }
@@ -812,6 +842,8 @@ export interface GmMonster {
   name: string;
   cr: number;
   xp: number;
+  /** Its creature type, in lower case: "undead". */
+  type: string;
 }
 
 /** What the Game Master may look for in what has happened. */
@@ -866,17 +898,26 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
   /**
+   * What a character does with the Short Rest a "rest_asked" offered: how many
+   * Hit Point Dice it spends, and the levels of the spell slots Arcane
+   * Recovery or Natural Recovery brings back, for example [1, 1] or [2].
+   */
+  z.object({ type: z.literal('short_rest'), characterId: id, hitDice: z.number().int().min(0).max(20), slots: z.array(z.number().int().min(1).max(9)).max(20) }),
+  /**
    * Casts a spell on the roll the game waits for, before it is rolled: one of
    * those the "roll_request" offered this connection under `help`.
    * `characterId` is the caster. The roll is then asked for again, with the
-   * spell's die among its bonuses.
+   * spell's die among its bonuses. `for` is the character that rolls, where
+   * several are asked at the same time.
    */
-  z.object({ type: z.literal('help_roll'), characterId: id, spell: z.string().min(1).max(60), slotLevel: z.number().int().min(1).max(9).optional() }),
+  z.object({ type: z.literal('help_roll'), characterId: id, spell: z.string().min(1).max(60), slotLevel: z.number().int().min(1).max(9).optional(), for: id.optional() }),
   /**
    * `replaces` is a dead character the sender may play: it leaves the party and the new one takes its place and
    * its Experience Points, so the player levels it up to where the dead one stood. Refused unless the table's
    * `fallen` setting lets a new character in, or nobody in the party is left alive.
    */
+  /** Rolls 4d6 six times for a new character of this player. The scores come back as `ability_rolls`. */
+  z.object({ type: z.literal('roll_abilities') }),
   z.object({ type: z.literal('create_character'), build: CharacterBuildSchema, replaces: id.optional() }),
   z.object({ type: z.literal('remove_character'), characterId: id }),
   z.object({ type: z.literal('level_up'), characterId: id, choices: LevelUpChoicesSchema }),
@@ -938,6 +979,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * a fight.
    */
   z.object({ type: z.literal('give'), characterId: id, item: itemKey, to: id, count: z.number().int().min(1).max(999).optional() }),
+  /** Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
+  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().int().min(1).max(1_000_000) }),
   /**
    * Start a scenario at its opening scene, or go back to free play with null.
    * Characters are kept, and so is the place in the scenario that is left:
@@ -979,7 +1022,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('gm_action'), id: z.number().int().min(0), name: z.string().min(1).max(40), args: z.record(z.string(), z.unknown()), force: z.boolean().optional() }),
   /** The GM tells the story in writing, and may offer the players up to four next steps. Either may be left out, not both. */
-  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(8).optional() }),
+  z.object({ type: z.literal('gm_narrate'), text: z.string().trim().max(MAX_NARRATION_LENGTH), suggestions: z.array(z.string().trim().min(1).max(120)).max(8).optional(), /** The entries of the inbox this answers; without them it answers every one. */ answers: z.array(z.number().int()).max(50).optional() }),
   /** The GM has dealt with what waited in the inbox: these entries, or all of them when none is named. */
   /** A note from the Game Master that only one member of the table is shown. */
   z.object({ type: z.literal('gm_note'), to: z.string().min(1).max(40), text: z.string().trim().min(1).max(1000) }),
@@ -1134,6 +1177,10 @@ export const TableSettingsSchema = z.object({
   rollTimeoutSeconds: z.union([z.literal(60), z.literal(120), z.null()]),
   /** The ways of setting ability scores a new character may use. */
   abilityMethods: z.array(z.enum(ABILITY_METHODS)).min(1),
+  /** How often a player may roll 4d6 for the scores of one new character, and then takes one of the rolls; null sets no limit. */
+  abilityRolls: z.union([z.literal(1), z.literal(3), z.null()]),
+  /** The level a new character comes in at, by the Experience Points for it: its player still levels it up one level at a time. 'scenario' is the lowest level the scenario being played is for. */
+  startingLevel: z.union([z.literal('scenario'), z.number().int().min(1).max(20)]),
   /** Standing 10 feet or more above a target gives a ranged attack Advantage, and below it Disadvantage. */
   highGround: z.boolean(),
   /** Characters whose turns follow each other, with no enemy between, take them in any order they like. Not in the rulebook; off unless the table asks for it. */
@@ -1185,6 +1232,8 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   playerRolls: 'all',
   rollTimeoutSeconds: 120,
   abilityMethods: [...ABILITY_METHODS],
+  abilityRolls: null,
+  startingLevel: 1,
   highGround: true,
   sharedTurns: false,
   finds: 'normal',
@@ -1218,6 +1267,8 @@ export function tableSettings(saved: unknown): TableSettings {
     playerRolls: read('playerRolls'),
     rollTimeoutSeconds: read('rollTimeoutSeconds'),
     abilityMethods: read('abilityMethods'),
+    abilityRolls: read('abilityRolls'),
+    startingLevel: read('startingLevel'),
     highGround: read('highGround'),
     sharedTurns: read('sharedTurns'),
     finds: read('finds'),
@@ -1336,6 +1387,12 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('roll_request'), request: typed<RollRequestView>().nullable(), deadline: z.number().optional(), help: typed<RollHelp[]>().optional() }),
   /**
+   * The party takes a Short Rest and the players choose what their characters
+   * do with it ("short_rest"), all at the same time; null once it is over. At
+   * `deadline` (milliseconds since 1970) the game chooses for whoever has not.
+   */
+  z.object({ type: z.literal('rest_asked'), rest: typed<RestAskedView>().nullable(), deadline: z.number().optional() }),
+  /**
    * A seller laid out wares, something about them changed (a purchase, a
    * sale, a new price), or with null the party has left the seller.
    */
@@ -1360,6 +1417,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     /** With code "invalid-build": what is wrong with the build. */
     issues: z.array(typed<BuildIssue>()).optional(),
   }),
+  /** To one player: every set of scores rolled for the character they are making, oldest first. */
+  z.object({ type: z.literal('ability_rolls'), sets: z.array(z.array(z.number().int())) }),
   /** To the Game Master alone: the scenario being played with everything its notes hold, once on sitting down and whenever it changes. */
   z.object({ type: z.literal('gm_scenario'), scenario: typed<GmScenario>().nullable() }),
   /** To the Game Master alone, once on sitting down: every action a GM can take, with its fields as a JSON Schema to draw a form from. */

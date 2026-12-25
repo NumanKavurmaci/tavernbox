@@ -41,7 +41,14 @@ const searches = (tries: number) => t('Parti iki dinlenme arasında {tries} kez 
 
 const timesXp = (times: string) => t('Kazanılan her XP {times} ile çarpılır.', { times });
 
+const LEVELS: ReadonlyArray<TableSettings['startingLevel']> = ['scenario', ...Array.from({ length: 20 }, (_, index) => index + 1)];
+
 const MORE: readonly Choice[] = [
+  choice('startingLevel', t('Başlangıç seviyesi'), LEVELS.map((value) =>
+    value === 'scenario'
+      ? { value, name: t('Senaryonun önerdiği'), text: t('Yeni karakter, oynanan senaryonun başladığı seviyeye yetecek XP ile gelir. Seviyeleri oyuncusu tek tek atlar.') }
+      : { value, name: String(value), text: value === 1 ? t('Yeni karakter 1. seviyeden başlar.') : t('Yeni karakter {level}. seviyeye yetecek XP ile gelir. Seviyeleri oyuncusu tek tek atlar.', { level: value }) },
+  )),
   choice('voices', t('Yaratık sesleri'), [
     { value: 'speech', name: t('Konuşma ve sesler'), text: t('Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.') },
     { value: 'sounds', name: t('Yalnız sesler'), text: t('Düşmanlar konuşmaz; yalnız kükreme, inleme ve ölüm çığlığı duyulur.') },
@@ -109,6 +116,11 @@ const MORE: readonly Choice[] = [
   choice('ammunition', t('Cephane'), [
     { value: 'tracked', name: t('Sayılır'), text: t('Her atış çantadan bir ok ya da bolt düşer. Atılanların yarısı savaştan sonra toplanır.') },
     { value: 'free', name: t('Sınırsız'), text: t('Oklar ve bolt’lar bitmez, sayılmaz.') },
+  ]),
+  choice('abilityRolls', t('4d6 ile Kabiliyet Puanı'), [
+    { value: null, name: t('Sınırsız'), text: t('Oyuncu yeni karakterinin puanlarını istediği kadar yeniden atar.') },
+    { value: 1, name: t('Tek atış'), text: t('Oyuncu bir kez atar ve gelenle oynar.') },
+    { value: 3, name: t('3 atış'), text: t('Oyuncu en çok 3 kez atar, attıklarından birini seçer.') },
   ]),
 ];
 

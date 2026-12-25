@@ -20,6 +20,7 @@ import { Automatics } from './Automatics.tsx';
 import { Equipment } from './Equipment.tsx';
 import { FeatureTags } from './Features.tsx';
 import { abilityIcon, classIcon, conditionIcon, DieShape, Icon } from './Icon.tsx';
+import { Resizer } from './Resizer.tsx';
 import { FastCrafting, RestChoices } from './RestChoices.tsx';
 import { Journal } from './Journal.tsx';
 import { Spells } from './Spells.tsx';
@@ -94,6 +95,7 @@ export function SidePanel(props: {
     <>
       {open && <div className="side-backdrop" onClick={onClose} />}
       <aside id="side-panel" className={`panel side${open ? ' side-open' : ''}`} aria-label={t('Karakter ve zarlar')}>
+        <Resizer column="side" />
         <div className={`tabs${me ? ' tabs-stacked' : ''}`}>
           <div className="tab-list" role="tablist">
           {tabs.map((tab) => (
@@ -135,6 +137,7 @@ export function SidePanel(props: {
                 : {})}
               {...(onLevelUp ? { onLevelUp: () => onLevelUp(me.id) } : {})}
               {...(game.chooseAfterRest ? { onRestChoice: (choices: Choices) => game.chooseAfterRest?.(me.id, choices) } : {})}
+              {...(me.mine && !me.dead && game.combat === null && !game.gm ? { onAskRest: (text: string) => game.act(text), restBusy: game.gmBusy || game.status !== 'open' || Boolean(game.restAsked) } : {})}
               {...(game.craft ? { onCraft: (item: string) => game.craft?.(me.id, item) } : {})}
             />
           )}
@@ -191,7 +194,7 @@ function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
               },
             }
           : {})}
-        {...(own && active && game.give ? { giving: { friends: game.party.filter((one) => one.id !== me.id && !one.dead), onGive: (item: string, to: string, count: number) => game.give?.(me.id, item, to, count) } } : {})}
+        {...(own && active && game.give ? { giving: { friends: game.party.filter((one) => one.id !== me.id && !one.dead), onGive: (item: string, to: string, count: number) => game.give?.(me.id, item, to, count), onGiveGold: (to: string | null, gp: number) => game.giveGold?.(me.id, to, gp) } } : {})}
         // In a fight the turn's own buttons use items.
         {...(own && command && active
           ? {
@@ -218,8 +221,11 @@ function CharacterSheet(props: {
   onLevelUp?: () => void;
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
+  /** Tells the Game Master, in the player's words, that they would like to rest. */
+  onAskRest?: (text: string) => void;
+  restBusy?: boolean;
 }) {
-  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft, onAskRest, restBusy } = props;
   const starving = member.hunger !== undefined || member.thirst === true;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
@@ -296,7 +302,29 @@ function CharacterSheet(props: {
             </dd>
           </div>
         )}
+        {member.hitDice && (
+          <div title={t('Kısa Dinlenmede harcayıp Sağlık Puanı kazandığın zarlar. Uzun Dinlenmede hepsi geri gelir.')}>
+            <dt>
+              <DieShape sides={member.hitDice.sides} />
+              {t('Sağlık Zarı')}
+            </dt>
+            <dd>
+              {member.hitDice.left}
+              <small>/{member.level} d{member.hitDice.sides}</small>
+            </dd>
+          </div>
+        )}
       </dl>
+      {onAskRest && (
+        <div className="sheet-rest">
+          <button type="button" className="ghost small" disabled={restBusy} onClick={() => onAskRest(t('Kısa Dinlenme yapmak istiyorum.'))}>
+            {t('Kısa Dinlenme iste')}
+          </button>
+          <button type="button" className="ghost small" disabled={restBusy} onClick={() => onAskRest(t('Uzun Dinlenme yapmak istiyorum.'))}>
+            {t('Uzun Dinlenme iste')}
+          </button>
+        </div>
+      )}
       {((member.lasting?.length ?? 0) > 0 || member.exhaustion || starving || member.curses || member.vulnerabilities) && (
         <>
           <h3>{t('Durum Etkileri')}</h3>

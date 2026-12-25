@@ -13,6 +13,9 @@
 .gm-quick {
   padding: 0.5rem 0.75rem 0;
 }
+.gm-quick[hidden] {
+  display: none;
+}
 .gm-told {
   cursor: pointer;
   white-space: pre-wrap;
@@ -77,6 +80,13 @@
   flex-direction: column;
   gap: 0.25rem;
   width: 100%;
+}
+.gm-needed::after {
+  content: ' *';
+  color: var(--accent);
+}
+.gm-block + .gm-field {
+  margin-top: 0.75rem;
 }
 .gm-form-foot {
   display: flex;
@@ -148,6 +158,7 @@
 }
 .gm-fight {
   width: 100%;
+  margin: 0.6rem 0;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
@@ -293,4 +304,132 @@
   margin: 0.25rem 0;
   font-size: 0.9em;
   opacity: 0.85;
+}
+
+.gm-monster,
+.gm-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.gm-row > .gm-monster {
+  grid-column: 1 / -1;
+}
+
+.gm-sieve {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.gm-more > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.gm-more > .gm-form {
+  margin-top: 0.4rem;
+}
+
+/* Whom the text in the box answers. */
+.gm-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.gm-answers .cc-chips {
+  max-height: 5.5rem;
+  overflow-y: auto;
+}
+
+.gm-answers .cc-chip {
+  display: inline-flex;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.gm-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+}
+
+.gm-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.gm-member > summary {
+  position: relative;
+}
+
+.gm-peek {
+  display: none;
+}
+
+@media (hover: hover) {
+  .gm-member:not([open]) > summary:hover .gm-peek {
+    display: block;
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem 0.65rem 0.2rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+    pointer-events: none;
+  }
+}
+
+/* The maps a fight can be on, as small pictures. */
+.gm-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+.gm-map,
+.gm-map:hover:not(:disabled) {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.gm-map.picked,
+.gm-map.picked:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.gm-map svg,
+.gm-map-none {
+  width: 100%;
+  aspect-ratio: 14 / 13;
+  border-radius: 4px;
+}
+
+.gm-map-none {
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 1.4rem;
 }
