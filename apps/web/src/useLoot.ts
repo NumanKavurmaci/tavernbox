@@ -6,6 +6,8 @@ export interface Loot {
   key: string;
   who: string;
   mine: boolean;
+  /** The coins came out of a friend's purse. */
+  passed: boolean;
   gp: number;
   items: ReadonlyArray<EquipmentItem>;
 }
@@ -52,6 +54,7 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
     } else {
       for (const event of events) if (event.seq > now.seen && event.type === 'character' && event.kind === 'items') now.waiting.add(event.characterId);
       const fresh: Loot[] = [];
+      const passed = party.some(({ id, equipment }) => equipment && equipment.gp < (now.bags.get(id)?.gp ?? 0));
       for (const { id, name, isMe, equipment } of party) {
         if (!equipment) continue;
         const before = now.bags.get(id);
@@ -60,7 +63,7 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
           if (same(before, equipment)) continue;
           now.waiting.delete(id);
           const more = gained(before, equipment);
-          if (!traded(before, equipment) && (more.gp > 0 || more.items.length > 0)) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, ...more });
+          if (!traded(before, equipment) && (more.gp > 0 || more.items.length > 0)) fresh.push({ key: `${newest}:${id}`, who: name, mine: isMe, passed, ...more });
         }
         now.bags.set(id, equipment);
       }

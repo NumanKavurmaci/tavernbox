@@ -493,6 +493,12 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
           ...(args.xp ? [game.takeXp(args.character, args.xp)] : []),
         ].join(' ') || game.takeItems(args.character, [], 0),
     ),
+    action(
+      'stock_shop',
+      'Rearrange the counter of the seller whose wares are laid out: put a ware on it, take one off it, or ask another price. Without a count a plain ware never runs out.',
+      { index: z.string().trim().min(1).max(130), price: z.number().int().min(0).max(1_000_000).optional(), count: z.number().int().min(1).max(99).optional(), remove: z.boolean().optional() },
+      (args) => game.stockShop(args.index, { ...(args.price !== undefined ? { price: args.price } : {}), ...(args.count !== undefined ? { count: args.count } : {}), ...(args.remove ? { remove: true } : {}) }),
+    ),
     action('story_item', 'Give a player character a thing of the story with no rules of its own: a letter, a key, a keepsake. It has a name and a note.', { character, name: z.string().trim().min(1).max(60), note: z.string().trim().max(200).optional() }, (args) =>
       game.giveStoryItem(args.character, args.name, args.note),
     ),

@@ -64,7 +64,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     ...(c.form ? { form: { index: c.form.index, name: c.form.name } } : {}),
     ...(ahead > 0 ? { turnsAhead: ahead } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.
-    ...(behind || homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
+    ...(behind || homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves }, ...(c.stable && c.hp <= 0 && !c.dead ? { stable: true as const } : {}) } : {}),
     ...(behind ? { armorClass: armorClassOf(c) } : {}),
     ...(homeSide(c) === 'party' && airless(encounter, c) ? { breath: Math.max(0, breathTurns(c) - (c.breath ?? 0)) } : {}),
   };

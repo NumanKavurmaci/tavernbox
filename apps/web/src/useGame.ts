@@ -496,6 +496,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const giveGold = useCallback(
+    (characterId: string, to: string | null, gp: number) => {
+      send({ type: 'give_gold', characterId, to, gp });
+    },
+    [send],
+  );
   const attune = useCallback(
     (characterId: string, change: ItemChange) => {
       send({ type: 'attune', characterId, ...change });
@@ -667,6 +673,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     shop,
     trade,
     give,
+    giveGold,
     equip,
     attune,
     setAutomatic,

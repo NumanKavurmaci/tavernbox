@@ -1283,5 +1283,22 @@
   "Ad ve eşya": "Name and equipment",
   "Bu masada {limit} atış hakkın var, {left} kaldı.": "This table gives you {limit} rolls, {left} left.",
   "Attıkların": "Your rolls",
-  "zaten var": "has it already"
+  "zaten var": "has it already",
+  "{name}: 3 üzerinden {count}": "{name}: {count} of 3",
+  "Yerdesin ama durumun stabil: artık Ölüm Kurtarma Atışı yapmazsın. İyileştirilirsen ayağa kalkarsın.": "You are down but Stable: you make no more Death Saving Throws. Healing gets you back up.",
+  "Yere düştün.": "You are down.",
+  "Sıra sende: Ölüm Kurtarma Atışı yapıyorsun.": "It is your turn: you make a Death Saving Throw.",
+  "Sıran gelince Ölüm Kurtarma Atışı yapacaksın.": "When your turn comes you make a Death Saving Throw.",
+  "3 başarı seni hayatta tutar, 3 başarısızlık öldürür. Biri seni iyileştirirse ayağa kalkarsın.": "3 successes keep you alive, 3 failures kill you. If someone heals you, you get back up.",
+  "Altın ver": "Give gold",
+  "Kaç GP?": "How many GP?",
+  "Eşit paylaş: herkese {each} GP": "Split evenly: {each} GP each",
+  "Eşit paylaş": "Split evenly",
+  "Malları düzenle": "Change the wares",
+  "Eklenecek eşya": "Item to add",
+  "Ekle": "Add",
+  "Fiyatı boş bırakırsan kurallardaki fiyat kullanılır. Adedi boş bırakırsan sıradan mal bitmez, büyülü eşya bir tanedir.": "Without a price the one in the rules is used. Without a number a plain ware never runs out and a magic item is a single piece.",
+  "{name} fiyatı, GP": "Price of {name}, GP",
+  "{name} satılmasın": "Stop selling {name}",
+  "Kaldır": "Remove"
 }

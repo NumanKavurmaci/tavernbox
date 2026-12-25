@@ -43,6 +43,22 @@ describe('handing something to a friend', () => {
     expect(count('aldric', armor.key)).toBe(0);
   });
 
+  it('passes coins on, or splits them evenly with everybody alive', () => {
+    const { game } = table();
+    const purse = (id: string) => game.character(id).gp;
+    game.giveItems('aldric', [], 101);
+    const [mine, theirs] = [purse('aldric'), purse('korg')];
+    expect(game.handGold('aldric', 'korg', 1)).toMatch(/^Aldric handed Korg: 1 GP/);
+    expect([purse('aldric'), purse('korg')]).toEqual([mine - 1, theirs + 1]);
+    expect(game.handGold('aldric', null, 11)).toBe('Aldric split 11 GP evenly with the party: 5 GP each.');
+    expect([purse('aldric'), purse('korg')]).toEqual([mine - 6, theirs + 6]);
+    expect(() => game.handGold('aldric', null, 1)).toThrow('cannot be split');
+    expect(() => game.handGold('aldric', 'korg', 1_000_000)).toThrow('has only');
+    expect(() => game.handGold('aldric', null, 1_000_000)).toThrow('has only');
+    expect(ClientMessageSchema.safeParse({ type: 'give_gold', characterId: 'aldric', to: null, gp: 5 }).success).toBe(true);
+    expect(ClientMessageSchema.safeParse({ type: 'give_gold', characterId: 'aldric', to: 'korg', gp: -5 }).success).toBe(false);
+  });
+
   it('is a message a browser can send', () => {
     expect(ClientMessageSchema.safeParse({ type: 'give', characterId: 'aldric', item: 'dagger', to: 'korg', count: 2 }).success).toBe(true);
     expect(ClientMessageSchema.safeParse({ type: 'give', characterId: 'aldric', item: 'dagger', to: 'korg', count: 0 }).success).toBe(false);

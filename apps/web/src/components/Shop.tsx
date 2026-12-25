@@ -1,12 +1,12 @@
 import type { ShopKind, WareGroup, WareView } from '@dnd/shared';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { consumableIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
 import type { IconName } from '../iconPaths.ts';
 import { t } from '../i18n.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { rarityName, termName } from '../labels.ts';
-import type { GameView, PartyMember } from '../model.ts';
+import type { GameView, GmDesk, PartyMember } from '../model.ts';
 import { Deal } from './Deal.tsx';
 import { Load } from './Equipment.tsx';
 import { Icon } from './Icon.tsx';
@@ -44,7 +44,8 @@ export function customerOf({ party, combat }: GameView): PartyMember | null {
 /** Leads to the seller's wares, for as long as the party stands before one. */
 export function ShopButton({ game, onOpen }: { game: GameView; onOpen: () => void }) {
   const { shop } = game;
-  if (!shop || !customerOf(game)) return null;
+  const stocks = game.gm !== undefined && !game.combat;
+  if (!shop || !(stocks || customerOf(game))) return null;
   return (
     <button type="button" className="shop-button" onClick={onOpen}>
       <Icon name="scales" />
@@ -52,7 +53,7 @@ export function ShopButton({ game, onOpen }: { game: GameView; onOpen: () => voi
         <strong>{shop.seller}</strong>
         <small>{KIND_NAMES[shop.kind]}</small>
       </span>
-      <span className="shop-look">{t('Mallara bak')}</span>
+      <span className="shop-look">{stocks ? t('Malları düzenle') : t('Mallara bak')}</span>
     </button>
   );
 }
@@ -65,16 +66,19 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
   const titleId = useId();
   const [wanted, setWanted] = useState('');
   const book = useItemBook(true);
-  const here = Boolean(shop && customer);
+  // The Game Master stands behind the counter: what lies on it and what it costs is theirs to change.
+  const stocks = game.gm !== undefined && !game.combat ? game.gm : null;
+  const here = Boolean(shop && (customer || stocks));
   useEffect(() => {
     if (!here) return onClose();
     dialogRef.current?.showModal();
     // A dialog gives its first box the focus, which on a touch screen brings the keyboard up over the wares.
     if (window.matchMedia('(pointer: coarse)').matches) dialogRef.current?.focus();
   }, [here]);
-  if (!shop || !customer?.equipment || !trade) return null;
-  const { gp } = customer.equipment;
-  const down = customer.hp.current <= 0;
+  const equipment = customer?.equipment;
+  if (!shop || !(stocks || (equipment && trade))) return null;
+  const gp = equipment?.gp ?? 0;
+  const down = customer !== null && customer.hp.current <= 0;
   const search = wanted.trim().toLowerCase();
   const wares = shop.wares.filter(({ name }) => name.toLowerCase().includes(search));
   // What there are only a few of is what makes this seller worth a visit.
@@ -85,9 +89,10 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
       key={ware.key}
       ware={ware}
       book={book}
+      {...(stocks ? { stocks } : {})}
       trouble={down ? t('0 Sağlık Puanında alışveriş yapılamaz') : gp < ware.price ? t('GP yetmiyor') : null}
       most={Math.min(99, ware.left ?? 99, ware.price > 0 ? Math.floor(gp / ware.price) : 99)}
-      onBuy={(count) => trade('buy', customer.id, ware.key, count)}
+      onBuy={(count) => customer && trade?.('buy', customer.id, ware.key, count)}
     />
   );
   return (
@@ -98,12 +103,15 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
             <h2 id={titleId}>{shop.seller}</h2>
             <small>{KIND_NAMES[shop.kind]}</small>
           </div>
-          <strong className="shop-purse">
-            <Load load={customer.equipment.load} />
-            <Icon name="two-coins" />
-            {gp} GP
-          </strong>
+          {!stocks && equipment && (
+            <strong className="shop-purse">
+              <Load load={equipment.load} />
+              <Icon name="two-coins" />
+              {gp} GP
+            </strong>
+          )}
         </div>
+        {stocks && <NewWare gm={stocks} book={book} />}
         {shop.wares.length >= MANY && (
           <input type="search" value={wanted} placeholder={t('Eşya ara')} aria-label={t('Eşya ara')} onChange={(event) => setWanted(event.target.value)} />
         )}
@@ -134,9 +142,11 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
           {wares.length === 0 && <p className="empty">{t('Bu adla bir şey yok.')}</p>}
         </div>
         <div className="table-settings-foot">
-          <button type="button" className="ghost" onClick={onSell}>
-            {t('Eşyalarını sat')}
-          </button>
+          {!stocks && (
+            <button type="button" className="ghost" onClick={onSell}>
+              {t('Eşyalarını sat')}
+            </button>
+          )}
           <button type="button" className="ghost" onClick={onClose}>
             {t('Kapat')}
           </button>
@@ -146,7 +156,90 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
   );
 }
 
-function Ware({ ware, book, trouble, most, onBuy }: { ware: WareView; book: ItemBook | null; trouble: string | null; most: number; onBuy: (count: number) => void }) {
+/** What the server says to a change of the counter, or why it was not made. */
+function useStocking(gm: GmDesk): { said: { ok: boolean; text: string } | null; stock: (change: Record<string, unknown>) => Promise<boolean> } {
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  return {
+    said,
+    stock: async (change) => {
+      const answer = await gm.act('stock_shop', change);
+      setSaid({ ok: answer.ok, text: answer.text });
+      return answer.ok;
+    },
+  };
+}
+
+/** Puts a thing on the counter: any the rules know, by its name. */
+function NewWare({ gm, book }: { gm: GmDesk; book: ItemBook | null }) {
+  const [name, setName] = useState('');
+  const [count, setCount] = useState('');
+  const [price, setPrice] = useState('');
+  const { said, stock } = useStocking(gm);
+  const listId = useId();
+  const items = book ? [...book.values()] : [];
+  const wanted = items.find((item) => item.name.toLowerCase() === name.trim().toLowerCase());
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    const done = await stock({ index: wanted?.index ?? name.trim().toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9+]+/g, '-'), ...(count ? { count: Number(count) } : {}), ...(price ? { price: Number(price) } : {}) });
+    if (!done) return;
+    setName('');
+    setCount('');
+    setPrice('');
+  };
+  return (
+    <form className="shop-new" onSubmit={(event) => void add(event)}>
+      <input list={listId} value={name} lang="en" placeholder={t('Eklenecek eşya')} aria-label={t('Eklenecek eşya')} onChange={(event) => setName(event.target.value)} />
+      <datalist id={listId}>
+        {items.map((item) => (
+          <option key={item.index} value={item.name} />
+        ))}
+      </datalist>
+      <input type="number" inputMode="numeric" min={1} max={99} value={count} placeholder={t('Adet')} aria-label={t('Adet')} onChange={(event) => setCount(event.target.value)} />
+      <input type="number" inputMode="numeric" min={0} max={1000000} value={price} placeholder="GP" aria-label={t('Fiyat (GP)')} onChange={(event) => setPrice(event.target.value)} />
+      <button type="submit" className="small" disabled={!name.trim()}>
+        {t('Ekle')}
+      </button>
+      <small>{t('Fiyatı boş bırakırsan kurallardaki fiyat kullanılır. Adedi boş bırakırsan sıradan mal bitmez, büyülü eşya bir tanedir.')}</small>
+      {said && (
+        <p className={`notice${said.ok ? '' : ' notice-warn'}`} role="status">
+          {said.text}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** The Game Master's side of a ware: another price, or off the counter with it. */
+function Stocked({ gm, ware }: { gm: GmDesk; ware: WareView }) {
+  const [price, setPrice] = useState(String(ware.price));
+  const { said, stock } = useStocking(gm);
+  useEffect(() => setPrice(String(ware.price)), [ware.price]);
+  const changed = price !== '' && Number(price) !== ware.price;
+  return (
+    <form
+      className="shop-stocked"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (changed) void stock({ index: ware.key, price: Number(price) });
+      }}
+    >
+      <input type="number" inputMode="numeric" min={0} max={1000000} value={price} aria-label={t('{name} fiyatı, GP', { name: ware.name })} onChange={(event) => setPrice(event.target.value)} />
+      <span>GP</span>
+      {changed && (
+        <button type="submit" className="small">
+          {t('Kaydet')}
+        </button>
+      )}
+      <button type="button" className="ghost small" aria-label={t('{name} satılmasın', { name: ware.name })} onClick={() => void stock({ index: ware.key, remove: true })}>
+        {t('Kaldır')}
+      </button>
+      {said && !said.ok && <small role="alert">{said.text}</small>}
+    </form>
+  );
+}
+
+function Ware({ ware, book, trouble, most, stocks, onBuy }: { ware: WareView; /** Set for the Game Master, who changes what players buy. */ stocks?: GmDesk; book: ItemBook | null; trouble: string | null; most: number; onBuy: (count: number) => void }) {
   const { index, name, price, bundle, left, magic } = ware;
   const [open, setOpen] = useState(false);
   const notes = [magic && rarityName(magic.rarity), magic?.attunement && t('Attunement ister'), left !== undefined && t('{left} tane kaldı', { left })].filter(Boolean);
@@ -160,7 +253,7 @@ function Ware({ ware, book, trouble, most, onBuy }: { ware: WareView; book: Item
         </span>
         {notes.length > 0 && <small className="item-note">{notes.join(' · ')}</small>}
       </button>
-      <Deal kind="buy" name={name} price={price} most={most} trouble={trouble} onDeal={onBuy} />
+      {stocks ? <Stocked gm={stocks} ware={ware} /> : <Deal kind="buy" name={name} price={price} most={most} trouble={trouble} onDeal={onBuy} />}
       {open && (magic ? <MagicWare index={index} summary={magic.summary} /> : <ItemInfo item={{ index, note: null, gp: null, count: 1 }} book={book} />)}
     </li>
   );

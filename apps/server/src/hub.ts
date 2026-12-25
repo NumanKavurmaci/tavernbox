@@ -746,6 +746,10 @@ export class Hub {
         this.own(player, message.characterId);
         this.game.handItem(message.characterId, message.item, message.to, message.count ?? 1);
         return;
+      case 'give_gold':
+        this.own(player, message.characterId);
+        this.game.handGold(message.characterId, message.to, message.gp);
+        return;
       case 'start_scenario':
         if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         if (!this.mayChangeScenario(player.user, message.id, message.resume === true)) return this.fail(socket, 'rule', this.game.humanGm ? this.say.gmChangesScenario : this.say.founderChangesScenario);

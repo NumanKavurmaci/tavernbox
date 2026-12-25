@@ -538,6 +538,8 @@ export interface GameView {
   trade?: (kind: 'buy' | 'sell', characterId: string, item: string, count: number) => void;
   /** Hand something from the bag to a friend, by its key, outside a fight. */
   give?: (characterId: string, item: string, to: string, count: number) => void;
+  /** Hands coins to a friend; with null they are split evenly among everybody alive. */
+  giveGold?: (characterId: string, to: string | null, gp: number) => void;
   /** Put something on or take it off, outside a fight. */
   equip?: (characterId: string, change: ItemChange) => void;
   /** Attune to a magic item or end the bond, outside a fight. */

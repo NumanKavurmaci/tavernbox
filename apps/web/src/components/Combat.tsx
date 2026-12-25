@@ -23,6 +23,7 @@ import { abilityName, healthText, plainDamage, signed, spellLevelName, termName 
 import type { IconName } from '../iconPaths.ts';
 import { magicIcon } from '../itemIcons.ts';
 import type { GameView, PartyMember, PlayerCommand, PowerOption, StoreOption } from '../model.ts';
+import { Downed } from './Downed.tsx';
 import { StepIn } from './StepIn.tsx';
 import { Icon } from './Icon.tsx';
 import { SpellIcon } from './SpellIcon.tsx';
@@ -659,7 +660,10 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
       {options && game.command ? (
         <TurnControls key={`${combat.round}:${options.combatantId}`} {...shared} options={options} send={game.command} />
       ) : (
-        waiting
+        <>
+          <Downed combat={combat} member={shared.member} />
+          {waiting}
+        </>
       )}
     </section>
   );
@@ -1514,8 +1518,10 @@ function TurnControls(props: {
   };
   const powers = member && <Powers member={member} />;
 
+  const downed = <Downed combat={combat} member={member} />;
   const turn = waiting ? (
     <div className="turn">
+      {downed}
       <div className="turn-head">
         {waiting}
         {powers}
@@ -1523,6 +1529,7 @@ function TurnControls(props: {
     </div>
   ) : (
     <div className="turn">
+      {downed}
       {lost && <p className="turn-lost" role="status">{lost}</p>}
       {!armed && !ready && (
         <div className="turn-head">

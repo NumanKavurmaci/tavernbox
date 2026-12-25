@@ -382,6 +382,13 @@ label {
   border-color: var(--accent);
 }
 
+.loot-shared {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  pointer-events: auto;
+}
+
 .loot-who {
   color: var(--muted);
   font-size: 0.85rem;
@@ -1150,6 +1157,49 @@ button.mic-on:hover:not(:disabled) {
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* At 0 Hit Points: what comes next, and how the Death Saving Throws stand. */
+.downed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--failure);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--failure) 10%, var(--panel));
+}
+
+.downed p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.downed-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.downed-box {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.downed-good {
+  color: var(--success);
+}
+
+.downed-bad {
+  color: var(--failure);
 }
 
 .combat-wait button {
@@ -2677,6 +2727,14 @@ button.item-name:hover:not(:disabled) {
 
 .give-stays {
   color: var(--muted);
+}
+
+.give-gold {
+  margin-bottom: 0.4rem;
+}
+
+.give-gold input {
+  width: 6.5rem;
 }
 
 /* Dice moment */
@@ -4995,6 +5053,30 @@ button.scene-button {
 
 .shop-head small,
 .shop-shelf small {
+  color: var(--muted);
+}
+
+.shop-new,
+.shop-stocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.shop-new > input:first-child {
+  flex: 1 1 12rem;
+}
+
+.shop-new input[type='number'],
+.shop-stocked input {
+  width: 5.5rem;
+}
+
+.shop-new small,
+.shop-new .notice {
+  flex: 1 0 100%;
+  margin: 0;
   color: var(--muted);
 }
 

@@ -173,7 +173,7 @@ import { SAMPLE_BUILDS } from './sample-party.ts';
 import { endOf, type Shelf, type Shelved } from './shelf.ts';
 import { pantry } from './gm/pantry.ts';
 import { MAX_SUGGESTIONS } from './gm/suggestions.ts';
-import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, type Shop, type Shops } from './shop.ts';
+import { NO_SHOPS, SHOPS_KEPT, SHOP_WAITS, briefShop, describeShop, drawCarried, drawSpecial, keptFromSale, paidFor, partyTier, sellerKey, shopView, waresOf, withWare, withoutWare, worthOf, type Shop, type Shops } from './shop.ts';
 import type { GameStore } from './store.ts';
 
 /** A request the game refuses. `code` is stable; the message is for the GM and for logs. */
@@ -1841,7 +1841,11 @@ export class Game {
       kind,
       prices: options.prices ?? known?.prices ?? 'fair',
       tier,
-      special: stocked ? known.special : drawSpecial(kind, tier, this.party, this.content, this.rng),
+      // What the GM put on the counter stays there when the rest is drawn anew.
+      special: stocked ? known.special : [...drawSpecial(kind, tier, this.party, this.content, this.rng), ...(known?.special.filter((piece) => piece.set) ?? [])],
+      ...(known?.asked ? { asked: known.asked } : {}),
+      ...(known?.gone ? { gone: known.gone } : {}),
+      ...(known?.added ? { added: known.added } : {}),
       ...(kind === 'peddler' ? { carried: stocked && known.carried ? known.carried : drawCarried(this.rng) } : {}),
     };
     const others = this.shops.known.filter((other) => other.id !== shop.id);
@@ -1849,6 +1853,46 @@ export class Game {
     this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content).length));
     const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${character.gp} GP`);
     return describeShop(shop, waresOf(shop, this.content), purses.join(', ') || 'nobody is alive to pay');
+  }
+
+  /**
+   * A player in the GM's seat rearranges the counter that is laid out: takes a ware off it, puts something on it,
+   * or has the seller ask another price. Buying goes by what stands there from then on.
+   */
+  stockShop(ware: string, change: { price?: number; count?: number; remove?: boolean }): string {
+    this.outsideCombat('Trading');
+    const shop = this.openShop;
+    if (!shop) throw new GameError('No seller has wares laid out: nothing is bought or sold until show_wares names a seller');
+    const wares = waresOf(shop, this.content);
+    const alike = wares.filter((entry) => saidOf(ware, entry));
+    const there = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
+    if (change.remove) {
+      if (!there) throw new GameError(`${shop.seller} does not sell "${ware}"`);
+      this.restock(withoutWare(shop, there));
+      return this.say.wareGone(shop.seller, there.name);
+    }
+    if (alike.length > 1 && !there) throw new GameError(`${shop.seller} has several of "${ware}": say which, ${alike.map((entry) => entry.key).join(' or ')}`);
+    const piece = there ?? this.newWare(ware, change.price);
+    const next = withWare(shop, piece, change);
+    this.restock(next);
+    const { name, price, left } = waresOf(next, this.content).find((entry) => entry.key === itemKey(piece))!;
+    return this.say.wareSet(shop.seller, name, price, left);
+  }
+
+  private restock(next: Shop): void {
+    this.keepShops({ ...this.shops, idle: 0, known: this.shops.known.map((other) => (other.id === next.id ? next : other)) });
+  }
+
+  /** A thing of the rules on its way to a counter; a magic item is made from a piece somebody of the party can use. */
+  private newWare(ware: string, price: number | undefined): { index: string; base?: string } {
+    const index = itemIndex(ware);
+    if (!knownItem(index)) throw new GameError(`"${ware}" is neither SRD equipment nor an SRD magic item`);
+    const kinds = kindsOf(index);
+    if (kinds.length > 0) throw new GameError(`"${ware}" comes in several kinds: give one of ${kinds.join(', ')}`);
+    const buyer = this.party.find((character) => !character.dead);
+    const piece = buyer ? asCarried(buyer, { index }, this.content, { companions: this.party }) : { index };
+    if (price === undefined && worthOf(piece, this.content) === undefined) throw new GameError(`"${ware}" has no price in the rules: say what it costs`);
+    return piece;
   }
 
   /** The open shop and the character who trades there, or why there is no trading now. */
@@ -1955,6 +1999,31 @@ export class Game {
     this.put(taker);
     const text = this.say.handedOver(giver.build.name, taker.build.name, `${count} x ${name}`);
     this.note(taker, 'items', text);
+    this.emit('party');
+    return text;
+  }
+
+  /** A player hands coins to a friend, or splits them evenly with everybody alive: what does not divide stays in the giver's purse. */
+  handGold(characterId: string, to: string | null, gp: number): string {
+    this.outsideCombat('Handing something over');
+    this.noRollOwed();
+    const giver = structuredClone(this.character(characterId));
+    this.mayAct(giver, 'hand anything over');
+    const name = giver.build.name;
+    if (to !== null) {
+      if (this.character(to).dead) throw new GameError(`${this.character(to).build.name} is dead and cannot take anything`);
+      return this.giveItems(to, [], gp, characterId);
+    }
+    if (giver.gp < gp) throw new GameError(`${name} has only ${giver.gp} GP`);
+    const others = this.party.filter((character) => !character.dead && character.id !== giver.id);
+    const each = Math.floor(gp / (others.length + 1));
+    if (others.length === 0 || each < 1) throw new GameError(`${gp} GP cannot be split among ${others.length + 1}`);
+    giver.gp -= each * others.length;
+    this.put(giver);
+    for (const other of others) this.put({ ...structuredClone(other), gp: other.gp + each });
+    const text = this.say.sharedOut(name, gp, each);
+    // Every one of them hears of it: the screen tells of coins by the line that brings them.
+    for (const other of others) this.note(other, 'items', text);
     this.emit('party');
     return text;
   }

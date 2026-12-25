@@ -424,6 +424,8 @@ export interface CombatantView {
   hpMax?: number;
   tempHp?: number;
   deathSaves?: { successes: number; failures: number };
+  /** Party members only, at 0 Hit Points: it makes no more Death Saving Throws. */
+  stable?: true;
   /** Told to the Game Master alone. */
   armorClass?: number;
 }
@@ -973,6 +975,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * a fight.
    */
   z.object({ type: z.literal('give'), characterId: id, item: itemKey, to: id, count: z.number().int().min(1).max(999).optional() }),
+  /** Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
+  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().int().min(1).max(1_000_000) }),
   /**
    * Start a scenario at its opening scene, or go back to free play with null.
    * Characters are kept, and so is the place in the scenario that is left:

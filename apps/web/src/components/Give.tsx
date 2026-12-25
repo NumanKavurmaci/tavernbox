@@ -7,6 +7,8 @@ import { HowMany } from './Deal.tsx';
 export interface Giving {
   friends: readonly PartyMember[];
   onGive: (item: string, to: string, count: number) => void;
+  /** Coins, to one of them or with null split evenly with all of them. */
+  onGiveGold: (to: string | null, gp: number) => void;
 }
 
 /** Whom the things on this page can be handed to; null where nothing changes hands. */
@@ -55,6 +57,47 @@ export function Give({ item }: { item: EquipmentItem }) {
               {name}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Hands coins to a friend, or shares them out evenly. */
+export function GiveGold({ purse }: { purse: number }) {
+  const giving = useContext(GivingTo);
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState('');
+  const most = Math.floor(purse);
+  if (!giving || giving.friends.length === 0 || most < 1) return null;
+  const gp = Number(typed);
+  const fits = Number.isInteger(gp) && gp >= 1 && gp <= most;
+  const each = fits ? Math.floor(gp / (giving.friends.length + 1)) : 0;
+  const hand = (to: string | null) => {
+    setAsking(false);
+    setTyped('');
+    giving.onGiveGold(to, gp);
+  };
+  return (
+    <div className="give give-gold">
+      <button type="button" className="ghost small" aria-expanded={asking} onClick={() => setAsking(!asking)}>
+        {asking ? t('Vazgeç') : t('Altın ver')}
+      </button>
+      {asking && (
+        <div className="consumable-who" role="group" aria-label={t('Altın ver')}>
+          <input type="number" inputMode="numeric" min={1} max={most} value={typed} placeholder="GP" aria-label={t('Kaç GP?')} onChange={(event) => setTyped(event.target.value)} />
+          <button type="button" className="link" onClick={() => setTyped(String(most))}>
+            {t('Hepsi')}
+          </button>
+          <small>{t('Kime?')}</small>
+          {giving.friends.map(({ id, name }) => (
+            <button key={id} type="button" className="small" disabled={!fits} onClick={() => hand(id)}>
+              {name}
+            </button>
+          ))}
+          <button type="button" className="ghost small" disabled={each < 1} onClick={() => hand(null)}>
+            {each > 0 ? t('Eşit paylaş: herkese {each} GP', { each }) : t('Eşit paylaş')}
+          </button>
         </div>
       )}
     </div>

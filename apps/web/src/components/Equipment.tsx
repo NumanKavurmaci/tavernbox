@@ -8,7 +8,7 @@ import { usePrice } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Deal, type Trade } from './Deal.tsx';
-import { Give, GivingTo, type Giving } from './Give.tsx';
+import { Give, GiveGold, GivingTo, type Giving } from './Give.tsx';
 import { Icon } from './Icon.tsx';
 import { ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
 
@@ -160,6 +160,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
             <Load load={equipment.load} /> {equipment.gp} GP
           </small>
         </h3>
+        <GiveGold purse={equipment.gp} />
         {spare.length > 0 && (
           <>
             <h4 className="magic-title">{t('Zırh')}</h4>

@@ -171,8 +171,8 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
           ) : tab === 'actions' ? (
             <ul className="gm-actions">
               {gm.forms
-                // What is done to a fight has its own tab, with the creatures and their spells to choose from.
-                .filter((entry) => offered.has(entry.name) && !FIGHT_ONLY.has(entry.name) && (entry.name !== 'end_rest' || game.restAsked))
+                // What is done to a fight has its own tab, with the creatures and their spells to choose from; a counter is rearranged on the counter.
+                .filter((entry) => offered.has(entry.name) && !FIGHT_ONLY.has(entry.name) && entry.name !== 'stock_shop' && (entry.name !== 'end_rest' || game.restAsked))
                 .map((entry) => (
                   <li key={entry.name}>
                     <button type="button" className="ghost" onClick={() => openForm(entry.name)}>
