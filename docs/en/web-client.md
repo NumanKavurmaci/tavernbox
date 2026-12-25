@@ -21,11 +21,12 @@ demo mode nothing is sent to the server.
 | `src/useGame.ts` | WebSocket connection to the real server; turns messages into the view model |
 | `src/mock/` | Demo mode: produces the same view model without a server |
 | `src/route.ts` | Addresses: `/` is the parties, `/games/<table>` is a table, `/guide` is the rules guide; reads and writes the invite link |
-| `src/account/` | Sign-in and signup screen; parties, invites, characters and adventures (`/api/me`); `TableGate.tsx` leads from the address to the table |
+| `src/account/` | Sign-in and signup screen; parties, invites, characters and adventures (`/api/me`); `TableGate.tsx` leads from the address to the table; `SiteHeader.tsx` is the menu at the top of the home page (guides and practice fight) |
 | `src/live/adapt.ts` | Turns the server's view of a character into the shape the screens draw |
 | `src/components/` | Parts of the screen: party, scene and action bar, side panel, the dice moment, combat |
 | `src/battle/` | The battle map: ground, creatures, movement, aiming of areas |
 | `src/gm/` | The screen of a player who is the GM: forms for the GM's actions, narration, notebook, handing the seat over |
+| `src/practice/` | The practice fight (`/?mock=savas`, or the link in the lobby): played with the server's rules engine and no Game Master. The setup screen is here, its table is in `apps/server/src/practice.ts`; nothing is saved |
 | `src/guide/` | The rules guide at `/guide`: how to play, classes, spells, items, monsters, picture credits (`/api/guide`) |
 | `src/dice/` | The 3D dice and how they are thrown |
 | `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sounds: most are made in the browser, footsteps come from `src/assets/steps` |

@@ -16,7 +16,7 @@ ve 32 GB bellek. Daha küçük kartta model sığmaz, turlar yavaşlar.
 1. LM Studio'da `google/gemma-4-26b-a4b-qat` modelini indir (15,6 GB).
 2. Modele, resim tanıma parçası olmayan ikinci bir kayıt aç. Bu, bizde istem okumayı yedi kat hızlandırdı. İki komutu
    1. bölümde, "Resim tanıma parçasını dışarıda bırak" başlığında bulursun.
-3. Bu kaydı (`gemma-4-26b-a4b-qat-text`) şu ayarlarla yükle: **GPU Offload** en yüksek, **Context Length** 20.480, **Parallel** 1.
+3. Bu kaydı (`gemma-4-26b-a4b-qat-text`) şu ayarlarla yükle: **GPU Offload** en yüksek, **Context Length** 28.672, **Parallel** 1. 16 GB'tan küçük kartta ya da yavaş yüklenirse 20.480 de olur.
 4. Developer sekmesinden sunucuyu başlat. Adresi `http://127.0.0.1:1234` olmalı.
 5. Tavernbox panelinde "Yerel yapay zekâ"yı seç ya da `.env` dosyasına `GM_PROVIDER=local` yaz ve `GM_MODEL` satırını sil.
 6. Oyunu başlat. Açılış yaklaşık 7 saniye, sonraki turlar 4-6 saniye sürer.
@@ -25,7 +25,7 @@ ve 32 GB bellek. Daha küçük kartta model sığmaz, turlar yavaşlar.
 | --- | --- |
 | Turlar 15 saniye ya da daha uzun sürüyor | Yüklü olanın adı `-text` ile biten kayıt olduğuna, GPU Offload'un en yüksekte durduğuna ve başka bir programın ekran kartını doldurmadığına bak. Sonra modeli "Eject" ile çıkarıp yeniden yükle |
 | Bilgisayarın belleği doluyor | LM Studio'da yalnız bir model yüklü olmalı. Ötekileri "Eject" ile çıkar, "Keep Model in Memory" ayarını kapat |
-| Oyun bağlamın küçük olduğunu söylüyor | Modeli Context Length 20.480 ile yeniden yükle |
+| Oyun bağlamın küçük olduğunu söylüyor | Modeli Context Length 28.672 ile yeniden yükle |
 | Oyun modele yer olmadığını söylüyor | Öteki programları kapat ya da modeli oyundan önce kendin yükle |
 
 ## 1. LM Studio ayarları
@@ -37,7 +37,7 @@ Denenen donanım: 16 GB'lık GeForce RTX 5060 Ti.
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15,6 GB | Araç kullanabiliyor ve karta sığıyor |
 | Resim tanıma parçası (`mmproj`) | Yüklenmesin | Karttan 1,1 GB alıyor, oyun ise yalnız metin gönderiyor. Onunla model saniyede 480, onsuz 3.350 token istem okudu (aşağıda) |
 | GPU Offload | En yüksek | LM Studio'nun kendi seçiminde (23 katman) bir tur 113 saniye sürdü |
-| Bağlam uzunluğu (context length) | 20.480 | 24.576 artık karta her zaman sığmıyor: orada saniyede 384-588, 20.480'de yaklaşık 3.000 token istem okudu. Uzun oyun sığacak kadar kısaltılır (4. bölüm) |
+| Bağlam uzunluğu (context length) | 28.672 | 16 GB kartta beş yüklemenin beşi hızlıydı (saniyede yaklaşık 3.000 token istem okuma, 20.480'de 3.300), kartta 177 MB boş kaldı. 32.768'de beş yüklemenin ikisi yaklaşık 13 kat yavaştı. 28.672'nin altında uzun senaryonun notları sığacak kadar kısaltılır |
 | Parallel | 1 | Oyun aynı anda tek istek gönderir; fazlası belleği boşa harcar |
 | Keep Model in Memory | Kapalı (önerimiz, henüz ölçmedik) | Açıkken model bilgisayarın belleğinde de duruyor: tümü ekran kartında olan tek kopya orada 11,4 GB tuttu |
 | Speculative decoding | Kapalı | Kullanmadık |
@@ -61,7 +61,7 @@ Kaydın adı modelin adının sonuna `-text` eklenmiş hâliyse oyun onu kendili
 bırak ve ekran kartını kullanan öteki programları kapat.
 
 **Bu ayarlar kalıcı olmayabilir.** Modeli "Eject" ile çıkarınca değerleri yeniden girmen gerekebilir. Yüklü
-model yoksa oyun onu LM Studio'nun kendi komutuyla yükler (`lms load --gpu max`, bağlam 20.480). Önceden web API ile
+model yoksa oyun onu LM Studio'nun kendi komutuyla yükler (`lms load --gpu max`, bağlam 28.672). Önceden web API ile
 yüklüyordu ve API'ye modelin tümünü karta koyması söylenemiyor: öyle yüklenince model saniyede yaklaşık 31, komutla yüklenince
 108 token yazdı. Modeli oyundan önce kendin yüklemek yine de ilk oyuncuyu beklemekten kurtarır.
 

@@ -1,0 +1,37 @@
+# Sürüm notları
+
+[English](../en/release-notes.md) · **Türkçe**
+
+## 1.0.0 Alpha (25 Aralık 2026)
+
+Tavernbox'ın ilan edilen ilk sürümü (`1.0.0-alpha`): 1-4 arkadaşın oynadığı, ev sahibinin kendi
+bilgisayarında çalışan ve tarayıcıda açılan bir DnD oyunu.
+
+### Neler var
+
+- **Game Master.** Bir yapay zekâ (Claude, ChatGPT, Gemini, Grok ya da bu bilgisayardaki bir model) veya
+  oyunculardan biri. Zarları ve kuralları sunucu işletir; yapay zekâ bir sonucu değiştiremez.
+- **Karakterler.** 12 sınıf ve 1-20. seviye, 49 alt sınıf, 16 geçmiş, 55 marifet ve 391 büyü. Hazır
+  karakterlerle ya da adım adım.
+- **Savaş.** Siperi, yüksekliği, ışığı ve etki alanları olan kareli harita; çoğunun görseli ve sesi olan
+  341 canavar; animasyonlar ve sesler.
+- **Savaş dışı.** Dinlenme, durumlar, dükkânlar, sihirli eşyalar, yolculuk, zaman ve lanetler.
+- **Hikâyeler.** 1-20. seviye arasında 31 özgün senaryo. Bir senaryo yarıda bırakılıp sonra sürdürülebilir.
+- **Oyuncuları izleyen hikâye.** GM'e olanlar ve ileride olabilecekler hatırlatılır. Oyuncular bir engeli
+  kendi yollarıyla geçerse hikâye oradan sürer.
+- **Deneme dövüşü.** Seçtiğin kahramanlar seçtiğin canavarlara karşı, gerçek kurallarla ve GM'siz. Hiçbir
+  şey kaydedilmez. Lobiden açılır.
+- **Masa.** Hesaplar, partiler, kaldığı yerden süren kayıtlar, davet linkleri ve masa ayarları. Türkçe ve
+  İngilizce, bilgisayarda ya da telefonda.
+- **Kural rehberi.** Sınıflar, büyüler, eşyalar ve canavarlar oyunun içinde (`/guide`).
+- **Kurulum.** `Tavernbox.exe` oyunun parçalarını kurar, masayı açar ve davet linklerini hazırlar.
+
+### Bilinen sınırlar
+
+- Oyunculardan birinin GM olması yenidir ve yapay zekâdan daha az denendi.
+- Deneme dövüşü yenidir. Büyülerle ve kendi karakterinle dövüşmek daha az denendi.
+- Motor bazı sınıf özelliklerini, büyüleri ve canavar yeteneklerini sadeleştirir. Ready aksiyonu bilerek
+  konmadı.
+- Yapay zekâ olmamış bir şeyi anlatabilir. Oyunun durumu yine doğru kalır.
+- Türkçe oyunda savaş kaydının bazı satırları hâlâ İngilizce kural terimleri kullanır.
+- `Tavernbox.exe` imzasızdır; internetten indirilen kopyada Windows uyarı gösterebilir.

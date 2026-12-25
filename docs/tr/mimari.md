@@ -41,7 +41,7 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 | Kurallar | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), SRD dışından bir miktar içerikle | Kaynaklar ve lisanslar: [kural verisinin kaynağı](../../packages/srd-data/NOTICE.tr.md) |
 | Kural verisi | [5e-srd-api](https://github.com/5e-bits/5e-srd-api) JSON dosyaları, projeye kopyalanarak | İnternet olmadan çalışır |
 | Zar | Sunucuda, kriptografik rastgele sayı; testlerde sabit tohum | Ne oyuncu ne yapay zekâ sonucu etkileyebilir |
-| Oyunun dili | Bütün kurulum için Türkçe ya da İngilizce (`GAME_LANGUAGE`); D&D terimleri İngilizce kalır | Bir masa tek dilde oynar |
+| Oyunun dili | Bütün kurulum için Türkçe ya da İngilizce (`GAME_LANGUAGE`). Türkçe oyunda kural terimleri Türkçedir; büyü, sınıf, canavar ve eşya adları İngilizce kalır | Bir masa tek dilde oynar |
 
 ## Bir tur nasıl işler
 

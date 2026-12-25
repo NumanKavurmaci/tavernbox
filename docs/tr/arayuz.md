@@ -20,11 +20,12 @@ tarayıcıda canlandırır. Deneme kipinde hiçbir şey sunucuya gitmez.
 | `src/useGame.ts` | Gerçek sunucuya WebSocket bağlantısı; mesajları görünüm modeline çevirir |
 | `src/mock/` | Deneme kipi: aynı görünüm modelini sunucusuz üretir |
 | `src/route.ts` | Adresler: `/` partiler, `/games/<masa>` bir masa, `/guide` kural rehberi; davet linkini okur ve yazar |
-| `src/account/` | Giriş ve kayıt ekranı; partiler, davet, karakterler ve maceralar (`/api/me`); `TableGate.tsx` adresten masaya geçirir |
+| `src/account/` | Giriş ve kayıt ekranı; partiler, davet, karakterler ve maceralar (`/api/me`); `TableGate.tsx` adresten masaya geçirir; `SiteHeader.tsx` ana sayfanın üst menüsüdür (rehberler ve deneme dövüşü) |
 | `src/live/adapt.ts` | Sunucunun karakter görünümünü ekranların çizdiği biçime çevirir |
 | `src/components/` | Ekran parçaları: grup, sahne ve eylem çubuğu, yan panel, zar anı, savaş |
 | `src/battle/` | Savaş haritası: zemin, yaratıklar, hareket, alanların nişanı |
 | `src/gm/` | GM olan oyuncunun ekranı: GM işlemlerinin formları, anlatım, not defteri, koltuğu devretme |
+| `src/practice/` | Deneme dövüşü (`/?mock=savas` ya da lobideki link): Game Master olmadan, sunucudaki kural motoruyla oynanır. Kurulum ekranı burada, masası `apps/server/src/practice.ts` içindedir; hiçbir şey kaydedilmez |
 | `src/guide/` | `/guide` adresindeki kural rehberi: nasıl oynanır, sınıflar, büyüler, eşyalar, canavarlar, görsellerin kaynakları (`/api/guide`) |
 | `src/dice/` | 3 boyutlu zarlar ve atılışları |
 | `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sesler: çoğu tarayıcıda üretilir, adım sesleri `src/assets/steps` içindedir |

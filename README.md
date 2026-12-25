@@ -9,7 +9,10 @@ change the state of the game directly: it can only call the rules tools and narr
 How the parts fit together: [architecture](docs/en/architecture.md) and
 [system diagram](docs/en/system-diagram.png). All documents: [docs](docs/README.md).
 
-## Status: in development
+## Status: 1.0.0 Alpha
+
+The first released version, 25 December 2026. Everything planned for it is in, but some parts have been
+played little: see the [release notes](docs/en/release-notes.md).
 
 What works: dice and checks, character creation and leveling (12 classes, levels 1-20), combat on
 a square grid map, rests, 31 original scenarios, saved games, and GM turns. Players sign in with a
@@ -149,7 +152,7 @@ You can have a model on your own computer play the GM. It is free and needs no i
 quality and speed of the narration depend on the model and the graphics card.
 
 1. In LM Studio, download a model that can use tools (tool use).
-2. Load the model with a context length of 20,480 and set GPU Offload to the maximum. A small
+2. Load the model with a context length of 28,672 and set GPU Offload to the maximum. A small
    context is not enough for the game: below 16,384 the turn does not start, and the error says
    what to do.
 3. Start the server from the Developer tab. The address should be `http://127.0.0.1:1234`.

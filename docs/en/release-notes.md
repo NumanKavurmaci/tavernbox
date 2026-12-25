@@ -1,0 +1,37 @@
+# Release notes
+
+**English** · [Türkçe](../tr/surum-notlari.md)
+
+## 1.0.0 Alpha (25 December 2026)
+
+The first released version of Tavernbox (`1.0.0-alpha`): a DnD game for 1 to 4 friends that runs on the
+host's own computer and opens in a browser.
+
+### What is in it
+
+- **Game Master.** An AI (Claude, ChatGPT, Gemini, Grok or a model on this computer) or one of the
+  players. The dice and the rules are run by the server; the AI cannot change a result.
+- **Characters.** 12 classes and levels 1-20, 49 subclasses, 16 backgrounds, 55 feats and 391 spells.
+  Ready-made characters, or step by step.
+- **Combat.** A square grid map with cover, height, light and areas of effect; 341 monsters, many with a
+  picture and a voice; animations and sounds.
+- **Outside combat.** Rests, conditions, shops, magic items, travel, time and curses.
+- **Stories.** 31 original scenarios between levels 1 and 20. A scenario can be left and taken up again later.
+- **A story that follows the players.** The GM is reminded of what happened and what lies ahead. When the
+  players get past an obstacle in their own way, the story goes on from there.
+- **Practice fight.** Heroes against monsters of your choice, with the real rules and without a GM. Nothing
+  is saved. It opens from the lobby.
+- **The table.** Accounts, parties, saves that go on where they stopped, invite links and table settings.
+  Turkish and English, on a computer or a phone.
+- **Rules guide.** Classes, spells, items and monsters inside the game (`/guide`).
+- **Setup.** `Tavernbox.exe` installs the parts of the game, opens the table and prepares the invite links.
+
+### Known limits
+
+- A player as the GM is new and has been tried less than the AI.
+- The practice fight is new. Fights with spells and with your own character have been tried less.
+- The engine simplifies some class features, spells and monster abilities. The Ready action is left out on
+  purpose.
+- The AI can narrate something that did not happen. The state of the game stays correct.
+- In Turkish, some lines of the combat log still use the English rules terms.
+- `Tavernbox.exe` is not signed, so Windows may show a warning for a copy downloaded from the internet.

@@ -42,7 +42,7 @@ browser.
 | Rules | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), with some content from outside the SRD | See the [rules data notice](../../packages/srd-data/NOTICE.md) for sources and licenses |
 | Rules data | JSON files copied into the project from [5e-srd-api](https://github.com/5e-bits/5e-srd-api) | Works without the internet |
 | Dice | On the server, from a cryptographic random source; a fixed seed in tests | Neither the players nor the AI can influence a result |
-| Language of the game | Turkish or English for the whole installation (`GAME_LANGUAGE`); D&D terms stay in English | One table plays in one language |
+| Language of the game | Turkish or English for the whole installation (`GAME_LANGUAGE`). In Turkish the rules terms are Turkish and the names of spells, classes, monsters and items stay in English | One table plays in one language |
 
 ## How a turn works
 

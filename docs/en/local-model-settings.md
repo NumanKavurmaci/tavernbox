@@ -17,7 +17,7 @@ GeForce RTX 5060 Ti and 32 GB of main memory; on a smaller card the model does n
 1. In LM Studio, download `google/gemma-4-26b-a4b-qat` (15.6 GB).
 2. Give the model a second entry without its part for pictures. This made reading seven times as fast for us. The two
    commands are in section 1, under "Leave the part for pictures out".
-3. Load that entry (`gemma-4-26b-a4b-qat-text`) with **GPU Offload** at maximum, **Context Length** 20,480 and **Parallel** 1.
+3. Load that entry (`gemma-4-26b-a4b-qat-text`) with **GPU Offload** at maximum, **Context Length** 28,672 and **Parallel** 1. On a card with less than 16 GB, or if it loads slowly, 20,480 works too.
 4. Start the server in the Developer tab. Its address should be `http://127.0.0.1:1234`.
 5. In Tavernbox's panel choose "Local AI", or write `GM_PROVIDER=local` in `.env` and delete the line `GM_MODEL`.
 6. Start a game. The opening takes about 7 seconds, a turn after it 4-6.
@@ -26,7 +26,7 @@ GeForce RTX 5060 Ti and 32 GB of main memory; on a smaller card the model does n
 | --- | --- |
 | Turns take 15 seconds or more | Check that the entry ending in `-text` is the one loaded, that GPU Offload is at maximum, and that no other program fills the graphics card. Then "Eject" the model and load it again |
 | The computer's memory fills up | LM Studio must show one loaded model only. Remove the others with "Eject", and turn "Keep Model in Memory" off |
-| The game says the context is too small | Load the model again with Context Length 20,480 |
+| The game says the context is too small | Load the model again with Context Length 28,672 |
 | The game says there is no room for the model | Close other programs, or load the model yourself before the game |
 
 ## 1. LM Studio settings
@@ -38,7 +38,7 @@ Hardware tried: a 16 GB GeForce RTX 5060 Ti.
 | Model | `google/gemma-4-26b-a4b-qat`, Q4_0, 15.6 GB | It can use tools and fits on the card |
 | Part for pictures (`mmproj`) | Left out | It takes 1.1 GB of the card and the game sends text only. With it the model read 480 tokens of prompt per second, without it 3,350 (see below) |
 | GPU Offload | Maximum | With LM Studio's own choice (23 layers), a turn took 113 seconds |
-| Context length | 20,480 | At 24,576 it no longer always fits on the card: we measured 384-588 tokens of prompt read per second, against about 3,000 at 20,480. A long game is cut to fit (section 4) |
+| Context length | 28,672 | On a 16 GB card we measured 5 of 5 fast loads (about 3,000 tokens of prompt read per second, 3,300 at 20,480) with 177 MB of card memory left. At 32,768 two loads of five were about 13 times slower. Below 28,672 a long scenario's notes are shortened to fit |
 | Parallel | 1 | The game sends one request at a time; more wastes memory |
 | Keep Model in Memory | Off (our advice, not measured yet) | When on, the model also stays in the computer's memory: one copy held 11.4 GB there although all of it was on the card |
 | Speculative decoding | Off | We did not use it |
@@ -63,7 +63,7 @@ If an entry is called like the model with `-text` at its end, the game picks it 
 
 **These settings may not last.** When you remove the model with "Eject", you may need to enter the
 values again. If no model is loaded, the
-game loads one with LM Studio's own command (`lms load --gpu max`, context 20,480). It used to load through the web API, which
+game loads one with LM Studio's own command (`lms load --gpu max`, context 28,672). It used to load through the web API, which
 cannot be told to put everything on the card: after such a load the model wrote about 31 tokens per second, and after a load
 with the command 108. Loading it yourself before the game still saves the first player the wait.
 

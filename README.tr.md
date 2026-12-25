@@ -10,7 +10,10 @@ araçlarını çağırır ve sonucu anlatır.
 Parçalar nasıl bir araya geliyor: [mimari](docs/tr/mimari.md) ve
 [sistem diyagramı](docs/tr/sistem-diyagrami.png). Bütün belgeler: [docs](docs/README.md).
 
-## Durum: geliştiriliyor
+## Durum: 1.0.0 Alpha
+
+İlan edilen ilk sürüm, 25 Aralık 2026. Bu sürüm için planlananların hepsi içinde, ama bazı bölümleri az
+oynandı: [sürüm notları](docs/tr/surum-notlari.md).
 
 Çalışanlar: zarlar ve kontroller, karakter yaratma ve seviye atlama (12 sınıf, 1-20. seviye),
 kareli haritada savaş, dinlenme, 31 özgün senaryo, kayıtlar ve GM turları. Oyuncular
@@ -145,7 +148,7 @@ GM'i kendi bilgisayarındaki bir modele oynatabilirsin. Ücretsizdir ve internet
 anlatımın kalitesi ve hızı modele ve ekran kartına bağlıdır.
 
 1. LM Studio'da araç kullanabilen (tool use) bir model indir.
-2. Modeli bağlam uzunluğu (context length) 20.480 olacak şekilde yükle, GPU Offload'u en yükseğe al. Küçük bağlam
+2. Modeli bağlam uzunluğu (context length) 28.672 olacak şekilde yükle, GPU Offload'u en yükseğe al. Küçük bağlam
    oyuna yetmez: 16.384'ün altında tur başlamaz ve hata ne yapılacağını söyler.
 3. Developer sekmesinden sunucuyu başlat. Adres `http://127.0.0.1:1234` olmalı.
 4. `.env` içine `GM_PROVIDER=local` yaz (ya da panelden "Yerel yapay zekâ"yı seç) ve
