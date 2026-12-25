@@ -178,6 +178,7 @@ You need:
 ```
 pnpm install
 pnpm test        # tests of the rules engine, the SRD data and the server
+pnpm exec vitest run --config vitest.browser.config.ts   # tests in a browser, after pnpm build; need a global Playwright
 pnpm gm:smoke    # tries a single GM turn with the chosen AI; prints the time and the usage
 pnpm dev         # the server (8787) and the web client (5173) together
 ```
