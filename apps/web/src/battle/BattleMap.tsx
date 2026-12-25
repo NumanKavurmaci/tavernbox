@@ -17,6 +17,7 @@ import { neighbours, wayTo } from './way.ts';
 import type { RangeFeet } from './RollPreview.tsx';
 import { type Battle, type Board, type Creature, discOf, drawnAt, type Fighter, type OnPoint, pointing, seated, sideOf, spaceOf, type Square, type Steps } from './contract.ts';
 import { monsterIcon } from './monsterIcons.ts';
+import { nameTags } from './nameTags.ts';
 import { CELL, Terrain, outline } from './Terrain.tsx';
 
 /** The glyph of a creature: its class, or what the monster looks like. A Druid in Wild Shape looks like the Beast. */
@@ -36,12 +37,12 @@ const placeOf = (fighter: Fighter) => {
 };
 
 /** A name under its disc, drawn after all the discs so that a neighbour below cannot cover it. Under a mount stands its rider's. */
-function NameTag({ fighter, rider }: { fighter: Fighter; rider: Fighter | undefined }) {
+function NameTag({ fighter, name }: { fighter: Fighter; name: string }) {
   const middle = (sideOf(fighter) * CELL) / 2;
   return (
     <g className={`map-token map-${fighter.side} map-${fighter.health}`} data-id={fighter.id} style={{ ...placeOf(fighter), pointerEvents: 'none' }} aria-hidden="true">
       <text x={middle} y={middle + discRadius(sideOf(fighter)) + 13} className="map-name">
-        {(rider ?? fighter).name}
+        {name}
       </text>
     </g>
   );
@@ -119,6 +120,13 @@ function Token(props: {
         <g className="map-warning" transform={`translate(${middle + radius * 0.75} ${middle - radius * 0.75})`}>
           <path d="M0 -13L13 10H-13Z" />
           <text y="7">!</text>
+        </g>
+      )}
+      {fighter.concentration && (
+        <g className="map-focus" transform={`translate(${middle - radius * 0.75} ${middle - radius * 0.75})`}>
+          <title>{t('Konsantrasyon')}: {termName(fighter.concentration)}</title>
+          <circle r="9" />
+          <text y="4.5">{t('K')}</text>
         </g>
       )}
       {feet !== undefined && (
@@ -292,6 +300,14 @@ export function BattleMap(props: {
     box.scrollTo({ left: (at.x + 0.5) * scale - box.clientWidth / 2, top: (at.y + 0.5) * scale - box.clientHeight / 2, behavior: 'smooth' });
   }, [at?.x, at?.y, currentId, board.width]);
 
+  // Whoever acts is named first, and the dead last. Under a mount stands its rider's name.
+  const tags = nameTags(
+    fighters
+      .filter(({ seat }) => !seat)
+      .sort((a, b) => Number(b.id === currentId) - Number(a.id === currentId) || Number(a.health === 'dead') - Number(b.health === 'dead'))
+      .map((fighter) => ({ id: fighter.id, name: (fighters.find(({ riding }) => riding === fighter.id) ?? fighter).name, at: drawnAt(fighter), side: sideOf(fighter) })),
+  );
+
   return (
     <div className="map-frame" ref={frame}>
       <svg ref={map} className="map" viewBox={`0 0 ${width} ${height}`} style={{ aspectRatio: `${width} / ${height}`, '--map-width': `${board.width * 2.4}rem` } as CSSProperties} role="group" aria-label={t('Savaş haritası')}>
@@ -366,11 +382,10 @@ export function BattleMap(props: {
               onPoint={onPoint}
             />
           ))}
-        {fighters
-          .filter(({ seat }) => !seat)
-          .map((fighter) => (
-            <NameTag key={fighter.id} fighter={fighter} rider={fighters.find(({ riding }) => riding === fighter.id)} />
-          ))}
+        {fighters.map((fighter) => {
+          const name = tags.get(fighter.id);
+          return name !== undefined && <NameTag key={fighter.id} fighter={fighter} name={name} />;
+        })}
         {lingering.map((one, index) => (
           <Marks key={one.key} beat={one} fighters={fighters} party={party} newer={lingering.slice(index + 1)} />
         ))}

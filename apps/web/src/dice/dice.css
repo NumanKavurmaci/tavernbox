@@ -145,6 +145,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: radial-gradient(ellipse at 50% 35%, #2b2540, #17141f 75%);
+  /* The cloth is dark in every theme, and so what stands on it is light. */
+  --text: #f3ecdf;
+  --muted: #bdb4c6;
+  --accent-strong: #f2cf88;
+  color: var(--text);
 }
 
 .dice-tray-dice {

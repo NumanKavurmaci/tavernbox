@@ -10,10 +10,10 @@ import turkish from './tr.json';
 const CALLED = ['aberrant-spirit', 'animated-object', 'beast-of-the-land', 'beast-of-the-sea', 'beast-of-the-sky', 'bestial-spirit', 'celestial-spirit', 'construct-spirit', 'draconic-spirit', 'elemental-spirit', 'fey-spirit', 'fiendish-spirit', 'giant-insect', 'otherworldly-steed', 'undead-spirit'];
 
 it('knows the looks of every monster, in both languages', () => {
-  const [monsters] = Object.values(import.meta.glob<Array<{ index: string; challenge_rating: number }>>('../../../../../packages/srd-data/data/5e-SRD-Monsters.json', { import: 'default', eager: true }));
-  const all = [...monsters!.map(({ index }) => index), ...CALLED].sort();
+  const monsters = Object.values(import.meta.glob<Array<{ index: string; challenge_rating: number }>>('../../../../../packages/srd-data/{data/5e-SRD-Monsters,data-extra/monsters}.json', { import: 'default', eager: true })).flat();
+  const all = [...monsters.map(({ index }) => index), ...CALLED].sort();
   for (const file of [turkish, english, measures]) expect(Object.keys(file).sort()).toEqual(all);
-  expect(challenge).toEqual(Object.fromEntries(monsters!.map(({ index, challenge_rating }) => [index, challenge_rating])));
+  expect(challenge).toEqual(Object.fromEntries(monsters.map(({ index, challenge_rating }) => [index, challenge_rating])));
 });
 
 it('tells nothing the players have to find out', () => {

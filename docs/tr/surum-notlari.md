@@ -2,6 +2,35 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.6 Alpha (26 Aralık 2026)
+
+Biri GM olan dört yapay oyuncunun deneme oyununda bulduğu hataların düzeltmeleri: kurallarda, ekranlarda ve
+metinlerde 63 hata. Yanında, kendi bilgisayarınızda çalışan GM için yeni düzeltmeler var.
+
+Kurallar ve büyüler
+
+- Rage, Cleave, Weapon Mastery, Escape, Web ve başkaları artık 2024 kurallarının dediğini yapıyor.
+- Dövüş dışında atılan bir büyü süresi boyunca sürüyor, hedefini soruyor ve dövüş başlayınca etkin oluyor.
+- Polymorph, Shapechange ve True Polymorph, hedef için fazla güçlü biçimleri sunmuyor.
+
+Ekranlar
+
+- Telefonda savaşırken saldırılar ve "Turu bitir" hep elinizin altında. Telefonu yan çevirince harita ve
+  düğmeler yan yana duruyor.
+- Haritadaki adlar üst üste binmiyor; konsantrasyon haritada ve hamle sırasında görünüyor.
+- Kopan bağlantı hemen görünüyor, fazla uzun bir mesajın neresinin kesildiği söyleniyor.
+
+Metinler
+
+- Savaş kaydı, rehber ve GM olan oyuncuya söylenenler Türkçe kural terimleri kullanıyor.
+- Rehber, büyüleri Türkçe adlarıyla da buluyor.
+
+Kendi bilgisayarınızda çalışan GM (LM Studio)
+
+- Önce konuşanlarla, biri zor kullanmadıkça dövüş başlamıyor.
+- Düz bir soru dükkân açmıyor ve kimseyi başka yere taşımıyor.
+- Hikâyede ve seçeneklerde oyun kurallarından söz edilmiyor.
+
 ## 1.0.5 Alpha (25 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM (LM Studio) için yeni düzeltmeler.

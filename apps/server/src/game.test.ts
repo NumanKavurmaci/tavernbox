@@ -88,7 +88,7 @@ describe('levels and prepared spells', () => {
     expect(() => game.prepareSpells('maren', wanted)).toThrow(RestError);
   });
 
-  it('writes the fight log in Turkish with the rules terms in English', () => {
+  it('writes the fight log in Turkish, the rules terms as well', () => {
     const { game } = table(seededRng(4));
     const report = game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 2 }] });
     const lines: string[] = [...report.lines];
@@ -99,14 +99,14 @@ describe('levels and prepared spells', () => {
       if (game.inCombat && game.combatView()!.currentId === view.currentId) lines.push(...game.command({ type: 'end_turn', actorId: view.currentId }).lines);
     }
     const text = lines.join('\n');
-    expect(text).toMatch(/^Initiative: /);
+    expect(text).toMatch(/^Öncelik sırası: /);
     // The fight is on a map: Lira walks up to the goblins on the far side and strikes.
     expect(text).toMatch(/Lira "Far" bölgesine geçiyor\.\nLira, Goblin Warrior 1 ile yakın dövüşe giriyor\./);
-    expect(text).toMatch(/Lira, Goblin Warrior 1'e Greatsword ile saldırıyor: d20 .* = \d+, (isabet|ıska|Critical Hit)\./);
+    expect(text).toMatch(/Lira, Goblin Warrior 1'e Greatsword ile saldırıyor: d20 .* = \d+, (isabet|ıska|Kritik Vuruş)\./);
     // An enemy's numbers stay out of the log: its Armor Class, and what it adds to its die.
-    expect(text).toMatch(/Goblin Warrior 2, Lira'ya Scimitar ile saldırıyor: d20 \d+, AC 17, (isabet|ıska|Critical Hit)\./);
-    expect(text).not.toMatch(/Goblin Warrior \d'[^\n]*AC \d+/);
-    expect(text).toMatch(/Lira, \d+ Slashing damage alıyor \(Scimitar\)\./);
+    expect(text).toMatch(/Goblin Warrior 2, Lira'ya Scimitar ile saldırıyor: d20 \d+ \+ gizli bonus, Zırh Sınıfı 17, (isabet|ıska|Kritik Vuruş)\./);
+    expect(text).not.toMatch(/Goblin Warrior \d'[^\n]*Zırh Sınıfı \d+/);
+    expect(text).toMatch(/Lira, \d+ Kesme hasarı alıyor \(Scimitar\)\./);
     expect(text).not.toMatch(/ attacks | takes \d+ | moves to /);
   });
 });
@@ -151,13 +151,13 @@ describe('the party', () => {
     game.command({ type: 'cast', actorId: 'tavi', spell: 'mage-armor', targets: ['tavi'] });
     expect(game.views().find((view) => view.id === 'tavi')).toMatchObject({ armorClass: 15, slots: [1] });
     const short = game.shortRest();
-    expect(short[0]).toMatch(/Lira Short Rest yaptı: 1 Hit Point Dice harcayıp/);
+    expect(short[0]).toMatch(/Lira Kısa Dinlenme yaptı: 1 Sağlık Zarı harcayıp/);
     expect(game.character('lira').hitDiceSpent).toBe(1);
     expect(game.views().find((view) => view.id === 'tavi')!.slots).toEqual([2]); // Arcane Recovery
     // With no Hit Point Dice left, the rest says that it healed nothing and what would, to the table and to the GM.
     game.damage('lira', 5, 'another trap');
     const hp = game.character('lira').hp;
-    expect(game.shortRest()[0]).toMatch(/^Lira Short Rest yaptı: harcayacak Hit Point Dice kalmadı.*Long Rest hepsini geri getirir\)\. Hit Points: \d+\.$/);
+    expect(game.shortRest()[0]).toMatch(/^Lira Kısa Dinlenme yaptı: harcayacak Sağlık Zarı kalmadı.*Uzun Dinlenme hepsini geri getirir\)\. Sağlık Puanı: \d+\.$/);
     expect(game.character('lira').hp).toBe(hp);
     game.longRest();
     expect(game.views().find((view) => view.id === 'lira')).toMatchObject({ hp: 12, hitDiceLeft: 1 });
@@ -178,7 +178,7 @@ describe('a table without ready-made characters', () => {
     game.command({ type: 'cast', actorId: zehra.id, spell: 'fly', targets: [zehra.id] });
     expect(game.views()[0]!.slots).toEqual([0, 0, 0, 0, 1]);
     const [line] = game.shortRest();
-    expect(line).toMatch(/geri gelen spell slot: 5\. seviye/);
+    expect(line).toMatch(/geri gelen Büyü Haneleri: 5\. seviye/);
     expect(line).toMatch(/Fiendish Resilience seçimini değiştirebilir/);
     expect(game.views()[0]).toMatchObject({ slots: [0, 0, 0, 0, 2], restChoices: ['fiendishResilience'] });
     game.restChoice(zehra.id, { fiendishResilience: 'cold' });
@@ -207,7 +207,7 @@ describe('a table without ready-made characters', () => {
     expect(game.views()[0]!.crafting).toEqual({ options: ['club', 'greatclub', 'quarterstaff'] });
     game.craft(usta.id, 'greatclub');
     expect(game.views()[0]).toMatchObject({ crafting: { item: 'greatclub' }, inventory: expect.arrayContaining([expect.objectContaining({ index: 'greatclub', count: 1 })]) });
-    expect(log.recent(1)[0]).toMatchObject({ type: 'character', text: "Usta Fast Crafting ile bir eşya yaptı: Greatclub. Bir sonraki Long Rest'e kadar dayanır." });
+    expect(log.recent(1)[0]).toMatchObject({ type: 'character', text: "Usta Fast Crafting ile bir eşya yaptı: Greatclub. Bir sonraki Uzun Dinlenmeye kadar dayanır." });
     game.longRest(16 * 60);
     expect(game.views()[0]!.inventory.some((item) => item.index === 'greatclub')).toBe(false);
   });
@@ -217,7 +217,7 @@ describe('a fight on the server', () => {
   it('rolls Initiative, hides enemy numbers and offers the current character its options', () => {
     const { game, events } = table(seededRng(5));
     const report = game.startCombat({ monsters: [{ monster: 'Goblin Warrior', count: 2 }], zones: ['Avlu', 'Kapı'] });
-    expect(report.lines[0]).toMatch(/^Initiative: /);
+    expect(report.lines[0]).toMatch(/^Öncelik sırası: /);
     expect(events[0]).toMatchObject({ type: 'combat' });
     const view = game.combatView()!;
     expect(view.zones.map((zone) => zone.name)).toEqual(['Avlu', 'Kapı']);
@@ -604,7 +604,7 @@ describe('the GM side', () => {
     expect(told.match(/One attempt is one roll/g)).toHaveLength(1);
     game.startCombat({ monsters: [{ monster: 'wolf' }] });
     const prompt = buildTurnPrompt(events, game);
-    expect(prompt).toMatch(/\[rules engine\] Initiative:/);
+    expect(prompt).toMatch(/\[rules engine\] Öncelik sırası:/);
     expect(prompt).toMatch(/A fight is in progress[\s\S]*Wolf \(enemy, id wolf-1\)/);
   });
 
@@ -614,7 +614,7 @@ describe('the GM side', () => {
     game.log.append({ type: 'player_action', actor: 'Lira', text: 'Kapıyı tekmeliyorum.' });
     game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 2 }] });
     game.log.append({ type: 'narration', text: 'İki goblin karanlıktan fırlıyor.' });
-    expect(fightLines()[0]).toMatch(/Initiative:/);
+    expect(fightLines()[0]).toMatch(/Öncelik sırası:/);
     playFight(game);
     const whole = fightLines();
     expect(whole.length).toBeGreaterThan(5);
@@ -625,7 +625,7 @@ describe('the GM side', () => {
     expect(buildTurnPrompt(events, game)).toMatch(/Kapıyı tekmeliyorum[\s\S]*İki goblin[\s\S]*Savaş bitti[\s\S]*Son goblin/);
 
     game.startCombat({ monsters: [{ monster: 'wolf' }] });
-    expect(fightLines()[1]).toMatch(/Initiative:/);
+    expect(fightLines()[1]).toMatch(/Öncelik sırası:/);
   });
 
   it('starts the log at the same event for several turns, so what was told stays in the prompt cache', () => {
@@ -693,7 +693,7 @@ describe('the GM side', () => {
     expect(tooMuch.text).toMatch(/worth 450 XP, above this party's fight budget \(low 200, moderate 300, high 400\)/);
     expect(game.inCombat).toBe(false);
     const fight = await call('start_combat', { monsters: [{ monster: 'goblin-warrior', count: 2 }], surprised: 'enemy' });
-    expect(fight.text).toMatch(/Initiative:[\s\S]*The fight goes on[\s\S]*worth 100 XP against a fight budget of low 200/);
+    expect(fight.text).toMatch(/Öncelik sırası:[\s\S]*The fight goes on[\s\S]*worth 100 XP against a fight budget of low 200/);
     expect(await call('rest', { kind: 'long' })).toMatchObject({ isError: true });
     expect((await call('end_combat', { outcome: 'party_wins', xp: 100 })).text).toMatch(/Savaş bitti/);
     expect((await call('give_items', { character: 'lira', items: [{ index: 'excalibur', count: 1 }] })).isError).toBe(true);

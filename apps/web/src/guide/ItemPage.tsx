@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import { termName, abilityFullName } from '../labels.ts';
+import { abilityFullName, rarityName, termName } from '../labels.ts';
 import type { GuideItem, GuideSpell } from './api.ts';
 import { Facts, type Fact } from './Facts.tsx';
 import { ItemArt } from './ItemArt.tsx';
@@ -21,7 +21,7 @@ export function ItemPage({ item, spells }: { item: GuideItem; spells: readonly G
     [t('Zırh türü'), armor && trainingText(armor.category)],
     [abilityFullName('str'), armor && armor.strMinimum > 0 && t('en az {n}', { n: armor.strMinimum })],
     [termName('stealth'), armor?.stealthDisadvantage && t('Dezavantaj')],
-    [t('Nadirlik'), item.magic && (item.rarity ? termName(item.rarity) : t('Değişir'))],
+    [t('Nadirlik'), item.magic && (item.rarity ? rarityName(item.rarity) : t('Değişir'))],
     ['Attunement', item.attunement && attunementText(item.attunement)],
     [t('Yük'), item.charges ? String(item.charges) : null],
     [t('Fiyat'), item.costGp !== undefined && priceText(item.costGp)],
@@ -87,7 +87,7 @@ export function ItemPage({ item, spells }: { item: GuideItem; spells: readonly G
 function WeaponRules({ weapon: { properties, mastery } }: { weapon: NonNullable<GuideItem['weapon']> }) {
   const propertyTexts = useTexts('properties');
   const masteryTexts = useTexts('masteries');
-  const rules = [...properties.map((index) => ({ index, kind: 'Property', text: propertyTexts?.[index] })), ...(mastery ? [{ index: mastery, kind: 'Mastery', text: masteryTexts?.[mastery] }] : [])];
+  const rules = [...properties.map((index) => ({ index, kind: t('Silah özelliği'), text: propertyTexts?.[index] })), ...(mastery ? [{ index: mastery, kind: t('Silah Ustalığı'), text: masteryTexts?.[mastery] }] : [])];
   if (rules.length === 0) return null;
   return (
     <section>

@@ -30,6 +30,7 @@ const POSSESSIVES: Readonly<Record<string, string>> = {
   commanders: 'Commander’s',
   devils: 'Devil’s',
   dragons: 'Dragon’s',
+  hills: 'Hill’s',
   hunters: 'Hunter’s',
   lands: 'Land’s',
   monks: 'Monk’s',
@@ -113,7 +114,20 @@ export function abilityFullName(index: string): string {
   return ruleTerm(ABILITY_IDS[index] ?? '') ?? ABILITY_NAMES[index] ?? abilityName(index);
 }
 
-/** The ability each skill normally uses, for the icon and the label beside a skill. */
+const RARITY_NAMES: Readonly<Record<string, string>> = {
+  common: t('Sıradan'),
+  uncommon: t('Sıra dışı'),
+  rare: t('Nadir'),
+  'very-rare': t('Çok nadir'),
+  legendary: t('Efsanevi'),
+  artifact: t('Artefakt'),
+};
+export const rarityName = (rarity: string): string => RARITY_NAMES[rarity] ?? termName(rarity);
+
+/** Where a magic item is worn; one that is held works only in a hand. */
+const SLOT_NAMES: Readonly<Record<string, string>> = { held: t('Elde tutulur'), weapon: t('Silah'), armor: t('Zırh'), shield: t('Kalkan') };
+export const slotName = (slot: string): string => SLOT_NAMES[slot] ?? termName(slot);
+
 /** The ways of setting the ability scores of a new character. */
 export const METHOD_NAMES: Readonly<Record<TableSettings['abilityMethods'][number], string>> = {
   'standard-array': 'Standard Array',
@@ -333,14 +347,30 @@ const CIRCUMSTANCES: Readonly<Record<string, string>> = {
   'long range': t('Uzun menzil'),
   underwater: t('Su altı'),
   'species trait': t('Irk özelliği'),
+  'high ground': t('Yüksek yer'),
+  'low ground': t('Alçak yer'),
+  'target Prone': t('Hedef Düşmüş'),
   'target Blinded': t('Hedef Kör'),
   'target Restrained': t('Hedef Zapt Edilmiş'),
   'target dancing': t('Hedef dans ediyor'),
   'target helpless': t('Hedef kendini koruyamıyor'),
   'target reckless': t('Hedef Reckless Attack yaptı'),
   'unseen attacker': t('Hedef saldıranı görmüyor'),
+  'unseen target': t('Hedef görünmüyor'),
+  hurt: t('Hasar aldı'),
+  'in a fight': t('Dövüş sırasında'),
   'Heavy weapon': t('Ağır silah'),
+  'Large or larger': t('Büyük boy ya da daha iri'),
+  'Attack bonus': t('Saldırı bonusu'),
+  Other: t('Diğer'),
+};
+/** Rules terms the engine names as the reason for a bonus, each with its entry in the glossary. */
+const BONUS_TERMS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma', 'Proficiency'].map((word) => [word, word.toLowerCase()])),
+  'Half Cover': 'half-cover',
+  'Three-Quarters Cover': 'three-quarters-cover',
 };
 
 /** A reason the rules engine or the GM gives: an index such as "shield-bash" gets its name, a sentence stays. */
-export const reasonName = (reason: string): string => CIRCUMSTANCES[reason] ?? (/^[a-z0-9-]+$/.test(reason) ? termName(reason) : reason);
+export const reasonName = (reason: string): string =>
+  CIRCUMSTANCES[reason] ?? (/^[a-z0-9-]+$/.test(reason) ? termName(reason) : ((BONUS_TERMS[reason] && ruleTerm(BONUS_TERMS[reason])) ?? reason));

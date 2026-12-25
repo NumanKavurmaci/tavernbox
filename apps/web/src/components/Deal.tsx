@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
 
 /** Buying or selling at the seller the party stands before; the server knows every price. */
@@ -36,6 +36,11 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
   const count = Math.max(1, Math.min(wanted, most));
   const verb = kind === 'buy' ? t('Satın al') : t('Sat');
   const open = asking && trouble === null;
+  // At the foot of a list what opens would lie below the edge.
+  const question = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) void question.current?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
   return (
     <>
       <button
@@ -53,7 +58,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
         {verb} <span className="deal-price">{price} GP</span>
       </button>
       {open && (
-        <div className="deal" role="group" aria-label={`${verb}: ${name}`}>
+        <div ref={question} className="deal" role="group" aria-label={`${verb}: ${name}`}>
           {most > 1 && <HowMany count={count} most={most} all={kind === 'sell'} onChange={setWanted} />}
           <button
             type="button"

@@ -67,6 +67,7 @@ export function characterCombatant(character: Character, content: Content, zone:
   const beside = structuredClone(character.companions ?? []);
   const primal = sheet.companion ? [beside.find((kept) => kept.kind === 'primal' && kept.form === sheet.companion) ?? { kind: 'primal' as const, form: sheet.companion }] : [];
   const companions = [...beside.filter((kept) => kept.kind !== 'primal'), ...primal];
+  const focus = character.running?.find((spell) => spell.concentration);
   const bonds = cursedBonds(character, content);
   const lamp = bestLight(character.inventory.filter((item) => item.count > 0).map((item) => item.index));
   // Witch Sight: Truesight out to 30 feet. Boon of Truesight: out to 60.
@@ -111,6 +112,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(character.curses?.length ? { curses: structuredClone(character.curses) } : {}),
     ...(bonds.length > 0 ? { cursedBonds: bonds.map((key) => ({ key, name: itemTitle(key, content) })) } : {}),
     ...(companions.length > 0 ? { companions } : {}),
+    // A spell it concentrates on since before: another that asks for it, or a failed save, ends that one.
+    ...(focus && character.hp > 0 && !character.dead ? { concentration: focus.spell } : {}),
     ...(sheet.features.includes('wild-companion') ? { familiars: FAMILIAR_FORMS.flatMap((form) => familiarDef(form, content) ?? []) } : {}),
     effects: character.longEffects.map((effect) => ({
       id: effect.id,
@@ -272,7 +275,7 @@ function shapesOf(content: Content, greater: boolean): Shape[] {
       const def = content.monster(index);
       if (!def) return [];
       const { int, wis, cha } = def.abilities;
-      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp };
+      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp, ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}) };
       if (beasts.includes(index)) return [shape];
       const { legendaryResistance: _, ...passives } = def.passives ?? {};
       return [
@@ -283,7 +286,6 @@ function shapesOf(content: Content, greater: boolean): Shape[] {
             vulnerabilities: [...def.vulnerabilities],
             immunities: [...def.immunities],
             conditionImmunities: [...def.conditionImmunities],
-            ...(def.actions?.length ? { actions: [...def.actions] as MonsterAction[] } : {}),
             ...(Object.keys(passives).length > 0 ? { passives } : {}),
           }),
         },
@@ -609,6 +611,11 @@ export function freeEncounter(combatants: Combatant[], controlLimit?: number): E
   return buildEncounter({ zones: [{ id: zone, name: zone }], combatants: combatants.map((c) => ({ ...c, zone })), ...(controlLimit !== undefined ? { controlLimit } : {}) }, 'free');
 }
 
+/** Fighters as `encounter` has them by now, each back in the zone it came from: `freeEncounter` puts them all in one. */
+export function backInPlace(fighters: readonly Combatant[], encounter: Encounter): Combatant[] {
+  return fighters.map((fighter) => ({ ...encounter.combatants[fighter.id]!, zone: fighter.zone }));
+}
+
 /**
  * Outside a fight: fills in what each character can use there. For every item
  * that can be used, whom it would do something for right now: a Potion of
@@ -694,7 +701,8 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   const slotsUsed = slotsMax.map((max, index) => max - (combatant.slots?.[index] ?? max));
   // Spending a spell slot ends the chance a rest gave to change prepared spells.
   const cast = slotsUsed.some((used, index) => used > (character.slotsUsed[index] ?? 0));
-  const { spellChange, conditions: _before, exhaustion: _tired, companions: _beside, curses: _cursed, attuned: bound, ...kept } = structuredClone(character);
+  const { spellChange, conditions: _before, exhaustion: _tired, companions: _beside, curses: _cursed, attuned: bound, running: going, ...kept } = structuredClone(character);
+  const running = (going ?? []).filter((spell) => !spell.concentration || combatant.concentration === spell.spell);
   // A bond with a cursed item that Remove Curse broke is over.
   const attuned = (bound ?? []).filter((key) => !combatant.unbound?.includes(key));
   // The companions as the fight left them: one that dropped to 0 Hit Points is no longer in the combatant's record.
@@ -726,6 +734,7 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
     // Out of the fight it breathes again: what suffocating gave goes, unless it killed.
     ...(tired > 0 ? { exhaustion: tired } : {}),
     ...(companions.length > 0 ? { companions } : {}),
+    ...(running.length > 0 ? { running } : {}),
   };
   // Conditions that outlast the fight stay; whatever was cured in it is gone.
   for (const waiting of combatant.dormant ?? []) afflict(next, sheet, waiting);

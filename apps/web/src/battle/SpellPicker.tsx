@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
 import type { IconName } from '../iconPaths.ts';
 import { Icon } from '../components/Icon.tsx';
+import { spellHas } from '../guide/spellNames.ts';
 
 /** A long list of spells that something offers besides the caster's own, one level at a time: a Wish, a Divine Intervention. */
-export function SpellPicker<Spell extends { name: string; level: number }>(props: { icon: IconName; title: string; hint?: string; spells: readonly Spell[]; button: (spell: Spell) => ReactNode }) {
+export function SpellPicker<Spell extends { spell: string; name: string; level: number }>(props: { icon: IconName; title: string; hint?: string; spells: readonly Spell[]; button: (spell: Spell) => ReactNode }) {
   const { icon, title, hint, spells, button } = props;
   const levels = [...new Set(spells.map(({ level }) => level))].sort((a, b) => b - a);
   const [open, setOpen] = useState(false);
@@ -17,8 +18,8 @@ export function SpellPicker<Spell extends { name: string; level: number }>(props
   }, [open]);
   // The list changes as the fight goes on; the strongest spells come first.
   const level = picked !== null && levels.includes(picked) ? picked : levels[0];
-  const wanted = typed.trim().toLowerCase();
-  const found = spells.filter((spell) => (wanted ? spell.name.toLowerCase().includes(wanted) : spell.level === level));
+  const wanted = typed.trim();
+  const found = spells.filter((spell) => (wanted ? spellHas({ index: spell.spell, name: spell.name }, wanted) : spell.level === level));
 
   return (
     <div ref={box} className="spell-picker">

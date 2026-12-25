@@ -314,5 +314,9 @@
   "En ağır vuruş: {name}, {source} ile {amount} hasar": "Heaviest blow: {name}, {amount} damage with {source}",
   "En çok iyileştiren: {name}, {amount} Sağlık Puanı": "Most healing: {name}, {amount} HP",
   "Kritik Vuruş: {names}": "Critical Hits: {names}",
-  "Savaştan akılda kalanlar": "What the fight is remembered for"
+  "Savaştan akılda kalanlar": "What the fight is remembered for",
+  "Seni tutan büyüden kurtulmak için büyünün Zorluk Derecesine karşı Atletizm zarı atarsın.": "To get free of the spell that holds you, you roll Athletics against the spell's Difficulty Class.",
+  "K": "C",
+  "Bütün düşmanlar etkisiz.": "No enemy can act any more.",
+  "Dövüşü bitirelim mi?": "Shall we end the fight?"
 }

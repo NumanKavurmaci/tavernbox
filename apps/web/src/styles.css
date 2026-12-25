@@ -1101,6 +1101,10 @@ button.mic-on:hover:not(:disabled) {
   font-size: 0.9rem;
 }
 
+.combat-wait button {
+  margin-left: 0.6rem;
+}
+
 .turn {
   display: flex;
   flex-direction: column;
@@ -1115,7 +1119,7 @@ button.mic-on:hover:not(:disabled) {
   margin: 0;
 }
 
-.turn-head span {
+.turn-head span:not(button span) {
   color: var(--muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
@@ -2566,7 +2570,6 @@ button.link:hover:not(:disabled) {
 
 button.item-name,
 button.item-name:hover:not(:disabled) {
-  flex: 1;
   border: 0;
   background: none;
   color: inherit;
@@ -2725,6 +2728,8 @@ button.dice-card {
 .roll-prompt {
   background-color: rgb(0 0 0 / 45%);
   pointer-events: auto;
+  /* The game waits for it: over a picture that the GM shows as well. */
+  z-index: 61;
 }
 
 .fight-opening svg {
@@ -4778,6 +4783,7 @@ button.scene-button {
 }
 
 .deal {
+  scroll-margin-block: 0.5rem;
   display: flex;
   flex: 1 0 100%;
   flex-wrap: wrap;
@@ -4853,5 +4859,16 @@ button.scene-button {
   padding: 0.45rem 0;
   border-bottom: 1px solid var(--border);
   font-weight: 600;
+  cursor: pointer;
+}
+
+/* The details of a choice, folded away under it. */
+.cc-more {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.cc-more > summary {
+  color: var(--accent);
   cursor: pointer;
 }

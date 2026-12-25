@@ -306,7 +306,8 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       'End the fight early when it stops being a fight. A fight fought to the end stops by itself.',
       {
         outcome: z.enum(['party_wins', 'no_winner', 'party_defeated']).describe('party_wins: enemies flee or surrender. no_winner: both sides break off. party_defeated: the party yields'),
-        xp: z.number().int().min(0).max(5000).optional().describe('Total Experience Points for the party when it wins this way'),
+        // The form of a player's seat fills in what the fight is worth, which at high levels is more than an AI may hand out by itself.
+        xp: z.number().int().min(0).max(seat === 'player' ? 1_000_000 : 5000).optional().describe('Total Experience Points for the party when it wins this way'),
       },
       (args) => describeFight(game.endCombat(args.outcome === 'party_wins' ? 'party' : args.outcome === 'party_defeated' ? 'enemy' : 'none', args.xp ?? 0), game),
     ),
@@ -337,7 +338,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     action(
       'award_xp',
       'Give the party Experience Points for a problem solved or a goal reached. Fights fought to the end award their own. The total is split evenly.',
-      { amount: z.number().int().min(1).max(10000).describe('Total for the party'), reason },
+      { amount: z.number().int().min(1).max(seat === 'player' ? 1_000_000 : 10000).describe('Total for the party'), reason },
       (args) => game.awardXp(args.amount, args.reason),
     ),
     action(

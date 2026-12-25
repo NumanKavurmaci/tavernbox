@@ -1,3 +1,4 @@
+import { CARRIED } from './carried.ts';
 import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { isGearCharge } from '../gear.ts';
 import { REVELATIONS } from '../origins.ts';
@@ -69,7 +70,7 @@ import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReac
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
-import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
+import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
   DREADFUL_STRIKES,
   ELEMENTAL_MOVES,
@@ -102,6 +103,12 @@ import {
   type UnarmedMode,
   currentId,
 } from './types.ts';
+
+/** The `choice` a spell asks for, with what fits those it can reach. */
+function choicesOf(mechanics: SpellMechanics | undefined, caster: Combatant, targets: readonly Combatant[]): { choices?: readonly string[] } {
+  const choices = openChoices(mechanics, caster, targets);
+  return choices ? { choices } : {};
+}
 
 /**
  * What the combatant whose turn it is can do right now, so a client can show
@@ -691,7 +698,7 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
     if (castingBlocked(enc, actor, known) || (mechanics?.time ?? known.castingTime) === 'reaction' || mechanics?.onHit || mechanics?.weapon) continue;
     // An item that has nothing left casts nothing.
     if (lent && lent.levels.length === 0) continue;
-    const slotLevels = lent ? lent.choice : payable(actor, known);
+    const slotLevels = lent ? lent.choice : mechanics?.outside ? payable(actor, known) : payable(actor, known).slice(0, known.flat ? 1 : undefined);
     // A Ritual takes ten minutes longer and no slot: what a fight has no time for, the road has.
     const ritual = !lent && known.level > 0 && known.ritual;
     const selfOnly = lent ? lent.spell.self === true : known.atWill === 'self' && slotLevels.length === 0 && !ritual;
@@ -702,7 +709,9 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
       (known.atWill !== undefined && (known.atWill !== 'self' || !mechanics?.fits || mechanics.fits(actor))) ||
       freeCastLeft(actor, known);
     const applied = mechanics?.outside ? mechanics : undefined;
-    const spec = applied ? (selfOnly ? ({ type: 'self' } as const) : targetSpec(actor, known, applied)) : undefined;
+    // A spell that is still at work when a fight begins: whom it is cast on and with which choice is settled now.
+    const aimed = applied ?? (CARRIED.has(known.index) ? mechanics : undefined);
+    const spec = aimed ? (selfOnly ? ({ type: 'self' } as const) : targetSpec(actor, known, aimed)) : undefined;
     const ids = spec?.type === 'creatures' ? spellTargets(enc, actor, spec) : [];
     casts.push({
       spell: known.index,
@@ -712,17 +721,17 @@ export function outsideCasts(enc: Encounter, casterId: string, of: 'own' | 'item
       ...(free && known.atWill === 'self' && !ritual ? { freeSelf: true as const } : {}),
       ...(applied ? {} : { narrative: true as const }),
       ...(mechanics && !applied && !mechanics.leap && (!known.lasts || harms(actor, known)) ? { fightOnly: true as const } : {}),
-      ...(applied && spec?.type === 'creatures'
+      ...(aimed && spec?.type === 'creatures'
         ? {
             targets: {
               ids,
-              useful: ids.filter((id) => (!applied.fits || applied.fits(enc.combatants[id]!)) && applied.outside!(enc.combatants[id]!)),
+              useful: ids.filter((id) => (!aimed.fits || aimed.fits(enc.combatants[id]!)) && (aimed.outside?.(enc.combatants[id]!) ?? true)),
               max: spec.count,
               ...(spec.perSlot ? { perSlot: spec.perSlot } : {}),
             },
           }
         : {}),
-      ...(applied && spellChoices(applied, actor) ? { choices: spellChoices(applied, actor)! } : {}),
+      ...choicesOf(aimed, actor, ids.map((id) => enc.combatants[id]!)),
       ...(applied ? spellRolls(actor, lent?.shown ?? known, [...(free ? [0] : []), ...slotLevels]) : {}),
       ...(lent ? { from: lent.from } : {}),
     });
@@ -1260,7 +1269,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     // Elder Champion, Swift Spells: a spell that takes an action takes the Bonus Action while that is free.
     const swift = !lent && own === 'action' && hasBonus && effect(actor, 'elder-champion') !== undefined;
     if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'bonus' ? !hasBonus : !hasAction)) continue;
-    const slotLevels = again ? [] : lent ? lent.choice : turn.slotSpent ? [] : payable(actor, known);
+    // What a higher slot adds nothing to is offered at the lowest one alone.
+    const slotLevels = again ? [] : lent ? lent.choice : turn.slotSpent ? [] : payable(actor, known).slice(0, !mechanics && known.flat ? 1 : undefined);
     // An invocation's casting, some of them on the Warlock alone. One with Shadows asks for Dim Light or Darkness: cover to hide in stands for it.
     const freeSelf = lent ? lent.spell.self === true : known.atWill === 'self';
     const atWill = !lent && known.atWill !== undefined && (known.index !== 'invisibility' || inShadow(enc, actor)) && (!freeSelf || !mechanics?.fits || mechanics.fits(actor));
@@ -1275,7 +1285,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (full(known.index, mechanics)) continue;
     // With no slot to cast the spell on someone else, the Warlock is its only target; an item that works on its bearer alone has no other either.
     const selfOnly = freeSelf && (lent !== undefined || slotLevels.length === 0);
-    const target: SpellTarget | undefined = selfOnly ? { type: 'self' } : mechanics ? targetSpec(actor, known, mechanics, { again }) : undefined;
+    const target: SpellTarget | undefined = selfOnly || (!mechanics && known.self) ? { type: 'self' } : mechanics ? targetSpec(actor, known, mechanics, { again }) : undefined;
     const fits = again && mechanics?.againFits ? (c: Combatant): boolean => mechanics.againFits!(c, actor, enc) : mechanics?.fits;
     const distant = mechanics && metamagic.includes('distant-spell') ? targetSpec(actor, known, mechanics, { distant: true }) : undefined;
     const targets = mechanics?.weapon ? [...armed] : spellTargets(enc, actor, target, fits, touchReach, areas);
@@ -1301,7 +1311,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       concentration: known.concentration,
       ...(target ? { target } : {}),
       // True Strike picks the weapon itself: the hardest-hitting one that reaches the target.
-      ...(spellChoices(mechanics, actor) ? { choices: spellChoices(mechanics, actor)! } : {}),
+      ...choicesOf(mechanics, actor, targets.map((id) => enc.combatants[id]!)),
       targets,
       ...areaOf(enc, target, sculpted(actor, known)),
       ...spellSights(enc, actor, known, target, targets, (c) => stepUpCost(c) > 0),
@@ -1315,6 +1325,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const mechanics = SPELLS[known.index];
     // (A spell cast as an attack hits has no action of its own to be cast with.)
     if (known.castingTime === 'minutes' || mechanics?.onHit || full(known.index, mechanics)) return;
+    const reached = spellTargets(enc, actor, mechanics?.target, mechanics?.fits, touchReach, areas);
     spells.push({
       spell: known.index,
       name: known.name,
@@ -1326,8 +1337,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       narrative: mechanics === undefined,
       concentration: known.concentration,
       ...(mechanics ? { target: mechanics.target } : {}),
-      ...(spellChoices(mechanics, actor) ? { choices: spellChoices(mechanics, actor)! } : {}),
-      targets: spellTargets(enc, actor, mechanics?.target, mechanics?.fits, touchReach, areas),
+      ...choicesOf(mechanics, actor, reached.map((id) => enc.combatants[id]!)),
+      targets: reached,
       ...areaOf(enc, mechanics?.target),
       ...placing(mechanics),
       ...reachOf(mechanics?.target),

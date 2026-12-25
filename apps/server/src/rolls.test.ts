@@ -346,7 +346,7 @@ describe('the d20s a table leaves to its players', () => {
     expect(told).toBe(false);
     while (game.rollRequest()?.kind === 'initiative') game.answerRoll(game.rollRequest()!.characterId, true);
     const result = await started;
-    expect(result.content[0]).toMatchObject({ text: expect.stringMatching(/Initiative/) });
+    expect(result.content[0]).toMatchObject({ text: expect.stringMatching(/Öncelik/) });
   });
 
   it('has the players roll their attacks and their Death Saving Throws through a whole fight', () => {

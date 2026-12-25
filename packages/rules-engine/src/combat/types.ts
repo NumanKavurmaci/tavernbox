@@ -481,12 +481,14 @@ export interface Shape extends BeastForm {
   hitPoints: number;
   challengeRating: number;
   xp: number;
+  /** What its stat block does besides attacking: the Boulder Toss of a Giant Ape. */
+  actions?: MonsterAction[];
   /**
    * Not a Beast: only Shapechange and True Polymorph give it, and with it
    * what else its stat block has. Its Spellcasting, its Legendary Actions and
    * its Legendary Resistance stay behind.
    */
-  greater?: Pick<Combatant, 'resistances' | 'vulnerabilities' | 'immunities' | 'conditionImmunities'> & { actions?: MonsterAction[]; passives?: MonsterPassives };
+  greater?: Pick<Combatant, 'resistances' | 'vulnerabilities' | 'immunities' | 'conditionImmunities'> & { passives?: MonsterPassives };
 }
 
 /** What a form puts aside of the creature that takes it, to give back when the form ends. */
@@ -939,7 +941,7 @@ export type HelpKind = (typeof HELP_KINDS)[number];
 export const INCAPACITATING: readonly ConditionId[] = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
 
 /** What an action can get a creature out of. */
-export const ESCAPES = ['grapple', 'net', 'burning', 'gaseous-form'] as const;
+export const ESCAPES = ['grapple', 'net', 'bonds', 'burning', 'gaseous-form'] as const;
 export type Escape = (typeof ESCAPES)[number];
 
 /** Whose turn it is: the creature the order has reached, or the one taking a turn outside it. */
@@ -1416,7 +1418,7 @@ export type CombatEvent =
   /** A creature joined the fight for `combatantId`, its master: `creatureId` is in the order right after it. */
   | { type: 'summon'; combatantId: string; creatureId: string }
   /** A called creature left the fight with what held it there. One that drops to 0 Hit Points has a `death` instead. */
-  | { type: 'vanish'; combatantId: string }
+  | { type: 'vanish'; combatantId: string; by?: string }
   /** A creature gets on a mount, or comes off it: by its own choice, or thrown (`fell`). */
   | { type: 'mount'; combatantId: string; mountId: string }
   | { type: 'dismount'; combatantId: string; mountId: string; at?: Cell; fell?: true }
@@ -1450,6 +1452,8 @@ export type CombatEvent =
       area?: Cell[];
       /** True when the engine has no mechanics for the spell and the GM decides what it does. */
       narrative: boolean;
+      /** What was chosen with a spell that goes on outside a fight: the form of Polymorph. */
+      choice?: string;
       /** Metamagic used on the spell. */
       metamagic?: string[];
       /** Not a casting: a spell cast earlier goes off as it ends (the bead of Delayed Blast Fireball), on the squares of `area`. */

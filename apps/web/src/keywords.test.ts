@@ -19,6 +19,12 @@ describe('the words that have a colour', () => {
     expect(told('Ogre 1 artık Prone.')).toEqual(['foe:Ogre 1', 'condition:Prone']);
   });
 
+  it('knows the Turkish words of the log', () => {
+    expect(told("Ogre 1, Lira'ya Greatclub ile saldırıyor: d20 12 + gizli bonus, Zırh Sınıfı 17, isabet.")).toEqual(['foe:Ogre 1', 'friend:Lira', 'attack:Greatclub', 'math:d20 12', 'math:+ gizli bonus', 'math:Zırh Sınıfı 17', 'good:isabet']);
+    expect(told('Lira: d20 11/1 (Dezavantaj) + 8 = 9, Kritik Vuruş.')).toEqual(['friend:Lira', 'math:d20 11/1', 'feature:Dezavantaj', 'math:+ 8 = 9', 'good:Kritik Vuruş']);
+    expect(told('Lira, 0 Sağlık Puanı: yere düştü.')).toEqual(['friend:Lira', 'bad:0 Sağlık Puanı', 'bad:yere düştü']);
+  });
+
   it('takes the longest name, and either apostrophe', () => {
     expect(told('Lira Fire Bolt ve Hunter’s Mark kullandı.')).toEqual(['friend:Lira', 'spell:Fire Bolt', 'spell:Hunter’s Mark']);
   });

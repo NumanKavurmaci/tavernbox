@@ -2,7 +2,7 @@ import { itemIcon, magicIcon } from '../itemIcons.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { MagicTraits } from '../model.ts';
 import type { GuideItem } from './api.ts';
-import { nameHas } from './spells.ts';
+import { nameHas } from './spellNames.ts';
 
 /** The kinds in the order of the page. Like the other terms of the rules they stay English. */
 export const KINDS: readonly (readonly [string, string])[] = [

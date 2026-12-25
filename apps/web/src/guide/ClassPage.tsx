@@ -16,7 +16,7 @@ export function ClassList({ classes }: { classes: readonly GuideClass[] }) {
   const texts = useTexts('classes');
   return (
     <>
-      <h1>Classes</h1>
+      <h1>{t('Sınıflar')}</h1>
       <div className="guide-cards guide-cards-wide">
         {classes.map(({ id, name }) => (
           <EmblemCard key={id} href={guideHref(['classes', id])} painted={id} icon={classIcon(name)} name={name} text={texts?.[id]} />
@@ -49,7 +49,7 @@ export function ClassPage({ cls, spells }: { cls: GuideClass; spells: readonly G
       </Banner>
       <Facts facts={facts} />
       <section>
-        <h2>Subclasses</h2>
+        <h2>{t('Alt sınıflar')}</h2>
         <p className="hint">{t('3. seviyede birini seçersin.')}</p>
         <div className="guide-cards guide-cards-wide">
           {cls.subclasses.map(({ id, name }) => (

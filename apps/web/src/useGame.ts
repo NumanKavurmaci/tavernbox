@@ -357,12 +357,18 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     };
     document.addEventListener('visibilitychange', hurry);
     window.addEventListener('online', hurry);
+    // The browser knows before the line does.
+    const offline = () => {
+      if (!stopped && socket) drop();
+    };
+    window.addEventListener('offline', offline);
 
     connect();
     return () => {
       stopped = true;
       document.removeEventListener('visibilitychange', hurry);
       window.removeEventListener('online', hurry);
+      window.removeEventListener('offline', offline);
       clearTimeout(retryTimer);
       clearTimeout(silence);
       clearInterval(checking);

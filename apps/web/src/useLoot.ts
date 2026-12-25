@@ -38,7 +38,7 @@ export function traded(before: Bag, now: Bag): boolean {
  * Tells of things and coins that come to someone. The log says that a bag changed hands with the
  * story, the bags themselves say how. What was there when the player arrived is not news.
  */
-export function useLoot({ status, events, party }: GameView): { loot: readonly Loot[]; dismiss: (key: string) => void } {
+export function useLoot({ status, events, party }: GameView): { loot: readonly Loot[]; dismiss: (key: string) => void; clear: () => void } {
   const [loot, setLoot] = useState<readonly Loot[]>([]);
   const state = useRef({ joined: false, seen: -1, bags: new Map<string, Bag>(), waiting: new Set<string>() });
   useEffect(() => {
@@ -69,5 +69,6 @@ export function useLoot({ status, events, party }: GameView): { loot: readonly L
     now.seen = newest;
   }, [status, events, party]);
   const dismiss = useCallback((key: string) => setLoot((all) => all.filter((one) => one.key !== key)), []);
-  return { loot, dismiss };
+  const clear = useCallback(() => setLoot([]), []);
+  return { loot, dismiss, clear };
 }

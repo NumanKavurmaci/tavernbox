@@ -21,6 +21,7 @@ const OWN: Readonly<Record<string, string>> = {
   'mount-dodge': t('Bineğin kendi Aksiyonunu harcar; sıradaki turuna kadar ona yapılan saldırılar Dezavantajla atılır.'),
   grapple: t('Seni tutan yaratıktan kurtulmayı denersin.'),
   net: t('Üstündeki ağdan kurtulmayı denersin.'),
+  bonds: t('Seni tutan büyüden kurtulmak için büyünün Zorluk Derecesine karşı Atletizm zarı atarsın.'),
   burning: t('Yere yatıp üstündeki ateşi söndürürsün.'),
   unarmed: t('Yumruk, tekme ya da kafa darbesi. Hasar yerine hedefi tutmayı (Grapple) ya da itmeyi (Shove) de seçebilirsin.'),
   'divine-spark': t('30 ft içindeki bir yaratığı iyileştirirsin ya da ona Dayanıklılık Kurtarma Atışı yaptırıp Çürüme ya da Işıltı hasarı verirsin. 1 Channel Divinity harcar.'),

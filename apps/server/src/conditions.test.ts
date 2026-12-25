@@ -40,7 +40,7 @@ describe('saving_throw with on_fail', () => {
     expect(events.find((event) => event.type === 'saving_throw')).toMatchObject({ success: false, outcome: { damage: { taken: 7, hp: hp - 7 }, condition: { id: 'poisoned', applied: true } } });
     const notes = events.filter((event) => event.type === 'character');
     expect(notes.map((event) => event.kind)).toEqual(['damage', 'condition']);
-    expect(notes.map((event) => event.text)).toEqual([`Lira 7 damage aldı (zehirli iğne). Hit Points: ${hp - 7}.`, 'Lira artık Poisoned (zehirli iğne). Tedavi edilene kadar sürer.']);
+    expect(notes.map((event) => event.text)).toEqual([`Lira 7 hasar aldı (zehirli iğne). Sağlık Puanı: ${hp - 7}.`, 'Lira artık Zehirlenmiş (zehirli iğne). Tedavi edilene kadar sürer.']);
   });
 
   it('says so when the save spares the character', async () => {
@@ -86,7 +86,7 @@ describe('Poisons with rules of their own, at the table', () => {
       { id: 'unconscious', source: 'şarap', ends: 'cure', rides: 'poisoned', wakes: true },
     ]);
     expect(events.find((event) => event.type === 'saving_throw')).toMatchObject({ outcome: { condition: { id: 'poisoned', applied: true }, also: ['unconscious'] } });
-    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual(['Lira artık Poisoned, Unconscious (şarap). Tedavi edilene kadar sürer.']);
+    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual(['Lira artık Zehirlenmiş, Bilinçsiz (şarap). Tedavi edilene kadar sürer.']);
     expect(await call('ability_check', { character: 'lira', skill: 'perception', dc: 10, reason: 'ses' })).toMatchObject({ failed: true, text: expect.stringMatching(/Lira is Unconscious and cannot attempt anything/) });
     // Shaken awake: the GM ends the sleep, and the poison stays.
     expect((await call('end_condition', { character: 'lira', condition: 'unconscious', reason: 'sarsıp uyandırdılar' })).failed).toBe(false);
@@ -108,7 +108,7 @@ describe('Poisons with rules of their own, at the table', () => {
     const result = await call('saving_throw', { character: 'lira', poison: 'Crawler Mucus', reason: 'yapışkan salgı' });
     expect(result.text).toMatch(/played out at once: over 2 rounds \(12 seconds\) Lira was Poisoned and Paralyzed\. It is over now: Lira has \d+ Hit Points left and carries no condition from it\./);
     expect(view('lira').conditions).toBeUndefined();
-    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual([`Lira 2 tur boyunca Poisoned, Paralyzed kaldı (yapışkan salgı), sonra etkisi geçti. Hit Points: ${hp}.`]);
+    expect(events.filter((event) => event.type === 'character').map((event) => event.text)).toEqual([`Lira 2 tur boyunca Zehirlenmiş, Felç kaldı (yapışkan salgı), sonra etkisi geçti. Sağlık Puanı: ${hp}.`]);
   });
 
   it('keeps Midnight Tears from the table until the day turns', async () => {
@@ -167,7 +167,7 @@ describe('A character who is Poisoned between fights', () => {
 
   it('is cured by the GM when the story does it, once', async () => {
     const { call, view, events } = await sick(fixedRng([2]));
-    expect(await call('end_condition', { character: 'lira', condition: 'poisoned', reason: 'şifacının panzehiri' })).toEqual({ failed: false, text: 'Lira artık Poisoned değil (şifacının panzehiri).' });
+    expect(await call('end_condition', { character: 'lira', condition: 'poisoned', reason: 'şifacının panzehiri' })).toEqual({ failed: false, text: 'Lira artık Zehirlenmiş değil (şifacının panzehiri).' });
     expect(view('lira').conditions).toBeUndefined();
     expect(events.at(-1)).toMatchObject({ type: 'character', kind: 'condition' });
     expect((await call('end_condition', { character: 'lira', condition: 'poisoned', reason: 'yine' })).failed).toBe(true);
@@ -176,7 +176,7 @@ describe('A character who is Poisoned between fights', () => {
   it('sleeps off a poison of an hour, and is told so', async () => {
     const { game, view } = await sick(fixedRng([2]), 1);
     expect(view('lira').conditions).toEqual([{ id: 'poisoned', source: 'kadeh', ends: 'short' }]);
-    expect(game.shortRest().find((line) => line.startsWith('Lira'))).toMatch(/geçenler: Poisoned/);
+    expect(game.shortRest().find((line) => line.startsWith('Lira'))).toMatch(/geçenler: Zehirlenmiş/);
     expect(view('lira').conditions).toBeUndefined();
   });
 

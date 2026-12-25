@@ -20,7 +20,7 @@ export const ACTION_ICONS: Readonly<Record<TurnAction, IconName>> = {
 };
 
 /** What a creature gets out of with an action. */
-export const HOLD_ICONS: Readonly<Record<NonNullable<TurnOptions['escapes']>[number], IconName>> = { grapple: 'manacles', net: 'fishing-net', burning: 'fire', 'gaseous-form': 'fluffy-cloud' };
+export const HOLD_ICONS: Readonly<Record<NonNullable<TurnOptions['escapes']>[number], IconName>> = { grapple: 'manacles', net: 'fishing-net', bonds: 'manacles', burning: 'fire', 'gaseous-form': 'fluffy-cloud' };
 
 /** Things from the pack that are drunk, thrown or spread. */
 const CONSUMABLE_ICONS: Readonly<Record<string, IconName>> = {

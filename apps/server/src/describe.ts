@@ -2,15 +2,15 @@ import { CELL_FEET, COVER_NAMES, CURSES, PRISMATIC_COLORS, homeSide, type Combat
 import type { SeenCombatEvent } from '@dnd/shared';
 import { findSpell, ruleText, wildMagicSurge } from '@dnd/srd-data';
 import { lostToParty } from './combat-view.ts';
-import { DEFAULT_LANGUAGE, PHRASES, type Language, type Phrases } from './phrases.ts';
+import { DEFAULT_LANGUAGE, PHRASES, title, type Language, type Phrases } from './phrases.ts';
 
 export { withSuffix } from './phrases.ts';
 
 /**
  * Says what the rules engine did, one line per event. The lines go into the
  * game log for the players and into the GM's prompt: the sentences are in the
- * language of the game (see phrases.ts), the rules terms stay in English, and
- * every number comes from the engine.
+ * language of the game (see phrases.ts), names stay in English, and every
+ * number comes from the engine.
  *
  * An enemy's numbers are not told, in the lines or in the events the log
  * keeps: its Armor Class, its Hit Points, and what it adds to a d20. The die it
@@ -53,13 +53,6 @@ export function seenEvents(events: readonly CombatEvent[], encounter: Encounter,
 }
 
 const signed = (n: number): string => (n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`);
-const SMALL_WORDS = new Set(['of', 'the', 'on', 'from', 'and', 'to', 'with']);
-const title = (text: string): string =>
-  text
-    .split(/[- ]/)
-    .map((word, position) => (position > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
-    .join(' ');
-
 /** Effects whose index does not read as the name players know. */
 const EFFECT_NAMES: Readonly<Record<string, string>> = {
   reckless: 'Reckless Attack',
@@ -157,11 +150,11 @@ const sourceName = (source: string): string => FEATURE_NAMES[source] ?? findSpel
 /* ------------------------------ lines ------------------------------ */
 
 /** A d20 as it is told, with what gave it Advantage or Disadvantage. `bare`: the die alone, for a creature whose bonus is not the table's to know. */
-function d20(roll: D20Detail, circumstances: Phrases['circumstances'], bare = false): string {
-  const why = roll.mode === 'normal' ? [] : [...new Set(roll[roll.mode])].map((reason) => (circumstances as Readonly<Record<string, string>>)[reason] ?? sourceName(reason));
-  const die = roll.rolls.length > 1 ? `d20 ${roll.rolls.join('/')} (${title(roll.mode)}${why.length > 0 ? `: ${why.join(', ')}` : ''})` : `d20 ${roll.natural}`;
-  if (bare) return die;
-  const extra = roll.extra.map((entry) => ` ${signed(entry.value)} ${entry.label}`).join('');
+function d20(roll: D20Detail, say: Phrases, bare = false): string {
+  const why = roll.mode === 'normal' ? [] : [...new Set(roll[roll.mode])].map((reason) => (say.circumstances as Readonly<Record<string, string>>)[reason] ?? say.word(sourceName(reason)));
+  const die = roll.rolls.length > 1 ? `d20 ${roll.rolls.join('/')} (${say.term(roll.mode)}${why.length > 0 ? `: ${why.join(', ')}` : ''})` : `d20 ${roll.natural}`;
+  if (bare) return `${die}${say.hidden}`;
+  const extra = roll.extra.map((entry) => ` ${signed(entry.value)} ${say.word(entry.label)}`).join('');
   return `${die} ${signed(roll.modifier)}${extra} = ${roll.total}`;
 }
 
@@ -178,30 +171,31 @@ const ADJUSTMENT_TERMS: Readonly<Partial<Record<DamageAdjustment, string>>> = {
  * every feature that had a part in it. "Greatsword + Rage + Sneak Attack" is a
  * hit; "Greatsword, Graze" is damage the feature deals on its own.
  */
-function dealtBy({ source, parts, boosts = [] }: Extract<CombatEvent, { type: 'damage' }>): string {
+function dealtBy({ source, parts, boosts = [] }: Extract<CombatEvent, { type: 'damage' }>, say: Phrases): string {
   const own = sourceName(source);
   const labels = parts.map((part) => sourceName(part.label));
   const others = [...new Set([...boosts, ...labels])].filter((label) => label !== own);
-  return [own, ...others].join(labels.includes(own) ? ' + ' : ', ');
+  return [own, ...others].map(say.word).join(labels.includes(own) ? ' + ' : ', ');
 }
 
 export function describeCombatEvents(events: readonly CombatEvent[], encounter: Encounter, language: Language = DEFAULT_LANGUAGE): string[] {
   const say = PHRASES[language];
-  const adjustments: Readonly<Partial<Record<DamageAdjustment, string>>> = { ...ADJUSTMENT_TERMS, ...say.adjustments };
+  const adjustments: Readonly<Partial<Record<DamageAdjustment, string>>> = { ...Object.fromEntries(Object.entries(ADJUSTMENT_TERMS).map(([id, term]) => [id, say.word(term)])), ...say.adjustments };
   const effects: Readonly<Record<string, string>> = { ...EFFECT_NAMES, ...say.effectNames };
   const name = (id: string | undefined): string => (id ? (encounter.combatants[id]?.name ?? id) : say.someone);
   const at = (targets: readonly string[]): string => (targets.length > 0 ? say.targets(targets.map(name).join(', ')) : '');
   const zone = (id: string): string => encounter.zones.find((entry) => entry.id === id)?.name ?? id;
   const enemy = (id: string | undefined): boolean => isEnemy(encounter, id);
-  const die = (roll: D20Detail, of: string): string => d20(roll, say.circumstances, enemy(of));
+  const die = (roll: D20Detail, of: string): string => d20(roll, say, enemy(of));
+  const reasonOf = (reason: string): string => (say.checkReasons as Readonly<Record<string, string>>)[reason] ?? sourceName(reason);
   const lines: string[] = [];
   for (const [index, event] of events.entries()) {
     switch (event.type) {
       case 'combat_start':
-        lines.push(`Initiative: ${event.order.map((entry) => `${entry.name} ${entry.initiative}`).join(', ')}.`);
+        lines.push(say.order(event.order.map((entry) => `${entry.name} ${entry.initiative}`).join(', ')));
         break;
       case 'round_start':
-        if (event.round > 1) lines.push(`Round ${event.round}.`);
+        if (event.round > 1) lines.push(say.round(event.round));
         break;
       case 'turn_start':
       case 'turn_end':
@@ -238,38 +232,38 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
             ? say.stand(name(event.combatantId))
             : event.action === 'escape'
               ? say.escape(name(event.combatantId))
-              : say.action(name(event.combatantId), title(event.action), event.bonus === true),
+              : say.action(name(event.combatantId), say.term(event.action), event.bonus === true),
         );
         break;
       case 'attack':
         lines.push(
-          `${event.opportunity ? 'Opportunity Attack: ' : ''}${say.attack(name(event.attackerId), name(event.targetId), event.attack, die(event.roll, event.attackerId), enemy(event.targetId) ? undefined : event.armorClass, event.critical ? 'critical' : event.hit ? 'hit' : 'miss', event.cover ? COVER_NAMES[event.cover] : '')}`,
+          `${event.opportunity ? say.opportunity : ''}${say.attack(name(event.attackerId), name(event.targetId), event.attack, die(event.roll, event.attackerId), enemy(event.targetId) ? undefined : event.armorClass, event.critical ? 'critical' : event.hit ? 'hit' : 'miss', event.cover ? say.word(COVER_NAMES[event.cover]) : '')}`,
         );
         break;
       case 'check':
-        lines.push(`${name(event.combatantId)} ${title(event.check)} check (${event.reason}): ${die(event.roll, event.combatantId)}, DC ${event.dc}, ${say.outcome(event.success)}.`);
+        lines.push(say.check(name(event.combatantId), say.term(event.check), reasonOf(event.reason), die(event.roll, event.combatantId), event.dc, say.outcome(event.success)));
         break;
       case 'save':
         lines.push(
           event.roll
-            ? `${name(event.combatantId)} ${event.ability.toUpperCase()} saving throw (${sourceName(event.source)}): ${die(event.roll, event.combatantId)}, DC ${event.dc}, ${say.outcome(event.success)}.`
-            : `${name(event.combatantId)} ${event.ability.toUpperCase()} saving throw (${sourceName(event.source)}): ${say.automatic(event.success)}.`,
+            ? say.save(name(event.combatantId), say.ability(event.ability), say.word(sourceName(event.source)), say.outcome(event.success), die(event.roll, event.combatantId), event.dc)
+            : say.save(name(event.combatantId), say.ability(event.ability), say.word(sourceName(event.source)), say.automatic(event.success)),
         );
         break;
       case 'damage': {
-        const types = [...new Set(event.parts.map((part) => title(part.type)))].join(say.and);
-        const notes = event.adjustments.map((adjustment) => `, ${adjustments[adjustment]}${adjustment === 'reduced' && event.soaks ? `: ${event.soaks.join(', ')}` : ''}`).join('');
-        lines.push(say.damage(name(event.targetId), event.amount, types, `${dealtBy(event)}${notes}`));
+        const types = [...new Set(event.parts.map((part) => say.term(part.type)))].join(say.and);
+        const notes = event.adjustments.map((adjustment) => `, ${adjustments[adjustment]}${adjustment === 'reduced' && event.soaks ? `: ${event.soaks.map(say.word).join(', ')}` : ''}`).join('');
+        lines.push(say.damage(name(event.targetId), event.amount, types, `${dealtBy(event, say)}${notes}`));
         break;
       }
       case 'heal':
-        lines.push(say.heal(name(event.targetId), event.amount, event.source));
+        lines.push(say.heal(name(event.targetId), event.amount, say.word(event.source)));
         break;
       case 'temp_hp':
-        lines.push(`${name(event.targetId)}: ${event.tempHp} Temporary Hit Points (${event.source}).`);
+        lines.push(say.tempHp(name(event.targetId), event.tempHp, say.word(event.source)));
         break;
       case 'condition':
-        lines.push(say.condition(name(event.targetId), title(event.condition), event.added, event.added && event.source && !PLAIN_SOURCES.has(event.source) ? sourceName(event.source) : undefined));
+        lines.push(say.condition(name(event.targetId), say.term(event.condition), event.added, event.added && event.source && !PLAIN_SOURCES.has(event.source) ? say.word(sourceName(event.source)) : undefined));
         break;
       case 'effect':
         lines.push(say.effect(name(event.targetId), effects[event.effect] ?? title(event.effect), event.added));
@@ -332,7 +326,7 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
           break;
         }
         const meta = event.metamagic?.length ? ` Metamagic: ${event.metamagic.map(title).join(', ')}.` : '';
-        lines.push(`${say.spell(name(event.casterId), event.name, event.slotLevel, event.ritual, event.item)}${meta}${at(event.targets)}${event.narrative ? say.narrativeSpell : ''}`);
+        lines.push(`${say.spell(name(event.casterId), event.name, event.slotLevel, event.ritual, event.item)}${meta}${at(event.targets)}${event.choice !== undefined ? say.chosen(say.term(event.choice)) : ''}${event.narrative ? say.narrativeSpell : ''}`);
         break;
       }
       case 'feature': {

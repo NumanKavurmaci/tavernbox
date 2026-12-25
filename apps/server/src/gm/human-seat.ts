@@ -23,7 +23,7 @@ export const gmActionForms = (game: Game): Array<{ name: string; fields: unknown
 export function runGmAction(game: Game, say: Phrases, name: string, args: unknown, force = false): string | Promise<string> {
   const action = gmActions(game, 'player').find((entry) => entry.name === name);
   if (!action) throw new GameError(say.gmActionUnknown(name));
-  const fields = z.strictObject(action.schema).safeParse(args);
+  const fields = z.strictObject(action.schema).safeParse(args, game.language === 'tr' ? { error: z.locales.tr().localeError } : {});
   if (!fields.success) {
     const issue = fields.error.issues[0];
     throw new GameError(say.gmActionFields([issue?.path.join('.'), issue?.message].filter(Boolean).join(': ')));

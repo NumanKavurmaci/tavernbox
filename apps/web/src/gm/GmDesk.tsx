@@ -1,6 +1,8 @@
 import { GM_NOTE_LENGTH, GM_NOTES_MOST } from '@dnd/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { foesHelpless } from '../battle/helpless.ts';
 import { locale, t } from '../i18n.ts';
+import { termName } from '../labels.ts';
 import type { GameView, GmDesk as Desk, PartyMember } from '../model.ts';
 import { ActionForm, type Known } from './ActionForm.tsx';
 import { GM_DRAFT_EVENT } from './GmNarrate.tsx';
@@ -8,7 +10,8 @@ import { History, Notes } from './GmNotes.tsx';
 import { ACTION_NAMES } from './names.ts';
 import { SeatHandover } from './SeatHandover.tsx';
 import { ShowPicture } from './ShownPicture.tsx';
-import { notesOf, searchNotes, type Check, type NoteHit, type ScenarioNotes } from './scenario.ts';
+import { notesOf, placesOf, searchNotes, type Check, type NoteHit, type ScenarioNotes } from './scenario.ts';
+import { useEscape } from '../useEscape.ts';
 import './gm.css';
 
 type Tab = 'inbox' | 'scene' | 'party' | 'fight' | 'notes' | 'history' | 'actions' | 'table';
@@ -33,6 +36,9 @@ const HIT_KINDS: Readonly<Record<NoteHit['kind'], string>> = {
   encounter: t('Karşılaşma'),
 };
 
+/** How hard an encounter is for the party as it stands, by the server's word for it. */
+const DIFFICULTIES: Readonly<Record<string, string>> = { low: t('kolay'), moderate: t('orta'), high: t('zor'), over: t('ölümcülün üstünde') };
+
 /** What a GM reaches for most, one tap away. */
 const FIGHT_ONLY = new Set(['adjust_combatant', 'add_monsters', 'monster_spell', 'undo_move', 'withdraw_roll']);
 const QUICK = ['ability_check', 'saving_throw', 'group_roll', 'secret_roll', 'deal_damage', 'start_combat'];
@@ -46,7 +52,8 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
   const [form, setForm] = useState<Open | null>(null);
   const [told, setTold] = useState<string | null>(null);
   const notes = notesOf(gm.scenario);
-  const known = useMemo<Known>(() => ({ party: game.party, notes, finds: gm.state?.finds ?? [], combatants: game.combat?.combatants ?? [], monsters: gm.monsters, budget: gm.state?.budget ?? null }), [game.party, notes, gm.state, game.combat, gm.monsters]);
+  const known = useMemo<Known>(() => ({ party: game.party, notes, finds: gm.state?.finds ?? [], combatants: game.combat?.combatants ?? [], monsters: gm.monsters, budget: gm.state?.budget ?? null, places: placesOf(notes, gm.state?.scenario?.chronicle) }), [game.party, notes, gm.state, game.combat, gm.monsters]);
+  useEscape(open, onClose);
   const offered = new Set(gm.state?.actions ?? []);
   const fighting = game.combat !== null;
   // A fight brings its own page forward, and takes it away again.
@@ -147,7 +154,7 @@ export function GmDesk({ game, gm, open, onClose }: { game: GameView; gm: Desk; 
             <Scene gm={gm} notes={notes} onForm={openForm} onRun={(name, args) => void run(name, args)} />
           ) : tab === 'party' ? (
             <Party party={game.party} gm={gm} offered={offered} onForm={openForm} />
-          ) : tab === 'fight' ? (
+          ) : tab === 'fight' && fighting ? (
             <Fight game={game} gm={gm} onForm={openForm} onRun={(name, args) => void run(name, args)} />
           ) : tab === 'notes' ? (
             <Notes gm={gm} />
@@ -393,7 +400,7 @@ function Scene(props: { gm: Desk; notes: ScenarioNotes | null; onForm: (name: st
                 {now && now.creatures.length > 0 && (
                   <p>
                     <strong>{now.creatures.map((group) => `${group.count} × ${group.name}`).join(', ')}</strong>
-                    {now.xp !== undefined ? ` (${now.xp} XP, ${now.difficulty})` : ''}
+                    {now.xp !== undefined ? ` (${now.xp} XP, ${DIFFICULTIES[now.difficulty ?? ''] ?? now.difficulty})` : ''}
                   </p>
                 )}
                 <Secret label={t('Taktik')} text={encounter.tactics} />
@@ -589,6 +596,11 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
   const spells = foe ? (gm.state?.foeSpells ?? []) : [];
   return (
     <>
+      {foesHelpless(combat) && (
+        <p className="notice" role="status">
+          {t('Bütün düşmanlar etkisiz. İstersen aşağıdan savaşı bitir.')}
+        </p>
+      )}
       <table className="gm-fight">
         <thead>
           <tr>
@@ -605,7 +617,7 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
               <td>{combatant.name}</td>
               <td>{combatant.health === 'dead' ? t('öldü') : combatant.hp !== undefined ? `${combatant.hp}/${combatant.hpMax}` : ''}</td>
               <td>{combatant.armorClass ?? ''}</td>
-              <td>{combatant.conditions.join(', ')}</td>
+              <td>{[...combatant.conditions.map(termName), combatant.concentration && `${t('Konsantrasyon')}: ${termName(combatant.concentration)}`].filter(Boolean).join(', ')}</td>
               <td>
                 <button type="button" className="ghost small" onClick={() => onForm('adjust_combatant', { combatant: combatant.id })}>
                   {t('Düzelt')}

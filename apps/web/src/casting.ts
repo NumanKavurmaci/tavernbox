@@ -1,6 +1,7 @@
 import type { CombatLogEvent } from '@dnd/shared';
+import { onlyTold } from './castWords.ts';
 import { currentLanguage, t } from './i18n.ts';
-import { termName } from './labels.ts';
+import { abilityFullName, termName } from './labels.ts';
 import type { CastOption, ItemSource, PartyMember, SpellCast, SpellStat, StoreOption } from './model.ts';
 
 /**
@@ -98,10 +99,15 @@ export function payWith(option: CastOption, plan: CastPlan, pay: Payment): CastP
   return { ...plan, pay, targets: kept.length > 0 || reach?.useful.length !== 1 ? kept : reach.useful };
 }
 
+/** Spells that turn a creature into another: a long list of forms, and the server knows the best one a target can take. */
+export const FORM_SPELLS: ReadonlySet<string> = new Set(['polymorph', 'shapechange', 'true-polymorph']);
+
 /** Spells whose choice is the form of a companion that stays with its master, or to keep those it has. */
 const CALLS: ReadonlySet<string> = new Set(['find-familiar', 'find-steed', 'animate-dead', 'create-undead']);
 
-export const castChoiceName = (choice: string): string => (choice === 'renew' ? t('Elindekileri koru') : termName(choice));
+const ABILITIES: ReadonlySet<string> = new Set(['str', 'dex', 'con', 'int', 'wis', 'cha']);
+
+export const castChoiceName = (choice: string): string => (choice === 'renew' ? t('Elindekileri koru') : ABILITIES.has(choice) ? abilityFullName(choice) : termName(choice));
 
 /** What a character has that a spell can end, by the choices of such spells. */
 const sufferings = ({ lasting, exhaustion, curses, equipment }: PartyMember): string[] => [
@@ -111,14 +117,14 @@ const sufferings = ({ lasting, exhaustion, curses, equipment }: PartyMember): st
 ];
 
 /** What the caster has to pick: the form of what a spell calls or, for one that heals, the conditions it can end for those it is cast on. */
-export function choicesOf({ spell, choices }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
-  if (CALLS.has(spell)) return choices;
+export function choicesOf({ spell, choices, narrative }: CastOption, { targets }: CastPlan, party: readonly PartyMember[]): readonly string[] {
+  if (CALLS.has(spell) || narrative) return choices;
   const suffered = choices.length > 0 ? party.filter(({ id }) => targets.includes(id)).flatMap(sufferings) : [];
   return choices.filter((choice) => suffered.includes(choice));
 }
 
 /** Whether the spell still lacks somebody to be cast on. */
-export const lacksTarget = (option: CastOption, plan: CastPlan): boolean => option.targets !== null && plan.targets.length === 0;
+export const lacksTarget = (option: CastOption, plan: CastPlan): boolean => option.targets !== null && !option.narrative && plan.targets.length === 0;
 
 /** The cheapest casting, on whom it helps most. `named`: the characters the player wrote about. */
 export function firstPlan(option: CastOption, party: readonly PartyMember[], casterId: string, named: readonly string[] = []): CastPlan {
@@ -135,6 +141,8 @@ function likelyTargets(option: CastOption, pay: Payment, party: readonly PartyMe
   const { useful, max } = reach;
   const meant = named.filter((id) => useful.includes(id)).slice(0, max);
   if (meant.length > 0) return meant;
+  // Another form is seldom for the caster, and the rest is as likely for somebody the GM plays.
+  if (option.narrative) return FORM_SPELLS.has(option.spell) ? [] : useful.filter((id) => id === casterId);
   if (useful.length <= max) return [...useful];
   if (max > 1) return [];
   if (option.rolls[pay ?? 0]?.healing) {
@@ -168,10 +176,14 @@ function find(text: string, name: string, anyCase = true): number {
   return new RegExp(`(?<!${LETTER})${escaped(name)}(?!${LETTER})`, anyCase ? 'iu' : 'u').exec(text)?.index ?? -1;
 }
 
+/** The sentence around a place in a text. */
+const sentenceAt = (text: string, at: number): string => `${/[^.!?\n]*$/.exec(text.slice(0, at))?.[0] ?? ''}${/^[^.!?\n]*/.exec(text.slice(at))?.[0] ?? ''}`;
+
 /**
  * The spell a sentence speaks of, the first when there are several. English sentences use words such
  * as "light" and "sleep" for themselves, so there a one-word name counts only when capitalized inside
- * a sentence, or after "cast".
+ * a sentence, or after "cast". A sentence that says the spell is not cast, or is still going, casts
+ * nothing: a slot is not to be spent on a word.
  */
 export function spellInText(text: string, spells: readonly SpellStat[]): SpellStat | null {
   let first: { spell: SpellStat; at: number } | null = null;
@@ -179,7 +191,7 @@ export function spellInText(text: string, spells: readonly SpellStat[]): SpellSt
     const plainWord = currentLanguage() === 'en' && !/\s/.test(spell.name);
     let at = find(text, spell.name, !plainWord);
     if (plainWord && (at < 0 || /(^|[.!?]\s*)$/.test(text.slice(0, at)))) at = find(text, `cast ${spell.name}`);
-    if (at < 0) continue;
+    if (at < 0 || onlyTold(sentenceAt(text, at))) continue;
     // "Mass Cure Wounds" also holds "Cure Wounds": the longer name starts earlier and wins.
     if (!first || at < first.at || (at === first.at && spell.name.length > first.spell.name.length)) first = { spell, at };
   }

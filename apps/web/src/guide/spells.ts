@@ -1,4 +1,5 @@
 import type { GuideSpell } from './api.ts';
+import { spellHas } from './spellNames.ts';
 
 export interface SpellFilter {
   text: string;
@@ -29,15 +30,10 @@ export function writeFilter(filter: SpellFilter): Record<string, string> {
   return Object.fromEntries(Object.entries(all).filter(([, value]) => value !== ''));
 }
 
-/** For comparing what was typed: no case, no punctuation, and "hunter's" finds "Hunter’s Mark". */
-const plain = (text: string): string => text.toLowerCase().replace(/\u0131/g, 'i').replace(/[^a-z0-9]+/g, '');
-
-export const nameHas = (name: string, typed: string): boolean => plain(name).includes(plain(typed));
-
 export function filterSpells(spells: readonly GuideSpell[], filter: SpellFilter): GuideSpell[] {
   return spells.filter(
     (spell) =>
-      nameHas(spell.name, filter.text) &&
+      spellHas(spell, filter.text) &&
       (!filter.class || spell.classes.includes(filter.class)) &&
       (!filter.level || spell.level === Number(filter.level)) &&
       (!filter.school || spell.school === filter.school) &&

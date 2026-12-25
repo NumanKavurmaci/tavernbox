@@ -105,7 +105,7 @@ export function summon(ctx: Ctx, master: Combatant, def: MonsterDef, joining: Jo
 /* ------------------------------ companions ------------------------------ */
 
 /** The Beasts a familiar can take the form of: those of Find Familiar that the rules data has a stat block for. */
-export const FAMILIAR_FORMS = ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'rat', 'raven', 'spider', 'weasel'] as const;
+export const FAMILIAR_FORMS = ['owl', 'bat', 'cat', 'frog', 'hawk', 'lizard', 'octopus', 'rat', 'raven', 'spider', 'weasel'] as const;
 /** The spell whose stat block a steed has. */
 export const STEED_SPELL = 'find-steed';
 
@@ -252,7 +252,7 @@ function attended(master: Combatant, content: Content): Array<{ kept: CompanionS
     if (!def) return [];
     const n = (seen.get(def.index) ?? 0) + 1;
     seen.set(def.index, n);
-    return [{ kept, def, id: `${master.id}-${def.index}${n > 1 ? `-${n}` : ''}`, name: n > 1 ? `${def.name} ${n}` : def.name }];
+    return [{ kept, def, id: `${master.id}-${def.index}${n > 1 ? `-${n}` : ''}`, name: kept.name ?? (n > 1 ? `${def.name} ${n}` : def.name) }];
   });
 }
 

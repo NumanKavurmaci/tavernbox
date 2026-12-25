@@ -385,8 +385,8 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
         source: c.spell.index,
         sourceId: c.caster.id,
         concentrationOf: c.caster.id,
-        // Breaking free is a Strength check with an action; here the creature tries at the end of each of its turns.
-        save: { ability: 'str', dc: c.dc },
+        // Breaking free is a Strength (Athletics) check with an action.
+        escapeDc: c.dc,
         damage: { dice: dice(1 + c.up, 6), type: 'piercing' },
         until: forOneMinute(c.caster),
       });

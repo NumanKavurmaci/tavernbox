@@ -52,6 +52,7 @@ project; `data/` is left untouched.
 - `monster-initiative.json`: the Initiative bonus of the 118 stat blocks where it is more than the
   Dexterity modifier. The numbers are from SRD 5.2.1, taken from the
   [open5e/open5e-api](https://github.com/open5e/open5e-api) data; the Archmage was corrected to +6.
+- `monsters.json`: the Octopus, which the files in `data/` leave out. The stat block is from SRD 5.2.1.
 
 The subclasses, spells, feats, backgrounds, maneuvers and the Aasimar are not part of the SRD and are not covered
 by CC-BY-4.0. The English and Turkish texts were not copied from the book but written as short

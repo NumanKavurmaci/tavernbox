@@ -24,7 +24,7 @@ export function SpeciesList({ species }: { species: readonly GuideSpecies[] }) {
   const texts = useTexts('species');
   return (
     <>
-      <h1>Species</h1>
+      <h1>{t('Irklar')}</h1>
       <div className="guide-cards guide-cards-wide">
         {species.map(({ id, name }) => (
           <EmblemCard key={id} href={guideHref(['species', id])} painted={id} icon={originIcon(id)} name={name} text={texts?.[id]} />
@@ -40,8 +40,8 @@ export function SpeciesPage({ species: { id, name, sizes, speed, darkvision, tra
   const lineageTexts = useTexts('lineages');
   const facts: Fact[] = [
     [t('Boy'), sizes.map(sizeName).join(t(' ya da '))],
-    ['Speed', `${speed} ft`],
-    ['Darkvision', darkvision !== undefined && darkvision > 0 && `${darkvision} ft`],
+    [t('Hız'), `${speed} ft`],
+    [t('Karanlık Görüş'), darkvision !== undefined && darkvision > 0 && `${darkvision} ft`],
   ];
   return (
     <article className="guide-entry guide-entry-wide">
@@ -75,7 +75,7 @@ export function BackgroundList({ backgrounds, feats, open }: { backgrounds: read
   const texts = useTexts('backgrounds');
   return (
     <>
-      <h1>Backgrounds</h1>
+      <h1>{t('Geçmişler')}</h1>
       <Entries open={open}>
         {backgrounds.map(({ id, name, abilities, feat, skills, tool, toolChoice, kit }) => (
           <Entry key={id} id={id} open={open} art={<Emblem icon={originIcon(id)} />} name={name} text={texts?.[id]}>
@@ -85,11 +85,11 @@ export function BackgroundList({ backgrounds, feats, open }: { backgrounds: read
                 <dd>{abilities.map(abilityFullName).join(', ')}</dd>
               </div>
               <div>
-                <dt>Skills</dt>
+                <dt>{t('Beceriler')}</dt>
                 <dd>{skills.map(termName).join(', ')}</dd>
               </div>
               <div>
-                <dt>Feat</dt>
+                <dt>{t('Marifet')}</dt>
                 <dd>
                   <a href={guideHref(['feats', feat])}>{feats.find(({ index }) => index === feat)?.name ?? termName(feat)}</a>
                 </dd>
@@ -111,16 +111,16 @@ export function BackgroundList({ backgrounds, feats, open }: { backgrounds: read
 }
 
 const FEAT_TYPES = [
-  ['origin', 'Origin Feats'],
-  ['general', 'General Feats'],
-  ['fighting-style', 'Fighting Styles'],
+  ['origin', t('Köken Marifetleri')],
+  ['general', t('Genel Marifetler')],
+  ['fighting-style', t('Dövüş Tarzları')],
 ] as const;
 
 export function FeatList({ feats, open }: { feats: readonly GuideFeat[]; open: string | undefined }) {
   const texts = useTexts('feats');
   return (
     <>
-      <h1>Feats</h1>
+      <h1>{t('Marifetler')}</h1>
       {FEAT_TYPES.map(([type, title]) => (
         <section key={type}>
           <h2>{title}</h2>

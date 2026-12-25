@@ -171,6 +171,7 @@ Gerekenler:
 ```
 pnpm install
 pnpm test        # kural motoru, SRD verisi ve sunucu testleri
+pnpm exec vitest run --config vitest.browser.config.ts   # tarayıcı testleri, pnpm build sonrası; global Playwright ister
 pnpm gm:smoke    # seçili yapay zekâ ile tek bir GM turu dener; süreyi ve kullanımı yazar
 pnpm dev         # sunucu (8787) ve arayüz (5173) birlikte
 ```

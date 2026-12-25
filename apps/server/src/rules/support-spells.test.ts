@@ -15,7 +15,7 @@ describe('Spare the Dying', () => {
     const spared = act(enc, cast('maren', 'spare-the-dying', { targets: ['lira'] }), d20s([]));
     expect(who(spared.encounter, 'lira')).toMatchObject({ hp: 0, stable: true, deathSaves: { successes: 0, failures: 0 } });
     expect(eventsOf(spared.events, 'death_save')).toEqual([]);
-    expect(describeCombatEvents(spared.events, spared.encounter, 'tr').at(-1)).toBe('Lira stabil hale geldi: 0 Hit Points ile Unconscious, artık Death Saving Throw atmıyor.');
+    expect(describeCombatEvents(spared.events, spared.encounter, 'tr').at(-1)).toBe('Lira stabil hale geldi: 0 Sağlık Puanı ile Bilinçsiz, artık Ölüm Kurtarma Atışı yapmıyor.');
     expect(describeCombatEvents(spared.events, spared.encounter, 'en').at(-1)).toBe('Lira is now Stable: Unconscious at 0 Hit Points, with no more Death Saving Throws to make.');
   });
 });

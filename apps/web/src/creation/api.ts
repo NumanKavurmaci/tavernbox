@@ -18,6 +18,8 @@ export interface ClassOption {
   savingThrows: string[];
   skillChoices: { choose: number; from: string[] };
   weaponTraining: string[];
+  /** Weapon Mastery takes Melee weapons only. */
+  meleeMastery?: boolean;
   /** Tool proficiencies the player picks. */
   toolChoices?: { choose: number; from: string[] };
   spellcastingAbility?: string;
@@ -66,6 +68,8 @@ export interface SubclassOption {
 export interface LineageOption {
   id: string;
   name: string;
+  /** Cantrips it gives. */
+  cantrips?: string[];
 }
 
 export interface SpeciesOption {
@@ -75,6 +79,8 @@ export interface SpeciesOption {
   speed: number;
   darkvision: number;
   traits: string[];
+  /** The cantrip it gives, whatever the lineage. */
+  cantrip?: string;
   /** A list of skills to pick one from, or "any". */
   skillChoice?: string[] | 'any';
   needsSpellAbility?: boolean;
@@ -195,6 +201,8 @@ export interface CreationData {
   /** The level 1 spells a feat lets the player choose from. */
   featSpells: Record<string, SpellOption[]>;
   elementalAdeptTypes: string[];
+  /** Every tool there is, for a feat that trains any. */
+  tools: string[];
   musicalInstruments: string[];
   /** Crafter: the tools the feat can teach, each with the items it makes after a Long Rest. */
   fastCrafting: Record<string, string[]>;

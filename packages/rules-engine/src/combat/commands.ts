@@ -1289,7 +1289,7 @@ function applyMastery(ctx: Ctx, actor: Combatant, target: Combatant, mastery: st
     case 'cleave': {
       if (!s.melee || s.cleave || actor.turn.cleaveUsed) break;
       const second = threats(ctx.enc, actor)
-        .filter((other) => other.id !== target.id && isActive(other))
+        .filter((other) => other.id !== target.id && isActive(other) && within(ctx.enc, target, other, 5))
         .sort((a, b) => a.hp - b.hp)[0];
       if (!second) break;
       actor.turn.cleaveUsed = true;
@@ -2063,9 +2063,9 @@ function opportunityAttacks(ctx: Ctx, mover: Combatant, dragged: readonly Combat
 /** Blink: the lowest roll of the d6 that takes the caster to the Ethereal Plane. */
 const BLINKS_FROM = 4;
 
-/** The grapple or the net that holds a creature, if an action can get it out. */
+/** The grapple, the net or the spell that holds a creature, if an action can get it out. */
 const holdOf = (c: Combatant, from: Escape): ConditionState | undefined =>
-  c.conditions.find((state) => state.escapeDc !== undefined && (from === 'net' ? state.id === 'restrained' && state.source === 'net' : from === 'grapple' && state.id === 'grappled'));
+  c.conditions.find((state) => state.escapeDc !== undefined && (from === 'net' ? state.id === 'restrained' && state.source === 'net' : from === 'bonds' ? state.id === 'restrained' && state.source !== 'net' : from === 'grapple' && state.id === 'grappled'));
 
 /** What the creature could spend an action to get out of. The fire of a monster's attack goes out by itself; that of Alchemist's Fire does not. */
 export const escapesOf = (c: Combatant): Escape[] =>
@@ -2227,7 +2227,7 @@ function afflict(ctx: Ctx, c: Combatant, hazard: Hazard): void {
   if (hazard.quake) breakConcentration(ctx, c);
   if (hazard.causes === 'restrained') {
     const lasting = ctx.enc.combatants[hazard.casterId]?.concentration === hazard.spell ? { concentrationOf: hazard.casterId } : {};
-    addCondition(ctx, c, { id: 'restrained', ...from, ...lasting, save: { ability: 'str', dc: hazard.dc } });
+    addCondition(ctx, c, { id: 'restrained', ...from, ...lasting, escapeDc: hazard.dc });
   }
   // Prismatic Wall: the glare of it, for a minute.
   if (hazard.causes === 'blinded') addCondition(ctx, c, { id: 'blinded', ...from, until: forOneMinute(c) });
@@ -3060,10 +3060,17 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   if (!mechanics || (!inCombat(ctx) && !mechanics.outside)) {
     // No mechanics in the engine, or none for here: the slot is spent and the GM decides what happens.
     if (known.concentration) {
-      breakConcentration(ctx, actor);
+      breakConcentration(ctx, actor, !inCombat(ctx));
       actor.concentration = known.index;
     }
-    ctx.events.push({ ...event, targets: named, narrative: true });
+    // One that a fight will find at work is checked as it would be there.
+    const lasting = mechanics && !inCombat(ctx) && CARRIED.has(known.index) ? mechanics : undefined;
+    const taken = lasting ? spellChoices(lasting, actor) : undefined;
+    const choice = taken && cmd.choice !== undefined ? cmd.choice : undefined;
+    if (choice !== undefined && !taken!.includes(choice)) throw new RuleError('invalid-choice', `${known.name} takes one of: ${taken!.join(', ')}`);
+    const weak = choice !== undefined && lasting!.choiceFits ? named.map((id) => get(ctx.enc, id)).find((target) => !lasting!.choiceFits!(choice, target, actor)) : undefined;
+    if (weak) throw new RuleError('invalid-choice', `${weak.name} is too weak for that form: its Challenge Rating can be no higher than the target's own Challenge Rating or level`);
+    ctx.events.push({ ...event, targets: named, narrative: true, ...(choice !== undefined ? { choice } : {}) });
     if (fizzled()) return;
     wearWalls(ctx, actor, known.index, slot);
     leaveSanctuary(ctx, actor);
@@ -3090,6 +3097,8 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   // Share Spells: a spell a Beast Master casts on itself alone works on its Primal Companion within 30 feet as well.
   const beast = hasFeature(actor, 'share-spells') && spec.type === 'creatures' && !known.harms && targets.length === 1 && targets[0] === actor ? companionOf(ctx.enc, actor, 'primal') : undefined;
   const sharing = beast && isActive(beast) && within(ctx.enc, actor, beast, 30) && (mechanics.fits?.(beast) ?? true) ? beast : undefined;
+  const tooMuch = cmd.choice !== undefined && mechanics.choiceFits ? targets.find((target) => !mechanics.choiceFits!(cmd.choice!, target, actor)) : undefined;
+  if (tooMuch) throw new RuleError('invalid-choice', `${tooMuch.name} is too weak for that form: its Challenge Rating can be no higher than the target's own Challenge Rating or level`);
   const unfit = running && mechanics.againFits ? targets.find((target) => !mechanics.againFits!(target, actor, ctx.enc)) : undefined;
   if (unfit) throw new RuleError('invalid-target', `${known.name} is not at work on ${unfit.name}`);
   ctx.events.push({ ...event, targets: [...new Set([...targets, ...(sharing ? [sharing] : [])].map((target) => target.id))], ...(laid ? { area: laid.cells } : {}), narrative: false });
@@ -3169,6 +3178,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
       delete actor.concentration;
       mechanics.cast({ ...context, targets: [sharing] });
     });
+    // Everyone the spell was meant for saved: there is nothing to concentrate on.
+    const cut = ctx.events.slice(before).filter((happened) => happened.type === 'save' && happened.source === known.index);
+    if (!running && actor.concentration === known.index && cut.length > 0 && cut.every((happened) => happened.type === 'save' && happened.success) && !holdsOn(ctx.enc, actor)) breakConcentration(ctx, actor, true);
     // A Prismatic Wall of the other side may lose a layer to this spell.
     wearWalls(ctx, actor, known.index, castLevel, laid?.cells);
   }
@@ -5380,6 +5392,7 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       }
       spendAction(ctx, actor);
       ctx.events.push({ type: 'action', combatantId: actor.id, action: 'escape', bonus: false });
+      const stuck = effectiveSpeed(actor) === 0;
       if (from === 'burning') {
         // The creature drops and rolls on the ground until the fire is out.
         removeEffects(ctx, actor, (state) => state.id === 'burning');
@@ -5400,9 +5413,11 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
       // Powerful Build: Advantage on any check to end the Grappled condition.
       const build = from === 'grapple' && hasTrait(actor, 'powerful-build') ? { advantage: 'Powerful Build' } : {};
       const fury = skill === 'athletics' && raging(actor) ? { advantage: 'Rage' } : build;
-      const reason = from === 'net' ? 'Get out of a net' : 'Escape a grapple';
+      const reason = from === 'net' ? 'Get out of a net' : from === 'bonds' ? 'Break free' : 'Escape a grapple';
       if (rollCheck(ctx, actor, { name: skill, modifier: skill === 'athletics' ? athletics : acrobatics, dc: hold.escapeDc!, reason, proficient, ...fury })) {
         removeConditions(ctx, actor, (state) => state === hold);
+        // The turn began with a Speed of 0: whoever is loose has the rest of the turn to walk.
+        if (stuck) actor.turn.movement = Math.max(actor.turn.movement, effectiveSpeed(actor) - (actor.turn.walked ?? 0));
       }
       break;
     }
@@ -5549,7 +5564,8 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
 }
 
 // Kept with the function that needs it, at the end of the file, so that the long import list above stays as it was.
-import { dismiss } from './core.ts';
+import { CARRIED } from './carried.ts';
+import { dismiss, holdsOn } from './core.ts';
 import { standOn } from './space.ts';
 
 /**
@@ -5587,11 +5603,16 @@ export function adjustFight(encounter: Encounter, change: FightAdjustment, rng: 
   if (target.gone) throw new RuleError('invalid-target', `${target.name} has left the fight`);
   if (change.remove) {
     if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character and stays in the fight`);
-    dismiss(ctx, target);
+    dismiss(ctx, target, GM_HAND);
   }
   if (change.name !== undefined || change.hpMax !== undefined || change.ac !== undefined) {
     if (target.sheet) throw new RuleError('invalid-target', `${target.name} is a player's character: its name, Hit Point maximum and Armor Class come from its sheet`);
-    if (change.name?.trim()) target.name = change.name.trim();
+    if (change.name?.trim()) {
+      target.name = change.name.trim();
+      // A companion goes by it in the fights to come as well.
+      const master = enc.combatants[target.masterId ?? ''];
+      if (target.companion && master?.companions) master.companions = master.companions.map((kept) => (kept.kind === target.companion && kept.nth === target.nth ? { ...kept, name: target.name } : kept));
+    }
     if (change.ac !== undefined) target.ac = change.ac;
     if (change.hpMax !== undefined) {
       const whole = target.hp >= target.hpMax;

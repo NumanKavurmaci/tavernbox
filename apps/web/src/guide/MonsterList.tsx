@@ -6,7 +6,7 @@ import { Entries, Entry } from './Entries.tsx';
 import { EntryIcon } from './EntryIcon.tsx';
 import { Pick } from './Pick.tsx';
 import { guideHref } from './route.ts';
-import { nameHas } from './spells.ts';
+import { nameHas } from './spellNames.ts';
 import { useTexts } from './texts.ts';
 
 /** "swarm of tiny beasts" counts as a beast. */
@@ -24,7 +24,7 @@ export function MonsterList({ monsters, search, filter, open }: { monsters: read
   const found = monsters.filter((monster) => nameHas(monster.name, typed) && (!type || typeOf(monster) === type));
   return (
     <>
-      <h1>Monsters</h1>
+      <h1>{t('Canavarlar')}</h1>
       <p>{t('Senaryolarda karşına çıkabilecek yaratıklar. Güçlerini oynarken öğreneceksin.')}</p>
       <div className="guide-filters">
         <input type="search" value={typed} placeholder={t('Yaratık adı')} aria-label={t('Yaratık adı')} onChange={(event) => change({ q: event.target.value })} />

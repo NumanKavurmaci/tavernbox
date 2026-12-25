@@ -23,10 +23,10 @@ import { Newest, Term } from './Term.tsx';
 const DICTATION_LANGUAGE = locale();
 
 /** Adds dictated words after what was already in the box, within the action length limit. */
-function withSpoken(base: string, spoken: string): string {
+function withSpoken(base: string, spoken: string, most: number): string {
   const head = base.trimEnd();
   const tail = spoken.trim();
-  return (head && tail ? `${head} ${tail}` : head || tail).slice(0, MAX_ACTION_LENGTH);
+  return (head && tail ? `${head} ${tail}` : head || tail).slice(0, most);
 }
 
 /** How far from the end still counts as reading along, in pixels. */
@@ -98,6 +98,8 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   const [text, setText] = useState(typed.current);
   const sent = useRef<Sent | null>(null);
   const back = useRef(false);
+  /** Sent, and not on the table yet. */
+  const [waiting, setWaiting] = useState(false);
   useEffect(() => {
     typed.current = text;
   }, [typed, text]);
@@ -105,6 +107,7 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
     const last = sent.current;
     if (!last || !game.events.slice(-5).some((event) => answers(event, last))) return;
     sent.current = null;
+    setWaiting(false);
     if (!back.current) return;
     // They had come back for want of a connection, and had arrived after all.
     setText((now) => (now === last.words ? '' : now));
@@ -116,6 +119,7 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
     if (game.error) sent.current = null;
     if (back.current) return;
     back.current = true;
+    setWaiting(false);
     setText((now) => now || last.words);
     if (last.cast) setCast(last.cast);
   }, [game.error, game.status, setCast]);
@@ -123,10 +127,11 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   const leave = (words: string, cast: CastDraft | null) => {
     sent.current = { words, cast, after: game.events.at(-1)?.seq ?? -1 };
     back.current = false;
+    setWaiting(true);
     setText('');
     setCast(null);
   };
-  return { text, setText, leave };
+  return { text, setText, leave, waiting };
 }
 
 /** An event with the one before it, which can say what it answers. */
@@ -513,7 +518,10 @@ function useCasting(game: GameView, text: string, { cast: draft, setCast }: Draf
 }
 
 function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; typed: Typed; drafted: Drafted; /** Numbers pick a suggestion. */ keys: boolean; onCreate?: () => void }) {
-  const { text, setText, leave } = useTyped(game, typed, drafted.setCast);
+  const { text, setText, leave, waiting } = useTyped(game, typed, drafted.setCast);
+  const most = game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH;
+  /** How many letters of what was pasted did not fit. */
+  const [cut, setCut] = useState(0);
   const connected = game.status === 'open';
   const myAction = game.round?.myAction ?? null;
   const canAct = connected && !game.gmBusy && myAction === null;
@@ -526,7 +534,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   const adding = drafted.cast?.added === true;
   // Dictation writes into the box; the player still reads, fixes and sends it.
   const spokenBaseRef = useRef('');
-  const dictation = useDictation(DICTATION_LANGUAGE, (spoken) => setText(withSpoken(spokenBaseRef.current, spoken)));
+  const dictation = useDictation(DICTATION_LANGUAGE, (spoken) => setText(withSpoken(spokenBaseRef.current, spoken, most)));
   const { drop: dropDictation, listening } = dictation;
   // The box is one line on a phone: the newest words have to stay in sight.
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -671,7 +679,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
               rows={game.combat ? 1 : 2}
               enterKeyHint="send"
               value={text}
-              maxLength={game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH}
+              maxLength={most}
               placeholder={
                 game.gmBusy
                   ? t('GM anlatıyor…')
@@ -684,9 +692,21 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
                     : t('Karakterin ne yapıyor?')
               }
               disabled={!connected}
-              onChange={(event) => write(event.target.value)}
+              onPaste={({ clipboardData, currentTarget: { selectionStart, selectionEnd } }) => {
+                const room = most - text.length + (selectionEnd - selectionStart);
+                setCut(Math.max(0, clipboardData.getData('text').length - room));
+              }}
+              onChange={(event) => {
+                if ((event.nativeEvent as InputEvent).inputType !== 'insertFromPaste') setCut(0);
+                write(event.target.value);
+              }}
               onKeyDown={onKeyDown}
             />
+            {cut > 0 && (
+              <p className="dictation-error" role="alert">
+                {t('Metin çok uzundu: sondaki {count} harf sığmadı. Bir mesaj en çok {most} harf olur.', { count: cut, most })}
+              </p>
+            )}
             {dictation.error && (
               <p className="dictation-error" role="alert">
                 {dictation.error}
@@ -696,8 +716,10 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
               <span className={`hint${dictation.listening ? ' hint-live' : ''}`}>
                 {dictation.listening
                   ? t('Dinliyorum… Bitirince mikrofona tekrar bas.')
-                  : text.length > (game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH) * 0.8
-                    ? `${text.length}/${game.gmName ? MAX_ACTION_LENGTH_HUMAN_GM : MAX_ACTION_LENGTH}`
+                  : waiting && text === ''
+                    ? t('Gönderiliyor…')
+                    : text.length > most * 0.8
+                    ? `${text.length}/${most}`
                     : t('Enter gönderir, Shift+Enter satır atlar')}
               </span>
               <div className="composer-buttons">

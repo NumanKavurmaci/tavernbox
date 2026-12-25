@@ -13,7 +13,7 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls } from './local-guard.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
 import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
@@ -1000,8 +1000,8 @@ describe('a model on this computer', () => {
       expect(game.scenario!.rewards).toEqual(answer === 'yes' ? ['nazende-ozgur'] : []);
       expect(narration).toBe('Kapı açıldı.');
       const looks = seen.map(({ body }) => String(body?.messages?.[1]?.content)).filter((content) => content.includes('The rules engine, just now: '));
-      // Each reward is asked about by itself.
-      expect(looks).toHaveLength(rewards.length);
+      // Each reward is asked about by itself, and a yes once more.
+      expect(looks).toHaveLength(rewards.length + (answer === 'yes' ? 1 : 0));
       expect(looks.join()).not.toContain('[player Ada');
     }
   });
@@ -1015,6 +1015,35 @@ describe('a model on this computer', () => {
     answers = [one('saving_throw', { character: 'lira', ability: 'dex', dc: 14, on_fail: { damage: '1d6', damage_type: 'fire and thunder' }, reason: 'Patlama' }), STORY];
     await runGmTurn(game, () => {}, settings);
     expect(asked()[1]!.messages.at(-1).content).not.toMatch(/^ERROR/);
+  });
+
+  it('starts no fight with those who talk first until the players use force', async () => {
+    for (const answer of ['no', 'yes']) {
+      const save = unsavedParty();
+      const log = new EventLog(save);
+      const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+      game.startScenario('demirin-bedeli');
+      game.scenario!.locationId = 'korukcu-tuneli';
+      log.append({ type: 'narration', text: 'Çıraklar yolu kesiyor.' });
+      log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Örse doğru yürüyüp ne yaptıklarını soruyorum.' });
+      agrees = answer;
+      answers = [one('start_encounter', { encounter: 'cirak-nobeti' }), STORY, STORY, STORY];
+      await runGmTurn(game, () => {}, settings);
+      expect(game.inCombat).toBe(answer === 'yes');
+    }
+  });
+
+  it('takes no party to a place with no road and no name in the line', async () => {
+    const save = unsavedParty();
+    const log = new EventLog(save);
+    const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
+    game.startScenario('ejderhanin-vasiyeti');
+    const start = game.scenario!.locationId;
+    log.append({ type: 'narration', text: 'Tekne iskelede duruyor.' });
+    log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Teknenin içine giriyorum.' });
+    answers = [one('move_party', { location: 'yanik-gecit' }), STORY, STORY, STORY];
+    await runGmTurn(game, () => {}, settings);
+    expect(game.scenario!.locationId).toBe(start);
   });
 
   it('takes a way further into the place the party is at for no road', () => {
@@ -1062,7 +1091,7 @@ describe('a model on this computer', () => {
     filled = { kind: 'short' };
     answers = [STORY, STORY];
     await runGmTurn(rested, () => {}, settings);
-    expect(asked()[1]!.messages.at(-1).content).toMatch(/Long Rest/);
+    expect(asked()[1]!.messages.at(-1).content).toMatch(/Uzun Dinlenme/);
     expect(restMove(inScenario('Long Rest yapabilir miyiz?'))).toBeUndefined();
   });
 
@@ -1337,4 +1366,24 @@ describe('a story without its repeated sentences', () => {
     expect(told([])).not.toContain('Kıtır');
     expect(told(['Kıtır'])).toContain('Kıtır Nine');
   });
+});
+
+it('options carry no rules wording', () => {
+  expect(plainOptions(['İnceleme (Investigation) yapmak', 'Zekâsıyla bir Kabiliyet Denemesi yapar', 'Tavi: ...', 'Lira: Kapıyı açmak'])).toEqual(['İnceleme yapmak', 'Lira: Kapıyı açmak']);
+});
+
+it('a plain question is no shopping', () => {
+  expect(speaksOfTrade('Kutunun içinde ne olduğunu biliyor musun?')).toBe(false);
+  expect(speaksOfTrade('Bu halat kaça?')).toBe(true);
+  expect(speaksOfTrade('Neler satıyorsun?')).toBe(true);
+  expect(speaksOfTrade('Tezgâhın altına bakıyorum.')).toBe(false);
+  expect(plainOptions(['Tavi parçayı bırakabilir', 'Nazire\'ye sorabilirsiniz', 'Zekâ veya irfan kullanın'])).toEqual([]);
+});
+
+it('asking the way is no walking, and listed roll names leave an option', () => {
+  expect(asksTheWay('Yedi Liman\'a nasıl gidilir?')).toBe(true);
+  expect(asksTheWay('Yedi Liman\'a doğru yola çıkıyorum.')).toBe(false);
+  expect(plainOptions(['Yarayı incele (Medicine/Nature/Arcana)'])).toEqual(['Yarayı incele']);
+  expect(plainOptions(['Kapağı kaldır (Kuvvet veya Çeviklik)', 'Gölgede bekle (Perception/Ste…'])).toEqual(['Kapağı kaldır', 'Gölgede bekle']);
+  expect(plainOptions(['Rafı ara (İnceleme)'])).toEqual(['Rafı ara']);
 });

@@ -8,6 +8,7 @@ import { runGmTurn } from './gm/gm.ts';
 import { suggestionsFor } from './gm/suggestions.ts';
 import { gmActionForms, gmActionNames, narrate, runGmAction } from './gm/human-seat.ts';
 import { PHRASES, type Phrases } from './phrases.ts';
+import { refusal } from './refusals.ts';
 
 const HISTORY_ON_JOIN = 100;
 /** How long a player whose connection dropped keeps the place and the character. */
@@ -238,15 +239,17 @@ export class Hub {
     const { id } = message;
     try {
       const before = this.game.log.lastSeq;
+      this.game.takeGmLines();
       const text = await runGmAction(this.game, this.say, message.name, message.args, message.force === true);
       // The player in the seat reads what the table was told, in the game's language; the text of the action is written for an AI.
-      const told = this.game.log.recent(60).flatMap((event): string[] => {
+      const logged = this.game.log.recent(60).flatMap((event): string[] => {
         if (event.seq <= before) return [];
         if (event.type === 'narration' || event.type === 'character') return [event.text];
         if (event.type === 'combat') return event.lines;
         if (event.type === 'ability_check' || event.type === 'saving_throw') return [this.say.rolled(event.characterName, event.type === 'ability_check' ? (event.skill ?? event.ability) : event.ability, event.type === 'saving_throw', event.total, event.dc, event.success)];
         return [];
       });
+      const told = [...this.game.takeGmLines(), ...logged];
       this.send(socket, { type: 'gm_result', id, ok: true, text, ...(told.length > 0 ? { told: told.slice(-12) } : {}) });
     } catch (error) {
       const known = error instanceof GameError || error instanceof RuleError || error instanceof CharacterError || error instanceof RestError || error instanceof DiceSyntaxError || error instanceof ScenarioError || error instanceof ScenarioLookupError;
@@ -257,7 +260,7 @@ export class Hub {
         ok: false,
         text: known ? (error as Error).message : this.say.unexpected,
         // The refusals are written for an AI GM, in English: the player in the seat reads first what kind of refusal it is.
-        ...(known ? { told: [this.say.gmRefused(error instanceof GameError ? error.code : 'invalid')] } : {}),
+        ...(known ? { told: [this.refused(error as Error) ?? this.say.gmRefused(error instanceof GameError ? error.code : 'invalid')] } : {}),
         ...(error instanceof GameError && error.code === 'waivable' ? { warning: true } : {}),
       });
     }
@@ -741,15 +744,20 @@ export class Hub {
     if (error instanceof SeatError) return this.fail(socket, 'not-gm', error.message);
     if (error instanceof DiceSyntaxError) return this.fail(socket, 'dice-syntax', this.say.diceSyntax);
     if (error instanceof RuleError || error instanceof CharacterError || error instanceof RestError) {
-      return this.fail(socket, 'rule', error.message);
+      return this.fail(socket, 'rule', this.refused(error) ?? error.message);
     }
     if (error instanceof ScenarioError || error instanceof ScenarioLookupError) return this.fail(socket, 'rule', error.message);
     if (error instanceof GameError) {
       const code: ErrorCode = error.code === 'unknown-character' ? 'unknown-character' : error.code === 'in-combat' ? 'in-combat' : 'rule';
-      return this.fail(socket, code, error.message);
+      return this.fail(socket, code, this.refused(error) ?? error.message);
     }
     this.logger.error({ err: error }, 'Message handling failed');
     this.fail(socket, 'bad-message', this.say.unexpected);
+  }
+
+  /** A refusal of the rules or of the game in the table's own language, where there are words for it. */
+  private refused(error: Error): string | undefined {
+    return refusal(this.game.language, error.message, error instanceof GameError ? undefined : (error as { code?: string }).code);
   }
 
   private fail(socket: WebSocket, code: ErrorCode, message: string): void {

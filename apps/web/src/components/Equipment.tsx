@@ -3,7 +3,7 @@ import { consumableIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
-import { signed, termName } from '../labels.ts';
+import { rarityName, signed, slotName } from '../labels.ts';
 import { usePrice } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
@@ -222,6 +222,8 @@ const isMagic = (item: EquipmentItem): item is MagicItem => item.magic !== null 
 const isStuck = (item: EquipmentItem): boolean => item.worn && item.wear !== null && item.magic?.cursed === true;
 const canWear = ({ wear, magic }: MagicItem): boolean => wear !== null || magic.worn === true;
 
+const ATTUNEMENT = t('Attunement, eşyayla kurduğun bağdır: Kısa Dinlenmede kurulur, eşyanın büyüsü ancak ondan sonra işler. Aynı anda en çok üç eşyayla bağ kurarsın; bazı özellikler bu sınırı artırır.');
+
 /** Magic items on a line each that opens; how many bonds are taken stands above them. */
 function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: number; limit: number }; /** Say here how many bonds are taken. */ bonds: boolean; attacks: ReadonlyMap<string, Attack>; trade: Trade | undefined; powers: readonly PowerOption[]; itemCare?: ItemCare; itemUse?: ItemUse }) {
   const { items, attunement, attacks, trade, powers, itemCare, itemUse } = props;
@@ -232,8 +234,8 @@ function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: n
       <h4 className="magic-title">
         {t('Büyülü eşyalar')}
         {bonds && (
-          <small>
-            Attunement {attunement.taken}/{attunement.limit}
+          <small title={ATTUNEMENT}>
+            {t('Attunement {taken}/{limit}', { taken: attunement.taken, limit: attunement.limit })}
           </small>
         )}
       </h4>
@@ -246,7 +248,7 @@ function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: n
                 {count(item)}
                 {item.name}
               </span>
-              <small>{[standing(item), item.charges && `${item.charges.left}/${item.charges.max}`, item.stored && `${item.stored.max - item.stored.room}/${item.stored.max}`].filter(Boolean).join(' · ')}</small>
+              <small>{[standing(item), item.charges && t('{left}/{max} yük', { left: item.charges.left, max: item.charges.max }), item.stored && `${item.stored.max - item.stored.room}/${item.stored.max}`].filter(Boolean).join(' · ')}</small>
             </button>
             {open === item.key && <MagicBody item={item} attack={attacks.get(item.key)} trade={trade} full={attunement.taken >= attunement.limit} powers={powers.filter((power) => power.item === item.key)} {...(itemCare ? { itemCare } : {})} {...(itemUse ? { itemUse } : {})} />}
           </li>
@@ -276,10 +278,10 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
   // A cursed item neither comes off nor lets go of its bond.
   const wearable = canWear(item) && !crowded && !(magic.cursed && worn);
   const bindable = (bound && !magic.cursed) || (bond === 'open' && !full);
-  const kind = [magic.rarity && termName(magic.rarity), magic.slot !== 'none' && termName(magic.slot)].filter(Boolean).join(' · ');
+  const kind = [magic.rarity && rarityName(magic.rarity), magic.slot !== 'none' && slotName(magic.slot)].filter(Boolean).join(' · ');
   return (
     <div className="spell-body">
-      {kind && <small lang="en">{kind}</small>}
+      {kind && <small>{kind}</small>}
       {attack && <p lang="en">{attackText(attack)}</p>}
       {item.note && <p>{item.note}</p>}
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
@@ -296,6 +298,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {magic.cursed && <p className="cursed">{t('Lanetli: lanet kalkana kadar çıkmaz, bağı bitmez ve elden çıkarılamaz. Remove Curse kaldırır.')}</p>}
       {bond === 'forming' && <p>{t('Bağ, bir sonraki Kısa Dinlenmede kurulur.')}</p>}
       {bond === 'barred' && <p>{t('Bu eşya senin sınıfına bağlanmaz.')}</p>}
+      {bond === 'open' && <p>{ATTUNEMENT}</p>}
       {bond === 'open' && full && <p>{t('Attunement’ların dolu. Önce birini bitir.')}</p>}
       {itemUse && powers.length > 0 && (
         <div className="magic-actions">

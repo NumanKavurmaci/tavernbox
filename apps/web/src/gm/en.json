@@ -263,8 +263,14 @@
   "GM’in yalnız sana yazdıkları ({count})": "What the GM wrote to you alone ({count})",
   "Anlatım kutusuna koy": "Put it in the narration box",
   "Opportunity Attack: {names}": "Opportunity Attack: {names}",
-  "Dikkat: bu yürüyüş {names} için Opportunity Attack fırsatı verir. Disengage ile güvenle çekilirsin.": "Careful: this walk gives {names} an Opportunity Attack. Disengage lets you leave safely.",
   "Link kapalı: kurulum kutusunda “Davet et”e bas": "Link closed: press “Invite” in the setup box",
   "Link alınamadı": "Could not get the link",
-  "Davet linki": "Invite link"
+  "Davet linki": "Invite link",
+  "ölümcülün üstünde": "beyond deadly",
+  "{minimum} ile {maximum} arasında bir tam sayı yaz.": "Enter a whole number from {minimum} to {maximum}.",
+  "En çok {maximum} olabilir.": "It can be at most {maximum}.",
+  "En az {minimum} olabilir.": "It has to be at least {minimum}.",
+  "Bir tam sayı yaz.": "Enter a whole number.",
+  "Bütün düşmanlar etkisiz. İstersen aşağıdan savaşı bitir.": "No enemy can act any more. You can end the fight below.",
+  "Dikkat: bu yürüyüş {names} için Fırsat Saldırısı hakkı doğurur. Geri Çekilme ile güvenle uzaklaşırsın.": "Careful: this walk gives {names} an Opportunity Attack. Disengage to get away safely."
 }

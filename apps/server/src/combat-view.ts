@@ -1,4 +1,4 @@
-import { airless, breathTurns, currentId, distanceFeet, homeSide, isActive, lastingAreas, lightRows, mayStepIn, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type ConditionState, type EffectState, type Encounter } from '@dnd/rules-engine';
+import { airless, armorClassOf, breathTurns, currentId, distanceFeet, homeSide, isActive, lastingAreas, lightRows, mayStepIn, neighbours, outOfSight, placedLights, turnOptions, type Combatant, type ConditionState, type EffectState, type Encounter } from '@dnd/rules-engine';
 import type { CombatView, CombatantView, Health, StateView } from '@dnd/shared';
 
 function health(c: Combatant): Health {
@@ -65,7 +65,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     ...(ahead > 0 ? { turnsAhead: ahead } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.
     ...(behind || homeSide(c) === 'party' ? { hp: c.hp, hpMax: c.hpMax, tempHp: c.tempHp, deathSaves: { ...c.deathSaves } } : {}),
-    ...(behind ? { armorClass: c.ac } : {}),
+    ...(behind ? { armorClass: armorClassOf(c) } : {}),
     ...(homeSide(c) === 'party' && airless(encounter, c) ? { breath: Math.max(0, breathTurns(c) - (c.breath ?? 0)) } : {}),
   };
 }

@@ -630,3 +630,23 @@ export function withOffer(game: Game, name: string, args: unknown): unknown {
   const [sure] = named.length > 0 ? named : told.length === 1 ? told : [];
   return { ...(args as object), index: sure ?? (find.offers.includes(String(index)) ? index : (told[0] ?? find.offers[0])) };
 }
+
+const ROLL_NAME = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|Athletics|Acrobatics|Sleight of Hand|Stealth|Arcana|History|Investigation|Nature|Religion|Animal Handling|Insight|Medicine|Perception|Survival|Deception|Intimidation|Performance|Persuasion)';
+const ROLL_NAMES = new RegExp(`\\s*\\((?:${ROLL_NAME}|Güç|Kuvvet|Çeviklik|Dayanıklılık|Zek[âa]|Bilgelik|İrfan|Karizma|İnceleme|Algı|Sezgi|Atletizm|Akrobasi|Gizlilik|İkna|Aldatma|Gözdağı)(?!\\p{L})[^)]*(?:\\)|…$)`, 'giu');
+const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw|(?:zek[âa]|irfan|bilgelik|karizma|çeviklik)(?: veya \p{L}+)? kullan/iu;
+
+/** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
+export function plainOptions(options: readonly string[]): string[] {
+  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !TOLD_ABOUT.test(option) && !/^(?:[^:]*:)?\s*(?:\.{3}|…)$/u.test(option));
+}
+
+/** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */
+const TRADING = /(?<!\p{L})(?:sat|al(?:ayım|acağ|mak|abilir|ıyorum)|kaça|fiyat|ücret|para|altın(?![ad])|göster|mal(?!um)|dükk|alışveriş|isti|neler? var|buy|sell|price|cost|how much|wares|shop|stall|show me|for sale|trade|want|need)/iu;
+export const speaksOfTrade = (line: string): boolean => TRADING.test(line);
+
+/** An option told about a character ("Tavi parçayı bırakabilir") is no option in the player's words. */
+const TOLD_ABOUT = /\p{L}[ae]bilir(?:siniz)?\.?$/u;
+
+/** Asking the way is not yet walking it: the party was moved by a question about the road. */
+const WAY_ASKED = /nasıl (?:gid|ulaş|var)|yolu(?:nu)? (?:nere|sor|göster|tarif)|yol(?:u)? soru|how (?:do|can) (?:i|we) (?:get|reach)|which way|the way to \S+\?/iu;
+export const asksTheWay = (line: string): boolean => WAY_ASKED.test(line);

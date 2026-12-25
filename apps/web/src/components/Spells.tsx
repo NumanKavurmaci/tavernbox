@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SlotStars } from '../battle/Powers.tsx';
 import { RollLines } from '../battle/RollPreview.tsx';
 import { useMoveText } from '../battle/useMoveText.ts';
-import { castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, levelName, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
+import { FORM_SPELLS, castChoiceName, castingOf, castPrice, chargesFor, choicesOf, firstPlan, isFree, lacksTarget, levelName, payWith, paymentsOf, storesFor, targetsOf, type CastDraft, type CastPlan, type Payment } from '../casting.ts';
 import { currentLanguage, t, tx } from '../i18n.ts';
 import { abilityName, signed, termName, spellLevelName, abilityFullName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
@@ -192,12 +192,12 @@ export function CastTargets(props: { option: CastOption; plan: CastPlan; casterI
   const max = targets?.max ?? 0;
   const choices = choicesOf(option, plan, party);
   // The server takes the first one unless told otherwise.
-  const picked = plan.choice ?? choices[0];
+  const picked = plan.choice ?? (option.narrative ? undefined : choices[0]);
   const pick = (id: string) => {
     if (!targets) return;
     const next = plan.targets.includes(id) ? plan.targets.filter((other) => other !== id) : [...plan.targets, id];
     // Another target suffers from other conditions.
-    onChange({ pay: plan.pay, targets: max === 1 ? [id] : next });
+    onChange({ pay: plan.pay, targets: max > 1 || (option.narrative && plan.targets.includes(id)) ? next : [id], ...(option.narrative && plan.choice ? { choice: plan.choice } : {}) });
   };
   const full = max > 1 && plan.targets.length >= max;
   return (
@@ -225,9 +225,23 @@ export function CastTargets(props: { option: CastOption; plan: CastPlan; casterI
                 </button>
               );
             })}
+          {option.narrative && <small>{t('Partiden biri değilse kimseyi seçme; kime olduğunu mesajında yaz.')}</small>}
         </div>
       )}
-      {choices.length > 1 && (
+      {FORM_SPELLS.has(option.spell) && choices.length > 0 && (
+        <label className="check-line">
+          Form
+          <select value={plan.choice ?? ''} onChange={({ target }) => onChange({ pay: plan.pay, targets: plan.targets, ...(target.value ? { choice: target.value } : {}) })}>
+            <option value="">{t('Hedefe göre en uygunu')}</option>
+            {choices.map((choice) => (
+              <option key={choice} value={choice} lang="en">
+                {castChoiceName(choice)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {choices.length > 1 && !FORM_SPELLS.has(option.spell) && (
         <div className="spell-options" role="group" aria-label={t('Seçenek')} lang="en">
           {choices.map((choice) => (
             <button key={choice} type="button" className={`ghost small${picked === choice ? ' armed' : ''}`} aria-pressed={picked === choice} onClick={() => onChange({ ...plan, choice })}>
@@ -258,7 +272,7 @@ function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastP
     <div className="spell-options" role="group" aria-label={option.from ? (option.from.sameLevel ? t('Kaç yük?') : t('Hangi seviyede?')) : t('Hangi Büyü Hanesi?')}>
       {paymentsOf(option).map((pay) => (
         <button key={pay ?? 0} type="button" className={`ghost small${plan.pay === pay ? ' armed' : ''}`} aria-pressed={plan.pay === pay} onClick={() => onChange(payWith(option, plan, pay))}>
-          {[pay !== null ? levelName(option, pay) : option.ritual ? 'Ritual' : t('Slotsuz'), option.from?.charges && t('{count} yük', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
+          {[pay !== null ? levelName(option, pay) : option.ritual ? t('Ritüel') : t('Hanesiz'), option.from?.charges && t('{count} yük', { count: chargesFor(option.from, pay) })].filter(Boolean).join(' · ')}
         </button>
       ))}
     </div>
@@ -299,7 +313,7 @@ export function CastChip(props: {
           <small>
             {option.from && `(${option.from.name}) `}
             {who.length > 0 && `→ ${who.join(', ')} `}
-            {choices.length > 1 && `(${castChoiceName(plan.choice ?? choices[0]!)}) `}· {trouble ?? (asks ? t('kime?') : price)}
+            {choices.length > 1 && (plan.choice || !option.narrative) && `(${castChoiceName(plan.choice ?? choices[0]!)}) `}· {trouble ?? (asks ? t('kime?') : price)}
           </small>
         </span>
         {!trouble && !settled && !(asks && !changing) && (

@@ -13,7 +13,12 @@ const ROWS = 5;
 
 /** Says for a moment what someone got. How a fight ended is read first. */
 export function LootCards({ game }: { game: GameView }) {
-  const { loot, dismiss } = useLoot(game);
+  const { loot, dismiss, clear } = useLoot(game);
+  // What came before the fight is old news once it breaks out.
+  const fighting = game.combat !== null;
+  useEffect(() => {
+    if (fighting) clear();
+  }, [fighting, clear]);
   const waits = Boolean(game.fightOver || game.fightOpening || game.liveCheck);
   return (
     <div className="loot" role="status">

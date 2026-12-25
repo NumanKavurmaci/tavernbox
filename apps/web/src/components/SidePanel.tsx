@@ -6,12 +6,14 @@ import { currentLanguage, t } from '../i18n.ts';
 import { abilityName, checkMath, checkTitle, clock, conditionNote, endText, exhaustionName, noDie, resourceName, rollMath, rollOutcome, signed, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { AutomaticId, AutomaticUse, GameView, ItemChange, PartyMember, RestChoices as Choices, SpellCast } from '../model.ts';
+import { castChoiceName } from '../casting.ts';
 import { spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { effectName } from '../battle/effects.ts';
 import { monsterIcon } from '../battle/monsterIcons.ts';
 import { featureIcon } from '../featureIcons.ts';
 import { itemIcon } from '../itemIcons.ts';
 import { useBack } from '../route.ts';
+import { useEscape } from '../useEscape.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
 import { ArmorClass } from './ArmorClassFrom.tsx';
 import { Automatics } from './Automatics.tsx';
@@ -86,14 +88,7 @@ export function SidePanel(props: {
   const { command } = game;
   useBack(open, onClose);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useEscape(open, onClose);
 
   return (
     <>
@@ -125,6 +120,7 @@ export function SidePanel(props: {
           {active === 'character' && me && (
             <CharacterSheet
               member={me}
+              party={game.party}
               time={game.time}
               serverUrl={serverUrl}
               {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, use: AutomaticUse) => game.setAutomatic?.(me.id, id, use) } : {})}
@@ -214,6 +210,7 @@ function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
 
 function CharacterSheet(props: {
   member: PartyMember;
+  party: readonly PartyMember[];
   time: TimeView | undefined;
   serverUrl: string | undefined;
   onSwitch?: (id: AutomaticId, use: AutomaticUse) => void;
@@ -222,7 +219,7 @@ function CharacterSheet(props: {
   onRestChoice?: (choices: Choices) => void;
   onCraft?: (item: string) => void;
 }) {
-  const { member, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
+  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft } = props;
   const starving = member.hunger !== undefined || member.thirst === true;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
@@ -363,11 +360,27 @@ function CharacterSheet(props: {
           </ul>
         </>
       )}
-      {member.longEffects && (
+      {(member.longEffects || member.running) && (
         <>
           <h3>{t('Süren etkiler')}</h3>
           <ul className="skills">
-            {member.longEffects.map((effect) => (
+            {member.running?.map((spell) => {
+              const names = (ids: readonly string[]) => ids.flatMap((id) => party.find((one) => one.id === id)?.name ?? []).join(', ');
+              const others = spell.by === member.id ? names(spell.targets.filter((id) => id !== member.id)) : '';
+              return (
+                <li key={`${spell.by} ${spell.spell}`}>
+                  <Icon name={spellIcon(spell.spell)} />
+                  <span className="skill-name">
+                    <span lang="en">{spell.name}</span>
+                    <small className="item-note">
+                      {[spell.choice && castChoiceName(spell.choice), others && t('Hedef: {names}', { names: others }), spell.by !== member.id && t('{name} yaptı', { name: names([spell.by]) }), spell.concentration && spell.by === member.id && t('Konsantrasyon')].filter(Boolean).join(' · ')}
+                    </small>
+                  </span>
+                  <span className="skill-ability">{endText(spell.endsAt, time)}</span>
+                </li>
+              );
+            })}
+            {member.longEffects?.map((effect) => (
               <li key={effect.id}>
                 <Icon name={effect.id === 'inspired' ? 'bard' : spellIcon(effect.id)} />
                 <span className="skill-name" lang="en">

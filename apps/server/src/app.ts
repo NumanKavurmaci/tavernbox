@@ -35,6 +35,7 @@ import {
   POINT_BUY_COST,
   PRIMAL_ORDERS,
   SPECIES,
+  TOOLS,
   STANDARD_LANGUAGES,
   STANDARD_ARRAY,
   SUPPORTED_SPELLS,
@@ -60,6 +61,7 @@ import { gateway } from './gateway.ts';
 import type { runGmTurn } from './gm/gm.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
+import { lostPage } from './lost-page.ts';
 import { Parties } from './parties.ts';
 import { Practice } from './practice.ts';
 import { PHRASES, installLanguage, type Language } from './phrases.ts';
@@ -157,7 +159,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ...[...Object.values(CLASSES).flatMap((cls) => cls.kits), ...Object.values(BACKGROUNDS).map((background) => background.kit)].flatMap((kit) =>
       kit.items.map((item) => item.index),
     ),
-    ...Object.values(CLASSES).flatMap((cls) => cls.toolChoices?.from ?? []),
+    ...TOOLS,
     ...Object.values(BACKGROUNDS).flatMap((background) => background.toolChoice ?? []),
     ...Object.entries(FAST_CRAFTING).flatMap(([tool, items]) => [tool, ...items]),
   ];
@@ -222,6 +224,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     featSpells: Object.fromEntries(Object.entries(GENERAL_FEAT_DEFS).flatMap(([id, def]) => (def.magic ? [[id, featSpells(def.magic.schools)]] : []))),
     elementalAdeptTypes: ELEMENTAL_ADEPT_TYPES,
     musicalInstruments: MUSICAL_INSTRUMENTS,
+    /** Every tool there is, for a feat that trains any (Skilled). */
+    tools: TOOLS,
     /** Crafter: what each kind of Artisan's Tools makes with Fast Crafting; the feat trains three of these tools. */
     fastCrafting: FAST_CRAFTING,
     /** Every class feature and subclass the engine has mechanics for, with its SRD index. */
@@ -317,6 +321,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     // Every table has an address of its own; the page reads it and shows that table.
     app.get('/games/:slug', async (_request, reply) => reply.sendFile('index.html'));
     for (const url of ['/guide', '/guide/*']) app.get(url, async (_request, reply) => reply.sendFile('index.html'));
+    // Someone who follows a mistyped link is told so on a page that leads back; a program is answered as ever.
+    app.setNotFoundHandler(async (request, reply) => {
+      reply.code(404);
+      if (request.method === 'GET' && !request.url.startsWith('/api/') && request.headers.accept?.includes('text/html')) return reply.type('text/html; charset=utf-8').send(lostPage(language));
+      return reply.send({ message: `Route ${request.method}:${request.url} not found`, error: 'Not Found', statusCode: 404 });
+    });
   }
 
   return app;

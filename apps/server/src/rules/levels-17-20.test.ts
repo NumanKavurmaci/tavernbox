@@ -1512,7 +1512,9 @@ describe('levels 17 to 20', () => {
       const enc = field('shapechange');
       const own = structuredClone(enc.combatants[WIZ]!);
       const option = turnOptions(enc, WIZ).spells.find((spell) => spell.spell === 'shapechange')!;
-      expect(option.choices).toEqual(expect.arrayContaining(['rat', 'tyrannosaurus-rex', 'troll', 'adult-red-dragon', 'pit-fiend']));
+      expect(option.choices).toEqual(expect.arrayContaining(['rat', 'tyrannosaurus-rex', 'troll', 'adult-red-dragon']));
+      // Its Challenge Rating is above the caster's level.
+      expect(option.choices).not.toContain('pit-fiend');
       const shaped = act(enc, cast(WIZ, 'shapechange', { choice: 'adult-red-dragon' }), d20s([])).encounter;
       const dragon = shaped.combatants[WIZ]!;
       expect(dragon.form).toMatchObject({ index: 'adult-red-dragon', name: 'Adult Red Dragon', spell: 'shapechange' });
@@ -1570,9 +1572,9 @@ describe('levels 17 to 20', () => {
     it('takes another form with an action while Shapechange runs, and is itself again when it ends', () => {
       const enc = field('shapechange');
       const own = structuredClone(enc.combatants[WIZ]!);
-      // A form above the caster's level: the strongest one allowed is taken in its place.
-      const shaped = act(enc, cast(WIZ, 'shapechange', { choice: 'pit-fiend' }), d20s([])).encounter;
-      expect(shaped.combatants[WIZ]!.form!.index).toBe('adult-red-dragon');
+      // A form above the caster's level is refused, and costs nothing.
+      expect(code(() => act(enc, cast(WIZ, 'shapechange', { choice: 'pit-fiend' }), d20s([])))).toBe('invalid-choice');
+      const shaped = act(enc, cast(WIZ, 'shapechange', { choice: 'adult-red-dragon' }), d20s([])).encounter;
       const turn = after(shaped, WIZ);
       turn.combatants[WIZ]!.tempHp = 100;
       const slots = [...turn.combatants[WIZ]!.slots!];
@@ -1611,9 +1613,8 @@ describe('levels 17 to 20', () => {
       // A save made: nothing happens, and the slot is gone.
       const saved = act(enc, cast(WIZ, 'true-polymorph', { targets: ['g1'], choice: 'rat' }), d20s([20]));
       expect(saved.encounter.combatants.g1!.form).toBeUndefined();
-      // A form above the target's Challenge Rating is not to be had: the strongest allowed one comes in its place.
-      const grown = act(enc, cast(WIZ, 'true-polymorph', { targets: ['o1'], choice: 'adult-red-dragon' }), d20s([1])).encounter.combatants.o1!;
-      expect(content.monster(grown.form!.index)!.challengeRating).toBeLessThanOrEqual(2);
+      // A form above the target's Challenge Rating is not to be had.
+      expect(code(() => act(enc, cast(WIZ, 'true-polymorph', { targets: ['o1'], choice: 'adult-red-dragon' }), d20s([1])))).toBe('invalid-choice');
     });
 
     it('turns a friend into a dragon whole: the dragon\'s mind, its breath, and nothing of the Fighter', () => {

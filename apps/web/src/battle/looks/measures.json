@@ -166,6 +166,7 @@
   "noble": ["height", 1.72, 70],
   "ochre-jelly": ["width", 3, 2500],
   "ogre": ["height", 3, 280],
+  "octopus": ["length", 0.8, 5],
   "oni": ["height", 3, 320],
   "otyugh": ["height", 2.4, 230],
   "owlbear": ["length", 2.4, 680],

@@ -1,3 +1,4 @@
+import { spellHas } from './spellNames.ts';
 import equipment from '@dnd/srd-data/tr/equipment.json';
 import magicItems from '@dnd/srd-data/tr/magic-items.json';
 import monsters from '@dnd/srd-data/tr/monsters.json';
@@ -116,8 +117,8 @@ describe('items', () => {
   it('writes prices, armor and attunement', () => {
     expect([25, 0.5, 0.05].map(priceText)).toEqual(['25 GP', '5 SP', '5 CP']);
     const armor = { category: 'medium', baseAc: 15, dexBonus: true, maxDexBonus: 2, strMinimum: 0, stealthDisadvantage: true };
-    expect(armorClassText(armor)).toBe('AC 15 + DEX (en çok 2)');
-    expect(armorClassText({ ...armor, category: 'shield', baseAc: 2 })).toBe('AC +2');
+    expect(armorClassText(armor)).toBe('Zırh Sınıfı 15 + Dexterity (en çok 2)');
+    expect(armorClassText({ ...armor, category: 'shield', baseAc: 2 })).toBe('Zırh Sınıfı +2');
     expect(attunementText(true)).toBe('Gerekir');
     expect(attunementText({ classes: ['druid', 'wizard'] })).toBe('Gerekir, yalnız: Druid, Wizard');
   });
@@ -125,10 +126,20 @@ describe('items', () => {
 
 describe('words', () => {
   it('says times and distances in the page’s language', () => {
-    expect(durationText({ duration: 'up to 10 minutes', concentration: true })).toBe('Concentration, en çok 10 dakika');
+    expect(durationText({ duration: 'up to 10 minutes', concentration: true })).toBe('Konsantrasyon, en çok 10 dakika');
     expect(durationText({ duration: 'Up to 1 hour', concentration: false })).toBe('en çok 1 saat');
     expect(castingTimeText('Reaction, which you take when you fall')).toBe('Reaction');
     expect(castingTimeText('1 minute')).toBe('1 dakika');
     expect(rangeText('60 feet')).toBe('60 ft');
+  });
+});
+
+describe('looking for a spell by its Turkish name', () => {
+  it('finds it, with or without the Turkish letters, and goes on finding the English one', () => {
+    const fireball = { index: 'fireball', name: 'Fireball' };
+    for (const typed of ['Alev topu', 'ateş', 'ATES TOPU', 'fire', '']) expect(spellHas(fireball, typed)).toBe(true);
+    expect(spellHas(fireball, 'görünmezlik')).toBe(false);
+    expect(spellHas({ index: 'hunters-mark', name: 'Hunter’s Mark' }, "hunter's")).toBe(true);
+    expect(spellHas({ index: 'invisibility', name: 'Invisibility' }, 'INVISIBILITY')).toBe(true);
   });
 });

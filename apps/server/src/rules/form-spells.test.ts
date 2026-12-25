@@ -20,7 +20,7 @@ describe('Polymorph', () => {
 
   it('gives a friend the strongest Beast its level allows, with the Beast\'s Hit Points as Temporary Hit Points', () => {
     const enc = table();
-    expect(turnOptions(enc, 'tavi').spells.find((option) => option.spell === 'polymorph')).toMatchObject({ targets: ['tavi', 'lira', 'o1'], choices: ['rat', 'wolf', 'black-bear', 'giant-hyena', 'saber-toothed-tiger', 'giant-scorpion', 'hippopotamus', 'triceratops', 'mammoth', 'giant-ape', 'tyrannosaurus-rex'] });
+    expect(turnOptions(enc, 'tavi').spells.find((option) => option.spell === 'polymorph')).toMatchObject({ targets: ['tavi', 'lira', 'o1'], choices: ['rat', 'wolf', 'black-bear', 'giant-hyena', 'saber-toothed-tiger', 'giant-scorpion', 'hippopotamus', 'triceratops', 'mammoth', 'giant-ape'] });
     const ape = act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'] }));
     expect(eventsOf(ape.events, 'save')).toEqual([]);
     expect(shape(ape.encounter, 'lira')).toMatchObject({ index: 'giant-ape', name: 'Giant Ape', spell: 'polymorph' });
@@ -44,26 +44,29 @@ describe('Polymorph', () => {
     expect(code(() => act(later, cast('tavi', 'fire-bolt', { targets: ['o1'] }), d20s([10], 3)))).toBe('wild-shaped');
   });
 
-  it('takes the Beast the caster names when the target allows it, and the strongest allowed one below it when not', () => {
+  it('takes the Beast the caster names when the target allows it, and refuses one that is stronger than the target', () => {
     const wolf = act(table(), cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'wolf' }));
     expect([shape(wolf.encounter, 'lira')!.index, who(wolf.encounter, 'lira').tempHp]).toEqual(['wolf', 11]);
-    // A Fighter of level 5 can be no more than a Beast of Challenge Rating 5.
-    const young = act(table(7), cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'tyrannosaurus-rex' }));
-    expect(shape(young.encounter, 'lira')!.index).toBe('giant-ape');
+    // A Fighter of level 7 can be no more than a Beast of Challenge Rating 7. (With none named it gets the strongest it can be.)
+    expect(code(() => act(table(7), cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'tyrannosaurus-rex' })))).toBe('invalid-choice');
     const five = field([on(pc(knowing(hero('tavi', 7), 'polymorph')), 2, 6), on(pc(hero('lira', 5)), 3, 6), on(monster('ogre', 'o1', 'far'), 8, 6)]);
-    expect(shape(act(five, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'tyrannosaurus-rex' })).encounter, 'lira')!.index).toBe('triceratops');
+    expect(shape(act(five, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'] })).encounter, 'lira')!.index).toBe('triceratops');
+    // It is on offer for Tavi, who is of level 7, and not for Lira.
+    expect(turnOptions(five, 'tavi').spells.find((option) => option.spell === 'polymorph')!.choices).toContain('giant-ape');
+    expect(code(() => act(five, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'giant-ape' })))).toBe('invalid-choice');
     expect(code(() => act(table(), cast('tavi', 'polymorph', { slotLevel: 4, targets: ['lira'], choice: 'dragon' })))).toBe('invalid-choice');
   });
 
   it('turns an enemy that fails a Wisdom save into a Rat, until the first blow that takes its 1 Temporary Hit Point', () => {
     const enc = table();
     const saved = act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['o1'] }), d20s([19]));
-    expect([shape(saved.encounter, 'o1'), who(saved.encounter, 'tavi').concentration]).toEqual([undefined, 'polymorph']);
+    expect([shape(saved.encounter, 'o1'), who(saved.encounter, 'tavi').concentration]).toEqual([undefined, undefined]);
     const rat = act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['o1'] }), d20s([2]));
     const o1 = who(rat.encounter, 'o1');
     expect([o1.form!.index, o1.size, o1.tempHp, o1.hp, o1.attacks!.map((attack) => attack.name)]).toEqual(['rat', 'tiny', 1, who(enc, 'o1').hp, ['Bite']]);
-    // An Ogre is a creature of Challenge Rating 2: no more than a Saber-Toothed Tiger, whatever is named.
-    const tiger = act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['o1'], choice: 'mammoth' }), d20s([2]));
+    // An Ogre is a creature of Challenge Rating 2: no more than a Saber-Toothed Tiger.
+    expect(code(() => act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['o1'], choice: 'mammoth' }), d20s([2])))).toBe('invalid-choice');
+    const tiger = act(enc, cast('tavi', 'polymorph', { slotLevel: 4, targets: ['o1'], choice: 'saber-toothed-tiger' }), d20s([2]));
     expect(who(tiger.encounter, 'o1').form!.index).toBe('saber-toothed-tiger');
     // Lira's sword: 1 of the damage is the Rat's, the rest the Ogre's own.
     const near = turnOf(rat.encounter, 'lira');

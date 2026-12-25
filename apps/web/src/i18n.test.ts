@@ -6,8 +6,8 @@ import guide from './guide/en.json';
 import practice from './practice/en.json';
 
 const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
-/** The demo table's story exists in Turkish only; keywords.ts reads what the server wrote, in both languages. */
-const LEFT_OUT = /^\.\/mock\/|^\.\/keywords\.ts$|\.test\.ts$/;
+/** The demo table's story exists in Turkish only; keywords.ts reads what the server wrote and castWords.ts and guide/spellNames.ts what a player writes, in both languages. */
+const LEFT_OUT = /^\.\/mock\/|^\.\/(?:keywords|castWords|guide\/spellNames)\.ts$|\.test\.ts$/;
 
 const files = Object.entries(import.meta.glob<string>('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }))
   .filter(([file]) => !LEFT_OUT.test(file))

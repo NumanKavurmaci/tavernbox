@@ -326,7 +326,9 @@ function saveAction(ability: MonsterAbility, time: MonsterAction['time']): Monst
   if (name === 'Swallow') return swallowAction(ability, time);
   const match = /([A-Z][a-z]+) Saving Throw: DC (\d+), ([^.]*)\.\s*(.*)$/s.exec(ability.description);
   if (!match) return undefined;
-  const target = typedTarget(match[3]!);
+  // "The ape hurls a boulder at a point it can see within 90 feet. ... Sphere centered on that point."
+  const point = /at (a point) it can see (within \d+ feet)\./.exec(ability.description);
+  const target = typedTarget(point ? match[3]!.replace(/centered on that point$/, `centered on ${point[1]} ${point[2]}`) : match[3]!);
   const failure = /\bFailure: (.*?)(?=\s*(?:Success|Failure or Success|Second Failure|Failure by 5 or More):|$)/s.exec(match[4]!)?.[1];
   if (!target || !failure || UNPLAYABLE.test(failure)) return undefined;
   const first = sentences(failure)[0] ?? '';
