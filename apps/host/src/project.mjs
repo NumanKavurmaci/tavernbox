@@ -25,13 +25,23 @@ export class Project {
     return join(this.root, ...parts);
   }
 
+  /**
+   * Whether this is the copy players download (apps/host/package). Everything the
+   * game needs is already in it, and it was built where the package was made.
+   */
+  isPackage() {
+    return existsSync(this.path('package-info.json'));
+  }
+
   /** pnpm keeps a copy of the lockfile it installed; the same text means nothing is missing. */
   isInstalled() {
+    if (this.isPackage()) return true;
     const installed = read(this.path('node_modules/.pnpm/lock.yaml'));
     return installed !== undefined && installed === read(this.path('pnpm-lock.yaml'));
   }
 
   isBuilt() {
+    if (this.isPackage()) return true;
     const page = this.path('apps/web/dist/index.html');
     if (!existsSync(page)) return false;
     const sources = ['apps/web/src', 'apps/web/public', 'apps/web/index.html', 'apps/web/package.json', 'apps/web/vite.config.ts', 'packages'];

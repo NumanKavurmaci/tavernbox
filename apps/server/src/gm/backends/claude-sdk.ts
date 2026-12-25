@@ -1,8 +1,19 @@
-import { query } from '@anthropic-ai/claude-agent-sdk';
+import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
+import type { Game } from '../../game.ts';
 import { GmSurfaceError, foreignSurface } from '../guard.ts';
 import { promptText } from '../prompt.ts';
-import { GM_SERVER_NAME, createGmToolServer, gmToolNames } from '../tools.ts';
+import { GM_SERVER_NAME, buildGmTools, gmToolNames } from '../tools.ts';
 import { MAX_MODEL_CALLS, type GmBackend } from './types.ts';
+
+/** The game's tools as an MCP server, all of them always in the prompt. */
+function createGmToolServer(game: Game) {
+  const tools = buildGmTools(game).map(({ name, description, inputSchema, handler }) => tool(name, description, inputSchema, handler, { alwaysLoad: true }));
+  const expected = gmToolNames(game);
+  if (tools.length !== expected.length || tools.some((entry, index) => `mcp__${GM_SERVER_NAME}__${entry.name}` !== expected[index])) {
+    throw new Error('GM tool list and tool names are out of step');
+  }
+  return createSdkMcpServer({ name: GM_SERVER_NAME, version: '0.1.0', tools });
+}
 
 /**
  * Claude through the Agent SDK, on the Claude Code login of this computer.

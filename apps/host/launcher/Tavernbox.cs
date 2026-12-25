@@ -99,11 +99,11 @@ static class Tavernbox
                 "The game’s files were not found.\n\nTavernbox has to stay in the game’s folder. If you got the game as a compressed file, extract the whole folder first. To open it from the desktop, use the “Desktop shortcut” button in the game’s box."), MessageBoxIcon.Information);
             return 1;
         }
-        string node = FindNode();
+        string node = FindNode(root);
         if (node == null)
         {
             using (var welcome = new Welcome(root)) welcome.ShowDialog();
-            node = FindNode();
+            node = FindNode(root);
             if (node == null) return 1;
         }
         // The window that the panel opens may come to the front although another program opens it.
@@ -147,9 +147,11 @@ static class Tavernbox
 
     /* ------------------------------ Node.js ------------------------------ */
 
-    /// <summary>The first Node.js on this computer that is new enough, or null.</summary>
-    static string FindNode()
+    /// <summary>The Node.js that comes with the package for players, otherwise the first one on this computer that is new enough, or null.</summary>
+    static string FindNode(string root)
     {
+        string own = Path.Combine(root, "runtime", "node.exe");
+        if (File.Exists(own)) return own;
         // A program installed just now is in the settings of Windows, not yet in those this program was started with.
         var paths = new[] { EnvironmentVariableTarget.Process, EnvironmentVariableTarget.Machine, EnvironmentVariableTarget.User }
             .SelectMany(target => (Environment.GetEnvironmentVariable("PATH", target) ?? "").Split(';'));
@@ -178,7 +180,7 @@ static class Tavernbox
         }
     }
 
-    static bool InstallNode()
+    static bool InstallNode(string root)
     {
         try
         {
@@ -188,7 +190,7 @@ static class Tavernbox
         {
             // This Windows has no winget.
         }
-        return FindNode() != null;
+        return FindNode(root) != null;
     }
 
     /* ------------------------------ programs ------------------------------ */
@@ -304,6 +306,7 @@ static class Tavernbox
     /// <summary>The first time: asks before installing Node.js, and shows that it is being installed.</summary>
     class Welcome : Box
     {
+        readonly string root;
         bool busy;
 
         public Welcome(string root)
@@ -314,6 +317,7 @@ static class Tavernbox
                 Say("Kur ve başlat", "Install and start"),
                 Say("Vazgeç", "Cancel"))
         {
+            this.root = root;
             AcceptButton = Yes;
             Yes.Click += (sender, e) => Install();
             FormClosing += (sender, e) => e.Cancel = busy;
@@ -326,7 +330,7 @@ static class Tavernbox
             Yes.Enabled = No.Enabled = false;
             Help.Text = Say("Node.js kuruluyor. Birkaç dakika sürebilir.", "Installing Node.js. This can take a few minutes.");
             var worker = new BackgroundWorker();
-            worker.DoWork += (sender, e) => e.Result = InstallNode();
+            worker.DoWork += (sender, e) => e.Result = InstallNode(root);
             worker.RunWorkerCompleted += (sender, e) =>
             {
                 busy = false;

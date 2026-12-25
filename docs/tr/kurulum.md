@@ -137,6 +137,25 @@ Veritabanı ileride Neon gibi barındırılan bir Postgres'e taşınabilir: `.en
 `DATABASE_URL` ayarlanınca sunucu aynı tabloları orada kurar ve orayı kullanır. Eldeki
 kayıtlar yalnızca bu ayarla taşınmaz.
 
+## Oyuncular için paket
+
+`apps/host/package/build.mjs`, oyuncuların indireceği kopyayı 64 bit Windows 10 ve sonrası için hazırlar: bir kurulum
+programı (`Tavernbox-Setup-<sürüm>.exe`) ve bir ZIP. İkisinde de Node.js, kütüphaneler ve derlenmiş arayüz vardır; ilk
+açılışta bir şey indirilmez. Kurulum programı yönetici izni istemez, oyunu
+`%LOCALAPPDATA%\Programs\Tavernbox` klasörüne koyar; güncellerken ve kaldırırken kayıtlara (`data`) ve ayarlara (`.env`) dokunmaz.
+
+```
+pnpm install
+pnpm build
+node apps/host/package/build.mjs     # data/paket klasörüne yazar; NSIS gerekir (nsis.sourceforge.io)
+```
+
+`apps/host/launcher/Tavernbox.cs` değiştiyse önce `Tavernbox.exe` derlenir; komut o dosyanın başındadır. Dosyalar
+imzasızdır, bu yüzden Windows indirilen kopyada uyarır.
+
+Pakette `claude`, yani Claude aboneliğiyle giriş dışında bütün GM seçenekleri vardır: Anthropic, başkaları için yapılan
+programlarda buna [izin vermiyor](https://code.claude.com/docs/en/legal-and-compliance). API anahtarıyla Claude çalışır.
+
 ## Geliştirmek için kurulum
 
 Gerekenler:

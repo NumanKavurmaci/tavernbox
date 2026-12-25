@@ -159,7 +159,7 @@ const SCENES = {
   install: ['Masayı kuralım', 'Tek tıkla oyunun bütün parçaları hazırlanır. İlk kurulum internet hızına göre birkaç dakika sürebilir.', 'Masayı kur', () => run('open')],
   closed: ['Masa seni bekliyor', 'Açtığında oyun kaldığı yerden sürer.', 'Masayı aç', () => run('open')],
   signIn: ['Game Master’ı çağır', 'Hikâyeyi Claude anlatır. Hesabını bağlamak için açılan sayfada giriş yap.', 'Claude hesabını bağla', () => run('gmSignIn')],
-  key: ['Game Master’ı çağır', 'Seçtiğin Game Master bir anahtar bekliyor.', 'Game Master’ı seç', () => openDialog('gm-dialog')],
+  key: ['Game Master’ı çağır', 'Bir yapay zekâ anlatacaksa seç ve anahtarını gir. Aranızdan biri Game Master olacaksa buna gerek yok, oyuna girebilirsin.', 'Game Master’ı seç', () => openDialog('gm-dialog')],
   account: ['Hesabını aç', 'Oyun tarayıcında açılacak. Arkadaşlarından önce sen kaydol.', 'Oyuna gir', () => run('play')],
   open: ['Masa kuruldu', 'Oyuna girebilir, arkadaşlarını çağırabilirsin. Oyun sürerken bilgisayarını açık tut.', 'Oyuna gir', () => run('play')],
 };
@@ -185,6 +185,7 @@ function draw() {
   text('lamp', t(state.open ? 'Masa açık' : 'Masa kapalı'));
   $('lamp').className = state.open ? 'lamp on' : 'lamp';
   show('main-action', !busy);
+  show('play-without-gm', !busy && state.open && !state.gm.ready && state.gm.id !== 'claude');
   show('close-table', state.open && !busy);
   show('working', busy);
   text('working-label', `${t(state.task?.label ?? 'Bir saniye')}…`);
@@ -346,13 +347,12 @@ function dialogProblem(dialog, problem) {
 const PREPARE = {
   'gm-dialog': () => {
     const { gm } = state;
-    const options = gm.options
-      .filter((option) => option.id !== 'local')
-      .map((option) => {
-        const radio = element('input', { type: 'radio', name: 'gm', value: option.id, checked: option.id === (gm.id === 'local' ? 'claude' : gm.id) });
-        const note = GM_NOTES[option.id] ?? (option.hasKey ? 'Anahtarı kayıtlı.' : 'Kendi anahtarınla; kullandıkça ücretlenir.');
-        return element('label', { className: 'choice' }, radio, element('span', {}, t(option.name), element('small', { textContent: t(note) })));
-      });
+    const online = gm.options.filter((option) => option.id !== 'local');
+    const options = online.map((option) => {
+      const radio = element('input', { type: 'radio', name: 'gm', value: option.id, checked: option.id === (gm.id === 'local' ? online[0].id : gm.id) });
+      const note = GM_NOTES[option.id] ?? (option.hasKey ? 'Anahtarı kayıtlı.' : 'Kendi anahtarınla; kullandıkça ücretlenir.');
+      return element('label', { className: 'choice' }, radio, element('span', {}, t(option.name), element('small', { textContent: t(note) })));
+    });
     $('gm-choices').replaceChildren(...options);
     document.querySelector(`input[name="gm-place"][value="${gm.id === 'local' ? 'local' : 'online'}"]`).checked = true;
     $('gm-url').value = gm.localUrl;
