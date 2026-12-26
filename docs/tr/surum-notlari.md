@@ -2,6 +2,16 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.10 Alpha (26 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM için yeni düzeltmeler.
+
+- İlk geceye ait saldırı, parti bir süre orada kalınca artık kendiliğinden geliyor.
+- Bekleyen dövüş, başarısız zarlardan sonra da başlayabiliyor.
+- Senaryonun sonraki akşamları parti konuşurken geçip gitmiyor.
+- Kazanılan dövüşün ödülü daha güvenilir tanınıyor.
+- Hikâyenin başında artık fazladan bir sözcük görünmüyor.
+
 ## 1.0.9 Alpha (26 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM için yeni düzeltmeler.

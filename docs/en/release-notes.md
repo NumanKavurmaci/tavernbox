@@ -2,6 +2,16 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.10 Alpha (26 December 2026)
+
+More fixes for the Game Master running on your own computer.
+
+- An attack that belongs to the first night now comes by itself once the party has stayed for a while.
+- A fight that waits can start after failed rolls too.
+- Later evenings of a scenario no longer pass while the party is talking.
+- The reward for a won fight is recognised more reliably.
+- A stray word no longer appears at the start of the story.
+
 ## 1.0.9 Alpha (26 December 2026)
 
 More fixes for the Game Master running on your own computer.
