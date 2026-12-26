@@ -40,8 +40,8 @@ let speech = '5';
 let near = '1';
 /** What stands in the way of a deed: 1 nothing, 2 something. */
 let hinders = '2';
-/** Whether a line sets off a scene that waits: 3 it does, 1 it does something else. */
-let scene = '1';
+/** Whether a line sets off a scene that waits: 1 it does, 2 it does something else. */
+let scene = '2';
 let around = '1';
 /** The first answers to that, before `near`. */
 let nears: string[] = [];
@@ -70,7 +70,7 @@ beforeAll(async () => {
       const name = /: (\w+) has to be called/.exec(seen.at(-1)!.body!.messages.at(-1).content)![1];
       return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'f', type: 'function', function: { name, arguments: JSON.stringify(filled) } }] }, finish_reason: 'tool_calls' }] });
     }
-    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /stand in the way or set a condition/.test(seen.at(-1)!.body!.messages[1].content) ? around : /it harms nobody|Somebody claims: /.test(seen.at(-1)!.body!.messages[1].content) ? '2' : /A scene waits at this place/.test(seen.at(-1)!.body!.messages[1].content) ? scene : /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What stands between this deed/.test(seen.at(-1)!.body!.messages[1].content) ? hinders : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? (nears.shift() ?? near) : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
+    if (!seen.at(-1)!.body!.stream) return json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: /stand in the way or set a condition/.test(seen.at(-1)!.body!.messages[1].content) ? around : /it harms nobody|Somebody claims: /.test(seen.at(-1)!.body!.messages[1].content) ? '2' : /A fight waits here/.test(seen.at(-1)!.body!.messages[1].content) ? scene : /What does the player's line do\?\n1\. tries to win/.test(seen.at(-1)!.body!.messages[1].content) ? speech : /What stands between this deed/.test(seen.at(-1)!.body!.messages[1].content) ? hinders : /What is the deed to it|What does this deed do to it/.test(seen.at(-1)!.body!.messages[1].content) ? (nears.shift() ?? near) : /Answer yes or no alone/.test(seen.at(-1)!.body!.messages[1].content) ? (seen.at(-1)!.body!.messages[1].content.includes(agreesTo) ? agrees : 'no') : (sortedOnce.shift() ?? sorted) }, finish_reason: 'stop' }] });
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     for (const chunk of answers.shift() ?? []) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -88,7 +88,7 @@ beforeEach(() => {
   agreesTo = '';
   near = '1';
   hinders = '2';
-  scene = '1';
+  scene = '2';
   around = '1';
   nears = [];
   speech = '5';
@@ -644,7 +644,7 @@ describe('a model on this computer', () => {
   };
 
   it('begins the scene a line sets off, though it was sorted as something else', async () => {
-    for (const answer of ['3', '2']) {
+    for (const answer of ['1', '2']) {
       const game = inScenario('Yaklaşıyorum.');
       const [fight] = loadScenario('sonen-fener', 'tr').encounters.filter(({ kind }) => kind === 'combat');
       if (game.scenario!.locationId !== fight!.location) game.moveParty(fight!.location);
@@ -654,7 +654,7 @@ describe('a model on this computer', () => {
       scene = answer;
       answers = [STORY, STORY];
       await runGmTurn(game, () => {}, settings);
-      expect(game.inCombat).toBe(answer === '3');
+      expect(game.inCombat).toBe(answer === '1');
     }
   });
 

@@ -2,6 +2,13 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.8 Alpha (26 December 2026)
+
+A fix for the Game Master running on your own computer.
+
+- Fights of the story no longer start when a character only looks around, examines something or asks a question.
+  Now and then such a fight starts one move later than it should.
+
 ## 1.0.7 Alpha (26 December 2026)
 
 What the test game of the last version wished for: more decisions for the players, better tools for a human Game

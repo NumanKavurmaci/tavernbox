@@ -44,6 +44,7 @@ const PAID = /^\D*1(?!\d)/;
 /** The second of two answers. */
 const TWO = /^\D*2(?!\d)/;
 const THREE = /^\D*3(?!\d)/;
+const ONE = /^\D*1(?!\d)/;
 const WON = /already won/;
 /** Turned down once: the same thing is not rolled for again under the same reason. */
 const SHOWN = 'Not done: a check has shown this already, and there is no more to find in it. Call no tool and say nothing of checks: let the player see in one short sentence what is known, and then let somebody or something in the scene bring what is new.';
@@ -508,7 +509,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (name === 'start_encounter' && waitsFirst(game, args.encounter) && move?.sets?.args.encounter !== args.encounter && !YES.test(await quick(model!, forcedQuestion(playerLine(game) ?? '')))) return 'Not done: nobody has used force, and they talk first. Call no tool: let them speak and say what they want.';
     if (name === 'start_encounter' && !game.inCombat && !fighting && !arenaOptions(game) && move?.must?.[0] !== 'start_combat' && move?.sets?.args.encounter !== args.encounter) {
       const scene = waitingScenes(game, true).find(({ id }) => id === args.encounter);
-      if (scene && !THREE.test(await quick(model!, sceneQuestion(scene.trigger, playerLine(game), game)))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
+      if (scene && !ONE.test(await quick(model!, sceneQuestion(scene.trigger, playerLine(game), game)))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
     }
     // Reaching for a bottle at an auction opened a shop.
     if (name === 'show_wares' && !args.closed && !game.shopView() && move?.must?.[0] !== 'show_wares' && move?.then?.must !== 'show_wares' && !speaksOfTrade(playerLine(game) ?? '')) return 'Not done: nobody has asked to buy or sell. Tell what comes of the deed and call no tool.';
@@ -724,7 +725,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       if (move?.must?.[0] === 'show_wares' && !move.then && !WARES.test(line ?? '') && game.shopView()) move = WARES_OPEN;
       if (!settled && ready.length === 0 && line && !move?.only && (move?.must === undefined || move.must[0] === 'ability_check')) {
         for (const { id, trigger } of waitingScenes(game)) {
-          if (!THREE.test(await quick(model, sceneQuestion(trigger, line, game)))) continue;
+          if (!ONE.test(await quick(model, sceneQuestion(trigger, line, game)))) continue;
           move = sceneMove(game, id) ?? move;
           break;
         }
