@@ -278,6 +278,26 @@ export const TRIFLE = 'Not done, and no harm in it: this is a small thing the ru
 export const aroundQuestion = (line: string | undefined): string =>
   `\n\nDo not play the turn. The player wrote: "${line ?? ''}". It worked. Before this, did somebody in the story stand in the way or set a condition (a price, a favour, a refusal, a guard), and has the player now got past it WITHOUT meeting it, by a way of their own?\n1. No.\n2. Yes.\nAnswer with the number alone.`;
 
+/** A reward for finding something out: no deed earns it before the story has said it. */
+export const OF_LEARNING = /öğren|learns?\b|finds? out/i;
+
+const AT_DAWN = /şafak|gün doğ|dawn|sunrise|daybreak/i;
+const OF_REFUSING = /reddet|refus/i;
+/** A no, in either language: "kabul etmiyoruz", "imzalamam", "we won't". */
+const SAYS_NO = /(?<!\p{L})(?:hayır|asla|redde|no(?!\p{L})|never(?!\p{L})|refus|reject|declin|won['’]?t|will not|not(?!\p{L}))|\p{L}m[ıiuü]yor|\p{L}m[ae](?:m|y[ıi]z|yece|yaca)(?!\p{L})/iu;
+
+/**
+ * What of a scene's sentence a line can bring about, if anything. The axemen who come
+ * at dawn, or once their mistress is refused, came when a player crawled under a stump.
+ */
+export const askedTrigger = (trigger: string, line: string): string | undefined => {
+  const parts = trigger.split(/;\s*(?:ya da\s+|or\s+)?/);
+  const rest = parts.filter((part) => !AT_DAWN.test(part));
+  const asked = parts.length > 1 && rest.length > 0 ? rest.join('; ') : trigger;
+  const onlyRefusal = OF_REFUSING.test(asked) && !/ ya da |,? or /i.test(asked);
+  return onlyRefusal && !SAYS_NO.test(line) ? undefined : asked;
+};
+
 /**
  * Whether a line sets off a fight that waits at this place: 1 it does. Asked with four
  * choices, the model said "does this very thing" to any question or closer look.
@@ -639,9 +659,9 @@ const ROLL_NAME = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charis
 const ROLL_NAMES = new RegExp(`\\s*\\((?:${ROLL_NAME}|Güç|Kuvvet|Çeviklik|Dayanıklılık|Zek[âa]|Bilgelik|İrfan|Karizma|İnceleme|Algı|Sezgi|Atletizm|Akrobasi|Gizlilik|İkna|Aldatma|Gözdağı)(?!\\p{L})[^)]*(?:\\)|…$)`, 'giu');
 const ROLL_TALK = /kabiliyet denemesi|ability check|saving throw|(?:zek[âa]|irfan|bilgelik|karizma|çeviklik)(?: veya \p{L}+)? kullan/iu;
 
-/** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ..."). */
+/** Options in the players' words: no rules terms, and none that says nothing ("Tavi: ...") or was cut off half way. */
 export function plainOptions(options: readonly string[]): string[] {
-  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !TOLD_ABOUT.test(option) && !/^(?:[^:]*:)?\s*(?:\.{3}|…)$/u.test(option));
+  return options.map((option) => option.replace(ROLL_NAMES, '')).filter((option) => !ROLL_TALK.test(option) && !TOLD_ABOUT.test(option) && !/(?:\.{3}|…)$/u.test(option));
 }
 
 /** A line that has something to do with buying or selling. A plain question opened a shop on a harbour master. */

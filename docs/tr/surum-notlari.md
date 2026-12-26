@@ -2,6 +2,16 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.9 Alpha (26 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM için yeni düzeltmeler.
+
+- Şafağı ya da bir reddi bekleyen dövüş artık ilgisiz bir hamleyle başlamıyor.
+- Bir şeyi öğrenmeye verilen ödül, hikâye onu anlatmadan gelmiyor.
+- Başlayan dövüş, içindeki herkesle, özellikle tehlikedekilerle birlikte anlatılıyor.
+- Senaryonun dövüş olmayan konuşma ve tehlike sahneleri artık hikâye tıkandığında geliyor.
+- Yarıda kesilmiş hamle önerileri artık sunulmuyor.
+
 ## 1.0.8 Alpha (26 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM için bir düzeltme.

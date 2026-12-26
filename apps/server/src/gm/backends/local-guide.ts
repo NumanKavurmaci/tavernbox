@@ -459,7 +459,7 @@ const encounterMoves = (game: Game): readonly Move[] => {
     .encounters.filter((encounter) => encounter.location === locationId && encounter.kind === 'combat' && !game.encountersFought.includes(encounter.id))
     .map((encounter) => ({
       what: `brings on the fight that waits here: "${encounter.trigger}"`,
-      order: 'Call start_encounter now, before any check and before you tell anything. Then tell how the danger shows itself.',
+      order: `Call start_encounter now, before any check and before you tell anything. Then tell how the danger shows itself, with everybody and everything the notes put there, above all whoever is in danger: "${encounter.situation}" Nothing of it is decided yet.`,
       must: ['start_encounter'],
       first: 'start_encounter',
       sets: { tool: 'start_encounter', args: { encounter: encounter.id } },

@@ -59,6 +59,19 @@ describe('storyPush', () => {
     expect(alreadyKnown(game)).toContain(first.text);
   });
 
+  // In a long game the clock moved first every time, and the talk at the cage never came.
+  it('brings on a talk of the notes, which no fight opens', () => {
+    const cage = loadScenario('gunese-alismak', 'tr').encounters.find(({ id }) => id === 'kafesin-onu')!;
+    const { game, turn } = table('gunese-alismak');
+    // The clock moves as the pushes ask, so the game is never where it was before.
+    const orders = Array.from({ length: 30 }, () => {
+      const push = turn();
+      if (push?.call) game.advanceClock(String(push.call.args.clock));
+      return push?.order ?? '';
+    });
+    expect(orders.filter((order) => order.includes(cage.situation))).toHaveLength(1);
+  });
+
   it('knows the scenes that wait here, and the reward that is for one of them', () => {
     const { game } = table('yarin-olen-kral');
     game.moveParty('mutfak-dehlizi');

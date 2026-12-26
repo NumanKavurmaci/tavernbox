@@ -529,7 +529,7 @@ function nextPush(game: Game, busy: boolean): Push | undefined {
   const state = stateOf(game);
   const before = memories.get(game);
   const at = game.scenario!.locationId;
-  const memory: Memory = before?.state === state ? before : { state, still: 0, clues: new Set(before?.clues), roads: 0, offered: before?.offered ?? false, asked: before?.asked ?? new Map(), said: before?.said ?? new Set(), offers: before?.offers ?? [], twice: before?.twice ?? new Set(), turnOf: 0, since: before?.since ?? 0, ...(before?.handed === undefined ? {} : { handed: before.handed }), at: before?.at ?? at, ...(before?.from === undefined ? {} : { from: before.from }), ...(before?.own === undefined ? {} : { own: before.own }) };
+  const memory: Memory = before?.state === state ? before : { state, still: 0, clues: new Set(before?.clues), roads: 0, offered: before?.offered ?? false, asked: before?.asked ?? new Map(), said: before?.said ?? new Set(), offers: before?.offers ?? [], twice: before?.twice ?? new Set(), turnOf: before?.turnOf ?? 0, since: before?.since ?? 0, ...(before?.handed === undefined ? {} : { handed: before.handed }), at: before?.at ?? at, ...(before?.from === undefined ? {} : { from: before.from }), ...(before?.own === undefined ? {} : { own: before.own }) };
   if (memory.at !== at) [memory.from, memory.at, memory.since] = [memory.at, at, 0];
   memory.since += 1;
   memories.set(game, memory);
@@ -574,8 +574,10 @@ function nextPush(game: Game, busy: boolean): Push | undefined {
   // The last step is the bitter end of a clock and stays with the GM. Days do not pass while somebody finishes a sentence.
   const clock = scenario.clocks.find(({ id, steps }) => (clocks[id] ?? 0) < steps.length - 1 && !COUNTS_DAYS.test(steps[clocks[id] ?? 0]!));
   // Something to learn, somewhere to go, something that happens, in turn: four clues in a row were ten turns of talk at one table.
-  const kinds = [clue && 'clue', way && memory.roads < ROADS_SHOWN && 'road', clock && 'clock'];
-  const kind = [0, 1, 2].map((step) => kinds[(memory.turnOf + step) % 3]).find(Boolean);
+  // A talk or a danger of the notes has no fight to call for, and was never opened at all.
+  const scene = scenario.encounters.find(({ id, kind, location, situation }) => kind !== 'combat' && location === locationId && !memory.said.has(id) && !isTold(game, situation));
+  const kinds = [clue && 'clue', way && memory.roads < ROADS_SHOWN && 'road', clock && 'clock', scene && 'scene'];
+  const kind = [0, 1, 2, 3].map((step) => kinds[(memory.turnOf + step) % 4]).find(Boolean);
   if (!kind) return undefined;
   memory.turnOf = kinds.indexOf(kind) + 1;
   if (clue && kind === 'clue') {
@@ -589,6 +591,11 @@ function nextPush(game: Game, busy: boolean): Push | undefined {
     memory.called = { goal: way.goal, turns: CALL_HOLDS };
     const [name, first] = [placeName(scenario, way.goal), placeName(scenario, way.road.to)];
     return { order: `${answer} ${clue ? 'There is more to learn elsewhere than here.' : 'There is nothing new left to learn here.'} The next step lies at ${name}: somebody says so plainly, or a thing found here shows it, with a name or a thing that is to be had there.${matter ? ` It belongs to what the party is here for: "${matter}"` : ''} No cry from afar and no smoke on the horizon. The way there${first === name ? '' : `, which leads through ${first}`}: "${way.road.description}" Say the name ${name} and why it cannot wait. One of the options is to go there. The party stays where the player's own line puts it: do not move it there yourself.` };
+  }
+
+  if (scene && kind === 'scene') {
+    memory.said.add(scene.id);
+    return { order: `${answer} Then this happens here, told as it is seen and heard: "${scene.situation}" It is not settled: the players choose what to do about it. One of the options takes it up.` };
   }
 
   return { order: `${answer} The clock of the scenario has moved. The first sentence shows this happening, here and now or as news that somebody brings: "${clock!.steps[clocks[clock!.id] ?? 0]}" If the party has made it impossible, tell what those behind it do instead.`, call: { name: 'advance_clock', args: { clock: clock!.id } } };

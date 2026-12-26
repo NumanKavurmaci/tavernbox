@@ -2,6 +2,16 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.9 Alpha (26 December 2026)
+
+More fixes for the Game Master running on your own computer.
+
+- A fight that waits for dawn or for a refusal no longer starts on something unrelated.
+- A reward for finding something out comes only after the story has told it.
+- A fight that begins is told with everybody in it, above all whoever is in danger.
+- Talks and dangers of a scenario that are no fights now come up when the story stands still.
+- Suggested moves that were cut off half way are no longer offered.
+
 ## 1.0.8 Alpha (26 December 2026)
 
 A fix for the Game Master running on your own computer.
