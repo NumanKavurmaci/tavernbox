@@ -14,6 +14,7 @@ import {
   type Encounter,
 } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
+import { describeCombatEvents } from '../describe.ts';
 import { act, arena, choicesAt, content, d20s, eventsOf, foe, hero, melee, monster, pc, TEST_BUILDS, turnOf, ZONES, plain } from './helpers.ts';
 
 const code = (run: () => unknown): string => {
@@ -122,6 +123,26 @@ describe('Barbarian', () => {
     const extended = act(second, rage);
     expect(extended.encounter.combatants.korg!.resources).toMatchObject({ rage: 1 });
     expect(ids(turnOf(extended.encounter, 'o1').combatants.korg!.effects)).toContain('rage');
+  });
+
+  it('keeps raging round after round on attack rolls alone, even when every one of them misses', () => {
+    let enc = act(act(brawl(1), rage).encounter, axe('o1'), d20s([1])).encounter;
+    for (let round = 0; round < 4; round += 1) {
+      enc = turnOf(enc, 'o1');
+      expect(ids(enc.combatants.korg!.effects)).toContain('rage');
+      const missed = act(turnOf(enc, 'korg'), axe('o1'), d20s([1]));
+      expect(eventsOf(missed.events, 'attack')[0]!.hit).toBe(false);
+      enc = missed.encounter;
+    }
+    expect(enc.combatants.korg!.resources).toMatchObject({ rage: 1 });
+  });
+
+  it('tells a Rage that begins from one that is kept going', () => {
+    const begun = act(brawl(1), rage);
+    expect(describeCombatEvents(begun.events, begun.encounter)[0]).toBe('Korg Rage kullanıyor.');
+    const kept = act(turnOf(turnOf(begun.encounter, 'o1'), 'korg'), rage);
+    expect(describeCombatEvents(kept.events, kept.encounter)).toEqual(["Korg Bonus Aksiyonuyla Rage'i sürdürüyor."]);
+    expect(describeCombatEvents(kept.events, kept.encounter, 'en')).toEqual(['Korg keeps the Rage going with a Bonus Action.']);
   });
 
   it('attacks recklessly: Advantage for the Barbarian, and for everyone attacking it', () => {
@@ -439,9 +460,9 @@ describe('Paladin', () => {
   it('casts Divine Smite on a hit, once without a slot', () => {
     const enc = duel(2);
     const option = turnOptions(enc, 'aldric').attacks.find((attack) => attack.weapon === 'longsword')!;
-    expect(option.onHit).toEqual([
-      { spell: 'searing-smite', name: 'Searing Smite', slotLevels: [1], free: false, melee: true },
-      { spell: 'divine-smite', name: 'Divine Smite', slotLevels: [1], free: true, melee: true },
+    expect(option.onHit).toMatchObject([
+      { spell: 'searing-smite', name: 'Searing Smite', level: 1, slotLevels: [1], free: false, melee: true },
+      { spell: 'divine-smite', name: 'Divine Smite', level: 1, slotLevels: [1], free: true, melee: true },
     ]);
     // Longsword 1d8 + 3 and 2d8 Radiant, with the Bonus Action and the casting of Paladin's Smite.
     const smite = act(enc, sword('o1', { onHit: { spell: 'divine-smite', free: true } }), d20s([15], 4));
@@ -595,8 +616,8 @@ describe('Ranger', () => {
 
   it('binds a creature with Ensnaring Strike', () => {
     const enc = hunt(1);
-    expect(turnOptions(enc, 'nira').attacks.find((attack) => attack.weapon === 'longbow')!.onHit).toEqual([
-      { spell: 'ensnaring-strike', name: 'Ensnaring Strike', slotLevels: [1], free: false, melee: false },
+    expect(turnOptions(enc, 'nira').attacks.find((attack) => attack.weapon === 'longbow')!.onHit).toMatchObject([
+      { spell: 'ensnaring-strike', name: 'Ensnaring Strike', level: 1, slotLevels: [1], free: false, melee: false },
     ]);
     // Spell save DC 8 + WIS 2 + Proficiency 2. The Goblin Warrior has STR -1.
     const snared = act(enc, bow('g1', { onHit: { spell: 'ensnaring-strike' } }), d20s([15, 5], 1));

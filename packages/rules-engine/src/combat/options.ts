@@ -339,6 +339,8 @@ export interface AttackOption {
 export interface OnHitOption {
   spell: string;
   name: string;
+  /** The spell's own level, whatever slot pays for it. */
+  level: number;
   /** Slot levels the spell can be cast with right now. */
   slotLevels: number[];
   /** A casting without a slot is available; send `free: true`. */
@@ -347,6 +349,8 @@ export interface OnHitOption {
   melee: boolean;
   /** Only after a hit with a Ranged weapon. */
   ranged?: true;
+  /** What the spell rolls at each slot level it can be cast with; 0 for the casting without a slot. */
+  rolls?: Record<number, RollPreview>;
 }
 
 export interface SpellOption {
@@ -1063,7 +1067,20 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       if (!mechanics?.onHit) return [];
       const slotLevels = turn.slotSpent ? [] : (actor.slots ?? []).flatMap((left, index) => (left > 0 && index + 1 >= known.level ? [index + 1] : []));
       const free = freeCastLeft(actor, known);
-      return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee, ...(mechanics.onHit.ranged ? { ranged: true as const } : {}) }] : [];
+      return slotLevels.length > 0 || free
+        ? [
+            {
+              spell: known.index,
+              name: known.name,
+              level: known.level,
+              slotLevels,
+              free,
+              melee: mechanics.onHit.melee,
+              ...(mechanics.onHit.ranged ? { ranged: true as const } : {}),
+              ...spellRolls(actor, known, [...(free ? [0] : []), ...slotLevels]),
+            },
+          ]
+        : [];
     });
     // After what the character carries: whatever is at hand, and its fists.
     // A weapon that shoots is offered once more for each kind of magic ammunition there is for it.

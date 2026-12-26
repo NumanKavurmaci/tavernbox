@@ -2,6 +2,20 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.12 Alpha (26 Aralık 2026)
+
+Smite büyüleri ve Rage dövüşte daha kolay kullanılıyor; Fighting Style metinlerindeki bütün kural terimleri açıklamalı.
+
+- Smite büyüleri dövüşte büyü sekmesinde duruyor. Seçince saldırı o büyüyle hazırlanıyor; silah ve büyü hanesi
+  değiştirilebiliyor. Erişimde kimse yoksa soluk kalıp nedenini söylüyor.
+- Rage sürerken tur başlığı bunu söylüyor; düğmesi "sürdür" diyor ve saldırınca soluyor. Iskalanan saldırı da Rage'i
+  sürdürür.
+- Rage'e girerken kükreme sesi çıkıyor.
+- Hafif, Orta ve Ağır Zırh, Kalkan, Yakın Dövüş Silahı, Menzilli Silah, Basit Silah, Savaş Silahı ve Doğaçlama Silah
+  kendi açıklamasını gösteriyor; sınıf, büyü ve eşya metinlerinde de.
+- "Hafif zırh" artık hafif silah özelliğinin açıklamasını göstermiyor.
+- Interception metni ne tutman gerektiğini söylüyor: Kalkan, Basit Silah ya da Savaş Silahı.
+
 ## 1.0.11 Alpha (26 Aralık 2026)
 
 Spell Scroll'lar ve 53 büyülü eşya artık GM'in anlatımına kalmıyor, kurallara göre oynanıyor.

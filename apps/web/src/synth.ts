@@ -13,6 +13,8 @@ export interface Tone {
   rise?: number;
   /** It trembles: how many times a second, and how far, as a part of its pitch. */
   wobble?: readonly [number, number];
+  /** It comes out of a throat: only the notes around this one are let through, and it opens or closes to the second. */
+  mouth?: readonly [number, number];
 }
 export interface Noise {
   from: number;
@@ -64,13 +66,21 @@ function fading(context: Context, out: AudioNode, start: number, seconds: number
   return volume;
 }
 
-function tone(context: Context, out: AudioNode, now: number, { from, to = from, ms, gain, type = 'sine', at = 0, rise, wobble }: Tone, pitch = 1): void {
+function tone(context: Context, out: AudioNode, now: number, { from, to = from, ms, gain, type = 'sine', at = 0, rise, wobble, mouth }: Tone, pitch = 1): void {
   const [start, seconds] = [now + at / 1000, ms / 1000];
   const voice = context.createOscillator();
   voice.type = type;
   voice.frequency.setValueAtTime(from * pitch, start);
   voice.frequency.exponentialRampToValueAtTime(to * pitch, start + seconds);
-  voice.connect(fading(context, out, start, seconds, gain, rise));
+  const heard = fading(context, out, start, seconds, gain, rise);
+  if (mouth) {
+    const throat = context.createBiquadFilter();
+    throat.type = 'bandpass';
+    throat.Q.value = 1.4;
+    throat.frequency.setValueAtTime(mouth[0] * pitch, start);
+    throat.frequency.exponentialRampToValueAtTime(mouth[1] * pitch, start + seconds);
+    voice.connect(throat).connect(heard);
+  } else voice.connect(heard);
   if (wobble) {
     const [hand, depth] = [context.createOscillator(), context.createGain()];
     hand.frequency.value = wobble[0];

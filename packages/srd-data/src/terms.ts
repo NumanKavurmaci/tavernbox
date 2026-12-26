@@ -27,7 +27,7 @@ const ENDINGS = "(?:['’]?(?:l[ae]r|l[ıiuü](?:k|ğ)?|s[ıiuü]z|y[ıiuü]|y?[
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Splits texts into rules terms and the words between them. The longest term wins, and a term is always written with its capital. */
+/** Splits texts into rules terms and the words between them. The longest term wins, and a term is written with its capital, unless its entry has a form without one. */
 export function termReader(glossary: Glossary): (text: string) => TermPiece[] {
   const stems = Object.entries(glossary)
     .flatMap(([id, { name, forms }]) => (forms ?? [name]).map((stem) => ({ id, stem })))
@@ -41,7 +41,7 @@ export function termReader(glossary: Glossary): (text: string) => TermPiece[] {
       const id = idOf.get(match[1]!)!;
       const after = text.slice(match.index + match[0].length);
       const opens = /(?:^|[.!?:;]\s+|\n)$/.test(text.slice(0, match.index));
-      if (glossary[id]!.common && opens && !/^,? (?:hasar|damage|ya da|ve|and|or|olur|silah|zırh|weapon)/.test(after)) continue;
+      if (glossary[id]!.common && opens && !/^,? (?:(?:bir )?silah|hasar|damage|zırh|weapon|(?:ya da|ve|and|or|olur)(?!\p{L}))/u.test(after)) continue;
       // The apostrophe that closes a quotation is not a part of the word.
       const word = match[0].replace(/['’]$/, '');
       if (match.index > from) pieces.push({ text: text.slice(from, match.index) });

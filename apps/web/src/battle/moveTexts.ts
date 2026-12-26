@@ -14,6 +14,7 @@ const OWN: Readonly<Record<string, string>> = {
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
   ready: t('Bir şey olunca yapacağın hamleyi şimdiden söylersin (“kapı açılırsa ok atarım”). Aksiyonunu harcar, hamleyi o an Reaksiyonunla yaparsın.'),
   influence: t('Bir yaratığı ikna etmeye, korkutmaya ya da kandırmaya çalışırsın. GM uygun görürse Karizma Denemesi ister.'),
+  'keep-rage': t('Rage’in sürüyor. Bir düşmana saldırı atışı yapman onu kendiliğinden uzatır, ıskalasan da; o zaman buna gerek kalmaz. Saldırmayacağın bir turda Bonus Aksiyonunla uzatırsın. Rage hakkı harcamaz.'),
   mount: t('Yanındaki bineğine binersin; Hareket Hızının yarısını harcar. Binekteyken onun hareketiyle gidersin.'),
   dismount: t('Bineğinin yanındaki boş bir yere inersin; Hareket Hızının yarısını harcar.'),
   'drop-concentration': t('Tuttuğun büyü hemen biter. Aksiyon harcamaz.'),

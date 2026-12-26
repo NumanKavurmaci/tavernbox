@@ -351,6 +351,11 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
           lines.push(say.prayerAway(name(event.combatantId), event.roll));
           break;
         }
+        // A Rage that begins comes with its effect; without it the Bonus Action keeps going one that is on.
+        if (event.feature === 'rage' && !events.some((other) => other.type === 'effect' && other.effect === 'rage' && other.added && other.targetId === event.combatantId)) {
+          lines.push(say.keepsRage(name(event.combatantId)));
+          break;
+        }
         // The ward does this, not the creature it is on.
         if (event.feature === 'sanctuary') {
           lines.push(say.sanctuary(name(event.combatantId), name(event.targets[0])));

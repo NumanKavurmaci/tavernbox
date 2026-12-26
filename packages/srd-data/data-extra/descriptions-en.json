@@ -523,5 +523,9 @@
     "staff-of-thunder-and-lightning": "This staff can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls. When you hit with a melee attack, you can deal an extra 2d6 Lightning damage or try to stun the target (DC 17 Constitution saving throw or Stunned). As a Magic action, you can release a 120-foot bolt of lightning (9d6 Lightning damage) or a thunderclap within 60 feet (2d6 Thunder damage). Each property can be used once until the next dawn.",
     "thunderous-greatclub": "While you are attuned to this weapon, your Strength is 20 unless it is already that high. It deals an extra 1d8 Thunder damage to creatures it hits and 3d8 to objects. As a Magic action, you can strike a surface to knock down creatures in a 30-foot Cone (DC 15 Strength saving throw or Prone) or, once until the next dawn, cause an earthquake in a 50-foot radius.",
     "wand-of-wonder": "This wand has 7 charges and regains 1d6 + 1 expended charges daily at dawn. While holding it, you can take a Magic action to expend 1 charge while choosing a point within 120 feet of yourself. A roll decides what happens there: it can be a powerful spell or something very strange (save DC 15). If you expend the last charge, roll 1d20. On a 1, the wand crumbles into dust and is destroyed."
+  },
+  "feats": {
+    "defense": "While you're wearing Light armor, Medium armor, or Heavy armor, you gain a +1 bonus to Armor Class.",
+    "interception": "When a creature you can see hits another creature within 5 feet of you with an attack roll, you can take a Reaction to reduce the damage dealt to the target by 1d10 + your Proficiency Bonus. You must be holding a Shield or a Simple weapon or Martial weapon."
   }
 }

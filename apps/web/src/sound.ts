@@ -28,6 +28,20 @@ const SOUNDS = {
   },
   crumble: { tones: [{ from: 140, to: 45, ms: 420, gain: 0.3, type: 'triangle' }], noises: [0, 70, 125, 210, 280, 390, 520].map((at, index) => ({ from: 1900 - index * 170, to: 700, ms: 90, gain: 0.8 - index * 0.09, q: 1.6, at })) },
   miss: { noises: [{ from: 1700, to: 500, ms: 240, gain: 0.8, q: 1.2 }] },
+  // A Barbarian enters a Rage: a breath drawn in, a roar out of a rough throat, and a drum under it.
+  rage: {
+    tones: [
+      { from: 84, to: 128, ms: 620, gain: 0.9, type: 'sawtooth', at: 150, rise: 280, wobble: [31, 0.09], mouth: [320, 900] },
+      { from: 128, to: 66, ms: 1500, gain: 1.4, type: 'sawtooth', at: 400, rise: 420, wobble: [27, 0.12], mouth: [950, 380] },
+      { from: 131, to: 64, ms: 1400, gain: 1, type: 'sawtooth', at: 410, rise: 400, wobble: [38, 0.1], mouth: [2100, 1100] },
+      ...[430, 700].map((at) => ({ from: 98, to: 40, ms: 420, gain: 0.7, at })),
+    ],
+    noises: [
+      { from: 500, to: 1500, ms: 240, gain: 0.35, q: 1.5, rise: 180 },
+      { from: 1300, to: 480, ms: 1300, gain: 0.5, q: 1.1, at: 420, rise: 380 },
+      ...[430, 700].map((at) => ({ from: 650, to: 140, ms: 140, gain: 0.35, type: 'lowpass' as const, at })),
+    ],
+  },
   /** For trying out how loud spells are; in a fight they sound as battle/spells/sounds.ts says. */
   flame: { tones: [{ from: 95, to: 48, ms: 420, gain: 0.35 }], noises: [{ from: 350, to: 1500, ms: 520, gain: 0.5, type: 'lowpass' }] },
   heal: { tones: bells([523, 659, 784, 1047], 80, 460, 0.13) },
@@ -55,6 +69,7 @@ const KINDS: Readonly<Record<SoundName, SoundKind>> = {
   critical: 'blow',
   crumble: 'blow',
   miss: 'blow',
+  rage: 'blow',
   flame: 'spell',
   heal: 'spell',
   loot: 'event',

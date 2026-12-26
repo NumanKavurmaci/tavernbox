@@ -55,6 +55,15 @@ describe('Smites of the Player\'s Handbook', () => {
     expect(who(struck.encounter, 'h1').conditions[0]).toMatchObject({ id: 'stunned', until: { at: 'end', of: 'maren' } });
   });
 
+  it('are offered on the attack with their level and dice, whichever slot pays for them', () => {
+    const enc = duel('shining-smite', 9);
+    who(enc, 'aldric').slots![0] = 0;
+    const offered = turnOptions(enc, 'aldric').attacks.find(({ weapon }) => weapon === 'longsword')?.onHit;
+    expect(offered?.find(({ spell }) => spell === 'shining-smite')).toMatchObject({ level: 2, slotLevels: [2, 3], rolls: { 2: { damage: [{ dice: '2d6', type: 'radiant' }] }, 3: { damage: [{ dice: '3d6', type: 'radiant' }] } } });
+    // Paladin's Smite: once without a slot, for what the lowest one would deal.
+    expect(offered?.find(({ spell }) => spell === 'divine-smite')).toMatchObject({ level: 1, free: true, slotLevels: [2, 3], rolls: { 0: { damage: [{ dice: '2d8', type: 'radiant' }] }, 2: { damage: [{ dice: '3d8', type: 'radiant' }] } } });
+  });
+
   it('Banishing Smite sends away a creature the blow leaves with 50 Hit Points or fewer, while its caster concentrates', () => {
     const fresh = duel('banishing-smite', 9, 'maren');
     who(fresh, 'h1').hp = 120;
@@ -76,7 +85,7 @@ describe('Spells that ride on a shot', () => {
   it('Hail of Thorns bursts from a hit with a Ranged weapon: the creature and those next to it save against 1d10', () => {
     const enc = range('hail-of-thorns', 2);
     const rides = (weapon: string) => turnOptions(enc, 'nira').attacks.find((attack) => attack.weapon === weapon)?.onHit?.find((entry) => entry.spell === 'hail-of-thorns');
-    expect(rides('longbow')).toEqual({ spell: 'hail-of-thorns', name: 'Hail of Thorns', slotLevels: [1], free: false, melee: false, ranged: true });
+    expect(rides('longbow')).toMatchObject({ spell: 'hail-of-thorns', name: 'Hail of Thorns', level: 1, slotLevels: [1], free: false, melee: false, ranged: true });
     expect(rides('shortsword')).toBeUndefined();
     const shot = act(enc, hit('nira', 'h1', 'longbow', { onHit: { spell: 'hail-of-thorns' } }), d20s([15, 2, 19], 4));
     expect(saves(shot.events)).toEqual(['h1 dex failed', 'h2 dex saved']);
