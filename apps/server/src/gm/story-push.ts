@@ -529,7 +529,7 @@ function nextPush(game: Game, busy: boolean): Push | undefined {
   const state = stateOf(game);
   const before = memories.get(game);
   const at = game.scenario!.locationId;
-  const memory: Memory = before?.state === state ? before : { state, still: 0, clues: new Set(before?.clues), roads: 0, offered: before?.offered ?? false, asked: before?.asked ?? new Map(), said: before?.said ?? new Set(), offers: before?.offers ?? [], twice: before?.twice ?? new Set(), turnOf: 0, since: before?.since ?? 0, ...(before?.handed === undefined ? {} : { handed: before.handed }), at: before?.at ?? at, ...(before?.from === undefined ? {} : { from: before.from }), ...(before?.own === undefined ? {} : { own: before.own }) };
+  const memory: Memory = before?.state === state ? before : { state, still: 0, clues: new Set(before?.clues), roads: 0, offered: before?.offered ?? false, asked: before?.asked ?? new Map(), said: before?.said ?? new Set(), offers: before?.offers ?? [], twice: before?.twice ?? new Set(), turnOf: before?.turnOf ?? 0, since: before?.since ?? 0, ...(before?.handed === undefined ? {} : { handed: before.handed }), at: before?.at ?? at, ...(before?.from === undefined ? {} : { from: before.from }), ...(before?.own === undefined ? {} : { own: before.own }) };
   if (memory.at !== at) [memory.from, memory.at, memory.since] = [memory.at, at, 0];
   memory.since += 1;
   memories.set(game, memory);
