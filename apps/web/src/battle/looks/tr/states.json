@@ -34,7 +34,7 @@
   "aura-of-life": "Çevresindeki 30 ft’te kendisi ve dostları Çürüme hasarının yarısını alır.",
   "banished": "Başka bir düzleme gönderildi. Büyü bitince döner.",
   "greater-invisibility": "Saldırsa da büyü yapsa da Görünmez kalır.",
-  "rage": "Kuvvet saldırıları daha çok hasar verir; Ezme, Delme ve Kesme hasarının yarısını alır. Büyü yapamaz.",
+  "rage": "Kuvvet saldırıları daha çok hasar verir; Ezme, Delme ve Kesme hasarının yarısını alır. Büyü yapamaz. Her tur bir düşmana saldırı atışı yapmak, ıskalasa da, onu uzatır.",
   "sacred-weapon": "Silahı ışıldıyor: isabeti Karizma kadar artar.",
   "divine-favor": "Silahla her isabeti 1d4 Işıltı hasarı ekler.",
   "heroism": "Korkutulamaz, her turunun başında Geçici Sağlık Puanı kazanır.",

@@ -34,7 +34,7 @@
   "aura-of-life": "Within 30 ft, it and its allies take half of Necrotic damage.",
   "banished": "Sent to another plane. It comes back when the spell ends.",
   "greater-invisibility": "Stays Invisible even when it attacks or casts.",
-  "rage": "Strength attacks hit harder, and it takes half of Bludgeoning, Piercing and Slashing damage. It can’t cast spells.",
+  "rage": "Strength attacks hit harder, and it takes half of Bludgeoning, Piercing and Slashing damage. It can’t cast spells. An attack roll against an enemy each turn keeps it going, even a miss.",
   "sacred-weapon": "Its weapon shines: Charisma is added to its attack rolls.",
   "divine-favor": "Each weapon hit deals 1d4 more Radiant damage.",
   "heroism": "Can’t be Frightened and gains Temporary Hit Points each turn.",

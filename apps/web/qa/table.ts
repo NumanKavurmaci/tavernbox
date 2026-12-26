@@ -10,6 +10,7 @@ import type { Browser, BrowserContextOptions, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { buildApp } from '../../server/src/app.ts';
 import { SAMPLE_BUILDS } from '../../server/src/sample-party.ts';
+import { hero } from '../../server/src/rules/helpers.ts';
 import { joinParty, newPlayer, type Client, type TestPlayer } from '../../server/src/test-client.ts';
 
 /** A game with a player as its Game Master on a server of its own, and browsers that look at it. */
@@ -31,7 +32,9 @@ export async function chromium(): Promise<Browser> {
   return playwright.chromium.launch();
 }
 
-type Built = keyof typeof SAMPLE_BUILDS;
+/** The sample party, and a Barbarian, which it has none of. */
+const BUILDS = { ...SAMPLE_BUILDS, korg: hero('korg', 1).build };
+type Built = keyof typeof BUILDS;
 
 /** `heroes`: who plays, by the sample build and the name it goes by; the first is Ada's, the second Bora's. `plays`: what this table has otherwise than the rest, whose Game Master is a player and whose enemies the game plays. `serves`: where the table is reached from outside, and its language. */
 export async function openTable(browser: Browser, heroes: Partial<Record<Built, string>> = { lira: 'Lira' }, plays: Partial<TableSettings> = {}, serves: { publicUrl?: string; language?: Language } = {}) {
@@ -51,7 +54,7 @@ export async function openTable(browser: Browser, heroes: Partial<Record<Built, 
     const player = await newPlayer(app, user);
     await joinParty(gm, player, partyId);
     const seat = await player.sit(`${base.replace('http', 'ws')}/ws`, partyId);
-    seat.send({ type: 'create_character', build: { ...SAMPLE_BUILDS[build], name } });
+    seat.send({ type: 'create_character', build: { ...BUILDS[build], name } });
     let mine: [string, string] | undefined;
     while (!mine) mine = Object.entries((await seat.until('party')).owners).find(([, owner]) => owner === user);
     players.push({ user: player, characterId: mine[0], build });

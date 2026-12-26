@@ -21,6 +21,15 @@ it('is silent about what was there before', () => {
   expect(cuesOf(events, 7, false)).toEqual([]);
 });
 
+it('hears a Rage begin, and neither what keeps it going nor its end', () => {
+  const rage = (seq: number, ...more: object[]) => ({ seq, type: 'combat', events: [...more] });
+  const used = { type: 'feature', combatantId: 'korg', feature: 'rage', targets: [] };
+  const effect = (added: boolean) => ({ type: 'effect', targetId: 'korg', effect: 'rage', added });
+  const lines = [rage(1, used, effect(true)), rage(2, used), rage(3, effect(false))] as unknown as GameView['events'];
+  expect(cuesOf(lines, 0, true)).toEqual(['rage']);
+  expect(cuesOf(lines, 1, true)).toEqual([]);
+});
+
 it('leaves a drink in a fight to the turn it belongs to', () => {
   expect(cuesOf(events, 3, true)).toEqual([]);
 });

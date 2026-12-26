@@ -14,6 +14,7 @@ import {
   type Encounter,
 } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
+import { describeCombatEvents } from '../describe.ts';
 import { act, arena, choicesAt, content, d20s, eventsOf, foe, hero, melee, monster, pc, TEST_BUILDS, turnOf, ZONES, plain } from './helpers.ts';
 
 const code = (run: () => unknown): string => {
@@ -122,6 +123,26 @@ describe('Barbarian', () => {
     const extended = act(second, rage);
     expect(extended.encounter.combatants.korg!.resources).toMatchObject({ rage: 1 });
     expect(ids(turnOf(extended.encounter, 'o1').combatants.korg!.effects)).toContain('rage');
+  });
+
+  it('keeps raging round after round on attack rolls alone, even when every one of them misses', () => {
+    let enc = act(act(brawl(1), rage).encounter, axe('o1'), d20s([1])).encounter;
+    for (let round = 0; round < 4; round += 1) {
+      enc = turnOf(enc, 'o1');
+      expect(ids(enc.combatants.korg!.effects)).toContain('rage');
+      const missed = act(turnOf(enc, 'korg'), axe('o1'), d20s([1]));
+      expect(eventsOf(missed.events, 'attack')[0]!.hit).toBe(false);
+      enc = missed.encounter;
+    }
+    expect(enc.combatants.korg!.resources).toMatchObject({ rage: 1 });
+  });
+
+  it('tells a Rage that begins from one that is kept going', () => {
+    const begun = act(brawl(1), rage);
+    expect(describeCombatEvents(begun.events, begun.encounter)[0]).toBe('Korg Rage kullanıyor.');
+    const kept = act(turnOf(turnOf(begun.encounter, 'o1'), 'korg'), rage);
+    expect(describeCombatEvents(kept.events, kept.encounter)).toEqual(["Korg Bonus Aksiyonuyla Rage'i sürdürüyor."]);
+    expect(describeCombatEvents(kept.events, kept.encounter, 'en')).toEqual(['Korg keeps the Rage going with a Bonus Action.']);
   });
 
   it('attacks recklessly: Advantage for the Barbarian, and for everyone attacking it', () => {

@@ -1,5 +1,5 @@
 import { feetBetween, landings, type Aim, type AreaOption, type CombatView, type HelpTarget, type TurnOptions } from '@dnd/shared';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { HEALTH_NAMES } from '../battle/BattleSides.tsx';
 import { MoveBar, MoveTile, type Move, type MoveGroup, type MoveTab } from '../battle/MoveBar.tsx';
 import { MoveWords, useMoveTip, type MoveInfo } from '../battle/MoveTip.tsx';
@@ -9,6 +9,7 @@ import { SpellPicker } from '../battle/SpellPicker.tsx';
 import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
+import { rageOf, withoutKeptRage } from '../battle/rage.ts';
 import { nothingLeft } from '../battle/turnOver.ts';
 import { identityOf, rearm } from '../battle/rearm.ts';
 import { useAutoEnd } from '../battle/useAutoEnd.ts';
@@ -812,7 +813,9 @@ function TurnControls(props: {
   /** The character whose spell slots and points this player may see here. */
   member: PartyMember | null;
 }) {
-  const { alone, combat, options, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
+  const { alone, combat, options: offered, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
+  const options = useMemo(() => withoutKeptRage(offered, combat), [offered, combat]);
+  const rage = rageOf(combat, offered.combatantId);
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
   /** A move with nothing more to ask, which waits for its button. */
@@ -1068,11 +1071,14 @@ function TurnControls(props: {
     LASTING.has(option.feature) &&
     !givesAway(option) &&
     combat.combatants.find((combatant) => combatant.id === actorId)?.effects.some((effect) => effect === option.feature) === true;
+  /** Pressed while the Rage is on, it only keeps it going: nothing new begins, and no use is spent. */
+  const keepsRage = (option: FeatureOption): boolean => option.feature === 'rage' && rage !== 'off';
   /** What an option does beside the others of the same feature. */
   const roleOf = (option: FeatureOption): string => {
     if (option.feature === 'starry-form' && runs(option)) return option.choices ? t('takımyıldızını değiştir') : t('Archer atışı');
     if (option.feature === 'natures-sanctuary' && runs(option)) return t('yerini değiştir');
     if (option.feature === 'moonlight-step' && option.targets) return t('bir dostunla');
+    if (keepsRage(option)) return t('sürdür');
     if (givesAway(option) && option.choices!.length > 1) return t('dostuna ver');
     if (option.feature === 'hand-of-healing' && option.choices && option.cost === 'bonus') return t('Flurry of Blows ile başla');
     return '';
@@ -1240,9 +1246,9 @@ function TurnControls(props: {
       name: termName(featureKey(option)),
       kind: placeOf(option),
       cost: featureCost(option),
-      price: [priceOf(option), runs(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
+      price: [priceOf(option), runs(option) || keepsRage(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
       facts: factsOf(option.rolls, area?.origin === 'self' ? t('Kendisi') : reachOf(area?.range ?? option.range), area),
-      text: { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
+      text: keepsRage(option) ? { table: 'action', key: 'keep-rage' } : { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
     };
   };
 
@@ -1512,6 +1518,7 @@ function TurnControls(props: {
     { id: 'acts', name: t('Diğer'), icon: 'sprint' },
   ];
   const spentWhy = ({ key, cost, group }: Move): string => {
+    if (rage === 'kept' && key.startsWith('feature:rage:')) return t('Rage’in sonraki turunun sonuna kadar sürüyor.');
     const gone = (cost === 'action' && options.actions === 0) || (cost === 'bonus' && !options.bonusAction);
     if (gone) return t('{cost} bu tur harcandı.', { cost: COST_NAMES[cost!] });
     const slot = slots.find(({ level }) => group === `level:${level}`);
@@ -1573,6 +1580,7 @@ function TurnControls(props: {
           <strong>{tx('Sıra sende: {actorName}', { actorName })}</strong>
           {breath && <small className="turn-breath">{breath}</small>}
           {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
+          {rage !== 'off' && <small className="turn-breath">{rage === 'kept' ? t('Rage sürüyor') : t('Rage sürüyor; saldırmadan bitirirsen söner')}</small>}
           <TurnPurse options={options} walk={goalCost ?? 0} />
           <span className="turn-walk">
             {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}
