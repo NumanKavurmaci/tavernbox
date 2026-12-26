@@ -103,9 +103,9 @@ describe('handing something to a friend', () => {
 describe('food and fuel', () => {
   it('are shown only where the scenario counts them, as they were last written down', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     expect(game.scenarioView()).not.toHaveProperty('supplies');
-    game.startScenario('tek-yol-asagi');
+    game.startScenario('only-way-is-down');
     expect(game.scenarioView()!.supplies).toEqual({ food: 2, fuel: 1 });
     game.recordWorld({ id: 'kiler', kind: 'thread', name: 'Kiler', note: 'Food 1, Fuel 0' });
     expect(game.scenarioView()!.supplies).toEqual({ food: 1, fuel: 0 });

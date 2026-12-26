@@ -6,7 +6,7 @@
  *   pnpm install && pnpm build && node apps/host/package/build.mjs
  *
  * It needs NSIS for the installer (Linux: apt install nsis; Windows: nsis.sourceforge.io),
- * works on Linux and Windows, and writes to data/paket (or to the folder given
+ * works on Linux and Windows, and writes to data/package (or to the folder given
  * as the first argument). Tavernbox.exe is taken as it is: when Tavernbox.cs
  * has changed, build it first.
  *
@@ -31,8 +31,8 @@ const PACKAGES = ['rules-engine', 'scenarios', 'shared', 'srd-data'];
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const here = fileURLToPath(new URL('.', import.meta.url));
-const out = resolve(process.argv[2] ?? join(root, 'data/paket'));
-const work = join(out, 'ara');
+const out = resolve(process.argv[2] ?? join(root, 'data/package'));
+const work = join(out, 'work');
 const game = join(work, 'Tavernbox');
 const windows = process.platform === 'win32';
 
@@ -76,7 +76,7 @@ async function addNode() {
  * folders: pnpm's usual links hold the full path and would break elsewhere.
  */
 function addLibraries() {
-  const place = join(work, 'kurulum');
+  const place = join(work, 'install');
   cpSync(join(root, 'pnpm-lock.yaml'), join(place, 'pnpm-lock.yaml'));
   for (const folder of ['.', 'apps/server', 'apps/web', ...PACKAGES.map((name) => `packages/${name}`)]) cpSync(join(root, folder, 'package.json'), join(place, folder, 'package.json'));
   writeFileSync(join(place, 'pnpm-workspace.yaml'), `${readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')}\nnodeLinker: hoisted\nsupportedArchitectures:\n  os: [win32]\n  cpu: [x64]\n`);
@@ -128,14 +128,14 @@ function addGame() {
   // The game's own packages, where links would lead to them.
   for (const name of PACKAGES) copy(`packages/${name}`, `node_modules/@dnd/${name}`);
   copy('apps/web/NOTICE.md', 'licenses/pictures-and-icons.md');
-  copy('apps/web/NOTICE.tr.md', 'licenses/pictures-and-icons.tr.md');
+  copy('docs/tr/arayuz-kaynaklari.md', 'licenses/tr/pictures-and-icons.md');
   copy('apps/web/src/battle/NOTICE.md', 'licenses/battle-map.md');
   copy('apps/web/src/assets/creatures/CREDITS.md', 'licenses/creature-pictures.md');
   copy('apps/web/src/assets/creatures/GPL-2.0.txt', 'licenses/GPL-2.0.txt');
   copy('packages/srd-data/NOTICE.md', 'licenses/rules-data.md');
-  copy('packages/srd-data/NOTICE.tr.md', 'licenses/rules-data.tr.md');
+  copy('docs/tr/kural-verisi-kaynagi.md', 'licenses/tr/rules-data.md');
   copy('packages/srd-data/LICENSE-5e-srd-api.md', 'licenses/LICENSE-5e-srd-api.md');
-  for (const name of ['README.txt', 'OKU.txt']) copy(`apps/host/package/${name}`, name);
+  for (const name of ['README.txt', 'tr/OKU.txt']) copy(`apps/host/package/${name}`, name);
   writeFileSync(join(game, 'package-info.json'), `${JSON.stringify({ version, node: NODE, platform: 'win32-x64' }, null, 2)}\n`);
 }
 

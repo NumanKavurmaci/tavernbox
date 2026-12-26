@@ -1,6 +1,6 @@
 # Third-party content
 
-**English** · [Türkçe](NOTICE.tr.md)
+**English** · [Türkçe](../../docs/tr/arayuz-kaynaklari.md)
 
 ## Icons
 

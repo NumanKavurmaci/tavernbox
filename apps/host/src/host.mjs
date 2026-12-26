@@ -190,7 +190,7 @@ export class Host {
     this.step('Kayıtların yedeği alınıyor');
     // A backup that fails must not keep friends from playing.
     let warning;
-    await this.saves.backup('otomatik').catch((error) => (warning = error));
+    await this.saves.backup('automatic').catch((error) => (warning = error));
     this.step('Masa açılıyor');
     await this.server.start(this.port);
     if (this.reachable) this.server.tell(this.tunnel.url);
@@ -217,7 +217,7 @@ export class Host {
     this.tunnel.stop();
     this.reachable = null;
     await this.server.stop();
-    if (wasOpen) await this.saves.backup('otomatik').catch((error) => this.fail(error));
+    if (wasOpen) await this.saves.backup('automatic').catch((error) => this.fail(error));
   }
 
   needsSetup() {
@@ -312,7 +312,7 @@ export class Host {
     backup: async () => {
       this.needsSetup();
       this.step('Yedek alınıyor');
-      if (!(await this.saves.backup('elle'))) throw new Problem('Yedeklenecek bir oyun yok', 'İlk oyunundan sonra yeniden dene.');
+      if (!(await this.saves.backup('manual'))) throw new Problem('Yedeklenecek bir oyun yok', 'İlk oyunundan sonra yeniden dene.');
     },
     restore: async ({ name }) => {
       this.needsSetup();
@@ -365,7 +365,7 @@ export class Host {
     this.needsSetup();
     this.task = { id: 'upload', label: 'Dosya okunuyor' };
     this.problem = null;
-    const file = this.saves.newFile('yuklenen');
+    const file = this.saves.newFile('uploaded');
     try {
       await pipeline(stream, createWriteStream(file));
       await this.saves.info(file).catch((error) => {

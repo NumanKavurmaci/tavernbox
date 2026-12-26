@@ -18,7 +18,7 @@ credentials*.json
 .vercel/
 .claude/settings.local.json
 
-# Saves, accounts, backups, logs and downloaded tools.
+# Saves, accounts, backups, logs, downloaded tools and the reports of QA runs (data/gm-qa).
 data/
 !apps/**/data/
 !packages/**/data/
@@ -26,11 +26,18 @@ data/
 *.db-*
 
 # Old versions, experiments and candidate pictures.
-_eski*/
-_gm-token-tasarrufu/
-_yedek*
-*.eski
+_old*/
+_gm-token-savings/
+_backup*
+*.old
 .scene-candidates*/
 
 # A copy of the diagram saved from a browser (the original is docs/tr/sistem-diyagrami.html).
 docs/system diagramhtml*
+
+# Reports and pictures that test runs leave behind.
+qa-reports/
+test-results/
+playwright-report/
+.vitest-attachments/
+__screenshots__/

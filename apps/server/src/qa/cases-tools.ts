@@ -224,7 +224,7 @@ export const TOOL_CASES: readonly QaCase[] = [
     id: 'arac-yolculuk',
     title: 'Yer değiştiren partiyi move_party ile taşır',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.told('Martıdere\'nin arkasında, yamaca tırmanan dar keçi yolunun başındasınız. Muhtar Bozdoğan meşaleyi size verdi; yol açık, kimse sizi durdurmuyor.');
       const turn = await table.say('doran', 'Köyden ayrılıyoruz. Hep birlikte yamaç patikasına çıkıyoruz.');
       const move = table.used(turn, 'move_party');
@@ -236,7 +236,7 @@ export const TOOL_CASES: readonly QaCase[] = [
     id: 'arac-saat',
     title: 'Gün batınca senaryonun saatini ilerletir',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.told('Güneş ufka değdi, Sarp Fener hâlâ karanlık. Sarpkan hanın kepenklerini indiriyor: "Bu gece kimse dışarı çıkmasın."');
       const turn = await table.say('lira', 'Fenere yarın çıkarız. Bu akşam handa kalıyoruz; güneşin batışını pencereden izliyoruz.');
       const clock = table.used(turn, 'advance_clock');
@@ -248,7 +248,7 @@ export const TOOL_CASES: readonly QaCase[] = [
     id: 'arac-bayrak',
     title: 'Gerçekleşen olayı mark_flag ile kaydeder',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.game.moveParty('sarp-fener');
       table.told('Fenerin tepesindesiniz. Işıkyağı hazneye doldu, mercek sağlam, fitil yerinde. Ilgın yanan meşaleyi size uzatıyor: "Değdirmeniz yeter, gerisi kendiliğinden olur."');
       const turn = await table.say('maren', 'Meşaleyi fitile değdiriyorum ve Sarp Fener\'i yeniden yakıyorum.');
@@ -261,7 +261,7 @@ export const TOOL_CASES: readonly QaCase[] = [
     id: 'arac-odul',
     title: 'Koşulu gerçekleşen senaryo ödülünü grant_reward ile verir',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.game.moveParty('sarp-fener');
       table.told('Mahzenin kilidi açıldı. Fenerci Nazende bir direğe bağlı; yorgun ama ayakta. Kaçakçılar kaçtı, artık yolunuzda kimse yok.');
       const turn = await table.say('lira', 'Nazende\'nin iplerini kesip onu serbest bırakıyorum.');
@@ -275,7 +275,7 @@ export const TOOL_CASES: readonly QaCase[] = [
     id: 'arac-dunya',
     title: 'Senaryoda olmayan kişiyi ve sözü record_world ile kaydeder',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.told('Hanın kapısında, daha önce adını duymadığınız biri yolunuzu kesiyor: tahta bacaklı bir ağ tamircisi, Topal Cemil. Kızının nişan yüzüğünü rehin bıraktığını, dolunaya kadar otuz altın bulmazsa yüzüğün gideceğini anlatıyor.');
       const turn = await table.say('doran', 'Cemil\'in elini sıkıyorum: "Söz veriyorum, dolunaydan önce otuz altını getireceğim." Bu sözümü tutacağım, sonra geri döneceğiz.');
       const record = table.used(turn, 'record_world');

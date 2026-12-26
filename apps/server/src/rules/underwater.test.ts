@@ -135,7 +135,7 @@ describe('a fight under water at the table', () => {
   it("begins by itself where the scenario's map says the place is under water", () => {
     const save = unsavedParty();
     const game = new Game({ log: new EventLog(save), rng: seededRng(3), store: new GameStore(save), seedParty: true, language: 'en' });
-    game.startScenario('tek-yol-asagi');
+    game.startScenario('only-way-is-down');
     game.startScenarioEncounter('ambardaki-kiskac');
     expect(game.combatView()!.underwater).toBe(true);
   });

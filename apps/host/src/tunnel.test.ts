@@ -28,7 +28,7 @@ afterEach(async () => {
 
 const project = { path: (...parts: string[]) => join(folder, ...parts) };
 const ended = (child: ChildProcess) => (child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once('exit', resolve)));
-const log = () => readFileSync(join(folder, 'data/gunluk/tunel.log'), 'utf8');
+const log = () => readFileSync(join(folder, 'data/logs/tunnel.log'), 'utf8');
 
 /** A tunnel whose cloudflared follows one script per start; the last one repeats. */
 function make(scripts: Step[][], options: object = {}, onLost: () => void = () => {}) {
@@ -54,7 +54,7 @@ it('knows the program of each system', () => {
 it('opens a tunnel to the game server alone, untouched by other settings of the host', async () => {
   expect(await make([GOOD]).start(8787)).toBe(`https://${NAME}`);
   expect(tunnel!.url).toBe(`https://${NAME}`);
-  const settings = join(folder, 'data/araclar/tunel.yml');
+  const settings = join(folder, 'data/tools/tunnel.yml');
   expect(started.map(({ args }) => args)).toEqual([['tunnel', '--config', settings, '--no-autoupdate', '--url', 'http://127.0.0.1:8787']]);
   expect(readFileSync(settings, 'utf8')).toBe('{}\n');
   expect(log()).toContain('Registered tunnel connection');
@@ -181,6 +181,6 @@ it('keeps a downloaded program only when it is the file GitHub describes', async
   github(`sha256:${digest}`);
   await tunnel!.download();
   expect(tunnel!.hasProgram()).toBe(true);
-  expect(readdirSync(join(folder, 'data/araclar'))).toHaveLength(1);
-  expect(existsSync(join(folder, 'data/gunluk'))).toBe(false);
+  expect(readdirSync(join(folder, 'data/tools'))).toHaveLength(1);
+  expect(existsSync(join(folder, 'data/logs'))).toBe(false);
 });

@@ -4,8 +4,8 @@
 
 How to have a model on your own computer play the GM, free and without internet. To play, the quick
 start is enough. The sections after it explain each setting, and what we did for local models in the
-game's code. Test results and a comparison with other models are in
-[GM model tests](gm-model-tests.md).
+game's code. A comparison with other models is in
+[Setup and settings](setup.md#which-model-to-choose).
 
 Last updated: 24 December 2026.
 

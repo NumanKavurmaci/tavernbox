@@ -4,8 +4,8 @@ import { logLines, type Someone } from '../logLines.ts';
 import { beatsOf } from './replay.ts';
 import { rowsOf } from './Speech.tsx';
 import { taleOf, voiceOf } from './voices.ts';
-import english from './voices.en.json';
-import turkish from './voices.tr.json';
+import english from './en/voices.json';
+import turkish from './tr/voices.json';
 
 const people: Record<string, Someone> = {
   lira: { name: 'Lira', side: 'party' },

@@ -2,6 +2,7 @@ import type { Character } from '@dnd/rules-engine';
 import { GameEventSchema, type GameEvent } from '@dnd/shared';
 import type { Database, SqlValue, Statement } from './db.ts';
 import { EVENTS_KEPT } from './event-log.ts';
+import { withScenarioIds } from './renamed-scenarios.ts';
 
 /** A character with what the database knows about it: its own id and the user it belongs to. */
 export interface SavedCharacter {
@@ -137,7 +138,7 @@ export async function loadParty(db: Database, partyId: string, onError?: (error:
     partyId,
     {
       characters: characters.map((row) => ({ uid: row.id, ownerId: row.user_id, character: JSON.parse(row.data) as Character })),
-      state: Object.fromEntries(state.map((row) => [row.key, JSON.parse(row.value) as unknown])),
+      state: withScenarioIds(Object.fromEntries(state.map((row) => [row.key, JSON.parse(row.value) as unknown]))),
       events: events.reverse().map(eventOf),
       adventure: adventure ? { id: adventure.id, heroes: JSON.parse(adventure.heroes) as SavedAdventure['heroes'] } : null,
     },

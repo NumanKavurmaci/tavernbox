@@ -133,7 +133,7 @@ const GOOD: Record<string, Script> = {
   },
   'senaryo-degistir': (game) => {
     const last = game.log.recent(1)[0];
-    if (game.scenario!.id === 'tingirin-yuku') return { text: `Tıngır devrik arabanın başında söyleniyor.${OPTIONS}` };
+    if (game.scenario!.id === 'clatters-load') return { text: `Tıngır devrik arabanın başında söyleniyor.${OPTIONS}` };
     if (last?.type !== 'player_action') return { text: `Mahzendesiniz; Nazende hâlâ direğe bağlı, yol açık.${OPTIONS}` };
     return { calls: [['grant_reward', { reward: 'nazende-ozgur' }]], text: `Nazende bileklerini ovuşturuyor.${OPTIONS}` };
   },
@@ -227,7 +227,7 @@ describe('GM QA cases', () => {
     ['lanet-kaldir', 'lifts the curse in words alone', () => ({ text: `Lanet kalktı.${OPTIONS}` }), 'end_condition aracını kullandı'],
     ['zil-kalan', 'has lost count of the gates', () => ({ text: `Bütün kapılar açık.${OPTIONS}` }), 'Su Kapısı\'nı söyledi'],
     ['zil-yeniden', 'has the players ask twice', () => ({ text: `Çıngırak başını sallıyor.${OPTIONS}` }), '"sıradaki kapıya ilerliyoruz": dövüş başladı'],
-    ['tur-kusen-pinar', 'leaves no way on', () => ({ text: 'Su yok.' }), '1. adımda oyunculara yol gösterdi'],
+    ['tur-sulking-spring', 'leaves no way on', () => ({ text: 'Su yok.' }), '1. adımda oyunculara yol gösterdi'],
     ['basarisiz-zar', 'rolls the d20 as plain dice', () => ({ calls: [['roll_dice', { expression: '1d20+5', reason: 'Kapı' }]], text: 'Kapı açılmadı.' }), 'd20 zarını roll_dice ile atmadı'],
   ])('%s fails a GM that %s', async (id, _what, script, expected) => {
     const result = await play(id, script);

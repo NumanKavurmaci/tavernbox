@@ -2,12 +2,12 @@ import type { CombatLogEvent, GameEvent, TableSettings } from '@dnd/shared';
 import { currentLanguage } from '../i18n.ts';
 import { termName } from '../labels.ts';
 import type { Someone } from '../logLines.ts';
-import english from './voices.en.json';
-import turkish from './voices.tr.json';
+import english from './en/voices.json';
+import turkish from './tr/voices.json';
 
 /**
  * What enemies shout in a fight, and how the log tells of their deaths. No AI writes any of it: the words
- * come from voices.tr.json and voices.en.json, and which of them is taken follows from the event's place
+ * come from tr/voices.json and en/voices.json, and which of them is taken follows from the event's place
  * in the log and the little that was said before it. So everyone at the table reads the same.
  */
 

@@ -6,7 +6,7 @@ import { text, translate } from './translate.ts';
 /**
  * Ready-made level 1 characters, so a player can sit down and play. Each one
  * is a complete CharacterBuild; a test keeps them valid against the rules
- * engine. Names and stories belong to the setting in data/world.json.
+ * engine. Names and stories belong to the setting in data/tr/world.json.
  */
 export interface Pregen {
   id: string;

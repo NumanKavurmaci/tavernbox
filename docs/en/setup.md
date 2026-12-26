@@ -24,12 +24,40 @@ When `GM_PROVIDER` is empty and `ANTHROPIC_API_KEY` is set, `claude-api` is used
 the model and `GM_EFFORT` the level of thinking. All of them get the same prompt and the same game
 tools; whichever you choose, the dice and the rules stay in the rules engine. Try your choice with
 `pnpm gm:smoke`: it plays a single turn and prints the time, the tokens and the approximate cost.
-For how the models compare, see [GM model tests](gm-model-tests.md).
+For how the models compare, see [Which model to choose](#which-model-to-choose).
 
 With the `claude` option, the GM session sees only the game's own tools (`mcp__game__*`). Unless it
 is locked down, the Agent SDK also loads the connectors of the claude.ai account (Gmail, Drive and
 so on); the locks in `apps/server/src/gm/backends/claude-sdk.ts` prevent this, and `pnpm gm:smoke`
 checks the list of tools every time it runs.
+
+### Which model to choose
+
+What we saw when we had them play in December 2026 (100 turns of a long game; the cost is an estimate):
+
+| Model | 100 turns | What to know |
+| --- | --- | --- |
+| **Claude Sonnet 5.6**, `medium` (recommended) | $1.38 | The most reliable, with the best narration |
+| **DeepSeek V4.1 Flash** through Inferaft | $0.08 | Slower turns; it sometimes narrates things that did not happen |
+| **Gemma 4 26B** on your own computer | $0 | Needs a 16 GB graphics card; plainer prose: [local model settings](local-model-settings.md) |
+| **Gemini 3.8 Flash** with a free key | $0 | Not advised: too slow, and its free limit does not last an evening |
+
+ChatGPT and Grok were not tried. Test another model with `pnpm gm:qa` first (below).
+
+DeepSeek has no option of its own; it uses the local one, so the game shows its cost as $0:
+
+```
+GM_PROVIDER=local
+GM_MODEL=deepseek-v4.1-flash
+LOCAL_AI_URL=https://inferaft.com/v1
+LOCAL_AI_KEY=your-key
+```
+
+**Privacy.** Except with a local model, what you write and the record of the story go to the provider.
+With a free Gemini key, Google can use the texts to improve its products and people can read them, and its
+[terms](https://ai.google.dev/gemini-api/terms) forbid applications for people under 18. Inferaft is an
+intermediary company; it does not say whether texts are used for training
+([privacy page](https://inferaft.com/privacy)).
 
 ### Local AI (LM Studio)
 
@@ -90,7 +118,7 @@ table. No account or router setup is needed; the program is downloaded from GitH
 and its SHA-256 digest is checked. The server also serves the web client, so nothing else is needed.
 The address of the tunnel changes every time it opens. Cloudflare sometimes takes minutes, rarely up
 to half an hour, to publish a new one; the panel gives out the link only once it was seen to work
-from outside. What happened is logged in `data/gunluk/tunel.log`.
+from outside. What happened is logged in `data/logs/tunnel.log`.
 
 Tailscale is not required. If the Cloudflare link does not open or takes too long, or you want to play
 always at the same address, "Use a lasting link (Tailscale)" in the panel uses
@@ -108,7 +136,7 @@ To keep the same address, the web client can also be hosted on Vercel (not publi
 3. In the panel, enter the address of the site as the "Permanent invitation address". Each time the panel
    opens the table it reports the new address to the directory, so `site/games/numans-game` always
    leads to the table that is open at that moment. A table name belongs to the computer that used it
-   first (`data/masa-anahtari.txt`). If the site is yours alone, tick "The site is mine alone" in
+   first (`data/table-key.txt`). If the site is yours alone, tick "The site is mine alone" in
    the same place; invites then ask for no code.
 
 **Warning:** anyone who has the invite link can sit at that table, and when an AI is the
@@ -153,7 +181,7 @@ so the first start downloads nothing. The installer needs no administrator, puts
 ```
 pnpm install
 pnpm build
-node apps/host/package/build.mjs     # writes to data/paket; needs NSIS (nsis.sourceforge.io)
+node apps/host/package/build.mjs     # writes to data/package; needs NSIS (nsis.sourceforge.io)
 ```
 
 When `apps/host/launcher/Tavernbox.cs` has changed, build `Tavernbox.exe` first; the command is at the top of that file.

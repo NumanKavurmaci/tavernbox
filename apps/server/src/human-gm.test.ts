@@ -212,17 +212,17 @@ describe('a player in the Game Master\'s seat', () => {
   it('chooses the scenario and sets it right, which the founder no longer does', async () => {
     const { game, hub, seats, act } = seated();
     // Bora founded nothing and is no GM; neither may the founder once another player is the GM.
-    seats.bora.say({ type: 'start_scenario', id: 'sonen-fener' });
+    seats.bora.say({ type: 'start_scenario', id: 'dying-light' });
     expect(seats.bora.last('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/Only the Game Master/) });
-    seats.ada.say({ type: 'start_scenario', id: 'sonen-fener' });
-    expect(game.scenario?.id).toBe('sonen-fener');
+    seats.ada.say({ type: 'start_scenario', id: 'dying-light' });
+    expect(game.scenario?.id).toBe('dying-light');
     expect(seats.ada.last('gm_inbox')!.inbox).toMatchObject([{ kind: 'scenario' }]);
     await settled();
     // Read and put away: it does not come back.
     seats.ada.say({ type: 'gm_done', ids: [seats.ada.last('gm_inbox')!.inbox[0]!.id] });
     await settled();
     expect(seats.ada.last('gm_inbox')!.inbox).toEqual([]);
-    const flag = loadScenario('sonen-fener', 'en').flags[0]!.id;
+    const flag = loadScenario('dying-light', 'en').flags[0]!.id;
     expect(await act(seats.ada, 'mark_flag', { flag })).toMatchObject({ ok: true });
     expect(seats.ada.last('gm_state')!.state.scenario!.flags).toContain(flag);
     expect(await act(seats.ada, 'amend_scenario', { flag: { id: flag, on: false } })).toMatchObject({ ok: true });

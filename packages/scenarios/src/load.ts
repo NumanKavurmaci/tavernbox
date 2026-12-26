@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { DEFAULT_LANGUAGE, type Language } from '@dnd/srd-data';
 import { z } from 'zod';
+import { formerScenarioId } from './renamed.ts';
 import { ScenarioSchema, type Scenario } from './schema.ts';
 import { translate } from './translate.ts';
 import { validateScenario, type ScenarioIssue } from './validate.ts';
 
-const SCENARIO_DIR = new URL('../data/scenarios/', import.meta.url);
+const SCENARIO_DIR = new URL('../data/tr/scenarios/', import.meta.url);
 
 export class ScenarioError extends Error {
   constructor(
@@ -33,12 +34,15 @@ export function parseScenario(data: unknown, name = 'scenario'): Scenario {
 
 const cache = new Map<string, Scenario>();
 
-/** Ids of the scenarios shipped in data/scenarios, in alphabetical order. */
+/**
+ * Ids of the scenarios shipped in data/tr/scenarios. They keep the order of their
+ * former names (renamed.ts): of scenarios alike in level, the opening one is suggested first.
+ */
 export function scenarioIds(): string[] {
   return readdirSync(SCENARIO_DIR)
     .filter((file) => file.endsWith('.json'))
     .map((file) => file.slice(0, -'.json'.length))
-    .sort();
+    .sort((a, b) => (formerScenarioId(a) < formerScenarioId(b) ? -1 : 1));
 }
 
 /** Loads a shipped scenario by id. Throws ScenarioError when it is missing or not valid. */

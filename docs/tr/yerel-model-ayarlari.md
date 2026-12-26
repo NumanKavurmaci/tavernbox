@@ -4,7 +4,7 @@
 
 GM'i kendi bilgisayarındaki bir modele, ücretsiz ve internetsiz oynatmanın yolu. Oynamak için hızlı
 kurulum yeterli. Sonraki bölümler her ayarın nedenini ve oyunun kodunda yerel modeller için yaptıklarımızı anlatır.
-Test sonuçları ve öteki modellerle karşılaştırma [GM model testleri](gm-model-testleri.md) belgesinde.
+Öteki modellerle karşılaştırma [Kurulum ve ayarlar](kurulum.md#hangi-modeli-seçmeli) belgesinde.
 
 Son güncelleme: 24 Aralık 2026.
 

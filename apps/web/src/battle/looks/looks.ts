@@ -67,7 +67,7 @@ export function challengeText(fighter: Creature): string | null {
 let texts: Promise<Readonly<Record<string, string>>> | undefined;
 
 /** Loaded with the first creature somebody looks at. */
-const allLooks = () => (texts ??= (currentLanguage() === 'en' ? import('./en.json') : import('./tr.json')).then((file) => file.default));
+const allLooks = () => (texts ??= (currentLanguage() === 'en' ? import('./en/looks.json') : import('./tr/looks.json')).then((file) => file.default));
 
 /** A sentence or two on what the eye sees; null until it is here, and when there is none. */
 export function useLook(index: string | null): string | null {

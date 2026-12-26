@@ -34,9 +34,9 @@ export function assetName(platform = process.platform, arch = process.arch) {
 export class Tunnel {
   /** The options are for tests: another program in cloudflared's place, another way to find names, shorter waits. */
   constructor(project, onLost, { launch, names = () => newNames('trycloudflare.com'), wrongAt = whatIsWrong, addressMs = ADDRESS_MS, connectMs = CONNECT_MS, everyMs, giveUpMs, slowMs, watchMs = WATCH_MS } = {}) {
-    this.program = project.path('data/araclar', process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
-    this.settings = project.path('data/araclar/tunel.yml');
-    this.log = project.path('data/gunluk/tunel.log');
+    this.program = project.path('data/tools', process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+    this.settings = project.path('data/tools/tunnel.yml');
+    this.log = project.path('data/logs/tunnel.log');
     this.launch = launch ?? ((args) => spawn(this.program, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }));
     this.names = names;
     this.wrongAt = wrongAt;
@@ -80,7 +80,7 @@ export class Tunnel {
       const bytes = Buffer.from(await answer.arrayBuffer());
       if (createHash('sha256').update(bytes).digest('hex') !== digest) throw new Error(`${wanted}: wrong digest`);
       mkdirSync(dirname(this.program), { recursive: true });
-      const draft = `${this.program}.yeni`;
+      const draft = `${this.program}.new`;
       writeFileSync(draft, bytes);
       chmodSync(draft, 0o755);
       renameSync(draft, this.program);

@@ -211,10 +211,10 @@ describe('characters and fights over the socket', () => {
         return { narration: `Açılış: ${game.scenarioView()?.locationName}`, suggestions: ['Limana in', 'Hancıyla konuş'], durationMs: 1, costUsd: 0, modelCalls: 1, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, sessionTools: [], sessionMcpServers: [] };
       },
     });
-    ada.send({ type: 'start_scenario', id: 'sonen-fener' });
+    ada.send({ type: 'start_scenario', id: 'dying-light' });
     const seen: ServerMessage[] = [];
     while (!(seen.at(-1)?.type === 'gm_status' && seen.length > 2)) seen.push(await ada.next());
-    expect(seen[0]).toMatchObject({ type: 'scenario', scenario: { id: 'sonen-fener', locationId: 'martidere' } });
+    expect(seen[0]).toMatchObject({ type: 'scenario', scenario: { id: 'dying-light', locationId: 'martidere' } });
     expect(seen.find((m) => m.type === 'event')).toMatchObject({ event: { type: 'narration', text: 'Açılış: Martıdere köyü' } });
     expect(seen.find((m) => m.type === 'suggestions')).toMatchObject({ actions: ['Limana in', 'Hancıyla konuş'] });
     expect(prompts).toBe(1);

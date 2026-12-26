@@ -35,7 +35,7 @@ const cache = new Map<Language, World>();
 export function worldPrimer(language: Language = DEFAULT_LANGUAGE): World {
   const cached = cache.get(language);
   if (cached) return cached;
-  const world = WorldSchema.parse(JSON.parse(readFileSync(new URL('../data/world.json', import.meta.url), 'utf8')));
+  const world = WorldSchema.parse(JSON.parse(readFileSync(new URL('../data/tr/world.json', import.meta.url), 'utf8')));
   const translated = translate(WorldSchema, world, 'world', language);
   cache.set(language, translated);
   return translated;

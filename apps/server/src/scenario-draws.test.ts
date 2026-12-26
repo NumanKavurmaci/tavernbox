@@ -73,7 +73,7 @@ describe('the items a game draws for its scenario', () => {
 
   it('leaves a scenario without draws as it was', () => {
     const { game } = table(3);
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     expect(game.scenario).not.toHaveProperty('draws');
   });
 });

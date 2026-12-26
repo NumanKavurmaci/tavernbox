@@ -1,6 +1,6 @@
 # Source of the SRD data
 
-**English** · [Türkçe](NOTICE.tr.md)
+**English** · [Türkçe](../../docs/tr/kural-verisi-kaynagi.md)
 
 The JSON files in `data/` were copied without changes from the
 [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api) repository

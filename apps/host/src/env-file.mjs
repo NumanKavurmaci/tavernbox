@@ -47,7 +47,7 @@ export class EnvFile {
 
   /** Written next to the file and then moved over it, so a crash never leaves half a file. */
   change(changes) {
-    const draft = `${this.path}.yeni`;
+    const draft = `${this.path}.new`;
     writeFileSync(draft, changeEnv(this.text(), changes), { mode: 0o600 });
     renameSync(draft, this.path);
   }

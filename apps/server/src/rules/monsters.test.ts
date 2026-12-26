@@ -513,7 +513,7 @@ describe('a monster in its lair', () => {
   it("is there by itself where the scenario's map says the place is its lair", () => {
     const save = unsavedParty();
     const game = new Game({ log: new EventLog(save), rng: seededRng(3), store: new GameStore(save), seedParty: true, language: 'en' });
-    game.startScenario('adsiz-derin');
+    game.startScenario('nameless-deep');
     game.startScenarioEncounter('derinin-teklifi');
     const aboleth = Object.values((game as unknown as { encounter: Encounter }).encounter.combatants).find((c) => c.ref === 'aboleth')!;
     expect([aboleth.legendary!.uses, aboleth.xp]).toEqual([4, 7200]);

@@ -30,7 +30,7 @@ const numbers = (value: string): string[] => [...new Set(value.match(/\d+/g) ?? 
 
 describe('translate', () => {
   it('finds prose by the schema and leaves everything else alone', () => {
-    const scenario = loadScenario('sonen-fener');
+    const scenario = loadScenario('dying-light');
     const shouted = mapTexts(ScenarioSchema, scenario, () => 'X');
     expect(shouted.title).toBe('X');
     expect(shouted.start).toEqual({ location: scenario.start.location, opening: 'X', hooks: scenario.start.hooks.map(() => 'X') });
@@ -42,7 +42,7 @@ describe('translate', () => {
   });
 
   it('names list entries by id', () => {
-    const paths = Object.keys(collectTexts(ScenarioSchema, loadScenario('sonen-fener')));
+    const paths = Object.keys(collectTexts(ScenarioSchema, loadScenario('dying-light')));
     expect(paths).toContain('start.opening');
     expect(paths.every((path) => !/^(?:locations|npcs|endings)\.\d/.test(path))).toBe(true);
   });
@@ -67,7 +67,7 @@ describe.each(languages)('%s', (language) => {
   });
 
   it('is what the API hands out when asked for it', () => {
-    expect(loadScenario('sonen-fener', language).title).toBe(translations('scenarios/sonen-fener', language).title);
+    expect(loadScenario('dying-light', language).title).toBe(translations('scenarios/dying-light', language).title);
     expect(listScenarios(language).map(({ id }) => id)).toEqual(scenarioIds());
     expect(renderWorldPrimer({ language })).toContain(translations('world', language).name);
     expect(pregens(language)[0]!.build).toMatchObject({ classId: PREGENS[0]!.build.classId, name: translations('pregens', language)[`${PREGENS[0]!.id}.build.name`] });

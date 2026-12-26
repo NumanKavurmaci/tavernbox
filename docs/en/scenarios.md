@@ -10,8 +10,8 @@ Paths in this document are relative to `packages/scenarios`.
 
 | Path | What is there |
 | --- | --- |
-| `data/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
-| `data/scenarios/*.json` | Independent scenarios, from level 1 to 20 (tables below) |
+| `data/tr/world.json` | The Lantern Coast (Fenerler Kıyısı): what everyone knows, the GM's secrets, places, beliefs, groups, customs, lists of names |
+| `data/tr/scenarios/*.json` | Independent scenarios, from level 1 to 20 (tables below) |
 | `data/maps.json` | The map recipe of every encounter with a fight: the kind of ground, its light, whether it is under water or in a lair and, in zone order, what is there; contains no text |
 | `data/en/` | The English of the same texts: the world, the ready-made characters, one file per scenario |
 | `src/pregens.ts` | Fourteen ready-made level 1 characters (`CharacterBuild`) |
@@ -23,42 +23,42 @@ Each scenario is played on its own; you do not need to finish one to play anothe
 
 | File | Name | Level | Length |
 | --- | --- | --- | --- |
-| `sonen-fener` | The Dying Light (Sönen Fener, the opening) | 1-2 | 160 min |
-| `kusen-pinar` | The Sulking Spring (Küsen Pınar), family friendly, for first-time players | 1-2 | 3-4 hours |
-| `tingirin-yuku` | Clatter's Load (Tıngır'ın Yükü), a comedy; items drawn for each game | 1-2 | 130 min |
-| `uyurgezerler` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 120 min |
-| `kul-ocagi` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 130 min |
-| `tuz-ve-muhur` | Salt and Seal (Tuz ve Mühür) | 3-4 | 140 min |
-| `batik-can` | The Sunken Bell (Batık Çan) | 4-5 | 150 min |
-| `gecikme-bedeli` | The Late Fee (Gecikme Bedeli); items drawn for each game | 4-5 | 160 min |
-| `ayaz-gecidi` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 150 min |
-| `koru-mahkemesi` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 145 min |
-| `kurucularin-mahzeni` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 145 min |
-| `on-ucuncu-parca` | Lot Thirteen (On Üçüncü Parça); items drawn for each game | 7-8 | 190 min |
-| `firtinanin-adi` | The Storm's Name (Fırtınanın Adı) | 8-9 | 140 min |
-| `demirin-bedeli` | The Price of Iron (Demirin Bedeli) | 9-10 | 150 min |
-| `son-sefer` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 200 min |
-| `boguk-sehir` | The Hushed City (Boğuk Şehir) | 10-11 | 155 min |
-| `adsiz-derin` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 170 min |
-| `zil-calinca` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-20 | as long as you like |
+| `dying-light` | The Dying Light (Sönen Fener, the opening) | 1-2 | 160 min |
+| `sulking-spring` | The Sulking Spring (Küsen Pınar), family friendly, for first-time players | 1-2 | 3-4 hours |
+| `clatters-load` | Clatter's Load (Tıngır'ın Yükü), a comedy; items drawn for each game | 1-2 | 130 min |
+| `sleepwalkers` | The Sleepwalkers of Sevenwillows (Yedisöğüt'ün Uyurgezerleri) | 1-3 | 120 min |
+| `ash-forge` | The Last Wick of the Ash Forge (Kül Ocağı'nın Son Fitili) | 2-3 | 130 min |
+| `salt-and-seal` | Salt and Seal (Tuz ve Mühür) | 3-4 | 140 min |
+| `sunken-bell` | The Sunken Bell (Batık Çan) | 4-5 | 150 min |
+| `late-fee` | The Late Fee (Gecikme Bedeli); items drawn for each game | 4-5 | 160 min |
+| `frostbound-pass` | The Frostbound Pass (Ayaz Geçidi) | 5-6 | 150 min |
+| `court-of-the-grove` | The Court of the Grove (Koru Mahkemesi) | 6-7 | 145 min |
+| `founders-vault` | The Founders' Vault (Kurucuların Mahzeni) | 7-8 | 145 min |
+| `lot-thirteen` | Lot Thirteen (On Üçüncü Parça); items drawn for each game | 7-8 | 190 min |
+| `storms-name` | The Storm's Name (Fırtınanın Adı) | 8-9 | 140 min |
+| `price-of-iron` | The Price of Iron (Demirin Bedeli) | 9-10 | 150 min |
+| `last-campaign` | The Last Campaign (Son Sefer); items drawn for each game | 9-10 | 200 min |
+| `hushed-city` | The Hushed City (Boğuk Şehir) | 10-11 | 155 min |
+| `nameless-deep` | The Nameless Deep (Adsız Derin, the finale) | 11-12 | 170 min |
+| `when-the-bell-rings` | When the Bell Rings (Zil Çalınca), for fighting right away and trying out combat; opponents change with the party's level | 1-20 | as long as you like |
 
 Long scenarios last several levels and are divided into regions; the party visits the regions in any order:
 
 | File | Name | Level | Length | Size |
 | --- | --- | --- | --- | --- |
-| `kirk-gun` | Forty Days (Kırk Gün) | 1-5 | 18 hours | 5 regions, 13 places |
-| `dort-vergi` | The Four Tributes (Dört Vergi) | 5-10 | 22 hours | 7 regions, 16 places |
-| `gulumseyen-ada` | The Smiling Island (Gülümseyen Ada); some items are drawn for each game | 6-8 | 17 hours | 3 regions, 14 places |
-| `susmayan-oluler` | The Dead Won't Fall Silent (Susmayan Ölüler) | 10-12 | 16 hours | 5 regions, 12 places |
-| `haritasiz-deniz` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
-| `gunese-alismak` | Getting Used to the Sun (Güneşe Alışmak); some items are drawn for each game | 1-12 | 45 hours | 7 regions, 22 places |
-| `tek-yol-asagi` | The Only Way Is Down (Tek Yol Aşağı), a dungeon crawl; some items are drawn for each game | 1-12 | 45 hours | 7 regions, 25 places |
-| `yarin-olen-kral` | The King Who Dies Tomorrow (Yarın Ölen Kral), mystery and intrigue; some items are drawn for each game | 10-13 | 25 hours | 4 regions, 14 places |
-| `ejderhanin-vasiyeti` | The Dragon's Last Will (Ejderhanın Vasiyeti), adventure and drama; some items are drawn for each game | 10-16 | 50 hours | 6 regions, 15 places |
-| `gece-uzuyor` | The Night Grows Longer (Gece Uzuyor), horror and survival; some items are drawn for each game | 12-16 | 35 hours | 5 regions, 15 places |
-| `kayip-esya-burosu` | The Lost Property Bureau (Kayıp Eşya Bürosu), comedy and exploration; some items are drawn for each game | 13-17 | 35 hours | 5 regions, 12 places |
-| `son-duvar` | The Last Wall (Son Duvar), war; some items are drawn for each game | 17-20 | 35 hours | 4 regions, 12 places |
-| `kendi-bayragimiz` | A Flag of Our Own (Kendi Bayrağımız), open world, founding a country; some items are drawn for each game | 12-20 | 90 hours | 4 regions, 12 places |
+| `forty-days` | Forty Days (Kırk Gün) | 1-5 | 18 hours | 5 regions, 13 places |
+| `four-tributes` | The Four Tributes (Dört Vergi) | 5-10 | 22 hours | 7 regions, 16 places |
+| `smiling-island` | The Smiling Island (Gülümseyen Ada); some items are drawn for each game | 6-8 | 17 hours | 3 regions, 14 places |
+| `dead-wont-fall-silent` | The Dead Won't Fall Silent (Susmayan Ölüler) | 10-12 | 16 hours | 5 regions, 12 places |
+| `sea-without-a-map` | The Sea Without a Map (Haritasız Deniz) | 1-12 | 60 hours | 5 regions, 11 places |
+| `getting-used-to-the-sun` | Getting Used to the Sun (Güneşe Alışmak); some items are drawn for each game | 1-12 | 45 hours | 7 regions, 22 places |
+| `only-way-is-down` | The Only Way Is Down (Tek Yol Aşağı), a dungeon crawl; some items are drawn for each game | 1-12 | 45 hours | 7 regions, 25 places |
+| `king-who-dies-tomorrow` | The King Who Dies Tomorrow (Yarın Ölen Kral), mystery and intrigue; some items are drawn for each game | 10-13 | 25 hours | 4 regions, 14 places |
+| `dragons-last-will` | The Dragon's Last Will (Ejderhanın Vasiyeti), adventure and drama; some items are drawn for each game | 10-16 | 50 hours | 6 regions, 15 places |
+| `night-grows-longer` | The Night Grows Longer (Gece Uzuyor), horror and survival; some items are drawn for each game | 12-16 | 35 hours | 5 regions, 15 places |
+| `lost-property-bureau` | The Lost Property Bureau (Kayıp Eşya Bürosu), comedy and exploration; some items are drawn for each game | 13-17 | 35 hours | 5 regions, 12 places |
+| `last-wall` | The Last Wall (Son Duvar), war; some items are drawn for each game | 17-20 | 35 hours | 4 regions, 12 places |
+| `flag-of-our-own` | A Flag of Our Own (Kendi Bayrağımız), open world, founding a country; some items are drawn for each game | 12-20 | 90 hours | 4 regions, 12 places |
 
 Two rules protected by tests make carrying a character over work:
 
@@ -77,7 +77,7 @@ A scenario file does not tell what will happen in order. It gives:
 - `factions` and `npcs`: who wants what, what they fear, what they hide, what they would agree to.
 - `locations`: places, what is in them, exits and obstacles. Each place has a `scene` tag (`SCENE_TAGS`): the client chooses the background picture by it, and the tag says nothing about the story.
 - `clues`: clues. Each clue can be found in at least two places; a missed roll does not stop the story.
-- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts. A group with `levels` is met only by a party of those levels, so one encounter can suit any party (`zil-calinca`). An encounter with `again: true` can be fought again after it was won, like the gates of that arena. Its groups can carry a `team` number: the game then sends one team at a time, in turn, so the same gate does not bring the same enemies twice in a row. It also grows harder with every win in a row and easier after a defeat (`growCreatures` in `src/difficulty.ts`): the counts in the file are what a party meets after two wins, and the light creatures in `reserve` fill the gaps between two steps. `told` holds the lines the server shows word for word when such a fight starts and when it was won or lost. A flag with `wins: 3` is recorded by the game itself once three different ones of these were won; a lost fight does not count.
+- `encounters`: encounters. Each has ways other than fighting (`otherWays`), suggested checks (skill + DC, the result of success and of failure) and the number of creatures by number of players (`count: [1, 2, 3, 4 players]`). `zones`, and the `zone` of each group, name the parts of the battle map and say where the group starts. A group with `levels` is met only by a party of those levels, so one encounter can suit any party (`when-the-bell-rings`). An encounter with `again: true` can be fought again after it was won, like the gates of that arena. Its groups can carry a `team` number: the game then sends one team at a time, in turn, so the same gate does not bring the same enemies twice in a row. It also grows harder with every win in a row and easier after a defeat (`growCreatures` in `src/difficulty.ts`): the counts in the file are what a party meets after two wins, and the light creatures in `reserve` fill the gaps between two steps. `told` holds the lines the server shows word for word when such a fight starts and when it was won or lost. A flag with `wins: 3` is recorded by the game itself once three different ones of these were won; a lost fight does not count.
 - `clocks`: what happens step by step if the players delay.
 - `flags`: facts to record when they come true within the scenario. Other scenarios do not look at them.
 - `endings`: at least three endings. None of them is the "right" one.
@@ -124,8 +124,8 @@ The structure (places, numbers, monsters, XP) is only in the Turkish file; the E
 import { listScenarios, suggestScenarios, loadScenario, renderGmBrief, resolveEncounter, renderWorldPrimer, PREGENS } from '@dnd/scenarios';
 
 listScenarios();                       // the list shown to the players, without spoilers
-suggestScenarios({ level: 4, completed: ['tuz-ve-muhur'] }); // what can be played at this level
-const scenario = loadScenario('sonen-fener');
+suggestScenarios({ level: 4, completed: ['salt-and-seal'] }); // what can be played at this level
+const scenario = loadScenario('dying-light');
 
 // Text for the GM's prompt: the general situation + the place the party is in
 renderGmBrief(scenario, { partySize: 3, level: 1, locationId: 'martidere' });
@@ -153,7 +153,7 @@ The numbers for a single player stand apart: strong creatures are deadly for one
 
 ## Adding a new scenario
 
-1. Write the file `data/scenarios/<id>.json`; the `id` field must match the file name.
+1. Write the file `data/tr/scenarios/<id>.json`; the `id` field must match the file name.
 2. Choose two to four `kinds`. Give each place a `scene` tag from `SCENE_TAGS`; if a new tag is needed, first add it to `src/schema.ts` and a picture for it to `apps/web/src/assets/scenes`.
 3. Write its English in `data/en/scenarios/<id>.json`.
 4. For every encounter with creatures, write a line in `data/maps.json`: `theme` is the general ground of the map, and `zones` gives, in the same order as the encounter's `zones`, each zone's own ground if it has one and its features (`high`, `slow` difficult ground, `water`, `chasm`, `trees`, `clutter` things that give cover, `hall` walls on both sides, `bridge` a crossing over water or a chasm, `pillars`). If the place is not brightly lit, add `light`: `dim` for a dim place (night, fog, a room with one lamp; Lightly Obscured) and `dark` for a place with no light at all (a sealed tomb, an unlit gallery). In a `dark` place anyone without Darkvision or a light fights blind, so only creatures that see in the dark are put there (tested). In a bright place `light` is left out. Add `underwater: true` when the fighting itself is in the water (tested: only with the `deep` floor), not on a deck above it nor in a dry cabin on the sea floor; the rules for fighting under water make a fight harder, so measure it that way. Add `lair: true` when a monster whose stat block has a lair (dragons, Aboleth, Lich, Mummy Lord and so on) is met in its own home: it gets one more Legendary Resistance and Legendary Action there (tested: the fight must have such a monster). The list of words is in `src/maps.ts`.

@@ -26,9 +26,9 @@ export class GameServer {
     if (await healthy(port)) {
       throw new Problem('Masa zaten başka bir yerde açık', 'Oyun sunucusu bu panelin dışında başlatılmış. O pencereyi kapat ve yeniden dene.');
     }
-    const logs = this.project.path('data/gunluk');
+    const logs = this.project.path('data/logs');
     mkdirSync(logs, { recursive: true });
-    const log = createWriteStream(`${logs}/masa.log`);
+    const log = createWriteStream(`${logs}/table.log`);
     const child = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], {
       cwd: this.project.path('apps/server'),
       windowsHide: true,

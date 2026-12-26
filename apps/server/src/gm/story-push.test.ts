@@ -26,15 +26,15 @@ const log = (game: Game, text: string, player = false) =>
   game.log.append(player ? { type: 'player_action', actor: 'Ada', characterId: 'lira', text } : { type: 'narration', text });
 
 describe('storyPush', () => {
-  const scenario = loadScenario('uyurgezerler', 'tr');
+  const scenario = loadScenario('sleepwalkers', 'tr');
 
   it('says in the first turn what the players are here for', () => {
-    const { offer } = table('uyurgezerler');
+    const { offer } = table('sleepwalkers');
     expect(offer?.order).toContain(scenario.start.hooks[0]);
   });
 
   it('hands out something to learn, a road and a step of the clock in turn', () => {
-    const { turn } = table('uyurgezerler');
+    const { turn } = table('sleepwalkers');
     const pushes = Array.from({ length: 6 }, () => turn()).filter((push) => push !== undefined);
     expect(pushes).toHaveLength(3);
     expect(scenario.clues.some(({ text }) => pushes[0]!.order.includes(text))).toBe(true);
@@ -43,13 +43,13 @@ describe('storyPush', () => {
   });
 
   it('hands a clue out once when it was told, and once more when the story left it out', () => {
-    const { game, turn } = table('uyurgezerler');
+    const { game, turn } = table('sleepwalkers');
     const clueOf = (order = '') => scenario.clues.find(({ text }) => order.includes(text));
     const first = Array.from({ length: 2 }, () => turn()).map((push) => clueOf(push?.order)).find(Boolean)!;
     const later = Array.from({ length: 24 }, () => turn()).map((push) => clueOf(push?.order)?.id);
     expect(later.filter((id) => id === first.id)).toHaveLength(1);
 
-    const other = table('uyurgezerler');
+    const other = table('sleepwalkers');
     const told = Array.from({ length: 2 }, () => other.turn()).map((push) => clueOf(push?.order)).find(Boolean)!;
     log(other.game, told.text);
     expect(alreadyKnown(other.game)).toBe('');
@@ -60,7 +60,7 @@ describe('storyPush', () => {
   });
 
   it('leaves the later evenings to the story: they do not pass while somebody talks', () => {
-    const { turn, game } = table('yarin-olen-kral');
+    const { turn, game } = table('king-who-dies-tomorrow');
     const calls = Array.from({ length: 30 }, () => {
       const push = turn();
       if (push?.call?.name === 'advance_clock') game.advanceClock(push.call.args.clock);
@@ -70,7 +70,7 @@ describe('storyPush', () => {
   });
 
   it('brings the attack of the first evening on by itself, once the party has sat there a while', () => {
-    const { turn, game } = table('yarin-olen-kral');
+    const { turn, game } = table('king-who-dies-tomorrow');
     const started = Array.from({ length: 12 }, () => {
       const push = turn();
       if (push?.call?.name === 'start_encounter') game.startScenarioEncounter(push.call.args.encounter);
@@ -81,8 +81,8 @@ describe('storyPush', () => {
 
   // In a long game the clock moved first every time, and the talk at the cage never came.
   it('brings on a talk of the notes, which no fight opens', () => {
-    const cage = loadScenario('gunese-alismak', 'tr').encounters.find(({ id }) => id === 'kafesin-onu')!;
-    const { game, turn } = table('gunese-alismak');
+    const cage = loadScenario('getting-used-to-the-sun', 'tr').encounters.find(({ id }) => id === 'kafesin-onu')!;
+    const { game, turn } = table('getting-used-to-the-sun');
     // The clock moves as the pushes ask, so the game is never where it was before.
     const orders = Array.from({ length: 30 }, () => {
       const push = turn();
@@ -93,7 +93,7 @@ describe('storyPush', () => {
   });
 
   it('knows the scenes that wait here, and the reward that is for one of them', () => {
-    const { game } = table('yarin-olen-kral');
+    const { game } = table('king-who-dies-tomorrow');
     game.moveParty('mutfak-dehlizi');
     log(game, 'Soğan soyan adama yaklaşıyorum.', true);
     expect(waitingScenes(game).map(({ id }) => id)).toEqual(['terlemeyen-ascilar']);
@@ -104,7 +104,7 @@ describe('storyPush', () => {
   });
 
   it('brings a scene to its end when the party has stayed at one place for long', () => {
-    const { turn } = table('uyurgezerler');
+    const { turn } = table('sleepwalkers');
     const pushes = Array.from({ length: 24 }, () => turn()?.order ?? '');
     const ends = pushes.flatMap((order, index) => (order.includes('This scene has lasted long enough') ? [index] : []));
     expect(ends.length).toBeGreaterThan(1);
@@ -112,7 +112,7 @@ describe('storyPush', () => {
   });
 
   it('hands a clue of the place to a deed that succeeds, each once', () => {
-    const { game } = table('gulumseyen-ada');
+    const { game } = table('smiling-island');
     const first = clueFound(game);
     expect(first).toBeDefined();
     log(game, first!);
@@ -120,7 +120,7 @@ describe('storyPush', () => {
   });
 
   it('calls nobody back to the road of the notes who has gone their own way', () => {
-    const { game, turn } = table('uyurgezerler');
+    const { game, turn } = table('sleepwalkers');
     turn();
     ownWay(game);
     const orders = Array.from({ length: 24 }, () => turn()?.order).filter(Boolean);
@@ -129,20 +129,20 @@ describe('storyPush', () => {
   });
 
   it('leaves a scene that an hour sets off to the hour', () => {
-    const { game } = table('yarin-olen-kral');
+    const { game } = table('king-who-dies-tomorrow');
     log(game, 'Kralla konuşuyorum.', true);
     expect(waitingScenes(game)).toEqual([]);
     expect(waitingScenes(game, true).map(({ id }) => id)).toEqual(['aksam-cani']);
   });
 
   it('keeps one option for each place', () => {
-    const { game } = table('yarin-olen-kral');
+    const { game } = table('king-who-dies-tomorrow');
     const options = ['Krallar Yokuşu\'na gitmek', 'Krallar Yokuşu\'na doğru yürümek', 'Emin ile konuşmak'];
     expect(oneWayEach(game, options)).toEqual([options[0], options[2]]);
   });
 
   it('offers the same thing to do no more than twice', () => {
-    const { game } = table('kirk-gun');
+    const { game } = table('forty-days');
     const offer = ['Hasene ile konuşmak', 'Eğri Fener\'e gitmek'];
     expect(freshOptions(game, offer)).toEqual(offer);
     expect(freshOptions(game, ['Hasene ile köyün durumu hakkında konuşmak'])).toHaveLength(1);
@@ -150,7 +150,7 @@ describe('storyPush', () => {
   });
 
   it('waits for a turn that has a matter of its own, and counts anew after a step', () => {
-    const { game, turn } = table('uyurgezerler');
+    const { game, turn } = table('sleepwalkers');
     expect([turn(true), turn(true), turn(true)]).toEqual([undefined, undefined, undefined]);
     expect(turn(true)).toBeDefined();
     expect([turn(true), turn()].map(Boolean)).toEqual([false, true]);
@@ -160,14 +160,14 @@ describe('storyPush', () => {
   });
 
   it('does not tell again what the story has told', () => {
-    const { log, turn } = table('uyurgezerler');
+    const { log, turn } = table('sleepwalkers');
     log.append({ type: 'narration', text: scenario.clues[0]!.text });
     turn();
     expect(turn()?.order).not.toContain(`players learn this, plainly and completely, through something they see or somebody who says it: "${scenario.clues[0]!.text}"`);
   });
 
   it('knows what a check has shown already', () => {
-    const { game, log } = table('sonen-fener');
+    const { game, log } = table('dying-light');
     const line = (text: string) => {
       log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text });
       return foundAgain(game);
@@ -179,7 +179,7 @@ describe('storyPush', () => {
   });
 
   it('says who of the named people is somewhere else, and names nobody the players have not heard of', () => {
-    const { game, log, turn } = table('sonen-fener');
+    const { game, log, turn } = table('dying-light');
     log.append({ type: 'narration', text: 'Muhtar Bozdoğan ile Sarpkan size bakıyor.' });
     turn();
     expect(elsewhere(game)).not.toMatch(/Not here:[^.]*Bozdoğan/);
@@ -191,7 +191,7 @@ describe('storyPush', () => {
   });
 
   it('calls the party on to a place it has not seen, not back to where it came from', () => {
-    const { game, turn } = table('uyurgezerler');
+    const { game, turn } = table('sleepwalkers');
     game.moveParty('koru-kiyisi');
     game.moveParty('koy-meydani');
     game.moveParty('degirmen');
@@ -203,14 +203,14 @@ describe('storyPush', () => {
   });
 
   it('knows a place by its name, with a suffix on it', () => {
-    const { game } = table('kirk-gun');
+    const { game } = table('forty-days');
     game.moveParty('iskele');
     expect(namedPlace(game, 'Köy meydanına, Hasene\'nin yanına gitmek')?.to).toBe('meydan');
     expect(namedPlace(game, 'Palamut ile konuşmak')).toBeUndefined();
   });
 
   it('counts to and fro as standing still, and offers no way back while something new lies ahead', () => {
-    const { game, turn } = table('sonen-fener');
+    const { game, turn } = table('dying-light');
     turn();
     game.moveParty('yamac-patikasi');
     expect(withoutWayBack(game, ['Martıdere köyüne dönmek', 'Sarp Fener\'e tırmanmak'])).toEqual(['Sarp Fener\'e tırmanmak']);
@@ -224,7 +224,7 @@ describe('storyPush', () => {
   });
 
   it('sees two failed turns in a row, and lines that everybody says', () => {
-    const { game, log, turn } = table('uyurgezerler');
+    const { game, log, turn } = table('sleepwalkers');
     const attempt = (success: boolean) => {
       log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Deniyorum.' });
       log.append({ type: 'ability_check', characterId: 'lira', characterName: 'Lira', ability: 'dex', mode: 'normal', dc: 12, success, rolls: [5], natural: 5, modifier: 0, total: 5 });
@@ -245,7 +245,7 @@ describe('storyPush', () => {
   });
 
   it('sends the party where the story has pointed, and keeps to itself where a lost one is', () => {
-    const { game, turn } = table('kirk-gun');
+    const { game, turn } = table('forty-days');
     game.moveParty('egri-fener');
     log(game, 'Çizikler taş ocağına doğru uzanıyor. "Emre" diye bir ad kazınmış.');
     const orders = Array.from({ length: 8 }, () => turn()?.order ?? '').join('');
@@ -256,10 +256,10 @@ describe('storyPush', () => {
   });
 
   it('has somebody who is asked again tell what they know, each thing once', () => {
-    const { game, turn } = table('yarin-olen-kral');
+    const { game, turn } = table('king-who-dies-tomorrow');
     game.moveParty('mutfak-dehlizi');
     turn();
-    const cook = loadScenario('yarin-olen-kral', 'tr').npcs.find(({ id }) => id === 'beliz')!;
+    const cook = loadScenario('king-who-dies-tomorrow', 'tr').npcs.find(({ id }) => id === 'beliz')!;
     const ask = (line: string) => {
       log(game, line, true);
       return givesWay(game, line);
@@ -272,14 +272,14 @@ describe('storyPush', () => {
   });
 
   it('leaves an arena alone', () => {
-    const { turn } = table('zil-calinca');
+    const { turn } = table('when-the-bell-rings');
     expect(Array.from({ length: 6 }, () => turn()).filter(Boolean)).toEqual([]);
   });
 });
 
 describe('what the players bring about themselves', () => {
   it('asks about a bargain the last stories have struck, and about nothing else', () => {
-    const { game } = table('kirk-gun');
+    const { game } = table('forty-days');
     log(game, 'Palamut elini uzatıyor. "İskele sizin olsun, anlaştık mı?"');
     log(game, 'Elini sıkıyorum.', true);
     log(game, '"Anlaştık o halde," diyor Palamut ve iskeleyi gösteriyor.');
@@ -295,7 +295,7 @@ describe('what the players bring about themselves', () => {
   });
 
   it('sends beginners to no place meant for a far stronger party', () => {
-    const { game, turn } = table('kirk-gun');
+    const { game, turn } = table('forty-days');
     game.moveParty('iskele');
     const orders = Array.from({ length: 24 }, () => turn()?.order ?? '').join('\n');
     expect(orders).toContain('The next step lies at');
@@ -303,10 +303,10 @@ describe('what the players bring about themselves', () => {
   });
 
   it('lets no days pass in the middle of a talk', () => {
-    const { turn } = table('kirk-gun');
+    const { turn } = table('forty-days');
     const calls = Array.from({ length: 30 }, () => turn()?.call).flatMap((call) => (call?.name === 'advance_clock' ? [call.args.clock] : []));
     expect(calls.length).toBeGreaterThan(0);
-    expect(calls).not.toContain('kirk-gun');
+    expect(calls).not.toContain('forty-days');
   });
 
   it('takes going on with a talk for no attempt to win anybody over', () => {
@@ -316,7 +316,7 @@ describe('what the players bring about themselves', () => {
   });
 
   it('lets the dice fall twice for one talk', () => {
-    const { game, log: events } = table('kirk-gun');
+    const { game, log: events } = table('forty-days');
     const press = () => {
       events.append({ type: 'player_action', actor: 'Ada', characterId: 'tavi', text: 'Onu ikna ediyorum.' });
     };

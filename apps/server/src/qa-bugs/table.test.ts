@@ -26,7 +26,7 @@ describe('the Game Master\'s actions', () => {
 
   // The result of these is written for an AI GM, in English; the player in the seat gets no line of their own (`told`).
   const scenario = (table: ReturnType<typeof humanTable>) => {
-    table.gm.say({ type: 'start_scenario', id: 'sonen-fener' });
+    table.gm.say({ type: 'start_scenario', id: 'dying-light' });
     return (table.gm.last('gm_scenario')!.scenario as GmScenario).scenario as { flags: { id: string }[]; clocks: { id: string }[]; locations: { id: string; name: string }[] };
   };
   const untold: Array<[name: string, args: (notes: ReturnType<typeof scenario>) => Record<string, unknown>]> = [

@@ -58,7 +58,7 @@ describe('draws', () => {
   });
 
   it('leaves a scenario without draws as it is', () => {
-    const plain = loadScenario('sonen-fener');
+    const plain = loadScenario('dying-light');
     expect(withDraws(plain, drawItems(plain, { partySize: 2, random: dice(1) }))).toBe(plain);
   });
 

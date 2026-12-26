@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { Problem } from './problem.mjs';
 import { run } from './run.mjs';
 
-const NAME = /^masa-(\d{8}-\d{6})-(otomatik|elle|degisiklik-oncesi|yuklenen)(?:-\d+)?\.db$/;
+const NAME = /^table-(\d{8}-\d{6})-(automatic|manual|before-change|uploaded)(?:-\d+)?\.db$/;
 /** Automatic copies kept; those made by hand, or before a change, stay until the host deletes them. */
 const AUTOMATIC_KEPT = 20;
 
@@ -19,7 +19,7 @@ export class Saves {
   constructor(project, env) {
     this.project = project;
     this.env = env;
-    this.folder = project.path('data/yedekler');
+    this.folder = project.path('data/backups');
   }
 
   localFile() {
@@ -62,7 +62,7 @@ export class Saves {
 
   newFile(kind) {
     mkdirSync(this.folder, { recursive: true });
-    const base = `masa-${stamp()}-${kind}`;
+    const base = `table-${stamp()}-${kind}`;
     let name = `${base}.db`;
     for (let count = 2; existsSync(join(this.folder, name)); count += 1) name = `${base}-${count}.db`;
     return join(this.folder, name);
@@ -84,8 +84,8 @@ export class Saves {
       rmSync(file, { force: true });
       throw new Problem('Yedek alınamadı', 'Diskte yer olduğundan ve kayıtlara ulaşılabildiğinden emin ol.', error.message);
     }
-    if (kind === 'otomatik') {
-      for (const old of this.list().filter((entry) => entry.kind === 'otomatik').slice(AUTOMATIC_KEPT)) rmSync(this.file(old.name));
+    if (kind === 'automatic') {
+      for (const old of this.list().filter((entry) => entry.kind === 'automatic').slice(AUTOMATIC_KEPT)) rmSync(this.file(old.name));
     }
     return true;
   }
@@ -96,7 +96,7 @@ export class Saves {
     await this.info(file).catch((error) => {
       throw new Problem('Bu dosya bir oyun kaydı değil', 'Başka bir yedek seç. Kayıtlarına dokunulmadı.', error.message);
     });
-    await this.backup('degisiklik-oncesi');
+    await this.backup('before-change');
     const target = this.target();
     if (isCloud(target)) return this.tool('copy', { from: file, to: target });
     this.replaceLocal(file);
@@ -105,7 +105,7 @@ export class Saves {
   /** The `-wal` and `-shm` files belong to the old database; left behind they would spoil the new one. */
   replaceLocal(file) {
     const target = this.localFile();
-    const draft = `${target}.yeni`;
+    const draft = `${target}.new`;
     mkdirSync(resolve(target, '..'), { recursive: true });
     copyFileSync(file, draft);
     for (const suffix of ['-wal', '-shm']) rmSync(target + suffix, { force: true });
@@ -114,16 +114,16 @@ export class Saves {
 
   /** Copies the saved games from this computer to a hosted database, replacing what is there. */
   async moveToCloud(url) {
-    await this.backup('degisiklik-oncesi');
-    if ((await this.info(url)).parties.length > 0) await this.backup('degisiklik-oncesi', url);
+    await this.backup('before-change');
+    if ((await this.info(url)).parties.length > 0) await this.backup('before-change', url);
     if (existsSync(this.localFile())) await this.tool('copy', { from: this.localFile(), to: url });
   }
 
   /** Brings the saved games back to this computer. */
   async moveHome() {
     const local = this.localFile();
-    await this.backup('degisiklik-oncesi', local);
-    const file = this.newFile('degisiklik-oncesi');
+    await this.backup('before-change', local);
+    const file = this.newFile('before-change');
     await this.tool('backup', { to: file });
     this.replaceLocal(file);
   }

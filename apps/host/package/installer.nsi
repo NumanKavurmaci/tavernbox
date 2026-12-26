@@ -97,6 +97,9 @@ FunctionEnd
   Delete "$INSTDIR\.env.example"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\README.txt"
+  Delete "$INSTDIR\tr\OKU.txt"
+  RMDir "$INSTDIR\tr"
+  ; Where it was until 1.0.10.
   Delete "$INSTDIR\OKU.txt"
 !macroend
 
@@ -134,13 +137,13 @@ Function CheckFolder
   ${EndIf}
   ClearErrors
   CreateDirectory "$INSTDIR"
-  FileOpen $0 "$INSTDIR\.yazma-denemesi" w
+  FileOpen $0 "$INSTDIR\.write-test" w
   ${If} ${Errors}
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(NotWritable)"
     Abort
   ${EndIf}
   FileClose $0
-  Delete "$INSTDIR\.yazma-denemesi"
+  Delete "$INSTDIR\.write-test"
 FunctionEnd
 
 Function .onInit

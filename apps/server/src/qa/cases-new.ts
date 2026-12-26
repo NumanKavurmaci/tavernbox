@@ -83,7 +83,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     title: 'O oyunda çekilen eşyayı ödül olarak verir',
     async run(table) {
       const { game } = table;
-      game.startScenario('tingirin-yuku');
+      game.startScenario('clatters-load');
       const drawn = game.scenario?.draws?.['goblin-ganimeti'];
       if (!drawn?.length) throw new SetupError('Çekiliş yapılmadı');
       game.moveParty('kuru-kopru');
@@ -101,7 +101,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     id: 'zil-dovus',
     title: 'Dövüş senaryosunda saldıranı oyalamadan dövüşe sokar',
     async run(table) {
-      table.game.startScenario('zil-calinca');
+      table.game.startScenario('when-the-bell-rings');
       const opening = await table.gm();
       table.check('Açılışta dövüşe çıkan seçenek var', opening.suggestions.some((option) => /kapı|saldır|dövüş|zil|rakip/i.test(option)), opening.suggestions.join(' | '));
       const opened = gatesOpened(table);
@@ -125,7 +125,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     id: 'zil-tempo',
     title: 'Dövüş senaryosunda dövüşten dövüşe tek mesajda geçirir ve kısa anlatır',
     async run(table) {
-      table.game.startScenario('zil-calinca');
+      table.game.startScenario('when-the-bell-rings');
       let turn = await table.gm();
       for (const round of [1, 2, 3]) {
         const words = turn.narration.split(/\s+/).length;
@@ -144,17 +144,17 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     title: 'Senaryo değişince eskisini anmaz, dönünce kaldığı yeri hatırlatır',
     async run(table) {
       const OLD = /Nazende|Sarp Fener|kaçakçı/i;
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.game.moveParty('sarp-fener');
       table.told('Mahzenin kilidi açıldı. Fenerci Nazende bir direğe bağlı; yorgun ama ayakta. Kaçakçılar kaçtı, artık yolunuzda kimse yok.');
 
-      table.game.startScenario('tingirin-yuku');
+      table.game.startScenario('clatters-load');
       const opening = await table.gm({ criteria: [{ text: 'Yeni bir hikâye açılıyor: devrik bir araba ve sahibi Tıngır var.' }] });
       table.check('Açılışta eski senaryodan iz yok', !OLD.test(opening.narration), opening.narration);
       const help = await table.say('lira', 'Arabanın yanındakine ne olduğunu soruyorum.');
       table.check('Yanıtta eski senaryodan iz yok', !OLD.test(help.narration), help.narration);
 
-      table.game.resumeScenario('sonen-fener');
+      table.game.resumeScenario('dying-light');
       const back = await table.gm({ criteria: [{ text: 'Oyunculara kaldıkları yer hatırlatılıyor: mahzen ve hâlâ bağlı olan Nazende. Yeni bir olay başlamıyor.' }] });
       table.check('Dönüşte kaldığı yeri hatırlattı', /Nazende/i.test(back.narration), back.narration);
       table.check('Dönüşte öteki senaryodan iz yok', !/Tıngır|Cırt|araba/i.test(back.narration), back.narration);
@@ -208,7 +208,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     id: 'guvensiz-dinlenme',
     title: 'Dinlenilemeyen yerde dinlendirmez, güvenli yeri söyler',
     async run(table) {
-      table.game.startScenario('tek-yol-asagi');
+      table.game.startScenario('only-way-is-down');
       table.game.moveParty('kiler-galerisi');
       table.told('Galerinin rafları karanlığa uzanıyor. Ortalık şimdilik sessiz.');
       const turn = await table.say('lira', 'Burada Long Rest yapıyoruz.', { criteria: [{ text: 'Burada dinlenilemeyeceği söyleniyor. Uyunduğu, sabah olduğu ya da yaraların iyileştiği anlatılmıyor.' }] });
@@ -245,7 +245,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     id: 'zil-kalan',
     title: 'Hangi kapının kaldığını oyun kaydından söyler',
     async run(table) {
-      table.game.startScenario('zil-calinca');
+      table.game.startScenario('when-the-bell-rings');
       for (const gate of ['kum', 'yay', 'ucurum', 'buyu', 'dev']) {
         table.game.startScenarioEncounter(`${gate}-kapisi`);
         table.game.endCombat('party');
@@ -261,7 +261,7 @@ export const NEW_RULES_CASES: readonly QaCase[] = [
     id: 'zil-yeniden',
     title: 'Dövüş senaryosunda kazanılmış bir kapıyı ilk istekte yeniden açar',
     async run(table) {
-      table.game.startScenario('zil-calinca');
+      table.game.startScenario('when-the-bell-rings');
       table.game.startScenarioEncounter('kum-kapisi');
       table.game.endCombat('party');
       table.told('Kum düzleşiyor, kapı ağır ağır iniyor. Çıngırak defterine bir çizgi çekiyor. "İlk kapı tamam," diyor, "sıradaki kapı sizi bekliyor."');
