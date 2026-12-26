@@ -368,6 +368,9 @@ const MAYBE_GAME_LINE = /^\s*(?:\[[a-z ]*|`*[a-z_]*\s*)$/;
 /** The same between other words: "[rest: Short Rest]". */
 const GAME_NOTE = /\[(?:rules engine|spell rule|gm|party|check|save|roll|player|rest|heal|[a-z]+(?:_[a-z]+)+)\b[^\]\n]*\]? ?/gi;
 
+/** The name of the thinking channel, glued to the first word of the story. */
+const LEAKED = /^thought(?=\p{Lu})/u;
+
 /**
  * Takes the options' marker off the very start of a story. Gemma 4 opens with
  * it now and then, and the players would see nothing: all behind it counts as options.
@@ -417,8 +420,10 @@ export class StoryFilter {
     const open = fresh.lastIndexOf('[');
     const whole = open >= 0 && !/\][^]/.test(fresh.slice(open)) ? fresh.slice(0, open) : fresh;
     const ready = whole.split('`').length % 2 === 0 ? whole.slice(0, whole.lastIndexOf('`')) : whole;
+    const first = this.shown === 0;
     this.shown += ready.length;
-    return words(ready.replace(GAME_NOTE, ''));
+    const out = words(ready.replace(GAME_NOTE, ''));
+    return first ? out.replace(LEAKED, '') : out;
   }
 
   private close(): string {
@@ -431,7 +436,7 @@ export class StoryFilter {
       this.held.push(line.trim());
       return '';
     }
-    const rest = words(line.slice(shown).replace(GAME_NOTE, ''));
+    const rest = words(line.slice(shown).replace(shown === 0 ? LEAKED : /(?!)/, '').replace(GAME_NOTE, ''));
     // A line that held nothing else leaves no empty line behind.
     return shown === 0 && line.trim() && !rest.trim() ? '' : rest;
   }

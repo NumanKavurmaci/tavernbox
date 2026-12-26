@@ -24,8 +24,8 @@ const PATIENCE = 4;
 /** The share of a clue's words that one story must hold for it to count as known. */
 const KNOWN = 0.6;
 
-/** A step of a clock that stands for a date: "Day 5.", or a later evening than the first. */
-const COUNTS_DAYS = /^(?:\d|day |night |(?:second|third|fourth|fifth) (?:evening|morning|day|night)|(?:[iİ]kinci|üçüncü|dördüncü|beşinci) (?:akşam|sabah|gün|gece))/i;
+/** A step of a clock that stands for a date: "Day 5." or "First evening". */
+const COUNTS_DAYS = /^(?:\d|day |night |(?:first|second|third|fourth|fifth) (?:evening|morning|day|night)|(?:birinci|[iİ]kinci|üçüncü|dördüncü|beşinci) (?:akşam|sabah|gün|gece))/i;
 
 interface Memory {
   state: string;
@@ -409,7 +409,9 @@ export const isForWaitingFight = (game: Game, when: string): boolean => waiting(
 export const isForWonFight = (game: Game, when: string): boolean => {
   if (!game.scenario) return false;
   const won = new Set((game.scenario.journal ?? []).filter(({ kind }) => kind === 'won').map(({ id }) => id));
-  return loadScenario(game.scenario.id, game.language).encounters.some(({ id, name }) => won.has(id) && holds([stems(when)], name));
+  // "Akşam çanı" is won and the reward says "akşam çanından": an ending may hide the word.
+  const said = [...stems(when)];
+  return loadScenario(game.scenario.id, game.language).encounters.some(({ id, name }) => won.has(id) && (holds([stems(when)], name) || [...stems(name)].every((stem) => said.some((word) => word.startsWith(stem)))));
 };
 
 /** Options that lead to places the story has named already, for a turn that offers nothing better. */
