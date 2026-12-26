@@ -14,21 +14,24 @@ const newName = (name) => FILES[name] ?? name.replace(/^masa-(\d{8}-\d{6})-(otom
  * and a file that is in use waits for the next start.
  */
 export function renameOldData(data) {
-  const move = (from, to) => {
-    if (!existsSync(from) || existsSync(to)) return;
+  // In use, or another start got there first: what is left waits for the next one. The game starts either way.
+  const attempt = (step) => {
     try {
-      renameSync(from, to);
-    } catch {
-      // In use: the next start tries again.
+      step();
+    } catch (error) {
+      console.error(`Old name kept: ${error.message}`);
     }
   };
+  const move = (from, to) => attempt(() => existsSync(from) && !existsSync(to) && renameSync(from, to));
   move(join(data, 'masa-anahtari.txt'), join(data, newName('masa-anahtari.txt')));
   for (const [old, now] of Object.entries(FOLDERS)) {
-    const from = join(data, old);
-    if (!existsSync(from)) continue;
-    const to = join(data, now);
-    mkdirSync(to, { recursive: true });
-    for (const name of readdirSync(from)) move(join(from, name), join(to, newName(name)));
-    if (readdirSync(from).length === 0) rmdirSync(from);
+    attempt(() => {
+      const from = join(data, old);
+      if (!existsSync(from)) return;
+      const to = join(data, now);
+      mkdirSync(to, { recursive: true });
+      for (const name of readdirSync(from)) move(join(from, name), join(to, newName(name)));
+      if (readdirSync(from).length === 0) rmdirSync(from);
+    });
   }
 }

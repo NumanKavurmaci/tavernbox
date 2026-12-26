@@ -44,3 +44,14 @@ it('overwrites nothing and does no harm twice, or with nothing there', () => {
   for (let start = 0; start < 2; start += 1) renameOldData(join(folder, 'data'));
   expect([read('table-key.txt'), read('logs/table.log'), read('gunluk/masa.log')]).toEqual(['new', 'new', 'old']);
 });
+
+it('never stops the start: a folder that cannot be renamed is left, and the others still are', () => {
+  // A file where a folder is expected fails the same way on every system as a folder held by another program does on Windows.
+  write('araclar/cloudflared.exe');
+  write('tools', 'in the way');
+  write('gunluk', 'not a folder');
+  write('yedekler/masa-20261223-170328-elle.db');
+  expect(() => renameOldData(join(folder, 'data'))).not.toThrow();
+  expect(read('araclar/cloudflared.exe')).toBe('araclar/cloudflared.exe');
+  expect(read('backups/table-20261223-170328-manual.db')).toBe('yedekler/masa-20261223-170328-elle.db');
+});
