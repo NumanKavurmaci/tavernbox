@@ -18,7 +18,7 @@ const DICE = /\b\d+d\d+(?: ?[+−-] ?\d+\b(?! \+))?/gu;
 const NAME_GOES_ON = /^ (?!Resistance|Immunity|Vulnerability)\p{Lu}\p{Ll}/u;
 
 /** English names that are also the names of spells, or everyday words. */
-const ONLY_BY_NAME: ReadonlySet<string> = new Set(['charge', 'heavy', 'light', 'loading', 'reach', 'slow', 'thrown']);
+const ONLY_BY_NAME: ReadonlySet<string> = new Set(['charge', 'heavy', 'light', 'loading', 'reach', 'shield-armor', 'slow', 'thrown']);
 
 /** The glossary, with its terms also found under what the rulebooks call them in English. */
 export const withEnglish = (glossary: Glossary): Glossary =>

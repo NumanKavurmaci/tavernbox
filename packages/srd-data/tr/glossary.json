@@ -41,7 +41,13 @@
     "name": "Kabiliyet Bonusu",
     "english": "Ability Modifier",
     "forms": [
-      "Kabiliyet Bonus"
+      "Kabiliyet Bonus",
+      "Kuvvet Bonus",
+      "Çeviklik Bonus",
+      "Dayanıklılık Bonus",
+      "Zekâ Bonus",
+      "İrfan Bonus",
+      "Karizma Bonus"
     ],
     "text": "Bir kabiliyet puanından gelen ve zarlara eklenen sayı. Puan 10 ise 0, 14 ise +2, 18 ise +4 olur; 10'un altında eksiye düşer."
   },
@@ -82,7 +88,8 @@
     "name": "Hasar Zarı",
     "english": "Damage Roll",
     "forms": [
-      "Hasar Zar"
+      "Hasar Zar",
+      "hasar zar"
     ],
     "text": "İsabet eden saldırının ne kadar hasar verdiğini belirleyen zar."
   },
@@ -90,7 +97,8 @@
     "name": "d20 Zarı",
     "english": "D20 Test",
     "forms": [
-      "d20 Zar"
+      "d20 Zar",
+      "d20 zar"
     ],
     "text": "Kabiliyet Denemesi, Saldırı Zarı ve Kurtarma Atışının ortak adı."
   },
@@ -784,6 +792,94 @@
     "name": "Cephane",
     "english": "Ammunition",
     "text": "Her atışta bir ok ya da benzeri harcanır."
+  },
+  "light-armor": {
+    "name": "Hafif Zırh",
+    "english": "Light armor",
+    "forms": [
+      "Hafif Zırh",
+      "Hafif zırh",
+      "hafif zırh"
+    ],
+    "text": "Deri gibi hafif zırhlar. Zırh Sınıfına Çeviklik Bonusunun tamamı eklenir."
+  },
+  "medium-armor": {
+    "name": "Orta Zırh",
+    "english": "Medium armor",
+    "forms": [
+      "Orta Zırh",
+      "Orta zırh",
+      "orta zırh"
+    ],
+    "text": "Zincir gömlek ya da göğüs zırhı gibi zırhlar. Zırh Sınıfına Çeviklik Bonusunun en çok 2'si eklenir."
+  },
+  "heavy-armor": {
+    "name": "Ağır Zırh",
+    "english": "Heavy armor",
+    "forms": [
+      "Ağır Zırh",
+      "Ağır zırh",
+      "ağır zırh"
+    ],
+    "text": "Zincir örgü ya da plaka gibi zırhlar. En iyi korumayı sağlar; Çeviklik Bonusun Zırh Sınıfına eklenmez. Bazıları belli bir Kuvvet ister."
+  },
+  "shield-armor": {
+    "name": "Kalkan",
+    "english": "Shields",
+    "common": true,
+    "text": "Bir elini kaplar ve Zırh Sınıfını 2 artırır. İşe yaraması için kalkan eğitimin olmalıdır."
+  },
+  "melee-weapon": {
+    "name": "Yakın Dövüş Silahı",
+    "english": "Melee weapon",
+    "forms": [
+      "Yakın Dövüş Silah",
+      "Yakın dövüş silah",
+      "yakın dövüş silah"
+    ],
+    "text": "Kılıç ya da balta gibi, yanındaki hedefe vurduğun silah. Çoğuyla 5 ft uzağa kadar saldırırsın."
+  },
+  "ranged-weapon": {
+    "name": "Menzilli Silah",
+    "english": "Ranged weapon",
+    "forms": [
+      "Menzilli Silah",
+      "Menzilli silah",
+      "menzilli silah",
+      "menzilli bir silah"
+    ],
+    "text": "Yay ya da arbalet gibi, uzaktaki hedefe saldırdığın silah. Yanında bir düşman varken Saldırı Zarın Dezavantajlı olur."
+  },
+  "simple-weapon": {
+    "name": "Basit Silah",
+    "english": "Simple weapon",
+    "forms": [
+      "Basit Silah",
+      "Basit silah",
+      "basit silah",
+      "basit bir silah"
+    ],
+    "text": "Sopa, hançer ya da mızrak gibi kullanması kolay silah. Bütün sınıfların Basit Silahlarda Yeterliliği vardır."
+  },
+  "martial-weapon": {
+    "name": "Savaş Silahı",
+    "english": "Martial weapon",
+    "forms": [
+      "Savaş Silah",
+      "Savaş silah",
+      "savaş silah"
+    ],
+    "text": "Uzun kılıç, büyük balta ya da uzun yay gibi eğitim isteyen silah. Yeterliliğin yoksa Saldırı Zarına Yeterlilik Bonusunu ekleyemezsin."
+  },
+  "improvised-weapon": {
+    "name": "Doğaçlama Silah",
+    "english": "Improvised weapon",
+    "forms": [
+      "Doğaçlama Silah",
+      "Doğaçlama silah",
+      "doğaçlama silah"
+    ],
+    "text": "Sandalye ya da şişe gibi, silah olarak yapılmamış bir eşya. Çoğu 1d4 hasar verir ve Yeterlilik Bonusun eklenmez."
   },
   "rage": {
     "name": "Rage",

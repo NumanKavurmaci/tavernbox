@@ -25,6 +25,16 @@
   },
   "ability-modifier": {
     "name": "Ability Modifier",
+    "forms": [
+      "Ability Modifier",
+      "ability modifier",
+      "Strength modifier",
+      "Dexterity modifier",
+      "Constitution modifier",
+      "Intelligence modifier",
+      "Wisdom modifier",
+      "Charisma modifier"
+    ],
     "text": "The number an ability score adds to your rolls: 10 gives 0, 14 gives +2, 18 gives +4, and below 10 it is negative."
   },
   "ability-check": {
@@ -41,10 +51,18 @@
   },
   "attack-roll": {
     "name": "Attack Roll",
+    "forms": [
+      "Attack Roll",
+      "attack roll"
+    ],
     "text": "A d20 roll that shows whether an attack hits. It has to reach the target's Armor Class."
   },
   "damage-roll": {
     "name": "Damage Roll",
+    "forms": [
+      "Damage Roll",
+      "damage roll"
+    ],
     "text": "The roll that sets how much damage a hit deals."
   },
   "d20-test": {
@@ -523,6 +541,80 @@
   "ammunition": {
     "name": "Ammunition",
     "text": "Each shot uses up an arrow or the like."
+  },
+  "light-armor": {
+    "name": "Light armor",
+    "forms": [
+      "Light armor",
+      "light armor"
+    ],
+    "text": "Armor such as leather. You add your whole Dexterity modifier to your Armor Class."
+  },
+  "medium-armor": {
+    "name": "Medium armor",
+    "forms": [
+      "Medium armor",
+      "medium armor"
+    ],
+    "text": "Armor such as a chain shirt or a breastplate. You add at most 2 of your Dexterity modifier to your Armor Class."
+  },
+  "heavy-armor": {
+    "name": "Heavy armor",
+    "forms": [
+      "Heavy armor",
+      "heavy armor"
+    ],
+    "text": "Armor such as chain mail or plate. It protects best, but your Dexterity modifier does not count toward your Armor Class. Some of it asks for a certain Strength."
+  },
+  "shield-armor": {
+    "name": "Shields",
+    "forms": [
+      "Shields",
+      "a Shield",
+      "your Shield"
+    ],
+    "text": "It takes up one hand and adds 2 to your Armor Class. You need training with Shields to gain that."
+  },
+  "melee-weapon": {
+    "name": "Melee weapon",
+    "forms": [
+      "Melee weapon",
+      "melee weapon"
+    ],
+    "text": "A weapon such as a sword or an axe, for a target beside you. Most of them reach 5 feet."
+  },
+  "ranged-weapon": {
+    "name": "Ranged weapon",
+    "forms": [
+      "Ranged weapon",
+      "ranged weapon"
+    ],
+    "text": "A weapon such as a bow or a crossbow, for a target far away. With an enemy beside you, your attack roll has Disadvantage."
+  },
+  "simple-weapon": {
+    "name": "Simple weapon",
+    "forms": [
+      "Simple weapon",
+      "simple weapon"
+    ],
+    "text": "A weapon that is easy to use, such as a club, a dagger or a spear. Every class has proficiency with Simple weapons."
+  },
+  "martial-weapon": {
+    "name": "Martial weapon",
+    "forms": [
+      "Martial weapon",
+      "martial weapon"
+    ],
+    "text": "A weapon that takes training, such as a longsword, a greataxe or a longbow. Without proficiency you do not add your Proficiency Bonus to its attack rolls."
+  },
+  "improvised-weapon": {
+    "name": "Improvised weapon",
+    "forms": [
+      "Improvised weapon",
+      "improvised weapon",
+      "Improvised Weapon"
+    ],
+    "text": "An object that was not made as a weapon, such as a chair or a bottle. Most deal 1d4 damage, without your Proficiency Bonus on the attack roll."
   },
   "rage": {
     "name": "Rage",
