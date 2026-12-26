@@ -2,6 +2,13 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.8 Alpha (26 Aralık 2026)
+
+Kendi bilgisayarınızda çalışan GM için bir düzeltme.
+
+- Hikâyenin dövüşleri, karakter yalnızca etrafa baktığında, bir şeyi incelediğinde ya da soru sorduğunda artık
+  başlamıyor. Arada bir böyle bir dövüş olması gerekenden bir hamle geç başlayabilir.
+
 ## 1.0.7 Alpha (26 Aralık 2026)
 
 Önceki sürümün deneme oyunundan çıkan istekler: oyunculara daha çok karar, GM olan oyuncuya daha iyi araçlar ve

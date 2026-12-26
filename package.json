@@ -1,6 +1,6 @@
 {
   "name": "dnd-web-app",
-  "version": "1.0.7-alpha",
+  "version": "1.0.8-alpha",
   "private": true,
   "license": "MIT",
   "type": "module",

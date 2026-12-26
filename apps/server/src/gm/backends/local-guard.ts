@@ -278,9 +278,12 @@ export const TRIFLE = 'Not done, and no harm in it: this is a small thing the ru
 export const aroundQuestion = (line: string | undefined): string =>
   `\n\nDo not play the turn. The player wrote: "${line ?? ''}". It worked. Before this, did somebody in the story stand in the way or set a condition (a price, a favour, a refusal, a guard), and has the player now got past it WITHOUT meeting it, by a way of their own?\n1. No.\n2. Yes.\nAnswer with the number alone.`;
 
-/** Whether a line sets off a scene that waits at this place. */
+/**
+ * Whether a line sets off a fight that waits at this place: 1 it does. Asked with four
+ * choices, the model said "does this very thing" to any question or closer look.
+ */
 export const sceneQuestion = (trigger: string, line: string, game: Game): string =>
-  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA scene waits at this place. This sets it off: "${trigger}"\nWhat does the player's line do?\n1. it does something else: it talks, looks at or touches another thing, or goes on with something\n2. it only comes near it: it speaks of it, plans it, or could lead there later\n3. it does this very thing, or one of the things named, here and now: the same deed with the same person or thing\n4. what sets the scene off is an hour, an event or a deed of others, and not in the players' hands\nAnswer with the number alone.`;
+  `The game master told: "${lastStory(game)}"\n\nThe player now writes: "${playersWords(line).replaceAll('"', "'")}"\n\nA fight waits here. It starts only when this happens: "${trigger}"\nWhat does the player's line do about it?\n1. does it: that very deed, goes into the place it names, or provokes it with force or a refusal\n2. something else: looks, reads, examines, listens, asks or talks about other things\n3. the sentence waits for an hour, an event or a step that has not come\nAnswer with the number alone.`;
 
 /** The same about something that should lie behind the party already. */
 export const pastQuestion = (sentence: string): string =>
