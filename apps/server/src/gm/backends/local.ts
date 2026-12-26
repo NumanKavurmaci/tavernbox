@@ -734,7 +734,8 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       // Left to the model, which still holds the tool.
       if (move?.must?.[0] === 'show_wares' && !move.then && !game.shopView() && line && !speaksOfTrade(line)) move = undefined;
       if (move?.must?.[0] === 'show_wares' && !move.then && !WARES.test(line ?? '') && game.shopView()) move = WARES_OPEN;
-      if (!settled && ready.length === 0 && line && !move?.only && (move?.must === undefined || move.must[0] === 'ability_check')) {
+      // A fight that waits is still asked about where the dice were settled another way: the cooks never drew.
+      if (!settled && ready.length === 0 && line && (!move?.only || move === AT_A_PRICE || move === FOUND) && (move?.must === undefined || move.must[0] === 'ability_check')) {
         for (const { id, trigger } of waitingScenes(game)) {
           if (!(await setsOff(model, trigger, line, game))) continue;
           move = sceneMove(game, id) ?? move;

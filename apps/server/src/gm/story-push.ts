@@ -24,8 +24,8 @@ const PATIENCE = 4;
 /** The share of a clue's words that one story must hold for it to count as known. */
 const KNOWN = 0.6;
 
-/** A step of a clock that stands for a date: "Day 5." */
-const COUNTS_DAYS = /^(?:\d|day |night )/i;
+/** A step of a clock that stands for a date: "Day 5." or "First evening". */
+const COUNTS_DAYS = /^(?:\d|day |night |(?:first|second|third|fourth|fifth) (?:evening|morning|day|night)|(?:birinci|[iİ]kinci|üçüncü|dördüncü|beşinci) (?:akşam|sabah|gün|gece))/i;
 
 interface Memory {
   state: string;
@@ -65,7 +65,7 @@ export interface Push {
   /** What the model reads last. */
   order: string;
   /** A call that moves the world by itself. */
-  call?: { name: 'advance_clock'; args: { clock: string } };
+  call?: { name: 'advance_clock'; args: { clock: string } } | { name: 'start_encounter'; args: { encounter: string } };
 }
 
 /** Lower case in any language of the game: "İ" must become a plain "i", or "İskele" matches no "iskeleye". */
@@ -355,6 +355,13 @@ const SCENE_LASTS = 9;
 const BY_THE_HOUR = /(?<!\p{L})(?:gece|akşam|sabah|saat|açılış|başlangıç|ilk|üçüncü|night|evening|morning|clock|hour|opening|first)/iu;
 const BY_THE_PARTY = /(?<!\p{L})(?:grup|the party|the group|the players)/iu;
 
+/** A fight of the opening night: no line of a player brings it on, only time does. */
+const OF_THE_OPENING = /(?<!\p{L})(?:ilk (?:gece|akşam)|açılış|başlangıç|macera başlarken|first (?:night|evening)|opening|as the adventure begins)/iu;
+/** Turns at one place after which such an hour has come. */
+const HOUR_COMES = 3;
+/** Somebody who talks first starts no fight by the clock. */
+const TALKS_FIRST = /saldırmaz|önce konuş|(?:not|never) attack|(?:speaks?|talks?) first/iu;
+
 /** Scenes asked about in one turn. */
 const SCENES_ASKED = 2;
 
@@ -402,7 +409,9 @@ export const isForWaitingFight = (game: Game, when: string): boolean => waiting(
 export const isForWonFight = (game: Game, when: string): boolean => {
   if (!game.scenario) return false;
   const won = new Set((game.scenario.journal ?? []).filter(({ kind }) => kind === 'won').map(({ id }) => id));
-  return loadScenario(game.scenario.id, game.language).encounters.some(({ id, name }) => won.has(id) && holds([stems(when)], name));
+  // "Akşam çanı" is won and the reward says "akşam çanından": an ending may hide the word.
+  const said = [...stems(when)];
+  return loadScenario(game.scenario.id, game.language).encounters.some(({ id, name }) => won.has(id) && (holds([stems(when)], name) || [...stems(name)].every((stem) => said.some((word) => word.startsWith(stem)))));
 };
 
 /** Options that lead to places the story has named already, for a turn that offers nothing better. */
@@ -550,6 +559,13 @@ function nextPush(game: Game, busy: boolean): Push | undefined {
   memory.still = 0;
   if (memory.own === milestones(game)) {
     return { order: '\nThe players are on a way of their own making. Answer what they do; then the next step grows out of what they have done: somebody it touched answers or asks something, or what they set going comes to a head. Do not lead them back to what the notes had planned. A new place or person may come of it: name it plainly. What they do about it is theirs to choose.' };
+  }
+
+  // The bell of the first evening never rang: the clock moved, and nothing started the attack.
+  const due = !busy && memory.since > HOUR_COMES ? waiting(game).find(({ id, trigger, situation }) => !memory.said.has(id) && OF_THE_OPENING.test(trigger) && !BY_THE_PARTY.test(trigger) && !TALKS_FIRST.test(situation)) : undefined;
+  if (due) {
+    memory.said.add(due.id);
+    return { order: `\nThe hour the notes wait for has come, whatever the players are doing. Tell it breaking in on them, with everybody in it: "${due.situation}"`, call: { name: 'start_encounter', args: { encounter: due.id } } };
   }
 
   // One clue in three never reached the players: the story went its own way. It is handed out once more.
