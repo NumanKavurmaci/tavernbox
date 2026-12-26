@@ -8,6 +8,8 @@ import type { Content } from './content.ts';
  * so that nothing else has to know the table.
  */
 
+/** Why the check of a scroll above its reader is rolled: the reason the log and the dice show. */
+export const READ_SCROLL = 'Read a Spell Scroll';
 /** The index every Spell Scroll in a bag has. */
 export const SPELL_SCROLL = 'spell-scroll';
 

@@ -17,6 +17,7 @@ import {
   hostile,
   mod,
   removeConditions,
+  burst,
   rollDamage,
   rollHealing,
   rollSave,
@@ -153,10 +154,10 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
   // It bursts where it lands: each creature within 10 feet makes a DC 15 Dexterity save or takes 5d4 Force damage. The sphere that shuts them in is the story's to tell.
   'bead-of-force': {
     rolls: () => ({ save: { ability: 'dex', dc: BEAD_DC }, damage: [{ dice: BEAD_DICE, type: 'force' }] }),
+    // The damage is rolled once for everyone the burst catches.
     use(ctx, user, target, name) {
-      for (const caught of all(ctx.enc).filter((other) => present(other) && !other.dead && (other.id === target.id || within(ctx.enc, target, other, BEAD_FEET)))) {
-        if (!rollSave(ctx, caught, 'dex', BEAD_DC, { source: name, from: user.id })) applyDamage(ctx, caught, [rollDamage(ctx, { dice: BEAD_DICE, type: 'force', label: name })], { source: name, sourceId: user.id });
-      }
+      const caught = all(ctx.enc).filter((other) => present(other) && !other.dead && (other.id === target.id || within(ctx.enc, target, other, BEAD_FEET)));
+      burst(ctx, user, caught, [rollDamage(ctx, { dice: BEAD_DICE, type: 'force', label: name })], { name, source: name, ability: 'dex', dc: BEAD_DC, onSuccess: 'none', ...(target.at ? { at: target.at } : {}) });
     },
   },
   // Its user and every friend within 10 feet are Invisible: as with the spell, an attack or a spell of theirs ends it for them.

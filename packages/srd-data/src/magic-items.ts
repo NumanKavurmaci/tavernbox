@@ -60,8 +60,8 @@ const daily = (index: string, more: Omit<ItemCast, 'spell' | 'daily'> = {}): Ite
 /** How a power is paid: with charges of the item, or so many times between two dawns; nothing for one that is free. */
 type Paid = Pick<ItemPower, 'charges' | 'daily'>;
 const ONCE: Paid = { daily: 1 };
-/** "Your score increases by 2, to a maximum of 22": a Manual or a Tome. */
-const studied = (ability: Ability): Mechanics => ({ mods: { scores: [{ ability, by: 2, max: 22 }] } });
+/** "Your score increases by 2, to a maximum of 30": a Manual or a Tome. */
+const studied = (ability: Ability): Mechanics => ({ mods: { scores: [{ ability, by: 2, max: 30 }] } });
 /** One use, and none of it comes back at dawn. */
 const SPENT = { max: 1, regain: '0' };
 const ELEMENTS = ['air', 'earth', 'fire', 'water'] as const;
@@ -438,13 +438,13 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
     'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-longevity',
     'potion-of-mind-reading', 'philter-of-love', 'bead-of-nourishment', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
   ),
-  // A Fly Speed for the fight, whenever its rider mounts it.
-  'broom-of-flying': { powers: [boon('ride', 'Ride the broom', 'bonus', { fly: 50 })] },
-  'carpet-of-flying-3x5': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 80 })] },
-  'carpet-of-flying-4x6': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 60 })] },
-  'carpet-of-flying-5x7': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 40 })] },
-  'carpet-of-flying-6x9': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 30 })] },
-  // The books that raise an ability score by 2, and the most it can be to 22: here for whoever carries the book it has read. The days of reading are the story's.
+  // A Fly Speed for the fight: a Magic action makes it hover under its rider.
+  'broom-of-flying': { powers: [boon('ride', 'Ride the broom', 'action', { fly: 50 })] },
+  'carpet-of-flying-3x5': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 80 })] },
+  'carpet-of-flying-4x6': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 60 })] },
+  'carpet-of-flying-5x7': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 40 })] },
+  'carpet-of-flying-6x9': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 30 })] },
+  // The books that raise an ability score by 2, and the most it can be to 30: here for whoever carries the book it has read. The days of reading are the story's.
   'manual-of-bodily-health': studied('con'),
   'manual-of-gainful-exercise': studied('str'),
   'manual-of-quickness-of-action': studied('dex'),

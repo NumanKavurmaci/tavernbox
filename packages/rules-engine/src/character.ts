@@ -3336,6 +3336,14 @@ function scrollView(character: Character, sheet: CharacterSheet, key: string, sc
   return { spell: scroll.spell, level: scroll.level, dc: scroll.dc, attack: scroll.attack, reads: read !== undefined, ...(read?.scroll?.check !== undefined ? { check: read.scroll.check } : {}), ...(copy ? { copy } : {}) };
 }
 
+/** How a magic item the rules use up is used, for its card: the potion that is drunk, the bead that is thrown. Nothing for one the story tells. */
+function useLine(key: string): string[] {
+  const use = itemUse(itemRef(key).index);
+  if (!use || use.told) return [];
+  const cost = use.cost === 'bonus' ? 'Bonus Action' : use.cost === 'attack' ? 'In place of an attack' : 'Action';
+  return [`${cost}: ${use.aim === 'drink' ? 'drink it, or give it to a creature within 5 ft.' : use.aim === 'throw' ? `throw it up to ${use.feet ?? 20} ft.` : use.aim === 'tend' ? 'tend a creature within 5 ft.' : 'use it'}`];
+}
+
 function magicView(character: Character, sheet: CharacterSheet, key: string, def: MagicItemDef, active: boolean, made: string | undefined, content: Content): MagicItemView {
   const need = def.attunement;
   const scroll = scrollOf(itemRef(key), content);
@@ -3351,7 +3359,7 @@ function magicView(character: Character, sheet: CharacterSheet, key: string, def
     active,
     ...(def.narrative ? { narrative: true as const } : {}),
     ...(def.curse && bond === 'attuned' ? { cursed: true as const } : {}),
-    summary: gearSummary(def),
+    summary: [...gearSummary(def), ...useLine(key)],
   };
 }
 

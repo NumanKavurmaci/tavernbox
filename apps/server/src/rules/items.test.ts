@@ -555,6 +555,16 @@ describe('items in a fight: the potions that change the body, the bead and the d
     expect(burst.encounter.combatants.lira!.items!['bead-of-force']).toBe(0);
   });
 
+  it('Bead of Force: the damage is rolled once for everyone the burst catches', () => {
+    const enc = arena([pc(carrying('lira', 5, { 'bead-of-force': 1 })), monster('ogre', 'o2', 'far'), monster('ogre', 'o3', 'far')]);
+    // Both saves fail, and every d4 shows one more than the last: two rolls of the damage would not come out alike.
+    let d4 = 0;
+    const burst = act(enc, item('lira', 'bead-of-force', 'o2'), { die: (sides) => (sides === 20 ? 2 : (d4++ % sides) + 1) });
+    const dealt = eventsOf(burst.events, 'damage');
+    expect(dealt.map((event) => event.targetId).sort()).toEqual(['o2', 'o3']);
+    expect(dealt[0]!.amount).toBe(dealt[1]!.amount);
+  });
+
   it('Dust of Disappearance: its user and the friends within 10 feet are Invisible', () => {
     const enc = field([carrying('lira', 5, { 'dust-of-disappearance': 1 }), hero('maren', 5)]);
     const dusted = act(enc, item('lira', 'dust-of-disappearance')).encounter;

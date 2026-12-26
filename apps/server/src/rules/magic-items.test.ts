@@ -1511,21 +1511,22 @@ describe('the flying broom and carpets, the books, the bags, the rod and the rop
   const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'near')]), character.id);
   const use = (actorId: string, item: string, extra: Partial<Extract<CombatCommand, { type: 'item' }>> = {}): CombatCommand => ({ type: 'item', actorId, item, power: content.magicItem!(item)!.powers![0]!.id, ...extra });
 
-  it('a Broom or a Carpet of Flying gives its rider a Fly Speed for a Bonus Action, as often as it likes', () => {
+  it('a Broom or a Carpet of Flying gives its rider a Fly Speed for a Magic action, as often as it likes', () => {
     const korg = holding('korg', 5, 'broom-of-flying');
-    expect(bagged(korg, 'broom-of-flying').magic!.summary).toEqual(['Bonus Action: a Fly Speed of 50 ft.']);
+    expect(bagged(korg, 'broom-of-flying').magic!.summary).toEqual(['Action: a Fly Speed of 50 ft.']);
     const up = act(facing(korg), use('korg', 'broom-of-flying'));
     expect(up.encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
-    expect(up.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: true, actions: 1 });
+    expect(up.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: false, actions: 0 });
     expect(['3x5', '4x6', '5x7', '6x9'].map((size) => content.magicItem!(`carpet-of-flying-${size}`)!.powers![0]!.self!.fly)).toEqual([80, 60, 40, 30]);
   });
 
-  it('a Manual or a Tome raises its ability score by 2, to 22 at most, for whoever carries it', () => {
+  it('a Manual or a Tome raises its ability score by 2, to 30 at most, for whoever carries it', () => {
     const plain = hero('korg', 5);
     const strength = characterView(plain, content).sheet.abilities.str;
     const read = carrying('korg', 5, one('manual-of-gainful-exercise'), one('manual-of-gainful-exercise'));
     // Two of the same book are one book read twice: it counts once.
-    expect(characterView(read, content).sheet.abilities.str).toBe(Math.min(22, strength + 2));
+    expect(characterView(read, content).sheet.abilities.str).toBe(strength + 2);
+    expect(content.magicItem!('manual-of-gainful-exercise')!.mods!.scores).toEqual([{ ability: 'str', by: 2, max: 30 }]);
     expect(bagged(read, 'manual-of-gainful-exercise').magic).not.toHaveProperty('narrative');
     const books = { 'manual-of-bodily-health': 'con', 'manual-of-quickness-of-action': 'dex', 'tome-of-clear-thought': 'int', 'tome-of-leadership-and-influence': 'cha', 'tome-of-understanding': 'wis' } as const;
     for (const [book, ability] of Object.entries(books)) {

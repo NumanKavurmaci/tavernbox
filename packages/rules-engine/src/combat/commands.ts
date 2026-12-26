@@ -172,6 +172,7 @@ import {
   wishPrayed,
   wishReady,
 } from './core.ts';
+import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
@@ -3012,7 +3013,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   if (lent?.scroll?.check !== undefined && !running) {
     const skill = lent.scroll.skill;
     const modifier = skill ? (actor.sheet?.skills[skill] ?? 0) : spellNumbers(actor, known).abilityModifier;
-    const held = rollCheck(ctx, actor, { name: skill ?? known.ability, modifier, dc: lent.scroll.check, reason: `Read ${lent.item}`, ...(skill ? { proficient: actor.sheet?.skillProficiencies.includes(skill) === true } : {}) });
+    const held = rollCheck(ctx, actor, { name: skill ?? known.ability, modifier, dc: lent.scroll.check, reason: READ_SCROLL, ...(skill ? { proficient: actor.sheet?.skillProficiencies.includes(skill) === true } : {}) });
     if (!held) {
       ctx.events.push({ type: 'scroll', combatantId: actor.id, item: lent.item, spell: known.name, lost: true });
       reveal(ctx, actor);
