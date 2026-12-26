@@ -34,7 +34,7 @@ tarayıcıda canlandırır. Deneme kipinde hiçbir şey sunucuya gitmez.
 | `src/components/Scenarios.tsx` | Senaryo seçimi (`/api/scenarios`, `start_scenario`) ve yarım kalana dönme (`resume`); üst çubuktaki sahne adına basınca açılır |
 | `src/scenes.ts`, `src/assets/scenes/` | Hikaye panelinin arka plan görselleri; dosya adı sahne etiketidir (`lighthouse.jpg`) |
 | `scripts/fetch-scenes.mjs` | Wikimedia Commons'tan kamu malı sahne görseli arar ve indirir |
-| `src/components/Icon.tsx`, `src/iconPaths.ts` | İkonlar (game-icons.net, bkz. [NOTICE.tr.md](../../apps/web/NOTICE.tr.md)) ve zar biçimleri |
+| `src/components/Icon.tsx`, `src/iconPaths.ts` | İkonlar (game-icons.net, bkz. [Arayüzdeki içeriğin kaynağı](arayuz-kaynaklari.md)) ve zar biçimleri |
 | `src/labels.ts` | Kural terimlerinin yazımı. D&D terimleri İngilizce kalır |
 | `src/i18n.ts`, `src/en.json` | Arayüzün dili: metinler kodda Türkçe yazılır, İngilizceleri `en.json` içindedir |
 | `src/serverUrl.ts` | Sunucu adresinin nereden okunacağı |

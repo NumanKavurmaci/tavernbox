@@ -29,63 +29,63 @@ const prompt = (game: Game): string => promptText(buildTurnPrompt(game.log.recen
 describe('leaving a scenario and coming back', () => {
   it('goes on with the place, the flags, the rewards, the sellers and the fights won, and with the characters as they are now', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.moveParty('sarp-fener');
     game.markFlag('nazende-sirri-duyuldu');
     game.grantReward('fenere-varis');
     game.recordWorld({ id: 'eski-kuyu', kind: 'place', scene: 'cellar', name: 'Eski Kuyu', note: 'Kurumuş bir kuyu.', at: 'sarp-fener' });
     game.startScenarioEncounter('sisten-gelenler');
-    expect(() => game.resumeScenario('sonen-fener')).toThrow(/middle of a fight/);
+    expect(() => game.resumeScenario('dying-light')).toThrow(/middle of a fight/);
     game.endCombat('party');
     const left = game.scenario;
 
-    game.startScenario('uyurgezerler');
-    expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [], rewards: [], chronicle: [] });
-    expect(game.shelvedScenarios()).toMatchObject([{ id: 'sonen-fener', locationName: 'Sarp Fener' }]);
+    game.startScenario('sleepwalkers');
+    expect(game.scenario).toMatchObject({ id: 'sleepwalkers', flags: [], rewards: [], chronicle: [] });
+    expect(game.shelvedScenarios()).toMatchObject([{ id: 'dying-light', locationName: 'Sarp Fener' }]);
     game.awardXp(400, 'elsewhere');
     const { xp } = game.character('lira');
 
-    game.resumeScenario('sonen-fener');
+    game.resumeScenario('dying-light');
     expect(game.scenario).toEqual(left);
     expect(() => game.startScenarioEncounter('sisten-gelenler')).toThrow(/already won/);
     expect(game.character('lira').xp).toBe(xp);
-    expect(game.shelvedScenarios().map(({ id }) => id)).toEqual(['uyurgezerler']);
+    expect(game.shelvedScenarios().map(({ id }) => id)).toEqual(['sleepwalkers']);
   });
 
   it('keeps the place through free play and a restart, and gives it up when the scenario starts anew', () => {
     const { game, open } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.moveParty('sarp-fener');
     game.startScenario(null);
     expect(game.scenario).toBeNull();
     const again = open();
-    expect(again.shelvedScenarios()).toMatchObject([{ id: 'sonen-fener' }]);
-    again.resumeScenario('sonen-fener');
+    expect(again.shelvedScenarios()).toMatchObject([{ id: 'dying-light' }]);
+    again.resumeScenario('dying-light');
     expect(again.scenario).toMatchObject({ locationId: 'sarp-fener' });
     expect(again.shelvedScenarios()).toEqual([]);
 
     again.startScenario(null);
-    again.startScenario('sonen-fener');
+    again.startScenario('dying-light');
     expect(again.scenario).toMatchObject({ locationId: 'martidere' });
     expect(again.shelvedScenarios()).toEqual([]);
-    expect(() => again.resumeScenario('uyurgezerler')).toThrow(/saklanan bir yeriniz yok/);
+    expect(() => again.resumeScenario('sleepwalkers')).toThrow(/saklanan bir yeriniz yok/);
     expect(() => again.startScenario('yok-boyle')).toThrow();
-    expect(again.scenario).toMatchObject({ id: 'sonen-fener' });
+    expect(again.scenario).toMatchObject({ id: 'dying-light' });
   });
 
   it('gives the GM only the story being played, and has it remind the players when they come back', () => {
     const { game, log, tell, open } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     tell('Fenerin ışığı söndü.');
     log.append({ type: 'player_action', actor: 'Ada', text: 'Merdiveni çıkıyorum.' });
     tell('Basamaklar gıcırdıyor.');
 
-    game.startScenario('uyurgezerler');
+    game.startScenario('sleepwalkers');
     expect(prompt(game)).toMatch(/Open the game/);
     expect(prompt(game)).not.toMatch(/Fenerin ışığı|Basamaklar/);
     tell('Köy uykuda yürüyor.');
 
-    game.resumeScenario('sonen-fener');
+    game.resumeScenario('dying-light');
     for (const table of [game, open()]) {
       expect(prompt(table)).toMatch(/Fenerin ışığı[\s\S]*Merdiveni[\s\S]*Basamaklar[\s\S]*comes back to this scenario/);
       expect(prompt(table)).not.toMatch(/Köy uykuda/);
@@ -103,12 +103,12 @@ describe('leaving a scenario and coming back', () => {
 
   it('keeps of a fight only how it ended', () => {
     const { game, tell } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.startScenarioEncounter('sisten-gelenler');
     game.endCombat('party');
     tell('Sis dağıldı.');
-    game.startScenario('uyurgezerler');
-    game.resumeScenario('sonen-fener');
+    game.startScenario('sleepwalkers');
+    game.resumeScenario('dying-light');
     const fights = game.log.recent(HISTORY_WINDOW).filter((event) => event.type === 'combat');
     expect(fights).toHaveLength(1);
     expect(fights[0]).toMatchObject({ lines: [expect.any(String)] });
@@ -157,15 +157,15 @@ describe('at the table', () => {
     };
 
     // With nothing on, anyone chooses.
-    guest.send({ type: 'start_scenario', id: 'sonen-fener' });
+    guest.send({ type: 'start_scenario', id: 'dying-light' });
     await told();
-    guest.send({ type: 'start_scenario', id: 'uyurgezerler' });
+    guest.send({ type: 'start_scenario', id: 'sleepwalkers' });
     expect(await guest.until('error')).toMatchObject({ code: 'rule', message: expect.stringMatching(/partiyi kuran/) });
-    founder.send({ type: 'start_scenario', id: 'uyurgezerler' });
-    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'uyurgezerler' }, shelved: [{ id: 'sonen-fener' }] });
+    founder.send({ type: 'start_scenario', id: 'sleepwalkers' });
+    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'sleepwalkers' }, shelved: [{ id: 'dying-light' }] });
     await told();
-    founder.send({ type: 'start_scenario', id: 'sonen-fener', resume: true });
-    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'sonen-fener' }, shelved: [{ id: 'uyurgezerler' }] });
+    founder.send({ type: 'start_scenario', id: 'dying-light', resume: true });
+    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'dying-light' }, shelved: [{ id: 'sleepwalkers' }] });
     await told();
 
     const { adventures, parties } = await ada.call<AccountHome>('GET', '/api/me');
@@ -175,10 +175,10 @@ describe('at the table', () => {
     // A place that is kept is not a guest's to throw away, but anyone may go back to it.
     founder.send({ type: 'start_scenario', id: null });
     await guest.until('scenario');
-    guest.send({ type: 'start_scenario', id: 'sonen-fener' });
+    guest.send({ type: 'start_scenario', id: 'dying-light' });
     await guest.until('error');
-    guest.send({ type: 'start_scenario', id: 'sonen-fener', resume: true });
-    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'sonen-fener' } });
+    guest.send({ type: 'start_scenario', id: 'dying-light', resume: true });
+    expect(await guest.until('scenario')).toMatchObject({ scenario: { id: 'dying-light' } });
     await told();
   });
 });

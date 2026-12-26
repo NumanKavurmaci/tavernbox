@@ -49,13 +49,13 @@ function playFight(game: Game): number {
 describe('levels and prepared spells', () => {
   it('lets the party enter a scenario as it is, or come up to its lowest level first', () => {
     const { game, events } = table();
-    game.startScenario('tuz-ve-muhur'); // for levels 3 and 4
-    expect(game.scenario).toMatchObject({ id: 'tuz-ve-muhur' });
+    game.startScenario('salt-and-seal'); // for levels 3 and 4
+    expect(game.scenario).toMatchObject({ id: 'salt-and-seal' });
     expect(game.views().map((view) => [view.xp, view.canLevelUp])).toEqual(Array(4).fill([0, false]));
     expect(events.filter((event) => event.type === 'character' && event.kind === 'xp')).toHaveLength(0);
 
     game.startScenario(null);
-    game.raiseParty('tuz-ve-muhur');
+    game.raiseParty('salt-and-seal');
     expect(game.scenario).toBeNull();
     expect(game.views().map((view) => [view.xp, view.canLevelUp])).toEqual(Array(4).fill([900, true]));
     const notes = events.filter((event) => event.type === 'character' && event.kind === 'xp');
@@ -68,7 +68,7 @@ describe('levels and prepared spells', () => {
     expect(game.views().find((view) => view.id === 'lira')).toMatchObject({ canLevelUp: false, sheet: { level: 3, subclassId: 'champion' } });
     expect(() => game.levelUp('lira', {})).toThrow(GameError);
     // A character already at the level, or above it, is left alone.
-    game.raiseParty('sonen-fener');
+    game.raiseParty('dying-light');
     expect(game.character('lira').xp).toBe(900);
     expect(events.filter((event) => event.type === 'character' && event.kind === 'xp')).toHaveLength(4);
   });
@@ -267,8 +267,8 @@ describe('scenarios', () => {
     const { game } = table(seededRng(6));
     expect(game.scenarioBrief()).toBeUndefined();
     game.awardXp(400, 'an earlier adventure');
-    game.startScenario('sonen-fener');
-    expect(game.scenarioView()).toMatchObject({ id: 'sonen-fener', locationId: 'martidere' });
+    game.startScenario('dying-light');
+    expect(game.scenarioView()).toMatchObject({ id: 'dying-light', locationId: 'martidere' });
     expect(game.character('lira').xp).toBe(100);
     expect(game.scenarioBrief()).toMatch(/CURRENT PLACE: Martıdere/);
 
@@ -276,7 +276,7 @@ describe('scenarios', () => {
     expect(() => game.moveParty('ay')).toThrow(/not a location/);
     expect(game.markFlag('nazende-sirri-duyuldu')).toMatch(/^Recorded: [^:]+$/);
     expect(game.advanceClock('sis-yukseliyor')).toMatch(/step 1 of/);
-    const reward = loadScenario('sonen-fener').rewards.find((entry) => entry.id === 'fenere-varis')!.xp!;
+    const reward = loadScenario('dying-light').rewards.find((entry) => entry.id === 'fenere-varis')!.xp!;
     expect(game.grantReward('fenere-varis')).toContain(`earns ${reward} XP`);
     // Asked for twice, it is given once, and the GM is told so without an error to stumble over.
     expect(game.grantReward('fenere-varis')).toMatch(/already given/);
@@ -297,7 +297,7 @@ describe('scenarios', () => {
     expect(game.inCombat).toBe(false);
 
     // The game counts the gates: a lost fight and the same gate twice are no second one, whatever the GM says.
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     const play = (gate: string, winner: 'party' | 'enemy') => {
       game.startScenarioEncounter(gate);
       game.endCombat(winner);
@@ -328,12 +328,12 @@ describe('scenarios', () => {
     // Four wins in a row have made the gates harder than they are for a party that has only come in.
     const xpOf = (fights: ReturnType<typeof visit>) => fights.flat().reduce((sum, { monster, count }) => sum + getMonster(monster).xp * (count ?? 1), 0);
     const afterFourWins = xpOf(visit(3));
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     expect(xpOf(visit(3))).toBeLessThan(afterFourWins);
     start.mockRestore();
 
     // The gates of an arena stand ready again, but not its last fight.
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     for (const gate of ['kum-kapisi', 'kum-kapisi', 'yedinci-kapi']) {
       game.startScenarioEncounter(gate);
       game.endCombat('party');
@@ -341,16 +341,16 @@ describe('scenarios', () => {
     expect(() => game.startScenarioEncounter('yedinci-kapi')).toThrow(/already won/);
     expect(game.scenarioProgress()).toMatch(/not to be started again: yedinci-kapi\. Encounters that can be started again and again, won or not: kum-kapisi, yay-kapisi/);
 
-    game.startScenario('uyurgezerler');
-    expect(game.scenario).toMatchObject({ id: 'uyurgezerler', flags: [] });
+    game.startScenario('sleepwalkers');
+    expect(game.scenario).toMatchObject({ id: 'sleepwalkers', flags: [] });
     expect(game.encountersFought).toEqual([]);
     // The scenario that was left starts whole when it is started again: the fight that was won is there to be fought.
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     expect(game.encountersFought).toEqual([]);
     expect(game.scenarioProgress()).not.toMatch(/already fought/);
     expect(game.startScenarioEncounter('sisten-gelenler').lines[0]).toMatch(/Boğulmuş 1/);
     game.endCombat('none');
-    game.startScenario('uyurgezerler');
+    game.startScenario('sleepwalkers');
     expect(game.character('lira').xp).toBe(100 + reward);
     // Each scenario stands on its own: only the characters carry over.
     expect(game.scenarioBrief()).not.toMatch(/Sarp Fener yeniden yanıyor/);
@@ -358,7 +358,7 @@ describe('scenarios', () => {
 
   it('gives the rewards that follow a flag or an arrival by themselves, once, and tells the GM what was given', () => {
     const { game, events } = table(seededRng(6));
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     const gold = () => game.party.reduce((sum, character) => sum + (character.gp ?? 0), 0);
     const [xp, gp] = [game.character('lira').xp, gold()];
     const logged = events.length;
@@ -380,7 +380,7 @@ describe('scenarios', () => {
 
   it('gives every reward a flag brings, a reward of two flags once, and the one that waits at a place on arrival', () => {
     const { game } = table(seededRng(6));
-    game.startScenario('batik-can');
+    game.startScenario('sunken-bell');
     expect(game.moveParty('batik-kule')).toMatch(/Reward kuleye-varis given: .*1500 XP/);
     expect(game.moveParty('batik-kule')).not.toMatch(/Reward/);
     const freed = game.markFlag('dalga-ozgur');
@@ -392,7 +392,7 @@ describe('scenarios', () => {
 
   it('records the flag when nobody stands to take what it brings, and gives it when the flag is marked again', () => {
     const { game } = table(seededRng(6));
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     for (const character of game.party) character.dead = true;
     expect(game.markFlag('fener-yandi')).toMatch(/^Recorded: [^:]+$/);
     expect(game.scenario).toMatchObject({ flags: ['fener-yandi'], rewards: [] });
@@ -404,9 +404,9 @@ describe('scenarios', () => {
 
   it('draws the items of a scenario that has more of them than one game shows', () => {
     const { game } = table(seededRng(8));
-    game.startScenario('tingirin-yuku');
+    game.startScenario('clatters-load');
     const drawn = game.scenario!.draws!.bulunanlar!;
-    const offered = loadScenario('tingirin-yuku').draws!.find((draw) => draw.id === 'bulunanlar')!.from.map((item) => item.index);
+    const offered = loadScenario('clatters-load').draws!.find((draw) => draw.id === 'bulunanlar')!.from.map((item) => item.index);
     expect(drawn.length).toBeGreaterThanOrEqual(2);
     expect(drawn.length).toBeLessThan(offered.length);
     expect(offered).toEqual(expect.arrayContaining(drawn));
@@ -419,7 +419,7 @@ describe('scenarios', () => {
     const save = unsavedParty();
     const store = new GameStore(save);
     const game = new Game({ log: new EventLog(save), rng: seededRng(6), store, seedParty: true });
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     const island = { id: 'cam-adasi', kind: 'place', name: 'Cam Adası', note: 'Burada kimse yalan söyleyemez.', scene: 'open-sea' };
     expect(game.recordWorld(island)).toBe('Recorded: Cam Adası (cam-adasi, place).');
     expect(game.recordWorld({ id: 'camci', kind: 'person', name: 'Camcı Usta', note: 'Bir şarkı karşılığı yol gösterir.', at: 'cam-adasi' })).toMatch(/^Recorded/);
@@ -457,7 +457,7 @@ describe('items on the server', () => {
 
   it('hands out the magic potions of a reward, and refuses what the rule data does not know', () => {
     const { game } = table(seededRng(4));
-    game.startScenario('kirk-gun');
+    game.startScenario('forty-days');
     // The reward names "Potions of Healing", the entry of the rule data for every grade: a plain Potion of Healing goes into the pack.
     expect(game.grantReward('ilk-gece')).toMatch(/1 x Potion of Healing[,.]/);
     expect(count(game, 'lira', 'potion-of-healing')).toBe(1);
@@ -596,7 +596,7 @@ describe('the GM side', () => {
     expect(free).toMatch(/Rolls with several characters at the table:\n- One attempt is one roll/);
     expect(buildTurnPrompt([], game)).toMatch(/Lira: \d+\/\d+ Hit Points[\s\S]*Open the game/);
 
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     const told = buildSystemPrompt(game);
     expect(told).toMatch(/===== GM NOTES =====/);
     // The scenario's notes carry the roll rules themselves; the budget stays for fights the GM improvises.
@@ -698,7 +698,7 @@ describe('the GM side', () => {
     expect((await call('end_combat', { outcome: 'party_wins', xp: 100 })).text).toMatch(/Savaş bitti/);
     expect((await call('give_items', { character: 'lira', items: [{ index: 'excalibur', count: 1 }] })).isError).toBe(true);
 
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     const withScenario = buildGmTools(game);
     // All of them but the one that waits for a character to die.
     expect(withScenario.map((entry) => `mcp__game__${entry.name}`)).toEqual(GM_TOOL_NAMES.filter((name) => !name.endsWith('revive_character')));

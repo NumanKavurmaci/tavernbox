@@ -38,7 +38,7 @@ sunucu ve veritabanı olmadan test edilebilir ve tarayıcıda da çalışır.
 | Sunucu | Fastify ve WebSocket | Bütün ekranlar aynı anda güncellenir |
 | Arayüz | React ve Vite, gece ve gündüz görünümü | Evde oynanan oyunda sunucu taraflı sayfa üretimine gerek yok |
 | Kayıt | Varsayılan SQLite, `DATABASE_URL` ayarlanınca Postgres; ikisinde de çalışan düz SQL | Kayıt tek dosyadır ve barındırılan bir veritabanına taşınabilir |
-| Kurallar | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), SRD dışından bir miktar içerikle | Kaynaklar ve lisanslar: [kural verisinin kaynağı](../../packages/srd-data/NOTICE.tr.md) |
+| Kurallar | D&D 2024, [SRD 5.2.1](https://www.dndbeyond.com/srd), SRD dışından bir miktar içerikle | Kaynaklar ve lisanslar: [kural verisinin kaynağı](kural-verisi-kaynagi.md) |
 | Kural verisi | [5e-srd-api](https://github.com/5e-bits/5e-srd-api) JSON dosyaları, projeye kopyalanarak | İnternet olmadan çalışır |
 | Zar | Sunucuda, kriptografik rastgele sayı; testlerde sabit tohum | Ne oyuncu ne yapay zekâ sonucu etkileyebilir |
 | Oyunun dili | Bütün kurulum için Türkçe ya da İngilizce (`GAME_LANGUAGE`). Türkçe oyunda kural terimleri Türkçedir; büyü, sınıf, canavar ve eşya adları İngilizce kalır | Bir masa tek dilde oynar |
@@ -155,4 +155,4 @@ oyuncular konuşmak için ayrı bir araç kullanır.
 - Motor bazı sınıf özelliklerini, büyüleri ve canavar yeteneklerini sadeleştirir.
 - Eylemler toplanmaz: her mesaj kendi GM turunu başlatır.
 - Yapay zekâ yine de olmamış bir şeyi anlatabilir. Oyunun durumu doğru kalır, ama metin ile ekran
-  birbirini tutmayabilir; bkz. [GM model testleri](gm-model-testleri.md).
+  birbirini tutmayabilir.

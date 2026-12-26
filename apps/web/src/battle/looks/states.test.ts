@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import type { Creature } from '../contract.ts';
 import { NAMED_EFFECTS } from '../effects.ts';
-import english from './states.en.json';
+import english from './en/states.json';
 import { statesOf } from './states.ts';
-import turkish from './states.tr.json';
+import turkish from './tr/states.json';
 
 const CONDITIONS = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
 

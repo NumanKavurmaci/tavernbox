@@ -297,9 +297,9 @@ describe('the d20s a table leaves to its players', () => {
 
   it('shows who the party faces while Initiative is rolled: each kind once, a person of the story by name, and nobody unseen', () => {
     const { game } = everyRoll(3);
-    game.startScenario('kirk-gun');
+    game.startScenario('forty-days');
     game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 2 }, { monster: 'goblin-boss', name: 'Zırıl' }, { monster: 'goblin-warrior' }, { monster: 'invisible-stalker' }] });
-    const { appearance } = loadScenario('kirk-gun').npcs.find(({ name }) => name === 'Zırıl')!;
+    const { appearance } = loadScenario('forty-days').npcs.find(({ name }) => name === 'Zırıl')!;
     const request = game.rollRequest()!;
     expect(request.roll).toBe('initiative');
     expect(request.foes).toEqual([

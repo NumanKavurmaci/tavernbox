@@ -163,7 +163,7 @@ describe('what the table is shown of a dark place', () => {
 
   it('takes the light of a scenario fight from the map of the place', () => {
     const { game } = seated();
-    game.startScenario('gunese-alismak');
+    game.startScenario('getting-used-to-the-sun');
     game.startScenarioEncounter('lagim');
     begin(game);
     expect(game.combatView()).toMatchObject({ light: 'dark' });

@@ -7,7 +7,7 @@ import { unsavedParty } from '../party-save.ts';
 import { GameStore } from '../store.ts';
 import { arenaOptions, arenaTurn, wantsNoFight } from './arena.ts';
 
-const arena = (scenario = 'zil-calinca') => {
+const arena = (scenario = 'when-the-bell-rings') => {
   const save = unsavedParty();
   const log = new EventLog(save);
   const game = new Game({ log, rng: seededRng(1), store: new GameStore(save), seedParty: true });
@@ -41,7 +41,7 @@ describe('an arena', () => {
     await say('Kum Kapısı: dövüşe gir');
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Büyü Kapısı açılmasın!' });
     game.endCombat('party');
-    const { told } = loadScenario('zil-calinca', 'tr').encounters.find(({ id }) => id === 'kum-kapisi')!;
+    const { told } = loadScenario('when-the-bell-rings', 'tr').encounters.find(({ id }) => id === 'kum-kapisi')!;
     expect(told!.won).toContain((await arenaTurn(game))!.narration);
   });
 
@@ -51,7 +51,7 @@ describe('an arena', () => {
       expect(await say(text), text).toBeUndefined();
     }
     expect(game.inCombat).toBe(false);
-    const other = arena('sonen-fener');
+    const other = arena('dying-light');
     expect(await other.say('Fenere saldırıyoruz')).toBeUndefined();
     expect(arenaOptions(other.game)).toBeUndefined();
   });
@@ -71,8 +71,8 @@ describe('an arena', () => {
   it('starts no fight for a party that has only come back to the arena', async () => {
     const { game, log } = arena();
     log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kum Kapısı: dövüşe gir' });
-    game.startScenario('sonen-fener');
-    game.resumeScenario('zil-calinca');
+    game.startScenario('dying-light');
+    game.resumeScenario('when-the-bell-rings');
     expect(await arenaTurn(game)).toBeUndefined();
     expect(game.inCombat).toBe(false);
   });

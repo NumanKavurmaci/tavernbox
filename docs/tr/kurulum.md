@@ -2,7 +2,7 @@
 
 [English](../en/setup.md) · **Türkçe**
 
-[README](../../README.tr.md) belgesinin ayrıntıları: yapay zekâ seçimi, davet linkleri, kayıtlar ve geliştirme.
+[README](README.md) belgesinin ayrıntıları: yapay zekâ seçimi, davet linkleri, kayıtlar ve geliştirme.
 
 ## GM'i oynatan yapay zekâ
 
@@ -24,12 +24,40 @@ GM'i altı yoldan biri oynatır ve hiçbiri zorunlu değildir. Seçim panelden y
 düşünme düzeyi `GM_EFFORT` ile değişir. Hepsi aynı istemi ve aynı oyun araçlarını alır;
 zarlar ve kurallar her seçimde kural motorundadır. Seçimi `pnpm gm:smoke` ile dene:
 tek bir tur oynatır, süreyi, token'ı ve yaklaşık ücreti yazar. Modellerin karşılaştırması:
-[GM model testleri](gm-model-testleri.md).
+[Hangi modeli seçmeli](#hangi-modeli-seçmeli).
 
 `claude` seçeneğinde GM oturumu yalnızca oyunun kendi araçlarını (`mcp__game__*`) görür.
 Agent SDK, kilitlenmezse claude.ai hesabına bağlı bağlayıcıları (Gmail, Drive vb.) da
 yükler; `apps/server/src/gm/backends/claude-sdk.ts` içindeki kilitler bunu engeller ve
 `pnpm gm:smoke` her çalıştığında araç listesini denetler.
+
+### Hangi modeli seçmeli
+
+Aralık 2026'da oynattığımızda gördüklerimiz (uzun bir oyunun 100 turu; ücret tahmindir):
+
+| Model | 100 tur | Bilmen gereken |
+| --- | --- | --- |
+| **Claude Sonnet 5.6**, `medium` (önerilen) | 1,38 $ | En güveniliri, anlatımı en iyisi |
+| **DeepSeek V4.1 Flash**, Inferaft üzerinden | 0,08 $ | Turlar daha yavaş; bazen olmayan bir şeyi olmuş gibi anlatıyor |
+| **Gemma 4 26B**, kendi bilgisayarında | 0 $ | 16 GB'lık ekran kartı ister, anlatımı daha sade: [yerel model ayarları](yerel-model-ayarlari.md) |
+| **Gemini 3.8 Flash**, ücretsiz anahtarla | 0 $ | Önermiyoruz: çok yavaş ve ücretsiz sınırı bir akşama yetmiyor |
+
+ChatGPT ve Grok denenmedi. Başka bir modeli önce `pnpm gm:qa` ile sına (aşağıda).
+
+DeepSeek'in kendi seçeneği yoktur; yerel seçeneği kullanır, bu yüzden oyun ücretini 0 $ gösterir:
+
+```
+GM_PROVIDER=local
+GM_MODEL=deepseek-v4.1-flash
+LOCAL_AI_URL=https://inferaft.com/v1
+LOCAL_AI_KEY=anahtarın
+```
+
+**Gizlilik.** Yerel model dışında, yazdıkların ve hikâyenin kaydı sağlayıcıya gider. Ücretsiz Gemini
+anahtarında Google metinleri ürünlerini geliştirmek için kullanabilir ve insanlar okuyabilir;
+[şartları](https://ai.google.dev/gemini-api/terms) 18 yaş altına yönelik uygulamaları da yasaklar. Inferaft
+aracı bir şirkettir; metinlerin eğitimde kullanılıp kullanılmadığını belirtmiyor
+([gizlilik sayfası](https://inferaft.com/privacy)).
 
 ### Yerel yapay zekâ (LM Studio)
 
@@ -89,7 +117,7 @@ gösterir. Hesap ya da modem ayarı gerekmez; program ilk seferde GitHub'dan ind
 SHA-256 özeti denetlenir. Oyunun arayüzünü de sunucu verdiği için başka bir şey gerekmez.
 Tünelin adresi her açılışta değişir. Cloudflare yeni adresi bazen dakikalarca, seyrek olarak yarım
 saate kadar yayımlamaz; panel linki ancak dışarıdan çalıştığını görünce verir. Olanların kaydı
-`data/gunluk/tunel.log` dosyasındadır.
+`data/logs/tunnel.log` dosyasındadır.
 
 Tailscale zorunlu değildir. Cloudflare linki açılmazsa ya da çok bekletirse veya hep aynı adresle oynamak
 istersen paneldeki "Sabit linke geç (Tailscale)" düğmesi
@@ -104,7 +132,7 @@ Adresin hep aynı kalması için arayüz ayrıca Vercel'de durabilir (henüz yay
    rehberi burada yalnızca masa adını ve sunucunun o anki adresini tutar.
 3. Panelde "Sabit davet adresi"ne sitenin adresini yaz. Panel her açılışta rehbere yeni
    adresi bildirir; `site/games/numans-game` hep o an açık olan masaya gider. Bir masa adı
-   onu ilk kullanan bilgisayarındır (`data/masa-anahtari.txt`). Site yalnızca seninse aynı
+   onu ilk kullanan bilgisayarındır (`data/table-key.txt`). Site yalnızca seninse aynı
    yerde "Site yalnızca benim"i işaretle; davetler kod istemez.
 
 **Uyarı:** Davet linkini bilen herkes o masaya oturabilir ve GM yapay zekâysa aboneliğini ya da
@@ -147,7 +175,7 @@ açılışta bir şey indirilmez. Kurulum programı yönetici izni istemez, oyun
 ```
 pnpm install
 pnpm build
-node apps/host/package/build.mjs     # data/paket klasörüne yazar; NSIS gerekir (nsis.sourceforge.io)
+node apps/host/package/build.mjs     # data/package klasörüne yazar; NSIS gerekir (nsis.sourceforge.io)
 ```
 
 `apps/host/launcher/Tavernbox.cs` değiştiyse önce `Tavernbox.exe` derlenir; komut o dosyanın başındadır. Dosyalar
@@ -210,7 +238,7 @@ Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarl
 | Klasör | İçerik |
 | --- | --- |
 | `packages/rules-engine` | Zar, kontroller, karakterler, savaş, büyüler, dinlenme. Saf TypeScript, dışa bağımlılığı yok |
-| `packages/srd-data` | SRD 5.2.1 verisi (JSON) ve okuma işlevleri. Kaynak ve lisans: [NOTICE.tr.md](../../packages/srd-data/NOTICE.tr.md) |
+| `packages/srd-data` | SRD 5.2.1 verisi (JSON) ve okuma işlevleri. Kaynak ve lisans: [Kural verisinin kaynağı](kural-verisi-kaynagi.md) |
 | `packages/shared` | Tarayıcı ile sunucu arasındaki mesajların ve oyun olaylarının şemaları |
 | `packages/scenarios` | Özgün senaryolar ve hazır karakterler. Ayrıntı: [senaryolar](senaryolar.md) |
 | `apps/server` | Fastify sunucusu, WebSocket, kullanıcılar ve kayıtlar (SQLite ya da Postgres), GM bağlantısı |

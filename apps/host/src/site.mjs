@@ -11,7 +11,7 @@ import { Problem } from './problem.mjs';
 export class Site {
   constructor(project, env) {
     this.env = env;
-    this.keyFile = project.path('data/masa-anahtari.txt');
+    this.keyFile = project.path('data/table-key.txt');
   }
 
   url() {

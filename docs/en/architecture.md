@@ -157,4 +157,4 @@ are apart need a separate tool to talk.
 - The engine simplifies some class features, spells and monster abilities.
 - Actions are not collected: each message starts its own GM turn.
 - The AI can still narrate something that did not happen. The state stays correct, but the text and
-  the screen may disagree; see [GM model tests](gm-model-tests.md).
+  the screen may disagree.

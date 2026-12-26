@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import type { Creature } from '../contract.ts';
 import challenge from './challenge.json';
-import english from './en.json';
+import english from './en/looks.json';
 import { challengeOf, kindOf, measuresOf } from './looks.ts';
 import measures from './measures.json';
-import turkish from './tr.json';
+import turkish from './tr/looks.json';
 
 /** Those the summoning spells call: they have no stat block in the SRD's list. */
 const CALLED = ['aberrant-spirit', 'animated-object', 'beast-of-the-land', 'beast-of-the-sea', 'beast-of-the-sky', 'bestial-spirit', 'celestial-spirit', 'construct-spirit', 'draconic-spirit', 'elemental-spirit', 'fey-spirit', 'fiendish-spirit', 'giant-insect', 'otherworldly-steed', 'undead-spirit'];

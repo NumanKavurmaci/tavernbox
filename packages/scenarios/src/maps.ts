@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { Scenario } from './schema.ts';
+import { formerScenarioId } from './renamed.ts';
 
 const FLOORS = ['grass', 'swamp', 'sand', 'snow', 'stone', 'wood', 'city', 'lava', 'sea', 'deep'] as const;
 const TRAITS = ['high', 'slow', 'water', 'chasm', 'trees', 'clutter', 'hall', 'bridge', 'pillars'] as const;
@@ -50,15 +51,16 @@ export function encounterMaps(): z.infer<typeof EncounterMapsSchema> {
 
 /** Every map on this kind of ground: for a fight that belongs to no scenario. */
 export const encounterMapsOn = (theme: Floor): EncounterMap[] =>
-  Object.entries(encounterMaps()).flatMap(([scenario, maps]) => Object.entries(maps).flatMap(([id, map]) => (map.theme === theme ? [drawn(map, `${scenario}/${id}`)] : [])));
+  Object.entries(encounterMaps()).flatMap(([scenario, maps]) => Object.entries(maps).flatMap(([id, map]) => (map.theme === theme ? [drawn(map, `${formerScenarioId(scenario)}/${id}`)] : [])));
 
 /** What the battle map of an encounter is made of. It has no words in it, so it is the same in every language. */
 export function encounterMap(scenario: Scenario, encounterId: string): EncounterMap | undefined {
   const map = encounterMaps()[scenario.id]?.[encounterId];
   const place = scenario.encounters.find((encounter) => encounter.id === encounterId)?.location;
-  return map && drawn(map, `${scenario.id}/${place}`);
+  return map && drawn(map, `${formerScenarioId(scenario.id)}/${place}`);
 }
 
+/** `place` starts with the scenario's former id: the seed decides where things lie, and these maps were checked by eye under it. */
 function drawn(map: z.infer<typeof MapSchema>, place: string): EncounterMap {
   return {
     seed: `${place} ${map.theme} ${map.zones.map((words) => words.join(' ')).join('|')}`,

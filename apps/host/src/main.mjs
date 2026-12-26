@@ -11,6 +11,7 @@ import { confirmClosing, openPanel } from './desktop.mjs';
 import { EnvFile } from './env-file.mjs';
 import { Host } from './host.mjs';
 import { DEFAULT, chosenLanguage, say } from './language.mjs';
+import { renameOldData } from './old-names.mjs';
 import { PING, createPanelServer } from './panel-server.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -63,7 +64,8 @@ async function launch() {
   const env = new EnvFile(`${root}.env`);
   let running = await ping();
   if (!running) {
-    const logs = `${root}data/gunluk`;
+    renameOldData(`${root}data`);
+    const logs = `${root}data/logs`;
     mkdirSync(logs, { recursive: true });
     const log = openSync(`${logs}/panel.log`, 'w');
     spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, windowsHide: true, stdio: ['ignore', log, log] }).unref();

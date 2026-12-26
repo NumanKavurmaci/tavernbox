@@ -3,7 +3,7 @@ import { DEFAULT_LANGUAGE, type Language } from '@dnd/srd-data';
 import { z } from 'zod';
 
 /**
- * Stories in more than one language. The files in ../data are Turkish and
+ * Stories in more than one language. The files in ../data/tr are Turkish and
  * hold everything: the structure, the numbers and the prose. Another language
  * is a flat file of its own in ../data/<language>, `{ path: text }`, with
  * nothing but prose in it, so a DC or a reward is only ever written once.

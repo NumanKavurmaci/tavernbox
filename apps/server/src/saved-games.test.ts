@@ -93,7 +93,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     seats[0].send({ type: 'create_character', build: SAMPLE_BUILDS.lira });
     await seats[0].until('party');
     // The GM is still telling the first scene when the table goes.
-    seats[0].send({ type: 'start_scenario', id: 'sonen-fener' });
+    seats[0].send({ type: 'start_scenario', id: 'dying-light' });
     await seats[0].until('gm_status');
 
     await expect(bora.call('DELETE', `/api/parties/${partyId}`)).rejects.toThrow('not-founder');
@@ -167,7 +167,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     let seat = await ada.sit(first.url, partyId);
     seat.send({ type: 'create_character', build: SAMPLE_BUILDS.lira });
     await seat.until('party');
-    seat.send({ type: 'start_scenario', id: 'sonen-fener' });
+    seat.send({ type: 'start_scenario', id: 'dying-light' });
     const { actions } = await seat.until('suggestions');
     await first.stop();
 
@@ -183,7 +183,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
       characterId: 'lira',
       owners: { lira: 'Ada' },
       table: { name: 'Gece Bekçileri', members: [{ username: 'Ada', online: true }] },
-      scenario: { id: 'sonen-fener' },
+      scenario: { id: 'dying-light' },
       suggestions: actions,
     });
     expect(seat.welcome.history.map((event) => event.type)).toEqual(['character', 'narration']);
@@ -286,11 +286,11 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     const partyId = await newParty(ada);
     const seat = await ada.sit(url, partyId);
     seat.send({ type: 'create_character', build: SAMPLE_BUILDS.lira });
-    seat.send({ type: 'start_scenario', id: 'sonen-fener' });
+    seat.send({ type: 'start_scenario', id: 'dying-light' });
     while ((await seat.until('gm_status')).busy);
     seat.send({ type: 'start_scenario', id: null });
     expect((await seat.until('scenario')).scenario).toBeNull();
-    seat.send({ type: 'start_scenario', id: 'uyurgezerler' });
+    seat.send({ type: 'start_scenario', id: 'sleepwalkers' });
     await seat.until('scenario');
     seat.send({ type: 'create_character', build: SAMPLE_BUILDS.doran });
     while ((await seat.until('party')).party.length < 2);

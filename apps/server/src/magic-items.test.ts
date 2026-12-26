@@ -67,7 +67,7 @@ describe('magic items at the table', () => {
     const xp = (game: Game, id: string) => game.character(id).xp;
     // Tavi wears no armor and keeps the reward; Aldric beside her wears Chain Mail.
     const pair = table([['tavi', 9], ['aldric', 9]]);
-    pair.game.startScenario('demirin-bedeli');
+    pair.game.startScenario('price-of-iron');
     const before = xp(pair.game, 'tavi');
     expect(pair.game.grantReward('kor-meselesi')).toContain('Tavi received: 1 x Chain Mail of Fire Resistance.');
     expect(xp(pair.game, 'tavi')).toBe(before + 7000);
@@ -75,7 +75,7 @@ describe('magic items at the table', () => {
     expect(xp(pair.game, 'tavi')).toBe(before + 7000);
     // Alone, nobody's kit says anything: the reward is still given, once.
     const alone = table([['tavi', 9]]);
-    alone.game.startScenario('demirin-bedeli');
+    alone.game.startScenario('price-of-iron');
     const start = xp(alone.game, 'tavi');
     alone.game.grantReward('kor-meselesi');
     expect(alone.view('tavi').inventory.some((item) => item.index === 'armor-of-resistance-fire' && item.base !== undefined)).toBe(true);

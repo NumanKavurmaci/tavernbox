@@ -10,8 +10,8 @@ Bu belgedeki yollar `packages/scenarios` klasörüne göredir.
 
 | Yol | Ne var |
 | --- | --- |
-| `data/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
-| `data/scenarios/*.json` | Seviye 1'den 20'ye bağımsız senaryolar (aşağıdaki tablolar) |
+| `data/tr/world.json` | Fenerler Kıyısı: herkesin bildikleri, GM sırları, yerler, inançlar, gruplar, âdetler, ad listeleri |
+| `data/tr/scenarios/*.json` | Seviye 1'den 20'ye bağımsız senaryolar (aşağıdaki tablolar) |
 | `data/maps.json` | Her savaşlı karşılaşmanın harita tarifi: zeminin türü, ışığı, su altında ya da bir lair'de olup olmadığı ve bölge sırasıyla ne olduğu; metin içermez |
 | `data/en/` | Aynı metinlerin İngilizcesi: dünya, hazır karakterler, senaryo başına bir dosya |
 | `src/pregens.ts` | On dört hazır 1. seviye karakter (`CharacterBuild`) |
@@ -23,42 +23,42 @@ Her senaryo kendi başına oynanır; birini oynamak için ötekini bitirmiş olm
 
 | Dosya | Ad | Seviye | Süre |
 | --- | --- | --- | --- |
-| `sonen-fener` | Sönen Fener (başlangıç) | 1-2 | 160 dk |
-| `kusen-pinar` | Küsen Pınar, aileye uygun, ilk kez oynayanlar için | 1-2 | 3-4 saat |
-| `tingirin-yuku` | Tıngır'ın Yükü, komedi; eşyaları her oyunda çekilir | 1-2 | 130 dk |
-| `uyurgezerler` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 120 dk |
-| `kul-ocagi` | Kül Ocağı'nın Son Fitili | 2-3 | 130 dk |
-| `tuz-ve-muhur` | Tuz ve Mühür | 3-4 | 140 dk |
-| `batik-can` | Batık Çan | 4-5 | 150 dk |
-| `gecikme-bedeli` | Gecikme Bedeli; eşyaları her oyunda çekilir | 4-5 | 160 dk |
-| `ayaz-gecidi` | Ayaz Geçidi | 5-6 | 150 dk |
-| `koru-mahkemesi` | Koru Mahkemesi | 6-7 | 145 dk |
-| `kurucularin-mahzeni` | Kurucuların Mahzeni | 7-8 | 145 dk |
-| `on-ucuncu-parca` | On Üçüncü Parça; eşyaları her oyunda çekilir | 7-8 | 190 dk |
-| `firtinanin-adi` | Fırtınanın Adı | 8-9 | 140 dk |
-| `demirin-bedeli` | Demirin Bedeli | 9-10 | 150 dk |
-| `son-sefer` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 200 dk |
-| `boguk-sehir` | Boğuk Şehir | 10-11 | 155 dk |
-| `adsiz-derin` | Adsız Derin (final) | 11-12 | 170 dk |
-| `zil-calinca` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-20 | istendiği kadar |
+| `dying-light` | Sönen Fener (başlangıç) | 1-2 | 160 dk |
+| `sulking-spring` | Küsen Pınar, aileye uygun, ilk kez oynayanlar için | 1-2 | 3-4 saat |
+| `clatters-load` | Tıngır'ın Yükü, komedi; eşyaları her oyunda çekilir | 1-2 | 130 dk |
+| `sleepwalkers` | Yedisöğüt'ün Uyurgezerleri | 1-3 | 120 dk |
+| `ash-forge` | Kül Ocağı'nın Son Fitili | 2-3 | 130 dk |
+| `salt-and-seal` | Tuz ve Mühür | 3-4 | 140 dk |
+| `sunken-bell` | Batık Çan | 4-5 | 150 dk |
+| `late-fee` | Gecikme Bedeli; eşyaları her oyunda çekilir | 4-5 | 160 dk |
+| `frostbound-pass` | Ayaz Geçidi | 5-6 | 150 dk |
+| `court-of-the-grove` | Koru Mahkemesi | 6-7 | 145 dk |
+| `founders-vault` | Kurucuların Mahzeni | 7-8 | 145 dk |
+| `lot-thirteen` | On Üçüncü Parça; eşyaları her oyunda çekilir | 7-8 | 190 dk |
+| `storms-name` | Fırtınanın Adı | 8-9 | 140 dk |
+| `price-of-iron` | Demirin Bedeli | 9-10 | 150 dk |
+| `last-campaign` | Son Sefer; eşyaları her oyunda çekilir | 9-10 | 200 dk |
+| `hushed-city` | Boğuk Şehir | 10-11 | 155 dk |
+| `nameless-deep` | Adsız Derin (final) | 11-12 | 170 dk |
+| `when-the-bell-rings` | Zil Çalınca, hemen dövüşmek ve savaşı denemek için; rakipler grubun seviyesine göre değişir | 1-20 | istendiği kadar |
 
 Uzun senaryolar birkaç seviye sürer ve bölgelere ayrılır; grup bölgeleri istediği sırayla gezer:
 
 | Dosya | Ad | Seviye | Süre | Genişlik |
 | --- | --- | --- | --- | --- |
-| `kirk-gun` | Kırk Gün | 1-5 | 18 saat | 5 bölge, 13 yer |
-| `dort-vergi` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
-| `gulumseyen-ada` | Gülümseyen Ada; eşyaların bir bölümü her oyunda çekilir | 6-8 | 17 saat | 3 bölge, 14 yer |
-| `susmayan-oluler` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
-| `haritasiz-deniz` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
-| `gunese-alismak` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
-| `tek-yol-asagi` | Tek Yol Aşağı, dungeon crawl; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 25 yer |
-| `yarin-olen-kral` | Yarın Ölen Kral, gizem ve entrika; eşyaların bir bölümü her oyunda çekilir | 10-13 | 25 saat | 4 bölge, 14 yer |
-| `ejderhanin-vasiyeti` | Ejderhanın Vasiyeti, macera ve dram; eşyaların bir bölümü her oyunda çekilir | 10-16 | 50 saat | 6 bölge, 15 yer |
-| `gece-uzuyor` | Gece Uzuyor, korku ve hayatta kalma; eşyaların bir bölümü her oyunda çekilir | 12-16 | 35 saat | 5 bölge, 15 yer |
-| `kayip-esya-burosu` | Kayıp Eşya Bürosu, komedi ve keşif; eşyaların bir bölümü her oyunda çekilir | 13-17 | 35 saat | 5 bölge, 12 yer |
-| `son-duvar` | Son Duvar, savaş; eşyaların bir bölümü her oyunda çekilir | 17-20 | 35 saat | 4 bölge, 12 yer |
-| `kendi-bayragimiz` | Kendi Bayrağımız, açık dünya, ülke kurma; eşyaların bir bölümü her oyunda çekilir | 12-20 | 90 saat | 4 bölge, 12 yer |
+| `forty-days` | Kırk Gün | 1-5 | 18 saat | 5 bölge, 13 yer |
+| `four-tributes` | Dört Vergi | 5-10 | 22 saat | 7 bölge, 16 yer |
+| `smiling-island` | Gülümseyen Ada; eşyaların bir bölümü her oyunda çekilir | 6-8 | 17 saat | 3 bölge, 14 yer |
+| `dead-wont-fall-silent` | Susmayan Ölüler | 10-12 | 16 saat | 5 bölge, 12 yer |
+| `sea-without-a-map` | Haritasız Deniz | 1-12 | 60 saat | 5 bölge, 11 yer |
+| `getting-used-to-the-sun` | Güneşe Alışmak; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 22 yer |
+| `only-way-is-down` | Tek Yol Aşağı, dungeon crawl; eşyaların bir bölümü her oyunda çekilir | 1-12 | 45 saat | 7 bölge, 25 yer |
+| `king-who-dies-tomorrow` | Yarın Ölen Kral, gizem ve entrika; eşyaların bir bölümü her oyunda çekilir | 10-13 | 25 saat | 4 bölge, 14 yer |
+| `dragons-last-will` | Ejderhanın Vasiyeti, macera ve dram; eşyaların bir bölümü her oyunda çekilir | 10-16 | 50 saat | 6 bölge, 15 yer |
+| `night-grows-longer` | Gece Uzuyor, korku ve hayatta kalma; eşyaların bir bölümü her oyunda çekilir | 12-16 | 35 saat | 5 bölge, 15 yer |
+| `lost-property-bureau` | Kayıp Eşya Bürosu, komedi ve keşif; eşyaların bir bölümü her oyunda çekilir | 13-17 | 35 saat | 5 bölge, 12 yer |
+| `last-wall` | Son Duvar, savaş; eşyaların bir bölümü her oyunda çekilir | 17-20 | 35 saat | 4 bölge, 12 yer |
+| `flag-of-our-own` | Kendi Bayrağımız, açık dünya, ülke kurma; eşyaların bir bölümü her oyunda çekilir | 12-20 | 90 saat | 4 bölge, 12 yer |
 
 Karakterin taşınması için iki kural testle korunur:
 
@@ -77,7 +77,7 @@ Bir senaryo dosyası olacakları sırayla anlatmaz. Şunları verir:
 - `factions` ve `npcs`: kim ne istiyor, neyden korkuyor, neyi saklıyor, neye razı olur.
 - `locations`: yerler, içlerindeki şeyler, çıkışlar ve engeller. Her yerin bir `scene` etiketi vardır (`SCENE_TAGS`): arayüz arka plan görselini buna göre seçer, etiket hikâye hakkında bir şey söylemez.
 - `clues`: ipuçları. Her ipucu en az iki yerde bulunabilir; kaçan bir zar hikâyeyi durdurmaz.
-- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler. Bir yaratık grubuna `levels` yazılırsa onunla yalnızca o seviyedeki grup karşılaşır; böylece aynı karşılaşma her seviyeye uyar (`zil-calinca`). `again: true` yazılan karşılaşma kazanıldıktan sonra da yeniden oynanabilir; o arenanın kapıları böyledir. Gruplarına `team` numarası verilebilir: o zaman oyun her seferinde bir takımı, sırayla gönderir; aynı kapı art arda aynı düşmanları çıkarmaz. Art arda her galibiyette zorlaşır, yenilgiden sonra hafifler (`src/difficulty.ts` içindeki `growCreatures`): dosyadaki sayılar grubun iki galibiyetten sonra karşılaştığı sayılardır; `reserve` içindeki hafif yaratıklar iki basamak arasını doldurur. `told`, böyle bir dövüş başlarken, kazanılınca ve kaybedilince sunucunun aynen gösterdiği cümleleri tutar. `wins: 3` yazılan bayrağı, bunlardan üç farklısı kazanılınca oyunun kendisi kaydeder; kaybedilen dövüş sayılmaz.
+- `encounters`: karşılaşmalar. Her birinde dövüş dışı yollar (`otherWays`), önerilen kontroller (skill + DC, başarı ve başarısızlık sonucu) ve oyuncu sayısına göre yaratık sayıları (`count: [1, 2, 3, 4 oyuncu]`) vardır. `zones` ve grup başına `zone`, savaş haritasının parçalarını adlandırır ve grubun nerede başladığını söyler. Bir yaratık grubuna `levels` yazılırsa onunla yalnızca o seviyedeki grup karşılaşır; böylece aynı karşılaşma her seviyeye uyar (`when-the-bell-rings`). `again: true` yazılan karşılaşma kazanıldıktan sonra da yeniden oynanabilir; o arenanın kapıları böyledir. Gruplarına `team` numarası verilebilir: o zaman oyun her seferinde bir takımı, sırayla gönderir; aynı kapı art arda aynı düşmanları çıkarmaz. Art arda her galibiyette zorlaşır, yenilgiden sonra hafifler (`src/difficulty.ts` içindeki `growCreatures`): dosyadaki sayılar grubun iki galibiyetten sonra karşılaştığı sayılardır; `reserve` içindeki hafif yaratıklar iki basamak arasını doldurur. `told`, böyle bir dövüş başlarken, kazanılınca ve kaybedilince sunucunun aynen gösterdiği cümleleri tutar. `wins: 3` yazılan bayrağı, bunlardan üç farklısı kazanılınca oyunun kendisi kaydeder; kaybedilen dövüş sayılmaz.
 - `clocks`: oyuncular oyalanırsa adım adım ne olacağı.
 - `flags`: senaryo içinde gerçekleşince kaydedilecek gerçekler. Başka senaryolar bunlara bakmaz.
 - `endings`: en az üç son. Hiçbiri "doğru" son değildir.
@@ -124,8 +124,8 @@ Yapı (yerler, sayılar, canavarlar, XP) yalnızca Türkçe dosyada durur; İngi
 import { listScenarios, suggestScenarios, loadScenario, renderGmBrief, resolveEncounter, renderWorldPrimer, PREGENS } from '@dnd/scenarios';
 
 listScenarios();                       // oyunculara gösterilecek liste, sürprizsiz
-suggestScenarios({ level: 4, completed: ['tuz-ve-muhur'] }); // bu seviyede oynanabilecekler
-const scenario = loadScenario('sonen-fener');
+suggestScenarios({ level: 4, completed: ['salt-and-seal'] }); // bu seviyede oynanabilecekler
+const scenario = loadScenario('dying-light');
 
 // GM istemi için metin: genel durum + grubun bulunduğu yer
 renderGmBrief(scenario, { partySize: 3, level: 1, locationId: 'martidere' });
@@ -153,7 +153,7 @@ Tek oyunculu sayılar ayrı durur: güçlü yaratıklar tek karakter için ölü
 
 ## Yeni senaryo eklemek
 
-1. `data/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
+1. `data/tr/scenarios/<id>.json` dosyasını yaz; `id` alanı dosya adıyla aynı olmalı.
 2. `kinds` için iki ila dört tür seç. Her yere `SCENE_TAGS` içinden bir `scene` etiketi ver; yeni bir etiket gerekiyorsa önce `src/schema.ts` içine, görselini de `apps/web/src/assets/scenes` içine ekle.
 3. `data/en/scenarios/<id>.json` içine İngilizcesini yaz.
 4. Yaratığı olan her karşılaşma için `data/maps.json` içine bir satır yaz: `theme` haritanın genel zemini, `zones` ise `zones` ile aynı sırada her bölgenin varsa kendi zemini ve özellikleri (`high` yüksek, `slow` zorlu zemin, `water`, `chasm` uçurum, `trees`, `clutter` siper olan eşya, `hall` iki yanı duvar, `bridge` su ya da uçurum üstünde geçit, `pillars` sütunlar). Yer aydınlık değilse `light` ekle: `dim` loş yer içindir (gece, sis, tek lambalı oda; Lightly Obscured), `dark` ise hiç ışık olmayan yer içindir (kapalı mezar, ışıksız galeri). `dark` bir yerde Darkvision'ı ve ışığı olmayan kör dövüşür; bu yüzden oraya yalnızca karanlıkta gören yaratıklar konur (testte). Aydınlık yerde `light` yazılmaz. Dövüşün kendisi suyun içindeyse `underwater: true` ekle (testte: yalnızca `deep` zeminle); suyun üstündeki güverte ya da deniz dibindeki kuru kamara için yazma. Su altı kuralları dövüşü zorlaştırır, zorluğu bu kurallarla ölç. Stat block'unda lair'i olan bir canavarla (ejderhalar, Aboleth, Lich, Mummy Lord gibi) kendi evinde karşılaşılıyorsa `lair: true` ekle: orada bir fazla Legendary Resistance ve Legendary Action kullanır (testte: dövüşte böyle bir canavar olmalı). Kelimelerin listesi `src/maps.ts` içindedir.

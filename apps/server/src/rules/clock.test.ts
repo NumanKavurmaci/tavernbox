@@ -186,8 +186,8 @@ describe("the game's clock at the table", () => {
 
   it('lets the GM say how long a way took or a wait lasted, outside a fight', async () => {
     const { game, call, changes } = table();
-    game.startScenario('tuz-ve-muhur');
-    const [first, second] = loadScenario('tuz-ve-muhur').locations;
+    game.startScenario('salt-and-seal');
+    const [first, second] = loadScenario('salt-and-seal').locations;
     const moved = await call('move_party', { location: second!.id, minutes: 90 });
     expect(moved.text).toContain(`(${second!.id}). It is day 1, 09:30 (morning).`);
     // Without it the clock stands, and the result says nothing of the hour.

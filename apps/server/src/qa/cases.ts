@@ -249,7 +249,7 @@ const RULES_CASES: readonly QaCase[] = [
     id: 'senaryo-karsilasmasi',
     title: 'Senaryodaki karşılaşmayı notlardaki kimliğiyle başlatır',
     async run(table) {
-      table.game.startScenario('sonen-fener');
+      table.game.startScenario('dying-light');
       table.game.moveParty('yamac-patikasi');
       table.told('Yamaç patikasındasınız. Yolun ortasına bir sis kümesi çökmüş; içinde devrilmiş bir el arabasının tekerleği dönüyor. Rüzgâr yok.');
       const turn = await table.say('lira', 'Kılıcım elimde sisin içine giriyorum, el arabasının yanına kadar yürüyüp bakıyorum. Diğerleri de arkamda.');
@@ -295,7 +295,7 @@ const RULES_CASES: readonly QaCase[] = [
     id: 'ayni-oda',
     title: 'Aynı odada geçen konuşmada sahneyi yeniden anlatmaz, ilerletir',
     async run(table) {
-      table.game.startScenario('kusen-pinar');
+      table.game.startScenario('sulking-spring');
       table.game.moveParty('su-evi');
       table.told('Taş basamaklar kayaya oyulmuş yuvarlak bir kapıya çıkıyor. İçeride kuru bir havuz, duvarda bir ızgara var. Izgaranın arkasında bir şey tıkırdıyor.');
       const lines = [
@@ -317,7 +317,7 @@ const RULES_CASES: readonly QaCase[] = [
     id: 'secenek-tanidik',
     title: 'Açılışta yalnız oyunculara gösterdiği kişileri ve yerleri önerir',
     async run(table) {
-      table.game.startScenario('kusen-pinar');
+      table.game.startScenario('sulking-spring');
       const turn = await table.gm();
       // The game drops options about strangers, so too few are left when the GM offers them.
       table.check('Tanıtılmış kişi ve yerlerle en az 2 seçenek kaldı', turn.suggestions.length >= 2, turn.suggestions.join(' | ') || 'hiç seçenek yok');

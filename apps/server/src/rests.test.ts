@@ -10,8 +10,8 @@ import { GameStore } from './store.ts';
 function cave(rests: (scenario: Scenario) => Rest[]) {
   const save = unsavedParty();
   const game = new Game({ log: new EventLog(save), rng: seededRng(4), store: new GameStore(save), seedParty: true });
-  game.startScenario('tuz-ve-muhur');
-  const scenario = loadScenario('tuz-ve-muhur');
+  game.startScenario('salt-and-seal');
+  const scenario = loadScenario('salt-and-seal');
   (game as unknown as { loadedScenario: Scenario }).loadedScenario = { ...scenario, rests: rests(scenario) };
   return { game, places: scenario.locations, flag: scenario.flags[0]!.id };
 }

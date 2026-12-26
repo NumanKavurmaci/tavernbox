@@ -189,7 +189,7 @@ describe('encounters', () => {
   });
 
   it('makes an encounter that comes again harder with every win in a row', () => {
-    const arena = loadScenario('zil-calinca');
+    const arena = loadScenario('when-the-bell-rings');
     const xpAfter = (encounterId: string, level: number, partySize: PartySize, team: number, wins?: number) =>
       resolveEncounter(arena, encounterId, { partySize, level, team, ...(wins !== undefined ? { wins } : {}) }).creatures.reduce((sum, { monster, count }) => sum + count * getMonster(monster).xp, 0);
     for (const { id } of arena.encounters.filter(({ again }) => again)) {
@@ -250,7 +250,7 @@ describe('shipped scenarios', () => {
   const scenarios: Scenario[] = scenarioIds().map((id) => loadScenario(id));
 
   it('ships at least the starter', () => {
-    expect(scenarioIds()).toContain('sonen-fener');
+    expect(scenarioIds()).toContain('dying-light');
   });
 
   it('lists them without spoilers', () => {
@@ -312,7 +312,7 @@ describe('shipped scenarios', () => {
   });
 
   it('tells the GM how to keep checks tense for several players', () => {
-    const scenario = loadScenario('sonen-fener');
+    const scenario = loadScenario('dying-light');
     const advice = (partySize: PartySize) => renderOverview(scenario, { partySize });
     expect(advice(1)).not.toContain('One attempt is one roll');
     expect(advice(2)).toContain('One attempt is one roll');
@@ -325,9 +325,9 @@ describe('shipped scenarios', () => {
 
   it('tells the GM which rewards the game gives by itself', () => {
     const reward = (id: string, name: string) => renderOverview(loadScenario(id), { partySize: 2 }).split('\n').find((line) => line.includes(`${name}. `));
-    expect(reward('sonen-fener', 'koyun-odulu')).toMatch(/\[by itself: fener-yandi\]$/);
-    expect(reward('sonen-fener', 'fenere-varis')).not.toContain('by itself');
-    expect(reward('batik-can', 'kuleye-varis')).toContain('[by itself: arriving at batik-kule]');
+    expect(reward('dying-light', 'koyun-odulu')).toMatch(/\[by itself: fener-yandi\]$/);
+    expect(reward('dying-light', 'fenere-varis')).not.toContain('by itself');
+    expect(reward('sunken-bell', 'kuleye-varis')).toContain('[by itself: arriving at batik-kule]');
   });
 
   it.each(scenarios.map((scenario) => [scenario.id, scenario] as const))('%s renders a GM brief for every place and party size', (_id, scenario) => {
@@ -348,19 +348,19 @@ describe('shipped scenarios', () => {
 
   it('leaves the shared world out of the notes of a story with a setting of its own', () => {
     const notes = (id: string) => renderGmNotes(loadScenario(id), { partySize: 2 });
-    expect(notes('sonen-fener')).toContain('Faiths:');
-    expect(notes('kusen-pinar')).toBe(renderGmBrief(loadScenario('kusen-pinar'), { partySize: 2 }));
-    expect(notes('kusen-pinar')).not.toContain('SETTING:');
+    expect(notes('dying-light')).toContain('Faiths:');
+    expect(notes('sulking-spring')).toBe(renderGmBrief(loadScenario('sulking-spring'), { partySize: 2 }));
+    expect(notes('sulking-spring')).not.toContain('SETTING:');
   });
 
   it('warns the GM when a straight fight would be lethal', () => {
-    const brief = renderLocation(loadScenario('sonen-fener'), 'batik', { partySize: 1, level: 2 });
+    const brief = renderLocation(loadScenario('dying-light'), 'batik', { partySize: 1, level: 2 });
     expect(brief).toContain('a straight fight is likely lethal');
     expect(brief).toContain('1 x Yosun Ana [sea-hag, CR 2]');
   });
 
   it('lets the GM hear every character of a place', () => {
-    const scenario = loadScenario('sonen-fener');
+    const scenario = loadScenario('dying-light');
     const brief = renderLocation(scenario, 'martidere', { partySize: 1 });
     for (const npc of scenario.npcs.filter(({ location }) => location === 'martidere')) expect(brief).toContain(`Sounds like: ${npc.line}`);
   });
@@ -415,9 +415,9 @@ describe('shipped scenarios', () => {
   });
 
   it('suggests the scenario that starts at the character level first and skips finished ones', () => {
-    expect(suggestScenarios({ level: 1 })[0]?.id).toBe('sonen-fener');
-    expect(suggestScenarios({ level: 3 })[0]?.id).toBe('tuz-ve-muhur');
-    expect(suggestScenarios({ level: 3, completed: ['tuz-ve-muhur'] }).map((entry) => entry.id)).not.toContain('tuz-ve-muhur');
+    expect(suggestScenarios({ level: 1 })[0]?.id).toBe('dying-light');
+    expect(suggestScenarios({ level: 3 })[0]?.id).toBe('salt-and-seal');
+    expect(suggestScenarios({ level: 3, completed: ['salt-and-seal'] }).map((entry) => entry.id)).not.toContain('salt-and-seal');
   });
 
   it('carries one character from level 1 to level 20 without repeating a scenario', () => {

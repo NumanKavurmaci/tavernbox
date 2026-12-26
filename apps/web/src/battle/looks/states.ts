@@ -49,7 +49,7 @@ export function statesOf(fighter: Creature, everybody: readonly Creature[]): Sta
 
 type Texts = Readonly<Record<string, string>>;
 let texts: Promise<Texts> | undefined;
-export const stateTexts = (): Promise<Texts> => (texts ??= (currentLanguage() === 'en' ? import('./states.en.json') : import('./states.tr.json')).then((file) => file.default));
+export const stateTexts = (): Promise<Texts> => (texts ??= (currentLanguage() === 'en' ? import('./en/states.json') : import('./tr/states.json')).then((file) => file.default));
 
 /** A line on what each state does; empty until it is here. */
 export function useStateTexts(): Texts {

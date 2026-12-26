@@ -1,6 +1,6 @@
 # Tavernbox
 
-**English** · [Türkçe](README.tr.md)
+**English** · [Türkçe](docs/tr/README.md)
 
 **A DnD game you play with friends in the browser.** The Game Master (GM) is **one of you or an AI**.
 The server rolls the dice and applies the rules, so *the AI cannot change a result*.

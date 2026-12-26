@@ -23,7 +23,7 @@ const fight = (game: Game, id: string, winner: 'party' | 'enemy' | 'none') => {
 describe('what the party has done', () => {
   it('counts the gates of an arena, won and lost, for the GM and for the players', () => {
     const { game, open } = table();
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     expect(game.scenarioView()!.journal!.done).toEqual([]);
     expect(game.scenarioView()!.journal!.ready).toHaveLength(6);
     fight(game, 'kum-kapisi', 'party');
@@ -46,14 +46,14 @@ describe('what the party has done', () => {
 
   it('reaches the GM on every turn, however little of the log is left', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.markFlag('nazende-sirri-duyuldu');
     expect(promptText(buildTurnPrompt([], game))).toMatch(/Come true: Köy, fenercinin yağ sattığını/);
   });
 
   it('keeps events, places, fights of the GM and settled matters in order, each once, and shows no reward text or open matter', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.moveParty('sarp-fener');
     game.moveParty('martidere');
     game.moveParty('sarp-fener');
@@ -73,27 +73,27 @@ describe('what the party has done', () => {
 
   it('starts empty with a new scenario', () => {
     const { game } = table();
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     fight(game, 'kum-kapisi', 'party');
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     expect(game.scenarioView()!.journal!.done).toEqual([]);
     expect(game.scenarioProgress()).not.toMatch(/What the party has done/);
   });
 
   it('goes on from its record when the party comes back to a scenario it had left', () => {
     const { game } = table();
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     fight(game, 'kum-kapisi', 'party');
     const before = game.scenarioView()!.journal;
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     expect(game.scenarioView()!.journal!.done).toEqual([]);
-    game.resumeScenario('zil-calinca');
+    game.resumeScenario('when-the-bell-rings');
     expect(game.scenarioView()!.journal).toEqual(before);
   });
 
   it('works out the record of a game that was saved without one, and counts on from there', () => {
     const { game, store, open } = table();
-    game.startScenario('zil-calinca');
+    game.startScenario('when-the-bell-rings');
     fight(game, 'kum-kapisi', 'party');
     fight(game, 'su-kapisi', 'enemy');
     const { journal: _, ...old } = game.scenario!;
@@ -116,8 +116,8 @@ describe('what the party knows', () => {
 
   it('keeps the people the story names, with their looks only once the party stands before them', () => {
     const { game, open } = table();
-    game.startScenario('sonen-fener');
-    const { npcs } = loadScenario('sonen-fener', 'tr');
+    game.startScenario('dying-light');
+    const { npcs } = loadScenario('dying-light', 'tr');
     const here = npcs.find(({ location }) => location === game.scenario!.locationId)!;
     const away = npcs.find(({ location }) => location !== undefined && location !== here.location)!;
     expect(known(game)).not.toHaveProperty('people');
@@ -132,7 +132,7 @@ describe('what the party knows', () => {
 
   it('shows of what the GM recorded only the line written for the players', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
+    game.startScenario('dying-light');
     game.recordWorld({ id: 'borc', kind: 'thread', name: 'Kayıkçının borcu', note: 'Kayıkçı aslında casus.' });
     game.recordWorld({ id: 'kayikci', kind: 'person', name: 'Kayıkçı Temel', note: 'Casus.', told: 'Sizi karşıya geçiren kayıkçı.' });
     expect(known(game)).not.toHaveProperty('matters');
@@ -148,8 +148,8 @@ describe('what the party knows', () => {
 
   it('keeps a clue the GM says they found, and lets a GM take it back', () => {
     const { game } = table();
-    game.startScenario('sonen-fener');
-    const [clue] = loadScenario('sonen-fener', 'tr').clues;
+    game.startScenario('dying-light');
+    const [clue] = loadScenario('dying-light', 'tr').clues;
     game.markFlag(clue!.id);
     game.markFlag(clue!.id);
     expect(known(game).clues).toEqual([clue!.text]);

@@ -5,4 +5,4 @@ repository with `pnpm dev`.
 
 Documentation: [English](../../docs/en/web-client.md) · [Türkçe](../../docs/tr/arayuz.md)
 
-Third-party content: [NOTICE.md](NOTICE.md) · [Türkçe](NOTICE.tr.md)
+Third-party content: [NOTICE.md](NOTICE.md) · [Türkçe](../../docs/tr/arayuz-kaynaklari.md)
