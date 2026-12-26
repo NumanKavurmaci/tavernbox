@@ -439,9 +439,9 @@ describe('Paladin', () => {
   it('casts Divine Smite on a hit, once without a slot', () => {
     const enc = duel(2);
     const option = turnOptions(enc, 'aldric').attacks.find((attack) => attack.weapon === 'longsword')!;
-    expect(option.onHit).toEqual([
-      { spell: 'searing-smite', name: 'Searing Smite', slotLevels: [1], free: false, melee: true },
-      { spell: 'divine-smite', name: 'Divine Smite', slotLevels: [1], free: true, melee: true },
+    expect(option.onHit).toMatchObject([
+      { spell: 'searing-smite', name: 'Searing Smite', level: 1, slotLevels: [1], free: false, melee: true },
+      { spell: 'divine-smite', name: 'Divine Smite', level: 1, slotLevels: [1], free: true, melee: true },
     ]);
     // Longsword 1d8 + 3 and 2d8 Radiant, with the Bonus Action and the casting of Paladin's Smite.
     const smite = act(enc, sword('o1', { onHit: { spell: 'divine-smite', free: true } }), d20s([15], 4));
@@ -595,8 +595,8 @@ describe('Ranger', () => {
 
   it('binds a creature with Ensnaring Strike', () => {
     const enc = hunt(1);
-    expect(turnOptions(enc, 'nira').attacks.find((attack) => attack.weapon === 'longbow')!.onHit).toEqual([
-      { spell: 'ensnaring-strike', name: 'Ensnaring Strike', slotLevels: [1], free: false, melee: false },
+    expect(turnOptions(enc, 'nira').attacks.find((attack) => attack.weapon === 'longbow')!.onHit).toMatchObject([
+      { spell: 'ensnaring-strike', name: 'Ensnaring Strike', level: 1, slotLevels: [1], free: false, melee: false },
     ]);
     // Spell save DC 8 + WIS 2 + Proficiency 2. The Goblin Warrior has STR -1.
     const snared = act(enc, bow('g1', { onHit: { spell: 'ensnaring-strike' } }), d20s([15, 5], 1));
