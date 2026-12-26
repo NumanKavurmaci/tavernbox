@@ -2,6 +2,18 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.11 Alpha (26 December 2026)
+
+Spell Scrolls and 53 magic items are now played by the rules instead of being told by the Game Master.
+
+- Spell Scrolls are read in a fight and outside it, bought, sold and found. A Wizard can copy one into the spellbook.
+- Potions of Giant Strength, Growth, Diminution and Gaseous Form, the Bead of Force, the Dust of Disappearance and
+  magic ammunition (+1, +2, +3) do what their text says.
+- Bags of Tricks, Elemental Gems, Figurines of Wondrous Power and similar items bring their creature into the fight.
+- The Broom and Carpets of Flying, the Manuals and Tomes, the Bag of Holding, the Handy Haversack, the Portable Hole,
+  the Rod of Rulership and the Rope of Entanglement work too.
+- Files and folders of the game have English names. Older saves and folders are carried over on the next start.
+
 ## 1.0.10 Alpha (26 December 2026)
 
 More fixes for the Game Master running on your own computer.

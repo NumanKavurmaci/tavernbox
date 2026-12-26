@@ -2,6 +2,19 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.11 Alpha (26 Aralık 2026)
+
+Spell Scroll'lar ve 53 büyülü eşya artık GM'in anlatımına kalmıyor, kurallara göre oynanıyor.
+
+- Spell Scroll'lar dövüşte ve dövüş dışında okunuyor, alınıp satılıyor, ganimetten çıkıyor. Wizard bir scroll'u büyü
+  kitabına kopyalayabiliyor.
+- Giant Strength, Growth, Diminution ve Gaseous Form iksirleri, Bead of Force, Dust of Disappearance ve büyülü
+  mühimmat (+1, +2, +3) metinlerinde yazanı yapıyor.
+- Bag of Tricks, Elemental Gem, Figurine of Wondrous Power ve benzeri eşyalar yaratıklarını dövüşe getiriyor.
+- Broom of Flying ve Carpet of Flying, Manual ve Tome'lar, Bag of Holding, Handy Haversack, Portable Hole, Rod of
+  Rulership ve Rope of Entanglement da çalışıyor.
+- Oyunun dosya ve klasör adları İngilizce oldu. Eski kayıtlar ve klasörler sonraki açılışta aktarılıyor.
+
 ## 1.0.10 Alpha (26 Aralık 2026)
 
 Kendi bilgisayarınızda çalışan GM için yeni düzeltmeler.
