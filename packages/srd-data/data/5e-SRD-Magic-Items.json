@@ -975,7 +975,7 @@
 		},
 		"variants": [],
 		"variant": false,
-		"attunement": true,
+		"attunement": false,
 		"rarity": {
 			"name": "Uncommon"
 		},

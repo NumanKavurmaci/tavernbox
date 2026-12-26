@@ -1513,6 +1513,11 @@ describe('the flying broom and carpets, the books, the bags, the rod and the rop
 
   it('a Broom or a Carpet of Flying gives its rider a Fly Speed for a Magic action, as often as it likes', () => {
     const korg = holding('korg', 5, 'broom-of-flying');
+    // The broom needs no Attunement: whoever merely carries it can ride it.
+    expect(content.magicItem!('broom-of-flying')!.attunement).toBeUndefined();
+    const carried = carrying('korg', 5, one('broom-of-flying'));
+    expect(carried.attuned ?? []).toEqual([]);
+    expect(act(facing(carried), use('korg', 'broom-of-flying')).encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
     expect(bagged(korg, 'broom-of-flying').magic!.summary).toEqual(['Action: a Fly Speed of 50 ft.']);
     const up = act(facing(korg), use('korg', 'broom-of-flying'));
     expect(up.encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
