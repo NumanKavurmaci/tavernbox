@@ -1,8 +1,8 @@
 /** Spells that help and protect: bonuses to rolls, Armor Class and Speed, Temporary Hit Points, and what hides a creature. */
 import { SKILLS, type Ability } from '../../abilities.ts';
-import { SIZES, type DamageType } from '../../content.ts';
-import { DISPELLED_TYPES, addCondition, addEffect, all, breakConcentration, breatheWater, dismiss, effect, hostile, rollSave, sizeRank, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
-import { clearEngagements, settle } from '../space.ts';
+import { type DamageType } from '../../content.ts';
+import { DISPELLED_TYPES, resize, turnToMist, addCondition, addEffect, all, breakConcentration, breatheWater, dismiss, effect, hostile, rollSave, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
+import { clearEngagements } from '../space.ts';
 import { RuleError, currentId, type Combatant, type ConditionState, type EffectId, type Encounter } from '../types.ts';
 import { anyone, concentrate, held, keepRunning, shine, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
@@ -25,7 +25,6 @@ const ENHANCED: readonly Ability[] = ['str', 'dex', 'int', 'wis', 'cha'];
 const currentOf = (c: CastContext): string | undefined => (c.ctx.enc.mode === 'combat' ? currentId(c.ctx.enc) : undefined);
 
 /** Gaseous Form: the Fly Speed of the mist, in feet. */
-const MIST_SPEED = 10;
 
 /** An aura the caster carries for as long as it concentrates: what it does is where the rules ask who stands in it (`inSpellAura`, `keptOut`). */
 const aura = (id: SpellAura | 'antilife-shell' | 'antimagic-field'): SpellMechanics => ({
@@ -137,14 +136,7 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       // Left to the caster's sense: a friend grows, an enemy shrinks.
       const shrinks = c.choice ? c.choice === 'reduce' : unwilling;
       if (unwilling && rollSave(c.ctx, target, 'con', c.dc, { source: c.spell.index })) return;
-      // The spell that was on the creature gives way, and with it the size that spell gave.
-      removeEffects(c.ctx, target, (state) => state.id === 'enlarged' || state.id === 'reduced');
-      const size = SIZES[sizeRank(target.size) + (shrinks ? -1 : 1)];
-      // Nothing is smaller than Tiny or larger than Gargantuan.
-      if (!size) return;
-      addEffect(c.ctx, target, { id: shrinks ? 'reduced' : 'enlarged', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), choice: target.size });
-      target.size = size;
-      settle(c.ctx.enc, target);
+      resize(c.ctx, target, shrinks, { sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
     },
   },
   // +1 to Armor Class and saving throws and Resistance to all damage for the one warded, whose wounds its warden shares (`applyDamage`).
@@ -525,11 +517,7 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       for (const target of c.targets) {
-        // A cloud of mist: it flies 10 feet a turn and strikes at nothing; its numbers are the creature's own.
-        const { str, dex, con } = target.abilities;
-        const mist = { index: c.spell.index, name: c.spell.name, size: target.size, armorClass: target.ac, speed: MIST_SPEED, flies: true, abilities: { str, dex, con }, saves: { ...target.saveBonuses }, skills: { ...target.skillBonuses }, attacks: [] };
-        takeForm(c.ctx, target, mist, { spell: 'gaseous-form', state: { sourceId: c.caster.id, ...held(c) } });
-        if (currentOf(c) === target.id) target.turn.movement = Math.min(target.turn.movement, MIST_SPEED);
+        turnToMist(c.ctx, target, c.spell.name, { sourceId: c.caster.id, ...held(c) });
       }
     },
   },

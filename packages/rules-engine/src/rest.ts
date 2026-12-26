@@ -138,6 +138,7 @@ export const LONG_EFFECT_MINUTES: Readonly<Record<LongEffect['id'], number>> = {
   foresight: 8 * 60,
   inspired: 60,
   antitoxin: 60,
+  'giant-strength': 60,
   darkvision: 8 * 60,
   'water-breathing': DAY_MINUTES,
   regenerate: 60,

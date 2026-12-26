@@ -1,5 +1,5 @@
 import { CLASS_IDS, SPECIES_IDS, type Ability, type ConditionId, type DamageType, type Edge, type ItemBoon, type ItemCast, type ItemPower, type MagicItemDef, type MagicSlot, type WeaponRider } from '@dnd/rules-engine';
-import { allArmor, allWeapons } from './equipment.ts';
+import { allArmor, allEquipment, allWeapons } from './equipment.ts';
 import { findSrd, type SrdEntry } from './raw.ts';
 
 /**
@@ -394,8 +394,12 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   'shield-of-missile-attraction': { narrative: true, curse: true },
   // A Spell Scroll in a bag names its spell ("spell-scroll:fireball"), and everything about it follows from that spell: the rules engine reads it (`scrollOf`).
   'spell-scroll': {},
-  // Magic ammunition comes with the rule for ammunition.
-  ...told('ammunition-1', 'ammunition-2', 'ammunition-3', 'ammunition-of-slaying'),
+  // Magic ammunition: spent on the shot it is nocked for, with its bonus on the attack and damage roll (`bases` are the plain ammunition).
+  'ammunition-1': { ammunition: { bonus: 1 } },
+  'ammunition-2': { ammunition: { bonus: 2 } },
+  'ammunition-3': { ammunition: { bonus: 3 } },
+  // Which kind of creature it slays is the story's to tell.
+  ...told('ammunition-of-slaying'),
   // What calls a creature to its owner's side comes with the creatures a character commands.
   ...told(
     'bag-of-tricks-gray', 'bag-of-tricks-rust', 'bag-of-tricks-tan', 'bowl-of-commanding-water-elementals', 'brazier-of-commanding-fire-elementals',
@@ -408,10 +412,9 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   ),
   // Drunk or set off like any potion, and then the GM tells what it does (`ITEM_USES` in the rules engine has them).
   ...told(
-    'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-diminution', 'potion-of-gaseous-form', 'potion-of-growth', 'potion-of-longevity',
-    'potion-of-mind-reading', 'philter-of-love', 'bead-of-force', 'bead-of-nourishment', 'dust-of-disappearance', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
+    'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-longevity',
+    'potion-of-mind-reading', 'philter-of-love', 'bead-of-nourishment', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
   ),
-  ...told(...Object.keys(GIANTS).map((kind) => `potion-of-giant-strength-${kind}`)),
   // What a journey, a door or a conversation is helped by: nothing a fight or a sheet has a number for.
   ...told(
     'amulet-of-proof-against-detection-and-location', 'amulet-of-the-planes', 'apparatus-of-the-crab', 'bag-of-beans', 'bag-of-devouring', 'bag-of-holding', 'broom-of-flying',
@@ -508,7 +511,7 @@ export function findMagicItem(index: string): MagicItemDef | undefined {
   let def: MagicItemDef | undefined;
   if (entry && !(Array.isArray(entry.variants) && entry.variants.length > 0)) {
     const { kind, of } = typeLine(entry);
-    const bases = basesOf(kind, of, Array.isArray(entry.desc) ? entry.desc.join(' ') : '');
+    const bases = MAGIC_ITEMS[index]?.ammunition ? allEquipment().filter((piece) => piece.kind === 'ammunition').map((piece) => piece.index) : basesOf(kind, of, Array.isArray(entry.desc) ? entry.desc.join(' ') : '');
     const rarity = /^(?:Common|Uncommon|Rare|Very Rare|Legendary|Artifact)/.exec(String((entry.rarity as { name?: string } | undefined)?.name ?? ''))?.[0];
     def = {
       index,

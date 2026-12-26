@@ -1,6 +1,6 @@
 import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
-import { chargesOf, isGearCharge } from '../gear.ts';
+import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
@@ -27,6 +27,7 @@ import {
   addEffect,
   all,
   ammoLeft,
+  magicShots,
   applyDamage,
   armorClassOf,
   bestType,
@@ -520,6 +521,8 @@ export function averageDamage(expression: string): number {
 
 export interface Strike {
   def?: WeaponDef;
+  /** The magic ammunition the shot is made with: its bonus is on the attack and the damage roll, and it is spent. */
+  ammo?: MagicAmmo & { count: number; shot: number };
   profile: WeaponAttack;
   melee: boolean;
   twoHanded: boolean;
@@ -790,7 +793,9 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const ownTurn = ctx.enc.mode !== 'combat' || currentId(ctx.enc) === actor.id;
   // Sacred Weapon blesses a Melee weapon; Magic Weapon any weapon.
   const sacred = def && s.melee ? effect(actor, 'sacred-weapon') : undefined;
-  const enchanted = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
+  const spelled = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
+  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
+  const enchanted = Math.max(spelled, s.ammo?.bonus ?? 0);
   // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
   const elemental = def ? (effect(actor, 'elemental-weapon')?.value ?? 0) : 0;
   const strong = profile.ability === 'str';
@@ -798,7 +803,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
   const superiorityDie = `1d${sheet.superiorityDie || 8}`;
   // Ammunition: the shot is spent, hit or miss.
-  if (!s.melee) shoot(actor, def);
+  if (!s.melee) shoot(actor, def, s.ammo);
   const outcome = rollAttack(
     ctx,
     actor,
@@ -867,7 +872,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     boosts.push('Rage');
   }
   modifier += enchanted + bonusAgainst(def, target);
-  if (enchanted > 0) boosts.push('Magic Weapon');
+  if (enchanted > 0) boosts.push(s.ammo && s.ammo.bonus >= spelled ? s.ammo.name : 'Magic Weapon');
   // Empowered Strikes and Sacred Weapon let the attacker pick the damage type that hurts more.
   let damageType: DamageType = s.pole ? 'bludgeoning' : profile.damageType;
   // A magic weapon that deals damage of several types deals the one that hurts this creature most.
@@ -1316,8 +1321,11 @@ const sparedIn = (enc: Encounter): { spared?: string[] } => {
   return spared.length > 0 ? { spared } : {};
 };
 
-function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Extract<CombatCommand, { type: 'attack' }>): void {
+function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: Extract<CombatCommand, { type: 'attack' }>): void {
   const sheet = actor.sheet!;
+  // "longbow|ammunition-1:arrows": the weapon, and the magic ammunition this shot is made with.
+  const [weapon = asked.weapon, loaded] = asked.weapon.split(SHOT_WITH);
+  const cmd = loaded === undefined ? asked : { ...asked, weapon };
   // An Improvised Weapon is whatever is at hand: nobody has to carry one.
   const carried = cmd.weapon === UNARMED ? undefined : cmd.weapon === IMPROVISED.index ? { def: IMPROVISED, count: 1 } : actor.weapons?.find((w) => w.def.index === cmd.weapon && w.count > 0);
   if (cmd.weapon !== UNARMED && !carried) throw new RuleError('no-weapon', `${actor.name} is not carrying "${cmd.weapon}"`);
@@ -1331,7 +1339,9 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
   const reach = attuned ? ATTUNED_REACH : weaponReach(def?.properties) + rootedReach(ctx.enc, actor, def);
   const melee = strikesInMelee(ctx, actor, target, def, cmd.thrown === true, reach);
   if (cmd.nonlethal && !melee) throw new RuleError('not-melee', MELEE_SPARES);
-  if (!melee && ammoLeft(actor, def) === 0) throw new RuleError('no-ammunition', `${actor.name} has no ammunition left for the ${def!.name}`);
+  const ammo = loaded === undefined ? undefined : magicShots(actor, def, loaded)[0];
+  if (loaded !== undefined && (!ammo || melee)) throw new RuleError('no-ammunition', melee ? `${def?.name ?? 'An Unarmed Strike'} is not shot` : `${actor.name} has no "${loaded}" left for the ${def!.name}`);
+  if (!melee && !ammo && ammoLeft(actor, def) === 0) throw new RuleError('no-ammunition', `${actor.name} has no ammunition left for the ${def!.name}`);
 
   const needsTwoHands = props.includes('two-handed') || (cmd.twoHanded === true && melee && def?.versatileDice !== undefined);
   if (needsTwoHands && actor.hasShield) {
@@ -1559,6 +1569,7 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
   }
   strike(ctx, actor, target, {
     ...(def ? { def } : {}),
+    ...(ammo ? { ammo } : {}),
     profile,
     melee,
     twoHanded: needsTwoHands,

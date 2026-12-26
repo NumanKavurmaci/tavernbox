@@ -23,6 +23,8 @@ import {
   shortRest,
   turnOptions,
   wear,
+  asCarried,
+  itemTitle,
   weaponOf,
   withUsesOutside,
   applyCombatant,
@@ -1393,18 +1395,18 @@ describe('what the rules leave to the story', () => {
   });
 
   it('uses up a potion the rules do not play, for the Bonus Action a potion takes, and says the GM tells the rest', () => {
-    const korg = carrying('korg', 5, { index: 'potion-of-giant-strength-hill', count: 2 }, one('dust-of-disappearance'));
-    expect(bagged(korg, 'potion-of-giant-strength-hill')).toMatchObject({ use: 'drink', magic: { narrative: true } });
+    const korg = carrying('korg', 5, { index: 'potion-of-climbing', count: 2 }, one('dust-of-dryness'));
+    expect(bagged(korg, 'potion-of-climbing')).toMatchObject({ use: 'drink', magic: { narrative: true } });
     const enc = facing(korg);
-    expect(turnOptions(enc, 'korg').items).toMatchObject([{ item: 'potion-of-giant-strength-hill', name: 'Potion of Hill Giant Strength', count: 2, cost: 'bonus' }, { item: 'dust-of-disappearance', cost: 'action' }]);
-    const drunk = act(enc, { type: 'item', actorId: 'korg', item: 'potion-of-giant-strength-hill' });
-    expect(drunk.events).toEqual([{ type: 'item', combatantId: 'korg', item: 'potion-of-giant-strength-hill', name: 'Potion of Hill Giant Strength', targets: [], narrative: true }]);
+    expect(turnOptions(enc, 'korg').items).toMatchObject([{ item: 'potion-of-climbing', name: 'Potion of Climbing', count: 2, cost: 'bonus' }, { item: 'dust-of-dryness', cost: 'action' }]);
+    const drunk = act(enc, { type: 'item', actorId: 'korg', item: 'potion-of-climbing' });
+    expect(drunk.events).toEqual([{ type: 'item', combatantId: 'korg', item: 'potion-of-climbing', name: 'Potion of Climbing', targets: [], narrative: true }]);
     expect(drunk.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: true, actions: 1 });
-    expect(applyCombatant(korg, drunk.encounter.combatants.korg!).inventory.find((item) => item.index === 'potion-of-giant-strength-hill')!.count).toBe(1);
+    expect(applyCombatant(korg, drunk.encounter.combatants.korg!).inventory.find((item) => item.index === 'potion-of-climbing')!.count).toBe(1);
     // On the road too.
-    const thrown = act(partyAtRest([korg], content), { type: 'item', actorId: 'korg', item: 'dust-of-disappearance' });
-    expect(eventsOf(thrown.events, 'item')[0]).toMatchObject({ name: 'Dust of Disappearance', narrative: true });
-    expect(applyCombatant(korg, thrown.encounter.combatants.korg!).inventory.some((item) => item.index === 'dust-of-disappearance')).toBe(false);
+    const thrown = act(partyAtRest([korg], content), { type: 'item', actorId: 'korg', item: 'dust-of-dryness' });
+    expect(eventsOf(thrown.events, 'item')[0]).toMatchObject({ name: 'Dust of Dryness', narrative: true });
+    expect(applyCombatant(korg, thrown.encounter.combatants.korg!).inventory.some((item) => item.index === 'dust-of-dryness')).toBe(false);
   });
 
   it('counts the charges of a wand whose finding is the GM\'s to tell', () => {
@@ -1447,5 +1449,62 @@ describe('what the rules leave to the story', () => {
     expect(rung.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(longRest(rung, content, fixedRng([])).character.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(bagged(carrying('korg', 5, { index: 'plate-armor-of-etherealness', base: 'plate-armor', count: 1 }), 'plate-armor-of-etherealness:plate-armor').magic!.summary).toEqual(['Casts Etherealness (once a day, on yourself only)']);
+  });
+});
+
+describe('magic ammunition', () => {
+  const ARROWS = 'ammunition-1:arrows';
+  const SHOT = `shortbow|${ARROWS}`;
+  const archer = (magic = 2, plain = 20): Character => {
+    const lira = hero('lira', 5);
+    // Lira carries a Shortbow; the arrows in her quiver are set to `plain`.
+    lira.inventory = lira.inventory.filter((item) => item.index !== 'arrows');
+    addItems(lira.inventory, [...(plain > 0 ? [{ index: 'arrows', count: plain }] : []), { index: 'ammunition-1', base: 'arrows', count: magic }]);
+    return lira;
+  };
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'far')]), character.id);
+  const bows = (enc: Encounter) => turnOptions(enc, 'lira').attacks.filter((attack) => attack.weapon.startsWith('shortbow'));
+
+  it('is the plain ammunition it is made as, under its own name', () => {
+    expect(content.magicItem!('ammunition-1')).toMatchObject({ ammunition: { bonus: 1 }, rarity: 'uncommon' });
+    expect(content.magicItem!('ammunition-3')!.bases).toEqual(expect.arrayContaining(['arrows', 'bolts']));
+    expect(itemTitle({ index: 'ammunition-2', base: 'bolts' }, content)).toBe('Bolts +2');
+    expect(bagged(archer(), ARROWS)).toMatchObject({ name: 'Arrows +1', count: 2 });
+    // Left to the rules, it is what a weapon the character carries shoots.
+    expect(asCarried(archer(), { index: 'ammunition-2', count: 5 }, content)).toEqual({ index: 'ammunition-2', count: 5, base: 'arrows' });
+    expect(() => asCarried(archer(), { index: 'ammunition-2', count: 5, base: 'longsword' }, content)).toThrow('choose one of');
+  });
+
+  it('is offered as a shot of its own, with its bonus on the attack and the damage roll', () => {
+    const enc = facing(archer());
+    const [plain, magic] = bows(enc);
+    expect(bows(enc)).toHaveLength(2);
+    expect(plain).toMatchObject({ weapon: 'shortbow', ammo: 20 });
+    expect(magic).toMatchObject({ weapon: SHOT, name: 'Shortbow (Arrows +1)', made: 'shortbow', ammo: 2, attackBonus: plain!.attackBonus + 1, targets: plain!.targets });
+    expect(magic!.damage).toBe(plain!.damage.replace(/\+(\d+)$/, (_all, bonus: string) => `+${Number(bonus) + 1}`));
+    const shot = act(enc, hit('lira', 'o1', SHOT), d20s([15], 4));
+    const ordinary = act(enc, hit('lira', 'o1', 'shortbow'), d20s([15], 4));
+    expect(eventsOf(shot.events, 'damage')[0]!.amount).toBe(eventsOf(ordinary.events, 'damage')[0]!.amount + 1);
+    // The magic arrow is spent, and the plain ones are not touched.
+    expect(shot.encounter.combatants.lira!.magicAmmo).toEqual([expect.objectContaining({ key: ARROWS, count: 1, shot: 1 })]);
+    expect(shot.encounter.combatants.lira!.ammo).toEqual({ arrows: 20 });
+    expect(ordinary.encounter.combatants.lira!.magicAmmo![0]).toMatchObject({ count: 2, shot: 0 });
+  });
+
+  it('is gone for good once shot, shoots when the plain arrows are out, and runs out', () => {
+    const lira = archer(1, 0);
+    const enc = facing(lira);
+    expect(bows(enc).map((attack) => [attack.weapon, attack.targets.length > 0])).toEqual([['shortbow', false], [SHOT, true]]);
+    expect(code(() => act(enc, hit('lira', 'o1', 'shortbow'), d20s([15], 4)))).toBe('no-ammunition');
+    const shot = act(enc, hit('lira', 'o1', SHOT), d20s([15], 4));
+    expect(applyCombatant(lira, shot.encounter.combatants.lira!).inventory.find((item) => item.index === 'ammunition-1')).toBeUndefined();
+    const after = turnOf(act(shot.encounter, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
+    expect(bows(after).map((attack) => attack.weapon)).toEqual(['shortbow']);
+    expect(code(() => act(after, hit('lira', 'o1', SHOT), d20s([15], 4)))).toBe('no-ammunition');
+    // Bolts are not for a bow.
+    const bolts = hero('lira', 5);
+    addItems(bolts.inventory, [{ index: 'ammunition-1', base: 'bolts', count: 3 }]);
+    expect(bows(facing(bolts)).map((attack) => attack.weapon)).toEqual(['shortbow']);
+    expect(code(() => act(facing(bolts), hit('lira', 'o1', 'shortbow|ammunition-1:bolts'), d20s([15], 4)))).toBe('no-ammunition');
   });
 });

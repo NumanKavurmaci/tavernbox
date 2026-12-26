@@ -28,6 +28,8 @@ const EFFECT_BONUSES: Partial<Record<EffectId, EffectBonus>> = {
     label: 'Gaseous Form',
     gives: () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'], conditionImmunities: ['prone'], edges: (['str', 'dex', 'con'] as const).map((ability) => ({ mode: 'advantage', on: 'save', ability })) }),
   },
+  // Potion of Giant Strength, between fights: the sheet has the giant's Strength (`sheetOf`). In a fight the score itself is set (`giantStrength`). On a character's record the score is in `score`, in a fight in `value`.
+  'giant-strength': { label: 'Potion of Giant Strength', gives: (state) => ({ scores: [{ ability: 'str', to: state.value ?? (state as { score?: number }).score ?? 0 }] }) },
   // Heroes' Feast: the Hit Points are added where the spell is cast.
   'heroes-feast': { label: "Heroes' Feast", gives: () => ({ conditionImmunities: ['frightened', 'poisoned'], resistances: ['poison'] }) },
   // Foresight: every D20 Test of the creature, and the attack rolls against it.

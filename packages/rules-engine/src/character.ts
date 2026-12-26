@@ -1945,6 +1945,8 @@ export type LongEffect = { endsAt?: number } & (
   | { id: 'inspired'; die: number }
   /** Antitoxin: Advantage on saving throws against the Poisoned condition, until the next rest. */
   | { id: 'antitoxin' }
+  /** Potion of Giant Strength: an hour with this Strength score, if it is higher than the character's own. */
+  | { id: 'giant-strength'; score: number }
   /** The Darkvision spell: eight hours of seeing in the dark, 150 feet far (`sight.ts`). */
   | { id: 'darkvision' }
   /** The Water Breathing spell: a day of breathing under water. */
@@ -2837,7 +2839,8 @@ export function asCarried<T extends Pick<InventoryItem, 'index' | 'base'>>(chara
   // What someone wears comes before what is only in the bag.
   const kinds = [character, ...(orElse?.companions ?? [])].flatMap((owner) =>
     [...(owner.equipped.armor ? [armorOf(owner.equipped.armor, content)] : []), ...owner.inventory.map((carried) => weaponOf(carried, content) ?? armorOf(carried, content))].flatMap((piece) =>
-      piece ? [piece.base ?? piece.index] : [],
+      // Magic ammunition is what a weapon someone carries shoots.
+      piece ? [piece.base ?? piece.index, ...('ammunition' in piece && piece.ammunition ? [piece.ammunition] : [])] : [],
     ),
   );
   const base = kinds.find((kind) => bases.includes(kind)) ?? (orElse ? bases[0] : undefined);

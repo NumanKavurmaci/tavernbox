@@ -489,3 +489,77 @@ describe('Improvised Weapons', () => {
     expect(option(brawler, 'lira-brawler').attackBonus).toBe(option(plain, 'lira').attackBonus + who(plain, 'lira').proficiencyBonus);
   });
 });
+
+describe('items in a fight: the potions that change the body, the bead and the dust', () => {
+  it('Potion of Giant Strength: the giant\'s Strength for the hour, in the fight and after it', () => {
+    const lira = carrying('lira', 5, { 'potion-of-giant-strength-hill': 1, 'potion-of-giant-strength-storm': 1 });
+    const own = characterView(lira, content).sheet.abilities.str;
+    const enc = field([lira]);
+    const before = turnOptions(enc, 'lira').attacks.find((attack) => attack.weapon === 'greatsword')!;
+    const strong = act(enc, item('lira', 'potion-of-giant-strength-hill')).encounter;
+    expect(strong.combatants.lira!.abilities.str).toBe(21);
+    expect(effectsOf(strong, 'lira')).toContain('giant-strength');
+    const raised = Math.floor((21 - 10) / 2) - Math.floor((enc.combatants.lira!.abilities.str - 10) / 2);
+    expect(raised).toBeGreaterThan(0);
+    const after = turnOptions(strong, 'lira').attacks.find((attack) => attack.weapon === 'greatsword')!;
+    expect(after.attackBonus).toBe(before.attackBonus + raised);
+    expect(strong.combatants.lira!.saveBonuses.str).toBe(enc.combatants.lira!.saveBonuses.str + raised);
+    // A stronger potion takes the place of the weaker one; the Strength before both is what comes back.
+    const stronger = act(turnOf(act(strong, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira'), item('lira', 'potion-of-giant-strength-storm')).encounter;
+    expect(stronger.combatants.lira!.abilities.str).toBe(29);
+    expect(stronger.combatants.lira!.effects.filter((state) => state.id === 'giant-strength')).toHaveLength(1);
+    // After the fight the hour goes on: the sheet has the Strength, and the build is what it was.
+    const kept = applyCombatant(lira, strong.combatants.lira!);
+    expect(kept.longEffects).toContainEqual({ id: 'giant-strength', score: 21 });
+    expect(own).toBeLessThan(21);
+    expect(characterView(kept, content).sheet.abilities.str).toBe(21);
+    // The next fight begins with it, and it is not for one who is as strong already.
+    expect(field([kept]).combatants.lira!.abilities.str).toBe(21);
+    const giant = structuredClone(enc);
+    giant.combatants.lira!.abilities.str = 21;
+    expect(offered(giant, 'lira', 'potion-of-giant-strength-hill')?.targets ?? []).toEqual([]);
+  });
+
+  it('Potions of Growth and Diminution: a size larger or smaller, with what Enlarge and Reduce give', () => {
+    const enc = field([carrying('lira', 5, { 'potion-of-growth': 1, 'potion-of-diminution': 1 })]);
+    const size = enc.combatants.lira!.size;
+    const grown = act(enc, item('lira', 'potion-of-growth')).encounter;
+    expect(grown.combatants.lira!.size).toBe('large');
+    expect(effectsOf(grown, 'lira')).toContain('enlarged');
+    expect(grown.combatants.lira!.concentration).toBeUndefined();
+    // The one takes the place of the other.
+    const shrunk = act(turnOf(act(grown, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira'), item('lira', 'potion-of-diminution')).encounter;
+    expect(effectsOf(shrunk, 'lira')).toContain('reduced');
+    expect(effectsOf(shrunk, 'lira')).not.toContain('enlarged');
+    expect(size).toBe('medium');
+    expect(shrunk.combatants.lira!.size).toBe('small');
+  });
+
+  it('Potion of Gaseous Form: a mist that flies 10 feet and that weapons hardly hurt', () => {
+    const enc = field([carrying('lira', 5, { 'potion-of-gaseous-form': 1 })]);
+    const mist = act(enc, item('lira', 'potion-of-gaseous-form')).encounter;
+    expect(mist.combatants.lira!.form).toMatchObject({ spell: 'gaseous-form' });
+    expect(effectsOf(mist, 'lira')).toContain('gaseous-form');
+    expect(mist.combatants.lira!.concentration).toBeUndefined();
+    expect(mist.combatants.lira!.turn.movement).toBeLessThanOrEqual(10);
+    expect(turnOptions(mist, 'lira').attacks.flatMap((attack) => attack.targets)).toEqual([]);
+  });
+
+  it('Bead of Force: 5d4 Force damage to whoever fails a DC 15 Dexterity save within 10 feet of where it lands', () => {
+    const enc = field([carrying('lira', 5, { 'bead-of-force': 1 })]);
+    expect(offered(enc, 'lira', 'bead-of-force')).toMatchObject({ rolls: { save: { ability: 'dex', dc: 15 }, damage: [{ dice: '5d4', type: 'force' }] } });
+    const burst = act(enc, item('lira', 'bead-of-force', 'o2'), d20s([2], 3));
+    expect(saveOf(burst)).toMatchObject({ dc: 15, ability: 'dex', success: false });
+    expect(eventsOf(burst.events, 'damage')[0]).toMatchObject({ targetId: 'o2', amount: 15 });
+    expect(eventsOf(burst.events, 'damage')).toHaveLength(1);
+    expect(burst.encounter.combatants.lira!.items!['bead-of-force']).toBe(0);
+  });
+
+  it('Dust of Disappearance: its user and the friends within 10 feet are Invisible', () => {
+    const enc = field([carrying('lira', 5, { 'dust-of-disappearance': 1 }), hero('maren', 5)]);
+    const dusted = act(enc, item('lira', 'dust-of-disappearance')).encounter;
+    const unseen = (id: string) => dusted.combatants[id]!.conditions.some((state) => state.id === 'invisible');
+    expect(unseen('lira')).toBe(true);
+    expect(unseen('o1')).toBe(false);
+  });
+});

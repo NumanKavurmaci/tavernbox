@@ -1,7 +1,7 @@
 import { storedSpell, type GearSpell, type KnownSpell } from '../character.ts';
 import type { ConditionId, DamageType, ItemBoon, MonsterAction, StoredSpell } from '../content.ts';
 import { roomIn, type GearPower, type SpellStore } from '../gear.ts';
-import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type ItemUse, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
+import { GIANT_STRENGTH, ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type ItemUse, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
 import {
   addCondition,
   addEffect,
@@ -9,6 +9,9 @@ import {
   all,
   applyDamage,
   forOneMinute,
+  giantStrength,
+  resize,
+  turnToMist,
   grantTempHp,
   heal,
   hostile,
@@ -89,6 +92,13 @@ const ends = (...ids: ConditionId[]): ItemEffect => ({
 /** The table of a Potion of Resistance, in the order of its d10. */
 const RESISTANCE_TABLE: readonly DamageType[] = ['acid', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'];
 
+/** Bead of Force. */
+const BEAD_DC = 15;
+const BEAD_DICE = '5d4';
+const BEAD_FEET = 10;
+/** Dust of Disappearance reaches this far around its user. */
+const DUST_FEET = 10;
+
 /** Nothing the rules play: the story tells what it does. */
 const TOLD: ItemEffect = { use: () => undefined };
 
@@ -130,6 +140,30 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
     use(ctx, user, target, name) {
       applyDamage(ctx, target, [rollDamage(ctx, { dice: '4d6', type: 'poison', label: name })], { source: name, sourceId: user.id });
       if (!target.dead && !rollSave(ctx, target, 'con', 13, { source: name, against: ['poisoned'] })) addCondition(ctx, target, { id: 'poisoned', source: name });
+    },
+  },
+  // A giant's Strength for the hour: it holds after the fight (`LongEffect`).
+  ...(Object.fromEntries(Object.entries(GIANT_STRENGTH).map(([kind, score]) => [`potion-of-giant-strength-${kind}`, { fits: (target: Combatant) => target.abilities.str < score, use: (ctx: Ctx, _user: Combatant, target: Combatant) => giantStrength(ctx, target, score) } satisfies ItemEffect])) as unknown as Record<`potion-of-giant-strength-${keyof typeof GIANT_STRENGTH}`, ItemEffect>),
+  // Enlarge and Reduce without Concentration, for as long as the fight lasts.
+  'potion-of-growth': { fits: (target) => sizeRank(target.size) < sizeRank('gargantuan'), use: (ctx, _user, target) => void resize(ctx, target, false, { sourceId: target.id }) },
+  'potion-of-diminution': { fits: (target) => sizeRank(target.size) > 0, use: (ctx, _user, target) => void resize(ctx, target, true, { sourceId: target.id }) },
+  // Gaseous Form without Concentration: the drinker ends it when it wants to (`escape`).
+  'potion-of-gaseous-form': { fits: (target) => target.hp > 0, use: (ctx, _user, target, name) => turnToMist(ctx, target, name, { sourceId: target.id }) },
+  // It bursts where it lands: each creature within 10 feet makes a DC 15 Dexterity save or takes 5d4 Force damage. The sphere that shuts them in is the story's to tell.
+  'bead-of-force': {
+    rolls: () => ({ save: { ability: 'dex', dc: BEAD_DC }, damage: [{ dice: BEAD_DICE, type: 'force' }] }),
+    use(ctx, user, target, name) {
+      for (const caught of all(ctx.enc).filter((other) => present(other) && !other.dead && (other.id === target.id || within(ctx.enc, target, other, BEAD_FEET)))) {
+        if (!rollSave(ctx, caught, 'dex', BEAD_DC, { source: name, from: user.id })) applyDamage(ctx, caught, [rollDamage(ctx, { dice: BEAD_DICE, type: 'force', label: name })], { source: name, sourceId: user.id });
+      }
+    },
+  },
+  // Its user and every friend within 10 feet are Invisible: as with the spell, an attack or a spell of theirs ends it for them.
+  'dust-of-disappearance': {
+    use(ctx, user) {
+      for (const hidden of all(ctx.enc).filter((other) => present(other) && !other.dead && !hostile(user, other) && (other.id === user.id || within(ctx.enc, user, other, DUST_FEET)))) {
+        addCondition(ctx, hidden, { id: 'invisible', source: 'invisibility', sourceId: user.id });
+      }
     },
   },
   'potion-of-water-breathing': { use: (ctx, _user, target) => breatheWater(ctx, target, target) },

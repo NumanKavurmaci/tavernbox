@@ -1,12 +1,13 @@
 import { CARRIED } from './carried.ts';
 import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
-import { isGearCharge } from '../gear.ts';
+import { SHOT_WITH, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { REVELATIONS } from '../origins.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, diceAt, weaponKind, type AreaShape, type DamageType, type MonsterAction, type RangeBand, type SpellDice } from '../content.ts';
 import {
   all,
   ammoLeft,
+  magicShots,
   ATTUNED_REACH,
   freeCastLeft,
   psiWarrior,
@@ -1065,13 +1066,16 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       return slotLevels.length > 0 || free ? [{ spell: known.index, name: known.name, slotLevels, free, melee: mechanics.onHit.melee, ...(mechanics.onHit.ranged ? { ranged: true as const } : {}) }] : [];
     });
     // After what the character carries: whatever is at hand, and its fists.
-    const entries = [...carried.map((w) => ({ def: w.def, count: w.count })), { def: IMPROVISED, count: 1 }, { def: undefined, count: 1 }];
-    for (const { def, count } of entries) {
+    // A weapon that shoots is offered once more for each kind of magic ammunition there is for it.
+    const loaded = carried.flatMap((w) => magicShots(actor, w.def).map((shots) => ({ def: w.def, count: w.count, shots })));
+    const entries: Array<{ def: (typeof carried)[number]['def'] | typeof IMPROVISED | undefined; count: number; shots?: MagicAmmo & { count: number } }> = [...carried.map((w) => ({ def: w.def, count: w.count })), ...loaded, { def: IMPROVISED, count: 1 }, { def: undefined, count: 1 }];
+    for (const { def, count, shots } of entries) {
       const props = def?.properties ?? [];
       if (props.includes('two-handed') && actor.hasShield) continue;
       const profile = profileOf(actor, def ?? UNARMED);
       // Ammunition: with none left the weapon is shown, and has nobody to shoot at.
-      const ammo = ammoLeft(actor, def);
+      const ammo = shots ? shots.count : ammoLeft(actor, def);
+      const sharper = shots?.bonus ?? 0;
       // Loading: shot once in the Attack action that is going on, the weapon waits for the next action.
       const spent = reloading(actor, def);
       const flies = (def?.ranged && ammo !== 0 && !spent) || props.includes('thrown') ? def?.range : undefined;
@@ -1102,7 +1106,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       /** The damage as the weapon is mostly used, with what Fighting Styles and feats add; some of it only in the Attack action. */
       const styled = (twoHanded: boolean, attackAction: boolean): number => weaponDamageBonus(actor, def, { melee: !def?.ranged, twoHanded, extra: false, attackAction });
       const damageText = (attackAction: boolean) => ({
-        damage: signed(profile.damageDice, profile.damageModifier + styled(false, attackAction)),
+        damage: signed(profile.damageDice, profile.damageModifier + styled(false, attackAction) + sharper),
         ...(def?.versatileDice && !actor.hasShield ? { twoHandedDamage: signed(def.versatileDice, profile.damageModifier + styled(true, attackAction)) } : {}),
       });
       const aside = damageText(false);
@@ -1114,10 +1118,10 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         ...(def && !def.ranged && actor.hasShield && hasFeat(actor, 'shield-master') && !turn.once.includes('shield-bash') ? { bash: [...SHIELD_BASHES] } : {}),
       };
       const option = {
-        weapon: def?.index ?? UNARMED,
-        ...(def?.base ? { made: def.base } : {}),
-        name: profile.name,
-        attackBonus: profile.attackBonus + attackExtra(actor),
+        weapon: shots ? `${def!.index}${SHOT_WITH}${shots.key}` : (def?.index ?? UNARMED),
+        ...(def?.base || shots ? { made: def!.base ?? def!.index } : {}),
+        name: shots ? `${profile.name} (${shots.name})` : profile.name,
+        attackBonus: profile.attackBonus + attackExtra(actor) + sharper,
         ...damageText(true),
         damageType: profile.damageType,
         ...(def?.ranged ? {} : { reach }),
