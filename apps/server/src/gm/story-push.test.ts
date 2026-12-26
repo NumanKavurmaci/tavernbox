@@ -63,10 +63,20 @@ describe('storyPush', () => {
     const { turn, game } = table('yarin-olen-kral');
     const calls = Array.from({ length: 30 }, () => {
       const push = turn();
-      if (push?.call) game.advanceClock(String(push.call.args.clock));
-      return push?.call?.args.clock;
+      if (push?.call?.name === 'advance_clock') game.advanceClock(push.call.args.clock);
+      return push?.call?.name === 'advance_clock' ? push.call.args.clock : undefined;
     }).filter((clock) => clock !== undefined);
     expect(calls.filter((clock) => clock === 'aksam-cani-saati').length).toBeLessThanOrEqual(1);
+  });
+
+  it('brings the attack of the first evening on by itself, once the party has sat there a while', () => {
+    const { turn, game } = table('yarin-olen-kral');
+    const started = Array.from({ length: 12 }, () => {
+      const push = turn();
+      if (push?.call?.name === 'start_encounter') game.startScenarioEncounter(push.call.args.encounter);
+      return push?.call?.name === 'start_encounter' ? push.call.args.encounter : undefined;
+    }).filter((id) => id !== undefined);
+    expect(started).toEqual(['aksam-cani']);
   });
 
   // In a long game the clock moved first every time, and the talk at the cage never came.
@@ -76,7 +86,7 @@ describe('storyPush', () => {
     // The clock moves as the pushes ask, so the game is never where it was before.
     const orders = Array.from({ length: 30 }, () => {
       const push = turn();
-      if (push?.call) game.advanceClock(String(push.call.args.clock));
+      if (push?.call?.name === 'advance_clock') game.advanceClock(push.call.args.clock);
       return push?.order ?? '';
     });
     expect(orders.filter((order) => order.includes(cage.situation))).toHaveLength(1);
@@ -294,7 +304,7 @@ describe('what the players bring about themselves', () => {
 
   it('lets no days pass in the middle of a talk', () => {
     const { turn } = table('kirk-gun');
-    const calls = Array.from({ length: 30 }, () => turn()?.call?.args.clock).filter(Boolean);
+    const calls = Array.from({ length: 30 }, () => turn()?.call).flatMap((call) => (call?.name === 'advance_clock' ? [call.args.clock] : []));
     expect(calls.length).toBeGreaterThan(0);
     expect(calls).not.toContain('kirk-gun');
   });
