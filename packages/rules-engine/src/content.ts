@@ -276,6 +276,8 @@ export interface MagicItemDef {
   mods?: Bonuses;
   /** A magic weapon: its bonus, and what else it does when it hits. */
   weapon?: WeaponMagic;
+  /** A bag that holds more than it weighs: the pounds its owner carries in it without feeling them (Bag of Holding). */
+  holds?: number;
   /** Magic ammunition: what it adds to the attack and damage rolls of the shot it is spent on. `bases` are the plain ammunition it comes as. */
   ammunition?: { bonus: number };
   /** The charges it holds, and the dice of those that come back at dawn; all of them come back when no dice are given. */

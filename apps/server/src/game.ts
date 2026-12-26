@@ -88,6 +88,7 @@ import {
   addItems,
   asCarried,
   SPELL_SCROLL,
+  heldApart,
   copyScroll,
   copyingScroll,
   scrollOf,
@@ -1008,7 +1009,7 @@ export class Game {
 
   /** What a character carries and the most it can, in pounds. */
   private loadOf(character: Character): { carried: number; capacity: number } {
-    return { carried: carriedWeight(character, this.content), capacity: carryingCapacity(sheetOf(character, this.content)) };
+    return { carried: carriedWeight(character, this.content), capacity: carryingCapacity(sheetOf(character, this.content)) + heldApart(character, this.content) };
   }
 
   /**

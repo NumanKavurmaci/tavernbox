@@ -24,6 +24,7 @@ import {
   turnOptions,
   wear,
   asCarried,
+  heldApart,
   itemTitle,
   weaponOf,
   withUsesOutside,
@@ -1381,10 +1382,10 @@ describe('what the rules leave to the story', () => {
   const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'near')]), character.id);
 
   it('marks an item whose magic the GM tells, and still lets it be the shield or the sword it is', () => {
-    const korg = holding('korg', 5, 'bag-of-holding', 'arrow-catching-shield');
+    const korg = holding('korg', 5, 'immovable-rod', 'arrow-catching-shield');
     addItems(korg.inventory, [{ index: 'dancing-sword', base: 'longsword', count: 1 }]);
     attune(korg, 'dancing-sword:longsword', true, content);
-    expect(bagged(korg, 'bag-of-holding').magic).toMatchObject({ narrative: true, summary: [] });
+    expect(bagged(korg, 'immovable-rod').magic).toMatchObject({ narrative: true, summary: [] });
     expect(bagged(korg, 'ring-of-protection')).toBeUndefined();
     expect(bagged(holding('korg', 5, 'ring-of-protection'), 'ring-of-protection').magic).not.toHaveProperty('narrative');
     // The shield is a Shield: 2 to Armor Class, whatever else it would do.
@@ -1503,6 +1504,54 @@ describe('magic items that call a creature', () => {
     expect(called(act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')).encounter)).toHaveLength(1);
     enc.controlLimit = 0;
     expect(code(() => act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')))).toBe('too-many');
+  });
+});
+
+describe('the flying broom and carpets, the books, the bags, the rod and the rope', () => {
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'near')]), character.id);
+  const use = (actorId: string, item: string, extra: Partial<Extract<CombatCommand, { type: 'item' }>> = {}): CombatCommand => ({ type: 'item', actorId, item, power: content.magicItem!(item)!.powers![0]!.id, ...extra });
+
+  it('a Broom or a Carpet of Flying gives its rider a Fly Speed for a Bonus Action, as often as it likes', () => {
+    const korg = holding('korg', 5, 'broom-of-flying');
+    expect(bagged(korg, 'broom-of-flying').magic!.summary).toEqual(['Bonus Action: a Fly Speed of 50 ft.']);
+    const up = act(facing(korg), use('korg', 'broom-of-flying'));
+    expect(up.encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
+    expect(up.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: true, actions: 1 });
+    expect(['3x5', '4x6', '5x7', '6x9'].map((size) => content.magicItem!(`carpet-of-flying-${size}`)!.powers![0]!.self!.fly)).toEqual([80, 60, 40, 30]);
+  });
+
+  it('a Manual or a Tome raises its ability score by 2, to 22 at most, for whoever carries it', () => {
+    const plain = hero('korg', 5);
+    const strength = characterView(plain, content).sheet.abilities.str;
+    const read = carrying('korg', 5, one('manual-of-gainful-exercise'), one('manual-of-gainful-exercise'));
+    // Two of the same book are one book read twice: it counts once.
+    expect(characterView(read, content).sheet.abilities.str).toBe(Math.min(22, strength + 2));
+    expect(bagged(read, 'manual-of-gainful-exercise').magic).not.toHaveProperty('narrative');
+    const books = { 'manual-of-bodily-health': 'con', 'manual-of-quickness-of-action': 'dex', 'tome-of-clear-thought': 'int', 'tome-of-leadership-and-influence': 'cha', 'tome-of-understanding': 'wis' } as const;
+    for (const [book, ability] of Object.entries(books)) {
+      expect(characterView(carrying('korg', 5, one(book)), content).sheet.abilities[ability], book).toBe(characterView(plain, content).sheet.abilities[ability] + 2);
+    }
+  });
+
+  it('a Bag of Holding takes 500 pounds off its owner\'s back', () => {
+    expect(heldApart(hero('korg', 5), content)).toBe(0);
+    expect(heldApart(carrying('korg', 5, one('bag-of-holding'), one('handy-haversack')), content)).toBe(620);
+    expect(heldApart(carrying('korg', 5, one('portable-hole')), content)).toBe(2000);
+    expect(bagged(carrying('korg', 5, one('bag-of-holding')), 'bag-of-holding').magic!.summary).toEqual(['Holds 500 lb. that do not weigh on you']);
+  });
+
+  it('the Rod of Rulership charms whoever fails its save, once a day, and the Rope of Entanglement restrains one creature', () => {
+    const ruler = holding('korg', 5, 'rod-of-rulership');
+    const ruled = act(facing(ruler), use('korg', 'rod-of-rulership', { targets: ['o1'] }), d20s([2], 1));
+    expect(saveOf(ruled)).toMatchObject({ ability: 'wis', dc: 15, success: false });
+    expect(ruled.encounter.combatants.o1!.conditions.map((state) => state.id)).toContain('charmed');
+    expect(applyCombatant(ruler, ruled.encounter.combatants.korg!).resourcesUsed['daily:rod-of-rulership:rule']).toBe(1);
+    const roper = holding('korg', 5, 'rope-of-entanglement');
+    const bound = act(facing(roper), use('korg', 'rope-of-entanglement', { targets: ['o1'] }), d20s([2], 1));
+    expect(saveOf(bound)).toMatchObject({ ability: 'dex', dc: 15, success: false });
+    expect(bound.encounter.combatants.o1!.conditions.map((state) => state.id)).toContain('restrained');
+    const held = act(facing(roper), use('korg', 'rope-of-entanglement', { targets: ['o1'] }), d20s([19], 1));
+    expect(held.encounter.combatants.o1!.conditions.map((state) => state.id)).not.toContain('restrained');
   });
 });
 

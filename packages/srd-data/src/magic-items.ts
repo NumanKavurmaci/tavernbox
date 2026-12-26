@@ -60,6 +60,8 @@ const daily = (index: string, more: Omit<ItemCast, 'spell' | 'daily'> = {}): Ite
 /** How a power is paid: with charges of the item, or so many times between two dawns; nothing for one that is free. */
 type Paid = Pick<ItemPower, 'charges' | 'daily'>;
 const ONCE: Paid = { daily: 1 };
+/** "Your score increases by 2, to a maximum of 22": a Manual or a Tome. */
+const studied = (ability: Ability): Mechanics => ({ mods: { scores: [{ ability, by: 2, max: 22 }] } });
 /** One use, and none of it comes back at dawn. */
 const SPENT = { max: 1, regain: '0' };
 const ELEMENTS = ['air', 'earth', 'fire', 'water'] as const;
@@ -436,19 +438,39 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
     'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-longevity',
     'potion-of-mind-reading', 'philter-of-love', 'bead-of-nourishment', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
   ),
+  // A Fly Speed for the fight, whenever its rider mounts it.
+  'broom-of-flying': { powers: [boon('ride', 'Ride the broom', 'bonus', { fly: 50 })] },
+  'carpet-of-flying-3x5': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 80 })] },
+  'carpet-of-flying-4x6': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 60 })] },
+  'carpet-of-flying-5x7': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 40 })] },
+  'carpet-of-flying-6x9': { powers: [boon('ride', 'Ride the carpet', 'bonus', { fly: 30 })] },
+  // The books that raise an ability score by 2, and the most it can be to 22: here for whoever carries the book it has read. The days of reading are the story's.
+  'manual-of-bodily-health': studied('con'),
+  'manual-of-gainful-exercise': studied('str'),
+  'manual-of-quickness-of-action': studied('dex'),
+  'tome-of-clear-thought': studied('int'),
+  'tome-of-leadership-and-influence': studied('cha'),
+  'tome-of-understanding': studied('wis'),
+  // What is in them does not weigh on their owner. The hole's 2,000 pounds are this game's reckoning from its size; the book gives a volume.
+  'bag-of-holding': { holds: 500 },
+  'handy-haversack': { holds: 120 },
+  'portable-hole': { holds: 2000 },
+  // Creatures the wielder chooses within 120 feet are Charmed on a failed DC 15 Wisdom save; one within 20 feet is Restrained on a failed DC 15 Dexterity save. Each repeats its save.
+  'rod-of-rulership': { powers: [afflicts('rule', 'Command obedience', 'charmed', { ability: 'wis', dc: 15 }, { max: 20, range: 'self', shape: { kind: 'emanation', feet: 120 }, spares: true }, ONCE)] },
+  'rope-of-entanglement': { powers: [afflicts('entangle', 'Entangle', 'restrained', { ability: 'dex', dc: 15 }, one(20), {})] },
   // What a journey, a door or a conversation is helped by: nothing a fight or a sheet has a number for.
   ...told(
-    'amulet-of-proof-against-detection-and-location', 'amulet-of-the-planes', 'apparatus-of-the-crab', 'bag-of-beans', 'bag-of-devouring', 'bag-of-holding', 'broom-of-flying',
-    'candle-of-invocation', 'carpet-of-flying-3x5', 'carpet-of-flying-4x6', 'carpet-of-flying-5x7', 'carpet-of-flying-6x9', 'cubic-gate', 'decanter-of-endless-water',
+    'amulet-of-proof-against-detection-and-location', 'amulet-of-the-planes', 'apparatus-of-the-crab', 'bag-of-beans', 'bag-of-devouring', 
+    'candle-of-invocation', 'cubic-gate', 'decanter-of-endless-water',
     'deck-of-illusions', 'dimensional-shackles', 'dragon-orb', 'efficient-quiver', 'eversmoking-bottle', 'eyes-of-minute-seeing', 'feather-token-anchor', 'feather-token-fan',
-    'feather-token-swan-boat', 'feather-token-tree', 'folding-boat', 'gloves-of-missile-snaring', 'handy-haversack', 'hat-of-many-spells', 'helm-of-brilliance',
+    'feather-token-swan-boat', 'feather-token-tree', 'folding-boat', 'gloves-of-missile-snaring', 'hat-of-many-spells', 'helm-of-brilliance',
     'horseshoes-of-a-zephyr', 'horseshoes-of-speed', 'immovable-rod', 'instant-fortress', 'ioun-stone-absorption', 'ioun-stone-greater-absorption', 'ioun-stone-mastery',
-    'ioun-stone-sustenance', 'iron-flask', 'lantern-of-revealing', 'manual-of-bodily-health', 'manual-of-gainful-exercise', 'manual-of-golems', 'manual-of-quickness-of-action',
-    'marvelous-pigments', 'mirror-of-life-trapping', 'mysterious-deck', 'necklace-of-prayer-beads', 'oil-of-etherealness', 'oil-of-sharpness', 'oil-of-slipperiness', 'portable-hole',
+    'ioun-stone-sustenance', 'iron-flask', 'lantern-of-revealing', 'manual-of-golems', 
+    'marvelous-pigments', 'mirror-of-life-trapping', 'mysterious-deck', 'necklace-of-prayer-beads', 'oil-of-etherealness', 'oil-of-sharpness', 'oil-of-slipperiness', 
     'ring-of-elemental-command-air', 'ring-of-elemental-command-earth', 'ring-of-elemental-command-fire', 'ring-of-elemental-command-water', 'ring-of-mind-shielding',
-    'ring-of-x-ray-vision', 'robe-of-useful-items', 'rod-of-absorption', 'rod-of-rulership', 'rod-of-security', 'rope-of-climbing', 'rope-of-entanglement',
-    'slippers-of-spider-climbing', 'sovereign-glue', 'sphere-of-annihilation', 'talisman-of-the-sphere', 'tome-of-clear-thought', 'tome-of-leadership-and-influence',
-    'tome-of-understanding', 'universal-solvent', 'well-of-many-worlds',
+    'ring-of-x-ray-vision', 'robe-of-useful-items', 'rod-of-absorption', 'rod-of-security', 'rope-of-climbing', 
+    'slippers-of-spider-climbing', 'sovereign-glue', 'sphere-of-annihilation', 'talisman-of-the-sphere', 
+    'universal-solvent', 'well-of-many-worlds',
   ),
 };
 

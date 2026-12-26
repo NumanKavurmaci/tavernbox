@@ -130,6 +130,10 @@ export function carryingCapacity(sheet: Pick<CharacterSheet, 'abilities' | 'size
   return sheet.abilities.str * CARRIED_PER_STRENGTH[size];
 }
 
+/** The pounds the character's magic bags take off its back: what a Bag of Holding holds does not weigh on its owner. */
+export const heldApart = (character: Pick<Character, 'inventory'>, content: Content): number =>
+  character.inventory.reduce((sum, item) => sum + (item.count > 0 ? (content.magicItem?.(item.index)?.holds ?? 0) * item.count : 0), 0);
+
 /** What the character carries, in pounds: everything in the pack and on the body, and the coins. A magic item made from a plain piece weighs what the piece does; a thing the rule data gives no weight has none. */
 export function carriedWeight(character: Pick<Character, 'inventory' | 'gp'>, content: Content): number {
   const things = character.inventory.reduce((sum, item) => sum + item.count * (content.gear?.(item.base ?? item.index)?.weight ?? 0), 0);
@@ -359,6 +363,7 @@ export function gearSummary(def: MagicItemDef): string[] {
     Object.entries(given ?? {}).flatMap(([key, value]) => (value ? [`${name(key)} ${signed(value)}`] : []));
   return [
     ...weaponLines(def.weapon),
+    ...(def.holds ? [`Holds ${def.holds} lb. that do not weigh on you`] : []),
     ...(def.ammunition ? [`Attack and damage rolls ${signed(def.ammunition.bonus)} for the shot it is spent on`] : []),
     ...(def.charges ? [`${def.charges.max} charges, ${def.charges.regain === undefined ? 'all' : def.charges.regain === '0' ? 'none' : def.charges.regain} back at dawn`] : []),
     ...(def.casts ?? []).map(castLine),
