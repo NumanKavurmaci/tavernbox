@@ -2,6 +2,20 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.12 Alpha (26 December 2026)
+
+Smites and Rage are easier to use in a fight, and every rules term in the Fighting Style texts is explained.
+
+- Smites stand among the spells of a fight. Picking one readies the attack with the spell on it; the weapon and the slot can
+  be changed. With nobody in reach it stays there, faded, and says why.
+- While a Rage is on, the turn says so; its button reads "keep it going" and is greyed out once you attack. A miss keeps a
+  Rage going too.
+- Entering a Rage has a roar.
+- Light, Medium and Heavy armor, Shields, and Melee, Ranged, Simple, Martial and Improvised weapons have an explanation of
+  their own, in class, spell and item texts too.
+- "Light armor" no longer shows the explanation of the Light weapon property.
+- The Turkish text of Interception names what you must hold: a Shield, a Simple weapon or a Martial weapon.
+
 ## 1.0.11 Alpha (26 December 2026)
 
 Spell Scrolls and 53 magic items are now played by the rules instead of being told by the Game Master.
