@@ -4,7 +4,7 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, OF_LEARNING, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
 import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
@@ -552,6 +552,11 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     // Behind a check the engine's lines come last.
     const deed = playerLine(game);
     if (IMAGINED.test(deed) && (name === 'mark_flag' || name === 'grant_reward')) return giftRefusal;
+    // Roots seen in a well brought the reward for knowing where the heartwood turns: nothing had named the mill.
+    if (name === 'grant_reward' && OF_LEARNING.test(inWords(game, args.reward))) {
+      const told = story.flatMap((event) => (event.type === 'narration' ? [event.text] : [])).join('\n');
+      return TWO.test(await quick(model!, reallySoQuestion(told, inWords(game, args.reward)))) ? undefined : giftRefusal;
+    }
     // Nothing but the deed speaks for it: one question that tells it from a step on the way and from a claim.
     if (deed && (name === 'mark_flag' || (name === 'grant_reward' && proven === undefined))) {
       // A line that plays the engine is no deed.
