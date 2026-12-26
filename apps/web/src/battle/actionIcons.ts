@@ -22,6 +22,12 @@ export const ACTION_ICONS: Readonly<Record<TurnAction, IconName>> = {
 /** What a creature gets out of with an action. */
 export const HOLD_ICONS: Readonly<Record<NonNullable<TurnOptions['escapes']>[number], IconName>> = { grapple: 'manacles', net: 'fishing-net', bonds: 'manacles', burning: 'fire', 'gaseous-form': 'fluffy-cloud' };
 
+/** The words of a Command, which a Mantle of Majesty speaks as well. */
+const WORD_ICONS: Readonly<Record<string, IconName>> = { halt: 'halt', grovel: 'kneeling', flee: 'run', approach: 'walk', drop: 'drop-weapon' };
+
+/** The picture for one choice of a spell or a feature, where it has one. */
+export const choiceIcon = (choice: string): IconName | undefined => WORD_ICONS[choice];
+
 /** Things from the pack that are drunk, thrown or spread. */
 const CONSUMABLE_ICONS: Readonly<Record<string, IconName>> = {
   acid: 'acid',

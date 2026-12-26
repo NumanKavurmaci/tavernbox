@@ -7,7 +7,7 @@ import { cheapest, riderOn, ridersOf, type OnHit, type Rider } from '../battle/o
 import { mainPool, Powers, SlotStars } from '../battle/Powers.tsx';
 import { SpellPicker } from '../battle/SpellPicker.tsx';
 import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
-import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
+import { ACTION_ICONS, choiceIcon, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
 import { rageOf, withoutKeptRage } from '../battle/rage.ts';
 import { nothingLeft } from '../battle/turnOver.ts';
@@ -2172,6 +2172,17 @@ function TurnControls(props: {
     : turn;
 }
 
+function ChoiceLabel({ choice, feature }: { choice: string; feature: string | undefined }) {
+  const icon = choiceIcon(choice);
+  if (!icon) return choiceName(choice, feature);
+  return (
+    <span className="turn-name">
+      <Icon name={icon} />
+      {choiceName(choice, feature)}
+    </span>
+  );
+}
+
 /** One choice of a few. With `many`, up to so many at once, joined with commas. */
 function ChoiceRow(props: { choices: readonly string[]; feature?: string; value: string | null; many?: number | undefined; onPick: (choice: string) => void }) {
   const { choices, feature, value, many, onPick } = props;
@@ -2188,7 +2199,7 @@ function ChoiceRow(props: { choices: readonly string[]; feature?: string; value:
           disabled={many !== undefined && !picked.includes(choice) && picked.length >= many}
           onClick={() => press(choice)}
         >
-          {choiceName(choice, feature)}
+          <ChoiceLabel choice={choice} feature={feature} />
         </button>
       ))}
     </div>

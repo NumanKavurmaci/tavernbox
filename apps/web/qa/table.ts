@@ -32,8 +32,8 @@ export async function chromium(): Promise<Browser> {
   return playwright.chromium.launch();
 }
 
-/** The sample party, and a Barbarian, which it has none of. */
-const BUILDS = { ...SAMPLE_BUILDS, korg: hero('korg', 1).build };
+/** The sample party, a Barbarian, which it has none of, and its Cleric with Command prepared. */
+const BUILDS = { ...SAMPLE_BUILDS, korg: hero('korg', 1).build, herald: { ...SAMPLE_BUILDS.maren, preparedSpells: ['command', 'bless', 'cure-wounds', 'healing-word'] } };
 type Built = keyof typeof BUILDS;
 
 /** `heroes`: who plays, by the sample build and the name it goes by; the first is Ada's, the second Bora's. `plays`: what this table has otherwise than the rest, whose Game Master is a player and whose enemies the game plays. `serves`: where the table is reached from outside, and its language. */
