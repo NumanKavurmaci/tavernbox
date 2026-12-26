@@ -4,7 +4,7 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
 import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
@@ -448,6 +448,12 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     return reply.choices[0]?.message.content ?? '';
   };
 
+  /** Whether this line starts the fight that waits for what the sentence says. */
+  const setsOff = async (model: LocalModel, trigger: string, line: string, game: Parameters<typeof playerLine>[0]): Promise<boolean> => {
+    const asked = askedTrigger(trigger, line);
+    return asked !== undefined && ONE.test(await quick(model, sceneQuestion(asked, line, game)));
+  };
+
   /** Has the model say what kind of message it is to answer. */
   const sort = async (model: LocalModel): Promise<Move | undefined> => {
     const last = game.log.recent(1)[0];
@@ -509,7 +515,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
     if (name === 'start_encounter' && waitsFirst(game, args.encounter) && move?.sets?.args.encounter !== args.encounter && !YES.test(await quick(model!, forcedQuestion(playerLine(game) ?? '')))) return 'Not done: nobody has used force, and they talk first. Call no tool: let them speak and say what they want.';
     if (name === 'start_encounter' && !game.inCombat && !fighting && !arenaOptions(game) && move?.must?.[0] !== 'start_combat' && move?.sets?.args.encounter !== args.encounter) {
       const scene = waitingScenes(game, true).find(({ id }) => id === args.encounter);
-      if (scene && !ONE.test(await quick(model!, sceneQuestion(scene.trigger, playerLine(game), game)))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
+      if (scene && !(await setsOff(model!, scene.trigger, playerLine(game), game))) return `Not done: what sets this scene off has not happened yet. ${move?.order ?? ''} Tell what comes of the player's deed, without a fight and without a foretaste of that scene.`;
     }
     // Reaching for a bottle at an auction opened a shop.
     if (name === 'show_wares' && !args.closed && !game.shopView() && move?.must?.[0] !== 'show_wares' && move?.then?.must !== 'show_wares' && !speaksOfTrade(playerLine(game) ?? '')) return 'Not done: nobody has asked to buy or sell. Tell what comes of the deed and call no tool.';
@@ -725,7 +731,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       if (move?.must?.[0] === 'show_wares' && !move.then && !WARES.test(line ?? '') && game.shopView()) move = WARES_OPEN;
       if (!settled && ready.length === 0 && line && !move?.only && (move?.must === undefined || move.must[0] === 'ability_check')) {
         for (const { id, trigger } of waitingScenes(game)) {
-          if (!ONE.test(await quick(model, sceneQuestion(trigger, line, game)))) continue;
+          if (!(await setsOff(model, trigger, line, game))) continue;
           move = sceneMove(game, id) ?? move;
           break;
         }
