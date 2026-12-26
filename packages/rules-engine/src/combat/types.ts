@@ -649,6 +649,8 @@ export interface Combatant {
   portent?: number[];
   /** The spells that wait in the character's magic items, by the key of the bag entry. */
   stored?: Record<string, StoredSpell[]>;
+  /** The stat blocks of the creatures the character's magic items call (`ItemBoon.summon`), by their index. */
+  callable?: Record<string, MonsterDef>;
   /** The magic ammunition in the pack: how much is left of each, and how much was shot in this fight (it is gone for good). */
   magicAmmo?: Array<MagicAmmo & { count: number; shot: number }>;
   /** The Spell Scrolls the character has read, by the key of the bag entry: so many are gone from the pack. */

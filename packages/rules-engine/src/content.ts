@@ -219,6 +219,13 @@ export interface ItemBoon {
   heal?: string;
   /** What it does is told in the story: the rules take what the use costs, and the GM says what comes of it (Wand of Secrets). */
   told?: true;
+  /**
+   * Creatures of the rule data that come to fight for the user until the fight
+   * is over: `count` of one stat block, or of the one a die picks when
+   * `creatures` names several (a Bag of Tricks). Between fights the GM tells
+   * what comes of it.
+   */
+  summon?: { creatures: readonly string[]; count?: number };
 }
 
 /**

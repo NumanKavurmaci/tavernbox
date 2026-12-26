@@ -35,6 +35,7 @@ import {
   type InventoryItem,
   type RollRequest,
 } from '@dnd/rules-engine';
+import { loadSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { field, hill, on, terrain, walkTo } from './board-helpers.ts';
 import { act, arena, cast, code, content, d20s, eventsOf, foe, hero, hit, monster, parts, saveOf, turnOf, use, withMagic, type HeroId } from './helpers.ts';
@@ -1449,6 +1450,59 @@ describe('what the rules leave to the story', () => {
     expect(rung.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(longRest(rung, content, fixedRng([])).character.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(bagged(carrying('korg', 5, { index: 'plate-armor-of-etherealness', base: 'plate-armor', count: 1 }), 'plate-armor-of-etherealness:plate-armor').magic!.summary).toEqual(['Casts Etherealness (once a day, on yourself only)']);
+  });
+});
+
+const allMagicItems = (): string[] => loadSrd('magic-items').map((entry) => entry.index);
+
+describe('magic items that call a creature', () => {
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'far')]), character.id);
+  const use = (actorId: string, item: string): CombatCommand => ({ type: 'item', actorId, item, power: content.magicItem!(item)!.powers![0]!.id });
+  const called = (enc: Encounter) => Object.values(enc.combatants).filter((c) => c.masterId === 'korg');
+
+  it('a figurine wakes once a day, and what it is fights at its owner\'s side', () => {
+    const korg = holding('korg', 5, 'figurine-of-wondrous-power-onyx-dog');
+    expect(bagged(korg, 'figurine-of-wondrous-power-onyx-dog').magic).toMatchObject({ summary: ['Action (once a day): a creature fights for you until the fight is over (Mastiff)'] });
+    expect(bagged(korg, 'figurine-of-wondrous-power-onyx-dog').magic).not.toHaveProperty('narrative');
+    const enc = facing(korg);
+    const woken = act(enc, use('korg', 'figurine-of-wondrous-power-onyx-dog'));
+    expect(eventsOf(woken.events, 'summon')).toHaveLength(1);
+    const [dog] = called(woken.encounter);
+    expect(dog).toMatchObject({ ref: 'mastiff', side: 'party', masterId: 'korg', name: 'Mastiff' });
+    expect(woken.encounter.order.indexOf(dog!.id)).toBe(woken.encounter.order.indexOf('korg') + 1);
+    expect(woken.encounter.combatants.korg!.turn.actions).toBe(0);
+    // Not twice in a day.
+    const next = turnOf(act(woken.encounter, { type: 'end_turn', actorId: 'korg' }).encounter, 'korg');
+    expect(code(() => act(next, use('korg', 'figurine-of-wondrous-power-onyx-dog')))).toBe('no-charges');
+    expect(applyCombatant(korg, woken.encounter.combatants.korg!).resourcesUsed['daily:figurine-of-wondrous-power-onyx-dog:wake']).toBe(1);
+  });
+
+  it('the Golden Lions are two, a Bag of Tricks rolls what comes out, and an Elemental Gem works once', () => {
+    const lions = act(facing(holding('korg', 5, 'figurine-of-wondrous-power-golden-lion')), use('korg', 'figurine-of-wondrous-power-golden-lion'));
+    expect(called(lions.encounter).map((c) => c.name).sort()).toEqual(['Lion 1', 'Lion 2']);
+    // The d8 of the gray bag: a 5 is a Panther. Three pulls a day.
+    const bag = holding('korg', 5, 'bag-of-tricks-gray');
+    const pulled = act(facing(bag), use('korg', 'bag-of-tricks-gray'), d20s([], 5));
+    expect(called(pulled.encounter).map((c) => c.ref)).toEqual(['panther']);
+    expect(applyCombatant(bag, pulled.encounter.combatants.korg!).resourcesUsed['daily:bag-of-tricks-gray:pull']).toBe(1);
+    // The gem is broken: nothing of it comes back at dawn.
+    const gem = holding('korg', 5, 'elemental-gem-fire');
+    const broken = act(facing(gem), use('korg', 'elemental-gem-fire'));
+    expect(called(broken.encounter).map((c) => c.ref)).toEqual(['fire-elemental']);
+    const after = applyCombatant(gem, broken.encounter.combatants.korg!);
+    expect(code(() => act(facing(after), use('korg', 'elemental-gem-fire')))).toBe('no-charges');
+    expect(code(() => act(facing(longRest(after, content, fixedRng([])).character), use('korg', 'elemental-gem-fire')))).toBe('no-charges');
+  });
+
+  it('every creature such an item names has a stat block, and the table\'s limit on creatures holds', () => {
+    for (const entry of allMagicItems()) {
+      for (const power of content.magicItem!(entry)?.powers ?? []) for (const index of power.self?.summon?.creatures ?? []) expect(content.monster(index), `${entry}: ${index}`).toBeDefined();
+    }
+    const enc = facing(holding('korg', 5, 'figurine-of-wondrous-power-golden-lion'));
+    enc.controlLimit = 1;
+    expect(called(act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')).encounter)).toHaveLength(1);
+    enc.controlLimit = 0;
+    expect(code(() => act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')))).toBe('too-many');
   });
 });
 

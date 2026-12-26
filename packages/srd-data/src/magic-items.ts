@@ -60,8 +60,13 @@ const daily = (index: string, more: Omit<ItemCast, 'spell' | 'daily'> = {}): Ite
 /** How a power is paid: with charges of the item, or so many times between two dawns; nothing for one that is free. */
 type Paid = Pick<ItemPower, 'charges' | 'daily'>;
 const ONCE: Paid = { daily: 1 };
+/** One use, and none of it comes back at dawn. */
+const SPENT = { max: 1, regain: '0' };
+const ELEMENTS = ['air', 'earth', 'fire', 'water'] as const;
 /** A power that works on whoever uses the item. */
 const boon = (id: string, name: string, time: 'action' | 'bonus', self: ItemBoon, paid: Paid = {}): ItemPower => ({ id, name, time, ...paid, self });
+/** A power that calls creatures of the rule data to fight for its user. */
+const calls = (id: string, name: string, creatures: readonly string[], paid: Paid, count = 1): ItemPower => boon(id, name, 'action', { summon: { creatures, ...(count > 1 ? { count } : {}) } }, paid);
 /**
  * A power that leaves those who fail a save with a condition for a minute;
  * each repeats the save at the end of its turns. `target`: one creature within
@@ -400,16 +405,32 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   'ammunition-3': { ammunition: { bonus: 3 } },
   // Which kind of creature it slays is the story's to tell.
   ...told('ammunition-of-slaying'),
-  // What calls a creature to its owner's side comes with the creatures a character commands.
-  ...told(
-    'bag-of-tricks-gray', 'bag-of-tricks-rust', 'bag-of-tricks-tan', 'bowl-of-commanding-water-elementals', 'brazier-of-commanding-fire-elementals',
-    'censer-of-controlling-air-elementals', 'stone-of-controlling-earth-elementals', 'elemental-gem-air', 'elemental-gem-earth', 'elemental-gem-fire', 'elemental-gem-water',
-    'efreeti-bottle', 'feather-token-bird', 'feather-token-whip', 'ring-of-djinni-summoning', 'staff-of-the-python',
-    'horn-of-valhalla-1', 'horn-of-valhalla-2', 'horn-of-valhalla-3', 'horn-of-valhalla-4',
-    'figurine-of-wondrous-power-bronze-griffon', 'figurine-of-wondrous-power-ebony-fly', 'figurine-of-wondrous-power-golden-lion', 'figurine-of-wondrous-power-goat-of-terror',
-    'figurine-of-wondrous-power-goat-of-traveling', 'figurine-of-wondrous-power-goat-of-travail', 'figurine-of-wondrous-power-marble-elephant',
-    'figurine-of-wondrous-power-obsidian-steed', 'figurine-of-wondrous-power-onyx-dog', 'figurine-of-wondrous-power-serpentine-owl', 'figurine-of-wondrous-power-silver-raven',
-  ),
+  // What calls a creature to its owner's side: the creature fights for its user until the fight is over (`ItemBoon.summon`).
+  // A Bag of Tricks has three pulls a day, and a die says what comes out.
+  'bag-of-tricks-gray': { powers: [calls('pull', 'Pull out a creature', ['weasel', 'giant-rat', 'badger', 'boar', 'panther', 'giant-badger', 'dire-wolf', 'giant-elk'], { daily: 3 })] },
+  'bag-of-tricks-rust': { powers: [calls('pull', 'Pull out a creature', ['rat', 'owl', 'mastiff', 'goat', 'giant-goat', 'giant-boar', 'lion', 'brown-bear'], { daily: 3 })] },
+  'bag-of-tricks-tan': { powers: [calls('pull', 'Pull out a creature', ['jackal', 'ape', 'baboon', 'axe-beak', 'black-bear', 'giant-weasel', 'giant-hyena', 'tiger'], { daily: 3 })] },
+  // An Elemental Gem breaks: one use, and none comes back.
+  ...Object.fromEntries(ELEMENTS.map((element) => [`elemental-gem-${element}`, { charges: SPENT, powers: [calls('break', 'Break the gem', [`${element}-elemental`], { charges: 1 })] }])),
+  'bowl-of-commanding-water-elementals': { powers: [calls('summon', 'Call an elemental', ['water-elemental'], ONCE)] },
+  'brazier-of-commanding-fire-elementals': { powers: [calls('summon', 'Call an elemental', ['fire-elemental'], ONCE)] },
+  'censer-of-controlling-air-elementals': { powers: [calls('summon', 'Call an elemental', ['air-elemental'], ONCE)] },
+  'stone-of-controlling-earth-elementals': { powers: [calls('summon', 'Call an elemental', ['earth-elemental'], ONCE)] },
+  'ring-of-djinni-summoning': { powers: [calls('summon', 'Call the djinni', ['djinni'], ONCE)] },
+  'staff-of-the-python': { powers: [calls('snake', 'Throw the staff down', ['giant-constrictor-snake'], ONCE)] },
+  // The figurines: once a day here, whatever days each one sleeps in the book.
+  'figurine-of-wondrous-power-bronze-griffon': { powers: [calls('wake', 'Wake the figurine', ['griffon'], ONCE)] },
+  'figurine-of-wondrous-power-golden-lion': { powers: [calls('wake', 'Wake the figurine', ['lion'], ONCE, 2)] },
+  'figurine-of-wondrous-power-goat-of-terror': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-goat-of-traveling': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-goat-of-travail': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-marble-elephant': { powers: [calls('wake', 'Wake the figurine', ['elephant'], ONCE)] },
+  'figurine-of-wondrous-power-obsidian-steed': { powers: [calls('wake', 'Wake the figurine', ['nightmare'], ONCE)] },
+  'figurine-of-wondrous-power-onyx-dog': { powers: [calls('wake', 'Wake the figurine', ['mastiff'], ONCE)] },
+  'figurine-of-wondrous-power-serpentine-owl': { powers: [calls('wake', 'Wake the figurine', ['giant-owl'], ONCE)] },
+  'figurine-of-wondrous-power-silver-raven': { powers: [calls('wake', 'Wake the figurine', ['raven'], ONCE)] },
+  // Left to the story: a crowd of warriors, a genie that may turn on its finder, a whip that fights by itself, a bird that carries and cannot attack, a fly the rule data has no stat block for.
+  ...told('efreeti-bottle', 'feather-token-bird', 'feather-token-whip', 'horn-of-valhalla-1', 'horn-of-valhalla-2', 'horn-of-valhalla-3', 'horn-of-valhalla-4', 'figurine-of-wondrous-power-ebony-fly'),
   // Drunk or set off like any potion, and then the GM tells what it does (`ITEM_USES` in the rules engine has them).
   ...told(
     'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-longevity',

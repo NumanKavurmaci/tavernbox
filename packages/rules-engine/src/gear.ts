@@ -413,6 +413,7 @@ function powerLine(power: ItemPower, several: boolean): string {
     ...(self.invisible ? ['you are Invisible'] : []),
     ...(self.slot !== undefined ? [`one expended spell slot of level ${self.slot} or lower comes back`] : []),
     ...(self.heal !== undefined ? [`you regain ${self.heal} Hit Points`] : []),
+    ...(self.summon ? [`${self.summon.count && self.summon.count > 1 ? `${self.summon.count} creatures fight` : 'a creature fights'} for you until the fight is over (${self.summon.creatures.length > 1 ? 'one of ' : ''}${self.summon.creatures.map(title).join(', ')})`] : []),
     ...(self.told ? ['the GM tells what it does'] : []),
     ...(action ? [`${reach}${action.save ? `, ${ABILITY_NAMES[action.save.ability]} save DC ${action.save.dc} or ${failed}${action.onSuccess === 'half' ? ' (half the damage on a success)' : ''}` : `, ${failed}`}`] : []),
   ];

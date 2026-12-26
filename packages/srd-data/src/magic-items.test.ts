@@ -105,6 +105,7 @@ describe('magic items for the rules engine', () => {
       'gem-of-brightness': /has 50 charges.*all of the gem's charges are expended/,
       'nine-lives-stealer': /has 1d8 \+ 1 charges.*loses 1 charge if the creature is slain/,
       'chime-of-opening': /can be used 10 times.*After the tenth time, it cracks/,
+      ...Object.fromEntries(['air', 'earth', 'fire', 'water'].map((element) => [`elemental-gem-${element}`, /break this gem.*the gem ceases to be magical/])),
     };
     let casting = 0;
     for (const [index, { charges, casts, powers, weapon }] of Object.entries(MAGIC_ITEMS)) {

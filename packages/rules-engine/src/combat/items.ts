@@ -33,6 +33,7 @@ import {
   type Ctx,
 } from './core.ts';
 import { specialReach, specialRolls, useSpecial } from './monsters.ts';
+import { callRoom, summon } from './summons.ts';
 import { clearTo, distanceFeet, flying, within } from './space.ts';
 import { RuleError, midTurn, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
 
@@ -270,6 +271,8 @@ const boonFits = (c: Combatant, boon: ItemBoon): boolean =>
   (boon.invisible === true && !has(c, 'invisible')) ||
   (boon.slot !== undefined && spentSlot(c, boon.slot) !== undefined) ||
   (boon.heal !== undefined && c.hp < c.hpMax) ||
+  // In a fight there is someone to fight for; between fights the story has it.
+  boon.summon !== undefined ||
   boon.told === true;
 
 function grantBoon(ctx: Ctx, user: Combatant, boon: ItemBoon, power: GearPower): string | undefined {
@@ -278,10 +281,22 @@ function grantBoon(ctx: Ctx, user: Combatant, boon: ItemBoon, power: GearPower):
   // Not the spell's kind: it stays through an attack.
   if (boon.invisible) addCondition(ctx, user, { id: 'invisible', source: power.item, sourceId: user.id });
   if (boon.heal !== undefined) heal(ctx, user, rollHealing(ctx, user, boon.heal, power.item), { source: power.item, sourceId: user.id });
+  if (boon.summon && ctx.enc.mode === 'combat') return callCreatures(ctx, user, boon.summon, power);
   const level = boon.slot === undefined ? undefined : spentSlot(user, boon.slot);
   if (level === undefined) return undefined;
   user.slots![level - 1]! += 1;
   return `level ${level} spell slot`;
+}
+
+/** The creatures a magic item calls come to its user's side, as many as the table lets one character keep. Returns their name for the log. */
+function callCreatures(ctx: Ctx, user: Combatant, call: NonNullable<ItemBoon['summon']>, power: GearPower): string {
+  const index = call.creatures.length > 1 ? call.creatures[ctx.rng.die(call.creatures.length) - 1]! : call.creatures[0]!;
+  const def = user.callable?.[index];
+  if (!def) throw new Error(`${power.item} calls "${index}", which the rule data does not have`);
+  const count = Math.min(call.count ?? 1, callRoom(ctx.enc, user));
+  if (count < 1) throw new RuleError('too-many', `${user.name} already keeps as many creatures as this table allows one character`);
+  for (let at = 0; at < count; at += 1) summon(ctx, user, def, { held: {}, ...(count > 1 ? { name: `${def.name} ${at + 1}` } : {}) });
+  return count > 1 ? `${count} x ${def.name}` : def.name;
 }
 
 /** Everyone the power could be used on from here; undefined for one that works on its user alone. */

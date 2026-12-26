@@ -46,6 +46,8 @@ export function characterCombatant(character: Character, content: Content, zone:
   const sheet = sheetOf(character, content);
   const mods = characterModifiers(character, content);
   const weapons = carriedWeapons(character, content);
+  // What its magic items call to its side.
+  const callable = Object.fromEntries((sheet.gearPowers ?? []).flatMap((power) => power.self?.summon?.creatures ?? []).flatMap((index) => { const def = content.monster(index); return def ? [[index, def] as const] : []; }));
   // Magic ammunition for the weapons it carries, by the bag entry.
   const magicAmmo = character.inventory.flatMap((item) => {
     const ammo = item.count > 0 ? magicAmmoOf(item, content) : undefined;
@@ -148,6 +150,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
     ...(magicAmmo.length > 0 ? { magicAmmo } : {}),
+    ...(Object.keys(callable).length > 0 ? { callable } : {}),
     ...(divineSpells ? { divineSpells } : {}),
     ...(wishSpells ? { wishSpells } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
