@@ -9,6 +9,7 @@ export * from './content.ts';
 export * from './classes.ts';
 export * from './origins.ts';
 export * from './feats.ts';
+export * from './scrolls.ts';
 export * from './gear.ts';
 export * from './items.ts';
 export * from './character.ts';

@@ -26,6 +26,8 @@ export interface ItemUse {
 export interface ItemCare {
   onEquip: (change: ItemChange) => void;
   onAttune: (change: ItemChange) => void;
+  /** A Wizard copies a Spell Scroll into the spellbook. Missing in a fight. */
+  onCopy?: (item: string) => void;
   /** At this table a new bond forms over the next Short Rest. */
   bondWaits: boolean;
 }
@@ -271,6 +273,43 @@ function standing({ worn, magic }: MagicItem): string | null {
   return magic.attunement === 'attuned' ? 'Attuned' : null;
 }
 
+/** What a Spell Scroll holds, who reads it, and for a Wizard what copying it into the spellbook takes. */
+function ScrollFacts({ scroll, onCopy }: { scroll: NonNullable<MagicTraits['scroll']>; onCopy?: () => void }) {
+  const { level, dc, attack, reads, check, copy } = scroll;
+  const bars = {
+    known: t('Bu büyü zaten büyü kitabında.'),
+    level: t('Bu seviyeden Büyü Hanen olunca kitabına kopyalayabilirsin.'),
+    gold: t('Kopyalamak için yeterli altının yok.'),
+  };
+  return (
+    <>
+      <p>
+        {level === 0 ? t('Bazbüyü') : t('{level}. seviye', { level })} · {t('Kurtulma Zorluğu {dc}, isabet +{attack}', { dc, attack })}
+      </p>
+      <p>
+        {!reads
+          ? t('Bu büyü sınıfının büyü listesinde yok: okuyamazsın.')
+          : check !== undefined
+            ? t('Okuyabilirsin, ama büyü atabildiğin seviyenin üstünde: önce Zorluk {dc} bir büyü yeteneği zarı atılır, tutmazsa scroll boşa gider.', { dc: check })
+            : t('Okuyabilirsin: büyü, Büyüler sekmesinde bu eşyanın altında durur. Okununca scroll toza dönüşür, Material bileşen istemez.')}
+      </p>
+      {copy && (
+        <p>
+          {t('Büyü kitabına kopyalama: {hours} saat, {gp} GP ve Zorluk {dc} Intelligence (Arcana) zarı. Zar tutsa da tutmasa da scroll toza dönüşür, altın ve zaman harcanır.', copy)}
+          {copy.bar && ` ${bars[copy.bar]}`}
+        </p>
+      )}
+      {copy && !copy.bar && onCopy && (
+        <div className="magic-actions">
+          <button type="button" className="small" onClick={onCopy}>
+            {t('Kitaba kopyala')}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: Trade | undefined; full: boolean; powers: readonly PowerOption[]; itemCare?: ItemCare; itemUse?: ItemUse }) {
   const { item, attack, trade, full, powers, itemCare, itemUse } = props;
   const { key, magic, worn, stored } = item;
@@ -289,7 +328,8 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {attack && <p lang="en">{attackText(attack)}</p>}
       {item.note && <p>{item.note}</p>}
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
-      {(magic.narrative || magic.summary.length === 0) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
+      {(magic.narrative || (magic.summary.length === 0 && !magic.scroll)) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
+      {magic.scroll && <ScrollFacts scroll={magic.scroll} {...(itemCare?.onCopy ? { onCopy: () => itemCare.onCopy?.(key) } : {})} />}
       {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (${t('{level}. seviye', { level })})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}
       {item.wear && !worn && <p>{t('Kuşanınca Zırh Sınıfı {armorClass}', { armorClass: item.armorClass })}</p>}
       {itemCare && crowded && (

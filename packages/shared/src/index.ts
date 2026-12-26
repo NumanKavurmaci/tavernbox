@@ -945,6 +945,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * the items in the character view's `crafting.options`.
    */
   z.object({ type: z.literal('craft'), characterId: id, item: index }),
+  /**
+   * A Wizard copies the spell of a Spell Scroll in its bag into its
+   * spellbook. Allowed for a scroll whose view has `magic.scroll.copy`
+   * without a `bar`. The game asks for the Intelligence (Arcana) check that
+   * decides it; the scroll, the coins and the hours are spent either way.
+   */
+  z.object({ type: z.literal('copy_scroll'), characterId: id, item: itemKey }),
   z.object({
     type: z.literal('equip'),
     characterId: id,

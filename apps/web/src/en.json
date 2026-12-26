@@ -1316,5 +1316,15 @@
   "Arkadaşlarını nasıl çağırırsın?": "How do you invite your friends?",
   "{who} büyüyü eşyaya koydu: {spell}": "{who} stored a spell in an item: {spell}",
   "{who}, kendine {spell} yaptı": "{who} cast {spell} on themselves",
-  "{who}, {spell} yaptı": "{who} cast {spell}"
+  "{who}, {spell} yaptı": "{who} cast {spell}",
+  "Bu büyü zaten büyü kitabında.": "This spell is in your spellbook already.",
+  "Bu seviyeden Büyü Hanen olunca kitabına kopyalayabilirsin.": "You can copy it once you have spell slots of this level.",
+  "Kopyalamak için yeterli altının yok.": "You do not have the gold to copy it.",
+  "Kurtulma Zorluğu {dc}, isabet +{attack}": "Save DC {dc}, +{attack} to hit",
+  "Bu büyü sınıfının büyü listesinde yok: okuyamazsın.": "This spell is not on your class’s spell list: you cannot read it.",
+  "Okuyabilirsin, ama büyü atabildiğin seviyenin üstünde: önce Zorluk {dc} bir büyü yeteneği zarı atılır, tutmazsa scroll boşa gider.": "You can read it, but it is above the level you cast at: a DC {dc} check with your spellcasting ability comes first, and on a failure the scroll is lost.",
+  "Okuyabilirsin: büyü, Büyüler sekmesinde bu eşyanın altında durur. Okununca scroll toza dönüşür, Material bileşen istemez.": "You can read it: the spell is in the Spells tab under this item. Once read the scroll crumbles to dust; it needs no Material components.",
+  "Büyü kitabına kopyalama: {hours} saat, {gp} GP ve Zorluk {dc} Intelligence (Arcana) zarı. Zar tutsa da tutmasa da scroll toza dönüşür, altın ve zaman harcanır.": "Copying into the spellbook: {hours} hours, {gp} GP and a DC {dc} Intelligence (Arcana) check. Pass or fail, the scroll crumbles to dust and the gold and time are spent.",
+  "Kitaba kopyala": "Copy into spellbook",
+  "Bu büyüyü bir Spell Scroll’dan kitabına zaten kopyaladın; başka bir büyü seç.": "You already copied this spell into your book from a Spell Scroll; choose another."
 }

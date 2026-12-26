@@ -1,6 +1,6 @@
-import { asCarried, itemKey, itemTitle, itemUse, gearSummary, magicShield, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
+import { SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
 import type { ShopKind, ShopPrices, ShopView, WareGroup, WareView } from '@dnd/shared';
-import { allEquipment, findEquipment, loadSrd, type EquipmentDef } from '@dnd/srd-data';
+import { allEquipment, allSpells, findEquipment, loadSrd, type EquipmentDef } from '@dnd/srd-data';
 
 /**
  * Sellers and what they have. The GM says who sells and what kind of seller
@@ -86,7 +86,12 @@ const shelfOf = (index: string): string | undefined => {
 const consumable = (index: string): boolean =>
   index in HEALING_RARITY || shelfOf(index) === 'potions' || /^(?:ammunition|bead|candle|dust|elemental-gem|feather-token|marvelous-pigments|sovereign-glue|universal-solvent)-?/.test(index);
 
-const rarityOf = (index: string, content: Content): string | undefined => HEALING_RARITY[index] ?? content.magicItem?.(index)?.rarity;
+/** How rare the piece is. A Spell Scroll is as rare as the level of its spell makes it. */
+export const rarityOf = (item: Pick<InventoryItem, 'index' | 'base'>, content: Content): string | undefined =>
+  scrollOf(item, content)?.rarity ?? HEALING_RARITY[item.index] ?? content.magicItem?.(item.index)?.rarity;
+
+/** The equipment list prices the two cheapest Spell Scrolls itself: a cantrip's and a level 1 spell's. */
+const SCROLL_GP: readonly number[] = [30, 50];
 
 /**
  * What one piece is worth by the rules, in GP: the price of the equipment
@@ -99,8 +104,12 @@ export function worthOf(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, cont
   if (item.gp !== undefined) return item.gp;
   const gear = findEquipment(item.index);
   if (gear) return gear.costGp / (gear.bundleSize ?? 1);
-  const value = RARITY_GP[rarityOf(item.index, content) ?? ''];
+  const scroll = scrollOf(item, content);
+  if (scroll && SCROLL_GP[scroll.level] !== undefined) return SCROLL_GP[scroll.level];
+  const value = RARITY_GP[rarityOf(item, content) ?? ''];
   if (value === undefined) return undefined;
+  // A scroll is used up when it is read.
+  if (scroll) return value / 2;
   const bases = content.magicItem?.(item.index)?.bases;
   const made = item.base ?? (bases?.length === 1 ? bases[0] : undefined);
   return (consumable(item.index) ? value / 2 : value) + (made ? (findEquipment(made)?.costGp ?? 0) : 0);
@@ -133,7 +142,7 @@ export function keptFromSale(character: Character, key: string, content: Content
 
 /* ------------------------------ what a seller has ------------------------------ */
 
-/** Not on any counter: firearms, and Spell Scrolls, which the game cannot read yet. */
+/** Not on any counter: firearms, and the two Spell Scrolls of the equipment list, which name no spell. A scroll for sale is the magic item with its spell (`drawScrolls`). */
 const NOT_SOLD = new Set(['musket', 'pistol', 'bullets-firearm', 'spell-scroll-cantrip', 'spell-scroll-level-1']);
 
 const among = (...indexes: string[]) => (gear: EquipmentDef): boolean => indexes.includes(gear.index);
@@ -165,14 +174,17 @@ type Draw = Readonly<Partial<Record<'common' | 'uncommon' | 'rare' | 'very-rare'
  * (levels 1-4, 5-10, 11-16, 17 and up), and how many of the stronger Potions
  * of Healing stand beside them. Legendary items are never for sale.
  */
-const SPECIAL: Readonly<Record<ShopKind, { shelves: readonly string[]; draws: readonly [Draw, Draw, Draw, Draw]; healing: readonly [number, number, number, number] }>> = {
+const SPECIAL: Readonly<Record<ShopKind, { shelves: readonly string[]; draws: readonly [Draw, Draw, Draw, Draw]; healing: readonly [number, number, number, number]; scrolls?: { count: number; lists?: readonly string[] } }>> = {
   general: { shelves: [], draws: [{}, {}, {}, {}], healing: [0, 0, 0, 0] },
   smith: { shelves: ['weapons', 'armor'], draws: [{ uncommon: 1 }, { uncommon: 2, rare: 1 }, { uncommon: 2, rare: 2, 'very-rare': 1 }, { uncommon: 1, rare: 2, 'very-rare': 2 }], healing: [0, 0, 0, 0] },
   alchemist: { shelves: ['potions'], draws: [{ common: 1, uncommon: 2 }, { uncommon: 3, rare: 2 }, { uncommon: 2, rare: 3, 'very-rare': 1 }, { uncommon: 1, rare: 3, 'very-rare': 2 }], healing: [1, 2, 3, 3] },
-  magic: { shelves: ['wondrous-items', 'rings', 'wands', 'staffs'], draws: [{ common: 1, uncommon: 3 }, { uncommon: 4, rare: 2 }, { uncommon: 3, rare: 3, 'very-rare': 1 }, { uncommon: 2, rare: 3, 'very-rare': 2 }], healing: [0, 1, 1, 2] },
-  temple: { shelves: [], draws: [{}, {}, {}, {}], healing: [1, 2, 3, 3] },
-  peddler: { shelves: ['potions', 'wondrous-items', 'rings', 'weapons'], draws: [{ uncommon: 1 }, { uncommon: 1, rare: 1 }, { rare: 2 }, { rare: 1, 'very-rare': 1 }], healing: [1, 1, 1, 1] },
+  magic: { shelves: ['wondrous-items', 'rings', 'wands', 'staffs'], draws: [{ common: 1, uncommon: 3 }, { uncommon: 4, rare: 2 }, { uncommon: 3, rare: 3, 'very-rare': 1 }, { uncommon: 2, rare: 3, 'very-rare': 2 }], healing: [0, 1, 1, 2], scrolls: { count: 4 } },
+  temple: { shelves: [], draws: [{}, {}, {}, {}], healing: [1, 2, 3, 3], scrolls: { count: 2, lists: ['cleric', 'paladin'] } },
+  peddler: { shelves: ['potions', 'wondrous-items', 'rings', 'weapons'], draws: [{ uncommon: 1 }, { uncommon: 1, rare: 1 }, { rare: 2 }, { rare: 1, 'very-rare': 1 }], healing: [1, 1, 1, 1], scrolls: { count: 1 } },
 };
+
+/** The levels of the spells on the Spell Scrolls a seller has, by the tier it is stocked for: one is drawn for each scroll. */
+const SCROLL_LEVELS: readonly [readonly number[], readonly number[], readonly number[], readonly number[]] = [[0, 1, 1], [1, 2, 3], [2, 3, 4, 5], [3, 4, 5, 6]];
 
 /** The stronger Potions of Healing a seller has by the tier it is stocked for: so many kinds, and how many flasks of each. */
 const HEALING_STOCK: ReadonlyArray<readonly [string, number]> = [
@@ -235,7 +247,31 @@ export function drawSpecial(kind: ShopKind, tier: number, party: readonly Charac
       special.push({ ...piece, left: consumable(index) ? 2 : 1 });
     }
   }
-  return special;
+  // The scrolls come last, so that a seller's other wares are the same with and without them.
+  const { scrolls } = SPECIAL[kind];
+  return scrolls ? [...special, ...drawScrolls(scrolls.count, tier, scrolls.lists, living, rng)] : special;
+}
+
+/**
+ * The Spell Scrolls a seller has: so many, each of a spell of a level that
+ * fits the tier. Where someone in the party can read scrolls, they are of
+ * spells of those spell lists, and a Wizard is not offered what its spellbook
+ * holds already. `lists`: the seller has only spells of these class lists.
+ */
+function drawScrolls(count: number, tier: number, lists: readonly string[] | undefined, party: readonly Character[], rng: Rng): Special[] {
+  const readers = party.flatMap((character) => castingAt(character.build.classId, character.build.level, character.build.subclassId)?.list ?? []);
+  const known = new Set(party.flatMap((character) => spellbookOf(character.build)));
+  const sold = allSpells().filter((spell) => !known.has(spell.index) && (!lists || spell.classes.some((id) => lists.includes(id))));
+  const scrolls: Special[] = [];
+  for (let drawing = 0; drawing < count; drawing++) {
+    const levels = SCROLL_LEVELS[tier - 1]!;
+    const level = levels[drawn(rng, levels.length)]!;
+    const ofLevel = sold.filter((spell) => spell.level === level && !scrolls.some((other) => other.base === spell.index));
+    const wanted = ofLevel.filter((spell) => spell.classes.some((id) => readers.includes(id as never)));
+    const pool = wanted.length > 0 ? wanted : ofLevel;
+    if (pool.length > 0) scrolls.push({ index: SPELL_SCROLL, base: pool[drawn(rng, pool.length)]!.index, left: 1 });
+  }
+  return scrolls;
 }
 
 /** Nobody: where there is no party to fit a piece to, it is made from the first plain piece it can be. */
@@ -274,6 +310,7 @@ function specialWare(piece: Special, prices: ShopPrices, content: Content): Ware
   const worth = worthOf(piece, content) ?? (piece.set ? 1 : undefined);
   if (worth === undefined) return undefined;
   const def = content.magicItem?.(piece.index);
+  const scroll = scrollOf(piece, content);
   return {
     key: itemKey(piece),
     index: piece.index,
@@ -282,9 +319,15 @@ function specialWare(piece: Special, prices: ShopPrices, content: Content): Ware
     group: shelfOf(piece.index) === 'potions' || piece.index in HEALING_RARITY ? 'potion' : 'magic',
     price: askedFor(worth, 1, prices),
     left: piece.left,
-    magic: { rarity: rarityOf(piece.index, content) ?? 'common', attunement: def?.attunement !== undefined, summary: def ? gearSummary(def) : [] },
+    magic: { rarity: rarityOf(piece, content) ?? 'common', attunement: def?.attunement !== undefined, summary: scroll ? scrollSummary(scroll) : def ? gearSummary(def) : [] },
   };
 }
+
+/** What a Spell Scroll is, in a line, for whoever shows it on a counter. */
+const scrollSummary = (scroll: NonNullable<ReturnType<typeof scrollOf>>): string[] => [
+  `${scroll.level > 0 ? `Level ${scroll.level} spell` : 'Cantrip'}, save DC ${scroll.dc}, +${scroll.attack} to hit`,
+  `Read by: ${scroll.classes.map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(', ')}`,
+];
 
 /** Everything the seller has, the special pieces first, each shelf by price. */
 export function waresOf(shop: Shop, content: Content): WareView[] {

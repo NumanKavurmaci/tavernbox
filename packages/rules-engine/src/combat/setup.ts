@@ -20,7 +20,7 @@ import {
   cursedBonds,
   wastedOf,
 } from '../character.ts';
-import { armorOf, carriedWeapons, itemTitle } from '../gear.ts';
+import { armorOf, carriedWeapons, itemKey, itemTitle } from '../gear.ts';
 import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
@@ -753,6 +753,9 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   next.inventory = next.inventory
     .map((item) => ({ ...item, count: item.index in counted ? Math.min(item.count + (made[item.index] ?? 0), counted[item.index]!) : item.count + (made[item.index] ?? 0) }))
     .filter((item) => item.count > 0 || !(item.index in counted || item.index in made));
+  // A Spell Scroll that was read has crumbled to dust.
+  const read = combatant.read ?? {};
+  next.inventory = next.inventory.map((item) => ({ ...item, count: item.count - (read[itemKey(item)] ?? 0) })).filter((item) => item.count > 0 || !(itemKey(item) in read));
   // The spells that wait in the character's items: what was cast into them, less what was cast out.
   const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));
   if (Object.keys(stored).length > 0) next.stored = stored;

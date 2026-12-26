@@ -9,6 +9,7 @@ import {
   asksFirst,
   sheetOf,
   fastCraftingOptions,
+  scrollCopy,
   hitPointMaximum,
   CURSES,
   bears,
@@ -28,7 +29,8 @@ import {
 } from './character.ts';
 import { CLASSES, TOOLS, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
-import { armorOf, isGearUse, itemTitle, regainCharges } from './gear.ts';
+import { armorOf, isGearUse, itemKey, itemRef, itemTitle, regainCharges } from './gear.ts';
+import { COPY_MINUTES_PER_LEVEL, scrollOf, type Scroll } from './scrolls.ts';
 import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
 import { combineRollModes, rollD20, type D20Roll, type RollMode } from './d20.ts';
@@ -363,6 +365,54 @@ export function fastCraft(character: Character, content: Content, item: string):
   const next = structuredClone(character);
   addItems(next.inventory, [{ index: item, count: 1 }]);
   next.crafting = { item };
+  return next;
+}
+
+/** What copying a Spell Scroll into a spellbook is about to take: the scroll, the coins, the time and the check that decides it. */
+export interface ScrollCopying {
+  scroll: Scroll;
+  /** What the scroll is called: "Spell Scroll (Fireball)". */
+  item: string;
+  gp: number;
+  minutes: number;
+  /** The Intelligence (Arcana) check: 10 plus the level of the spell. */
+  dc: number;
+}
+
+/**
+ * A Wizard sets out to copy the spell of a Spell Scroll into its spellbook.
+ * `key` names the scroll in the bag ("spell-scroll:fireball"). Throws
+ * RestError when this character cannot copy this scroll; nothing is spent yet.
+ */
+export function copyingScroll(character: Character, content: Content, key: string): ScrollCopying {
+  const held = character.inventory.find((item) => itemKey(item) === key && item.count > 0);
+  const scroll = held ? scrollOf(held, content) : undefined;
+  if (!held || !scroll) throw new RestError('unknown-item', `${character.build.name} carries no Spell Scroll by the key "${key}"`);
+  const copy = scrollCopy(character, scroll);
+  if (!copy) {
+    throw new RestError(
+      'no-spellbook',
+      character.build.classId !== 'wizard' ? 'Only a Wizard copies spells into a spellbook' : scroll.level < 1 ? 'A spellbook holds spells of level 1 or higher: a cantrip is not copied into it' : `${scroll.name} is not a Wizard spell`,
+    );
+  }
+  if (copy.bar === 'known') throw new RestError('spell-known', `${scroll.name} is in the spellbook already`);
+  if (copy.bar === 'level') throw new RestError('spell-level', `${character.build.name} has no spell slots of level ${scroll.level} yet: ${scroll.name} cannot be copied`);
+  if (copy.bar === 'gold') throw new RestError('no-gold', `Copying ${scroll.name} costs ${copy.gp} GP: ${character.build.name} has ${character.gp} GP`);
+  return { scroll, item: itemTitle(held, content), gp: copy.gp, minutes: scroll.level * COPY_MINUTES_PER_LEVEL, dc: copy.dc };
+}
+
+/**
+ * The copying is done. The scroll is gone and the inks are paid for whether
+ * the check held or not; with `success` the spell is in the spellbook, to be
+ * prepared like any other from the next change of prepared spells on.
+ */
+export function copyScroll(character: Character, content: Content, key: string, success: boolean): Character {
+  const { scroll, gp } = copyingScroll(character, content, key);
+  const next = structuredClone(character);
+  const ref = itemRef(key);
+  next.inventory = next.inventory.map((item) => (itemKey(item) === itemKey(ref) ? { ...item, count: item.count - 1 } : item)).filter((item) => item.count > 0);
+  next.gp -= gp;
+  if (success) next.build.copiedSpells = [...(next.build.copiedSpells ?? []), scroll.spell];
   return next;
 }
 

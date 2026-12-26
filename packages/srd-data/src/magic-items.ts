@@ -392,6 +392,8 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   ...told('animated-shield', 'arrow-catching-shield'),
   // Cursed: the bond holds, and what the curse does with arrows is the GM's to tell.
   'shield-of-missile-attraction': { narrative: true, curse: true },
+  // A Spell Scroll in a bag names its spell ("spell-scroll:fireball"), and everything about it follows from that spell: the rules engine reads it (`scrollOf`).
+  'spell-scroll': {},
   // Magic ammunition comes with the rule for ammunition.
   ...told('ammunition-1', 'ammunition-2', 'ammunition-3', 'ammunition-of-slaying'),
   // What calls a creature to its owner's side comes with the creatures a character commands.
@@ -421,7 +423,7 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
     'marvelous-pigments', 'mirror-of-life-trapping', 'mysterious-deck', 'necklace-of-prayer-beads', 'oil-of-etherealness', 'oil-of-sharpness', 'oil-of-slipperiness', 'portable-hole',
     'ring-of-elemental-command-air', 'ring-of-elemental-command-earth', 'ring-of-elemental-command-fire', 'ring-of-elemental-command-water', 'ring-of-mind-shielding',
     'ring-of-x-ray-vision', 'robe-of-useful-items', 'rod-of-absorption', 'rod-of-rulership', 'rod-of-security', 'rope-of-climbing', 'rope-of-entanglement',
-    'slippers-of-spider-climbing', 'sovereign-glue', 'spell-scroll', 'sphere-of-annihilation', 'talisman-of-the-sphere', 'tome-of-clear-thought', 'tome-of-leadership-and-influence',
+    'slippers-of-spider-climbing', 'sovereign-glue', 'sphere-of-annihilation', 'talisman-of-the-sphere', 'tome-of-clear-thought', 'tome-of-leadership-and-influence',
     'tome-of-understanding', 'universal-solvent', 'well-of-many-worlds',
   ),
 };

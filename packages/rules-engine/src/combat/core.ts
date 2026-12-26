@@ -276,6 +276,8 @@ export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number
 
 /** The levels a magic item can cast its spell at with what it has left: its own, and one higher for each charge more. */
 export function itemLevels(actor: Combatant, lent: GearSpell): number[] {
+  // A Spell Scroll is read once: nothing is left of the bag entry when each of its scrolls has been.
+  if (lent.scroll && (actor.read?.[lent.from] ?? 0) >= lent.scroll.count) return [];
   const left = lent.pool ? resource(actor, lent.pool) : Infinity;
   return Array.from({ length: lent.higher + 1 }, (_, step) => lent.castLevel + step).filter((level) => lent.cost + level - lent.castLevel <= left);
 }

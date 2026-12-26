@@ -111,6 +111,7 @@ const ISSUES: Readonly<Record<string, (issue: BuildIssue) => string>> = {
   'hunters-prey': () => t('Hunter’s Prey için bir seçenek seç.'),
   'defensive-tactics': () => t('Defensive Tactics için bir seçenek seç.'),
   'spellbook-kept': () => t('Büyü kitabındaki büyüler çıkarılamaz; yalnızca yenileri eklenir.'),
+  'spellbook-copied': () => t('Bu büyüyü bir Spell Scroll’dan kitabına zaten kopyaladın; başka bir büyü seç.'),
   'feat-repeat': () => t('Bu marifet zaten sende var; başka bir marifet seç.'),
   'skilled-count': () => t('Skilled için toplam üç farklı beceri ya da alet seç.'),
   'skilled-duplicate': () => t('Skilled, henüz Yeterliliğin olmayan becerileri vermeli.'),

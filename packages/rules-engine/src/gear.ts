@@ -5,6 +5,7 @@ import { ABILITY_NAMES, type Ability } from './abilities.ts';
 import { rollDice } from './dice.ts';
 import { itemUse } from './items.ts';
 import { combine, named, type Edge, type Modifiers, type Trait } from './modifiers.ts';
+import { scrollOf, type Scroll } from './scrolls.ts';
 import { title } from './names.ts';
 import type { Rng } from './rng.ts';
 
@@ -89,6 +90,9 @@ export const trainedFor = (training: readonly string[], ref: ItemRef | string, a
 /** What the item is called: a magic one made from a plain piece after both ("Longsword +1"). */
 export function itemTitle(ref: ItemRef | string, content: Content): string {
   const item = typeof ref === 'string' ? itemRef(ref) : ref;
+  // A Spell Scroll is called after the spell on it: "Spell Scroll (Fireball)".
+  const scroll = scrollOf(item, content);
+  if (scroll) return `${content.itemName?.(item.index) ?? 'Spell Scroll'} (${scroll.name})`;
   return (weaponOf(item, content) ?? armorOf(item, content))?.name ?? content.itemName?.(item.index) ?? itemUse(item.index)?.name ?? item.index;
 }
 
@@ -217,6 +221,8 @@ export interface Lent {
   powers: GearPower[];
   stores: Record<string, SpellStore>;
   kept: Array<{ from: string; item: string; spell: StoredSpell }>;
+  /** The Spell Scrolls in the bag: whether the character can read one is its class's to say. */
+  scrolls: Array<{ from: string; item: string; scroll: Scroll; count: number }>;
 }
 
 /** An item that holds spells: what it is called, the levels of spells it has room for in all, and whether its bearer can cast what is in it. */
@@ -230,12 +236,14 @@ export interface SpellStore {
 export const roomIn = (store: SpellStore, kept: readonly StoredSpell[] | undefined): number => store.max - (kept ?? []).reduce((sum, spell) => sum + spell.level, 0);
 
 export function gearLent(carrier: Carrier, content: Content): Lent {
-  const lent: Lent = { uses: {}, casts: [], powers: [], stores: {}, kept: [] };
+  const lent: Lent = { uses: {}, casts: [], powers: [], stores: {}, kept: [], scrolls: [] };
   const active = new Set(activeGear(carrier, content).map((gear) => gear.key));
   for (const item of carrier.inventory) {
     const def = item.count > 0 ? content.magicItem?.(item.index) : undefined;
     if (!def) continue;
     const key = itemKey(item);
+    const scroll = scrollOf(item, content);
+    if (scroll) lent.scrolls.push({ from: key, item: itemTitle(item, content), scroll, count: item.count });
     if (def.charges) lent.uses[chargesOf(key)] = def.charges.max * item.count;
     const works = active.has(key);
     const name = itemTitle(item, content);

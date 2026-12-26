@@ -646,6 +646,8 @@ export interface Combatant {
   portent?: number[];
   /** The spells that wait in the character's magic items, by the key of the bag entry. */
   stored?: Record<string, StoredSpell[]>;
+  /** The Spell Scrolls the character has read, by the key of the bag entry: so many are gone from the pack. */
+  read?: Record<string, number>;
   /** The creature has started a turn in this fight (Assassinate looks for those that have not). */
   acted?: boolean;
   /** Indexes of what the character carries besides weapons, for features that need a tool. */
@@ -1436,6 +1438,8 @@ export type CombatEvent =
   | { type: 'curse'; combatantId: string; curse: CurseId; source: string }
   /** What cursed the creature was lifted: the curses and the bonds with cursed items, by name. */
   | { type: 'uncurse'; combatantId: string; lifted: string[] }
+  /** A Spell Scroll above what its reader casts did not hold: the scroll is spent and nothing was cast. */
+  | { type: 'scroll'; combatantId: string; item: string; spell: string; lost: true }
   | {
       type: 'spell';
       casterId: string;

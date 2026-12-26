@@ -721,6 +721,11 @@ export class Hub {
         this.own(player, message.characterId);
         this.game.craft(message.characterId, message.item);
         return;
+      case 'copy_scroll':
+        this.own(player, message.characterId);
+        // The check is its player's to roll: the answer, or the refusal, comes once the die has.
+        void this.game.copyScroll(message.characterId, message.item).catch((error: unknown) => this.report(socket, error));
+        return;
       case 'equip': {
         this.own(player, message.characterId);
         const { armor, shield, item, on } = message;

@@ -174,7 +174,7 @@ import {
 import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
-import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeStored, usePower, type StoreInReach } from './items.ts';
+import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
 import { CELL_FEET, type Cell, type Step } from './grid.ts';
 import { squareOf, type Leap } from './areas.ts';
 import {
@@ -2829,6 +2829,7 @@ function payFromItem(ctx: Ctx, actor: Combatant, lent: GearSpell, wanted: number
   if (!Number.isInteger(level) || level < lent.castLevel || level > lent.castLevel + lent.higher) {
     throw new RuleError('invalid-level', `${lent.item} casts ${lent.name} at level ${lent.castLevel}${lent.higher > 0 ? ` to ${lent.castLevel + lent.higher}` : ''}`);
   }
+  if (lent.scroll && itemLevels(actor, lent).length === 0) throw new RuleError('no-scroll', `${actor.name} has no ${lent.item} left to read`);
   if (!itemLevels(actor, lent).includes(level)) {
     throw new RuleError('no-charges', isGearCharge(lent.pool!) ? `${lent.item} has ${resource(actor, lent.pool!)} charge${resource(actor, lent.pool!) === 1 ? '' : 's'} left: not enough for ${lent.name} at level ${level}` : `${lent.item} cannot cast ${lent.name} again before the next dawn`);
   }
@@ -2943,6 +2944,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     power = payFromItem(ctx, actor, lent, cmd.slotLevel);
     castLevel = lent.sameLevel ? lent.castLevel : power;
     if (lent.stored) takeStored(actor, lent);
+    if (lent.scroll) takeScroll(actor, lent);
   } else if (innate) {
     spendInnate(actor, innate);
     castLevel = innate.level;
@@ -2995,6 +2997,17 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   } else spendAction(ctx, actor);
   if (!during && time === 'action' && inCombat(ctx) && hasFeature(actor, 'battle-magic')) owe(actor, SPELL_ACTION);
   if (!during && time === 'action' && inCombat(ctx) && hasFeat(actor, 'boon-of-dimensional-travel')) owe(actor, BLINK_OWED);
+  // A Spell Scroll above what its reader casts: an ability check decides whether the words hold. Failed, the spell is gone from the scroll and nothing is cast.
+  if (lent?.scroll?.check !== undefined && !running) {
+    const skill = lent.scroll.skill;
+    const modifier = skill ? (actor.sheet?.skills[skill] ?? 0) : spellNumbers(actor, known).abilityModifier;
+    const held = rollCheck(ctx, actor, { name: skill ?? known.ability, modifier, dc: lent.scroll.check, reason: `Read ${lent.item}`, ...(skill ? { proficient: actor.sheet?.skillProficiencies.includes(skill) === true } : {}) });
+    if (!held) {
+      ctx.events.push({ type: 'scroll', combatantId: actor.id, item: lent.item, spell: known.name, lost: true });
+      reveal(ctx, actor);
+      return;
+    }
+  }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
   if (!running && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.

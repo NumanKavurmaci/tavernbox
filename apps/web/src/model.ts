@@ -550,6 +550,8 @@ export interface GameView {
   chooseAfterRest?: (characterId: string, choices: RestChoices) => void;
   /** Crafter: make one of the items the last Long Rest offers. */
   craft?: (characterId: string, item: string) => void;
+  /** A Wizard copies the spell of a Spell Scroll in the bag into the spellbook. */
+  copyScroll?: (characterId: string, item: string) => void;
   /** Give every character below a scenario's first level the Experience Points for it, without starting the scenario. */
   raiseParty?: (scenarioId: string) => void;
   /** Start a scenario at its opening scene, `resume` one where the party left it, or go back to free play with null. Absent when the table cannot choose. */

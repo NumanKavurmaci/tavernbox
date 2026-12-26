@@ -320,6 +320,12 @@ export function keepSpell(into: StoreInReach, kept: StoredSpell, known: KnownSpe
 }
 
 /** A spell that waited in an item has been cast: it is no longer there. */
+/** A Spell Scroll is read: one of the bag entry is gone, and with the last of them the spell. */
+export function takeScroll(actor: Combatant, lent: GearSpell): void {
+  // The spell stays among the item's: one that runs on (Call Lightning) keeps its action, and `itemLevels` offers no casting once the last scroll is read.
+  actor.read = { ...actor.read, [lent.from]: (actor.read?.[lent.from] ?? 0) + 1 };
+}
+
 export function takeStored(actor: Combatant, lent: GearSpell): void {
   const kept = actor.stored?.[lent.from] ?? [];
   const at = kept.findIndex((spell) => spell.spell === lent.index && spell.level === lent.castLevel && spell.dc === lent.fixed?.dc && spell.attack === lent.fixed?.attack);

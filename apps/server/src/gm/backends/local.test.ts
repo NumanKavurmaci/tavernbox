@@ -328,7 +328,7 @@ describe('a model on this computer', () => {
   it('hands over the magic item its story named, and leaves a find the player turns down', async () => {
     const save = unsavedParty();
     const log = new EventLog(save);
-    const game = new Game({ log, rng: fixedRng([20, 2, 1, 2, 3, 1]), store: new GameStore(save), seedParty: true });
+    const game = new Game({ log, rng: fixedRng([20, 2, 1, 2, 3, 1, 2]), store: new GameStore(save), seedParty: true });
     game.findItem('tavi', 'bir ceket', 'gardırop');
     const offers = game.pendingFinds[0]!.offers!;
     log.append({ type: 'narration', text: `Bu bir ${offers[1]!.replaceAll('-', ' ').toUpperCase()}. Almak ister misin?` });

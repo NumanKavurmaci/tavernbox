@@ -867,7 +867,7 @@ function lentBy(actor: Combatant, known: KnownSpell): { spell: GearSpell; levels
     levels,
     choice: spell.higher > 0 ? levels : [],
     shown: { ...known, level: spell.castLevel },
-    from: { key: spell.from, name: spell.item, level: spell.castLevel, ...leftIn(actor, spell.pool, spell.cost), ...(spell.sameLevel ? { sameLevel: true as const } : {}), ...(spell.stored ? { stored: true as const } : {}) },
+    from: { key: spell.from, name: spell.item, level: spell.castLevel, ...leftIn(actor, spell.pool, spell.cost), ...(spell.sameLevel ? { sameLevel: true as const } : {}), ...(spell.stored ? { stored: true as const } : {}), ...(spell.scroll ? { scroll: { left: spell.scroll.count - (actor.read?.[spell.from] ?? 0), ...(spell.scroll.check !== undefined ? { check: spell.scroll.check } : {}) } } : {}) },
   };
 }
 

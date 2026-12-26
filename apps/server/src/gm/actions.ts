@@ -369,7 +369,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         name: z.string().max(40).optional().describe('With find: the name you give the thing'),
         note: z.string().max(120).optional().describe('With find: its small, harmless property'),
         index: z.string().max(60).optional().describe('With find: the SRD index of the equipment or magic item'),
-        items: z.array(z.object({ index: z.string().max(60).describe('SRD equipment index: dagger, rope, potion-of-healing'), count: z.number().int().min(1).max(99), base: z.string().max(60).optional().describe('For a magic item made from a plain weapon or armor (weapon-1, armor-1): which one, as longsword') })).max(8).optional(),
+        items: z.array(z.object({ index: z.string().max(60).describe('SRD equipment index: dagger, rope, potion-of-healing'), count: z.number().int().min(1).max(99), base: z.string().max(60).optional().describe('For a magic item made from a plain weapon or armor (weapon-1, armor-1): which one, as longsword. For spell-scroll: the spell on it, as fireball') })).max(8).optional(),
         gp: z.number().int().min(-10000).max(10000).optional(),
       },
       (args) => {

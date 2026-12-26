@@ -478,6 +478,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const copyScroll = useCallback(
+    (characterId: string, item: string) => {
+      send({ type: 'copy_scroll', characterId, item });
+    },
+    [send],
+  );
   const equip = useCallback(
     (characterId: string, change: ItemChange) => {
       send({ type: 'equip', characterId, ...change });
@@ -670,6 +676,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     prepareSpells,
     chooseAfterRest,
     craft,
+    copyScroll,
     shop,
     trade,
     give,

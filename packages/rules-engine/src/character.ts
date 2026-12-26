@@ -79,6 +79,7 @@ import { effectMods } from './combat/bonuses.ts';
 import type { PowerOption, StoreOption } from './combat/options.ts';
 import type { RollPreview } from './combat/types.ts';
 import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type CurseId, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
+import { COPY_GP_PER_LEVEL, COPY_MINUTES_PER_LEVEL, SPELL_SCROLL, scrollCheckDc, scrollOf, type Scroll } from './scrolls.ts';
 import { WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, gearModifiers, gearUseKey, isGearCharge, attunementLimit, roomIn, type GearPower, type Lent, type SpellStore, gearSummary, inTheWay, itemKey, itemRef, itemTitle, magicShield, trainedFor, weaponOf } from './gear.ts';
 import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers, type Named } from './modifiers.ts';
@@ -240,6 +241,12 @@ export interface CharacterBuild {
   cantrips?: string[];
   /** Wizard: level 1+ spells in the spellbook. */
   spellbook?: string[];
+  /**
+   * Wizard: level 1+ spells copied into the spellbook from Spell Scrolls, on
+   * top of those its levels wrote there (`spellbook`). Nobody chooses these
+   * at creation or on a level-up: `copyScroll` adds them.
+   */
+  copiedSpells?: string[];
   /** Level 1+ spells prepared from the class list (Cleric) or the spellbook (Wizard). */
   preparedSpells?: string[];
   /** Choices for the background's Origin feat; required when the feat needs any. */
@@ -362,6 +369,14 @@ export interface GearSpell extends KnownSpell {
   self?: true;
   /** It was cast into the item and waits there: casting it takes it out. */
   stored?: true;
+  /**
+   * It is read from a Spell Scroll: casting it takes one of the `count`
+   * scrolls of the bag entry. `check`: the spell is above what the reader
+   * casts, so an ability check against this DC comes first, with `skill`
+   * where the reader is no spellcaster (a Thief with Use Magic Device); a
+   * failure loses the scroll with nothing cast.
+   */
+  scroll?: { count: number; check?: number; skill?: Skill };
 }
 
 /** A spell that waits in a magic item, as the one the item works for casts it: at the level of the slot that put it there, with the numbers of its first caster. */
@@ -764,6 +779,26 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
 }
 
 /**
+ * How a build reads Spell Scrolls, if it can: the spell list a scroll has to
+ * be on, the ability it is read with, and the highest spell level it reads
+ * without a check. A Thief with Use Magic Device reads any scroll with
+ * Intelligence: a cantrip or a level 1 spell reliably, anything higher with
+ * an Intelligence (Arcana) check.
+ */
+function scrollReader(build: CharacterBuild, features: readonly FeatureId[]): { list?: ClassId; any?: true; ability: Ability; top: number; skill?: Skill } | undefined {
+  const casting = castingAt(build.classId, clampLevel(build.level), build.subclassId);
+  if (features.includes('use-magic-device')) {
+    const own = casting ? maxSpellLevel(build.classId, build.level, build.subclassId) : 0;
+    return { any: true, ability: 'int', top: Math.max(1, own), skill: 'arcana' };
+  }
+  return casting ? { list: casting.list, ability: casting.ability, top: maxSpellLevel(build.classId, build.level, build.subclassId) } : undefined;
+}
+
+/** Every level 1+ spell in a Wizard's spellbook: what its levels wrote there, and what it copied in from scrolls. */
+export const spellbookOf = (build: Pick<CharacterBuild, 'classId' | 'spellbook' | 'copiedSpells'>): string[] =>
+  build.classId === 'wizard' ? [...(build.spellbook ?? []), ...(build.copiedSpells ?? [])] : [];
+
+/**
  * The sheet a build makes. `gear`: what reaches the character from outside
  * and changes the sheet itself (an ability score, a Resistance); `sheetOf`
  * passes what the character's magic items give.
@@ -977,7 +1012,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   // Rituals come last, so that a spell the character also has prepared, or from a feat, is cast the usual way too.
   // Ritual Adept: a Ritual spell in the spellbook needs no preparing.
   if (spellcasting && features.includes('ritual-adept')) {
-    for (const index of build.spellbook ?? []) if (content.spell(index)?.ritual) addRitual(index, spellcasting.ability, 'class');
+    for (const index of spellbookOf(build)) if (content.spell(index)?.ritual) addRitual(index, spellcasting.ability, 'class');
   }
   for (const [feature, grant] of Object.entries(RITUAL_FEATURES)) {
     if (features.includes(feature as FeatureId)) for (const index of grant.spells) addRitual(index, grant.ability, 'subclass');
@@ -1006,6 +1041,22 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   });
   for (const { from, item, spell } of lent.kept ?? []) {
     if (content.spell(spell.spell)) gearSpells.push(storedSpell(spellAs(spell.spell, spell.ability, 'item', content), spell, from, item));
+  }
+  // Spell Scrolls: a spell of the character's own spell list is read off the scroll, with the scroll's numbers.
+  const reads = scrollReader(build, features);
+  for (const { from, item, scroll, count } of reads ? (lent.scrolls ?? []) : []) {
+    if (!reads!.any && !scroll.classes.includes(reads!.list!)) continue;
+    const hard = scroll.level > reads!.top;
+    gearSpells.push({
+      ...spellAs(scroll.spell, reads!.ability, 'item', content),
+      fixed: { dc: scroll.dc, attack: scroll.attack },
+      from,
+      item,
+      cost: 0,
+      castLevel: scroll.level,
+      higher: 0,
+      scroll: { count, ...(hard ? { check: scrollCheckDc(scroll.level), ...(reads!.skill ? { skill: reads!.skill } : {}) } : {}) },
+    });
   }
   const resourcesMax: Record<string, number> = {};
   if (features.includes('second-wind')) resourcesMax['second-wind'] = row.secondWindUses ?? 2;
@@ -1191,7 +1242,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     ]),
     ...(spellcasting ? { spellcasting } : {}),
     spells,
-    spellbook: build.classId === 'wizard' ? [...(build.spellbook ?? [])] : [],
+    spellbook: spellbookOf(build),
     resourcesMax,
   };
 }
@@ -1684,9 +1735,18 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
           issue('spellbook', savantOf, `The Savant feature adds ${savant} spells of the ${school} school to the spellbook`);
         }
       }
-      if (prepared.some((index) => !spellbook.includes(index))) {
+      const copied = build.copiedSpells ?? [];
+      if (hasDuplicates(copied) || copied.some((index) => !canPrepare(index) || levelOf(index) < 1)) {
+        issue('copiedSpells', 'copied-spells', 'What is copied into a spellbook is a Wizard spell of level 1 or higher, each one once');
+      } else if (spellbook.some((index) => copied.includes(index))) {
+        issue('spellbook', 'spellbook-copied', `The spellbook already holds ${spellbook.filter((index) => copied.includes(index)).join(', ')}, copied from a scroll: choose another spell`);
+      }
+      const book = spellbookOf(build);
+      if (prepared.some((index) => !book.includes(index))) {
         issue('preparedSpells', 'prepared-spellbook', 'A Wizard prepares spells from the spellbook');
       }
+    } else if (build.copiedSpells?.length) {
+      issue('copiedSpells', 'copied-spells', 'Only a Wizard copies spells into a spellbook');
     }
     const alwaysPrepared = alwaysPreparedSpells(build, features);
     const count = casting.preparedSpells;
@@ -1729,7 +1789,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     }
     const fits = (index: string, at: number): boolean => {
       const spell = content.spell(index);
-      return spellbook.includes(index) && spell?.level === levels[at] && (field === 'signatureSpells' || spell?.castingTime === 'action');
+      return spellbookOf(build).includes(index) && spell?.level === levels[at] && (field === 'signatureSpells' || spell?.castingTime === 'action');
     };
     if (chosen.length !== levels.length || new Set(chosen).size !== chosen.length || !chosen.every(fits)) issue(field, feature, message);
   };
@@ -2757,6 +2817,12 @@ export function settleAttunement(character: Character): string[] {
  * nobody's does, the item is the first piece it can be made from.
  */
 export function asCarried<T extends Pick<InventoryItem, 'index' | 'base'>>(character: Character, item: T, content: Content, orElse?: { companions: readonly Character[] }): T {
+  // A Spell Scroll is the scroll of one spell, and says which.
+  if (item.index === SPELL_SCROLL) {
+    if (item.base === undefined) throw new CharacterError('needs-base', 'A Spell Scroll bears one spell: name its index in "base" (for example "magic-missile")');
+    if (!scrollOf(item, content)) throw new CharacterError('bad-base', `"${item.base}" is not a spell of the rules: a Spell Scroll bears a spell by its index, such as "magic-missile"`);
+    return item;
+  }
   const bases = content.magicItem?.(item.index)?.bases;
   const { base: _given, ...bare } = item;
   if (!bases || bases.length === 1) {
@@ -3167,6 +3233,12 @@ export interface ItemSource {
   stored?: true;
   /** For a casting the item gives so many times between two dawns: those left today. */
   daily?: { left: number };
+  /**
+   * The item is a Spell Scroll: reading it uses up one of the `left` the
+   * character has. `check`: the spell is above what the reader casts, and an
+   * ability check against this DC decides whether it is cast at all.
+   */
+  scroll?: { left: number; check?: number };
 }
 
 /** A magic item in a bag, for whoever shows it. */
@@ -3191,6 +3263,27 @@ export interface MagicItemView {
   cursed?: true;
   /** What it gives while it works, in the rulebook's words: "Armor Class +1". Empty when the rules engine applies nothing of it and the GM tells what it does. */
   summary: string[];
+  /** The item is a Spell Scroll: what is on it, and what this character can do with it. */
+  scroll?: ScrollView;
+}
+
+/** A Spell Scroll in a bag, for whoever shows it. */
+export interface ScrollView {
+  spell: string;
+  level: number;
+  /** The scroll's own save DC and spell attack bonus. */
+  dc: number;
+  attack: number;
+  /** The character can read it: the spell is on its spell list. With `check`, an ability check against that DC comes first. */
+  reads: boolean;
+  check?: number;
+  /**
+   * For a Wizard, and a Wizard spell of level 1 or higher: what copying it
+   * into the spellbook takes (the `copy_scroll` message does it), or in `bar`
+   * why this Wizard cannot: 'known' (the spellbook has the spell), 'level'
+   * (no spell slots of that level yet), 'gold'.
+   */
+  copy?: { gp: number; hours: number; dc: number; bar?: 'known' | 'level' | 'gold' };
 }
 
 export interface InventoryView extends InventoryItem {
@@ -3225,14 +3318,31 @@ function wearing(character: Character, key: string, content: Content): Character
   return dressed;
 }
 
+/** What copying the scroll's spell into this character's spellbook takes; nothing for one who keeps no spellbook, and for a spell no spellbook holds. */
+export function scrollCopy(character: Character, scroll: Scroll): NonNullable<ScrollView['copy']> | undefined {
+  const { build } = character;
+  if (build.classId !== 'wizard' || scroll.level < 1 || !scroll.classes.includes('wizard')) return undefined;
+  const gp = scroll.level * COPY_GP_PER_LEVEL;
+  const bar = spellbookOf(build).includes(scroll.spell) ? 'known' : scroll.level > maxSpellLevel(build.classId, build.level, build.subclassId) ? 'level' : character.gp < gp ? 'gold' : undefined;
+  return { gp, hours: (scroll.level * COPY_MINUTES_PER_LEVEL) / 60, dc: scrollCheckDc(scroll.level), ...(bar ? { bar } : {}) };
+}
+
+function scrollView(character: Character, sheet: CharacterSheet, key: string, scroll: Scroll): ScrollView {
+  const read = sheet.gearSpells?.find((spell) => spell.from === key && spell.scroll);
+  const copy = scrollCopy(character, scroll);
+  return { spell: scroll.spell, level: scroll.level, dc: scroll.dc, attack: scroll.attack, reads: read !== undefined, ...(read?.scroll?.check !== undefined ? { check: read.scroll.check } : {}), ...(copy ? { copy } : {}) };
+}
+
 function magicView(character: Character, sheet: CharacterSheet, key: string, def: MagicItemDef, active: boolean, made: string | undefined, content: Content): MagicItemView {
   const need = def.attunement;
+  const scroll = scrollOf(itemRef(key), content);
   const fits = need === undefined || bondBar(character, sheet, need, content) === undefined;
   const bond = character.attuned?.includes(key) ? 'attuned' : character.attuning?.includes(key) ? 'forming' : fits ? 'open' : 'barred';
   return {
-    ...(def.rarity ? { rarity: def.rarity } : {}),
+    ...(scroll ? { rarity: scroll.rarity } : def.rarity ? { rarity: def.rarity } : {}),
     slot: def.slot,
     ...(made ? { made } : {}),
+    ...(scroll ? { scroll: scrollView(character, sheet, key, scroll) } : {}),
     ...(need ? { attunement: bond } : {}),
     ...(WORN_ROOM[def.slot] ? { worn: true } : {}),
     active,
