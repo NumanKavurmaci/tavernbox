@@ -24,8 +24,8 @@ const PATIENCE = 4;
 /** The share of a clue's words that one story must hold for it to count as known. */
 const KNOWN = 0.6;
 
-/** A step of a clock that stands for a date: "Day 5." */
-const COUNTS_DAYS = /^(?:\d|day |night )/i;
+/** A step of a clock that stands for a date: "Day 5.", or a later evening than the first. */
+const COUNTS_DAYS = /^(?:\d|day |night |(?:second|third|fourth|fifth) (?:evening|morning|day|night)|(?:[iİ]kinci|üçüncü|dördüncü|beşinci) (?:akşam|sabah|gün|gece))/i;
 
 interface Memory {
   state: string;

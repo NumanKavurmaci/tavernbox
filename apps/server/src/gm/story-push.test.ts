@@ -59,6 +59,16 @@ describe('storyPush', () => {
     expect(alreadyKnown(game)).toContain(first.text);
   });
 
+  it('leaves the later evenings to the story: they do not pass while somebody talks', () => {
+    const { turn, game } = table('yarin-olen-kral');
+    const calls = Array.from({ length: 30 }, () => {
+      const push = turn();
+      if (push?.call) game.advanceClock(String(push.call.args.clock));
+      return push?.call?.args.clock;
+    }).filter((clock) => clock !== undefined);
+    expect(calls.filter((clock) => clock === 'aksam-cani-saati').length).toBeLessThanOrEqual(1);
+  });
+
   // In a long game the clock moved first every time, and the talk at the cage never came.
   it('brings on a talk of the notes, which no fight opens', () => {
     const cage = loadScenario('gunese-alismak', 'tr').encounters.find(({ id }) => id === 'kafesin-onu')!;
