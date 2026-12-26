@@ -138,6 +138,7 @@ const tr = {
     'Escape a grapple': 'tutuştan kurtulma',
     'Find the way out of the maze': 'labirentten çıkış yolu arama',
     Stabilize: 'ilk yardım',
+    'Read a Spell Scroll': 'Spell Scroll okuma',
     Hide: 'saklanma',
     Search: 'arama',
   },
@@ -250,6 +251,14 @@ const tr = {
   prepared: (name: string, spells: string): string => `${name} hazırladığı büyüleri değiştirdi: ${spells}.`,
   choseAgain: (name: string, choices: string): string => `${name} seçimini değiştirdi: ${choices}.`,
   crafted: (name: string, item: string): string => `${name} Fast Crafting ile bir eşya yaptı: ${item}. Bir sonraki Uzun Dinlenmeye kadar dayanır.`,
+  /** The reason of the check that decides whether a spell is copied off a scroll. */
+  copyingScroll: (spell: string): string => `${spell} büyüsünü büyü kitabına kopyalama`,
+  scrollCopied: (name: string, spell: string, gp: number, hours: number): string =>
+    `${name}, ${spell} büyüsünü Spell Scroll’dan büyü kitabına kopyaladı (${hours} saat, ${gp} GP). Scroll toza dönüştü; büyü artık kitapta ve hazırlanabilir.`,
+  scrollSpoiled: (name: string, item: string, gp: number, hours: number): string =>
+    `${name} büyüyü kitabına geçiremedi (${hours} saat, ${gp} GP): ${item} toza dönüştü ve büyü kitaba yazılmadı.`,
+  /** A Spell Scroll above what its reader casts did not hold. */
+  scrollFizzled: (who: string, item: string): string => `${who} ${item} üstündeki sözleri tutamadı: büyü scroll’dan silindi ve hiçbir şey olmadı.`,
   equipped: (name: string, armorClass: number): string => `${name} ekipman değiştirdi: Zırh Sınıfı ${armorClass}.`,
   attuned: (name: string, item: string): string => `${name}, ${item} ile Attunement bağı kurdu.`,
   attuning: (name: string, item: string): string => `${name}, ${item} ile Attunement bağı kurmaya başladı: bir sonraki Kısa Dinlenmede tamamlanır.`,
@@ -433,6 +442,7 @@ const en: Phrases = {
     'Escape a grapple': 'Escape a grapple',
     'Find the way out of the maze': 'Find the way out of the maze',
     Stabilize: 'Stabilize',
+    'Read a Spell Scroll': 'Read a Spell Scroll',
     Hide: 'Hide',
     Search: 'Search',
   },
@@ -536,6 +546,10 @@ const en: Phrases = {
   prepared: (name, spells) => `${name} changed prepared spells: ${spells}.`,
   choseAgain: (name, choices) => `${name} changed a choice: ${choices}.`,
   crafted: (name, item) => `${name} made an item with Fast Crafting: ${item}. It lasts until the next Long Rest.`,
+  copyingScroll: (spell) => `Copying ${spell} into the spellbook`,
+  scrollCopied: (name, spell, gp, hours) => `${name} copied ${spell} from the scroll into the spellbook (${hours} ${hours === 1 ? 'hour' : 'hours'}, ${gp} GP). The scroll crumbled to dust; the spell is in the book now and can be prepared.`,
+  scrollSpoiled: (name, item, gp, hours) => `${name} could not get the spell into the spellbook (${hours} ${hours === 1 ? 'hour' : 'hours'}, ${gp} GP): the ${item} crumbled to dust and nothing was written.`,
+  scrollFizzled: (who, item) => `${who} could not hold the words of the ${item}: the spell is gone from the scroll and nothing happens.`,
   equipped: (name, armorClass) => `${name} changed equipment: AC ${armorClass}.`,
   attuned: (name, item) => `${name} is now attuned to ${item}.`,
   attuning: (name, item) => `${name} began to attune to ${item}: the next Short Rest completes it.`,

@@ -1,7 +1,7 @@
 import { storedSpell, type GearSpell, type KnownSpell } from '../character.ts';
 import type { ConditionId, DamageType, ItemBoon, MonsterAction, StoredSpell } from '../content.ts';
 import { roomIn, type GearPower, type SpellStore } from '../gear.ts';
-import { ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type ItemUse, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
+import { GIANT_STRENGTH, ITEM_USES, TOLD_ITEMS, itemUse, type ItemCost, type ItemUse, type Lamp, type ToldItem, type UsableItem } from '../items.ts';
 import {
   addCondition,
   addEffect,
@@ -9,11 +9,15 @@ import {
   all,
   applyDamage,
   forOneMinute,
+  giantStrength,
+  resize,
+  turnToMist,
   grantTempHp,
   heal,
   hostile,
   mod,
   removeConditions,
+  burst,
   rollDamage,
   rollHealing,
   rollSave,
@@ -30,6 +34,7 @@ import {
   type Ctx,
 } from './core.ts';
 import { specialReach, specialRolls, useSpecial } from './monsters.ts';
+import { callRoom, summon } from './summons.ts';
 import { clearTo, distanceFeet, flying, within } from './space.ts';
 import { RuleError, midTurn, type Aim, type CombatEvent, type Combatant, type Encounter, type LightSource, type RollPreview } from './types.ts';
 
@@ -89,6 +94,13 @@ const ends = (...ids: ConditionId[]): ItemEffect => ({
 /** The table of a Potion of Resistance, in the order of its d10. */
 const RESISTANCE_TABLE: readonly DamageType[] = ['acid', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'];
 
+/** Bead of Force. */
+const BEAD_DC = 15;
+const BEAD_DICE = '5d4';
+const BEAD_FEET = 10;
+/** Dust of Disappearance reaches this far around its user. */
+const DUST_FEET = 10;
+
 /** Nothing the rules play: the story tells what it does. */
 const TOLD: ItemEffect = { use: () => undefined };
 
@@ -130,6 +142,30 @@ const EFFECTS: Record<UsableItem, ItemEffect> = {
     use(ctx, user, target, name) {
       applyDamage(ctx, target, [rollDamage(ctx, { dice: '4d6', type: 'poison', label: name })], { source: name, sourceId: user.id });
       if (!target.dead && !rollSave(ctx, target, 'con', 13, { source: name, against: ['poisoned'] })) addCondition(ctx, target, { id: 'poisoned', source: name });
+    },
+  },
+  // A giant's Strength for the hour: it holds after the fight (`LongEffect`).
+  ...(Object.fromEntries(Object.entries(GIANT_STRENGTH).map(([kind, score]) => [`potion-of-giant-strength-${kind}`, { fits: (target: Combatant) => target.abilities.str < score, use: (ctx: Ctx, _user: Combatant, target: Combatant) => giantStrength(ctx, target, score) } satisfies ItemEffect])) as unknown as Record<`potion-of-giant-strength-${keyof typeof GIANT_STRENGTH}`, ItemEffect>),
+  // Enlarge and Reduce without Concentration, for as long as the fight lasts.
+  'potion-of-growth': { fits: (target) => sizeRank(target.size) < sizeRank('gargantuan'), use: (ctx, _user, target) => void resize(ctx, target, false, { sourceId: target.id }) },
+  'potion-of-diminution': { fits: (target) => sizeRank(target.size) > 0, use: (ctx, _user, target) => void resize(ctx, target, true, { sourceId: target.id }) },
+  // Gaseous Form without Concentration: the drinker ends it when it wants to (`escape`).
+  'potion-of-gaseous-form': { fits: (target) => target.hp > 0, use: (ctx, _user, target, name) => turnToMist(ctx, target, name, { sourceId: target.id }) },
+  // It bursts where it lands: each creature within 10 feet makes a DC 15 Dexterity save or takes 5d4 Force damage. The sphere that shuts them in is the story's to tell.
+  'bead-of-force': {
+    rolls: () => ({ save: { ability: 'dex', dc: BEAD_DC }, damage: [{ dice: BEAD_DICE, type: 'force' }] }),
+    // The damage is rolled once for everyone the burst catches.
+    use(ctx, user, target, name) {
+      const caught = all(ctx.enc).filter((other) => present(other) && !other.dead && (other.id === target.id || within(ctx.enc, target, other, BEAD_FEET)));
+      burst(ctx, user, caught, [rollDamage(ctx, { dice: BEAD_DICE, type: 'force', label: name })], { name, source: name, ability: 'dex', dc: BEAD_DC, onSuccess: 'none', ...(target.at ? { at: target.at } : {}) });
+    },
+  },
+  // Its user and every friend within 10 feet are Invisible: as with the spell, an attack or a spell of theirs ends it for them.
+  'dust-of-disappearance': {
+    use(ctx, user) {
+      for (const hidden of all(ctx.enc).filter((other) => present(other) && !other.dead && !hostile(user, other) && (other.id === user.id || within(ctx.enc, user, other, DUST_FEET)))) {
+        addCondition(ctx, hidden, { id: 'invisible', source: 'invisibility', sourceId: user.id });
+      }
     },
   },
   'potion-of-water-breathing': { use: (ctx, _user, target) => breatheWater(ctx, target, target) },
@@ -236,6 +272,8 @@ const boonFits = (c: Combatant, boon: ItemBoon): boolean =>
   (boon.invisible === true && !has(c, 'invisible')) ||
   (boon.slot !== undefined && spentSlot(c, boon.slot) !== undefined) ||
   (boon.heal !== undefined && c.hp < c.hpMax) ||
+  // In a fight there is someone to fight for; between fights the story has it.
+  boon.summon !== undefined ||
   boon.told === true;
 
 function grantBoon(ctx: Ctx, user: Combatant, boon: ItemBoon, power: GearPower): string | undefined {
@@ -244,10 +282,22 @@ function grantBoon(ctx: Ctx, user: Combatant, boon: ItemBoon, power: GearPower):
   // Not the spell's kind: it stays through an attack.
   if (boon.invisible) addCondition(ctx, user, { id: 'invisible', source: power.item, sourceId: user.id });
   if (boon.heal !== undefined) heal(ctx, user, rollHealing(ctx, user, boon.heal, power.item), { source: power.item, sourceId: user.id });
+  if (boon.summon && ctx.enc.mode === 'combat') return callCreatures(ctx, user, boon.summon, power);
   const level = boon.slot === undefined ? undefined : spentSlot(user, boon.slot);
   if (level === undefined) return undefined;
   user.slots![level - 1]! += 1;
   return `level ${level} spell slot`;
+}
+
+/** The creatures a magic item calls come to its user's side, as many as the table lets one character keep. Returns their name for the log. */
+function callCreatures(ctx: Ctx, user: Combatant, call: NonNullable<ItemBoon['summon']>, power: GearPower): string {
+  const index = call.creatures.length > 1 ? call.creatures[ctx.rng.die(call.creatures.length) - 1]! : call.creatures[0]!;
+  const def = user.callable?.[index];
+  if (!def) throw new Error(`${power.item} calls "${index}", which the rule data does not have`);
+  const count = Math.min(call.count ?? 1, callRoom(ctx.enc, user));
+  if (count < 1) throw new RuleError('too-many', `${user.name} already keeps as many creatures as this table allows one character`);
+  for (let at = 0; at < count; at += 1) summon(ctx, user, def, { held: {}, ...(count > 1 ? { name: `${def.name} ${at + 1}` } : {}) });
+  return count > 1 ? `${count} x ${def.name}` : def.name;
 }
 
 /** Everyone the power could be used on from here; undefined for one that works on its user alone. */
@@ -320,6 +370,12 @@ export function keepSpell(into: StoreInReach, kept: StoredSpell, known: KnownSpe
 }
 
 /** A spell that waited in an item has been cast: it is no longer there. */
+/** A Spell Scroll is read: one of the bag entry is gone, and with the last of them the spell. */
+export function takeScroll(actor: Combatant, lent: GearSpell): void {
+  // The spell stays among the item's: one that runs on (Call Lightning) keeps its action, and `itemLevels` offers no casting once the last scroll is read.
+  actor.read = { ...actor.read, [lent.from]: (actor.read?.[lent.from] ?? 0) + 1 };
+}
+
 export function takeStored(actor: Combatant, lent: GearSpell): void {
   const kept = actor.stored?.[lent.from] ?? [];
   const at = kept.findIndex((spell) => spell.spell === lent.index && spell.level === lent.castLevel && spell.dc === lent.fixed?.dc && spell.attack === lent.fixed?.attack);

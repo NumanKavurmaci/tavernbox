@@ -190,6 +190,7 @@ function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
               itemCare: {
                 onEquip: (change: ItemChange) => game.equip?.(me.id, change),
                 onAttune: (change: ItemChange) => game.attune?.(me.id, change),
+                ...(game.copyScroll && game.combat === null ? { onCopy: (item: string) => game.copyScroll?.(me.id, item) } : {}),
                 bondWaits: game.settings?.current.attunement !== 'anytime',
               },
             }

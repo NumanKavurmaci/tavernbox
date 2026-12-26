@@ -35,9 +35,12 @@ const thrown = (name: string, feet = 20): ItemUse => ({ name, cost: 'attack', ai
 const toldPotion = (name: string): ItemUse => ({ ...potion(name), told: true });
 /** A thing its user sets off with a Magic or Utilize action, for the story to tell of. */
 const toldUse = (name: string): ItemUse => ({ name, cost: 'action', aim: 'self', told: true });
-/** The potions that give a giant's Strength for an hour. */
-const giants = <K extends string>(...kinds: K[]): Record<`potion-of-giant-strength-${K}`, ItemUse> =>
-  Object.fromEntries(kinds.map((kind) => [`potion-of-giant-strength-${kind}`, toldPotion(`Potion of ${kind.charAt(0).toUpperCase()}${kind.slice(1)} Giant Strength`)])) as Record<`potion-of-giant-strength-${K}`, ItemUse>;
+/** The Strength each Potion of Giant Strength gives for an hour, by the giant it is named for. */
+export const GIANT_STRENGTH = { hill: 21, frost: 23, stone: 23, fire: 25, cloud: 27, storm: 29 } as const;
+export type Giant = keyof typeof GIANT_STRENGTH;
+const giantPotion = (kind: Giant): string => `Potion of ${kind.charAt(0).toUpperCase()}${kind.slice(1)} Giant Strength`;
+const giants = (): Record<`potion-of-giant-strength-${Giant}`, ItemUse> =>
+  Object.fromEntries(Object.keys(GIANT_STRENGTH).map((kind) => [`potion-of-giant-strength-${kind}`, potion(giantPotion(kind as Giant))])) as Record<`potion-of-giant-strength-${Giant}`, ItemUse>;
 
 const PLAYED_USES = {
   'potion-of-healing': potion('Potion of Healing'),
@@ -53,6 +56,14 @@ const PLAYED_USES = {
   'potion-of-poison': potion('Potion of Poison'),
   'potion-of-vitality': potion('Potion of Vitality'),
   'potion-of-water-breathing': potion('Potion of Water Breathing'),
+  ...giants(),
+  'potion-of-growth': potion('Potion of Growth'),
+  'potion-of-diminution': potion('Potion of Diminution'),
+  'potion-of-gaseous-form': potion('Potion of Gaseous Form'),
+  // Thrown up to 60 feet: it bursts in a 10-foot sphere of force.
+  'bead-of-force': { name: 'Bead of Force', cost: 'action', aim: 'throw', feet: 60 },
+  // Thrown into the air over its user: whoever stands within 10 feet is hidden with them.
+  'dust-of-disappearance': { name: 'Dust of Disappearance', cost: 'action', aim: 'self' },
   'elixir-of-health': potion('Elixir of Health'),
   antitoxin: { name: 'Antitoxin', cost: 'bonus', aim: 'self' },
   'poison-basic': { name: 'Poison, Basic', cost: 'bonus', aim: 'self' },
@@ -71,16 +82,10 @@ const TOLD_USES = {
   'potion-of-animal-friendship': toldPotion('Potion of Animal Friendship'),
   'potion-of-clairvoyance': toldPotion('Potion of Clairvoyance'),
   'potion-of-climbing': toldPotion('Potion of Climbing'),
-  'potion-of-diminution': toldPotion('Potion of Diminution'),
-  'potion-of-gaseous-form': toldPotion('Potion of Gaseous Form'),
-  'potion-of-growth': toldPotion('Potion of Growth'),
   'potion-of-longevity': toldPotion('Potion of Longevity'),
   'potion-of-mind-reading': toldPotion('Potion of Mind Reading'),
   'philter-of-love': toldPotion('Philter of Love'),
-  ...giants('hill', 'frost', 'stone', 'fire', 'cloud', 'storm'),
-  'bead-of-force': toldUse('Bead of Force'),
   'bead-of-nourishment': toldUse('Bead of Nourishment'),
-  'dust-of-disappearance': toldUse('Dust of Disappearance'),
   'dust-of-dryness': toldUse('Dust of Dryness'),
   'dust-of-sneezing-and-choking': toldUse('Dust of Sneezing and Choking'),
 } as const satisfies Record<string, ItemUse>;

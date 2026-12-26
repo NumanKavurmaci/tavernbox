@@ -1,4 +1,4 @@
-import { seededRng, type Rng } from '@dnd/rules-engine';
+import { scrollOf, seededRng, type Rng } from '@dnd/rules-engine';
 import { ClientMessageSchema, type GameEvent, type ShopView } from '@dnd/shared';
 import { srdContent } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
@@ -91,7 +91,7 @@ describe('what a seller has', () => {
     expect([1, 4, 5, 10, 11, 16, 17, 20].map(tierOf)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
     const rarities = (level: number, kind: 'magic' | 'smith' | 'alchemist' | 'temple' | 'peddler', seed: number): string[] => {
       const { game } = table([['aldric', level], ['tavi', level]], seededRng(seed));
-      return drawSpecial(kind, tierOf(level), game.party, content, seededRng(seed)).map((piece) => content.magicItem?.(piece.index)?.rarity ?? 'healing');
+      return drawSpecial(kind, tierOf(level), game.party, content, seededRng(seed)).map((piece) => scrollOf(piece, content)?.rarity ?? content.magicItem?.(piece.index)?.rarity ?? 'healing');
     };
     for (const seed of [1, 2, 3, 4, 5]) {
       expect(rarities(2, 'magic', seed).every((rarity) => ['common', 'uncommon'].includes(rarity))).toBe(true);
@@ -100,7 +100,9 @@ describe('what a seller has', () => {
       expect(rarities(12, 'magic', seed)).toContain('very-rare');
       // From level 17 every seller of magic has something Very Rare, and the smith more of it than before.
       for (const kind of ['magic', 'smith', 'alchemist', 'peddler'] as const) expect(rarities(18, kind, seed)).toContain('very-rare');
-      expect(rarities(18, 'temple', seed)).toEqual(['healing', 'healing', 'healing']);
+      // A temple sells its healing, and two Spell Scrolls of its own lists after it.
+      expect(rarities(18, 'temple', seed).slice(0, 3)).toEqual(['healing', 'healing', 'healing']);
+      expect(rarities(18, 'temple', seed)).toHaveLength(5);
       for (const kind of ['magic', 'smith', 'alchemist', 'temple', 'peddler'] as const) for (const level of [12, 18]) expect(rarities(level, kind, seed)).not.toContain('legendary');
     }
   });
@@ -180,6 +182,43 @@ describe('buying and selling', () => {
     expect(() => game.buy('aldric', 'plate-armor')).toThrow('Aldric has only 35 GP: 1 x Plate Armor costs 1500 GP');
     expect(() => game.buy('aldric', 'rope')).toThrow('Halim does not sell "rope"');
     expect(view('aldric').gp).toBe(35);
+  });
+
+  it('sells Spell Scrolls with their spell: a seller of magic has four, a temple two of its own lists, a peddler one', () => {
+    for (const seed of [1, 2, 3]) {
+      const scrolls = (kind: 'magic' | 'temple' | 'peddler' | 'smith' | 'alchemist', level = 6) => {
+        const { game } = table([['tavi', level]], seededRng(seed));
+        return drawSpecial(kind, tierOf(level), game.party, content, seededRng(seed)).flatMap((piece) => scrollOf(piece, content) ?? []);
+      };
+      expect(scrolls('magic')).toHaveLength(4);
+      expect(scrolls('peddler')).toHaveLength(1);
+      expect(scrolls('smith')).toEqual([]);
+      expect(scrolls('alchemist')).toEqual([]);
+      const temple = scrolls('temple');
+      expect(temple).toHaveLength(2);
+      for (const scroll of temple) expect(scroll.classes.some((id) => id === 'cleric' || id === 'paladin'), scroll.spell).toBe(true);
+      // Nothing above what the tier plays with, and no two scrolls of one spell.
+      for (const scroll of scrolls('magic', 2)) expect(scroll.level).toBeLessThanOrEqual(1);
+      for (const scroll of scrolls('magic')) expect(scroll.level).toBeLessThanOrEqual(3);
+      expect(new Set(scrolls('magic').map((scroll) => scroll.spell)).size).toBe(4);
+    }
+    // A cantrip is 30 GP and a level 1 spell 50 GP, as in the equipment list; above that half of what its rarity is worth.
+    expect(worthOf({ index: 'spell-scroll', base: 'fire-bolt' }, content)).toBe(30);
+    expect(worthOf({ index: 'spell-scroll', base: 'magic-missile' }, content)).toBe(50);
+    expect(worthOf({ index: 'spell-scroll', base: 'fireball' }, content)).toBe(worthOf({ index: 'wand-of-web' }, content)! / 2);
+    expect(worthOf({ index: 'spell-scroll' }, content)).toBeUndefined();
+  });
+
+  it('puts a bought Spell Scroll in the bag as the scroll of that spell, and buys it back', () => {
+    const { game, shop, rich, view } = table([['tavi', 6]]);
+    game.showWares('Selda', { kind: 'magic' });
+    const scroll = shop().wares.find((entry) => entry.key.startsWith('spell-scroll:'))!;
+    expect(scroll).toMatchObject({ name: expect.stringMatching(/^Spell Scroll \(.+\)$/), magic: expect.anything() });
+    rich('tavi', 5000);
+    game.buy('tavi', scroll.key);
+    expect(view('tavi').inventory.find((item) => item.key === scroll.key)).toMatchObject({ count: 1, name: scroll.name, magic: { scroll: { spell: scroll.key.split(':')[1] } } });
+    expect(view('tavi').gp).toBe(5000 - scroll.price);
+    expect(shop().offers.tavi![scroll.key]).toBeGreaterThan(0);
   });
 
   it('sells a special ware only while it lasts', () => {

@@ -20,7 +20,7 @@ import {
   cursedBonds,
   wastedOf,
 } from '../character.ts';
-import { armorOf, carriedWeapons, itemTitle } from '../gear.ts';
+import { armorOf, carriedWeapons, itemKey, itemTitle, magicAmmoOf } from '../gear.ts';
 import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
@@ -46,6 +46,13 @@ export function characterCombatant(character: Character, content: Content, zone:
   const sheet = sheetOf(character, content);
   const mods = characterModifiers(character, content);
   const weapons = carriedWeapons(character, content);
+  // What its magic items call to its side.
+  const callable = Object.fromEntries((sheet.gearPowers ?? []).flatMap((power) => power.self?.summon?.creatures ?? []).flatMap((index) => { const def = content.monster(index); return def ? [[index, def] as const] : []; }));
+  // Magic ammunition for the weapons it carries, by the bag entry.
+  const magicAmmo = character.inventory.flatMap((item) => {
+    const ammo = item.count > 0 ? magicAmmoOf(item, content) : undefined;
+    return ammo && weapons.some((carried) => carried.def.ammunition === ammo.of) ? [{ ...ammo, count: item.count, shot: 0 }] : [];
+  });
   // A pact weapon is conjured when it is needed, carried or not.
   const pact = sheet.pactWeapon ? content.weapon(sheet.pactWeapon) : undefined;
   if (pact && !weapons.some((carried) => carried.def.index === pact.index)) weapons.push({ def: pact, count: 1 });
@@ -117,7 +124,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(sheet.features.includes('wild-companion') ? { familiars: FAMILIAR_FORMS.flatMap((form) => familiarDef(form, content) ?? []) } : {}),
     effects: character.longEffects.map((effect) => ({
       id: effect.id,
-      ...('hpBonus' in effect ? { value: effect.hpBonus } : effect.id === 'inspired' ? { value: effect.die } : effect.id === 'regenerate' && effect.counted !== undefined ? { value: effect.counted } : {}),
+      ...('hpBonus' in effect ? { value: effect.hpBonus } : effect.id === 'inspired' ? { value: effect.die } : effect.id === 'giant-strength' ? { value: effect.score } : effect.id === 'regenerate' && effect.counted !== undefined ? { value: effect.counted } : {}),
       ...(effect.endsAt !== undefined ? { endsAt: effect.endsAt } : {}),
     })),
     turn: undefined as never,
@@ -142,6 +149,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
+    ...(magicAmmo.length > 0 ? { magicAmmo } : {}),
+    ...(Object.keys(callable).length > 0 ? { callable } : {}),
     ...(divineSpells ? { divineSpells } : {}),
     ...(wishSpells ? { wishSpells } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
@@ -660,6 +669,7 @@ const OUTLASTING: Partial<Record<EffectId, (effect: EffectState) => LongEffect>>
   foresight: () => ({ id: 'foresight' }),
   inspired: (effect) => ({ id: 'inspired', die: effect.value ?? 6 }),
   antitoxin: () => ({ id: 'antitoxin' }),
+  'giant-strength': (effect) => ({ id: 'giant-strength', score: effect.value ?? 0 }),
   darkvision: () => ({ id: 'darkvision' }),
   'water-breathing': () => ({ id: 'water-breathing' }),
   regenerate: (effect) => ({ id: 'regenerate', ...(effect.value !== undefined ? { counted: effect.value } : {}) }),
@@ -753,6 +763,12 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   next.inventory = next.inventory
     .map((item) => ({ ...item, count: item.index in counted ? Math.min(item.count + (made[item.index] ?? 0), counted[item.index]!) : item.count + (made[item.index] ?? 0) }))
     .filter((item) => item.count > 0 || !(item.index in counted || item.index in made));
+  // Magic ammunition that was shot is spent: none of it is found again.
+  const shot = Object.fromEntries((combatant.magicAmmo ?? []).map((ammo) => [ammo.key, ammo.shot]));
+  next.inventory = next.inventory.map((item) => ({ ...item, count: item.count - (shot[itemKey(item)] ?? 0) })).filter((item) => item.count > 0 || !shot[itemKey(item)]);
+  // A Spell Scroll that was read has crumbled to dust.
+  const read = combatant.read ?? {};
+  next.inventory = next.inventory.map((item) => ({ ...item, count: item.count - (read[itemKey(item)] ?? 0) })).filter((item) => item.count > 0 || !(itemKey(item) in read));
   // The spells that wait in the character's items: what was cast into them, less what was cast out.
   const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));
   if (Object.keys(stored).length > 0) next.stored = stored;

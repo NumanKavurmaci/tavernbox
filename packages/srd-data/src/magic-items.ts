@@ -1,5 +1,5 @@
 import { CLASS_IDS, SPECIES_IDS, type Ability, type ConditionId, type DamageType, type Edge, type ItemBoon, type ItemCast, type ItemPower, type MagicItemDef, type MagicSlot, type WeaponRider } from '@dnd/rules-engine';
-import { allArmor, allWeapons } from './equipment.ts';
+import { allArmor, allEquipment, allWeapons } from './equipment.ts';
 import { findSrd, type SrdEntry } from './raw.ts';
 
 /**
@@ -60,8 +60,15 @@ const daily = (index: string, more: Omit<ItemCast, 'spell' | 'daily'> = {}): Ite
 /** How a power is paid: with charges of the item, or so many times between two dawns; nothing for one that is free. */
 type Paid = Pick<ItemPower, 'charges' | 'daily'>;
 const ONCE: Paid = { daily: 1 };
+/** "Your score increases by 2, to a maximum of 30": a Manual or a Tome. */
+const studied = (ability: Ability): Mechanics => ({ mods: { scores: [{ ability, by: 2, max: 30 }] } });
+/** One use, and none of it comes back at dawn. */
+const SPENT = { max: 1, regain: '0' };
+const ELEMENTS = ['air', 'earth', 'fire', 'water'] as const;
 /** A power that works on whoever uses the item. */
 const boon = (id: string, name: string, time: 'action' | 'bonus', self: ItemBoon, paid: Paid = {}): ItemPower => ({ id, name, time, ...paid, self });
+/** A power that calls creatures of the rule data to fight for its user. */
+const calls = (id: string, name: string, creatures: readonly string[], paid: Paid, count = 1): ItemPower => boon(id, name, 'action', { summon: { creatures, ...(count > 1 ? { count } : {}) } }, paid);
 /**
  * A power that leaves those who fail a save with a condition for a minute;
  * each repeats the save at the end of its turns. `target`: one creature within
@@ -392,37 +399,78 @@ export const MAGIC_ITEMS: Readonly<Record<string, Mechanics>> = {
   ...told('animated-shield', 'arrow-catching-shield'),
   // Cursed: the bond holds, and what the curse does with arrows is the GM's to tell.
   'shield-of-missile-attraction': { narrative: true, curse: true },
-  // Magic ammunition comes with the rule for ammunition.
-  ...told('ammunition-1', 'ammunition-2', 'ammunition-3', 'ammunition-of-slaying'),
-  // What calls a creature to its owner's side comes with the creatures a character commands.
-  ...told(
-    'bag-of-tricks-gray', 'bag-of-tricks-rust', 'bag-of-tricks-tan', 'bowl-of-commanding-water-elementals', 'brazier-of-commanding-fire-elementals',
-    'censer-of-controlling-air-elementals', 'stone-of-controlling-earth-elementals', 'elemental-gem-air', 'elemental-gem-earth', 'elemental-gem-fire', 'elemental-gem-water',
-    'efreeti-bottle', 'feather-token-bird', 'feather-token-whip', 'ring-of-djinni-summoning', 'staff-of-the-python',
-    'horn-of-valhalla-1', 'horn-of-valhalla-2', 'horn-of-valhalla-3', 'horn-of-valhalla-4',
-    'figurine-of-wondrous-power-bronze-griffon', 'figurine-of-wondrous-power-ebony-fly', 'figurine-of-wondrous-power-golden-lion', 'figurine-of-wondrous-power-goat-of-terror',
-    'figurine-of-wondrous-power-goat-of-traveling', 'figurine-of-wondrous-power-goat-of-travail', 'figurine-of-wondrous-power-marble-elephant',
-    'figurine-of-wondrous-power-obsidian-steed', 'figurine-of-wondrous-power-onyx-dog', 'figurine-of-wondrous-power-serpentine-owl', 'figurine-of-wondrous-power-silver-raven',
-  ),
+  // A Spell Scroll in a bag names its spell ("spell-scroll:fireball"), and everything about it follows from that spell: the rules engine reads it (`scrollOf`).
+  'spell-scroll': {},
+  // Magic ammunition: spent on the shot it is nocked for, with its bonus on the attack and damage roll (`bases` are the plain ammunition).
+  'ammunition-1': { ammunition: { bonus: 1 } },
+  'ammunition-2': { ammunition: { bonus: 2 } },
+  'ammunition-3': { ammunition: { bonus: 3 } },
+  // Which kind of creature it slays is the story's to tell.
+  ...told('ammunition-of-slaying'),
+  // What calls a creature to its owner's side: the creature fights for its user until the fight is over (`ItemBoon.summon`).
+  // A Bag of Tricks has three pulls a day, and a die says what comes out.
+  'bag-of-tricks-gray': { powers: [calls('pull', 'Pull out a creature', ['weasel', 'giant-rat', 'badger', 'boar', 'panther', 'giant-badger', 'dire-wolf', 'giant-elk'], { daily: 3 })] },
+  'bag-of-tricks-rust': { powers: [calls('pull', 'Pull out a creature', ['rat', 'owl', 'mastiff', 'goat', 'giant-goat', 'giant-boar', 'lion', 'brown-bear'], { daily: 3 })] },
+  'bag-of-tricks-tan': { powers: [calls('pull', 'Pull out a creature', ['jackal', 'ape', 'baboon', 'axe-beak', 'black-bear', 'giant-weasel', 'giant-hyena', 'tiger'], { daily: 3 })] },
+  // An Elemental Gem breaks: one use, and none comes back.
+  ...Object.fromEntries(ELEMENTS.map((element) => [`elemental-gem-${element}`, { charges: SPENT, powers: [calls('break', 'Break the gem', [`${element}-elemental`], { charges: 1 })] }])),
+  'bowl-of-commanding-water-elementals': { powers: [calls('summon', 'Call an elemental', ['water-elemental'], ONCE)] },
+  'brazier-of-commanding-fire-elementals': { powers: [calls('summon', 'Call an elemental', ['fire-elemental'], ONCE)] },
+  'censer-of-controlling-air-elementals': { powers: [calls('summon', 'Call an elemental', ['air-elemental'], ONCE)] },
+  'stone-of-controlling-earth-elementals': { powers: [calls('summon', 'Call an elemental', ['earth-elemental'], ONCE)] },
+  'ring-of-djinni-summoning': { powers: [calls('summon', 'Call the djinni', ['djinni'], ONCE)] },
+  'staff-of-the-python': { powers: [calls('snake', 'Throw the staff down', ['giant-constrictor-snake'], ONCE)] },
+  // The figurines: once a day here, whatever days each one sleeps in the book.
+  'figurine-of-wondrous-power-bronze-griffon': { powers: [calls('wake', 'Wake the figurine', ['griffon'], ONCE)] },
+  'figurine-of-wondrous-power-golden-lion': { powers: [calls('wake', 'Wake the figurine', ['lion'], ONCE, 2)] },
+  'figurine-of-wondrous-power-goat-of-terror': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-goat-of-traveling': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-goat-of-travail': { powers: [calls('wake', 'Wake the figurine', ['giant-goat'], ONCE)] },
+  'figurine-of-wondrous-power-marble-elephant': { powers: [calls('wake', 'Wake the figurine', ['elephant'], ONCE)] },
+  'figurine-of-wondrous-power-obsidian-steed': { powers: [calls('wake', 'Wake the figurine', ['nightmare'], ONCE)] },
+  'figurine-of-wondrous-power-onyx-dog': { powers: [calls('wake', 'Wake the figurine', ['mastiff'], ONCE)] },
+  'figurine-of-wondrous-power-serpentine-owl': { powers: [calls('wake', 'Wake the figurine', ['giant-owl'], ONCE)] },
+  'figurine-of-wondrous-power-silver-raven': { powers: [calls('wake', 'Wake the figurine', ['raven'], ONCE)] },
+  // Left to the story: a crowd of warriors, a genie that may turn on its finder, a whip that fights by itself, a bird that carries and cannot attack, a fly the rule data has no stat block for.
+  ...told('efreeti-bottle', 'feather-token-bird', 'feather-token-whip', 'horn-of-valhalla-1', 'horn-of-valhalla-2', 'horn-of-valhalla-3', 'horn-of-valhalla-4', 'figurine-of-wondrous-power-ebony-fly'),
   // Drunk or set off like any potion, and then the GM tells what it does (`ITEM_USES` in the rules engine has them).
   ...told(
-    'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-diminution', 'potion-of-gaseous-form', 'potion-of-growth', 'potion-of-longevity',
-    'potion-of-mind-reading', 'philter-of-love', 'bead-of-force', 'bead-of-nourishment', 'dust-of-disappearance', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
+    'potion-of-animal-friendship', 'potion-of-clairvoyance', 'potion-of-climbing', 'potion-of-longevity',
+    'potion-of-mind-reading', 'philter-of-love', 'bead-of-nourishment', 'dust-of-dryness', 'dust-of-sneezing-and-choking',
   ),
-  ...told(...Object.keys(GIANTS).map((kind) => `potion-of-giant-strength-${kind}`)),
+  // A Fly Speed for the fight: a Magic action makes it hover under its rider.
+  'broom-of-flying': { powers: [boon('ride', 'Ride the broom', 'action', { fly: 50 })] },
+  'carpet-of-flying-3x5': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 80 })] },
+  'carpet-of-flying-4x6': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 60 })] },
+  'carpet-of-flying-5x7': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 40 })] },
+  'carpet-of-flying-6x9': { powers: [boon('ride', 'Ride the carpet', 'action', { fly: 30 })] },
+  // The books that raise an ability score by 2, and the most it can be to 30: here for whoever carries the book it has read. The days of reading are the story's.
+  'manual-of-bodily-health': studied('con'),
+  'manual-of-gainful-exercise': studied('str'),
+  'manual-of-quickness-of-action': studied('dex'),
+  'tome-of-clear-thought': studied('int'),
+  'tome-of-leadership-and-influence': studied('cha'),
+  'tome-of-understanding': studied('wis'),
+  // What is in them does not weigh on their owner. The hole's 2,000 pounds are this game's reckoning from its size; the book gives a volume.
+  'bag-of-holding': { holds: 500 },
+  'handy-haversack': { holds: 120 },
+  'portable-hole': { holds: 2000 },
+  // Creatures the wielder chooses within 120 feet are Charmed on a failed DC 15 Wisdom save; one within 20 feet is Restrained on a failed DC 15 Dexterity save. Each repeats its save.
+  'rod-of-rulership': { powers: [afflicts('rule', 'Command obedience', 'charmed', { ability: 'wis', dc: 15 }, { max: 20, range: 'self', shape: { kind: 'emanation', feet: 120 }, spares: true }, ONCE)] },
+  'rope-of-entanglement': { powers: [afflicts('entangle', 'Entangle', 'restrained', { ability: 'dex', dc: 15 }, one(20), {})] },
   // What a journey, a door or a conversation is helped by: nothing a fight or a sheet has a number for.
   ...told(
-    'amulet-of-proof-against-detection-and-location', 'amulet-of-the-planes', 'apparatus-of-the-crab', 'bag-of-beans', 'bag-of-devouring', 'bag-of-holding', 'broom-of-flying',
-    'candle-of-invocation', 'carpet-of-flying-3x5', 'carpet-of-flying-4x6', 'carpet-of-flying-5x7', 'carpet-of-flying-6x9', 'cubic-gate', 'decanter-of-endless-water',
+    'amulet-of-proof-against-detection-and-location', 'amulet-of-the-planes', 'apparatus-of-the-crab', 'bag-of-beans', 'bag-of-devouring', 
+    'candle-of-invocation', 'cubic-gate', 'decanter-of-endless-water',
     'deck-of-illusions', 'dimensional-shackles', 'dragon-orb', 'efficient-quiver', 'eversmoking-bottle', 'eyes-of-minute-seeing', 'feather-token-anchor', 'feather-token-fan',
-    'feather-token-swan-boat', 'feather-token-tree', 'folding-boat', 'gloves-of-missile-snaring', 'handy-haversack', 'hat-of-many-spells', 'helm-of-brilliance',
+    'feather-token-swan-boat', 'feather-token-tree', 'folding-boat', 'gloves-of-missile-snaring', 'hat-of-many-spells', 'helm-of-brilliance',
     'horseshoes-of-a-zephyr', 'horseshoes-of-speed', 'immovable-rod', 'instant-fortress', 'ioun-stone-absorption', 'ioun-stone-greater-absorption', 'ioun-stone-mastery',
-    'ioun-stone-sustenance', 'iron-flask', 'lantern-of-revealing', 'manual-of-bodily-health', 'manual-of-gainful-exercise', 'manual-of-golems', 'manual-of-quickness-of-action',
-    'marvelous-pigments', 'mirror-of-life-trapping', 'mysterious-deck', 'necklace-of-prayer-beads', 'oil-of-etherealness', 'oil-of-sharpness', 'oil-of-slipperiness', 'portable-hole',
+    'ioun-stone-sustenance', 'iron-flask', 'lantern-of-revealing', 'manual-of-golems', 
+    'marvelous-pigments', 'mirror-of-life-trapping', 'mysterious-deck', 'necklace-of-prayer-beads', 'oil-of-etherealness', 'oil-of-sharpness', 'oil-of-slipperiness', 
     'ring-of-elemental-command-air', 'ring-of-elemental-command-earth', 'ring-of-elemental-command-fire', 'ring-of-elemental-command-water', 'ring-of-mind-shielding',
-    'ring-of-x-ray-vision', 'robe-of-useful-items', 'rod-of-absorption', 'rod-of-rulership', 'rod-of-security', 'rope-of-climbing', 'rope-of-entanglement',
-    'slippers-of-spider-climbing', 'sovereign-glue', 'spell-scroll', 'sphere-of-annihilation', 'talisman-of-the-sphere', 'tome-of-clear-thought', 'tome-of-leadership-and-influence',
-    'tome-of-understanding', 'universal-solvent', 'well-of-many-worlds',
+    'ring-of-x-ray-vision', 'robe-of-useful-items', 'rod-of-absorption', 'rod-of-security', 'rope-of-climbing', 
+    'slippers-of-spider-climbing', 'sovereign-glue', 'sphere-of-annihilation', 'talisman-of-the-sphere', 
+    'universal-solvent', 'well-of-many-worlds',
   ),
 };
 
@@ -506,7 +554,7 @@ export function findMagicItem(index: string): MagicItemDef | undefined {
   let def: MagicItemDef | undefined;
   if (entry && !(Array.isArray(entry.variants) && entry.variants.length > 0)) {
     const { kind, of } = typeLine(entry);
-    const bases = basesOf(kind, of, Array.isArray(entry.desc) ? entry.desc.join(' ') : '');
+    const bases = MAGIC_ITEMS[index]?.ammunition ? allEquipment().filter((piece) => piece.kind === 'ammunition').map((piece) => piece.index) : basesOf(kind, of, Array.isArray(entry.desc) ? entry.desc.join(' ') : '');
     const rarity = /^(?:Common|Uncommon|Rare|Very Rare|Legendary|Artifact)/.exec(String((entry.rarity as { name?: string } | undefined)?.name ?? ''))?.[0];
     def = {
       index,

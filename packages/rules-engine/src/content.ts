@@ -219,6 +219,13 @@ export interface ItemBoon {
   heal?: string;
   /** What it does is told in the story: the rules take what the use costs, and the GM says what comes of it (Wand of Secrets). */
   told?: true;
+  /**
+   * Creatures of the rule data that come to fight for the user until the fight
+   * is over: `count` of one stat block, or of the one a die picks when
+   * `creatures` names several (a Bag of Tricks). Between fights the GM tells
+   * what comes of it.
+   */
+  summon?: { creatures: readonly string[]; count?: number };
 }
 
 /**
@@ -269,6 +276,10 @@ export interface MagicItemDef {
   mods?: Bonuses;
   /** A magic weapon: its bonus, and what else it does when it hits. */
   weapon?: WeaponMagic;
+  /** A bag that holds more than it weighs: the pounds its owner carries in it without feeling them (Bag of Holding). */
+  holds?: number;
+  /** Magic ammunition: what it adds to the attack and damage rolls of the shot it is spent on. `bases` are the plain ammunition it comes as. */
+  ammunition?: { bonus: number };
   /** The charges it holds, and the dice of those that come back at dawn; all of them come back when no dice are given. */
   charges?: { max: number; regain?: string };
   /** The spells cast from it. */

@@ -1,6 +1,6 @@
 import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
-import { chargesOf, isGearCharge } from '../gear.ts';
+import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
@@ -27,6 +27,7 @@ import {
   addEffect,
   all,
   ammoLeft,
+  magicShots,
   applyDamage,
   armorClassOf,
   bestType,
@@ -171,10 +172,11 @@ import {
   wishPrayed,
   wishReady,
 } from './core.ts';
+import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
-import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeStored, usePower, type StoreInReach } from './items.ts';
+import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
 import { CELL_FEET, type Cell, type Step } from './grid.ts';
 import { squareOf, type Leap } from './areas.ts';
 import {
@@ -520,6 +522,8 @@ export function averageDamage(expression: string): number {
 
 export interface Strike {
   def?: WeaponDef;
+  /** The magic ammunition the shot is made with: its bonus is on the attack and the damage roll, and it is spent. */
+  ammo?: MagicAmmo & { count: number; shot: number };
   profile: WeaponAttack;
   melee: boolean;
   twoHanded: boolean;
@@ -790,7 +794,9 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const ownTurn = ctx.enc.mode !== 'combat' || currentId(ctx.enc) === actor.id;
   // Sacred Weapon blesses a Melee weapon; Magic Weapon any weapon.
   const sacred = def && s.melee ? effect(actor, 'sacred-weapon') : undefined;
-  const enchanted = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
+  const spelled = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
+  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
+  const enchanted = Math.max(spelled, s.ammo?.bonus ?? 0);
   // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
   const elemental = def ? (effect(actor, 'elemental-weapon')?.value ?? 0) : 0;
   const strong = profile.ability === 'str';
@@ -798,7 +804,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
   const superiorityDie = `1d${sheet.superiorityDie || 8}`;
   // Ammunition: the shot is spent, hit or miss.
-  if (!s.melee) shoot(actor, def);
+  if (!s.melee) shoot(actor, def, s.ammo);
   const outcome = rollAttack(
     ctx,
     actor,
@@ -867,7 +873,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     boosts.push('Rage');
   }
   modifier += enchanted + bonusAgainst(def, target);
-  if (enchanted > 0) boosts.push('Magic Weapon');
+  if (enchanted > 0) boosts.push(s.ammo && s.ammo.bonus >= spelled ? s.ammo.name : 'Magic Weapon');
   // Empowered Strikes and Sacred Weapon let the attacker pick the damage type that hurts more.
   let damageType: DamageType = s.pole ? 'bludgeoning' : profile.damageType;
   // A magic weapon that deals damage of several types deals the one that hurts this creature most.
@@ -1316,8 +1322,11 @@ const sparedIn = (enc: Encounter): { spared?: string[] } => {
   return spared.length > 0 ? { spared } : {};
 };
 
-function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Extract<CombatCommand, { type: 'attack' }>): void {
+function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: Extract<CombatCommand, { type: 'attack' }>): void {
   const sheet = actor.sheet!;
+  // "longbow|ammunition-1:arrows": the weapon, and the magic ammunition this shot is made with.
+  const [weapon = asked.weapon, loaded] = asked.weapon.split(SHOT_WITH);
+  const cmd = loaded === undefined ? asked : { ...asked, weapon };
   // An Improvised Weapon is whatever is at hand: nobody has to carry one.
   const carried = cmd.weapon === UNARMED ? undefined : cmd.weapon === IMPROVISED.index ? { def: IMPROVISED, count: 1 } : actor.weapons?.find((w) => w.def.index === cmd.weapon && w.count > 0);
   if (cmd.weapon !== UNARMED && !carried) throw new RuleError('no-weapon', `${actor.name} is not carrying "${cmd.weapon}"`);
@@ -1331,7 +1340,9 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
   const reach = attuned ? ATTUNED_REACH : weaponReach(def?.properties) + rootedReach(ctx.enc, actor, def);
   const melee = strikesInMelee(ctx, actor, target, def, cmd.thrown === true, reach);
   if (cmd.nonlethal && !melee) throw new RuleError('not-melee', MELEE_SPARES);
-  if (!melee && ammoLeft(actor, def) === 0) throw new RuleError('no-ammunition', `${actor.name} has no ammunition left for the ${def!.name}`);
+  const ammo = loaded === undefined ? undefined : magicShots(actor, def, loaded)[0];
+  if (loaded !== undefined && (!ammo || melee)) throw new RuleError('no-ammunition', melee ? `${def?.name ?? 'An Unarmed Strike'} is not shot` : `${actor.name} has no "${loaded}" left for the ${def!.name}`);
+  if (!melee && !ammo && ammoLeft(actor, def) === 0) throw new RuleError('no-ammunition', `${actor.name} has no ammunition left for the ${def!.name}`);
 
   const needsTwoHands = props.includes('two-handed') || (cmd.twoHanded === true && melee && def?.versatileDice !== undefined);
   if (needsTwoHands && actor.hasShield) {
@@ -1559,6 +1570,7 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, cmd: Ext
   }
   strike(ctx, actor, target, {
     ...(def ? { def } : {}),
+    ...(ammo ? { ammo } : {}),
     profile,
     melee,
     twoHanded: needsTwoHands,
@@ -2829,6 +2841,7 @@ function payFromItem(ctx: Ctx, actor: Combatant, lent: GearSpell, wanted: number
   if (!Number.isInteger(level) || level < lent.castLevel || level > lent.castLevel + lent.higher) {
     throw new RuleError('invalid-level', `${lent.item} casts ${lent.name} at level ${lent.castLevel}${lent.higher > 0 ? ` to ${lent.castLevel + lent.higher}` : ''}`);
   }
+  if (lent.scroll && itemLevels(actor, lent).length === 0) throw new RuleError('no-scroll', `${actor.name} has no ${lent.item} left to read`);
   if (!itemLevels(actor, lent).includes(level)) {
     throw new RuleError('no-charges', isGearCharge(lent.pool!) ? `${lent.item} has ${resource(actor, lent.pool!)} charge${resource(actor, lent.pool!) === 1 ? '' : 's'} left: not enough for ${lent.name} at level ${level}` : `${lent.item} cannot cast ${lent.name} again before the next dawn`);
   }
@@ -2943,6 +2956,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     power = payFromItem(ctx, actor, lent, cmd.slotLevel);
     castLevel = lent.sameLevel ? lent.castLevel : power;
     if (lent.stored) takeStored(actor, lent);
+    if (lent.scroll) takeScroll(actor, lent);
   } else if (innate) {
     spendInnate(actor, innate);
     castLevel = innate.level;
@@ -2995,6 +3009,17 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   } else spendAction(ctx, actor);
   if (!during && time === 'action' && inCombat(ctx) && hasFeature(actor, 'battle-magic')) owe(actor, SPELL_ACTION);
   if (!during && time === 'action' && inCombat(ctx) && hasFeat(actor, 'boon-of-dimensional-travel')) owe(actor, BLINK_OWED);
+  // A Spell Scroll above what its reader casts: an ability check decides whether the words hold. Failed, the spell is gone from the scroll and nothing is cast.
+  if (lent?.scroll?.check !== undefined && !running) {
+    const skill = lent.scroll.skill;
+    const modifier = skill ? (actor.sheet?.skills[skill] ?? 0) : spellNumbers(actor, known).abilityModifier;
+    const held = rollCheck(ctx, actor, { name: skill ?? known.ability, modifier, dc: lent.scroll.check, reason: READ_SCROLL, ...(skill ? { proficient: actor.sheet?.skillProficiencies.includes(skill) === true } : {}) });
+    if (!held) {
+      ctx.events.push({ type: 'scroll', combatantId: actor.id, item: lent.item, spell: known.name, lost: true });
+      reveal(ctx, actor);
+      return;
+    }
+  }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
   if (!running && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.

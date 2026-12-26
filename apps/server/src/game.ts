@@ -87,6 +87,11 @@ import {
   withRunning,
   addItems,
   asCarried,
+  SPELL_SCROLL,
+  heldApart,
+  copyScroll,
+  copyingScroll,
+  scrollOf,
   attune,
   type Ability,
   type Character,
@@ -122,6 +127,7 @@ import {
   type TableRules,
   itemIndex,
   itemKey,
+  itemRef,
   itemTitle,
   carriedWeight,
   carryingCapacity,
@@ -161,7 +167,7 @@ import {
   type RestKind,
   type Scenario,
 } from '@dnd/scenarios';
-import { allMonsters, findEquipment, findMonster, findSrd, loadSrd, srdContent } from '@dnd/srd-data';
+import { allMonsters, allSpells, findEquipment, findMonster, findSrd, loadSrd, srdContent } from '@dnd/srd-data';
 import { combatView, lostToParty } from './combat-view.ts';
 import { describeCombatEvents, seenEvents } from './describe.ts';
 import { EVENTS_KEPT, type EventLog, type StoryBounds } from './event-log.ts';
@@ -355,6 +361,10 @@ const RESTED_KEY = 'rested';
 /** A span of the game's clock in words: "5 h 30 min". */
 const span = (minutes: number): string => [minutes >= 60 ? `${Math.floor(minutes / 60)} h` : '', minutes % 60 > 0 ? `${minutes % 60} min` : ''].filter(Boolean).join(' ') || '0 min';
 
+/** A magic find offers a Spell Scroll once in this many times. */
+const SCROLL_FIND_ODDS = 4;
+/** The two Spell Scrolls of the equipment list: they name no spell, so nobody carries one. A scroll in a bag is the magic item with its spell. */
+const BARE_SCROLLS: readonly string[] = ['spell-scroll-cantrip', 'spell-scroll-level-1'];
 /** Whether the rule data, or the engine's own list of usable items, knows this index. */
 const knownItem = (index: string): boolean => findEquipment(index) !== undefined || findSrd('magic-items', index) !== undefined || itemUse(index) !== undefined;
 /** The kinds of a magic item that is no item itself but a family of them ("Ring of Resistance" for one ring to each damage type). */
@@ -999,7 +1009,7 @@ export class Game {
 
   /** What a character carries and the most it can, in pounds. */
   private loadOf(character: Character): { carried: number; capacity: number } {
-    return { carried: carriedWeight(character, this.content), capacity: carryingCapacity(sheetOf(character, this.content)) };
+    return { carried: carriedWeight(character, this.content), capacity: carryingCapacity(sheetOf(character, this.content)) + heldApart(character, this.content) };
   }
 
   /**
@@ -1684,6 +1694,7 @@ export class Game {
     if (items.length === 0 && gp === 0) throw new GameError('Nothing to give: name at least one item, or an amount of GP');
     for (const item of items) {
       if (!knownItem(item.index)) throw new GameError(`"${item.index}" is neither SRD equipment nor an SRD magic item`);
+      if (BARE_SCROLLS.includes(item.index)) throw new GameError(`A Spell Scroll bears one spell: give "${SPELL_SCROLL}" with the index of the spell in "base", such as "magic-missile"`);
       const kinds = kindsOf(item.index);
       if (kinds.length > 0) throw new GameError(`"${item.index}" comes in several kinds: give one of ${kinds.join(', ')}`);
     }
@@ -1880,6 +1891,12 @@ export class Game {
 
   /** A thing of the rules on its way to a counter; a magic item is made from a piece somebody of the party can use. */
   private newWare(ware: string, price: number | undefined): { index: string; base?: string } {
+    // A Spell Scroll is named with its spell: "spell-scroll:fireball".
+    const scroll = itemRef(ware);
+    if (scroll.index === SPELL_SCROLL) {
+      if (!scrollOf(scroll, this.content)) throw new GameError(`A Spell Scroll for sale names its spell: "${SPELL_SCROLL}:magic-missile"`);
+      return scroll;
+    }
     const index = itemIndex(ware);
     if (!knownItem(index)) throw new GameError(`"${ware}" is neither SRD equipment nor an SRD magic item`);
     const kinds = kindsOf(index);
@@ -2103,7 +2120,7 @@ export class Game {
     if (tier === 'uncommon' || tier === 'rare') find.offers = this.magicItems(tier);
     else find.gp = this.rollDice('GM', FIND_WORTH[tier === 'common' ? 'common' : 'plain'], reason).result.total;
     this.keepFinds({ ...finds, next: finds.next + 1, waiting: [...finds.waiting, find] });
-    this.tellGm(this.say.gmFound(character.build.name, find.what, find.id, d20, find.gp, (find.offers ?? []).map((index) => this.content.itemName?.(index) ?? title(index)), find.tier === 'gear' ? FIND_GEAR_GP : 0));
+    this.tellGm(this.say.gmFound(character.build.name, find.what, find.id, d20, find.gp, (find.offers ?? []).map((index) => (scrollOf(itemRef(index), this.content) ? itemTitle(itemRef(index), this.content) : (this.content.itemName?.(index) ?? title(index)))), find.tier === 'gear' ? FIND_GEAR_GP : 0));
     return describeFind(find, rolled);
   }
 
@@ -2116,7 +2133,33 @@ export class Game {
       .filter((family) => family.length > 0);
     const drawn: string[][] = [];
     while (drawn.length < FIND_OFFERS && pool.length > 0) drawn.push(...pool.splice(this.rng.die(pool.length) - 1, 1));
-    return drawn.map((family) => (family.length > 1 ? family[this.rng.die(family.length) - 1]! : family[0]!));
+    const offers = drawn.map((family) => (family.length > 1 ? family[this.rng.die(family.length) - 1]! : family[0]!));
+    // One find in four has a Spell Scroll of that rarity among its offers: which spell it bears is drawn with it.
+    const levels = rarity === 'rare' ? [4, 5] : [2, 3];
+    const spells = allSpells().filter((spell) => levels.includes(spell.level));
+    if (offers.length > 0 && spells.length > 0 && this.rng.die(SCROLL_FIND_ODDS) === 1) offers[offers.length - 1] = itemKey({ index: SPELL_SCROLL, base: spells[this.rng.die(spells.length) - 1]!.index });
+    return offers;
+  }
+
+  /**
+   * A Wizard copies the spell of a Spell Scroll into its spellbook: two hours
+   * and 50 GP for each level of the spell, and an Intelligence (Arcana) check
+   * its player rolls. The scroll is gone either way. Throws RestError when
+   * this character cannot copy this scroll.
+   */
+  async copyScroll(id: string, key: string): Promise<Character> {
+    this.outsideCombat('Copying a spell into a spellbook');
+    this.mayAct(this.character(id), 'copy a spell');
+    const { scroll, item, gp, minutes, dc } = copyingScroll(this.character(id), this.content, key);
+    const check = await this.askAbilityCheck({ characterId: id, skill: 'arcana', dc, reason: this.say.copyingScroll(scroll.name) });
+    // The table went on while the die was out: the scroll has to be there still.
+    this.outsideCombat('Copying a spell into a spellbook');
+    const next = copyScroll(this.character(id), this.content, key, check.success);
+    this.put(next);
+    this.note(next, 'items', check.success ? this.say.scrollCopied(next.build.name, scroll.name, gp, minutes / 60) : this.say.scrollSpoiled(next.build.name, item, gp, minutes / 60));
+    for (const line of this.passTime(minutes)) this.log.append({ type: 'narration', text: line });
+    this.emit('party');
+    return this.character(id);
   }
 
   /**
@@ -2131,8 +2174,8 @@ export class Game {
     let items: InventoryItem[];
     if (find.offers) {
       if (!as.index || !find.offers.includes(as.index)) throw new GameError(`Find ${find.id} is one of: ${find.offers.join(', ')}. Name it in index`);
-      // Magic armor or a magic weapon that is found is of a kind someone in the party uses.
-      items = [asCarried(this.character(characterId), { index: as.index, count: 1 }, this.content, { companions: this.party.filter((member) => !member.dead) })];
+      // Magic armor or a magic weapon that is found is of a kind someone in the party uses. A Spell Scroll comes with its spell ("spell-scroll:fireball").
+      items = [asCarried(this.character(characterId), { ...itemRef(as.index), count: 1 }, this.content, { companions: this.party.filter((member) => !member.dead) })];
     } else if (as.index !== undefined) {
       const gear = findEquipment(itemIndex(as.index));
       if (find.tier !== 'gear') throw new GameError(`Find ${find.id} is not a piece of SRD equipment: give it a name instead of an index`);

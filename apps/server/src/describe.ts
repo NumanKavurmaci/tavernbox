@@ -313,6 +313,9 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'uncurse':
         lines.push(say.uncursed(name(event.combatantId), event.lifted.join(', ')));
         break;
+      case 'scroll':
+        lines.push(say.scrollFizzled(name(event.combatantId), event.item));
+        break;
       case 'exhaustion':
         lines.push(say.exhaustion(name(event.combatantId), event.level, event.from ? say.suffocating : undefined));
         break;

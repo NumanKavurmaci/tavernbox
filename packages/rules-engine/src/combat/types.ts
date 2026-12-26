@@ -1,3 +1,4 @@
+import type { MagicAmmo } from '../gear.ts';
 import type { Ability, AbilityScores } from '../abilities.ts';
 import type { CharacterSettings, CharacterSheet, CompanionKind, CompanionState, ConditionSpan, CurseState, KnownSpell, LastingCondition } from '../character.ts';
 import type { ManeuverId, MetamagicId } from '../classes.ts';
@@ -208,6 +209,8 @@ export const EFFECT_IDS = [
   'dispel-evil-and-good',
   'faithful-hound',
   'enlarged',
+  /** Potion of Giant Strength: `value` is the Strength it gives; `choice` the score before it, when it was drunk in this fight. */
+  'giant-strength',
   'reduced',
   'jump',
   'levitate',
@@ -646,6 +649,12 @@ export interface Combatant {
   portent?: number[];
   /** The spells that wait in the character's magic items, by the key of the bag entry. */
   stored?: Record<string, StoredSpell[]>;
+  /** The stat blocks of the creatures the character's magic items call (`ItemBoon.summon`), by their index. */
+  callable?: Record<string, MonsterDef>;
+  /** The magic ammunition in the pack: how much is left of each, and how much was shot in this fight (it is gone for good). */
+  magicAmmo?: Array<MagicAmmo & { count: number; shot: number }>;
+  /** The Spell Scrolls the character has read, by the key of the bag entry: so many are gone from the pack. */
+  read?: Record<string, number>;
   /** The creature has started a turn in this fight (Assassinate looks for those that have not). */
   acted?: boolean;
   /** Indexes of what the character carries besides weapons, for features that need a tool. */
@@ -1436,6 +1445,8 @@ export type CombatEvent =
   | { type: 'curse'; combatantId: string; curse: CurseId; source: string }
   /** What cursed the creature was lifted: the curses and the bonds with cursed items, by name. */
   | { type: 'uncurse'; combatantId: string; lifted: string[] }
+  /** A Spell Scroll above what its reader casts did not hold: the scroll is spent and nothing was cast. */
+  | { type: 'scroll'; combatantId: string; item: string; spell: string; lost: true }
   | {
       type: 'spell';
       casterId: string;

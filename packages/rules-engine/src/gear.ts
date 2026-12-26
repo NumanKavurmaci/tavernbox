@@ -5,6 +5,7 @@ import { ABILITY_NAMES, type Ability } from './abilities.ts';
 import { rollDice } from './dice.ts';
 import { itemUse } from './items.ts';
 import { combine, named, type Edge, type Modifiers, type Trait } from './modifiers.ts';
+import { scrollOf, type Scroll } from './scrolls.ts';
 import { title } from './names.ts';
 import type { Rng } from './rng.ts';
 
@@ -87,8 +88,33 @@ export const trainedFor = (training: readonly string[], ref: ItemRef | string, a
   training.includes(armor.category) || content.magicItem?.((typeof ref === 'string' ? itemRef(ref) : ref).index)?.armor?.trained === true;
 
 /** What the item is called: a magic one made from a plain piece after both ("Longsword +1"). */
+/** Magic ammunition in a bag ("ammunition-1:arrows"): the plain ammunition it is shot as, and what it adds to the shot. */
+export interface MagicAmmo {
+  key: string;
+  /** The equipment index of the plain ammunition: what the weapons that shoot it name (`WeaponDef.ammunition`). */
+  of: string;
+  name: string;
+  bonus: number;
+}
+
+export function magicAmmoOf(ref: ItemRef | string, content: Content): MagicAmmo | undefined {
+  const item = typeof ref === 'string' ? itemRef(ref) : ref;
+  const magic = content.magicItem?.(item.index);
+  if (!magic?.ammunition || !item.base || !magic.bases?.includes(item.base)) return undefined;
+  const plain = content.itemName?.(item.base) ?? item.base;
+  return { key: itemKey(item), of: item.base, name: craftedName(content.itemName?.(item.index) ?? item.index, plain), bonus: magic.ammunition.bonus };
+}
+
+/** What separates a weapon from the magic ammunition it is shot with in the `weapon` of an attack: "longbow|ammunition-1:arrows". */
+export const SHOT_WITH = '|';
+
 export function itemTitle(ref: ItemRef | string, content: Content): string {
   const item = typeof ref === 'string' ? itemRef(ref) : ref;
+  const ammo = magicAmmoOf(item, content);
+  if (ammo) return ammo.name;
+  // A Spell Scroll is called after the spell on it: "Spell Scroll (Fireball)".
+  const scroll = scrollOf(item, content);
+  if (scroll) return `${content.itemName?.(item.index) ?? 'Spell Scroll'} (${scroll.name})`;
   return (weaponOf(item, content) ?? armorOf(item, content))?.name ?? content.itemName?.(item.index) ?? itemUse(item.index)?.name ?? item.index;
 }
 
@@ -103,6 +129,10 @@ export function carryingCapacity(sheet: Pick<CharacterSheet, 'abilities' | 'size
   const size = SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(sheet.size) + (sheet.traits.includes('powerful-build') ? 1 : 0))]!;
   return sheet.abilities.str * CARRIED_PER_STRENGTH[size];
 }
+
+/** The pounds the character's magic bags take off its back: what a Bag of Holding holds does not weigh on its owner. */
+export const heldApart = (character: Pick<Character, 'inventory'>, content: Content): number =>
+  character.inventory.reduce((sum, item) => sum + (item.count > 0 ? (content.magicItem?.(item.index)?.holds ?? 0) * item.count : 0), 0);
 
 /** What the character carries, in pounds: everything in the pack and on the body, and the coins. A magic item made from a plain piece weighs what the piece does; a thing the rule data gives no weight has none. */
 export function carriedWeight(character: Pick<Character, 'inventory' | 'gp'>, content: Content): number {
@@ -217,6 +247,8 @@ export interface Lent {
   powers: GearPower[];
   stores: Record<string, SpellStore>;
   kept: Array<{ from: string; item: string; spell: StoredSpell }>;
+  /** The Spell Scrolls in the bag: whether the character can read one is its class's to say. */
+  scrolls: Array<{ from: string; item: string; scroll: Scroll; count: number }>;
 }
 
 /** An item that holds spells: what it is called, the levels of spells it has room for in all, and whether its bearer can cast what is in it. */
@@ -230,12 +262,14 @@ export interface SpellStore {
 export const roomIn = (store: SpellStore, kept: readonly StoredSpell[] | undefined): number => store.max - (kept ?? []).reduce((sum, spell) => sum + spell.level, 0);
 
 export function gearLent(carrier: Carrier, content: Content): Lent {
-  const lent: Lent = { uses: {}, casts: [], powers: [], stores: {}, kept: [] };
+  const lent: Lent = { uses: {}, casts: [], powers: [], stores: {}, kept: [], scrolls: [] };
   const active = new Set(activeGear(carrier, content).map((gear) => gear.key));
   for (const item of carrier.inventory) {
     const def = item.count > 0 ? content.magicItem?.(item.index) : undefined;
     if (!def) continue;
     const key = itemKey(item);
+    const scroll = scrollOf(item, content);
+    if (scroll) lent.scrolls.push({ from: key, item: itemTitle(item, content), scroll, count: item.count });
     if (def.charges) lent.uses[chargesOf(key)] = def.charges.max * item.count;
     const works = active.has(key);
     const name = itemTitle(item, content);
@@ -329,6 +363,8 @@ export function gearSummary(def: MagicItemDef): string[] {
     Object.entries(given ?? {}).flatMap(([key, value]) => (value ? [`${name(key)} ${signed(value)}`] : []));
   return [
     ...weaponLines(def.weapon),
+    ...(def.holds ? [`Holds ${def.holds} lb. that do not weigh on you`] : []),
+    ...(def.ammunition ? [`Attack and damage rolls ${signed(def.ammunition.bonus)} for the shot it is spent on`] : []),
     ...(def.charges ? [`${def.charges.max} charges, ${def.charges.regain === undefined ? 'all' : def.charges.regain === '0' ? 'none' : def.charges.regain} back at dawn`] : []),
     ...(def.casts ?? []).map(castLine),
     ...(def.powers ?? []).map((power) => powerLine(power, def.powers!.length > 1)),
@@ -382,6 +418,7 @@ function powerLine(power: ItemPower, several: boolean): string {
     ...(self.invisible ? ['you are Invisible'] : []),
     ...(self.slot !== undefined ? [`one expended spell slot of level ${self.slot} or lower comes back`] : []),
     ...(self.heal !== undefined ? [`you regain ${self.heal} Hit Points`] : []),
+    ...(self.summon ? [`${self.summon.count && self.summon.count > 1 ? `${self.summon.count} creatures fight` : 'a creature fights'} for you until the fight is over (${self.summon.creatures.length > 1 ? 'one of ' : ''}${self.summon.creatures.map(title).join(', ')})`] : []),
     ...(self.told ? ['the GM tells what it does'] : []),
     ...(action ? [`${reach}${action.save ? `, ${ABILITY_NAMES[action.save.ability]} save DC ${action.save.dc} or ${failed}${action.onSuccess === 'half' ? ' (half the damage on a success)' : ''}` : `, ${failed}`}`] : []),
   ];

@@ -1,6 +1,6 @@
 import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
 import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
-import { chargesOf, isGearCharge, type GearPower } from '../gear.ts';
+import { chargesOf, isGearCharge, type GearPower, type MagicAmmo } from '../gear.ts';
 import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
 import { SIZES, diceAt, weaponKind, type AreaShape, type ConditionId, type CurseId, type DamageType, type MonsterSpell, type RangeBand, type Size, type Swallow, type WeaponDef, type WeaponRider } from '../content.ts';
@@ -276,6 +276,8 @@ export function spellNumbers(caster: Combatant, spell: KnownSpell): { dc: number
 
 /** The levels a magic item can cast its spell at with what it has left: its own, and one higher for each charge more. */
 export function itemLevels(actor: Combatant, lent: GearSpell): number[] {
+  // A Spell Scroll is read once: nothing is left of the bag entry when each of its scrolls has been.
+  if (lent.scroll && (actor.read?.[lent.from] ?? 0) >= lent.scroll.count) return [];
   const left = lent.pool ? resource(actor, lent.pool) : Infinity;
   return Array.from({ length: lent.higher + 1 }, (_, step) => lent.castLevel + step).filter((level) => lent.cost + level - lent.castLevel <= left);
 }
@@ -349,6 +351,47 @@ const specialUses = (c: Combatant): Record<string, number> => Object.fromEntries
  * A form that is not a Beast (`Shape.greater`) brings its special actions,
  * its traits and what it shrugs off.
  */
+/**
+ * A size larger or a size smaller (Enlarge/Reduce, the potions of Growth and Diminution): the size the creature had
+ * is kept with the effect, which gives it back when it ends. False when nothing is smaller than Tiny or larger than Gargantuan.
+ */
+export function resize(ctx: Ctx, target: Combatant, shrinks: boolean, state: Omit<EffectState, 'id' | 'choice'>): boolean {
+  // What changed its size before gives way, and with it the size that gave.
+  removeEffects(ctx, target, (other) => other.id === 'enlarged' || other.id === 'reduced');
+  const size = SIZES[sizeRank(target.size) + (shrinks ? -1 : 1)];
+  if (!size) return false;
+  addEffect(ctx, target, { ...state, id: shrinks ? 'reduced' : 'enlarged', choice: target.size });
+  target.size = size;
+  settle(ctx.enc, target);
+  return true;
+}
+
+/** A cloud of mist (Gaseous Form): it flies 10 feet a turn and strikes at nothing; its numbers are the creature's own. */
+export const MIST_SPEED = 10;
+export function turnToMist(ctx: Ctx, target: Combatant, name: string, state: Omit<EffectState, 'id'>): void {
+  const { str, dex, con } = target.abilities;
+  const mist = { index: 'gaseous-form', name, size: target.size, armorClass: target.ac, speed: MIST_SPEED, flies: true, abilities: { str, dex, con }, saves: { ...target.saveBonuses }, skills: { ...target.skillBonuses }, attacks: [] };
+  takeForm(ctx, target, mist, { spell: 'gaseous-form', state });
+  if (ctx.enc.mode === 'combat' && midTurn(ctx.enc, target)) target.turn.movement = Math.min(target.turn.movement, MIST_SPEED);
+}
+
+/** The Strength of a giant (Potion of Giant Strength): the score is the giant's while it lasts, if that is higher, and the Strength saves follow. */
+export function giantStrength(ctx: Ctx, target: Combatant, score: number): void {
+  removeEffects(ctx, target, (other) => other.id === 'giant-strength');
+  const before = target.abilities.str;
+  addEffect(ctx, target, { id: 'giant-strength', sourceId: target.id, value: score, choice: String(before) });
+  setStrength(target, Math.max(before, score));
+}
+function setStrength(target: Combatant, score: number): void {
+  target.saveBonuses.str += abilityModifier(score) - abilityModifier(target.abilities.str);
+  target.abilities.str = score;
+  // A character's weapons are worked out from its sheet (`profileOf`).
+  if (target.sheet) {
+    target.sheet.abilities.str = score;
+    target.sheet.abilityModifiers.str = abilityModifier(score);
+  }
+}
+
 export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?: { spell: FormSpell; state: Omit<EffectState, 'id'> }): void {
   // One form at a time: whatever gave the last one is over, and a spell that held nothing else with it.
   endOn(ctx, c, (state) => FORM_EFFECTS.includes(state.id) && state.id !== (cast?.spell ?? 'wild-shape'));
@@ -461,8 +504,17 @@ export const ammoLeft = (c: Combatant, def: WeaponDef | undefined): number | und
 /** Whether the creature can attack with a weapon it carries: one is at hand, with something to shoot where it shoots. */
 export const ready = (c: Combatant, carried: CarriedWeapon): boolean => carried.count > 0 && ammoLeft(c, carried.def) !== 0;
 
-/** A shot was made with the weapon: one piece of its ammunition is spent. */
-export function shoot(c: Combatant, def: WeaponDef | undefined): void {
+/** The magic ammunition the creature has left for the weapon, by the key of the bag entry. */
+export const magicShots = (c: Combatant, def: WeaponDef | undefined, key?: string): Array<MagicAmmo & { count: number; shot: number }> =>
+  (c.magicAmmo ?? []).filter((ammo) => ammo.count > 0 && ammo.of === def?.ammunition && (key === undefined || ammo.key === key));
+
+/** A shot was made with the weapon: one piece of its ammunition is spent. Magic ammunition (`with`) is spent in place of the plain. */
+export function shoot(c: Combatant, def: WeaponDef | undefined, using?: MagicAmmo & { count: number; shot: number }): void {
+  if (using) {
+    using.count -= 1;
+    using.shot += 1;
+    return;
+  }
   // What is thrown lies where it fell until the fight is over: the next one starts with everything picked up again.
   const thrown = def?.properties.includes('thrown') && def.index !== PSYCHIC_BLADE.index && !def.magic?.returns ? c.weapons?.find((carried) => carried.def.index === def.index) : undefined;
   if (thrown) thrown.count -= 1;
@@ -1234,6 +1286,8 @@ export function removeEffects(ctx: Ctx, target: Combatant, match: (state: Effect
     if (state.id === 'cloak-of-shadows' || state.id === 'merge-with-shadows') removeConditions(ctx, target, (s) => s.id === 'invisible' && s.source === state.id);
     // Reverse Gravity: what hung in the air comes down.
     if (state.id === 'reverse-gravity') fall(ctx, target, state.value ?? 0);
+    // Potion of Giant Strength, drunk in this fight: the Strength it had is back.
+    if (state.id === 'giant-strength' && state.choice) setStrength(target, Number(state.choice));
     // Enlarge/Reduce: the creature is the size it was again.
     if ((state.id === 'enlarged' || state.id === 'reduced') && state.choice) {
       target.size = state.choice as Size;

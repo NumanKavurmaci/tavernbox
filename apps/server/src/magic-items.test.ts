@@ -26,7 +26,8 @@ function table(heroes: Array<[HeroId, number]>, settings: Partial<TableSettings>
   const lines = () => events.flatMap((event) => (event.type === 'character' ? [event.text] : []));
   const view = (id: string) => game.views().find((entry) => entry.id === id)!;
   const bagged = (id: string, key: string) => view(id).inventory.find((item) => item.key === key)!;
-  return { game, lines, view, bagged };
+  const checks = () => events.filter((event) => event.type === 'ability_check');
+  return { game, lines, view, bagged, events: checks };
 }
 
 describe('magic items at the table', () => {
@@ -45,8 +46,8 @@ describe('magic items at the table', () => {
   });
 
   it('come one kind at a time when an item is a family of them: the GM names the kind, and a find offers one', () => {
-    // d20 20 and then 2: an uncommon find. Three families are drawn (the 1st, 2nd and 3rd of what is left), then a kind for each that has several.
-    const { game } = table([['aldric', 5]], {}, fixedRng([20, 2, 1, 2, 3, 1, 1, 1]));
+    // d20 20 and then 2: an uncommon find. Three families are drawn (the 1st, 2nd and 3rd of what is left), then a kind for each that has several, and a last die that is no 1 leaves the Spell Scroll out.
+    const { game } = table([['aldric', 5]], {}, fixedRng([20, 2, 1, 2, 3, 1, 2]));
     expect(() => game.giveItems('aldric', [{ index: 'ring-of-resistance', count: 1 }])).toThrow('"ring-of-resistance" comes in several kinds: give one of ring-of-resistance-acid, ring-of-resistance-cold, ');
     expect(game.giveItems('aldric', [{ index: 'ring-of-resistance-fire', count: 1 }])).toBe('Aldric received: 1 x Ring of Fire Resistance.');
     // The plain Shield shares its index with the family of magic shields, and is a shield still.
@@ -286,5 +287,77 @@ describe('magic items at the table', () => {
     expect(view('yaren').charges).toEqual({ 'staff-of-healing': { left: 8, max: 10 } });
     game.attune('yaren', 'staff-of-healing', true);
     expect(view('yaren').itemCasts![0]).toMatchObject({ spell: 'cure-wounds', from: { charges: { left: 8, cost: 1 } } });
+  });
+});
+
+describe('Spell Scrolls at the table', () => {
+  const SCROLL = 'spell-scroll:fly';
+
+  it('are given with their spell, and never without one', () => {
+    const { game, bagged } = table([['tavi', 5]]);
+    expect(game.giveItems('tavi', [{ index: 'spell-scroll', count: 2, base: 'fly' }])).toBe('Tavi received: 2 x Spell Scroll (Fly).');
+    expect(bagged('tavi', SCROLL)).toMatchObject({ count: 2, name: 'Spell Scroll (Fly)', magic: { rarity: 'uncommon', scroll: { spell: 'fly', level: 3, reads: true } } });
+    expect(() => game.giveItems('tavi', [{ index: 'spell-scroll', count: 1 }])).toThrow('base');
+    expect(() => game.giveItems('tavi', [{ index: 'spell-scroll', count: 1, base: 'longsword' }])).toThrow();
+    expect(() => game.giveItems('tavi', [{ index: 'spell-scroll-level-1', count: 1 }])).toThrow('A Spell Scroll bears one spell: give "spell-scroll" with the index of the spell in "base"');
+  });
+
+  it('are copied into a Wizard\'s spellbook on an Arcana check its player rolls: gold, hours and the scroll go either way', async () => {
+    for (const [faces, success] of [[[20], true], [[1], false]] as const) {
+      const { game, view, lines, events } = table([['tavi', 5]], {}, fixedRng([...faces]));
+      const known = game.character('tavi').build.spellbook!;
+      const spell = ['fly', 'haste', 'slow', 'blink'].find((index) => !known.includes(index))!;
+      const key = `spell-scroll:${spell}`;
+      game.giveItems('tavi', [{ index: 'spell-scroll', count: 1, base: spell }]);
+      game.giveItems('tavi', [], 200);
+      const gold = game.character('tavi').gp;
+      const hour = (): number => (game.timeView().day - 1) * 24 + game.timeView().hour;
+      const before = hour();
+      const copying = game.copyScroll('tavi', key);
+      // Nobody sits at this table: the game rolls the check itself.
+      const after = await copying;
+      expect(events().at(-1)).toMatchObject({ type: 'ability_check', skill: 'arcana', dc: 13, success });
+      expect(after.gp).toBe(gold - 150);
+      expect(after.inventory.some((item) => item.index === 'spell-scroll')).toBe(false);
+      expect(after.build.copiedSpells ?? []).toEqual(success ? [spell] : []);
+      expect(view('tavi').sheet.spellbook.includes(spell)).toBe(success);
+      expect(hour() - before).toBe(6);
+      expect(lines().at(-1)).toContain(success ? 'copied' : 'could not get the spell into the spellbook');
+    }
+  });
+
+  it('are not copied by others, in a fight, or without the gold', async () => {
+    const { game } = table([['tavi', 5], ['maren', 5]]);
+    game.giveItems('maren', [{ index: 'spell-scroll', count: 1, base: 'cure-wounds' }]);
+    await expect(game.copyScroll('maren', 'spell-scroll:cure-wounds')).rejects.toThrow('Only a Wizard copies spells into a spellbook');
+    const known = game.character('tavi').build.spellbook!;
+    const spell = ['fly', 'haste', 'slow', 'blink'].find((index) => !known.includes(index))!;
+    game.giveItems('tavi', [{ index: 'spell-scroll', count: 1, base: spell }]);
+    game.takeItems('tavi', [], game.character('tavi').gp - 10);
+    await expect(game.copyScroll('tavi', `spell-scroll:${spell}`)).rejects.toThrow('costs 150 GP');
+    await expect(game.copyScroll('tavi', 'spell-scroll:wish')).rejects.toThrow('carries no Spell Scroll');
+    expect(game.rollRequest()).toBeNull();
+  });
+
+  it('are read between fights like any spell from an item, and the scroll is gone', () => {
+    const { game, view, bagged } = table([['tavi', 5]]);
+    game.giveItems('tavi', [{ index: 'spell-scroll', count: 1, base: 'fly' }]);
+    expect(view('tavi').itemCasts?.map((entry) => entry.spell)).toContain('fly');
+    const slots = structuredClone(view('tavi').slots);
+    game.command(CombatCommandSchema.parse({ type: 'cast', actorId: 'tavi', spell: 'fly', from: SCROLL, targets: ['tavi'] }));
+    expect(bagged('tavi', SCROLL)).toBeUndefined();
+    expect(view('tavi').slots).toEqual(slots);
+  });
+
+  it('turn up among what is found: one find in four offers one, with its spell', () => {
+    // d20 20 and then 2: an uncommon find. Three families, a kind for the one that has several, then the 1 in 4 and the spell.
+    const { game, bagged } = table([['tavi', 5]], {}, fixedRng([20, 2, 1, 2, 3, 1, 1, 5]));
+    game.findItem('tavi', 'something odd', 'the cellar');
+    const offers = game.pendingFinds[0]!.offers!;
+    expect(offers).toHaveLength(3);
+    expect(offers[2]).toMatch(/^spell-scroll:[a-z-]+$/);
+    expect(offers.slice(0, 2).some((offer) => offer.startsWith('spell-scroll'))).toBe(false);
+    expect(game.takeFind('tavi', game.pendingFinds[0]!.id, { index: offers[2]! })).toContain('Spell Scroll (');
+    expect([2, 3]).toContain(bagged('tavi', offers[2]!).magic!.scroll!.level);
   });
 });

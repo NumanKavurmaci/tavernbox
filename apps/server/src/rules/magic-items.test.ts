@@ -23,6 +23,9 @@ import {
   shortRest,
   turnOptions,
   wear,
+  asCarried,
+  heldApart,
+  itemTitle,
   weaponOf,
   withUsesOutside,
   applyCombatant,
@@ -33,6 +36,7 @@ import {
   type InventoryItem,
   type RollRequest,
 } from '@dnd/rules-engine';
+import { loadSrd } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { field, hill, on, terrain, walkTo } from './board-helpers.ts';
 import { act, arena, cast, code, content, d20s, eventsOf, foe, hero, hit, monster, parts, saveOf, turnOf, use, withMagic, type HeroId } from './helpers.ts';
@@ -1378,10 +1382,10 @@ describe('what the rules leave to the story', () => {
   const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'near')]), character.id);
 
   it('marks an item whose magic the GM tells, and still lets it be the shield or the sword it is', () => {
-    const korg = holding('korg', 5, 'bag-of-holding', 'arrow-catching-shield');
+    const korg = holding('korg', 5, 'immovable-rod', 'arrow-catching-shield');
     addItems(korg.inventory, [{ index: 'dancing-sword', base: 'longsword', count: 1 }]);
     attune(korg, 'dancing-sword:longsword', true, content);
-    expect(bagged(korg, 'bag-of-holding').magic).toMatchObject({ narrative: true, summary: [] });
+    expect(bagged(korg, 'immovable-rod').magic).toMatchObject({ narrative: true, summary: [] });
     expect(bagged(korg, 'ring-of-protection')).toBeUndefined();
     expect(bagged(holding('korg', 5, 'ring-of-protection'), 'ring-of-protection').magic).not.toHaveProperty('narrative');
     // The shield is a Shield: 2 to Armor Class, whatever else it would do.
@@ -1393,18 +1397,18 @@ describe('what the rules leave to the story', () => {
   });
 
   it('uses up a potion the rules do not play, for the Bonus Action a potion takes, and says the GM tells the rest', () => {
-    const korg = carrying('korg', 5, { index: 'potion-of-giant-strength-hill', count: 2 }, one('dust-of-disappearance'));
-    expect(bagged(korg, 'potion-of-giant-strength-hill')).toMatchObject({ use: 'drink', magic: { narrative: true } });
+    const korg = carrying('korg', 5, { index: 'potion-of-climbing', count: 2 }, one('dust-of-dryness'));
+    expect(bagged(korg, 'potion-of-climbing')).toMatchObject({ use: 'drink', magic: { narrative: true } });
     const enc = facing(korg);
-    expect(turnOptions(enc, 'korg').items).toMatchObject([{ item: 'potion-of-giant-strength-hill', name: 'Potion of Hill Giant Strength', count: 2, cost: 'bonus' }, { item: 'dust-of-disappearance', cost: 'action' }]);
-    const drunk = act(enc, { type: 'item', actorId: 'korg', item: 'potion-of-giant-strength-hill' });
-    expect(drunk.events).toEqual([{ type: 'item', combatantId: 'korg', item: 'potion-of-giant-strength-hill', name: 'Potion of Hill Giant Strength', targets: [], narrative: true }]);
+    expect(turnOptions(enc, 'korg').items).toMatchObject([{ item: 'potion-of-climbing', name: 'Potion of Climbing', count: 2, cost: 'bonus' }, { item: 'dust-of-dryness', cost: 'action' }]);
+    const drunk = act(enc, { type: 'item', actorId: 'korg', item: 'potion-of-climbing' });
+    expect(drunk.events).toEqual([{ type: 'item', combatantId: 'korg', item: 'potion-of-climbing', name: 'Potion of Climbing', targets: [], narrative: true }]);
     expect(drunk.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: true, actions: 1 });
-    expect(applyCombatant(korg, drunk.encounter.combatants.korg!).inventory.find((item) => item.index === 'potion-of-giant-strength-hill')!.count).toBe(1);
+    expect(applyCombatant(korg, drunk.encounter.combatants.korg!).inventory.find((item) => item.index === 'potion-of-climbing')!.count).toBe(1);
     // On the road too.
-    const thrown = act(partyAtRest([korg], content), { type: 'item', actorId: 'korg', item: 'dust-of-disappearance' });
-    expect(eventsOf(thrown.events, 'item')[0]).toMatchObject({ name: 'Dust of Disappearance', narrative: true });
-    expect(applyCombatant(korg, thrown.encounter.combatants.korg!).inventory.some((item) => item.index === 'dust-of-disappearance')).toBe(false);
+    const thrown = act(partyAtRest([korg], content), { type: 'item', actorId: 'korg', item: 'dust-of-dryness' });
+    expect(eventsOf(thrown.events, 'item')[0]).toMatchObject({ name: 'Dust of Dryness', narrative: true });
+    expect(applyCombatant(korg, thrown.encounter.combatants.korg!).inventory.some((item) => item.index === 'dust-of-dryness')).toBe(false);
   });
 
   it('counts the charges of a wand whose finding is the GM\'s to tell', () => {
@@ -1447,5 +1451,169 @@ describe('what the rules leave to the story', () => {
     expect(rung.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(longRest(rung, content, fixedRng([])).character.resourcesUsed['charges:chime-of-opening']).toBe(1);
     expect(bagged(carrying('korg', 5, { index: 'plate-armor-of-etherealness', base: 'plate-armor', count: 1 }), 'plate-armor-of-etherealness:plate-armor').magic!.summary).toEqual(['Casts Etherealness (once a day, on yourself only)']);
+  });
+});
+
+const allMagicItems = (): string[] => loadSrd('magic-items').map((entry) => entry.index);
+
+describe('magic items that call a creature', () => {
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'far')]), character.id);
+  const use = (actorId: string, item: string): CombatCommand => ({ type: 'item', actorId, item, power: content.magicItem!(item)!.powers![0]!.id });
+  const called = (enc: Encounter) => Object.values(enc.combatants).filter((c) => c.masterId === 'korg');
+
+  it('a figurine wakes once a day, and what it is fights at its owner\'s side', () => {
+    const korg = holding('korg', 5, 'figurine-of-wondrous-power-onyx-dog');
+    expect(bagged(korg, 'figurine-of-wondrous-power-onyx-dog').magic).toMatchObject({ summary: ['Action (once a day): a creature fights for you until the fight is over (Mastiff)'] });
+    expect(bagged(korg, 'figurine-of-wondrous-power-onyx-dog').magic).not.toHaveProperty('narrative');
+    const enc = facing(korg);
+    const woken = act(enc, use('korg', 'figurine-of-wondrous-power-onyx-dog'));
+    expect(eventsOf(woken.events, 'summon')).toHaveLength(1);
+    const [dog] = called(woken.encounter);
+    expect(dog).toMatchObject({ ref: 'mastiff', side: 'party', masterId: 'korg', name: 'Mastiff' });
+    expect(woken.encounter.order.indexOf(dog!.id)).toBe(woken.encounter.order.indexOf('korg') + 1);
+    expect(woken.encounter.combatants.korg!.turn.actions).toBe(0);
+    // Not twice in a day.
+    const next = turnOf(act(woken.encounter, { type: 'end_turn', actorId: 'korg' }).encounter, 'korg');
+    expect(code(() => act(next, use('korg', 'figurine-of-wondrous-power-onyx-dog')))).toBe('no-charges');
+    expect(applyCombatant(korg, woken.encounter.combatants.korg!).resourcesUsed['daily:figurine-of-wondrous-power-onyx-dog:wake']).toBe(1);
+  });
+
+  it('the Golden Lions are two, a Bag of Tricks rolls what comes out, and an Elemental Gem works once', () => {
+    const lions = act(facing(holding('korg', 5, 'figurine-of-wondrous-power-golden-lion')), use('korg', 'figurine-of-wondrous-power-golden-lion'));
+    expect(called(lions.encounter).map((c) => c.name).sort()).toEqual(['Lion 1', 'Lion 2']);
+    // The d8 of the gray bag: a 5 is a Panther. Three pulls a day.
+    const bag = holding('korg', 5, 'bag-of-tricks-gray');
+    const pulled = act(facing(bag), use('korg', 'bag-of-tricks-gray'), d20s([], 5));
+    expect(called(pulled.encounter).map((c) => c.ref)).toEqual(['panther']);
+    expect(applyCombatant(bag, pulled.encounter.combatants.korg!).resourcesUsed['daily:bag-of-tricks-gray:pull']).toBe(1);
+    // The gem is broken: nothing of it comes back at dawn.
+    const gem = holding('korg', 5, 'elemental-gem-fire');
+    const broken = act(facing(gem), use('korg', 'elemental-gem-fire'));
+    expect(called(broken.encounter).map((c) => c.ref)).toEqual(['fire-elemental']);
+    const after = applyCombatant(gem, broken.encounter.combatants.korg!);
+    expect(code(() => act(facing(after), use('korg', 'elemental-gem-fire')))).toBe('no-charges');
+    expect(code(() => act(facing(longRest(after, content, fixedRng([])).character), use('korg', 'elemental-gem-fire')))).toBe('no-charges');
+  });
+
+  it('every creature such an item names has a stat block, and the table\'s limit on creatures holds', () => {
+    for (const entry of allMagicItems()) {
+      for (const power of content.magicItem!(entry)?.powers ?? []) for (const index of power.self?.summon?.creatures ?? []) expect(content.monster(index), `${entry}: ${index}`).toBeDefined();
+    }
+    const enc = facing(holding('korg', 5, 'figurine-of-wondrous-power-golden-lion'));
+    enc.controlLimit = 1;
+    expect(called(act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')).encounter)).toHaveLength(1);
+    enc.controlLimit = 0;
+    expect(code(() => act(enc, use('korg', 'figurine-of-wondrous-power-golden-lion')))).toBe('too-many');
+  });
+});
+
+describe('the flying broom and carpets, the books, the bags, the rod and the rope', () => {
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'near')]), character.id);
+  const use = (actorId: string, item: string, extra: Partial<Extract<CombatCommand, { type: 'item' }>> = {}): CombatCommand => ({ type: 'item', actorId, item, power: content.magicItem!(item)!.powers![0]!.id, ...extra });
+
+  it('a Broom or a Carpet of Flying gives its rider a Fly Speed for a Magic action, as often as it likes', () => {
+    const korg = holding('korg', 5, 'broom-of-flying');
+    // The broom needs no Attunement: whoever merely carries it can ride it.
+    expect(content.magicItem!('broom-of-flying')!.attunement).toBeUndefined();
+    const carried = carrying('korg', 5, one('broom-of-flying'));
+    expect(carried.attuned ?? []).toEqual([]);
+    expect(act(facing(carried), use('korg', 'broom-of-flying')).encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
+    expect(bagged(korg, 'broom-of-flying').magic!.summary).toEqual(['Action: a Fly Speed of 50 ft.']);
+    const up = act(facing(korg), use('korg', 'broom-of-flying'));
+    expect(up.encounter.combatants.korg!.effects).toContainEqual(expect.objectContaining({ id: 'fly', value: 50 }));
+    expect(up.encounter.combatants.korg!.turn).toMatchObject({ bonusUsed: false, actions: 0 });
+    expect(['3x5', '4x6', '5x7', '6x9'].map((size) => content.magicItem!(`carpet-of-flying-${size}`)!.powers![0]!.self!.fly)).toEqual([80, 60, 40, 30]);
+  });
+
+  it('a Manual or a Tome raises its ability score by 2, to 30 at most, for whoever carries it', () => {
+    const plain = hero('korg', 5);
+    const strength = characterView(plain, content).sheet.abilities.str;
+    const read = carrying('korg', 5, one('manual-of-gainful-exercise'), one('manual-of-gainful-exercise'));
+    // Two of the same book are one book read twice: it counts once.
+    expect(characterView(read, content).sheet.abilities.str).toBe(strength + 2);
+    expect(content.magicItem!('manual-of-gainful-exercise')!.mods!.scores).toEqual([{ ability: 'str', by: 2, max: 30 }]);
+    expect(bagged(read, 'manual-of-gainful-exercise').magic).not.toHaveProperty('narrative');
+    const books = { 'manual-of-bodily-health': 'con', 'manual-of-quickness-of-action': 'dex', 'tome-of-clear-thought': 'int', 'tome-of-leadership-and-influence': 'cha', 'tome-of-understanding': 'wis' } as const;
+    for (const [book, ability] of Object.entries(books)) {
+      expect(characterView(carrying('korg', 5, one(book)), content).sheet.abilities[ability], book).toBe(characterView(plain, content).sheet.abilities[ability] + 2);
+    }
+  });
+
+  it('a Bag of Holding takes 500 pounds off its owner\'s back', () => {
+    expect(heldApart(hero('korg', 5), content)).toBe(0);
+    expect(heldApart(carrying('korg', 5, one('bag-of-holding'), one('handy-haversack')), content)).toBe(620);
+    expect(heldApart(carrying('korg', 5, one('portable-hole')), content)).toBe(2000);
+    expect(bagged(carrying('korg', 5, one('bag-of-holding')), 'bag-of-holding').magic!.summary).toEqual(['Holds 500 lb. that do not weigh on you']);
+  });
+
+  it('the Rod of Rulership charms whoever fails its save, once a day, and the Rope of Entanglement restrains one creature', () => {
+    const ruler = holding('korg', 5, 'rod-of-rulership');
+    const ruled = act(facing(ruler), use('korg', 'rod-of-rulership', { targets: ['o1'] }), d20s([2], 1));
+    expect(saveOf(ruled)).toMatchObject({ ability: 'wis', dc: 15, success: false });
+    expect(ruled.encounter.combatants.o1!.conditions.map((state) => state.id)).toContain('charmed');
+    expect(applyCombatant(ruler, ruled.encounter.combatants.korg!).resourcesUsed['daily:rod-of-rulership:rule']).toBe(1);
+    const roper = holding('korg', 5, 'rope-of-entanglement');
+    const bound = act(facing(roper), use('korg', 'rope-of-entanglement', { targets: ['o1'] }), d20s([2], 1));
+    expect(saveOf(bound)).toMatchObject({ ability: 'dex', dc: 15, success: false });
+    expect(bound.encounter.combatants.o1!.conditions.map((state) => state.id)).toContain('restrained');
+    const held = act(facing(roper), use('korg', 'rope-of-entanglement', { targets: ['o1'] }), d20s([19], 1));
+    expect(held.encounter.combatants.o1!.conditions.map((state) => state.id)).not.toContain('restrained');
+  });
+});
+
+describe('magic ammunition', () => {
+  const ARROWS = 'ammunition-1:arrows';
+  const SHOT = `shortbow|${ARROWS}`;
+  const archer = (magic = 2, plain = 20): Character => {
+    const lira = hero('lira', 5);
+    // Lira carries a Shortbow; the arrows in her quiver are set to `plain`.
+    lira.inventory = lira.inventory.filter((item) => item.index !== 'arrows');
+    addItems(lira.inventory, [...(plain > 0 ? [{ index: 'arrows', count: plain }] : []), { index: 'ammunition-1', base: 'arrows', count: magic }]);
+    return lira;
+  };
+  const facing = (character: Character) => turnOf(arena([characterCombatant(character, content, 'near'), monster('ogre', 'o1', 'far')]), character.id);
+  const bows = (enc: Encounter) => turnOptions(enc, 'lira').attacks.filter((attack) => attack.weapon.startsWith('shortbow'));
+
+  it('is the plain ammunition it is made as, under its own name', () => {
+    expect(content.magicItem!('ammunition-1')).toMatchObject({ ammunition: { bonus: 1 }, rarity: 'uncommon' });
+    expect(content.magicItem!('ammunition-3')!.bases).toEqual(expect.arrayContaining(['arrows', 'bolts']));
+    expect(itemTitle({ index: 'ammunition-2', base: 'bolts' }, content)).toBe('Bolts +2');
+    expect(bagged(archer(), ARROWS)).toMatchObject({ name: 'Arrows +1', count: 2 });
+    // Left to the rules, it is what a weapon the character carries shoots.
+    expect(asCarried(archer(), { index: 'ammunition-2', count: 5 }, content)).toEqual({ index: 'ammunition-2', count: 5, base: 'arrows' });
+    expect(() => asCarried(archer(), { index: 'ammunition-2', count: 5, base: 'longsword' }, content)).toThrow('choose one of');
+  });
+
+  it('is offered as a shot of its own, with its bonus on the attack and the damage roll', () => {
+    const enc = facing(archer());
+    const [plain, magic] = bows(enc);
+    expect(bows(enc)).toHaveLength(2);
+    expect(plain).toMatchObject({ weapon: 'shortbow', ammo: 20 });
+    expect(magic).toMatchObject({ weapon: SHOT, name: 'Shortbow (Arrows +1)', made: 'shortbow', ammo: 2, attackBonus: plain!.attackBonus + 1, targets: plain!.targets });
+    expect(magic!.damage).toBe(plain!.damage.replace(/\+(\d+)$/, (_all, bonus: string) => `+${Number(bonus) + 1}`));
+    const shot = act(enc, hit('lira', 'o1', SHOT), d20s([15], 4));
+    const ordinary = act(enc, hit('lira', 'o1', 'shortbow'), d20s([15], 4));
+    expect(eventsOf(shot.events, 'damage')[0]!.amount).toBe(eventsOf(ordinary.events, 'damage')[0]!.amount + 1);
+    // The magic arrow is spent, and the plain ones are not touched.
+    expect(shot.encounter.combatants.lira!.magicAmmo).toEqual([expect.objectContaining({ key: ARROWS, count: 1, shot: 1 })]);
+    expect(shot.encounter.combatants.lira!.ammo).toEqual({ arrows: 20 });
+    expect(ordinary.encounter.combatants.lira!.magicAmmo![0]).toMatchObject({ count: 2, shot: 0 });
+  });
+
+  it('is gone for good once shot, shoots when the plain arrows are out, and runs out', () => {
+    const lira = archer(1, 0);
+    const enc = facing(lira);
+    expect(bows(enc).map((attack) => [attack.weapon, attack.targets.length > 0])).toEqual([['shortbow', false], [SHOT, true]]);
+    expect(code(() => act(enc, hit('lira', 'o1', 'shortbow'), d20s([15], 4)))).toBe('no-ammunition');
+    const shot = act(enc, hit('lira', 'o1', SHOT), d20s([15], 4));
+    expect(applyCombatant(lira, shot.encounter.combatants.lira!).inventory.find((item) => item.index === 'ammunition-1')).toBeUndefined();
+    const after = turnOf(act(shot.encounter, { type: 'end_turn', actorId: 'lira' }).encounter, 'lira');
+    expect(bows(after).map((attack) => attack.weapon)).toEqual(['shortbow']);
+    expect(code(() => act(after, hit('lira', 'o1', SHOT), d20s([15], 4)))).toBe('no-ammunition');
+    // Bolts are not for a bow.
+    const bolts = hero('lira', 5);
+    addItems(bolts.inventory, [{ index: 'ammunition-1', base: 'bolts', count: 3 }]);
+    expect(bows(facing(bolts)).map((attack) => attack.weapon)).toEqual(['shortbow']);
+    expect(code(() => act(facing(bolts), hit('lira', 'o1', 'shortbow|ammunition-1:bolts'), d20s([15], 4)))).toBe('no-ammunition');
   });
 });
