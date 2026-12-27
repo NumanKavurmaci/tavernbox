@@ -1,5 +1,6 @@
 import { currentId, turnOptions, type Combatant, type EffectState, type Encounter } from '@dnd/rules-engine';
 import { describe, expect, it } from 'vitest';
+import type { HeroId } from '../heroes.ts';
 import { field, on, passTo, who, walkTo } from '../rules/board-helpers.ts';
 import { act, cast, code, d20s, eventsOf, hero, hit, ids, knowing, monster, noDice, pc, use, used, type Step } from '../rules/helpers.ts';
 
@@ -357,7 +358,7 @@ describe('an Illusionist', () => {
   });
 
   it('throws its illusions 60 feet farther', () => {
-    const range = (id: string): number => spell(versus(pc(knowing(hero(id, 9), 'phantasmal-force'))), id, 'phantasmal-force')!.range as number;
+    const range = (id: HeroId): number => spell(versus(pc(knowing(hero(id, 9), 'phantasmal-force'))), id, 'phantasmal-force')!.range as number;
     expect(range(me)).toBe(range('tavi') + 60);
   });
 });
