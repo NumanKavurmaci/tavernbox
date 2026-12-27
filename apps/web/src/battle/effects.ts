@@ -119,6 +119,7 @@ const SHOWN: Partial<Record<Effect, string | null>> = {
   'unbreakable-majesty': null,
   staggered: 'Staggering Blow',
   'no-reactions': null,
+  'no-opportunity': null,
   'no-healing': null,
   burning: null,
   turned: null,

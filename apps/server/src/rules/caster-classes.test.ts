@@ -492,14 +492,14 @@ describe('Sorcerer', () => {
     expect(spellOf(enc, 'kaan', 'haste')!.metamagic).toEqual(['quickened-spell']);
     expect(spellOf(enc, 'kaan', 'fly')!.metamagic).toEqual(['quickened-spell', 'twinned-spell']);
     expect(spellOf(enc, 'kaan', 'hold-person')!.metamagic).toEqual(['quickened-spell', 'twinned-spell']);
-    expect(spellOf(enc, 'kaan', 'true-strike')!.metamagic).toBeUndefined();
+    expect(spellOf(enc, 'kaan', 'true-strike')!.metamagic).toEqual(['quickened-spell']);
     expect(spellOf(enc, 'kaan', 'shield')).toBeUndefined(); // a Reaction
 
     // Fireball as a Bonus Action, then a cantrip with the action: no second spell from a slot.
     const quick = act(enc, cast('kaan', 'fireball', ['o1', 'o2'], { metamagic: ['quickened-spell'] }), d20s([3, 3]));
     expect(eventsOf(quick.events, 'spell')[0]).toMatchObject({ metamagic: ['quickened-spell'], slotLevel: 3 });
     expect(quick.encounter.combatants.kaan).toMatchObject({ resources: { 'sorcery-points': 3 }, turn: { bonusUsed: true, actions: 1, slotSpent: true } });
-    expect(code(() => act(quick.encounter, cast('kaan', 'scorching-ray', ['o1', 'o1', 'o1']), d20s([3, 3, 3])))).toBe('one-slot-per-turn');
+    expect(code(() => act(quick.encounter, cast('kaan', 'scorching-ray', ['o1', 'o1', 'o1']), d20s([3, 3, 3])))).toBe('quickened');
     expect(eventsOf(act(quick.encounter, cast('kaan', 'fire-bolt', ['o1']), d20s([12])).events, 'attack')).toHaveLength(1);
     // With the action gone, a spell is still on offer as a Quickened Bonus Action.
     const busy = act(enc, cast('kaan', 'fire-bolt', ['o1']), d20s([12]));

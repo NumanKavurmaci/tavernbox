@@ -416,7 +416,7 @@ describe('Monk', () => {
     expect(melee(pushed.encounter, 'suna')).toEqual([]);
     expect(melee(flurry('push', 15).encounter, 'suna')).toEqual(['o1']);
     const addled = act(enc, fist('o1', { bonus: true, flurry: true, technique: 'addle' }), d20s([10], 4));
-    expect(ids(addled.encounter.combatants.o1!.effects)).toContain('no-reactions');
+    expect(ids(addled.encounter.combatants.o1!.effects)).toContain('no-opportunity');
     // Only a Flurry of Blows strike carries a technique.
     expect(code(() => act(enc, fist('o1', { technique: 'topple' }), d20s([10, 5])))).toBe('not-flurry');
     expect(code(() => act(enc, fist('o1', { bonus: true, technique: 'topple' }), d20s([10, 5])))).toBe('not-flurry');

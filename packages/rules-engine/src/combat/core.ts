@@ -177,27 +177,38 @@ export const flurryCost = (c: Combatant): number => (effect(c, 'cloak-of-shadows
 export const attacksSwapped = (c: Combatant, spellLevel: number): number =>
   spellLevel === 0 ? (swapsCantrip(c) ? 1 : 0) : spellLevel <= 2 && hasFeature(c, 'improved-war-magic') ? 2 : 0;
 
+/** The creature holds someone in a grapple, which keeps one of its hands busy. */
+export const grappling = (enc: Encounter, c: Combatant): boolean => all(enc).some((other) => other.conditions.some((s) => s.id === 'grappled' && s.source === 'grapple' && s.sourceId === c.id));
+
+/** It lets go of whoever it holds, which takes nothing. */
+export function letGo(ctx: Ctx, c: Combatant): void {
+  for (const other of all(ctx.enc)) removeConditions(ctx, other, (s) => s.id === 'grappled' && s.source === 'grapple' && s.sourceId === c.id);
+}
+
 /** A Battle Master who knows the maneuver. */
 export const knowsManeuver = (c: Combatant, id: ManeuverId): boolean => c.sheet?.maneuvers.includes(id) ?? false;
 /** War Magic, and the Extra Attack of College of Valor: a cantrip can take the place of one attack of the Attack action. */
 export const swapsCantrip = (c: Combatant): boolean =>
   hasFeature(c, 'war-magic') || (hasFeature(c, 'combat-inspiration') && hasFeature(c, 'extra-attack'));
 
+/** Relentless: the d8 that stands in for a Superiority Die, once a turn. */
+const relentless = (c: Combatant): boolean => hasFeature(c, 'relentless') && !c.turn.once.includes('relentless');
+
 /**
  * The sides of the die the Battle Master's next maneuver rolls, or undefined
- * when there is none to roll. Relentless: with no Superiority Die left, one
- * maneuver a turn runs on a d8 that costs nothing.
+ * when there is none to roll. Relentless: one maneuver a turn runs on a d8
+ * that costs nothing, and the dice in the pool are for the others.
  */
 export function superiority(c: Combatant): number | undefined {
-  if (resource(c, 'superiority-dice') > 0) return c.sheet?.superiorityDie || 8;
-  return hasFeature(c, 'relentless') && !c.turn.once.includes('relentless') ? 8 : undefined;
+  if (relentless(c)) return 8;
+  return resource(c, 'superiority-dice') > 0 ? c.sheet?.superiorityDie || 8 : undefined;
 }
 
 /** Spends a Superiority Die on a maneuver, or the d8 of Relentless, and returns the sides of the die. */
 export function spendSuperiority(ctx: Ctx, c: Combatant, maneuver: ManeuverId, targets: string[] = []): number {
   const sides = superiority(c);
-  if (resource(c, 'superiority-dice') > 0 || !sides) spendResource(c, 'superiority-dice', 'Superiority Dice');
-  else oncePerTurn(c, 'relentless');
+  if (relentless(c)) oncePerTurn(c, 'relentless');
+  else spendResource(c, 'superiority-dice', 'Superiority Dice');
   ctx.events.push({ type: 'feature', combatantId: c.id, feature: maneuver, targets });
   return sides ?? 8;
 }
@@ -1132,6 +1143,9 @@ function remember(ctx: Ctx, state: ConditionState | EffectState): void {
   if (state.sourceId === cast.by || ('source' in state && state.source === cast.spell)) state.origin = { spell: cast.spell, level: cast.level };
 }
 
+/** The forms, auras and shields that last until whoever put them up is Incapacitated. */
+const ENDED_BY_INCAPACITY: readonly EffectId[] = ['starry-form', 'wrath-of-the-sea', 'elemental-attunement', 'bulwark-of-force'];
+
 export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState): boolean {
   if (target.dead || target.conditionImmunities.includes(state.id) || modsOf(target)?.conditionImmunities?.includes(state.id) || shrugsOff(ctx, target, state.id)) return false;
   // What would knock a rider Prone throws it from the saddle, unless it keeps its seat.
@@ -1148,7 +1162,11 @@ export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState)
     breakConcentration(ctx, target);
     // Rage and Wild Shape end early when the creature is Incapacitated. A Persistent Rage ends only with its Barbarian Unconscious.
     const persists = hasFeature(target, 'persistent-rage') && state.id !== 'unconscious';
-    endOn(ctx, target, (e) => (e.id === 'rage' && !persists) || e.id === 'wild-shape' || ((e.id === 'gaseous-form' || e.id === 'rage-of-the-gods') && target.hp === 0) || e.id === 'natures-sanctuary' || e.id === 'unbreakable-majesty' || e.id === 'superior-defense' || e.id === 'cloak-of-shadows' || e.id === 'invoke-duplicity');
+    endOn(ctx, target, (e) => (e.id === 'rage' && !persists) || e.id === 'wild-shape' || ((e.id === 'gaseous-form' || e.id === 'rage-of-the-gods') && target.hp === 0) || e.id === 'natures-sanctuary' || e.id === 'unbreakable-majesty' || e.id === 'superior-defense' || e.id === 'cloak-of-shadows' || e.id === 'invoke-duplicity' || ENDED_BY_INCAPACITY.includes(e.id));
+    // Turn Undead: what fled from the Cleric does no longer.
+    for (const turned of all(ctx.enc)) removeConditions(ctx, turned, (s) => s.source === 'turn-undead' && s.sourceId === target.id);
+    // Whoever is Unconscious lies Prone.
+    if (state.id === 'unconscious' && !has(target, 'prone')) addCondition(ctx, target, { id: 'prone', source: state.source });
   }
   if (state.id === 'prone') jolt(ctx, target);
   return true;
@@ -1223,7 +1241,10 @@ export function removeConditions(ctx: Ctx, target: Combatant, match: (state: Con
   const waiting = conditionsLeft(target.muted?.conditions ?? [], match);
   const removed = [...target.conditions, ...(target.muted?.conditions ?? [])].filter((state) => !left.includes(state) && !waiting.includes(state));
   if (removed.length === 0) return;
+  const held = effectiveSpeed(target) === 0;
   target.conditions = left;
+  // Loose in the middle of its own turn, it has what its Speed leaves of the turn to walk.
+  if (held && ctx.enc.mode === 'combat' && currentId(ctx.enc) === target.id) target.turn.movement = Math.max(target.turn.movement, effectiveSpeed(target) - (target.turn.walked ?? 0));
   if (target.muted) target.muted.conditions = waiting;
   for (const state of removed) {
     ctx.events.push({ type: 'condition', targetId: target.id, condition: state.id, added: false, source: state.source });
@@ -1327,6 +1348,12 @@ export function turnedAway(ctx: Ctx, actor: Combatant, target: Combatant): boole
 /** Sanctuary ends when the creature it wards makes an attack roll, casts a spell or deals damage. */
 export const leaveSanctuary = (ctx: Ctx, c: Combatant): void => removeEffects(ctx, c, (state) => state.id === 'sanctuary');
 
+/** What makes a creature Invisible only until it attacks or casts a spell. The Psychic Veil holds until it deals damage or forces a save (`unveil`). */
+const SHED: readonly string[] = ['hidden', 'invisibility', 'steps-of-the-fey'];
+
+/** Psychic Veil: it falls as soon as its bearer deals damage to someone or forces a saving throw. */
+export const unveil = (ctx: Ctx, c: Combatant): void => removeConditions(ctx, c, (s) => s.source === 'psychic-veil');
+
 /**
  * Hiding and Invisibility end when the creature attacks or casts a spell.
  * `worn` are the conditions it had before that spell: what the spell itself
@@ -1334,7 +1361,7 @@ export const leaveSanctuary = (ctx: Ctx, c: Combatant): void => removeEffects(ct
  */
 export function reveal(ctx: Ctx, actor: Combatant, worn: readonly ConditionState[] = actor.conditions): void {
   const wasInvisibleBySpell = worn.find((s) => s.id === 'invisible' && s.source === 'invisibility' && actor.conditions.includes(s));
-  removeConditions(ctx, actor, (s) => worn.includes(s) && s.id === 'invisible' && (s.source === 'hidden' || s.source === 'invisibility' || s.source === 'psychic-veil'));
+  removeConditions(ctx, actor, (s) => worn.includes(s) && s.id === 'invisible' && SHED.includes(s.source));
   const caster = wasInvisibleBySpell?.concentrationOf ? ctx.enc.combatants[wasInvisibleBySpell.concentrationOf] : undefined;
   if (caster?.concentration === 'invisibility') breakConcentration(ctx, caster);
 }
@@ -2230,6 +2257,8 @@ export function revelationRider(ctx: Ctx, actor: Combatant): DamagePart[] {
 
 /** What a Fiend Warlock's turn holds while Hurl Through Hell waits for a hit. */
 export const HURLING = 'hurl-through-hell';
+/** The same once it has sent someone there: once per turn. */
+export const HURLED = 'hurled-through-hell';
 
 /**
  * Hurl Through Hell, on the first hit after the Warlock called on it this
@@ -2237,9 +2266,10 @@ export const HURLING = 'hurl-through-hell';
  * next turn, and takes 8d10 Psychic damage unless it is a Fiend.
  */
 function hurlThroughHell(ctx: Ctx, actor: Combatant, target: Combatant): DamagePart[] {
+  if (actor.turn.once.includes(HURLED)) return [];
   const waiting = actor.turn.once.indexOf(HURLING);
   if (waiting < 0 || resource(actor, HURLING) < 1) return [];
-  actor.turn.once.splice(waiting, 1);
+  actor.turn.once.splice(waiting, 1, HURLED);
   actor.resources![HURLING]! -= 1;
   if (rollSave(ctx, target, 'cha', spellSaveDc(actor), { source: HURLING })) return [];
   const state = { sourceId: actor.id, until: untilEndOfNextTurn(ctx, actor) };
@@ -2664,7 +2694,7 @@ export function attackModes(
     if (spec.range && feet > spec.range.normal && !sharp) disadvantage.push('long range');
     // Under water a weapon's shot is slowed all the way (and reaches no farther than its normal range: `carries`).
     if (enc.underwater && spec.weapon) disadvantage.push('underwater');
-    if (threats(enc, attacker).length > 0 && !sharp && !crossbow) disadvantage.push('enemy within 5 feet');
+    if (threats(enc, attacker).some((foe) => sees(enc, foe, attacker)) && !sharp && !crossbow) disadvantage.push('enemy within 5 feet');
     // A house rule of this table: shooting from 10 feet or more above the target is easier, from below harder.
     const height = heightEdge(enc, attacker, target);
     if (height) (height === 'advantage' ? advantage : disadvantage).push(height === 'advantage' ? 'high ground' : 'low ground');
@@ -2728,7 +2758,7 @@ export function attackModes(
   if (attacker.conditions.some((s) => s.id === 'grappled' && s.sourceId !== target.id)) disadvantage.push('Grappled');
   const aim = effect(attacker, 'steady-aim') ?? effect(attacker, 'roving-aim');
   if (aim && aim.value !== 0) advantage.push('Steady Aim');
-  if (effect(attacker, 'reckless') && spec.ability === 'str' && !spec.brutal) advantage.push('Reckless Attack');
+  if (effect(attacker, 'reckless') && spec.ability === 'str') advantage.push('Reckless Attack');
   if (effect(target, 'reckless')) advantage.push('target reckless');
   const staggered = effect(target, 'staggered');
   if (staggered && staggered.value !== 0) advantage.push('Stunning Strike');
@@ -2773,7 +2803,8 @@ export function attackModes(
     advantage.push(...edges.advantage);
     disadvantage.push(...edges.disadvantage);
   }
-  return { advantage, disadvantage };
+  // A Brutal Strike gives up every Advantage the attack had, not the Reckless Attack's alone.
+  return { advantage: spec.brutal ? [] : advantage, disadvantage };
 }
 
 /**
@@ -2895,7 +2926,8 @@ export function rollAttack(
   // An attack roll against an enemy keeps a Rage going to the end of the Barbarian's next turn.
   if (hostile(attacker, target)) stoke(ctx, attacker);
 
-  const helpless = nextTo && spec.melee && (has(target, 'paralyzed') || has(target, 'unconscious'));
+  // From within 5 feet any hit is a Critical Hit, a shot as much as a blow.
+  const helpless = nextTo && (has(target, 'paralyzed') || has(target, 'unconscious'));
   let critical = roll.natural >= (spec.critOn ?? 20);
   let hit = critical || roll.natural === 20 || (roll.natural !== 1 && result.total >= ac());
   if (hit && roll.natural !== 20 && !critical) {
@@ -3148,7 +3180,6 @@ export function subdue(ctx: Ctx, target: Combatant): void {
   target.subdued = true;
   ctx.events.push({ type: 'knocked_out', combatantId: target.id });
   addCondition(ctx, target, { id: 'unconscious', source: KNOCKED_OUT });
-  addCondition(ctx, target, { id: 'prone', source: KNOCKED_OUT });
 }
 
 /** What the damage that comes over a Warding Bond is called. */
@@ -3176,7 +3207,6 @@ function knockOut(ctx: Ctx, target: Combatant): void {
   target.deathSaves = { successes: 0, failures: 0 };
   ctx.events.push({ type: 'down', combatantId: target.id });
   addCondition(ctx, target, { id: 'unconscious', source: 'dying' });
-  addCondition(ctx, target, { id: 'prone', source: 'dying' });
   breakConcentration(ctx, target);
   strainBonds(ctx);
 }
@@ -3354,10 +3384,11 @@ export function kill(ctx: Ctx, target: Combatant): void {
     if (!ranger || ranger.concentration !== 'hunters-mark') continue;
     addEffect(ctx, ranger, { id: 'mark-free', sourceId: ranger.id, concentrationOf: ranger.id, ...(mark.value !== undefined ? { value: mark.value } : {}) });
   }
-  // Hex moves on the same way.
+  // Hex moves on the same way, from the Warlock's next turn on.
   for (const hex of target.effects.filter((e) => e.id === 'hex')) {
     const warlock = hex.sourceId ? ctx.enc.combatants[hex.sourceId] : undefined;
     if (!warlock || warlock.concentration !== 'hex') continue;
+    (warlock.turn.begun ??= []).push('hex');
     addEffect(ctx, warlock, { id: 'hex-free', sourceId: warlock.id, concentrationOf: warlock.id, ...(hex.value !== undefined ? { value: hex.value } : {}) });
   }
   // Vow of Enmity and a beast of ill omen move on to an enemy within 30 feet of the one they belong to.
@@ -3632,6 +3663,7 @@ export function applyDamage(ctx: Ctx, target: Combatant, parts: DamagePart[], op
     }
   }
 
+  if (amount > 0 && source && source.id !== target.id) unveil(ctx, source);
   if (amount > 0 && traitOf(modsOf(target), 'displacement')) addEffect(ctx, target, { id: 'displacement-down', sourceId: target.id, until: untilStartOfNextTurn(target) });
   const tempHpLost = Math.min(target.tempHp, amount);
   target.tempHp -= tempHpLost;

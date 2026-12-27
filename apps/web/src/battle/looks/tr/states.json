@@ -111,6 +111,7 @@
   "mind-blank": "Psişik hasar almaz ve Cezbedilmiş olmaz.",
   "staggered": "Hareket Hızı yarım, ona yapılacak sıradaki saldırı Avantajlı.",
   "no-reactions": "Reaksiyon kullanamaz.",
+  "no-opportunity": "Fırsat Saldırısı yapamaz.",
   "no-healing": "Sağlık Puanı kazanamaz.",
   "burning": "Yanıyor: her turunun başında Ateş hasarı alır. Bir Aksiyon ile söndürülür.",
   "turned": "Kutsal güçten kaçıyor. Hasar alırsa kurtulur.",

@@ -1525,7 +1525,8 @@ function TurnControls(props: {
     if (slot?.left === 0) return t('Büyü Hanesi kalmadı.');
     const { withheld } = options;
     if (withheld?.casting && (group.startsWith('level:') || group.startsWith('item:'))) return NO_CASTING[withheld.casting];
-    if (slot && withheld?.slots) return t('Bu tur zaten bir Büyü Hanesi harcadın.');
+    if (withheld?.magic && cost === 'action' && (group.startsWith('level:') || group.startsWith('item:') || group === 'features')) return t('Action Surge’ün ek Aksiyonu Büyü Aksiyonu olamaz.');
+    if (slot && withheld?.slots) return withheld.slots === 'quickened' ? t('Quickened Spell’den sonra bu tur yalnız bazbüyü yapılır.') : t('Bu tur zaten bir Büyü Hanesi harcadın.');
     if (key.startsWith('rider:')) return t('Bu tur saldırı hakkın kalmadı.');
     const pool = group === 'features' && member?.resources.find((resource) => key.startsWith(`feature:${resource.key}:`));
     if (pool && pool.left === 0) return t('Kullanım hakkın kalmadı.');

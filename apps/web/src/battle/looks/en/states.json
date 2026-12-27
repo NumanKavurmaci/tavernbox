@@ -111,6 +111,7 @@
   "mind-blank": "Takes no Psychic damage and cannot be Charmed.",
   "staggered": "Half Speed, and the next attack against it has Advantage.",
   "no-reactions": "Can’t take Reactions.",
+  "no-opportunity": "Can’t make Opportunity Attacks.",
   "no-healing": "Can’t regain Hit Points.",
   "burning": "On fire: takes Fire damage at the start of each turn. An action puts it out.",
   "turned": "Flees from holy power. Damage frees it.",

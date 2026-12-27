@@ -147,7 +147,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       const target = c.targets[0]!;
       if (attackForDamage(c, target, { melee: true }, cantripDice(c.caster, 8), 'lightning').hit) {
-        addEffect(c.ctx, target, { id: 'no-reactions', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
+        addEffect(c.ctx, target, { id: 'no-opportunity', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
       }
     },
   },
@@ -952,7 +952,9 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'enemy', range: 90 },
     // Eldritch Hex: the ability whose saves the target makes with Disadvantage.
     choices: (caster) => (hasFeature(caster, 'eldritch-hex') ? ABILITIES : undefined),
+    // It moves on a later turn than the one the cursed creature fell on (`kill`).
     again: 'hex-free',
+    later: true,
     cast(c) {
       if (c.caster.concentration !== c.spell.index) concentrate(c);
       removeEffects(c.ctx, c.caster, (e) => e.id === 'hex-free');

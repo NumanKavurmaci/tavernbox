@@ -1244,6 +1244,8 @@
   "Hazırlan": "Ready",
   "Etkile": "Influence",
   "Bu tur zaten bir Büyü Hanesi harcadın.": "You already spent a spell slot this turn.",
+  "Action Surge’ün ek Aksiyonu Büyü Aksiyonu olamaz.": "The extra action of Action Surge cannot be the Magic action.",
+  "Quickened Spell’den sonra bu tur yalnız bazbüyü yapılır.": "After a Quickened Spell only cantrips can be cast this turn.",
   "Kullanım hakkın kalmadı.": "You have no uses left.",
   "Bu tur kullandın ya da şu an uygun bir hedef yok.": "You used it this turn, or there is no valid target now.",
   "Şu an uygun bir hedef yok.": "There is no valid target now.",

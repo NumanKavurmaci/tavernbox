@@ -98,6 +98,8 @@ export const EFFECT_IDS = [
   'marked',
   'slowed',
   'no-reactions',
+  /** Shocking Grasp, Addle: Reactions as ever, but no Opportunity Attacks. */
+  'no-opportunity',
   'no-healing',
   'burning',
   'no-regeneration',
@@ -422,6 +424,8 @@ export interface TurnState {
   areaHit: boolean;
   /** Only one spell slot can be spent per turn. */
   slotSpent: boolean;
+  /** Action Surge: the extra action is still there to take. It can be anything but the Magic action. */
+  surging?: boolean;
   actionSurged: boolean;
   /** Creatures attacked with an attack roll this turn, in order. */
   attacked: string[];

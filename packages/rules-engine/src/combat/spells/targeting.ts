@@ -52,7 +52,9 @@ export const metamagicLimit = (caster: Combatant): number => (hasFeature(caster,
  * for on use, so they cost nothing when the spell rolls no damage.
  */
 export function metamagicFits(id: MetamagicId, caster: Combatant, spell: KnownSpell, mechanics: SpellMechanics | undefined): boolean {
-  if (!isSorcery(caster, spell) || mechanics?.weapon) return false;
+  if (!isSorcery(caster, spell)) return false;
+  // True Strike is a weapon attack: only how it is cast can change.
+  if (mechanics?.weapon && id !== 'quickened-spell' && id !== 'subtle-spell') return false;
   const target = mechanics?.target;
   switch (id) {
     case 'careful-spell':

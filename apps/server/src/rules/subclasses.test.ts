@@ -581,9 +581,10 @@ describe('Eldritch Knight', () => {
     // The second Ogre stands on her other side, where a Cone at one of them misses the other.
     const start = pit(me, 10);
     stand(start, 'o2', 1, 8);
-    let enc = act(start, hit(me, 'o1', 'greatsword'), d20s([15], 3)).encounter;
+    // The attacks go on the action of the surge, which leaves the turn's own for the Magic action.
+    let enc = act(start, use(me, 'action-surge'), noDice).encounter;
+    enc = act(enc, hit(me, 'o1', 'greatsword'), d20s([15], 3)).encounter;
     expect(ids(enc.combatants['o1']!.effects)).toContain('eldritch-strike');
-    enc = act(enc, use(me, 'action-surge'), noDice).encounter;
     const burn = act(enc, cast(me, 'burning-hands', { targets: ['o1'], slotLevel: 1 }), d20s([15, 3], 3));
     expect(saveOf(burn).roll!.disadvantage).toContain('Eldritch Strike');
     expect(ids(burn.encounter.combatants['o1']!.effects)).not.toContain('eldritch-strike');

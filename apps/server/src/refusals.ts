@@ -124,6 +124,8 @@ const BY_CODE: Readonly<Record<string, string>> = {
   'no-mastery': 'Bu silahın ustalık özelliğini kullanamazsın.',
   'once-per-turn': 'Bu, bir turda bir kez yapılır.',
   'one-slot-per-turn': 'Bir turda yalnızca bir Büyü Hanesi harcanır.',
+  quickened: 'Quickened Spell ile seviye 1 ya da üstü başka bir büyü aynı turda yapılmaz.',
+  'surge-magic': 'Action Surge’ün ek Aksiyonu Büyü Aksiyonu olamaz.',
   running: 'Bu etki zaten sürüyor.',
   'already-active': 'Bu etki zaten sürüyor.',
   raging: 'Rage zaten sürüyor.',
