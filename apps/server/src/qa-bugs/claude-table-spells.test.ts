@@ -321,3 +321,15 @@ describe('charms and vows', () => {
     expect(who(act(enc, walkTo(me, 5, 6), noDice).encounter, me).turn.movement).toBe(speed - 15);
   });
 });
+
+it('teleports past a Wall of Force, which hides nothing, but not into it or past a Wall of Stone', () => {
+  const tavi = pc(knowing(hero('tavi', 11), 'misty-step'));
+  const wall = Array.from({ length: 12 }, (_, y) => ({ x: 5, y }));
+  const behind = (kind: 'force' | 'solid'): Encounter => ({ ...versus(tavi, 8), barriers: [{ spell: kind === 'force' ? 'wall-of-force' : 'wall-of-stone', castLevel: 5, name: 'Wall', casterId: 'tavi', kind, cells: wall }] });
+  const step = (kind: 'force' | 'solid', x: number) => () => act(behind(kind), cast('tavi', 'misty-step', { slotLevel: 2, at: { x, y: 6 } }));
+  expect(step('force', 7)().encounter.combatants.tavi!.at).toEqual({ x: 7, y: 6 });
+  expect([code(step('force', 5)), code(step('solid', 7))]).toEqual(['out-of-range', 'out-of-range']);
+  const offered = (kind: 'force' | 'solid') => spell(behind(kind), 'tavi', 'misty-step')!.teleport!.only!.filter(({ y }) => y === 6).map(({ x }) => x);
+  expect(offered('force')).toEqual([0, 1, 2, 3, 4, 6, 7, 8, 9]);
+  expect(offered('solid')).toEqual([0, 1, 2, 3, 4]);
+});

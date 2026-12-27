@@ -70,7 +70,7 @@ import {
 import { aimOf, type Leap } from './areas.ts';
 import { canHideAt, darkSquares, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
-import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, picksSquares, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, picksSquares, aroundWalls, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
 import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
@@ -1314,7 +1314,13 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight, ...(leap.dark ? darkSquares(enc, actor, leap.feet) : {}) } } : {});
   const leaps = (feature: FeatureCommand): { teleport?: Leap } => leapOf(featureLeap(actor, feature));
   /** Swallowed, a creature sees no square to land on: a teleport that needs one is not offered (see canLandOn). */
-  const inSight = <T extends { teleport?: Leap }>(list: T[]): T[] => (!picksSquares(actor) ? list.filter((option) => !option.teleport?.sight) : list);
+  const inSight = <T extends { teleport?: Leap; calls?: Leap }>(list: T[]): T[] =>
+    (!picksSquares(actor) ? list.filter((option) => !option.teleport?.sight) : list).map((option) =>
+      // Telekinetic Movement sets a friend down, and not the one who has it.
+      !enc.barriers?.length || ('feature' in option && option.feature === 'telekinetic-movement')
+        ? option
+        : { ...option, ...(option.teleport ? { teleport: aroundWalls(enc, actor, option.teleport) } : {}), ...(option.calls ? { calls: aroundWalls(enc, actor, option.calls) } : {}) },
+    );
   /** The square a spell asks its caster to name: where it lands, or where what it calls appears. */
   const placing = (mechanics: SpellMechanics | undefined): { teleport?: Leap; calls?: Leap } => ({
     ...(mechanics?.leap ? leapOf(LEAPS[mechanics.leap]) : {}),
@@ -2067,7 +2073,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     spells: inSight(spells),
     ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),
     ...(powers.length > 0 ? { powers } : {}),
-    ...(specials.length > 0 ? { specials } : {}),
+    ...(specials.length > 0 ? { specials: specials.map((option) => (option.teleport ? { ...option, teleport: aroundWalls(enc, actor, option.teleport) } : option)) } : {}),
     ...(multi.length > 0 ? { multiattack: multi, multiattacks: actor.multiattack!.reduce((sum, entry) => sum + entry.count, 0) } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.

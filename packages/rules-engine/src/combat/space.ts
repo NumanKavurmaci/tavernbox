@@ -909,7 +909,28 @@ export function canLandOn(enc: Encounter, c: Combatant, to: Cell, leap: Leap): b
   if (!leap.thrown && (c.nulled || fieldBearers(enc).some((bearer) => bearer.id !== c.id && feetFrom(enc, c, to, bearer) <= ANTIMAGIC_FEET))) return false;
   const bearer = enc.combatants[borne(c)?.on ?? ''];
   const taken = [...bodies(enc, c), ...(bearer && present(bearer) ? cellsOf(bearer.at!, side(bearer)) : [])];
-  return canLand(board, c.at, footprint(c.size), to, leap, taken);
+  // What magic has raised is in the way of the body; the eye goes through a Wall of Force.
+  return canLand(board, c.at, footprint(c.size), to, { ...leap, sight: false }, taken) && (!leap.sight || opensTo(enc, c, to));
+}
+
+/** No wall hides the square from the creature. */
+const opensTo = (enc: Encounter, c: Combatant, to: Cell): boolean => coverBetween(mapOf(enc, 'sight')!, c.at!, footprint(c.size), to, footprint(c.size)) !== 'total';
+
+/**
+ * While walls of magic stand on the map: the squares they leave to a teleport,
+ * for a screen that knows the map alone. The leap as it is when there are none.
+ */
+export function aroundWalls(enc: Encounter, c: Combatant, leap: Leap): Leap {
+  const board = mapOf(enc);
+  if (!enc.barriers?.length || !board || !c.at) return leap;
+  const only: Cell[] = [];
+  const [reach, from] = [Math.floor(leap.feet / CELL_FEET), leap.from ?? c.at];
+  for (let y = Math.max(0, from.y - reach); y <= Math.min(board.height - 1, from.y + reach); y++) {
+    for (let x = Math.max(0, from.x - reach); x <= Math.min(board.width - 1, from.x + reach); x++) {
+      if ((!leap.only || leap.only.some((cell) => cell.x === x && cell.y === y)) && canStand(board, { x, y }, footprint(c.size)) && (!leap.sight || opensTo(enc, c, { x, y }))) only.push({ x, y });
+    }
+  }
+  return { ...leap, only };
 }
 
 /**
