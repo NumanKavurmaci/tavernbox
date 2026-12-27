@@ -176,6 +176,7 @@ import {
   WISH_SLOT,
   wishPrayed,
   wishReady,
+  runningBonus,
 } from './core.ts';
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
@@ -812,12 +813,11 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const ownTurn = ctx.enc.mode !== 'combat' || currentId(ctx.enc) === actor.id;
   // Sacred Weapon blesses a Melee weapon; Magic Weapon any weapon.
   const sacred = def && s.melee ? effect(actor, 'sacred-weapon') : undefined;
-  const spelled = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
-  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
-  const enchanted = Math.max(spelled, s.ammo?.bonus ?? 0);
-  // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
-  const elemental = def ? (effect(actor, 'elemental-weapon')?.value ?? 0) : 0;
   const strong = profile.ability === 'str';
+  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
+  // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
+  const running = runningBonus(actor, def, { melee: s.melee, strong, ...(s.ammo ? { shots: s.ammo.bonus } : {}) });
+  const { enchanted, spelled } = running;
   const feint = target.effects.find((e) => e.id === 'feinted' && e.sourceId === actor.id);
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
   const superiorityDie = `1d${sheet.superiorityDie || 8}`;
@@ -831,7 +831,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     {
       name: profile.name,
       melee: s.melee,
-      bonus: profile.attackBonus + (sacred?.value ?? 0) + enchanted + elemental + bonusAgainst(def, target),
+      bonus: profile.attackBonus + running.attack + bonusAgainst(def, target),
       ability: profile.ability,
       ...(s.brutal ? { brutal: true } : {}),
       critOn: hasFeature(actor, 'superior-critical') ? 18 : hasFeature(actor, 'improved-critical') ? 19 : 20,
@@ -891,10 +891,9 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   modifier += weaponDamageBonus(actor, def, { melee: s.melee, twoHanded: s.twoHanded === true, extra: s.extra === true, attackAction: s.attackAction === true && ownTurn }, boosts);
   // Rage adds its damage to attacks that use Strength, with a weapon or an Unarmed Strike.
   if (raging(actor) && strong) {
-    modifier += sheet.rageDamage;
     boosts.push('Rage');
   }
-  modifier += enchanted + bonusAgainst(def, target);
+  modifier += running.damage + bonusAgainst(def, target);
   if (enchanted > 0) boosts.push(s.ammo && s.ammo.bonus >= spelled ? s.ammo.name : 'Magic Weapon');
   // Empowered Strikes and Sacred Weapon let the attacker pick the damage type that hurts more.
   let damageType: DamageType = s.pole ? 'bludgeoning' : profile.damageType;

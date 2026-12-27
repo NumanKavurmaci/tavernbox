@@ -1516,6 +1516,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
           5: ['aid', 'zone-of-truth'],
           9: ['beacon-of-hope', 'dispel-magic'],
           13: ['freedom-of-movement', 'guardian-of-faith'],
+          17: ['commune', 'flame-strike'],
         },
       },
       {
@@ -1524,7 +1525,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         srdPrefix: 'vengeance',
         features: { 3: ['vow-of-enmity'], 7: ['relentless-avenger'], 15: ['soul-of-vengeance'], 20: ['avenging-angel'] },
         passive: { 3: ['oath-of-vengeance-spells'] },
-        spells: { 3: ['bane', 'hunters-mark'], 5: ['hold-person', 'misty-step'], 9: ['haste', 'protection-from-energy'], 13: ['banishment', 'dimension-door'] },
+        spells: { 3: ['bane', 'hunters-mark'], 5: ['hold-person', 'misty-step'], 9: ['haste', 'protection-from-energy'], 13: ['banishment', 'dimension-door'], 17: ['hold-monster', 'scrying'] },
       },
       {
         id: 'oath-of-the-ancients',
@@ -1532,7 +1533,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         srdPrefix: 'ancients',
         features: { 3: ['natures-wrath'], 7: ['aura-of-warding'], 15: ['undying-sentinel'], 20: ['elder-champion'] },
         passive: { 3: ['oath-of-the-ancients-spells'] },
-        spells: { 3: ['ensnaring-strike', 'speak-with-animals'], 5: ['misty-step', 'moonbeam'], 9: ['plant-growth', 'protection-from-energy'], 13: ['ice-storm', 'stoneskin'] },
+        spells: { 3: ['ensnaring-strike', 'speak-with-animals'], 5: ['misty-step', 'moonbeam'], 9: ['plant-growth', 'protection-from-energy'], 13: ['ice-storm', 'stoneskin'], 17: ['commune-with-nature', 'tree-stride'] },
       },
       {
         id: 'oath-of-glory',
@@ -1632,7 +1633,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         srdPrefix: 'gloom-stalker',
         features: { 3: ['dread-ambusher', 'umbral-sight'], 7: ['iron-mind'], 11: ['stalkers-flurry'], 15: ['shadowy-dodge'] },
         passive: { 3: ['spells'] },
-        spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'], 13: ['greater-invisibility'] },
+        spells: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'], 13: ['greater-invisibility'], 17: ['seeming'] },
       },
       {
         id: 'fey-wanderer',

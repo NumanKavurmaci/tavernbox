@@ -307,7 +307,7 @@ export function plainDamage(formula: string): string {
 }
 
 /** What a roll that is still to be made is about: "DEX saving throw, Advantage". */
-export function rollSubject(request: RollRequest): string {
+export function rollSubject(request: Pick<RollRequest, 'roll' | 'ability' | 'skill' | 'mode'>): string {
   const ability = request.ability ? abilityName(request.ability) : '';
   const mode = MODE_LABELS[request.mode];
   const kinds = {
@@ -319,7 +319,7 @@ export function rollSubject(request: RollRequest): string {
 }
 
 /** What the roll is for: "Longsword → Goblin 2", or nothing where the source only repeats the subject. */
-export function rollReason({ roll, source, target }: RollRequest): string {
+export function rollReason({ roll, source, target }: Pick<RollRequest, 'roll' | 'source' | 'target'>): string {
   const named = source && !(roll in ENGINE_ROLLS && source === ENGINE_ROLLS[roll as FightRoll['roll']]) ? reasonName(source) : '';
   return [named, target].filter(Boolean).join(' → ');
 }

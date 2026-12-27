@@ -255,11 +255,16 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'damage': {
         const types = [...new Set(event.parts.map((part) => say.term(part.type)))].join(say.and);
         const notes = event.adjustments.map((adjustment) => `, ${adjustments[adjustment]}${adjustment === 'reduced' && event.soaks ? `: ${event.soaks.map(say.word).join(', ')}` : ''}`).join('');
+        // An attack that deals no damage of its own (a Tentacle that only holds) has none to tell.
+        if (types === '' && event.amount === 0) break;
         lines.push(say.damage(name(event.targetId), event.amount, types, `${dealtBy(event, say)}${notes}`));
         break;
       }
       case 'heal':
-        lines.push(say.heal(name(event.targetId), event.amount, say.word(event.source)));
+        lines.push(event.amount > 0 ? say.heal(name(event.targetId), event.amount, say.word(event.source)) : say.unhurt(name(event.targetId), say.word(event.source)));
+        break;
+      case 'unaffected':
+        lines.push(event.by === 'healing' ? say.unhealed(name(event.targetId), say.word(event.source)) : say.immune(name(event.targetId), say.term(event.by), PLAIN_SOURCES.has(event.source) ? undefined : say.word(sourceName(event.source))));
         break;
       case 'temp_hp':
         lines.push(say.tempHp(name(event.targetId), event.tempHp, say.word(event.source)));

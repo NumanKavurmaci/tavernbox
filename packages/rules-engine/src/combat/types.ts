@@ -1433,6 +1433,8 @@ export type CombatEvent =
   | { type: 'heal'; targetId: string; sourceId?: string; source: string; amount: number; hp: number; hpMax: number }
   | { type: 'temp_hp'; targetId: string; source: string; tempHp: number }
   | { type: 'condition'; targetId: string; condition: ConditionId; added: boolean; source: string }
+  /** A condition it is immune to, or healing where nothing heals it: `source` did nothing to it. */
+  | { type: 'unaffected'; targetId: string; by: ConditionId | 'healing'; source: string }
   | { type: 'effect'; targetId: string; effect: EffectId; added: boolean }
   | {
       type: 'death_save';

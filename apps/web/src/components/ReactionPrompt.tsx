@@ -1,4 +1,5 @@
 import { t } from '../i18n.ts';
+import { rollReason, rollSubject } from '../labels.ts';
 import type { ReactionAsked, RollRequest } from '../model.ts';
 import { automaticLook } from './Automatics.tsx';
 import { Icon } from './Icon.tsx';
@@ -40,6 +41,14 @@ export function momentText({ when, by = '', target, amount }: ReactionAsked, me:
   }
 }
 
+/** Which roll fell short, by how much, and against what: nobody spends a use on a roll they cannot see. */
+export function failedText({ test }: ReactionAsked): string {
+  if (!test) return '';
+  const { total, dc, ...roll } = test;
+  const subject = [rollSubject({ ...roll, mode: 'normal' }), rollReason(roll)].filter(Boolean).join(' · ');
+  return dc === undefined ? t('{subject}: toplam {total}', { subject, total }) : t('{subject}: toplam {total}, Zorluk Derecesi {dc}', { subject, total, dc });
+}
+
 /** What saying yes spends. */
 function price({ id, by, slot, left }: ReactionAsked, me: string): string {
   const reaction = !FREE.has(id) && !(id === 'guided-strike' && by === me);
@@ -50,11 +59,13 @@ function price({ id, by, slot, left }: ReactionAsked, me: string): string {
 export function ReactionQuestion({ request, reaction, foe, closed, onAnswer }: { request: RollRequest; reaction: ReactionAsked; /** An enemy's, asked of the Game Master who plays it. */ foe: boolean; closed: boolean; onAnswer: (accept: boolean) => void }) {
   const { name: known, icon, text } = automaticLook(reaction.id);
   const name = reaction.name ?? known;
+  const failed = failedText(reaction);
   const cost = price(reaction, request.characterName);
   return (
     <>
       <span className="dice-who">{request.characterName}</span>
       <span className="dice-subject">{momentText(reaction, foe ? null : request.characterName)}</span>
+      {failed && <span className="dice-reason">{failed}</span>}
       <div className="reaction-asked">
         <Icon name={icon} />
         <span>

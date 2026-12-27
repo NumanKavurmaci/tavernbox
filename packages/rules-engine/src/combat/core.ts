@@ -926,13 +926,13 @@ function inspire(ctx: Ctx, roller: Combatant, failed: D20Detail, test: RollAsked
  * someone gave the creature, then a Fiend Warlock's Dark One's Own Luck (not on
  * attack rolls). Nothing is spent when the die could not make up the gap.
  */
-function luckyDie(ctx: Ctx, roller: Combatant, gap: number, attack = false): { label: string; value: number } | undefined {
+function luckyDie(ctx: Ctx, roller: Combatant, gap: number, test: ReactionAsked['test'], attack = false): { label: string; value: number } | undefined {
   const inspired = effect(roller, 'inspired');
   if (inspired && gap <= (inspired.value ?? 6)) {
     removeEffects(ctx, roller, (e) => e === inspired);
     return { label: 'Bardic Inspiration', value: ctx.rng.die(inspired.value ?? 6) };
   }
-  if (!attack && gap <= 10 && hasFeature(roller, 'dark-ones-own-luck') && resource(roller, 'dark-ones-own-luck') > 0 && roller.settings?.autoDarkOnesLuck !== false && wants(ctx, roller, 'autoDarkOnesLuck', { when: 'failed', target: roller, left: resource(roller, 'dark-ones-own-luck') })) {
+  if (!attack && gap <= 10 && hasFeature(roller, 'dark-ones-own-luck') && resource(roller, 'dark-ones-own-luck') > 0 && roller.settings?.autoDarkOnesLuck !== false && wants(ctx, roller, 'autoDarkOnesLuck', { when: 'failed', target: roller, ...(test ? { test } : {}), left: resource(roller, 'dark-ones-own-luck') })) {
     roller.resources!['dark-ones-own-luck']! -= 1;
     return { label: "Dark One's Own Luck", value: ctx.rng.die(10) };
   }
@@ -940,7 +940,7 @@ function luckyDie(ctx: Ctx, roller: Combatant, gap: number, attack = false): { l
   const seer = gap <= 4
     ? all(ctx.enc).find(
         (c) => c.side === roller.side && omenOf(c) === 'weal' && resource(c, 'cosmic-omen') > 0 && autoOn(c, 'cosmic-omen') && canReactNow(c) && distanceFeet(ctx.enc, c, roller) <= 30 && sees(ctx.enc, c, roller) &&
-          wants(ctx, c, 'cosmic-omen', { when: 'failed', target: roller, left: resource(c, 'cosmic-omen') }),
+          wants(ctx, c, 'cosmic-omen', { when: 'failed', target: roller, ...(test ? { test } : {}), left: resource(c, 'cosmic-omen') }),
       )
     : undefined;
   if (seer) {
@@ -951,6 +951,17 @@ function luckyDie(ctx: Ctx, roller: Combatant, gap: number, attack = false): { l
   }
   return undefined;
 }
+
+/** The d20 Test that just failed, as the one who can still turn it is told of it. An attack leaves out what it had to beat. */
+const missed = ({ roll, ability, skill, source, target }: RollAsked, { total }: D20Detail, dc?: number): NonNullable<ReactionAsked['test']> => ({
+  roll,
+  ...(ability ? { ability } : {}),
+  ...(skill ? { skill } : {}),
+  source,
+  ...(target ? { target } : {}),
+  total,
+  ...(dc !== undefined ? { dc } : {}),
+});
 
 const withDie = (roll: D20Detail, die: { label: string; value: number }): D20Detail => ({ ...roll, extra: [...roll.extra, die], total: roll.total + die.value });
 
@@ -1150,8 +1161,19 @@ function remember(ctx: Ctx, state: ConditionState | EffectState): void {
 /** The forms, auras and shields that last until whoever put them up is Incapacitated. */
 const ENDED_BY_INCAPACITY: readonly EffectId[] = ['starry-form', 'wrath-of-the-sea', 'elemental-attunement', 'bulwark-of-force'];
 
+/** Something that would have worked on the creature does nothing to it: said once for each source, so that nobody waits for it. */
+export function unmoved(ctx: Ctx, target: Combatant, by: ConditionId | 'healing', source: string): void {
+  if (!ctx.events.some((event) => event.type === 'unaffected' && event.targetId === target.id && event.by === by && event.source === source)) ctx.events.push({ type: 'unaffected', targetId: target.id, by, source });
+}
+
 export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState): boolean {
-  if (target.dead || target.conditionImmunities.includes(state.id) || modsOf(target)?.conditionImmunities?.includes(state.id) || shrugsOff(ctx, target, state.id)) return false;
+  if (target.dead) return false;
+  if (target.conditionImmunities.includes(state.id) || modsOf(target)?.conditionImmunities?.includes(state.id) || shrugsOff(ctx, target, state.id)) {
+    unmoved(ctx, target, state.id, state.source);
+    return false;
+  }
+  // Two blows do not knock a creature down twice: it lies there already, and gets up once.
+  if (state.id === 'prone' && has(target, 'prone')) return true;
   // What would knock a rider Prone throws it from the saddle, unless it keeps its seat.
   if (state.id === 'prone' && target.riding) {
     if (keepsSeat(ctx, target)) return false;
@@ -1760,7 +1782,9 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   let last = attempt(0);
   if (report(last)) return true;
   // Dice added to the failed save come first, then rerolls: Heroic Inspiration, a Bard's Countercharm, the Fighter's Indomitable.
-  for (let die = luckyDie(ctx, target, dc - last.total); die; die = luckyDie(ctx, target, dc - last.total)) {
+  /** What the player is told of the save before they are asked to spend something on it. */
+  const fell = () => missed(test, last, dc);
+  for (let die = luckyDie(ctx, target, dc - last.total, fell()); die; die = luckyDie(ctx, target, dc - last.total, fell())) {
     last = withDie(last, die);
     if (report(last)) return true;
     if (die.label !== 'Bardic Inspiration') break;
@@ -1772,23 +1796,23 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   }
   // Fanatical Focus: once per Rage, a failed save is rolled again with the Rage Damage added.
   const rage = effect(target, 'rage');
-  if (rage && !rage.value && hasFeature(target, 'fanatical-focus') && autoOn(target, 'fanatical-focus') && wants(ctx, target, 'fanatical-focus', { when: 'failed', target })) {
+  if (rage && !rage.value && hasFeature(target, 'fanatical-focus') && autoOn(target, 'fanatical-focus') && wants(ctx, target, 'fanatical-focus', { when: 'failed', target, test: fell() })) {
     rage.value = 1;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'fanatical-focus', targets: [] });
     return report(attempt(target.sheet!.rageDamage));
   }
-  if (hasFeature(target, 'indomitable') && resource(target, 'indomitable') > 0 && target.settings?.autoIndomitable !== false && wants(ctx, target, 'autoIndomitable', { when: 'failed', target, left: resource(target, 'indomitable') })) {
+  if (hasFeature(target, 'indomitable') && resource(target, 'indomitable') > 0 && target.settings?.autoIndomitable !== false && wants(ctx, target, 'autoIndomitable', { when: 'failed', target, test: fell(), left: resource(target, 'indomitable') })) {
     target.resources!['indomitable']! -= 1;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'indomitable', targets: [] });
     return report(attempt(target.level));
   }
   // Disciplined Survivor: 1 Focus Point rolls a failed save again, and the new roll stands.
-  if (hasFeature(target, 'disciplined-survivor') && autoOn(target, 'disciplined-survivor') && resource(target, 'focus') > 0 && wants(ctx, target, 'disciplined-survivor', { when: 'failed', target, left: resource(target, 'focus') })) {
+  if (hasFeature(target, 'disciplined-survivor') && autoOn(target, 'disciplined-survivor') && resource(target, 'focus') > 0 && wants(ctx, target, 'disciplined-survivor', { when: 'failed', target, test: fell(), left: resource(target, 'focus') })) {
     target.resources!['focus']! -= 1;
     ctx.events.push({ type: 'feature', combatantId: target.id, feature: 'disciplined-survivor', targets: [] });
     return report(attempt(0));
   }
-  const lucky = strokeOfLuck(ctx, target, last, dc);
+  const lucky = strokeOfLuck(ctx, target, last, test, dc);
   return lucky ? report(lucky) : false;
 }
 
@@ -1869,10 +1893,10 @@ const mighty = (c: Combatant, ability: Ability, result: D20Detail): D20Detail =>
  * 20. Returns the roll as it then stands; nothing when the Rogue has no luck
  * left, keeps it, or a 20 would fall short of `dc` as well.
  */
-function strokeOfLuck(ctx: Ctx, c: Combatant, failed: D20Detail, dc = 0): D20Detail | undefined {
+function strokeOfLuck(ctx: Ctx, c: Combatant, failed: D20Detail, test: RollAsked, dc?: number): D20Detail | undefined {
   if (!hasFeature(c, 'stroke-of-luck') || resource(c, 'stroke-of-luck') < 1 || !autoOn(c, 'stroke-of-luck')) return undefined;
   const turned = { ...failed, natural: 20, total: failed.total + 20 - failed.natural };
-  if (turned.total < dc || !wants(ctx, c, 'stroke-of-luck', { when: 'failed', target: c })) return undefined;
+  if (turned.total < (dc ?? 0) || !wants(ctx, c, 'stroke-of-luck', { when: 'failed', target: c, test: missed(test, failed, dc) })) return undefined;
   c.resources!['stroke-of-luck']! -= 1;
   ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'stroke-of-luck', targets: [] });
   return turned;
@@ -1909,14 +1933,15 @@ export function checkRoll(ctx: Ctx, roller: Combatant, check: CheckSpec): { succ
     advantage.push('Help');
     removeEffects(ctx, roller, (e) => e.id === 'assisted');
   }
-  playersRoll(ctx, roller, testOf(roller, { roll: 'check', ...(skill ? { skill } : { ability: kind.ability }), source: check.reason }, rollBonuses(roller, kind, [{ label: 'Modifier', value: check.modifier }]), advantage, disadvantage));
+  const test = testOf(roller, { roll: 'check', ...(skill ? { skill } : { ability: kind.ability }), source: check.reason }, rollBonuses(roller, kind, [{ label: 'Modifier', value: check.modifier }]), advantage, disadvantage);
+  playersRoll(ctx, roller, test);
   const roll = d20(ctx, roller, combineRollModes(advantage.length > 0, disadvantage.length > 0));
   // Reliable Talent: with proficiency, a d20 of 9 or lower counts as a 10.
   if (check.proficient && hasFeature(roller, 'reliable-talent') && roll.natural < 10) roll.natural = 10;
   let result = mighty(roller, kind.ability, detail(roll, check.modifier, extras(ctx, roller, kind), advantage, disadvantage));
-  const die = result.total < check.dc ? luckyDie(ctx, roller, check.dc - result.total) : undefined;
+  const die = result.total < check.dc ? luckyDie(ctx, roller, check.dc - result.total, missed(test, result, check.dc)) : undefined;
   if (die) result = withDie(result, die);
-  if (result.total < check.dc) result = strokeOfLuck(ctx, roller, result, check.dc) ?? result;
+  if (result.total < check.dc) result = strokeOfLuck(ctx, roller, result, test, check.dc) ?? result;
   const success = result.total >= check.dc;
   ctx.events.push({
     type: 'check',
@@ -2120,6 +2145,21 @@ export function weaponDamageBonus(c: Combatant, def: WeaponDef | undefined, how:
   // Great Weapon Master: a Heavy weapon in the Attack action hits harder by the Proficiency Bonus.
   if (def.properties.includes('heavy') && how.attackAction && hasFeat(c, 'great-weapon-master')) add('Great Weapon Master', c.proficiencyBonus);
   return bonus;
+}
+
+/**
+ * What runs on the wielder adds to its attacks with the weapon, on the d20
+ * and on the damage: Sacred Weapon (melee), Magic Weapon or magic ammunition
+ * (`shots`; the better one counts), Elemental Weapon, and Rage with Strength.
+ * The strike and what the screen says of it before both come from here.
+ */
+export function runningBonus(c: Combatant, def: WeaponDef | undefined, how: { melee: boolean; strong: boolean; shots?: number }): { attack: number; damage: number; enchanted: number; spelled: number } {
+  const spelled = def ? (effect(c, 'magic-weapon')?.value ?? 0) : 0;
+  const enchanted = Math.max(spelled, how.shots ?? 0);
+  const sacred = def && how.melee ? (effect(c, 'sacred-weapon')?.value ?? 0) : 0;
+  const elemental = def ? (effect(c, 'elemental-weapon')?.value ?? 0) : 0;
+  const rage = raging(c) && how.strong ? (c.sheet?.rageDamage ?? 0) : 0;
+  return { attack: sacred + enchanted + elemental, damage: enchanted + rage, enchanted, spelled };
 }
 
 /** Weapons Polearm Master works with: a Quarterstaff, a Spear, or a weapon that is both Heavy and Reach. */
@@ -2902,7 +2942,7 @@ export function rollAttack(
     result = detail(roll, spec.bonus, added(), advantage, disadvantage);
   }
   if (!wouldHit() && roll.natural !== 1) {
-    const die = luckyDie(ctx, attacker, ac() - result.total, true);
+    const die = luckyDie(ctx, attacker, ac() - result.total, undefined, true);
     if (die) result = withDie(result, die);
   }
   if (!wouldHit() && (inspire(ctx, attacker, result, test) || spec.seek?.())) {
@@ -2925,7 +2965,7 @@ export function rollAttack(
     if (wouldHit()) attacker.resources!['bardic-inspiration']! -= 1;
   }
   if (!wouldHit()) {
-    const lucky = strokeOfLuck(ctx, attacker, result);
+    const lucky = strokeOfLuck(ctx, attacker, result, test);
     if (lucky) {
       roll = { ...roll, natural: 20 };
       result = lucky;
@@ -3933,7 +3973,12 @@ export function mendWorst(ctx: Ctx, healer: Combatant, among: readonly Combatant
 }
 
 export function heal(ctx: Ctx, target: Combatant, amount: number, options: { source: string; sourceId?: string }): number {
-  if (target.dead || amount <= 0 || effect(target, 'no-healing') || bears(target, 'noHealing')) return 0;
+  if (target.dead || amount <= 0) return 0;
+  // Chill Touch, Mummy Rot: nothing heals it, and the table is told.
+  if (effect(target, 'no-healing') || bears(target, 'noHealing')) {
+    unmoved(ctx, target, 'healing', options.source);
+    return 0;
+  }
   const before = target.hp;
   // Boon of Fortitude, Fortified Health: the Constitution modifier on top, once until the creature's next turn starts.
   const fortified = hasFeat(target, 'boon-of-fortitude') && mod(target, 'con') > 0 && (ctx.enc.mode !== 'combat' || oncePerRound(target, 'fortified-health')) ? mod(target, 'con') : 0;

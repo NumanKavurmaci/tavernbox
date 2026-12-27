@@ -88,7 +88,7 @@ describe('a Reaction its player wants to be asked about', () => {
     const enc = arena([monster('adult-red-dragon', 'm', 'near'), pc(asking(hero('lira', 9), { autoIndomitable: true }))]);
     const breath: CombatCommand = { type: 'special', actorId: 'm', action: 'Fire Breath', targets: ['lira'] };
     const no = asked(enc, breath, d20s([2, 19]), false);
-    expect(no.requests.map((request) => request.reaction)).toEqual([{ id: 'autoIndomitable', when: 'failed', target: 'Lira', left: 1 }]);
+    expect(no.requests.map((request) => request.reaction)).toEqual([{ id: 'autoIndomitable', when: 'failed', target: 'Lira', left: 1, test: { roll: 'save', ability: 'dex', source: 'Fire Breath', total: 3, dc: 21 } }]);
     expect(eventsOf(no.step.events, 'save').at(-1)).toMatchObject({ success: false });
     expect(eventsOf(asked(enc, breath, d20s([2, 19]), true).step.events, 'save').at(-1)).toMatchObject({ success: true });
   });

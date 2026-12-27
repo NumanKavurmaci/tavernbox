@@ -1454,7 +1454,7 @@ describe('Circle of the Stars', () => {
   it('Twinkling Constellations: bigger dice, and another constellation on each turn', () => {
     const formed = act(pit(me, 10), use(me, 'starry-form', { choice: 'archer', targets: ['o1'] }), d20s([15], 3));
     expect(parts(formed)).toEqual([`Luminous Arrow 2d8+${wisdom(10)} radiant`]);
-    expect(turnOptions(formed.encounter, me).features.filter((feature) => feature.feature === 'starry-form')).toEqual([{ feature: 'starry-form', cost: 'free', choices: ['chalice', 'dragon'] }]);
+    expect(turnOptions(formed.encounter, me).features.filter((feature) => feature.feature === 'starry-form')).toEqual([{ feature: 'starry-form', cost: 'free', choices: ['chalice', 'dragon'], grown: ['twinkling-constellations'] }]);
     const turned = act(formed.encounter, use(me, 'starry-form', { choice: 'dragon' }), noDice).encounter;
     expect(form(turned)).toMatchObject({ choice: 'dragon' });
     expect(code(() => act(turned, use(me, 'starry-form', { choice: 'chalice' }), noDice))).toBe('once-per-turn');

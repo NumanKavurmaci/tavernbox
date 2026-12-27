@@ -748,9 +748,9 @@ function spellInfo(option: SpellOption): MoveInfo {
     kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
-    price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
+    price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.freePool && slot === null ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
-    text: { table: 'spell', key: option.spell },
+    text: { table: 'spell', key: option.spell, ...(option.grown ? { also: option.grown } : {}) },
   };
 }
 
@@ -1117,6 +1117,8 @@ function TurnControls(props: {
     const other = battle?.fighters.find((fighter) => fighter.id === id);
     return other !== undefined && battle !== null && caster !== undefined && landing !== null && feetBetween(battle.board, landing, sideOf(caster), other.at, sideOf(other)) <= 5;
   };
+  /** Someone stands in reach of a Grapple or a Shove, and is too large for it. */
+  const tooBig = armed?.kind === 'attack' && armed.unarmed !== null && armed.unarmed !== 'damage' && armed.option.targets.some((target) => target.how === 'melee') && !armed.option.wrestleTargets?.length;
   /** Everyone the chosen attack, spell, feature or item can be aimed at. */
   const aims: readonly string[] = !armed || disabled
     ? []
@@ -1255,7 +1257,7 @@ function TurnControls(props: {
       cost: featureCost(option),
       price: [priceOf(option), runs(option) || keepsRage(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
       facts: factsOf(option.rolls, area?.origin === 'self' ? t('Kendisi') : reachOf(area?.range ?? option.range), area),
-      text: keepsRage(option) ? { table: 'action', key: 'keep-rage' } : { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
+      text: keepsRage(option) ? { table: 'action', key: 'keep-rage' } : { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option), ...(option.grown ? { also: option.grown } : {}) },
     };
   };
 
@@ -1392,12 +1394,12 @@ function TurnControls(props: {
       plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, cost: 'action', text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
     ),
     ...(options.mounts ?? []).map((id) =>
-      plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
+      plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', price: t('Hareket Hızının yarısı'), text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
     ),
     ...(options.riding?.actions ?? []).map((action) =>
       plainMove(`riding:${action}`, { name: termName(action), kind: t('Bineğin yapar'), text: { table: 'action', key: `mount-${action}` } }, ACTION_ICONS[action], { type: 'action', actorId, action, mount: true }, 'M'),
     ),
-    ...(options.riding?.dismount ? [plainMove('dismount', { name: 'Dismount', cost: 'movement', text: { table: 'action', key: 'dismount' } }, ACTION_ICONS.dismount, { type: 'dismount', actorId })] : []),
+    ...(options.riding?.dismount ? [plainMove('dismount', { name: 'Dismount', cost: 'movement', price: t('Hareket Hızının yarısı'), text: { table: 'action', key: 'dismount' } }, ACTION_ICONS.dismount, { type: 'dismount', actorId })] : []),
     ...(options.drops
       ? [
           plainMove(
@@ -1431,6 +1433,17 @@ function TurnControls(props: {
       pick: () => armSpell(option),
     };
   };
+
+  /** A spell that waits for its price: shown, so that nobody thinks the character does not know it. */
+  const unpaidMove = ({ spell, name, level, time, gp }: NonNullable<NonNullable<TurnOptions['withheld']>['unpaid']>[number]): Move => ({
+    key: `unpaid:${spell}`,
+    group: `level:${level}`,
+    info: { name, kind: spellLevelName(level), cost: time, text: { table: 'spell', key: spell } },
+    picture: <SpellIcon spell={spell} />,
+    cost: time,
+    pick: () => {},
+    off: t('Malzemesi en az {gp} GP; kesendeki para yetmiyor.', { gp }),
+  });
 
   const riders = ridersOf(options.attacks);
   /** A smite and its like: choosing it readies the attack it rides on, with the spell already on it. */
@@ -1499,9 +1512,9 @@ function TurnControls(props: {
     }),
   ];
 
-  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...options.features.map(featureMove), ...itemMoves];
+  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...(withheld.unpaid ?? []).map(unpaidMove), ...options.features.map(featureMove), ...itemMoves];
   const slots = member?.spellSlots.filter(({ max }) => max > 0) ?? [];
-  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
+  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...(withheld.unpaid ?? []).map(({ level }) => level), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
   const groups: MoveGroup[] = [
     { id: 'attacks', tab: 'attacks', name: t('Saldırı') },
     { id: 'level:0', tab: 'spells', name: t('Bazbüyü') },
@@ -2140,7 +2153,7 @@ function TurnControls(props: {
           )}
           {wrap && aiming && (
             <span className="hint">
-              {aims.length > 0 ? t('Hedefi haritadan ya da hamle sırasından seç.') : t('Menzilde hedef yok.')}
+              {aims.length > 0 ? t('Hedefi haritadan ya da hamle sırasından seç.') : tooBig ? t('Menzildeki hedef bunun için fazla iri: en çok bir boy büyüğünü tutar ya da itersin.') : t('Menzilde hedef yok.')}
               {'picked' in armed && armed.picked.length > 0 && ` ${t('Seçilen: {names}', { names: tally(armed.picked, nameOf) })}`}
             </span>
           )}
@@ -2456,7 +2469,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === null && !state.points}
               onClick={() => change({ ...state, slotLevel: null, points: false })}
             >
-              {option.from ? castPrice(option, null) : t('Büyü Hanesi harcamadan')}
+              {option.from ? castPrice(option, null) : option.freePool ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : t('Büyü Hanesi harcamadan')}
             </button>
           )}
           {option.points && (

@@ -57,6 +57,8 @@ export interface ReactionAsked {
   by?: string;
   target?: string;
   amount?: number;
+  /** `failed`: which d20 Test it was, what it came to, and what it had to reach. Without `dc` for an attack roll: the Armor Class is not told. */
+  test?: Pick<RollAsked, 'roll' | 'ability' | 'skill' | 'source' | 'target'> & { total: number; dc?: number };
   /** The level of the spell slot it would spend. */
   slot?: number;
   /** Uses of the feature the character has left, this one included. */

@@ -18,7 +18,7 @@ export const COST_NAMES: Readonly<Record<TurnCost, string>> = {
   bonus: t('Bonus Aksiyon'),
   reaction: t('Reaksiyon'),
   attack: t('Saldırı Aksiyonundan bir saldırı'),
-  movement: t('Hareket (5 ft)'),
+  movement: t('Hareket'),
 };
 
 const SHAPES: Readonly<Record<TurnCost, string>> = {
@@ -70,7 +70,7 @@ export function TurnPurse({ options, walk }: { options: TurnOptions; walk: numbe
         type="button"
         className="purse-steps"
         aria-label={steps}
-        style={{ '--steps': total } as CSSProperties}
+        style={{ '--steps': total, ...(total > 20 ? { gap: 0 } : {}) } as CSSProperties}
         {...about({ name: steps, picture: <CostMark cost="movement" />, words: terms?.[COST_TERMS.movement]?.text })}
       >
         {Array.from({ length: total }, (_, index) => (
@@ -85,7 +85,7 @@ export function TurnPurse({ options, walk }: { options: TurnOptions; walk: numbe
         <span className="purse-legend">
           {(['action', 'bonus', 'reaction', 'attack', 'movement'] as const).map((cost) => (
             <span key={cost}>
-              <CostMark cost={cost} /> {COST_NAMES[cost]}
+              <CostMark cost={cost} /> {cost === 'movement' ? t('Hareket (5 ft)') : COST_NAMES[cost]}
             </span>
           ))}
           <span>

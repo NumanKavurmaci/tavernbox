@@ -999,7 +999,7 @@ export function characterCheck(character: Character, content: Content, input: Sh
     const uses = sheet.resourcesMax[rescue.resource] ?? 0;
     if (spent >= uses) continue;
     // Tactical Mind is its player's to spend: asked first, unless they told the game to use it unasked.
-    if (rescue.feature === 'tactical-mind' && asksFirst(next.settings, 'autoTacticalMind') && !askToReact(decisions, character.id, { id: 'autoTacticalMind', when: 'failed', target: character.build.name, left: uses - spent })) continue;
+    if (rescue.feature === 'tactical-mind' && asksFirst(next.settings, 'autoTacticalMind') && !askToReact(decisions, character.id, { id: 'autoTacticalMind', when: 'failed', target: character.build.name, left: uses - spent, test: { roll: 'check', ...(input.skill ? { skill: input.skill } : { ability }), source: '', total, dc: input.dc } })) continue;
     const bonus = rng.die(sides);
     extra.push({ label: rescue.label, value: bonus });
     total += bonus;
