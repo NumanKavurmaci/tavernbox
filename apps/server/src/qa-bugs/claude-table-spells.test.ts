@@ -157,6 +157,18 @@ describe('damage spells', () => {
   });
 });
 
+it('Hypnotic Pattern ends for everyone when it takes its own caster', () => {
+  const enc = field([on(pc(knowing(hero('maren', 9), 'hypnotic-pattern')), 5, 6), on(monster('ogre', 'o1', 'near'), 6, 6), on(monster('ogre', 'o2', 'near'), 5, 8)]);
+  const laid = (rolls: number[]): Step => act(enc, cast('maren', 'hypnotic-pattern', { targets: ['maren', 'o1', 'o2'], at: { x: 5, y: 6 } }), d20s(rolls));
+  const caught = laid([1, 1, 1]);
+  expect(who(caught.encounter, 'maren').concentration).toBeUndefined();
+  expect(['maren', 'o1', 'o2'].map((id) => conditions(caught.encounter, id))).toEqual([[], [], []]);
+  expect(eventsOf(caught.events, 'concentration')).toHaveLength(1);
+  const kept = laid([20, 1, 1]);
+  expect(who(kept.encounter, 'maren').concentration).toBe('hypnotic-pattern');
+  expect(conditions(kept.encounter, 'o2')).toEqual(['charmed', 'incapacitated']);
+});
+
 describe('reach and choice', () => {
   it('Sleep takes in as many as its caster picks, and Entangle leaves its caster out', () => {
     const enc = field([on(pc(knowing(hero('tavi', 5), 'sleep')), 0, 6), on(monster('goblin-warrior', 'g1', 'near'), 8, 6), on(monster('goblin-warrior', 'g2', 'near'), 9, 6)]);

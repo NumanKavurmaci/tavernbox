@@ -3343,6 +3343,14 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   // A spell that forced a save ends a Psychic Veil. And what its own casting did to the caster (the lethargy a Haste leaves) can cost it the new Concentration.
   if (ctx.events.slice(before).some((happened) => happened.type === 'save' && happened.combatantId !== actor.id)) unveil(ctx, actor);
   if (isIncapacitated(actor)) breakConcentration(ctx, actor);
+  // Caught in its own spell (a Hypnotic Pattern laid over itself), the caster lost its Concentration while the spell was still at work:
+  // what it did to the creatures that came after ends as well.
+  const slip = ctx.events.findIndex((happened, i) => i >= before && happened.type === 'concentration' && happened.combatantId === actor.id && happened.spell === known.index && !happened.kept);
+  if (slip >= 0 && !actor.concentration) {
+    ctx.events.splice(slip, 1);
+    actor.concentration = known.index;
+    breakConcentration(ctx, actor);
+  }
   // Extended Spell: Advantage on the saves that keep Concentration on it.
   if (using('extended-spell') && actor.concentration === known.index) {
     addEffect(ctx, actor, { id: 'extended-spell', sourceId: actor.id, concentrationOf: actor.id });
