@@ -408,6 +408,9 @@ export function footCost(enc: Encounter, mover: Combatant): number {
 export const RUN_UP_FEET = 10;
 /** How far the Jump spell carries a creature. Each foot of it still costs a foot of movement here, where the rules ask for 10 feet all told. */
 const JUMP_SPELL_FEET = 30;
+/** The movement that leap costs once a turn, and how much further than that it goes. */
+export const JUMP_COST = 10;
+export const JUMP_GAIN = JUMP_SPELL_FEET - JUMP_COST;
 
 /**
  * Long Jump: the feet of open gap a creature clears in one leap. As many as
@@ -430,6 +433,8 @@ export function jumpFeet(enc: Encounter, mover: Combatant, ran: number): number 
 
 /** What a creature in a square does to one that walks: an ally and a Tiny creature let it by, one that cannot act or is two sizes apart slows it, the rest stop it. */
 function passageBy(mover: Combatant, other: Combatant): Passage {
+  // Umbral Form: through anyone, as if through Difficult Terrain.
+  if (mover.effects.some((state) => state.id === 'umbral-form')) return 'slow';
   if (other.side === mover.side || other.size === 'tiny') return 'pass';
   // Halfling Nimbleness: through the space of any creature a size larger, without stopping there.
   if (mover.sheet?.traits.includes('halfling-nimbleness') && SIZES.indexOf(other.size) > SIZES.indexOf(mover.size)) return 'pass';
@@ -841,8 +846,10 @@ export function shiftOf(enc: Encounter, c: Combatant, from: Combatant | Point, f
   const middle = middleOf(c.at, side(c));
   const way = toward ? { x: origin.x - middle.x, y: origin.y - middle.y } : { x: middle.x - origin.x, y: middle.y - origin.y };
   const rules = moveRules(enc, c);
+  // Drawn toward a point, it goes no further than the point.
+  const most = toward && 'x' in from ? Math.min(feet, Math.round(Math.max(Math.abs(way.x), Math.abs(way.y))) * CELL_FEET) : feet;
   // One more square at a time: the stops on the way are the path.
-  for (let far = CELL_FEET; far <= feet && shift.fell === 0; far += CELL_FEET) {
+  for (let far = CELL_FEET; far <= most && shift.fell === 0; far += CELL_FEET) {
     const end = slide(mapOf(enc)!, c.at, side(c), way, far, rules);
     const last = shift.path[shift.path.length - 1] ?? c.at;
     if (end.at.x !== last.x || end.at.y !== last.y) shift.path.push(end.at);
@@ -886,6 +893,9 @@ export function landingAway(enc: Encounter, c: Combatant, from: readonly Combata
   return best;
 }
 
+/** Whether a creature sees any square to teleport to: not from inside another, and not while it is Blinded with nothing to make up for its eyes. */
+export const picksSquares = (c: Combatant): boolean => !c.inside && (!c.conditions.some((state) => state.id === 'blinded') || (c.senses?.blindsight ?? 0) > 0);
+
 /**
  * Whether a teleport can set the creature down on this square of the board.
  * It takes the creature alone, with the space of its own body: out of the
@@ -894,12 +904,33 @@ export function landingAway(enc: Encounter, c: Combatant, from: readonly Combata
  */
 export function canLandOn(enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean {
   const board = mapOf(enc);
-  if (!board || !c.at || (leap.sight && c.inside)) return false;
+  if (!board || !c.at || (leap.sight && !picksSquares(c))) return false;
   // Antimagic Field: nobody teleports out of one, or into one.
   if (!leap.thrown && (c.nulled || fieldBearers(enc).some((bearer) => bearer.id !== c.id && feetFrom(enc, c, to, bearer) <= ANTIMAGIC_FEET))) return false;
   const bearer = enc.combatants[borne(c)?.on ?? ''];
   const taken = [...bodies(enc, c), ...(bearer && present(bearer) ? cellsOf(bearer.at!, side(bearer)) : [])];
-  return canLand(board, c.at, footprint(c.size), to, leap, taken);
+  // What magic has raised is in the way of the body; the eye goes through a Wall of Force.
+  return canLand(board, c.at, footprint(c.size), to, { ...leap, sight: false }, taken) && (!leap.sight || opensTo(enc, c, to));
+}
+
+/** No wall hides the square from the creature. */
+const opensTo = (enc: Encounter, c: Combatant, to: Cell): boolean => coverBetween(mapOf(enc, 'sight')!, c.at!, footprint(c.size), to, footprint(c.size)) !== 'total';
+
+/**
+ * While walls of magic stand on the map: the squares they leave to a teleport,
+ * for a screen that knows the map alone. The leap as it is when there are none.
+ */
+export function aroundWalls(enc: Encounter, c: Combatant, leap: Leap): Leap {
+  const board = mapOf(enc);
+  if (!enc.barriers?.length || !board || !c.at) return leap;
+  const only: Cell[] = [];
+  const [reach, from] = [Math.floor(leap.feet / CELL_FEET), leap.from ?? c.at];
+  for (let y = Math.max(0, from.y - reach); y <= Math.min(board.height - 1, from.y + reach); y++) {
+    for (let x = Math.max(0, from.x - reach); x <= Math.min(board.width - 1, from.x + reach); x++) {
+      if ((!leap.only || leap.only.some((cell) => cell.x === x && cell.y === y)) && canStand(board, { x, y }, footprint(c.size)) && (!leap.sight || opensTo(enc, c, { x, y }))) only.push({ x, y });
+    }
+  }
+  return { ...leap, only };
 }
 
 /**

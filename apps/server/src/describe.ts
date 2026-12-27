@@ -90,6 +90,8 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   'time-stop': 'Time Stop',
   'time-stopped': 'Time Stop',
   staggered: 'Stunning Strike',
+  marked: 'Guiding Bolt',
+  commanded: 'Command',
   guarded: 'Multiattack Defense',
   abjured: 'Abjure Foes',
   'hunters-mark': "Hunter's Mark",
@@ -253,11 +255,16 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'damage': {
         const types = [...new Set(event.parts.map((part) => say.term(part.type)))].join(say.and);
         const notes = event.adjustments.map((adjustment) => `, ${adjustments[adjustment]}${adjustment === 'reduced' && event.soaks ? `: ${event.soaks.map(say.word).join(', ')}` : ''}`).join('');
+        // An attack that deals no damage of its own (a Tentacle that only holds) has none to tell.
+        if (types === '' && event.amount === 0) break;
         lines.push(say.damage(name(event.targetId), event.amount, types, `${dealtBy(event, say)}${notes}`));
         break;
       }
       case 'heal':
-        lines.push(say.heal(name(event.targetId), event.amount, say.word(event.source)));
+        lines.push(event.amount > 0 ? say.heal(name(event.targetId), event.amount, say.word(event.source)) : say.unhurt(name(event.targetId), say.word(event.source)));
+        break;
+      case 'unaffected':
+        lines.push(event.by === 'healing' ? say.unhealed(name(event.targetId), say.word(event.source)) : say.immune(name(event.targetId), say.term(event.by), PLAIN_SOURCES.has(event.source) ? undefined : say.word(sourceName(event.source))));
         break;
       case 'temp_hp':
         lines.push(say.tempHp(name(event.targetId), event.tempHp, say.word(event.source)));
@@ -354,6 +361,12 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         // A Rage that begins comes with its effect; without it the Bonus Action keeps going one that is on.
         if (event.feature === 'rage' && !events.some((other) => other.type === 'effect' && other.effect === 'rage' && other.added && other.targetId === event.combatantId)) {
           lines.push(say.keepsRage(name(event.combatantId)));
+          break;
+        }
+        // Command: what the creature does on its turn, instead of anything of its own.
+        const order = /^obeys-(.+)$/.exec(event.feature)?.[1];
+        if (order !== undefined) {
+          lines.push(say.obeys(name(event.combatantId), order));
           break;
         }
         // The ward does this, not the creature it is on.

@@ -173,6 +173,9 @@ const tr = {
     'Large or larger': 'Büyük boy ya da daha iri',
   },
   heal: (who: string, amount: number, source: string): string => `${who}, ${amount} Sağlık Puanı kazanıyor (${source}).`,
+  unhurt: (who: string, source: string): string => `${who} zaten tam Sağlık Puanında (${source}).`,
+  unhealed: (who: string, source: string): string => `${who} şu an iyileşemiyor: ${source} Sağlık Puanı kazandırmadı.`,
+  immune: (who: string, condition: string, from?: string): string => `${who} bağışık: ${condition} olmadı${from ? ` (${from})` : ''}.`,
   /** `from`: the spell, feature or attack that brought it. */
   condition: (who: string, condition: string, added: boolean, from?: string): string => `${who} artık ${condition}${added ? '' : ' değil'}${from ? ` (${from})` : ''}.`,
   effect: (who: string, effect: string, added: boolean): string => `${who}: ${effect} etkisi ${added ? 'başladı' : 'bitti'}.`,
@@ -182,6 +185,7 @@ const tr = {
     'no-regeneration': 'Regeneration (bu tur yok)',
     'displacement-down': 'Cloak of Displacement (hasar aldı, sıradaki turuna kadar etkisiz)',
     'no-reactions': 'Reaksiyon yok',
+    'no-opportunity': 'Fırsat Saldırısı yok',
     halted: 'Hareket Hızı 0',
     heated: 'Heat Metal (Dezavantaj)',
     helped: 'Yardım',
@@ -192,6 +196,7 @@ const tr = {
     'resilient-sphere': 'Resilient Sphere (içeri de dışarı da hiçbir şey geçmez)',
     'no-healing': 'Sağlık Puanı geri kazanamaz',
     inured: 'Yaratığın aurasına bağışık',
+    'eyebite-seen': 'Eyebite (dayandı, bu büyü ona yeniden işlemez)',
   },
   deathSave: (who: string, natural: number, result: DeathSaveResult, successes: number, failures: number, modifier = 0): string => {
     const told = { success: 'başarılı', failure: 'başarısız', stable: 'stabil hale geldi', dead: 'öldü', revived: '1 Sağlık Puanı ile kendine geldi' }[result];
@@ -226,6 +231,7 @@ const tr = {
     `${who} Prismatic Wall'un ${['kırmızı', 'turuncu', 'sarı', 'yeşil', 'mavi', 'çivit', 'mor'][layer - 1] ?? ''} katmanını yıktı${last ? '; duvar söndü' : ''}`,
   prayerAway: (who: string, rests: number): string => `Divine Intervention ${who} için ${rests} Uzun Dinlenme boyunca yanıt vermeyecek.`,
   feature: (who: string, feature: string): string => `${who} ${feature} kullanıyor.`,
+  obeys: (who: string, order: string): string => `${who}, Command emrine uyuyor: ${{ halt: 'olduğu yerde duruyor', grovel: 'yere kapanıyor', flee: 'kaçıyor', approach: 'emri verene yaklaşıyor', drop: 'elindekini bırakıyor' }[order] ?? order}. Turunda başka bir şey yapamıyor.`,
   keepsRage: (who: string): string => `${who} Bonus Aksiyonuyla Rage'i sürdürüyor.`,
   sanctuary: (warded: string, attacker: string): string => `Sanctuary ${warded} adlı hedefi koruyor: ${attacker} ona yönelttiği hamleyi boşa harcadı.`,
   noticed: (by: string, hider: string): string => `${by}, ${hider} adlı yaratığı fark etti: saklanamadı.`,
@@ -474,6 +480,9 @@ const en: Phrases = {
     'Large or larger': 'Large or larger',
   },
   heal: (who, amount, source) => `${who} regains ${amount} Hit Points (${source}).`,
+  unhurt: (who, source) => `${who} already has all its Hit Points (${source}).`,
+  unhealed: (who, source) => `${who} cannot be healed now: ${source} restores no Hit Points.`,
+  immune: (who, condition, from) => `${who} is immune: not ${condition}${from ? ` (${from})` : ''}.`,
   condition: (who, condition, added, from) => `${who} is ${added ? 'now' : 'no longer'} ${condition}${from ? ` (${from})` : ''}.`,
   effect: (who, effect, added) => `${who}: ${effect} ${added ? 'begins' : 'ends'}.`,
   effectNames: {
@@ -482,6 +491,7 @@ const en: Phrases = {
     'no-regeneration': 'Regeneration (none this turn)',
     'displacement-down': 'Cloak of Displacement (found out by the damage until its next turn)',
     'no-reactions': 'No Reactions',
+    'no-opportunity': 'No Opportunity Attacks',
     halted: 'Speed 0',
     heated: 'Heat Metal (Disadvantage)',
     helped: 'Help',
@@ -492,6 +502,7 @@ const en: Phrases = {
     'resilient-sphere': 'Resilient Sphere (nothing passes in or out)',
     'no-healing': 'Cannot regain Hit Points',
     inured: "Immune to the creature's aura",
+    'eyebite-seen': 'Eyebite (withstood: this casting works on it no more)',
   },
   deathSave: (who, natural, result, successes, failures, modifier = 0) => {
     const told = { success: 'success', failure: 'failure', stable: 'is now stable', dead: 'died', revived: 'is back up with 1 Hit Point' }[result];
@@ -523,6 +534,7 @@ const en: Phrases = {
   prismaticLayer: (who, layer, last) => `${who} brings down the ${PRISMATIC_COLORS[layer - 1] ?? ''} layer of the Prismatic Wall${last ? ', and the wall is gone' : ''}`,
   prayerAway: (who, rests) => `Divine Intervention will not answer ${who} again for ${rests} Long Rests.`,
   feature: (who, feature) => `${who} uses ${feature}.`,
+  obeys: (who, order) => `${who} obeys the Command: it ${{ halt: 'stands where it is', grovel: 'throws itself down', flee: 'runs', approach: 'comes to whoever gave it', drop: 'drops what it holds' }[order] ?? order}, and does nothing else on its turn.`,
   keepsRage: (who) => `${who} keeps the Rage going with a Bonus Action.`,
   sanctuary: (warded, attacker) => `Sanctuary wards ${warded}: what ${attacker} aimed at it is lost.`,
   noticed: (by, hider) => `${by} notices ${hider}, who fails to hide.`,

@@ -186,7 +186,7 @@ describe('Conditions that hold while another does', () => {
     const stung = (save: number) => act(arena([monster('pseudodragon', 'm', 'near'), pc(hero('lira', 5))]), { type: 'special', actorId: 'm', action: 'Sting', targets: ['lira'] }, d20s([save])).encounter.combatants.lira!.conditions;
     // DC 12 with +5: a 5 misses by 2, a 2 by 5.
     expect(stung(5)).toMatchObject([{ id: 'poisoned', lasting: 'short' }]);
-    expect(stung(2)).toMatchObject([{ id: 'poisoned', lasting: 'short' }, { id: 'unconscious', lasting: 'short', rides: 'poisoned', endsOnDamage: true }]);
+    expect(stung(2)).toMatchObject([{ id: 'poisoned', lasting: 'short' }, { id: 'unconscious', lasting: 'short', rides: 'poisoned', endsOnDamage: true }, { id: 'prone' }]);
   });
 });
 

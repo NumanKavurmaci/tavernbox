@@ -8,6 +8,7 @@ import { addCondition, addEffect, applyDamage, bestType, boardWalk, burst, circl
 import type { Cell, Point } from '../grid.ts';
 import { canLandOn, distanceFeet, neighbours, squaresOf, untangle, wallCells, arrive } from '../space.ts';
 import { RuleError, type Barrier, type Combatant, type DamagePart, type EffectId, type EffectState, type Hazard, type LightSource, type Veil } from '../types.ts';
+import { shadowAt } from '../sight.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
 /** For whom a spell does something when no fight is on (see `SpellMechanics.outside`). */
@@ -43,10 +44,13 @@ export const bound = (caster: Combatant, id: 'agonizing-blast' | 'eldritch-spear
 
 /**
  * The range of a spell in feet, with Eldritch Spear (30 feet per Warlock level), Distant Spell, and the 300 feet that
- * Improved Elemental Fury adds to a Druid cantrip that reaches 10 feet or more (Potent Spellcasting).
+ * Improved Elemental Fury adds to a Druid cantrip that reaches 10 feet or more (Potent Spellcasting). Spare the Dying
+ * reaches twice as far at levels 5, 11 and 17, and an Illusionist's illusions 60 feet farther (Improved Illusions).
  */
 export function spellRange(caster: Combatant, spell: KnownSpell, feet: number, distant: boolean): number {
-  const reach = spell.range ?? feet;
+  const grown = spell.index === 'spare-the-dying' ? (caster.level >= 17 ? 8 : caster.level >= 11 ? 4 : caster.level >= 5 ? 2 : 1) : 1;
+  const base = (spell.range ?? feet) * grown;
+  const reach = base + (spell.school === 'illusion' && base >= 10 && ownSpell(spell) && caster.sheet?.subclassId === 'illusionist' ? 60 : 0);
   const potent = spell.level === 0 && reach >= 10 && ownSpell(spell) && caster.sheet?.elementalFury === 'potent-spellcasting' && hasFeature(caster, 'improved-elemental-fury');
   return (reach + (bound(caster, 'eldritch-spear', spell.index) ? 30 * caster.level : 0) + (potent ? 300 : 0)) * (distant ? 2 : 1);
 }
@@ -395,6 +399,7 @@ export function teleport(ctx: Ctx, actor: Combatant, at: Point | undefined, leap
   if (!ctx.enc.board || !actor.at) return;
   if (!at) throw new RuleError('no-aim', `${actor.name} names the square to land on ("at")`);
   const to = squareOf(at);
+  if (leap.dark && !shadowAt(ctx.enc, actor, to)) throw new RuleError('no-shadows', `${actor.name} steps out of the shadow into Dim Light or Darkness, and that square is brightly lit`);
   if (!canLandOn(ctx.enc, actor, to, leap)) {
     throw new RuleError('out-of-range', `${actor.name} teleports to a free square within ${leap.feet} feet${leap.sight ? ' that it can see' : ''}`);
   }

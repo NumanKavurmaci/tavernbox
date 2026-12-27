@@ -1,5 +1,5 @@
 import type { Ability } from '../abilities.ts';
-import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
+import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, SHILLELAGH_WEAPONS, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
@@ -47,6 +47,7 @@ import {
   deathSaveAdds,
   effect,
   effectiveSpeed,
+  flee,
   forOneMinute,
   get,
   grantTempHp,
@@ -57,6 +58,7 @@ import {
   hasTrait,
   heal,
   hitRiders,
+  HURLED,
   HURLING,
   whileCasting,
   rollHealing,
@@ -64,6 +66,8 @@ import {
   hostile,
   isActive,
   jolt,
+  letGo,
+  unveil,
   isIncapacitated,
   kill,
   mendWorst,
@@ -131,6 +135,7 @@ import {
   untilStartOfNextTurn,
   endOn,
   mendWard,
+  spellBreaker,
   type AttackOutcome,
   type Ctx,
   ridersOf,
@@ -171,6 +176,7 @@ import {
   WISH_SLOT,
   wishPrayed,
   wishReady,
+  runningBonus,
 } from './core.ts';
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
@@ -281,6 +287,7 @@ import {
 } from './monsters.ts';
 import { TAMED_SURGES, wildMagicSurge, type WildSurge } from './wild-magic.ts';
 import {
+  INCAPACITATING,
   ELEMENTAL_TYPES,
   ESCAPES,
   RuleError,
@@ -395,14 +402,21 @@ function dashAway(ctx: Ctx, actor: Combatant): void {
 
 const inCombat = (ctx: Ctx): boolean => ctx.enc.mode === 'combat';
 
-function spendAction(ctx: Ctx, actor: Combatant): void {
+/** Why a Magic action is not to be had although an action is: the one that is left came from Action Surge. */
+export const surgeOnly = (actor: Combatant): boolean => actor.turn.surging === true && actor.turn.actions < 2;
+
+/** Takes one action of the turn. `magic`: it is the Magic action, which the extra action of an Action Surge cannot be. */
+function spendAction(ctx: Ctx, actor: Combatant, magic = false): void {
   if (!inCombat(ctx)) return;
   if (actor.turn.actions < 1) throw new RuleError('no-action', `${actor.name} has no action left this turn`);
   if (effect(actor, 'slow') && actor.turn.bonusUsed) {
     throw new RuleError('slowed', `${actor.name} is under Slow and can take an action or a Bonus Action, not both`);
   }
+  if (magic && surgeOnly(actor)) throw new RuleError('surge-magic', 'The extra action of Action Surge cannot be the Magic action');
   limitTo(actor, 'action');
   actor.turn.actions -= 1;
+  // Whatever the surge can pay for, it pays for first.
+  if (!magic) delete actor.turn.surging;
   actor.turn.actionTaken = true;
   surface(actor);
 }
@@ -429,6 +443,9 @@ const SPELL_ATTACKS = 'spell-for-attacks';
 const QUIVERING_PALM_FOCUS = 4;
 /** Rend Mind: the Psionic Energy Dice that bring a spent use back. */
 const REND_MIND_DICE = 3;
+/** A spell of level 1 or higher was cast this turn, and a spell was Quickened this turn: the two rule each other out. */
+export const LEVELED = 'leveled-spell';
+export const QUICKENED = 'quickened-spell';
 /** Battle Magic: a spell that takes an action was cast this turn, and the Bonus Action attack it earns is still owed. */
 export const SPELL_ACTION = 'spell-action';
 
@@ -607,6 +624,7 @@ function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: Weap
     bonusBlocked(ctx, actor) ??
     (inCombat(ctx) && (effect(actor, 'slow') || oneThing(actor)) ? new RuleError('no-bonus-action', `${actor.name} cannot follow the attack with a Bonus Action`) : undefined);
   if (blocked) throw blocked;
+  if (actor.turn.once.includes(QUICKENED)) throw new RuleError('quickened', 'After a Quickened Spell no other spell of level 1 or higher can be cast on the same turn');
   if (wanted.free) {
     if (!known.freeCast || resource(actor, known.freeCast) < 1) throw new RuleError('no-free-cast', `${known.name} has no casting without a slot left`);
     return { known, mechanics, slotLevel: 0 };
@@ -624,6 +642,7 @@ function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: Weap
 function payOnHit(ctx: Ctx, actor: Combatant, target: Combatant, onHit: OnHit): CastContext {
   const { known, slotLevel } = onHit;
   spendBonus(ctx, actor);
+  if (inCombat(ctx)) owe(actor, LEVELED);
   if (slotLevel === 0) spendResource(actor, known.freeCast!, `${known.name} (free casting)`);
   else {
     actor.slots![slotLevel - 1]! -= 1;
@@ -794,17 +813,17 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const ownTurn = ctx.enc.mode !== 'combat' || currentId(ctx.enc) === actor.id;
   // Sacred Weapon blesses a Melee weapon; Magic Weapon any weapon.
   const sacred = def && s.melee ? effect(actor, 'sacred-weapon') : undefined;
-  const spelled = def ? (effect(actor, 'magic-weapon')?.value ?? 0) : 0;
-  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
-  const enchanted = Math.max(spelled, s.ammo?.bonus ?? 0);
-  // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
-  const elemental = def ? (effect(actor, 'elemental-weapon')?.value ?? 0) : 0;
   const strong = profile.ability === 'str';
+  // Magic ammunition adds its bonus as a magic weapon does: the two do not add up, the better one counts.
+  // Elemental Weapon: its bonus is for the attack roll; its dice come with the other spells on the strike.
+  const running = runningBonus(actor, def, { melee: s.melee, strong, ...(s.ammo ? { shots: s.ammo.bonus } : {}) });
+  const { enchanted, spelled } = running;
   const feint = target.effects.find((e) => e.id === 'feinted' && e.sourceId === actor.id);
   const attuned = !def && effect(actor, 'elemental-attunement') !== undefined;
   const superiorityDie = `1d${sheet.superiorityDie || 8}`;
   // Ammunition: the shot is spent, hit or miss.
   if (!s.melee) shoot(actor, def, s.ammo);
+  let homed = false;
   const outcome = rollAttack(
     ctx,
     actor,
@@ -812,7 +831,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
     {
       name: profile.name,
       melee: s.melee,
-      bonus: profile.attackBonus + (sacred?.value ?? 0) + enchanted + elemental + bonusAgainst(def, target),
+      bonus: profile.attackBonus + running.attack + bonusAgainst(def, target),
       ability: profile.ability,
       ...(s.brutal ? { brutal: true } : {}),
       critOn: hasFeature(actor, 'superior-critical') ? 18 : hasFeature(actor, 'improved-critical') ? 19 : 20,
@@ -824,6 +843,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
               const roll = gap <= (sheet.psionicDie ?? 6) ? ctx.rng.die(sheet.psionicDie ?? 6) : 0;
               if (roll < gap) return undefined;
               actor.resources!['psionic-dice']! -= 1;
+              homed = true;
               ctx.events.push({ type: 'feature', combatantId: actor.id, feature: 'soul-blades', targets: [target.id] });
               return { label: 'Homing Strikes', value: roll };
             },
@@ -844,6 +864,8 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   );
   const mastery = profile.mastery ? (s.mastery ?? def?.mastery) : undefined;
   const source = { source: profile.name, sourceId: actor.id, attackRoll: true, melee: s.melee };
+  // Something turned the attack after all (Shield): the die of Homing Strikes was not spent.
+  if (homed && !outcome.hit) actor.resources!['psionic-dice']! += 1;
   // A feint is for the next attack, hit or miss.
   if (feint) removeEffects(ctx, target, (e) => e === feint);
 
@@ -869,10 +891,9 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   modifier += weaponDamageBonus(actor, def, { melee: s.melee, twoHanded: s.twoHanded === true, extra: s.extra === true, attackAction: s.attackAction === true && ownTurn }, boosts);
   // Rage adds its damage to attacks that use Strength, with a weapon or an Unarmed Strike.
   if (raging(actor) && strong) {
-    modifier += sheet.rageDamage;
     boosts.push('Rage');
   }
-  modifier += enchanted + bonusAgainst(def, target);
+  modifier += running.damage + bonusAgainst(def, target);
   if (enchanted > 0) boosts.push(s.ammo && s.ammo.bonus >= spelled ? s.ammo.name : 'Magic Weapon');
   // Empowered Strikes and Sacred Weapon let the attacker pick the damage type that hurts more.
   let damageType: DamageType = s.pole ? 'bludgeoning' : profile.damageType;
@@ -883,6 +904,8 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   // A pact weapon deals its own damage type or Necrotic, Psychic or Radiant.
   const pact = def !== undefined && sheet.pactWeapon === weaponKind(def);
   if (pact) damageType = bestType(target, [damageType, ...PACT_TYPES]);
+  // Shillelagh: the wood strikes with Force where that hurts more.
+  if (def && effect(actor, 'shillelagh') && SHILLELAGH_WEAPONS.includes(weaponKind(def))) damageType = bestType(target, [damageType, 'force']);
   // Elemental Attunement: an Unarmed Strike can deal Acid, Cold, Fire, Lightning or Thunder damage.
   if (attuned) damageType = bestType(target, [damageType, ...ELEMENTAL_TYPES]);
   const greatWeapon = sheet.fightingStyles.includes('great-weapon-fighting') && s.melee && s.twoHanded;
@@ -937,8 +960,9 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   const maneuverDie = maneuver ? `1d${spendSuperiority(ctx, actor, maneuver, [target.id])}` : superiorityDie;
   if (maneuver && maneuver !== 'sweeping-attack') extra(maneuverDie, damageType, title(maneuver));
   if (feint) extra(superiorityDie, damageType, 'Feinting Attack');
+  // (The lunge needs 5 feet of movement since the Dash it came with.)
   const lunge = s.melee && s.attackAction ? effect(actor, 'lunging') : undefined;
-  if (lunge) {
+  if (lunge && (actor.turn.walked ?? 0) - (lunge.value ?? 0) >= 5) {
     removeEffects(ctx, actor, (e) => e === lunge);
     extra(superiorityDie, damageType, 'Lunging Attack');
   }
@@ -1209,7 +1233,7 @@ function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): Attac
   }
   // Open Hand Technique: a Flurry of Blows hit also addles, pushes or topples.
   if (s.flurry && s.technique && hasFeature(actor, 'open-hand-technique')) {
-    if (s.technique === 'addle') addEffect(ctx, target, { id: 'no-reactions', sourceId: actor.id, until: untilStartOfNextTurn(target) });
+    if (s.technique === 'addle') addEffect(ctx, target, { id: 'no-opportunity', sourceId: actor.id, until: untilStartOfNextTurn(target) });
     else if (s.technique === 'push') {
       if (!rollSave(ctx, target, 'str', monkDc(actor), { source: 'open-hand-technique' })) shove(ctx, target, actor, 15);
     } else if (!rollSave(ctx, target, 'dex', monkDc(actor), { source: 'open-hand-technique', against: ['prone'] })) {
@@ -1348,6 +1372,8 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: E
   if (needsTwoHands && actor.hasShield) {
     throw new RuleError('hands', `${def!.name} needs two hands, and ${actor.name} is holding a shield`);
   }
+  // Both hands on the weapon: whoever one of them held is loose.
+  if (needsTwoHands) letGo(ctx, actor);
   const profile = profileOf(actor, def ?? UNARMED, needsTwoHands);
   const ownTurn = !inCombat(ctx) || currentId(ctx.enc) === actor.id;
   if (cmd.reckless && !effect(actor, 'reckless')) {
@@ -1631,6 +1657,7 @@ function trueStrike(ctx: Ctx, actor: Combatant, target: Combatant, known: KnownS
   const best = usable.sort((a, b) => score(b) - score(a))[0];
   if (!best) throw new RuleError('out-of-reach', `${actor.name} carries no weapon${weapon ? ` "${weapon}"` : ''} that reaches ${target.name}`);
   if (best.melee) closeIn(ctx, actor, target, true, weaponReach(best.def?.properties));
+  if (best.twoHanded) letGo(ctx, actor);
   ctx.events.push({ type: 'spell', casterId: actor.id, spell: known.index, name: known.name, slotLevel: 0, targets: [target.id], narrative: false });
   strike(ctx, actor, target, best);
 }
@@ -1997,7 +2024,7 @@ export const seaGift = (enc: Encounter, druid: Combatant): Combatant | undefined
 /** Where Nature's Sanctuary can be set down: within 120 feet on ground the Druid sees, or up to 60 feet from where it stands. */
 export const sanctuaryLeap = (druid: Combatant): Leap => {
   const at = effect(druid, 'natures-sanctuary')?.at;
-  return at ? { feet: 60, sight: true, from: at } : { feet: 120, sight: true };
+  return at ? { feet: 60, sight: true, from: at, crowded: true } : { feet: 120, sight: true, crowded: true };
 };
 
 /** The conditions Lay on Hands takes off, by the choice that asks for it: Poisoned always, and six more with Restoring Touch. */
@@ -2065,7 +2092,7 @@ function opportunityAttacks(ctx: Ctx, mover: Combatant, dragged: readonly Combat
     if (!sees(ctx.enc, foe, mover)) continue;
     // Sentinel, Guardian: the Disengage action does not keep its Opportunity Attack away.
     if (careful && !(hasFeat(foe, 'sentinel') && autoOn(foe, 'sentinel'))) continue;
-    if (foe.reactionUsed || effect(foe, 'no-reactions') || effect(foe, 'time-stopped') || effect(foe, 'reeling') || effect(foe, 'slow') || effect(foe, 'confused') || dragged.includes(foe)) continue;
+    if (foe.reactionUsed || effect(foe, 'no-reactions') || effect(foe, 'no-opportunity') || effect(foe, 'time-stopped') || effect(foe, 'reeling') || effect(foe, 'slow') || effect(foe, 'confused') || dragged.includes(foe)) continue;
     if (foe.settings?.autoOpportunityAttack === false) continue;
     if (!wants(ctx, foe, 'autoOpportunityAttack', { when: 'leave', by: mover })) continue;
     if (reflexStrike(ctx, foe, mover, true)) foe.reactionUsed = true;
@@ -2240,7 +2267,9 @@ function afflict(ctx: Ctx, c: Combatant, hazard: Hazard): void {
   if (hazard.quake) breakConcentration(ctx, c);
   if (hazard.causes === 'restrained') {
     const lasting = ctx.enc.combatants[hazard.casterId]?.concentration === hazard.spell ? { concentrationOf: hazard.casterId } : {};
-    addCondition(ctx, c, { id: 'restrained', ...from, ...lasting, escapeDc: hazard.dc });
+    // The spirit of Conjure Elemental holds on: the same save at the end of each turn, and its damage at the start of each.
+    if (hazard.snares) addCondition(ctx, c, { id: 'restrained', ...from, ...lasting, save: { ability: hazard.save, dc: hazard.dc }, damage: { dice: hazard.snares.dice, type: hazard.type } });
+    else addCondition(ctx, c, { id: 'restrained', ...from, ...lasting, escapeDc: hazard.dc });
   }
   // Prismatic Wall: the glare of it, for a minute.
   if (hazard.causes === 'blinded') addCondition(ctx, c, { id: 'blinded', ...from, until: forOneMinute(c) });
@@ -2289,7 +2318,9 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
   }
   for (const hazard of only ? only.hazards : (ctx.enc.hazards ?? [])) {
     const caster = harms(hazard);
-    if (!caster || hazard.perStep) continue;
+    if (!caster || hazard.perStep || (hazard.endsOnly && when === 'enter')) continue;
+    // A spirit that has its hands full reaches for nobody else.
+    if (hazard.snares && all(ctx.enc).some((other) => other.conditions.some((state) => state.source === hazard.spell && state.sourceId === hazard.casterId))) continue;
     if (when !== 'enter' && (when === 'start') !== (hazard.atStart === true)) continue;
     // A creature the hazard already holds is not caught a second time; one that grinds goes on hurting it.
     const held = hazard.causes !== undefined && c.conditions.some((state) => state.source === hazard.spell && state.sourceId === hazard.casterId);
@@ -2326,6 +2357,37 @@ function areaEffects(ctx: Ctx, c: Combatant, when: 'start' | 'end' | 'enter', on
     }
   }
   if (when !== 'start' && hit) c.turn.areaHit = true;
+}
+
+/**
+ * What rolls away from its caster as each of the caster's turns starts
+ * (Cloudkill): the area moves so many feet, straight away from the caster, and
+ * works on whoever it comes over.
+ */
+function drift(ctx: Ctx, caster: Combatant): void {
+  const { enc } = ctx;
+  if (!enc.board || !caster.at) return;
+  for (const hazard of [...(enc.hazards ?? [])]) {
+    if (hazard.casterId !== caster.id || !hazard.drift) continue;
+    const { at, shape, feet } = hazard.drift;
+    const [dx, dy] = [at.x - (caster.at.x + 0.5), at.y - (caster.at.y + 0.5)];
+    const far = Math.max(Math.abs(dx), Math.abs(dy));
+    // Right over its caster it has no way to go.
+    if (far === 0) continue;
+    const steps = feet / CELL_FEET;
+    const next = { x: at.x + Math.round((dx / far) * steps), y: at.y + Math.round((dy / far) * steps) };
+    const outside = all(enc).filter((c) => !inHazard(c, hazard));
+    hazard.drift = { at: next, shape, feet };
+    hazard.cells = areaCells(enc, caster, shape, { at: next });
+    for (const c of outside) {
+      if (!inHazard(c, hazard)) continue;
+      // It is met once a turn, and this is a new one.
+      const met = c.turn.areaHit;
+      c.turn.areaHit = false;
+      areaEffects(ctx, c, 'enter', { casters: [], hazards: [hazard] });
+      c.turn.areaHit = met;
+    }
+  }
 }
 
 /** Effects that stand on a square of the map, as the table is shown them. */
@@ -2380,6 +2442,12 @@ function startOfTurnEffects(ctx: Ctx, c: Combatant): void {
     removeEffects(ctx, other, (state) => state === ray);
     if (!other.dead && !rollSave(ctx, other, 'wis', ray.dc ?? spellSaveDc(c), { source: 'prismatic-spray' })) exile(ctx, other, 'prismatic-spray');
   }
+  drift(ctx, c);
+  // Phantasmal Force: the phantasm goes for its victim.
+  for (const other of all(ctx.enc)) {
+    if (other.dead || !present(other) || !other.effects.some((state) => state.id === 'phantasmal-force' && state.sourceId === c.id)) continue;
+    applyDamage(ctx, other, [rollDamage(ctx, { dice: '2d8', type: 'psychic', label: 'Phantasmal Force' })], { source: 'Phantasmal Force', sourceId: c.id });
+  }
   areaEffects(ctx, c, 'start');
   houndBites(ctx, c);
   if (effect(c, 'aura-of-vitality') && isActive(c)) vitalize(ctx, c);
@@ -2415,6 +2483,8 @@ function startOfTurnEffects(ctx: Ctx, c: Combatant): void {
   if (searing && !c.dead) {
     const part = rollDamage(ctx, { dice: `${searing.value ?? 1}d6`, type: 'fire', label: 'Searing Smite' });
     applyDamage(ctx, c, [part], { source: 'Searing Smite', ...(searing.sourceId ? { sourceId: searing.sourceId } : {}) });
+    // The save comes right after the burn, before the creature does anything.
+    if (!c.dead && searing.dc !== undefined && rollSave(ctx, c, 'con', searing.dc, { source: 'searing-smite' })) endOn(ctx, c, (state) => state === searing);
   }
   for (const state of [...c.conditions]) {
     if (!state.damage || c.dead || !c.conditions.includes(state)) continue;
@@ -2503,9 +2573,9 @@ export function featureLeap(actor: Combatant, feature: FeatureCommand, choice?: 
     case 'moonlight-step':
       return LEAPS.near;
     case 'shadow-step':
-      return { ...LEAPS.near, feet: 60 };
+      return { ...LEAPS.near, feet: 60, ...(choice === 'focus' ? {} : { dark: true as const }) };
     case 'shadow-walk':
-      return { ...LEAPS.near, feet: 120 };
+      return { ...LEAPS.near, feet: 120, dark: true };
     case 'arcane-charge':
     case 'blink-steps':
       return LEAPS.near;
@@ -2580,6 +2650,7 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
     trail = here;
     reached = placeOf(actor);
     stretch.push({ x: step.x, y: step.y });
+    if (gait === 'own') then(() => destructiveStride(ctx, actor));
     if (entered.pairs.length === 0 && entered.hazards.length === 0) continue;
     then(() => meet(ctx, actor, entered));
     if (stopped()) break;
@@ -2587,6 +2658,10 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
 
   const end = path[path.length - 1];
   const arrived = end === undefined || sameSquare(actor.at!, end);
+  // Those it holds stood where it ends: they are dragged into the square it came from.
+  const stoodAt = new Map(held.map((c) => [c.id, c.at!]));
+  const mine = squaresOf(actor);
+  for (const c of held) if (squaresOf(c).some((square) => mine.some((other) => sameSquare(square, other)))) arrive(enc, c, actor, trail);
   // Stopped on its way through someone else's square: it takes the nearest free one.
   if (!sameSquare(actor.at!, start) && settle(enc, actor)) {
     reached = placeOf(actor);
@@ -2598,8 +2673,8 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
   if (!sameSquare(actor.at!, start)) {
     // Those it holds come along, into the squares it left.
     for (const c of held) {
+      const stood = stoodAt.get(c.id)!;
       const was = placeOf(c);
-      const stood = c.at!;
       engagePair(enc, c, actor, trail);
       if (!sameSquare(c.at!, stood)) ctx.events.push({ type: 'move', combatantId: c.id, from: was, to: placeOf(c), how: 'walk', at: c.at!, path: [c.at!] });
     }
@@ -2655,10 +2730,10 @@ boardWalk.carry = (ctx, c, path, how, fell = 0, by) => {
   else if (how !== 'teleport') jolt(ctx, c);
 };
 
-boardWalk.flee = (ctx, c, from) => {
+boardWalk.flee = (ctx, c, from, { dash, unchased }) => {
   if (!isActive(c) || has(c, 'prone')) return;
-  const way = routeFleeing(ctx.enc, c, from, effectiveSpeed(c));
-  if (way) walk(ctx, c, way, 'driven');
+  const way = routeFleeing(ctx.enc, c, from, effectiveSpeed(c) * (dash ? 2 : 1));
+  if (way) walk(ctx, c, way, unchased ? 'free' : 'driven');
 };
 
 /** A move on a board: to a square, toward a creature, or toward a part of the map, as far as this turn's movement goes. */
@@ -2679,7 +2754,6 @@ function boardMove(ctx: Ctx, actor: Combatant, command: Extract<CombatCommand, {
   walkAlong(ctx, actor, way, 'move');
   // Aura of Alacrity: an ally that walks into the aura has its 10 feet at once.
   if (inCombat(ctx) && quicken(ctx, actor)) actor.turn.movement += 10;
-  destructiveStride(ctx, actor);
 }
 
 /** Umbral Form: the Sorcery Points that bring it back. */
@@ -2740,6 +2814,43 @@ function crowned(ctx: Ctx, c: Combatant): boolean {
     c.turn.actions = Math.max(0, c.turn.actions - 1);
     c.turn.actionTaken = true;
     return true;
+  }
+  return false;
+}
+
+/**
+ * A creature that another's word or the dread of it drives, as its turn
+ * starts: Command takes the whole turn, and so does the panic of an Eyebite,
+ * which runs with a Dash; Compulsion takes the movement alone. Returns true
+ * when nothing is left of the turn.
+ */
+function driven(ctx: Ctx, c: Combatant): boolean {
+  const { enc } = ctx;
+  const by = (id: string | undefined): Combatant | undefined => (id && enc.combatants[id] && present(enc.combatants[id]!) ? enc.combatants[id] : undefined);
+  const order = effect(c, 'commanded');
+  if (order) {
+    const master = by(order.sourceId);
+    ctx.events.push({ type: 'feature', combatantId: c.id, feature: `obeys-${order.choice ?? 'halt'}`, targets: [] });
+    if (order.choice === 'grovel') addCondition(ctx, c, { id: 'prone', source: 'command', ...(order.sourceId ? { sourceId: order.sourceId } : {}) });
+    if (order.choice === 'flee' && master) flee(ctx, c, master, { dash: true });
+    if (order.choice === 'approach' && master && !has(c, 'prone')) {
+      const way = adjacent(enc, c, master) ? [] : routeToward(enc, c, master);
+      if (way.length > 0) walk(ctx, c, way, 'driven');
+    }
+    removeEffects(ctx, c, (state) => state === order);
+    return true;
+  }
+  const panic = c.conditions.find((state) => state.id === 'frightened' && state.source === 'eyebite');
+  const dreaded = by(panic?.sourceId);
+  if (dreaded) {
+    flee(ctx, c, dreaded, { dash: true });
+    return true;
+  }
+  const compelled = c.conditions.find((state) => state.id === 'charmed' && state.source === 'compulsion');
+  const compeller = by(compelled?.sourceId);
+  if (compeller) {
+    flee(ctx, c, compeller);
+    c.turn.movement = 0;
   }
   return false;
 }
@@ -2905,7 +3016,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     throw new RuleError('invalid-payment', 'Sorcery Points pay for a spell of level 1 or higher from Psionic Spells, at its own level');
   }
   const unspoken = known.unspoken || psionic || cmd.metamagic?.includes('subtle-spell');
-  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}) });
+  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) });
   if (silenced) throw silenced;
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
@@ -2920,10 +3031,14 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const using = (id: MetamagicId): boolean => metamagic.includes(id);
   // Divine Intervention and Wish cast the spell as part of one Magic action, whatever its casting time; Quickened Spell turns an action into a Bonus Action.
   const own = running ? (mechanics!.againTime ?? mechanics!.time) : during ? 'action' : (innate?.time ?? mechanics?.time ?? known.castingTime);
-  const time = granted ? 'action' : own === 'action' && using('quickened-spell') ? 'bonus' : own;
+  // Spell Breaker: Dispel Magic takes the Bonus Action, while the Abjurer has one.
+  const broken = known.index === 'dispel-magic' && !lent && spellBreaker(actor) && !actor.turn.bonusUsed && bonusBlocked(ctx, actor) === undefined;
+  const time = granted ? 'action' : own === 'action' && (using('quickened-spell') || broken) ? 'bonus' : own;
   if ((time === 'minutes' || known.ritualOnly) && inCombat(ctx)) throw new RuleError('too-slow', `${known.name} takes too long to cast in combat`);
-  // Quickened Spell and a spell of level 1 or higher from a slot do not share a turn.
-  if (using('quickened-spell') && inCombat(ctx) && actor.turn.slotSpent) throw new RuleError('one-slot-per-turn', 'Quickened Spell cannot follow a spell cast with a slot this turn');
+  // Quickened Spell and another spell of level 1 or higher do not share a turn, however that one is paid for.
+  const leveled = known.level > 0 && !running && inCombat(ctx);
+  if (using('quickened-spell') && actor.turn.once.includes(LEVELED)) throw new RuleError('quickened', 'Quickened Spell cannot follow a spell of level 1 or higher on the same turn');
+  if (leveled && actor.turn.once.includes(QUICKENED)) throw new RuleError('quickened', 'After a Quickened Spell no other spell of level 1 or higher can be cast on the same turn');
 
   // Cast into an item that holds spells: the slot is spent as ever, and the spell does nothing but wait there.
   const store = cmd.into ? storeNamed(ctx, actor, cmd.into, known, !lent && !innate && !granted && !running && !cmd.free && metamagic.length === 0) : undefined;
@@ -2992,7 +3107,8 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
       castLevel = slot = wanted;
     }
   }
-  if (using('quickened-spell')) actor.turn.slotSpent = true;
+  if (using('quickened-spell') && inCombat(ctx)) owe(actor, QUICKENED);
+  if (leveled) owe(actor, LEVELED);
   // War Magic: a cantrip in place of one attack of the Attack action, once for each such action. Improved War Magic: a spell of level 1 or 2 in place of two.
   const swapped = time === 'action' && !granted && inCombat(ctx) ? attacksSwapped(actor, known.level) : 0;
   const swapMark = swapped === 2 ? SPELL_ATTACKS : CANTRIP_ATTACK;
@@ -3006,7 +3122,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     spendAttack(ctx, actor);
     if (swapped === 2) actor.turn.attacksLeft = Math.max(0, actor.turn.attacksLeft - 1);
     actor.turn.once.push(swapMark);
-  } else spendAction(ctx, actor);
+  } else spendAction(ctx, actor, true);
   if (!during && time === 'action' && inCombat(ctx) && hasFeature(actor, 'battle-magic')) owe(actor, SPELL_ACTION);
   if (!during && time === 'action' && inCombat(ctx) && hasFeat(actor, 'boon-of-dimensional-travel')) owe(actor, BLINK_OWED);
   // A Spell Scroll above what its reader casts: an ability check decides whether the words hold. Failed, the spell is gone from the scroll and nothing is cast.
@@ -3061,7 +3177,10 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
    */
   const fizzled = (): boolean => {
     if (!inCombat(ctx) || running || divine || lent || psionic || using('subtle-spell') || !countered(ctx, actor, known, castLevel)) return false;
-    if (slot > 0) actor.slots![slot - 1]! += 1;
+    if (slot > 0) {
+      actor.slots![slot - 1]! += 1;
+      actor.turn.slotSpent = false;
+    }
     reveal(ctx, actor);
     return true;
   };
@@ -3168,10 +3287,11 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     if (using('transmuted-spell')) meta.transmute = cmd.transmute!;
     if (waived) meta.waived = waived;
     context.meta = meta;
-    // Heightened Spell: the first target saves against the spell with Disadvantage.
-    if (using('heightened-spell') && reached[0]) {
+    // Heightened Spell: one target saves against the spell with Disadvantage: the enemy with the most Hit Points, never a friend.
+    const pressed = reached.filter((target) => hostile(actor, target)).sort((a, b) => b.hp - a.hp || a.id.localeCompare(b.id))[0];
+    if (using('heightened-spell') && pressed) {
       ctx.heightened = {
-        targetId: reached[0].id,
+        targetId: pressed.id,
         source: known.index,
         pay: () => {
           if (waived === 'heightened-spell') return true;
@@ -3220,6 +3340,17 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   }
   delete ctx.heightened;
   delete ctx.spared;
+  // A spell that forced a save ends a Psychic Veil. And what its own casting did to the caster (the lethargy a Haste leaves) can cost it the new Concentration.
+  if (ctx.events.slice(before).some((happened) => happened.type === 'save' && happened.combatantId !== actor.id)) unveil(ctx, actor);
+  if (isIncapacitated(actor)) breakConcentration(ctx, actor);
+  // Caught in its own spell (a Hypnotic Pattern laid over itself), the caster lost its Concentration while the spell was still at work:
+  // what it did to the creatures that came after ends as well.
+  const slip = ctx.events.findIndex((happened, i) => i >= before && happened.type === 'concentration' && happened.combatantId === actor.id && happened.spell === known.index && !happened.kept);
+  if (slip >= 0 && !actor.concentration) {
+    ctx.events.splice(slip, 1);
+    actor.concentration = known.index;
+    breakConcentration(ctx, actor);
+  }
   // Extended Spell: Advantage on the saves that keep Concentration on it.
   if (using('extended-spell') && actor.concentration === known.index) {
     addEffect(ctx, actor, { id: 'extended-spell', sourceId: actor.id, concentrationOf: actor.id });
@@ -3295,7 +3426,7 @@ function archerShot(ctx: Ctx, druid: Combatant, target: Combatant): void {
 }
 
 /** Conditions Physician's Touch can end, in the order it looks for them. */
-const MENDED: readonly ConditionId[] = ['paralyzed', 'stunned', 'blinded', 'poisoned', 'deafened'];
+export const MENDED: readonly ConditionId[] = ['paralyzed', 'stunned', 'blinded', 'poisoned', 'deafened'];
 
 /** Sorcery Points a shadow beast costs. */
 export const ILL_OMEN_COST = 3;
@@ -3494,6 +3625,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendResource(actor, 'action-surge', 'Action Surge');
       actor.turn.actionSurged = true;
       actor.turn.actions += 1;
+      actor.turn.surging = true;
       return note([]);
     }
     case 'steady-aim': {
@@ -3553,7 +3685,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       const target = targets[0] ?? actor;
       if (target.dead) throw new RuleError('invalid-target', `${target.name} is dead`);
       if (!within(ctx.enc, target, actor, 5)) throw new RuleError('out-of-range', `${actor.name} must touch ${target.name}`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'healing-hands', 'Healing Hands');
       note([target.id]);
       // A touch that heals a d4 for each point of the Proficiency Bonus.
@@ -3603,7 +3735,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       const breath = effect(actor, 'dragons-breath');
       if (!breath) throw new RuleError('no-effect', `${actor.name} is not under Dragon's Breath`);
       const { caught } = sweep("Dragon's Breath");
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       note(caught.map((t) => t.id));
       blast(caught, { name: "Dragon's Breath", source: 'dragons-breath', ability: 'dex', dc: breath.dc ?? 10 }, `${breath.value ?? 3}d6`, breath.damageType ?? 'fire');
       return void reveal(ctx, actor);
@@ -3660,7 +3792,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (!def) throw new RuleError('invalid-choice', `Wild Companion takes the form of one of: ${(actor.familiars ?? []).map((entry) => entry.index).join(', ')}`);
       const blocked = castingBlocked(ctx.enc, actor);
       if (blocked) throw blocked;
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'wild-shape', 'Wild Shape');
       note([]);
       keep(ctx, actor, { kind: 'familiar', form: def.index, untilRest: true }, inCombat(ctx) ? summon(ctx, actor, def, { held: {} }) : undefined);
@@ -3695,7 +3827,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       const chosen = targets.length > 0 ? targets : caught.filter((c) => hostile(actor, c) && isActive(c));
       const foes = chosen.filter((target) => hostile(actor, target));
       if (chosen.length - foes.length > 1 || new Set(chosen).size !== chosen.length) throw new RuleError('too-many-targets', "Land's Aid heals 1 creature");
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'wild-shape', 'Wild Shape');
       note(chosen.map((target) => target.id));
       const dice = `${actor.level >= 14 ? 4 : actor.level >= 10 ? 3 : 2}d6`;
@@ -3764,7 +3896,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (choice !== 'heal' && choice !== 'radiant' && choice !== 'necrotic') {
         throw new RuleError('invalid-choice', 'Divine Spark takes heal, radiant or necrotic');
       }
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       const count = actor.level >= 18 ? 4 : actor.level >= 13 ? 3 : actor.level >= 7 ? 2 : 1;
@@ -3776,7 +3908,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     }
     case 'turn-undead': {
       need(hasFeature(actor, 'channel-divinity') && sheet.classId === 'cleric');
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       const undead = all(ctx.enc).filter((c) => c.creatureType === 'undead' && hostile(actor, c) && isActive(c) && within(ctx.enc, c, actor, 30));
       note(undead.map((c) => c.id));
@@ -3808,7 +3940,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         within30(target);
         if (target.hp > target.hpMax / 2) throw new RuleError('invalid-target', `${target.name} is not Bloodied`);
       }
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       targets.forEach((target, i) => {
@@ -3912,7 +4044,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       }
       if (running) spendBonus(ctx, actor);
       else {
-        spendAction(ctx, actor);
+        spendAction(ctx, actor, true);
         spendResource(actor, 'wild-shape', 'Wild Shape');
       }
       note([]);
@@ -3958,6 +4090,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'hurl-through-hell': {
       // Called on before the attack: the first hit of this turn sends its target through the Lower Planes (`hitRiders`), and only a hit spends the use.
       need(hasFeature(actor, 'hurl-through-hell'));
+      if (actor.turn.once.includes(HURLED)) throw new RuleError('once-per-turn', 'Hurl Through Hell works once per turn');
       if (actor.turn.once.includes(HURLING)) throw new RuleError('running', `${actor.name} has called on Hurl Through Hell already`);
       // A spent use is bought back with a Pact Magic slot.
       if (resource(actor, HURLING) < 1) {
@@ -3976,7 +4109,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       // A spent use can be bought back with a Psionic Energy Die.
       if (resource(actor, 'psychic-veil') < 1) spendResource(actor, 'psionic-dice', 'Psionic Energy Dice');
       else actor.resources!['psychic-veil']! -= 1;
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       note([]);
       addCondition(ctx, actor, { id: 'invisible', source: 'psychic-veil', sourceId: actor.id });
       return;
@@ -4012,14 +4145,14 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       for (const c of all(ctx.enc)) removeEffects(ctx, c, (e) => e.id === 'vow-of-enmity' && e.sourceId === actor.id);
-      addEffect(ctx, target, { id: 'vow-of-enmity', sourceId: actor.id });
+      addEffect(ctx, target, { id: 'vow-of-enmity', sourceId: actor.id, until: forOneMinute(actor) });
       return;
     }
     case 'natures-wrath': {
       need(hasFeature(actor, 'natures-wrath'));
       if (targets.length === 0 || targets.some((target) => !hostile(actor, target))) throw new RuleError('invalid-target', "Nature's Wrath takes the enemies to bind");
       targets.forEach(within30);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       const dc = spellSaveDc(actor);
@@ -4032,7 +4165,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'radiance-of-the-dawn': {
       need(hasFeature(actor, 'radiance-of-the-dawn'));
       const caught = all(ctx.enc).filter((c) => hostile(actor, c) && present(c) && within(ctx.enc, c, actor, 30));
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note(caught.map((c) => c.id));
       blast(caught, { name: 'Radiance of the Dawn', source: 'radiance-of-the-dawn', ability: 'con', dc: spellSaveDc(actor) }, `2d10+${actor.level}`, 'radiant');
@@ -4088,7 +4221,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       need(hasFeature(actor, 'corona-of-light'));
       if (effect(actor, 'corona-of-light')) throw new RuleError('running', `${actor.name} shines with the Corona of Light already`);
       if (resource(actor, 'corona-of-light') < 1) throw new RuleError('no-uses', `${actor.name} has no Corona of Light left`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       actor.resources!['corona-of-light']! -= 1;
       note([]);
       addEffect(ctx, actor, { id: 'corona-of-light', sourceId: actor.id, until: forOneMinute(actor) });
@@ -4154,7 +4287,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       need(hasFeature(actor, 'clockwork-cavalcade'));
       const inCube = (c: Combatant): boolean => present(c) && within(ctx.enc, actor, c, CAVALCADE_FEET);
       if (targets.some((target) => !inCube(target))) throw new RuleError('out-of-range', `The spirits end spells on creatures within ${CAVALCADE_FEET} feet`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       useOrBuy(actor, 'clockwork-cavalcade', 'Clockwork Cavalcade', 'sorcery-points', CAVALCADE_PRICE);
       note();
       // Heal: up to 100 Hit Points, to those who are hurt worst first.
@@ -4177,7 +4310,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (effect(actor, 'cloak-of-shadows')) throw new RuleError('no-effect', `${actor.name} is cloaked in shadow already`);
       if (!inShadow(ctx.enc, actor)) throw new RuleError('no-shadow', 'Cloak of Shadows is drawn from Dim Light or Darkness');
       if (resource(actor, 'focus') < CLOAK_FOCUS) throw new RuleError('no-uses', `Cloak of Shadows takes ${CLOAK_FOCUS} Focus Points`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       actor.resources!['focus']! -= CLOAK_FOCUS;
       note([]);
       const until = forOneMinute(actor);
@@ -4204,7 +4337,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (targets.length !== 1 || !target?.dead || target.creatureType === 'undead') throw new RuleError('invalid-target', 'Hand of Ultimate Mercy brings back one creature that is dead and was not Undead');
       if (!within(ctx.enc, target, actor, 5)) throw new RuleError('out-of-range', `${target.name} is out of reach: Hand of Ultimate Mercy is a touch`);
       if (resource(actor, 'focus') < MERCY_FOCUS) throw new RuleError('no-uses', `Hand of Ultimate Mercy takes ${MERCY_FOCUS} Focus Points`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'hand-of-ultimate-mercy', 'Hand of Ultimate Mercy');
       actor.resources!['focus']! -= MERCY_FOCUS;
       note();
@@ -4290,7 +4423,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         if (target.dead || !hostile(actor, target)) throw new RuleError('invalid-target', `${target.name} is not a foe to abjure`);
         if (distanceFeet(ctx.enc, actor, target) > 60) throw new RuleError('out-of-range', `${target.name} is more than 60 feet away`);
       }
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'channel-divinity', 'Channel Divinity');
       note();
       for (const target of targets) {
@@ -4302,7 +4435,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     }
     case 'tireless': {
       need(hasFeature(actor, 'tireless'));
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       spendResource(actor, 'tireless', 'Tireless');
       note([]);
       grantTempHp(ctx, actor, ctx.rng.die(8) + Math.max(1, mod(actor, 'wis')), 'Tireless');
@@ -4336,7 +4469,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
           spendBonus(ctx, actor);
           spendSuperiority(ctx, actor, id);
           actor.turn.movement += effectiveSpeed(actor);
-          addEffect(ctx, actor, { id: 'lunging', sourceId: actor.id, until: untilEndOfTurn(actor) });
+          addEffect(ctx, actor, { id: 'lunging', sourceId: actor.id, until: untilEndOfTurn(actor), value: actor.turn.walked ?? 0 });
           return;
         case 'rally': {
           const friend = ally();
@@ -4448,7 +4581,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       spendBonus(ctx, actor);
       if (paid) actor.resources!['focus']! -= 1;
       note(target ? [target.id] : []);
-      teleport(ctx, actor, cmd.at, featureLeap(actor, cmd.feature));
+      teleport(ctx, actor, cmd.at, featureLeap(actor, cmd.feature, cmd.choice));
       addEffect(ctx, actor, { id: 'shadow-step', sourceId: actor.id, until: untilEndOfTurn(actor) });
       if (target) {
         if (!adjacent(ctx.enc, actor, target)) throw astray;
@@ -4486,7 +4619,6 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         const friend = targets[0];
         need(hasFeature(actor, 'oceanic-gift'));
         if (cmd.choice !== 'gift' && !both) throw new RuleError('invalid-choice', "Oceanic Gift takes 'gift' or 'both'");
-        if (running || seaGift(ctx.enc, actor)) throw new RuleError('running', 'Wrath of the Sea is at work already');
         if (!friend || friend.id === actor.id || hostile(actor, friend) || !isActive(friend) || !within(ctx.enc, actor, friend, 60)) {
           throw new RuleError('invalid-target', 'Oceanic Gift takes a willing creature within 60 feet');
         }
@@ -4494,6 +4626,8 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         spendBonus(ctx, actor);
         actor.resources!['wild-shape']! -= both ? 2 : 1;
         note([friend.id]);
+        // Used again, the feature leaves whomever it surrounded.
+        for (const c of all(ctx.enc)) removeEffects(ctx, c, (state) => state.id === 'wrath-of-the-sea' && state.sourceId === actor.id);
         addEffect(ctx, friend, { id: 'wrath-of-the-sea', sourceId: actor.id, ...(hasFeature(actor, 'stormborn') ? { power: 'stormborn' } : {}) });
         if (both) addEffect(ctx, actor, { id: 'wrath-of-the-sea', sourceId: actor.id });
         return;
@@ -4503,10 +4637,11 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       const reached = (c: Combatant): boolean => c.id !== actor.id && isActive(c) && (hasFeature(druid!, 'aquatic-affinity') ? within(ctx.enc, c, actor, 10) : adjacent(ctx.enc, actor, c));
       if (target && !reached(target)) throw new RuleError('out-of-range', `${target.name} is outside the ocean spray`);
       if (running && !target) throw new RuleError('no-target', 'Wrath of the Sea needs a creature in the spray');
-      if (!running && seaGift(ctx.enc, actor)) throw new RuleError('running', 'Wrath of the Sea is at work around another creature');
       spendBonus(ctx, actor);
       if (!running) {
         spendResource(actor, 'wild-shape', 'Wild Shape');
+        const gifted = seaGift(ctx.enc, actor);
+        if (gifted) removeEffects(ctx, gifted, (state) => state.id === 'wrath-of-the-sea' && state.sourceId === actor.id);
         addEffect(ctx, actor, { id: 'wrath-of-the-sea', sourceId: actor.id });
       }
       note();
@@ -4524,7 +4659,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (hostile(actor, target) || target.dead) throw new RuleError('invalid-target', 'Bastion of Law wards the Sorcerer or an ally');
       if (target.id !== actor.id) within30(target);
       if (resource(actor, 'sorcery-points') < dice) throw new RuleError('no-uses', `${actor.name} does not have ${dice} Sorcery Points`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       actor.resources!['sorcery-points']! -= dice;
       note([target.id]);
       // One ward at a time: an earlier one ends.
@@ -4541,7 +4676,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       note();
       // Clairvoyant Combatant: an enemy bound this way saves or fights the Warlock at a loss. Out of uses, a Pact Magic slot pays.
       if (!hasFeature(actor, 'clairvoyant-combatant') || !hostile(actor, target)) return;
-      const slot = resource(actor, 'clairvoyant-combatant') > 0 ? undefined : lowestSlot(actor, 1);
+      const slot = resource(actor, 'clairvoyant-combatant') < 1 && cmd.choice === 'slot' ? lowestSlot(actor, 1) : undefined;
       if (resource(actor, 'clairvoyant-combatant') < 1 && slot === undefined) return;
       if (slot === undefined) actor.resources!['clairvoyant-combatant']! -= 1;
       else giveUpSlot(actor, slot);
@@ -4564,7 +4699,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       if (!type) throw new RuleError('invalid-choice', `Elemental Burst deals one of: ${ELEMENTAL_TYPES.join(', ')}`);
       const { caught, at } = sweep('Elemental Burst');
       if (resource(actor, 'focus') < 2) throw new RuleError('no-uses', `${actor.name} needs 2 Focus Points for Elemental Burst`);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       actor.resources!['focus']! -= 2;
       note(caught.map((t) => t.id));
       blast(caught, { name: 'Elemental Burst', source: 'elemental-burst', ability: 'dex', dc: monkDc(actor) }, `3d${sheet.martialArtsDie || 6}`, type, at);
@@ -4626,7 +4761,16 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       }
       if (chosen !== undefined && chosen !== running.choice) {
         // Twinkling Constellations: another constellation, once on each turn, at no cost.
-        need(hasFeature(actor, 'twinkling-constellations'));
+        // Before level 10 the form is taken on anew: a Bonus Action and another use of Wild Shape.
+        if (!hasFeature(actor, 'twinkling-constellations')) {
+          const quarry = chosen === 'archer' && target ? aim() : undefined;
+          spendBonus(ctx, actor);
+          spendResource(actor, 'wild-shape', 'Wild Shape');
+          running.choice = chosen;
+          note(quarry ? [quarry.id] : []);
+          if (quarry) archerShot(ctx, actor, quarry);
+          return;
+        }
         if (!oncePerTurn(actor, 'constellation')) throw new RuleError('once-per-turn', 'The constellation changes once on each turn');
         running.choice = chosen;
         note([]);
@@ -4661,7 +4805,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
         else actor.resources!['flurry-of-healing-and-harm']! -= 1;
       } else {
         if (resource(actor, 'focus') < 1) throw new RuleError('no-uses', `${actor.name} has no Focus Points left`);
-        spendAction(ctx, actor);
+        spendAction(ctx, actor, true);
         actor.resources!['focus']! -= 1;
       }
       note([target.id]);
@@ -4814,7 +4958,7 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
       within30(target);
       if (!sees(ctx.enc, actor, target)) throw new RuleError('unseen', `${actor.name} cannot see ${target.name}`);
       useOrBuy(actor, 'telekinetic-movement', 'Telekinetic Movement', 'psionic-dice', 1);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       note([target.id]);
       // The creature is set down on a free square within 30 feet of where it stood; nothing strikes at it on the way.
       teleport(ctx, target, cmd.at, { feet: PSIONIC_FEET, sight: false });
@@ -4863,11 +5007,12 @@ function useFeature(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { ty
     case 'warping-implosion': {
       need(hasFeature(actor, 'warping-implosion'));
       if (ctx.enc.board && !cmd.at) throw new RuleError('no-aim', `${actor.name} names the square to land on ("at")`);
-      const left = actor.at ? { ...actor.at } : undefined;
+      // The middle of the space it leaves.
+      const left = actor.at ? { x: actor.at.x + 0.5, y: actor.at.y + 0.5 } : undefined;
       const caught = all(ctx.enc).filter((c) => c.id !== actor.id && !c.dead && present(c) && within(ctx.enc, actor, c, 30));
       // A spent use comes back for 5 Sorcery Points.
       useOrBuy(actor, 'warping-implosion', 'Warping Implosion', 'sorcery-points', 5);
-      spendAction(ctx, actor);
+      spendAction(ctx, actor, true);
       note(caught.map((c) => c.id));
       teleport(ctx, actor, cmd.at, { feet: 120, sight: true });
       // Everyone within 30 feet of the space it left: 3d10 Force damage and a pull straight toward that space, or half the damage on a save.
@@ -5062,6 +5207,17 @@ function endOfTurn(ctx: Ctx, c: Combatant): void {
   for (const state of [...c.conditions]) {
     if (!state.save || c.dead || !c.conditions.includes(state) || state.saveOnDamage === 'alone') continue;
     const saved = rollSave(ctx, c, state.save.ability, state.save.dc, { source: state.source, against: [state.id] });
+    // Contagion, Flesh to Stone: three saves made end it, and three failed settle it for good.
+    if (state.tally && c.conditions.includes(state)) {
+      if (saved) state.tally.made += 1;
+      else state.tally.failed += 1;
+      if (state.tally.made < 3 && state.tally.failed < 3) continue;
+      if (!saved && !state.becomes) {
+        delete state.save;
+        delete state.tally;
+        continue;
+      }
+    }
     // A save shakes off everything the same spell put on the creature.
     if (saved) removeConditions(ctx, c, (s) => s === state || (s.source === state.source && s.sourceId === state.sourceId && state.sourceId !== undefined));
     else {
@@ -5093,6 +5249,13 @@ function endOfTurn(ctx: Ctx, c: Combatant): void {
       const part = rollDamage(ctx, { dice: state.damage.dice, type: state.damage.type, label: state.id });
       applyDamage(ctx, c, [part], { source: state.id, ...(state.sourceId ? { sourceId: state.sourceId } : {}) });
     }
+  }
+  // Phantasmal Force: an Intelligence (Investigation) check sees through the phantasm. (The action it would take is not asked of it.)
+  const phantasm = effect(c, 'phantasmal-force');
+  if (phantasm && !c.dead && !isIncapacitated(c)) {
+    const modifier = c.sheet?.skills.investigation ?? c.skillBonuses?.investigation ?? mod(c, 'int');
+    const proficient = c.sheet?.skillProficiencies.includes('investigation') ?? false;
+    if (rollCheck(ctx, c, { name: 'investigation', modifier, dc: phantasm.dc ?? 10, reason: 'See through the phantasm', proficient })) endOn(ctx, c, (state) => state === phantasm);
   }
   // Cloak of Shadows: the shadows do not follow the Monk into Bright Light.
   if (effect(c, 'cloak-of-shadows') && !inShadow(ctx.enc, c)) removeEffects(ctx, c, (state) => state.id === 'cloak-of-shadows');
@@ -5252,13 +5415,19 @@ export function beginTurn(ctx: Ctx): void {
     if (!isIncapacitated(c)) {
       // Ambusher's Leap: 10 feet more on the Gloom Stalker's first turn of the fight.
       if (!shared) c.turn.movement = effectiveSpeed(c) + (firstTurn && hasFeature(c, 'dread-ambusher') ? 10 : 0);
+      // Jump: once a turn a leap of 30 feet costs 10 feet of movement, so the turn gets the creature 20 feet further.
+      if (!shared && c.turn.movement >= JUMP_COST && effect(c, 'jump')) c.turn.movement += JUMP_GAIN;
       if (crowned(ctx, c)) {
         settleRetaliations(ctx);
         if (checkOver(ctx)) return;
       }
-      if (!c.dead && !isIncapacitated(c) && !bewildered(ctx, c)) return;
+      if (!c.dead && !isIncapacitated(c) && !driven(ctx, c) && !isIncapacitated(c) && !bewildered(ctx, c)) return;
       settleRetaliations(ctx);
       if (checkOver(ctx)) return;
+    } else {
+      // Turned: it does nothing but get as far from the Cleric as it can.
+      const cleric = enc.combatants[effect(c, 'turned')?.sourceId ?? ''];
+      if (cleric && present(cleric) && c.hp > 0 && has(c, 'frightened') && !c.conditions.some((state) => state.id !== 'incapacitated' && INCAPACITATING.includes(state.id))) flee(ctx, c, cleric, { unchased: true });
     }
     if (!c.dead) endOfTurn(ctx, c);
     nextIndex(ctx);
@@ -5283,7 +5452,9 @@ function passTurn(ctx: Ctx, c: Combatant): void {
   if (!c.dead) endOfTurn(ctx, c);
   settleDeaths(ctx);
   if (checkOver(ctx)) return;
+  ctx.turnOver = c.id;
   legendaryActions(ctx, c);
+  delete ctx.turnOver;
   settleRetaliations(ctx);
   settleDeaths(ctx);
   if (checkOver(ctx)) return;
@@ -5303,6 +5474,7 @@ function passTurn(ctx: Ctx, c: Combatant): void {
 export function applyCommand(encounter: Encounter, command: CombatCommand, rng: Rng, decisions?: Decisions): CommandResult {
   let rolled = 0;
   const dice: Rng = { die: (sides) => ((rolled += 1), rng.die(sides)) };
+  const acting = encounter.mode === 'combat' && currentId(encounter) === command.actorId ? encounter.combatants[command.actorId] : undefined;
   const begin = (): Ctx => ({ enc: structuredClone(encounter), rng: dice, events: [], ...(decisions ? { decisions } : {}) });
   let ctx = begin();
   const first = ctx;
@@ -5336,6 +5508,7 @@ export function applyCommand(encounter: Encounter, command: CombatCommand, rng: 
   for (const c of all(enc)) if (effect(c, 'time-stop') && c.id === command.actorId && touchesOthers(ctx.events, c.id)) resumeTime(ctx, c);
   // Merge with Shadows is over once what ended it is done; a Reaction taken in another's turn ends it too.
   for (const c of all(enc)) removeEffects(ctx, c, (state) => state.id === 'merge-with-shadows' && (state.value === 1 || (c.reactionUsed && c.id !== currentId(enc))));
+  quickenNow(enc, acting);
   if (!open) return { encounter: enc, events: ctx.events };
   settleRetaliations(ctx);
   pruneGrapples(ctx);
@@ -5345,6 +5518,15 @@ export function applyCommand(encounter: Encounter, command: CombatCommand, rng: 
     if (current && isIncapacitated(current)) passTurn(ctx, current);
   }
   return { encounter: enc, events: ctx.events };
+}
+
+/** A Speed that grew in the middle of the creature's turn (Haste, Dragon Wings, the form of a wolf) is there to move with at once, unless what raised it said so already. */
+function quickenNow(enc: Encounter, before: Combatant | undefined): void {
+  const now = before && !enc.over && currentId(enc) === before.id ? enc.combatants[before.id] : undefined;
+  if (!before || !now || now.turn.held) return;
+  const [was, is] = [effectiveSpeed(before), effectiveSpeed(now)];
+  const feet = (c: Combatant): number => c.turn.movement + (c.turn.walked ?? 0);
+  if (was > 0 && is > was && feet(now) === feet(before)) now.turn.movement += is - was;
 }
 
 /** What the command itself does. Returns whether the answers it draws are still to be settled: ending the turn settles its own. */
@@ -5592,7 +5774,7 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
 // Kept with the function that needs it, at the end of the file, so that the long import list above stays as it was.
 import { CARRIED } from './carried.ts';
 import { dismiss, holdsOn, subdue, unsaddle } from './core.ts';
-import { standOn } from './space.ts';
+import { JUMP_COST, JUMP_GAIN, squaresOf, standOn } from './space.ts';
 
 /**
  * What a Game Master sets right in a fight by hand, outside anybody's turn: Hit Points up or down to a number,

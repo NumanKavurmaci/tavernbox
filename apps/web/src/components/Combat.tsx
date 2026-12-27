@@ -7,9 +7,11 @@ import { cheapest, riderOn, ridersOf, type OnHit, type Rider } from '../battle/o
 import { mainPool, Powers, SlotStars } from '../battle/Powers.tsx';
 import { SpellPicker } from '../battle/SpellPicker.tsx';
 import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
-import { ACTION_ICONS, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
+import { ACTION_ICONS, choiceIcon, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
+import { useStateTexts } from '../battle/looks/states.ts';
 import { rageOf, withoutKeptRage } from '../battle/rage.ts';
+import { runningOn } from '../battle/running.ts';
 import { nothingLeft } from '../battle/turnOver.ts';
 import { identityOf, rearm } from '../battle/rearm.ts';
 import { useAutoEnd } from '../battle/useAutoEnd.ts';
@@ -173,6 +175,7 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için Kurtarma Atışı yapar.'),
   shapechange: t('Aklın, Sağlık Puanın ve büyülerin sende kalır; formun Sağlık Puanı Geçici Sağlık Puanı olur. Büyü sürerken yeni forma Büyü Hanesi harcamadan geçersin.'),
   'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Tehlike Derecesinden (karakterse seviyesinden) güçlü bir form alamaz.'),
+  contagion: t('Hedef hangi kabiliyetin Kurtarma Atışlarında Dezavantaj alsın?'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
 
@@ -242,6 +245,8 @@ const ROOT_HINTS: Readonly<Record<string, string>> = {
   push: t('Silahın kendi ustalığına ek: Büyük ya da daha küçük hedef 10 ft itilir.'),
   topple: t('Silahın kendi ustalığına ek: hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
 };
+/** Spells whose repeated use puts them on somebody new. */
+const MOVES_ON: ReadonlySet<string> = new Set(['hex', 'hunters-mark']);
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form', 'natures-sanctuary']);
 /** Features that can be used without naming a target. */
@@ -743,9 +748,9 @@ function spellInfo(option: SpellOption): MoveInfo {
     kind: [spellLevelName(option.level), option.concentration && t('Konsantrasyon')].filter(Boolean).join(' · '),
     cost: option.time,
     slot,
-    price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
+    price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.freePool && slot === null ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
-    text: { table: 'spell', key: option.spell },
+    text: { table: 'spell', key: option.spell, ...(option.grown ? { also: option.grown } : {}) },
   };
 }
 
@@ -816,6 +821,7 @@ function TurnControls(props: {
   const { alone, combat, options: offered, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
   const options = useMemo(() => withoutKeptRage(offered, combat), [offered, combat]);
   const rage = rageOf(combat, offered.combatantId);
+  const stateLines = useStateTexts();
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
   /** A move with nothing more to ask, which waits for its button. */
@@ -1111,6 +1117,8 @@ function TurnControls(props: {
     const other = battle?.fighters.find((fighter) => fighter.id === id);
     return other !== undefined && battle !== null && caster !== undefined && landing !== null && feetBetween(battle.board, landing, sideOf(caster), other.at, sideOf(other)) <= 5;
   };
+  /** Someone stands in reach of a Grapple or a Shove, and is too large for it. */
+  const tooBig = armed?.kind === 'attack' && armed.unarmed !== null && armed.unarmed !== 'damage' && armed.option.targets.some((target) => target.how === 'melee') && !armed.option.wrestleTargets?.length;
   /** Everyone the chosen attack, spell, feature or item can be aimed at. */
   const aims: readonly string[] = !armed || disabled
     ? []
@@ -1227,6 +1235,7 @@ function TurnControls(props: {
   const actor = combat.combatants.find(({ id }) => id === actorId);
   const prone = actor?.conditions.includes('prone') === true;
   const breath = actor && breathText(actor);
+  const running = runningOn(actorId, combat.combatants);
   const host = actor?.inside && combat.combatants.find(({ id }) => id === actor.inside);
   const goalCost = goal && steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2];
 
@@ -1248,7 +1257,7 @@ function TurnControls(props: {
       cost: featureCost(option),
       price: [priceOf(option), runs(option) || keepsRage(option) ? t(' · sürüyor') : usesOf(option)].map((part) => part.replace(/^ · /, '')).filter(Boolean).join(' · '),
       facts: factsOf(option.rolls, area?.origin === 'self' ? t('Kendisi') : reachOf(area?.range ?? option.range), area),
-      text: keepsRage(option) ? { table: 'action', key: 'keep-rage' } : { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option) },
+      text: keepsRage(option) ? { table: 'action', key: 'keep-rage' } : { table: 'feature', key: PART_OF[option.feature] ?? featureKey(option), ...(option.grown ? { also: option.grown } : {}) },
     };
   };
 
@@ -1385,12 +1394,12 @@ function TurnControls(props: {
       plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, cost: 'action', text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
     ),
     ...(options.mounts ?? []).map((id) =>
-      plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
+      plainMove(`mount:${id}`, { name: 'Mount', kind: nameOf(id), cost: 'movement', price: t('Hareket Hızının yarısı'), text: { table: 'action', key: 'mount' } }, ACTION_ICONS.mount, { type: 'mount', actorId, targetId: id }, nameOf(id)[0]),
     ),
     ...(options.riding?.actions ?? []).map((action) =>
       plainMove(`riding:${action}`, { name: termName(action), kind: t('Bineğin yapar'), text: { table: 'action', key: `mount-${action}` } }, ACTION_ICONS[action], { type: 'action', actorId, action, mount: true }, 'M'),
     ),
-    ...(options.riding?.dismount ? [plainMove('dismount', { name: 'Dismount', cost: 'movement', text: { table: 'action', key: 'dismount' } }, ACTION_ICONS.dismount, { type: 'dismount', actorId })] : []),
+    ...(options.riding?.dismount ? [plainMove('dismount', { name: 'Dismount', cost: 'movement', price: t('Hareket Hızının yarısı'), text: { table: 'action', key: 'dismount' } }, ACTION_ICONS.dismount, { type: 'dismount', actorId })] : []),
     ...(options.drops
       ? [
           plainMove(
@@ -1411,11 +1420,12 @@ function TurnControls(props: {
     const info = spellInfo(option);
     const rolls = option.rolls?.[option.slotLevels[0] ?? 0] ?? option.rolls?.[option.level];
     return {
+      kin: `spell:${option.spell}:${option.from?.key}:${option.from?.level}`,
       key: `${option.spell}:${option.divine === true}:${option.wish === true}:${option.again === true}:${option.from?.key}:${option.from?.level}`,
       group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
       info: {
         ...info,
-        kind: [info.kind, option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+        kind: [info.kind, option.again && (MOVES_ON.has(option.spell) ? t('yeni hedefe taşı') : t('sürüyor, yeniden kullan')), option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
       cost: option.costless ? null : option.time,
@@ -1423,6 +1433,17 @@ function TurnControls(props: {
       pick: () => armSpell(option),
     };
   };
+
+  /** A spell that waits for its price: shown, so that nobody thinks the character does not know it. */
+  const unpaidMove = ({ spell, name, level, time, gp }: NonNullable<NonNullable<TurnOptions['withheld']>['unpaid']>[number]): Move => ({
+    key: `unpaid:${spell}`,
+    group: `level:${level}`,
+    info: { name, kind: spellLevelName(level), cost: time, text: { table: 'spell', key: spell } },
+    picture: <SpellIcon spell={spell} />,
+    cost: time,
+    pick: () => {},
+    off: t('Malzemesi en az {gp} GP; kesendeki para yetmiyor.', { gp }),
+  });
 
   const riders = ridersOf(options.attacks);
   /** A smite and its like: choosing it readies the attack it rides on, with the spell already on it. */
@@ -1449,6 +1470,7 @@ function TurnControls(props: {
     // One that asks for nothing would be used at once, so it waits for its button.
     const asks = option.targets || option.choices || option.area || option.teleport;
     return {
+      kin: ['feature', featureKey(option), option.ally, option.cost].join(':'),
       key: ['feature', featureKey(option), option.ally, option.choices, option.targets !== undefined].join(':'),
       group: 'features',
       info: told,
@@ -1490,9 +1512,9 @@ function TurnControls(props: {
     }),
   ];
 
-  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...options.features.map(featureMove), ...itemMoves];
+  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...(withheld.unpaid ?? []).map(unpaidMove), ...options.features.map(featureMove), ...itemMoves];
   const slots = member?.spellSlots.filter(({ max }) => max > 0) ?? [];
-  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
+  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...(withheld.unpaid ?? []).map(({ level }) => level), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
   const groups: MoveGroup[] = [
     { id: 'attacks', tab: 'attacks', name: t('Saldırı') },
     { id: 'level:0', tab: 'spells', name: t('Bazbüyü') },
@@ -1525,7 +1547,8 @@ function TurnControls(props: {
     if (slot?.left === 0) return t('Büyü Hanesi kalmadı.');
     const { withheld } = options;
     if (withheld?.casting && (group.startsWith('level:') || group.startsWith('item:'))) return NO_CASTING[withheld.casting];
-    if (slot && withheld?.slots) return t('Bu tur zaten bir Büyü Hanesi harcadın.');
+    if (withheld?.magic && cost === 'action' && (group.startsWith('level:') || group.startsWith('item:') || group === 'features')) return t('Action Surge’ün ek Aksiyonu Büyü Aksiyonu olamaz.');
+    if (slot && withheld?.slots) return withheld.slots === 'quickened' ? t('Quickened Spell’den sonra bu tur yalnız bazbüyü yapılır.') : t('Bu tur zaten bir Büyü Hanesi harcadın.');
     if (key.startsWith('rider:')) return t('Bu tur saldırı hakkın kalmadı.');
     const pool = group === 'features' && member?.resources.find((resource) => key.startsWith(`feature:${resource.key}:`));
     if (pool && pool.left === 0) return t('Kullanım hakkın kalmadı.');
@@ -1581,6 +1604,17 @@ function TurnControls(props: {
           {breath && <small className="turn-breath">{breath}</small>}
           {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
           {rage !== 'off' && <small className="turn-breath">{rage === 'kept' ? t('Rage sürüyor') : t('Rage sürüyor; saldırmadan bitirirsen söner')}</small>}
+          {running.length > 0 && (
+            <small className="turn-running">
+              {t('Sende süren:')}{' '}
+              {running.map(({ id, name, notes }) => (
+                <span key={id} title={[stateLines[id], ...notes].filter(Boolean).join(' ')}>
+                  <span lang="en">{name}</span>
+                  {notes[0] && ` · ${notes[0]}`}
+                </span>
+              ))}
+            </small>
+          )}
           <TurnPurse options={options} walk={goalCost ?? 0} />
           <span className="turn-walk">
             {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}
@@ -2119,7 +2153,7 @@ function TurnControls(props: {
           )}
           {wrap && aiming && (
             <span className="hint">
-              {aims.length > 0 ? t('Hedefi haritadan ya da hamle sırasından seç.') : t('Menzilde hedef yok.')}
+              {aims.length > 0 ? t('Hedefi haritadan ya da hamle sırasından seç.') : tooBig ? t('Menzildeki hedef bunun için fazla iri: en çok bir boy büyüğünü tutar ya da itersin.') : t('Menzilde hedef yok.')}
               {'picked' in armed && armed.picked.length > 0 && ` ${t('Seçilen: {names}', { names: tally(armed.picked, nameOf) })}`}
             </span>
           )}
@@ -2172,6 +2206,17 @@ function TurnControls(props: {
     : turn;
 }
 
+function ChoiceLabel({ choice, feature }: { choice: string; feature: string | undefined }) {
+  const icon = choiceIcon(choice);
+  if (!icon) return choiceName(choice, feature);
+  return (
+    <span className="turn-name">
+      <Icon name={icon} />
+      {choiceName(choice, feature)}
+    </span>
+  );
+}
+
 /** One choice of a few. With `many`, up to so many at once, joined with commas. */
 function ChoiceRow(props: { choices: readonly string[]; feature?: string; value: string | null; many?: number | undefined; onPick: (choice: string) => void }) {
   const { choices, feature, value, many, onPick } = props;
@@ -2188,7 +2233,7 @@ function ChoiceRow(props: { choices: readonly string[]; feature?: string; value:
           disabled={many !== undefined && !picked.includes(choice) && picked.length >= many}
           onClick={() => press(choice)}
         >
-          {choiceName(choice, feature)}
+          <ChoiceLabel choice={choice} feature={feature} />
         </button>
       ))}
     </div>
@@ -2424,7 +2469,7 @@ function SpellChoice(props: {
               aria-pressed={state.slotLevel === null && !state.points}
               onClick={() => change({ ...state, slotLevel: null, points: false })}
             >
-              {option.from ? castPrice(option, null) : t('Büyü Hanesi harcamadan')}
+              {option.from ? castPrice(option, null) : option.freePool ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : t('Büyü Hanesi harcamadan')}
             </button>
           )}
           {option.points && (

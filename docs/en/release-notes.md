@@ -2,6 +2,24 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## 1.0.13 Alpha (27 December 2026)
+
+Class features and spells were tried out in fights at levels 6, 14 and 20, and what broke the 2024 rules was fixed.
+
+- The extra action of Action Surge is no Magic action. A Quickened Spell and another spell of level 1 or higher no longer
+  share a turn.
+- Command, Eyebite, Compulsion and Turn Undead move a creature on its own turn, not on the caster's.
+- Many spells follow the book: Chromatic Orb leaps, Cloudkill drifts, Harm lowers the Hit Point maximum, Sleep takes several
+  creatures, Contagion and Flesh to Stone count three saves.
+- A Hypnotic Pattern that takes its own caster ends for everyone.
+- Features of most classes were fixed, among them Shadow Step, Starry Form, Spell Breaker, Hex and Relentless.
+  Three Paladin oaths and the Gloom Stalker get their level 17 spells.
+- The head of the turn lists what runs on you (Rage, Bless) with the time left, and a running spell shows one button.
+- The attack panel counts Rage, Sacred Weapon and Magic Weapon. A question about a failed roll names the roll, its total and
+  its DC.
+- The log says when a creature is immune or cannot be healed. A spell you lack the components for is shown with their price.
+- Each word of Command has an icon of its own.
+
 ## 1.0.12 Alpha (26 December 2026)
 
 Smites and Rage are easier to use in a fight, and every rules term in the Fighting Style texts is explained.

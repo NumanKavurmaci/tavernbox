@@ -2,6 +2,24 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## 1.0.13 Alpha (27 Aralık 2026)
+
+Sınıf özellikleri ve büyüler 6, 14 ve 20. seviyelerde dövüşte denendi; 2024 kurallarına uymayanlar düzeltildi.
+
+- Action Surge'ün ek aksiyonuyla ikinci bir büyü yapılamıyor. Quickened Spell ile 1. seviye ve üstü başka bir büyü aynı
+  turda kullanılamıyor.
+- Command, Eyebite, Compulsion ve Turn Undead yaratığı büyücünün turunda değil, kendi turunda hareket ettiriyor.
+- Birçok büyü kitaba uyuyor: Chromatic Orb sıçrıyor, Cloudkill ilerliyor, Harm azami Sağlık Puanını düşürüyor, Sleep birden
+  çok yaratığı alıyor, Contagion ve Flesh to Stone üç kurtarma atışı sayıyor.
+- Büyücünün kendisini de yakalayan Hypnotic Pattern herkeste bitiyor.
+- Sınıfların çoğunda düzeltme var; Shadow Step, Starry Form, Spell Breaker, Hex ve Relentless bunlardan bazıları.
+  Üç Paladin yemini ve Gloom Stalker 17. seviye büyülerini alıyor.
+- Tur başlığı sende süren etkileri (Rage, Bless) kalan süreleriyle gösteriyor; süren büyünün tek düğmesi var.
+- Saldırı paneli Rage, Sacred Weapon ve Magic Weapon'ı sayıyor. Başarısız zarla ilgili soru zarı, toplamı ve zorluğu
+  yazıyor.
+- Dövüş kaydı bağışıklığı ve engellenen iyileştirmeyi söylüyor. Malzemesi eksik büyü fiyatıyla görünüyor.
+- Command'ın her sözcüğünün kendi ikonu var.
+
 ## 1.0.12 Alpha (26 Aralık 2026)
 
 Smite büyüleri ve Rage dövüşte daha kolay kullanılıyor; Fighting Style metinlerindeki bütün kural terimleri açıklamalı.

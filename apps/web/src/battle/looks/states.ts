@@ -41,7 +41,12 @@ export function statesOf(fighter: Creature, everybody: readonly Creature[]): Sta
     found.set(name, { id, name, notes: [...new Set(notes)] });
   };
   for (const id of fighter.conditions) add(id, termName(id));
-  for (const id of fighter.effects) add(id, effectName(id));
+  for (const id of fighter.effects) {
+    // A form with several faces says which one it has on: Starry Form (Dragon).
+    const choice = fighter.states?.find((state) => state.id === id)?.choice;
+    const name = effectName(id);
+    add(id, name && choice ? `${name} (${termName(choice)})` : name);
+  }
   const spell = fighter.concentration && termName(fighter.concentration);
   if (spell && !found.has(spell)) found.set('concentration', { id: 'concentration', name: `${t('Konsantrasyon')}: ${spell}`, notes: [] });
   return [...found.values()];

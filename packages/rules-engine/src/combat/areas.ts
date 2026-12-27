@@ -105,6 +105,11 @@ export interface Leap {
   from?: Cell;
   /** The creature is thrown there, by no magic: an Antimagic Field does not stop it. */
   thrown?: true;
+  /** It ends in Dim Light or Darkness: `only` holds the squares that qualify, where not all of them do. */
+  dark?: true;
+  only?: readonly Cell[];
+  /** What is set down there leaves room for creatures: a square somebody stands on will do. */
+  crowded?: true;
 }
 
 /**
@@ -114,8 +119,9 @@ export interface Leap {
  */
 export function canLand(board: Board, from: Cell, side: number, to: Cell, leap: Leap, taken: readonly Cell[]): boolean {
   const start = leap.from ?? from;
-  if ([from, start].some((cell) => cell.x === to.x && cell.y === to.y)) return false;
-  if (!canStand(board, to, side, { taken: (x, y) => (taken.some((cell) => cell.x === x && cell.y === y) ? 'stop' : undefined) })) return false;
+  if (!leap.crowded && [from, start].some((cell) => cell.x === to.x && cell.y === to.y)) return false;
+  if (leap.only && !leap.only.some((cell) => cell.x === to.x && cell.y === to.y)) return false;
+  if (!canStand(board, to, side, { taken: (x, y) => (!leap.crowded && taken.some((cell) => cell.x === x && cell.y === y) ? 'stop' : undefined) })) return false;
   if (feetBetween(board, start, side, to, side) > leap.feet) return false;
   return !leap.sight || coverBetween(board, from, side, to, side) !== 'total';
 }

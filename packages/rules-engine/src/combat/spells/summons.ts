@@ -2,7 +2,7 @@
 import type { DamageType } from '../../content.ts';
 import { addCondition, addEffect, bestType, forOneMinute, hasFeature, hostile, isSorcery, present, removeEffects, rollAttack, rollSave, shove, untilStartOfNextTurn } from '../core.ts';
 import { squareOf } from '../areas.ts';
-import { canLandOn, landingNear, standingOn } from '../space.ts';
+import { canLandOn, landingNear, squaresNear, squaresOf, standingOn } from '../space.ts';
 import { FAMILIAR_FORMS, STEED_SPELL, callRoom, keep, raise, raisedBy, renew, summon, type Joining } from '../summons.ts';
 import { RuleError, type Combatant } from '../types.ts';
 import { healing } from './healing.ts';
@@ -50,6 +50,8 @@ const calling = (spell: string, also?: (c: CastContext) => void): SpellMechanics
       // Create Thrall: a Great Old One Warlock's Aberration needs no Concentration, and has Temporary Hit Points: the Warlock's level + its Charisma modifier.
       const thrall = spell === 'summon-aberration' && hasFeature(c.caster, 'create-thrall');
       for (const called of call(c, CALL_FEET, 1, thrall ? { origin: { spell, level: c.castLevel } } : undefined)) {
+        // Phantasmal Creatures: an illusion that cost no spell slot has half the Hit Points.
+        if (!c.usedSlot && c.caster.sheet?.subclassId === 'illusionist' && (spell === 'summon-beast' || spell === 'summon-fey')) called.hpMax = called.hp = Math.max(1, Math.floor(called.hpMax / 2));
         if (thrall) called.tempHp = c.caster.level + Math.max(0, c.abilityModifier);
       }
       also?.(c);
@@ -235,16 +237,20 @@ export const SUMMON_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       concentrate(c);
       const target = c.targets[0]!;
       const type = transmuted(c, (c.choice as DamageType | undefined) ?? bestType(target, ['fire', 'cold', 'lightning', 'thunder']));
-      if (saveForDamage(c, target, 'dex', dice(3 + c.castLevel, 8), type, 'none') || target.dead) return;
-      addCondition(c.ctx, target, {
-        id: 'restrained',
-        source: c.spell.index,
-        sourceId: c.caster.id,
-        concentrationOf: c.caster.id,
-        until: forOneMinute(c.caster),
-        save: { ability: 'dex', dc: c.dc },
-        damage: { dice: '4d8', type },
-      });
+      // The spirit stays where it appeared, whoever got out of its way, and reaches for the next that comes near (`Hazard.snares`).
+      const near = [...squaresOf(target), ...squaresNear(c.ctx.enc, squaresOf(target), 5)];
+      if (!saveForDamage(c, target, 'dex', dice(3 + c.castLevel, 8), type, 'none') && !target.dead) {
+        addCondition(c.ctx, target, {
+          id: 'restrained',
+          source: c.spell.index,
+          sourceId: c.caster.id,
+          concentrationOf: c.caster.id,
+          until: forOneMinute(c.caster),
+          save: { ability: 'dex', dc: c.dc },
+          damage: { dice: '4d8', type },
+        });
+      }
+      hazard({ ...c, area: near, spares: true }, 'dex', dice(3 + c.castLevel, 8), type, 'enemies', true, { causes: 'restrained', atStart: true, snares: { dice: '4d8' } });
     },
   },
   // A pillar of light on a 10-foot radius, where it was set down: when it appears, and whenever a creature walks into it or ends its

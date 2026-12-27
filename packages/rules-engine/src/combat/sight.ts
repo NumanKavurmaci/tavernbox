@@ -2,6 +2,7 @@ import { abilityModifier } from '../abilities.ts';
 import type { ConditionId, Sense } from '../content.ts';
 import { coverOf, distanceFeet, elsewhere, hostile, inHazard, lightFeet, lightFeetTo, lightPlace, screened, veilsOn } from './space.ts';
 import { INCAPACITATING, LIGHTS, type Combatant, type EffectId, type Encounter, type Hazard, type Light, type LightSource, type PlacedLight } from './types.ts';
+import type { Cell } from './grid.ts';
 
 /**
  * Who sees whom, and where there is shadow. Every rule that asks "can A see
@@ -31,7 +32,7 @@ const has = (c: Combatant, id: ConditionId): boolean => c.conditions.some((state
 const under = (c: Combatant, id: EffectId): boolean => c.effects.some((state) => state.id === id);
 
 /** Faerie Fire, or a light fixed on the creature, shows where it is whether it is Invisible or not. */
-const outlined = (c: Combatant): boolean => under(c, 'faerie-fire') || under(c, 'lit');
+const outlined = (c: Combatant): boolean => under(c, 'faerie-fire') || under(c, 'shining-smite') || under(c, 'lit');
 
 /** The senses a spell lends for as long as its effect lasts: Darkvision, True Seeing. */
 const LENT_SENSES: Partial<Record<EffectId, Partial<Record<Sense, number>>>> = {
@@ -320,4 +321,17 @@ export const veiledSteps = (enc: Encounter, c: Combatant): boolean =>
  */
 export function inShadow(enc: Encounter, c: Combatant): boolean {
   return enc.mode !== 'combat' || enc.canHide || lightAt(enc, c) !== 'bright' || veilsOn(enc, c, 'darkness').length > 0;
+}
+
+/** The same of a square the creature might stand on: where Shadow Step and Shadow Walk may end. */
+export const shadowAt = (enc: Encounter, c: Combatant, at: Cell): boolean => inShadow(enc, { ...c, at });
+
+/** What a teleport that ends in shadow adds to its reach: the dark squares, where not every one is. */
+export function darkSquares(enc: Encounter, c: Combatant, feet: number): { dark: true; only?: Cell[] } {
+  if (enc.canHide || !enc.board || !c.at) return { dark: true };
+  const [reach, only]: [number, Cell[]] = [Math.floor(feet / 5), []];
+  for (let y = Math.max(0, c.at.y - reach); y <= Math.min(enc.board.height - 1, c.at.y + reach); y++) {
+    for (let x = Math.max(0, c.at.x - reach); x <= Math.min(enc.board.width - 1, c.at.x + reach); x++) if (shadowAt(enc, c, { x, y })) only.push({ x, y });
+  }
+  return { dark: true, only };
 }

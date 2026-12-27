@@ -5,7 +5,7 @@
 **Arkadaşlarınla tarayıcıda oynadığın bir DnD oyunu.** Oyun yöneticisi (GM) **içinizden biri ya da bir yapay
 zekâdır**. Zarları sunucu atar, kuralları o uygular; *yapay zekâ bir sonucu değiştiremez*.
 
-**Sürüm:** 1.0.12 Alpha. *Bazı bölümleri az oynandı:* [sürüm notları](surum-notlari.md).
+**Sürüm:** 1.0.13 Alpha. *Bazı bölümleri az oynandı:* [sürüm notları](surum-notlari.md).
 
 ## Neler var
 

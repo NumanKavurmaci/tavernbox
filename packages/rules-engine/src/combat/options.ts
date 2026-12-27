@@ -2,18 +2,20 @@ import { CARRIED } from './carried.ts';
 import { IMPROVISED, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, UNARMED, isMonkWeapon, type GearSpell, type ItemSource, type KnownSpell, type OutsideCast } from '../character.ts';
 import { SHOT_WITH, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { REVELATIONS } from '../origins.ts';
-import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type ManeuverId, type MetamagicId } from '../classes.ts';
+import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, diceAt, weaponKind, type AreaShape, type DamageType, type MonsterAction, type RangeBand, type SpellDice } from '../content.ts';
 import {
   all,
   ammoLeft,
   magicShots,
   ATTUNED_REACH,
+  HURLED,
   freeCastLeft,
   psiWarrior,
   rootedReach,
   attackCover,
   attackExtra,
+  runningBonus,
   attackModes,
   beyond,
   bonusActions,
@@ -22,6 +24,7 @@ import {
   castingBlocked,
   effect,
   effectiveSpeed,
+  spellBreaker,
   has,
   hasFeature,
   hasInvocation,
@@ -65,11 +68,11 @@ import {
   wishReady,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
-import { canHideAt, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
+import { canHideAt, darkSquares, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
-import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, picksSquares, aroundWalls, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
-import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, wrestleDc } from './commands.ts';
+import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
@@ -355,6 +358,8 @@ export interface OnHitOption {
 
 export interface SpellOption {
   spell: string;
+  /** Features of the character that change what the spell does, such as Foe Slayer for Hunter's Mark. */
+  grown?: FeatureId[];
   name: string;
   level: number;
   time: 'action' | 'bonus';
@@ -362,6 +367,8 @@ export interface SpellOption {
   slotLevels: number[];
   /** A casting without a slot is available: a free casting with limited uses, or an invocation's casting at will. Send `free: true`. */
   free: boolean;
+  /** What the casting without a slot takes instead, where that also pays for other things: War God's Blessing a Channel Divinity, Shadow Arts a Focus Point. */
+  freePool?: 'channel-divinity' | 'focus';
   /** The casting without a slot works on the caster alone (Armor of Shadows and other invocations). */
   freeSelf?: boolean;
   /** The spell is running and this is its repeatable action: no slot is spent. */
@@ -428,8 +435,31 @@ export interface SpellOption {
   from?: ItemSource;
 }
 
+/** Features that change what another one does: whoever has them is shown their words with those of the first. */
+const GROWN_BY: Readonly<Partial<Record<FeatureCommand, readonly FeatureId[]>>> = {
+  'steady-aim': ['infiltration-expertise'],
+  'second-wind': ['tactical-shift'],
+  rage: ['rage-of-the-wilds', 'persistent-rage'],
+  'lay-on-hands': ['restoring-touch'],
+  portent: ['greater-portent'],
+  'hand-of-healing': ['physicians-touch', 'flurry-of-healing-and-harm'],
+  'wrath-of-the-sea': ['aquatic-affinity', 'stormborn'],
+  'bardic-inspiration': ['combat-inspiration'],
+  'patient-defense': ['heightened-focus'],
+  'step-of-the-wind': ['heightened-focus'],
+  'starry-form': ['twinkling-constellations'],
+  'invoke-duplicity': ['improved-duplicity'],
+};
+/** The features of the character that change this one, as an option carries them. */
+const grown = (actor: Combatant, by: readonly FeatureId[] | undefined): { grown?: FeatureId[] } => {
+  const has = by?.filter((id) => hasFeature(actor, id)) ?? [];
+  return has.length > 0 ? { grown: has } : {};
+};
+
 export interface FeatureOption {
   feature: FeatureCommand;
+  /** Features of the character that change what this one does, such as Tactical Shift for Second Wind. */
+  grown?: FeatureId[];
   /** With `feature: 'maneuver'`: which one; send it as `maneuver`. */
   maneuver?: ManeuverId;
   /** Commander's Strike: the ally who attacks. Send it as the first target, followed by one of `targets`. */
@@ -459,8 +489,10 @@ export interface FeatureOption {
 
 /** Why something of a turn that a player may look for is not offered now. */
 export interface Withheld {
-  /** One spell slot a turn, and it is spent. */
-  slots?: 'spent';
+  /** One spell slot a turn, and it is spent; or a spell was Quickened, and only cantrips can follow it. */
+  slots?: 'spent' | 'quickened';
+  /** The action that is left came from Action Surge, and is no Magic action. */
+  magic?: 'surge';
   /** No spell at all, by the code of the refusal. */
   casting?: 'raging' | 'befuddled' | 'antimagic' | 'silenced' | 'wild-shaped';
   /** An enemy is next to it, or watches it, or the scene has nowhere to hide. */
@@ -468,6 +500,8 @@ export interface Withheld {
   /** Nobody is there whom it could be for. */
   help?: 'nobody';
   search?: 'nobody';
+  /** Spells whose Material components cost more than the character has: `gp` is what they are worth. */
+  unpaid?: Array<{ spell: string; name: string; level: number; time: 'action' | 'bonus'; gp: number }>;
 }
 
 export interface TurnOptions {
@@ -959,6 +993,10 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   // Under Slow a creature takes an action or a Bonus Action, not both.
   const slowed = effect(actor, 'slow') !== undefined;
   const hasAction = turn.actions > 0 && !(slowed && turn.bonusUsed) && may('action');
+  // The extra action of Action Surge is anything but the Magic action.
+  const hasMagic = hasAction && !surgeOnly(actor);
+  // After a Quickened Spell no other spell of level 1 or higher is cast this turn.
+  const cantripsOnly = turn.once.includes(QUICKENED);
   const hasBonus = !turn.bonusUsed && !(slowed && turn.actionTaken) && may('bonus');
   const canAttack = hasAction || turn.attacksLeft > 0;
   const hasteOnly = !canAttack && turn.hasteAction && may('action');
@@ -997,6 +1035,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
             (!careful || (hasFeat(foe, 'sentinel') && foe.settings?.reactions?.sentinel !== false)) &&
             !foe.reactionUsed &&
             !effect(foe, 'no-reactions') &&
+            !effect(foe, 'no-opportunity') &&
             !effect(foe, 'time-stopped') &&
             !effect(foe, 'reeling') &&
             !effect(foe, 'slow') &&
@@ -1027,6 +1066,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const attacks: Array<Omit<AttackOption, 'cost'> & { cost?: AttackCost }> = [];
   // Creatures a carried weapon reaches, for True Strike.
   const armed = new Set<string>();
+  /** How far the farthest of those weapons gets, for a spell that is cast with one (True Strike). */
+  let armedReach = 0;
   const silenced = castingBlocked(enc, actor) !== undefined;
   // Monsters, and Druids in a Beast form.
   if (actor.attacks) {
@@ -1062,7 +1103,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const canGoReckless = hasFeature(actor, 'reckless-attack') && turn.attacked.length === 0 && !effect(actor, 'reckless');
     const isReckless = effect(actor, 'reckless') !== undefined;
     // Spells cast on a hit need the Bonus Action after an action, which Slow and Abjure Foes rule out.
-    const onHitSpells = (hasBonus && !slowed && !abjured && !silenced ? sheet.spells : []).flatMap((known) => {
+    const onHitSpells = (hasBonus && !slowed && !abjured && !silenced && !cantripsOnly ? sheet.spells : []).flatMap((known) => {
       const mechanics = SPELLS[known.index];
       if (!mechanics?.onHit) return [];
       const slotLevels = turn.slotSpent ? [] : (actor.slots ?? []).flatMap((left, index) => (left > 0 && index + 1 >= known.level ? [index + 1] : []));
@@ -1092,7 +1133,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       const profile = profileOf(actor, def ?? UNARMED);
       // Ammunition: with none left the weapon is shown, and has nobody to shoot at.
       const ammo = shots ? shots.count : ammoLeft(actor, def);
-      const sharper = shots?.bonus ?? 0;
+      // What runs on the wielder now is in the numbers it is shown: Rage, Sacred Weapon, Magic Weapon.
+      const running = runningBonus(actor, def, { melee: !def?.ranged, strong: profile.ability === 'str', ...(shots ? { shots: shots.bonus } : {}) });
       // Loading: shot once in the Attack action that is going on, the weapon waits for the next action.
       const spent = reloading(actor, def);
       const flies = (def?.ranged && ammo !== 0 && !spent) || props.includes('thrown') ? def?.range : undefined;
@@ -1109,7 +1151,10 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
           return thrown;
         })
         .map((t) => seen(t, specFor(t), reach));
-      if (def) for (const target of targets) armed.add(target.id);
+      if (def && def !== IMPROVISED) {
+        for (const target of targets) armed.add(target.id);
+        armedReach = Math.max(armedReach, flies?.long ?? 0, def.ranged ? 0 : reach);
+      }
       const sweeps = ridingManeuvers.includes('sweeping-attack')
         ? targets.flatMap((t): Array<[string, string[]]> => {
             const first = enc.combatants[t.id]!;
@@ -1123,8 +1168,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       /** The damage as the weapon is mostly used, with what Fighting Styles and feats add; some of it only in the Attack action. */
       const styled = (twoHanded: boolean, attackAction: boolean): number => weaponDamageBonus(actor, def, { melee: !def?.ranged, twoHanded, extra: false, attackAction });
       const damageText = (attackAction: boolean) => ({
-        damage: signed(profile.damageDice, profile.damageModifier + styled(false, attackAction) + sharper),
-        ...(def?.versatileDice && !actor.hasShield ? { twoHandedDamage: signed(def.versatileDice, profile.damageModifier + styled(true, attackAction)) } : {}),
+        damage: signed(profile.damageDice, profile.damageModifier + styled(false, attackAction) + running.damage),
+        ...(def?.versatileDice && !actor.hasShield ? { twoHandedDamage: signed(def.versatileDice, profile.damageModifier + styled(true, attackAction) + running.damage) } : {}),
       });
       const aside = damageText(false);
       // Crusher's push rides on any Bludgeoning hit; Tavern Brawler's and the Shield Bash only on hits of the Attack action.
@@ -1138,7 +1183,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         weapon: shots ? `${def!.index}${SHOT_WITH}${shots.key}` : (def?.index ?? UNARMED),
         ...(def?.base || shots ? { made: def!.base ?? def!.index } : {}),
         name: shots ? `${profile.name} (${shots.name})` : profile.name,
-        attackBonus: profile.attackBonus + attackExtra(actor) + sharper,
+        attackBonus: profile.attackBonus + attackExtra(actor) + running.attack,
         ...damageText(true),
         damageType: profile.damageType,
         ...(def?.ranged ? {} : { reach }),
@@ -1236,7 +1281,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         attacks.push({
           ...option,
           ...(canPush && hasFeat(actor, 'crusher') ? { push: true } : {}),
-          damage: signed('1d4', profile.damageModifier + styled(false, false)),
+          damage: signed('1d4', profile.damageModifier + styled(false, false) + running.damage),
           damageType: 'bludgeoning',
           targets: meleeTargets,
           extra: false,
@@ -1257,7 +1302,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
           ...option,
           ...brutal,
           ...(nickPays && spellsOnHit.length > 0 ? { onHit: spellsOnHit } : {}),
-          damage: signed(second ? PSYCHIC_BLADE_OFFHAND : profile.damageDice, offhand),
+          damage: signed(second ? PSYCHIC_BLADE_OFFHAND : profile.damageDice, offhand + running.damage),
           extra: true,
           cost: nickPays ? 'attack' : 'bonus',
         });
@@ -1266,10 +1311,16 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   }
 
   /** A teleport is offered with its reach; the player picks the square. Outside a fight there is nowhere to go. */
-  const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight } } : {});
+  const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight, ...(leap.dark ? darkSquares(enc, actor, leap.feet) : {}) } } : {});
   const leaps = (feature: FeatureCommand): { teleport?: Leap } => leapOf(featureLeap(actor, feature));
   /** Swallowed, a creature sees no square to land on: a teleport that needs one is not offered (see canLandOn). */
-  const inSight = <T extends { teleport?: Leap }>(list: T[]): T[] => (actor.inside ? list.filter((option) => !option.teleport?.sight) : list);
+  const inSight = <T extends { teleport?: Leap; calls?: Leap }>(list: T[]): T[] =>
+    (!picksSquares(actor) ? list.filter((option) => !option.teleport?.sight) : list).map((option) =>
+      // Telekinetic Movement sets a friend down, and not the one who has it.
+      !enc.barriers?.length || ('feature' in option && option.feature === 'telekinetic-movement')
+        ? option
+        : { ...option, ...(option.teleport ? { teleport: aroundWalls(enc, actor, option.teleport) } : {}), ...(option.calls ? { calls: aroundWalls(enc, actor, option.calls) } : {}) },
+    );
   /** The square a spell asks its caster to name: where it lands, or where what it calls appears. */
   const placing = (mechanics: SpellMechanics | undefined): { teleport?: Leap; calls?: Leap } => ({
     ...(mechanics?.leap ? leapOf(LEAPS[mechanics.leap]) : {}),
@@ -1290,29 +1341,30 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const itemSpells: SpellOption[] = [];
   // (One that Divine Intervention or a Wish cast and that still runs is there for its repeated action.)
   for (const known of [...(actor.sheet?.spells ?? []), ...runningBestowed(actor), ...onceEach(actor.sheet?.gearSpells ?? [])]) {
-    if (castingBlocked(enc, actor, known)) continue;
-    const lent = lentBy(actor, known);
     const mechanics = SPELLS[known.index];
     const again = mechanics?.again !== undefined && effect(actor, mechanics.again) !== undefined;
-    const own = again ? (mechanics!.againTime ?? mechanics!.time) : (mechanics?.time ?? known.castingTime);
+    if (castingBlocked(enc, actor, again ? { ...known, again: true } : known)) continue;
+    const lent = lentBy(actor, known);
+    const own = again ? (mechanics!.againTime ?? mechanics!.time) : known.index === 'dispel-magic' && !lent && hasBonus && spellBreaker(actor) ? 'bonus' : (mechanics?.time ?? known.castingTime);
     if (own === 'reaction' || own === 'minutes' || known.ritualOnly || mechanics?.onHit) continue;
     // Begun this turn: its repeated action waits for the next.
     if (again && mechanics?.later && turn.begun?.includes(known.index)) continue;
     // A spell for its caster alone that would do nothing for it now (Arcane Vigor with no Hit Point Dice left, or unhurt).
     if (!again && mechanics?.target.type === 'self' && mechanics.fits && !mechanics.fits(actor)) continue;
-    // Quickened Spell and a spell cast with a slot do not share a turn.
+    if (cantripsOnly && !again && known.level > 0) continue;
+    // Quickened Spell and another spell of level 1 or higher do not share a turn.
     const metamagic = again || lent
       ? []
-      : affordable.filter((id) => metamagicFits(id, actor, known, mechanics) && (id !== 'quickened-spell' || (hasBonus && !turn.slotSpent)));
+      : affordable.filter((id) => metamagicFits(id, actor, known, mechanics) && (id !== 'quickened-spell' || (hasBonus && !turn.once.includes(LEVELED))));
     // War Magic: a cantrip can take the place of an attack the Attack action still owes. Improved War Magic: a spell of level 1 or 2, of two.
     const swapped = !lent && own === 'action' && !turn.pactOnly && may('action') ? attacksSwapped(actor, known.level) : 0;
     const forAttack = swapped > 0 && turn.attacksLeft >= swapped && !turn.once.includes(swapped === 2 ? 'spell-for-attacks' : 'cantrip-attack');
-    const quickenedOnly = own === 'action' && !hasAction && !forAttack && metamagic.includes('quickened-spell');
+    const quickenedOnly = own === 'action' && !hasMagic && !forAttack && metamagic.includes('quickened-spell');
     // Bewitching Magic: the Misty Step that follows an Enchantment or Illusion spell asks for nothing.
     const bewitched = !lent && !again && known.index === 'misty-step' && turn.once.includes(BEWITCHING);
     // Elder Champion, Swift Spells: a spell that takes an action takes the Bonus Action while that is free.
     const swift = !lent && own === 'action' && hasBonus && effect(actor, 'elder-champion') !== undefined;
-    if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'bonus' ? !hasBonus : !hasAction)) continue;
+    if (!bewitched && !quickenedOnly && !forAttack && !swift && (own === 'bonus' ? !hasBonus : !hasMagic)) continue;
     // What a higher slot adds nothing to is offered at the lowest one alone.
     const slotLevels = again ? [] : lent ? lent.choice : turn.slotSpent ? [] : payable(actor, known).slice(0, !mechanics && known.flat ? 1 : undefined);
     // An invocation's casting, some of them on the Warlock alone. One with Shadows asks for Dim Light or Darkness: cover to hide in stands for it.
@@ -1340,6 +1392,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       time: quickenedOnly || swift ? 'bonus' : own,
       slotLevels,
       free,
+      ...(free && !lent && !atWill && !bewitched && (known.freeCast === 'channel-divinity' || known.freeCast === 'focus') ? { freePool: known.freeCast } : {}),
       ...(lent ? { from: lent.from } : {}),
       ...((atWill || lent) && freeSelf && !again ? { freeSelf } : {}),
       ...(again ? { again: true } : {}),
@@ -1360,7 +1413,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       ...areaOf(enc, target, sculpted(actor, known)),
       ...spellSights(enc, actor, known, target, targets, (c) => stepUpCost(c) > 0),
       ...placing(mechanics),
-      ...reachOf(target),
+      ...(known.index === 'hunters-mark' ? grown(actor, ['foe-slayer']) : {}),
+      ...(mechanics?.weapon ? { range: armedReach || REACH } : reachOf(target)),
       ...(again ? {} : spellRolls(actor, lent?.shown ?? known, known.level === 0 ? [0] : [...(free ? [0] : []), ...slotLevels])),
     });
   }
@@ -1391,12 +1445,12 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     });
   };
   // Divine Intervention: any Cleric spell of level 1 to 5, as one action and without a slot.
-  const prayed = hasAction && !silenced && hasFeature(actor, 'divine-intervention') && resource(actor, 'divine-intervention') > 0 ? (actor.divineSpells ?? []) : [];
+  const prayed = hasMagic && !cantripsOnly && !silenced && hasFeature(actor, 'divine-intervention') && resource(actor, 'divine-intervention') > 0 ? (actor.divineSpells ?? []) : [];
   for (const known of prayed) granted(known, { divine: true });
   // Wish: any other spell of level 1 to 8, for the slot of the Wish and nothing else.
-  if (hasAction && !silenced && wishReady(actor) && !turn.slotSpent) for (const known of actor.wishSpells ?? []) granted(known, { wish: true });
+  if (hasMagic && !cantripsOnly && !silenced && wishReady(actor) && !turn.slotSpent) for (const known of actor.wishSpells ?? []) granted(known, { wish: true });
   // Greater Divine Intervention: that Wish through the prayer, for what the prayer does not give by itself.
-  if (hasAction && !silenced && wishPrayed(actor)) {
+  if (hasMagic && !cantripsOnly && !silenced && wishPrayed(actor)) {
     for (const known of actor.wishSpells ?? []) if (!prayed.some((own) => own.index === known.index)) granted(known, { divine: true, wish: true });
   }
 
@@ -1473,6 +1527,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     // Improved Shadow Step: the square to land on, with the enemies the step could end next to for the Unarmed Strike it allows.
     const focus = resource(actor, 'focus');
     if (hasFeature(actor, 'improved-shadow-step') && focus > 0) {
+      const leap = leapOf(featureLeap(actor, 'shadow-step', 'focus')).teleport;
       if (leap) {
         const targets = foes.filter((c) => isActive(c) && within(enc, actor, c, leap.feet + REACH)).map((c) => c.id);
         features.push({ feature: 'shadow-step', cost: 'bonus', uses: focus, choices: ['focus'], teleport: leap, ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
@@ -1492,23 +1547,24 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const wide = hasFeature(sea, 'aquatic-affinity');
     const targets = foes.filter((c) => isActive(c) && (wide ? within(enc, c, actor, 10) : adjacent(enc, actor, c))).map((c) => c.id);
     const running = effect(actor, 'wrath-of-the-sea') !== undefined;
-    const given = seaGift(enc, actor) !== undefined;
     const uses = resource(actor, 'wild-shape');
-    if (running ? targets.length > 0 : !given && uses > 0) {
+    if (running ? targets.length > 0 : uses > 0) {
       features.push({ feature: 'wrath-of-the-sea', cost: 'bonus', ...(sea === actor ? { uses } : {}), ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
     }
-    const friends = !running && !given && uses > 0 && hasFeature(actor, 'oceanic-gift') ? here(60, (c) => c.id !== actor.id && !hostile(actor, c) && isActive(c)) : [];
+    const friends = uses > 0 && hasFeature(actor, 'oceanic-gift') ? here(60, (c) => c.id !== actor.id && !hostile(actor, c) && isActive(c)) : [];
     if (friends.length > 0) features.push({ feature: 'wrath-of-the-sea', cost: 'bonus', uses, targets: friends, maxTargets: 1, choices: uses >= 2 ? ['gift', 'both'] : ['gift'] });
   }
-  if (hasAction && hasFeature(actor, 'bastion-of-law') && points > 0) {
+  if (hasMagic && hasFeature(actor, 'bastion-of-law') && points > 0) {
     const allies = all(enc).filter((c) => !hostile(actor, c) && !c.dead && within(enc, c, actor, FEATURE_FEET['bastion-of-law'])).map((c) => c.id);
     features.push({ feature: 'bastion-of-law', cost: 'action', uses: points, targets: allies, maxTargets: 1, choices: ['1', '2', '3', '4', '5'].slice(0, points) });
   }
   if (hasBonus && hasFeature(actor, 'awakened-mind')) {
     // Offered in a fight for what Clairvoyant Combatant adds to it; the telepathy itself is for the story.
-    const ready = hasFeature(actor, 'clairvoyant-combatant') && (resource(actor, 'clairvoyant-combatant') > 0 || lowestSlot(actor, 1) !== undefined);
+    // Out of uses, a Pact Magic slot pays for it: choice 'slot'.
+    const left = resource(actor, 'clairvoyant-combatant');
+    const ready = hasFeature(actor, 'clairvoyant-combatant') && (left > 0 || lowestSlot(actor, 1) !== undefined);
     const targets = foes.filter((c) => isActive(c) && within(enc, c, actor, FEATURE_FEET['awakened-mind']) && !c.effects.some((e) => e.id === 'clairvoyant' && e.sourceId === actor.id)).map((c) => c.id);
-    if (ready && targets.length > 0) features.push({ feature: 'awakened-mind', cost: 'bonus', uses: resource(actor, 'clairvoyant-combatant'), targets, maxTargets: 1 });
+    if (ready && targets.length > 0) features.push({ feature: 'awakened-mind', cost: 'bonus', uses: left, targets, maxTargets: 1, ...(left > 0 ? {} : { choices: ['slot'] }) });
   }
   if (hasFeature(actor, 'elemental-attunement') && !attuned && resource(actor, 'focus') > 0) {
     features.push({ feature: 'elemental-attunement', cost: 'free', uses: resource(actor, 'focus') });
@@ -1521,7 +1577,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   for (const feature of ['holy-nimbus', 'avenging-angel', 'elder-champion'] as const) {
     if (hasBonus && hasFeature(actor, feature) && !effect(actor, feature) && (resource(actor, feature) > 0 || (actor.slots?.[4] ?? 0) > 0)) features.push({ feature, cost: 'bonus', uses: resource(actor, feature) });
   }
-  if (hasAction && hasFeature(actor, 'corona-of-light') && !effect(actor, 'corona-of-light') && resource(actor, 'corona-of-light') > 0) {
+  if (hasMagic && hasFeature(actor, 'corona-of-light') && !effect(actor, 'corona-of-light') && resource(actor, 'corona-of-light') > 0) {
     features.push({ feature: 'corona-of-light', cost: 'action', uses: resource(actor, 'corona-of-light') });
   }
   // Archdruid, Nature Magician: the choice is how many uses of Wild Shape become one spell slot of twice that level.
@@ -1534,7 +1590,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     features.push({ feature: 'umbral-form', cost: 'free', uses: resource(actor, 'umbral-form') });
   }
   // Clockwork Cavalcade: the targets are the creatures in its reach a spell is at work on, for the spirits to end those spells.
-  if (hasAction && hasFeature(actor, 'clockwork-cavalcade') && (resource(actor, 'clockwork-cavalcade') > 0 || resource(actor, 'sorcery-points') >= 7)) {
+  if (hasMagic && hasFeature(actor, 'clockwork-cavalcade') && (resource(actor, 'clockwork-cavalcade') > 0 || resource(actor, 'sorcery-points') >= 7)) {
     const near = all(enc).filter((c) => present(c) && within(enc, actor, c, FEATURE_FEET['clockwork-cavalcade']));
     const spelled = near.filter(enchanted).map((c) => c.id);
     if (spelled.length > 0 || near.some((c) => !hostile(actor, c) && !c.dead && c.hp < c.hpMax)) {
@@ -1544,7 +1600,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   if (hasFeature(actor, 'superior-defense') && !effect(actor, 'superior-defense') && resource(actor, 'focus') >= 3) {
     features.push({ feature: 'superior-defense', cost: 'free', uses: resource(actor, 'focus') });
   }
-  if (hasAction && hasFeature(actor, 'cloak-of-shadows') && !effect(actor, 'cloak-of-shadows') && resource(actor, 'focus') >= 3 && inShadow(enc, actor)) {
+  if (hasMagic && hasFeature(actor, 'cloak-of-shadows') && !effect(actor, 'cloak-of-shadows') && resource(actor, 'focus') >= 3 && inShadow(enc, actor)) {
     features.push({ feature: 'cloak-of-shadows', cost: 'action', uses: resource(actor, 'focus') });
   }
   if (hasFeature(actor, 'quivering-palm') && !turn.once.includes('quivering-palm')) {
@@ -1553,15 +1609,15 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (shaken.length > 0 && hasAction) features.push({ feature: 'quivering-palm', cost: 'action', targets: shaken, maxTargets: 1 });
     if (shaken.length > 0 && turn.attacksLeft > 0 && !turn.pactOnly) features.push({ feature: 'quivering-palm', cost: 'free', targets: shaken, maxTargets: 1, choices: ['attack'] });
   }
-  if (hasAction && hasFeature(actor, 'hand-of-ultimate-mercy') && resource(actor, 'hand-of-ultimate-mercy') > 0 && resource(actor, 'focus') >= 5) {
+  if (hasMagic && hasFeature(actor, 'hand-of-ultimate-mercy') && resource(actor, 'hand-of-ultimate-mercy') > 0 && resource(actor, 'focus') >= 5) {
     const fallen = all(enc).filter((c) => c.dead && !c.gone && c.creatureType !== 'undead' && !hostile(actor, c) && within(enc, c, actor, FEATURE_FEET['hand-of-ultimate-mercy'])).map((c) => c.id);
     if (fallen.length > 0) features.push({ feature: 'hand-of-ultimate-mercy', cost: 'action', uses: resource(actor, 'hand-of-ultimate-mercy'), targets: fallen, maxTargets: 1 });
   }
-  if (hasAction && hasFeature(actor, 'elemental-burst') && resource(actor, 'focus') >= 2) {
+  if (hasMagic && hasFeature(actor, 'elemental-burst') && resource(actor, 'focus') >= 2) {
     const burst = swept('elemental-burst');
     if (burst?.targets?.length) features.push({ feature: 'elemental-burst', cost: 'action', uses: resource(actor, 'focus'), ...burst, choices: ELEMENTAL_TYPES });
   }
-  if (hasAction && hasFeature(actor, 'channel-divinity') && actor.sheet?.classId === 'cleric' && resource(actor, 'channel-divinity') > 0) {
+  if (hasMagic && hasFeature(actor, 'channel-divinity') && actor.sheet?.classId === 'cleric' && resource(actor, 'channel-divinity') > 0) {
     const uses = resource(actor, 'channel-divinity');
     const sparked = here(30, (c) => c.id !== actor.id);
     if (sparked.length > 0) features.push({ feature: 'divine-spark', cost: 'action', uses, targets: sparked, maxTargets: 1, choices: ['heal', 'radiant', 'necrotic'] });
@@ -1590,7 +1646,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const fits = once === 'draconic-flight' ? !flying(actor) : once === 'stonecunning' ? !effect(actor, 'stonecunning') : SIZES.indexOf(actor.size) < SIZES.indexOf('large');
     if (hasBonus && hasTrait(actor, once) && resource(actor, once) > 0 && fits) features.push({ feature: once, cost: 'bonus', uses: resource(actor, once) });
   }
-  if (hasTrait(actor, 'healing-hands') && resource(actor, 'healing-hands') > 0 && hasAction) {
+  if (hasTrait(actor, 'healing-hands') && resource(actor, 'healing-hands') > 0 && hasMagic) {
     const hurt = here(5, (c) => !hostile(actor, c) && c.hp < c.hpMax);
     if (hurt.length > 0) features.push({ feature: 'healing-hands', cost: 'action', uses: resource(actor, 'healing-hands'), targets: hurt, maxTargets: 1 });
   }
@@ -1650,15 +1706,15 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       const unsworn = foesHere(30).filter((id) => !enc.combatants[id]!.effects.some((e) => e.id === 'vow-of-enmity' && e.sourceId === actor.id));
       if (unsworn.length > 0) features.push({ feature: 'vow-of-enmity', cost: 'free', uses, targets: unsworn, maxTargets: 1 });
     }
-    if (hasAction && hasFeature(actor, 'natures-wrath') && foesHere(FEATURE_FEET['natures-wrath']).length > 0) features.push({ feature: 'natures-wrath', cost: 'action', uses, targets: foesHere(FEATURE_FEET['natures-wrath']) });
-    if (hasAction && hasFeature(actor, 'abjure-foes')) {
+    if (hasMagic && hasFeature(actor, 'natures-wrath') && foesHere(FEATURE_FEET['natures-wrath']).length > 0) features.push({ feature: 'natures-wrath', cost: 'action', uses, targets: foesHere(FEATURE_FEET['natures-wrath']) });
+    if (hasMagic && hasFeature(actor, 'abjure-foes')) {
       const near = foes.filter((c) => distanceFeet(enc, actor, c) <= FEATURE_FEET['abjure-foes']).map((c) => c.id);
       if (near.length > 0) {
         features.push({ feature: 'abjure-foes', cost: 'action', uses, targets: near, maxTargets: Math.max(1, Math.floor((actor.abilities.cha - 10) / 2)) });
       }
     }
   }
-  if (hasAction && hasFeature(actor, 'tireless') && resource(actor, 'tireless') > 0) {
+  if (hasMagic && hasFeature(actor, 'tireless') && resource(actor, 'tireless') > 0) {
     features.push({ feature: 'tireless', cost: 'action', uses: resource(actor, 'tireless') });
   }
   const slotLevels = (actor.slots ?? []).flatMap((left, index) => (left > 0 ? [index + 1] : []));
@@ -1698,12 +1754,12 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const forms = uses > 0 ? (actor.forms ?? []).filter((form) => form.index !== actor.form?.index).map((form) => form.index) : [];
     const choices = [...forms, ...(effect(actor, 'wild-shape') ? ['revert'] : [])];
     if (hasBonus && choices.length > 0) features.push({ feature: 'wild-shape', cost: 'bonus', uses, choices });
-    if (hasAction && uses > 0 && !silenced && actor.familiars?.length) features.push({ feature: 'wild-companion', cost: 'action', uses, choices: actor.familiars.map((def) => def.index) });
+    if (hasMagic && uses > 0 && !silenced && actor.familiars?.length) features.push({ feature: 'wild-companion', cost: 'action', uses, choices: actor.familiars.map((def) => def.index) });
     if (hasFeature(actor, 'wild-resurgence')) {
       const resurgence = uses > 0 ? (resource(actor, 'wild-resurgence') > 0 ? ['slot'] : []) : !turn.resurgenceUsed && slotLevels.length > 0 ? ['shape'] : [];
       if (resurgence.length > 0) features.push({ feature: 'wild-resurgence', cost: 'free', uses: resource(actor, 'wild-resurgence'), choices: resurgence });
     }
-    if (hasAction && uses > 0 && hasFeature(actor, 'lands-aid')) {
+    if (hasMagic && uses > 0 && hasFeature(actor, 'lands-aid')) {
       // Aimed at a point within 60 feet: the enemies in the 10-foot Sphere are hurt, and one hurt ally in it is healed.
       const aid = swept('lands-aid');
       const worth = (c: Combatant): boolean => present(c) && (hostile(actor, c) ? isActive(c) : c.hp < c.hpMax);
@@ -1743,13 +1799,17 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       features.push({ feature: 'starry-form', cost: 'bonus', uses: resource(actor, 'wild-shape'), choices: CONSTELLATIONS, ...(inRange.length > 0 ? { targets: inRange, maxTargets: 1 } : {}) });
     }
     if (form?.choice === 'archer' && hasBonus && inRange.length > 0) features.push({ feature: 'starry-form', cost: 'bonus', targets: inRange, maxTargets: 1 });
+    // Another constellation: for nothing from level 10 on, and before that by taking the form on anew.
+    if (form && !hasFeature(actor, 'twinkling-constellations') && hasBonus && resource(actor, 'wild-shape') > 0) {
+      features.push({ feature: 'starry-form', cost: 'bonus', uses: resource(actor, 'wild-shape'), choices: CONSTELLATIONS.filter((id) => id !== form.choice), ...(form.choice !== 'archer' && inRange.length > 0 ? { targets: inRange, maxTargets: 1 } : {}) });
+    }
     if (form && hasFeature(actor, 'twinkling-constellations') && !turn.once.includes('constellation')) {
       features.push({ feature: 'starry-form', cost: 'free', choices: CONSTELLATIONS.filter((id) => id !== form.choice) });
     }
   }
   if (hasFeature(actor, 'hand-of-healing')) {
-    const hurt = [actor, ...others].filter((c) => !hostile(actor, c) && !c.dead && c.hp < c.hpMax && within(enc, c, actor, FEATURE_FEET['hand-of-healing'])).map((c) => c.id);
-    if (hurt.length > 0 && hasAction && resource(actor, 'focus') > 0) features.push({ feature: 'hand-of-healing', cost: 'action', uses: resource(actor, 'focus'), targets: hurt, maxTargets: 1 });
+    const hurt = [actor, ...others].filter((c) => !hostile(actor, c) && !c.dead && (c.hp < c.hpMax || (hasFeature(actor, 'physicians-touch') && MENDED.some((id) => has(c, id)))) && within(enc, c, actor, FEATURE_FEET['hand-of-healing'])).map((c) => c.id);
+    if (hurt.length > 0 && hasMagic && resource(actor, 'focus') > 0) features.push({ feature: 'hand-of-healing', cost: 'action', uses: resource(actor, 'focus'), targets: hurt, maxTargets: 1 });
     // In place of a strike of Flurry of Blows, under way or begun with this: send choice 'flurry'.
     const spare = resource(actor, 'flurry-of-healing-and-harm') > 0 || !turn.once.includes('healing-flurry');
     const begins = turn.flurryLeft < 1;
@@ -1767,7 +1827,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   // Nature's Sanctuary: a Magic action and a use of Wild Shape set the Cube down; a Bonus Action moves it.
   if (hasFeature(actor, 'natures-sanctuary') && enc.board) {
     const standing = effect(actor, 'natures-sanctuary') !== undefined;
-    if (standing ? hasBonus : hasAction && resource(actor, 'wild-shape') > 0) {
+    if (standing ? hasBonus : hasMagic && resource(actor, 'wild-shape') > 0) {
       features.push({ feature: 'natures-sanctuary', cost: standing ? 'bonus' : 'action', uses: resource(actor, 'wild-shape'), teleport: sanctuaryLeap(actor) });
     }
   }
@@ -1787,11 +1847,11 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     if (leap) features.push({ feature: 'shadow-walk', cost: 'bonus', teleport: leap });
   }
   // Hurl Through Hell: called on before the attack whose hit is to carry it; a Pact Magic slot buys a spent use back.
-  if (hasFeature(actor, 'hurl-through-hell') && !turn.once.includes('hurl-through-hell') && (resource(actor, 'hurl-through-hell') > 0 || lowestSlot(actor, 1) !== undefined)) {
+  if (hasFeature(actor, 'hurl-through-hell') && !turn.once.includes('hurl-through-hell') && !turn.once.includes(HURLED) && (resource(actor, 'hurl-through-hell') > 0 || lowestSlot(actor, 1) !== undefined)) {
     features.push({ feature: 'hurl-through-hell', cost: 'free', uses: resource(actor, 'hurl-through-hell') });
   }
   // Psychic Veil: a Magic action for the Invisible condition, once a day or for a Psionic Energy Die.
-  if (hasAction && hasFeature(actor, 'psychic-veil') && !has(actor, 'invisible') && (resource(actor, 'psychic-veil') > 0 || resource(actor, 'psionic-dice') > 0)) {
+  if (hasMagic && hasFeature(actor, 'psychic-veil') && !has(actor, 'invisible') && (resource(actor, 'psychic-veil') > 0 || resource(actor, 'psionic-dice') > 0)) {
     features.push({ feature: 'psychic-veil', cost: 'action', uses: resource(actor, 'psychic-veil') });
   }
   if (hasBonus && hasFeature(actor, 'invoke-duplicity') && enc.board) {
@@ -1860,7 +1920,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const psiDice = resource(actor, 'psionic-dice');
   if (psiWarrior(actor)) {
     const moved = others.filter((c) => !hostile(actor, c) && isActive(c) && within(enc, c, actor, 30) && sees(enc, actor, c)).map((c) => c.id);
-    if (hasAction && enc.board && moved.length > 0 && (resource(actor, 'telekinetic-movement') > 0 || psiDice > 0)) {
+    if (hasMagic && enc.board && moved.length > 0 && (resource(actor, 'telekinetic-movement') > 0 || psiDice > 0)) {
       features.push({ feature: 'telekinetic-movement', cost: 'action', uses: resource(actor, 'telekinetic-movement'), targets: moved, maxTargets: 1, ...leaps('telekinetic-movement') });
     }
     if (hasBonus && hasFeature(actor, 'telekinetic-adept') && !effect(actor, 'psi-leap') && (resource(actor, 'psi-powered-leap') > 0 || psiDice > 0)) {
@@ -1874,7 +1934,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   if (hasBonus && hasFeature(actor, 'revelation-in-flesh') && points > 0) {
     features.push({ feature: 'revelation-in-flesh', cost: 'bonus', uses: points, choices: [...FLESH_REVELATIONS] });
   }
-  if (hasAction && hasFeature(actor, 'warping-implosion') && (resource(actor, 'warping-implosion') > 0 || points >= 5)) {
+  if (hasMagic && hasFeature(actor, 'warping-implosion') && (resource(actor, 'warping-implosion') > 0 || points >= 5)) {
     features.push({ feature: 'warping-implosion', cost: 'action', uses: resource(actor, 'warping-implosion'), ...leaps('warping-implosion') });
   }
   // Path of the World Tree: the step is part of entering the Rage on the turn it began, and a Bonus Action after that.
@@ -1893,7 +1953,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     // Any creature's next d20: the Diviner's own, a friend's or an enemy's. The choice is the foretelling roll.
     features.push({ feature: 'portent', cost: 'free', uses: actor.portent!.length, targets: [actor.id, ...others.filter(isActive).map((c) => c.id)], maxTargets: 1, choices: [...new Set(actor.portent)].map(String) });
   }
-  if (hasAction && effect(actor, 'dragons-breath')) {
+  if (hasMagic && effect(actor, 'dragons-breath')) {
     const breath = swept('dragons-breath');
     const caught = breath?.targets ?? here(15, (c) => hostile(actor, c));
     if (caught.length > 0) features.push({ feature: 'dragons-breath', cost: 'action', ...(breath ?? { targets: caught, maxTargets: 2 }) });
@@ -1966,11 +2026,17 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   }
   // A monster's Multiattack takes the action whole, at one of those an attack of its reaches.
   const multi = !actor.sheet && actor.multiattack?.length && hasAction ? [...new Set(attacks.flatMap((attack) => attack.targets.map((target) => target.id)))] : [];
-  const storing = actor.form || turn.slotSpent ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasAction; });
+  const storing = actor.form || turn.slotSpent || cantripsOnly ? [] : storeOptions(enc, actor, (known) => { const time = SPELLS[known.index]?.time ?? known.castingTime; return time === 'bonus' ? hasBonus : time === 'action' && hasMagic; });
 
   const barred = castingBlocked(enc, actor)?.code as Withheld['casting'];
+  const unpaid = barred ? [] : (actor.sheet?.spells ?? []).flatMap((known) => {
+    const time = SPELLS[known.index]?.time ?? known.castingTime;
+    return known.components && !known.ritualOnly && (time === 'action' || time === 'bonus') && castingBlocked(enc, actor, known)?.code === 'no-components' ? [{ spell: known.index, name: known.name, level: known.level, time, gp: known.components.gp }] : [];
+  });
   const withheld: Withheld = {
-    ...(turn.slotSpent && actor.slots?.some((left) => left > 0) ? { slots: 'spent' as const } : {}),
+    ...(unpaid.length > 0 ? { unpaid } : {}),
+    ...(cantripsOnly ? { slots: 'quickened' as const } : turn.slotSpent && actor.slots?.some((left) => left > 0) ? { slots: 'spent' as const } : {}),
+    ...(hasAction && !hasMagic ? { magic: 'surge' as const } : {}),
     ...(barred && actor.sheet?.spells.length ? { casting: barred } : {}),
     ...(hasAction && !canHide ? { hide: beset ? ('near' as const) : enc.noHiding ? ('barred' as const) : ('seen' as const) } : {}),
     ...(hasAction && help.length === 0 ? { help: 'nobody' as const } : {}),
@@ -2007,7 +2073,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     spells: inSight(spells),
     ...(inSight(itemSpells).length > 0 ? { itemSpells: inSight(itemSpells) } : {}),
     ...(powers.length > 0 ? { powers } : {}),
-    ...(specials.length > 0 ? { specials } : {}),
+    ...(specials.length > 0 ? { specials: specials.map((option) => (option.teleport ? { ...option, teleport: aroundWalls(enc, actor, option.teleport) } : option)) } : {}),
     ...(multi.length > 0 ? { multiattack: multi, multiattacks: actor.multiattack!.reduce((sum, entry) => sum + entry.count, 0) } : {}),
     ...(storing.length > 0 ? { storing } : {}),
     // A feature that picks its targets by a plain distance says how far it reaches.
@@ -2017,7 +2083,8 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       return seen.length > 0 ? [{ ...option, targets: seen }] : [];
     }).map((option) => {
       const range = (FEATURE_FEET as Partial<Record<FeatureCommand, number>>)[option.feature];
-      return range !== undefined && option.targets ? { ...option, range } : option;
+      const known = { ...option, ...grown(actor, GROWN_BY[option.feature]) };
+      return range !== undefined && option.targets ? { ...known, range } : known;
     }),
     items,
   };

@@ -2,7 +2,7 @@
 import { SKILLS, type Ability } from '../../abilities.ts';
 import { type DamageType } from '../../content.ts';
 import { DISPELLED_TYPES, resize, turnToMist, addCondition, addEffect, all, breakConcentration, breatheWater, dismiss, effect, hostile, rollSave, effectiveSpeed, forOneMinute, grantTempHp, hasInvocation, heal, removeConditions, removeEffects, rollDamage, takeForm, type SpellAura } from '../core.ts';
-import { clearEngagements } from '../space.ts';
+import { JUMP_COST, JUMP_GAIN } from '../space.ts';
 import { RuleError, currentId, type Combatant, type ConditionState, type EffectId, type Encounter } from '../types.ts';
 import { anyone, concentrate, held, keepRunning, shine, wall } from './helpers.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
@@ -121,7 +121,12 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'bonus',
     target: { type: 'creatures', count: 1, perSlot: 1, who: 'ally', range: 'touch' },
     cast(c) {
-      for (const target of c.targets) addEffect(c.ctx, target, { id: 'jump', sourceId: c.caster.id, until: forOneMinute(c.caster) });
+      for (const target of c.targets) {
+        // On its own turn it leaps at once; after that, at the start of each turn (`beginTurn`).
+        const now = target.id === currentId(c.ctx.enc) && !effect(target, 'jump') && target.turn.movement >= JUMP_COST;
+        addEffect(c.ctx, target, { id: 'jump', sourceId: c.caster.id, until: forOneMinute(c.caster) });
+        if (now) target.turn.movement += JUMP_GAIN;
+      }
     },
   },
   // A size larger or smaller for a minute: Strength checks and saves (`EFFECT_BONUSES`) and 1d4 on weapon damage (`weaponAttack`) follow.
@@ -568,8 +573,7 @@ export const WARD_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'self' },
     cast(c) {
       concentrate(c);
-      // The double keeps the enemy busy while the caster slips out of sight.
-      clearEngagements(c.ctx.enc, c.caster);
+      // The double keeps the enemy busy where the caster stood; the caster itself stays there, unseen.
       addCondition(c.ctx, c.caster, { id: 'invisible', source: 'hidden', sourceId: c.caster.id, concentrationOf: c.caster.id });
     },
   },

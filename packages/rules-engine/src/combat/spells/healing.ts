@@ -61,6 +61,7 @@ const raisingDead = (whole: boolean): SpellMechanics => ({
 export const HEALING_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'spare-the-dying': {
     time: 'action',
+    // 15 feet, and twice as far at levels 5, 11 and 17 (`targetSpec`).
     target: { type: 'creatures', count: 1, who: 'any', range: 15 },
     fits: (target) => target.hp === 0 && !target.dead && !target.stable,
     outside: anyone,

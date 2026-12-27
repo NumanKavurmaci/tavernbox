@@ -55,6 +55,8 @@ export type SpellTarget =
       shapeOf?: Readonly<Record<string, AreaShape>>;
       /** The caster picks whom the spell works on among those in the shape (Sleep, Slow), up to `max`. */
       choose?: boolean;
+      /** It catches everyone in it but its caster (Entangle). */
+      others?: true;
       /** What stays behind harms only the creatures its caster wants harmed (Conjure Animals). */
       spares?: boolean;
     };

@@ -84,6 +84,13 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
   white-space: nowrap;
 }
 
+.turn-running {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+  color: var(--hp);
+}
+
 .purse {
   display: flex;
   flex: 1 1 14rem;
@@ -135,7 +142,7 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
 .purse-steps {
   display: grid;
   flex: 0 1 calc(var(--steps) * 1.4rem);
-  grid-template-columns: repeat(var(--steps), minmax(0.2rem, 1fr));
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
   gap: 2px;
   height: 0.8rem;
 }

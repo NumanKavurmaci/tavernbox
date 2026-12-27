@@ -66,7 +66,12 @@ describe('levels 17 to 20', () => {
 
     it('rolls a d12 for its maneuvers as a Battle Master of level 18', () => {
       const BM = 'lira-battle-master';
-      const blow = (level: number) => parts(act(duel(BM, level), sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3)));
+      // The d8 of Relentless has been used this turn.
+      const spent = (enc: Encounter): Encounter => {
+        enc.combatants[BM]!.turn.once.push('relentless');
+        return enc;
+      };
+      const blow = (level: number) => parts(act(spent(duel(BM, level)), sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3)));
       expect(blow(18)).toContain('Menacing Attack 1d12 slashing');
       expect(blow(17)).toContain('Menacing Attack 1d10 slashing');
     });

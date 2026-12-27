@@ -1,9 +1,9 @@
 /** Spells that harm: attacks, blasts, strikes that ride on a weapon, and the areas that go on burning. */
 import { ABILITIES } from '../../abilities.ts';
 import { DAMAGE_TYPES, SIZES, type AreaShape, type DamageType } from '../../content.ts';
-import { GUARDIAN_DAMAGE, POTENT_CANTRIP, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, isIncapacitated, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
+import { GUARDIAN_DAMAGE, POTENT_CANTRIP, PRISMATIC_COLORS, PRISMATIC_RAYS, evades, forTenMinutes, rollDamage, type Ctx, addCondition, addEffect, all, applyDamage, bestType, breakConcentration, clearHazards, draw, effectiveSpeed, flee, forOneMinute, hasFeature, heal, hitRiders, hostile, isActive, isIncapacitated, isSorcery, kill, present, removeConditions, removeEffects, rollAttack, rollSave, shove, sizeRank, untilEndOfNextTurn, untilStartOfNextTurn, type AttackOutcome } from '../core.ts';
 import { squareOf } from '../areas.ts';
-import { engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
+import { distanceFeet, engagePair, neighbours, sameSquare, squaresNear, squaresOf, within } from '../space.ts';
 import { raise } from '../summons.ts';
 import { RuleError, type Combatant, type Hazard } from '../types.ts';
 import { areaDamage, banish, beamCount, bind, bound, concentrate, damage, damageAfterSave, damageBonus, dice, emanation, empower, hazard, keepRunning, payPoint, potent, saveForDamage, shine, spellRange, touch, transmuted, wall } from './helpers.ts';
@@ -147,7 +147,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       const target = c.targets[0]!;
       if (attackForDamage(c, target, { melee: true }, cantripDice(c.caster, 8), 'lightning').hit) {
-        addEffect(c.ctx, target, { id: 'no-reactions', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
+        addEffect(c.ctx, target, { id: 'no-opportunity', sourceId: c.caster.id, until: untilStartOfNextTurn(target) });
       }
     },
   },
@@ -295,7 +295,22 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     choices: ORB_TYPES,
     cast(c) {
       const type = (DAMAGE_TYPES as readonly string[]).includes(c.choice ?? '') ? (c.choice as DamageType) : 'fire';
-      attackForDamage(c, c.targets[0]!, { melee: false, range: 90 }, dice(3 + c.up, 8), type);
+      // Two d8s of the same face: the orb leaps to another enemy within 30 feet of the one it hit, with a new attack and new damage,
+      // as often as the slot has levels and never to the same creature twice.
+      const struck = [c.targets[0]!];
+      for (let leaps = c.castLevel; ; leaps -= 1) {
+        const target = struck[struck.length - 1]!;
+        const before = c.ctx.events.length;
+        if (!attackForDamage(c, target, { melee: false, range: 90 }, dice(3 + c.up, 8), type).hit || leaps < 1) return;
+        const hurt = c.ctx.events.slice(before).find((event) => event.type === 'damage' && event.targetId === target.id && event.source === c.spell.name);
+        const rolls = hurt?.type === 'damage' ? (hurt.parts[0]?.rolls ?? []) : [];
+        if (new Set(rolls).size === rolls.length) return;
+        const next = all(c.ctx.enc)
+          .filter((other) => hostile(c.caster, other) && isActive(other) && present(other) && !struck.includes(other) && within(c.ctx.enc, other, target, 30))
+          .sort((a, b) => distanceFeet(c.ctx.enc, a, target) - distanceFeet(c.ctx.enc, b, target) || a.id.localeCompare(b.id))[0];
+        if (!next) return;
+        struck.push(next);
+      }
     },
   },
   'arms-of-hadar': {
@@ -342,7 +357,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'divine-smite': smite((c) => 2 + (['fiend', 'undead'].includes(c.targets[0]!.creatureType) ? 1 : 0), 8, 'radiant'),
   // The fire keeps burning at the start of the target's turns until it makes a Constitution save.
   'searing-smite': smite(1, 6, 'fire', (c, target) =>
-    addEffect(c.ctx, target, { id: 'searing-smite', sourceId: c.caster.id, value: 1 + c.up, save: { ability: 'con', dc: c.dc }, until: forOneMinute(c.caster) }),
+    addEffect(c.ctx, target, { id: 'searing-smite', sourceId: c.caster.id, value: 1 + c.up, dc: c.dc, until: forOneMinute(c.caster) }),
   ),
   // A Strength save, or the thunder throws the creature 10 feet back and off its feet.
   'thunderous-smite': smite(2, 6, 'thunder', (c, target) => {
@@ -409,7 +424,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   // The target glows: attack rolls against it have Advantage and it gains nothing from being Invisible.
   'shining-smite': smite(2, 6, 'radiant', (c, target) => {
     concentrate(c);
-    addEffect(c.ctx, target, { id: 'faerie-fire', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
+    addEffect(c.ctx, target, { id: 'shining-smite', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) });
   }),
   // Thorns burst from the shot that hit: the creature and everyone next to it.
   'hail-of-thorns': {
@@ -525,7 +540,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       for (const target of areaDamage(c, c.targets, 'dex', dice(10 + 2 * c.up, 4), 'acid', 'half')) {
         // Those who failed keep burning: 5d4 more at the end of their next turn.
-        if (!target.dead) addEffect(c.ctx, target, { id: 'acid-arrow', sourceId: c.caster.id, value: 5, until: untilEndOfNextTurn(c.ctx, target) });
+        if (!target.dead) addEffect(c.ctx, target, { id: 'vitriolic-sphere', sourceId: c.caster.id, value: 5, until: untilEndOfNextTurn(c.ctx, target) });
       }
     },
   },
@@ -592,7 +607,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'area', max: 4, range: 150, shape: { kind: 'sphere', feet: 20 } },
     cast(c) {
       concentrate(c);
-      hazard(c, 'dex', dice(2 + c.up, 6), 'acid', 'all', true, { chill: { dice: dice(2 + c.up, 6), type: transmuted(c, 'cold') }, rough: true, veil: 'darkness' });
+      hazard(c, 'dex', dice(2 + c.up, 6), 'acid', 'all', true, { endsOnly: true, chill: { dice: dice(2 + c.up, 6), type: transmuted(c, 'cold') }, rough: true, veil: 'darkness' });
     },
   },
   // A guardian that burns the enemies who come within 10 feet of it or start a turn there, until it has dealt 60 damage.
@@ -705,7 +720,7 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       concentrate(c);
       areaDamage(c, c.targets, 'con', dice(5 + c.up, 8), 'poison', 'half');
-      hazard(c, 'con', dice(5 + c.up, 8), 'poison', 'all');
+      hazard(c, 'con', dice(5 + c.up, 8), 'poison', 'all', false, c.aim?.at ? { drift: { at: c.aim.at, shape: { kind: 'sphere', feet: 20 }, feet: 10 } } : {});
     },
   },
   'insect-plague': {
@@ -742,7 +757,15 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   harm: {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 60 },
-    cast: (c) => void saveForDamage(c, c.targets[0]!, 'con', '14d6', 'necrotic', 'half'),
+    cast(c) {
+      const target = c.targets[0]!;
+      const before = c.ctx.events.length;
+      if (saveForDamage(c, target, 'con', '14d6', 'necrotic', 'half') || target.dead) return;
+      // The flesh that withered does not come back with healing: the Hit Point maximum drops by the damage taken, to 1 at the least.
+      const taken = c.ctx.events.slice(before).reduce((sum, event) => sum + (event.type === 'damage' && event.targetId === target.id && event.source === c.spell.name ? event.amount : 0), 0);
+      target.hpMax = Math.max(1, target.hpMax - taken);
+      target.hp = Math.min(target.hp, target.hpMax);
+    },
   },
   'blade-barrier': {
     time: 'action',
@@ -952,7 +975,9 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'enemy', range: 90 },
     // Eldritch Hex: the ability whose saves the target makes with Disadvantage.
     choices: (caster) => (hasFeature(caster, 'eldritch-hex') ? ABILITIES : undefined),
+    // It moves on a later turn than the one the cursed creature fell on (`kill`).
     again: 'hex-free',
+    later: true,
     cast(c) {
       if (c.caster.concentration !== c.spell.index) concentrate(c);
       removeEffects(c.ctx, c.caster, (e) => e.id === 'hex-free');
@@ -1023,9 +1048,16 @@ export const DAMAGE_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     again: 'flaming-sphere',
     againTime: 'bonus',
     cast(c) {
+      // It appears on free ground and burns nobody yet. Rolled on with a Bonus Action it rams one creature, the enemy nearest to where it
+      // stops; and it burns whoever ends a turn within 5 feet of it.
       if (!c.again) keepRunning(c, 'flaming-sphere');
-      areaDamage(c, c.targets, 'dex', dice(c.castLevel, 6), 'fire', 'half');
-      hazard(c, 'dex', dice(c.castLevel, 6), 'fire', 'enemies');
+      else {
+        const at = c.aim?.at;
+        const off = ({ at: spot }: Combatant): number => (at && spot ? Math.hypot(spot.x + 0.5 - at.x, spot.y + 0.5 - at.y) : 0);
+        const rammed = [...c.targets].sort((a, b) => Number(hostile(c.caster, b)) - Number(hostile(c.caster, a)) || off(a) - off(b))[0];
+        if (rammed) areaDamage(c, [rammed], 'dex', dice(c.castLevel, 6), 'fire', 'half');
+      }
+      hazard(c, 'dex', dice(c.castLevel, 6), 'fire', 'enemies', false, { endsOnly: true });
     },
   },
   'flame-blade': {

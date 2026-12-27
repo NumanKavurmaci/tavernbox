@@ -1,8 +1,9 @@
 import { currentLanguage, t } from '../i18n.ts';
+import { termName } from '../labels.ts';
 import { stateTexts } from './looks/states.ts';
 
 /** Which text to look up for a move; `item` is a weapon or something from the pack, `term` a name as the fight log writes it. */
-export type MoveText = { table: 'spell' | 'item' | 'feature' | 'action' | 'term'; key: string };
+export type MoveText = { table: 'spell' | 'item' | 'feature' | 'action' | 'term'; key: string; /** Features that change it: their words follow. */ also?: readonly string[] };
 
 /** What the rule data has no text of its own for: the actions, some uses of a feature, the potions. */
 const OWN: Readonly<Record<string, string>> = {
@@ -146,12 +147,19 @@ const AS_MOVES: ReadonlySet<string> = new Set(['battle-medic', 'beasts-strike', 
 export const surgeText = async (surge: string): Promise<string | null> => (await (texts ??= load())).surge[surge] ?? null;
 
 /** What a move does, in the table's language; null when nothing is written about it. */
-export async function moveText({ table, key }: MoveText): Promise<string | null> {
+export async function moveText({ also = [], ...of }: MoveText): Promise<string | null> {
+  const [text, ...more] = await Promise.all([ownText(of), ...also.map((key) => ownText({ table: 'feature', key }))]);
+  if (!text) return text ?? null;
+  return [text, ...also.flatMap((key, index) => (more[index] ? [`${termName(key)}: ${more[index]}`] : []))].join('\n');
+}
+
+async function ownText({ table, key }: MoveText): Promise<string | null> {
   if (table === 'term') return termText(key);
   const healing = HEALING[key];
   if (healing) return t('İçen {dice} Sağlık Puanı kazanır. Kendin içebilir ya da 5 ft içindeki bir dostuna verebilirsin.', { dice: healing });
   // Goodberry is also the spell that makes the berries, which has its own text.
-  const own = table === 'spell' ? undefined : OWN[key.startsWith('unarmed') ? 'unarmed' : key];
+  // A Net in the pack is thrown; the action by that name gets out of one.
+  const own = table === 'spell' || (table === 'item' && key === 'net') ? undefined : OWN[key.startsWith('unarmed') ? 'unarmed' : key];
   if (own || table === 'action') return own ?? null;
   const all = await (texts ??= load());
   if (table === 'feature' && !AS_SPELLS.has(key)) return featureText(all.feature, key) ?? null;

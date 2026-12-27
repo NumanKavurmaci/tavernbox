@@ -1090,7 +1090,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   if (features.includes('sorcerous-restoration')) resourcesMax['sorcerous-restoration'] = 1;
   if (features.includes('magical-cunning')) resourcesMax['magical-cunning'] = 1;
   if (features.includes('dark-ones-own-luck')) resourcesMax['dark-ones-own-luck'] = Math.max(1, mods.cha);
-  if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = level >= 12 ? 6 : level >= 6 ? 5 : 4;
+  if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = level >= 17 ? 7 : level >= 12 ? 6 : level >= 6 ? 5 : 4;
   if (features.includes('zealous-presence')) resourcesMax['zealous-presence'] = 1;
   // Once each per Long Rest (Unbreakable Majesty and Stroke of Luck: per Short Rest): the uses a Rage or a Psionic Energy Die buys back are bought in the fight.
   for (const once of ['intimidating-presence', 'rage-of-the-gods', 'persistent-rage', 'psychic-veil', 'undying-sentinel', 'unbreakable-majesty', 'dragon-wings', 'trance-of-order', 'hurl-through-hell', 'searing-vengeance', 'stroke-of-luck', 'rend-mind', 'hand-of-ultimate-mercy', 'spell-thief', 'holy-nimbus', 'avenging-angel', 'elder-champion', 'umbral-form', 'tamed-surge', 'clockwork-cavalcade'] as const) {

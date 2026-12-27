@@ -61,9 +61,15 @@ describe('levels 13 to 16', () => {
       expect(blow.encounter.combatants[BM]!.resources).toMatchObject({ 'superiority-dice': 0 });
       expect(code(() => act(blow.encounter, sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3)))).not.toBe('no error');
       expect(code(() => act(dry(14), sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3)))).not.toBe('no error');
-      // With dice left, the die spent is the Battle Master's own.
-      const full = act(arena([pc(hero('lira-battle-master', 15)), monster('ogre', 'o1', 'near')]), sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3));
-      expect(parts(full)).toContain('Menacing Attack 1d10 slashing');
+      // With dice left, the d8 still comes first and spends none; the next maneuver of the turn takes the Battle Master's own die.
+      const full = arena([pc(hero('lira-battle-master', 15)), monster('stone-giant', 'o1', 'near')]);
+      const dice = full.combatants[BM]!.resources!['superiority-dice']!;
+      const first = act(full, sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3));
+      expect(parts(first)).toContain('Menacing Attack 1d8 slashing');
+      expect(first.encounter.combatants[BM]!.resources!['superiority-dice']).toBe(dice);
+      const second = act(first.encounter, sword('o1', { maneuver: 'menacing-attack' }, BM), d20s([15, 2], 3));
+      expect(parts(second)).toContain('Menacing Attack 1d10 slashing');
+      expect(second.encounter.combatants[BM]!.resources!['superiority-dice']).toBe(dice - 1);
     });
 
     it('teleports up to 30 feet when it surges, as an Eldritch Knight of level 15 (Arcane Charge)', () => {
@@ -110,7 +116,7 @@ describe('levels 13 to 16', () => {
       // Knock Out costs 6d6: Unconscious for a minute, until it is hurt or makes the save at the end of a turn.
       const out = act(enc, shot({ cunning: ['knock-out'] }), d20s([15, 3]));
       expect(sneak(out)).toBe('1d6');
-      expect(out.encounter.combatants.o1!.conditions).toMatchObject([{ id: 'unconscious', source: 'knock-out' }]);
+      expect(out.encounter.combatants.o1!.conditions).toMatchObject([{ id: 'unconscious', source: 'knock-out' }, { id: 'prone', source: 'knock-out' }]);
       const woken = act(after(out.encounter, 'lira'), hit('lira', 'o1', 'greatsword'), d20s([15, 15]));
       expect(ids(woken.encounter.combatants.o1!.conditions)).not.toContain('unconscious');
       expect(ids(after(out.encounter, 'lira').combatants.o1!.conditions)).toContain('unconscious');
@@ -628,8 +634,8 @@ describe('levels 13 to 16', () => {
       const spray = act(lira, use('lira', 'wrath-of-the-sea', { targets: ['o1'] }), d20s([2], 3));
       expect(eventsOf(spray.events, 'save')[0]).toMatchObject({ combatantId: 'o1', ability: 'con', dc: lira.combatants[YS]!.sheet!.spellcasting!.saveDc, success: false });
       expect(eventsOf(spray.events, 'damage')[0]!.parts[0]).toMatchObject({ type: 'cold', label: 'Wrath of the Sea' });
-      // The Druid has none of its own, and cannot begin another.
-      expect(optionOf(until(spray.encounter, YS), YS, 'wrath-of-the-sea')).toBeUndefined();
+      // The Druid has none of its own, and can begin another with a use of Wild Shape.
+      expect(optionOf(until(spray.encounter, YS), YS, 'wrath-of-the-sea')).toMatchObject({ cost: 'bonus', uses: shapes - 1 });
       // Two uses put it around both.
       const both = act(enc, use(YS, 'wrath-of-the-sea', { choice: 'both', targets: ['lira'] }));
       expect(both.encounter.combatants[YS]!.resources).toMatchObject({ 'wild-shape': shapes - 2 });

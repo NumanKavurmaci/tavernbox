@@ -460,7 +460,9 @@ describe('Aberrant Sorcery', () => {
     // Farther than 120 feet is too far; the second use of the day costs 5 Sorcery Points.
     expect(code(() => act(enc, use(me, 'warping-implosion'), noDice))).toBe('no-aim');
     const next = turnOf(endTurn(gone.encounter, me), me);
-    const again = act(next, use(me, 'warping-implosion', { at: { x: 3, y: 6 } }), d20s([19, 19], 3)).encounter;
+    // The Large ogre was dragged over the very square he had left, and no further.
+    expect([enc.combatants[me]!.at, gone.encounter.combatants['o1']!.at]).toEqual([{ x: 3, y: 6 }, { x: 2, y: 5 }]);
+    const again = act(next, use(me, 'warping-implosion', { at: { x: 0, y: 6 } }), d20s([19, 19], 3)).encounter;
     expect(again.combatants[me]!.resources!['sorcery-points']).toBe(next.combatants[me]!.resources!['sorcery-points']! - 5);
     expect(code(() => act(pit(me, 17), use(me, 'warping-implosion', { at: { x: 3, y: 0 } }), noDice))).toBe('no-feature');
   });

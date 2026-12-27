@@ -91,6 +91,11 @@ Added for class features (24 December 2026):
 - Lorc: owl, sword-tie, wingfoot
 - Delapouite: cube, matter-states
 
+Added for the words of Command (26 December 2026):
+
+- Skoll: halt
+- Delapouite: kneeling, walk
+
 The icons of the guide (`src/guide/iconPaths.json`), which are also the spell icons of the game, come from the same collection. Which entry shows
 which icon, and its artist, is in `src/guide/icons.json`; the game lists them at `/guide/credits`.
 `scripts/guide-icons.mjs` writes the paths.

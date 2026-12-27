@@ -416,7 +416,7 @@ describe('Monk', () => {
     expect(melee(pushed.encounter, 'suna')).toEqual([]);
     expect(melee(flurry('push', 15).encounter, 'suna')).toEqual(['o1']);
     const addled = act(enc, fist('o1', { bonus: true, flurry: true, technique: 'addle' }), d20s([10], 4));
-    expect(ids(addled.encounter.combatants.o1!.effects)).toContain('no-reactions');
+    expect(ids(addled.encounter.combatants.o1!.effects)).toContain('no-opportunity');
     // Only a Flurry of Blows strike carries a technique.
     expect(code(() => act(enc, fist('o1', { technique: 'topple' }), d20s([10, 5])))).toBe('not-flurry');
     expect(code(() => act(enc, fist('o1', { bonus: true, technique: 'topple' }), d20s([10, 5])))).toBe('not-flurry');
@@ -494,7 +494,7 @@ describe('Paladin', () => {
     expect(hit.encounter.combatants.aldric!.slots).toEqual([1]);
     expect(ids(hit.encounter.combatants.o1!.effects)).toContain('searing-smite');
     // It burns again at the start of the Ogre's turn.
-    const burn = act(hit.encounter, { type: 'end_turn', actorId: 'aldric' }, d20s([], 4));
+    const burn = act(hit.encounter, { type: 'end_turn', actorId: 'aldric' }, d20s([5], 4));
     expect(eventsOf(burn.events, 'damage')[0]).toMatchObject({ targetId: 'o1', source: 'Searing Smite', amount: 4 });
   });
 

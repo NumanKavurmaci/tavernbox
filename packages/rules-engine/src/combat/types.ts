@@ -77,6 +77,10 @@ export interface ConditionState {
   slows?: boolean;
   /** A lasting condition's saves for the days to come: the fight only carries them. */
   daily?: LastingCondition['daily'];
+  /** Contagion, Flesh to Stone: the repeat saves made and failed so far. The third of either settles the matter. */
+  tally?: { made: number; failed: number };
+  /** The creature has Disadvantage on saves with this ability while it lasts (Contagion). */
+  hinders?: Ability;
 }
 
 export const EFFECT_IDS = [
@@ -98,12 +102,24 @@ export const EFFECT_IDS = [
   'marked',
   'slowed',
   'no-reactions',
+  /** Shocking Grasp, Addle: Reactions as ever, but no Opportunity Attacks. */
+  'no-opportunity',
   'no-healing',
   'burning',
   'no-regeneration',
   'turned',
+  /** Command: on its next turn the creature does what `choice` says, and nothing else. */
+  'commanded',
+  /** Eyebite: the creature has withstood this casting, which does not work on it again. */
+  'eyebite-seen',
   'spiritual-weapon',
   'acid-arrow',
+  /** Vitriolic Sphere: `value` d4 more of Acid damage at the end of the creature's next turn. */
+  'vitriolic-sphere',
+  /** Shining Smite: the creature sheds light, so attack rolls against it have Advantage and it cannot be Invisible. */
+  'shining-smite',
+  /** Phantasmal Force: the phantasm hurts the creature at the start of each of its caster's turns, until an Intelligence (Investigation) check sees through it. */
+  'phantasmal-force',
   'haste',
   'lethargy',
   'slow',
@@ -422,6 +438,8 @@ export interface TurnState {
   areaHit: boolean;
   /** Only one spell slot can be spent per turn. */
   slotSpent: boolean;
+  /** Action Surge: the extra action is still there to take. It can be anything but the Magic action. */
+  surging?: boolean;
   actionSurged: boolean;
   /** Creatures attacked with an attack roll this turn, in order. */
   attacked: string[];
@@ -806,6 +824,12 @@ export interface Hazard {
   rough?: true;
   /** The ground itself shakes: what flies is left alone, and whoever fails the save loses its Concentration as well (Earthquake). */
   quake?: true;
+  /** It works on whoever ends a turn in it, and not on whoever walks in (Hunger of Hadar, Flaming Sphere). */
+  endsOnly?: true;
+  /** At the start of each of its caster's turns it rolls so many feet away from the caster; `at` is its middle now (Cloudkill). */
+  drift?: { at: Point; shape: AreaShape; feet: number };
+  /** A spirit that holds one creature at a time: whoever fails the save is Restrained, repeats it at the end of each of its turns and takes `dice` at the start of each until then (Conjure Elemental). */
+  snares?: { dice: string };
   /** It works at the start of a creature's turn instead of the end. */
   atStart?: boolean;
   /** Lasts until this moment without Concentration (Grease). */
@@ -1409,6 +1433,8 @@ export type CombatEvent =
   | { type: 'heal'; targetId: string; sourceId?: string; source: string; amount: number; hp: number; hpMax: number }
   | { type: 'temp_hp'; targetId: string; source: string; tempHp: number }
   | { type: 'condition'; targetId: string; condition: ConditionId; added: boolean; source: string }
+  /** A condition it is immune to, or healing where nothing heals it: `source` did nothing to it. */
+  | { type: 'unaffected'; targetId: string; by: ConditionId | 'healing'; source: string }
   | { type: 'effect'; targetId: string; effect: EffectId; added: boolean }
   | {
       type: 'death_save';
