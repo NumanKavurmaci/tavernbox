@@ -82,6 +82,9 @@ describe('conditions in a fight', () => {
     const enc = field([on(pc(hero('tavi', 5)), 0, 6), on(under({ ...pc(hero('korg', 1)), hp: 1 }, { id: 'bless', sourceId: 'tavi' }), 3, 6), on(monster('ogre', 'o1', 'near'), 4, 6)]);
     const down = act(passTo(enc, 'o1').encounter, hit('o1', 'korg', 'Greatclub'), d20s([19], 4)).encounter;
     expect(conditions(down, 'korg').sort()).toEqual(['prone', 'unconscious']);
+    // Not at 0 Hit Points alone: an Eyebite that puts it to sleep does the same, and it stays down when it wakes.
+    const asleep = act(field([on(pc(knowing(hero('tavi', 11), 'eyebite')), 3, 6), on(monster('ogre', 'o1', 'near'), 7, 6)]), cast('tavi', 'eyebite', { targets: ['o1'], choice: 'asleep' }), d20s([2])).encounter;
+    expect(conditions(asleep, 'o1').sort()).toEqual(['prone', 'unconscious']);
   });
 
   it('make a shot from within 5 feet at a Paralyzed creature a Critical Hit', () => {
@@ -105,6 +108,11 @@ describe('conditions in a fight', () => {
     expect(who(enc, 'korg').turn.movement).toBe(0);
     const loose = act(enc, { type: 'escape', actorId: 'korg' }, d20s([19])).encounter;
     expect(who(loose, 'korg').turn.movement).toBeGreaterThanOrEqual(30);
+    // So does the Bonus Disengage of a Boon of Speed.
+    const swift = field([on(afflict(pc(hero('suna', 20)), 'grappled', 'o1'), 3, 6), on(monster('ogre', 'o1', 'near'), 4, 6)]);
+    const slipped = act(swift, { type: 'action', actorId: 'suna', action: 'disengage', bonus: true }, noDice).encounter;
+    expect(conditions(slipped, 'suna')).toEqual([]);
+    expect(who(slipped, 'suna').turn.movement).toBeGreaterThanOrEqual(60);
   });
 
   it('end the forms and auras of an Incapacitated creature', () => {

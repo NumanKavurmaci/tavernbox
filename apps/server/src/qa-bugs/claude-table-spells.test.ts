@@ -122,12 +122,12 @@ describe('damage spells', () => {
   });
 
   it('Flaming Sphere burns nobody as it appears, and rams one creature when it rolls', () => {
-    const enc = field([on(pc(knowing(hero('yaren', 5), 'flaming-sphere')), 0, 6), on(monster('ogre', 'o1', 'near'), 6, 6)]);
-    const lit = act(enc, cast('yaren', 'flaming-sphere', { at: { x: 5, y: 6 } }), noDice);
-    expect(damageTo(lit, 'o1')).toEqual([]);
-    const next = passTo(lit.encounter, 'yaren', 2).encounter;
-    const rammed = act(next, cast('yaren', 'flaming-sphere', { at: { x: 6, y: 6 } }), d20s([2], 3));
-    expect(damageTo(rammed, 'o1')).toEqual([['Flaming Sphere', 6]]);
+    const enc = field([on(pc(knowing(hero('yaren', 5), 'flaming-sphere')), 0, 6), on(monster('ogre', 'o1', 'near'), 6, 6), on(monster('ogre', 'o2', 'near'), 4, 6)]);
+    const lit = act(enc, cast('yaren', 'flaming-sphere', { at: { x: 5, y: 5 } }), d20s([1, 1], 3));
+    expect(eventsOf(lit.events, 'damage')).toEqual([]);
+    // Both ogres stand within 5 feet of where it stops: one of them is rammed.
+    const rammed = act(passTo(lit.encounter, 'yaren', 2).encounter, cast('yaren', 'flaming-sphere', { at: { x: 6, y: 6 } }), d20s([2, 2], 3));
+    expect(eventsOf(rammed.events, 'damage').map((event) => [event.source, event.amount])).toEqual([['Flaming Sphere', 6]]);
   });
 
   it('Searing Smite asks for the save right after it burns', () => {
@@ -344,4 +344,62 @@ it('teleports past a Wall of Force, which hides nothing, but not into it or past
   const offered = (kind: 'force' | 'solid') => spell(behind(kind), 'tavi', 'misty-step')!.teleport!.only!.filter(({ y }) => y === 6).map(({ x }) => x);
   expect(offered('force')).toEqual([0, 1, 2, 3, 4, 6, 7, 8, 9]);
   expect(offered('solid')).toEqual([0, 1, 2, 3, 4]);
+});
+
+describe('an Illusionist', () => {
+  const me = 'tavi-illusionist';
+  it('calls a creature at half its Hit Points when no spell slot pays for it', () => {
+    const enc = versus(pc(hero(me, 6)));
+    const hp = (step: Step): number => Object.values(step.encounter.combatants).find((c) => c.summoned)!.hpMax;
+    const paid = act(enc, cast(me, 'summon-beast', { slotLevel: 2 }), noDice);
+    const free = act(enc, cast(me, 'summon-beast', { free: true }), noDice);
+    expect(hp(free)).toBe(Math.floor(hp(paid) / 2));
+  });
+
+  it('throws its illusions 60 feet farther', () => {
+    const range = (id: string): number => spell(versus(pc(knowing(hero(id, 9), 'phantasmal-force'))), id, 'phantasmal-force')!.range as number;
+    expect(range(me)).toBe(range('tavi') + 60);
+  });
+});
+
+it('Shadow Walk ends in shadow', () => {
+  const me = 'kaan-shadow';
+  const enc = field([on(pc(hero(me, 14)), 3, 6), on(monster('ogre', 'o1', 'near'), 12, 6)]);
+  enc.light = 'dark';
+  enc.lights = [{ source: 'torch', name: 'Torch', bright: 20, dim: 20, at: { x: 11, y: 6 } } as never];
+  expect(code(() => act(enc, use(me, 'shadow-walk', { at: { x: 10, y: 6 } }), noDice))).toBe('no-shadows');
+  expect(who(act(enc, use(me, 'shadow-walk', { at: { x: 5, y: 6 } }), noDice).encounter, me).at).toEqual({ x: 5, y: 6 });
+});
+
+it('Hunger of Hadar has no acid for whoever walks in, only for whoever ends a turn there', () => {
+  const enc = field([on(pc(knowing(hero('zehra', 5), 'hunger-of-hadar')), 1, 6), on(pc(hero('korg', 5)), 3, 11), on(monster('ogre', 'o1', 'near'), 11, 1)]);
+  const laid = act(enc, cast('zehra', 'hunger-of-hadar', { slotLevel: 3, at: { x: 9.5, y: 6.5 } })).encounter;
+  const walked = act(passTo(laid, 'korg').encounter, walkTo('korg', 7, 8), noDice);
+  expect(laid.hazards![0]!.cells).toContainEqual({ x: 7, y: 8 });
+  expect(damageTo(walked, 'korg')).toEqual([]);
+  expect(damageTo(act(walked.encounter, { type: 'end_turn', actorId: 'korg' }, d20s([1, 1], 3)), 'korg')).toHaveLength(1);
+});
+
+it('Compulsion moves its victims on their own turn', () => {
+  const laid = act(versus(pc(knowing(hero('melis', 9), 'compulsion'))), cast('melis', 'compulsion', { targets: ['o1'] }), d20s([1])).encounter;
+  expect(who(laid, 'o1').at).toEqual({ x: 7, y: 6 });
+  expect(far(pass(laid).encounter, 'o1', 'melis')).toBeGreaterThan(20);
+});
+
+it('Shining Smite and Vitriolic Sphere go by their own names', () => {
+  const smitten = act(versus(pc(knowing(hero('aldric', 5), 'shining-smite')), 1), hit('aldric', 'o1', 'longsword', { onHit: { spell: 'shining-smite' } }), d20s([15])).encounter;
+  expect(effects(smitten, 'o1')).toContain('shining-smite');
+  const burnt = act(versus(pc(knowing(hero('tavi', 9), 'vitriolic-sphere'))), cast('tavi', 'vitriolic-sphere', { targets: ['o1'], at: { x: 9, y: 6 } }), d20s([1])).encounter;
+  expect(effects(burnt, 'o1')).toContain('vitriolic-sphere');
+});
+
+it('Homing Strikes keep their die when a Shield turns the blade after all', () => {
+  const me = 'doran-soulknife';
+  const enc = field([on(pc(hero(me, 9)), 3, 6), on(monster('mage', 'm1', 'near'), 4, 6)]);
+  const strike = (natural: number): Step => act(enc, hit(me, 'm1', 'psychic-blade'), d20s([natural], 3));
+  const { modifier } = eventsOf(strike(10).events, 'attack')[0]!.roll;
+  const missedByThree = strike(who(enc, 'm1').ac - modifier - 3);
+  expect(eventsOf(missedByThree.events, 'spell').map((event) => event.spell)).toEqual(['shield']);
+  expect(eventsOf(missedByThree.events, 'attack')[0]!.hit).toBe(false);
+  expect(who(missedByThree.encounter, me).resources!['psionic-dice']).toBe(who(enc, me).resources!['psionic-dice']);
 });
