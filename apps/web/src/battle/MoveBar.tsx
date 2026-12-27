@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { t } from '../i18n.ts';
 import type { IconName } from '../iconPaths.ts';
+import { barMoves } from './barMoves.ts';
 import type { MoveInfo } from './MoveTip.tsx';
 import { COST_NAMES, CostMark, type TurnCost } from './TurnCosts.tsx';
 import '../components/tiles.css';
@@ -19,6 +20,8 @@ export interface Move {
   mark?: string | undefined;
   /** What choosing it does; nothing runs before a second step. */
   pick: () => void;
+  /** What it is, whatever state it is in: a faded move goes when another of its kin is offered. */
+  kin?: string;
   /** Why it cannot be chosen now. */
   off?: string | undefined;
 }
@@ -81,7 +84,6 @@ interface MoveBarProps {
 export function MoveBar({ tabs, tab, onTab, groups, moves, spent, held, disabled, about, onPick }: MoveBarProps) {
   // The bar belongs to one turn, so this holds what that turn has offered so far.
   const seen = useRef(new Map<string, Move>());
-  const now = new Map(moves.map((move) => [move.key, move]));
   for (const move of moves) seen.current.set(move.key, move);
   const bar = useRef<HTMLDivElement>(null);
   const show = (id: string) => {
@@ -89,7 +91,7 @@ export function MoveBar({ tabs, tab, onTab, groups, moves, spent, held, disabled
     // On a phone what the tab opens can lie below the screen.
     requestAnimationFrame(() => bar.current?.scrollIntoView({ block: 'nearest' }));
   };
-  const all = [...seen.current.values()].map((move) => now.get(move.key) ?? { ...move, off: spent(move) });
+  const all = barMoves(seen.current.values(), moves, spent);
   const filled = groups.map((group) => ({ ...group, own: all.filter((move) => move.group === group.id) })).filter(({ own, left }) => own.length > 0 || left);
   const shown = tabs.filter(({ id }) => filled.some((group) => group.tab === id && group.own.length > 0));
   const open = (shown.find(({ id }) => id === tab) ?? shown[0])?.id;

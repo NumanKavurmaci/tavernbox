@@ -22,6 +22,7 @@ function states(c: Combatant, encounter: Encounter): StateView[] {
       ...(state.until && known(state.until.of) ? { until: { ...state.until } } : {}),
       ...(state.concentrationOf ? { concentration: true as const } : {}),
       ...(state.save ? { save: state.save.ability } : {}),
+      ...(state.id === 'starry-form' && state.choice ? { choice: state.choice } : {}),
     };
     return Object.keys(told).length > 0 ? [{ id: state.id, ...told }] : [];
   });

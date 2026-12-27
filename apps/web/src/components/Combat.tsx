@@ -9,7 +9,9 @@ import { SpellPicker } from '../battle/SpellPicker.tsx';
 import { COST_NAMES, CostMark, TurnPurse, type TurnCost } from '../battle/TurnCosts.tsx';
 import { ACTION_ICONS, choiceIcon, consumableIcon, HOLD_ICONS, spellIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { RollLines, type RangeFeet, type RollPreview } from '../battle/RollPreview.tsx';
+import { useStateTexts } from '../battle/looks/states.ts';
 import { rageOf, withoutKeptRage } from '../battle/rage.ts';
+import { runningOn } from '../battle/running.ts';
 import { nothingLeft } from '../battle/turnOver.ts';
 import { identityOf, rearm } from '../battle/rearm.ts';
 import { useAutoEnd } from '../battle/useAutoEnd.ts';
@@ -243,6 +245,8 @@ const ROOT_HINTS: Readonly<Record<string, string>> = {
   push: t('Silahın kendi ustalığına ek: Büyük ya da daha küçük hedef 10 ft itilir.'),
   topple: t('Silahın kendi ustalığına ek: hedef Dayanıklılık Kurtarma Atışı yapar; başaramazsa Düşmüş olur.'),
 };
+/** Spells whose repeated use puts them on somebody new. */
+const MOVES_ON: ReadonlySet<string> = new Set(['hex', 'hunters-mark']);
 /** Features that last: once one is on, using it again spends no further use. */
 const LASTING: ReadonlySet<string> = new Set(['wrath-of-the-sea', 'invoke-duplicity', 'starry-form', 'natures-sanctuary']);
 /** Features that can be used without naming a target. */
@@ -817,6 +821,7 @@ function TurnControls(props: {
   const { alone, combat, options: offered, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
   const options = useMemo(() => withoutKeptRage(offered, combat), [offered, combat]);
   const rage = rageOf(combat, offered.combatantId);
+  const stateLines = useStateTexts();
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
   /** A move with nothing more to ask, which waits for its button. */
@@ -1228,6 +1233,7 @@ function TurnControls(props: {
   const actor = combat.combatants.find(({ id }) => id === actorId);
   const prone = actor?.conditions.includes('prone') === true;
   const breath = actor && breathText(actor);
+  const running = runningOn(actorId, combat.combatants);
   const host = actor?.inside && combat.combatants.find(({ id }) => id === actor.inside);
   const goalCost = goal && steps.find(([x, y]) => x === goal.x && y === goal.y)?.[2];
 
@@ -1412,11 +1418,12 @@ function TurnControls(props: {
     const info = spellInfo(option);
     const rolls = option.rolls?.[option.slotLevels[0] ?? 0] ?? option.rolls?.[option.level];
     return {
+      kin: `spell:${option.spell}:${option.from?.key}:${option.from?.level}`,
       key: `${option.spell}:${option.divine === true}:${option.wish === true}:${option.again === true}:${option.from?.key}:${option.from?.level}`,
       group: option.from ? `item:${option.from.key}` : `level:${option.level}`,
       info: {
         ...info,
-        kind: [info.kind, option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
+        kind: [info.kind, option.again && (MOVES_ON.has(option.spell) ? t('yeni hedefe taşı') : t('sürüyor, yeniden kullan')), option.divine && option.wish && t('2d4 Uzun Dinlenme'), option.costless && 'Bewitching Magic'].filter(Boolean).join(' · '),
       },
       picture: <SpellIcon spell={option.spell} tone={rolls?.damage?.[0]?.type ?? (rolls?.healing ? 'healing' : undefined)} />,
       cost: option.costless ? null : option.time,
@@ -1450,6 +1457,7 @@ function TurnControls(props: {
     // One that asks for nothing would be used at once, so it waits for its button.
     const asks = option.targets || option.choices || option.area || option.teleport;
     return {
+      kin: ['feature', featureKey(option), option.ally, option.cost].join(':'),
       key: ['feature', featureKey(option), option.ally, option.choices, option.targets !== undefined].join(':'),
       group: 'features',
       info: told,
@@ -1583,6 +1591,17 @@ function TurnControls(props: {
           {breath && <small className="turn-breath">{breath}</small>}
           {actor?.effects.includes('time-stop') && <small className="turn-breath">{[t('Time Stop: başka bir yaratığa dokunursan zaman yeniden akar.'), actor.turnsAhead && t('{count} turun daha var.', { count: actor.turnsAhead })].filter(Boolean).join(' ')}</small>}
           {rage !== 'off' && <small className="turn-breath">{rage === 'kept' ? t('Rage sürüyor') : t('Rage sürüyor; saldırmadan bitirirsen söner')}</small>}
+          {running.length > 0 && (
+            <small className="turn-running">
+              {t('Sende süren:')}{' '}
+              {running.map(({ id, name, notes }) => (
+                <span key={id} title={[stateLines[id], ...notes].filter(Boolean).join(' ')}>
+                  <span lang="en">{name}</span>
+                  {notes[0] && ` · ${notes[0]}`}
+                </span>
+              ))}
+            </small>
+          )}
           <TurnPurse options={options} walk={goalCost ?? 0} />
           <span className="turn-walk">
             {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}

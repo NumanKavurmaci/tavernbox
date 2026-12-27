@@ -377,6 +377,8 @@ export interface StateView {
   concentration?: true;
   /** The bearer repeats this saving throw at the end of its turns. */
   save?: (typeof ABILITIES)[number];
+  /** Which of its faces a form has on: the constellation of a Starry Form. */
+  choice?: string;
 }
 
 export interface CombatantView {
