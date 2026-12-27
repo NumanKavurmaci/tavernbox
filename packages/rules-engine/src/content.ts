@@ -316,8 +316,8 @@ export interface DamageRoll {
   type: DamageType;
 }
 
-/** When something a monster inflicts ends by itself: at the start or end of the monster's next turn, or of its target's. */
-export type MonsterDuration = 'source-turn-start' | 'source-turn-end' | 'target-turn-start' | 'target-turn-end';
+/** When something a monster inflicts ends by itself: at the start or end of the monster's next turn, or of its target's. A minute counts by the monster's turns. */
+export type MonsterDuration = 'source-turn-start' | 'source-turn-end' | 'target-turn-start' | 'target-turn-end' | 'minute';
 
 /** A condition a monster's attack or action gives. Without `until` or `repeat` it lasts until something removes it. */
 export interface MonsterCondition {

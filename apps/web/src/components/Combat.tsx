@@ -173,6 +173,7 @@ const SPELL_CHOICE_HINTS: Readonly<Record<string, string>> = {
   'prismatic-wall': t('Duvar 90 ft uzunluğunda; küre 30 ft genişliğinde ve içi boş. Dostların zararsız geçer, geçen düşmanlar her katman için Kurtarma Atışı yapar.'),
   shapechange: t('Aklın, Sağlık Puanın ve büyülerin sende kalır; formun Sağlık Puanı Geçici Sağlık Puanı olur. Büyü sürerken yeni forma Büyü Hanesi harcamadan geçersin.'),
   'true-polymorph': t('Hedef her şeyiyle o yaratık olur. Kendi Tehlike Derecesinden (karakterse seviyesinden) güçlü bir form alamaz.'),
+  contagion: t('Hedef hangi kabiliyetin Kurtarma Atışlarında Dezavantaj alsın?'),
   'enlarge-reduce': t('Seçmezsen dostunu büyütür, düşmanını küçültür.'),
 };
 

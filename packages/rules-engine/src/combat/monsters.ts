@@ -48,6 +48,7 @@ import {
   swallowOf,
   unsaddle,
   wants,
+  forOneMinute,
 } from './core.ts';
 import { OWN_AREA_FEET, REACH, adjacent, canLandOn, clearTo, distanceFeet, engulf, inGrip, landingAway, landingBeside, neighbours, placeOf, rangeFeet, reachOf, swallowedBy, within } from './space.ts';
 import { sees } from './sight.ts';
@@ -74,6 +75,8 @@ function expiry(ctx: Ctx, actor: Combatant, target: Combatant, until: MonsterDur
       return untilStartOfNextTurn(target);
     case 'target-turn-end':
       return untilEndOfNextTurn(ctx, target);
+    case 'minute':
+      return forOneMinute(actor);
   }
 }
 

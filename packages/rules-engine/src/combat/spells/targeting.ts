@@ -100,7 +100,7 @@ export function areaHit(enc: Encounter, caster: Combatant, spec: AreaSpec, aim: 
   if (origin && pointFeet(enc, caster, origin, range) > range) return undefined;
   const cells = areaCells(enc, caster, shape, aim);
   // Whoever is shut in a Resilient Sphere stands there and is not caught, and what a swallowed creature lets loose stays inside with it.
-  return { targets: standingOn(enc, cells).filter((c) => !beyond(c) && !sealed(caster, c)), cells, aim, ...(origin ? { origin } : {}) };
+  return { targets: standingOn(enc, cells).filter((c) => !beyond(c) && !sealed(caster, c) && !(spec.others && c.id === caster.id)), cells, aim, ...(origin ? { origin } : {}) };
 }
 
 /** Ways of aiming an area at somebody from where its caster stands; `fine` looks for the aim that leaves others out. */

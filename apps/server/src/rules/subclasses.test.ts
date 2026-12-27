@@ -706,7 +706,8 @@ describe('College of Glamour', () => {
     const first = act(enc, use(me, 'mantle-of-majesty', { targets: ['o1'], choice: 'grovel' }), d20s([2], 3));
     expect(first.encounter.combatants[me]).toMatchObject({ concentration: 'mantle-of-majesty', slots: enc.combatants[me]!.slots });
     expect(first.encounter.combatants[me]!.resources!['mantle-of-majesty']).toBe(0);
-    expect(ids(first.encounter.combatants['o1']!.conditions)).toEqual(expect.arrayContaining(['prone', 'incapacitated']));
+    // It grovels on its own next turn, and not before.
+    expect(first.encounter.combatants['o1']).toMatchObject({ conditions: [], effects: [{ id: 'commanded', choice: 'grovel' }] });
     // While it lasts, the next turns need neither the use nor a slot.
     const again = turnOf(act(first.encounter, { type: 'end_turn', actorId: me }, noDice).encounter, me);
     const second = act(again, use(me, 'mantle-of-majesty', { targets: ['o2'], choice: 'halt' }), d20s([19], 3));
@@ -1016,7 +1017,9 @@ describe('Great Old One Patron', () => {
     expect(ids(act(enc, use(me, 'awakened-mind', { targets: ['o1'] }), d20s([19])).encounter.combatants['o1']!.effects)).not.toContain('clairvoyant');
     // Out of uses: a Pact Magic slot pays for the next one.
     const next = turnOf(act(bound, { type: 'end_turn', actorId: me }, noDice).encounter, me);
-    const paid = act(next, use(me, 'awakened-mind', { targets: ['o2'] }), d20s([2])).encounter;
+    expect(turnOptions(next, me).features.find((feature) => feature.feature === 'awakened-mind')).toMatchObject({ uses: 0, choices: ['slot'] });
+    expect(act(next, use(me, 'awakened-mind', { targets: ['o2'] }), noDice).encounter.combatants[me]!.slots).toEqual(next.combatants[me]!.slots);
+    const paid = act(next, use(me, 'awakened-mind', { targets: ['o2'], choice: 'slot' }), d20s([2])).encounter;
     expect(paid.combatants[me]!.slots!.reduce((sum, left) => sum + left, 0)).toBe(next.combatants[me]!.slots!.reduce((sum, left) => sum + left, 0) - 1);
     expect(ids(paid.combatants['o1']!.effects)).not.toContain('clairvoyant');
   });
@@ -1410,10 +1413,16 @@ describe('Circle of the Stars', () => {
     expect(featuresOf(formed.encounter, me)).not.toContain('starry-form');
     // The form lasts; later shots cost the Bonus Action only.
     const later = turnOf(act(formed.encounter, { type: 'end_turn', actorId: me }, noDice).encounter, me);
-    expect(turnOptions(later, me).features.filter((feature) => feature.feature === 'starry-form')).toEqual([{ feature: 'starry-form', cost: 'bonus', targets: ['o1', 'o2'], maxTargets: 1, range: 60 }]);
+    expect(turnOptions(later, me).features.filter((feature) => feature.feature === 'starry-form')).toEqual([
+      { feature: 'starry-form', cost: 'bonus', targets: ['o1', 'o2'], maxTargets: 1, range: 60 },
+      { feature: 'starry-form', cost: 'bonus', uses: 1, choices: ['chalice', 'dragon'] },
+    ]);
     const again = act(later, use(me, 'starry-form', { targets: ['o2'] }), d20s([15], 3));
     expect([eventsOf(again.events, 'damage')[0]!.amount, again.encounter.combatants[me]!.resources!['wild-shape']]).toEqual([6, 1]);
-    expect(code(() => act(later, use(me, 'starry-form', { choice: 'dragon' }), noDice))).toBe('no-feature');
+    // Another constellation: the form is taken on anew, for a Bonus Action and a use of Wild Shape.
+    const dragon = act(later, use(me, 'starry-form', { choice: 'dragon' }), noDice).encounter;
+    expect(form(dragon)).toMatchObject({ choice: 'dragon' });
+    expect(dragon.combatants[me]).toMatchObject({ resources: { 'wild-shape': 0 }, turn: { bonusUsed: true } });
     expect(code(() => act(enc, use(me, 'starry-form'), noDice))).toBe('invalid-choice');
     expect(code(() => act(enc, use(me, 'starry-form', { choice: 'archer', targets: ['yaren-stars'] }), noDice))).toBe('no-target');
     expect(code(() => act(pit('yaren', 3), use('yaren', 'starry-form', { choice: 'archer' }), noDice))).toBe('no-feature');

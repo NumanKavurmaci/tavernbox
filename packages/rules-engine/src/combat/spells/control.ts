@@ -1,7 +1,7 @@
 /** Spells that take a creature out of the fight or bend what it does: conditions, charms, curses and the areas that hold. */
 import type { Ability } from '../../abilities.ts';
 import { SIZES, type AreaShape, type ConditionId, type DamageType } from '../../content.ts';
-import { GUST_FEET, addCondition, breakConcentration, dispel, dominate, enchanted, addEffect, exile, fall, flee, forOneMinute, grantTempHp, hostile, all, applyDamage, burst, present, rollDamage, slay, spellSaveDc, stopTime, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn, type Ctx } from '../core.ts';
+import { GUST_FEET, addCondition, breakConcentration, dispel, spellBreaker, dominate, enchanted, addEffect, exile, fall, forOneMinute, grantTempHp, hostile, all, applyDamage, burst, present, rollDamage, slay, spellSaveDc, stopTime, removeConditions, rollSave, shove, sizeRank, takeForm, unsaddle, untilEndOfNextTurn, untilStartOfNextTurn, type Ctx } from '../core.ts';
 import { flying, settle } from '../space.ts';
 import { RuleError, type Combatant, type ConditionState, type EffectState, type Shape } from '../types.ts';
 import { areaDamage, banish, bind, concentrate, damage, dice, hazard, held, keepRunning, saveForDamage, spoken, touch, wall } from './helpers.ts';
@@ -180,7 +180,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   },
   sleep: {
     time: 'action',
-    target: { type: 'area', max: 1, range: 60, shape: { kind: 'sphere', feet: 5 }, choose: true },
+    target: { type: 'area', max: 4, range: 60, shape: { kind: 'sphere', feet: 5 }, choose: true },
     cast(c) {
       concentrate(c);
       for (const target of c.targets) {
@@ -211,7 +211,7 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
 
   entangle: {
     time: 'action',
-    target: { type: 'area', max: 4, range: 90, shape: { kind: 'cube', feet: 20 } },
+    target: { type: 'area', max: 4, range: 90, shape: { kind: 'cube', feet: 20 }, others: true },
     cast(c) {
       concentrate(c);
       for (const target of c.targets) {
@@ -333,7 +333,11 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 120 },
     fits: enchanted,
-    cast: (c) => void dispel(c.ctx, c.caster, c.targets[0]!, c.castLevel, { ability: c.spell.ability, modifier: c.abilityModifier }),
+    cast(c) {
+      const breaker = spellBreaker(c.caster);
+      const ended = dispel(c.ctx, c.caster, c.targets[0]!, c.castLevel, { ability: c.spell.ability, modifier: c.abilityModifier + (breaker ? c.caster.proficiencyBonus : 0) });
+      if (breaker && c.usedSlot && ended.length === 0) c.caster.slots![c.castLevel - 1]! += 1;
+    },
   },
   // A sphere of force shuts a Large or smaller creature in: nothing passes in or out. An unwilling one makes a Dexterity save.
   'resilient-sphere': {
@@ -517,10 +521,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     cast(c) {
       for (const target of c.targets) {
         if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index })) continue;
-        // Whatever the word, the creature's next turn is gone.
-        if (c.choice === 'grovel') addCondition(c.ctx, target, { id: 'prone', source: c.spell.index, sourceId: c.caster.id });
-        if (c.choice === 'flee') flee(c.ctx, target, c.caster);
-        addCondition(c.ctx, target, { id: 'incapacitated', source: c.spell.index, sourceId: c.caster.id, until: untilEndOfNextTurn(c.ctx, target) });
+        // It follows the word on its next turn, which goes to that alone (`driven`).
+        addEffect(c.ctx, target, { id: 'commanded', sourceId: c.caster.id, choice: c.choice ?? 'halt', until: untilEndOfNextTurn(c.ctx, target) });
       }
     },
   },
@@ -571,8 +573,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       const target = c.targets[0]!;
       concentrate(c);
       if (rollSave(c.ctx, target, 'int', c.dc, { source: c.spell.index })) return;
-      // The phantasm hurts 2d8 a round; studying it away is the save at the end of each turn.
-      addEffect(c.ctx, target, { id: 'haunted', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), value: 1, save: { ability: 'int', dc: c.dc }, damage: { dice: '2d8', type: 'psychic' } });
+      // It hurts at the start of each of the caster's turns, and the creature studies it as each of its own ends (`endOfTurn`).
+      addEffect(c.ctx, target, { id: 'phantasmal-force', sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), dc: c.dc });
     },
   },
   web: {
@@ -681,8 +683,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
       concentrate(c);
       for (const target of c.targets) {
         if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: ['charmed'] })) continue;
-        // Driven away from whoever it was fighting, turn after turn.
-        if (addCondition(c.ctx, target, { id: 'charmed', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), save: { ability: 'wis', dc: c.dc } })) flee(c.ctx, target, c.caster);
+        // Driven away from the caster at the start of each of its turns (`driven`).
+        addCondition(c.ctx, target, { id: 'charmed', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster), save: { ability: 'wis', dc: c.dc } });
       }
     },
   },
@@ -815,11 +817,13 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   contagion: {
     time: 'action',
     target: { type: 'creatures', count: 1, who: 'any', range: 'touch' },
+    choices: ['str', 'dex', 'con', 'int', 'wis', 'cha'],
     cast(c) {
       const target = c.targets[0]!;
       touch(c, target);
       if (saveForDamage(c, target, 'con', '11d8', 'necrotic', 'none') || target.dead) return;
-      addCondition(c.ctx, target, { id: 'poisoned', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc } });
+      // Three saves made shake it off, three failed keep it for a week; with the ability the caster picks it saves at Disadvantage.
+      addCondition(c.ctx, target, { id: 'poisoned', source: c.spell.index, sourceId: c.caster.id, save: { ability: 'con', dc: c.dc }, tally: { made: 0, failed: 0 }, hinders: (c.choice ?? 'con') as Ability });
     },
   },
   telekinesis: {
@@ -842,17 +846,20 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
     target: { type: 'creatures', count: 1, who: 'enemy', range: 60 },
     again: 'eyebite',
     choices: ['asleep', 'panicked', 'sickened'],
+    // Whoever has withstood this casting is past its power.
+    againFits: (target, caster) => !target.effects.some((state) => state.id === 'eyebite-seen' && state.sourceId === caster.id),
     cast(c) {
       const target = c.targets[0]!;
       if (!c.again) keepRunning(c, 'eyebite');
       const id: ConditionId = c.choice === 'panicked' ? 'frightened' : c.choice === 'sickened' ? 'poisoned' : 'unconscious';
-      if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: [id] })) return;
+      if (rollSave(c.ctx, target, 'wis', c.dc, { source: c.spell.index, against: [id] })) {
+        addEffect(c.ctx, target, { id: 'eyebite-seen', sourceId: c.caster.id, concentrationOf: c.caster.id });
+        return;
+      }
       const state = { source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, until: forOneMinute(c.caster) };
       if (id === 'unconscious') addCondition(c.ctx, target, { id, ...state, endsOnDamage: true });
-      else {
-        addCondition(c.ctx, target, { id, ...state, ...(id === 'poisoned' ? { save: { ability: 'wis' as const, dc: c.dc } } : {}) });
-        if (id === 'frightened') flee(c.ctx, target, c.caster);
-      }
+      // (The Panicked run at the start of each of their turns: `driven`.)
+      else addCondition(c.ctx, target, { id, ...state, ...(id === 'poisoned' ? { save: { ability: 'wis' as const, dc: c.dc } } : {}) });
     },
   },
   'irresistible-dance': {
@@ -881,8 +888,8 @@ export const CONTROL_SPELLS: Readonly<Record<string, SpellMechanics>> = {
         addEffect(c.ctx, target, { id: 'lethargy', sourceId: c.caster.id, until: untilStartOfNextTurn(c.caster) });
         return;
       }
-      // Two tallies of three saves are shortened to one more failure: the save at the end of a turn frees it or turns it to stone.
-      addCondition(c.ctx, target, { id: 'restrained', source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, save: { ability: 'con', dc: c.dc }, becomes: 'petrified' });
+      // Three saves made free it, three failed turn it to stone.
+      addCondition(c.ctx, target, { id: 'restrained', tally: { made: 0, failed: 0 }, source: c.spell.index, sourceId: c.caster.id, concentrationOf: c.caster.id, save: { ability: 'con', dc: c.dc }, becomes: 'petrified' });
     },
   },
   // Each enemy named within 30 feet saves or suffers by the Hit Points it has left: dead at 20 or fewer, Deafened up to 50, Blinded as

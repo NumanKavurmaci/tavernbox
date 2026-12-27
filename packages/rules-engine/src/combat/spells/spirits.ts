@@ -124,7 +124,7 @@ const SPIRITS: Readonly<Record<string, Spirit>> = {
       ).map(([form, own]) => [form, (level: number, by: Summoner): Form => ({ ...own, attacks: [melee('Rend', by, plus('1d8', 4 + level), 'piercing')] })]),
     ),
   },
-  // Fey Step is played for the Mirthful mood alone; a Fuming or a Tricksy spirit is not offered.
+  // Fey Step is played for the Mirthful mood alone; a Fuming or a Tricksy spirit is not offered. Its summoner has charmed the creature as well (`mayHarm`).
   'summon-fey': {
     name: 'Fey Spirit',
     size: 'small',
@@ -148,7 +148,7 @@ const SPIRITS: Readonly<Record<string, Spirit>> = {
             save: { ability: 'wis', dc: by.dc },
             target: { max: 1, range: 10 },
             onSuccess: 'none',
-            effects: [{ conditions: [{ id: 'charmed', endsOnDamage: true }] }],
+            effects: [{ conditions: [{ id: 'charmed', endsOnDamage: true, until: 'minute' }] }],
           },
         ],
       }),

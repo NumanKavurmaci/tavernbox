@@ -90,6 +90,8 @@ const EFFECT_NAMES: Readonly<Record<string, string>> = {
   'time-stop': 'Time Stop',
   'time-stopped': 'Time Stop',
   staggered: 'Stunning Strike',
+  marked: 'Guiding Bolt',
+  commanded: 'Command',
   guarded: 'Multiattack Defense',
   abjured: 'Abjure Foes',
   'hunters-mark': "Hunter's Mark",
@@ -354,6 +356,12 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
         // A Rage that begins comes with its effect; without it the Bonus Action keeps going one that is on.
         if (event.feature === 'rage' && !events.some((other) => other.type === 'effect' && other.effect === 'rage' && other.added && other.targetId === event.combatantId)) {
           lines.push(say.keepsRage(name(event.combatantId)));
+          break;
+        }
+        // Command: what the creature does on its turn, instead of anything of its own.
+        const order = /^obeys-(.+)$/.exec(event.feature)?.[1];
+        if (order !== undefined) {
+          lines.push(say.obeys(name(event.combatantId), order));
           break;
         }
         // The ward does this, not the creature it is on.

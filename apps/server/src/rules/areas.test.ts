@@ -108,7 +108,7 @@ describe('a Sphere on a board', () => {
 
   it('works on those its caster picks among the creatures in a Sleep', () => {
     const enc = scrum();
-    expect(spellOf(enc, 'tavi', 'sleep').area).toMatchObject({ shape: { kind: 'sphere', feet: 5 }, choose: 1 });
+    expect(spellOf(enc, 'tavi', 'sleep').area).toMatchObject({ shape: { kind: 'sphere', feet: 5 }, choose: 4 });
     expect(code(() => act(enc, cast('tavi', 'sleep', 1, { at: { x: 9, y: 7 } }), d20s([5])))).toBe('no-target');
     expect(code(() => act(enc, cast('tavi', 'sleep', 1, { at: { x: 9, y: 7 }, targets: ['doran'] }), d20s([5])))).toBe('out-of-range');
     // Lira stands in it too, and sleeps on.

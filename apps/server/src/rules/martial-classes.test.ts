@@ -494,7 +494,7 @@ describe('Paladin', () => {
     expect(hit.encounter.combatants.aldric!.slots).toEqual([1]);
     expect(ids(hit.encounter.combatants.o1!.effects)).toContain('searing-smite');
     // It burns again at the start of the Ogre's turn.
-    const burn = act(hit.encounter, { type: 'end_turn', actorId: 'aldric' }, d20s([], 4));
+    const burn = act(hit.encounter, { type: 'end_turn', actorId: 'aldric' }, d20s([5], 4));
     expect(eventsOf(burn.events, 'damage')[0]).toMatchObject({ targetId: 'o1', source: 'Searing Smite', amount: 4 });
   });
 

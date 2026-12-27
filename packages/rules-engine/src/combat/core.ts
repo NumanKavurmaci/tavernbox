@@ -96,6 +96,8 @@ export interface Ctx {
   whirls?: Array<{ by: string; from: string }>;
   /** Whether the command has rolled or told nothing yet: until then it can start over with a walk first (see `closeIn`). */
   untouched?: () => boolean;
+  /** The creature whose turn has just ended while others still act before the next begins (Legendary Actions): its next turn is not the one that is on. */
+  turnOver?: string;
   /** Knocking Out: this creature's melee attack is meant to spare; what it would drop to 0 Hit Points is left at 1, Unconscious. */
   sparing?: string;
 }
@@ -126,7 +128,7 @@ export const boardWalk: {
    */
   carry?: (ctx: Ctx, c: Combatant, path: readonly Cell[], how: 'push' | 'pull' | 'teleport', fell?: number, by?: string) => void;
   /** A creature runs from another with its own feet, as far as its Speed takes it; those whose reach it leaves may strike. */
-  flee?: (ctx: Ctx, c: Combatant, from: Combatant) => void;
+  flee?: (ctx: Ctx, c: Combatant, from: Combatant, how: { dash?: boolean; unchased?: boolean }) => void;
 } = {};
 
 /* ------------------------------ lookups ------------------------------ */
@@ -329,7 +331,7 @@ export const wishReady = (c: Combatant): boolean => (c.slots?.[WISH_SLOT - 1] ??
 export const wishPrayed = (c: Combatant): boolean => hasFeature(c, 'greater-divine-intervention') && resource(c, 'divine-intervention') > 0;
 
 /** Why the creature cannot cast spells right now, or this spell, if it cannot. Without a spell named, the question is about one that is spoken. */
-export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'>): RuleError | undefined {
+export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'> & { again?: true }): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
   if (effect(c, 'befuddled')) return new RuleError('befuddled', `${c.name} cannot cast spells: its mind is shattered by Befuddlement`);
   if (antimagic(enc, c)) return new RuleError('antimagic', `${c.name} stands in an Antimagic Field, where no spell can be cast`);
@@ -337,8 +339,8 @@ export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownS
   if (!spell?.unspoken && inSilence(enc, c)) return new RuleError('silenced', `${c.name} stands in Silence, where no spell with a Verbal component can be cast`);
   // A Moon Druid casts the spells of its circle in Beast form.
   // Beast Spells: any Druid of level 18 casts in Beast form what asks for no Material component with a price.
-  // Shapechange keeps its caster's spells in any form.
-  if (c.form && c.form.spell !== 'shapechange' && !(!c.form.spell && ((spell?.source === 'subclass' && hasFeature(c, 'circle-forms')) || (hasFeature(c, 'beast-spells') && !spell?.components)))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
+  // Shapechange keeps its caster's spells in any form. A Beast form of Wild Shape does not stop the repeated action of a spell cast before it.
+  if (c.form && c.form.spell !== 'shapechange' && !(!c.form.spell && (spell?.again || (spell?.source === 'subclass' && hasFeature(c, 'circle-forms')) || (hasFeature(c, 'beast-spells') && !spell?.components)))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
   if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
     return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
@@ -588,7 +590,9 @@ export function mayHarm(_enc: Encounter, actor: Combatant, target: Combatant): s
     return `${target.name} is warded by Sanctuary, and ${actor.name} must aim elsewhere this turn`;
   }
   // Charmed: whoever charmed the creature is safe from it.
-  if (actor.conditions.some((state) => state.id === 'charmed' && state.sourceId === target.id)) return `${actor.name} is Charmed by ${target.name} and cannot harm them`;
+  // (A Fey Spirit's Fey Step charms for the spirit and for whoever called it.)
+  const charmer = (state: ConditionState): boolean => state.sourceId === target.id || (state.source === 'Fey Step' && _enc.combatants[state.sourceId ?? '']?.masterId === target.id);
+  if (actor.conditions.some((state) => state.id === 'charmed' && charmer(state))) return `${actor.name} is Charmed by ${target.name} and cannot harm them`;
   return undefined;
 }
 
@@ -773,7 +777,7 @@ export const untilStartOfNextTurn = (of: Combatant): Expiry => ({ at: 'start', o
 export const untilEndOfNextTurn = (ctx: Ctx, of: Combatant): Expiry => ({
   at: 'end',
   of: of.id,
-  turns: ctx.enc.mode === 'combat' && midTurn(ctx.enc, of) ? 2 : 1,
+  turns: ctx.enc.mode === 'combat' && midTurn(ctx.enc, of) && ctx.turnOver !== of.id ? 2 : 1,
 });
 export const untilEndOfTurn = (of: Combatant): Expiry => ({ at: 'end', of: of.id, turns: 1 });
 /** One minute. */
@@ -1506,9 +1510,10 @@ export function tickExpiries(ctx: Ctx, at: Expiry['at'], of: string): void {
     removeEffects(ctx, c, (e) => endingEffects.includes(e));
     for (const ended of endingEffects) {
       // Acid Arrow: the acid burns once more at the end of the target's next turn.
-      if (ended.id === 'acid-arrow' && !c.dead) {
-        const part = rollDamage(ctx, { dice: `${ended.value ?? 2}d4`, type: 'acid', label: 'Acid Arrow' });
-        applyDamage(ctx, c, [part], { source: 'Acid Arrow', ...(ended.sourceId ? { sourceId: ended.sourceId } : {}) });
+      if ((ended.id === 'acid-arrow' || ended.id === 'vitriolic-sphere') && !c.dead) {
+        const label = ended.id === 'acid-arrow' ? 'Acid Arrow' : 'Vitriolic Sphere';
+        const part = rollDamage(ctx, { dice: `${ended.value ?? 2}d4`, type: 'acid', label });
+        applyDamage(ctx, c, [part], { source: label, ...(ended.sourceId ? { sourceId: ended.sourceId } : {}) });
       }
     }
   }
@@ -1696,6 +1701,7 @@ function save(ctx: Ctx, target: Combatant, ability: Ability, dc: number, options
   advantage.push(...nextRollEdges(target));
   spendNextRollEdges(ctx, target);
   if (options.disadvantage) disadvantage.push(options.disadvantage);
+  if (target.conditions.some((state) => state.hinders === ability)) disadvantage.push('Contagion');
   if (options.source === 'concentration' && hasFeat(target, 'war-caster')) advantage.push('War Caster');
   if (target.sheet?.abilitySaveAdvantage.includes(ability)) advantage.push('Gnomish Cunning');
   if (options.against?.some((id) => target.sheet?.conditionSaveAdvantage.includes(id))) advantage.push(hasFeature(target, 'beguiling-twist') ? 'Beguiling Twist' : hasFeature(target, 'psychic-defenses') ? 'Psychic Defenses' : 'species trait');
@@ -2363,7 +2369,7 @@ export interface ReactionSpell<W extends ReactionWhen = ReactionWhen> {
   targets(reactor: Combatant, moment: MomentOf<W>): Combatant[];
   /** The spell can answer this moment, and doing so is worth a casting. */
   worth(ctx: Ctx, reactor: Combatant, moment: MomentOf<W>): boolean;
-  resolve(ctx: Ctx, reactor: Combatant, moment: MomentOf<W>, cast: ReactionCast): void;
+  resolve(ctx: Ctx, reactor: Combatant, moment: MomentOf<W>, cast: ReactionCast): boolean | void;
 }
 
 /** Ties an entry to its moment: `reactWithSpell` hands a spell only the moment named in its `when`. */
@@ -2417,9 +2423,10 @@ export const REACTION_SPELLS: Record<string, ReactionSpell> = {
     targets: (_reactor, { by }) => [by],
     worth: (ctx, reactor, { by, level }) => hostile(by, reactor) && level >= COUNTERED_FROM && distanceFeet(ctx.enc, reactor, by) <= 60 && sees(ctx.enc, reactor, by),
     resolve(ctx, reactor, moment, cast) {
-      if (rollSave(ctx, moment.by, 'con', cast.dc, { source: 'counterspell' })) return;
+      if (rollSave(ctx, moment.by, 'con', cast.dc, { source: 'counterspell' })) return false;
       moment.undone = true;
       ctx.events.push({ type: 'feature', combatantId: reactor.id, feature: 'counterspell', targets: [moment.by.id] });
+      return true;
     },
   }),
 };
@@ -2536,6 +2543,9 @@ export function wearWalls(ctx: Ctx, by: Combatant, spell: string, level: number,
     if (wall.layers >= PRISMATIC_COLORS.length) fallWall(ctx, wall);
   }
 }
+
+/** Spell Breaker: an Abjurer of level 10 casts Dispel Magic as a Bonus Action, adds its Proficiency Bonus to the check, and keeps the slot of a Dispel Magic or Counterspell that stops nothing. */
+export const spellBreaker = (c: Combatant): boolean => itself(c) && c.sheet?.subclassId === 'abjurer' && c.level >= 10;
 
 /**
  * Dispel Magic: ends the spells at work on a creature and the lasting areas it
@@ -2657,7 +2667,13 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     reactor.reactionUsed = true;
     ctx.events.push({ type: 'spell', casterId: reactor.id, spell: index, name: known.name, slotLevel: slot ?? 0, targets: spell.targets(reactor, moment).map((c) => c.id), narrative: false });
     const level = innate?.level ?? slot ?? known.level;
-    whileCasting(ctx, { by: reactor.id, spell: index, level }, () => spell.resolve(ctx, reactor, moment, { name: known.name, level, dc: spellNumbers(reactor, known).dc }));
+    let wasted = false;
+    whileCasting(ctx, { by: reactor.id, spell: index, level }, () => {
+      wasted = spell.resolve(ctx, reactor, moment, { name: known.name, level, dc: spellNumbers(reactor, known).dc }) === false;
+    });
+    // Spell Breaker: a Counterspell that stops nothing costs no slot. Arcane Ward: an Abjuration spell mends it, cast with a Reaction too.
+    if (slot !== undefined && wasted && spellBreaker(reactor)) reactor.slots![slot - 1]! += 1;
+    if (slot !== undefined && known.school === 'abjuration' && hasFeature(reactor, 'arcane-ward')) mendWard(reactor, slot);
     return true;
   }
   return false;
@@ -2710,6 +2726,7 @@ export function attackModes(
   if (has(target, 'prone')) (nextTo ? advantage : disadvantage).push('target Prone');
   if (concealedFrom(enc, target, attacker)) advantage.push('unseen attacker');
   if (effect(target, 'faerie-fire')) advantage.push('Faerie Fire');
+  if (effect(target, 'shining-smite')) advantage.push('Shining Smite');
   if (effect(target, 'marked')) advantage.push('Guiding Bolt');
   if (target.effects.some((e) => e.id === 'vexed' && e.sourceId === attacker.id)) advantage.push('Vex');
   if (target.effects.some((e) => e.id === 'studied' && e.sourceId === attacker.id)) advantage.push('Studied Attacks');
@@ -3983,11 +4000,12 @@ export function draw(ctx: Ctx, target: Combatant, to: Combatant | Point, feet: n
 
 /**
  * A creature runs from another: Dissonant Whispers, Command, fear. It walks
- * as far away as its Speed takes it, and that walk can draw Opportunity
- * Attacks.
+ * as far away as its Speed takes it (twice that when it Dashes), and that walk
+ * can draw Opportunity Attacks. `unchased`: nobody strikes at it as it goes,
+ * for a hit would set it free (Turn Undead).
  */
-export function flee(ctx: Ctx, target: Combatant, from: Combatant): void {
-  boardWalk.flee?.(ctx, target, from);
+export function flee(ctx: Ctx, target: Combatant, from: Combatant, how: { dash?: boolean; unchased?: boolean } = {}): void {
+  boardWalk.flee?.(ctx, target, from, how);
 }
 
 /** The lowest level of a spell that is worth a Counterspell. */

@@ -23,6 +23,7 @@ import {
   castingBlocked,
   effect,
   effectiveSpeed,
+  spellBreaker,
   has,
   hasFeature,
   hasInvocation,
@@ -66,11 +67,11 @@ import {
   wishReady,
 } from './core.ts';
 import { aimOf, type Leap } from './areas.ts';
-import { canHideAt, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
+import { canHideAt, darkSquares, inShadow, inSightOfFeature, isHidden, sees, sought } from './sight.ts';
 import { MOUNT_ACTIONS, callRoom, mountsFor, touchBearer } from './summons.ts';
-import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
+import { OWN_AREA_FEET, REACH, adjacent, flying, clearTo, closeCosts, coverOf, distanceFeet, inMelee, legsOf, picksSquares, rangeFeet, walkRisks, walkable, weaponReach, within } from './space.ts';
 import { itemUse, type ItemCost } from '../items.ts';
-import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
+import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPELL_ACTION, beastOf, beastReaches, escapesOf, featureArea, featureLeap, helpTargets, layOnHandsCures, orderedWeapon, overchannelDice, overchannels, sanctuaryLeap, seaDruid, seaGift, surgeOnly, wrestleDc } from './commands.ts';
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
@@ -1274,10 +1275,10 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   }
 
   /** A teleport is offered with its reach; the player picks the square. Outside a fight there is nowhere to go. */
-  const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight } } : {});
+  const leapOf = (leap: Leap | undefined): { teleport?: Leap } => (enc.board && leap ? { teleport: { feet: leap.feet, sight: leap.sight, ...(leap.dark ? darkSquares(enc, actor, leap.feet) : {}) } } : {});
   const leaps = (feature: FeatureCommand): { teleport?: Leap } => leapOf(featureLeap(actor, feature));
   /** Swallowed, a creature sees no square to land on: a teleport that needs one is not offered (see canLandOn). */
-  const inSight = <T extends { teleport?: Leap }>(list: T[]): T[] => (actor.inside ? list.filter((option) => !option.teleport?.sight) : list);
+  const inSight = <T extends { teleport?: Leap }>(list: T[]): T[] => (!picksSquares(actor) ? list.filter((option) => !option.teleport?.sight) : list);
   /** The square a spell asks its caster to name: where it lands, or where what it calls appears. */
   const placing = (mechanics: SpellMechanics | undefined): { teleport?: Leap; calls?: Leap } => ({
     ...(mechanics?.leap ? leapOf(LEAPS[mechanics.leap]) : {}),
@@ -1298,11 +1299,11 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const itemSpells: SpellOption[] = [];
   // (One that Divine Intervention or a Wish cast and that still runs is there for its repeated action.)
   for (const known of [...(actor.sheet?.spells ?? []), ...runningBestowed(actor), ...onceEach(actor.sheet?.gearSpells ?? [])]) {
-    if (castingBlocked(enc, actor, known)) continue;
-    const lent = lentBy(actor, known);
     const mechanics = SPELLS[known.index];
     const again = mechanics?.again !== undefined && effect(actor, mechanics.again) !== undefined;
-    const own = again ? (mechanics!.againTime ?? mechanics!.time) : (mechanics?.time ?? known.castingTime);
+    if (castingBlocked(enc, actor, again ? { ...known, again: true } : known)) continue;
+    const lent = lentBy(actor, known);
+    const own = again ? (mechanics!.againTime ?? mechanics!.time) : known.index === 'dispel-magic' && !lent && hasBonus && spellBreaker(actor) ? 'bonus' : (mechanics?.time ?? known.castingTime);
     if (own === 'reaction' || own === 'minutes' || known.ritualOnly || mechanics?.onHit) continue;
     // Begun this turn: its repeated action waits for the next.
     if (again && mechanics?.later && turn.begun?.includes(known.index)) continue;
@@ -1482,6 +1483,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     // Improved Shadow Step: the square to land on, with the enemies the step could end next to for the Unarmed Strike it allows.
     const focus = resource(actor, 'focus');
     if (hasFeature(actor, 'improved-shadow-step') && focus > 0) {
+      const leap = leapOf(featureLeap(actor, 'shadow-step', 'focus')).teleport;
       if (leap) {
         const targets = foes.filter((c) => isActive(c) && within(enc, actor, c, leap.feet + REACH)).map((c) => c.id);
         features.push({ feature: 'shadow-step', cost: 'bonus', uses: focus, choices: ['focus'], teleport: leap, ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
@@ -1501,12 +1503,11 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const wide = hasFeature(sea, 'aquatic-affinity');
     const targets = foes.filter((c) => isActive(c) && (wide ? within(enc, c, actor, 10) : adjacent(enc, actor, c))).map((c) => c.id);
     const running = effect(actor, 'wrath-of-the-sea') !== undefined;
-    const given = seaGift(enc, actor) !== undefined;
     const uses = resource(actor, 'wild-shape');
-    if (running ? targets.length > 0 : !given && uses > 0) {
+    if (running ? targets.length > 0 : uses > 0) {
       features.push({ feature: 'wrath-of-the-sea', cost: 'bonus', ...(sea === actor ? { uses } : {}), ...(targets.length > 0 ? { targets, maxTargets: 1 } : {}) });
     }
-    const friends = !running && !given && uses > 0 && hasFeature(actor, 'oceanic-gift') ? here(60, (c) => c.id !== actor.id && !hostile(actor, c) && isActive(c)) : [];
+    const friends = uses > 0 && hasFeature(actor, 'oceanic-gift') ? here(60, (c) => c.id !== actor.id && !hostile(actor, c) && isActive(c)) : [];
     if (friends.length > 0) features.push({ feature: 'wrath-of-the-sea', cost: 'bonus', uses, targets: friends, maxTargets: 1, choices: uses >= 2 ? ['gift', 'both'] : ['gift'] });
   }
   if (hasMagic && hasFeature(actor, 'bastion-of-law') && points > 0) {
@@ -1515,9 +1516,11 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   }
   if (hasBonus && hasFeature(actor, 'awakened-mind')) {
     // Offered in a fight for what Clairvoyant Combatant adds to it; the telepathy itself is for the story.
-    const ready = hasFeature(actor, 'clairvoyant-combatant') && (resource(actor, 'clairvoyant-combatant') > 0 || lowestSlot(actor, 1) !== undefined);
+    // Out of uses, a Pact Magic slot pays for it: choice 'slot'.
+    const left = resource(actor, 'clairvoyant-combatant');
+    const ready = hasFeature(actor, 'clairvoyant-combatant') && (left > 0 || lowestSlot(actor, 1) !== undefined);
     const targets = foes.filter((c) => isActive(c) && within(enc, c, actor, FEATURE_FEET['awakened-mind']) && !c.effects.some((e) => e.id === 'clairvoyant' && e.sourceId === actor.id)).map((c) => c.id);
-    if (ready && targets.length > 0) features.push({ feature: 'awakened-mind', cost: 'bonus', uses: resource(actor, 'clairvoyant-combatant'), targets, maxTargets: 1 });
+    if (ready && targets.length > 0) features.push({ feature: 'awakened-mind', cost: 'bonus', uses: left, targets, maxTargets: 1, ...(left > 0 ? {} : { choices: ['slot'] }) });
   }
   if (hasFeature(actor, 'elemental-attunement') && !attuned && resource(actor, 'focus') > 0) {
     features.push({ feature: 'elemental-attunement', cost: 'free', uses: resource(actor, 'focus') });
@@ -1752,12 +1755,16 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
       features.push({ feature: 'starry-form', cost: 'bonus', uses: resource(actor, 'wild-shape'), choices: CONSTELLATIONS, ...(inRange.length > 0 ? { targets: inRange, maxTargets: 1 } : {}) });
     }
     if (form?.choice === 'archer' && hasBonus && inRange.length > 0) features.push({ feature: 'starry-form', cost: 'bonus', targets: inRange, maxTargets: 1 });
+    // Another constellation: for nothing from level 10 on, and before that by taking the form on anew.
+    if (form && !hasFeature(actor, 'twinkling-constellations') && hasBonus && resource(actor, 'wild-shape') > 0) {
+      features.push({ feature: 'starry-form', cost: 'bonus', uses: resource(actor, 'wild-shape'), choices: CONSTELLATIONS.filter((id) => id !== form.choice), ...(form.choice !== 'archer' && inRange.length > 0 ? { targets: inRange, maxTargets: 1 } : {}) });
+    }
     if (form && hasFeature(actor, 'twinkling-constellations') && !turn.once.includes('constellation')) {
       features.push({ feature: 'starry-form', cost: 'free', choices: CONSTELLATIONS.filter((id) => id !== form.choice) });
     }
   }
   if (hasFeature(actor, 'hand-of-healing')) {
-    const hurt = [actor, ...others].filter((c) => !hostile(actor, c) && !c.dead && c.hp < c.hpMax && within(enc, c, actor, FEATURE_FEET['hand-of-healing'])).map((c) => c.id);
+    const hurt = [actor, ...others].filter((c) => !hostile(actor, c) && !c.dead && (c.hp < c.hpMax || (hasFeature(actor, 'physicians-touch') && MENDED.some((id) => has(c, id)))) && within(enc, c, actor, FEATURE_FEET['hand-of-healing'])).map((c) => c.id);
     if (hurt.length > 0 && hasMagic && resource(actor, 'focus') > 0) features.push({ feature: 'hand-of-healing', cost: 'action', uses: resource(actor, 'focus'), targets: hurt, maxTargets: 1 });
     // In place of a strike of Flurry of Blows, under way or begun with this: send choice 'flurry'.
     const spare = resource(actor, 'flurry-of-healing-and-harm') > 0 || !turn.once.includes('healing-flurry');

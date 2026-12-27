@@ -1,4 +1,4 @@
-import { addCondition, addEffect, all, applyDamage, hasFeature, heal, hostile, isActive, oncePerTurn, resource, rollDamage, untilEndOfNextTurn, type Ctx } from './core.ts';
+import { addCondition, addEffect, all, applyDamage, forOneMinute, hasFeature, heal, hostile, isActive, oncePerTurn, resource, rollDamage, untilEndOfNextTurn, type Ctx } from './core.ts';
 import { within } from './space.ts';
 import type { Combatant } from './types.ts';
 
@@ -59,8 +59,8 @@ function lash(ctx: Ctx, sorcerer: Combatant, dice: string, type: 'necrotic' | 'l
  * Game Master to tell: they change the story more than the numbers.
  */
 const SURGE_EFFECTS: Partial<Record<WildSurge, (ctx: Ctx, sorcerer: Combatant) => void>> = {
-  'resist-all': (ctx, sorcerer) => addEffect(ctx, sorcerer, { id: 'surge-resistance', sourceId: sorcerer.id }),
-  'spectral-shield': (ctx, sorcerer) => addEffect(ctx, sorcerer, { id: 'surge-shield', sourceId: sorcerer.id }),
+  'resist-all': (ctx, sorcerer) => addEffect(ctx, sorcerer, { id: 'surge-resistance', sourceId: sorcerer.id, until: forOneMinute(sorcerer) }),
+  'spectral-shield': (ctx, sorcerer) => addEffect(ctx, sorcerer, { id: 'surge-shield', sourceId: sorcerer.id, until: forOneMinute(sorcerer) }),
   'extra-action': (ctx, sorcerer) => {
     if (ctx.enc.mode === 'combat') sorcerer.turn.actions += 1;
   },

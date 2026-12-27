@@ -408,6 +408,9 @@ export function footCost(enc: Encounter, mover: Combatant): number {
 export const RUN_UP_FEET = 10;
 /** How far the Jump spell carries a creature. Each foot of it still costs a foot of movement here, where the rules ask for 10 feet all told. */
 const JUMP_SPELL_FEET = 30;
+/** The movement that leap costs once a turn, and how much further than that it goes. */
+export const JUMP_COST = 10;
+export const JUMP_GAIN = JUMP_SPELL_FEET - JUMP_COST;
 
 /**
  * Long Jump: the feet of open gap a creature clears in one leap. As many as
@@ -430,6 +433,8 @@ export function jumpFeet(enc: Encounter, mover: Combatant, ran: number): number 
 
 /** What a creature in a square does to one that walks: an ally and a Tiny creature let it by, one that cannot act or is two sizes apart slows it, the rest stop it. */
 function passageBy(mover: Combatant, other: Combatant): Passage {
+  // Umbral Form: through anyone, as if through Difficult Terrain.
+  if (mover.effects.some((state) => state.id === 'umbral-form')) return 'slow';
   if (other.side === mover.side || other.size === 'tiny') return 'pass';
   // Halfling Nimbleness: through the space of any creature a size larger, without stopping there.
   if (mover.sheet?.traits.includes('halfling-nimbleness') && SIZES.indexOf(other.size) > SIZES.indexOf(mover.size)) return 'pass';
@@ -841,8 +846,10 @@ export function shiftOf(enc: Encounter, c: Combatant, from: Combatant | Point, f
   const middle = middleOf(c.at, side(c));
   const way = toward ? { x: origin.x - middle.x, y: origin.y - middle.y } : { x: middle.x - origin.x, y: middle.y - origin.y };
   const rules = moveRules(enc, c);
+  // Drawn toward a point, it goes no further than the point.
+  const most = toward && 'x' in from ? Math.min(feet, Math.round(Math.max(Math.abs(way.x), Math.abs(way.y))) * CELL_FEET) : feet;
   // One more square at a time: the stops on the way are the path.
-  for (let far = CELL_FEET; far <= feet && shift.fell === 0; far += CELL_FEET) {
+  for (let far = CELL_FEET; far <= most && shift.fell === 0; far += CELL_FEET) {
     const end = slide(mapOf(enc)!, c.at, side(c), way, far, rules);
     const last = shift.path[shift.path.length - 1] ?? c.at;
     if (end.at.x !== last.x || end.at.y !== last.y) shift.path.push(end.at);
@@ -886,6 +893,9 @@ export function landingAway(enc: Encounter, c: Combatant, from: readonly Combata
   return best;
 }
 
+/** Whether a creature sees any square to teleport to: not from inside another, and not while it is Blinded with nothing to make up for its eyes. */
+export const picksSquares = (c: Combatant): boolean => !c.inside && (!c.conditions.some((state) => state.id === 'blinded') || (c.senses?.blindsight ?? 0) > 0);
+
 /**
  * Whether a teleport can set the creature down on this square of the board.
  * It takes the creature alone, with the space of its own body: out of the
@@ -894,7 +904,7 @@ export function landingAway(enc: Encounter, c: Combatant, from: readonly Combata
  */
 export function canLandOn(enc: Encounter, c: Combatant, to: Cell, leap: Leap): boolean {
   const board = mapOf(enc);
-  if (!board || !c.at || (leap.sight && c.inside)) return false;
+  if (!board || !c.at || (leap.sight && !picksSquares(c))) return false;
   // Antimagic Field: nobody teleports out of one, or into one.
   if (!leap.thrown && (c.nulled || fieldBearers(enc).some((bearer) => bearer.id !== c.id && feetFrom(enc, c, to, bearer) <= ANTIMAGIC_FEET))) return false;
   const bearer = enc.combatants[borne(c)?.on ?? ''];
