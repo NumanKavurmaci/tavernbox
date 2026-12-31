@@ -522,6 +522,12 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     },
     [send],
   );
+  const setEmptyHand = useCallback(
+    (characterId: string, emptyHand: boolean) => {
+      send({ type: 'settings', characterId, settings: { emptyHand } });
+    },
+    [send],
+  );
   const raiseParty = useCallback(
     (scenarioId: string) => {
       send({ type: 'raise_party', scenarioId });
@@ -684,6 +690,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     equip,
     attune,
     setAutomatic,
+    setEmptyHand,
     raiseParty,
     startScenario,
     combat,

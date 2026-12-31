@@ -10,7 +10,7 @@ import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand
 import { Deal, type Trade } from './Deal.tsx';
 import { Give, GiveGold, GivingTo, type Giving } from './Give.tsx';
 import { Icon } from './Icon.tsx';
-import { ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
+import { ComponentOf, ItemInfo, useItemBook, worthOf, type ItemBook } from './ItemInfo.tsx';
 
 const count = (item: EquipmentItem) => (item.count > 1 ? `${item.count} × ` : '');
 
@@ -51,6 +51,7 @@ function ItemRow(props: { item: EquipmentItem; icon: IconName; book: ItemBook | 
           {item.name}
         </span>
         {note && <small className="item-note">{note}</small>}
+        {item.casting?.focus && <small className="item-note item-focus">{t('Büyü odağı')}</small>}
       </button>
       {action}
       {sale ?? (action ? null : <small className="coins">{worthOf(item, book)}</small>)}
@@ -254,7 +255,7 @@ function MagicItems(props: { items: readonly MagicItem[]; attunement: { taken: n
                 {count(item)}
                 {item.name}
               </span>
-              <small>{[standing(item), item.charges && t('{left}/{max} yük', { left: item.charges.left, max: item.charges.max }), item.stored && `${item.stored.max - item.stored.room}/${item.stored.max}`].filter(Boolean).join(' · ')}</small>
+              <small>{[standing(item), item.casting?.focus && t('Büyü odağı'), item.charges && t('{left}/{max} yük', { left: item.charges.left, max: item.charges.max }), item.stored && `${item.stored.max - item.stored.room}/${item.stored.max}`].filter(Boolean).join(' · ')}</small>
             </button>
             {open === item.key && <MagicBody item={item} attack={attacks.get(item.key)} trade={trade} full={attunement.taken >= attunement.limit} powers={powers.filter((power) => power.item === item.key)} {...(itemCare ? { itemCare } : {})} {...(itemUse ? { itemUse } : {})} />}
           </li>
@@ -328,6 +329,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
       {attack && <p lang="en">{attackText(attack)}</p>}
       {item.note && <p>{item.note}</p>}
       {text ? <p className="magic-text">{text}</p> : magic.summary.length > 0 && <p lang="en">{magic.summary.join(' · ')}</p>}
+      <ComponentOf casting={item.casting} />
       {(magic.narrative || (magic.summary.length === 0 && !magic.scroll)) && <p>{t('Etkisini oyunda GM anlatır.')}</p>}
       {magic.scroll && <ScrollFacts scroll={magic.scroll} {...(itemCare?.onCopy ? { onCopy: () => itemCare.onCopy?.(key) } : {})} />}
       {stored && <p>{stored.spells.length > 0 ? tx('İçinde: {spells}', { spells: <span lang="en">{stored.spells.map(({ name, level }) => `${name} (${t('{level}. seviye', { level })})`).join(', ')}</span> }) : t('İçinde bekleyen büyü yok.')}</p>}

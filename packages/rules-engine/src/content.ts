@@ -685,7 +685,13 @@ export interface SpellCost {
   gp: number;
   /** The part of it that each casting uses up. */
   spent?: number;
+  /** All of it is asked for each of the spell's targets (Astral Projection). */
+  each?: true;
 }
+
+/** What the components cost for so many targets: the same for any number, but where each of them needs its own. */
+export const costFor = (cost: SpellCost | undefined, targets: number): SpellCost | undefined =>
+  cost?.each && targets > 1 ? { ...cost, gp: cost.gp * targets, ...(cost.spent ? { spent: cost.spent * targets } : {}) } : cost;
 
 const COMPONENT_COUNTS: Readonly<Record<string, number>> = { pair: 2, two: 2, three: 3, four: 4 };
 
@@ -710,7 +716,9 @@ export function componentCost(material: string | undefined): SpellCost | undefin
     gp += worth;
     if (/\bconsumes\b/.test(after)) spent += worth;
   });
-  return gp > 0 ? { gp, ...(spent > 0 ? { spent } : {}) } : undefined;
+  // "All of which the spell consumes" is said once, after the last of them, and is true of every one.
+  if (/\ball of which the spell consumes\b/i.test(material)) spent = gp;
+  return gp > 0 ? { gp, ...(spent > 0 ? { spent } : {}), ...(/^for each of the spell's targets\b/i.test(material) ? { each: true as const } : {}) } : undefined;
 }
 
 const SPAN_MINUTES = { round: 0.1, minute: 1, hour: 60, day: 1440 } as const;

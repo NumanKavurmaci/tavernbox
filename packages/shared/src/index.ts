@@ -98,6 +98,8 @@ export { SKILL_ABILITY, isAskedReaction } from '@dnd/rules-engine';
  * take up; send the chosen square as `at`).
  */
 export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBetween, feetToPoint, highGround, isIn, landings, shapeCells, shapeOrigin, squareOf } from '@dnd/rules-engine';
+export { COMPONENT_POUCH, SPELLBOOK, focusKinds, focusOf } from '@dnd/rules-engine';
+export type { CastingUse, LackingSpell, MissingMaterial } from '@dnd/rules-engine';
 
 export type {
   Aim,
@@ -1018,6 +1020,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
         autoCuttingWords: z.boolean(),
         autoDarkOnesLuck: z.boolean(),
         autoHellishRebuke: z.boolean(),
+        /** Only with the spell components rule: end the turn with a hand empty instead of a weapon in it. */
+        emptyHand: z.boolean(),
         /** One switch per feature the engine uses by itself; only the ones named change. */
         reactions: z.partialRecord(z.enum(AUTO_REACTIONS), z.boolean()),
         /** What the player wants to be asked about each time (`roll_request` of the kind `reaction`), of what is switched on; only the ones named change. */
@@ -1208,6 +1212,8 @@ export const TableSettingsSchema = z.object({
   provisions: z.boolean(),
   /** Carrying Capacity is counted: a character carries its Strength times 15 in pounds, and what would go over is refused. Off unless the table asks for it. */
   encumbrance: z.boolean(),
+  /** Spells ask for their components: a Spellcasting Focus or a Component Pouch, the priced Material components themselves instead of gold, and a free hand in a fight. Off unless the table asks for it. */
+  spellComponents: z.boolean(),
   /**
    * An enemy that nobody of the party sees: 'hidden' leaves it off the map, as the rulebook does (the players know that
    * it is there, and not where); 'shadow' shows where it is, as a shadow. What may be aimed at it is the same either way.
@@ -1253,6 +1259,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   unseenFoes: 'hidden',
   provisions: false,
   encumbrance: false,
+  spellComponents: false,
   xpMultiplier: 1,
   gameSpeed: 'standard',
   voices: 'speech',
@@ -1288,6 +1295,7 @@ export function tableSettings(saved: unknown): TableSettings {
     unseenFoes: read('unseenFoes'),
     provisions: read('provisions'),
     encumbrance: read('encumbrance'),
+    spellComponents: read('spellComponents'),
     xpMultiplier: read('xpMultiplier'),
     gameSpeed: read('gameSpeed'),
     voices: read('voices'),
@@ -1310,7 +1318,7 @@ export interface TableSettingsView {
  * to spend. At the table the players say such things to each other; the game
  * does not show them. What a class gives at most stays on the sheet for all.
  */
-export const OWN_EYES_ONLY = ['slots', 'resources', 'portent', 'casts', 'itemCasts', 'itemPowers', 'charges', 'stored', 'storing'] as const;
+export const OWN_EYES_ONLY = ['slots', 'resources', 'portent', 'casts', 'lacking', 'itemCasts', 'itemPowers', 'charges', 'stored', 'storing'] as const;
 type OwnEyesOnly = (typeof OWN_EYES_ONLY)[number];
 
 /** A character as a connection is sent it: with what it has left only when that connection may play it. */

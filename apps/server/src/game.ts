@@ -137,7 +137,9 @@ import {
   wear,
   partyAtRest,
   rollHelp,
+  withComponentUses,
   withUsesOutside,
+  withoutFocus,
   LEGENDARY_ACTIONS,
 } from '@dnd/rules-engine';
 import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RestOffer, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
@@ -537,7 +539,7 @@ export class Game {
 
   /** The engine's rules as the table set them. */
   private get rules(): TableRules {
-    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], provisions: this.settings.provisions, ...this.fixedRules };
+    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], provisions: this.settings.provisions, spellComponents: this.settings.spellComponents, ...this.fixedRules };
   }
 
   settingsView(): TableSettingsView {
@@ -550,9 +552,12 @@ export class Game {
     const next = { ...tableSettings(wanted), gm: this.settings.gm };
     if (this.inCombat) this.pendingSettings = sameSettings(next, this.settings) ? null : next;
     else {
+      const begins = next.spellComponents && !this.settings.spellComponents;
       this.settings = next;
       this.pendingSettings = null;
       this.store.set(SETTINGS_KEY, next);
+      // Nobody is handed a focus: whoever lacks one is told, and finds or buys it.
+      if (begins) for (const { id } of withoutFocus(Object.values(partyAtRest(this.party, this.content, undefined, this.rules).combatants))) this.note(this.character(id), 'items', this.say.withoutFocus(this.character(id).build.name));
     }
     this.store.set(PENDING_SETTINGS_KEY, this.pendingSettings);
     this.emit('settings');
@@ -1004,7 +1009,8 @@ export class Game {
       return { ...characterView(live, this.content, party), ...(companions.length > 0 ? { companions } : {}), ...load };
     });
     // Outside a fight the sheet says whom each potion would help and what each spell takes; in one, the turn's own options do.
-    return this.inCombat ? views : withUsesOutside(views, this.party, this.content);
+    const shown = this.settings.spellComponents ? withComponentUses(views, this.content) : views;
+    return this.inCombat ? shown : withUsesOutside(shown, this.party, this.content, this.rules);
   }
 
   /** What a character carries and the most it can, in pounds. */
@@ -1223,6 +1229,8 @@ export class Game {
     if (this.encounter && combatant) {
       combatant.settings = { ...character.settings };
       this.setEncounter(this.encounter);
+      // The options of the turn say it.
+      if (settings.emptyHand !== undefined) this.emit('combat');
     }
     this.emit('party');
   }
@@ -1449,7 +1457,7 @@ export class Game {
   rollHelp(characterId?: string): RollHelp[] {
     const owed = this.owedBy(characterId);
     if (!owed?.aid || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) return [];
-    return rollHelp(partyAtRest(this.party, this.content), owed.request.kind, owed.aid.map((given) => given.spell));
+    return rollHelp(partyAtRest(this.party, this.content, undefined, this.rules), owed.request.kind, owed.aid.map((given) => given.spell));
   }
 
   /** A character casts a spell on the roll the game waits for: the spell is paid for and told like any other, and its die goes into the roll. */
@@ -1793,13 +1801,13 @@ export class Game {
   /** The wares the players see, and what the seller pays for theirs; null while no seller shows any. */
   shopView(): ShopView | null {
     const shop = this.openShop;
-    return shop && !this.inCombat ? shopView(shop, this.party, this.content) : null;
+    return shop && !this.inCombat ? shopView(shop, this.party, this.content, this.settings.spellComponents) : null;
   }
 
   /** One line for the GM while a seller's wares are laid out. */
   shopBrief(): string | undefined {
     const shop = this.openShop;
-    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content)) : undefined;
+    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content, this.settings.spellComponents)) : undefined;
   }
 
   /** The party has walked away, rests or fights: the wares are put away. The seller keeps them for the next time. */
@@ -1856,9 +1864,9 @@ export class Game {
     };
     const others = this.shops.known.filter((other) => other.id !== shop.id);
     this.keepShops({ next: this.shops.next + (known ? 0 : 1), open: shop.id, idle: 0, known: [...others, shop].slice(-SHOPS_KEPT) });
-    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content).length));
+    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content, this.settings.spellComponents).length));
     const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${character.gp} GP`);
-    return describeShop(shop, waresOf(shop, this.content), purses.join(', ') || 'nobody is alive to pay');
+    return describeShop(shop, waresOf(shop, this.content, this.settings.spellComponents), purses.join(', ') || 'nobody is alive to pay');
   }
 
   /**
@@ -1869,7 +1877,7 @@ export class Game {
     this.outsideCombat('Trading');
     const shop = this.openShop;
     if (!shop) throw new GameError('No seller has wares laid out: nothing is bought or sold until show_wares names a seller');
-    const wares = waresOf(shop, this.content);
+    const wares = waresOf(shop, this.content, this.settings.spellComponents);
     const alike = wares.filter((entry) => saidOf(ware, entry));
     const there = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (change.remove) {
@@ -1881,7 +1889,7 @@ export class Game {
     const piece = there ?? this.newWare(ware, change.price);
     const next = withWare(shop, piece, change);
     this.restock(next);
-    const { name, price, left } = waresOf(next, this.content).find((entry) => entry.key === itemKey(piece))!;
+    const { name, price, left } = waresOf(next, this.content, this.settings.spellComponents).find((entry) => entry.key === itemKey(piece))!;
     return this.say.wareSet(shop.seller, name, price, left);
   }
 
@@ -1935,7 +1943,7 @@ export class Game {
    */
   buy(characterId: string, ware: string, count = 1): string {
     const { shop, character } = this.atCounter(characterId, 'buy anything');
-    const alike = waresOf(shop, this.content).filter((entry) => saidOf(ware, entry));
+    const alike = waresOf(shop, this.content, this.settings.spellComponents).filter((entry) => saidOf(ware, entry));
     const wanted = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (!wanted) throw new GameError(`${shop.seller} does not sell "${ware}"${alike.length > 1 ? `: say which, ${alike.map((entry) => entry.key).join(' or ')}` : ''}`);
     if (!Number.isInteger(count) || count < 1) throw new GameError('Buy one or more');
@@ -2622,7 +2630,7 @@ export class Game {
 
     // Each character comes with the creatures that stay at its side.
     const party = fighters.flatMap((character) => {
-      const fighter = characterCombatant(character, this.content, zoneAt(setup.partyZone, 0));
+      const fighter = characterCombatant(character, this.content, zoneAt(setup.partyZone, 0), 'party', this.rules);
       return [fighter, ...companionBodies(fighter, this.content)];
     });
     // What was cast on the way and still runs is at work as the fight begins.
@@ -3063,7 +3071,7 @@ export class Game {
   private atRest(command: CombatCommand, said?: () => void, applied = false): { lines: string[]; story: boolean } {
     const actor = this.character(command.actorId);
     if (actor.dead || actor.hp <= 0) throw new RuleError('incapacitated', `${actor.build.name} cannot act right now`);
-    const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined), command, this.rng);
+    const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined, this.rules), command, this.rng);
     // The rules allowed it: now the words it came with are said, and then what it did.
     said?.();
     const raised: Character[] = [];

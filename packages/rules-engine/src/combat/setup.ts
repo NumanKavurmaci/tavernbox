@@ -29,20 +29,24 @@ import { rollDice } from '../dice.ts';
 import { bestLight, itemUse } from '../items.ts';
 import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
+import type { TableRules } from '../table-rules.ts';
+import type { InventoryItem } from '../classes.ts';
+import { castingKit, intoKit } from './casting-kit.ts';
 import { beginTurn, freshTurn } from './commands.ts';
+import { readyHands } from './hands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put, within } from './space.ts';
 import { modsOf } from './bonuses.ts';
 import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
-import { outsideCasts, powerOptions, storeOptions } from './options.ts';
+import { lackingOutside, outsideCasts, powerOptions, storeOptions } from './options.ts';
 import { FAMILIAR_FORMS, familiarDef } from './summons.ts';
 import { SUPPORTED_SPELLS } from './spells/index.ts';
 import type { Allegiance, BeastForm, CarriedWeapon, Combatant, CommandResult, EffectId, EffectState, Encounter, Light, Shape, Side, Zone } from './types.ts';
 
 /** Builds the combat copy of a character: everything a fight reads, with no link back to the record. */
-export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party'): Combatant {
+export function characterCombatant(character: Character, content: Content, zone: string, side: Side = 'party', rules: Pick<Partial<TableRules>, 'spellComponents'> = {}): Combatant {
   const sheet = sheetOf(character, content);
   const mods = characterModifiers(character, content);
   const weapons = carriedWeapons(character, content);
@@ -151,6 +155,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
     ...(magicAmmo.length > 0 ? { magicAmmo } : {}),
     ...(Object.keys(callable).length > 0 ? { callable } : {}),
+    ...(rules.spellComponents ? { kit: castingKit(character, sheet.spells, content) } : {}),
     ...(divineSpells ? { divineSpells } : {}),
     ...(wishSpells ? { wishSpells } : {}),
     ...(sheet.spells.length + (sheet.gearSpells?.length ?? 0) > 0 ? { spellDice } : {}),
@@ -163,6 +168,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
   combatant.turn = freshTurn(combatant);
+  if (combatant.kit) combatant.kit.held = down ? [] : readyHands(combatant);
   return combatant;
 }
 
@@ -631,8 +637,8 @@ export function backInPlace(fighters: readonly Combatant[], encounter: Encounter
  * Healing is no use to someone unhurt, and a character at 0 Hit Points uses
  * nothing. And the spells the character can cast, each with how.
  */
-export function withUsesOutside(views: readonly CharacterView[], party: readonly Character[], content: Content): CharacterView[] {
-  const free = partyAtRest(party, content);
+export function withUsesOutside(views: readonly CharacterView[], party: readonly Character[], content: Content, rules: Pick<Partial<TableRules>, 'spellComponents'> = {}): CharacterView[] {
+  const free = partyAtRest(party, content, undefined, rules);
   return views.map((view) => {
     const user = free.combatants[view.id];
     const takers = (index: string): string[] => {
@@ -641,12 +647,14 @@ export function withUsesOutside(views: readonly CharacterView[], party: readonly
     };
     const casts = outsideCasts(free, view.id);
     const itemCasts = outsideCasts(free, view.id, 'items');
+    const short = lackingOutside(free, view.id);
     const itemPowers = user && user.hp > 0 ? powerOptions(free, user, { action: true, bonus: true }) : [];
     const storing = user && user.hp > 0 ? storeOptions(free, user) : [];
     return {
       ...view,
       inventory: view.inventory.map((item) => (item.use ? { ...item, drinkers: takers(item.index) } : item)),
       ...(casts.length > 0 ? { casts } : {}),
+      ...(short.length > 0 ? { lacking: short } : {}),
       ...(itemCasts.length > 0 ? { itemCasts } : {}),
       ...(itemPowers.length > 0 ? { itemPowers } : {}),
       ...(storing.length > 0 ? { storing } : {}),
@@ -655,8 +663,8 @@ export function withUsesOutside(views: readonly CharacterView[], party: readonly
 }
 
 /** The whole party in an encounter without turns: the fallen too, for the spells that are for them. `controlLimit` is the table's limit on the creatures one character keeps. */
-export function partyAtRest(party: readonly Character[], content: Content, controlLimit?: number): Encounter {
-  return freeEncounter(party.map((character) => characterCombatant(character, content, 'here')), controlLimit);
+export function partyAtRest(party: readonly Character[], content: Content, controlLimit?: number, rules: Pick<Partial<TableRules>, 'spellComponents'> = {}): Encounter {
+  return freeEncounter(party.map((character) => characterCombatant(character, content, 'here', 'party', rules)), controlLimit);
 }
 
 /** The effects of a fight that outlast it, as the character's record keeps each (how long: `LONG_EFFECT_MINUTES`). */
@@ -683,8 +691,9 @@ const shotBy = (weapons: readonly CarriedWeapon[], index: string): boolean => we
  * own count of the coins, of what can be used in a fight and of what its weapons shoot: what it is not told of here
  * would be taken for spent when the fight is written back.
  */
-export function handIn(combatant: Combatant, items: ReadonlyArray<{ index: string; count: number }>, gp = 0): void {
+export function handIn(combatant: Combatant, items: ReadonlyArray<Pick<InventoryItem, 'index' | 'base' | 'count'>>, gp = 0): void {
   if (combatant.gp !== undefined) combatant.gp += gp;
+  intoKit(combatant, items);
   for (const item of items) {
     if (combatant.gear && !combatant.gear.includes(item.index)) combatant.gear.push(item.index);
     if (itemUse(item.index)) (combatant.items ??= {})[item.index] = (combatant.items[item.index] ?? 0) + item.count;
@@ -769,6 +778,9 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   // A Spell Scroll that was read has crumbled to dust.
   const read = combatant.read ?? {};
   next.inventory = next.inventory.map((item) => ({ ...item, count: item.count - (read[itemKey(item)] ?? 0) })).filter((item) => item.count > 0 || !(itemKey(item) in read));
+  // The Material components its spells used up are gone.
+  const usedUp = combatant.kit?.used;
+  if (usedUp) next.inventory = next.inventory.map((item) => ({ ...item, count: item.count - (usedUp[itemKey(item)] ?? 0) })).filter((item) => item.count > 0 || !(itemKey(item) in usedUp));
   // The spells that wait in the character's items: what was cast into them, less what was cast out.
   const stored = Object.fromEntries(Object.entries(combatant.stored ?? {}).filter(([, kept]) => kept.length > 0));
   if (Object.keys(stored).length > 0) next.stored = stored;

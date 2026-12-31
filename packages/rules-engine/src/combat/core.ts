@@ -10,6 +10,8 @@ import { parseDice } from '../dice.ts';
 import { DEADLY_EXHAUSTION, edgesFor, exhausted, partsFor, totalOf, traitOf, type D20Kind, type Named } from '../modifiers.ts';
 import type { SpeciesTrait } from '../origins.ts';
 import type { Rng } from '../rng.ts';
+import { componentsMissing, type CastingWay } from './casting-kit.ts';
+import { dropHeld, handsFor, handsTaken } from './hands.ts';
 import {
   INCAPACITATING,
   RuleError,
@@ -331,7 +333,7 @@ export const wishReady = (c: Combatant): boolean => (c.slots?.[WISH_SLOT - 1] ??
 export const wishPrayed = (c: Combatant): boolean => hasFeature(c, 'greater-divine-intervention') && resource(c, 'divine-intervention') > 0;
 
 /** Why the creature cannot cast spells right now, or this spell, if it cannot. Without a spell named, the question is about one that is spoken. */
-export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'> & { again?: true }): RuleError | undefined {
+export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownSpell, 'source' | 'name' | 'components' | 'unspoken'> & { index?: string; again?: true }, way: CastingWay = {}): RuleError | undefined {
   if (raging(c)) return new RuleError('raging', `${c.name} cannot cast spells while raging`);
   if (effect(c, 'befuddled')) return new RuleError('befuddled', `${c.name} cannot cast spells: its mind is shattered by Befuddlement`);
   if (antimagic(enc, c)) return new RuleError('antimagic', `${c.name} stands in an Antimagic Field, where no spell can be cast`);
@@ -341,6 +343,8 @@ export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownS
   // Beast Spells: any Druid of level 18 casts in Beast form what asks for no Material component with a price.
   // Shapechange keeps its caster's spells in any form. A Beast form of Wild Shape does not stop the repeated action of a spell cast before it.
   if (c.form && c.form.spell !== 'shapechange' && !(!c.form.spell && (spell?.again || (spell?.source === 'subclass' && hasFeature(c, 'circle-forms')) || (hasFeature(c, 'beast-spells') && !spell?.components)))) return new RuleError('wild-shaped', `${c.name} cannot cast spells in ${c.form.spell ? `the form of ${c.form.name}` : 'Beast form'}`);
+  // At a table with the spell components rule the components themselves have to be there, and gold does not stand in for them.
+  if (c.kit) return spell ? (componentsMissing(c, spell, way) ?? handsTaken(enc, c, spell, way)) : undefined;
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
   if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
     return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
@@ -1191,6 +1195,7 @@ export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState)
     endOn(ctx, target, (e) => (e.id === 'rage' && !persists) || e.id === 'wild-shape' || ((e.id === 'gaseous-form' || e.id === 'rage-of-the-gods') && target.hp === 0) || e.id === 'natures-sanctuary' || e.id === 'unbreakable-majesty' || e.id === 'superior-defense' || e.id === 'cloak-of-shadows' || e.id === 'invoke-duplicity' || ENDED_BY_INCAPACITY.includes(e.id));
     // Turn Undead: what fled from the Cleric does no longer.
     for (const turned of all(ctx.enc)) removeConditions(ctx, turned, (s) => s.source === 'turn-undead' && s.sourceId === target.id);
+    if (state.id === 'unconscious') dropHeld(target);
     // Whoever is Unconscious lies Prone.
     if (state.id === 'unconscious' && !has(target, 'prone')) addCondition(ctx, target, { id: 'prone', source: state.source });
   }
@@ -2705,6 +2710,7 @@ export function reactWithSpell(ctx: Ctx, reactor: Combatant, moment: ReactionMom
     else if (free) reactor.resources![known.freeCast!]! -= 1;
     else reactor.slots![slot! - 1]! -= 1;
     reactor.reactionUsed = true;
+    handsFor(ctx.enc, reactor, known);
     ctx.events.push({ type: 'spell', casterId: reactor.id, spell: index, name: known.name, slotLevel: slot ?? 0, targets: spell.targets(reactor, moment).map((c) => c.id), narrative: false });
     const level = innate?.level ?? slot ?? known.level;
     let wasted = false;

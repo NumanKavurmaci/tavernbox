@@ -1,4 +1,4 @@
-import { REACTION_SPELLS, SPELLS, applyCombatant, componentCost, sheetOf, turnOptions, type Character, type CharacterSettings, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { REACTION_SPELLS, SPELLS, applyCombatant, componentCost, partyAtRest, sheetOf, turnOptions, type Character, type CharacterSettings, type CombatCommand, type Combatant, type Encounter } from '@dnd/rules-engine';
 import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { field, on, terrace } from './board-helpers.ts';
@@ -160,6 +160,17 @@ describe('Material components with a price', () => {
     expect(componentCost('a pinch of sulfur')).toBeUndefined();
     expect(componentCost('a Holy Symbol worth 5+ GP')).toBeUndefined();
     expect(componentCost(undefined)).toBeUndefined();
+  });
+
+  it('prices Astral Projection for each of its travellers, and spends all of it', () => {
+    expect(componentCost(content.spell('astral-projection')!.material)).toEqual({ gp: 1100, spent: 1100, each: true });
+    const maren = hero('maren', 18);
+    const wizard = { ...maren, gp: 2500, build: { ...maren.build, preparedSpells: [...(maren.build.preparedSpells ?? []).slice(1), 'astral-projection'] } };
+    const road = partyAtRest([wizard, hero('lira', 5), hero('korg', 5)], content);
+    const cast = (...targets: string[]) => act(road, { type: 'cast', actorId: 'maren', spell: 'astral-projection', targets });
+    expect(cast().encounter.combatants.maren!.gp).toBe(1400);
+    expect(cast('lira').encounter.combatants.maren!.gp).toBe(300);
+    expect(() => cast('lira', 'korg')).toThrow('worth 3300 GP');
   });
 
   it('knows what every priced spell of the rule data costs', () => {

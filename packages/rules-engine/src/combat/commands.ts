@@ -2,7 +2,7 @@ import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, SHILLELAGH_WEAPONS, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
-import { SIZES, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
+import { SIZES, costFor, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
 import { parseDice } from '../dice.ts';
 import { title } from '../names.ts';
@@ -180,6 +180,8 @@ import {
 } from './core.ts';
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
+import { useUp } from './casting-kit.ts';
+import { endHands, handsFor, inHand, noHandToSpare, settleHands, wield } from './hands.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
 import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
@@ -642,6 +644,7 @@ function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: Weap
 function payOnHit(ctx: Ctx, actor: Combatant, target: Combatant, onHit: OnHit): CastContext {
   const { known, slotLevel } = onHit;
   spendBonus(ctx, actor);
+  handsFor(ctx.enc, actor, known);
   if (inCombat(ctx)) owe(actor, LEVELED);
   if (slotLevel === 0) spendResource(actor, known.freeCast!, `${known.name} (free casting)`);
   else {
@@ -717,7 +720,7 @@ function resists(ctx: Ctx, actor: Combatant, target: Combatant, what: string): b
 
 function tryGrapple(ctx: Ctx, actor: Combatant, target: Combatant): void {
   if (resists(ctx, actor, target, 'grapple')) return;
-  addCondition(ctx, target, { id: 'grappled', source: 'grapple', sourceId: actor.id, escapeDc: wrestleDc(actor) });
+  if (addCondition(ctx, target, { id: 'grappled', source: 'grapple', sourceId: actor.id, escapeDc: wrestleDc(actor) })) settleHands(ctx.enc, actor);
 }
 
 /** An Unarmed Strike used to grapple or shove instead of dealing damage. */
@@ -807,6 +810,7 @@ function maneuverRider(ctx: Ctx, actor: Combatant, target: Combatant, maneuver: 
 function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): AttackOutcome {
   const sheet = actor.sheet!;
   const { def, profile } = s;
+  wield(ctx.enc, actor, def, { twoHanded: s.twoHanded, thrown: !s.melee && def?.ranged === false && def.properties.includes('thrown'), action: s.attackAction === true });
   const cunning = s.cunning ?? [];
   const hidden = isHidden(actor);
   const stealthy = cunning.includes('stealth') && hidden;
@@ -1372,8 +1376,8 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: E
   if (needsTwoHands && actor.hasShield) {
     throw new RuleError('hands', `${def!.name} needs two hands, and ${actor.name} is holding a shield`);
   }
-  // Both hands on the weapon: whoever one of them held is loose.
-  if (needsTwoHands) letGo(ctx, actor);
+  // Both hands on the weapon: whoever one of them held is loose. Behind a Shield there is only the one hand, for the weapon or for the creature.
+  if (needsTwoHands || noHandToSpare(ctx.enc, actor, def)) letGo(ctx, actor);
   const profile = profileOf(actor, def ?? UNARMED, needsTwoHands);
   const ownTurn = !inCombat(ctx) || currentId(ctx.enc) === actor.id;
   if (cmd.reckless && !effect(actor, 'reckless')) {
@@ -1657,7 +1661,7 @@ function trueStrike(ctx: Ctx, actor: Combatant, target: Combatant, known: KnownS
   const best = usable.sort((a, b) => score(b) - score(a))[0];
   if (!best) throw new RuleError('out-of-reach', `${actor.name} carries no weapon${weapon ? ` "${weapon}"` : ''} that reaches ${target.name}`);
   if (best.melee) closeIn(ctx, actor, target, true, weaponReach(best.def?.properties));
-  if (best.twoHanded) letGo(ctx, actor);
+  if (best.twoHanded || noHandToSpare(ctx.enc, actor, best.def)) letGo(ctx, actor);
   ctx.events.push({ type: 'spell', casterId: actor.id, spell: known.index, name: known.name, slotLevel: 0, targets: [target.id], narrative: false });
   strike(ctx, actor, target, best);
 }
@@ -1965,7 +1969,7 @@ function legendaryActions(ctx: Ctx, after: Combatant): void {
 /** The hardest-hitting of a character's weapons that pass `fits`; in melee, an Unarmed Strike when nothing beats it. */
 function bestWeapon(c: Combatant, melee: boolean, fits: (def: WeaponDef) => boolean, fists = melee): Strike | undefined {
   const options: Array<{ def?: WeaponDef; profile: WeaponAttack }> = (c.weapons ?? [])
-    .filter((w) => ready(c, w) && fits(w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
+    .filter((w) => ready(c, w) && fits(w.def) && inHand(c, w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
     .map((w) => ({ def: w.def, profile: profileOf(c, w.def) }));
   if (fists) options.push({ profile: profileOf(c, UNARMED) });
   const score = (profile: WeaponAttack): number => averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus;
@@ -3008,7 +3012,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   }
   const mechanics = SPELLS[known.index];
   // Divine Intervention and Wish ask for no Material components.
-  const priced = granted ? undefined : known.components;
+  // One that asks for them for every target is priced by their number, the caster among them (Astral Projection).
+  const heads = Math.max(1, new Set([...(cmd.targets ?? []), ...(known.components?.each ? [actor.id] : [])]).size);
+  const priced = granted ? undefined : costFor(known.components, heads);
   // Subtle Spell casts without the words; whether the Sorcerer can pay for it is checked with the rest of the Metamagic.
   // Psionic Sorcery: a Psionic Spell paid for with Sorcery Points takes no words and no gestures.
   const psionic = cmd.pay === 'points';
@@ -3016,8 +3022,12 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     throw new RuleError('invalid-payment', 'Sorcery Points pay for a spell of level 1 or higher from Psionic Spells, at its own level');
   }
   const unspoken = known.unspoken || psionic || cmd.metamagic?.includes('subtle-spell');
-  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) });
+  const way = { subtle: psionic || cmd.metamagic?.includes('subtle-spell') === true, targets: heads };
+  const asks = granted ? undefined : { index: known.index };
+  const casting = { source: known.source, name: known.name, ...asks, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) };
+  const silenced = castingBlocked(ctx.enc, actor, casting, way);
   if (silenced) throw silenced;
+  handsFor(ctx.enc, actor, casting, way);
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
     throw new RuleError('reaction', `${known.name} is a Reaction and cannot be cast on your turn`);
@@ -3137,7 +3147,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     }
   }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
-  if (!running && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
+  if (!running && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
+  // At a table with the spell components rule the components themselves are used up, once the spell comes about: one that is countered keeps them, as it keeps its slot.
+  const consume = (): void => { if (!running && !granted) useUp(actor, known, way); };
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.
   const beguiles = slot > 0 && (known.school === 'enchantment' || known.school === 'illusion');
   if (beguiles && hasFeature(actor, 'beguiling-magic')) actor.turn.beguiling = true;
@@ -3189,6 +3201,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     // The slot is the room the spell takes: an item that holds five levels takes no slot above the fifth.
     if (slot > store.room) throw new RuleError('no-room', `${store.store.item} has room for ${store.room} more level${store.room === 1 ? '' : 's'} of spells: not enough for ${known.name} at level ${slot}`);
     const { dc, attackBonus, abilityModifier } = spellNumbers(actor, known);
+    consume();
     keepSpell(store, { spell: known.index, level: slot, ability: known.ability, mod: abilityModifier, dc, attack: attackBonus }, known, actor);
     ctx.events.push({ ...event, targets: [], narrative: false, into: { name: store.store.item, holder: store.holder.id } });
     afterSlotSpell(ctx, actor, known, slot, cmd.surge);
@@ -3217,6 +3230,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     if (weak) throw new RuleError('invalid-choice', `${weak.name} is too weak for that form: its Challenge Rating can be no higher than the target's own Challenge Rating or level`);
     ctx.events.push({ ...event, targets: named, narrative: true, ...(choice !== undefined ? { choice } : {}) });
     if (fizzled()) return;
+    consume();
     wearWalls(ctx, actor, known.index, slot);
     leaveSanctuary(ctx, actor);
     afterSlotSpell(ctx, actor, known, slot, cmd.surge);
@@ -3248,6 +3262,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   if (unfit) throw new RuleError('invalid-target', `${known.name} is not at work on ${unfit.name}`);
   ctx.events.push({ ...event, targets: [...new Set([...targets, ...(sharing ? [sharing] : [])].map((target) => target.id))], ...(laid ? { area: laid.cells } : {}), narrative: false });
   if (fizzled()) return;
+  consume();
   // Whoever casts a spell has given up its own Sanctuary; a damaging spell aimed at a warded creature has to get past that ward.
   leaveSanctuary(ctx, actor);
   // Compelled Duel: a spell cast on another enemy ends the duel.
@@ -5184,6 +5199,7 @@ function deathSave(ctx: Ctx, c: Combatant): void {
 }
 
 function endOfTurn(ctx: Ctx, c: Combatant): void {
+  endHands(ctx.enc, c);
   monsterTurnEnd(ctx, c);
   pursuits(ctx, c);
   heave(ctx);

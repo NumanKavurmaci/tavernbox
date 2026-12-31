@@ -2475,6 +2475,19 @@ button.spell-head:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+.spell-lacking .spell-head > * {
+  opacity: 0.5;
+}
+
+.spell-body .spell-why {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.item-note.item-focus {
+  color: var(--accent);
+}
+
 .spell-body {
   display: grid;
   gap: 0.65rem;
@@ -4408,11 +4421,121 @@ button.scene-button {
   grid-auto-columns: minmax(0, 1fr);
 }
 
-.table-settings-more {
+/* The categories stand beside their page. The window keeps its height from one to the next. */
+.by-category {
+  width: min(54rem, calc(100vw - 1.5rem));
+  height: 46rem;
+}
+
+.by-category .table-settings-form {
+  flex: 1;
+}
+
+.settings-pages {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.1rem 1.5rem;
-  padding-top: 0.6rem;
+  grid-template: minmax(0, 1fr) / 11.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.settings-categories {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.by-category .table-settings-body {
+  gap: 1.4rem;
+}
+
+.settings-categories button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.settings-categories .icon {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.setting-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+}
+
+.setting-told {
+  color: var(--accent-strong);
+}
+
+.rule-from-both {
+  --from: var(--success);
+}
+
+.rule-from-2024 {
+  --from: var(--friend);
+}
+
+.rule-from-house {
+  --from: var(--pool);
+}
+
+.rule-from-table {
+  --from: var(--muted);
+}
+
+button.rule-badge,
+button.rule-badge:hover:not(:disabled) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--from) 55%, var(--border));
+  border-radius: 999px;
+  background: none;
+  color: var(--from);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: help;
+}
+
+.rule-dot {
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--from);
+}
+
+/* Told apart by its shape too. */
+.rule-dot.rule-from-house {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.rule-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .rule-badge::after {
+    content: '';
+    position: absolute;
+    inset: -0.6rem -0.2rem;
+  }
 }
 
 .table-settings-foot {
@@ -4421,40 +4544,30 @@ button.scene-button {
   gap: 0.6rem;
 }
 
-.table-settings-list {
-  display: grid;
-  gap: 0.7rem;
-  margin: 0;
-}
-
-.table-settings-list > div {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
-  gap: 0 1rem;
-}
-
-.table-settings-list dt {
-  color: var(--muted);
-}
-
-.table-settings-list dd {
-  margin: 0;
-}
-
-.table-settings-list small {
-  display: block;
-  color: var(--muted);
-}
-
 @media (max-width: 600px) {
   .table-settings .cc-cards {
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .table-settings-more,
-  .table-settings-list > div {
-    grid-template-columns: minmax(0, 1fr);
+  .settings-pages {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .settings-categories {
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-categories button {
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.4rem 0.2rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    text-align: center;
   }
 }
 

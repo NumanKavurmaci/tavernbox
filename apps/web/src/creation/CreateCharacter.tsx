@@ -80,6 +80,7 @@ import { originIcon } from '../originIcons.ts';
 import { useBack } from '../route.ts';
 import { SUBCLASS_LEVEL, subclassIcon } from '../subclassIcons.ts';
 import { dropDraft, readDrafts, saveDraft, type SavedDraft } from './drafts.ts';
+import { startsWithoutFocus } from './focus.ts';
 import { KitContents } from './Kit.tsx';
 import { describe, issueText } from './tr.ts';
 
@@ -211,6 +212,8 @@ interface Ctx {
   methods: readonly AbilityMethod[];
   /** The sets of scores this player has rolled with 4d6, how many the table allows (null: any number), and the button for one more. */
   rolls: { sets: ReadonlyArray<readonly number[]>; limit: number | null; roll: () => boolean; failed: boolean };
+  /** Spells ask for their components at this table. */
+  components: boolean;
   /** What the server still misses about these fields. */
   issues: (...fields: BuildField[]) => BuildIssue[];
   /** At a level-up: the character as it is, and the only choices the new level opens. Null for a new character. */
@@ -1594,6 +1597,11 @@ function IdentityStep({ ctx }: { ctx: Ctx }) {
           />
         </Field>
       )}
+      {ctx.components && startsWithoutFocus(data, draft) && (
+        <p className="notice" role="status">
+          {t('Bu masada büyüler malzeme ister. Seçtiğin eşyalarda büyü odağı ya da Component Pouch yok: birini bulana ya da satın alana kadar malzeme isteyen büyülerini yapamazsın. İstersen böyle de devam edebilirsin.')}
+        </p>
+      )}
       {data.languages && species && (
         <Field
           title={t('Diller')}
@@ -2175,6 +2183,7 @@ export default function CreateCharacter(props: {
     sheet: preview?.sheet ?? null,
     methods,
     rolls: { sets: game.abilityRolls ?? [], limit: game.settings?.current.abilityRolls ?? null, roll: () => game.rollAbilities?.() ?? false, failed: Boolean(game.error) || game.status !== 'open' },
+    components: game.settings?.current.spellComponents ?? false,
     issues: (...fields) => allIssues.filter((issue) => fields.includes(issue.field)),
     before,
   };

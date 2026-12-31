@@ -22,6 +22,7 @@ import { surgeText } from '../battle/moveTexts.ts';
 import { breathText, battleOf, sideOf, squaresOf, type Square, type Steps } from '../battle/contract.ts';
 import { FORM_SPELLS, castPrice, chargesFor, levelName, storedAt, storesFor, usePrice } from '../casting.ts';
 import { featureIcon } from '../featureIcons.ts';
+import { useLackingText } from '../spellComponents.ts';
 import { currentLanguage, ruleTermOf, t, tx } from '../i18n.ts';
 import { abilityName, healthText, plainDamage, signed, spellLevelName, termName } from '../labels.ts';
 import type { IconName } from '../iconPaths.ts';
@@ -622,7 +623,8 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const shown = mayAct ? currentMember : game.party.find((member) => member.isMe);
   /** Whether nobody else at the table could be moving the same character. */
   const alone = currentMember?.isMe === true || !game.party.some((member) => member.player && !member.isMe && member.connected);
-  const shared = { stepIn, alone, combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
+  const { setEmptyHand } = game;
+  const shared = { stepIn, alone, combat, ...(setEmptyHand && mayAct && currentMember ? { onEmptyHand: (on: boolean) => setEmptyHand(currentMember.id, on) } : {}), member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
 
   // On the map the controls stay in place when the turn passes on, so that the map does too.
   if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
@@ -750,6 +752,7 @@ function spellInfo(option: SpellOption): MoveInfo {
     slot,
     price: option.innate ? (option.innate.left !== undefined ? t('Bugün {count} hakkı kaldı', { count: option.innate.left }) : null) : option.again ? t('Büyü Hanesi harcamaz') : option.from ? castPrice(option, level) : option.freePool && slot === null ? t('1 {pool} harcar', { pool: option.freePool === 'focus' ? 'Focus Point' : 'Channel Divinity' }) : option.level > 0 && slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(option.rolls?.[level ?? 0] ?? option.rolls?.[option.level], own || option.target?.type === 'self' ? t('Kendisi') : reachOf(option.area?.range ?? option.range), option.area),
+    components: option.from || option.again ? undefined : option.spell,
     text: { table: 'spell', key: option.spell, ...(option.grown ? { also: option.grown } : {}) },
   };
 }
@@ -764,6 +767,7 @@ function riderInfo({ spell }: Rider): MoveInfo {
     slot,
     price: slot === null ? t('Büyü Hanesi harcamaz') : null,
     facts: factsOf(spell.rolls?.[slot ?? 0], null),
+    components: spell.spell,
     text: { table: 'spell', key: spell.spell },
   };
 }
@@ -800,6 +804,30 @@ const NO_HIDING: Readonly<Record<NonNullable<NonNullable<TurnOptions['withheld']
   barred: t('Burada saklanacak yer yok.'),
 };
 
+/** What the character holds, at a table with the spell components rule, and what it is to hold when the turn is over. */
+function Hands({ hands, member, onEmpty }: { hands: NonNullable<TurnOptions['hands']>; member: PartyMember | null; onEmpty?: (on: boolean) => void }) {
+  const held = hands.held.map((key) => (key === '' ? t('sınıfının odağı') : (member?.equipment?.items.find((item) => item.key === key)?.name ?? termName(key))));
+  const full = [...held, ...(hands.shield ? ['Shield'] : []), ...(hands.grapple ? [t('tuttuğun yaratık')] : []), ...(hands.free > 0 ? [t('{count} boş el', { count: hands.free })] : [])];
+  return (
+    <small className="turn-hands" title={hands.handled ? t('Bu tur bir eşyayı eline aldın ya da kaldırdın; bir daha yapamazsın.') : t('Bu tur bir eşyayı eline alabilir ya da kaldırabilirsin; oyun gerekince bunu kendisi yapar.')}>
+      <span>{t('Ellerinde: {held}', { held: full.join(', ') })}</span>
+      {hands.empty !== undefined && onEmpty && (
+        <label className="check-line">
+          <input type="checkbox" checked={hands.empty} onChange={(event) => onEmpty(event.target.checked)} />
+          {t('Tur sonunda bir elim boş kalsın')}
+        </label>
+      )}
+      {hands.empty !== undefined && onEmpty && (
+        <span className="turn-hands-why">
+          {hands.empty
+            ? t('Açık: Shield gibi Reaksiyon büyülerine elin hazır olur. Silahın elinde değilse uzaklaşan düşmana ancak silahsız vurursun.')
+            : t('Kapalı: silahın elinde kalır, uzaklaşan düşmana onunla vurursun. İki elin de doluysa Shield gibi Reaksiyon büyülerini yapamazsın.')}
+        </span>
+      )}
+    </small>
+  );
+}
+
 function TurnControls(props: {
   /** Nobody else at the table can move this character. */
   alone: boolean;
@@ -817,8 +845,10 @@ function TurnControls(props: {
   stepIn: ReactNode;
   /** The character whose spell slots and points this player may see here. */
   member: PartyMember | null;
+  /** Has the character end its turns with a hand empty, or with its weapon in it. */
+  onEmptyHand?: (on: boolean) => void;
 }) {
-  const { alone, combat, options: offered, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
+  const { alone, combat, options: offered, member, onEmptyHand, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
   const options = useMemo(() => withoutKeptRage(offered, combat), [offered, combat]);
   const rage = rageOf(combat, offered.combatantId);
   const stateLines = useStateTexts();
@@ -1354,6 +1384,7 @@ function TurnControls(props: {
     off: why,
   });
   const { withheld = {} } = options;
+  const lackingWhy = useLackingText(withheld.lacking);
   /** What the game has no rules for: the Game Master settles it in words. */
   const byWord = (key: 'ready' | 'influence', name: string): Move => ({
     key,
@@ -1438,11 +1469,24 @@ function TurnControls(props: {
   const unpaidMove = ({ spell, name, level, time, gp }: NonNullable<NonNullable<TurnOptions['withheld']>['unpaid']>[number]): Move => ({
     key: `unpaid:${spell}`,
     group: `level:${level}`,
-    info: { name, kind: spellLevelName(level), cost: time, text: { table: 'spell', key: spell } },
+    info: { name, kind: spellLevelName(level), cost: time, components: spell, text: { table: 'spell', key: spell } },
     picture: <SpellIcon spell={spell} />,
     cost: time,
     pick: () => {},
     off: t('Malzemesi en az {gp} GP; kesendeki para yetmiyor.', { gp }),
+  });
+
+  /** The same for one that waits for its components, where the table asks for them. */
+  const lackingMove = (short: NonNullable<NonNullable<TurnOptions['withheld']>['lacking']>[number]): Move => ({
+    // The spell itself, while it can be cast: getting or using up a component leaves one tile of the two.
+    kin: `spell:${short.spell}:undefined:undefined`,
+    key: `lacking:${short.spell}`,
+    group: `level:${short.level}`,
+    info: { name: short.name, kind: spellLevelName(short.level), cost: short.time, components: short.spell, text: { table: 'spell', key: short.spell } },
+    picture: <SpellIcon spell={short.spell} />,
+    cost: short.time,
+    pick: () => {},
+    off: lackingWhy(short),
   });
 
   const riders = ridersOf(options.attacks);
@@ -1512,9 +1556,9 @@ function TurnControls(props: {
     }),
   ];
 
-  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...(withheld.unpaid ?? []).map(unpaidMove), ...options.features.map(featureMove), ...itemMoves];
+  const moves = [...attackMoves, ...actMoves, ...[...own, ...lent.flat()].map(spellMove), ...riders.map(riderMove), ...(withheld.unpaid ?? []).map(unpaidMove), ...(withheld.lacking ?? []).map(lackingMove), ...options.features.map(featureMove), ...itemMoves];
   const slots = member?.spellSlots.filter(({ max }) => max > 0) ?? [];
-  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...(withheld.unpaid ?? []).map(({ level }) => level), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
+  const levels = [...new Set([...own.map(({ level }) => level).filter((level) => level > 0), ...riders.map(({ spell }) => spell.level), ...(withheld.unpaid ?? []).map(({ level }) => level), ...(withheld.lacking ?? []).flatMap(({ level }) => (level > 0 ? [level] : [])), ...slots.map(({ level }) => level)])].sort((a, b) => a - b);
   const groups: MoveGroup[] = [
     { id: 'attacks', tab: 'attacks', name: t('Saldırı') },
     { id: 'level:0', tab: 'spells', name: t('Bazbüyü') },
@@ -1615,6 +1659,7 @@ function TurnControls(props: {
               ))}
             </small>
           )}
+          {options.hands && <Hands hands={options.hands} member={member} {...(onEmptyHand ? { onEmpty: onEmptyHand } : {})} />}
           <TurnPurse options={options} walk={goalCost ?? 0} />
           <span className="turn-walk">
             {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}

@@ -31,6 +31,7 @@ demo mode nothing is sent to the server.
 | `src/dice/` | The 3D dice and how they are thrown |
 | `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sounds: most are made in the browser, footsteps come from `src/assets/steps` |
 | `src/appearance.ts` | Settings kept on the device: look, sensitivity to flashing and sudden sounds, pictures of creatures |
+| `src/tableSettings.ts` | The table settings by category, with the rulebooks each answer follows and what they say |
 | `src/creation/` | Character creation: ready-made characters, or step by step. The options come from `/api/creation` and the checks from `/api/characters/preview`. The same screen is used for leveling up; `PrepareSpells.tsx` changes the prepared spells |
 | `src/components/Scenarios.tsx` | Choosing a scenario (`/api/scenarios`, `start_scenario`) and going back to one left unfinished (`resume`); opens from the scene name in the top bar |
 | `src/scenes.ts`, `src/assets/scenes/` | Background pictures of the story panel; the file name is the scene tag (`lighthouse.jpg`) |

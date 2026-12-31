@@ -68,7 +68,7 @@ export function automaticLook(id: string): { name: string; icon: ReturnType<type
 const USES: Readonly<Record<AutomaticUse, string>> = { always: t('Kendiliğinden'), ask: t('Bana sor'), never: t('Kullanma') };
 
 /** What happens by itself, such as Reactions, so that a fight does not stop at every blow; a player can be asked about most of it first, or keep it from being used. */
-export function Automatics({ member, onSwitch }: { member: PartyMember; onSwitch: (id: AutomaticId, use: AutomaticUse) => void }) {
+export function Automatics({ member, onSwitch, onEmptyHand }: { member: PartyMember; onSwitch: (id: AutomaticId, use: AutomaticUse) => void; onEmptyHand?: (on: boolean) => void }) {
   const automatic = member.automatic ?? [];
   if (automatic.length === 0) return null;
   const off = automatic.filter((entry) => !entry.on).length;
@@ -98,6 +98,18 @@ export function Automatics({ member, onSwitch }: { member: PartyMember; onSwitch
           </div>
         );
       })}
+      {member.emptyHand !== undefined && onEmptyHand && (
+        <div className="automatic">
+          <Icon name="hand" />
+          <strong>{t('Tur sonunda bir elim boş kalsın')}</strong>
+          <select aria-label={t('Tur sonunda bir elim boş kalsın')} value={member.emptyHand ? 'on' : 'off'} onChange={(event) => onEmptyHand(event.target.value === 'on')}>
+            <option value="on">{t('Açık')}</option>
+            <option value="off">{t('Kapalı')}</option>
+          </select>
+          <small>{t('Bu masada büyü yapmak için boş bir el gerekiyor. Açıkken oyun turunun sonunda bir elini boşaltır; Shield ve Counterspell gibi Reaksiyon büyülerini düşmanın turunda yapabilirsin. Silahın kaldırıldıysa uzaklaşan düşmana ancak silahsız vurursun.')}</small>
+          <small>{t('Kapalıyken silahın elinde kalır ve uzaklaşan düşmana onunla vurursun; iki elin de doluysa bu büyüleri yapamazsın. Druid, Sorcerer, Warlock ve Wizard için açık, öteki sınıflar için kapalı başlar.')}</small>
+        </div>
+      )}
     </details>
   );
 }

@@ -1,6 +1,6 @@
-import { SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
+import { COMPONENT_ITEMS, SPELL_MATERIALS, SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, missingMaterial, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
 import type { ShopKind, ShopPrices, ShopView, WareGroup, WareView } from '@dnd/shared';
-import { allEquipment, allSpells, findEquipment, loadSrd, type EquipmentDef } from '@dnd/srd-data';
+import { allComponents, allEquipment, allSpells, findEquipment, findSpell, loadSrd, type EquipmentDef } from '@dnd/srd-data';
 
 /**
  * Sellers and what they have. The GM says who sells and what kind of seller
@@ -117,18 +117,23 @@ export function worthOf(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, cont
 
 const FACTOR: Readonly<Record<ShopPrices, number>> = { low: 0.8, fair: 1, high: 1.25 };
 
+/** A Material component with a price: there for tables with the spell components rule. */
+const isComponent = (index: string): boolean => Object.hasOwn(COMPONENT_ITEMS, index);
+/** Gems are valuables: they keep their full worth in a sale, as the rules have it. */
+const isGem = (index: string): boolean => COMPONENT_ITEMS[index]?.kinds.includes('gem') ?? false;
+
 /** The price a seller asks for one purchase: whole GP, and never nothing. */
 export const askedFor = (worth: number, bundle: number, prices: ShopPrices): number => Math.max(1, Math.round(worth * bundle * FACTOR[prices]));
 
 /**
  * What a seller pays for one piece: half its price, as the rules have it for
- * equipment; the full worth of a thing of the story's own, which is a
- * valuable like a gem. Rounded down, so the cheapest things fetch nothing.
+ * equipment; the full worth of a gem, and of a thing of the story's own, which
+ * is a valuable too. Rounded down, so the cheapest things fetch nothing.
  */
 export function paidFor(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, content: Content): number {
   const worth = worthOf(item, content);
   if (worth === undefined) return 0;
-  return Math.floor(item.gp !== undefined ? worth : worth / 2);
+  return Math.floor(item.gp !== undefined || isGem(item.index) ? worth : worth / 2);
 }
 
 /** Why a character cannot sell its last piece of a thing: it has it on, is bound to it, or made it to last a day. */
@@ -161,6 +166,47 @@ const PLAIN: Readonly<Record<ShopKind, (gear: EquipmentDef) => boolean>> = {
   temple: either(shelved('holy-symbols'), among('holy-water', 'healers-kit', 'potion-of-healing', 'antitoxin', 'candle', 'robe', 'priests-pack')),
   peddler: (gear) => GENERAL(gear) && gear.costGp <= PEDDLER_GP,
 };
+
+/** The highest level of the spells a party in each tier of play casts: what they call for is on the counters. */
+const TIER_SPELLS: readonly [number, number, number, number] = [2, 5, 8, 9];
+
+interface Component {
+  gear: EquipmentDef;
+  /** The lowest level of the spells it is the fitting component of, and the classes that cast one of them. */
+  level: number;
+  classes: ReadonlySet<string>;
+}
+
+let components: Component[] | undefined;
+/**
+ * The Material components with a price, each with the spells it is made for:
+ * those it is the cheapest piece for. A Diamond worth 5,000 GP would do for a
+ * Chromatic Orb too, but nobody stocks it for that.
+ */
+const componentShelf = (): Component[] =>
+  (components ??= allComponents().map((gear) => {
+    const spells = Object.entries(SPELL_MATERIALS).flatMap(([spell, parts]) => (parts.some((part) => missingMaterial(part).item === gear.index) ? (findSpell(spell) ?? []) : []));
+    return { gear, level: Math.min(...spells.map((spell) => spell.level)), classes: new Set(spells.flatMap((spell) => spell.classes)) };
+  }));
+
+/** What is weighed or measured out, which an alchemist has: dusts, powders, incense, inks and oils. */
+const MEASURED = /dust|powder|incense|ink|oil/;
+
+/** Which Material components each kind of seller has, once a party of its tier casts what they are for. */
+const COMPONENTS: Readonly<Partial<Record<ShopKind, (component: Component) => boolean>>> = {
+  magic: () => true,
+  temple: ({ classes }) => classes.has('cleric') || classes.has('paladin'),
+  alchemist: ({ gear }) => MEASURED.test(gear.index),
+};
+
+/**
+ * The Material components on a seller's counter at a table with the spell
+ * components rule. They follow from the kind of seller and the tier it is
+ * stocked for and are never drawn, so a seller's other wares are the same with
+ * and without the rule, and one met before the rule began has them as well.
+ */
+const componentsOf = ({ kind, tier }: Shop): EquipmentDef[] =>
+  componentShelf().flatMap((component) => (component.level <= TIER_SPELLS[tier - 1]! && COMPONENTS[kind]?.(component) ? [component.gear] : []));
 
 /** The dearest plain thing a peddler carries, and how many kinds of them. */
 const PEDDLER_GP = 50;
@@ -296,7 +342,8 @@ function plainWare(gear: EquipmentDef, prices: ShopPrices): WareView {
     index: gear.index,
     name: gear.name,
     group: itemUse(gear.index)?.aim === 'drink' ? 'potion' : PLAIN_GROUP[gear.kind],
-    price: askedFor(gear.costGp / bundle, bundle, prices),
+    // No haggling over a gem: it could be sold again at a profit.
+    price: askedFor(gear.costGp / bundle, bundle, prices === 'low' && isGem(gear.index) ? 'fair' : prices),
     ...(bundle > 1 ? { bundle } : {}),
   };
 }
@@ -329,11 +376,12 @@ const scrollSummary = (scroll: NonNullable<ReturnType<typeof scrollOf>>): string
   `Read by: ${scroll.classes.map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(', ')}`,
 ];
 
-/** Everything the seller has, the special pieces first, each shelf by price. */
-export function waresOf(shop: Shop, content: Content): WareView[] {
+/** Everything the seller has, the special pieces first, each shelf by price. `components`: the table plays with the spell components rule. */
+export function waresOf(shop: Shop, content: Content, components = false): WareView[] {
   const sold = shop.kind === 'peddler' ? (gear: EquipmentDef) => gear.index === 'potion-of-healing' || (shop.carried ?? []).includes(gear.index) : PLAIN[shop.kind];
-  const plain = allEquipment()
-    .filter((gear) => shop.added?.includes(gear.index) || (sold(gear) && !NOT_SOLD.has(gear.index) && !shop.gone?.includes(gear.index)))
+  const stocked = new Set(components ? componentsOf(shop) : []);
+  const plain = [...allEquipment(), ...allComponents()]
+    .filter((gear) => shop.added?.includes(gear.index) || ((stocked.has(gear) || (!isComponent(gear.index) && sold(gear))) && !NOT_SOLD.has(gear.index) && !shop.gone?.includes(gear.index)))
     .map((gear) => plainWare(gear, shop.prices));
   const special = shop.special.flatMap((piece) => specialWare(piece, shop.prices, content) ?? []);
   const priced = [...special, ...plain].map((ware) => ({ ...ware, price: shop.asked?.[ware.key] ?? ware.price }));
@@ -378,12 +426,12 @@ export function offersFor(party: readonly Character[], content: Content): ShopVi
   return offers;
 }
 
-export const shopView = (shop: Shop, party: readonly Character[], content: Content): ShopView => ({
+export const shopView = (shop: Shop, party: readonly Character[], content: Content, components = false): ShopView => ({
   id: shop.id,
   seller: shop.seller,
   kind: shop.kind,
   prices: shop.prices,
-  wares: waresOf(shop, content),
+  wares: waresOf(shop, content, components),
   offers: offersFor(party, content),
 });
 
@@ -416,11 +464,13 @@ export function describeShop(shop: Shop, wares: readonly WareView[], purses: str
     return count > 0 ? [`${count} ${SHELF_NAMES[group]}`] : [];
   });
   const special = specialLine(wares);
+  const components = plain.filter((ware) => isComponent(ware.index));
   return [
     `Shop ${shop.id}: ${shop.seller} (${shop.kind}), selling ${HOW_DEAR[shop.prices]}. The players now see every ware and its price on their screens, and they buy and sell there themselves: the rules engine moves the coins and the items.`,
     plain.length > 0 ? `Plain wares, as many as anyone wants: ${shelves.join(', ')}. For example: ${examples(plain, 5).map(priced).join(', ')}.` : 'No plain wares.',
+    ...(components.length > 0 ? [`Among them the priced Material components of spells: ${components.map(priced).join(', ')}.`] : []),
     special ? `Special wares, while they last: ${special}.` : 'No special wares: nothing magic is for sale here.',
-    `For what the party sells, ${shop.seller} pays half the rulebook's price.`,
+    `For what the party sells, ${shop.seller} pays half the rulebook's price${components.length > 0 ? ', and the full worth of a gem' : ''}.`,
     `The party's coins: ${purses}.`,
     `Tell how ${shop.seller} shows the wares, and name the special ones with exactly these prices. Name no ware and no price that is not listed here; what a plain ware costs, the players read on their screens. When a player buys or sells in words instead, call trade.`,
   ].join('\n');

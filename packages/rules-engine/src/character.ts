@@ -76,7 +76,7 @@ import {
   TOOLS,
 } from './classes.ts';
 import { effectMods } from './combat/bonuses.ts';
-import type { PowerOption, StoreOption } from './combat/options.ts';
+import type { LackingSpell, PowerOption, StoreOption } from './combat/options.ts';
 import type { RollPreview } from './combat/types.ts';
 import { componentCost, dealsDamage, lastsLong, weaponKind, type ArmorDef, type ConditionId, type Content, type CurseId, type DamageType, type MagicItemDef, type MagicSlot, type Size, type SpellCost, type StoredSpell, type WeaponDef } from './content.ts';
 import { COPY_GP_PER_LEVEL, COPY_MINUTES_PER_LEVEL, SPELL_SCROLL, scrollCheckDc, scrollOf, type Scroll } from './scrolls.ts';
@@ -2163,6 +2163,8 @@ export interface CharacterSettings {
   autoCuttingWords?: boolean;
   /** Fiend Warlock: add Dark One's Own Luck to a failed save or check it can turn. On unless set to false. */
   autoDarkOnesLuck?: boolean;
+  /** At a table with the spell components rule: end the turn with a hand empty for a Reaction spell, and not with the weapon in it. Where it is not set, the class decides (`keepsHandEmpty`). */
+  emptyHand?: boolean;
   /** Answer damage with Hellish Rebuke when the spell is prepared. On unless set to false. */
   autoHellishRebuke?: boolean;
   /** The other features the engine uses for the character when they would change the outcome. Each is on unless set to false. */
@@ -2171,7 +2173,7 @@ export interface CharacterSettings {
   ask?: Partial<Record<AskedReaction, boolean>>;
 }
 
-export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions' | 'ask'>;
+export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions' | 'ask' | 'emptyHand'>;
 
 /** What a character needs before an automatic means anything for it. `true`: every character has it. */
 type AutoSource =
@@ -3141,6 +3143,8 @@ export interface CharacterView {
   /** The creatures that stay with the character between fights; left out when it has none. */
   companions?: CompanionView[];
   casts?: OutsideCast[];
+  /** Outside a fight, at a table with the spell components rule: the spells the character knows and cannot cast for want of their components. Filled in by `withUsesOutside`; in a fight the turn's options have the list. */
+  lacking?: LackingSpell[];
   /** Outside a fight: the spells the character's magic items can cast, each with the item in `from`. Filled in by `withUsesOutside`. */
   itemCasts?: OutsideCast[];
   /** Outside a fight: what else the character's magic items can do for it now (a Pearl of Power). Filled in by `withUsesOutside`. */
@@ -3163,6 +3167,8 @@ export interface CharacterView {
   settings: CharacterSettings;
   /** The settings that mean something for this character, each with its current state. */
   automatic: AutomaticView[];
+  /** At a table with the spell components rule, for whoever casts: whether a turn ends with a hand empty, with the default of the class worked in (`withComponentUses`). */
+  emptyHand?: boolean;
   /** The character may change prepared spells now: all of them, or one. */
   spellChange?: 'all' | 'one';
   /** Build choices the last rest opened again. */
@@ -3289,6 +3295,15 @@ export interface ScrollView {
   copy?: { gp: number; hours: number; dc: number; bar?: 'known' | 'level' | 'gold' };
 }
 
+/** What an item does for its bearer's spells, at a table with the spell components rule. */
+export interface CastingUse {
+  /** It stands in for Material components without a price: as a Spellcasting Focus of the bearer's, or as a Component Pouch. */
+  focus?: true;
+  /** The spells it is a priced Material component of, by index, and those among them the bearer knows. */
+  spells?: string[];
+  own?: string[];
+}
+
 export interface InventoryView extends InventoryItem {
   /** What names the item in the `equip` and `attune` messages: its index, or for a magic item made from a plain piece both ("weapon-1:longsword"). */
   key: string;
@@ -3306,6 +3321,8 @@ export interface InventoryView extends InventoryItem {
   use?: 'drink' | 'self';
   /** With `use`, outside a fight: the party members the item would do something for right now, the character among them. Filled in by `withUsesOutside`. */
   drinkers?: string[];
+  /** At a table with the spell components rule: what the item is good for when this character casts (`withComponentUses`). */
+  casting?: CastingUse;
   /** With `wear`: the Armor Class the character has with the piece on. */
   armorClass?: number;
 }

@@ -101,7 +101,7 @@ export function Play(props: {
   }, []);
   const me = game.party.find((member) => member.isMe) ?? null;
   // A spell waits for the message only while its caster could still cast it, and never into a fight.
-  const castGone = cast !== null && (game.combat !== null || cast.casterId !== me?.id || (me.casts !== undefined && !optionOf(me.casts, cast)));
+  const castGone = cast !== null && (game.combat !== null || cast.casterId !== me?.id || (!cast.declined && (me.casts ?? me.lacking) !== undefined && !optionOf(me.casts, cast)));
   useEffect(() => {
     if (castGone) setCast(null);
   }, [castGone]);

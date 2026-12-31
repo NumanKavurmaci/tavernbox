@@ -1,22 +1,24 @@
 import { RuleText } from '../components/RuleText.tsx';
 import { t } from '../i18n.ts';
 import { termName } from '../labels.ts';
+import { useComponents } from '../spellComponents.ts';
 import type { GuideSpell } from './api.ts';
 import { Facts, type Fact } from './Facts.tsx';
 import { guideHref } from './route.ts';
 import { SpellArt } from './SpellArt.tsx';
 import { powerRows } from './spells.ts';
 import { useTexts } from './texts.ts';
-import { areaText, castingTimeText, componentsText, durationText, levelName, rangeText, rollText } from './words.ts';
+import { areaText, castingTimeText, durationText, levelName, rangeText, rollText } from './words.ts';
 
 export function SpellPage({ spell }: { spell: GuideSpell }) {
   const texts = useTexts('spells');
+  const components = useComponents(spell.index);
   const facts: Fact[] = [
     [t('Yapma süresi'), castingTimeText(spell.castingTime)],
     [t('Menzil'), rangeText(spell.range)],
     [t('Alan'), spell.area && areaText(spell.area)],
     [t('Süre'), durationText(spell)],
-    [t('Bileşenler'), componentsText(spell)],
+    [t('Bileşenler'), components ?? spell.components.join(', ')],
     [t('Zar'), rollText(spell)],
     [t('Hasar türü'), spell.damage?.type && termName(spell.damage.type)],
     ['Ritual', spell.ritual && t('Evet, savaş dışında Büyü Hanesi harcamaz')],
