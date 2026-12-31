@@ -3,6 +3,8 @@ import { appendFileSync } from 'node:fs';
 import {
   JOINING_METAMAGIC,
   MAX_LEVEL,
+  COMPONENT_ITEMS,
+  COMPONENT_POUCH,
   RestError,
   RuleError,
   aimOf,
@@ -13,11 +15,13 @@ import {
   changePreparedSpells,
   companionBodies,
   characterCheck,
+  characterCombatant,
   characterView,
   currentId,
   feetBetween,
   fixedRng,
   flying,
+  forCasting,
   footprint,
   freeEncounter,
   isActive,
@@ -39,7 +43,9 @@ import {
   type BrutalStrike,
   type Cell,
   type CharacterBuild,
+  type Character,
   type CombatCommand,
+  type Combatant,
   type Encounter,
   type Leap,
   type Light,
@@ -593,8 +599,15 @@ describe('whole fights at higher levels', () => {
     }
   }
 
+  /** At a table with the spell components rule: with every component there is in the pack, or with none and no focus. */
+  const withRule = (character: Character, bag: 'full' | 'bare'): Combatant => {
+    const kept = character.inventory.filter((item) => bag === 'full' || !forCasting(item));
+    const inventory = bag === 'full' ? [...kept, { index: COMPONENT_POUCH, count: 1 }, ...Object.keys(COMPONENT_ITEMS).map((index) => ({ index, count: 20 }))] : kept;
+    return characterCombatant({ ...character, inventory }, content, 'near', 'party', { spellComponents: true });
+  };
+
   /** Plays a fight in which the party picks at random among what `turnOptions` offers. */
-  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[], light?: Light): { encounter: Encounter; refused: string[] } {
+  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[], light?: Light, components?: 'full' | 'bare'): { encounter: Encounter; refused: string[] } {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
@@ -610,7 +623,7 @@ describe('whole fights at higher levels', () => {
       return { brutal, ...(two ? { brutalAlso: pick(effects.filter((effect) => effect !== brutal)) } : {}) };
     };
     const party = members.flatMap((id) => {
-      const member = pc(hero(id, level));
+      const member = components ? withRule(hero(id, level), components) : pc(hero(id, level));
       return [member, ...companionBodies(member, content)];
     });
     const foes = enemies.map((index, n) => monster(index, `e${n + 1}`, n % 2 === 0 ? 'near' : 'far'));
@@ -984,6 +997,29 @@ describe('whole fights at higher levels', () => {
       }
     }
   }, 120_000);
+
+  // The spell components rule: the hands, the focuses and the materials keep the options and the referee of one mind.
+  it('plays to the end with the spell components rule, with a full pack and with an empty one', () => {
+    const fights: Array<[number, string[], readonly HeroId[]]> = [
+      ...TRIED.map((members, n): [number, string[], readonly HeroId[]] => [...LINEUPS[n % LINEUPS.length]!, members]),
+      ...HIGH_PARTIES.map((members, n): [number, string[], readonly HeroId[]] => [...HIGH_LINEUPS[n % HIGH_LINEUPS.length]!, members]),
+      ...EPIC_PARTIES.map((members, n): [number, string[], readonly HeroId[]] => [...EPIC_LINEUPS[n % EPIC_LINEUPS.length]!, members]),
+    ];
+    fights.forEach(([level, enemies, members], n) => {
+      for (const bag of ['full', 'bare'] as const) {
+        if (level > 12 && bag === 'bare') continue;
+        for (const seed of SEEDS.slice(1)) {
+          const { encounter, refused } = runFight(seed * 31 + n, level, enemies, members, undefined, bag);
+          if (!encounter.over) expect.fail(`${members.join(', ')} did not end: ${standing(encounter)}`);
+          expect(refused.join('\n'), `${members.join(', ')} at level ${level}, ${bag} pack, seed ${seed}`).toBe('');
+          for (const c of Object.values(encounter.combatants)) {
+            for (const [key, left] of Object.entries(c.kit?.bag ?? {})) expect(left, `${c.name} ${key}`).toBeGreaterThanOrEqual(0);
+            expect((c.kit?.held?.length ?? 0) + (c.hasShield && c.kit ? 1 : 0), `${c.name} holds ${c.kit?.held?.join(', ')}`).toBeLessThanOrEqual(2);
+          }
+        }
+      }
+    });
+  }, 60_000 + SEEDS.length * 60 * 6000);
 
   // MONSTER_SAMPLE=1 plays every one of them; one in three keeps the everyday run short.
   it('plays stat blocks that do more than attack', () => {
