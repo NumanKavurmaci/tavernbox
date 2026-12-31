@@ -1,6 +1,7 @@
 export * from './raw.ts';
 export * from './ids.ts';
 export * from './equipment.ts';
+export * from './spell-components.ts';
 export * from './classes.ts';
 export * from './species.ts';
 export * from './backgrounds.ts';

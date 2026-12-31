@@ -1,10 +1,12 @@
 import { lazyJson, readJson } from './json.ts';
 import { withVariants } from './magic-item-variants.ts';
+import { componentEntries } from './spell-components.ts';
 
 /**
  * Reference data for the 2024 rules: SRD 5.2.1, read from the JSON files in
  * ../data, plus the subclasses, their features, the species, the spells, the feats
- * and the backgrounds in ../data-extra that the SRD leaves out, and the magic items
+ * and the backgrounds in ../data-extra that the SRD leaves out, the Material components
+ * with a price, and the magic items
  * that come in several kinds, one entry for each. See ../NOTICE.md for where the files come from.
  */
 const FILES = {
@@ -137,6 +139,7 @@ function extraEntries(collection: SrdCollection): SrdEntry[] {
   if (collection === 'spells' || collection === 'feats' || collection === 'monsters') {
     return readJson<SrdEntry[]>(`data-extra/${collection}.json`);
   }
+  if (collection === 'equipment') return componentEntries();
   if (collection === 'backgrounds') return readJson<ExtraBackground[]>('data-extra/backgrounds.json').map(backgroundEntry);
   if (collection === 'species' || collection === 'traits') {
     const species = readJson<ExtraSpecies[]>('data-extra/species.json');

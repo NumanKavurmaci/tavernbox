@@ -53,6 +53,9 @@ project; `data/` is left untouched.
   Dexterity modifier. The numbers are from SRD 5.2.1, taken from the
   [open5e/open5e-api](https://github.com/open5e/open5e-api) data; the Archmage was corrected to +6.
 - `monsters.json`: the Octopus, which the files in `data/` leave out. The stat block is from SRD 5.2.1.
+- `spell-components.json`: the names, texts and weights of the 56 Material components with a price that the spell
+  components rule sells. The rulebook names them in its spells but has no list of them; the prices are those the spells
+  ask for (in the rules engine, `COMPONENT_ITEMS`), and the names, texts and weights were written for this project.
 
 The subclasses, spells, feats, backgrounds, maneuvers and the Aasimar are not part of the SRD and are not covered
 by CC-BY-4.0. The English and Turkish texts were not copied from the book but written as short
