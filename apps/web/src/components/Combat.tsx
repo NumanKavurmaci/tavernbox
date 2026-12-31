@@ -623,7 +623,8 @@ export function CombatPanel({ game, combat, map }: { game: GameView; combat: Com
   const shown = mayAct ? currentMember : game.party.find((member) => member.isMe);
   /** Whether nobody else at the table could be moving the same character. */
   const alone = currentMember?.isMe === true || !game.party.some((member) => member.player && !member.isMe && member.connected);
-  const shared = { stepIn, alone, combat, member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
+  const { setEmptyHand } = game;
+  const shared = { stepIn, alone, combat, ...(setEmptyHand && mayAct && currentMember ? { onEmptyHand: (on: boolean) => setEmptyHand(currentMember.id, on) } : {}), member: shown ?? null, names, actorName: current?.name ?? '', disabled: game.status !== 'open' || Boolean(game.rollRequest) || game.rolling === true };
 
   // On the map the controls stay in place when the turn passes on, so that the map does too.
   if (map) return <TurnControls {...shared} options={options ?? NO_OPTIONS} send={game.command ?? (() => {})} wrap={map} waiting={options ? null : waiting} />;
@@ -803,6 +804,23 @@ const NO_HIDING: Readonly<Record<NonNullable<NonNullable<TurnOptions['withheld']
   barred: t('Burada saklanacak yer yok.'),
 };
 
+/** What the character holds, at a table with the spell components rule, and what it is to hold when the turn is over. */
+function Hands({ hands, member, onEmpty }: { hands: NonNullable<TurnOptions['hands']>; member: PartyMember | null; onEmpty?: (on: boolean) => void }) {
+  const held = hands.held.map((key) => (key === '' ? t('sınıfının odağı') : (member?.equipment?.items.find((item) => item.key === key)?.name ?? termName(key))));
+  const full = [...held, ...(hands.shield ? ['Shield'] : []), ...(hands.grapple ? [t('tuttuğun yaratık')] : []), ...(hands.free > 0 ? [t('{count} boş el', { count: hands.free })] : [])];
+  return (
+    <small className="turn-hands" title={hands.handled ? t('Bu tur bir eşyayı eline aldın ya da kaldırdın; bir daha yapamazsın.') : t('Bu tur bir eşyayı eline alabilir ya da kaldırabilirsin; oyun gerekince bunu kendisi yapar.')}>
+      <span>{t('Ellerinde: {held}', { held: full.join(', ') })}</span>
+      {hands.empty !== undefined && onEmpty && (
+        <label className="check-line">
+          <input type="checkbox" checked={hands.empty} onChange={(event) => onEmpty(event.target.checked)} />
+          {t('Tur sonunda bir elim boş kalsın')}
+        </label>
+      )}
+    </small>
+  );
+}
+
 function TurnControls(props: {
   /** Nobody else at the table can move this character. */
   alone: boolean;
@@ -820,8 +838,10 @@ function TurnControls(props: {
   stepIn: ReactNode;
   /** The character whose spell slots and points this player may see here. */
   member: PartyMember | null;
+  /** Has the character end its turns with a hand empty, or with its weapon in it. */
+  onEmptyHand?: (on: boolean) => void;
 }) {
-  const { alone, combat, options: offered, member, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
+  const { alone, combat, options: offered, member, onEmptyHand, names, actorName, disabled, send, wrap, waiting, stepIn } = props;
   const options = useMemo(() => withoutKeptRage(offered, combat), [offered, combat]);
   const rage = rageOf(combat, offered.combatantId);
   const stateLines = useStateTexts();
@@ -1632,6 +1652,7 @@ function TurnControls(props: {
               ))}
             </small>
           )}
+          {options.hands && <Hands hands={options.hands} member={member} {...(onEmptyHand ? { onEmpty: onEmptyHand } : {})} />}
           <TurnPurse options={options} walk={goalCost ?? 0} />
           <span className="turn-walk">
             {!(goal && goalCost) && !options.canStand && !prone && <span className="hint">{TOUCH ? t('Dokununca seçilir, basılı tutunca ne yaptığı açılır.') : t('Üstüne gelince ne yaptığı açılır, tıklayınca seçilir.')}</span>}

@@ -84,6 +84,14 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
   white-space: nowrap;
 }
 
+.turn-hands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.9rem;
+  color: var(--muted);
+}
+
 .turn-running {
   display: flex;
   flex-wrap: wrap;

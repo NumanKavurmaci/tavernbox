@@ -212,3 +212,32 @@ describe('a new character', () => {
     expect(await body.locator('.cc-issue', { hasText: /malzeme|odak/ }).count()).toBe(0);
   });
 });
+
+describe('the hands in a fight', () => {
+  for (const [screen, options] of SCREENS) {
+    it(`U8: says what is in them, and lets the player end the turn with one empty (${screen})`, async () => {
+      const table = await seat({ maren: 'Maren' }, { spellComponents: true });
+      const page = await table.look(table.players[0]!.user, options);
+      await table.fight([page]);
+      await table.myTurn(page);
+      const hands = page.locator('.turn-hands');
+      await hands.getByText('Ellerinde: Mace, Shield').waitFor();
+      const empty = hands.getByRole('checkbox', { name: 'Tur sonunda bir elim boş kalsın' });
+      expect(await empty.isChecked()).toBe(false);
+      await hands.getByText('Tur sonunda bir elim boş kalsın').click();
+      await expect.poll(() => empty.isChecked()).toBe(true);
+      await fits(page);
+      await shot(page, `hands-${screen}`);
+      await page.locator('.turn-end').click();
+      // Round again: the mace went away with the end of the turn.
+      await hands.getByText('Ellerinde: Shield, 1 boş el').waitFor({ timeout: 20_000 });
+    });
+  }
+  it('says nothing of hands at a table without the rule', async () => {
+    const table = await seat({ maren: 'Maren' });
+    const page = await table.look(table.players[0]!.user, WIDE);
+    await table.fight([page]);
+    await table.myTurn(page);
+    expect(await page.locator('.turn-hands').count()).toBe(0);
+  });
+});

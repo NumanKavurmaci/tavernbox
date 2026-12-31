@@ -1357,5 +1357,12 @@
   "Şu büyülerin malzemesi: {spells}.": "A component of these spells: {spells}.",
   "Karakterin bildikleri: {spells}.": "Those the character knows: {spells}.",
   "Büyü odağı": "Spellcasting Focus",
-  "Bu masada büyüler malzeme ister. Seçtiğin eşyalarda büyü odağı ya da Component Pouch yok: birini bulana ya da satın alana kadar malzeme isteyen büyülerini yapamazsın. İstersen böyle de devam edebilirsin.": "Spells ask for their components at this table. The equipment you picked has neither a Spellcasting Focus nor a Component Pouch: until you find or buy one you cannot cast your spells with a Material component. You can go on like this if you wish."
+  "Bu masada büyüler malzeme ister. Seçtiğin eşyalarda büyü odağı ya da Component Pouch yok: birini bulana ya da satın alana kadar malzeme isteyen büyülerini yapamazsın. İstersen böyle de devam edebilirsin.": "Spells ask for their components at this table. The equipment you picked has neither a Spellcasting Focus nor a Component Pouch: until you find or buy one you cannot cast your spells with a Material component. You can go on like this if you wish.",
+  "sınıfının odağı": "what your class gives you",
+  "tuttuğun yaratık": "the creature you hold",
+  "{count} boş el": "{count} free",
+  "Ellerinde: {held}": "In hand: {held}",
+  "Bu tur bir eşyayı eline aldın ya da kaldırdın; bir daha yapamazsın.": "You have drawn or put away a thing this turn, and cannot do it again.",
+  "Bu tur bir eşyayı eline alabilir ya da kaldırabilirsin; oyun gerekince bunu kendisi yapar.": "You can draw or put away one thing this turn; the game does it by itself where it is needed.",
+  "Tur sonunda bir elim boş kalsın": "End my turn with a hand empty"
 }

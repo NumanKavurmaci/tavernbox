@@ -1229,6 +1229,8 @@ export class Game {
     if (this.encounter && combatant) {
       combatant.settings = { ...character.settings };
       this.setEncounter(this.encounter);
+      // The options of the turn say it.
+      if (settings.emptyHand !== undefined) this.emit('combat');
     }
     this.emit('party');
   }

@@ -220,7 +220,9 @@ export interface HandsView {
   free: number;
   /** The free object interaction of the turn is spent. */
   handled?: true;
+  /** For whoever casts: whether the player wants a hand empty at the end of the turn. */
+  empty?: boolean;
 }
 
 export const handsView = (enc: Encounter, c: Combatant): HandsView | undefined =>
-  tracked(enc, c) ? { held: [...c.kit.held], ...(c.hasShield ? { shield: true as const } : {}), ...(grappling(enc, c) ? { grapple: true as const } : {}), free: freeHands(enc, c), ...(c.turn.handled ? { handled: true as const } : {}) } : undefined;
+  tracked(enc, c) ? { held: [...c.kit.held], ...(c.hasShield ? { shield: true as const } : {}), ...(grappling(enc, c) ? { grapple: true as const } : {}), free: freeHands(enc, c), ...(c.turn.handled ? { handled: true as const } : {}), ...(c.sheet?.spells.some((spell) => spell.source !== 'item') ? { empty: c.settings?.emptyHand === true } : {}) } : undefined;

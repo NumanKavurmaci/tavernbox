@@ -553,6 +553,8 @@ export interface GameView {
   attune?: (characterId: string, change: ItemChange) => void;
   /** Let the rules engine use something by itself, or keep it from doing so. */
   setAutomatic?: (characterId: string, id: AutomaticId, use: AutomaticUse) => void;
+  /** At a table with the spell components rule: whether the character ends its turns with a hand empty. */
+  setEmptyHand?: (characterId: string, on: boolean) => void;
   /** Make a build choice that a rest opened again. */
   chooseAfterRest?: (characterId: string, choices: RestChoices) => void;
   /** Crafter: make one of the items the last Long Rest offers. */
