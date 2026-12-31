@@ -1020,6 +1020,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
         autoCuttingWords: z.boolean(),
         autoDarkOnesLuck: z.boolean(),
         autoHellishRebuke: z.boolean(),
+        /** Only with the spell components rule: end the turn with a hand empty instead of a weapon in it. */
+        emptyHand: z.boolean(),
         /** One switch per feature the engine uses by itself; only the ones named change. */
         reactions: z.partialRecord(z.enum(AUTO_REACTIONS), z.boolean()),
         /** What the player wants to be asked about each time (`roll_request` of the kind `reaction`), of what is switched on; only the ones named change. */

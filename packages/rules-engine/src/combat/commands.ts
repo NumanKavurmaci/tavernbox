@@ -181,6 +181,7 @@ import {
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
 import { useUp } from './casting-kit.ts';
+import { endHands, handsFor, inHand, settleHands, wield } from './hands.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
 import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
@@ -643,6 +644,7 @@ function readyOnHit(ctx: Ctx, actor: Combatant, wanted: OnHitSpell, weapon: Weap
 function payOnHit(ctx: Ctx, actor: Combatant, target: Combatant, onHit: OnHit): CastContext {
   const { known, slotLevel } = onHit;
   spendBonus(ctx, actor);
+  handsFor(ctx.enc, actor, known);
   if (inCombat(ctx)) owe(actor, LEVELED);
   if (slotLevel === 0) spendResource(actor, known.freeCast!, `${known.name} (free casting)`);
   else {
@@ -718,7 +720,7 @@ function resists(ctx: Ctx, actor: Combatant, target: Combatant, what: string): b
 
 function tryGrapple(ctx: Ctx, actor: Combatant, target: Combatant): void {
   if (resists(ctx, actor, target, 'grapple')) return;
-  addCondition(ctx, target, { id: 'grappled', source: 'grapple', sourceId: actor.id, escapeDc: wrestleDc(actor) });
+  if (addCondition(ctx, target, { id: 'grappled', source: 'grapple', sourceId: actor.id, escapeDc: wrestleDc(actor) })) settleHands(ctx.enc, actor);
 }
 
 /** An Unarmed Strike used to grapple or shove instead of dealing damage. */
@@ -808,6 +810,7 @@ function maneuverRider(ctx: Ctx, actor: Combatant, target: Combatant, maneuver: 
 function strike(ctx: Ctx, actor: Combatant, target: Combatant, s: Strike): AttackOutcome {
   const sheet = actor.sheet!;
   const { def, profile } = s;
+  wield(ctx.enc, actor, def, { twoHanded: s.twoHanded, thrown: !s.melee && def?.ranged === false && def.properties.includes('thrown'), action: s.attackAction === true });
   const cunning = s.cunning ?? [];
   const hidden = isHidden(actor);
   const stealthy = cunning.includes('stealth') && hidden;
@@ -1966,7 +1969,7 @@ function legendaryActions(ctx: Ctx, after: Combatant): void {
 /** The hardest-hitting of a character's weapons that pass `fits`; in melee, an Unarmed Strike when nothing beats it. */
 function bestWeapon(c: Combatant, melee: boolean, fits: (def: WeaponDef) => boolean, fists = melee): Strike | undefined {
   const options: Array<{ def?: WeaponDef; profile: WeaponAttack }> = (c.weapons ?? [])
-    .filter((w) => ready(c, w) && fits(w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
+    .filter((w) => ready(c, w) && fits(w.def) && inHand(c, w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
     .map((w) => ({ def: w.def, profile: profileOf(c, w.def) }));
   if (fists) options.push({ profile: profileOf(c, UNARMED) });
   const score = (profile: WeaponAttack): number => averageDamage(profile.damageDice) + profile.damageModifier + profile.attackBonus;
@@ -3021,8 +3024,10 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const unspoken = known.unspoken || psionic || cmd.metamagic?.includes('subtle-spell');
   const way = { subtle: psionic || cmd.metamagic?.includes('subtle-spell') === true, targets: heads };
   const asks = granted ? undefined : { index: known.index };
-  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...asks, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) }, way);
+  const casting = { source: known.source, name: known.name, ...asks, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) };
+  const silenced = castingBlocked(ctx.enc, actor, casting, way);
   if (silenced) throw silenced;
+  handsFor(ctx.enc, actor, casting, way);
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
     throw new RuleError('reaction', `${known.name} is a Reaction and cannot be cast on your turn`);
@@ -5194,6 +5199,7 @@ function deathSave(ctx: Ctx, c: Combatant): void {
 }
 
 function endOfTurn(ctx: Ctx, c: Combatant): void {
+  endHands(ctx.enc, c);
   monsterTurnEnd(ctx, c);
   pursuits(ctx, c);
   heave(ctx);

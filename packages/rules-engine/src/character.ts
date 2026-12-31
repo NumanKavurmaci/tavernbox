@@ -2163,6 +2163,8 @@ export interface CharacterSettings {
   autoCuttingWords?: boolean;
   /** Fiend Warlock: add Dark One's Own Luck to a failed save or check it can turn. On unless set to false. */
   autoDarkOnesLuck?: boolean;
+  /** At a table with the spell components rule: end the turn with a hand empty for a Reaction spell, and not with the weapon in it. Off unless set. */
+  emptyHand?: boolean;
   /** Answer damage with Hellish Rebuke when the spell is prepared. On unless set to false. */
   autoHellishRebuke?: boolean;
   /** The other features the engine uses for the character when they would change the outcome. Each is on unless set to false. */
@@ -2171,7 +2173,7 @@ export interface CharacterSettings {
   ask?: Partial<Record<AskedReaction, boolean>>;
 }
 
-export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions' | 'ask'>;
+export type AutoSetting = Exclude<keyof CharacterSettings, 'reactions' | 'ask' | 'emptyHand'>;
 
 /** What a character needs before an automatic means anything for it. `true`: every character has it. */
 type AutoSource =

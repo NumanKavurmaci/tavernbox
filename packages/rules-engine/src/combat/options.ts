@@ -77,6 +77,7 @@ import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, power
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { asked, lacking } from './casting-kit.ts';
+import { handsView, type HandsView } from './hands.ts';
 import type { MissingMaterial } from '../spell-components.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
@@ -537,6 +538,8 @@ export function lackingOutside(enc: Encounter, casterId: string): LackingSpell[]
 
 export interface TurnOptions {
   combatantId: string;
+  /** What the character holds; only at a table with the spell components rule. */
+  hands?: HandsView;
   canAct: boolean;
   actions: number;
   bonusAction: boolean;
@@ -2083,8 +2086,11 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     ...(hasAction && sought(enc, actor).length === 0 ? { search: 'nobody' as const } : {}),
   };
 
+  const hands = handsView(enc, actor);
+
   return {
     combatantId,
+    ...(hands ? { hands } : {}),
     canAct: true,
     actions: turn.actions,
     bonusAction: hasBonus,

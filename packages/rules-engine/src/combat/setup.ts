@@ -33,6 +33,7 @@ import type { TableRules } from '../table-rules.ts';
 import type { InventoryItem } from '../classes.ts';
 import { castingKit, intoKit } from './casting-kit.ts';
 import { beginTurn, freshTurn } from './commands.ts';
+import { readyHands } from './hands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put, within } from './space.ts';
 import { modsOf } from './bonuses.ts';
@@ -167,6 +168,7 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(Object.keys(mods).length > 0 ? { mods } : {}),
   };
   combatant.turn = freshTurn(combatant);
+  if (combatant.kit) combatant.kit.held = down ? [] : readyHands(combatant);
   return combatant;
 }
 

@@ -19,6 +19,7 @@ export * from './combat/types.ts';
 export * from './combat/space.ts';
 export * from './combat/sight.ts';
 export * from './combat/casting-kit.ts';
+export * from './combat/hands.ts';
 export * from './combat/core.ts';
 export * from './combat/spells/index.ts';
 export * from './combat/wild-magic.ts';

@@ -1,3 +1,4 @@
+import { inHand } from './hands.ts';
 import { SIZES, type AreaShape, type Size } from '../content.ts';
 import { aimOf, canLand, coverFromPoint, cubeSide, feetToPoint, shapeCells, shapeOrigin, type Leap } from './areas.ts';
 import {
@@ -64,7 +65,7 @@ export const weaponReach = (properties: readonly string[] | undefined): number =
  */
 export function reachOf(c: Combatant): number {
   if (c.attacks) return Math.max(REACH, ...c.attacks.filter((attack) => attack.kind === 'melee').map((attack) => attack.reach ?? REACH));
-  const held = (c.weapons ?? []).filter((carried) => carried.count > 0 && !carried.def.ranged && !(carried.def.properties.includes('two-handed') && c.hasShield));
+  const held = (c.weapons ?? []).filter((carried) => carried.count > 0 && !carried.def.ranged && inHand(c, carried.def) && !(carried.def.properties.includes('two-handed') && c.hasShield));
   return Math.max(REACH, ...held.map((carried) => weaponReach(carried.def.properties)));
 }
 
