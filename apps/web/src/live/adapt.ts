@@ -190,6 +190,7 @@ export function toPartyMembers(
         attunement: { taken: view.attunement.attuned.length + view.attunement.forming.length, limit: view.attunement.limit },
       },
       automatic: view.automatic,
+      ...(view.emptyHand === undefined ? {} : { emptyHand: view.emptyHand }),
     };
   });
 }

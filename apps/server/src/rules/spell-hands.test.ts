@@ -1,4 +1,4 @@
-import { castingBlocked, characterCombatant, freeHands, handsView, turnOptions, type Character, type Combatant, type Encounter } from '@dnd/rules-engine';
+import { castingBlocked, characterCombatant, characterView, freeHands, handsView, turnOptions, withComponentUses, type Character, type Combatant, type Encounter } from '@dnd/rules-engine';
 import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
 import { refusal } from '../refusals.ts';
@@ -252,7 +252,7 @@ describe('the hands and the rest of the rules', () => {
     expect(refused).toBeGreaterThan(50);
   });
   it('R15: a Beast has paws, and the Druid has its hands back afterwards', () => {
-    const enc = fight(armed(hero('yaren', 5), { weapons: ['quarterstaff'], shield: true }));
+    const enc = fight(armed(hero('yaren', 5), { weapons: ['quarterstaff'], shield: true, held: ['quarterstaff'] }));
     const form = turnOptions(enc, 'yaren').features.find((entry) => entry.feature === 'wild-shape')!;
     const beast = act(enc, { type: 'feature', actorId: 'yaren', feature: 'wild-shape', choice: form.choices![0]! }, SURE()).encounter;
     expect(beast.combatants.yaren!.form).toBeDefined();
@@ -307,8 +307,30 @@ describe('what playing the rule at a table brought up', () => {
     expect(held(act(enc, { type: 'end_turn', actorId: 'kaan' }, SURE()).encounter, 'kaan')).toEqual(['crystal']);
   });
 
+  it('keeps a hand empty from the start for the classes that fight with spells first, until their player says otherwise', () => {
+    const kept = (id: Parameters<typeof hero>[0], emptyHand?: boolean) => {
+      const who = hero(id, 5);
+      const chosen = { ...who, settings: { ...who.settings, ...(emptyHand === undefined ? {} : { emptyHand }) } } as Character;
+      const enc = fight(armed(chosen, { weapons: ['dagger'], bag: ['crystal'] }));
+      const [view] = withComponentUses([characterView(chosen, content)], content);
+      // The fight and the sheet say the same.
+      expect(handsView(enc, enc.combatants[id]!)?.empty).toBe(view!.emptyHand);
+      return view!.emptyHand;
+    };
+    expect(kept('kaan')).toBe(true);
+    expect(kept('yaren')).toBe(true);
+    expect(kept('kaan', false)).toBe(false);
+    expect(kept('maren')).toBe(false);
+    expect(kept('maren', true)).toBe(true);
+    // Without the rule there is nothing to choose.
+    expect(characterView(hero('kaan', 5), content)).not.toHaveProperty('emptyHand');
+    const enc = fight(armed(hero('kaan', 5), { weapons: ['dagger'], bag: ['crystal'] }));
+    expect(held(enc, 'kaan')).toEqual(['crystal']);
+  });
+
   it('does not say that both hands are taken where only the focus is still in the pack', () => {
-    const druid = armed(hero('yaren', 5), { weapons: ['quarterstaff'], shield: true });
+    // One who wants the staff in hand, and put it away for the spell.
+    const druid = armed({ ...hero('yaren', 5), settings: { ...hero('yaren', 5).settings, emptyHand: false } } as Character, { weapons: ['quarterstaff'], shield: true });
     const healed = act(fight(druid), cast('yaren', 'cure-wounds', { slotLevel: 1, targets: ['yaren'] }), SURE()).encounter;
     expect(freeHands(healed, healed.combatants.yaren!)).toBe(1);
     const lacks = (enc: Encounter, id: string, spell: string) => turnOptions(enc, id).withheld?.lacking?.find((entry) => entry.spell === spell);

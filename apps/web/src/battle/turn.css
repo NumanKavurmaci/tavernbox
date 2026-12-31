@@ -92,6 +92,10 @@ button:not(.ghost) > .turn-name :is(.icon, .cost) {
   color: var(--muted);
 }
 
+.turn-hands-why {
+  flex-basis: 100%;
+}
+
 .turn-running {
   display: flex;
   flex-wrap: wrap;

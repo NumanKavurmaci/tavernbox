@@ -2,7 +2,7 @@ import { weaponAttack, type KnownSpell } from '../character.ts';
 import { itemRef } from '../gear.ts';
 import type { WeaponDef } from '../content.ts';
 import { focusOf, focusKinds, materialOf } from '../spell-components.ts';
-import { asked, fociOf, hasPouch, type Asked, type CastingWay } from './casting-kit.ts';
+import { CASTERS, asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay } from './casting-kit.ts';
 import { grappling } from './core.ts';
 import { RuleError, currentId, type Combatant, type Encounter } from './types.ts';
 
@@ -25,14 +25,13 @@ const averageOf = (dice: string): number => {
 
 /** Weapons that take no hand between the blows: they appear for the strike and are gone. */
 const FLEETING = ['psychic-blade', 'improvised-weapon'];
-/** The classes that fight with spells first. */
-const CASTERS: readonly string[] = ['druid', 'sorcerer', 'warlock', 'wizard'];
 /** A focus that is worn, or borne on the fabric or the Shield, and needs no hand to hold it. */
 const AMULET = 'amulet';
 const EMBLEM = 'emblem';
 
 const tracked = (enc: Encounter, c: Combatant): c is Combatant & { kit: { held: string[] } } => enc.mode === 'combat' && c.kit?.held !== undefined && c.form === undefined;
 const room = (enc: Encounter, c: Combatant): number => 2 - (c.hasShield ? 1 : 0) - (grappling(enc, c) ? 1 : 0);
+const wantsEmpty = (c: Combatant): boolean => c.sheet !== undefined && keepsHandEmpty(c.sheet, c.settings);
 const isWeapon = (c: Combatant, key: string): boolean => (c.weapons ?? []).some(({ def }) => def.index === key);
 
 /** How many hands have nothing in them. */
@@ -67,9 +66,9 @@ const castingHand = (c: Combatant): string | undefined => {
  * the focus and no weapon, or the first spell would fill the other hand.
  */
 export function readyHands(c: Combatant): string[] {
-  const focus = c.settings?.emptyHand ? castingHand(c) : undefined;
+  const focus = wantsEmpty(c) ? castingHand(c) : undefined;
   if (focus !== undefined) return [focus];
-  const weapon = c.hasShield && c.settings?.emptyHand ? undefined : usual(c);
+  const weapon = c.hasShield && wantsEmpty(c) ? undefined : usual(c);
   return weapon ? [weapon] : [];
 }
 
@@ -216,7 +215,7 @@ export function dropHeld(c: Combatant): void {
  */
 export function endHands(enc: Encounter, c: Combatant): void {
   if (!tracked(enc, c) || !c.sheet) return;
-  if (c.settings?.emptyHand) {
+  if (wantsEmpty(c)) {
     if (freeHands(enc, c) > 0 || (c.turn.handled && !c.turn.swap)) return;
     // The spellcaster keeps the focus: put away, it would fill the hand again with the next spell.
     const focus = castingHand(c);
@@ -248,4 +247,4 @@ export interface HandsView {
 }
 
 export const handsView = (enc: Encounter, c: Combatant): HandsView | undefined =>
-  tracked(enc, c) ? { held: [...c.kit.held], ...(c.hasShield ? { shield: true as const } : {}), ...(grappling(enc, c) ? { grapple: true as const } : {}), free: freeHands(enc, c), ...(c.turn.handled ? { handled: true as const } : {}), ...(c.sheet?.spells.some((spell) => spell.source !== 'item') ? { empty: c.settings?.emptyHand === true } : {}) } : undefined;
+  tracked(enc, c) ? { held: [...c.kit.held], ...(c.hasShield ? { shield: true as const } : {}), ...(grappling(enc, c) ? { grapple: true as const } : {}), free: freeHands(enc, c), ...(c.turn.handled ? { handled: true as const } : {}), ...(c.sheet?.spells.some((spell) => spell.source !== 'item') ? { empty: wantsEmpty(c) } : {}) } : undefined;

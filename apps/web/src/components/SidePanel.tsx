@@ -126,6 +126,7 @@ export function SidePanel(props: {
               time={game.time}
               serverUrl={serverUrl}
               {...(game.setAutomatic && me.mine ? { onSwitch: (id: AutomaticId, use: AutomaticUse) => game.setAutomatic?.(me.id, id, use) } : {})}
+              {...(game.setEmptyHand && me.mine ? { onEmptyHand: (on: boolean) => game.setEmptyHand?.(me.id, on) } : {})}
               {...(game.claim
                 ? {
                     onRelease: () => {
@@ -218,6 +219,7 @@ function CharacterSheet(props: {
   time: TimeView | undefined;
   serverUrl: string | undefined;
   onSwitch?: (id: AutomaticId, use: AutomaticUse) => void;
+  onEmptyHand?: (on: boolean) => void;
   onRelease?: () => void;
   onLevelUp?: () => void;
   onRestChoice?: (choices: Choices) => void;
@@ -226,7 +228,7 @@ function CharacterSheet(props: {
   onAskRest?: (text: string) => void;
   restBusy?: boolean;
 }) {
-  const { member, party, time, serverUrl, onSwitch, onRelease, onLevelUp, onRestChoice, onCraft, onAskRest, restBusy } = props;
+  const { member, party, time, serverUrl, onSwitch, onEmptyHand, onRelease, onLevelUp, onRestChoice, onCraft, onAskRest, restBusy } = props;
   const starving = member.hunger !== undefined || member.thirst === true;
   const canLevelUp = member.progress?.levelUpFields != null;
   const foretold = foretoldRolls(member);
@@ -512,7 +514,7 @@ function CharacterSheet(props: {
           </ul>
         </>
       )}
-      {onSwitch && <Automatics member={member} onSwitch={onSwitch} />}
+      {onSwitch && <Automatics member={member} onSwitch={onSwitch} {...(onEmptyHand ? { onEmptyHand } : {})} />}
       {knownOptions(member).map(({ title, options }) => (
         <Fragment key={title}>
           <h3 lang="en">{title}</h3>

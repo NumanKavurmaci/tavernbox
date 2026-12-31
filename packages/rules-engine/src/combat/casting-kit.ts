@@ -1,4 +1,4 @@
-import type { Character, CharacterView, InventoryView, KnownSpell } from '../character.ts';
+import type { Character, CharacterSettings, CharacterSheet, CharacterView, InventoryView, KnownSpell } from '../character.ts';
 import type { InventoryItem } from '../classes.ts';
 import { weaponKind, type Content } from '../content.ts';
 import { itemKey, itemRef, weaponOf } from '../gear.ts';
@@ -134,6 +134,12 @@ export function useUp(c: Combatant, spell: Parameters<typeof asked>[1], way: Cas
   }
 }
 
+/** The classes that fight with spells first. */
+export const CASTERS: readonly string[] = ['druid', 'sorcerer', 'warlock', 'wizard'];
+
+/** Whether the turn ends with a hand empty: as the player chose, and until then for the classes that fight with spells first. */
+export const keepsHandEmpty = (sheet: Pick<CharacterSheet, 'classId'>, settings: Pick<CharacterSettings, 'emptyHand'> | undefined): boolean => settings?.emptyHand ?? CASTERS.includes(sheet.classId);
+
 /** At a table with the rule: the characters' bags with what each thing is good for when its bearer casts. */
 export function withComponentUses(views: readonly CharacterView[], content: Content): CharacterView[] {
   return views.map((view) => {
@@ -143,6 +149,7 @@ export function withComponentUses(views: readonly CharacterView[], content: Cont
     const knows = new Set(sheet.spells.map((spell) => spell.index));
     return {
       ...view,
+      ...(casts ? { emptyHand: keepsHandEmpty(sheet, view.settings) } : {}),
       inventory: view.inventory.map((item): InventoryView => {
         const weapon = weaponOf(item, content);
         const armed = weapon !== undefined && (weaponKind(weapon) === sheet.pactWeapon || sheet.features.includes('combat-inspiration'));

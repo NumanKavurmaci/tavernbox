@@ -10,7 +10,8 @@ Spells can ask for their components, at the tables that want it.
   a Component Pouch, and a component with a price has to be in the pack.
 - 56 new items, from a pearl to a 5,000 GP diamond, at temples, alchemists and magic shops.
 - In a fight a character has two hands. The game draws and puts away by itself; the turn says what is held, and a player
-  can keep a hand empty for a Reaction spell.
+  can keep a hand empty for a Reaction spell. That choice starts on for the Druid, Sorcerer, Warlock and Wizard; what it
+  gives and what it costs is written beside it and under "Automatic moves" on the character sheet.
 - A spell that waits for its components stays in its place, faded, and says what is missing.
 - Astral Projection costs what the book says at every table: 1,100 GP for each traveller, where it took 100 GP before.
 - The table settings have six categories: story, characters, combat, magic and items, rest, dice and pace. Nothing hides

@@ -817,6 +817,13 @@ function Hands({ hands, member, onEmpty }: { hands: NonNullable<TurnOptions['han
           {t('Tur sonunda bir elim boş kalsın')}
         </label>
       )}
+      {hands.empty !== undefined && onEmpty && (
+        <span className="turn-hands-why">
+          {hands.empty
+            ? t('Açık: Shield gibi Reaksiyon büyülerine elin hazır olur. Silahın elinde değilse uzaklaşan düşmana ancak silahsız vurursun.')
+            : t('Kapalı: silahın elinde kalır, uzaklaşan düşmana onunla vurursun. İki elin de doluysa Shield gibi Reaksiyon büyülerini yapamazsın.')}
+        </span>
+      )}
     </small>
   );
 }

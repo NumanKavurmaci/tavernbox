@@ -151,7 +151,7 @@ export const CATEGORIES: readonly Category[] = [
     settings: [
       choice('spellComponents', t('Büyü malzemeleri'), t('İki kitapta da büyü odağı ya da Component Pouch, fiyatı olmayan ve tükenmeyen malzemenin yerini tutar. Ötekilerin kendisi gerekir.'), [
         { value: false, rule: 'house', name: t('Kapalı'), text: t('Büyüler odak ve malzeme eşyası istemez. Fiyatı olan malzemenin bedeli keseden sayılır.') },
-        { value: true, rule: 'both', name: t('Açık'), text: t('Malzeme isteyen büyüler için büyü odağı ya da Component Pouch gerekir. Fiyatı olan ya da tükenen malzeme çantada eşya olarak bulunmalıdır, altın yerine geçmez. Savaşta boş bir el de gerekir.') },
+        { value: true, rule: 'both', name: t('Açık'), text: t('Malzeme isteyen büyüler için büyü odağı ya da Component Pouch gerekir. Fiyatı olan ya da tükenen malzeme çantada eşya olarak bulunmalıdır, altın yerine geçmez. Savaşta büyü için boş bir el de gerekir; eşyaları ele alıp kaldırmayı oyun kendisi yapar.') },
       ]),
       choice('attunement', 'Attunement', t('İki kitapta da bağ kurmak bir Kısa Dinlenme sürer.'), [
         { value: 'short-rest', rule: 'both', name: t('Kısa Dinlenmede'), text: t('Büyülü eşyayla bağ, bir sonraki Kısa Dinlenmede kurulur.') },

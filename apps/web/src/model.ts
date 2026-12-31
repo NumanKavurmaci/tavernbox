@@ -314,6 +314,8 @@ export interface PartyMember {
     attunement: { taken: number; limit: number };
   };
   automatic?: CharacterView['automatic'];
+  /** At a table with the spell components rule, for whoever casts: whether the turn ends with a hand empty. */
+  emptyHand?: boolean;
 }
 
 /** A move a player can send in a fight. */

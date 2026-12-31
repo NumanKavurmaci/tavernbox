@@ -259,6 +259,31 @@ describe('the hands in a fight', () => {
       await hands.getByText('Ellerinde: Shield, 1 boş el').waitFor({ timeout: 20_000 });
     });
   }
+  for (const [screen, options] of SCREENS) {
+    it(`starts a Wizard with a hand kept empty, and says what that gives and costs, on the sheet and in the fight (${screen})`, async () => {
+      const table = await seat({ tavi: 'Tavi' }, { spellComponents: true });
+      const page = await table.look(table.players[0]!.user, options);
+      await openTab(page, 'Karakter');
+      const sheet = page.locator('.automatics');
+      await sheet.locator('summary').click();
+      const choice = sheet.getByRole('combobox', { name: 'Tur sonunda bir elim boş kalsın' });
+      expect(await choice.inputValue()).toBe('on');
+      await sheet.getByText(/Druid, Sorcerer, Warlock ve Wizard için açık/).scrollIntoViewIfNeeded();
+      expect(await fits(page)).toBe(true);
+      await shot(page, `hand-sheet-${screen}`);
+      await choice.selectOption('off');
+      await expect.poll(() => choice.inputValue()).toBe('off');
+      if (screen === 'phone') await page.locator('#side-panel').getByRole('button', { name: 'Kapat', exact: true }).click();
+      await table.fight([page]);
+      await table.myTurn(page);
+      const hands = page.locator('.turn-hands');
+      await hands.getByText(/^Kapalı: silahın elinde kalır/).waitFor();
+      await hands.getByText('Tur sonunda bir elim boş kalsın').click();
+      await hands.getByText(/^Açık: Shield gibi/).waitFor();
+      expect(await fits(page)).toBe(true);
+      await shot(page, `hand-fight-${screen}`);
+    });
+  }
   it('says nothing of hands at a table without the rule', async () => {
     const table = await seat({ maren: 'Maren' });
     const page = await table.look(table.players[0]!.user, WIDE);

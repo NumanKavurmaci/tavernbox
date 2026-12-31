@@ -10,7 +10,8 @@
   Component Pouch gerekiyor; fiyatlı malzemenin de çantada olması gerekiyor.
 - İnciden 5.000 GP'lik elmasa kadar 56 yeni eşya tapınakta, simyacıda ve büyü dükkânında satılıyor.
 - Savaşta karakterin iki eli var. Gerekeni oyun kendisi eline alıp kaldırıyor; tur başlığı elde ne olduğunu yazıyor, oyuncu
-  isterse Reaksiyon büyüsü için bir elini boş bırakabiliyor.
+  isterse Reaksiyon büyüsü için bir elini boş bırakabiliyor. Bu seçenek Druid, Sorcerer, Warlock ve Wizard'da açık geliyor;
+  ne kazandırıp ne kaybettirdiği yanında ve karakter ekranındaki "Otomatik hamleler" bölümünde yazıyor.
 - Malzemesi eksik büyü yerinde soluk duruyor ve neyin eksik olduğunu söylüyor.
 - Astral Projection her masada kitaptaki bedeli istiyor: gelen herkes için 1.100 GP. Önceden 100 GP düşüyordu.
 - Masa ayarları altı kategoriye ayrıldı: hikâye, karakterler, savaş, büyü ve eşya, dinlenme, zar ve tempo. "Gelişmiş"

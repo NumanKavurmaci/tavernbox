@@ -2163,7 +2163,7 @@ export interface CharacterSettings {
   autoCuttingWords?: boolean;
   /** Fiend Warlock: add Dark One's Own Luck to a failed save or check it can turn. On unless set to false. */
   autoDarkOnesLuck?: boolean;
-  /** At a table with the spell components rule: end the turn with a hand empty for a Reaction spell, and not with the weapon in it. Off unless set. */
+  /** At a table with the spell components rule: end the turn with a hand empty for a Reaction spell, and not with the weapon in it. Where it is not set, the class decides (`keepsHandEmpty`). */
   emptyHand?: boolean;
   /** Answer damage with Hellish Rebuke when the spell is prepared. On unless set to false. */
   autoHellishRebuke?: boolean;
@@ -3167,6 +3167,8 @@ export interface CharacterView {
   settings: CharacterSettings;
   /** The settings that mean something for this character, each with its current state. */
   automatic: AutomaticView[];
+  /** At a table with the spell components rule, for whoever casts: whether a turn ends with a hand empty, with the default of the class worked in (`withComponentUses`). */
+  emptyHand?: boolean;
   /** The character may change prepared spells now: all of them, or one. */
   spellChange?: 'all' | 'one';
   /** Build choices the last rest opened again. */
