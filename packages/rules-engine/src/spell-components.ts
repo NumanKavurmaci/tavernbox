@@ -300,6 +300,8 @@ export interface MissingMaterial {
   /** The cheapest item that serves, and how many of it. None for a weapon or for coins. */
   item?: string;
   count: number;
+  /** `gp` is what all of it is worth together: dust, incense and the like are measured, and not counted. */
+  total?: true;
 }
 
 export function missingMaterial(part: MaterialPart, targets = 1): MissingMaterial {
@@ -311,7 +313,7 @@ export function missingMaterial(part: MaterialPart, targets = 1): MissingMateria
   }
   // One measure of it where there is one that will do, else as many of the largest as it takes.
   const fit = usable.find(([, def]) => def.gp >= part.gp * wanted) ?? usable.at(-1);
-  return { kind: part.kind, gp: part.gp, count: fit ? Math.ceil((part.gp * wanted) / fit[1].gp) : 1, ...(fit ? { item: fit[0] } : {}) };
+  return { kind: part.kind, gp: part.gp * wanted, total: true, count: fit ? Math.ceil((part.gp * wanted) / fit[1].gp) : 1, ...(fit ? { item: fit[0] } : {}) };
 }
 
 /** The spells an item is a priced component of, by index: alone, or as one of several of its kind. */

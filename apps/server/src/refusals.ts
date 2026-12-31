@@ -22,7 +22,7 @@ const MATERIALS: Readonly<Record<string, string>> = {
   coins: '2 CP', weapon: 'silah', 'melee-weapon': 'yakın dövüş silahı',
 };
 /** "2 x platinum-ring (50 GP)": the kind in Turkish, the numbers as they are. */
-const materials = (list: string): string => list.replace(/(^|, |\d x )([a-z-]+)(?= \()/g, (_all, before: string, kind: string) => `${before}${MATERIALS[kind] ?? kind}`).replaceAll(' x ', ' × ');
+const materials = (list: string): string => list.replace(/(^|, |\d x )([a-z-]+)(?= \()/g, (_all, before: string, kind: string) => `${before}${MATERIALS[kind] ?? kind}`).replaceAll(' x ', ' × ').replaceAll(' GP in all)', ' GP toplam)');
 
 /** By the sentence, where the names or numbers in it matter. */
 const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [

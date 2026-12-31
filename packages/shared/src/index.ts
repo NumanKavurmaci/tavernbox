@@ -98,6 +98,8 @@ export { SKILL_ABILITY, isAskedReaction } from '@dnd/rules-engine';
  * take up; send the chosen square as `at`).
  */
 export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBetween, feetToPoint, highGround, isIn, landings, shapeCells, shapeOrigin, squareOf } from '@dnd/rules-engine';
+export { COMPONENT_POUCH, SPELLBOOK, focusKinds, focusOf } from '@dnd/rules-engine';
+export type { CastingUse, LackingSpell, MissingMaterial } from '@dnd/rules-engine';
 
 export type {
   Aim,

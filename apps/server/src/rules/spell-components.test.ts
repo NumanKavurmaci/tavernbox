@@ -366,7 +366,7 @@ describe('priced materials', () => {
   it('M12: a Ritual asks for its material and uses it up', () => {
     const ritual = (...items: Array<string | InventoryItem>) => act(rest(carrying(knowing(hero('tavi', 3), 'find-familiar'), 'spellbook', ...items)), cast('tavi', 'find-familiar', { free: true, choice: 'cat' }));
     expect(ritual('incense-10').encounter.combatants.tavi!.kit!.used).toEqual({ 'incense-10': 1 });
-    expect(() => ritual()).toThrow('incense (10 GP)');
+    expect(() => ritual()).toThrow('incense (10 GP in all)');
   });
 
   it('M13: a spell at work asks for nothing again', () => {

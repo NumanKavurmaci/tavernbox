@@ -101,8 +101,8 @@ function holds(c: Combatant, part: MaterialPart, targets: number): boolean {
 /** The priced components the character lacks for a casting. */
 export const lacking = (c: Combatant, need: Asked, way: CastingWay = {}): MissingMaterial[] => need.parts.filter((part) => !holds(c, part, way.targets ?? 1)).map((part) => missingMaterial(part, way.targets));
 
-/** "diamond (300 GP)", "4 x ivory-strip (50 GP each)": how a refusal names what is missing. */
-const worded = ({ kind, gp, count }: MissingMaterial): string => (count > 1 ? `${count} x ${kind} (${gp} GP)` : `${kind} (${gp} GP)`);
+/** "diamond (300 GP)", "4 x ivory-strip (50 GP)", "ruby-dust (1500 GP in all)": how a refusal names what is missing. */
+const worded = ({ kind, gp, count, total }: MissingMaterial): string => (total ? `${kind} (${gp} GP in all)` : count > 1 ? `${count} x ${kind} (${gp} GP)` : `${kind} (${gp} GP)`);
 
 /** Why the character lacks the components of the spell, if it does. */
 export function componentsMissing(c: Combatant, spell: Parameters<typeof asked>[1], way: CastingWay = {}): RuleError | undefined {
