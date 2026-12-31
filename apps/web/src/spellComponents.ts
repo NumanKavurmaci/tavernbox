@@ -52,8 +52,9 @@ function needText({ kind, gp, count, item, total }: Need, book: ItemBook | null)
 }
 
 /** Why a spell cannot be cast for want of its components: the same words in a fight, on the sheet and beside the message box. */
-export function lackingText({ code, needs = [] }: Pick<LackingSpell, 'code' | 'needs'>, book: ItemBook | null): string {
+export function lackingText({ code, needs = [], stowed }: Pick<LackingSpell, 'code' | 'needs' | 'stowed'>, book: ItemBook | null): string {
   if (code === 'no-focus') return t('Büyü odağı ya da Component Pouch gerekir, üzerinde ikisi de yok.');
+  if (code === 'no-hand' && stowed) return t('Odağın elinde olmalı. Bu tur zaten bir eşya aldın ya da bıraktın, onu artık çıkaramazsın.');
   if (code === 'no-hand') return t('Boş bir el gerekir, iki elin de dolu.');
   return t('Eksik malzeme: {items}.', { items: needs.map((need) => needText(need, book)).join(', ') });
 }

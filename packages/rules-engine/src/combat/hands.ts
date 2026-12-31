@@ -53,8 +53,22 @@ const usual = (c: Combatant): string | undefined =>
     .map(({ def }) => ({ key: def.index, score: score(c, def) }))
     .sort((a, b) => b.score - a.score)[0]?.key;
 
-/** What a character has in its hands as a fight begins. One who keeps a hand empty behind a Shield has no weapon out. */
+/** The focus that whoever fights with spells first holds in one hand while the other stays empty; undefined where a Shield, or another craft, leaves no such choice. */
+const castingHand = (c: Combatant): string | undefined => {
+  if (c.hasShield || !c.sheet || !CASTERS.includes(c.sheet.classId)) return undefined;
+  const foci = fociOf(c).filter((key) => key !== '');
+  const weapon = usual(c);
+  return weapon !== undefined && foci.includes(weapon) ? weapon : foci[0];
+};
+
+/**
+ * What a character has in its hands as a fight begins. One who keeps a hand
+ * empty behind a Shield has no weapon out; a spellcaster who does so holds
+ * the focus and no weapon, or the first spell would fill the other hand.
+ */
 export function readyHands(c: Combatant): string[] {
+  const focus = c.settings?.emptyHand ? castingHand(c) : undefined;
+  if (focus !== undefined) return [focus];
   const weapon = c.hasShield && c.settings?.emptyHand ? undefined : usual(c);
   return weapon ? [weapon] : [];
 }
@@ -116,9 +130,13 @@ const plan = (enc: Encounter, c: Combatant, need: Asked | undefined): Move[] | u
 
 type Spell = Pick<KnownSpell, 'source' | 'name'> & { index?: string; again?: true };
 
+/** A hand is empty, and what the spell needs in it is still in the pack: the turn has no time left to take it out. */
+export const focusStowed = (enc: Encounter, c: Combatant): boolean => freeHands(enc, c) > 0;
+
 /** Why the character's hands do not let it cast the spell, if they do not. */
 export function handsTaken(enc: Encounter, c: Combatant, spell: Spell, way: CastingWay = {}): RuleError | undefined {
-  return plan(enc, c, asked(c, spell, way)) ? undefined : new RuleError('no-hand', `${spell.name} needs a free hand, and both hands of ${c.name} are taken`);
+  if (plan(enc, c, asked(c, spell, way))) return undefined;
+  return new RuleError('no-hand', focusStowed(enc, c) ? `${spell.name} needs a Spellcasting Focus in hand, and ${c.name} has no time left this turn to take it out` : `${spell.name} needs a free hand, and both hands of ${c.name} are taken`);
 }
 
 function pay(c: Combatant, move: Move): void {
@@ -182,6 +200,9 @@ export function settleHands(enc: Encounter, c: Combatant): void {
   if (tracked(enc, c)) trim(c, Math.max(0, room(enc, c)));
 }
 
+/** A Shield on one arm and a creature in the other hand: a weapon can be struck with only once the creature is let go of. */
+export const noHandToSpare = (enc: Encounter, c: Combatant, def: WeaponDef | undefined): boolean => def !== undefined && !FLEETING.includes(def.index) && tracked(enc, c) && room(enc, c) < 1;
+
 /** Whoever falls Unconscious drops what it holds. */
 export function dropHeld(c: Combatant): void {
   if (c.kit?.held) c.kit.held = [];
@@ -197,7 +218,9 @@ export function endHands(enc: Encounter, c: Combatant): void {
   if (!tracked(enc, c) || !c.sheet) return;
   if (c.settings?.emptyHand) {
     if (freeHands(enc, c) > 0 || (c.turn.handled && !c.turn.swap)) return;
-    const out = c.kit.held.find((key) => !isWeapon(c, key)) ?? c.kit.held[0];
+    // The spellcaster keeps the focus: put away, it would fill the hand again with the next spell.
+    const focus = castingHand(c);
+    const out = (focus !== undefined && c.kit.held.includes(focus) ? c.kit.held.find((key) => key !== focus) : undefined) ?? c.kit.held.find((key) => !isWeapon(c, key)) ?? c.kit.held[0];
     if (out === undefined || (c.turn.handled && !isWeapon(c, out))) return;
     pay(c, { stow: out });
     c.kit.held = c.kit.held.filter((key) => key !== out);

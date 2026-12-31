@@ -8,7 +8,7 @@
 
 - Varsayılan olarak kapalı gelen yeni masa ayarı: büyü malzemeleri. Açıkken malzeme isteyen büyü için büyü odağı ya da
   Component Pouch gerekiyor; fiyatlı malzemenin de çantada olması gerekiyor.
-- İnciden 25.000 GP'lik elmasa kadar 56 yeni eşya tapınakta, simyacıda ve büyü dükkânında satılıyor.
+- İnciden 5.000 GP'lik elmasa kadar 56 yeni eşya tapınakta, simyacıda ve büyü dükkânında satılıyor.
 - Savaşta karakterin iki eli var. Gerekeni oyun kendisi eline alıp kaldırıyor; tur başlığı elde ne olduğunu yazıyor, oyuncu
   isterse Reaksiyon büyüsü için bir elini boş bırakabiliyor.
 - Malzemesi eksik büyü yerinde soluk duruyor ve neyin eksik olduğunu söylüyor.

@@ -8,7 +8,7 @@ Spells can ask for their components, at the tables that want it.
 
 - New table setting, off by default: spell components. A spell with a Material component then needs a Spellcasting Focus or
   a Component Pouch, and a component with a price has to be in the pack.
-- 56 new items, from a pearl to a 25,000 GP diamond, at temples, alchemists and magic shops.
+- 56 new items, from a pearl to a 5,000 GP diamond, at temples, alchemists and magic shops.
 - In a fight a character has two hands. The game draws and puts away by itself; the turn says what is held, and a player
   can keep a hand empty for a Reaction spell.
 - A spell that waits for its components stays in its place, faded, and says what is missing.

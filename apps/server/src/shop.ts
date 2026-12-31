@@ -470,7 +470,7 @@ export function describeShop(shop: Shop, wares: readonly WareView[], purses: str
     plain.length > 0 ? `Plain wares, as many as anyone wants: ${shelves.join(', ')}. For example: ${examples(plain, 5).map(priced).join(', ')}.` : 'No plain wares.',
     ...(components.length > 0 ? [`Among them the priced Material components of spells: ${components.map(priced).join(', ')}.`] : []),
     special ? `Special wares, while they last: ${special}.` : 'No special wares: nothing magic is for sale here.',
-    `For what the party sells, ${shop.seller} pays half the rulebook's price.`,
+    `For what the party sells, ${shop.seller} pays half the rulebook's price${components.length > 0 ? ', and the full worth of a gem' : ''}.`,
     `The party's coins: ${purses}.`,
     `Tell how ${shop.seller} shows the wares, and name the special ones with exactly these prices. Name no ware and no price that is not listed here; what a plain ware costs, the players read on their screens. When a player buys or sells in words instead, call trade.`,
   ].join('\n');

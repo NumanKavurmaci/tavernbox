@@ -181,7 +181,7 @@ import {
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
 import { useUp } from './casting-kit.ts';
-import { endHands, handsFor, inHand, settleHands, wield } from './hands.ts';
+import { endHands, handsFor, inHand, noHandToSpare, settleHands, wield } from './hands.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
 import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
@@ -1376,8 +1376,8 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: E
   if (needsTwoHands && actor.hasShield) {
     throw new RuleError('hands', `${def!.name} needs two hands, and ${actor.name} is holding a shield`);
   }
-  // Both hands on the weapon: whoever one of them held is loose.
-  if (needsTwoHands) letGo(ctx, actor);
+  // Both hands on the weapon: whoever one of them held is loose. Behind a Shield there is only the one hand, for the weapon or for the creature.
+  if (needsTwoHands || noHandToSpare(ctx.enc, actor, def)) letGo(ctx, actor);
   const profile = profileOf(actor, def ?? UNARMED, needsTwoHands);
   const ownTurn = !inCombat(ctx) || currentId(ctx.enc) === actor.id;
   if (cmd.reckless && !effect(actor, 'reckless')) {
@@ -1661,7 +1661,7 @@ function trueStrike(ctx: Ctx, actor: Combatant, target: Combatant, known: KnownS
   const best = usable.sort((a, b) => score(b) - score(a))[0];
   if (!best) throw new RuleError('out-of-reach', `${actor.name} carries no weapon${weapon ? ` "${weapon}"` : ''} that reaches ${target.name}`);
   if (best.melee) closeIn(ctx, actor, target, true, weaponReach(best.def?.properties));
-  if (best.twoHanded) letGo(ctx, actor);
+  if (best.twoHanded || noHandToSpare(ctx.enc, actor, best.def)) letGo(ctx, actor);
   ctx.events.push({ type: 'spell', casterId: actor.id, spell: known.index, name: known.name, slotLevel: 0, targets: [target.id], narrative: false });
   strike(ctx, actor, target, best);
 }

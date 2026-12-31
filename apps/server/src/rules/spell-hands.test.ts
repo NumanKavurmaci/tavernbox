@@ -1,6 +1,7 @@
 import { castingBlocked, characterCombatant, freeHands, handsView, turnOptions, type Character, type Combatant, type Encounter } from '@dnd/rules-engine';
 import { allSpells } from '@dnd/srd-data';
 import { describe, expect, it } from 'vitest';
+import { refusal } from '../refusals.ts';
 import { act, arena, cast, code, content, d20s, eventsOf, hero, hit, knowing, monster, stand, turnOf } from './helpers.ts';
 
 /** The hands of the spell components rule: E1 to E18 of its plan. */
@@ -268,5 +269,53 @@ describe('the hands and the rest of the rules', () => {
     enc = act(enc, hit('lira', 'ogre', 'greatsword'), SURE()).encounter;
     enc = act(enc, hit('lira', 'ogre', 'handaxe', { thrown: true }), SURE()).encounter;
     expect(held(enc, 'lira')).toEqual(['greatsword']);
+  });
+});
+
+describe('what playing the rule at a table brought up', () => {
+  it('behind a Shield, a weapon is struck with only once the grappled creature is let go of', () => {
+    const grappling = (shield: boolean) => {
+      const enc = fight(armed(cleric, { weapons: ['mace'], shield, held: [] }));
+      enc.combatants.ogre!.conditions.push({ id: 'grappled', source: 'grapple', sourceId: 'maren', escapeDc: 30 });
+      return enc;
+    };
+    const holds = (enc: Encounter) => enc.combatants.ogre!.conditions.some(({ id }) => id === 'grappled');
+    const struck = act(grappling(true), hit('maren', 'ogre', 'mace'), SURE()).encounter;
+    expect(holds(struck)).toBe(false);
+    expect(handsView(struck, struck.combatants.maren!)).toMatchObject({ held: ['mace'], shield: true, free: 0 });
+    // A fist needs no hand of its own, and without a Shield there is one for the mace.
+    expect(holds(act(grappling(true), hit('maren', 'ogre', 'unarmed'), SURE()).encounter)).toBe(true);
+    expect(holds(act(grappling(false), hit('maren', 'ogre', 'mace'), SURE()).encounter)).toBe(true);
+    // Nothing changes at a table without the rule.
+    const plain = grappling(true);
+    delete plain.combatants.maren!.kit;
+    expect(holds(act(plain, hit('maren', 'ogre', 'mace'), SURE()).encounter)).toBe(true);
+  });
+
+  it('a spellcaster who wants a hand empty has one after every turn, from the first on', () => {
+    const sorcerer = { ...hero('kaan', 5), settings: { ...hero('kaan', 5).settings, emptyHand: true } } as Character;
+    let enc = fight(armed(sorcerer, { weapons: ['dagger'], bag: ['crystal'] }));
+    expect(held(enc, 'kaan')).toEqual(['crystal']);
+    for (let round = 1; round <= 3; round += 1) {
+      enc = act(enc, cast('kaan', 'fireball', { slotLevel: 3, targets: ['ogre'] }), SURE()).encounter;
+      enc.combatants.ogre!.hp = enc.combatants.ogre!.hpMax;
+      enc = turnOf(act(enc, { type: 'end_turn', actorId: 'kaan' }, SURE()).encounter, 'kaan');
+      expect(freeHands(enc, enc.combatants.kaan!), `round ${round}`).toBe(1);
+    }
+    // A choice made in the middle of the fight, with both in hand: the weapon goes, and the focus stays for the next spell.
+    enc.combatants.kaan!.kit!.held = ['dagger', 'crystal'];
+    expect(held(act(enc, { type: 'end_turn', actorId: 'kaan' }, SURE()).encounter, 'kaan')).toEqual(['crystal']);
+  });
+
+  it('does not say that both hands are taken where only the focus is still in the pack', () => {
+    const druid = armed(hero('yaren', 5), { weapons: ['quarterstaff'], shield: true });
+    const healed = act(fight(druid), cast('yaren', 'cure-wounds', { slotLevel: 1, targets: ['yaren'] }), SURE()).encounter;
+    expect(freeHands(healed, healed.combatants.yaren!)).toBe(1);
+    const lacks = (enc: Encounter, id: string, spell: string) => turnOptions(enc, id).withheld?.lacking?.find((entry) => entry.spell === spell);
+    expect(lacks(healed, 'yaren', 'shillelagh')).toMatchObject({ code: 'no-hand', stowed: true });
+    const c = healed.combatants.yaren!;
+    const why = castingBlocked(healed, c, c.sheet!.spells.find(({ index }) => index === 'shillelagh')!)!;
+    expect(refusal('tr', why.message, why.code)).toMatch(/odağın elde olması gerekir/);
+    expect(lacks(fight(armed(cleric, { weapons: ['mace'], shield: true }), true), 'maren', 'cure-wounds')).not.toHaveProperty('stowed');
   });
 });

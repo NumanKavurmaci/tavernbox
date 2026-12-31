@@ -65,6 +65,7 @@ const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [
   [/^(.+) needs Material components worth (\d+) GP, and (.+) has ([\d.]+) GP$/, (spell, cost, who, has) => `${spell} için ${cost} GP değerinde malzeme gerekir, ${who} üzerinde ${has} GP var.`],
   [/^(.+) needs Material components (.+) does not carry: (.+)$/, (spell, who, what) => `${spell} için gereken malzeme ${who} üzerinde yok: ${materials(what)}.`],
   [/^(.+) needs a Spellcasting Focus or a Component Pouch, and (.+) has neither$/, (spell, who) => `${spell} için büyü odağı ya da Component Pouch gerekir, ${who} üzerinde ikisi de yok.`],
+  [/^(.+) needs a Spellcasting Focus in hand, and (.+) has no time left this turn to take it out$/, (spell, who) => `${spell} için odağın elde olması gerekir, ${who} bu tur onu çıkaramaz: tur başına bir eşya alınır ya da bırakılır.`],
   [/^(.+) needs a free hand, and both hands of (.+) are taken$/, (spell, who) => `${spell} için boş bir el gerekir, ${who} iki elini de kullanıyor.`],
   [/^(.+) has no (.+) left(?:,.*)?$/, (who, what) => `${who} için ${what} kalmadı.`],
   [/^(.+) is once (?:per|on each).*$/, (what) => `${what} bir turda bir kez kullanılır.`],

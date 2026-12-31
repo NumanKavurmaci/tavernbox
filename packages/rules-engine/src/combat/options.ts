@@ -77,7 +77,7 @@ import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, power
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { asked, lacking } from './casting-kit.ts';
-import { handsView, type HandsView } from './hands.ts';
+import { focusStowed, handsView, type HandsView } from './hands.ts';
 import type { MissingMaterial } from '../spell-components.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
@@ -517,6 +517,8 @@ export interface LackingSpell {
   /** 'no-focus': neither a Spellcasting Focus nor a Component Pouch. 'no-material': what is in `needs`. 'no-hand': both hands are taken. */
   code: LackingCode;
   needs?: MissingMaterial[];
+  /** With 'no-hand': a hand is empty, but the turn has no time left to take the focus out of the pack. */
+  stowed?: true;
 }
 const LACKING = ['no-focus', 'no-material', 'no-hand'] as const;
 export type LackingCode = (typeof LACKING)[number];
@@ -527,7 +529,7 @@ function lackingSpell(enc: Encounter, actor: Combatant, known: KnownSpell): Lack
   const code = LACKING.find((entry) => entry === castingBlocked(enc, actor, known)?.code);
   if (!code) return undefined;
   const need = code === 'no-material' ? asked(actor, known) : undefined;
-  return { spell: known.index, name: known.name, level: known.level, code, ...(need ? { needs: lacking(actor, need) } : {}) };
+  return { spell: known.index, name: known.name, level: known.level, code, ...(need ? { needs: lacking(actor, need) } : {}), ...(code === 'no-hand' && focusStowed(enc, actor) ? { stowed: true as const } : {}) };
 }
 
 /** Outside a fight: the spells of the character's own that wait for their components. */

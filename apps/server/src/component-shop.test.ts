@@ -74,6 +74,13 @@ describe('Material components at a seller', () => {
     expect([has('maren', 'diamond-300'), has('maren', 'diamond-dust-100'), view('maren').gp]).toEqual([0, 0, purse - 350]);
   });
 
+  it('tells the GM what a seller pays for a gem, and nothing new without the rule', () => {
+    for (const on of [true, false]) {
+      const { game } = table(on);
+      expect(game.showWares('Mirza', { kind: 'magic' }).includes("half the rulebook's price, and the full worth of a gem.")).toBe(on);
+    }
+  });
+
   it('S6: earns nobody anything by buying and selling, however good the price', () => {
     for (const prices of ['low', 'fair', 'high'] as const) {
       for (const ware of onSale(stall('magic', 4, prices))) expect(paidFor(ware, content), `${ware.index}, ${prices}`).toBeLessThanOrEqual(ware.price);

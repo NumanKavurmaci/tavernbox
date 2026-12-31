@@ -1348,6 +1348,7 @@
   "Büyüler odak ve malzeme eşyası istemez. Fiyatı olan malzemenin bedeli keseden sayılır.": "Spells ask for no focus and no component items. The price of a priced component is counted from the purse.",
   "Malzeme isteyen büyüler için büyü odağı ya da Component Pouch gerekir. Fiyatı olan ya da tükenen malzeme çantada eşya olarak bulunmalıdır, altın yerine geçmez. Savaşta boş bir el de gerekir.": "Spells with a Material component need a Spellcasting Focus or a Component Pouch. A component that has a price or is used up must be in the pack as an item; gold does not stand in for it. In a fight they need a free hand too.",
   "Büyü odağı ya da Component Pouch gerekir, üzerinde ikisi de yok.": "It needs a Spellcasting Focus or a Component Pouch, and you carry neither.",
+  "Odağın elinde olmalı. Bu tur zaten bir eşya aldın ya da bıraktın, onu artık çıkaramazsın.": "Your focus has to be in hand. You have already taken out or put away one thing this turn.",
   "Boş bir el gerekir, iki elin de dolu.": "It needs a free hand, and both of yours are taken.",
   "Eksik malzeme: {items}.": "Missing component: {items}.",
   "bir silah": "a weapon",

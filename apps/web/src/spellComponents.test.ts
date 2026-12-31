@@ -60,6 +60,7 @@ describe('why a spell waits for its components', () => {
     expect(words.lackingText(lacks('true-strike'), items)).toBe('Eksik malzeme: bir silah.');
     expect(words.lackingText({ code: 'no-focus' }, null)).toMatch(/Büyü odağı ya da Component Pouch/);
     expect(words.lackingText({ code: 'no-hand' }, null)).toMatch(/Boş bir el/);
+    expect(words.lackingText({ code: 'no-hand', stowed: true }, null)).toMatch(/Odağın elinde/);
   });
 
   it('U2: has words for every spell before the names of the items are here, or when a name says the price itself', () => {
