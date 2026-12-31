@@ -7,7 +7,7 @@ import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
 import { checkMath, checkTitle, rollMath } from '../labels.ts';
-import type { CastOption, GameView, PartyMember, SpellCast, SpellStat } from '../model.ts';
+import type { CastOption, GameView, PartyMember, LackingSpell, SpellCast, SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
 import { useGrow } from '../useGrow.ts';
@@ -16,7 +16,8 @@ import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
 import { classIcon, Icon } from './Icon.tsx';
 import { ShopButton } from './Shop.tsx';
-import { CastChip } from './Spells.tsx';
+import { useLackingText } from '../spellComponents.ts';
+import { CastChip, LackingChip } from './Spells.tsx';
 import { StoryTime } from './StoryTime.tsx';
 import { Newest, Term } from './Term.tsx';
 
@@ -462,13 +463,15 @@ function CharacterPicker({ game, onCreate }: { game: GameView; onCreate?: () => 
 }
 
 /** The caster this browser plays, with the spells it can name in a sentence to cast them. */
-function casterOf({ party, combat }: GameView): { me: PartyMember; spells: SpellStat[]; casts: CastOption[] } | null {
+function casterOf({ party, combat }: GameView): { me: PartyMember; spells: SpellStat[]; casts: CastOption[]; lacking: readonly LackingSpell[] } | null {
   const me = party.find((member) => member.isMe);
-  if (!me?.casts || combat) return null;
+  if (!me || !(me.casts || me.lacking) || combat) return null;
+  // Named all the same, cantrips too, so that the player hears why it does not work.
+  const lacking = me.lacking ?? [];
   // A cantrip costs nothing, so there is nothing to tell or to ask.
-  const casts = me.casts.filter((option) => option.level > 0 && option.targets?.useful.length !== 0);
-  const spells = [...me.spells, ...me.spellItems.flatMap((item) => item.spells)].filter((spell) => casts.some((option) => option.spell === spell.key));
-  return { me, spells, casts };
+  const casts = (me.casts ?? []).filter((option) => option.level > 0 && option.targets?.useful.length !== 0);
+  const spells = [...me.spells, ...me.spellItems.flatMap((item) => item.spells)].filter((spell) => casts.some((option) => option.spell === spell.key) || lacking.some((short) => short.spell === spell.key));
+  return { me, spells, casts, lacking };
 }
 
 function mentionsCast(game: GameView, text: string): boolean {
@@ -483,6 +486,7 @@ function useCasting(game: GameView, text: string, { cast: draft, setCast }: Draf
     if (text === '' && draft && !added) setCast(null);
   }, [text, draft, added, setCast]);
   const caster = casterOf(game);
+  const lackingWhy = useLackingText(caster?.lacking);
   if (!caster) return null;
   const { me } = caster;
   const spoken = spellInText(text, caster.spells);
@@ -492,6 +496,12 @@ function useCasting(game: GameView, text: string, { cast: draft, setCast }: Draf
     option = optionOf(me.casts, draft);
     const known = draft.item === null ? me.spells : (me.spellItems.find(({ key }) => key === draft.item)?.spells ?? []);
     spell = known.find(({ key }) => key === draft.spell) ?? null;
+  }
+  const short = !added && spoken && !option ? caster.lacking.find((one) => one.spell === spoken.key) : undefined;
+  if (short && spoken) {
+    const its: CastDraft = { casterId: me.id, spell: spoken.key, level: spoken.level, item: null };
+    if (draft?.declined && draft.spell === its.spell) return null;
+    return { chip: <LackingChip spell={spoken} why={lackingWhy(short)} onRemove={() => setCast({ ...its, declined: true })} />, draft: its, ready: true, alone: false };
   }
   if (!spell || !option) return null;
   const its: CastDraft = { casterId: me.id, spell: spell.key, level: option.from?.level ?? spell.level, item: option.from?.key ?? null, ...(added ? { added } : {}) };

@@ -1344,5 +1344,18 @@
   "Malzemesi en az {gp} GP; kesendeki para yetmiyor.": "Its Material components cost at least {gp} GP; you do not have that much.",
   "Menzildeki hedef bunun için fazla iri: en çok bir boy büyüğünü tutar ya da itersin.": "The target in reach is too large for this: you can grapple or shove a creature at most one size larger than you.",
   "{subject}: toplam {total}": "{subject}: total {total}",
-  "{subject}: toplam {total}, Zorluk Derecesi {dc}": "{subject}: total {total}, DC {dc}"
+  "{subject}: toplam {total}, Zorluk Derecesi {dc}": "{subject}: total {total}, DC {dc}",
+  "Büyü malzemeleri": "Spell components",
+  "Büyüler odak ve malzeme eşyası istemez. Fiyatı olan malzemenin bedeli keseden sayılır.": "Spells ask for no focus and no component items. The price of a priced component is counted from the purse.",
+  "Malzeme isteyen büyüler için büyü odağı ya da Component Pouch gerekir. Fiyatı olan ya da tükenen malzeme çantada eşya olarak bulunmalıdır, altın yerine geçmez. Savaşta boş bir el de gerekir.": "Spells with a Material component need a Spellcasting Focus or a Component Pouch. A component that has a price or is used up must be in the pack as an item; gold does not stand in for it. In a fight they need a free hand too.",
+  "Büyü odağı ya da Component Pouch gerekir, üzerinde ikisi de yok.": "It needs a Spellcasting Focus or a Component Pouch, and you carry neither.",
+  "Boş bir el gerekir, iki elin de dolu.": "It needs a free hand, and both of yours are taken.",
+  "Eksik malzeme: {items}.": "Missing component: {items}.",
+  "bir silah": "a weapon",
+  "bir yakın dövüş silahı": "a melee weapon",
+  "Mesajla yapılamayacak büyü": "The spell that cannot go with the message",
+  "Şu büyülerin malzemesi: {spells}.": "A component of these spells: {spells}.",
+  "Karakterin bildikleri: {spells}.": "Those the character knows: {spells}.",
+  "Büyü odağı": "Spellcasting Focus",
+  "Bu masada büyüler malzeme ister. Seçtiğin eşyalarda büyü odağı ya da Component Pouch yok: birini bulana ya da satın alana kadar malzeme isteyen büyülerini yapamazsın. İstersen böyle de devam edebilirsin.": "Spells ask for their components at this table. The equipment you picked has neither a Spellcasting Focus nor a Component Pouch: until you find or buy one you cannot cast your spells with a Material component. You can go on like this if you wish."
 }

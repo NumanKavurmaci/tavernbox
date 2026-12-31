@@ -2475,6 +2475,19 @@ button.spell-head:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+.spell-lacking .spell-head > * {
+  opacity: 0.5;
+}
+
+.spell-body .spell-why {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.item-note.item-focus {
+  color: var(--accent);
+}
+
 .spell-body {
   display: grid;
   gap: 0.65rem;

@@ -154,6 +154,9 @@ export interface CastOption {
   rolls: Readonly<Record<number, RollPreview>>;
 }
 
+/** A spell that waits for its components, at a table that asks for them. */
+export type LackingSpell = NonNullable<CharacterView['lacking']>[number];
+
 /** A casting a player asks for. */
 export type SpellCast = Omit<Extract<PlayerCommand, { type: 'cast' }>, 'type' | 'actorId'>;
 
@@ -213,6 +216,8 @@ export interface EquipmentItem {
   charges: ChargeStat | null;
   /** For an item that keeps spells cast into it: the levels it has room for, and what waits in it. */
   stored: NonNullable<CharacterView['stored']>[string] | null;
+  /** At a table that asks for spell components: whether the character casts with it, and the spells it is a component of. */
+  casting?: NonNullable<CharacterView['inventory'][number]['casting']>;
   /** What has to come off, one of them at least, before this can be put on: names. */
   inTheWay: readonly string[];
 }
@@ -288,6 +293,8 @@ export interface PartyMember {
   spellItems: readonly SpellItem[];
   /** Set while spells can be cast outside a fight by whoever plays the character; those of the items come last. */
   casts?: readonly CastOption[];
+  /** Outside a fight, at a table that asks for spell components: the spells the character cannot cast for want of them. */
+  lacking?: readonly LackingSpell[];
   /** Outside a fight: what the magic items can do now, and those a spell could be cast into. */
   itemPowers?: readonly PowerOption[];
   storing?: readonly StoreOption[];
