@@ -232,3 +232,39 @@ describe('hands and the turn', () => {
     expect(JSON.stringify(act(plain, hit('maren', 'ogre', 'mace'), SURE()).encounter)).not.toMatch(/"(handled|swap|held|kit)"/);
   });
 });
+
+describe('the hands and the rest of the rules', () => {
+  it('R12: what the options hold back is refused when it is asked for all the same, for the same reason', () => {
+    let refused = 0;
+    for (const id of ['tavi', 'maren', 'kaan', 'yaren', 'melis', 'aldric', 'nira'] as const) {
+      const enc = fight(armed(hero(id, 9), { weapons: ['mace'], shield: true }), true);
+      const options = turnOptions(enc, id);
+      for (const { spell, code: reason } of options.withheld?.lacking ?? []) {
+        expect(options.spells.map((entry) => entry.spell), `${id} ${spell}`).not.toContain(spell);
+        const level = Math.max(content.spell(spell)!.level, 0);
+        expect(code(() => act(enc, cast(id, spell, { ...(level > 0 ? { slotLevel: level } : {}), targets: ['ogre'] }), SURE())), `${id} ${spell}`).toBe(reason);
+        refused += 1;
+      }
+    }
+    expect(refused).toBeGreaterThan(50);
+  });
+  it('R15: a Beast has paws, and the Druid has its hands back afterwards', () => {
+    const enc = fight(armed(hero('yaren', 5), { weapons: ['quarterstaff'], shield: true }));
+    const form = turnOptions(enc, 'yaren').features.find((entry) => entry.feature === 'wild-shape')!;
+    const beast = act(enc, { type: 'feature', actorId: 'yaren', feature: 'wild-shape', choice: form.choices![0]! }, SURE()).encounter;
+    expect(beast.combatants.yaren!.form).toBeDefined();
+    expect(turnOptions(beast, 'yaren')).not.toHaveProperty('hands');
+    delete beast.combatants.yaren!.form;
+    expect(turnOptions(beast, 'yaren').hands).toMatchObject({ held: ['quarterstaff'] });
+  });
+  it('R16: a pact weapon is the focus of its Warlock, and Extra Attack changes weapons as it likes', () => {
+    const warlock = armed(hero('zehra', 5), { weapons: ['longsword'] });
+    warlock.sheet!.pactWeapon = 'longsword';
+    warlock.sheet!.invocations = [];
+    expect(why(fight(warlock, true), 'zehra', 'hold-person')).toBeUndefined();
+    let enc = fight(armed(hero('lira', 5), { weapons: ['greatsword', 'flail', 'handaxe'] }));
+    enc = act(enc, hit('lira', 'ogre', 'greatsword'), SURE()).encounter;
+    enc = act(enc, hit('lira', 'ogre', 'handaxe', { thrown: true }), SURE()).encounter;
+    expect(held(enc, 'lira')).toEqual(['greatsword']);
+  });
+});
