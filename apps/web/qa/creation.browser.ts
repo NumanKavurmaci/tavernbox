@@ -127,7 +127,7 @@ describe('a table that starts at a higher level', () => {
     const page = await table.look(table.players[0]!.user);
     await page.locator('#side-panel').waitFor();
     // Lira was made at this table: she has the Experience Points for level 3 and is level 1 until her player says so.
-    expect(await page.locator('#side-panel').innerText()).toMatch(/900/);
+    await expect.poll(() => page.locator('#side-panel').innerText()).toMatch(/900/);
     await shot(page, 'level-three');
     await page.locator('#side-panel').getByRole('button', { name: /[Ss]eviye/ }).first().click();
     await page.getByRole('button', { name: '2. seviyeye geç' }).click();

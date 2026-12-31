@@ -31,13 +31,12 @@ const openTab = async (page: Page, name: string): Promise<void> => {
 const spell = (page: Page, name: string) => page.locator('#side-panel .spell-list > li', { has: page.locator('.spell-head', { hasText: name }) }).first();
 
 describe('the table setting', () => {
-  it('U1: stands among the advanced ones, comes switched off, and keeps what the founder picks', async () => {
+  it('U1: stands in the open with the main ones, comes switched off, and keeps what the founder picks', async () => {
     const table = await seat({ maren: 'Maren' });
     const page = await table.look(table.gm, WIDE);
     const open = async () => {
       await page.getByRole('button', { name: /Ayarlar/ }).first().click();
       await page.getByRole('button', { name: 'Masa ayarları' }).or(page.getByRole('tab', { name: 'Masa ayarları' })).first().click();
-      await page.locator('.table-settings summary', { hasText: 'Gelişmiş' }).click();
     };
     const setting = page.locator('.table-settings .cc-field', { has: page.getByRole('heading', { name: 'Büyü malzemeleri' }) });
     const picked = () => setting.locator('[aria-pressed="true"], .picked').first().innerText();
