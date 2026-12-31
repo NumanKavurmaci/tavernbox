@@ -104,7 +104,7 @@ describe('hands and gestures', () => {
     expect(why(enc, 'maren', 'cure-wounds')).toBeUndefined();
     enc.combatants.ogre!.conditions.push({ id: 'grappled', source: 'grapple', sourceId: 'maren', escapeDc: 30 });
     expect(why(enc, 'maren', 'cure-wounds')).toBe('no-hand');
-    expect(handsView(enc, enc.combatants.maren!)).toEqual({ held: [], shield: true, grapple: true, free: 0, handled: true });
+    expect(handsView(enc, enc.combatants.maren!)).toEqual({ held: [], shield: true, grapple: true, free: 0, handled: true, empty: false });
     // The interaction does not help where nothing is there to put away.
     delete enc.combatants.maren!.turn.handled;
     expect(why(enc, 'maren', 'cure-wounds')).toBe('no-hand');
