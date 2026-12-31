@@ -30,6 +30,7 @@ tarayıcıda canlandırır. Deneme kipinde hiçbir şey sunucuya gitmez.
 | `src/dice/` | 3 boyutlu zarlar ve atılışları |
 | `src/synth.ts`, `src/sound.ts`, `src/stepClips.ts` | Sesler: çoğu tarayıcıda üretilir, adım sesleri `src/assets/steps` içindedir |
 | `src/appearance.ts` | Cihazda saklanan ayarlar: görünüm, yanıp sönen ışık ve ani ses duyarlılığı, yaratık görselleri |
+| `src/tableSettings.ts` | Masa ayarları kategorileriyle; her seçeneğin hangi kural kitabından geldiği ve kitapların ne dediği |
 | `src/creation/` | Karakter oluşturma: hazır karakterler ya da adım adım. Seçenekler `/api/creation`'dan, denetim `/api/characters/preview`'dan gelir. Aynı ekran seviye atlamada da kullanılır; `PrepareSpells.tsx` hazır büyüleri değiştirir |
 | `src/components/Scenarios.tsx` | Senaryo seçimi (`/api/scenarios`, `start_scenario`) ve yarım kalana dönme (`resume`); üst çubuktaki sahne adına basınca açılır |
 | `src/scenes.ts`, `src/assets/scenes/` | Hikaye panelinin arka plan görselleri; dosya adı sahne etiketidir (`lighthouse.jpg`) |

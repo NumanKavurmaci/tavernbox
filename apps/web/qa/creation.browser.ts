@@ -138,7 +138,7 @@ describe('a table that starts at a higher level', () => {
     await gm.getByRole('button', { name: 'Ayarlar' }).first().click();
     await gm.getByRole('button', { name: 'Masa ayarları' }).click();
     const settings = gm.getByRole('dialog', { name: 'Masa ayarları' });
-    await settings.locator('summary', { hasText: 'Gelişmiş' }).click();
+    await settings.getByRole('button', { name: 'Karakterler', exact: true }).click();
     const picked = (title: string) => settings.locator('.cc-field', { has: gm.getByRole('heading', { name: title }) });
     await picked('4d6 ile Kabiliyet Puanı').getByText('3 atış', { exact: true }).click();
     await picked('Başlangıç seviyesi').getByText('5', { exact: true }).click();
@@ -150,6 +150,7 @@ describe('a table that starts at a higher level', () => {
     // Saved for the table: its players read the same.
     await page.getByRole('button', { name: 'Ayarlar' }).first().click();
     await page.getByRole('button', { name: 'Masa ayarları' }).click();
+    await page.getByRole('button', { name: 'Karakterler', exact: true }).click();
     await page.getByText('Oyuncu en çok 3 kez atar').waitFor();
     await page.getByText('Yeni karakter 5. seviyeye yetecek XP ile gelir.').waitFor();
   });

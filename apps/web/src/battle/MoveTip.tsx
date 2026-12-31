@@ -113,7 +113,12 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
     onBlur: () => !held.current && !touching && close(),
   });
 
-  return { about, note: shown && createPortal(<MoveTip {...shown} />, document.body), close };
+  return {
+    about,
+    // An open dialog covers the rest of the page, so a note about something in it belongs inside.
+    note: shown && createPortal(<MoveTip {...shown} />, shown.from.closest('dialog') ?? document.body),
+    close,
+  };
 }
 
 /** The rule text of a move, where there is room for it on the page. */

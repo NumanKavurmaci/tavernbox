@@ -13,6 +13,9 @@
   isterse Reaksiyon büyüsü için bir elini boş bırakabiliyor.
 - Malzemesi eksik büyü yerinde soluk duruyor ve neyin eksik olduğunu söylüyor.
 - Astral Projection her masada kitaptaki bedeli istiyor: gelen herkes için 1.100 GP. Önceden 100 GP düşüyordu.
+- Masa ayarları altı kategoriye ayrıldı: hikâye, karakterler, savaş, büyü ve eşya, dinlenme, zar ve tempo. "Gelişmiş"
+  bölümü kalktı. Her kural 5e'den mi, 5.5e'den mi geldiğini ya da ev kuralı olduğunu söylüyor; etiketin üstüne gelince
+  kitapların ne dediği yazıyor.
 
 ## 1.0.13 Alpha (27 Aralık 2026)
 

@@ -13,6 +13,9 @@ Spells can ask for their components, at the tables that want it.
   can keep a hand empty for a Reaction spell.
 - A spell that waits for its components stays in its place, faded, and says what is missing.
 - Astral Projection costs what the book says at every table: 1,100 GP for each traveller, where it took 100 GP before.
+- The table settings have six categories: story, characters, combat, magic and items, rest, dice and pace. Nothing hides
+  under "Advanced" any more. Each rule says whether it comes from 5e, from 5.5e or from no book, and a note on it tells
+  what the books say.
 
 ## 1.0.13 Alpha (27 December 2026)
 
