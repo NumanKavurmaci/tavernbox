@@ -691,6 +691,8 @@ export interface Combatant {
   shot?: Record<string, number>;
   /** A character's purse, in GP: what pays for the Material components of its spells (see `SpellCost`). */
   gp?: number;
+  /** At a table with the spell components rule: what the character casts with (`casting-kit.ts`). Not there without the rule, nor on a monster. */
+  kit?: CastingKit;
   /** Cleric level 10: the spells Divine Intervention can cast. */
   divineSpells?: KnownSpell[];
   /** One who can cast Wish, by the spell or through Greater Divine Intervention: the spells it can duplicate. */
@@ -900,6 +902,16 @@ export interface LastingArea {
   layers?: number;
   /** It harms nobody: its creature's side has Half Cover in it (Nature's Sanctuary). */
   shelter?: true;
+}
+
+/** What a character casts with at a table with the spell components rule. */
+export interface CastingKit {
+  /** The focuses, pouches and priced Material components in the pack, by the key of the bag entry. */
+  bag: Record<string, number>;
+  /** The components of the character's spells, by index: "VSM". */
+  asks: Record<string, string>;
+  /** What its spells have used up, by the key of the bag entry: gone from the pack when this is written back. */
+  used?: Record<string, number>;
 }
 
 export interface Encounter {

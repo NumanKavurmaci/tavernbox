@@ -8,6 +8,22 @@ import type { Language } from './phrases.ts';
 
 type Said = (...found: string[]) => string;
 
+/** The Material components of the spell components rule, as the engine names them (`MaterialKind`). */
+const MATERIALS: Readonly<Record<string, string>> = {
+  gem: 'mücevher', diamond: 'elmas', agate: 'akik', 'black-onyx': 'siyah oniks', jacinth: 'yakut zirkon', pearl: 'inci', sapphire: 'safir',
+  'gem-dust': 'mücevher tozu', 'diamond-dust': 'elmas tozu', 'ruby-dust': 'yakut tozu', 'jade-dust': 'yeşim tozu', 'black-pearl-powder': 'siyah inci tozu',
+  'gold-dust': 'altın tozu', 'silver-powder': 'tuz ve gümüş tozu', 'mushroom-powder': 'mantar tozu', incense: 'tütsü', ink: 'mürekkep', 'rare-ink': 'nadir mürekkep', 'rare-oil': 'nadir yağ',
+  'holy-symbol': 'kutsal sembol', 'holy-water': 'Holy Water', reliquary: 'değerli Reliquary', quiver: 'Quiver',
+  'miniature-sword': 'minyatür kılıç', 'divination-tokens': 'kehanet takımı', 'clairvoyance-focus': 'cam göz ya da mücevherli boru', 'sealable-vessel': 'mühürlenebilir kap',
+  'self-statuette': 'kendi heykelciğin', 'target-statuette': 'hedefin heykelciği', 'ivory-strip': 'fildişi şerit', 'silver-bar': 'gümüş külçe', 'silver-rod': 'gümüş çubuk', 'gem-bowl': 'mücevherli kâse',
+  'miniature-door': 'minyatür kapı', 'planar-rod': 'çatallı metal çubuk', 'scrying-focus': 'kristal küre ya da gümüş ayna', 'rare-chest': 'değerli sandık', 'chest-replica': 'sandığın minyatürü',
+  'jade-circlet': 'yeşim taç', 'platinum-ring': 'platin yüzük', 'gilded-acorn': 'yaldızlı meşe palamudu', 'gilded-flower': 'yaldızlı çiçek', 'gilded-skull': 'yaldızlı kafatası',
+  'tentacle-vial': 'dokunaçlı şişe', 'platinum-lockbox': 'değerli kilitli kutu', 'elemental-vial': 'dört element şişesi', 'bloody-vial': 'kanlı şişe', 'dragon-figure': 'ejderha figürü', 'gilded-ladle': 'yaldızlı kepçe',
+  coins: '2 CP', weapon: 'silah', 'melee-weapon': 'yakın dövüş silahı',
+};
+/** "2 x platinum-ring (50 GP)": the kind in Turkish, the numbers as they are. */
+const materials = (list: string): string => list.replace(/(^|, |\d x )([a-z-]+)(?= \()/g, (_all, before: string, kind: string) => `${before}${MATERIALS[kind] ?? kind}`).replaceAll(' x ', ' × ');
+
 /** By the sentence, where the names or numbers in it matter. */
 const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [
   // The turn, and what is left of it.
@@ -47,6 +63,9 @@ const BY_SENTENCE: ReadonlyArray<readonly [RegExp, Said]> = [
   [/^Only one spell slot can be spent per turn$/, () => 'Bir turda yalnızca bir Büyü Hanesi harcanır.'],
   [/^(.+) has no spell slot of level (\d+).* for (.+)$/, (who, level, spell) => `${who} için ${spell} yapacak ${level}. seviye Büyü Hanesi kalmadı.`],
   [/^(.+) needs Material components worth (\d+) GP, and (.+) has ([\d.]+) GP$/, (spell, cost, who, has) => `${spell} için ${cost} GP değerinde malzeme gerekir, ${who} üzerinde ${has} GP var.`],
+  [/^(.+) needs Material components (.+) does not carry: (.+)$/, (spell, who, what) => `${spell} için gereken malzeme ${who} üzerinde yok: ${materials(what)}.`],
+  [/^(.+) needs a Spellcasting Focus or a Component Pouch, and (.+) has neither$/, (spell, who) => `${spell} için büyü odağı ya da Component Pouch gerekir, ${who} üzerinde ikisi de yok.`],
+  [/^(.+) needs a free hand, and both hands of (.+) are taken$/, (spell, who) => `${spell} için boş bir el gerekir, ${who} iki elini de kullanıyor.`],
   [/^(.+) has no (.+) left(?:,.*)?$/, (who, what) => `${who} için ${what} kalmadı.`],
   [/^(.+) is once (?:per|on each).*$/, (what) => `${what} bir turda bir kez kullanılır.`],
   [/^(.+) can be used once per turn$/, (what) => `${what} bir turda bir kez kullanılır.`],

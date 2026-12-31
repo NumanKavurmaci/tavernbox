@@ -137,7 +137,9 @@ import {
   wear,
   partyAtRest,
   rollHelp,
+  withComponentUses,
   withUsesOutside,
+  withoutFocus,
   LEGENDARY_ACTIONS,
 } from '@dnd/rules-engine';
 import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RestOffer, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
@@ -537,7 +539,7 @@ export class Game {
 
   /** The engine's rules as the table set them. */
   private get rules(): TableRules {
-    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], provisions: this.settings.provisions, ...this.fixedRules };
+    return { ...DEFAULT_TABLE_RULES, heroicInspirationLimit: this.settings.heroicInspirationLimit, playerRolls: ROLLS_PLAYED[this.settings.playerRolls], provisions: this.settings.provisions, spellComponents: this.settings.spellComponents, ...this.fixedRules };
   }
 
   settingsView(): TableSettingsView {
@@ -550,9 +552,12 @@ export class Game {
     const next = { ...tableSettings(wanted), gm: this.settings.gm };
     if (this.inCombat) this.pendingSettings = sameSettings(next, this.settings) ? null : next;
     else {
+      const begins = next.spellComponents && !this.settings.spellComponents;
       this.settings = next;
       this.pendingSettings = null;
       this.store.set(SETTINGS_KEY, next);
+      // Nobody is handed a focus: whoever lacks one is told, and finds or buys it.
+      if (begins) for (const { id } of withoutFocus(Object.values(partyAtRest(this.party, this.content, undefined, this.rules).combatants))) this.note(this.character(id), 'items', this.say.withoutFocus(this.character(id).build.name));
     }
     this.store.set(PENDING_SETTINGS_KEY, this.pendingSettings);
     this.emit('settings');
@@ -1004,7 +1009,8 @@ export class Game {
       return { ...characterView(live, this.content, party), ...(companions.length > 0 ? { companions } : {}), ...load };
     });
     // Outside a fight the sheet says whom each potion would help and what each spell takes; in one, the turn's own options do.
-    return this.inCombat ? views : withUsesOutside(views, this.party, this.content);
+    const shown = this.settings.spellComponents ? withComponentUses(views, this.content) : views;
+    return this.inCombat ? shown : withUsesOutside(shown, this.party, this.content, this.rules);
   }
 
   /** What a character carries and the most it can, in pounds. */
@@ -1449,7 +1455,7 @@ export class Game {
   rollHelp(characterId?: string): RollHelp[] {
     const owed = this.owedBy(characterId);
     if (!owed?.aid || this.inCombat || (owed.request.kind !== 'check' && owed.request.kind !== 'save')) return [];
-    return rollHelp(partyAtRest(this.party, this.content), owed.request.kind, owed.aid.map((given) => given.spell));
+    return rollHelp(partyAtRest(this.party, this.content, undefined, this.rules), owed.request.kind, owed.aid.map((given) => given.spell));
   }
 
   /** A character casts a spell on the roll the game waits for: the spell is paid for and told like any other, and its die goes into the roll. */
@@ -2622,7 +2628,7 @@ export class Game {
 
     // Each character comes with the creatures that stay at its side.
     const party = fighters.flatMap((character) => {
-      const fighter = characterCombatant(character, this.content, zoneAt(setup.partyZone, 0));
+      const fighter = characterCombatant(character, this.content, zoneAt(setup.partyZone, 0), 'party', this.rules);
       return [fighter, ...companionBodies(fighter, this.content)];
     });
     // What was cast on the way and still runs is at work as the fight begins.
@@ -3063,7 +3069,7 @@ export class Game {
   private atRest(command: CombatCommand, said?: () => void, applied = false): { lines: string[]; story: boolean } {
     const actor = this.character(command.actorId);
     if (actor.dead || actor.hp <= 0) throw new RuleError('incapacitated', `${actor.build.name} cannot act right now`);
-    const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined), command, this.rng);
+    const result = applyCommand(partyAtRest(this.party, this.content, this.settings.controlledLimit ?? undefined, this.rules), command, this.rng);
     // The rules allowed it: now the words it came with are said, and then what it did.
     said?.();
     const raised: Character[] = [];

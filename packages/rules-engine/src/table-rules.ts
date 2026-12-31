@@ -11,6 +11,8 @@ export interface TableRules {
   playerRolls: readonly PlayerRoll[];
   /** Food and water are counted: each day a character eats and drinks from its pack, or risks Exhaustion (`turnOfDay`). Off unless the table asks for it. */
   provisions: boolean;
+  /** Spells ask for their components: a Spellcasting Focus or a Component Pouch, the priced Material components themselves, and a hand for them in a fight. Off unless the table asks for it. */
+  spellComponents: boolean;
 }
 
-export const DEFAULT_TABLE_RULES: Readonly<TableRules> = { heroicInspirationLimit: 1, playerRolls: PLAYER_ROLLS, provisions: false };
+export const DEFAULT_TABLE_RULES: Readonly<TableRules> = { heroicInspirationLimit: 1, playerRolls: PLAYER_ROLLS, provisions: false, spellComponents: false };

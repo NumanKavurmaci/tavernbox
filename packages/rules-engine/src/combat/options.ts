@@ -76,6 +76,8 @@ import { BEWITCHING, BLINK_OWED, ILL_OMEN_COST, LEVELED, MENDED, QUICKENED, SPEL
 import { LAMP_COST, lampAtHand, itemFits, itemRolls, itemTargets, litLamp, powerAction, powerFits, powerRolls, powerTargets, powersOf, storesInReach } from './items.ts';
 import { boardArea, leapOf, specialReach, specialReady, specialRolls } from './monsters.ts';
 import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
+import { asked, lacking } from './casting-kit.ts';
+import type { MissingMaterial } from '../spell-components.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
   DREADFUL_STRIKES,
@@ -502,6 +504,35 @@ export interface Withheld {
   search?: 'nobody';
   /** Spells whose Material components cost more than the character has: `gp` is what they are worth. */
   unpaid?: Array<{ spell: string; name: string; level: number; time: 'action' | 'bonus'; gp: number }>;
+  /** At a table with the spell components rule: the spells it cannot cast for want of a focus, a component or a free hand. */
+  lacking?: Array<LackingSpell & { time: 'action' | 'bonus' }>;
+}
+
+/** A spell the character knows and cannot cast for want of its components. */
+export interface LackingSpell {
+  spell: string;
+  name: string;
+  level: number;
+  /** 'no-focus': neither a Spellcasting Focus nor a Component Pouch. 'no-material': what is in `needs`. 'no-hand': both hands are taken. */
+  code: LackingCode;
+  needs?: MissingMaterial[];
+}
+const LACKING = ['no-focus', 'no-material', 'no-hand'] as const;
+export type LackingCode = (typeof LACKING)[number];
+
+/** Why a spell of the character's own waits for its components, if that is what keeps it; nothing at a table without the rule. */
+function lackingSpell(enc: Encounter, actor: Combatant, known: KnownSpell): LackingSpell | undefined {
+  if (!actor.kit) return undefined;
+  const code = LACKING.find((entry) => entry === castingBlocked(enc, actor, known)?.code);
+  if (!code) return undefined;
+  const need = code === 'no-material' ? asked(actor, known) : undefined;
+  return { spell: known.index, name: known.name, level: known.level, code, ...(need ? { needs: lacking(actor, need) } : {}) };
+}
+
+/** Outside a fight: the spells of the character's own that wait for their components. */
+export function lackingOutside(enc: Encounter, casterId: string): LackingSpell[] {
+  const actor = enc.combatants[casterId];
+  return (actor?.sheet?.spells ?? []).flatMap((known) => lackingSpell(enc, actor!, known) ?? []);
 }
 
 export interface TurnOptions {
@@ -2033,7 +2064,16 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const time = SPELLS[known.index]?.time ?? known.castingTime;
     return known.components && !known.ritualOnly && (time === 'action' || time === 'bonus') && castingBlocked(enc, actor, known)?.code === 'no-components' ? [{ spell: known.index, name: known.name, level: known.level, time, gp: known.components.gp }] : [];
   });
+  const waiting = barred || !actor.kit ? [] : (actor.sheet?.spells ?? []).flatMap((known) => {
+    const time = SPELLS[known.index]?.time ?? known.castingTime;
+    // A spell at work goes on without its components.
+    const again = SPELLS[known.index]?.again;
+    if (known.ritualOnly || (time !== 'action' && time !== 'bonus') || (again !== undefined && effect(actor, again))) return [];
+    const short = lackingSpell(enc, actor, known);
+    return short ? [{ ...short, time }] : [];
+  });
   const withheld: Withheld = {
+    ...(waiting.length > 0 ? { lacking: waiting } : {}),
     ...(unpaid.length > 0 ? { unpaid } : {}),
     ...(cantripsOnly ? { slots: 'quickened' as const } : turn.slotSpent && actor.slots?.some((left) => left > 0) ? { slots: 'spent' as const } : {}),
     ...(hasAction && !hasMagic ? { magic: 'surge' as const } : {}),

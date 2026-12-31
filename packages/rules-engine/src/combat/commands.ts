@@ -180,6 +180,7 @@ import {
 } from './core.ts';
 import { READ_SCROLL } from '../scrolls.ts';
 import { modsOf } from './bonuses.ts';
+import { useUp } from './casting-kit.ts';
 import { traitOf } from '../modifiers.ts';
 import { itemUse, type ItemCost, type UsableItem } from '../items.ts';
 import { LAMP_COST, lampAtHand, applyItem, itemFits, itemTargets, keepSpell, toggleLamp, powersOf, storesInReach, takeScroll, takeStored, usePower, type StoreInReach } from './items.ts';
@@ -3018,7 +3019,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     throw new RuleError('invalid-payment', 'Sorcery Points pay for a spell of level 1 or higher from Psionic Spells, at its own level');
   }
   const unspoken = known.unspoken || psionic || cmd.metamagic?.includes('subtle-spell');
-  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) });
+  const way = { subtle: psionic || cmd.metamagic?.includes('subtle-spell') === true, targets: heads };
+  const asks = granted ? undefined : { index: known.index };
+  const silenced = castingBlocked(ctx.enc, actor, { source: known.source, name: known.name, ...asks, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) }, way);
   if (silenced) throw silenced;
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
@@ -3139,7 +3142,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     }
   }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
-  if (!running && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
+  if (!running && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
+  // At a table with the spell components rule the components themselves are used up, once the spell comes about: one that is countered keeps them, as it keeps its slot.
+  const consume = (): void => { if (!running && !granted) useUp(actor, known, way); };
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.
   const beguiles = slot > 0 && (known.school === 'enchantment' || known.school === 'illusion');
   if (beguiles && hasFeature(actor, 'beguiling-magic')) actor.turn.beguiling = true;
@@ -3191,6 +3196,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     // The slot is the room the spell takes: an item that holds five levels takes no slot above the fifth.
     if (slot > store.room) throw new RuleError('no-room', `${store.store.item} has room for ${store.room} more level${store.room === 1 ? '' : 's'} of spells: not enough for ${known.name} at level ${slot}`);
     const { dc, attackBonus, abilityModifier } = spellNumbers(actor, known);
+    consume();
     keepSpell(store, { spell: known.index, level: slot, ability: known.ability, mod: abilityModifier, dc, attack: attackBonus }, known, actor);
     ctx.events.push({ ...event, targets: [], narrative: false, into: { name: store.store.item, holder: store.holder.id } });
     afterSlotSpell(ctx, actor, known, slot, cmd.surge);
@@ -3219,6 +3225,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     if (weak) throw new RuleError('invalid-choice', `${weak.name} is too weak for that form: its Challenge Rating can be no higher than the target's own Challenge Rating or level`);
     ctx.events.push({ ...event, targets: named, narrative: true, ...(choice !== undefined ? { choice } : {}) });
     if (fizzled()) return;
+    consume();
     wearWalls(ctx, actor, known.index, slot);
     leaveSanctuary(ctx, actor);
     afterSlotSpell(ctx, actor, known, slot, cmd.surge);
@@ -3250,6 +3257,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   if (unfit) throw new RuleError('invalid-target', `${known.name} is not at work on ${unfit.name}`);
   ctx.events.push({ ...event, targets: [...new Set([...targets, ...(sharing ? [sharing] : [])].map((target) => target.id))], ...(laid ? { area: laid.cells } : {}), narrative: false });
   if (fizzled()) return;
+  consume();
   // Whoever casts a spell has given up its own Sanctuary; a damaging spell aimed at a warded creature has to get past that ward.
   leaveSanctuary(ctx, actor);
   // Compelled Duel: a spell cast on another enemy ends the duel.
