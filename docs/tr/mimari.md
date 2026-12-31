@@ -64,11 +64,19 @@ kendiliğinden kullanır. Oyuncu bunların her biri için oyunun önce sormasın
 zar bekler gibi yanıtı bekler. Masa, sırada yan yana duran dostların turlarını istedikleri sırayla
 oynamasına da izin verebilir (`sharedTurns`, varsayılanı kapalı); araya girilen tur kaldığı yerden sürer.
 
+**Büyü malzemeleri** bir masa ayarıdır (`spellComponents`, varsayılan kapalı). Kapalıyken fiyatlı malzeme isteyen büyünün
+bedeli keseden düşer, başka bir şey aranmaz. Açıkken malzeme isteyen büyü için çantada büyü odağı ya da Component Pouch
+gerekir; fiyatlı malzeme de eşya olarak çantada bulunmalıdır, altın onun yerini tutmaz ve büyünün tükettiği malzeme gider.
+Savaşta karakterin iki eli de sayılır (`packages/rules-engine/src/combat/hands.ts`). Gerekeni motor kendisi eline alır ya da
+kaldırır; bunun için turda bir kez eşya hakkı vardır. Hak yetmezse büyü bekler ve nedenini söyler. Hepsi savaşan
+karakterdeki tek bir isteğe bağlı alana (`kit`) bağlıdır; canavarlarda ve öteki masalarda bu alan hiç yoktur. Eller dolu diye
+saldırı reddedilmez.
+
 **Satıcının yanında** GM, satıcının adı ve türüyle (bakkal, demirci, simyacı, büyü dükkânı, tapınak
 ya da gezgin satıcı) `show_wares` çağırır. Malları ve fiyatları sunucu çıkarır: sıradan mallar liste
 fiyatından, birkaç özel eşya da o satıcı için bir kez, partinin seviyesine göre çekilir. Oyuncular
 düğmelerle alıp satar; bu komutlar doğrudan kural motoruna gider. Sözle alıp satarlarsa GM bunu
-`trade` ile iletir. Satılan eşya fiyatının yarısını getirir. GM kendi kafasından fiyat söylemez;
+`trade` ile iletir. Satılan eşya fiyatının yarısını, değerli taş ise tamamını getirir. GM kendi kafasından fiyat söylemez;
 başarılı bir pazarlık yalnızca sunucudan daha düşük fiyat istemesini sağlar. Parti yola çıkınca,
 dinlenince ya da dövüş başlayınca tezgâh kapanır.
 

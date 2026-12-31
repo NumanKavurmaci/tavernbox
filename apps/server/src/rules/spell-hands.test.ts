@@ -216,6 +216,8 @@ describe('hands and the turn', () => {
     const enc = fight(armed(cleric, { weapons: ['dagger'] }));
     const after = act(enc, hit('maren', 'ogre', 'dagger', { thrown: true }), SURE()).encounter;
     expect(held(after, 'maren')).toEqual([]);
+    // What was picked up for one blow does not stay in the hand either.
+    expect(held(act(enc, hit('maren', 'ogre', 'improvised-weapon'), SURE()).encounter, 'maren')).toEqual(['dagger']);
   });
   it('E17: a spell from a magic item asks for no gestures', () => {
     const enc = fight(armed(cleric, { weapons: ['mace'], shield: true }), true);

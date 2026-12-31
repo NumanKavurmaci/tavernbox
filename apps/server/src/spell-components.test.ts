@@ -136,6 +136,24 @@ describe('a table that plays with components', () => {
     expect(game.character('maren').gp).toBe(purse);
   });
 
+  it('a diamond bought at a temple brings a companion back in the middle of a fight', () => {
+    const { game, has } = table({ heroes: [['maren', 5], ['lira', 5]], settings: ON });
+    game.giveItems('maren', [], 300);
+    game.showWares('Mirza', { kind: 'temple' });
+    game.buy('maren', 'diamond-300');
+    const purse = game.character('maren').gp;
+    begin(game);
+    until(game, 'maren');
+    const { lira } = fighting(game).combatants;
+    const { x, y } = fighting(game).combatants.maren!.at!;
+    Object.assign(lira!, { hp: 0, dead: true, at: { x: x + 1, y } });
+    game.command({ type: 'cast', actorId: 'maren', spell: 'revivify', slotLevel: 3, targets: ['lira'] });
+    expect(fighting(game).combatants.lira).toMatchObject({ dead: false, hp: 1 });
+    expect(fighting(game).combatants.maren!.kit).toMatchObject({ held: [], bag: { 'diamond-300': 0 } });
+    game.endCombat('party');
+    expect([has('maren', 'diamond-300'), game.character('maren').gp]).toEqual([0, purse]);
+  });
+
   it('S10: goes on after a restart with the setting, the components and what is in hand', () => {
     const first = table({ heroes: [['maren', 5], ['lira', 5]], settings: ON });
     first.game.giveItems('maren', [{ index: 'diamond-300', count: 2 }]);

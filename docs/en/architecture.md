@@ -65,11 +65,19 @@ as soon as it helps. A player can have the game ask first, one by one: the fight
 answer the way it waits for a die. A table can also let friends whose turns follow each other take them
 in any order (`sharedTurns`, off by default); a turn somebody steps into goes on where it stopped.
 
+**Spell components** are a table setting (`spellComponents`, off by default). Without it a spell with a priced component
+takes its price from the purse, and nothing else is asked for. With it a spell with a Material component needs a
+Spellcasting Focus or a Component Pouch in the pack, and a component with a price has to be there as an item: gold does not
+stand in for it, and what the spell consumes is used up. In a fight a character also has two hands
+(`packages/rules-engine/src/combat/hands.ts`). The engine draws and puts away by itself, with the one object interaction of
+the turn; where that is not enough, the spell is held back and says why. All of it hangs on one optional field of the
+combatant (`kit`), which monsters and other tables never have. An attack is never refused for what the hands hold.
+
 **At a seller** the GM calls `show_wares` with the seller's name and kind (general store, smith,
 alchemist, magic shop, temple or peddler). The server lays out the wares and the prices: plain goods
 at their list price, and a few special things drawn once for that seller to fit the party's level.
 Players buy and sell with buttons, which go straight to the rules engine, or in words, which the GM
-passes on with `trade`. A thing sells for half its price. The GM never names a price of its own; a
+passes on with `trade`. A thing sells for half its price, a gem for all of it. The GM never names a price of its own; a
 successful haggle only lets it ask the server for lower prices. The counter closes when the party
 moves on, rests or starts a fight.
 

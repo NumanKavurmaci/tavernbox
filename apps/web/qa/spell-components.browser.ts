@@ -213,6 +213,32 @@ describe('a new character', () => {
   });
 });
 
+describe('a priced component', () => {
+  it('is on the counter with a picture and an English name, and is paid for in full', async () => {
+    const { table, user, characterId } = await bare();
+    await act(table, 'give_items', { character: characterId, items: [], gp: 400 });
+    const page = await table.look(user, WIDE);
+    await act(table, 'show_wares', { seller: 'Mirza', kind: 'temple' });
+    // At level 1 nobody sells the stone Revivify asks for; the Game Master puts one on the counter.
+    await act(table, 'stock_shop', { index: 'diamond-300', price: 300 });
+    await button(page, /Mallara bak/).click();
+    const shop = page.locator('dialog.shop');
+    await shop.getByPlaceholder('Eşya ara').fill('Diamond');
+    const row = shop.locator('.item-row', { hasText: 'Diamond (300 GP)' }).first();
+    await row.waitFor();
+    await shot(page, 'diamond');
+    await row.getByRole('button', { name: /Satın al/ }).click();
+    await shop.getByRole('button', { name: '300 GP öde' }).click();
+    await page.keyboard.press('Escape');
+    await openTab(page, 'Eşyalar');
+    const bought = page.locator('#side-panel .item-row', { hasText: 'Diamond (300 GP)' }).first();
+    await bought.locator('.item-name').click();
+    await bought.getByText(/Şu büyülerin malzemesi: .*Revivify/).waitFor();
+    await bought.scrollIntoViewIfNeeded();
+    await shot(page, 'diamond-bag');
+  }, 60_000);
+});
+
 describe('the hands in a fight', () => {
   for (const [screen, options] of SCREENS) {
     it(`U8: says what is in them, and lets the player end the turn with one empty (${screen})`, async () => {
@@ -226,7 +252,7 @@ describe('the hands in a fight', () => {
       expect(await empty.isChecked()).toBe(false);
       await hands.getByText('Tur sonunda bir elim boş kalsın').click();
       await expect.poll(() => empty.isChecked()).toBe(true);
-      await fits(page);
+      expect(await fits(page)).toBe(true);
       await shot(page, `hands-${screen}`);
       await page.locator('.turn-end').click();
       // Round again: the mace went away with the end of the turn.

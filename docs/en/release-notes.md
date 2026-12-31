@@ -2,6 +2,18 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## Next version
+
+Spells can ask for their components, at the tables that want it.
+
+- New table setting, off by default: spell components. A spell with a Material component then needs a Spellcasting Focus or
+  a Component Pouch, and a component with a price has to be in the pack.
+- 56 new items, from a pearl to a 25,000 GP diamond, at temples, alchemists and magic shops.
+- In a fight a character has two hands. The game draws and puts away by itself; the turn says what is held, and a player
+  can keep a hand empty for a Reaction spell.
+- A spell that waits for its components stays in its place, faded, and says what is missing.
+- Astral Projection costs what the book says at every table: 1,100 GP for each traveller, where it took 100 GP before.
+
 ## 1.0.13 Alpha (27 December 2026)
 
 Class features and spells were tried out in fights at levels 6, 14 and 20, and what broke the 2024 rules was fixed.

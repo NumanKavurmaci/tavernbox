@@ -2,6 +2,18 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## Sıradaki sürüm
+
+İsteyen masalarda büyüler artık malzeme istiyor.
+
+- Varsayılan olarak kapalı gelen yeni masa ayarı: büyü malzemeleri. Açıkken malzeme isteyen büyü için büyü odağı ya da
+  Component Pouch gerekiyor; fiyatlı malzemenin de çantada olması gerekiyor.
+- İnciden 25.000 GP'lik elmasa kadar 56 yeni eşya tapınakta, simyacıda ve büyü dükkânında satılıyor.
+- Savaşta karakterin iki eli var. Gerekeni oyun kendisi eline alıp kaldırıyor; tur başlığı elde ne olduğunu yazıyor, oyuncu
+  isterse Reaksiyon büyüsü için bir elini boş bırakabiliyor.
+- Malzemesi eksik büyü yerinde soluk duruyor ve neyin eksik olduğunu söylüyor.
+- Astral Projection her masada kitaptaki bedeli istiyor: gelen herkes için 1.100 GP. Önceden 100 GP düşüyordu.
+
 ## 1.0.13 Alpha (27 Aralık 2026)
 
 Sınıf özellikleri ve büyüler 6, 14 ve 20. seviyelerde dövüşte denendi; 2024 kurallarına uymayanlar düzeltildi.

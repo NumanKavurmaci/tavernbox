@@ -24,7 +24,7 @@ const averageOf = (dice: string): number => {
 };
 
 /** Weapons that take no hand between the blows: they appear for the strike and are gone. */
-const FLEETING = ['psychic-blade', 'improvised'];
+const FLEETING = ['psychic-blade', 'improvised-weapon'];
 /** The classes that fight with spells first. */
 const CASTERS: readonly string[] = ['druid', 'sorcerer', 'warlock', 'wizard'];
 /** A focus that is worn, or borne on the fabric or the Shield, and needs no hand to hold it. */
