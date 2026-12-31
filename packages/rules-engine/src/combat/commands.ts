@@ -2,7 +2,7 @@ import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, SHILLELAGH_WEAPONS, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
-import { SIZES, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
+import { SIZES, costFor, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
 import { parseDice } from '../dice.ts';
 import { title } from '../names.ts';
@@ -3008,7 +3008,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   }
   const mechanics = SPELLS[known.index];
   // Divine Intervention and Wish ask for no Material components.
-  const priced = granted ? undefined : known.components;
+  // One that asks for them for every target is priced by their number, the caster among them (Astral Projection).
+  const heads = Math.max(1, new Set([...(cmd.targets ?? []), ...(known.components?.each ? [actor.id] : [])]).size);
+  const priced = granted ? undefined : costFor(known.components, heads);
   // Subtle Spell casts without the words; whether the Sorcerer can pay for it is checked with the rest of the Metamagic.
   // Psionic Sorcery: a Psionic Spell paid for with Sorcery Points takes no words and no gestures.
   const psionic = cmd.pay === 'points';
