@@ -6,6 +6,7 @@ import { FORM_SPELLS, castChoiceName, castingOf, castPrice, chargesFor, choicesO
 import { currentLanguage, t, tx } from '../i18n.ts';
 import { abilityName, signed, termName, spellLevelName, abilityFullName } from '../labels.ts';
 import type { CastOption, PartyMember, SpellCast, SpellItem, SpellStat, StoreOption } from '../model.ts';
+import { useComponents, useLackingText } from '../spellComponents.ts';
 import { RuleText } from './RuleText.tsx';
 import { SpellIcon } from './SpellIcon.tsx';
 
@@ -22,7 +23,9 @@ export function Spells(props: {
   const { member, party, onAdd, onStore, onPrepare } = props;
   const [open, setOpen] = useState<string | null>(null);
   // Reactions and the like are not offered at all outside a fight.
-  const waits = (spell: SpellStat) => member.casts !== undefined && castingOf(member.casts, spell, null)?.fightOnly !== false;
+  const lackingWhy = useLackingText(member.lacking);
+  const lackingOf = (spell: SpellStat) => member.lacking?.find((one) => one.spell === spell.key);
+  const waits = (spell: SpellStat) => !lackingOf(spell) && member.casts !== undefined && castingOf(member.casts, spell, null)?.fightOnly !== false;
   const now = member.spells.filter((spell) => !waits(spell));
   const later = member.spells.filter(waits);
   const change = member.progress?.spellChange;
@@ -30,8 +33,9 @@ export function Spells(props: {
   const row = (spell: SpellStat, item: string | null, without?: string) => {
     const id = `${item ?? ''} ${spell.key} ${spell.level}`;
     const option = castingOf(member.casts, spell, item);
+    const short = item === null && !option ? lackingOf(spell) : undefined;
     return (
-      <li key={id} className={open === id ? 'spell-open' : undefined}>
+      <li key={id} className={[open === id && 'spell-open', short && 'spell-lacking'].filter(Boolean).join(' ') || undefined}>
         <button type="button" className="spell-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
           <SpellIcon spell={spell.key} />
           {spell.name}
@@ -43,7 +47,8 @@ export function Spells(props: {
             member={member}
             party={party}
             {...(option ? { option } : {})}
-            {...(without ? { without } : {})}
+            own={item === null}
+            {...(short ? { without: lackingWhy(short) } : without ? { without } : {})}
             {...(onAdd
               ? {
                   onAdd: (plan: CastPlan) => {
@@ -119,13 +124,16 @@ function SpellBody(props: {
   member: PartyMember;
   party: readonly PartyMember[];
   option?: CastOption;
-  /** Why the item it comes from cannot cast it now. */
+  /** The character's own, and not a magic item's, which asks for no components. */
+  own: boolean;
+  /** Why it cannot be cast now: its components are lacking, or its item is empty. */
   without?: string;
   onAdd?: (plan: CastPlan) => void;
   onStore?: (cast: SpellCast) => void;
 }) {
-  const { spell, member, party, option, without, onAdd, onStore } = props;
+  const { spell, member, party, option, own, without, onAdd, onStore } = props;
   const text = useMoveText({ table: 'spell', key: spell.key });
+  const components = useComponents(own ? spell.key : undefined);
   const [chosen, setPlan] = useState<CastPlan | null>(null);
   const plan = option && (chosen ?? firstPlan(option, party, member.id));
   const rolls = plan && option.rolls[plan.pay ?? 0];
@@ -138,8 +146,13 @@ function SpellBody(props: {
     <div className="spell-body">
       {text && <p><RuleText text={text} /></p>}
       {marks && <small lang="en">{marks}</small>}
+      {components && (
+        <small>
+          {t('Bileşenler')}: {components}
+        </small>
+      )}
       {rolls && <RollLines rolls={rolls} />}
-      {without && <p>{without}</p>}
+      {without && <p className={own ? 'spell-why' : undefined}>{without}</p>}
       {broke && <p>{t('Bu büyüye yetecek Büyü Hanesi kalmadı.')}</p>}
       {option?.fightOnly && !broke && <p>{t('Savaş dışında ne işe yaradığına GM karar verir; mesajında ne yaptığını yaz.')}</p>}
       {option && plan && !broke && (
@@ -279,6 +292,25 @@ function CastSlots({ option, plan, onChange }: { option: CastOption; plan: CastP
   );
 }
 
+/** Beside the message box, for a spell the message names and the character has no components for: the words go out without it. */
+export function LackingChip({ spell, why, onRemove }: { spell: SpellStat; why: string; onRemove: () => void }) {
+  return (
+    <div className="cast-chip" role="group" aria-label={t('Mesajla yapılamayacak büyü')}>
+      <SpellIcon spell={spell.key} />
+      <span>
+        <b lang="en">{spell.name}</b> <small>· {why}</small>
+      </span>
+      <RemoveCast name={spell.name} onRemove={onRemove} />
+    </div>
+  );
+}
+
+const RemoveCast = ({ name, onRemove }: { name: string; onRemove: () => void }) => (
+  <button type="button" className="ghost cast-remove" aria-label={t('{spell} büyüsünü mesajdan çıkar', { spell: name })} title={t('Mesajdan çıkar')} onClick={onRemove}>
+    ×
+  </button>
+);
+
 /** Above the text box: the spell that goes out with the message, on whom, and what it spends. */
 export function CastChip(props: {
   spell: SpellStat;
@@ -321,9 +353,7 @@ export function CastChip(props: {
             {changing ? t('Tamam') : t('Değiştir')}
           </button>
         )}
-        <button type="button" className="ghost cast-remove" aria-label={t('{spell} büyüsünü mesajdan çıkar', { spell: spell.name })} title={t('Mesajdan çıkar')} onClick={onRemove}>
-          ×
-        </button>
+        <RemoveCast name={spell.name} onRemove={onRemove} />
       </div>
     </>
   );

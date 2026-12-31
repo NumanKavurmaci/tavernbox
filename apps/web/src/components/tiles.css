@@ -176,6 +176,12 @@ button.tile.picked:hover:not(:disabled) {
   height: 1.1rem;
 }
 
+.move-tip-parts {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .move-tip-why {
   margin: 0.5rem 0 0;
   color: var(--danger);

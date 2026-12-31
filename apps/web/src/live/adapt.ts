@@ -149,6 +149,7 @@ export function toPartyMembers(
       ...((view.casts || view.itemCasts) && !combat
         ? { casts: [...(view.casts ?? []), ...(view.itemCasts ?? [])].map((cast) => castOption(cast, view.id, sheet.spells)) }
         : {}),
+      ...(view.lacking && !combat ? { lacking: view.lacking } : {}),
       ...(view.itemPowers && !combat ? { itemPowers: view.itemPowers } : {}),
       ...(view.storing && !combat ? { storing: view.storing } : {}),
       resources: resources ? Object.entries(sheet.resourcesMax).map(([key, max]) => ({ key, left: resources[key] ?? 0, max, ...(view.waits?.[key] ? { waits: view.waits[key] } : {}) })) : [],
@@ -180,6 +181,7 @@ export function toPartyMembers(
             drinkers: item.drinkers ?? null,
             note: item.note ?? null,
             gp: item.gp ?? null,
+            ...(item.casting ? { casting: item.casting } : {}),
             magic: item.magic ?? null,
             charges: view.charges?.[item.key] ?? null,
             stored: view.stored?.[item.key] ?? null,

@@ -105,6 +105,10 @@ const MORE: readonly Choice[] = [
     { value: false, name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
     { value: true, name: t('Sayılır'), text: t('Bir karakter en çok Kuvvetinin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },
   ]),
+  choice('spellComponents', t('Büyü malzemeleri'), [
+    { value: false, name: t('Kapalı'), text: t('Büyüler odak ve malzeme eşyası istemez. Fiyatı olan malzemenin bedeli keseden sayılır.') },
+    { value: true, name: t('Açık'), text: t('Malzeme isteyen büyüler için büyü odağı ya da Component Pouch gerekir. Fiyatı olan ya da tükenen malzeme çantada eşya olarak bulunmalıdır, altın yerine geçmez. Savaşta boş bir el de gerekir.') },
+  ]),
   choice('longRests', t('Uzun Dinlenme sınırı'), [
     { value: 'daily', name: t('16 saatte bir'), text: t('İki Uzun Dinlenme arasında oyun saatiyle 16 saat geçmelidir.') },
     { value: 'anytime', name: t('Sınırsız'), text: t('Güvenli bir yerdeki parti, savaş dışında istediği an Uzun Dinlenme yapar.') },

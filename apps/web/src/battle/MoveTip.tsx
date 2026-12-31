@@ -5,6 +5,7 @@ import { RuleText } from '../components/RuleText.tsx';
 import { t } from '../i18n.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { MoveText } from './moveTexts.ts';
+import { useComponents } from '../spellComponents.ts';
 import { useMoveText } from './useMoveText.ts';
 import { SlotStars } from './Powers.tsx';
 import { COST_NAMES, CostMark, type TurnCost } from './TurnCosts.tsx';
@@ -24,6 +25,8 @@ export interface MoveInfo {
   facts?: ReadonlyArray<readonly [string, string | null | undefined | false, IconName?]>;
   /** Left out where the rule data has no words of its own for it. */
   text?: MoveText;
+  /** The spell whose components are named; left out for one that asks for none, as those of magic items. */
+  components?: string | undefined;
   /** Its picture, before the name. */
   picture?: ReactNode;
   /** Why it cannot be chosen now. */
@@ -122,6 +125,7 @@ export function MoveWords({ of }: { of: MoveText | undefined }) {
 function MoveTip({ info, box, touch }: Shown) {
   const found = useMoveText(info.text);
   const text = info.words ?? found;
+  const components = useComponents(info.components);
 
   const width = Math.min(350, window.innerWidth - 2 * EDGE);
   const above = box.top > window.innerHeight - box.bottom;
@@ -171,6 +175,11 @@ function MoveTip({ info, box, touch }: Shown) {
         </dl>
       )}
       {text && <p className="move-tip-text"><RuleText plain text={text} /></p>}
+      {components && (
+        <p className="move-tip-parts">
+          {t('Bileşenler')}: {components}
+        </p>
+      )}
       {info.why && <p className="move-tip-why">{info.why}</p>}
     </div>
   );

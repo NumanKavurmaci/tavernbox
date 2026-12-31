@@ -1,4 +1,4 @@
-import { currentLanguage, t } from '../i18n.ts';
+import { t } from '../i18n.ts';
 import { termName, abilityFullName } from '../labels.ts';
 import type { GuideItem, GuideKit, GuideSpell } from './api.ts';
 
@@ -41,10 +41,6 @@ export function castingTimeText(castingTime: string): string {
 const RANGES: Readonly<Record<string, string>> = { '1 mile': t('1 mil'), Special: t('Özel'), Unlimited: t('Sınırsız') };
 
 export const rangeText = (range: string): string => RANGES[range] ?? range.replace(/ feet$/, ' ft');
-
-/** The rules name the material in English only, so a Turkish page leaves the name out. */
-export const componentsText = ({ components, material }: Pick<GuideSpell, 'components' | 'material'>): string =>
-  components.join(', ') + (material && currentLanguage() === 'en' ? ` (${material})` : '');
 
 export const areaText = ({ shape, size }: NonNullable<GuideSpell['area']>): string => `${size} ft ${termName(shape)}`;
 

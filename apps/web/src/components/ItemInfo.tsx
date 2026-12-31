@@ -28,7 +28,7 @@ export function useItemBook(wanted: boolean): ItemBook | null {
 }
 
 /** What is needed of a thing to tell about it. */
-type Known = Pick<EquipmentItem, 'index' | 'note' | 'gp' | 'count'>;
+type Known = Pick<EquipmentItem, 'index' | 'note' | 'gp' | 'count' | 'casting'>;
 
 /** What one of them is worth: the story's own things say so themselves, the rest have a price in the rules. */
 export function worthOf({ index, gp, count }: Known, book: ItemBook | null): string | null {
@@ -49,6 +49,20 @@ const weaponText = ({ damageDice, damageType, versatileDice, range, properties }
     .filter(Boolean)
     .join(' · ');
 
+const spellNames = (spells: readonly string[]) => spells.map(termName).join(', ');
+
+/** The spells a thing is a Material component of, and those of them its bearer knows. */
+export function ComponentOf({ casting }: Pick<Known, 'casting'>) {
+  const { spells, own } = casting ?? {};
+  if (!spells) return null;
+  return (
+    <p>
+      {t('Şu büyülerin malzemesi: {spells}.', { spells: spellNames(spells) })}
+      {own && own.length < spells.length && ` ${t('Karakterin bildikleri: {spells}.', { spells: spellNames(own) })}`}
+    </p>
+  );
+}
+
 /** What an item is good for, with its numbers. `worth`: say here what it costs, where the row does not. */
 export function ItemInfo({ item, book, worth = false }: { item: Known; book: ItemBook | null; worth?: boolean }) {
   const text = useMoveText({ table: 'item', key: item.index });
@@ -60,6 +74,7 @@ export function ItemInfo({ item, book, worth = false }: { item: Known; book: Ite
     <div className="spell-body item-body">
       {item.note && <p>{item.note}</p>}
       {text && <p className="magic-text">{text}</p>}
+      <ComponentOf casting={item.casting} />
       {known?.weapon && <p lang="en">{weaponText(known.weapon)}</p>}
       {known?.armor && <p lang="en">{armorClassText(known.armor)}</p>}
       {known?.contents && !listed && <p>{t('İçinde: {items}', { items: known.contents.map(({ name, count }) => (count > 1 ? `${count} × ${name}` : name)).join(', ') })}</p>}
