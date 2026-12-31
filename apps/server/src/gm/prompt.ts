@@ -82,9 +82,13 @@ const PROVISIONS =
 const LONG_RESTS =
   'At this table no time has to lie between two Long Rests: whenever the party wants one and the place is safe, let it have it, and never tell it to wait for the next.';
 
+/** Said only at a table with the spell components rule. */
+const SPELL_COMPONENTS =
+  'At this table spells need their Material components. The rules engine checks and uses them up: a caster needs a Spellcasting Focus or a Component Pouch in its pack, and a component with a price has to be there itself, never coins in its place. Sellers of the kinds magic, temple and alchemist have the priced ones. As treasure or a gift, hand them out with give_items by index, such as diamond-50, diamond-300, pearl, incense-10, diamond-dust-100 or ruby-dust-50. When the story takes a focus, a pouch or anything else from a character, call take_items, and give_items when it comes back.';
+
 /** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
 function tableRules(settings: TableSettings): string {
-  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null].filter((rule) => rule !== null);
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null, settings.spellComponents ? SPELL_COMPONENTS : null].filter((rule) => rule !== null);
   return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
 }
 

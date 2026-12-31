@@ -119,6 +119,9 @@ const POISONS = allPoisons()
   .map((poison) => poison.name)
   .join(', ');
 
+/** Whether the AI may take things from a character: at a table with the spell components rule. */
+export const takesItems = (game: Game): boolean => game.settingsView().current.spellComponents;
+
 /**
  * What a GM can do to the game, whoever the GM is: the AI calls these as its tools, and a player in the GM's seat
  * sends them from the GM screen. Each one hands the request to the rules engine, which rolls the dice and writes the
@@ -473,6 +476,21 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       (args) => game.revive(args.character, args.reason),
     ),
   ];
+  const taken = {
+    character,
+    items: z.array(z.object({ index: z.string().max(130), count: z.number().int().min(1).max(99), base: z.string().max(60).optional() })).max(8).optional(),
+    gp: z.number().int().min(0).max(100000).optional(),
+  };
+  const asTaken = (item: { index: string; count: number; base?: string | undefined }) => ({ index: item.index, count: item.count, ...(item.base !== undefined ? { base: item.base } : {}) });
+  // For the AI, and only where casting asks for things in the pack: there it matters that the story can take them away.
+  const taking = [
+    action(
+      'take_items',
+      'Outside a fight, the story takes equipment or coins from a player character: a thief, a guard who disarms the party, a captor who empties their packs, a thing used up or left behind. Name each item by its index in the party list. What the party pays goes through give_items, and what it sells through trade.',
+      taken,
+      (args) => game.takeItems(args.character, (args.items ?? []).map(asTaken), args.gp ?? 0),
+    ),
+  ];
   // For a player in the GM's seat alone: setting right what a wrong click did. The AI is not offered them.
   const amending = [
     action(
@@ -486,14 +504,12 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
       'take_items',
       'Take back equipment or coins a player character should not have.',
       {
-        character,
-        items: z.array(z.object({ index: z.string().max(130), count: z.number().int().min(1).max(99), base: z.string().max(60).optional() })).max(8).optional(),
-        gp: z.number().int().min(0).max(100000).optional(),
+        ...taken,
         xp: z.number().int().min(1).max(400000).optional(),
       },
       (args) =>
         [
-          ...(args.items?.length || args.gp ? [game.takeItems(args.character, (args.items ?? []).map((item) => ({ index: item.index, count: item.count, ...(item.base !== undefined ? { base: item.base } : {}) })), args.gp ?? 0)] : []),
+          ...(args.items?.length || args.gp ? [game.takeItems(args.character, (args.items ?? []).map(asTaken), args.gp ?? 0)] : []),
           ...(args.xp ? [game.takeXp(args.character, args.xp)] : []),
         ].join(' ') || game.takeItems(args.character, [], 0),
     ),
@@ -641,6 +657,6 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   ];
   // `every`: all of them, whatever the game offers right now, for a screen that draws their forms once.
   const offered = [...core, ...(every || game.raisable.length > 0 ? raising : []), ...(every || game.scenario !== null ? scenario : [])];
-  return seat === 'ai' ? offered : [...offered, ...amending, ...(every || game.scenario !== null ? amendingScenario : []), ...(every || game.combatView() !== null ? inFight : [])];
+  return seat === 'ai' ? [...offered, ...(takesItems(game) ? taking : [])] : [...offered, ...amending, ...(every || game.scenario !== null ? amendingScenario : []), ...(every || game.combatView() !== null ? inFight : [])];
 }
 

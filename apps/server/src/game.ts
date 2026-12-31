@@ -1799,13 +1799,13 @@ export class Game {
   /** The wares the players see, and what the seller pays for theirs; null while no seller shows any. */
   shopView(): ShopView | null {
     const shop = this.openShop;
-    return shop && !this.inCombat ? shopView(shop, this.party, this.content) : null;
+    return shop && !this.inCombat ? shopView(shop, this.party, this.content, this.settings.spellComponents) : null;
   }
 
   /** One line for the GM while a seller's wares are laid out. */
   shopBrief(): string | undefined {
     const shop = this.openShop;
-    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content)) : undefined;
+    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content, this.settings.spellComponents)) : undefined;
   }
 
   /** The party has walked away, rests or fights: the wares are put away. The seller keeps them for the next time. */
@@ -1862,9 +1862,9 @@ export class Game {
     };
     const others = this.shops.known.filter((other) => other.id !== shop.id);
     this.keepShops({ next: this.shops.next + (known ? 0 : 1), open: shop.id, idle: 0, known: [...others, shop].slice(-SHOPS_KEPT) });
-    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content).length));
+    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content, this.settings.spellComponents).length));
     const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${character.gp} GP`);
-    return describeShop(shop, waresOf(shop, this.content), purses.join(', ') || 'nobody is alive to pay');
+    return describeShop(shop, waresOf(shop, this.content, this.settings.spellComponents), purses.join(', ') || 'nobody is alive to pay');
   }
 
   /**
@@ -1875,7 +1875,7 @@ export class Game {
     this.outsideCombat('Trading');
     const shop = this.openShop;
     if (!shop) throw new GameError('No seller has wares laid out: nothing is bought or sold until show_wares names a seller');
-    const wares = waresOf(shop, this.content);
+    const wares = waresOf(shop, this.content, this.settings.spellComponents);
     const alike = wares.filter((entry) => saidOf(ware, entry));
     const there = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (change.remove) {
@@ -1887,7 +1887,7 @@ export class Game {
     const piece = there ?? this.newWare(ware, change.price);
     const next = withWare(shop, piece, change);
     this.restock(next);
-    const { name, price, left } = waresOf(next, this.content).find((entry) => entry.key === itemKey(piece))!;
+    const { name, price, left } = waresOf(next, this.content, this.settings.spellComponents).find((entry) => entry.key === itemKey(piece))!;
     return this.say.wareSet(shop.seller, name, price, left);
   }
 
@@ -1941,7 +1941,7 @@ export class Game {
    */
   buy(characterId: string, ware: string, count = 1): string {
     const { shop, character } = this.atCounter(characterId, 'buy anything');
-    const alike = waresOf(shop, this.content).filter((entry) => saidOf(ware, entry));
+    const alike = waresOf(shop, this.content, this.settings.spellComponents).filter((entry) => saidOf(ware, entry));
     const wanted = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (!wanted) throw new GameError(`${shop.seller} does not sell "${ware}"${alike.length > 1 ? `: say which, ${alike.map((entry) => entry.key).join(' or ')}` : ''}`);
     if (!Number.isInteger(count) || count < 1) throw new GameError('Buy one or more');

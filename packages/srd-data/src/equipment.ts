@@ -1,6 +1,7 @@
 import type { ArmorDef, DamageType, WeaponDef, WeaponMastery, WeaponProperty } from '@dnd/rules-engine';
 import { DAMAGE_TYPES, WEAPON_MASTERIES, WEAPON_PROPERTIES, pick } from './ids.ts';
 import { defineView, findSrd, type SrdRef } from './raw.ts';
+import { SPELL_COMPONENTS } from './spell-components.ts';
 
 export type CoinUnit = 'cp' | 'sp' | 'ep' | 'gp' | 'pp';
 const GP_PER_UNIT: Record<CoinUnit, number> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp: 10 };
@@ -91,7 +92,11 @@ const equipmentView = defineView<EquipmentDef>('equipment', (raw) => {
 
 export const findEquipment = equipmentView.find;
 export const getEquipment = equipmentView.get;
-export const allEquipment = equipmentView.all;
+const isComponent = (gear: EquipmentDef): boolean => gear.categories.includes(SPELL_COMPONENTS);
+/** The rulebook's equipment list. The Material components are not on it: they are for tables that play with them. */
+export const allEquipment = (): EquipmentDef[] => equipmentView.all().filter((gear) => !isComponent(gear));
+/** The Material components with a price (see spell-components.ts). `findEquipment` finds them too. */
+export const allComponents = (): EquipmentDef[] => equipmentView.all().filter(isComponent);
 
 /** Every item in an equipment category, such as "holy-symbols" or "simple-weapons". */
 export function equipmentInCategory(category: string): EquipmentDef[] {

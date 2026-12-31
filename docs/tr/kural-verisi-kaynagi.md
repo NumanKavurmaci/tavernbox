@@ -50,6 +50,9 @@ Depoyu klonlayıp aynı klasördeki dosyaları `data/` üzerine kopyalamak yeter
   bonusu. Sayılar SRD 5.2.1'den, [open5e/open5e-api](https://github.com/open5e/open5e-api) verisi
   üzerinden alındı; Archmage +6 olarak düzeltildi.
 - `monsters.json`: `data/` dosyalarında bulunmayan Octopus. Stat block SRD 5.2.1'dendir.
+- `spell-components.json`: büyü malzemeleri kuralının sattığı 56 fiyatlı malzemenin adı, metni ve ağırlığı. Kitap bunları
+  büyülerin içinde anar ama listesini vermez. Fiyatlar büyülerin istediği değerlerdir (kural motorunda
+  `COMPONENT_ITEMS`); adlar, metinler ve ağırlıklar bu proje için yazıldı.
 
 Alt sınıflar, büyüler, feat'ler, background'lar, maneuver'lar ve Aasimar SRD'nin parçası değildir ve CC-BY-4.0 kapsamında değildir.
 İngilizce ve Türkçe metinler kitaptan kopyalanmadı, kuralların kısa anlatımı olarak yazıldı; sayılar

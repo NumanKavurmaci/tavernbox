@@ -96,6 +96,13 @@ Added for the words of Command (26 December 2026):
 - Skoll: halt
 - Delapouite: kneeling, walk
 
+Added for the Material components of spells (1 January 2027):
+
+- Lorc: acorn, crowned-skull, crystal-eye, cut-diamond, dragon-spiral, floating-crystal, incense, jeweled-chalice, linked-rings, locked-chest, lotus-flower, metal-bar, powder, salt-shaker, saphir, spiral-bottle, stone-sphere
+- Delapouite: amphora, arabic-door, chest, crystal-shrine, egyptian-urns, fire-gem, ivory-tusks, ladle, locked-box, mineral-pearls, oyster-pearl, pitchfork, powder-bag, ringed-tentacle, sliced-mushroom, stone-bust, tiara, totem
+- Caro Asercion: tarot-18-the-moon
+- sbed: vial
+
 The icons of the guide (`src/guide/iconPaths.json`), which are also the spell icons of the game, come from the same collection. Which entry shows
 which icon, and its artist, is in `src/guide/icons.json`; the game lists them at `/guide/credits`.
 `scripts/guide-icons.mjs` writes the paths.
