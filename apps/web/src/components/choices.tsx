@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { IconName } from '../iconPaths.ts';
 import { Icon } from './Icon.tsx';
 import { RuleText } from './RuleText.tsx';
@@ -66,6 +66,8 @@ export function Chips(props: {
  */
 export function Pickable(props: { className: string; picked: boolean; disabled?: boolean | undefined; description?: string | null | undefined; onPick: () => void; children: ReactNode }) {
   const { className, picked, disabled = false, description, onPick, children } = props;
+  /** What is pressing: Safari does not say it with the click itself. */
+  const pressing = useRef('');
   return (
     <div className={`${className} cc-box${picked ? ' picked' : ''}${disabled ? ' cc-off' : ''}`}>
       <button type="button" className="cc-pick" aria-pressed={picked} disabled={disabled} onClick={onPick}>
@@ -75,7 +77,12 @@ export function Pickable(props: { className: string; picked: boolean; disabled?:
         <p
           className="cc-desc"
           // A mouse reads a term by resting on it, so its click still picks the box; a tap on a term only reads.
-          onClick={(event) => !disabled && (event.target as Element).closest('.term') && (event.nativeEvent as PointerEvent).pointerType === 'mouse' && onPick()}
+          onPointerDown={(event) => (pressing.current = event.pointerType)}
+          onClick={(event) => {
+            const mouse = pressing.current === 'mouse';
+            pressing.current = '';
+            if (!disabled && mouse && (event.target as Element).closest('.term')) onPick();
+          }}
         >
           <RuleText text={description} />
         </p>
