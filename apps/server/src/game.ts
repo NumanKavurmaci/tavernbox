@@ -2728,7 +2728,7 @@ export class Game {
     );
     // The Game Master's word on the light, or what the scenario's map says of the place.
     const light = setup.light ?? setup.map?.light;
-    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.sharedTurns ? { sharedTurns: true } : {}), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(this.settings.controlledLimit !== null ? { controlLimit: this.settings.controlledLimit } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...((setup.underwater ?? setup.map?.underwater) ? { underwater: true } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
+    const fight = { zones, combatants, board, ...(this.settings.highGround ? {} : { levelGround: true }), ...(this.settings.sharedTurns ? { sharedTurns: true } : {}), ...(this.settings.readyAction ? { readyAction: true } : {}), ...(this.settings.ammunition === 'free' ? { freeAmmunition: true } : {}), ...(this.settings.controlledLimit !== null ? { controlLimit: this.settings.controlledLimit } : {}), ...(setup.canHide !== undefined ? { canHide: setup.canHide } : {}), ...(light ? { light } : {}), ...((setup.underwater ?? setup.map?.underwater) ? { underwater: true } : {}), ...(setup.surprised ? { surprised: setup.surprised } : {}) };
     const report: CombatReport = { lines: [] };
     // Initiative is each player's own roll: the fight begins once the last of them is made.
     let done = (): void => undefined;

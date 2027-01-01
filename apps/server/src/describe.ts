@@ -401,6 +401,9 @@ export function describeCombatEvents(events: readonly CombatEvent[], encounter: 
       case 'help':
         lines.push(say.help(name(event.combatantId), name(event.targetId), event.how, event.success === true));
         break;
+      case 'ready':
+        lines.push(say.readied(name(event.combatantId), event.name, event.stage, event.when, name(event.targetId ?? '')));
+        break;
       case 'concentration':
         lines.push(say.concentration(name(event.combatantId), findSpell(event.spell)?.name ?? title(event.spell), event.kept, event.dropped === true));
         break;

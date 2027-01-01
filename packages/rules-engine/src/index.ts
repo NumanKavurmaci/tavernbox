@@ -28,6 +28,7 @@ export * from './combat/setup.ts';
 export * from './combat/carried.ts';
 export * from './combat/ai.ts';
 export * from './combat/summons.ts';
+export * from './combat/ready.ts';
 export * from './combat/options.ts';
 export * from './combat/grid.ts';
 export * from './combat/areas.ts';

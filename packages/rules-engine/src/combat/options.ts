@@ -80,6 +80,7 @@ import { TAMED_SURGES, type WildSurge } from './wild-magic.ts';
 import { asked, lacking } from './casting-kit.ts';
 import { bothHands, focusStowed, handsView, type HandsView } from './hands.ts';
 import type { MissingMaterial } from '../spell-components.ts';
+import { readyOptions, type ReadyOption } from './ready.ts';
 import { LEAPS, SPELLS, runningBestowed, areaReach, inSightFor, sculpted, spellChoices, spiritForms, standing, metamagicFits, metamagicLimit, openChoices, storable, targetSpec, type SpellMechanics, type SpellTarget } from './spells/index.ts';
 import {
   DREADFUL_STRIKES,
@@ -566,6 +567,8 @@ export interface TurnOptions {
   slips?: Escape[];
   /** The Help action: whom it can be taken for now, and what it does for each. Costs an action. Left out when there is nobody. */
   help?: HelpTarget[];
+  /** The Ready action, at a table that plays with it: what can be held back (the `ready` command). Costs an action. Left out when there is nothing. */
+  ready?: ReadyOption[];
   /** Creatures the combatant can get on now (the `mount` command): half its Speed. Left out when there is none. */
   mounts?: string[];
   /** The spell the combatant concentrates on: a `drop_concentration` command ends it, with no action. Left out when there is none. */
@@ -2027,6 +2030,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const slips = escapesOf(actor).filter((from) => slipsOut(actor, from));
   const escapes = escapesOf(actor).filter((from) => hasAction || slips.includes(from));
   const help = hasAction ? helpTargets(enc, actor) : [];
+  const held = hasAction ? readyOptions(enc, actor).filter((option) => option.kind === 'attack' || (hasMagic && !(cantripsOnly && option.level > 0))) : [];
   /** What an attack costs when the place that offers it did not say. */
   const attackCost = (attack: Omit<AttackOption, 'cost'>): AttackCost =>
     attack.horde || attack.sudden || (attack.bonus && turn.flurryLeft > 0) ? 'free' : attack.bonus || attack.hew || attack.pole || attack.telekinetic ? 'bonus' : turn.attacksLeft > 0 && !attack.haste ? 'attack' : 'action';
@@ -2128,6 +2132,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     ...(escapes.length > 0 ? { escapes } : {}),
     ...(slips.length > 0 ? { slips } : {}),
     ...(help.length > 0 ? { help } : {}),
+    ...(held.length > 0 ? { ready: held } : {}),
     ...(mounts.length > 0 ? { mounts } : {}),
     ...(actor.concentration ? { drops: actor.concentration } : {}),
     ...(legs !== actor ? { riding: { on: legs.id, actions: legs.turn.actions > 0 && !isIncapacitated(legs) ? [...MOUNT_ACTIONS] : [], dismount: halfLeft } } : {}),

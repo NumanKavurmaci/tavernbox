@@ -64,6 +64,7 @@ What a character does on another creature's turn (Shield, an Opportunity Attack)
 as soon as it helps. A player can have the game ask first, one by one: the fight then waits for the
 answer the way it waits for a die. A table can also let friends whose turns follow each other take them
 in any order (`sharedTurns`, off by default); a turn somebody steps into goes on where it stopped.
+The Ready action is there when the table asks for it (`readyAction`, off by default, `combat/ready.ts`).
 
 **Spell components** are a table setting (`spellComponents`, off by default). Without it a spell with a priced component
 takes its price from the purse, and nothing else is asked for. With it a spell with a Material component needs a

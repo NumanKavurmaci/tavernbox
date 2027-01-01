@@ -76,7 +76,7 @@ export interface Ctx {
    */
   /** Creatures that just made a save against being Charmed or Frightened, for a Fey Wanderer's Beguiling Twist (`settleTwists`). */
   twists?: string[];
-  retaliations?: Array<{ by: string; against: string; riposte?: boolean; guardian?: boolean; reach?: boolean; /** Soul of Vengeance, where the others are Retaliation. */ avenging?: boolean; /** A monster's Riposte: the Reaction is already spent on the parry. */ parried?: boolean }>;
+  retaliations?: Array<{ by: string; against: string; riposte?: boolean; guardian?: boolean; reach?: boolean; /** Soul of Vengeance, where the others are Retaliation. */ avenging?: boolean; /** A monster's Riposte: the Reaction is already spent on the parry. */ parried?: boolean; /** What the creature holds back with the Ready action. */ readied?: boolean }>;
   /** The saving throw rolled last, for what answers its outcome (Shield Master's Interpose Shield). */
   lastSave?: { id: string; ability: Ability; success: boolean };
   /**
@@ -1450,11 +1450,22 @@ export function clearLights(ctx: Ctx, match: (light: LightSource) => boolean): v
   for (const light of gone) undone(ctx, light.casterId, light.source);
 }
 
+/** What the creature held back with the Ready action comes to nothing. Nothing of a spell it held was at work yet, so its Concentration ends with no more to do. */
+export function loseReadied(ctx: Ctx, c: Combatant): void {
+  const held = c.readied;
+  if (!held) return;
+  delete c.readied;
+  if (held.spell !== undefined && c.concentration === held.spell) delete c.concentration;
+  ctx.events.push({ type: 'ready', combatantId: c.id, stage: 'lost', when: held.when, name: held.name, ...(held.spell !== undefined ? { spell: held.spell, level: held.level ?? 0 } : {}) });
+}
+
 /** Ends the spell a creature concentrates on, with everything that hung on it. `willing`: it let go of the spell itself. */
 export function breakConcentration(ctx: Ctx, caster: Combatant, willing = false): void {
   if (!caster.concentration) return;
   const spell = caster.concentration;
   delete caster.concentration;
+  // A spell held back with the Ready action is lost with the Concentration that holds it.
+  if (caster.readied?.spell !== undefined) loseReadied(ctx, caster);
   if (ctx.enc.hazards) ctx.enc.hazards = ctx.enc.hazards.filter((hazard) => !(hazard.casterId === caster.id && hazard.spell === spell));
   lower(ctx.enc, (barrier) => barrier.casterId === caster.id && barrier.spell === spell);
   quench(ctx.enc, (light) => light.casterId === caster.id && light.source === spell);
@@ -3155,6 +3166,8 @@ export function rollAttack(
     opportunity: options.opportunity ?? false,
   });
   if (!options.keepHidden) reveal(ctx, attacker);
+  // The Ready action: what was held back until an enemy attacks.
+  for (const c of all(enc)) if (c.readied?.when === 'attacks' && hostile(c, attacker) && !hostile(c, target)) (ctx.retaliations ??= []).push({ by: c.id, against: attacker.id, readied: true });
   // Soul of Vengeance: a creature under a Vow of Enmity that makes an attack roll, hit or miss, is answered by the Paladin's melee attack.
   for (const vow of attacker.effects.filter((e) => e.id === 'vow-of-enmity')) {
     const avenger = enc.combatants[vow.sourceId ?? ''];

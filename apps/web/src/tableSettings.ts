@@ -132,6 +132,10 @@ export const CATEGORIES: readonly Category[] = [
         { value: true, rule: 'house', name: t('Açık'), text: t('Menzilli saldırıda en az 10 ft yukarıdaki Avantaj, aşağıdaki Dezavantaj alır.') },
         { value: false, rule: 'both', name: t('Kapalı'), text: t('Yükseklik zarları etkilemez. Siper ve düşme hasarı kalır.') },
       ]),
+      choice('readyAction', t('Hazırlan (Ready)'), t('İki kitapta da Ready aksiyonu vardır: bir hamleyi bekletir, seçtiğin an gelince Reaksiyonunla yaparsın.'), [
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Savaşta düğmesi çıkmaz. İsteyen ne beklediğini GM’e yazar.') },
+        { value: true, rule: 'both', name: t('Açık'), text: t('Bir saldırı ya da büyü bekletilir. Beklenen an üçten biridir: bir düşman menzile girince, saldırınca ya da büyü yapınca.') },
+      ]),
       choice('sharedTurns', t('Dostların sırası'), t('İki kitapta da herkes Öncelik sırasına göre, kendi turunda oynar.'), [
         { value: false, rule: 'both', name: t('Tek tek'), text: t('Herkes Öncelik sırasına göre, kendi turunda oynar.') },
         { value: true, rule: 'house', name: t('Ortak'), text: t('Aralarında düşman olmayan karakterler sıra beklemez: turlarını istedikleri sırayla oynar, birbirinin turuna girip çıkabilir.') },

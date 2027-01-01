@@ -42,6 +42,7 @@ import {
   SKILLS,
   SPECIES_IDS,
   ESCAPES,
+  READY_TRIGGERS,
   STANDARD_ACTIONS,
   TACTICAL_MASTERIES,
   UNARMED_MODES,
@@ -61,6 +62,7 @@ import {
   type RollHelp,
   type RollRequest,
   type Allegiance,
+  type ReadyTrigger,
   type Size,
   type TurnOptions,
   type Zone,
@@ -122,6 +124,8 @@ export type {
   FeatureOption,
   HelpKind,
   HelpTarget,
+  ReadyOption,
+  ReadyTrigger,
   Gloom,
   ItemOption,
   LastingArea,
@@ -425,6 +429,8 @@ export interface CombatantView {
   health: Health;
   /** Spell the creature is concentrating on. */
   concentration?: string;
+  /** What it holds back with the Ready action, and what it waits for. */
+  readied?: { when: ReadyTrigger; name: string };
   /** Wild Shape: the Beast a Druid has turned into, as an SRD monster index and its name. */
   form?: { index: string; name: string };
   /** Turns of its own it still has to take outside the order: those Time Stop has left it, or a Thief's second turn of the first round. Left out when there is none. */
@@ -776,6 +782,17 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   // A monster's Multiattack at one of `multiattack`: the Game Master's, for an enemy they play.
   z.object({ type: z.literal('multiattack'), actorId: id, targetId: id, targets: z.array(id).max(12).optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
+  // The Ready action: one of `ready`, and what it waits for.
+  z.object({
+    type: z.literal('ready'),
+    actorId: id,
+    when: z.enum(READY_TRIGGERS),
+    weapon: z.string().min(1).max(64).optional(),
+    thrown: z.boolean().optional(),
+    spell: index.optional(),
+    slotLevel: z.number().int().min(1).max(9).optional(),
+    choice: z.string().max(32).optional(),
+  }),
   // Getting on one of `mounts`, and off the mount one rides.
   z.object({ type: z.literal('mount'), actorId: id, targetId: id }),
   z.object({ type: z.literal('dismount'), actorId: id }),
@@ -1232,6 +1249,8 @@ export const TableSettingsSchema = z.object({
   highGround: z.boolean(),
   /** Characters whose turns follow each other, with no enemy between, take them in any order they like. Not in the rulebook; off unless the table asks for it. */
   sharedTurns: z.boolean(),
+  /** The Ready action: one attack or one spell held back until something happens, and let go with the Reaction. In the rulebook; off unless the table asks for it. */
+  readyAction: z.boolean(),
   /** How often the party may search for things between two rests. */
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
@@ -1301,6 +1320,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   startingLevel: 1,
   highGround: true,
   sharedTurns: false,
+  readyAction: false,
   finds: 'normal',
   attunement: 'short-rest',
   longRests: 'daily',
@@ -1344,6 +1364,7 @@ export function tableSettings(saved: unknown): TableSettings {
     startingLevel: read('startingLevel'),
     highGround: read('highGround'),
     sharedTurns: read('sharedTurns'),
+    readyAction: read('readyAction'),
     finds: read('finds'),
     attunement: read('attunement'),
     longRests: read('longRests'),

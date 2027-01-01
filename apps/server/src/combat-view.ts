@@ -62,6 +62,7 @@ function view(c: Combatant, encounter: Encounter, actor: Combatant | undefined, 
     ...(known.length > 0 ? { states: known } : {}),
     health: health(c),
     ...(c.concentration ? { concentration: c.concentration } : {}),
+    ...(c.readied ? { readied: { when: c.readied.when, name: c.readied.name } } : {}),
     ...(c.form ? { form: { index: c.form.index, name: c.form.name } } : {}),
     ...(ahead > 0 ? { turnsAhead: ahead } : {}),
     // The players see their own numbers; an enemy shows only how hurt it looks.

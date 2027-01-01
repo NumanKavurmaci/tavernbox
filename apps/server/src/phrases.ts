@@ -1,4 +1,4 @@
-import { PRISMATIC_COLORS, coinsText, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
+import { PRISMATIC_COLORS, coinsText, type ConditionSpan, type HelpKind, type ReadyTrigger } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, ruleName, ruleWord, type Language } from '@dnd/srd-data';
 import type { GmTroubleKind } from './gm/trouble.ts';
 
@@ -245,6 +245,12 @@ const tr = {
       : how === 'assist'
         ? `${who}, ${target} adlı dostuna el veriyor: kurtulmak için atacağı ilk zar Avantajla atılır.`
         : `${who}, ${target} için ilk yardıma girişti: ${success ? 'artık stabil' : 'durduramadı'}.`,
+  readied: (who: string, what: string, stage: 'set' | 'taken' | 'lost', when: ReadyTrigger, target: string): string =>
+    stage === 'set'
+      ? `${who} hazır bekliyor: ${when === 'near' ? 'bir düşman menziline girince' : when === 'attacks' ? 'bir düşman saldırınca' : 'bir düşman büyü yapınca'} ${what} kullanacak.`
+      : stage === 'taken'
+        ? `${who} beklediği anı buldu ve ${what} kullanıyor. Hedefi: ${target}.`
+        : `${who} hazır beklettiği ${what} için fırsat bulamadı.`,
   foretold: (roll: number): string => ` Sıradaki d20: ${roll}.`,
   concentration: (who: string, spell: string, kept: boolean, dropped = false): string => `${who} ${spell} için Konsantrasyonunu ${kept ? 'koruyor' : dropped ? 'bırakıyor' : 'kaybediyor'}.`,
   spellBursts: (who: string, spell: string): string => `${who} adlı karakterin ${spell} büyüsü sona erdi ve patladı.`,
@@ -569,6 +575,12 @@ const en: Phrases = {
       : how === 'assist'
         ? `${who} lends ${target} a hand with Help: their next check to get free has Advantage.`
         : `${who} tends to ${target} with Help: ${success ? 'stable now' : 'to no avail'}.`,
+  readied: (who, what, stage, when, target) =>
+    stage === 'set'
+      ? `${who} is ready: ${what} when an enemy ${when === 'near' ? 'comes within reach' : when === 'attacks' ? 'attacks' : 'casts a spell'}.`
+      : stage === 'taken'
+        ? `${who} lets go of the readied ${what} at ${target}.`
+        : `${who}'s readied ${what} comes to nothing.`,
   foretold: (roll) => ` Next d20: ${roll}.`,
   concentration: (who, spell, kept, dropped = false) => `${who} ${kept ? 'keeps' : dropped ? 'lets go of' : 'loses'} Concentration on ${spell}.`,
   spellBursts: (who, spell) => `${who}'s ${spell} ends and bursts.`,

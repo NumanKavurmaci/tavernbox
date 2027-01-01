@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
+  READY_TRIGGERS,
   JOINING_METAMAGIC,
   MAX_LEVEL,
   COMPONENT_ITEMS,
@@ -611,7 +612,7 @@ describe('whole fights at higher levels', () => {
   };
 
   /** Plays a fight in which the party picks at random among what `turnOptions` offers. */
-  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[], light?: Light, components?: 'full' | 'bare'): { encounter: Encounter; refused: string[] } {
+  function runFight(seed: number, level: number, enemies: string[], members: readonly HeroId[], light?: Light, components?: 'full' | 'bare', readyAction = false): { encounter: Encounter; refused: string[] } {
     const rng: Rng = seededRng(seed);
     const pick = <T>(list: readonly T[]): T => list[rng.die(Math.max(2, list.length)) % list.length]!;
     const coin = (): boolean => rng.die(2) === 1;
@@ -634,7 +635,7 @@ describe('whole fights at higher levels', () => {
     // The map has dice of its own, so that it does not shift those of the fight.
     const board = makeBoard({ zones: [{ id: 'near', name: BOARD_NAMES[seed % BOARD_NAMES.length]! }, { id: 'far', name: BOARD_NAMES[(seed + 3) % BOARD_NAMES.length]! }] }, seededRng(seed + 1000));
     // In the lit fights the scene is full of cover; in the others the place decides who can hide.
-    let encounter = startEncounter({ zones: ZONES, combatants: [...party, ...foes], board, ...(light ? { light } : { canHide: true }) }, rng).encounter;
+    let encounter = startEncounter({ zones: ZONES, combatants: [...party, ...foes], board, ...(light ? { light } : { canHide: true }), ...(readyAction ? { readyAction } : {}) }, rng).encounter;
     const refused: string[] = [];
     standsWell(encounter, 'at the start');
     for (let turns = 0; !encounter.over && turns < 400; turns += 1) {
@@ -837,7 +838,19 @@ describe('whole fights at higher levels', () => {
         // Letting go of a spell whose end does something: the bead bursts, what hung in the air falls, the prison opens.
         if (options.drops && ENDED_AT_WILL.includes(options.drops)) commands.push({ type: 'drop_concentration', actorId: id });
         if (commands.length === 0) break;
-        const command = pick(commands);
+        // The Ready action, half of the time it is there.
+        const held = options.ready && coin() ? pick(options.ready) : undefined;
+        const command: CombatCommand = held
+          ? {
+              type: 'ready',
+              actorId: id,
+              when: pick(READY_TRIGGERS),
+              ...(held.kind === 'attack'
+                ? { weapon: held.weapon, ...(held.thrown ? { thrown: true } : {}) }
+                : { spell: held.spell, ...(held.slotLevels.length > 0 ? { slotLevel: pick(held.slotLevels) } : {}), ...(held.choices ? { choice: pick(held.choices) } : {}) }),
+            }
+          : pick(commands);
+        if (held) commands.push(command);
         try {
           encounter = act(encounter, command, rng).encounter;
         } catch (error) {
@@ -1021,6 +1034,23 @@ describe('whole fights at higher levels', () => {
             expect((c.kit?.held?.length ?? 0) + (c.hasShield && c.kit ? 1 : 0), `${c.name} holds ${c.kit?.held?.join(', ')}`).toBeLessThanOrEqual(2);
           }
         }
+      }
+    });
+  }, 60_000 + SEEDS.length * 60 * 6000);
+
+  // The Ready action: what is held back is let go in the middle of somebody else's turn.
+  it('plays to the end with the Ready action', () => {
+    const fights: Array<[number, string[], readonly HeroId[]]> = [
+      ...TRIED.map((members, n): [number, string[], readonly HeroId[]] => [...LINEUPS[n % LINEUPS.length]!, members]),
+      ...HIGH_PARTIES.map((members, n): [number, string[], readonly HeroId[]] => [...HIGH_LINEUPS[n % HIGH_LINEUPS.length]!, members]),
+      ...EPIC_PARTIES.map((members, n): [number, string[], readonly HeroId[]] => [...EPIC_LINEUPS[n % EPIC_LINEUPS.length]!, members]),
+    ];
+    fights.forEach(([level, enemies, members], n) => {
+      for (const seed of SEEDS.slice(1)) {
+        const { encounter, refused } = runFight(seed * 31 + n, level, enemies, members, undefined, n % 3 === 0 ? 'full' : undefined, true);
+        if (!encounter.over) expect.fail(`${members.join(', ')} did not end: ${standing(encounter)}`);
+        expect(refused.join('\n'), `${members.join(', ')} at level ${level}, seed ${seed}`).toBe('');
+        for (const c of Object.values(encounter.combatants)) expect(c.readied, `${c.name} still holds something back`).toBeUndefined();
       }
     });
   }, 60_000 + SEEDS.length * 60 * 6000);

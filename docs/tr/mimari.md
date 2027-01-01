@@ -63,6 +63,7 @@ Bir karakterin başkasının turunda yaptıklarını (Shield, Opportunity Attack
 kendiliğinden kullanır. Oyuncu bunların her biri için oyunun önce sormasını isteyebilir; dövüş o zaman
 zar bekler gibi yanıtı bekler. Masa, sırada yan yana duran dostların turlarını istedikleri sırayla
 oynamasına da izin verebilir (`sharedTurns`, varsayılanı kapalı); araya girilen tur kaldığı yerden sürer.
+Ready aksiyonu masa isterse gelir (`readyAction`, varsayılanı kapalı, `combat/ready.ts`).
 
 **Büyü malzemeleri** bir masa ayarıdır (`spellComponents`, varsayılan kapalı). Kapalıyken fiyatlı malzeme isteyen büyünün
 bedeli keseden düşer, başka bir şey aranmaz. Açıkken malzeme isteyen büyü için çantada büyü odağı ya da Component Pouch

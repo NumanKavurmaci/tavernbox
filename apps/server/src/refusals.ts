@@ -173,6 +173,7 @@ const BY_CODE: Readonly<Record<string, string>> = {
   'no-ammunition': 'Bu silah için mühimmat kalmadı.',
   'unknown-item': 'Bu eşya şu an kullanılamaz.',
   'unknown-spell': 'Karakterin bu büyüyü yapamıyor.',
+  'no-ready': 'Bu masada Hazırlan aksiyonu kapalı.',
   'no-concentration': 'Karakterin bir büyüye konsantre değil.',
   slowed: 'Slow altındayken aynı turda hem Aksiyon hem Bonus Aksiyon yapılamaz.',
   'too-soon': 'Bunu ancak sonraki turunda yeniden yapabilirsin.',

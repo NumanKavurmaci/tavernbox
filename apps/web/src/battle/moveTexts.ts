@@ -14,6 +14,7 @@ const OWN: Readonly<Record<string, string>> = {
   search: t('Saklanan düşmanları ararsın: İrfan (Tespit) Denemesi yaparsın. Toplamın bir düşmanın saklanırken attığı Gizlilik toplamına ulaşırsa onu bulursun ve artık gizli sayılmaz.'),
   help: t('Bir düşmanın dikkatini dağıtır, düşen bir dostunu ayakta tutmaya çalışır ya da tutulan birine yardım edersin.'),
   ready: t('Bir şey olunca yapacağın hamleyi şimdiden söylersin (“kapı açılırsa ok atarım”). Aksiyonunu harcar, hamleyi o an Reaksiyonunla yaparsın.'),
+  'hold-back': t('Bir saldırıyı ya da büyüyü bekletirsin; Aksiyonunu şimdi harcar. Seçtiğin an gelince sana sorulur: kullanırsan Reaksiyonun gider. Sıradaki turun başlayana kadar o an gelmezse boşa gider. Extra Attack burada işlemez, tek saldırı yaparsın.'),
   influence: t('Bir yaratığı ikna etmeye, korkutmaya ya da kandırmaya çalışırsın. GM uygun görürse Karizma Denemesi ister.'),
   'keep-rage': t('Rage’in sürüyor. Bir düşmana saldırı atışı yapman onu kendiliğinden uzatır, ıskalasan da; o zaman buna gerek kalmaz. Saldırmayacağın bir turda Bonus Aksiyonunla uzatırsın. Rage hakkı harcamaz.'),
   mount: t('Yanındaki bineğine binersin; Hareket Hızının yarısını harcar. Binekteyken onun hareketiyle gidersin.'),

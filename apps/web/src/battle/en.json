@@ -362,5 +362,6 @@
   "alanını taşı": "move its area",
   " (GM anlatır)": " (the GM tells it)",
   "Saldırın isabet etti. Hedefin: {target}.": "Your attack hit. Your target: {target}.",
-  "{by} turunu yanında bitirdi.": "{by} ended its turn next to you."
+  "{by} turunu yanında bitirdi.": "{by} ended its turn next to you.",
+  "Bir saldırıyı ya da büyüyü bekletirsin; Aksiyonunu şimdi harcar. Seçtiğin an gelince sana sorulur: kullanırsan Reaksiyonun gider. Sıradaki turun başlayana kadar o an gelmezse boşa gider. Extra Attack burada işlemez, tek saldırı yaparsın.": "You hold an attack or a spell back; it takes your action now. When the moment you chose comes you are asked: using it takes your Reaction. If it does not come before your next turn starts, it is lost. Extra Attack does not work here: you make one attack."
 }

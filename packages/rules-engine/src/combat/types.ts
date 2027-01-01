@@ -610,6 +610,8 @@ export interface Combatant {
   reactionUsed: boolean;
   /** What the creature did that it can do once until its next turn starts (Peerless Aim, Fortified Health); emptied as that turn starts. */
   sinceTurn?: string[];
+  /** What it holds back with the Ready action (`Encounter.readyAction`), until its next turn starts. */
+  readied?: Readied;
   deathSaves: { successes: number; failures: number };
   dead: boolean;
   /**
@@ -963,6 +965,8 @@ export interface Encounter {
   underwater?: true;
   /** The table lets friends whose turns follow each other take them in any order, and step in and out of them (`mayStepIn`). Not in the rulebook. */
   sharedTurns?: true;
+  /** The table plays with the Ready action (`readyOptions`). A rule of the rulebook that it may leave out. */
+  readyAction?: true;
   /** The table's limit on the creatures one creature keeps called at a time (`callRoom`); none when left out, as in the rulebook. */
   controlLimit?: number;
   round: number;
@@ -1016,6 +1020,29 @@ export const currentId = (enc: Encounter): string | undefined => enc.interlude ?
 
 /** Whether the creature's turn is going on: it is up, or a friend stepped into its turn. */
 export const midTurn = (enc: Encounter, c: Combatant): boolean => currentId(enc) === c.id || c.turn.held !== undefined;
+
+/**
+ * What lets go of something held back with the Ready action. `near`: an enemy comes where it can be struck, having been
+ * out of reach or sight. `attacks`: an enemy has attacked the creature or a friend of it. `casts`: an enemy has cast a spell.
+ */
+export const READY_TRIGGERS = ['near', 'attacks', 'casts'] as const;
+export type ReadyTrigger = (typeof READY_TRIGGERS)[number];
+
+/** One attack or one spell held back: the spell is cast already, and held with Concentration. */
+export interface Readied {
+  when: ReadyTrigger;
+  /** Weapon index, "unarmed", or the name of a natural attack. */
+  weapon?: string;
+  thrown?: true;
+  spell?: string;
+  /** The level it was cast at: 0 for a cantrip. */
+  level?: number;
+  choice?: string;
+  /** What it is called in the log. */
+  name: string;
+  /** `near`: the enemies within its reach by now, who have to leave it before they can come into it. */
+  past?: string[];
+}
 
 export const STANDARD_ACTIONS = ['dash', 'disengage', 'dodge', 'hide', 'search'] as const;
 export type StandardAction = (typeof STANDARD_ACTIONS)[number];
@@ -1322,6 +1349,8 @@ export type CombatCommand =
   | { type: 'item'; actorId: string; item: string; targetId?: string; power?: string; targets?: string[]; at?: Cell; toward?: Cell }
   /** The Help action. What it does follows from the target: see `helpTargets`. */
   | { type: 'help'; actorId: string; targetId: string }
+  /** The Ready action (`Encounter.readyAction`): a weapon or a spell of `readyOptions`, and what it waits for. */
+  | { type: 'ready'; actorId: string; when: ReadyTrigger; weapon?: string; thrown?: boolean; spell?: string; slotLevel?: number; choice?: string }
   /** Getting on a mount within 5 feet, or off the mount one rides: each costs half the rider's Speed. */
   | { type: 'mount'; actorId: string; targetId: string }
   | { type: 'dismount'; actorId: string }
@@ -1548,6 +1577,8 @@ export type CombatEvent =
   | { type: 'item'; combatantId: string; item: string; name: string; targets: string[]; detail?: string; narrative?: true; /** A Torch or a Lamp: it was lit, or put out. */ lit?: boolean }
   /** The Help action. `success` is the Wisdom (Medicine) check of 'stabilize', whose event comes just before. */
   | { type: 'help'; combatantId: string; targetId: string; how: HelpKind; success?: boolean }
+  /** The Ready action: something is held back (`set`), let go at `targetId` (`taken`), or comes to nothing (`lost`). */
+  | { type: 'ready'; combatantId: string; stage: 'set' | 'taken' | 'lost'; when: ReadyTrigger; name: string; spell?: string; level?: number; targetId?: string }
   /** `dropped`: its keeper let go of the spell of its own will. */
   | { type: 'concentration'; combatantId: string; spell: string; kept: boolean; dropped?: true }
   /** `spared`: the enemies that were knocked out and lie alive as the fight ends. `swayed`: those that stood dominated on the party's side. */

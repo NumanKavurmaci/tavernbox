@@ -22,6 +22,8 @@ Rules put right before the beta, and new table settings, every one of them optio
 - While actions are collected everyone sees what the others wrote, and can take their own back or go on without waiting.
 - New setting "Silver Pieces", off by default: prices and purses are in GP and SP, and cheap things cost what they are
   worth.
+- New setting "Ready action", off by default: an attack or a spell is held back, and its player is asked to use it with
+  their Reaction when an enemy comes within reach, attacks or casts a spell.
 - The first start of a new version keeps a copy of the saves in `data/backups`. A save from a newer version is not opened.
 - When the AI GM falls silent the table says why. A page that breaks says what to do, logs are kept, and the setup panel
   writes a file to send with "Report a problem" that holds no keys.

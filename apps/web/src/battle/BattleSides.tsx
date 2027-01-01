@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { changeLook, useLook } from '../appearance.ts';
+import { readiedText } from '../components/HoldBack.tsx';
 import { t, tx } from '../i18n.ts';
 import { healthText, sizeName, termName } from '../labels.ts';
 import type { PartyMember } from '../model.ts';
@@ -90,6 +91,7 @@ export function InitiativeList(props: {
                       {t('Konsantrasyon')}: <span lang="en">{termName(fighter.concentration)}</span>
                     </small>
                   )}
+                  {fighter.readied && <small className="bt-focus">{readiedText(fighter.readied)}</small>}
                   <small>
                     {level && <span className="bt-level">{t('Tehlike {level}', { level })}</span>}
                     <span className="bt-state">{[stateOf(fighter), (fighter.breath ?? GASPING) < GASPING && breathText(fighter), fighter.turnsAhead && t('{count} turu daha var', { count: fighter.turnsAhead }), fighter.riding && t('Binekte'), hostOf(fighter, battle.listed), swayerOf(fighter, battle.listed), fighter.unseen && t('Görünmüyor'), ...fighter.conditions.map(termName)].filter(Boolean).join(' · ')}</span>

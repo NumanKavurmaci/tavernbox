@@ -13,6 +13,7 @@ import { useStateTexts } from '../battle/looks/states.ts';
 import { rageOf, withoutKeptRage } from '../battle/rage.ts';
 import { runningOn } from '../battle/running.ts';
 import { nothingLeft } from '../battle/turnOver.ts';
+import { HoldBack, readiedText } from './HoldBack.tsx';
 import { identityOf, rearm } from '../battle/rearm.ts';
 import { useAutoEnd } from '../battle/useAutoEnd.ts';
 import { useFightKeys } from '../battle/useFightKeys.ts';
@@ -476,12 +477,13 @@ function Token({ combatant, current, names }: { combatant: Combatant; current: b
           ? healthText(combatant)
           : HEALTH_NAMES[combatant.health]}
       </span>
-      {(combatant.conditions.length > 0 || combatant.concentration) && (
+      {(combatant.conditions.length > 0 || combatant.concentration || combatant.readied) && (
         <span className="token-tags" lang="en">
           {combatant.conditions.map((condition) => (
             <span key={condition}>{termName(condition)}</span>
           ))}
           {combatant.concentration && <span>{t('Konsantrasyon')}: {termName(combatant.concentration)}</span>}
+          {combatant.readied && <span lang={currentLanguage()}>{readiedText(combatant.readied)}</span>}
         </span>
       )}
       {engaged.length > 0 && <span className="token-engaged">{tx('Yakın dövüşte: {join}', { join: engaged.join(', ') })}</span>}
@@ -885,7 +887,7 @@ function TurnControls(props: {
   const actorId = options.combatantId;
   const [armed, setArmed] = useState<Armed | null>(null);
   /** A move with nothing more to ask, which waits for its button. */
-  const [ready, setReady] = useState<{ info: MoveInfo; picture: ReactNode; go: () => void } | null>(null);
+  const [ready, setReady] = useState<{ info: MoveInfo; picture: ReactNode; go: () => void; /** The Ready action asks what to hold back, and until when. */ hold?: true } | null>(null);
   /** The key of the icon last pressed. */
   const [held, setHeld] = useState<string | null>(null);
   /** The kind of move last looked at, which stays open from turn to turn. */
@@ -1431,6 +1433,7 @@ function TurnControls(props: {
     pick: () => {},
     off: t('Bunun düğmesi yok: ne yapmak istediğini GM’e yaz.'),
   });
+  const holdInfo: MoveInfo = { name: t('Hazırlan'), cost: 'action', text: { table: 'action', key: options.ready ? 'hold-back' : 'ready' } };
   const actMoves: Move[] = [
     ...options.standardActions.map((entry) =>
       plainMove(
@@ -1456,7 +1459,21 @@ function TurnControls(props: {
     ...(withheld.hide ? [idle('hide', NO_HIDING[withheld.hide])] : []),
     ...(withheld.search ? [idle('search', t('Saklanan bir düşman yok.'))] : []),
     ...(withheld.help ? [idle('help', t('Yardım edebileceğin kimse 5 ft içinde değil.'))] : []),
-    ...(options.actions > 0 && member ? [byWord('ready', t('Hazırlan')), byWord('influence', t('Etkile'))] : []),
+    ...(options.ready
+      ? [
+          {
+            key: 'ready',
+            group: 'acts',
+            info: holdInfo,
+            picture: <Icon name="hourglass" />,
+            cost: 'action',
+            pick: () => setReady({ info: holdInfo, picture: <Icon name="hourglass" />, go: () => {}, hold: true }),
+          } satisfies Move,
+        ]
+      : options.actions > 0 && member
+        ? [byWord('ready', holdInfo.name)]
+        : []),
+    ...(options.actions > 0 && member ? [byWord('influence', t('Etkile'))] : []),
     ...(options.escapes ?? []).map((hold) =>
       plainMove(hold, { name: HOLDS[hold].name, kind: HOLDS[hold].note, ...(options.slips?.includes(hold) ? { cost: 'movement', price: '5 ft' } : { cost: 'action' }), text: { table: 'action', key: hold } }, HOLD_ICONS[hold], { type: 'escape', actorId, from: hold }),
     ),
@@ -2254,9 +2271,13 @@ function TurnControls(props: {
             {ready.info.name}
           </span>
           {ready.info.kind && <span className="hint">{ready.info.kind}</span>}
-          <button type="button" className="small turn-confirm" disabled={disabled} onClick={ready.go}>
-            {t('Kullan')}
-          </button>
+          {ready.hold && options.ready ? (
+            <HoldBack options={options.ready} actorId={actorId} disabled={disabled} choiceName={choiceName} onSend={run} />
+          ) : (
+            <button type="button" className="small turn-confirm" disabled={disabled} onClick={ready.go}>
+              {t('Kullan')}
+            </button>
+          )}
           <button type="button" className="ghost small turn-cancel" onClick={letGo}>
             {t('Vazgeç')}
           </button>

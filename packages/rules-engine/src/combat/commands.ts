@@ -2095,12 +2095,17 @@ function settleRetaliations(ctx: Ctx): void {
   whirlAway(ctx);
   settleDeaths(ctx);
   if (ctx.twists) settleTwists(ctx);
+  watchReaches(ctx);
   for (let guard = 0; guard < 8 && ctx.retaliations?.length; guard++) {
     const queue = ctx.retaliations;
     ctx.retaliations = [];
-    for (const { by, against, riposte, guardian, reach, parried, avenging } of queue) {
+    for (const { by, against, riposte, guardian, reach, parried, avenging, readied } of queue) {
       const answering = ctx.enc.combatants[by];
       const foe = ctx.enc.combatants[against];
+      if (readied) {
+        if (answering && foe) letGoAt(ctx, answering, foe);
+        continue;
+      }
       // A Reactive Strike is made from as far as the polearm reaches; the other answers from 5 feet.
       // Whoever was freed of a domination by the blow itself does not answer a friend for it.
       if (!answering || !foe || !hostile(answering, foe) || mayHarm(ctx.enc, answering, foe) !== undefined || !(reach || adjacent(ctx.enc, answering, foe))) continue;
@@ -2134,6 +2139,126 @@ function settleRetaliations(ctx: Ctx): void {
     }
     settleDeaths(ctx);
   }
+}
+
+/**
+ * The Ready action, `near`: an enemy who has come where what is held back can
+ * get to it. Called after every step of a walk, and whenever something else
+ * may have moved somebody. In its own turn the creature only takes note of who
+ * is there: what it walks up to itself has not come to it.
+ */
+function watchReaches(ctx: Ctx, mover?: Combatant): void {
+  for (const c of all(ctx.enc)) {
+    const held = c.readied;
+    if (held?.when !== 'near' || ctx.enc.mode !== 'combat') continue;
+    for (const foe of mover ? [mover] : all(ctx.enc)) {
+      const there = readiedReaches(ctx.enc, c, foe, held);
+      const before = held.past?.includes(foe.id) === true;
+      if (there === before) continue;
+      held.past = there ? [...(held.past ?? []), foe.id] : held.past!.filter((id) => id !== foe.id);
+      if (there && !midTurn(ctx.enc, c) && letGoAt(ctx, c, foe)) break;
+    }
+  }
+}
+
+/** The weapon attack held back with the Ready action, as a strike. */
+function readiedStrike(enc: Encounter, c: Combatant, held: Readied): Strike | undefined {
+  if (held.weapon === 'unarmed') return bestWeapon(enc, c, true, () => false, true);
+  const melee = !held.thrown && c.weapons?.find((w) => w.def.index === held.weapon)?.def.ranged === false;
+  return bestWeapon(enc, c, melee, (def) => def.index === held.weapon, false);
+}
+
+/** How a spell held back is let go at an enemy: at it, and where the spell takes more at others within reach, on the area's best side. */
+function readiedAim(enc: Encounter, c: Combatant, foe: Combatant, known: KnownSpell, held: Readied): Aim & { targets: string[] } | undefined {
+  const spec = readiedSpec(c, known)!;
+  const others = all(enc).filter((other) => other !== foe && readiedReaches(enc, c, other, held)).sort((a, b) => a.hp - b.hp);
+  if (spec.type === 'area') {
+    const worth = areaWorth(c, spec);
+    const hit = aimArea(enc, c, spec, (caught) => (caught.includes(foe) ? 1000 + worth(caught) : 0));
+    return hit && { ...hit.aim, targets: [foe, ...hit.targets.filter((target) => others.includes(target))].slice(0, spec.choose ? spec.max : undefined).map((target) => target.id) };
+  }
+  const count = spec.count + (spec.perSlot ?? 0) * Math.max(0, (held.level ?? 0) - known.level);
+  return { targets: spec.repeat ? Array.from({ length: count }, () => foe.id) : [foe, ...others].slice(0, count).map((target) => target.id) };
+}
+
+/** Lets go of what the creature holds back with the Ready action, at the enemy that set it off. Returns whether it did: its player may let the moment pass. */
+function letGoAt(ctx: Ctx, c: Combatant, foe: Combatant): boolean {
+  const { enc } = ctx;
+  const held = c.readied;
+  if (!held || !canReactNow(c) || !readiedReaches(enc, c, foe, held)) return false;
+  const known = held.spell === undefined ? undefined : c.sheet?.spells.find((spell) => spell.index === held.spell);
+  const aimed = known && readiedAim(enc, c, foe, known, held);
+  if (held.spell !== undefined && !aimed) return false;
+  const spec = known && readiedSpec(c, known);
+  const caught = spec?.type === 'area' && !spec.choose && !spec.spares && aimed ? (areaHit(enc, c, spec, aimed)?.targets ?? []).filter((target) => !hostile(c, target)) : [];
+  if (ctx.decisions && c.kind === 'character' && c.side === 'party') {
+    const when = held.when === 'attacks' ? 'attack' : held.when === 'casts' ? 'spell' : 'near';
+    if (!askToReact(ctx.decisions, c.id, { id: 'ready', name: held.name, when, by: foe.name, ...(held.level ? { slot: held.level } : {}), ...(caught.length > 0 ? { caught: caught.map((target) => target.name) } : {}) })) return false;
+  }
+  delete c.readied;
+  c.reactionUsed = true;
+  ctx.events.push({ type: 'ready', combatantId: c.id, stage: 'taken', when: held.when, name: held.name, targetId: foe.id, ...(held.spell !== undefined ? { spell: held.spell, level: held.level ?? 0 } : {}) });
+  if (known) {
+    // Nothing of it was at work yet: the Concentration that held it goes over into the spell, or ends.
+    if (c.concentration === known.index) delete c.concentration;
+    cast(ctx, c, { type: 'cast', actorId: c.id, spell: known.index, ...aimed!, ...(held.level ? { slotLevel: held.level } : {}), ...(held.choice !== undefined ? { choice: held.choice } : {}) }, 'readied');
+  } else if (c.attacks) {
+    const attack = c.attacks.find((entry) => entry.name === held.weapon)!;
+    monsterStrike(ctx, c, foe, attack);
+  } else {
+    const weapon = readiedStrike(enc, c, held);
+    if (weapon) strike(ctx, c, foe, weapon);
+  }
+  return true;
+}
+
+/** The Ready action: one attack, or a spell that is cast now and held with Concentration, with everything it costs. */
+function holdBack(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'ready' }>): void {
+  if (!ctx.enc.readyAction) throw new RuleError('no-ready', 'This table plays without the Ready action');
+  if (!inCombat(ctx)) throw new RuleError('no-ready', 'The Ready action is for a fight');
+  const option = readyOptions(ctx.enc, actor).find((entry) => (entry.kind === 'attack' ? entry.weapon === cmd.weapon && (entry.thrown ?? false) === (cmd.thrown ?? false) : entry.spell === cmd.spell && cmd.weapon === undefined));
+  if (!option) throw new RuleError('invalid-option', `${actor.name} cannot hold "${cmd.weapon ?? cmd.spell ?? ''}" back with the Ready action`);
+  if (option.kind === 'attack') {
+    spendAction(ctx, actor);
+    hold(ctx, actor, { when: cmd.when, weapon: option.weapon, ...(option.thrown ? { thrown: true } : {}), name: option.name });
+    return;
+  }
+  const known = actor.sheet!.spells.find((spell) => spell.index === option.spell)!;
+  if (cmd.choice !== undefined && !option.choices?.includes(cmd.choice)) throw new RuleError('invalid-choice', option.choices ? `${known.name} takes one of: ${option.choices.join(', ')}` : `${known.name} takes no choice`);
+  if (known.level > 0 && actor.turn.once.includes(QUICKENED)) throw new RuleError('quickened', 'After a Quickened Spell no other spell of level 1 or higher can be cast on the same turn');
+  const level = known.level === 0 ? 0 : (cmd.slotLevel ?? option.slotLevels[0]!);
+  if (level > 0 && !option.slotLevels.includes(level)) throw new RuleError('no-slot', `${actor.name} has no spell slot of level ${level} or the level is too low for ${known.name}`);
+  const casting = { source: known.source, name: known.name, index: known.index, ...(known.components ? { components: known.components } : {}), ...(known.unspoken ? { unspoken: true as const } : {}) };
+  const silenced = castingBlocked(ctx.enc, actor, casting);
+  if (silenced) throw silenced;
+  handsFor(ctx.enc, actor, casting);
+  spendAction(ctx, actor, true);
+  if (level > 0) {
+    actor.slots![level - 1]! -= 1;
+    actor.turn.slotSpent = true;
+    owe(actor, LEVELED);
+  }
+  leaveSanctuary(ctx, actor);
+  hold(ctx, actor, { when: cmd.when, spell: known.index, level, ...(cmd.choice !== undefined ? { choice: cmd.choice } : {}), name: known.name });
+  if (countered(ctx, actor, known, level)) {
+    // Undone as it was cast: the slot comes back, as it does for any other spell.
+    if (level > 0) {
+      actor.slots![level - 1]! += 1;
+      actor.turn.slotSpent = false;
+    }
+    loseReadied(ctx, actor);
+  } else {
+    if (!actor.kit && known.components?.spent && actor.gp !== undefined) actor.gp = coins(actor.gp - known.components.spent);
+    useUp(actor, known, { subtle: false, targets: 1 });
+  }
+  reveal(ctx, actor);
+}
+
+function hold(ctx: Ctx, actor: Combatant, held: Readied): void {
+  loseReadied(ctx, actor);
+  if (held.spell !== undefined) startConcentration(ctx, actor, held.spell);
+  actor.readied = held;
+  ctx.events.push({ type: 'ready', combatantId: actor.id, stage: 'set', when: held.when, name: held.name, ...(held.spell !== undefined ? { spell: held.spell, level: held.level ?? 0 } : {}) });
 }
 
 /** Opportunity Attacks on a creature that walks away: from every enemy that threatens it, or from those whose reach it leaves. */
@@ -2691,6 +2816,8 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
   const crawling = has(actor, 'prone');
   // Antilife Shell: those it keeps out as its caster sets off.
   const outside = keptOut(enc, actor);
+  // Somebody holds an attack or a spell back until an enemy comes near.
+  const onWatch = inCombat(ctx) && all(enc).some((c) => c.readied?.when === 'near');
   const stopped = (): boolean => !isActive(actor) || effectiveSpeed(actor) === 0 || (!crawling && has(actor, 'prone'));
 
   for (const step of path) {
@@ -2713,6 +2840,10 @@ function walk(ctx: Ctx, actor: Combatant, path: readonly Step[], gait: 'own' | '
     reached = placeOf(actor);
     stretch.push({ x: step.x, y: step.y });
     if (gait === 'own') then(() => destructiveStride(ctx, actor));
+    if (onWatch) {
+      then(() => watchReaches(ctx, actor));
+      if (stopped() || !sameSquare(actor.at!, step)) break;
+    }
     if (entered.pairs.length === 0 && entered.hazards.length === 0) continue;
     then(() => meet(ctx, actor, entered));
     if (stopped()) break;
@@ -3047,9 +3178,11 @@ export const overchannelDice = (actor: Combatant): number => {
 
 /**
  * Casts a spell. `during`: a monster casts it as part of its Multiattack or as
- * a Legendary Action, so the casting costs no action of its own.
+ * a Legendary Action, so the casting costs no action of its own. `readied`:
+ * it was held back with the Ready action, which has paid for all of it, and is
+ * let go now.
  */
-function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'cast' }>, during?: 'multiattack' | 'legendary'): void {
+function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'cast' }>, during?: 'multiattack' | 'legendary' | 'readied'): void {
   const divine = cmd.divine === true;
   if (divine && !hasFeature(actor, 'divine-intervention')) throw new RuleError('no-feature', `${actor.name} does not have Divine Intervention`);
   // Wish duplicates the spell: with its own slot, or through the Divine Intervention of a Cleric of level 20.
@@ -3093,16 +3226,16 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const way = { subtle: psionic || cmd.metamagic?.includes('subtle-spell') === true, targets: heads };
   const asks = granted ? undefined : { index: known.index };
   const casting = { source: known.source, name: known.name, ...asks, ...(priced ? { components: priced } : {}), ...(unspoken ? { unspoken: true as const } : {}), ...(mechanics?.again !== undefined && effect(actor, mechanics.again) ? { again: true as const } : {}) };
-  const silenced = castingBlocked(ctx.enc, actor, casting, way);
+  const silenced = during === 'readied' ? undefined : castingBlocked(ctx.enc, actor, casting, way);
   if (silenced) throw silenced;
-  handsFor(ctx.enc, actor, casting, way);
+  if (during !== 'readied') handsFor(ctx.enc, actor, casting, way);
   if (mechanics?.onHit) throw new RuleError('on-hit', `${known.name} is cast when an attack hits: add it to the attack`);
   if ((mechanics?.time ?? known.castingTime) === 'reaction') {
     throw new RuleError('reaction', `${known.name} is a Reaction and cannot be cast on your turn`);
   }
   // A spell that is already running: this is its repeatable action, at the level it was cast with.
   // Cast into an item, it is a casting of its own and not the action of the one that runs.
-  const running = !granted && !cmd.into && mechanics?.again ? effect(actor, mechanics.again) : undefined;
+  const running = !granted && !cmd.into && during !== 'readied' && mechanics?.again ? effect(actor, mechanics.again) : undefined;
   if (running && mechanics!.later && actor.turn.begun?.includes(known.index)) throw new RuleError('too-soon', `${known.name} can be repeated from ${actor.name}'s next turn on`);
   if (running && mechanics!.againWhen && !mechanics!.againWhen(actor)) throw new RuleError('walk-first', `${known.name} moves along once ${actor.name} has walked this turn`);
   if ((running || granted) && cmd.metamagic?.length) throw new RuleError('invalid-metamagic', 'Metamagic changes a spell as it is cast with the Sorcerer\'s own magic');
@@ -3115,7 +3248,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   const time = granted ? 'action' : own === 'action' && (using('quickened-spell') || broken) ? 'bonus' : own;
   if ((time === 'minutes' || known.ritualOnly) && inCombat(ctx)) throw new RuleError('too-slow', `${known.name} takes too long to cast in combat`);
   // Quickened Spell and another spell of level 1 or higher do not share a turn, however that one is paid for.
-  const leveled = known.level > 0 && !running && inCombat(ctx);
+  const leveled = known.level > 0 && !running && during !== 'readied' && inCombat(ctx);
   if (using('quickened-spell') && actor.turn.once.includes(LEVELED)) throw new RuleError('quickened', 'Quickened Spell cannot follow a spell of level 1 or higher on the same turn');
   if (leveled && actor.turn.once.includes(QUICKENED)) throw new RuleError('quickened', 'After a Quickened Spell no other spell of level 1 or higher can be cast on the same turn');
 
@@ -3131,6 +3264,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
   // What was paid for, where that is not the level of the spell: an item whose charges only add to what it does.
   let power: number | undefined;
   if (running) castLevel = running.value ?? known.level;
+  else if (during === 'readied') castLevel = slot = cmd.slotLevel ?? 0;
   else if (divine) {
     spendResource(actor, 'divine-intervention', 'Divine Intervention');
     ctx.events.push({ type: 'feature', combatantId: actor.id, feature: 'divine-intervention', targets: [] });
@@ -3221,9 +3355,9 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     }
   }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
-  if (!running && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp = coins(actor.gp - priced.spent);
+  if (!running && during !== 'readied' && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp = coins(actor.gp - priced.spent);
   // At a table with the spell components rule the components themselves are used up, once the spell comes about: one that is countered keeps them, as it keeps its slot.
-  const consume = (): void => { if (!running && !granted) useUp(actor, known, way); };
+  const consume = (): void => { if (!running && !granted && during !== 'readied') useUp(actor, known, way); };
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.
   const beguiles = slot > 0 && (known.school === 'enchantment' || known.school === 'illusion');
   if (beguiles && hasFeature(actor, 'beguiling-magic')) actor.turn.beguiling = true;
@@ -3257,12 +3391,15 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     ...(metamagic.length > 0 ? { metamagic } : {}),
   };
 
+  // The Ready action: what was held back until an enemy casts a spell.
+  if (inCombat(ctx) && !running) for (const c of all(ctx.enc)) if (c.readied?.when === 'casts' && hostile(c, actor)) (ctx.retaliations ??= []).push({ by: c.id, against: actor.id, readied: true });
+
   /**
    * Counterspell: a casting with words or gestures that an enemy undoes comes
    * to nothing. What it took to cast is spent, except the spell slot.
    */
   const fizzled = (): boolean => {
-    if (!inCombat(ctx) || running || divine || lent || psionic || using('subtle-spell') || !countered(ctx, actor, known, castLevel)) return false;
+    if (!inCombat(ctx) || running || during === 'readied' || divine || lent || psionic || using('subtle-spell') || !countered(ctx, actor, known, castLevel)) return false;
     if (slot > 0) {
       actor.slots![slot - 1]! += 1;
       actor.turn.slotSpent = false;
@@ -5453,6 +5590,7 @@ function checkOver(ctx: Ctx): boolean {
       }
     }
   }
+  for (const c of all(enc)) loseReadied(ctx, c);
   const xp = winner === 'party' ? all(enc).filter((c) => c.side === 'enemy').reduce((total, c) => total + c.xp, 0) : 0;
   enc.over = { winner, xp, ...sparedIn(enc), ...(winner === 'party' && swayed.length > 0 ? { swayed } : {}) };
   ctx.events.push({ type: 'combat_end', ...enc.over });
@@ -5544,6 +5682,8 @@ export function beginTurn(ctx: Ctx): void {
     if (shared) c.turn.shared = false;
     else c.turn = freshTurn(c);
     delete c.sinceTurn;
+    // What it held back has to be let go before its next turn.
+    loseReadied(ctx, c);
     beastReturns(ctx, c);
     for (const other of followersOf(enc, c)) if (!other.dead && (other.companion === 'primal' || c.riding?.on === other.id)) lend(ctx, other);
     c.reactionUsed = false;
@@ -5586,6 +5726,7 @@ export function beginTurn(ctx: Ctx): void {
   }
   // Nobody can act and nobody is winning (for example everyone is asleep): stop instead of spinning.
   freeThralls(ctx, true);
+  for (const c of all(enc)) loseReadied(ctx, c);
   enc.over = { winner: 'none', xp: 0 };
   ctx.events.push({ type: 'combat_end', winner: 'none', xp: 0 });
 }
@@ -5733,6 +5874,9 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
     }
     case 'cast':
       cast(ctx, actor, command);
+      break;
+    case 'ready':
+      holdBack(ctx, actor, command);
       break;
     case 'move': {
       if (!enc.board) throw new RuleError('no-board', 'Nobody walks anywhere outside a fight');
@@ -5920,6 +6064,7 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
     }
   }
   freeThralls(ctx, true);
+  for (const c of all(ctx.enc)) loseReadied(ctx, c);
   ctx.enc.over = { winner, xp: 0, ...sparedIn(ctx.enc) };
   ctx.events.push({ type: 'combat_end', ...ctx.enc.over });
   return { encounter: ctx.enc, events: ctx.events };
@@ -5927,7 +6072,11 @@ export function endEncounter(encounter: Encounter, winner: Side | 'none'): Comma
 
 // Kept with the function that needs it, at the end of the file, so that the long import list above stays as it was.
 import { CARRIED } from './carried.ts';
-import { dismiss, holdsOn, subdue, unsaddle } from './core.ts';
+import { readiedReaches, readiedSpec, readyOptions } from './ready.ts';
+import { askToReact } from '../decisions.ts';
+import { midTurn, type Readied } from './types.ts';
+import { aimArea, areaHit, areaWorth } from './spells/index.ts';
+import { loseReadied, dismiss, holdsOn, subdue, unsaddle } from './core.ts';
 import { JUMP_COST, JUMP_GAIN, squaresOf, standOn } from './space.ts';
 
 /**
