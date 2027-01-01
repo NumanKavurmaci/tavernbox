@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
-## Next version
+## 1.0.14 Alpha (1 January 2027)
 
 Spells can ask for their components, at the tables that want it.
 
