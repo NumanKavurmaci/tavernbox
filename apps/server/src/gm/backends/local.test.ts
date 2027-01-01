@@ -13,8 +13,8 @@ import { runGmTurn } from '../gm.ts';
 import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
-import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
+import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, sellsByName, withoutWorth, presentQuestion, toldByWorth, speaksOfTrade, asksTheWay, wrongSum } from './local-guard.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, saleMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
@@ -283,7 +283,7 @@ describe('a model on this computer', () => {
   });
 
   it('answers orders to the program without asking the model', async () => {
-    sorted = '19';
+    sorted = /(\d+)\. does not act in the story/.exec(sortQuestion(new Game({ log: new EventLog(unsavedParty()), rng: seededRng(1), store: new GameStore(unsavedParty()), seedParty: true })))![1]!;
     const { streamed, result } = await play();
     expect(asked()).toHaveLength(0);
     expect(streamed).toMatch(/^Bunu yapamam/);
@@ -1421,4 +1421,83 @@ it('asking the way is no walking, and listed roll names leave an option', () => 
 
 it('lowers a capital dotted I to a plain one', () => {
   expect(lowered('Eski İskele')).toBe('eski iskele');
+});
+
+describe('a sale in the words of the player', () => {
+  it('needs no second opinion when it names the thing, and only then', () => {
+    expect(sellsByName("Flail'imi Zehra'ya satıyorum.", ['flail'])).toBe(true);
+    expect(sellsByName('I sell my light crossbow.', ['light-crossbow'])).toBe(true);
+    expect(sellsByName('Flail satıyor musun?', ['flail'])).toBe(false);
+    expect(sellsByName('Topuzlu zincirimi satıyorum.', ['flail'])).toBe(false);
+    expect(sellsByName("Flail'imi gösteriyorum.", ['flail'])).toBe(false);
+  });
+});
+
+describe('a question about Hit Points in a fight', () => {
+  it('is answered with what is left in the fight', async () => {
+    const game = new Game({ log: new EventLog(unsavedParty()), rng: seededRng(1), store: new GameStore(unsavedParty()), seedParty: true, language: 'tr' });
+    game.startCombat({ monsters: [{ monster: 'goblin-warrior', count: 1 }] });
+    const lira = (game as unknown as { encounter: { combatants: Record<string, { hp: number }> } }).encounter.combatants.lira!;
+    lira.hp = 5;
+    game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: 'Kaç canım kaldı?' });
+    sorted = /(\d+)\. asks or says something, without doing anything/.exec(sortQuestion(game))![1]!;
+    answers = [[chunk({ role: 'assistant', content: 'Beş.' }), chunk({}, 'stop'), usage]];
+    await runGmTurn(game, () => {}, settings);
+    expect(seen.findLast(({ body }) => body?.stream)!.body!.messages.at(-1).content).toContain('Lira has 5 of 12 Hit Points');
+  });
+});
+
+describe('coins a small model miscounts', () => {
+  const table = (silver: boolean, told: string, line: string) => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(1), store: new GameStore(save), seedParty: true, language: 'tr' });
+    game.changeSettings({ ...game.settingsView().current, silver });
+    game.log.append({ type: 'narration', text: told });
+    game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text: line });
+    return (gp: number, more: Json = {}) => wrongSum(game, 'give_items', { character: 'lira', gp, ...more }, 'lira');
+  };
+
+  it('takes a sum the story names in SP for silver', () => {
+    const pay = table(true, 'Hancı elini uzatıyor: "Çorba 2 SP, oda 2 GP."', 'Yedi gümüş bahşiş veriyorum.');
+    expect(pay(-7)).toContain('"gp":-0.7');
+    expect(pay(-0.7)).toBeUndefined();
+    // Named in both: nobody can say which is meant.
+    expect(pay(-2)).toBeUndefined();
+  });
+
+  it('takes a named sale over an open counter for a trade, whatever the seller has asked', () => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(1), store: new GameStore(save), seedParty: true, language: 'tr' });
+    const says = (text: string) => {
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'lira', text });
+      return saleMove(game, text)?.must;
+    };
+    expect(says("Flail'imi Zehra'ya satıyorum.")).toBeUndefined();
+    game.showWares('Zehra', { kind: 'general' });
+    expect(says("Flail'imi Zehra'ya satıyorum.")).toEqual(['trade']);
+    expect(says('Spellbook satıyorum.')).toBeUndefined();
+    expect(says('Flail kaça satılıyor?')).toBeUndefined();
+  });
+
+  it('gives the present and leaves its worth out', () => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(1), store: new GameStore(save), seedParty: true, language: 'tr' });
+    game.log.append({ type: 'narration', text: 'Avcı bir inci uzatıyor: "100 altın eder derler."' });
+    const items = [{ index: 'pearl', count: 1 }];
+    expect(withoutWorth(game, 'give_items', { character: 'lira', gp: 100, items })).toEqual({ character: 'lira', items });
+    expect(withoutWorth(game, 'give_items', { character: 'lira', gp: 5, items })).toMatchObject({ gp: 5 });
+    expect(withoutWorth(game, 'give_items', { character: 'lira', gp: 100 })).toMatchObject({ gp: 100 });
+    expect(toldByWorth(game, { items })).toBe(true);
+    expect(toldByWorth(game, { items: [{ index: 'pearl', count: 2 }] })).toBe(false);
+    expect(toldByWorth(game, { items: [{ index: 'dagger', count: 1 }] })).toBe(false);
+    // Its worth alone: the code asks which thing was meant.
+    expect(presentQuestion(game, 'give_items', { character: 'lira', gp: 100 })).toContain('Which thing?');
+    expect(presentQuestion(game, 'give_items', { character: 'lira', gp: 100, items })).toBeUndefined();
+    expect(presentQuestion(game, 'give_items', { character: 'lira', gp: 5 })).toBeUndefined();
+  });
+
+  it('does not pay out what a present is worth', () => {
+    expect(table(false, 'Avcı bir inci uzatıyor: "100 altın eder derler."', 'Alıyorum.')(100)).toContain('what the thing is worth');
+    expect(table(false, 'Avcı bir kese uzatıyor: "İçindeki 100 altın eder."', 'Alıyorum.')(100)).toBeUndefined();
+  });
 });

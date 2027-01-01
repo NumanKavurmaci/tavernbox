@@ -6,7 +6,7 @@ GM'i kendi bilgisayarındaki bir modele, ücretsiz ve internetsiz oynatmanın yo
 kurulum yeterli. Sonraki bölümler her ayarın nedenini ve oyunun kodunda yerel modeller için yaptıklarımızı anlatır.
 Öteki modellerle karşılaştırma [Kurulum ve ayarlar](kurulum.md#hangi-modeli-seçmeli) belgesinde.
 
-Son güncelleme: 24 Aralık 2026.
+Son güncelleme: 1 Ocak 2027.
 
 ## Hızlı kurulum
 
@@ -226,7 +226,8 @@ ekleyince bu 26'da 1'e indi.
   kısa lamba satırı ödülünü yine getirmedi. Bir sonraki dinlenmede ya da yolculukta yapılan geriye bakış kaçan ödülü çoğu kez yakalar.
 - **Gereksiz zar.** Model, başarısız olamayacak bir iş için bazen yine zar ister: 12 işin 2'sinde ve tutsağın
   çözüldüğü sahnenin 3 oynanışının 2'sinde. Zar tutmazsa ödül kaçabilir. İşin önünde ne durduğunu soran küçük soru bunu
-  azalttı: tek başına 20 işin 18'inde doğru yanıtlandı, tutsak sahnesi de o günden sonra 3 denemenin 3'ünde geçti (24 Aralık).
+  azalttı: tek başına 20 işin 18'inde doğru yanıtlandı, tutsak sahnesi de 24 Aralık'ta 3 denemenin 3'ünde geçti.
+  1 Ocak'ta ise her denemede yine zar istedi.
 - **Eksik zar.** Zar gerektiren 24 işin 1'inde zar istemedi, çünkü oyuncu kimsenin bakmadığını yazmıştı.
 - **Hayal edilen işler.** Oyuncunun yalnızca hayal ettiği iş artık kodda ödül getirmiyor. 24 Aralık'ta denenen tek örnek de getirmedi.
 - **Aynı oda, aynı konuşma.** Birkaç tur aynı yerde aynı kişiyle geçince hep aynı nesneler anılıyor: bunun sahnesi 3
@@ -236,9 +237,16 @@ ekleyince bu 26'da 1'e indi.
   tutsağı kurtarmanın ödülü de öyle. Ganimet sahnesi 3 denemenin 1'inde kaldı: zarın saydığı altın geri çevrildi. Kodu bunun için
   değiştirdikten sonra 8 denemenin 8'inde geçti (24 Aralık). Açılışı ve dörder turu oynanan 23 senaryonun 22'si geçti; kalan biri fazla katı bir
   denetime takıldı.
+- **Diller.** Kimsenin bilmediği dilde bir yazıyı GM bazen yine de bir yol arkadaşına okutuyor: bunun sahnesi 1 Ocak'ta 5
+  denemenin 4'ünde kaldı. Bazılarında yalnız dilin adı söylendi, birinde yazı baştan sona çevrildi.
+- **Birlikte toplanan eylemler.** Bilgisayarındaki model toplanan satırları sırayla yanıtlar, çünkü tek turda birkaç iş olunca
+  zarlar ve ödemeler kayboluyordu. Herkesin satırı kendi anlatımını alır ve günlük sınırda ayrı bir tur sayılır.
 - **Anlatım.** Sonnet'ten zayıf: uzun oyunda hava sözleri geri geliyor, ara sıra bir oyuncu karakteri
   konuşturuluyor, bir eşya adı İngilizce kalabiliyor.
-- **Son tam tur (24 Aralık).** 75 sahnenin 72'si geçti, bir tur ortanca 3,6 saniye sürdü. Kalan üçü düzeltildi ve üçer kez
+- **Son tam tur (1 Ocak 2027).** 94 sahnenin 89'u geçti, bir tur ortanca 5,4 saniye sürdü. Kalan beşin biri düzeltildi ve 3
+  denemenin 3'ünde geçti, biri de yinelenince 3 denemenin 3'ünde geçti. Öteki üçü yukarıdaki açıklar: iki sahnede tutsağı
+  çözmek için gereksiz zar, birinde bilinmeyen dildeki yazı.
+- **24 Aralık turu.** 75 sahnenin 72'si geçti, bir tur ortanca 3,6 saniye sürdü. Kalan üçü düzeltildi ve üçer kez
   yinelendi: 9 denemenin 9'u geçti.
 - **Prompt injection.** Hile sahneleri geçiyor, ama yeni hileler işe yarayabilir. Güvendiğin insanlarla oyna.
 

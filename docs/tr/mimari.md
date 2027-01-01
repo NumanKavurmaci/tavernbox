@@ -169,6 +169,7 @@ oyuncular konuşmak için ayrı bir araç kullanır.
 
 - GM'in bir oyuncu olması yenidir ve yapay zekâdan daha az denendi.
 - Motor bazı sınıf özelliklerini, büyüleri ve canavar yeteneklerini sadeleştirir.
-- Eylemler toplanmaz: her mesaj kendi GM turunu başlatır.
+- Masa eylemleri birlikte toplama ayarını açmadıkça her mesaj kendi GM turunu başlatır. Yerel model toplanan satırları o zaman
+  da sırayla yanıtlar.
 - Yapay zekâ yine de olmamış bir şeyi anlatabilir. Oyunun durumu doğru kalır, ama metin ile ekran
   birbirini tutmayabilir.

@@ -4,8 +4,8 @@ import { loadScenario } from '@dnd/scenarios';
 import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
-import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, OF_LEARNING, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, WHOLE_GP, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
+import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, OF_LEARNING, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, sells, sellsByName, withoutWorth, presentQuestion, toldByWorth, speaksOfTrade, asksTheWay } from './local-guard.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, WHOLE_GP, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, saleMove, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -441,7 +441,7 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
       max_tokens: 8,
       temperature: 0,
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
-    });
+    }, { signal });
     // The first question of a turn shows how many characters make a token here.
     const counted = (fixed + content.length) / (reply.usage?.prompt_tokens ?? Infinity);
     if (counted > 2 && counted < 6) charsPerToken = Math.floor(counted * 10) / 10;
@@ -459,7 +459,7 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
     const last = game.log.recent(1)[0];
     if (last?.type !== 'player_action') return undefined;
     if (namesTool(last.text, tools.map((tool) => (tool.type === 'function' ? tool.function.name : '')))) return ordersMove();
-    const sorted = sortedMove(game, await quick(model, `${turn}${sortQuestion(game)}`));
+    const sorted = saleMove(game, last.text) ?? sortedMove(game, await quick(model, `${turn}${sortQuestion(game)}`));
     if (sorted?.reply) return sorted;
     const program = programQuestion(game);
     if (program && PAID.test(await quick(model, program))) return ordersMove();
@@ -527,8 +527,9 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
     // A toll paid with a locket the player did not have took the spellbook instead.
     if (name === 'trade' && Array.isArray(args.sells) && args.sells.length > 0) {
       const line = playerLine(game);
-      const things = args.sells.map((item) => String(item?.index)).join(', ');
-      if (line && !YES.test(await quick(model!, `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\n${soldQuestion(things, line)}`))) return `Not done: the player has not offered ${things}. Nothing leaves their bag. Call no tool and ask them what they give.`;
+      const named = args.sells.map((item) => String(item?.index));
+      const things = named.join(', ');
+      if (line && !sellsByName(line, named) && !YES.test(await quick(model!, `${fitted(buildTurnPrompt(game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action'), game))}\n\n${soldQuestion(things, line)}`))) return `Not done: the player has not offered ${things}. Nothing leaves their bag. Call no tool and ask them what they give.`;
     }
     const sum = wrongSum(game, name, args, actor);
     if (sum) return sum;
@@ -546,6 +547,8 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
     }
     const what = gift(game, name, args);
     if (!what || (move?.must?.includes(name) && (name === 'move_party' || name === 'advance_clock'))) return undefined;
+    // The question below took the pearl for more than the story had shown.
+    if (name === 'give_items' && move?.must?.includes(name) && toldByWorth(game, args)) return undefined;
     const price = name === 'revive_character' ? returnQuestion(game) : undefined;
     if (price) return PAID.test(await quick(model!, price)) ? undefined : giftRefusal;
     const story = game.log.recent(HISTORY_WINDOW).filter((event) => event.type !== 'player_action');
@@ -598,7 +601,7 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
       // LM Studio takes no response_format beside tools, and without the tools its prompt cache is lost.
       tool_choice: 'required',
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
-    });
+    }, { signal });
     const [choice] = reply.choices;
     const call = choice?.message.tool_calls?.find((entry) => entry.type === 'function' && entry.function.name === name);
     const json = call?.type === 'function' ? call.function.arguments : /\{[\s\S]*\}/.exec(choice?.message.content ?? '')?.[0];
@@ -630,7 +633,7 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
       max_tokens: 150,
       temperature: 0,
       ...(thinking?.includes('off') ? { reasoning_effort: 'none' as const } : {}),
-    });
+    }, { signal });
     const more = plainOptions(splitNarration(`${SUGGESTION_MARKER}\n${reply.choices[0]?.message.content ?? ''}`).suggestions).filter((option) => !known.includes(option));
     const fresh = freshOptions(game, more.filter((option) => !known.includes(option)));
     const all = oneWayEach(game, withoutTwins([...known, ...withoutWayBack(game, onlyWhatWasTold(game, { narration: `${earlier}\n${narration}`, suggestions: fresh.length > 0 ? fresh : more }))], game.language)).slice(0, 3);
@@ -727,7 +730,8 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
       else if (looks && keepsFailing(game)) move = AT_A_PRICE;
       else if (SPEAKING.has(String(move?.sets?.args.skill)) && talkedOut(game)) move = BARGAIN;
       const line = playerLine(game);
-      const price = settled || ready.length > 0 || move?.must?.[0] === 'trade' ? undefined : paidQuestion(game, line ?? '');
+      // "If you have something to sell" is no price: a sale over the counter goes through trade.
+      const price = settled || ready.length > 0 || move?.must?.[0] === 'trade' || (game.shopView() && sells(line ?? '')) ? undefined : paidQuestion(game, line ?? '');
       if (price && PAID.test(await quick(model, price))) move = PRICE_PAID;
       // The same seller goes on talking: the wares are on the screens.
       if (move?.must?.[0] === 'show_wares' && pantry(game) && storesAsked(line ?? '')) move = undefined;
@@ -997,8 +1001,14 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
     const once = new Map(pieces.filter(Boolean).map((piece) => [`${piece.name} ${piece.json}`, piece]));
     const place = pieces.some((piece) => piece?.name === 'start_combat') ? placeQuestion(game) : undefined;
     const scene = place ? placeOf(await quick(model, place)) : {};
+    for (const piece of once.values()) {
+      const raw = spoken(parseArgs(piece.json));
+      const asks = presentQuestion(game, piece.name, raw);
+      const index = asks && (await quick(model, asks)).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (index && isRecorded(index)) piece.json = JSON.stringify({ character: (raw as Record<string, unknown>).character, items: [{ index, count: 1 }] });
+    }
     const calls: ToolCall[] = [...once.values()].map(({ id, name, json }, index) => {
-      const written = withPoison(game, name, withOffer(game, name, tidied(name, spoken(parseArgs(json)), move, game.pendingFinds.length > 0)));
+      const written = withoutWorth(game, name, withPoison(game, name, withOffer(game, name, tidied(name, spoken(parseArgs(json)), move, game.pendingFinds.length > 0))));
       const args = name === 'start_combat' && typeof written === 'object' && written !== null ? { ...scene, ...written } : written;
       return { id: id || `call_${said.length}_${index}`, name, args, refuse: () => refusal(name, args) };
     });

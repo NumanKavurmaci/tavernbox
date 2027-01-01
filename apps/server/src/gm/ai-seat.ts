@@ -34,6 +34,8 @@ export class AiSeat {
   /** Something happened while the GM was busy that it should narrate next. */
   private queued = false;
   private closed = false;
+  /** What players said at the same time and a small model answers one after the other: each puts its line into the log. */
+  private readonly waiting: Array<() => void> = [];
   /** Stops the turn that is running. */
   private halt: AbortController | undefined;
 
@@ -70,10 +72,40 @@ export class AiSeat {
     else void this.run();
   }
 
+  /**
+   * Whether lines said at the same time are answered one by one. A model on this computer weighs one line a turn: of
+   * several it heard the last alone, and the others were told without their dice and their coins.
+   */
+  get oneByOne(): boolean {
+    return config.gm.provider === 'local';
+  }
+
+  /** Answers each of these lines in a turn of its own, after the turn in progress. */
+  answerEach(lines: ReadonlyArray<() => void>): void {
+    this.waiting.push(...lines);
+    if (this.closed) this.sayRest();
+    else if (!this.running) this.next();
+  }
+
+  /** The next line that waits goes to the log and is answered. False when none does. */
+  private next(): boolean {
+    const say = this.waiting.shift();
+    if (!say) return false;
+    say();
+    void this.run();
+    return true;
+  }
+
+  /** Nobody answers the lines that still wait, but what the players wrote is kept. */
+  private sayRest(): void {
+    for (const say of this.waiting.splice(0)) say();
+  }
+
   /** No turn starts any more: the table closed, or a player took the seat. A turn that runs is told to its end. */
   stop(): void {
     this.closed = true;
     this.queued = false;
+    this.sayRest();
   }
 
   /** The AI sits down again. */
@@ -83,7 +115,10 @@ export class AiSeat {
 
   async run(): Promise<void> {
     const { barred } = this;
-    if (barred) return this.broadcast({ type: 'error', code: 'gm-limit', message: barred });
+    if (barred) {
+      this.sayRest();
+      return this.broadcast({ type: 'error', code: 'gm-limit', message: barred });
+    }
     this.turns += 1;
     const turn = this.turns;
     this.setBusy(true, turn);
@@ -137,6 +172,8 @@ export class AiSeat {
         return;
       }
       this.logger.error({ err: error }, 'GM turn failed');
+      // The next line would fail the same way.
+      this.sayRest();
       this.broadcast({
         type: 'error',
         code: 'gm-failed',
@@ -146,7 +183,7 @@ export class AiSeat {
       clearTimeout(clock);
       this.halt = undefined;
       this.setBusy(false, turn);
-      if (this.queued) {
+      if (!this.next() && this.queued) {
         this.queued = false;
         void this.run();
       }

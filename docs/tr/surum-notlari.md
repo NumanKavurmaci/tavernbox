@@ -39,6 +39,9 @@ Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
 - Wild Shape'te öteki sınıftan gelen Unarmored Defense, ek hız, Extra Attack ve Reckless Attack kaybolmuyor. Shillelagh,
   büyüyü bilen sınıfın kabiliyetini kullanıyor.
 - Yapay zekâ GM'in süresi, bir oyuncunun zar atması beklenirken işlemiyor. Durdurulan tur artık zar istemiyor.
+- GM bilgisayarındaki bir modelse: birlikte toplanan eylemler sırayla yanıtlanıyor, zar ve ödeme kaybolmuyor. Dövüşte kalan
+  canı doğru söylüyor, tezgâhta satış tamamlanıyor, SP ile söylenen para SP olarak ödeniyor, armağan edilen eşya altın
+  yerine eşya olarak veriliyor. Tur durdurulunca ekran kartında iş kalmıyor.
 - Haritada hedefin uzaklığı adını örtmüyor, en alt sıradakilerin adı kesilmiyor.
 - Büyü malzemesi açıkken Warrior of Shadow, Shadow Arts ile Darkness'ı malzemesiz yapıyor. Psychic Spells, Telekinetic,
   Telekinetic Master ve Illusionist'in illüzyonları da kitabın tanıdığı kadar serbest.
