@@ -650,7 +650,7 @@ function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: 
           </div>
         </Block>
       ) : (
-        <p className="hint">{t('Düşmanın sırası gelince hamlesini sen yaparsın. Savaşı istediğin an bitirebilirsin.')}</p>
+        <p className="hint">{game.settings?.current.enemies === 'server' ? t('Düşmanları oyun oynar. Savaşı istediğin an bitirebilirsin.') : t('Düşmanın sırası gelince hamlesini sen yaparsın. Savaşı istediğin an bitirebilirsin.')}</p>
       )}
       {current && (
         <div className="gm-field">
