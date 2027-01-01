@@ -554,7 +554,7 @@ function foretoldRolls({ progress }: PartyMember): { feature: string; note: stri
 function knownOptions({ progress }: PartyMember): { title: string; options: readonly string[] }[] {
   const { maneuvers = [], metamagic = [], invocations = [] } = progress?.build ?? {};
   return [
-    { title: 'Maneuvers', options: maneuvers },
+    { title: t('Manevralar'), options: maneuvers },
     { title: 'Metamagic', options: metamagic },
     { title: 'Eldritch Invocations', options: [...new Set(invocations.map((invocation) => invocation.id))] },
   ].filter(({ options }) => options.length > 0);

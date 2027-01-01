@@ -74,6 +74,28 @@ button.tile.armed:hover:not(:disabled) {
   gap: 9px;
 }
 
+.icon-picks .tiles-named {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+
+.tiles-named .tile {
+  gap: 0.35rem;
+  width: auto;
+  height: auto;
+  padding: 0.55rem 0.3rem 0.45rem;
+}
+
+.tiles-named .tile > .icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.tile-name {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
 .icon-picks section {
   display: grid;
   gap: 0.45rem;

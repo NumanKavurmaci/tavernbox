@@ -249,7 +249,7 @@ export function Play(props: {
             </button>
             {onLeave && (
               <button type="button" className="ghost player-name" onClick={onLeave} title={t('{name}: partilerine dön', { name })}>
-                <Icon name="adventurer" />
+                <Icon name="camping-tent" />
                 <span>{t('Partilerim')}</span>
               </button>
             )}

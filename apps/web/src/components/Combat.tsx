@@ -1918,7 +1918,7 @@ function TurnControls(props: {
               )}
               {armed.option.maneuvers && armed.option.maneuvers.length > 0 && (
                 <OptionalRow
-                  label="Maneuver:"
+                  label={t('Manevra:')}
                   // A sweep needs a second enemy near the first; without one it is not offered.
                   choices={armed.option.maneuvers.filter((maneuver) => maneuver !== 'sweeping-attack' || armed.option.sweepTargets)}
                   value={armed.maneuver}

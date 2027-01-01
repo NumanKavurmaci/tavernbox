@@ -8,7 +8,7 @@ import { PHONE, PHONE_ACROSS, stage } from './table.ts';
  * `vitest.browser.config.ts` for how to run these.
  */
 
-const { seat } = stage();
+const { seat, shot } = stage();
 
 /** Whether the middle of it is on the screen with nothing in front. */
 const reachable = (locator: Locator): Promise<boolean> =>
@@ -341,5 +341,27 @@ describe('without a table', () => {
     await page.locator('.cc-step').first().click();
     await page.waitForTimeout(300);
     expect(await step.innerText()).not.toContain('✓');
+  });
+});
+
+describe('pictures and words', () => {
+  it('has a picture of its own for every button of the top bar on a phone', async () => {
+    const table = await seat({ lira: 'Lira' });
+    const page = await table.look(table.gm, PHONE);
+    await page.locator('.topbar').getByTitle('Davet linki').waitFor();
+    const pictures = await page.locator('.topbar .player-name .icon path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));
+    expect(pictures.length).toBeGreaterThan(2);
+    expect(new Set(pictures).size).toBe(pictures.length);
+    await shot(page, 'topbar-phone');
+  });
+
+  it('calls the parts of the guide what their pages call them', async () => {
+    const table = await seat({ lira: 'Lira' });
+    const page = await table.look(null, {}, '/guide');
+    for (const name of ['Sınıflar', 'Irklar', 'Geçmişler', 'Marifetler', 'Büyüler', 'Eşyalar', 'Canavarlar', 'Kurallar']) {
+      await page.locator('nav').getByRole('link', { name, exact: true }).first().click();
+      await page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+    }
+    await shot(page, 'guide-nav');
   });
 });

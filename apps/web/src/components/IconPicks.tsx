@@ -39,9 +39,11 @@ export function IconPicks(props: {
   max?: number;
   /** Picks made earlier that stay as they are. */
   locked?: readonly string[];
+  /** Each has its name under its picture, for what a newcomer could not tell by the picture alone. */
+  named?: boolean;
   onChange: (next: string[]) => void;
 }) {
-  const { groups, value, max, locked = [], onChange } = props;
+  const { groups, value, max, locked = [], named = false, onChange } = props;
   const { about, note } = useMoveTip();
   const { full, toggle } = picking(value, max, onChange);
   const whyNot = (option: TileOption): string | undefined => {
@@ -56,7 +58,7 @@ export function IconPicks(props: {
       {groups.map(({ title, options }, position) => (
         <section key={title ?? position}>
           {title && <h4>{title}</h4>}
-          <div className="tiles">
+          <div className={`tiles${named ? ' tiles-named' : ''}`}>
             {options.map((option) => {
               const picked = value.includes(option.id);
               const why = whyNot(option);
@@ -73,6 +75,7 @@ export function IconPicks(props: {
                   onClick={() => why === undefined && toggle(option.id)}
                 >
                   {pictureOf(option)}
+                  {named && <span className="tile-name" lang="en">{option.name}</span>}
                 </button>
               );
             })}
@@ -95,8 +98,8 @@ export function IconPicks(props: {
 }
 
 /** One of several, as pictures. A change clears what hangs on the pick, so pressing the picked one again is no change. */
-export function IconChoice({ options, value, onChange }: { options: readonly TileOption[]; value: string | undefined; onChange: (id: string) => void }) {
-  return <IconPicks groups={[{ options }]} value={value === undefined ? [] : [value]} max={1} onChange={([id]) => id !== undefined && onChange(id)} />;
+export function IconChoice({ options, value, named = false, onChange }: { options: readonly TileOption[]; value: string | undefined; named?: boolean; onChange: (id: string) => void }) {
+  return <IconPicks named={named} groups={[{ options }]} value={value === undefined ? [] : [value]} max={1} onChange={([id]) => id !== undefined && onChange(id)} />;
 }
 
 /** What a character has, as small pictures to read; `open` empty places wait for picks. */

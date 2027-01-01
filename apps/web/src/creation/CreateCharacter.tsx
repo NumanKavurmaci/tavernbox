@@ -98,7 +98,7 @@ const STEPS: readonly Step[] = [
   { id: 'class', title: t('Sınıf'), fields: ['classId'] },
   { id: 'subclass', title: t('Alt sınıf'), fields: ['subclassId'], follows: true },
   { id: 'species', title: t('Irk'), fields: ['speciesId'] },
-  { id: 'lineage', title: 'Lineage', fields: ['lineage', 'size', 'speciesSkill', 'speciesSpellAbility', 'humanFeat'], follows: true },
+  { id: 'lineage', title: t('Soy'), fields: ['lineage', 'size', 'speciesSkill', 'speciesSpellAbility', 'humanFeat'], follows: true },
   { id: 'background', title: t('Geçmiş'), fields: ['backgroundId'] },
   { id: 'background-choices', title: t('Geçmiş'), fields: ['backgroundTool', 'backgroundFeat'], follows: true },
   { id: 'abilities', title: t('Kabiliyetler'), fields: ['abilityMethod', 'baseAbilities', 'backgroundIncreases'] },
@@ -407,6 +407,7 @@ function ClassStep({ ctx }: { ctx: Ctx }) {
     <>
       <Field title={t('Sınıf')} issues={ctx.issues('classId')}>
         <IconChoice
+          named
           options={Object.values(data.classes).map((option) => ({
             id: option.id,
             name: option.name,
@@ -558,7 +559,7 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
         </Field>
       )}
       {species?.extraOriginFeat && (
-        <Field title="Origin feat" hint={t('Bu ırk fazladan bir Origin marifeti verir.')} issues={ctx.issues('humanFeat')}>
+        <Field title={t('Origin marifeti')} hint={t('Bu ırk fazladan bir Origin marifeti verir.')} issues={ctx.issues('humanFeat')}>
           <FeatPicker
             data={data}
             value={draft.humanFeat}
@@ -1240,9 +1241,9 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {shows('combat-superiority', 'maneuvers', draft.maneuvers) && (
         <Field
-          title={t('Maneuver’lar')}
+          title={t('Manevralar')}
           count={[draft.maneuvers?.length ?? 0, maneuverCount]}
-          hint={t('Her kullanım bir Superiority Die harcar. Yeni maneuver öğrendiğin seviyede eskilerden birini de değiştirebilirsin.')}
+          hint={t('Her kullanım bir Superiority Die harcar. Yeni manevra öğrendiğin seviyede eskilerden birini de değiştirebilirsin.')}
           issues={ctx.issues('maneuvers')}
         >
           <IconPicks
