@@ -1,7 +1,9 @@
 import type { ServerMessage } from '@dnd/shared';
+import { config } from '../config.ts';
 import type { Game } from '../game.ts';
 import type { Phrases } from '../phrases.ts';
 import type { GmTurnResult, runGmTurn } from './gm.ts';
+import { gmTrouble } from './trouble.ts';
 
 interface Logger {
   info(details: object, message: string): void;
@@ -74,7 +76,7 @@ export class AiSeat {
       this.broadcast({
         type: 'error',
         code: 'gm-failed',
-        message: this.say.gmFailed,
+        message: this.say.gmFailed(gmTrouble(error, config.gm.provider).kind),
       });
     } finally {
       this.setBusy(false, turn);

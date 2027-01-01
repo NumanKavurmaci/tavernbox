@@ -175,6 +175,20 @@ The first time a new version opens the saves, it copies them into `data/backups`
 (`table-<time>-before-update.db`); the panel lists the copy under **Backups**. Saves written by a *newer* version are not
 opened and not changed: update the game first.
 
+## When something goes wrong
+
+- When the AI does not answer, the table reads why in one sentence, and the panel tells the host what to do about it
+  and what the provider said: a key that was refused, an empty account, a usage limit, no connection.
+- When a screen breaks, the player gets a page that can be reloaded and the error to copy. The error also reaches the
+  table's log on the host's computer.
+- The logs are in `data/logs`: `table.log` (the game server), `panel.log` and `tunnel.log`. Each time one is begun, the
+  last one is put aside under the time it ended, and ten earlier ones of each are kept.
+- **Report a problem** in the panel writes one file into `data/reports`: the version, the system, the settings and the end of the
+  logs. The values of keys, passwords, addresses and codes are taken out. Look through it, then drag it into the
+  [bug report form](https://github.com/NumanKavurmaci/tavernbox/issues/new?template=bug_report.yml), which is public.
+- Twice a day, and when it starts, the panel asks GitHub for the list of versions and says when there is a newer one. It downloads
+  nothing by itself. `UPDATE_CHECK=off` in `.env` turns this off.
+
 ## The package for players
 
 `apps/host/package/build.mjs` makes the copy that players download, for 64-bit Windows 10 or later: an

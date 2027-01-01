@@ -5,12 +5,13 @@
  * table is closed and nobody has looked at the panel for a while.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, openSync } from 'node:fs';
+import { openSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { confirmClosing, openPanel } from './desktop.mjs';
 import { EnvFile } from './env-file.mjs';
 import { Host } from './host.mjs';
 import { DEFAULT, chosenLanguage, say } from './language.mjs';
+import { newLog } from './logs.mjs';
 import { renameOldData } from './old-names.mjs';
 import { PING, createPanelServer } from './panel-server.mjs';
 
@@ -20,6 +21,8 @@ const url = `http://127.0.0.1:${port}/`;
 /** After its window went away, how long to wait for a page that was only refreshed. */
 const REFRESH_MS = 3000;
 const UNSEEN_MS = 5 * 60 * 1000;
+/** How often to ask whether a newer version came out. */
+const UPDATES_MS = 12 * 60 * 60 * 1000;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const ping = async () => {
@@ -58,6 +61,8 @@ function serve() {
   }, 30_000).unref();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => void quit());
   if (host.project.isInstalled()) void host.gm.checkSignIn();
+  void host.updates.look();
+  setInterval(() => void host.updates.look(), UPDATES_MS).unref();
 }
 
 async function launch() {
@@ -65,9 +70,7 @@ async function launch() {
   let running = await ping();
   if (!running) {
     renameOldData(`${root}data`);
-    const logs = `${root}data/logs`;
-    mkdirSync(logs, { recursive: true });
-    const log = openSync(`${logs}/panel.log`, 'w');
+    const log = openSync(newLog(`${root}data/logs/panel.log`), 'a');
     spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, windowsHide: true, stdio: ['ignore', log, log] }).unref();
     for (let attempt = 0; attempt < 50 && !running; attempt += 1) {
       await pause(200);

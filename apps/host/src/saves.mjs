@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { stamp } from './logs.mjs';
 import { Problem } from './problem.mjs';
 import { run } from './run.mjs';
 
@@ -9,11 +10,6 @@ const AUTOMATIC_KEPT = 20;
 
 /** What the host is told about saved games that a newer version of the game wrote. */
 export const TOO_NEW = ['Bu kayıtlar oyunun daha yeni bir sürümüyle oynanmış', 'Kayıtlarına dokunulmadı. Tavernbox’ı güncelle ve yeniden dene.'];
-
-const stamp = (date = new Date()) => {
-  const two = (value) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
-};
 
 export const isCloud = (target) => /^postgres(ql)?:\/\//.test(target);
 

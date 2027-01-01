@@ -202,6 +202,9 @@ function draw() {
   drawSaves();
   show('language', state.language.offered.length > 1);
 
+  show('update', state.update !== null);
+  text('update-text', state.update === null ? '' : t('Yeni sürüm çıktı: {version}. Kayıtların ve ayarların yerinde kalır.', { version: state.update }));
+
   const { problem } = state;
   const shown = problem && !sending && dismissed !== JSON.stringify([problem.title, problem.detail]);
   show('problem', Boolean(shown));
@@ -365,6 +368,7 @@ const PREPARE = {
     show('cloud-check', true);
   },
   'password-dialog': () => show('password-new', false),
+  'report-dialog': () => show('report-note', false),
   'language-dialog': () => {
     const options = state.language.offered.map((id) => element('label', { className: 'choice' }, element('input', { type: 'radio', name: 'language', value: id, checked: id === language }), element('span', { lang: id, textContent: LANGUAGES[id].name })));
     $('language-choices').replaceChildren(...options);
@@ -513,6 +517,12 @@ $('gm-test').addEventListener('click', async () => {
 });
 $('shortcut').addEventListener('click', async () => {
   if (await run('shortcut')) text('more-note', t('Kısayol masaüstünde: Tavernbox.'));
+});
+$('report').addEventListener('click', async () => {
+  const written = await run('report', {}, $('report-dialog'));
+  if (!written) return;
+  text('report-note', t('Dosya hazır: {name}. Klasörü açıldı.', { name: written.name }));
+  show('report-note', true);
 });
 const quit = () => void call('/api/quit', { method: 'POST' }).then(showGone, () => {});
 $('quit').addEventListener('click', () => (state?.open ? openDialog('quit-dialog') : quit()));

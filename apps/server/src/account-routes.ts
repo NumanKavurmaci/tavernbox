@@ -1,6 +1,6 @@
 import { BringCharacterSchema, InviteSchema, JoinPartySchema, LoginSchema, NewTableSchema, PracticeSetupSchema, RegisterSchema, TableSettingsSchema, type AccountHome, type PracticeOptions, type SignupInfo, type TableDoor } from '@dnd/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { AccountError, type Accounts } from './accounts.ts';
 import { GameError } from './game.ts';
 import type { Parties } from './parties.ts';
@@ -18,6 +18,17 @@ function read<Schema extends z.ZodType>(schema: Schema, body: unknown): z.output
   if (!parsed.success) throw new AccountError('invalid', parsed.error.issues[0]?.message ?? 'Bilgiler eksik ya da hatalı.');
   return parsed.data;
 }
+
+/** What a player's page says about an error in it. It lands in the log as it came, so its size is bounded. */
+const CrashSchema = z.object({
+  message: z.string().min(1).max(500),
+  stack: z.string().max(6000),
+  version: z.string().max(40),
+  page: z.string().max(200),
+  browser: z.string().max(300),
+});
+/** Errors of one player that are written down in an hour; a screen that breaks over and over must not fill the disk. */
+const CRASHES_PER_HOUR = 20;
 
 const bearer = (request: FastifyRequest): string | undefined => /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
 
@@ -66,6 +77,22 @@ export function accountRoutes(app: FastifyInstance, accounts: Accounts, parties:
     routes.post('/api/auth/logout', async (request) => {
       const token = bearer(request);
       if (token) await accounts.logout(token);
+      return { ok: true };
+    });
+
+    const crashes = new Map<string, number>();
+    let crashesSince = Date.now();
+    // A friend's screen that broke: the host finds the reason in the table's log.
+    routes.post('/api/crash', async (request) => {
+      const { id } = await signedIn(request);
+      const crash = read(CrashSchema, request.body);
+      if (Date.now() - crashesSince > 60 * 60 * 1000) {
+        crashes.clear();
+        crashesSince = Date.now();
+      }
+      const count = (crashes.get(id) ?? 0) + 1;
+      crashes.set(id, count);
+      if (count <= CRASHES_PER_HOUR) request.log.error({ crash, player: id }, 'A screen of a player broke');
       return { ok: true };
     });
 

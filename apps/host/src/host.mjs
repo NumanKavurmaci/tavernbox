@@ -8,9 +8,11 @@ import { DEFAULT, OFFERED, chosenLanguage } from './language.mjs';
 import { Funnel } from './funnel.mjs';
 import { Problem } from './problem.mjs';
 import { Project } from './project.mjs';
+import { writeReport } from './report.mjs';
 import { Saves, isCloud } from './saves.mjs';
 import { Site } from './site.mjs';
 import { Tunnel } from './tunnel.mjs';
+import { Updates, gameVersion, issuePage, releasePage } from './updates.mjs';
 
 const LOOK_WHILE_EMPTY_MS = 3000;
 const LOOK_MS = 15_000;
@@ -36,7 +38,8 @@ export class Host {
     this.saves = new Saves(this.project, this.env);
     this.gm = new GameMaster(this.project, this.env);
     this.site = new Site(this.project, this.env);
-    this.server = new GameServer(this.project, (problem) => this.lost(problem));
+    this.updates = new Updates(this.project, this.env);
+    this.server = new GameServer(this.project, (problem) => this.lost(problem), (trouble) => this.heardOfGm(trouble));
     const broken = () => {
       this.reachable = null;
       this.server.tell(null);
@@ -55,6 +58,10 @@ export class Host {
     /** What is being done now, in words; null when idle. */
     this.task = null;
     this.problem = null;
+    /** What was shown before the action that runs now. */
+    this.reported = null;
+    /** The last problem that was about a turn of the Game Master. */
+    this.gmProblem = null;
     /** Who and what is in the saved games, as last seen. */
     this.info = null;
     /** Whether the link was seen to work from the outside; null until that is known. */
@@ -81,6 +88,8 @@ export class Host {
       language: { chosen: chosenLanguage(this.env), offered: OFFERED },
       task: this.task,
       problem: this.problem?.toJSON() ?? null,
+      /** A newer version that can be downloaded. */
+      update: this.updates.newer,
       installed: this.project.isInstalled(),
       open: this.server.isRunning && this.task?.id !== 'open',
       hasOldGame: existsSync(this.project.path('data/game.db')),
@@ -109,6 +118,16 @@ export class Host {
 
   fail(error) {
     this.problem = Problem.from(error);
+    // The panel's own log: a report tells what the host was told.
+    console.error(`${new Date().toISOString()} ${this.problem.title} ${JSON.stringify(this.problem.values)}\n${this.problem.detail}`);
+  }
+
+  /** Shows why the Game Master is silent, until it answers again. */
+  heardOfGm(trouble) {
+    if (trouble) {
+      this.fail(this.gm.trouble(trouble));
+      this.gmProblem = this.problem;
+    } else if (this.gmProblem && this.problem === this.gmProblem) this.problem = null;
   }
 
   lost(problem) {
@@ -126,6 +145,7 @@ export class Host {
     if (!action) throw new Problem('Bu işlem tanınmıyor');
     if (this.task) throw new Problem('Önceki işlem sürüyor', 'Bitince yeniden dene.');
     this.task = { id, label: 'Hazırlanıyor' };
+    this.reported = this.problem;
     this.problem = null;
     try {
       return (await action(input)) ?? {};
@@ -353,6 +373,18 @@ export class Host {
       return { password: await this.saves.newPassword(String(username)) };
     },
     shortcut: () => createShortcut(this.project),
+    /** Writes down what helps to find a mistake, and shows the file. */
+    report: () => {
+      // Writing it is no answer to the problem it tells about, so that one is shown again.
+      this.problem = this.reported;
+      const { folder, name } = writeReport(this);
+      open(folder);
+      return { name };
+    },
+    issue: () => open(issuePage(gameVersion(this.project))),
+    update: () => {
+      if (this.updates.newer) open(releasePage(this.updates.newer));
+    },
     folder: () => {
       mkdirSync(this.saves.folder, { recursive: true });
       open(this.saves.folder);

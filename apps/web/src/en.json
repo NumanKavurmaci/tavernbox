@@ -1404,5 +1404,13 @@
   "İki kitapta da taşıma sınırı Kuvvetin 15 katı lb’dir. Goliath bir boy büyük sayılır.": "In both books the limit is Strength times 15 in lb. A Goliath counts as one size larger.",
   "5.5e: Uzun Dinlenme bitince yenisi için en az 16 saat beklenir. 5e (2014): 24 saatte en çok bir Uzun Dinlenmeden yararlanılır.": "5.5e: at least 16 hours pass between the end of a Long Rest and the next one. 5e (2014): no more than one Long Rest counts in 24 hours.",
   "İki kitap da yiyecek ve suyu sayar, cezaları farklıdır. Buradaki hesap 5.5e’ye dayanır: susuz geçen gün 1 Bitkinlik verir, aç geçen gün Kurtarma Atışı ister. 5e’de (2014) birkaç gün aç kalmanın bedeli yoktur.": "Both books count food and water, with different penalties. This one goes by 5.5e: a day without water gives 1 Exhaustion, and a day without food asks for a saving throw. In 5e (2014) a few days without food cost nothing.",
-  "İki kitapta da herkes kendi karakterinin zarını atar.": "In both books everyone rolls for their own character."
+  "İki kitapta da herkes kendi karakterinin zarını atar.": "In both books everyone rolls for their own character.",
+  "Ekran bir hatayla karşılaştı": "This screen ran into an error",
+  "Oyunun sunucuda kayıtlı, bir şey kaybolmadı. Sayfayı yenileyince kaldığın yerden sürer.": "Your game is saved on the server and nothing is lost. Reload the page to go on where you were.",
+  "Sayfayı yenile": "Reload the page",
+  "Ana ekrana dön": "Back to the main screen",
+  "Yenilemek yetmezse hatayı kopyalayıp ev sahibine gönder ya da GitHub’da bildir.": "If reloading does not help, copy the error and send it to the host, or report it on GitHub.",
+  "Hatayı kopyala": "Copy the error",
+  "GitHub’da bildir": "Report it on GitHub",
+  "Teknik ayrıntı": "Technical details"
 }

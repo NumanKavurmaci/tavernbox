@@ -19,6 +19,10 @@ const app = await buildApp({
   openTables: config.openTables,
   language: config.language,
   publicUrl: () => publicUrl,
+  // The setup panel shows the host what the players cannot mend.
+  onGm: (gm) => {
+    if (process.connected) process.send?.({ gm });
+  },
 });
 
 if (backup.file) app.log.info({ file: backup.file }, 'Backed up the saved games before this version opened them for the first time');

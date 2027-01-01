@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream } from 'node:fs';
+import { newLog } from './logs.mjs';
 import { Problem } from './problem.mjs';
 import { TOO_NEW } from './saves.mjs';
 
@@ -12,9 +13,11 @@ const healthy = async (port) => (await fetch(`http://127.0.0.1:${port}/health`, 
 
 /** The game server as a program of its own, started and stopped by the panel. */
 export class GameServer {
-  constructor(project, onLost) {
+  /** `onGm` hears how the Game Master's last turn went: what kept it from answering, or null when it answered. */
+  constructor(project, onLost, onGm = () => {}) {
     this.project = project;
     this.onLost = onLost;
+    this.onGm = onGm;
     this.child = undefined;
   }
 
@@ -27,9 +30,7 @@ export class GameServer {
     if (await healthy(port)) {
       throw new Problem('Masa zaten başka bir yerde açık', 'Oyun sunucusu bu panelin dışında başlatılmış. O pencereyi kapat ve yeniden dene.');
     }
-    const logs = this.project.path('data/logs');
-    mkdirSync(logs, { recursive: true });
-    const log = createWriteStream(`${logs}/table.log`);
+    const log = createWriteStream(newLog(this.project.path('data/logs/table.log')), { flags: 'a' });
     const child = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], {
       cwd: this.project.path('apps/server'),
       windowsHide: true,
@@ -43,6 +44,9 @@ export class GameServer {
         log.write(text);
       });
     }
+    child.on('message', (message) => {
+      if (this.child === child && message && typeof message === 'object' && 'gm' in message) this.onGm(message.gm);
+    });
     let ended = false;
     child.once('error', (error) => (tail += error.message));
     child.once('close', () => {

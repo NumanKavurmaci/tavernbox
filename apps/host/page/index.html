@@ -29,6 +29,11 @@
         <button type="button" class="quiet" id="problem-close">Tamam</button>
       </div>
 
+      <div id="update" class="update" role="status" hidden>
+        <p id="update-text"></p>
+        <button type="button" class="second" data-do="update">İndirme sayfasını aç</button>
+      </div>
+
       <section class="well board" aria-labelledby="board-title">
         <div class="board-text">
           <p class="lamp" id="lamp"></p>
@@ -88,6 +93,7 @@
           <button type="button" class="second" data-open="site-dialog">Sabit davet adresi</button>
           <button type="button" class="second" id="language" data-open="language-dialog">Dil / Language</button>
           <button type="button" class="second" id="shortcut">Masaüstüne kısayol</button>
+          <button type="button" class="second" data-open="report-dialog">Sorun bildir</button>
         </div>
         <p class="note" id="more-note" role="status"></p>
       </section>
@@ -205,6 +211,19 @@
           <button type="button" class="second" data-close>Vazgeç</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="report-dialog" aria-labelledby="report-dialog-title">
+      <h2 id="report-dialog-title">Sorun bildir</h2>
+      <p>Önce dosyayı hazırla. İçinde oyunun sürümü, ayarların ve son günlükler olur. Anahtarların, şifrelerin ve davet linklerin dosyaya yazılmaz.</p>
+      <p>Sonra GitHub’daki formu doldurup dosyayı oraya sürükle. Form herkese açıktır; göndermeden önce dosyaya bir göz at.</p>
+      <p id="report-note" class="found" role="status" hidden></p>
+      <p class="dialog-problem" role="alert" hidden></p>
+      <div class="row">
+        <button type="button" id="report">Dosyayı hazırla</button>
+        <button type="button" class="second" data-do="issue">GitHub formunu aç</button>
+        <button type="button" class="second" data-close>Kapat</button>
+      </div>
     </dialog>
 
     <dialog id="quit-dialog" aria-labelledby="quit-dialog-title">

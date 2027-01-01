@@ -40,6 +40,20 @@ export const GAME_MASTERS = {
   local: { name: 'Yerel yapay zekâ', keyName: undefined, models: [] },
 };
 
+/** What the host can do about each reason for a turn that failed (apps/server/src/gm/trouble.ts). */
+const TROUBLES = {
+  'sign-in': 'Claude hesabına girişinin süresi dolmuş. Game Master bölümünden hesabını yeniden bağla.',
+  key: 'API anahtarın kabul edilmedi. Game Master bölümünde “Değiştir”e basıp yeni bir anahtar gir.',
+  credit: 'Hesabındaki bakiye ya da kota bitmiş. Sağlayıcının sitesinden bakiye ekle ya da başka bir Game Master seç.',
+  limit: 'Kullanım sınırın dolmuş. Bir süre bekle ya da başka bir Game Master seç.',
+  busy: 'Sağlayıcının sunucuları yoğun ya da arızalı. Sorun sende değil; birazdan yeniden deneyin.',
+  model: 'Seçtiğin model bulunamadı ya da hesabına açık değil. Game Master bölümünden başka bir model seç.',
+  refused: 'Yapay zekâ bu sahneyi anlatmayı kabul etmedi. Oyuncular ne yaptıklarını başka sözlerle yazsın.',
+  network: 'Yapay zekâya ulaşılamadı. İnternet bağlantını kontrol et.',
+  local: 'LM Studio’nun açık, modelinin yüklü ve sunucusunun çalışır olduğuna bak. Ne olduğu aşağıda yazıyor.',
+  unknown: 'Oyuncular bir kez daha yazsın. Sürerse “Sorun bildir” ile bir dosya hazırlayıp gönder.',
+};
+
 const MODEL_NAME = /^[\w./:@+-]{1,200}$/;
 
 /** A key as the host pasted it; undefined when the field was left empty. */
@@ -156,6 +170,11 @@ export class GameMaster {
   /** The models that a local server can play with, before the host settles on it. */
   localModels({ url, key }) {
     return listLocalModels(localAddress(url), readKey(key) ?? this.env.values().LOCAL_AI_KEY?.trim());
+  }
+
+  /** What the host is told when a turn in the game failed. The players got one sentence about it. */
+  trouble({ kind, detail }) {
+    return new Problem('{name} oyunda yanıt veremedi', Object.hasOwn(TROUBLES, kind) ? TROUBLES[kind] : TROUBLES.unknown, detail, { name: GAME_MASTERS[this.chosen()].name });
   }
 
   /** Plays one real turn that is not saved. */

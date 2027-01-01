@@ -169,6 +169,21 @@ Yeni bir sürüm kayıtları ilk açışında onları `data/backups` içine kopy
 (`table-<zaman>-before-update.db`); panel bu kopyayı **Yedekler** altında gösterir. *Daha yeni* bir sürümün yazdığı
 kayıtlar açılmaz ve değiştirilmez: önce oyun güncellenir.
 
+## Bir şey ters giderse
+
+- Yapay zekâ yanıt vermezse masa nedenini bir cümleyle okur; panel de ev sahibine ne yapacağını ve sağlayıcının ne dediğini
+  söyler: kabul edilmeyen anahtar, biten bakiye, dolan kullanım sınırı, kopan bağlantı.
+- Bir ekran bozulursa oyuncu yenilenebilen bir sayfa ve kopyalanacak hatayı görür. Hata ev sahibinin bilgisayarındaki masa
+  günlüğüne de yazılır.
+- Günlükler `data/logs` klasöründedir: `table.log` (oyun sunucusu), `panel.log` ve `tunnel.log`. Yenisi başlarken sonuncusu
+  bittiği zamanın adıyla kenara konur; her birinden önceki on tanesi saklanır.
+- Paneldeki **Sorun bildir** `data/reports` içine tek bir dosya yazar: sürüm, sistem, ayarlar ve günlüklerin sonu. Anahtarların,
+  şifrelerin, adreslerin ve kodların değeri çıkarılır. Dosyaya göz at, sonra onu
+  [hata bildirim formuna](https://github.com/NumanKavurmaci/tavernbox/issues/new?template=bug_report.yml) sürükle; form
+  herkese açıktır.
+- Panel açılırken ve günde iki kez GitHub'dan sürüm listesini sorar, yenisi varsa söyler. Kendiliğinden bir şey indirmez.
+  `.env` içinde `UPDATE_CHECK=off` bunu kapatır.
+
 ## Oyuncular için paket
 
 `apps/host/package/build.mjs`, oyuncuların indireceği kopyayı 64 bit Windows 10 ve sonrası için hazırlar: bir kurulum

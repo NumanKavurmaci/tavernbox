@@ -56,9 +56,11 @@ import { allMonsters, allSpells, allWeapons, findArmor, findEquipment, formatCha
 import Fastify, { type FastifyInstance } from 'fastify';
 import { accountRoutes } from './account-routes.ts';
 import { Accounts } from './accounts.ts';
+import { config } from './config.ts';
 import { openDatabase } from './db.ts';
 import { gateway } from './gateway.ts';
-import type { runGmTurn } from './gm/gm.ts';
+import { runGmTurn } from './gm/gm.ts';
+import { gmTrouble, type GmTrouble } from './gm/trouble.ts';
 import { fightMapBoards } from './fight-maps.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
@@ -86,6 +88,8 @@ export interface AppOptions {
   webDistPath?: string;
   rng?: Rng;
   gmTurn?: typeof runGmTurn;
+  /** Hears after each turn of the AI what kept it from answering; null when it answered. */
+  onGm?: (trouble: GmTrouble | null) => void;
   logger?: boolean;
   /** Fill every new table with the four sample characters. Off unless asked for: a new table starts empty. */
   seedParty?: boolean;
@@ -112,6 +116,22 @@ export function isAllowedOrigin(
   }
 }
 
+/** The turns of the AI, with someone listening to how each went. */
+function watched({ gmTurn = runGmTurn, onGm }: AppOptions): typeof runGmTurn {
+  if (!onGm) return gmTurn;
+  return async (...turn) => {
+    try {
+      const result = await gmTurn(...turn);
+      // The way between the fights of an arena is told without an AI, so it says nothing about one.
+      if (result.modelCalls > 0) onGm(null);
+      return result;
+    } catch (error) {
+      onGm(gmTrouble(error, config.gm.provider));
+      throw error;
+    }
+  };
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? true });
   const db = await openDatabase(options.database);
@@ -123,7 +143,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const language = options.language ?? installLanguage();
   const content = srdContent();
   const accounts = new Accounts(db);
-  const parties = new Parties({ db, logger: app.log, rng, gmTurn: options.gmTurn, seedParty: options.seedParty, openTables: options.openTables, language });
+  const parties = new Parties({ db, logger: app.log, rng, gmTurn: watched(options), seedParty: options.seedParty, openTables: options.openTables, language });
   const practice = new Practice({ logger: app.log, rng, language, charactersOf: (user) => parties.charactersOf(user) });
   app.addHook('onClose', async () => {
     await parties.close();

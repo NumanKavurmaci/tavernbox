@@ -1,5 +1,6 @@
 import { PRISMATIC_COLORS, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, ruleName, ruleWord, type Language } from '@dnd/srd-data';
+import type { GmTroubleKind } from './gm/trouble.ts';
 
 /** What a Game Master set right in a fight by hand, as the line about it names it. */
 interface GmChange {
@@ -411,7 +412,20 @@ const tr = {
   diceSyntax: 'Zar ifadesi anlaşılamadı.',
   invalidBuild: 'Karakter kurallara uymuyor.',
   invalidDraft: 'Geçersiz karakter taslağı.',
-  gmFailed: 'GM yanıt veremedi. Sunucu günlüğüne bak; giriş, API anahtarı ya da kullanım limiti sorun olabilir.',
+  gmFailed: (why: GmTroubleKind) => `GM yanıt veremedi. ${tr.gmTrouble[why]}`,
+  /** One sentence to the whole table on each; the host reads more in the setup panel. */
+  gmTrouble: {
+    'sign-in': 'Ev sahibinin Claude hesabına yeniden giriş yapması gerekiyor.',
+    key: 'Yapay zekâ API anahtarını kabul etmedi; ev sahibinin anahtarı yenilemesi gerekiyor.',
+    credit: 'Yapay zekâ hesabının bakiyesi ya da kotası bitmiş; ev sahibinin hesabına bakması gerekiyor.',
+    limit: 'Yapay zekânın kullanım sınırı dolmuş. Biraz bekleyip yeniden yazın.',
+    busy: 'Yapay zekânın sunucusu şu anda çok yoğun ya da arızalı. Birazdan yeniden yazın.',
+    model: 'Seçilen yapay zekâ modeli bulunamadı; ev sahibinin başka bir model seçmesi gerekiyor.',
+    refused: 'Yapay zekâ bu sahneyi anlatmayı kabul etmedi. Ne yaptığınızı başka sözlerle yazın.',
+    network: 'Yapay zekâya ulaşılamadı. Ev sahibinin internet bağlantısına bakın ve yeniden yazın.',
+    local: 'Ev sahibinin bilgisayarındaki yapay zekâ hazır değil. Ayrıntısı kurulum panelinde yazar.',
+    unknown: 'Yeniden yazın. Sürerse ayrıntısı ev sahibinin kurulum panelinde yazar.',
+  } satisfies Record<GmTroubleKind, string>,
   unexpected: 'Sunucuda beklenmeyen bir hata oldu.',
 };
 
@@ -699,7 +713,19 @@ const en: Phrases = {
   diceSyntax: 'The dice expression could not be understood.',
   invalidBuild: 'The character does not follow the rules.',
   invalidDraft: 'Invalid character draft.',
-  gmFailed: 'The GM could not answer. Look at the server log; the sign-in, the API key or a usage limit may be the problem.',
+  gmFailed: (why) => `The GM could not answer. ${en.gmTrouble[why]}`,
+  gmTrouble: {
+    'sign-in': 'The host has to sign in to their Claude account again.',
+    key: 'The AI did not accept the API key; the host has to enter a new one.',
+    credit: 'The AI account has run out of credit or quota; the host has to look at it.',
+    limit: 'The AI’s usage limit has been reached. Wait a little and write again.',
+    busy: 'The AI’s servers are overloaded or down right now. Write again in a moment.',
+    model: 'The chosen AI model was not found; the host has to choose another one.',
+    refused: 'The AI refused to tell this scene. Say what you do in other words.',
+    network: 'The AI could not be reached. Check the host’s internet connection and write again.',
+    local: 'The AI on the host’s computer is not ready. The setup panel says more.',
+    unknown: 'Write again. If it goes on, the host’s setup panel says more.',
+  },
   unexpected: 'Something unexpected went wrong on the server.',
 };
 
