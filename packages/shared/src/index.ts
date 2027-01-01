@@ -98,6 +98,8 @@ export { SKILL_ABILITY, isAskedReaction } from '@dnd/rules-engine';
  * take up; send the chosen square as `at`).
  */
 export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBetween, feetToPoint, highGround, isIn, landings, shapeCells, shapeOrigin, squareOf } from '@dnd/rules-engine';
+/** How a sum of money is kept and read; see `silver` of the table settings. */
+export { coins, coinsText } from '@dnd/rules-engine';
 export { COMPONENT_POUCH, SPELLBOOK, focusKinds, focusOf } from '@dnd/rules-engine';
 export type { CastingUse, LackingSpell, MissingMaterial } from '@dnd/rules-engine';
 
@@ -994,8 +996,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * a fight.
    */
   z.object({ type: z.literal('give'), characterId: id, item: itemKey, to: id, count: z.number().int().min(1).max(999).optional() }),
-  /** Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
-  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().int().min(1).max(1_000_000) }),
+  /** `gp`: whole Gold Pieces; its tenths are Silver Pieces, where the table counts them. Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
+  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().min(0.1).max(1_000_000) }),
   /**
    * Start a scenario at its opening scene, or go back to free play with null.
    * Characters are kept, and so is the place in the scenario that is left:
@@ -1267,6 +1269,8 @@ export const TableSettingsSchema = z.object({
    * the Game Master to play it; 'server' has the game play them, as it does at an AI's table.
    */
   enemies: z.enum(['gm', 'server']),
+  /** Silver Pieces are counted too, 10 to a Gold Piece: prices and purses go by tenths of one. Otherwise everything costs whole Gold Pieces. */
+  silver: z.boolean(),
   /**
    * At an AI's table with more than one player: what they want to do outside a fight is collected before the GM answers
    * it all at once. The seconds it waits for those who have said nothing yet; null answers each player at once.
@@ -1311,6 +1315,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   voices: 'speech',
   gm: 'ai',
   enemies: 'gm',
+  silver: false,
   gatherActions: null,
   gmTurnLimit: null,
   gmCancel: false,
@@ -1353,6 +1358,7 @@ export function tableSettings(saved: unknown): TableSettings {
     voices: read('voices'),
     gm: read('gm'),
     enemies: read('enemies'),
+    silver: read('silver'),
     gatherActions: read('gatherActions'),
     gmTurnLimit: read('gmTurnLimit'),
     gmCancel: read('gmCancel'),

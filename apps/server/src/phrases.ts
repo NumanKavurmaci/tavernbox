@@ -1,4 +1,4 @@
-import { PRISMATIC_COLORS, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
+import { PRISMATIC_COLORS, coinsText, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, ruleName, ruleWord, type Language } from '@dnd/srd-data';
 import type { GmTroubleKind } from './gm/trouble.ts';
 
@@ -305,13 +305,13 @@ const tr = {
   caughtUp: (name: string, amount: number): string => `${name} partinin gerisinde kalmasın diye ${amount} XP aldı.`,
   received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
   handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
-  sharedOut: (name: string, gp: number, each: number): string => `${name} ${gp} GP’yi partiyle eşit paylaştı: herkese ${each} GP düştü.`,
-  wareSet: (seller: string, ware: string, gp: number, left?: number): string => `${seller} tezgâhında: ${ware}, ${gp} GP${left !== undefined ? `, ${left} tane` : ''}.`,
+  sharedOut: (name: string, gp: number, each: number): string => `${name} ${coinsText(gp)}’yi partiyle eşit paylaştı: herkese ${coinsText(each)} düştü.`,
+  wareSet: (seller: string, ware: string, gp: number, left?: number): string => `${seller} tezgâhında: ${ware}, ${coinsText(gp)}${left !== undefined ? `, ${left} tane` : ''}.`,
   wareGone: (seller: string, ware: string): string => `${seller} artık şunu satmıyor: ${ware}.`,
   withoutFocus: (name: string): string => `Bu masada büyüler artık malzeme istiyor. ${withSuffix(name, 'genitive')} çantasında büyü odağı da Component Pouch da yok: biri bulunana kadar malzeme isteyen büyülerini yapamaz.`,
   takenBack: (name: string, items: string): string => `GM, ${withSuffix(name, 'genitive')} çantasından şunları geri aldı: ${items}.`,
-  bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${gp} GP ödeyip şunu satın aldı: ${items}.`,
-  sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${gp} GP karşılığında şunu sattı: ${items}.`,
+  bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${coinsText(gp)} ödeyip şunu satın aldı: ${items}.`,
+  sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${coinsText(gp)} karşılığında şunu sattı: ${items}.`,
   findReason: (name: string, what: string): string => `${name} ne buluyor: ${what}`,
   shortRest: (name: string, parts: string[], hp: number): string => `${name} Kısa Dinlenme yaptı${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Sağlık Puanı: ${hp}.`,
   longRest: (name: string, parts: string[], hp: number): string =>
@@ -619,13 +619,13 @@ const en: Phrases = {
   caughtUp: (name, amount) => `${name} gained ${amount} XP to keep up with the party.`,
   received: (name, items) => `${name} received: ${items}.`,
   handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
-  sharedOut: (name, gp, each) => `${name} split ${gp} GP evenly with the party: ${each} GP each.`,
-  wareSet: (seller, ware, gp, left) => `On ${seller}'s counter: ${ware}, ${gp} GP${left !== undefined ? `, ${left} of them` : ''}.`,
+  sharedOut: (name, gp, each) => `${name} split ${coinsText(gp)} evenly with the party: ${coinsText(each)} each.`,
+  wareSet: (seller, ware, gp, left) => `On ${seller}'s counter: ${ware}, ${coinsText(gp)}${left !== undefined ? `, ${left} of them` : ''}.`,
   wareGone: (seller, ware) => `${seller} no longer sells ${ware}.`,
   withoutFocus: (name) => `Spells ask for their components at this table now. ${name} carries neither a Spellcasting Focus nor a Component Pouch, and cannot cast the spells that need one until it has either.`,
   takenBack: (name, items) => `The GM took back from ${name}: ${items}.`,
-  bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${gp} GP: ${items}.`,
-  sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${gp} GP: ${items}.`,
+  bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${coinsText(gp)}: ${items}.`,
+  sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${coinsText(gp)}: ${items}.`,
   findReason: (name, what) => `What ${name} finds: ${what}`,
   shortRest: (name, parts, hp) => `${name} took a Short Rest${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
   longRest: (name, parts, hp) => `${name} took a Long Rest: Hit Points ${hp}, every spell slot and feature is back${parts.map((part) => `; ${part}`).join('')}.`,

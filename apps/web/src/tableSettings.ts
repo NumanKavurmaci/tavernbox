@@ -168,6 +168,10 @@ export const CATEGORIES: readonly Category[] = [
         { value: 'few', rule: 'house', name: t('Az'), text: searches(1) },
         { value: 'many', rule: 'house', name: t('Bol'), text: searches(6) },
       ]),
+      choice('silver', t('Gümüş para'), t('İki kitapta da para platin, altın, elektrum, gümüş ve bakırdır: 10 SP = 1 GP, 10 CP = 1 SP.'), [
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Her şey tam GP ile ödenir. Ucuz şeyler de 1 GP tutar.') },
+        { value: true, rule: 'both', name: t('Açık'), text: t('Fiyatlar ve keseler GP ve SP ile yazılır, 10 SP 1 GP’dir. Ucuz eşyaların fiyatı gerçek değerine iner, GM de yemek ve yatak gibi şeylere gümüşle fiyat biçer. Bakır sayılmaz: en küçük fiyat 1 SP’dir.') },
+      ]),
       choice('encumbrance', t('Taşıma kapasitesi'), t('İki kitapta da taşıma sınırı Kuvvetin 15 katı lb’dir. Goliath bir boy büyük sayılır.'), [
         { value: false, rule: 'house', name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
         { value: true, rule: 'both', name: t('Sayılır'), text: t('Bir karakter en çok Kuvvetinin 15 katı lb taşır (Goliath 30 katı). Sınırı aşacak eşyayı alamaz.') },

@@ -1,4 +1,4 @@
-import { CURSES, languageName, type CharacterView } from '@dnd/rules-engine';
+import { CURSES, coinsText, languageName, type CharacterView } from '@dnd/rules-engine';
 import { narrationCraft } from '@dnd/scenarios';
 import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EVENTS_KEPT } from '../event-log.ts';
@@ -46,7 +46,7 @@ function describeState(view: CharacterView): string {
   if (resources) parts.push(resources);
   // A thing of the story's own goes by the name it was given.
   const items = view.inventory.map((item) => (item.index.startsWith('found-') ? `"${item.name}"` : item.count > 1 ? `${item.count} ${item.index}` : item.index)).join(', ');
-  parts.push(`carries ${items || 'nothing'}`, `${view.gp} GP`, `${view.xp} XP${view.canLevelUp ? ' (can level up)' : ''}`);
+  parts.push(`carries ${items || 'nothing'}`, coinsText(view.gp), `${view.xp} XP${view.canLevelUp ? ' (can level up)' : ''}`);
   return `- ${view.sheet.name}: ${parts.join('; ')}.`;
 }
 
@@ -86,9 +86,13 @@ const LONG_RESTS =
 const SPELL_COMPONENTS =
   'At this table spells need their Material components. The rules engine checks and uses them up: a caster needs a Spellcasting Focus or a Component Pouch in its pack, and a component with a price has to be there itself, never coins in its place. Sellers of the kinds magic, temple and alchemist have the priced ones. As treasure or a gift, hand them out with give_items by index, such as diamond-50, diamond-300, pearl, incense-10, diamond-dust-100 or ruby-dust-50. When the story takes a focus, a pouch or anything else from a character, call take_items, and give_items when it comes back.';
 
+/** Said only where the table counts silver. */
+const SILVER =
+  'This table counts silver: 10 SP are 1 GP, and there is no smaller coin. Everyday things cost silver, such as a meal, a drink, a bed or a small bribe; weapons, armor and magic cost gold. Name every price in GP and SP. In tools gp takes both: 2.3 is 2 GP 3 SP, and -0.5 spends 5 SP.';
+
 /** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
 function tableRules(settings: TableSettings): string {
-  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null, settings.spellComponents ? SPELL_COMPONENTS : null].filter((rule) => rule !== null);
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null, settings.spellComponents ? SPELL_COMPONENTS : null, settings.silver ? SILVER : null].filter((rule) => rule !== null);
   return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
 }
 

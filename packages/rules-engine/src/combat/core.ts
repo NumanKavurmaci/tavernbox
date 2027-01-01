@@ -1,6 +1,6 @@
 import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
 import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
-import { chargesOf, isGearCharge, type GearPower, type MagicAmmo } from '../gear.ts';
+import { chargesOf, coinsText, isGearCharge, type GearPower, type MagicAmmo } from '../gear.ts';
 import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
 import { SIZES, diceAt, weaponKind, type AreaShape, type ConditionId, type CurseId, type DamageType, type MonsterSpell, type RangeBand, type Size, type Swallow, type WeaponDef, type WeaponRider } from '../content.ts';
@@ -347,7 +347,7 @@ export function castingBlocked(enc: Encounter, c: Combatant, spell?: Pick<KnownS
   if (c.kit) return spell ? (componentsMissing(c, spell, way) ?? handsTaken(enc, c, spell, way)) : undefined;
   // Material components with a price: the purse must hold their worth (see `SpellCost`).
   if (spell?.components && c.gp !== undefined && c.gp < spell.components.gp) {
-    return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${c.gp} GP`);
+    return new RuleError('no-components', `${spell.name} needs Material components worth ${spell.components.gp} GP, and ${c.name} has ${coinsText(c.gp)}`);
   }
   return undefined;
 }

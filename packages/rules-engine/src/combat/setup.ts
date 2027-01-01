@@ -21,7 +21,7 @@ import {
   cursedBonds,
   wastedOf,
 } from '../character.ts';
-import { armorOf, carriedWeapons, itemKey, itemTitle, magicAmmoOf } from '../gear.ts';
+import { armorOf, carriedWeapons, coins, itemKey, itemTitle, magicAmmoOf } from '../gear.ts';
 import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
@@ -696,7 +696,7 @@ const shotBy = (weapons: readonly CarriedWeapon[], index: string): boolean => we
  * would be taken for spent when the fight is written back.
  */
 export function handIn(combatant: Combatant, items: ReadonlyArray<Pick<InventoryItem, 'index' | 'base' | 'count'>>, gp = 0): void {
-  if (combatant.gp !== undefined) combatant.gp += gp;
+  if (combatant.gp !== undefined) combatant.gp = coins(combatant.gp + gp);
   intoKit(combatant, items);
   for (const item of items) {
     if (combatant.gear && !combatant.gear.includes(item.index)) combatant.gear.push(item.index);

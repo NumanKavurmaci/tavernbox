@@ -1,6 +1,6 @@
 import type { Ability } from '../abilities.ts';
 import { IMPROVISED, OVERCHANNEL_USES, PSYCHIC_BLADE, PSYCHIC_BLADE_OFFHAND, SHILLELAGH_WEAPONS, UNARMED, isMonkWeapon, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
-import { SHOT_WITH, chargesOf, isGearCharge, type MagicAmmo } from '../gear.ts';
+import { SHOT_WITH, chargesOf, coins, isGearCharge, type MagicAmmo } from '../gear.ts';
 import { CONSTELLATIONS, MANEUVERS, METAMAGIC, SLOT_COST, TRANSMUTED_TYPES, type FeatureId, type ManeuverId, type MetamagicId } from '../classes.ts';
 import { SIZES, costFor, weaponKind, type ConditionId, type DamageType, type LegendaryAction, type MonsterAction, type MonsterAttack, type RangeBand, type Size, type WeaponDef, type WeaponRider } from '../content.ts';
 import type { Decisions } from '../decisions.ts';
@@ -3221,7 +3221,7 @@ function cast(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type: 'c
     }
   }
   // What the spell consumes of its Material components is paid from the purse; its repeated action costs nothing more.
-  if (!running && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp -= priced.spent;
+  if (!running && !actor.kit && priced?.spent && actor.gp !== undefined) actor.gp = coins(actor.gp - priced.spent);
   // At a table with the spell components rule the components themselves are used up, once the spell comes about: one that is countered keeps them, as it keeps its slot.
   const consume = (): void => { if (!running && !granted) useUp(actor, known, way); };
   // Beguiling Magic can follow an Enchantment or Illusion spell cast with a slot.

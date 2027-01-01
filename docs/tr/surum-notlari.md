@@ -23,6 +23,7 @@ Beta öncesi kural düzeltmeleri ve hepsi isteğe bağlı yeni masa ayarları.
   düğmesi, günlük harcama tavanı ve günlük tur sayısı.
 - Eylemler toplanırken herkes ötekilerin ne yazdığını görüyor, yazdığını geri alıp değiştirebiliyor ya da beklemeden devam
   ettirebiliyor.
+- Yeni ayar "Gümüş para" (kapalı gelir): fiyatlar ve keseler GP ve SP ile yazılıyor, ucuz eşyalar gerçek fiyatına iniyor.
 - Yeni sürüm ilk açılışında kayıtların bir kopyasını `data/backups` klasörüne koyuyor. Daha yeni bir sürümün kaydı
   açılmıyor.
 - Yapay zekâ GM susunca masa nedenini söylüyor. Bozulan sayfa ne yapılacağını yazıyor, günlükler saklanıyor, kurulum

@@ -1,4 +1,4 @@
-import { COMPONENT_ITEMS, SPELL_MATERIALS, SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, missingMaterial, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
+import { coins, coinsText, COMPONENT_ITEMS, SPELL_MATERIALS, SPELL_SCROLL, asCarried, castingAt, itemKey, itemTitle, itemUse, gearSummary, magicShield, missingMaterial, scrollOf, spellbookOf, type Character, type Content, type InventoryItem, type Rng } from '@dnd/rules-engine';
 import type { ShopKind, ShopPrices, ShopView, WareGroup, WareView } from '@dnd/shared';
 import { allComponents, allEquipment, allSpells, findEquipment, findSpell, loadSrd, type EquipmentDef } from '@dnd/srd-data';
 
@@ -122,18 +122,24 @@ const isComponent = (index: string): boolean => Object.hasOwn(COMPONENT_ITEMS, i
 /** Gems are valuables: they keep their full worth in a sale, as the rules have it. */
 const isGem = (index: string): boolean => COMPONENT_ITEMS[index]?.kinds.includes('gem') ?? false;
 
-/** The price a seller asks for one purchase: whole GP, and never nothing. */
-export const askedFor = (worth: number, bundle: number, prices: ShopPrices): number => Math.max(1, Math.round(worth * bundle * FACTOR[prices]));
+/** The price a seller asks for one purchase, and never nothing: whole GP, or with `silver` whole SP. */
+export const askedFor = (worth: number, bundle: number, prices: ShopPrices, silver = false): number => {
+  const price = worth * bundle * FACTOR[prices];
+  return silver ? Math.max(0.1, coins(price)) : Math.max(1, Math.round(price));
+};
 
 /**
  * What a seller pays for one piece: half its price, as the rules have it for
  * equipment; the full worth of a gem, and of a thing of the story's own, which
- * is a valuable too. Rounded down, so the cheapest things fetch nothing.
+ * is a valuable too. Rounded down to whole GP, or with `silver` to whole SP, so
+ * the cheapest things fetch nothing.
  */
-export function paidFor(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, content: Content): number {
+export function paidFor(item: Pick<InventoryItem, 'index' | 'base' | 'gp'>, content: Content, silver = false): number {
   const worth = worthOf(item, content);
   if (worth === undefined) return 0;
-  return Math.floor(item.gp !== undefined || isGem(item.index) ? worth : worth / 2);
+  const paid = item.gp !== undefined || isGem(item.index) ? worth : worth / 2;
+  // A hair above the sum, for the fractions a computer cannot hold.
+  return silver ? Math.floor(paid * 10 + 1e-6) / 10 : Math.floor(paid);
 }
 
 /** Why a character cannot sell its last piece of a thing: it has it on, is bound to it, or made it to last a day. */
@@ -335,7 +341,7 @@ const PLAIN_GROUP: Readonly<Record<EquipmentDef['kind'], WareGroup>> = { weapon:
 const GROUP_ORDER: readonly WareGroup[] = ['magic', 'potion', 'weapon', 'armor', 'ammunition', 'gear', 'tool', 'pack'];
 const title = (rarity: string): string => rarity.replace(/(^|-)(\w)/g, (_all, gap: string, letter: string) => `${gap ? ' ' : ''}${letter.toUpperCase()}`);
 
-function plainWare(gear: EquipmentDef, prices: ShopPrices): WareView {
+function plainWare(gear: EquipmentDef, prices: ShopPrices, silver: boolean): WareView {
   const bundle = gear.bundleSize ?? 1;
   return {
     key: gear.index,
@@ -343,16 +349,16 @@ function plainWare(gear: EquipmentDef, prices: ShopPrices): WareView {
     name: gear.name,
     group: itemUse(gear.index)?.aim === 'drink' ? 'potion' : PLAIN_GROUP[gear.kind],
     // No haggling over a gem: it could be sold again at a profit.
-    price: askedFor(gear.costGp / bundle, bundle, prices === 'low' && isGem(gear.index) ? 'fair' : prices),
+    price: askedFor(gear.costGp / bundle, bundle, prices === 'low' && isGem(gear.index) ? 'fair' : prices, silver),
     ...(bundle > 1 ? { bundle } : {}),
   };
 }
 
-function specialWare(piece: Special, prices: ShopPrices, content: Content): WareView | undefined {
+function specialWare(piece: Special, prices: ShopPrices, content: Content, silver: boolean): WareView | undefined {
   if (piece.left <= 0) return undefined;
   // A plain thing the Game Master has only so many of.
   const gear = findEquipment(piece.index);
-  if (gear) return { ...plainWare(gear, prices), left: piece.left };
+  if (gear) return { ...plainWare(gear, prices, silver), left: piece.left };
   // What has no price in the rules, such as an Artifact, was given one by the Game Master.
   const worth = worthOf(piece, content) ?? (piece.set ? 1 : undefined);
   if (worth === undefined) return undefined;
@@ -364,7 +370,7 @@ function specialWare(piece: Special, prices: ShopPrices, content: Content): Ware
     ...(piece.base ? { base: piece.base } : {}),
     name: itemTitle(piece, content),
     group: shelfOf(piece.index) === 'potions' || piece.index in HEALING_RARITY ? 'potion' : 'magic',
-    price: askedFor(worth, 1, prices),
+    price: askedFor(worth, 1, prices, silver),
     left: piece.left,
     magic: { rarity: rarityOf(piece, content) ?? 'common', attunement: def?.attunement !== undefined, summary: scroll ? scrollSummary(scroll) : def ? gearSummary(def) : [] },
   };
@@ -376,15 +382,25 @@ const scrollSummary = (scroll: NonNullable<ReturnType<typeof scrollOf>>): string
   `Read by: ${scroll.classes.map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(', ')}`,
 ];
 
-/** Everything the seller has, the special pieces first, each shelf by price. `components`: the table plays with the spell components rule. */
-export function waresOf(shop: Shop, content: Content, components = false): WareView[] {
+/** What of a table's rules changes a counter. */
+export interface Counting {
+  components?: boolean;
+  silver?: boolean;
+}
+
+/** Everything the seller has, the special pieces first, each shelf by price. `components`: the table plays with the spell components rule; `silver`: it counts Silver Pieces. */
+export function waresOf(shop: Shop, content: Content, { components = false, silver = false }: Counting = {}): WareView[] {
   const sold = shop.kind === 'peddler' ? (gear: EquipmentDef) => gear.index === 'potion-of-healing' || (shop.carried ?? []).includes(gear.index) : PLAIN[shop.kind];
   const stocked = new Set(components ? componentsOf(shop) : []);
   const plain = [...allEquipment(), ...allComponents()]
     .filter((gear) => shop.added?.includes(gear.index) || ((stocked.has(gear) || (!isComponent(gear.index) && sold(gear))) && !NOT_SOLD.has(gear.index) && !shop.gone?.includes(gear.index)))
-    .map((gear) => plainWare(gear, shop.prices));
-  const special = shop.special.flatMap((piece) => specialWare(piece, shop.prices, content) ?? []);
-  const priced = [...special, ...plain].map((ware) => ({ ...ware, price: shop.asked?.[ware.key] ?? ware.price }));
+    .map((gear) => plainWare(gear, shop.prices, silver));
+  const special = shop.special.flatMap((piece) => specialWare(piece, shop.prices, content, silver) ?? []);
+  const priced = [...special, ...plain].map((ware) => {
+    const asked = shop.asked?.[ware.key];
+    // A price from when the table still counted silver.
+    return asked === undefined ? ware : { ...ware, price: silver ? asked : Math.ceil(asked) };
+  });
   return priced.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.price - b.price || a.name.localeCompare(b.name));
 }
 
@@ -411,14 +427,14 @@ export function withWare(shop: Shop, piece: { index: string; base?: string }, { 
 }
 
 /** What the seller would pay each character for one piece of each thing it carries and can part with. */
-export function offersFor(party: readonly Character[], content: Content): ShopView['offers'] {
+export function offersFor(party: readonly Character[], content: Content, silver = false): ShopView['offers'] {
   const offers: ShopView['offers'] = {};
   for (const character of party) {
     if (character.dead) continue;
     const mine: Record<string, number> = {};
     for (const item of character.inventory) {
       const key = itemKey(item);
-      const paid = paidFor(item, content);
+      const paid = paidFor(item, content, silver);
       if (item.count > 0 && paid > 0 && !(item.count === 1 && keptFromSale(character, key, content))) mine[key] = paid;
     }
     offers[character.id] = mine;
@@ -426,13 +442,13 @@ export function offersFor(party: readonly Character[], content: Content): ShopVi
   return offers;
 }
 
-export const shopView = (shop: Shop, party: readonly Character[], content: Content, components = false): ShopView => ({
+export const shopView = (shop: Shop, party: readonly Character[], content: Content, counting: Counting = {}): ShopView => ({
   id: shop.id,
   seller: shop.seller,
   kind: shop.kind,
   prices: shop.prices,
-  wares: waresOf(shop, content, components),
-  offers: offersFor(party, content),
+  wares: waresOf(shop, content, counting),
+  offers: offersFor(party, content, counting.silver),
 });
 
 /* ------------------------------ what the GM is told ------------------------------ */
@@ -440,7 +456,7 @@ export const shopView = (shop: Shop, party: readonly Character[], content: Conte
 const SHELF_NAMES: Readonly<Record<WareGroup, string>> = { magic: 'magic items', potion: 'potions', weapon: 'weapons', armor: 'armor and shields', ammunition: 'ammunition', gear: 'adventuring gear', tool: 'tools', pack: 'packs' };
 const HOW_DEAR: Readonly<Record<ShopPrices, string>> = { low: 'a fifth below the rulebook\'s prices', fair: 'at the rulebook\'s prices', high: 'a quarter above the rulebook\'s prices' };
 
-const priced = (ware: WareView): string => `${ware.name}${ware.bundle ? ` (${ware.bundle})` : ''} ${ware.price} GP`;
+const priced = (ware: WareView): string => `${ware.name}${ware.bundle ? ` (${ware.bundle})` : ''} ${coinsText(ware.price)}`;
 
 /** A few plain wares that show the range of the counter: the cheapest, the dearest and some between. */
 function examples(plain: readonly WareView[], count: number): WareView[] {

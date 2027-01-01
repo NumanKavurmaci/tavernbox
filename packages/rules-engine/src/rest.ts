@@ -29,7 +29,7 @@ import {
 } from './character.ts';
 import { CLASSES, TOOLS, castingAt, type FeatureId } from './classes.ts';
 import type { ConditionId, Content, DamageType, SaveConsequence } from './content.ts';
-import { armorOf, isGearUse, itemKey, itemRef, itemTitle, regainCharges } from './gear.ts';
+import { armorOf, coins, coinsText, isGearUse, itemKey, itemRef, itemTitle, regainCharges } from './gear.ts';
 import { COPY_MINUTES_PER_LEVEL, scrollOf, type Scroll } from './scrolls.ts';
 import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, edgesFor, partsFor, totalOf, traitOf, type D20Kind } from './modifiers.ts';
@@ -398,7 +398,7 @@ export function copyingScroll(character: Character, content: Content, key: strin
   }
   if (copy.bar === 'known') throw new RestError('spell-known', `${scroll.name} is in the spellbook already`);
   if (copy.bar === 'level') throw new RestError('spell-level', `${character.build.name} has no spell slots of level ${scroll.level} yet: ${scroll.name} cannot be copied`);
-  if (copy.bar === 'gold') throw new RestError('no-gold', `Copying ${scroll.name} costs ${copy.gp} GP: ${character.build.name} has ${character.gp} GP`);
+  if (copy.bar === 'gold') throw new RestError('no-gold', `Copying ${scroll.name} costs ${copy.gp} GP: ${character.build.name} has ${coinsText(character.gp)}`);
   return { scroll, item: itemTitle(held, content), gp: copy.gp, minutes: scroll.level * COPY_MINUTES_PER_LEVEL, dc: copy.dc };
 }
 
@@ -412,7 +412,7 @@ export function copyScroll(character: Character, content: Content, key: string, 
   const next = structuredClone(character);
   const ref = itemRef(key);
   next.inventory = next.inventory.map((item) => (itemKey(item) === itemKey(ref) ? { ...item, count: item.count - 1 } : item)).filter((item) => item.count > 0);
-  next.gp -= gp;
+  next.gp = coins(next.gp - gp);
   if (success) next.build.copiedSpells = [...(next.build.copiedSpells ?? []), scroll.spell];
   return next;
 }

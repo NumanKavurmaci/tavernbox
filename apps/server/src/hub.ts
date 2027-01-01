@@ -101,6 +101,9 @@ export class Hub {
       if (change === 'rest') this.announceRest();
       if (change === 'settings') {
         this.broadcast({ type: 'settings', ...this.game.settingsView() });
+        // What the GM's forms take, and what things cost, may have changed with them.
+        this.toGm({ type: 'gm_forms', forms: gmActionForms(this.game) });
+        this.broadcastShop();
         // Nobody waits for the others any more.
         if (this.game.settingsView().current.gatherActions === null) this.gathering.close();
       }

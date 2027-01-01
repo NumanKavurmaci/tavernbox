@@ -196,7 +196,7 @@ function Belongings({ game, me }: { game: GameView; me: PartyMember }) {
               },
             }
           : {})}
-        {...(own && active && game.give ? { giving: { friends: game.party.filter((one) => one.id !== me.id && !one.dead), onGive: (item: string, to: string, count: number) => game.give?.(me.id, item, to, count), onGiveGold: (to: string | null, gp: number) => game.giveGold?.(me.id, to, gp) } } : {})}
+        {...(own && active && game.give ? { giving: { silver: game.settings?.current.silver ?? false, friends: game.party.filter((one) => one.id !== me.id && !one.dead), onGive: (item: string, to: string, count: number) => game.give?.(me.id, item, to, count), onGiveGold: (to: string | null, gp: number) => game.giveGold?.(me.id, to, gp) } } : {})}
         // In a fight the turn's own buttons use items.
         {...(own && command && active
           ? {

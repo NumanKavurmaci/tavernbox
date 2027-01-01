@@ -141,6 +141,8 @@ import {
   withUsesOutside,
   withoutFocus,
   LEGENDARY_ACTIONS,
+  coins,
+  coinsText,
 } from '@dnd/rules-engine';
 import { tableSettings, type ShopKind, type ShopPrices, type ShopView, type AbilityCheckEvent, type CharacterEvent, type CombatView, type DiceRollEvent, type FoeView, type RestOffer, type RollRequestView, type SavingThrowEvent, type ScenarioView, type ShelvedScenarioView, type GameEvent, type GmInboxItem, type GmNote, type GmMonster, type ShownPicture, type GmFoundLine, type GmSearchKind, type GmScenario, type GmState, type TableSettings, type TableSettingsView, type TimeView } from '@dnd/shared';
 import {
@@ -1744,7 +1746,20 @@ export class Game {
     return `${item.count} x ${itemTitle(item, this.content)}`;
   }
 
+  /** What changes how a counter and its prices look at this table. */
+  private get counting(): { components: boolean; silver: boolean } {
+    return { components: this.settings.spellComponents, silver: this.settings.silver };
+  }
+
+  /** A sum somebody named, in coins this table counts. */
+  private counts(gp: number): number {
+    if (coins(gp) !== gp && Math.abs(coins(gp) - gp) > 1e-6) throw new GameError('The smallest coin is a Silver Piece: 0.1 GP');
+    if (!this.settings.silver && !Number.isInteger(gp)) throw new GameError('This table counts whole GP only');
+    return coins(gp);
+  }
+
   giveItems(id: string, items: Array<{ index: string; count: number; base?: string }>, gp = 0, from?: string, weighed = true): string {
+    gp = this.counts(gp);
     const character = structuredClone(this.character(id));
     if (items.length === 0 && gp === 0) throw new GameError('Nothing to give: name at least one item, or an amount of GP');
     for (const item of items) {
@@ -1756,13 +1771,13 @@ export class Game {
     // "Potions of Healing" in the rule data is the plain Potion of Healing in a pack.
     items = items.map((item) => ({ ...item, index: itemIndex(item.index) }));
     // Coins that are spent have to be there.
-    if (character.gp + gp < 0) throw new GameError(`${character.build.name} has only ${character.gp} GP`);
+    if (character.gp + gp < 0) throw new GameError(`${character.build.name} has only ${coinsText(character.gp)}`);
     const giver = from === undefined ? undefined : structuredClone(this.character(from));
     // A magic item made from a plain piece is that piece: the one the giver holds, or the kind the taker fights in.
     items = items.map((item) => (giver ? this.heldBy(giver, item) : asCarried(character, item, this.content)));
     if (giver) this.handOver(character, giver, items, gp);
     addItems(character.inventory, items);
-    character.gp += gp;
+    character.gp = coins(character.gp + gp);
     if (weighed) this.mustCarry(character);
     if (giver) this.put(giver);
     this.put(character);
@@ -1772,7 +1787,7 @@ export class Game {
       handIn(fighting, items, gp);
       this.setEncounter(this.encounter);
     }
-    const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])];
+    const parts = [...items.map((item) => this.counted(item)), ...(gp !== 0 ? [coinsText(gp)] : [])];
     const text = giver ? this.say.handedOver(giver.build.name, character.build.name, parts.join(', ')) : this.say.received(character.build.name, parts.join(', '));
     this.note(character, 'items', text, undefined, giver && 'hand');
     this.emit('party');
@@ -1785,10 +1800,11 @@ export class Game {
    */
   takeItems(id: string, items: ReadonlyArray<{ index: string; count: number; base?: string }>, gp = 0): string {
     this.outsideCombat('Taking items back');
+    gp = this.counts(gp);
     const character = structuredClone(this.character(id));
     const name = character.build.name;
     if (items.length === 0 && gp === 0) throw new GameError('Say what to take back: items, coins or both');
-    if (character.gp < gp) throw new GameError(`${name} has only ${character.gp} GP`);
+    if (character.gp < gp) throw new GameError(`${name} has only ${coinsText(character.gp)}`);
     const taken = items.map((item) => this.heldBy(character, item));
     for (const item of taken) {
       const held = character.inventory.find((entry) => itemKey(entry) === itemKey(item));
@@ -1796,11 +1812,11 @@ export class Game {
       held.count -= item.count;
     }
     character.inventory = character.inventory.filter((entry) => entry.count > 0);
-    character.gp -= gp;
+    character.gp = coins(character.gp - gp);
     // What is no longer in the pack is no longer worn, and the bond with it is gone.
     settleGear(character, this.content);
     this.put(character);
-    const text = this.say.takenBack(name, [...taken.map((item) => this.counted(item)), ...(gp !== 0 ? [`${gp} GP`] : [])].join(', '));
+    const text = this.say.takenBack(name, [...taken.map((item) => this.counted(item)), ...(gp !== 0 ? [coinsText(gp)] : [])].join(', '));
     this.note(character, 'items', text);
     this.emit('party');
     return text;
@@ -1848,13 +1864,13 @@ export class Game {
   /** The wares the players see, and what the seller pays for theirs; null while no seller shows any. */
   shopView(): ShopView | null {
     const shop = this.openShop;
-    return shop && !this.inCombat ? shopView(shop, this.party, this.content, this.settings.spellComponents) : null;
+    return shop && !this.inCombat ? shopView(shop, this.party, this.content, this.counting) : null;
   }
 
   /** One line for the GM while a seller's wares are laid out. */
   shopBrief(): string | undefined {
     const shop = this.openShop;
-    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content, this.settings.spellComponents)) : undefined;
+    return shop && !this.inCombat ? briefShop(shop, waresOf(shop, this.content, this.counting)) : undefined;
   }
 
   /** The party has walked away, rests or fights: the wares are put away. The seller keeps them for the next time. */
@@ -1911,9 +1927,9 @@ export class Game {
     };
     const others = this.shops.known.filter((other) => other.id !== shop.id);
     this.keepShops({ next: this.shops.next + (known ? 0 : 1), open: shop.id, idle: 0, known: [...others, shop].slice(-SHOPS_KEPT) });
-    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content, this.settings.spellComponents).length));
-    const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${character.gp} GP`);
-    return describeShop(shop, waresOf(shop, this.content, this.settings.spellComponents), purses.join(', ') || 'nobody is alive to pay');
+    this.tellGm(this.say.gmWares(shop.seller, waresOf(shop, this.content, this.counting).length));
+    const purses = this.party.filter((character) => !character.dead).map((character) => `${character.build.name} ${coinsText(character.gp)}`);
+    return describeShop(shop, waresOf(shop, this.content, this.counting), purses.join(', ') || 'nobody is alive to pay');
   }
 
   /**
@@ -1924,7 +1940,7 @@ export class Game {
     this.outsideCombat('Trading');
     const shop = this.openShop;
     if (!shop) throw new GameError('No seller has wares laid out: nothing is bought or sold until show_wares names a seller');
-    const wares = waresOf(shop, this.content, this.settings.spellComponents);
+    const wares = waresOf(shop, this.content, this.counting);
     const alike = wares.filter((entry) => saidOf(ware, entry));
     const there = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (change.remove) {
@@ -1933,10 +1949,11 @@ export class Game {
       return this.say.wareGone(shop.seller, there.name);
     }
     if (alike.length > 1 && !there) throw new GameError(`${shop.seller} has several of "${ware}": say which, ${alike.map((entry) => entry.key).join(' or ')}`);
+    if (change.price !== undefined) this.counts(change.price);
     const piece = there ?? this.newWare(ware, change.price);
     const next = withWare(shop, piece, change);
     this.restock(next);
-    const { name, price, left } = waresOf(next, this.content, this.settings.spellComponents).find((entry) => entry.key === itemKey(piece))!;
+    const { name, price, left } = waresOf(next, this.content, this.counting).find((entry) => entry.key === itemKey(piece))!;
     return this.say.wareSet(shop.seller, name, price, left);
   }
 
@@ -1990,15 +2007,15 @@ export class Game {
    */
   buy(characterId: string, ware: string, count = 1): string {
     const { shop, character } = this.atCounter(characterId, 'buy anything');
-    const alike = waresOf(shop, this.content, this.settings.spellComponents).filter((entry) => saidOf(ware, entry));
+    const alike = waresOf(shop, this.content, this.counting).filter((entry) => saidOf(ware, entry));
     const wanted = alike.find((entry) => saidOf(ware, entry) === 'key') ?? (alike.length === 1 ? alike[0] : undefined);
     if (!wanted) throw new GameError(`${shop.seller} does not sell "${ware}"${alike.length > 1 ? `: say which, ${alike.map((entry) => entry.key).join(' or ')}` : ''}`);
     if (!Number.isInteger(count) || count < 1) throw new GameError('Buy one or more');
     if (wanted.left !== undefined && wanted.left < count) throw new GameError(`${shop.seller} has only ${wanted.left} x ${wanted.name}`);
-    const cost = wanted.price * count;
-    if (character.gp < cost) throw new GameError(`${character.build.name} has only ${character.gp} GP: ${count} x ${wanted.name} costs ${cost} GP`);
+    const cost = coins(wanted.price * count);
+    if (character.gp < cost) throw new GameError(`${character.build.name} has only ${coinsText(character.gp)}: ${count} x ${wanted.name} costs ${coinsText(cost)}`);
     addItems(character.inventory, [{ index: wanted.index, count: count * (wanted.bundle ?? 1), ...(wanted.base ? { base: wanted.base } : {}) }]);
-    character.gp -= cost;
+    character.gp = coins(character.gp - cost);
     this.mustCarry(character);
     const special = shop.special.map((piece) => (itemKey(piece) === wanted.key ? { ...piece, left: piece.left - count } : piece));
     const pieces = `${count * (wanted.bundle ?? 1)} x ${wanted.name}`;
@@ -2017,14 +2034,14 @@ export class Game {
     if (held.count < count) throw new GameError(`${character.build.name} has only ${held.count} x ${name}`);
     const kept = held.count === count ? keptFromSale(character, key, this.content) : undefined;
     if (kept) throw new GameError(`${character.build.name} ${kept === 'worn' ? `has ${name} on: it comes off first` : kept === 'attuned' ? `is attuned to ${name}: the bond ends first` : `made ${name} to last a day: nobody buys it`}`);
-    const each = paidFor(held, this.content);
+    const each = paidFor(held, this.content, this.settings.silver);
     if (each <= 0) throw new GameError(`${shop.seller} pays nothing for ${name}: it is worth too little`);
     held.count -= count;
     character.inventory = character.inventory.filter((entry) => entry.count > 0);
-    character.gp += each * count;
+    character.gp = coins(character.gp + each * count);
     // What is no longer in the bag keeps no charges and no stored spells.
     settleGear(character, this.content);
-    return this.traded(shop, character, this.say.sold(character.build.name, shop.seller, `${count} x ${name}`, each * count));
+    return this.traded(shop, character, this.say.sold(character.build.name, shop.seller, `${count} x ${name}`, coins(each * count)));
   }
 
   /** The bag entry a player means: by its key, or by index or name when only one entry has it. */
@@ -2074,6 +2091,7 @@ export class Game {
   handGold(characterId: string, to: string | null, gp: number): string {
     this.outsideCombat('Handing something over');
     this.noRollOwed();
+    gp = this.counts(gp);
     const giver = structuredClone(this.character(characterId));
     this.mayAct(giver, 'hand anything over');
     const name = giver.build.name;
@@ -2081,13 +2099,14 @@ export class Game {
       if (this.character(to).dead) throw new GameError(`${this.character(to).build.name} is dead and cannot take anything`);
       return this.giveItems(to, [], gp, characterId);
     }
-    if (giver.gp < gp) throw new GameError(`${name} has only ${giver.gp} GP`);
+    if (giver.gp < gp) throw new GameError(`${name} has only ${coinsText(giver.gp)}`);
     const others = this.party.filter((character) => !character.dead && character.id !== giver.id);
-    const each = Math.floor(gp / (others.length + 1));
-    if (others.length === 0 || each < 1) throw new GameError(`${gp} GP cannot be split among ${others.length + 1}`);
-    giver.gp -= each * others.length;
+    const shares = others.length + 1;
+    const each = this.settings.silver ? Math.floor(Math.round(gp * 10) / shares) / 10 : Math.floor(gp / shares);
+    if (others.length === 0 || each <= 0) throw new GameError(`${coinsText(gp)} cannot be split among ${others.length + 1}`);
+    giver.gp = coins(giver.gp - each * others.length);
     this.put(giver);
-    for (const other of others) this.put({ ...structuredClone(other), gp: other.gp + each });
+    for (const other of others) this.put({ ...structuredClone(other), gp: coins(other.gp + each) });
     const text = this.say.sharedOut(name, gp, each);
     // Every one of them hears of it: the screen tells of coins by the line that brings them.
     for (const other of others) this.note(other, 'items', text, undefined, 'hand');
@@ -2114,7 +2133,7 @@ export class Game {
     // What is sold pays for what is bought.
     const lines = [...sells.map((item) => deal(() => this.sell(characterId, key(item), item.count ?? 1))), ...buys.map((item) => deal(() => this.buy(characterId, key(item), item.count ?? 1)))];
     if (done === 0) throw new GameError(lines.map((line) => line.replace(/^Not done: /, '')).join('\n'));
-    return `${lines.join('\n')}\n${this.character(characterId).build.name} now has ${this.character(characterId).gp} GP.`;
+    return `${lines.join('\n')}\n${this.character(characterId).build.name} now has ${coinsText(this.character(characterId).gp)}.`;
   }
 
   /* ------------------------------ what the players find ------------------------------ */
@@ -2268,14 +2287,14 @@ export class Game {
     if (giver.id === taker.id) throw new GameError(`${giver.build.name} cannot hand something to themselves`);
     if (this.encounter) throw new GameError('Items and coins change hands between fights; in a fight a character uses its own items');
     if (gp < 0) throw new GameError('With "from", gp is what the giver hands over: give a positive amount');
-    if (giver.gp < gp) throw new GameError(`${giver.build.name} has only ${giver.gp} GP`);
+    if (giver.gp < gp) throw new GameError(`${giver.build.name} has only ${coinsText(giver.gp)}`);
     for (const item of items) {
       const held = giver.inventory.find((entry) => itemKey(entry) === itemKey(item));
       if (!held || held.count < item.count) throw new GameError(`${giver.build.name} has ${held && held.count > 0 ? `only ${held.count} x` : 'no'} ${itemKey(item)}`);
       held.count -= item.count;
     }
     giver.inventory = giver.inventory.filter((entry) => entry.count > 0);
-    giver.gp -= gp;
+    giver.gp = coins(giver.gp - gp);
     // A wand keeps the charges it has spent when it changes hands.
     for (const item of items) passUses(giver, taker, itemKey(item));
     // What is no longer in the pack is no longer worn, and the bond with it is gone.

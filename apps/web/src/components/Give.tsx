@@ -1,11 +1,15 @@
+import { coins, coinsText } from '@dnd/shared';
 import { createContext, useContext, useState } from 'react';
 import { t } from '../i18n.ts';
 import type { EquipmentItem, PartyMember } from '../model.ts';
+import { shareOf } from '../coins.ts';
 import { HowMany } from './Deal.tsx';
 
 /** Handing things to friends, for the character's own player outside a fight. */
 export interface Giving {
   friends: readonly PartyMember[];
+  /** The table counts Silver Pieces. */
+  silver: boolean;
   onGive: (item: string, to: string, count: number) => void;
   /** Coins, to one of them or with null split evenly with all of them. */
   onGiveGold: (to: string | null, gp: number) => void;
@@ -63,16 +67,21 @@ export function Give({ item }: { item: EquipmentItem }) {
   );
 }
 
-/** Hands coins to a friend, or shares them out evenly. */
+/** A player at a Turkish keyboard writes 2,5. */
+const sumOf = (typed: string): number => Number(typed.replace(',', '.'));
+
+/** Hands coins to a friend, or shares them out evenly: whole GP, and with `silver` tenths of them too. */
 export function GiveGold({ purse }: { purse: number }) {
   const giving = useContext(GivingTo);
+  const silver = giving?.silver ?? false;
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState('');
-  const most = Math.floor(purse);
-  if (!giving || giving.friends.length === 0 || most < 1) return null;
-  const gp = Number(typed);
-  const fits = Number.isInteger(gp) && gp >= 1 && gp <= most;
-  const each = fits ? Math.floor(gp / (giving.friends.length + 1)) : 0;
+  const most = silver ? purse : Math.floor(purse);
+  const least = silver ? 0.1 : 1;
+  if (!giving || giving.friends.length === 0 || most < least) return null;
+  const gp = sumOf(typed);
+  const fits = (silver ? coins(gp) === gp : Number.isInteger(gp)) && gp >= least && gp <= most;
+  const each = fits ? shareOf(gp, giving.friends.length + 1, silver) : 0;
   const hand = (to: string | null) => {
     setAsking(false);
     setTyped('');
@@ -85,7 +94,7 @@ export function GiveGold({ purse }: { purse: number }) {
       </button>
       {asking && (
         <div className="consumable-who" role="group" aria-label={t('Altın ver')}>
-          <input type="number" inputMode="numeric" min={1} max={most} value={typed} placeholder="GP" aria-label={t('Kaç GP?')} onChange={(event) => setTyped(event.target.value)} />
+          <input type="number" inputMode={silver ? 'decimal' : 'numeric'} min={least} max={most} step={least} value={typed} placeholder={silver ? t('GP, 0,1 = 1 SP') : 'GP'} aria-label={t('Kaç GP?')} onChange={(event) => setTyped(event.target.value)} />
           <button type="button" className="link" onClick={() => setTyped(String(most))}>
             {t('Hepsi')}
           </button>
@@ -95,8 +104,8 @@ export function GiveGold({ purse }: { purse: number }) {
               {name}
             </button>
           ))}
-          <button type="button" className="ghost small" disabled={each < 1} onClick={() => hand(null)}>
-            {each > 0 ? t('Eşit paylaş: herkese {each} GP', { each }) : t('Eşit paylaş')}
+          <button type="button" className="ghost small" disabled={each <= 0} onClick={() => hand(null)}>
+            {each > 0 ? t('Eşit paylaş: herkese {each}', { each: coinsText(each) }) : t('Eşit paylaş')}
           </button>
         </div>
       )}

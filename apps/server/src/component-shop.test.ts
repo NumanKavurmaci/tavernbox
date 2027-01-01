@@ -34,7 +34,7 @@ function table(spellComponents: boolean, heroes: Array<[HeroId, number]> = [['ma
 }
 
 const stall = (kind: Shop['kind'], tier: number, prices: Shop['prices'] = 'fair'): Shop => ({ id: 's1', seller: 'Mirza', kind, prices, tier, special: [] });
-const onSale = (shop: Shop, components = true) => waresOf(shop, content, components).filter((ware) => isComponent(ware.index));
+const onSale = (shop: Shop, components = true) => waresOf(shop, content, { components: components }).filter((ware) => isComponent(ware.index));
 
 describe('Material components at a seller', () => {
   it('S5: each is for sale at one kind of seller at least, from the tier on in which its spell is cast', () => {
