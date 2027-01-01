@@ -34,6 +34,10 @@ Characters of several classes, rules put right before the beta, and new table se
 - The setup panel tells when a newer version is out. `UPDATE_CHECK=off` keeps it from asking.
 - A player can leave a party, and its founder can take one out. A new table setting decides what becomes of the
   character: it goes with its player, stays for the others to play, or it is asked each time.
+- Wild Shape keeps the Unarmored Defense, the extra speed, the Extra Attack and the Reckless Attack another class gives.
+  Shillelagh uses the ability of the class that knows it.
+- The time limit of the AI GM stands still while it waits for a player to roll, and a stopped turn asks for no more rolls.
+- On the map, the distance to a target no longer covers its name, and names on the last row are not cut off.
 
 ## 1.0.14 Alpha (1 January 2027)
 

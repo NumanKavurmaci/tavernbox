@@ -36,6 +36,10 @@ Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
 - Kurulum paneli yeni sürüm çıkınca haber veriyor. `UPDATE_CHECK=off` bunu kapatıyor.
 - Oyuncu partiden ayrılabiliyor, kurucu bir oyuncuyu çıkarabiliyor. Karaktere ne olacağını yeni bir masa ayarı
   belirliyor: oyuncuyla gider, masada kalır ya da her seferinde sorulur.
+- Wild Shape'te öteki sınıftan gelen Unarmored Defense, ek hız, Extra Attack ve Reckless Attack kaybolmuyor. Shillelagh,
+  büyüyü bilen sınıfın kabiliyetini kullanıyor.
+- Yapay zekâ GM'in süresi, bir oyuncunun zar atması beklenirken işlemiyor. Durdurulan tur artık zar istemiyor.
+- Haritada hedefin uzaklığı adını örtmüyor, en alt sıradakilerin adı kesilmiyor.
 
 ## 1.0.14 Alpha (1 Ocak 2027)
 

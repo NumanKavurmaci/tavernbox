@@ -130,9 +130,10 @@ function Token(props: {
         </g>
       )}
       {feet !== undefined && (
+        // On the disc's lower edge: below it stands the name.
         <g className="map-feet">
-          <rect x={middle - 24} y={middle + radius - 3} width="48" height="16" rx="8" />
-          <text x={middle} y={middle + radius + 8.5}>{feet} ft</text>
+          <rect x={middle - 22} y={middle + radius - 15} width="44" height="15" rx="7.5" />
+          <text x={middle} y={middle + radius - 3.5}>{feet} ft</text>
         </g>
       )}
       {tag && (

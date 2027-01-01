@@ -2327,6 +2327,15 @@ button.member-button {
   grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
 }
 
+/* Four of them stand in one row, or two and two where that is too narrow: never three and one. */
+.sheet-vitals:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(clamp(25% - 0.5rem, (21.5rem - 100%) * 999, 50% - 0.25rem), 1fr));
+}
+
+.sheet-vitals dd {
+  text-align: center;
+}
+
 .spell-line {
   margin: 0.8rem 0 0;
 }

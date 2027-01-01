@@ -144,6 +144,8 @@
   scrollbar-width: thin;
   background: #0b0a0e;
   touch-action: pan-x pan-y;
+  /* Room for the names of who stands on the last row. */
+  padding-bottom: 14px;
 }
 
 .map {
@@ -152,6 +154,10 @@
   max-height: calc(100% * var(--zoom, 1));
   margin: auto;
   user-select: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  clip-path: inset(0 0 -14px);
 }
 
 .map text {
@@ -1005,6 +1011,8 @@ button.bt-row.bt-now {
   .map-frame {
     height: 48dvh;
     flex: none;
+    /* As high as the map, which runs past the frame here: its room below is scrolled to with it. */
+    grid-template-rows: max-content;
   }
 
   .map {
