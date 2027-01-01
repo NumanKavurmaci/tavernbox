@@ -3,7 +3,7 @@ name: Check
 
 on:
   push:
-    branches: [development]
+    branches: [development, ci-trial]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,7 +30,6 @@ jobs:
 
   tests:
     name: Tests
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,7 +40,6 @@ jobs:
   # One file of whole fights takes longer than all the other tests together, and no second core can help it.
   fights:
     name: Long fights
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,7 +49,6 @@ jobs:
 
   browser:
     name: Browser tests in ${{ matrix.browser }}
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
