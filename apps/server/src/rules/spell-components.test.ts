@@ -240,6 +240,28 @@ describe('focus and pouch', () => {
     expect(free('nira-fey', 9, 'summon-fey')).toBe('no-material');
   });
 
+  it('O12: nor does what a feature casts without them', () => {
+    const known = (id: HeroId, level: number, spell: string) => {
+      const c = alone(bare(hero(id, level)));
+      const entry = c.sheet!.spells.find(({ index }) => index === spell)!;
+      return { asks: c.kit!.asks[spell], unspoken: entry.unspoken === true, code: castingBlocked(rest(bare(hero(id, level))), c, entry)?.code };
+    };
+    // Shadow Arts: Darkness for a Focus Point. Minor Illusion, of the same feature, asks for its bit of fleece.
+    expect(known('suna-shadow', 3, 'darkness')).toEqual({ asks: '', unspoken: true, code: undefined });
+    expect(known('suna-shadow', 3, 'minor-illusion').code).toBe('no-focus');
+    expect(known('lira-psi', 18, 'telekinesis')).toEqual({ asks: '', unspoken: true, code: undefined });
+    expect(known('tavi-adept', 8, 'mage-hand')).toMatchObject({ asks: '', unspoken: true });
+    expect(known('tavi', 8, 'mage-hand')).toMatchObject({ asks: 'VS', unspoken: false });
+    // Psychic Spells: the enchantments and illusions of the Warlock, and nothing else.
+    for (const { index, school } of alone(hero('zehra-old-one', 5)).sheet!.spells.filter(({ source }) => source !== 'species' && source !== 'feat')) {
+      const free = /enchantment|illusion/i.test(school);
+      const letters = (content.spell(index)!.components ?? []).join('');
+      expect(known('zehra-old-one', 5, index).asks, index).toBe(free ? letters.replace(/[VS]/g, '') : letters);
+      if (free) expect(known('zehra-old-one', 5, index).unspoken, index).toBe(true);
+    }
+    expect(known('tavi-illusionist', 5, 'minor-illusion')).toMatchObject({ asks: 'SM', unspoken: true });
+  });
+
   it('O13: Subtle Spell and Psionic Sorcery do without a plain material, and not without a priced one', () => {
     const kaan = bare(knowing(hero('kaan', 6), 'web', 'stoneskin'));
     const enc = rest(kaan);

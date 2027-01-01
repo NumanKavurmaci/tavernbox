@@ -17,7 +17,7 @@ import { RuleError, type CastingKit, type Combatant } from './types.ts';
 export function castingKit(character: Pick<Character, 'inventory'>, spells: readonly KnownSpell[], content: Content): CastingKit {
   const bag: Record<string, number> = {};
   for (const item of character.inventory) if (item.count > 0 && forCasting(item)) bag[itemKey(item)] = (bag[itemKey(item)] ?? 0) + item.count;
-  return { bag, asks: Object.fromEntries(spells.map(({ index }) => [index, (content.spell(index)?.components ?? []).join('')])) };
+  return { bag, asks: Object.fromEntries(spells.map(({ index, waives }) => [index, (content.spell(index)?.components ?? []).filter((letter) => !waives?.includes(letter)).join('')])) };
 }
 
 /** Something was put into the character's hands in the middle of a fight: from now on it casts with that too. */
