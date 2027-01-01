@@ -106,15 +106,16 @@ export function History({ gm, onNote }: { gm: Desk; onNote: (text: string) => vo
   const [text, setText] = useState('');
   const [kind, setKind] = useState<GmSearchKind>('all');
   const [found, setFound] = useState<GmFound | null>(null);
+  const { search } = gm;
   useEffect(() => {
     let stale = false;
     // A moment after the last letter, so that a word is not looked up letter by letter.
-    const timer = setTimeout(() => void gm.search(text.trim(), kind).then((answer) => (stale ? undefined : setFound(answer))), 250);
+    const timer = setTimeout(() => void search(text.trim(), kind).then((answer) => (stale ? undefined : setFound(answer))), 250);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [text, kind, gm.search]);
+  }, [text, kind, search]);
   const when = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (
     <>

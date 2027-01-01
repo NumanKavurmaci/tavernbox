@@ -1,5 +1,5 @@
 import type { ShopKind, WareGroup, WareView } from '@dnd/shared';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { consumableIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
 import type { IconName } from '../iconPaths.ts';
@@ -69,8 +69,9 @@ export function Shop({ game, onSell, onClose }: { game: GameView; /** Opens the 
   // The Game Master stands behind the counter: what lies on it and what it costs is theirs to change.
   const stocks = game.gm !== undefined && !game.combat ? game.gm : null;
   const here = Boolean(shop && (customer || stocks));
+  const leave = useEffectEvent(onClose);
   useEffect(() => {
-    if (!here) return onClose();
+    if (!here) return leave();
     dialogRef.current?.showModal();
     // A dialog gives its first box the focus, which on a touch screen brings the keyboard up over the wares.
     if (window.matchMedia('(pointer: coarse)').matches) dialogRef.current?.focus();

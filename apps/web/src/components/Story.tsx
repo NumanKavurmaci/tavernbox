@@ -296,6 +296,7 @@ function useReader(game: GameView): Reader {
   const named = useMemo(() => namedAt({ party, combat, events }), [party, combat, events]);
   const known = [...named].join('|');
   // `known` says all that is in `named`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => readerOf(named), [known]);
 }
 

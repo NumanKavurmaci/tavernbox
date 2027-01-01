@@ -4,7 +4,7 @@ import { useMoveText } from '../battle/useMoveText.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import { rarityName, signed, slotName } from '../labels.ts';
-import { usePrice } from '../casting.ts';
+import { priceOfUse } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Deal, type Trade } from './Deal.tsx';
@@ -351,7 +351,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
           {powers.map((power) => (
             <button key={power.power} type="button" className="small" disabled={itemUse.busy} onClick={() => itemUse.onUse({ item: key, power: power.power })}>
               {powers.length > 1 ? <span lang="en">{power.name.replace(`${item.name}: `, '')}</span> : t('Kullan')}
-              {usePrice(power) && <small>{usePrice(power)}</small>}
+              {priceOfUse(power) && <small>{priceOfUse(power)}</small>}
             </button>
           ))}
         </div>

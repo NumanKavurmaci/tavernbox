@@ -293,12 +293,13 @@ export function BattleMap(props: {
   // A small screen shows part of the map: keep whoever acts, or is hit, in view.
   const struck = beat?.marks.length ? beat.combat.combatants.find(({ id }) => id === beat.marks[0]?.id)?.at : undefined;
   const at = struck ?? current?.at;
+  const [x, y] = [at?.x, at?.y];
   useEffect(() => {
     const box = frame.current;
-    if (!box || !at) return;
+    if (!box || x === undefined || y === undefined) return;
     const scale = box.scrollWidth / board.width;
-    box.scrollTo({ left: (at.x + 0.5) * scale - box.clientWidth / 2, top: (at.y + 0.5) * scale - box.clientHeight / 2, behavior: 'smooth' });
-  }, [at?.x, at?.y, currentId, board.width]);
+    box.scrollTo({ left: (x + 0.5) * scale - box.clientWidth / 2, top: (y + 0.5) * scale - box.clientHeight / 2, behavior: 'smooth' });
+  }, [x, y, currentId, board.width]);
 
   // Whoever acts is named first, and the dead last. Under a mount stands its rider's name.
   const tags = nameTags(

@@ -43,6 +43,7 @@ export function useSounds({ beat, combat, fightOpening, fightOver, events, statu
   // What changes hands, is drunk or is reached outside a fight. What was there when the player arrived is not news.
   const heard = useRef<number | null>(null);
   const newest = events.at(-1)?.seq ?? -1;
+  const inFight = combat !== null;
   useEffect(() => {
     if (status !== 'open') {
       heard.current = null;
@@ -51,8 +52,8 @@ export function useSounds({ beat, combat, fightOpening, fightOver, events, statu
     const last = heard.current;
     heard.current = newest;
     if (last === null) return;
-    for (const cue of cuesOf(events, last, combat !== null)) playSound(cue);
-  }, [newest, status]);
+    for (const cue of cuesOf(events, last, inFight)) playSound(cue);
+  }, [events, newest, status, inFight]);
 
   const fighting = Boolean(combat?.board);
   useEffect(() => {

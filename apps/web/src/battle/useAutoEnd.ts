@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useLook } from '../appearance.ts';
 
 /** How long the button counts before it presses itself. */
@@ -16,9 +16,11 @@ export function useAutoEnd(turn: string, over: boolean, end: () => void): { seco
   useEffect(() => {
     setSeconds(counting ? SECONDS : null);
   }, [counting, turn]);
+  // The table can have changed while the count ran: what ends is the turn as it is then.
+  const finish = useEffectEvent(end);
   useEffect(() => {
     if (!counting || seconds === null) return;
-    const timer = setTimeout(() => (seconds > 1 ? setSeconds(seconds - 1) : end()), 1000);
+    const timer = setTimeout(() => (seconds > 1 ? setSeconds(seconds - 1) : finish()), 1000);
     return () => clearTimeout(timer);
   }, [counting, seconds, turn]);
   return { seconds: counting ? seconds : null, wait: () => setHeld(turn) };

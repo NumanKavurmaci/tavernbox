@@ -626,13 +626,13 @@ const STEPS: ReadonlyArray<readonly [number, number, string]> = [
 /** The fight behind the screen: every creature with its numbers. */
 function Fight({ game, gm, onForm, onRun }: { game: GameView; gm: Desk; onForm: (name: string, preset?: Record<string, unknown>) => void; onRun: (name: string, args: Record<string, unknown>) => void }) {
   const combat = game.combat;
+  /** The creature the GM is moving by hand. */
+  const [moving, setMoving] = useState<string | null>(null);
   if (!combat) return null;
   const current = combat.combatants.find((combatant) => combatant.id === combat.currentId);
   /** The creature that is up and the GM plays; only of such a one the options come here. */
   const foe = combat.options && current && current.kind !== 'character' ? current : undefined;
   const busy = game.status !== 'open' || Boolean(game.rollRequest);
-  /** The creature the GM is moving by hand. */
-  const [moving, setMoving] = useState<string | null>(null);
   return (
     <>
       {foesHelpless(combat) && (

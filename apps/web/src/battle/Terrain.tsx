@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
 import type { Board, Square } from './contract.ts';
 import { GroundTip } from './scenery/GroundTip.tsx';
 import { RoughSquare } from './scenery/Rough.tsx';
@@ -60,14 +60,15 @@ function FlatGround({ board }: { board: Board }) {
 function useGroundPicture(board: Board, wanting: boolean): string | null {
   const [picture, setPicture] = useState<{ of: string; url: string } | null>(null);
   const name = groundKey(board);
+  // The board is a new object with every message; its ground is the same as long as the name is.
+  const paint = useEffectEvent(() => groundPicture(board));
   useEffect(() => {
     if (!wanting) return;
     let wanted = true;
-    groundPicture(board).then((url) => wanted && setPicture({ of: name, url }), () => undefined);
+    paint().then((url) => wanted && setPicture({ of: name, url }), () => undefined);
     return () => {
       wanted = false;
     };
-    // The board is a new object with every message; its ground is the same as long as the name is.
   }, [name, wanting]);
   return picture?.of === name ? picture.url : null;
 }

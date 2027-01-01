@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import type { GameView } from '../model.ts';
@@ -34,11 +34,14 @@ function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (
   const { key, who, mine, passed, gp, items } = loot;
   const coins = Math.floor(gp);
   const shares = onShare !== undefined && coins > others;
-  useEffect(() => {
+  const appear = useEffectEvent(() => {
     // What a friend hands over has a sound of its own.
     if (!passed) playSound('loot');
     // A choice takes longer to make than a line to read.
-    const timer = setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
+    return setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
+  });
+  useEffect(() => {
+    const timer = appear();
     return () => clearTimeout(timer);
   }, [key]);
   const hidden = items.length - ROWS;
