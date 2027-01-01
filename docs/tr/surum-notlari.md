@@ -2,7 +2,7 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
-## Sıradaki sürüm
+## 1.0.14 Alpha (1 Ocak 2027)
 
 İsteyen masalarda büyüler artık malzeme istiyor.
 
