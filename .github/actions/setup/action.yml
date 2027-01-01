@@ -1,0 +1,14 @@
+name: Set up
+description: Node.js, the pnpm that package.json names, and the packages
+runs:
+  using: composite
+  steps:
+    # Before setup-node, which asks pnpm where it keeps its store.
+    - run: corepack enable
+      shell: bash
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: corepack enable && pnpm install --frozen-lockfile
+      shell: bash

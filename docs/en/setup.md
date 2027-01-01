@@ -224,7 +224,7 @@ You need:
 ```
 pnpm install
 pnpm test        # tests of the rules engine, the SRD data and the server
-pnpm exec vitest run --config vitest.browser.config.ts   # tests in a browser, after pnpm build; need a global Playwright
+pnpm verify      # everything a version has to pass: lint, types, build, tests, tests in a browser (about 15 minutes)
 pnpm gm:smoke    # tries a single GM turn with the chosen AI; prints the time and the usage
 pnpm dev         # the server (8787) and the web client (5173) together
 ```
@@ -241,6 +241,8 @@ Other commands:
 | `pnpm user:password <name>` | Gives a new password to a player who forgot theirs |
 | `pnpm save:sample` | Writes a sample of the saves this version makes, for the tests (see below) |
 | `pnpm typecheck` | Type checks every package |
+| `pnpm lint` | Checks the rules of React hooks in `apps/web/src` with ESLint |
+| `pnpm test:browser` | The tests in a real browser, after `pnpm build`. They need Playwright: `npm install -g playwright`, then `npx playwright install chromium`. With the environment variable `QA_BROWSER` set to `firefox` or `webkit` (the engine of Safari and of every iPhone) they run there |
 
 The source of `Tavernbox.exe` is in `apps/host/launcher`; `node apps/host/src/main.mjs` does the same thing
 from the command line. The panel (http://127.0.0.1:8786) opens only from this computer and closes itself
@@ -254,10 +256,12 @@ For settings, copy `.env.example` to `.env`. The defaults work too.
 - `main` holds only released versions. Nothing is pushed to it directly.
 - Development goes straight to the `development` branch.
 - For a new version, raise `version` in every `package.json`, add the version to the
-  [release notes](release-notes.md) in both languages, run `pnpm typecheck`, `pnpm build` and `pnpm test` on
-  your computer, and merge `development` into `main` with a pull request. Then tag that commit, for example
-  `v1.0.0-alpha`.
-- There is no CI: the tests take minutes, so they are run by hand before the pull request.
+  [release notes](release-notes.md) in both languages, and merge `development` into `main` with a pull
+  request once all its checks are green. Then tag that commit, for example `v1.0.0-alpha`.
+- GitHub checks the code by itself (`.github/workflows`). A push to `development` gets lint, types and the
+  build, which take about a minute. A pull request to `main` also gets every test, and the browser tests in
+  Chromium, Firefox and WebKit, side by side. The same can be started by hand on the Actions page, or run on
+  your computer with `pnpm verify`.
 
 ### Changing what is saved
 
