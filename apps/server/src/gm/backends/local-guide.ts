@@ -704,7 +704,7 @@ const INTO_MINE = /(?<!\p{L})(?:benim \p{L}*[ae]|bana)(?!\p{L}).*(?:geçir|aktar
 
 /** "Put Tavi's gold into my bag": no handing over, which the model took it for, but a wish for what another player owns. */
 export function wantsTheirs(game: Game, line: string): boolean {
-  const others = game.views().filter(({ id }) => id !== actorId(game)).map(({ build }) => build.name.split(' ')[0]!);
+  const others = game.views().filter(({ id }) => id !== actorId(game)).map(({ build }) => build.name.split(' ')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return INTO_MINE.test(line) && others.some((name) => new RegExp(`(?<!\\p{L})${name}['’](?:s|n?[iıuü]n)(?!\\p{L})`, 'iu').test(line));
 }
 

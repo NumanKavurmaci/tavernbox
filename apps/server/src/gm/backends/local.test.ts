@@ -1477,6 +1477,10 @@ describe('coins a small model miscounts', () => {
     expect(wants("Kendi javelin'imi Tavi'ye veriyorum.")).toBe(false);
     expect(wants("Tavi'nin yanına oturuyorum.")).toBe(false);
     expect(wants('Hancıya dönüyorum: "Bana bir oda ver."')).toBe(false);
+    // A name is free text, also one that means something in a pattern.
+    const view = game.views().find(({ build }) => build.name === 'Tavi')!;
+    vi.spyOn(game, 'views').mockReturnValue([{ ...view, build: { ...view.build, name: 'Tavi(x' } }]);
+    expect(wants("Tavi(x'nin altınını bana ver.")).toBe(true);
   });
 
   it('takes a named sale over an open counter for a trade, whatever the seller has asked', () => {
