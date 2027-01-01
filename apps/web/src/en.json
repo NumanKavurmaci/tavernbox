@@ -1488,6 +1488,7 @@
   "Fiyatlar ve keseler GP ve SP ile yazılır, 10 SP 1 GP’dir. Ucuz eşyaların fiyatı gerçek değerine iner, GM de yemek ve yatak gibi şeylere gümüşle fiyat biçer. Bakır sayılmaz: en küçük fiyat 1 SP’dir.": "Prices and purses are in GP and SP, 10 SP to 1 GP. Cheap things cost what they are worth, and the GM asks silver for a meal or a bed. Copper is not counted: the lowest price is 1 SP.",
   "Seçim": "Choice",
   "Bir düşman menzilime girince": "When an enemy comes within my reach",
+  "Şu an menzilinde olan düşman sayılmaz: an, menziline sonradan giren bir düşmanla gelir.": "An enemy already within your reach does not count: the moment comes when one enters it.",
   "Bir düşman saldırınca": "When an enemy attacks",
   "Bir düşman büyü yapınca": "When an enemy casts a spell",
   "Hazır: {name}": "Ready: {name}",

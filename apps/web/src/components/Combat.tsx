@@ -382,8 +382,8 @@ function spellTargetLimit({ option, slotLevel, metamagic }: Extract<Armed, { kin
   return target.count + (target.perSlot ?? 0) * up;
 }
 
-/** The feature an option stands for; a Battle Master's maneuvers share one feature and go by their own names. */
-const featureKey = (option: FeatureOption): string => option.maneuver ?? option.feature;
+/** The feature an option stands for; a Battle Master's maneuvers share one feature and go by their own names, and so does the Shadow Step that is paid for. */
+const featureKey = (option: FeatureOption): string => option.maneuver ?? (option.feature === 'shadow-step' && option.choices ? 'improved-shadow-step' : option.feature);
 
 /** What an option costs in the turn. Some maneuvers are paid with part of an action or of the movement. */
 const FEATURE_COSTS: Readonly<Record<string, string>> = { 'commanders-strike': t('Bir saldırı yerine'), 'bait-and-switch': t('5 ft hareket') };
@@ -1646,7 +1646,7 @@ function TurnControls(props: {
     if (withheld?.casting && (group.startsWith('level:') || group.startsWith('item:'))) return NO_CASTING[withheld.casting];
     if (withheld?.magic && cost === 'action' && (group.startsWith('level:') || group.startsWith('item:') || group === 'features')) return t('Action Surge’ün ek Aksiyonu Büyü Aksiyonu olamaz.');
     if (slot && withheld?.slots) return withheld.slots === 'quickened' ? t('Quickened Spell’den sonra bu tur yalnız bazbüyü yapılır.') : t('Bu tur zaten bir Büyü Hanesi harcadın.');
-    if (key.startsWith('rider:')) return t('Bu tur saldırı hakkın kalmadı.');
+    if (key.startsWith('rider:') || (group === 'attacks' && options.actions === 0 && options.attacksLeft === 0)) return t('Bu tur saldırı hakkın kalmadı.');
     const pool = group === 'features' && member?.resources.find((resource) => key.startsWith(`feature:${resource.key}:`));
     if (pool && pool.left === 0) return t('Kullanım hakkın kalmadı.');
     if (group === 'features') return t('Bu tur kullandın ya da şu an uygun bir hedef yok.');
@@ -1871,7 +1871,7 @@ function TurnControls(props: {
                   ))}
                 </div>
               )}
-              {options.cunning && options.cunning.effects.length > 0 && (
+              {options.cunning && armed.option.sneaky && options.cunning.effects.length > 0 && (
                 <div className="turn-buttons" lang="en">
                   <span className="hint">{options.cunning.dice ? `Cunning Strike (${options.cunning.dice}d6):` : 'Cunning Strike:'}</span>
                   {options.cunning.effects.map((effect) => {

@@ -7,7 +7,7 @@
  * go are in `commands.ts`, with the attacks and the castings themselves.
  */
 import { ammoLeft, carries, castingBlocked, isActive, mayHarm, present, ready } from './core.ts';
-import { inHand } from './hands.ts';
+import { inHand, noHandToSpare } from './hands.ts';
 import { sees } from './sight.ts';
 import { REACH, clearTo, hostile, inReach, rangeFeet, weaponReach, within } from './space.ts';
 import { SPELLS, areaReach, inSightFor, spellChoices, targetSpec, type SpellTarget } from './spells/index.ts';
@@ -34,7 +34,9 @@ export function readyOptions(enc: Encounter, c: Combatant): ReadyOption[] {
   const attacks: ReadyOption[] = c.attacks
     ? c.attacks.map((attack) => ({ kind: 'attack', weapon: attack.name, name: attack.name, melee: attack.kind === 'melee', feet: attack.kind === 'melee' ? (attack.reach ?? REACH) : (attack.range?.long ?? REACH) }))
     : (c.weapons ?? [])
-        .filter((w) => ready(c, w) && inHand(c, w.def) && !(w.def.properties.includes('two-handed') && c.hasShield))
+        .filter((w) => ready(c, w) && !(w.def.properties.includes('two-handed') && c.hasShield) && (inHand(c, w.def) || !noHandToSpare(enc, c, w.def)))
+        // What is in hand comes first, as the one to offer.
+        .sort((a, b) => Number(inHand(c, b.def)) - Number(inHand(c, a.def)))
         .flatMap(({ def }): ReadyOption[] => [
           ...(def.ranged ? [] : [{ kind: 'attack' as const, weapon: def.index, name: def.name, melee: true, feet: weaponReach(def.properties) }]),
           ...(def.range && (def.ranged || def.properties.includes('thrown')) ? [{ kind: 'attack' as const, weapon: def.index, name: def.name, ...(def.ranged ? {} : { thrown: true as const }), melee: false, feet: carries(enc, def.range, def) }] : []),

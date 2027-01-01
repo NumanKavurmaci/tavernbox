@@ -82,6 +82,7 @@ export function HoldBack({ options, actorId, disabled, choiceName, onSend }: { o
           </button>
         ))}
       </div>
+      {when === 'near' && <p className="hint">{t('Şu an menzilinde olan düşman sayılmaz: an, menziline sonradan giren bir düşmanla gelir.')}</p>}
       <button
         type="button"
         className="small turn-confirm"

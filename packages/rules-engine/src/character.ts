@@ -846,7 +846,7 @@ export const spellbookOf = (build: CharacterBuild): string[] => {
 };
 
 /** Fast Movement (Barbarian) and Roving (Ranger): 10 feet each, in no armor heavier than Medium. */
-const quickFeet = (features: readonly FeatureId[]): number => (['fast-movement', 'roving'] as const).filter((feature) => features.includes(feature)).length * 10;
+export const quickFeet = (features: readonly FeatureId[]): number => (['fast-movement', 'roving'] as const).filter((feature) => features.includes(feature)).length * 10;
 
 /**
  * The sheet a build makes. `gear`: what reaches the character from outside
@@ -2615,7 +2615,7 @@ export interface ArmorClassFrom {
 const UNARMORED_FEATURES = ['unarmored-defense', 'draconic-resilience', 'martial-arts', 'unarmored-movement', 'dazzling-footwork'] as const satisfies readonly FeatureId[];
 type UnarmoredFeature = (typeof UNARMORED_FEATURES)[number];
 /** Whose Unarmored Defense the character has: of a Barbarian and Monk, that of the class it took first. */
-const unarmoredDefenseOf = (sheet: CharacterSheet): ClassId | undefined => sheetClasses(sheet).find((part) => part.classId === 'barbarian' || part.classId === 'monk')?.classId;
+export const unarmoredDefenseOf = (sheet: CharacterSheet): ClassId | undefined => sheetClasses(sheet).find((part) => part.classId === 'barbarian' || part.classId === 'monk')?.classId;
 const mindsShield = (sheet: CharacterSheet, feature: UnarmoredFeature): boolean => (feature === 'unarmored-defense' ? unarmoredDefenseOf(sheet) === 'monk' : feature !== 'draconic-resilience');
 /** What the character wears that keeps the feature from working. */
 function blockers(sheet: CharacterSheet, equipped: Character['equipped'], feature: UnarmoredFeature): Array<'armor' | 'shield'> {
@@ -3290,7 +3290,9 @@ export function weaponAttack(
   const pact = sheet.pactWeapon === weaponKind(weapon);
   if (pact && mods.cha > mods[ability]) ability = 'cha';
   const shillelagh = options.shillelagh === true && !weapon.ranged && SHILLELAGH_WEAPONS.includes(weaponKind(weapon));
-  if (shillelagh && sheet.spellcasting && mods[sheet.spellcasting.ability] > mods[ability]) ability = sheet.spellcasting.ability;
+  // The ability of whoever gave the spell: a Wizard's Intelligence does nothing for a Shillelagh its Druid levels know.
+  const branch = sheet.spells.find((spell) => spell.index === 'shillelagh')?.ability ?? sheet.spellcasting?.ability;
+  if (shillelagh && branch && mods[branch] > mods[ability]) ability = branch;
   const proficient =
     weapon.index === IMPROVISED.index
       ? sheet.feats.includes('tavern-brawler')

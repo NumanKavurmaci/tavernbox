@@ -1,6 +1,6 @@
 import { hasSubclass, levelIn } from '../class-parts.ts';
 import { ABILITY_NAMES, SKILL_ABILITY, abilityModifier, type Ability, type Skill } from '../abilities.ts';
-import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
+import { CURSES, PSYCHIC_BLADE, RELENTLESS_RAGE_USES, UNARMED, asksFirst, bears, conditionsLeft, quickFeet, unarmoredDefenseOf, weaponAttack, type AskedReaction, type AutoReaction, type GearSpell, type KnownSpell, type WeaponAttack } from '../character.ts';
 import { chargesOf, coinsText, isGearCharge, type GearPower, type MagicAmmo } from '../gear.ts';
 import { LANDS, METAMAGIC, type FeatureId, type FightingStyle, type InvocationId, type ManeuverId, type MetamagicId, type ClassId } from '../classes.ts';
 import type { FeatId } from '../feats.ts';
@@ -442,12 +442,16 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
   c.size = form.size;
   // Circle Forms: 13 + Wisdom modifier when that beats the Beast's own Armor Class.
   c.ac = !cast && hasFeature(c, 'circle-forms') ? Math.max(form.armorClass, 13 + mod(c, 'wis')) : form.armorClass;
+  // A Druid keeps the features of its other classes: with its gear part of the body, it goes unarmored.
+  const other = !cast && c.sheet ? unarmoredDefenseOf(c.sheet) : undefined;
+  const keen = !cast && c.sheet ? c.sheet.unarmoredMovement + quickFeet(c.sheet.features) : 0;
   c.armored = true;
   c.hasShield = false;
-  c.speed = form.speed;
+  c.speed = form.speed + keen;
   c.flies = form.flies ?? false;
   c.swims = form.swims ?? false;
   c.abilities = { ...c.abilities, ...form.abilities, ...(whole && 'mind' in form ? form.mind : {}) };
+  if (other) c.ac = Math.max(c.ac, 10 + mod(c, 'dex') + mod(c, other === 'monk' ? 'wis' : 'con'));
   if (whole) c.saveBonuses = { ...form.saves };
   else {
     for (const ability of ['str', 'dex', 'con'] as const) {
@@ -480,6 +484,9 @@ export function takeForm(ctx: Ctx, c: Combatant, form: BeastForm | Shape, cast?:
   }
   addEffect(ctx, c, { id: cast?.spell ?? 'wild-shape', sourceId: c.id, ...cast?.state });
 }
+
+/** A Druid whose Beast form strikes with Strength: what its Barbarian levels add to such attacks goes for the claws too. */
+export const strongForm = (c: Combatant): boolean => c.form !== undefined && !c.form.spell && mod(c, 'str') >= mod(c, 'dex');
 
 /** What every form puts aside under the same name, whether the creature had it or not. */
 const OWN_ALWAYS = { size: 1, ac: 1, armored: 1, speed: 1, flies: 1, swims: 1, abilities: 1, saveBonuses: 1, hasShield: 1 } as const;
@@ -1221,7 +1228,10 @@ export function addCondition(ctx: Ctx, target: Combatant, state: ConditionState)
     endOn(ctx, target, (e) => (e.id === 'rage' && !persists) || e.id === 'wild-shape' || ((e.id === 'gaseous-form' || e.id === 'rage-of-the-gods') && target.hp === 0) || e.id === 'natures-sanctuary' || e.id === 'unbreakable-majesty' || e.id === 'superior-defense' || e.id === 'cloak-of-shadows' || e.id === 'invoke-duplicity' || ENDED_BY_INCAPACITY.includes(e.id));
     // Turn Undead: what fled from the Cleric does no longer.
     for (const turned of all(ctx.enc)) removeConditions(ctx, turned, (s) => s.source === 'turn-undead' && s.sourceId === target.id);
-    if (state.id === 'unconscious') dropHeld(target);
+    if (state.id === 'unconscious') {
+      dropHeld(target);
+      loseReadied(ctx, target);
+    }
     // Whoever is Unconscious lies Prone.
     if (state.id === 'unconscious' && !has(target, 'prone')) addCondition(ctx, target, { id: 'prone', source: state.source });
   }

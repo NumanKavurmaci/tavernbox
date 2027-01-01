@@ -20,6 +20,8 @@ describe('the Ready action', () => {
       await page.locator('.move-tabs').getByRole('tab', { name: /Diğer/ }).click();
       await page.locator('.move-bar .tile[aria-label^="Hazırlan"]').click();
       const panel = page.getByRole('group', { name: 'Hazırlan' });
+      // The weapon in hand is the one it starts with, and who is near already is said not to count.
+      await panel.getByText('Şu an menzilinde olan düşman sayılmaz', { exact: false }).waitFor();
       await panel.getByRole('button', { name: when }).click();
       const what = panel.getByLabel('Ne yapacaksın?');
       await what.selectOption({ label: 'Greatsword · 5 ft' });

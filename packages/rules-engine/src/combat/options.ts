@@ -52,6 +52,7 @@ import {
   attacksSwapped,
   flurryCost,
   threats,
+  strongForm,
   unarmored,
   secondBlade,
   hasFeat,
@@ -289,6 +290,8 @@ export interface AttackOption {
   brutalTwo?: true;
   /** Warrior of the Open Hand level 17: 4 Focus Points set Quivering Palm going if this Unarmed Strike hits; send `quivering: true`. */
   quivering?: true;
+  /** A Finesse or Ranged weapon: a hit with it can be a Sneak Attack, and carry what `cunning` offers. */
+  sneaky?: true;
   /** Soulknife level 17: Rend Mind if this Psychic Blade deals Sneak Attack damage; send `rend: true`. */
   rend?: true;
   /** An attack as a Bonus Action; send `bonus: true`. A Monk's Unarmed Strike (also one owed by Flurry of Blows), or a War Cleric's War Priest attack with any weapon. */
@@ -1060,6 +1063,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
   const seen = (t: AttackTarget, spec: Parameters<typeof attackModes>[3], reach?: number): AttackTarget =>
     sighted(enc, actor, t, spec, t.how === 'melee' && stepUpCost(enc.combatants[t.id]!, reach) > 0);
   const attuned = effect(actor, 'elemental-attunement') !== undefined;
+  const canGoReckless = hasFeature(actor, 'reckless-attack') && turn.attacked.length === 0 && !effect(actor, 'reckless');
   const dice = resource(actor, 'superiority-dice');
   // Relentless: with no die left, a maneuver can still run on its d8 once a turn.
   const canManeuver = superiority(actor) !== undefined;
@@ -1129,7 +1133,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
             if (attack.range && feet <= attack.range.long && clearTo(enc, actor, c, 'missile')) return [{ id: c.id, how: 'ranged', longRange: feet > attack.range.normal }];
             return [];
           })
-          .map((t) => seen(t, { melee: t.how === 'melee', ...(t.how === 'ranged' && attack.range ? { range: attack.range } : {}) }, attack.reach));
+          .map((t) => seen(t, { melee: t.how === 'melee', ...(strongForm(actor) ? { ability: 'str' as const } : {}), ...(t.how === 'ranged' && attack.range ? { range: attack.range } : {}) }, attack.reach));
         attacks.push({
           weapon: attack.name,
           name: attack.name,
@@ -1138,6 +1142,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
           damageType: attack.damage[0]?.type ?? 'bludgeoning',
           ...(attack.kind === 'melee' ? { reach: attack.reach ?? REACH } : {}),
           ...(attack.range ? { range: attack.range } : {}),
+          ...(canGoReckless && strongForm(actor) ? { reckless: true } : {}),
           extra: false,
           haste: false,
           targets,
@@ -1149,7 +1154,6 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
     const carried = (actor.weapons ?? []).filter((w) => w.count > 0);
     const lightExtra = turn.lightWeapon !== undefined && !turn.lightExtraUsed && !actor.hasShield;
     const focus = resource(actor, 'focus');
-    const canGoReckless = hasFeature(actor, 'reckless-attack') && turn.attacked.length === 0 && !effect(actor, 'reckless');
     const isReckless = effect(actor, 'reckless') !== undefined;
     // Spells cast on a hit need the Bonus Action after an action, which Slow and Abjure Foes rule out.
     const onHitSpells = (hasBonus && !slowed && !abjured && !silenced && !cantripsOnly ? sheet.spells : []).flatMap((known) => {
@@ -1243,6 +1247,7 @@ export function turnOptions(enc: Encounter, combatantId: string, ask: { risks?: 
         haste: false,
         ...(profile.mastery && hasFeature(actor, 'tactical-master') ? { masteries: [...TACTICAL_MASTERIES] } : {}),
         ...(canGoReckless ? { reckless: true } : {}),
+        ...(sheet.sneakAttackDice > 0 && (def?.ranged || props.includes('finesse')) ? { sneaky: true as const } : {}),
         ...(hasFeature(actor, 'stunning-strike') && (!def || isMonkWeapon(def)) && !turn.stunUsed && focus > 0 ? { stunning: true } : {}),
         ...(hasFeature(actor, 'quivering-palm') && !def && focus >= 4 ? { quivering: true as const } : {}),
         ...(hasFeature(actor, 'rend-mind') && def?.index === PSYCHIC_BLADE.index && !turn.sneakAttackUsed && (resource(actor, 'rend-mind') > 0 || resource(actor, 'psionic-dice') >= 3) ? { rend: true as const } : {}),

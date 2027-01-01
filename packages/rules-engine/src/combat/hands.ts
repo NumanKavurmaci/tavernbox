@@ -226,7 +226,10 @@ export function dropHeld(c: Combatant): void {
  * Attack made with a weapon).
  */
 export function endHands(enc: Encounter, c: Combatant): void {
-  if (!tracked(enc, c) || !c.sheet) return;
+  // Whoever lies there Unconscious takes nothing up.
+  if (!tracked(enc, c) || !c.sheet || c.conditions.some((state) => state.id === 'unconscious')) return;
+  // A weapon held back with the Ready action stays in hand, whatever the player wants otherwise.
+  if (c.readied?.weapon !== undefined && c.kit.held.includes(c.readied.weapon)) return;
   if (wantsEmpty(c)) {
     if (freeHands(enc, c) > 0 || (c.turn.handled && !c.turn.swap)) return;
     // The spellcaster keeps the focus: put away, it would fill the hand again with the next spell.

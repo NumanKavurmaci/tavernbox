@@ -131,6 +131,7 @@ import {
   takeForm,
   threats,
   tickExpiries,
+  strongForm,
   unarmored,
   untilEndOfNextTurn,
   untilEndOfTurn,
@@ -473,7 +474,9 @@ function spendAttack(ctx: Ctx, actor: Combatant, how: { haste?: boolean; pact?: 
   // A new Attack action can give one of its attacks to a cantrip again.
   actor.turn.once = actor.turn.once.filter((id) => id !== CANTRIP_ATTACK && id !== SPELL_ATTACKS);
   if (hasFeat(actor, 'boon-of-dimensional-travel')) owe(actor, BLINK_OWED);
-  const own = actor.form ? (actor.multiattack ?? []).reduce((total, entry) => total + entry.count, 0) : (actor.sheet?.attacksPerAction ?? 1);
+  const many = (actor.multiattack ?? []).reduce((total, entry) => total + entry.count, 0);
+  // Wild Shape keeps the Extra Attack another class gives, and the Beast's Multiattack is no addition to it.
+  const own = actor.form?.spell ? many : Math.max(actor.form ? many : 0, actor.sheet?.attacksPerAction ?? 1);
   const bladed = how.pact ? (actor.sheet?.pactAttacks ?? 0) : 0;
   // Slow allows only one attack with the Attack action.
   actor.turn.attacksLeft = effect(actor, 'slow') ? 0 : Math.max(1, own, bladed) - 1;
@@ -1399,13 +1402,7 @@ function characterAttack(ctx: Ctx, actor: Combatant, target: Combatant, asked: E
   if (needsTwoHands || noHandToSpare(ctx.enc, actor, def)) letGo(ctx, actor);
   const profile = profileOf(actor, def ?? UNARMED, needsTwoHands);
   const ownTurn = !inCombat(ctx) || currentId(ctx.enc) === actor.id;
-  if (cmd.reckless && !effect(actor, 'reckless')) {
-    if (!hasFeature(actor, 'reckless-attack')) throw new RuleError('no-feature', `${actor.name} does not have Reckless Attack`);
-    if (!inCombat(ctx) || actor.turn.attacked.length > 0) {
-      throw new RuleError('not-first-attack', 'Reckless Attack is decided on the first attack roll of the turn');
-    }
-    addEffect(ctx, actor, { id: 'reckless', sourceId: actor.id, until: untilStartOfNextTurn(actor) });
-  }
+  if (cmd.reckless) goReckless(ctx, actor);
   if (cmd.brutal !== undefined) {
     if (!hasFeature(actor, 'brutal-strike')) throw new RuleError('no-feature', `${actor.name} does not have Brutal Strike`);
     if (!effect(actor, 'reckless') || !ownTurn) throw new RuleError('not-reckless', 'A Brutal Strike gives up the Advantage of Reckless Attack, so attack recklessly first');
@@ -1711,6 +1708,16 @@ function spellsOnStrike(ctx: Ctx, actor: Combatant, parts: DamagePart[], critica
 
 /* ------------------------------ monster attacks ------------------------------ */
 
+/** Reckless Attack, decided on the first attack roll of the turn. */
+function goReckless(ctx: Ctx, actor: Combatant): void {
+  if (effect(actor, 'reckless')) return;
+  if (!hasFeature(actor, 'reckless-attack')) throw new RuleError('no-feature', `${actor.name} does not have Reckless Attack`);
+  if (!inCombat(ctx) || actor.turn.attacked.length > 0) {
+    throw new RuleError('not-first-attack', 'Reckless Attack is decided on the first attack roll of the turn');
+  }
+  addEffect(ctx, actor, { id: 'reckless', sourceId: actor.id, until: untilStartOfNextTurn(actor) });
+}
+
 function monsterCanUse(ctx: Ctx, actor: Combatant, target: Combatant, attack: MonsterAttack): 'melee' | 'ranged' | undefined {
   if (attack.kind === 'melee' && canStepTo(ctx, actor, target, attack.reach)) return 'melee';
   if (attack.range && rangeFeet(ctx.enc, actor, target) <= attack.range.long && clearTo(ctx.enc, actor, target, 'missile')) return 'ranged';
@@ -1730,7 +1737,7 @@ function monsterStrike(ctx: Ctx, actor: Combatant, target: Combatant, attack: Mo
     ctx,
     actor,
     target,
-    { name: attack.name, melee: how === 'melee', bonus: attack.attackBonus, ...(how === 'ranged' && attack.range ? { range: attack.range } : {}) },
+    { name: attack.name, melee: how === 'melee', bonus: attack.attackBonus, ...(strongForm(actor) ? { ability: 'str' as const } : {}), ...(how === 'ranged' && attack.range ? { range: attack.range } : {}) },
     { opportunity },
   );
   if (!outcome.hit) return;
@@ -2190,6 +2197,9 @@ function letGoAt(ctx: Ctx, c: Combatant, foe: Combatant): boolean {
   const known = held.spell === undefined ? undefined : c.sheet?.spells.find((spell) => spell.index === held.spell);
   const aimed = known && readiedAim(enc, c, foe, known, held);
   if (held.spell !== undefined && !aimed) return false;
+  // Nothing to strike with any more (it was dropped or thrown): the moment passes, and the Reaction is kept.
+  const weapon = known || c.attacks ? undefined : readiedStrike(enc, c, held);
+  if (!known && !c.attacks && !weapon) return false;
   const spec = known && readiedSpec(c, known);
   const caught = spec?.type === 'area' && !spec.choose && !spec.spares && aimed ? (areaHit(enc, c, spec, aimed)?.targets ?? []).filter((target) => !hostile(c, target)) : [];
   if (ctx.decisions && c.kind === 'character' && c.side === 'party') {
@@ -2207,8 +2217,7 @@ function letGoAt(ctx: Ctx, c: Combatant, foe: Combatant): boolean {
     const attack = c.attacks.find((entry) => entry.name === held.weapon)!;
     monsterStrike(ctx, c, foe, attack);
   } else {
-    const weapon = readiedStrike(enc, c, held);
-    if (weapon) strike(ctx, c, foe, weapon);
+    strike(ctx, c, foe, weapon!);
   }
   return true;
 }
@@ -2221,6 +2230,9 @@ function holdBack(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type
   if (!option) throw new RuleError('invalid-option', `${actor.name} cannot hold "${cmd.weapon ?? cmd.spell ?? ''}" back with the Ready action`);
   if (option.kind === 'attack') {
     spendAction(ctx, actor);
+    // The weapon is taken up now: what is struck with outside the turn is what the hands hold.
+    const def = actor.weapons?.find((w) => w.def.index === option.weapon)?.def;
+    if (def && !inHand(actor, def)) wield(ctx.enc, actor, def, { twoHanded: def.properties.includes('two-handed'), thrown: false, action: true });
     hold(ctx, actor, { when: cmd.when, weapon: option.weapon, ...(option.thrown ? { thrown: true } : {}), name: option.name });
     return;
   }
@@ -2247,7 +2259,9 @@ function holdBack(ctx: Ctx, actor: Combatant, cmd: Extract<CombatCommand, { type
       actor.slots![level - 1]! += 1;
       actor.turn.slotSpent = false;
     }
-    loseReadied(ctx, actor);
+    // The Counterspell has told it all: nothing was waited for.
+    delete actor.readied;
+    if (actor.concentration === known.index) delete actor.concentration;
   } else {
     if (!actor.kit && known.components?.spent && actor.gp !== undefined) actor.gp = coins(actor.gp - known.components.spent);
     useUp(actor, known, { subtle: false, targets: 1 });
@@ -5860,6 +5874,8 @@ function perform(ctx: Ctx, command: CombatCommand): boolean {
         if (command.nonlethal && monsterCanUse(ctx, actor, target, attack) === 'ranged') throw new RuleError('not-melee', MELEE_SPARES);
         if (actor.form) spendAttack(ctx, actor);
         else spendAction(ctx, actor);
+        if (command.reckless) goReckless(ctx, actor);
+        if (actor.form && inCombat(ctx) && currentId(enc) === actor.id) actor.turn.attacked.push(target.id);
         monsterStrike(ctx, actor, target, attack);
       } else characterAttack(ctx, actor, target, command);
       delete ctx.sparing;
