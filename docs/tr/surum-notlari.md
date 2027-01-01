@@ -23,6 +23,13 @@ Beta öncesi kural düzeltmeleri ve hepsi isteğe bağlı yeni masa ayarları.
   düğmesi, günlük harcama tavanı ve günlük tur sayısı.
 - Eylemler toplanırken herkes ötekilerin ne yazdığını görüyor, yazdığını geri alıp değiştirebiliyor ya da beklemeden devam
   ettirebiliyor.
+- Yeni sürüm ilk açılışında kayıtların bir kopyasını `data/backups` klasörüne koyuyor. Daha yeni bir sürümün kaydı
+  açılmıyor.
+- Yapay zekâ GM susunca masa nedenini söylüyor. Bozulan sayfa ne yapılacağını yazıyor, günlükler saklanıyor, kurulum
+  paneli "Sorun bildir" ile içinde anahtar olmayan bir dosya hazırlıyor.
+- Kurulum paneli yeni sürüm çıkınca haber veriyor. `UPDATE_CHECK=off` bunu kapatıyor.
+- Oyuncu partiden ayrılabiliyor, kurucu bir oyuncuyu çıkarabiliyor. Karaktere ne olacağını yeni bir masa ayarı
+  belirliyor: oyuncuyla gider, masada kalır ya da her seferinde sorulur.
 
 ## 1.0.14 Alpha (1 Ocak 2027)
 

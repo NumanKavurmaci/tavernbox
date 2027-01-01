@@ -20,6 +20,12 @@ Rules put right before the beta, and new table settings, every one of them optio
 - A new page of settings, "AI GM", all off by default: collecting the party's actions, a time limit for the GM, a button
   that stops it, a daily spending limit and a daily number of turns.
 - While actions are collected everyone sees what the others wrote, and can take their own back or go on without waiting.
+- The first start of a new version keeps a copy of the saves in `data/backups`. A save from a newer version is not opened.
+- When the AI GM falls silent the table says why. A page that breaks says what to do, logs are kept, and the setup panel
+  writes a file to send with "Report a problem" that holds no keys.
+- The setup panel tells when a newer version is out. `UPDATE_CHECK=off` keeps it from asking.
+- A player can leave a party, and its founder can take one out. A new table setting decides what becomes of the
+  character: it goes with its player, stays for the others to play, or it is asked each time.
 
 ## 1.0.14 Alpha (1 January 2027)
 
