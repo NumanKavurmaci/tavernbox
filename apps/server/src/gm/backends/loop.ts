@@ -57,6 +57,7 @@ export function toolLoop(open: OpenConversation, guard: (tools: ApiTool[], game:
     let results: ToolResult[] = [];
 
     for (let modelCalls = 1; modelCalls <= MAX_MODEL_CALLS; modelCalls += 1) {
+      request.signal?.throwIfAborted();
       let startsPart = parts.length > 0;
       const reply = await ask(results, (text) => {
         if (!text) return;
@@ -89,8 +90,10 @@ export function toolLoop(open: OpenConversation, guard: (tools: ApiTool[], game:
       results = [];
       // One after the other: a later call may depend on what an earlier one changed.
       for (const call of reply.calls) {
+        request.signal?.throwIfAborted();
         const tool = byName.get(call.name);
         const refusal = await call.refuse?.();
+        request.signal?.throwIfAborted();
         const outcome =
           refusal !== undefined
             ? { text: refusal, isError: true }

@@ -4,7 +4,7 @@
 
 ## Next version
 
-Rules put right before the beta.
+Rules put right before the beta, and new table settings, every one of them optional.
 
 - An answer that comes late no longer answers the question after it, so no Reaction is spent without asking.
 - A Versatile weapon is held in both hands when they are free, in an Opportunity Attack too.
@@ -17,6 +17,9 @@ Rules put right before the beta.
   song draws its listener in.
 - On the screen: the Hit Points left in an Arcane Ward, who forces a saving throw, what Cutting Words took off an enemy's
   roll, a spell stopped by a globe, the price of a feature once its free use is gone, and which Tamed Surges the GM tells.
+- A new page of settings, "AI GM", all off by default: collecting the party's actions, a time limit for the GM, a button
+  that stops it, a daily spending limit and a daily number of turns.
+- While actions are collected everyone sees what the others wrote, and can take their own back or go on without waiting.
 
 ## 1.0.14 Alpha (1 January 2027)
 

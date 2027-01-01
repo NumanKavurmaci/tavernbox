@@ -423,6 +423,7 @@ const slug = (text: string): string =>
  */
 const GM_NOTES_KEY = 'gm-notes';
 const GM_SHOWN_KEY = 'gm-shown';
+const GM_USE_KEY = 'gm-use';
 const GM_SECRET_NOTES_KEY = 'gm-secret-notes';
 /** The notes for one player's eyes a table keeps, newest last. */
 const SECRET_NOTES_KEPT = 40;
@@ -610,6 +611,18 @@ export class Game {
 
   keepSecretNote(note: { to: string; from: string; text: string }): void {
     this.store.set(GM_SECRET_NOTES_KEY, [...this.secretNotes, note].slice(-SECRET_NOTES_KEPT));
+  }
+
+  /** What the AI in the Game Master's seat has used today, on this computer's calendar: its turns, and what they cost in US dollars by list prices. */
+  get gmUse(): { day: string; turns: number; usd: number } {
+    const day = new Date().toLocaleDateString('sv');
+    const kept = this.store.get<{ day: string; turns: number; usd: number }>(GM_USE_KEY);
+    return kept?.day === day ? { ...kept } : { day, turns: 0, usd: 0 };
+  }
+
+  countGmTurn(usd: number): void {
+    const { day, turns, usd: before } = this.gmUse;
+    this.store.set(GM_USE_KEY, { day, turns: turns + 1, usd: before + usd });
   }
 
   /** The Game Master's own notes. They stay with the table when the seat changes hands. */

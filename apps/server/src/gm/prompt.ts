@@ -254,13 +254,17 @@ export function buildTurnPrompt(history: readonly GameEvent[], game: Game): Turn
   const last = history.at(-1);
   // A spell cast along with a player's words is logged right after them: the words are still what to answer.
   const acted = last?.type === 'player_action' || (last?.type === 'combat' && !game.inCombat && history.at(-2)?.type === 'player_action');
+  // Collected from the party before the turn (the table rule `gatherActions`): several of them may go before one answer.
+  const together = game.settingsView().current.gatherActions === null ? 1 : history.slice(history.findLastIndex((event) => event.type === 'narration') + 1).filter((event) => event.type === 'player_action').length;
   const task =
     history.length === 0 || (game.scenario !== null && !history.some((event) => event.type === 'narration'))
       ? 'Open the game: set the first scene for the party and stop where they decide what to do.'
       : game.log.isTakenUp
         ? 'The party comes back to this scenario after playing something else: the log above ends where they left it. Remind the players in two or three sentences where they are, what they were about to do and what is still open, then stop where they decide what to do. Who is in the party, and what they carry, may have changed since: go by the list below, not by the log.'
       : acted
-        ? 'Resolve the latest player action and continue the scene.'
+        ? together > 1
+          ? `The players spoke at the same time: the last ${together} player actions all happen now. Resolve every one of them in this one answer, those that help or hinder each other together, and continue the scene.`
+          : 'Resolve the latest player action and continue the scene.'
         : 'Continue from the latest events: tell the players what they see now and stop where they decide what to do.';
   const party = game.views().map(describeState).join('\n');
   const progress = game.scenarioProgress();

@@ -353,7 +353,7 @@ interface Thinking {
  * Ollama and llama.cpp speak too. The conversation is kept here; the server
  * finds the start of the prompt it has seen before on its own.
  */
-export const local = toolLoop(({ game, system, prompt, settings }, gameTools) => {
+export const local = toolLoop(({ game, system, prompt, settings, signal }, gameTools) => {
   const client = new OpenAI({ apiKey: settings.apiKey ?? 'local', baseURL: baseUrl(settings), maxRetries: 0 });
   const tools: OpenAI.ChatCompletionTool[] = gameTools.map(({ name, description, parameters }) => ({ type: 'function', function: { name, description, parameters } }));
   // Counted for the usual context, so the notes read the same every turn and stay in the server's cache.
@@ -652,7 +652,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       ...(thinking ? { reasoning_effort: answerAtOnce ? 'none' : thinkingLevel(settings.effort, thinking) } : {}),
       stream: true,
       stream_options: { include_usage: true },
-    });
+    }, { signal });
 
     const filter = new StoryFilter();
     // A later part of the story may well hold the options alone.

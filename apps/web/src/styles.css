@@ -831,8 +831,12 @@ button.tab[aria-selected='true'] {
   line-height: 1.65;
 }
 
+.narration button,
 .narration .entry-who {
   font-family: var(--ui);
+}
+
+.narration .entry-who {
   color: var(--accent);
 }
 
@@ -962,6 +966,16 @@ kbd {
   margin: 0;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.round-said {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.round-left {
+  margin-inline-start: auto;
 }
 
 .sent {

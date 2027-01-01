@@ -23,13 +23,14 @@ import {
   type TableSettingsView,
   type TableView,
   type TimeView,
+  type RoundView,
 } from '@dnd/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { accountApi, wentWrong } from './account/api.ts';
 import type { StoredSession } from './account/session.ts';
 import { currentLanguage, fromServer, switchLanguage, t } from './i18n.ts';
 import { rollInFight, toPartyMembers } from './live/adapt.ts';
-import type { AutomaticId, AutomaticUse, ConnectionStatus, GameView, GmDesk, GmFound, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, SpellCast } from './model.ts';
+import type { AutomaticId, AutomaticUse, ConnectionStatus, GameView, GmDesk, GmFound, GmForm, GmResult, ItemChange, LandedRoll, LevelUpChoices, PlayerCommand, RestChoices, RollHelp, RollRequest, RoundStatus, SpellCast } from './model.ts';
 import { sceneImage } from './scenes.ts';
 import { toWebSocketUrl } from './serverUrl.ts';
 
@@ -81,9 +82,6 @@ const EMPTY_TABLE: Table = { party: [], claims: {}, owners: {} };
 
 /**
  * Keeps one WebSocket to the game server open and mirrors what it reports.
- *
- * The server does not collect a round of actions from the party yet, so that
- * part of the view stays empty and the screens that need it hide.
  */
 export function useGame(serverUrl: string, { token, username }: StoredSession, partyId: string, onSeatLost: (loss: SeatLoss) => void): GameView {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
@@ -108,6 +106,7 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const [room, setRoom] = useState<TableView | null>(null);
   const [settings, setSettings] = useState<TableSettingsView | null>(null);
   const [combat, setCombat] = useState<CombatView | null>(null);
+  const [round, setRound] = useState<RoundView | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [ownSuggestions, setOwnSuggestions] = useState(0);
   const [shop, setShop] = useState<ShopView | null>(null);
@@ -190,8 +189,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
             setGmInbox([]);
             setGmAnswered([]);
             setPendingRoll(message.roll ? { request: message.roll, deadline: message.rollDeadline ?? null, help: message.rollHelp ?? [] } : null);
-            // A rest that waits is told of right after this.
+            // A rest that waits is told of right after this, and so is a round.
             setRestAsked(null);
+            setRound(null);
             setNotice(
               message.protocol === PROTOCOL_VERSION
                 ? null
@@ -254,6 +254,9 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
           case 'suggestions':
             setSuggestions(message.actions);
             setOwnSuggestions(message.own ?? 0);
+            return;
+          case 'round':
+            setRound(message.round);
             return;
           case 'gm_status':
             setGmBusy(message.busy);
@@ -547,6 +550,21 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     [send],
   );
   // The server tells the whole table what changed, this player included.
+  const retract = useCallback(() => void send({ type: 'round', do: 'retract' }), [send]);
+  const proceed = useCallback(() => void send({ type: 'round', do: 'proceed' }), [send]);
+  const stopGm = useCallback(() => void send({ type: 'gm_stop' }), [send]);
+  const roundStatus = useMemo((): RoundStatus | null => {
+    if (!round) return null;
+    const names = new Map(table.party.map(({ id, sheet }) => [id, sheet.name]));
+    return {
+      submitted: round.said.length,
+      total: round.total,
+      myAction: round.mine,
+      fixed: round.fixed ?? false,
+      others: round.said.filter(({ characterId }) => characterId !== myCharacterId).map(({ characterId, text }) => ({ name: names.get(characterId) ?? characterId, text })),
+      until: round.until,
+    };
+  }, [round, table.party, myCharacterId]);
   const saveSettings = useCallback(
     (next: TableSettings) => accountApi(serverUrl, token).saveSettings(partyId, next).then(() => null, wentWrong),
     [serverUrl, token, partyId],
@@ -626,8 +644,8 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
   const maySeat = isGm || (room?.founder === username && (room.gm === undefined || gmAway));
 
   const party = useMemo(
-    () => toPartyMembers(table.party, { me: username, myCharacterId, claims: table.claims, owners: table.owners, members: room?.members ?? [] }, combat),
-    [table, room, combat, myCharacterId, username],
+    () => toPartyMembers(table.party, { me: username, myCharacterId, claims: table.claims, owners: table.owners, members: room?.members ?? [] }, combat, new Set(round?.said.map(({ characterId }) => characterId))),
+    [round, table, room, combat, myCharacterId, username],
   );
   const suggestionList = useMemo(
     () => suggestions.map((text, index) => ({ id: `${index}:${text}`, text, ...(index < ownSuggestions ? { own: true } : {}) })),
@@ -696,7 +714,10 @@ export function useGame(serverUrl: string, { token, username }: StoredSession, p
     combat,
     command,
     suggestions: suggestionList,
-    round: null,
+    round: roundStatus,
+    ...(round && !round.fixed ? { retract } : {}),
+    proceed,
+    ...(settings?.current.gmCancel && !isGm ? { stopGm } : {}),
     act,
     roll,
   };

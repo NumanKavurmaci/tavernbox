@@ -46,6 +46,7 @@ export const METHODS = {
 
 const WAITS = t('Bu sürede atılmayan zarı sunucu atar.');
 const holds = (limit: number) => t('Bir karakter aynı anda en çok {limit} tane tutabilir.', { limit });
+const minutes = (count: number) => t('{count} dakika', { count });
 const searches = (tries: number) => t('Parti iki dinlenme arasında {tries} kez eşya arayabilir.', { tries });
 
 const timesXp = (times: string) => t('Kazanılan her XP {times} ile çarpılır.', { times });
@@ -206,6 +207,34 @@ export const CATEGORIES: readonly Category[] = [
         { value: 'speech', name: t('Konuşma ve sesler'), text: t('Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.') },
         { value: 'sounds', name: t('Yalnız sesler'), text: t('Düşmanlar konuşmaz; yalnız kükreme, inleme ve ölüm çığlığı duyulur.') },
         { value: 'off', name: t('Kapalı'), text: t('Düşmanlar savaşta ses çıkarmaz. Ölümleri akışta yine anlatılır.') },
+      ]),
+    ],
+  },
+  {
+    // Shown where a player is the Game Master too: the AI can take that seat over later.
+    id: 'ai',
+    name: t('Yapay zekâ GM'),
+    icon: 'hourglass',
+    settings: [
+      choice('gatherActions', t('Eylemleri birlikte topla'), t('Kitaplar savaş dışında kimin ne zaman konuşacağını masaya bırakır. Game Master herkesi dinleyip sonra karar verebilir.'), [
+        { value: null, rule: 'table', name: t('Kapalı'), text: t('Yapay zekâ GM her mesajı gelir gelmez yanıtlar.') },
+        ...([60, 120, 300] as const).map((value) => ({ value, rule: 'table' as const, name: minutes(value / 60), text: t('Savaş dışında GM herkesin ne yaptığını söylemesini en çok {time} bekler, sonra hepsini tek seferde yanıtlar. Yazan biri beklemeden devam ettirebilir. Masada tek oyuncu varsa beklenmez.', { time: minutes(value / 60) }) })),
+      ]),
+      choice('gmTurnLimit', t('GM’in süre sınırı'), null, [
+        { value: null, name: t('Süresiz'), text: t('GM’in yanıtı ne kadar sürerse sürsün beklenir.') },
+        ...([60, 120, 300] as const).map((value) => ({ value, name: minutes(value / 60), text: t('GM {time} içinde bitiremezse turu durdurulur ve oyuncular yeniden yazabilir. O ana kadar atılan zarlar ve olanlar geçerli kalır.', { time: minutes(value / 60) }) })),
+      ]),
+      choice('gmCancel', t('GM’i durdurma'), null, [
+        { value: false, name: t('Kapalı'), text: t('GM başladığı turu bitirir.') },
+        { value: true, name: t('Açık'), text: t('GM düşünürken her oyuncu “Durdur” düğmesine basabilir. O ana kadar atılan zarlar ve olanlar geçerli kalır.') },
+      ]),
+      choice('gmSpendLimit', t('Günlük harcama tavanı'), null, [
+        { value: null, name: t('Sınırsız'), text: t('Oyun, yapay zekâ harcamasını sınırlamaz.') },
+        ...([1, 5, 10, 25] as const).map((value) => ({ value, name: t('{usd} $', { usd: value }), text: t('GM’in bugünkü turları liste fiyatıyla {usd} doları bulunca yeni tur başlamaz; gece yarısı sıfırlanır. Son tur tavanı biraz aşabilir, yarıda kesilen bir yanıt eksik sayılabilir. Fiyatı bilinmeyen modelde bu sınır çalışmaz, yerel modelde harcama 0 sayılır.', { usd: value }) })),
+      ]),
+      choice('gmTurnsPerDay', t('Günlük GM turu'), null, [
+        { value: null, name: t('Sınırsız'), text: t('Yapay zekâ GM bir günde istediğiniz kadar yanıt verir.') },
+        ...([50, 100, 200] as const).map((value) => ({ value, name: String(value), text: t('Yapay zekâ GM bir günde en çok {turns} tur oynar, sayaç gece yarısı sıfırlanır.', { turns: value }) })),
       ]),
     ],
   },

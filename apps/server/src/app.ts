@@ -126,7 +126,8 @@ function watched({ gmTurn = runGmTurn, onGm }: AppOptions): typeof runGmTurn {
       if (result.modelCalls > 0) onGm(null);
       return result;
     } catch (error) {
-      onGm(gmTrouble(error, config.gm.provider));
+      // A turn the table stopped itself says nothing about the AI.
+      if (!turn[4]?.aborted) onGm(gmTrouble(error, config.gm.provider));
       throw error;
     }
   };

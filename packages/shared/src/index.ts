@@ -1051,6 +1051,10 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gm_notes'), notes: z.array(GmNoteSchema).max(GM_NOTES_MOST) }),
   /** The Game Master looks through everything that has happened at the table; the answer is `gm_found` with this id. Without `text`, everything of `kind`. */
   z.object({ type: z.literal('gm_search'), id: z.number().int().min(0), text: z.string().trim().max(80), kind: z.enum(GM_SEARCH_KINDS), before: z.number().int().min(1).optional() }),
+  /** Stops the AI's turn that is running, where the table allows it (`gmCancel`). */
+  z.object({ type: z.literal('gm_stop') }),
+  /** While the party's actions are being collected: takes this player's back to change it, or lets the GM begin with those there are. */
+  z.object({ type: z.literal('round'), do: z.enum(['retract', 'proceed']) }),
   /** The Game Master is writing what happens next; sent again every few seconds for as long as they write. */
   z.object({ type: z.literal('gm_typing') }),
   z.object({ type: z.literal('gm_done'), ids: z.array(z.number().int()).max(50).optional() }),
@@ -1070,6 +1074,10 @@ export const ERROR_CODES = [
   'in-combat',
   'unknown-character',
   'gm-failed',
+  /** The GM's turn was stopped: by a player, or by the table's time limit. */
+  'gm-stopped',
+  /** The table has used up what it allows the AI for a day. */
+  'gm-limit',
   /** Only the player in the Game Master's seat may do that. */
   'not-gm',
   /** The session is over: sign in again. The server closes the connection. */
@@ -1100,6 +1108,20 @@ export const mayRule = (table: Pick<TableView, 'founder' | 'gm'>, username: stri
  * player keeps the place and the character for a few minutes.
  */
 export const LEFT_TABLE = 'left';
+
+/** The party's actions as they are collected, for one player. */
+export interface RoundView {
+  /** What was said so far, by the character who does it, in the order it came. */
+  said: Array<{ characterId: string; text: string }>;
+  /** How many players the GM waits for in all. */
+  total: number;
+  /** What this player sent; null as long as there is nothing. */
+  mine: string | null;
+  /** Whether it can still be changed: a spell cast with it has happened. */
+  fixed?: true;
+  /** When the GM begins with what there is. */
+  until: number;
+}
 
 /* ------------------------------ a player as Game Master ------------------------------ */
 
@@ -1239,6 +1261,19 @@ export const TableSettingsSchema = z.object({
    * the Game Master to play it; 'server' has the game play them, as it does at an AI's table.
    */
   enemies: z.enum(['gm', 'server']),
+  /**
+   * At an AI's table with more than one player: what they want to do outside a fight is collected before the GM answers
+   * it all at once. The seconds it waits for those who have said nothing yet; null answers each player at once.
+   */
+  gatherActions: z.union([z.literal(60), z.literal(120), z.literal(300), z.null()]),
+  /** How many seconds the AI may take for one turn before it is stopped; null lets it finish. */
+  gmTurnLimit: z.union([z.literal(60), z.literal(120), z.literal(300), z.null()]),
+  /** Any player at the table may stop the AI's turn that is running. */
+  gmCancel: z.boolean(),
+  /** US dollars the AI may cost in one day by list prices. No new turn begins once it is reached; null sets no limit. */
+  gmSpendLimit: z.union([z.literal(1), z.literal(5), z.literal(10), z.literal(25), z.null()]),
+  /** How many turns the AI may take in one day; null sets no limit. */
+  gmTurnsPerDay: z.union([z.literal(50), z.literal(100), z.literal(200), z.null()]),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -1269,6 +1304,11 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   voices: 'speech',
   gm: 'ai',
   enemies: 'gm',
+  gatherActions: null,
+  gmTurnLimit: null,
+  gmCancel: false,
+  gmSpendLimit: null,
+  gmTurnsPerDay: null,
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -1305,6 +1345,11 @@ export function tableSettings(saved: unknown): TableSettings {
     voices: read('voices'),
     gm: read('gm'),
     enemies: read('enemies'),
+    gatherActions: read('gatherActions'),
+    gmTurnLimit: read('gmTurnLimit'),
+    gmCancel: read('gmCancel'),
+    gmSpendLimit: read('gmSpendLimit'),
+    gmTurnsPerDay: read('gmTurnsPerDay'),
   };
 }
 
@@ -1424,6 +1469,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */
   z.object({ type: z.literal('gm_status'), busy: z.boolean(), turn: z.number().int().optional() }),
+  /** What the party wants to do is being collected for one answer of the GM (`gatherActions`); null when nothing waits. */
+  z.object({ type: z.literal('round'), round: typed<RoundView>().nullable() }),
   /** A player in the Game Master's seat is writing. Nobody is held up by it; it lapses by itself after a few seconds. */
   z.object({ type: z.literal('gm_writing') }),
   /** A piece of narration that is still being written. */

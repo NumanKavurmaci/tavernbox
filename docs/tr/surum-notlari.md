@@ -4,7 +4,7 @@
 
 ## Sıradaki sürüm
 
-Beta öncesi kural düzeltmeleri.
+Beta öncesi kural düzeltmeleri ve hepsi isteğe bağlı yeni masa ayarları.
 
 - Sırası gelmeden sorulan bir soruya verilen yanıt artık ardından gelen soruyu yanıtlamıyor; Reaksiyon sorulmadan
   harcanmıyor.
@@ -19,6 +19,10 @@ Beta öncesi kural düzeltmeleri.
 - Ekranda: Arcane Ward'ın kalan canı, Kurtarma Atışını kimin istediği, Cutting Words'ün düşmanın zarından ne kadar
   düştüğü, kürenin durdurduğu büyü, bedava hakkı bitince özelliğin fiyatı ve Tamed Surge'ün hangi etkisini GM'in anlattığı
   yazıyor.
+- Yeni ayar sayfası "Yapay zekâ GM" (hepsi kapalı gelir): eylemleri birlikte toplama, GM'in süre sınırı, GM'i durdurma
+  düğmesi, günlük harcama tavanı ve günlük tur sayısı.
+- Eylemler toplanırken herkes ötekilerin ne yazdığını görüyor, yazdığını geri alıp değiştirebiliyor ya da beklemeden devam
+  ettirebiliyor.
 
 ## 1.0.14 Alpha (1 Ocak 2027)
 

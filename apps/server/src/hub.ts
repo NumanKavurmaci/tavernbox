@@ -3,6 +3,7 @@ import { ScenarioError, ScenarioLookupError } from '@dnd/scenarios';
 import { ClientMessageSchema, LEFT_TABLE, MAX_ACTION_LENGTH, PROTOCOL_VERSION, asOnlookersSee, asOthersSee, type ClientMessage, type CombatView, type ErrorCode, type GmInboxItem, type RollRequestView, type SeenCharacter, type ServerMessage, type TableView, type User } from '@dnd/shared';
 import type { WebSocket } from 'ws';
 import { GameError, type CombatReport, type Game } from './game.ts';
+import { Gathering, type Said } from './gathering.ts';
 import { AiSeat } from './gm/ai-seat.ts';
 import { runGmTurn } from './gm/gm.ts';
 import { suggestionsFor } from './gm/suggestions.ts';
@@ -64,6 +65,8 @@ export class Hub {
   /** Makes the roll the game waits for when its player does not. */
   private rollTimer: ReturnType<typeof setTimeout> | undefined;
   private restTimer: ReturnType<typeof setTimeout> | undefined;
+  /** What the party wants to do, collected for one answer where the table asks for that. */
+  private readonly gathering = new Gathering(() => this.speakers(), (said) => this.resolveRound(said));
   /** The sentences of the game's language. */
   private readonly say: Phrases;
 
@@ -95,7 +98,11 @@ export class Hub {
       if (change === 'scenario') this.broadcast({ type: 'scenario', scenario: this.game.scenarioView(), shelved: this.game.shelvedScenarios() });
       if (change === 'roll') this.announceRoll();
       if (change === 'rest') this.announceRest();
-      if (change === 'settings') this.broadcast({ type: 'settings', ...this.game.settingsView() });
+      if (change === 'settings') {
+        this.broadcast({ type: 'settings', ...this.game.settingsView() });
+        // Nobody waits for the others any more.
+        if (this.game.settingsView().current.gatherActions === null) this.gathering.close();
+      }
       // Whether a Long Rest has to be waited for is one of the settings, and stands with the clock.
       if (change === 'time' || change === 'settings') this.broadcast({ type: 'time', time: this.game.timeView() });
       if (change === 'gm') this.toGm({ type: 'gm_inbox', inbox: this.game.gmInbox });
@@ -202,6 +209,37 @@ export class Hub {
     if (report?.over) this.gmWanted({ kind: 'fight' });
   }
 
+  /* ------------------------------ the party speaks together ------------------------------ */
+
+  /** The living characters with a player at the table right now: the ones a round waits for. */
+  private speakers(): string[] {
+    const alive = new Set(this.game.party.filter(({ dead }) => !dead).map(({ id }) => id));
+    return [...new Set([...this.sockets.values()].map(({ characterId }) => characterId).filter((id) => id !== null && alive.has(id)))] as string[];
+  }
+
+  /** How long a round waits, where this player's words belong to one; null where the GM answers them at once. */
+  private gathers(player: Player): number | null {
+    const seconds = this.game.settingsView().current.gatherActions;
+    const speakers = this.speakers();
+    return !this.game.humanGm && !this.game.inCombat && speakers.length > 1 && player.characterId !== null && speakers.includes(player.characterId) ? seconds : null;
+  }
+
+  /** Everyone has spoken, or the table waits no longer: the words go to the log together, and the GM answers them all. */
+  private resolveRound(said: Said[]): void {
+    if (this.closedFor !== undefined) return;
+    for (const { actor, characterId, text, fixed } of said) {
+      if (!fixed) this.game.log.append({ type: 'player_action', actor, characterId, text });
+      if (this.game.humanGm) this.game.noteForGm({ kind: 'action', actor, characterId, text });
+    }
+    this.tellRound();
+    this.game.setSuggestions([]);
+    if (!this.game.humanGm) this.ai?.request();
+  }
+
+  private tellRound(): void {
+    for (const [socket, player] of this.sockets) this.send(socket, { type: 'round', round: this.gathering.view(player.characterId) });
+  }
+
   /* ------------------------------ the Game Master's seat ------------------------------ */
 
   /** Whether the user is the player in the Game Master's seat. */
@@ -270,6 +308,7 @@ export class Hub {
     const next = to === 'ai' ? null : this.party.members.find((member) => member.username === to.username);
     if (next === undefined) throw new SeatError(this.say.gmSeatUnknown);
     this.game.seatGm(next?.id ?? null);
+    this.gathering.close();
     if (summary) this.game.log.append({ type: 'narration', text: this.say.gmHandover(summary) });
     // The new GM plays no character; whoever it was theirs to play may be played by others.
     for (const other of this.seats()) {
@@ -517,6 +556,10 @@ export class Hub {
     for (const { request } of this.game.rollRequests()) if (!this.game.answers(request.characterId)) this.settleRoll(request.characterId);
     // Nobody chooses for them any more: the rest goes on once everyone still at the table has chosen.
     this.game.releaseRest();
+    if (this.gathering.open) {
+      this.gathering.check();
+      this.tellRound();
+    }
     if (player.characterId) this.broadcastParty();
     if (!this.isOnline(player.user.id)) this.broadcast({ type: 'table', table: this.tableView() });
   }
@@ -570,6 +613,7 @@ export class Hub {
       ...this.rollFor(player),
     });
     if (this.game.restAsked()) this.send(socket, this.restFor(player));
+    if (this.gathering.open) this.tellRound();
     if (this.game.shown) this.send(socket, { type: 'shown', picture: this.game.shown });
     const kept = this.game.secretNotes.filter((note) => note.to === user.username);
     if (kept.length > 0) this.send(socket, { type: 'secret_notes', notes: kept.map(({ from, text }) => ({ from, text })) });
@@ -590,6 +634,15 @@ export class Hub {
       case 'gm_seat':
         if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         return this.seatGm(player, message.to, message.summary || undefined);
+      case 'gm_stop':
+        if (!this.game.settingsView().current.gmCancel) return this.fail(socket, 'rule', this.say.gmNotCancelled);
+        return this.ai?.cancel(player.user.username);
+      case 'round':
+        // Only who has spoken may hurry the others.
+        if (!player.characterId || !this.gathering.has(player.characterId)) return;
+        if (message.do === 'proceed') this.gathering.close();
+        else if (this.gathering.retract(player.characterId)) this.tellRound();
+        return;
       case 'gm_action':
       case 'gm_narrate':
       case 'gm_done':
@@ -610,6 +663,10 @@ export class Hub {
         if (this.ai?.busy) return this.fail(socket, 'gm-busy', this.say.gmBusy);
         // An AI GM reads every word of it at a price: the longer message is for a table with a player as its GM.
         if (!this.game.humanGm && message.text.length > MAX_ACTION_LENGTH) return this.fail(socket, 'rule', this.say.actionTooLong(MAX_ACTION_LENGTH));
+        const barred = this.game.humanGm ? undefined : this.ai?.barred;
+        if (barred) return this.fail(socket, 'gm-limit', barred);
+        const wait = this.gathers(player);
+        if (wait !== null && this.gathering.has(player.characterId!)) return this.fail(socket, 'rule', this.say.alreadySpoken);
         const say = (): void => {
           this.game.log.append({
             type: 'player_action',
@@ -619,9 +676,14 @@ export class Hub {
           });
         };
         // A spell the words speak of is cast first: what the rules refuse is not said either.
-        if (!message.cast) say();
-        else if (!player.characterId) throw new OwnershipError(this.say.pickCharacter);
+        if (!message.cast) {
+          if (wait === null) say();
+        } else if (!player.characterId) throw new OwnershipError(this.say.pickCharacter);
         else this.game.command({ type: 'cast', actorId: player.characterId, ...message.cast } as CombatCommand, say);
+        if (wait !== null) {
+          this.gathering.add({ actor: player.user.username, characterId: player.characterId!, text: message.text, ...(message.cast ? { fixed: true as const } : {}) }, wait);
+          return this.tellRound();
+        }
         this.game.setSuggestions([]);
         // The AI answers at once and the players wait for it; a player who is the GM finds it in the inbox, and nobody waits.
         if (this.game.humanGm) this.game.noteForGm({ kind: 'action', actor: player.user.username, ...(player.characterId ? { characterId: player.characterId } : {}), text: message.text });

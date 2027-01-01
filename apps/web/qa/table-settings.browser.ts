@@ -6,8 +6,8 @@ import { PHONE, PHONE_ACROSS, fits, stage } from './table.ts';
 const { seat, shot } = stage();
 const WIDE = { viewport: { width: 1366, height: 900 } };
 const PAGES = {
-  tr: ['Hikâye', 'Karakterler', 'Savaş', 'Büyü ve eşya', 'Dinlenme', 'Zar ve tempo'],
-  en: ['Story', 'Characters', 'Combat', 'Magic and items', 'Rest', 'Dice and pace'],
+  tr: ['Hikâye', 'Karakterler', 'Savaş', 'Büyü ve eşya', 'Dinlenme', 'Zar ve tempo', 'Yapay zekâ GM'],
+  en: ['Story', 'Characters', 'Combat', 'Magic and items', 'Rest', 'Dice and pace', 'AI GM'],
 } as const;
 
 const openSettings = async (page: import('playwright').Page, language: 'tr' | 'en' = 'tr') => {

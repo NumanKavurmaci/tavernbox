@@ -363,8 +363,14 @@ export interface Suggestion {
 export interface RoundStatus {
   submitted: number;
   total: number;
-  /** What this player sent, while it can still be changed. */
+  /** What this player sent. */
   myAction: string | null;
+  /** A spell was cast with it, so it cannot be taken back. */
+  fixed?: boolean;
+  /** What the others sent, by character. */
+  others?: ReadonlyArray<{ name: string; text: string }>;
+  /** When the GM begins without the rest, as a time. */
+  until?: number;
 }
 
 /** How a fight ended, with the field as it was left. */
@@ -577,6 +583,8 @@ export interface GameView {
   act(text: string, cast?: SpellCast): boolean;
   /** Take back an action that has not been resolved yet. Absent when the table does not collect rounds. */
   retract?: () => void;
+  /** Stop the GM's turn that is running. Absent where the table does not allow it. */
+  stopGm?: () => void;
   /** Ask the GM to go on without waiting for the others. */
   proceed?: () => void;
   roll(expression: string, reason?: string): void;

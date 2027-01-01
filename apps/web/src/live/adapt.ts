@@ -70,6 +70,8 @@ export function toPartyMembers(
   party: readonly SeenCharacter[],
   { me, myCharacterId, claims, owners, members }: Seats,
   combat: CombatView | null,
+  /** The characters whose action of this round is in. */
+  spoken: ReadonlySet<string> = new Set(),
 ): PartyMember[] {
   return party.map((view) => {
     const owner = owners[view.id];
@@ -118,7 +120,7 @@ export function toPartyMembers(
       mine,
       // A player whose line dropped keeps the place for a while.
       connected: online && !seat?.away,
-      submitted: false,
+      submitted: spoken.has(view.id),
       isMe: view.id === myCharacterId,
       abilities: ABILITY_ORDER.map((key) => ({ key, score: sheet.abilities[key], modifier: sheet.abilityModifiers[key] })),
       skills,
