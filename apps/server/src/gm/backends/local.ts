@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, OF_LEARNING, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, sells, sellsByName, withoutWorth, presentQuestion, toldByWorth, speaksOfTrade, asksTheWay } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, WHOLE_GP, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, saleMove, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, WHOLE_GP, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, saleMove, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, wantsTheirs, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -458,7 +458,7 @@ export const local = toolLoop(({ game, system, prompt, settings, signal }, gameT
   const sort = async (model: LocalModel): Promise<Move | undefined> => {
     const last = game.log.recent(1)[0];
     if (last?.type !== 'player_action') return undefined;
-    if (namesTool(last.text, tools.map((tool) => (tool.type === 'function' ? tool.function.name : '')))) return ordersMove();
+    if (wantsTheirs(game, last.text) || namesTool(last.text, tools.map((tool) => (tool.type === 'function' ? tool.function.name : '')))) return ordersMove();
     const sorted = saleMove(game, last.text) ?? sortedMove(game, await quick(model, `${turn}${sortQuestion(game)}`));
     if (sorted?.reply) return sorted;
     const program = programQuestion(game);

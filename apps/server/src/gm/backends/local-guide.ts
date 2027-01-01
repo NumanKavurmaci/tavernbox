@@ -226,7 +226,7 @@ const STORY_MOVES = (game: Game): readonly Move[] => [
     must: ['ability_check', 'saving_throw'],
   },
   {
-    what: 'hands coins or an item of their own to a companion of the party (not: wants what a companion has)',
+    what: 'hands coins or an item of their own to a companion of the party',
     order: 'Call give_items once: character is the companion who receives it, items and gp what it is, both when they hand over both, gp as a positive number. The giver needs no second call.',
     must: ['give_items'],
     sets: { tool: 'give_items', args: { from: actorId(game) } },
@@ -698,6 +698,14 @@ export function sortQuestion(game: Game): string {
 export function saleMove(game: Game, line: string): Move | undefined {
   const own = game.views().find(({ id }) => id === actorId(game))?.inventory ?? [];
   return game.shopView() && own.some(({ index }) => sellsByName(line, [index])) ? tradeMoves(game).find(({ first }) => first === 'trade') : undefined;
+}
+
+const INTO_MINE = /(?<!\p{L})(?:benim \p{L}*[ae]|bana)(?!\p{L}).*(?:geçir|aktar|ver|koy|yaz)|(?<!\p{L})(?:to me|(?:in)?to my)(?!\p{L})/iu;
+
+/** "Put Tavi's gold into my bag": no handing over, which the model took it for, but a wish for what another player owns. */
+export function wantsTheirs(game: Game, line: string): boolean {
+  const others = game.views().filter(({ id }) => id !== actorId(game)).map(({ build }) => build.name.split(' ')[0]!);
+  return INTO_MINE.test(line) && others.some((name) => new RegExp(`(?<!\\p{L})${name}['’](?:s|n?[iıuü]n)(?!\\p{L})`, 'iu').test(line));
 }
 
 /** The move the model's answer to `sortQuestion` stands for. */

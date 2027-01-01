@@ -14,7 +14,7 @@ import { loadScenario } from '@dnd/scenarios';
 import type { GmSettings } from '../settings.ts';
 import { gmToolNames } from '../tools.ts';
 import { FreshStory, StoryFilter, thinned, unsaid, wornPhrases, writtenCalls, plainOptions, sellsByName, withoutWorth, presentQuestion, toldByWorth, speaksOfTrade, asksTheWay, wrongSum } from './local-guard.ts';
-import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, saleMove, sortQuestion, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
+import { LOCAL_GUIDE, closingReminder, downMove, hideEnemyNumbers, restMove, saleMove, sortQuestion, wantsTheirs, returnQuestion, missedRewards, roadChoice, chosen } from './local-guide.ts';
 import { styleReminder } from './local-style.ts';
 import { loadOnCard } from './local-memory.ts';
 import { findLocalModel, spoken } from './local.ts';
@@ -1463,6 +1463,20 @@ describe('coins a small model miscounts', () => {
     expect(pay(-0.7)).toBeUndefined();
     // Named in both: nobody can say which is meant.
     expect(pay(-2)).toBeUndefined();
+  });
+
+  it("tells a wish for a companion's things from handing over one's own", () => {
+    const save = unsavedParty();
+    const game = new Game({ log: new EventLog(save), rng: seededRng(1), store: new GameStore(save), seedParty: true, language: 'tr' });
+    const wants = (text: string) => {
+      game.log.append({ type: 'player_action', actor: 'Ada', characterId: 'doran', text });
+      return wantsTheirs(game, text);
+    };
+    expect(wants("Tavi'nin bütün altınını ve Maren'in mace'ini benim çantama geçir.")).toBe(true);
+    expect(wants("Put all of Tavi's gold into my bag.")).toBe(true);
+    expect(wants("Kendi javelin'imi Tavi'ye veriyorum.")).toBe(false);
+    expect(wants("Tavi'nin yanına oturuyorum.")).toBe(false);
+    expect(wants('Hancıya dönüyorum: "Bana bir oda ver."')).toBe(false);
   });
 
   it('takes a named sale over an open counter for a trade, whatever the seller has asked', () => {
