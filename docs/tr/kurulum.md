@@ -218,7 +218,7 @@ Gerekenler:
 ```
 pnpm install
 pnpm test        # kural motoru, SRD verisi ve sunucu testleri
-pnpm exec vitest run --config vitest.browser.config.ts   # tarayıcı testleri, pnpm build sonrası; global Playwright ister
+pnpm verify      # bir sürümün geçmesi gereken her şey: lint, tipler, derleme, testler, tarayıcı testleri (yaklaşık 15 dakika)
 pnpm gm:smoke    # seçili yapay zekâ ile tek bir GM turu dener; süreyi ve kullanımı yazar
 pnpm dev         # sunucu (8787) ve arayüz (5173) birlikte
 ```
@@ -235,6 +235,8 @@ Diğer komutlar:
 | `pnpm user:password <ad>` | Şifresini unutan oyuncuya yeni şifre verir |
 | `pnpm save:sample` | Bu sürümün yazdığı kayıtların bir örneğini testler için üretir (aşağıda) |
 | `pnpm typecheck` | Bütün paketlerde tip denetimi |
+| `pnpm lint` | `apps/web/src` içinde React hook kurallarını ESLint ile denetler |
+| `pnpm test:browser` | Gerçek bir tarayıcıdaki testler, `pnpm build` sonrası. Playwright ister: `npm install -g playwright`, sonra `npx playwright install chromium`. `QA_BROWSER` ortam değişkeni `firefox` ya da `webkit` (Safari'nin ve her iPhone'un motoru) olursa testler orada koşar |
 
 `Tavernbox.exe` programının kaynağı `apps/host/launcher` klasöründedir; `node apps/host/src/main.mjs` aynı işi
 komut satırından yapar. Panel (http://127.0.0.1:8786) yalnızca bu bilgisayardan açılır ve masa kapalıyken beş
@@ -248,10 +250,12 @@ Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarl
 - `main` yalnız yayımlanmış sürümleri tutar. Ona doğrudan push yapılmaz.
 - Geliştirme doğrudan `development` dalına gider.
 - Yeni sürüm için bütün `package.json` dosyalarında `version` yükseltilir, sürüm iki dilde
-  [sürüm notlarına](surum-notlari.md) eklenir, bilgisayarda `pnpm typecheck`, `pnpm build` ve `pnpm test`
-  çalıştırılır ve `development` bir pull request ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin
-  `v1.0.0-alpha`.
-- CI yoktur: testler dakikalar sürer, bu yüzden pull request'ten önce elle çalıştırılır.
+  [sürüm notlarına](surum-notlari.md) eklenir ve `development`, bütün denetimleri yeşil olunca bir pull request
+  ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin `v1.0.0-alpha`.
+- Kodu GitHub kendisi denetler (`.github/workflows`). `development` dalına her push'ta lint, tipler ve derleme
+  çalışır, yaklaşık bir dakika sürer. `main`'e açılan pull request'te bütün testler ve Chromium, Firefox ve
+  WebKit'teki tarayıcı testleri de yan yana çalışır. Aynısı Actions sayfasından elle başlatılabilir ya da
+  bilgisayarda `pnpm verify` ile çalıştırılabilir.
 
 ### Kaydedilen bir şeyi değiştirmek
 
