@@ -20,6 +20,8 @@ describe('the actions of a party', () => {
   it('are collected, shown to the others, changed, and answered together', async () => {
     const table = await seat({ lira: 'Lira', tavi: 'Tavi' }, { gm: 'ai', enemies: 'gm', gatherActions: 120 });
     const [ada, bora] = [await table.look(table.players[0]!.user), await table.look(table.players[1]!.user, PHONE)];
+    // Only who is at the table is waited for, so Bora sits down first.
+    await bora.locator('#action').waitFor();
     await write(ada, 'Kapıyı dinliyorum.');
     await ada.locator('.sent').getByText('Kapıyı dinliyorum.').waitFor();
     await ada.getByText('1/2 oyuncu eylemini gönderdi').waitFor();
