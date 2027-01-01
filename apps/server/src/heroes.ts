@@ -575,6 +575,19 @@ const scholar = (swaps: Readonly<Record<string, string>>) => (level: number): Pa
   const swap = (list: readonly string[]): string[] => list.map((index) => swaps[index] ?? index);
   return { spellbook: swap(TAVI_BOOK[level]!), preparedSpells: swap(TAVI_PREPARED[level]!) };
 };
+/** Circle Forms: as the Challenge Rating of a Moon Druid's Beasts grows, these take the place of the weakest Yaren knows. */
+const MOON_FORMS: Readonly<Record<string, readonly [at: number, form: string]>> = {
+  wolf: [3, 'dire-wolf'],
+  'giant-badger': [6, 'polar-bear'],
+  panther: [6, 'saber-toothed-tiger'],
+  'black-bear': [9, 'giant-scorpion'],
+  crocodile: [12, 'elephant'],
+  'constrictor-snake': [15, 'triceratops'],
+  'brown-bear': [18, 'mammoth'],
+};
+const moonForms = (level: number): Partial<CharacterBuild> => ({
+  wildShapeForms: YAREN_FORMS[level]!.map((form) => { const grown = MOON_FORMS[form]; return grown && level >= grown[0] ? grown[1] : form; }),
+});
 const beastMaster = (companion: NonNullable<CharacterBuild['companion']>) => (): Partial<CharacterBuild> => ({ companion });
 
 /**
@@ -598,7 +611,7 @@ const VARIANTS = {
   'melis-glamour': { base: 'melis', subclassId: 'college-of-glamour', without: ['bonusSkills', 'magicalDiscoveries'], choices: withoutLore },
   'suna-shadow': { base: 'suna', subclassId: 'warrior-of-shadow' },
   'suna-elements': { base: 'suna', subclassId: 'warrior-of-the-elements' },
-  'yaren-moon': { base: 'yaren', subclassId: 'circle-of-the-moon', without: ['landType'] },
+  'yaren-moon': { base: 'yaren', subclassId: 'circle-of-the-moon', without: ['landType'], choices: moonForms },
   'yaren-sea': { base: 'yaren', subclassId: 'circle-of-the-sea', without: ['landType'] },
   'kaan-clockwork': { base: 'kaan', subclassId: 'clockwork-sorcery', without: ['elementalAffinity'] },
   'zehra-archfey': { base: 'zehra', subclassId: 'archfey-patron', without: ['fiendishResilience'] },

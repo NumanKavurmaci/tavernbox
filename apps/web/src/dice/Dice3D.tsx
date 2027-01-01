@@ -195,6 +195,8 @@ export function Dice3D({ dice, radius = 52, spill = 0, mode, tone = 'gem', drama
     };
     draw(start);
     return () => cancelAnimationFrame(frame);
+    // `asked` says all that is in `dice`, which is a new list with every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, mode, radius, spill, tone, dramatic, contest, tossed, width, height, place]);
 
   return (

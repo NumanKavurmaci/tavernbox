@@ -1,10 +1,11 @@
+import { coinsText } from '@dnd/shared';
 import { useState, type ReactNode } from 'react';
 import { consumableIcon, weaponIcon } from '../battle/actionIcons.ts';
 import { useMoveText } from '../battle/useMoveText.ts';
 import { locale, t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import { rarityName, signed, slotName } from '../labels.ts';
-import { usePrice } from '../casting.ts';
+import { priceOfUse } from '../casting.ts';
 import type { IconName } from '../iconPaths.ts';
 import type { EquipmentItem, ItemChange, MagicTraits, PartyMember, PlayerCommand, PowerOption } from '../model.ts';
 import { Deal, type Trade } from './Deal.tsx';
@@ -160,7 +161,7 @@ export function Equipment(props: { member: PartyMember; inCombat: boolean; itemC
         <h3>
           {t('Çanta')}{' '}
           <small className="coins">
-            <Load load={equipment.load} /> {equipment.gp} GP
+            <Load load={equipment.load} /> {coinsText(equipment.gp)}
           </small>
         </h3>
         <GiveGold purse={equipment.gp} />
@@ -351,7 +352,7 @@ function MagicBody(props: { item: MagicItem; attack: Attack | undefined; trade: 
           {powers.map((power) => (
             <button key={power.power} type="button" className="small" disabled={itemUse.busy} onClick={() => itemUse.onUse({ item: key, power: power.power })}>
               {powers.length > 1 ? <span lang="en">{power.name.replace(`${item.name}: `, '')}</span> : t('Kullan')}
-              {usePrice(power) && <small>{usePrice(power)}</small>}
+              {priceOfUse(power) && <small>{priceOfUse(power)}</small>}
             </button>
           ))}
         </div>

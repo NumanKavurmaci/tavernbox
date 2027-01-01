@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CLASSES, cryptoRng, type Character, type Rng } from '@dnd/rules-engine';
-import { tableSettings, type AccountHome, type HeroSummary, type Invite, type TableDoor, type TableSettings, type TableSettingsView, type User } from '@dnd/shared';
+import { tableSettings, type AccountHome, type CharacterOfLeaver, type HeroSummary, type Invite, type TableDoor, type TableSettings, type TableSettingsView, type User } from '@dnd/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { AccountError, FailureLimit } from './accounts.ts';
 import type { Database } from './db.ts';
@@ -32,21 +32,36 @@ export interface PartiesOptions {
   language?: Language | undefined;
 }
 
+/** The users whom the founder took out of the party, among the single values of its saved game. */
+const REMOVED_KEY = 'removed-members';
+
 /** Players at a table. */
 const MAX_MEMBERS = 4;
 /** A player who is the Game Master sits beside them and plays no character. */
 const MAX_WITH_GM = MAX_MEMBERS + 1;
 
-const hero = ({ name, classId, level }: SavedHero): HeroSummary => ({
-  name,
-  className: CLASSES[classId as keyof typeof CLASSES]?.name ?? classId,
-  level,
-});
+const className = (classId: string): string => CLASSES[classId as keyof typeof CLASSES]?.name ?? classId;
+
+const hero = ({ name, classId, level, classes }: SavedHero): HeroSummary => {
+  const first = { classId, level: (classes ?? []).reduce((left, part) => left - part.level, level) };
+  return {
+    name,
+    className: className(classId),
+    level,
+    ...(classes?.length ? { classLine: [first, ...classes].map((part) => `${className(part.classId)} ${part.level}`).join(' / ') } : {}),
+  };
+};
 
 function groupBy<Row, Key>(rows: readonly Row[], key: (row: Row) => Key): Map<Key, Row[]> {
   const groups = new Map<Key, Row[]>();
   for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
   return groups;
+}
+
+/** What a player reads when their connection closes because they are no longer in the party. */
+function goodbye(left: boolean, character: CharacterOfLeaver | undefined): string {
+  if (left) return character === 'goes' ? 'Bu masadan ayrıldın. Karakterin seninle gelir.' : character === 'stays' ? 'Bu masadan ayrıldın. Karakterin masada kaldı.' : 'Bu masadan ayrıldın.';
+  return character === 'goes' ? 'Partiyi kuran seni bu masadan çıkardı. Karakterin sende kalır.' : character === 'stays' ? 'Partiyi kuran seni bu masadan çıkardı. Karakterin masada kaldı.' : 'Partiyi kuran seni bu masadan çıkardı.';
 }
 
 const EXCERPT = 180;
@@ -98,7 +113,12 @@ export class Parties {
 
   private async load(partyId: string): Promise<Table> {
     const { logger, rng, gmTurn, seedParty, language } = this.options;
-    const save = await loadParty(this.db, partyId, (error) => logger.error({ err: error, partyId }, 'Saving the game failed, trying again'));
+    const save = await loadParty(
+      this.db,
+      partyId,
+      (error) => logger.error({ err: error, partyId }, 'Saving the game failed, trying again'),
+      (error, seq) => logger.error({ err: error, partyId, seq }, 'A line of the log could not be read and is left out'),
+    );
     const game = new Game({
       log: new EventLog(save),
       rng: rng ?? cryptoRng(),
@@ -240,6 +260,56 @@ export class Parties {
     }
   }
 
+  /**
+   * Ends a membership: the player's own, or for the founder anyone's. What becomes of their characters is a setting of
+   * the table, and at one that asks each time `choice` says it. One that goes leaves a fight when it is over. Whoever was taken out cannot sit down again until the founder lets them in,
+   * because on an open table the link alone would bring them back. The founder cannot leave, only delete the table.
+   */
+  async removeMember(user: User, partyId: string, username: string, choice?: CharacterOfLeaver): Promise<void> {
+    const { hub, save, game } = await this.tableFor(user, partyId);
+    const { members } = await this.info(partyId);
+    const founder = members[0]?.id === user.id;
+    const member = members.find((each) => each.username === username);
+    const leaves = member?.id === user.id;
+    if (!founder && !leaves) throw new AccountError('not-founder', 'Oyuncuları masadan yalnızca partiyi kuran çıkarabilir.', 403);
+    if (!member) throw new AccountError('no-party', 'Bu oyuncu artık bu masada değil.', 404);
+    if (founder && leaves) throw new AccountError('invalid', 'Partiyi kuran masadan ayrılamaz. İstersen masayı silebilirsin.', 409);
+    const has = game.party.some(({ id }) => game.ownerOf(id) === member.id);
+    const rule = game.settingsView().current.leavers;
+    if (has && rule === 'ask' && !choice) throw new AccountError('invalid', 'Karakterin gideceğini mi kalacağını mı seç.');
+    const stays = rule === 'stays' || (rule === 'ask' && choice === 'stays');
+    const removed = leaves ? undefined : [...new Set([...(await this.removedFrom(partyId)), member.id])];
+    await this.db.batch([
+      { sql: 'DELETE FROM party_members WHERE party_id = ? AND user_id = ?', params: [partyId, member.id] },
+      ...(removed ? [this.keepRemoved(partyId, removed)] : []),
+    ]);
+    hub.dismiss(member, members.filter((each) => each !== member), goodbye(leaves, has ? (stays ? 'stays' : 'goes') : undefined), stays);
+    // The characters leave a moment later, unless there is a fight.
+    await new Promise((resolve) => setImmediate(resolve));
+    await save.flush();
+  }
+
+  /** Lets a player whom the founder took out come back. They sit down again the way anyone does. */
+  async readmit(user: User, partyId: string, username: string): Promise<void> {
+    const { members } = await this.info(partyId);
+    if (members[0]?.id !== user.id) throw new AccountError('not-founder', 'Oyuncuları masaya yalnızca partiyi kuran geri alabilir.', 403);
+    const [known] = await this.db.query<{ id: string }>('SELECT id FROM users WHERE username = ?', [username]);
+    const removed = await this.removedFrom(partyId);
+    await this.db.batch([this.keepRemoved(partyId, removed.filter((id) => id !== known?.id))]);
+  }
+
+  private async removedFrom(partyId: string): Promise<string[]> {
+    const [row] = await this.db.query<{ value: string }>('SELECT value FROM party_state WHERE party_id = ? AND key = ?', [partyId, REMOVED_KEY]);
+    return row ? (JSON.parse(row.value) as string[]) : [];
+  }
+
+  private keepRemoved(partyId: string, removed: readonly string[]) {
+    return {
+      sql: 'INSERT INTO party_state (party_id, key, value) VALUES (?, ?, ?) ON CONFLICT (party_id, key) DO UPDATE SET value = excluded.value',
+      params: [partyId, REMOVED_KEY, JSON.stringify(removed)],
+    };
+  }
+
   private deleted(): AccountError {
     return new AccountError('no-party', 'Bu masa silindi.', 404);
   }
@@ -260,6 +330,7 @@ export class Parties {
 
   /** Makes the user a member of the party. Doing it again changes nothing. */
   async seat(user: User, partyId: string): Promise<void> {
+    if ((await this.removedFrom(partyId)).includes(user.id)) throw new AccountError('no-party', 'Partiyi kuran seni bu masadan çıkardı. Geri dönmek için ona yaz.', 403);
     const most = await this.seats(partyId);
     await this.db.query(
       `INSERT INTO party_members (party_id, user_id, joined_at)
@@ -340,13 +411,14 @@ export class Parties {
       ),
       this.areOpen
         ? this.db.query<{ slug: string; name: string }>(
-            `SELECT slug, name FROM parties WHERE NOT id ${mine} AND (SELECT COUNT(*) FROM party_members WHERE party_id = parties.id) < ? ORDER BY created_at`,
-            [user.id, MAX_MEMBERS],
+            `SELECT slug, name FROM parties WHERE NOT id ${mine} AND (SELECT COUNT(*) FROM party_members WHERE party_id = parties.id) < ?
+             AND NOT EXISTS (SELECT 1 FROM party_state WHERE party_id = parties.id AND key = ? AND value LIKE ?) ORDER BY created_at`,
+            [user.id, MAX_MEMBERS, REMOVED_KEY, `%"${user.id}"%`],
           )
         : [],
       this.db.query<{ party_id: string; key: string; value: string }>(
-        `SELECT party_id, key, value FROM party_state WHERE key IN (?, ?, ?) AND party_id ${mine}`,
-        [SETTINGS_KEY, PENDING_SETTINGS_KEY, GM_SEAT_KEY, user.id],
+        `SELECT party_id, key, value FROM party_state WHERE key IN (?, ?, ?, ?) AND party_id ${mine}`,
+        [SETTINGS_KEY, PENDING_SETTINGS_KEY, GM_SEAT_KEY, REMOVED_KEY, user.id],
       ),
     ]);
     // A table from before the settings existed has none saved and plays by the defaults.
@@ -354,6 +426,12 @@ export class Parties {
       const row = settings.find((entry) => entry.party_id === partyId && entry.key === key);
       return row ? JSON.parse(row.value) : undefined;
     };
+    const removedIds = [...new Set(settings.filter((row) => row.key === REMOVED_KEY).flatMap((row) => JSON.parse(row.value) as string[]))];
+    const names = new Map(
+      removedIds.length === 0
+        ? []
+        : (await this.db.query<User>(`SELECT id, username FROM users WHERE id IN (${removedIds.map(() => '?').join(', ')})`, removedIds)).map(({ id, username }) => [id, username] as const),
+    );
     const partyName = new Map(parties.map((party) => [party.id, party.name]));
     const membersOf = groupBy(members, (row) => row.party_id);
     const charactersOf = groupBy(characters, (row) => row.party_id);
@@ -383,6 +461,7 @@ export class Parties {
               pending: saved(party.id, PENDING_SETTINGS_KEY) === undefined ? null : tableSettings(saved(party.id, PENDING_SETTINGS_KEY)),
             },
             members: (membersOf.get(party.id) ?? []).map((row) => row.username),
+            ...(isFounder ? { removed: ((saved(party.id, REMOVED_KEY) as string[] | undefined) ?? []).flatMap((id) => names.get(id) ?? []) } : {}),
             characters: (charactersOf.get(party.id) ?? []).map((row) => summary(row.data)),
             adventure: adventures.find((row) => row.party_id === party.id && row.ended_at === null)?.title ?? null,
             inCombat: fights.some((row) => row.party_id === party.id),

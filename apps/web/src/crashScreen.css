@@ -1,0 +1,32 @@
+.crash {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 12vh 1.25rem 2rem;
+}
+
+.crash h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.crash p {
+  margin: 0;
+}
+
+.crash-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.crash pre {
+  max-height: 40vh;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

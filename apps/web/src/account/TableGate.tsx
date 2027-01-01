@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../i18n.ts';
 import { accountApi, ApiError, tableDoor } from './api.ts';
 import type { StoredSession } from './session.ts';
@@ -32,20 +32,21 @@ export function TableGate(props: {
     setAsking(problem instanceof ApiError && problem.code === 'wrong-code');
   };
 
-  useEffect(() => {
+  const enter = useEffectEvent(async (current: () => boolean) => {
     if (partyId) return;
+    const mine = (await api.home()).parties.find((party) => party.slug === slug);
+    if (!current()) return;
+    if (!mine && !signupCode && !(await tableDoor(serverUrl, slug)).open) return current() && setAsking(true);
+    if (!current()) return;
+    const found = mine?.id ?? (await api.joinParty(slug, signupCode || undefined)).partyId;
+    if (!current()) return;
+    setPartyId(found);
+    onSeated();
+  });
+  const failed = useEffectEvent(fail);
+  useEffect(() => {
     let current = true;
-    const enter = async () => {
-      const mine = (await api.home()).parties.find((party) => party.slug === slug);
-      if (!current) return;
-      if (!mine && !signupCode && !(await tableDoor(serverUrl, slug)).open) return current && setAsking(true);
-      if (!current) return;
-      const found = mine?.id ?? (await api.joinParty(slug, signupCode || undefined)).partyId;
-      if (!current) return;
-      setPartyId(found);
-      onSeated();
-    };
-    enter().catch((problem: unknown) => current && fail(problem));
+    enter(() => current).catch((problem: unknown) => current && failed(problem));
     return () => {
       current = false;
     };

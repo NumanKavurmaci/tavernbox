@@ -7,10 +7,11 @@ import { namedAt, readerOf, type Reader, type WordKind } from '../keywords.ts';
 import { taleOf, type Tale } from '../battle/voices.ts';
 import { foughtAt, LINE_ICONS, logLines, type Someone } from '../logLines.ts';
 import { checkMath, checkTitle, rollMath } from '../labels.ts';
-import type { CastOption, GameView, PartyMember, LackingSpell, SpellCast, SpellStat } from '../model.ts';
+import { classText, type CastOption, type GameView, type PartyMember, type LackingSpell, type SpellCast, type SpellStat } from '../model.ts';
 import { sceneImage, TABLE_SCENE } from '../scenes.ts';
 import { isTyping } from '../typing.ts';
 import { useGrow } from '../useGrow.ts';
+import { useSecondsLeft } from '../useSecondsLeft.ts';
 import { useDictation } from '../useDictation.ts';
 import { CombatPanel } from './Combat.tsx';
 import { Fallen } from './Fallen.tsx';
@@ -30,6 +31,9 @@ function withSpoken(base: string, spoken: string, most: number): string {
   const tail = spoken.trim();
   return (head && tail ? `${head} ${tail}` : head || tail).slice(0, most);
 }
+
+/** The longest a table can have the GM wait for the party (`gatherActions`). */
+const LONGEST_ROUND_S = 300;
 
 /** How far from the end still counts as reading along, in pixels. */
 const NEAR_END = 80;
@@ -107,14 +111,15 @@ function useTyped(game: GameView, typed: Typed, setCast: Drafted['setCast']) {
   }, [typed, text]);
   useEffect(() => {
     const last = sent.current;
-    if (!last || !game.events.slice(-5).some((event) => answers(event, last))) return;
+    // Collected with the others' it is with the GM's table too, though not in the story yet.
+    if (!last || (game.round?.myAction !== last.words && !game.events.slice(-5).some((event) => answers(event, last)))) return;
     sent.current = null;
     setWaiting(false);
     if (!back.current) return;
     // They had come back for want of a connection, and had arrived after all.
     setText((now) => (now === last.words ? '' : now));
     setCast(null);
-  }, [game.events, setCast]);
+  }, [game.events, game.round, setCast]);
   useEffect(() => {
     const last = sent.current;
     if (last === null || (!game.error && game.status === 'open')) return;
@@ -222,6 +227,11 @@ export function Story(props: {
             <article className="entry narration draft">
               <span className="entry-who">GM</span>
               {game.draft ? <Paragraphs text={game.draft} /> : <p className="thinking">{t('GM düşünüyor…')}</p>}
+              {game.stopGm && (
+                <button type="button" className="ghost small" onClick={game.stopGm}>
+                  {t('Durdur')}
+                </button>
+              )}
             </article>
           )}
           {game.gmWriting && !game.gmBusy && (
@@ -296,6 +306,7 @@ function useReader(game: GameView): Reader {
   const named = useMemo(() => namedAt({ party, combat, events }), [party, combat, events]);
   const known = [...named].join('|');
   // `known` says all that is in `named`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => readerOf(named), [known]);
 }
 
@@ -448,7 +459,7 @@ function CharacterPicker({ game, onCreate }: { game: GameView; onCreate?: () => 
             <span>
               <strong>{member.name}</strong>
               <small>
-                {member.player ? t('Oynayan: {player}', { player: member.player }) : `${member.species} ${member.className} ${member.level}`}
+                {member.player ? t('Oynayan: {player}', { player: member.player }) : `${member.species} ${classText(member)}`}
                 {!member.player && !member.mine && t(' · sahibi şu an yok, onun yerine oynarsın')}
               </small>
             </span>
@@ -541,6 +552,7 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
   const [cut, setCut] = useState(0);
   const connected = game.status === 'open';
   const myAction = game.round?.myAction ?? null;
+  const waited = useSecondsLeft(game.round?.until ?? null, LONGEST_ROUND_S);
   const canAct = connected && !game.gmBusy && myAction === null;
   const { suggestions, act, command } = game;
   const folded = useLook().suggestions === 'hide';
@@ -626,9 +638,15 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
 
   return (
     <div className="actionbar">
+      {game.round?.others?.map(({ name, text: words }) => (
+        <p key={name} className="round-said">
+          <b>{name}</b> {words}
+        </p>
+      ))}
       {game.round && (
-        <p className="round" role="status">
-          <span>{tx('{submitted}/{total} oyuncu eylemini gönderdi', { submitted: game.round.submitted, total: game.round.total })}</span>
+        <p className="round">
+          <span role="status">{tx('{submitted}/{total} oyuncu eylemini gönderdi', { submitted: game.round.submitted, total: game.round.total })}</span>
+          {waited !== null && <span className="round-left">{t('GM en geç {seconds} sn sonra başlar', { seconds: waited })}</span>}
           {myAction !== null && game.proceed && (
             <button type="button" className="ghost small" onClick={game.proceed}>
               {t('Beklemeden devam et')}
@@ -642,7 +660,11 @@ function ActionBar({ game, typed, drafted, keys, onCreate }: { game: GameView; t
           <span className="entry-who">{t('Eylemin gönderildi')}</span>
           <p>{myAction}</p>
           {game.retract && (
-            <button type="button" className="ghost small" onClick={game.retract}>
+            <button type="button" className="ghost small" onClick={() => {
+                // The words come back to be changed.
+                setText(myAction);
+                game.retract?.();
+              }}>
               {t('Değiştir')}
             </button>
           )}

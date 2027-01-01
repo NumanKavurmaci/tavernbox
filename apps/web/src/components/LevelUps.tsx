@@ -21,7 +21,7 @@ export function LevelUps({ game: { events, status } }: { game: GameView }) {
     if (last === null) return;
     const event = events.findLast((one) => one.seq > last && one.type === 'character' && one.kind === 'level_up');
     if (event?.type === 'character' && event.amount !== undefined) setRisen({ key: event.seq, name: event.characterName, level: event.amount });
-  }, [newest, status]);
+  }, [events, newest, status]);
   useEffect(() => {
     if (!risen) return;
     const timer = window.setTimeout(() => setRisen(null), STAYS_MS);

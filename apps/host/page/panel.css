@@ -83,6 +83,7 @@ small {
 
 .box-head,
 .problem,
+.update,
 .board {
   grid-column: 1 / -1;
 }
@@ -414,6 +415,21 @@ input[type='file'] {
   background: #2a1614;
   border: 1px solid #6a322c;
   border-radius: 10px;
+}
+
+.update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--rim-edge);
+  border-radius: 10px;
+}
+
+.update[hidden] {
+  display: none;
 }
 
 .problem > div {

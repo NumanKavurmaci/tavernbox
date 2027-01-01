@@ -23,11 +23,11 @@ export function useQuietDice(game: GameView): GameView {
   const { rollRequest: request = null, liveCheck, answerRoll, dismissCheck, status } = game;
   const hushed = quiet && request !== null && rollsItself(game, request);
   const unseen = quiet && liveCheck !== null && (liveCheck.inFight === true || game.combat !== null);
-  // One request gets one answer.
-  const answered = useRef<RollRequest | null>(null);
+  // One question gets one answer, also when it is told anew because somebody else has rolled.
+  const answered = useRef<number | RollRequest | null>(null);
   useEffect(() => {
-    if (!hushed || status !== 'open' || answered.current === request) return;
-    answered.current = request;
+    if (!hushed || status !== 'open' || answered.current === (request.askId ?? request)) return;
+    answered.current = request.askId ?? request;
     answerRoll?.(request.characterId, true);
   }, [hushed, request, status, answerRoll]);
   useEffect(() => {

@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { PHONE, PHONE_ACROSS, stage } from './table.ts';
+import { paste, PHONE, PHONE_ACROSS, stage } from './table.ts';
 
 /**
  * What the game of three AI players and an AI in the Game Master's seat (25 December 2026) found wrong on the
@@ -8,7 +8,7 @@ import { PHONE, PHONE_ACROSS, stage } from './table.ts';
  * `vitest.browser.config.ts` for how to run these.
  */
 
-const { seat } = stage();
+const { seat, shot } = stage();
 
 /** Whether the middle of it is on the screen with nothing in front. */
 const reachable = (locator: Locator): Promise<boolean> =>
@@ -91,8 +91,8 @@ describe('a fight on a computer', () => {
     const page = pages[0]!;
     await page.locator('.map-frame').waitFor();
     await page.waitForTimeout(500);
-    // Every word of a name that stands on more than one line.
-    const broken = await page.evaluate(() => {
+    // Every word of a name that stands on more than one line, also in a font as wide as some computers have.
+    const broken = () => page.evaluate(() => {
       const words: string[] = [];
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = texts.nextNode(); node; node = texts.nextNode()) {
@@ -105,7 +105,11 @@ describe('a fight on a computer', () => {
       }
       return words;
     });
-    expect(broken).toEqual([]);
+    expect(await broken()).toEqual([]);
+    await page.evaluate(() => document.documentElement.style.setProperty('--ui', "'DejaVu Sans', Verdana"));
+    await page.waitForTimeout(300);
+    await shot(page, 'long-names');
+    expect(await broken()).toEqual([]);
   });
 
   it('"Buraya yürü" can be read on its button', async () => {
@@ -198,9 +202,7 @@ describe('beside the story', () => {
     const table = await seat({ lira: 'Lira' });
     const page = await table.look(table.players[0]!.user);
     await page.locator('#action').click();
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: table.base });
-    await page.evaluate(() => navigator.clipboard.writeText('Uzun bir hikâye anlatıyorum. '.repeat(320)));
-    await page.keyboard.press('Control+V');
+    await paste(page, 'Uzun bir hikâye anlatıyorum. '.repeat(320));
     await page.waitForTimeout(400);
     expect((await page.locator('#action').inputValue()).length).toBe(1000);
     const text = await page.locator('body').innerText();
@@ -225,8 +227,8 @@ describe('beside the story', () => {
     const page = await table.look(table.players[0]!.user);
     await page.getByText('Bağlı', { exact: true }).waitFor();
     await page.context().setOffline(true);
-    await page.waitForTimeout(3000);
-    expect(await page.getByText('Bağlı', { exact: true }).isVisible()).toBe(false);
+    // Not a look at the end of a wait: WebKit still lets a new WebSocket through, and the page is back in a second.
+    await page.getByText('Bağlı', { exact: true }).waitFor({ state: 'hidden', timeout: 2000 });
   });
 });
 
@@ -341,5 +343,27 @@ describe('without a table', () => {
     await page.locator('.cc-step').first().click();
     await page.waitForTimeout(300);
     expect(await step.innerText()).not.toContain('✓');
+  });
+});
+
+describe('pictures and words', () => {
+  it('has a picture of its own for every button of the top bar on a phone', async () => {
+    const table = await seat({ lira: 'Lira' });
+    const page = await table.look(table.gm, PHONE);
+    await page.locator('.topbar').getByTitle('Davet linki').waitFor();
+    const pictures = await page.locator('.topbar .player-name .icon path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));
+    expect(pictures.length).toBeGreaterThan(2);
+    expect(new Set(pictures).size).toBe(pictures.length);
+    await shot(page, 'topbar-phone');
+  });
+
+  it('calls the parts of the guide what their pages call them', async () => {
+    const table = await seat({ lira: 'Lira' });
+    const page = await table.look(null, {}, '/guide');
+    for (const name of ['Sınıflar', 'Irklar', 'Geçmişler', 'Marifetler', 'Büyüler', 'Eşyalar', 'Canavarlar', 'Kurallar']) {
+      await page.locator('nav').getByRole('link', { name, exact: true }).first().click();
+      await page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+    }
+    await shot(page, 'guide-nav');
   });
 });

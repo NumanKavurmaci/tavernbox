@@ -2,6 +2,43 @@
 
 **English** · [Türkçe](../tr/surum-notlari.md)
 
+## Next version
+
+Characters of several classes, rules put right before the beta, and new table settings.
+
+- An answer that comes late no longer answers the question after it, so no Reaction is spent without asking.
+- A Versatile weapon is held in both hands when they are free, in an Opportunity Attack too.
+- Bardic Inspiration, Inspiring Movement and Tactical Mind ask first, for a player who wants to be asked.
+- A Beast Master's companion walks on its own, can Dash, Disengage, Dodge or Help through Exceptional Training, and comes
+  back from death within a fight for a spell slot.
+- The forms of the Circle of the Moon have their own attacks. Improved Shadow Step can carry a Stunning Strike. Life Bond,
+  Wormlike Movement, Remarkable Athlete and Assassin's Tools follow the book.
+- Darkness, Conjure Animals and Gust of Wind can be moved on later turns; Dimension Door takes a friend along. A harpy's
+  song draws its listener in.
+- On the screen: the Hit Points left in an Arcane Ward, who forces a saving throw, what Cutting Words took off an enemy's
+  roll, a spell stopped by a globe, the price of a feature once its free use is gone, and which Tamed Surges the GM tells.
+- A new page of settings, "AI GM", all off by default: collecting the party's actions, a time limit for the GM, a button
+  that stops it, a daily spending limit and a daily number of turns.
+- While actions are collected everyone sees what the others wrote, and can take their own back or go on without waiting.
+- New setting "Silver Pieces", off by default: prices and purses are in GP and SP, and cheap things cost what they are
+  worth.
+- New setting "Ready action", off by default: an attack or a spell is held back, and its player is asked to use it with
+  their Reaction when an enemy comes within reach, attacks or casts a spell.
+- New setting "Several classes (Multiclass)", on by default: a character that levels up can take the new level in another
+  class when the primary abilities of both are 13 or higher. Spell slots, proficiencies and Hit Dice come together by the
+  2024 rules, and the spells of each class are prepared apart. With the setting off, characters go on in the classes they
+  have.
+- The first start of a new version keeps a copy of the saves in `data/backups`. A save from a newer version is not opened.
+- When the AI GM falls silent the table says why. A page that breaks says what to do, logs are kept, and the setup panel
+  writes a file to send with "Report a problem" that holds no keys.
+- The setup panel tells when a newer version is out. `UPDATE_CHECK=off` keeps it from asking.
+- A player can leave a party, and its founder can take one out. A new table setting decides what becomes of the
+  character: it goes with its player, stays for the others to play, or it is asked each time.
+- Wild Shape keeps the Unarmored Defense, the extra speed, the Extra Attack and the Reckless Attack another class gives.
+  Shillelagh uses the ability of the class that knows it.
+- The time limit of the AI GM stands still while it waits for a player to roll, and a stopped turn asks for no more rolls.
+- On the map, the distance to a target no longer covers its name, and names on the last row are not cut off.
+
 ## 1.0.14 Alpha (1 January 2027)
 
 Spells can ask for their components, at the tables that want it.

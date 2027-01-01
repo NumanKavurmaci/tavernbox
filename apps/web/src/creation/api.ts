@@ -233,6 +233,8 @@ export interface CreationData {
   combatSuperiority: { maneuvers: number }[];
   /** Features that let the player pick skills or tools, and from which list. */
   skillFeatures: Record<string, PickFrom>;
+  /** The skills and tools a class lets a character pick that takes it up after another. */
+  multiclassing?: Record<string, { primary: string[]; weapons: string[]; skills?: PickFrom; toolChoices?: PickFrom }>;
   toolFeatures: Record<string, PickFrom>;
   invocations: Record<string, InvocationOption>;
   /** Savant features by the school whose spells they add to the spellbook, with how many in all at each level (the index is the level). */

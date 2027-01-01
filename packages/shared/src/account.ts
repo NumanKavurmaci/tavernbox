@@ -38,6 +38,10 @@ export const NewPartySchema = z.object({
 /** Bringing a stored character to a party; `replaces` is the user's dead character there whose place it takes. */
 export const BringCharacterSchema = z.object({ replaces: z.string().min(1).max(100).optional() });
 
+/** Ending a membership. `character` answers for its characters at a table whose `leavers` setting asks. */
+export const LeaveSchema = z.object({ character: z.enum(['goes', 'stays']).optional() });
+export type CharacterOfLeaver = NonNullable<z.output<typeof LeaveSchema>['character']>;
+
 export const JoinPartySchema = z.object({ game: SlugSchema, code: z.string().trim().max(100).optional() });
 
 export const InviteSchema = z.object({
@@ -79,6 +83,8 @@ export interface HeroSummary {
   name: string;
   className: string;
   level: number;
+  /** One of several classes: "Fighter 5 / Wizard 3". */
+  classLine?: string;
 }
 
 export interface PartySummary {
@@ -96,7 +102,10 @@ export interface PartySummary {
   gm: string | null;
   /** How the table plays: the settings in force, and those waiting for a fight to end. */
   settings: TableSettingsView;
+  /** The founder comes first. */
   members: string[];
+  /** For the founder alone: players they took out of the party, who cannot come back until they are let in again. */
+  removed?: string[];
   characters: HeroSummary[];
   /** Title of the scenario being played. */
   adventure: string | null;
@@ -183,7 +192,7 @@ export interface PracticeOptions {
   /** Ready-made heroes of every class and subclass; the subclass counts from level 3 on. */
   heroes: Array<{ id: string; className: string; subclassName: string }>;
   /** The user's own characters. They take part as copies, rested. */
-  characters: Array<{ id: string; name: string; className: string; level: number; dead: boolean }>;
+  characters: Array<{ id: string; name: string; className: string; level: number; /** Each class with its level, for one with several. */ classLine?: string; dead: boolean }>;
   monsters: Array<{ index: string; name: string; cr: number; xp: number }>;
   /** By level, from 1: the Experience Points one character of it adds to what a fight may be worth. */
   budgets: Array<{ low: number; moderate: number; high: number }>;

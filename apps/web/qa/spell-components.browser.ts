@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { PHONE, button, fits, stage, type Table } from './table.ts';
+import { PHONE, button, fits, hold, stage, type Table } from './table.ts';
 
 /** The spell components rule on the screens; see `vitest.browser.config.ts` for how to run these. */
 
@@ -108,9 +108,7 @@ describe('a spell whose components are lacking', () => {
         // Held, as a finger does to read.
         // The tab glides into sight first.
         await page.waitForTimeout(600);
-        const { x, y, width, height } = (await tile.boundingBox())!;
-        const finger = await page.context().newCDPSession(page);
-        await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] });
+        await hold(tile);
         await page.waitForTimeout(600);
       }
       const tip = page.locator('.move-tip');

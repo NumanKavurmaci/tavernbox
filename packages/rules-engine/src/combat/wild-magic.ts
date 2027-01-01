@@ -72,6 +72,8 @@ const SURGE_EFFECTS: Partial<Record<WildSurge, (ctx: Ctx, sorcerer: Combatant) =
   'lightning-strike': (ctx, sorcerer) => void lash(ctx, sorcerer, '4d10', 'lightning'),
 };
 
+export const PLAYED_SURGES = Object.keys(SURGE_EFFECTS) as WildSurge[];
+
 /** How welcome a surge is: one the engine plays out for the Sorcerer, one the Game Master tells, or the one that frightens it. */
 const welcome = (roll: number): number => (wildSurge(roll) === 'sudden-fear' ? 0 : SURGE_EFFECTS[wildSurge(roll)] ? 2 : 1);
 const better = (a: number, b: number): number => (welcome(b) > welcome(a) ? b : a);

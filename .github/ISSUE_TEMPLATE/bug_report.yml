@@ -1,0 +1,63 @@
+name: Bug report / Hata bildirimi
+description: Something in the game does not work as it should. / Oyunda bir şey olması gerektiği gibi çalışmıyor.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Turkish. This page is public: leave out API keys, passwords and invitation links.
+
+        İngilizce ya da Türkçe yazabilirsin. Bu sayfa herkese açıktır: API anahtarı, şifre ve davet linki yazma.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Ne oldu?
+      description: Also say what you expected instead. A screenshot helps. / Ne olmasını beklediğini de yaz. Ekran görüntüsü işe yarar.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again? / Nasıl yeniden olur?
+      placeholder: |
+        1. 
+        2. 
+        3. 
+  - type: input
+    id: version
+    attributes:
+      label: Version / Sürüm
+      description: The setup panel fills it in. It is also in the name of the file you downloaded. / Kurulum paneli kendisi yazar. İndirdiğin dosyanın adında da yazar.
+      placeholder: 1.0.14-alpha
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it? / Nerede gördün?
+      options:
+        - In the game, on a computer / Oyunda, bilgisayarda
+        - In the game, on a phone or tablet / Oyunda, telefon ya da tablette
+        - In the setup panel / Kurulum panelinde
+        - While installing / Kurarken
+        - Somewhere else / Başka bir yerde
+  - type: dropdown
+    id: gm
+    attributes:
+      label: Who was the Game Master? / Game Master kimdi?
+      options:
+        - Claude
+        - ChatGPT
+        - Gemini
+        - Grok
+        - An AI on my computer / Bilgisayarımdaki yapay zekâ
+        - A player / Bir oyuncu
+        - I do not know / Bilmiyorum
+  - type: textarea
+    id: details
+    attributes:
+      label: Technical details / Teknik ayrıntı
+      description: |
+        If you are the host, press "Report a problem" in the setup panel and drag the file it makes here. Look through it first. If you are a player, paste what "Copy the error" gave you.
+
+        Ev sahibiysen kurulum panelindeki "Sorun bildir"e bas ve hazırladığı dosyayı buraya sürükle. Önce bir göz at. Oyuncuysan "Hatayı kopyala"nın verdiğini yapıştır.

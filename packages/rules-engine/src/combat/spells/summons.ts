@@ -1,12 +1,13 @@
 /** Spells that call something to fight beside the caster. */
+import { hasSubclass } from '../../class-parts.ts';
 import type { DamageType } from '../../content.ts';
-import { addCondition, addEffect, bestType, forOneMinute, hasFeature, hostile, isSorcery, present, removeEffects, rollAttack, rollSave, shove, untilStartOfNextTurn } from '../core.ts';
+import { addCondition, addEffect, bestType, forOneMinute, hasFeature, hostile, isSorcery, present, removeEffects, rollAttack, rollSave, shove, untilStartOfNextTurn, levelAs } from '../core.ts';
 import { squareOf } from '../areas.ts';
 import { canLandOn, landingNear, squaresNear, squaresOf, standingOn } from '../space.ts';
 import { FAMILIAR_FORMS, STEED_SPELL, callRoom, keep, raise, raisedBy, renew, summon, type Joining } from '../summons.ts';
 import { RuleError, type Combatant } from '../types.ts';
 import { healing } from './healing.ts';
-import { areaDamage, concentrate, damage, dice, emanation, hazard, held, keepRunning, saveForDamage, shine, spiritualWeaponAttack, standing, transmuted } from './helpers.ts';
+import { areaDamage, concentrate, damage, dice, emanation, hazard, held, keepRunning, saveForDamage, shine, spiritualWeaponAttack, standing, steerable, transmuted } from './helpers.ts';
 import { DRACONIC_TYPES, spirit, spiritForms } from './spirits.ts';
 import type { CastContext, SpellMechanics } from './types.ts';
 
@@ -51,8 +52,8 @@ const calling = (spell: string, also?: (c: CastContext) => void): SpellMechanics
       const thrall = spell === 'summon-aberration' && hasFeature(c.caster, 'create-thrall');
       for (const called of call(c, CALL_FEET, 1, thrall ? { origin: { spell, level: c.castLevel } } : undefined)) {
         // Phantasmal Creatures: an illusion that cost no spell slot has half the Hit Points.
-        if (!c.usedSlot && c.caster.sheet?.subclassId === 'illusionist' && (spell === 'summon-beast' || spell === 'summon-fey')) called.hpMax = called.hp = Math.max(1, Math.floor(called.hpMax / 2));
-        if (thrall) called.tempHp = c.caster.level + Math.max(0, c.abilityModifier);
+        if (!c.usedSlot && c.caster.sheet !== undefined && hasSubclass(c.caster.sheet, 'illusionist') && (spell === 'summon-beast' || spell === 'summon-fey')) called.hpMax = called.hp = Math.max(1, Math.floor(called.hpMax / 2));
+        if (thrall) called.tempHp = levelAs(c.caster, 'warlock') + Math.max(0, c.abilityModifier);
       }
       also?.(c);
     },
@@ -187,9 +188,15 @@ export const SUMMON_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   'conjure-animals': {
     time: 'action',
     target: { type: 'area', max: 4, range: 60, shape: { kind: 'sphere', feet: 10 }, spares: true },
+    // On a later turn the pack moves along when its caster does.
+    again: 'conjure-animals',
+    againTime: 'free',
+    againWhen: (caster) => (caster.turn.walked ?? 0) > 0,
+    later: true,
     cast(c) {
       // A spectral pack fills the area: creatures there save or are savaged, now and whenever they end a turn in it.
-      concentrate(c);
+      if (!c.again) concentrate(c);
+      steerable(c, 'conjure-animals');
       const foes = c.targets.filter((target) => hostile(c.caster, target));
       areaDamage(c, foes, 'dex', dice(3 + c.up, 10), 'slashing', 'none');
       hazard(c, 'dex', dice(3 + c.up, 10), 'slashing', 'enemies', true);

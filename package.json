@@ -15,13 +15,21 @@
     "build": "pnpm --filter @dnd/web build",
     "start": "pnpm --filter @dnd/server start",
     "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "verify": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:browser",
     "typecheck": "pnpm -r typecheck",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ apps/web/src",
     "gm:smoke": "pnpm --filter @dnd/server gm:smoke",
     "gm:qa": "pnpm --filter @dnd/server gm:qa",
+    "save:sample": "pnpm --filter @dnd/server save:sample",
     "user:password": "pnpm --filter @dnd/server user:password"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/eslint-parser": "^8.1.8",
     "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

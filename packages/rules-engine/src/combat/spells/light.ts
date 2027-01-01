@@ -1,7 +1,7 @@
 /** Spells of light and of what hides: lights, the Darkness of a spell, fog and Silence (`sight.ts`). */
-import { clearHazards, clearLights } from '../core.ts';
+import { clearHazards, clearLights, hasFeature } from '../core.ts';
 import { shinesOn } from '../space.ts';
-import { concentrate, shine, veil } from './helpers.ts';
+import { concentrate, shine, steerable, veil } from './helpers.ts';
 import type { SpellMechanics } from './types.ts';
 
 /** Darkness puts out the lights of spells of this level or lower that shine into it. */
@@ -40,8 +40,13 @@ export const LIGHT_SPELLS: Readonly<Record<string, SpellMechanics>> = {
   darkness: {
     time: 'action',
     target: { type: 'area', max: 3, range: 60, shape: { kind: 'sphere', feet: 15 } },
+    again: 'darkness',
+    againTime: 'free',
+    later: true,
     cast(c) {
-      concentrate(c);
+      if (!c.again) concentrate(c);
+      // Shadow Arts: the Darkness the Monk paid for with Focus moves within 60 feet of it on each of its later turns.
+      if (!c.usedSlot && hasFeature(c.caster, 'shadow-arts')) steerable(c, 'darkness');
       veil(c, 'darkness');
       const dark = c.area ?? [];
       clearLights(c.ctx, (light) => (light.castLevel ?? 0) <= DARKNESS_QUENCHES && shinesOn(c.ctx.enc, light, dark));

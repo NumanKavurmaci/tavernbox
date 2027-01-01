@@ -1,0 +1,82 @@
+# Quick on every push to development, everything on the way to main. `pnpm verify` does the same on one computer.
+name: Check
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the checks of the one before pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: Lint, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+
+  tests:
+    name: Tests
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm test --exclude '**/rules/levels.test.ts'
+
+  # One file of whole fights takes longer than all the other tests together, and no second core can help it.
+  fights:
+    name: Long fights
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm test rules/levels.test.ts
+
+  browser:
+    name: Browser tests in ${{ matrix.browser }}
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      QA_BROWSER: ${{ matrix.browser }}
+      QA_SHOTS: ${{ github.workspace }}/test-results
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm install -g playwright@1.63.0
+      # Half a minute, unless the download hangs: then it is worth starting over, and no more than once.
+      - run: playwright install-deps ${{ matrix.browser }}
+        timeout-minutes: 5
+      - run: timeout 120 playwright install ${{ matrix.browser }} || playwright install ${{ matrix.browser }}
+        timeout-minutes: 5
+      - run: mkdir -p test-results
+      - run: pnpm build
+      - run: pnpm test:browser
+      # What every page showed at the end of its test.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: test-results
+          retention-days: 7

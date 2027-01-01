@@ -90,6 +90,8 @@ function named(game: Game, n: number): boolean {
 }
 
 function mentions(text: string, n: number, language: string): boolean {
+  // Silver is a tenth of a GP: the story says "2 gold and 3 silver".
+  if (!Number.isInteger(n)) return [Math.floor(n), Math.round((n % 1) * 10)].every((part) => part === 0 || mentions(text, part, language));
   const lower = text.toLocaleLowerCase(language);
   return spellings(n).some((word) => new RegExp(`(?<![\\p{L}\\d])${word}(?![\\p{L}\\d])`, 'u').test(lower));
 }

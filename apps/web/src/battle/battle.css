@@ -97,6 +97,38 @@
   flex: 1 0 100%;
 }
 
+/* The Ready action: what is held back, and until when. */
+.hold-back {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+}
+
+.hold-back label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hold-back select {
+  width: auto;
+  max-width: 16rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+}
+
+.hold-back .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* The map earns the whole width of a large screen. */
 .app:has(.layout-battle) {
   max-width: 118rem;
@@ -112,6 +144,8 @@
   scrollbar-width: thin;
   background: #0b0a0e;
   touch-action: pan-x pan-y;
+  /* Room for the names of who stands on the last row. */
+  padding-bottom: 14px;
 }
 
 .map {
@@ -120,6 +154,10 @@
   max-height: calc(100% * var(--zoom, 1));
   margin: auto;
   user-select: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  clip-path: inset(0 0 -14px);
 }
 
 .map text {
@@ -689,6 +727,21 @@ button.bt-row.bt-now {
   letter-spacing: -0.01em;
 }
 
+/* In a wide font such a word does not fit beside the distance, which goes below it then. */
+.bt-row:has(.bt-long-name) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.bt-row:has(.bt-long-name) .bt-who {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+
+.bt-row:has(.bt-long-name) .bt-feet {
+  margin-left: auto;
+}
+
 .bt-who .bt-focus {
   overflow-wrap: break-word;
   font-size: 0.72rem;
@@ -958,6 +1011,8 @@ button.bt-row.bt-now {
   .map-frame {
     height: 48dvh;
     flex: none;
+    /* As high as the map, which runs past the frame here: its room below is scrolled to with it. */
+    grid-template-rows: max-content;
   }
 
   .map {
@@ -1181,6 +1236,19 @@ button.bt-row.bt-now {
     max-height: 62%;
     box-sizing: border-box;
     overflow-y: auto;
+  }
+
+  /* A high-level spell with its slots, Metamagic and surges is taller than the panel: its last step stays in sight. */
+  .bt-main .turn-target .turn-confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  .bt-main .turn-target .turn-confirm:disabled {
+    opacity: 1;
+    background: var(--panel-raised);
+    color: var(--muted);
   }
 
   .bt-main .turn:has(.spell-picker) {

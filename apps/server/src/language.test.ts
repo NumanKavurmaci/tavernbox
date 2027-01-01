@@ -182,7 +182,7 @@ describe('the server', () => {
     for (const language of LANGUAGES) {
       const app = await buildApp({ database: ':memory:', webOrigins: [], logger: false, language });
       close = () => app.close();
-      expect((await app.inject({ method: 'GET', url: '/health' })).json()).toEqual({ ok: true, language });
+      expect((await app.inject({ method: 'GET', url: '/health' })).json()).toMatchObject({ ok: true, language });
       const creation = (await app.inject({ method: 'GET', url: '/api/creation' })).json() as { pregens: unknown; scholarSkills: string[] };
       expect(creation.pregens).toEqual(JSON.parse(JSON.stringify(pregens(language))));
       expect(creation.scholarSkills).toContain('arcana');

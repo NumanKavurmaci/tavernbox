@@ -46,6 +46,7 @@ export const METHODS = {
 
 const WAITS = t('Bu sürede atılmayan zarı sunucu atar.');
 const holds = (limit: number) => t('Bir karakter aynı anda en çok {limit} tane tutabilir.', { limit });
+const minutes = (count: number) => t('{count} dakika', { count });
 const searches = (tries: number) => t('Parti iki dinlenme arasında {tries} kez eşya arayabilir.', { tries });
 
 const timesXp = (times: string) => t('Kazanılan her XP {times} ile çarpılır.', { times });
@@ -98,6 +99,15 @@ export const CATEGORIES: readonly Category[] = [
         { value: 1, rule: 'both', name: t('Tek atış'), text: t('Oyuncu bir kez atar ve gelenle oynar.') },
         { value: 3, rule: 'house', name: t('3 atış'), text: t('Oyuncu en çok 3 kez atar, attıklarından birini seçer.') },
       ]),
+      choice('multiclass', t('Birden çok sınıf (Multiclass)'), t('5.5e’de karakter yeni seviyesini başka bir sınıfta alabilir. 5e’de bu seçmeli bir kuraldır: Game Master isterse kullanılır.'), [
+        { value: true, rule: '2024', name: t('Açık'), text: t('Seviye atlayan karakter isterse başka bir sınıfın 1. seviyesini alır. Bunun için iki sınıfın da ana kabiliyeti en az 13 olmalıdır.') },
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Her karakter başladığı sınıfta ilerler. Daha önce ikinci bir sınıf almış karakterler sınıflarını korur ve onlarda ilerler.') },
+      ]),
+      choice('leavers', t('Ayrılan oyuncunun karakteri'), t('Kitaplarda böyle bir kural yoktur, masa karar verir.'), [
+        { value: 'with-player', rule: 'table', name: t('Oyuncuyla gider'), text: t('Karakter eşyası ve altınıyla oyuncusunun listesine döner. Savaş varsa savaş bitince gider.') },
+        { value: 'stays', rule: 'table', name: t('Masada kalır'), text: t('Karakter partide sahipsiz kalır, isteyen oynar. Ayrılan ya da çıkarılan oyuncu karakterini kaybeder.') },
+        { value: 'ask', rule: 'table', name: t('Her seferinde sorulur'), text: t('Ayrılan oyuncu ya da onu çıkaran kurucu, o anda seçer.') },
+      ]),
       choice('xpMultiplier', t('XP çarpanı'), t('Kitaplarda XP çarpanı yoktur, XP yazıldığı kadar verilir.'), [
         { value: 0.5, rule: 'house', name: t('0,5'), text: timesXp(t('0,5')) },
         { value: 1, rule: 'both', name: '1', text: t('XP, kural kitabındaki kadar kazanılır.') },
@@ -125,6 +135,10 @@ export const CATEGORIES: readonly Category[] = [
       choice('highGround', t('Yüksekten atış'), t('İki kitapta da yüksekte durmak saldırı zarını değiştirmez.'), [
         { value: true, rule: 'house', name: t('Açık'), text: t('Menzilli saldırıda en az 10 ft yukarıdaki Avantaj, aşağıdaki Dezavantaj alır.') },
         { value: false, rule: 'both', name: t('Kapalı'), text: t('Yükseklik zarları etkilemez. Siper ve düşme hasarı kalır.') },
+      ]),
+      choice('readyAction', t('Hazırlan (Ready)'), t('İki kitapta da Ready aksiyonu vardır: bir hamleyi bekletir, seçtiğin an gelince Reaksiyonunla yaparsın.'), [
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Savaşta düğmesi çıkmaz. İsteyen ne beklediğini GM’e yazar.') },
+        { value: true, rule: 'both', name: t('Açık'), text: t('Bir saldırı ya da büyü bekletilir. Beklenen an üçten biridir: bir düşman menzile girince, saldırınca ya da büyü yapınca.') },
       ]),
       choice('sharedTurns', t('Dostların sırası'), t('İki kitapta da herkes Öncelik sırasına göre, kendi turunda oynar.'), [
         { value: false, rule: 'both', name: t('Tek tek'), text: t('Herkes Öncelik sırasına göre, kendi turunda oynar.') },
@@ -161,6 +175,10 @@ export const CATEGORIES: readonly Category[] = [
         { value: 'normal', rule: 'house', name: t('Normal'), text: searches(3) },
         { value: 'few', rule: 'house', name: t('Az'), text: searches(1) },
         { value: 'many', rule: 'house', name: t('Bol'), text: searches(6) },
+      ]),
+      choice('silver', t('Gümüş para'), t('İki kitapta da para platin, altın, elektrum, gümüş ve bakırdır: 10 SP = 1 GP, 10 CP = 1 SP.'), [
+        { value: false, rule: 'house', name: t('Kapalı'), text: t('Her şey tam GP ile ödenir. Ucuz şeyler de 1 GP tutar.') },
+        { value: true, rule: 'both', name: t('Açık'), text: t('Fiyatlar ve keseler GP ve SP ile yazılır, 10 SP 1 GP’dir. Ucuz eşyaların fiyatı gerçek değerine iner, GM de yemek ve yatak gibi şeylere gümüşle fiyat biçer. Bakır sayılmaz: en küçük fiyat 1 SP’dir.') },
       ]),
       choice('encumbrance', t('Taşıma kapasitesi'), t('İki kitapta da taşıma sınırı Kuvvetin 15 katı lb’dir. Goliath bir boy büyük sayılır.'), [
         { value: false, rule: 'house', name: t('Sayılmaz'), text: t('Eşyaların ağırlığı önemsizdir.') },
@@ -206,6 +224,34 @@ export const CATEGORIES: readonly Category[] = [
         { value: 'speech', name: t('Konuşma ve sesler'), text: t('Savaşta konuşabilen düşmanlar laf atar, ötekiler hırlar ve kükrer. Sözler akışta ve haritada görünür.') },
         { value: 'sounds', name: t('Yalnız sesler'), text: t('Düşmanlar konuşmaz; yalnız kükreme, inleme ve ölüm çığlığı duyulur.') },
         { value: 'off', name: t('Kapalı'), text: t('Düşmanlar savaşta ses çıkarmaz. Ölümleri akışta yine anlatılır.') },
+      ]),
+    ],
+  },
+  {
+    // Shown where a player is the Game Master too: the AI can take that seat over later.
+    id: 'ai',
+    name: t('Yapay zekâ GM'),
+    icon: 'hourglass',
+    settings: [
+      choice('gatherActions', t('Eylemleri birlikte topla'), t('Kitaplar savaş dışında kimin ne zaman konuşacağını masaya bırakır. Game Master herkesi dinleyip sonra karar verebilir.'), [
+        { value: null, rule: 'table', name: t('Kapalı'), text: t('Yapay zekâ GM her mesajı gelir gelmez yanıtlar.') },
+        ...([60, 120, 300] as const).map((value) => ({ value, rule: 'table' as const, name: minutes(value / 60), text: t('Savaş dışında GM herkesin ne yaptığını söylemesini en çok {time} bekler, sonra hepsini tek seferde yanıtlar. Yazan biri beklemeden devam ettirebilir. Masada tek oyuncu varsa beklenmez.', { time: minutes(value / 60) }) })),
+      ]),
+      choice('gmTurnLimit', t('GM’in süre sınırı'), null, [
+        { value: null, name: t('Süresiz'), text: t('GM’in yanıtı ne kadar sürerse sürsün beklenir.') },
+        ...([60, 120, 300] as const).map((value) => ({ value, name: minutes(value / 60), text: t('GM {time} içinde bitiremezse turu durdurulur ve oyuncular yeniden yazabilir. O ana kadar atılan zarlar ve olanlar geçerli kalır.', { time: minutes(value / 60) }) })),
+      ]),
+      choice('gmCancel', t('GM’i durdurma'), null, [
+        { value: false, name: t('Kapalı'), text: t('GM başladığı turu bitirir.') },
+        { value: true, name: t('Açık'), text: t('GM düşünürken her oyuncu “Durdur” düğmesine basabilir. O ana kadar atılan zarlar ve olanlar geçerli kalır.') },
+      ]),
+      choice('gmSpendLimit', t('Günlük harcama tavanı'), null, [
+        { value: null, name: t('Sınırsız'), text: t('Oyun, yapay zekâ harcamasını sınırlamaz.') },
+        ...([1, 5, 10, 25] as const).map((value) => ({ value, name: t('{usd} $', { usd: value }), text: t('GM’in bugünkü turları liste fiyatıyla {usd} doları bulunca yeni tur başlamaz; gece yarısı sıfırlanır. Son tur tavanı biraz aşabilir, yarıda kesilen bir yanıt eksik sayılabilir. Fiyatı bilinmeyen modelde bu sınır çalışmaz, yerel modelde harcama 0 sayılır.', { usd: value }) })),
+      ]),
+      choice('gmTurnsPerDay', t('Günlük GM turu'), null, [
+        { value: null, name: t('Sınırsız'), text: t('Yapay zekâ GM bir günde istediğiniz kadar yanıt verir.') },
+        ...([50, 100, 200] as const).map((value) => ({ value, name: String(value), text: t('Yapay zekâ GM bir günde en çok {turns} tur oynar, sayaç gece yarısı sıfırlanır.', { turns: value }) })),
       ]),
     ],
   },

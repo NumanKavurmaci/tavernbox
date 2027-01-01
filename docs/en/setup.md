@@ -151,6 +151,11 @@ are kept. When the party returns to the table, the game continues where it left 
   removed from a party stays in the player's list and can be added to another party.
 - While the owner is not connected, another player can play the character, but cannot level it up
   or remove it from the party.
+- A player can leave a party on the "My parties" screen, and whoever created it can take players out there. The
+  character goes with its player; in a fight it stays until the fight is over, and another player can play it
+  meanwhile. The table setting "Character of a player who leaves" can keep it at the table instead, for the others to
+  play, or ask each time. Someone who was taken out cannot come back with the invite link until they are let in again. Whoever
+  created the party cannot leave it, only delete it.
 - Each party's table has its own address: `/games/<table-name>`. Whoever created the party can
   change the address and the table's signup code on the "My parties" screen.
 - On the host's own address (the temporary address the panel opens, or a site that belongs only to
@@ -170,6 +175,24 @@ Saves are in the file `data/dnd.db` (SQLite). To back up, stop the server and co
 The database can later be moved to a hosted Postgres such as Neon: when `DATABASE_URL` is set in
 `.env`, the server creates the same tables there and uses them. Existing saves are not moved by
 that setting alone.
+
+The first time a new version opens the saves, it copies them into `data/backups`
+(`table-<time>-before-update.db`); the panel lists the copy under **Backups**. Saves written by a *newer* version are not
+opened and not changed: update the game first.
+
+## When something goes wrong
+
+- When the AI does not answer, the table reads why in one sentence, and the panel tells the host what to do about it
+  and what the provider said: a key that was refused, an empty account, a usage limit, no connection.
+- When a screen breaks, the player gets a page that can be reloaded and the error to copy. The error also reaches the
+  table's log on the host's computer.
+- The logs are in `data/logs`: `table.log` (the game server), `panel.log` and `tunnel.log`. Each time one is begun, the
+  last one is put aside under the time it ended, and ten earlier ones of each are kept.
+- **Report a problem** in the panel writes one file into `data/reports`: the version, the system, the settings and the end of the
+  logs. The values of keys, passwords, addresses and codes are taken out. Look through it, then drag it into the
+  [bug report form](https://github.com/NumanKavurmaci/tavernbox/issues/new?template=bug_report.yml), which is public.
+- Twice a day, and when it starts, the panel asks GitHub for the list of versions and says when there is a newer one. It downloads
+  nothing by itself. `UPDATE_CHECK=off` in `.env` turns this off.
 
 ## The package for players
 
@@ -206,7 +229,7 @@ You need:
 ```
 pnpm install
 pnpm test        # tests of the rules engine, the SRD data and the server
-pnpm exec vitest run --config vitest.browser.config.ts   # tests in a browser, after pnpm build; need a global Playwright
+pnpm verify      # everything a version has to pass: lint, types, build, tests, tests in a browser (about 15 minutes)
 pnpm gm:smoke    # tries a single GM turn with the chosen AI; prints the time and the usage
 pnpm dev         # the server (8787) and the web client (5173) together
 ```
@@ -221,7 +244,10 @@ Other commands:
 | `pnpm build` | Builds the web client into `apps/web/dist` |
 | `pnpm start` | Starts the server; if `apps/web/dist` exists, it also serves the web client on 8787 |
 | `pnpm user:password <name>` | Gives a new password to a player who forgot theirs |
+| `pnpm save:sample` | Writes a sample of the saves this version makes, for the tests (see below) |
 | `pnpm typecheck` | Type checks every package |
+| `pnpm lint` | Checks the rules of React hooks in `apps/web/src` with ESLint |
+| `pnpm test:browser` | The tests in a real browser, after `pnpm build`. They need Playwright: `npm install -g playwright`, then `npx playwright install chromium`. With the environment variable `QA_BROWSER` set to `firefox` or `webkit` (the engine of Safari and of every iPhone) they run there |
 
 The source of `Tavernbox.exe` is in `apps/host/launcher`; `node apps/host/src/main.mjs` does the same thing
 from the command line. The panel (http://127.0.0.1:8786) opens only from this computer and closes itself
@@ -235,10 +261,21 @@ For settings, copy `.env.example` to `.env`. The defaults work too.
 - `main` holds only released versions. Nothing is pushed to it directly.
 - Development goes straight to the `development` branch.
 - For a new version, raise `version` in every `package.json`, add the version to the
-  [release notes](release-notes.md) in both languages, run `pnpm typecheck`, `pnpm build` and `pnpm test` on
-  your computer, and merge `development` into `main` with a pull request. Then tag that commit, for example
-  `v1.0.0-alpha`.
-- There is no CI: the tests take minutes, so they are run by hand before the pull request.
+  [release notes](release-notes.md) in both languages, and merge `development` into `main` with a pull
+  request once all its checks are green. Then tag that commit, for example `v1.0.0-alpha`.
+- GitHub checks the code by itself (`.github/workflows`). A push to `development` gets lint, types and the
+  build, which take about a minute. A pull request to `main` also gets every test, and the browser tests in
+  Chromium, Firefox and WebKit, side by side. The same can be started by hand on the Actions page, or run on
+  your computer with `pnpm verify`.
+
+### Changing what is saved
+
+The saves carry the number of their form. An optional field that older saves lack needs nothing. When a saved field
+changes its name, its place or its meaning, or a table changes, add a step to `SAVE_STEPS` in
+`apps/server/src/save-format.ts`: the server takes older saves through the missing steps when it opens them, each step
+whole or not at all. Then run `pnpm save:sample` and commit the file it writes to `apps/server/src/testing/saves`. Run it
+for a release too when the game saves something new. `old-saves.test.ts` opens every sample, back to 1.0.0 Alpha, and
+plays on from it; the samples of older versions are never edited.
 
 ## Folder structure
 

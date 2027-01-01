@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { toolLoop } from './loop.ts';
 
 /** Claude through the Messages API with an API key. */
-export const claudeApi = toolLoop(({ system, prompt, settings }, gameTools) => {
+export const claudeApi = toolLoop(({ system, prompt, settings, signal }, gameTools) => {
   const client = new Anthropic({ apiKey: settings.apiKey! });
   const tools: Anthropic.Tool[] = gameTools.map(({ name, description, parameters }) => ({
     name,
@@ -39,7 +39,7 @@ export const claudeApi = toolLoop(({ system, prompt, settings }, gameTools) => {
       cache_control: { type: 'ephemeral' },
       tools,
       messages,
-    });
+    }, { signal });
     let blocks = 0;
     stream.on('streamEvent', (event) => {
       if (event.type === 'content_block_start' && event.content_block.type === 'text') {

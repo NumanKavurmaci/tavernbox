@@ -19,6 +19,7 @@ import {
   INVOCATIONS,
   MANEUVERS,
   MUSICAL_INSTRUMENTS,
+  MULTICLASSING,
   SKILL_FEATURES,
   TOOL_FEATURES,
   combatSuperiority,
@@ -56,9 +57,11 @@ import { allMonsters, allSpells, allWeapons, findArmor, findEquipment, formatCha
 import Fastify, { type FastifyInstance } from 'fastify';
 import { accountRoutes } from './account-routes.ts';
 import { Accounts } from './accounts.ts';
+import { config } from './config.ts';
 import { openDatabase } from './db.ts';
 import { gateway } from './gateway.ts';
-import type { runGmTurn } from './gm/gm.ts';
+import { runGmTurn } from './gm/gm.ts';
+import { gmTrouble, type GmTrouble } from './gm/trouble.ts';
 import { fightMapBoards } from './fight-maps.ts';
 import { guideRoutes, highestSpell } from './guide.ts';
 import { importLegacySave } from './legacy-save.ts';
@@ -66,11 +69,15 @@ import { lostPage } from './lost-page.ts';
 import { Parties } from './parties.ts';
 import { Practice } from './practice.ts';
 import { PHRASES, installLanguage, type Language } from './phrases.ts';
+import { noteInSave } from './save-format.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
+import { VERSION } from './version.ts';
 
 export interface AppOptions {
   /** A SQLite file, or a `postgres://` address. */
   database: string;
+  /** The version of the game, noted in the saves as the last that opened them. Left out, nothing is noted. */
+  version?: string;
   /** The save from before there were users; copied into an empty database when the file exists. */
   legacySavePath?: string;
   /** Where friends reach the server from outside, once the host has opened it. */
@@ -82,6 +89,8 @@ export interface AppOptions {
   webDistPath?: string;
   rng?: Rng;
   gmTurn?: typeof runGmTurn;
+  /** Hears after each turn of the AI what kept it from answering; null when it answered. */
+  onGm?: (trouble: GmTrouble | null) => void;
   logger?: boolean;
   /** Fill every new table with the four sample characters. Off unless asked for: a new table starts empty. */
   seedParty?: boolean;
@@ -108,9 +117,27 @@ export function isAllowedOrigin(
   }
 }
 
+/** The turns of the AI, with someone listening to how each went. */
+function watched({ gmTurn = runGmTurn, onGm }: AppOptions): typeof runGmTurn {
+  if (!onGm) return gmTurn;
+  return async (...turn) => {
+    try {
+      const result = await gmTurn(...turn);
+      // The way between the fights of an arena is told without an AI, so it says nothing about one.
+      if (result.modelCalls > 0) onGm(null);
+      return result;
+    } catch (error) {
+      // A turn the table stopped itself says nothing about the AI.
+      if (!turn[4]?.aborted) onGm(gmTrouble(error, config.gm.provider));
+      throw error;
+    }
+  };
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? true });
   const db = await openDatabase(options.database);
+  if (options.version) await db.batch([noteInSave('version', options.version)]);
   if (options.legacySavePath && (await importLegacySave(db, options.legacySavePath))) {
     app.log.info('Copied the earlier save into the new database; the first user to register gets it');
   }
@@ -118,7 +145,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const language = options.language ?? installLanguage();
   const content = srdContent();
   const accounts = new Accounts(db);
-  const parties = new Parties({ db, logger: app.log, rng, gmTurn: options.gmTurn, seedParty: options.seedParty, openTables: options.openTables, language });
+  const parties = new Parties({ db, logger: app.log, rng, gmTurn: watched(options), seedParty: options.seedParty, openTables: options.openTables, language });
   const practice = new Practice({ logger: app.log, rng, language, charactersOf: (user) => parties.charactersOf(user) });
   app.addHook('onClose', async () => {
     await parties.close();
@@ -132,7 +159,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   guideRoutes(app);
 
   // The language is part of the answer so that the sign-in screen can speak it before anyone signs in.
-  app.get('/health', async () => ({ ok: true, language }));
+  app.get('/health', async () => ({ ok: true, language, version: VERSION }));
   app.get('/api/srd', async () => srdSummary());
 
   // Everything a character creation screen offers. The rules live in the engine's
@@ -252,6 +279,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     combatSuperiority: Array.from({ length: MAX_LEVEL + 1 }, (_, level) => combatSuperiority(level)),
     /** Features that add skills or tools of the player's choice (build fields bonusSkills and bonusTools), by feature id. */
     skillFeatures: SKILL_FEATURES,
+    /** What each class gives of its starting proficiencies to a character that takes it up later. */
+    multiclassing: MULTICLASSING,
     toolFeatures: TOOL_FEATURES,
     /** Sorcerer: Metamagic options with their cost in Sorcery Points. */
     metamagic: METAMAGIC,

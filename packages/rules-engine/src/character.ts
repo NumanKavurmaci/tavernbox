@@ -58,6 +58,7 @@ import {
   type ArmorTraining,
   type BlessedStrikes,
   type ClassId,
+  type ClassLevel,
   type DefensiveTactics,
   type DivineOrder,
   type ElementalAffinity,
@@ -84,6 +85,8 @@ import { WORN_ROOM, activeGear, armorOf, carriedWeapons, dropUnowned, gearLent, 
 import { itemUse } from './items.ts';
 import { DEADLY_EXHAUSTION, changedScores, combine, exhausted, partsFor, totalOf, traitOf, type Modifiers, type Named } from './modifiers.ts';
 import { title } from './names.ts';
+import { CLASS_CHOICES, classPart, classesOf, hasSubclass, hitDiceOf, sheetClasses, withPart, type ClassPart, type SheetClass } from './class-parts.ts';
+import { MULTICLASSING, MULTICLASS_SCORE, nextClasses, qualifiesFor, spellSlotsOf, type ClassOption } from './multiclass.ts';
 import {
   BACKGROUNDS,
   backgroundPick,
@@ -159,9 +162,16 @@ export const POINT_BUY_COST: Readonly<Record<number, number>> = { 8: 0, 9: 1, 10
  */
 export interface CharacterBuild {
   name: string;
+  /** The class the character started in. */
   classId: ClassId;
-  /** 1 to MAX_LEVEL. */
+  /** 1 to MAX_LEVEL: the level of the character, in all its classes together. */
   level: number;
+  /**
+   * The classes it took up later, in that order, each with the choices made
+   * for it. The fields of this build that belong to a class (`CLASS_CHOICES`)
+   * are those of the first one. Read the classes with `classesOf`.
+   */
+  classes?: ClassPart[];
   /** Chosen at level 3. The class's SRD subclass when left out. */
   subclassId?: string;
   speciesId: SpeciesId;
@@ -276,6 +286,8 @@ export interface CharacterBuild {
 export interface BuildIssue {
   /** The build field the issue is about. */
   field: keyof CharacterBuild;
+  /** For a choice of a class the character took up after its first: that class. */
+  classId?: ClassId;
   code: string;
   message: string;
 }
@@ -298,6 +310,8 @@ export interface KnownSpell {
   /** Ability used for this spell's attack rolls and save DC. */
   ability: Ability;
   source: 'class' | 'subclass' | 'species' | 'feat' | 'item';
+  /** For a character of several classes: the class a spell of a class or a subclass belongs to. */
+  of?: ClassId;
   /** Magic school index: "evocation". */
   school: string;
   castingTime: 'action' | 'bonus' | 'reaction' | 'minutes';
@@ -323,6 +337,8 @@ export interface KnownSpell {
   unspoken?: true;
   /** Resource that allows one casting without a spell slot. */
   freeCast?: string;
+  /** A second way to cast it without a slot, from another source: spent before `freeCast` (Magic Initiate's Shield of Faith next to War God's Blessing). */
+  spareCast?: string;
   /** The casting `freeCast` pays for needs no Concentration and lasts a minute (War God's Blessing). */
   freeUnbound?: boolean;
   /**
@@ -412,12 +428,21 @@ export interface SpellcastingSheet {
   slotsMax: number[];
   cantripsKnown: number;
   preparedCount: number;
+  /**
+   * A Warlock that casts with another class too: which of `slotsMax` are Pact
+   * Magic. They are the first ones spent at their level, so a Short Rest
+   * brings back as many of those spent there.
+   */
+  pact?: { level: number; slots: number };
 }
 
 export interface CharacterSheet {
   name: string;
+  /** The class the character started in, as `className`, `subclassId` and `hitDie` are. */
   classId: ClassId;
   className: string;
+  /** Every class of a character that has more than one, its first among them. Ask `levelIn`, `hasSubclass` and `sheetClasses`. */
+  classes?: SheetClass[];
   /** Set from level 3. */
   subclassId?: string;
   subclassName?: string;
@@ -555,9 +580,15 @@ const SHORT_REST_UPGRADES: ReadonlyArray<readonly [FeatureId, string]> = [
   ['improved-warding-flare', 'warding-flare'],
 ];
 
+/** How many classes of the character give it Channel Divinity. Their uses are one pool here, as many as both have. */
+const channelers = (sheet: CharacterSheet): number => sheetClasses(sheet).filter((part) => (part.classId === 'cleric' && part.level >= 2) || (part.classId === 'paladin' && part.level >= 3)).length;
+
 /** What comes back on a Short Rest for this character. */
 export function shortRestRecovery(sheet: CharacterSheet): Readonly<Record<string, number | 'all'>> {
-  const upgrades = SHORT_REST_UPGRADES.filter(([feature]) => sheet.features.includes(feature)).map(([, id]) => [id, 'all'] as const);
+  const upgrades: Array<readonly [string, number | 'all']> = SHORT_REST_UPGRADES.filter(([feature]) => sheet.features.includes(feature)).map(([, id]) => [id, 'all'] as const);
+  // A Cleric and Paladin has the Channel Divinity of both, and each brings a use back.
+  const channels = channelers(sheet);
+  if (channels > 1) upgrades.push(['channel-divinity', channels]);
   return upgrades.length > 0 ? { ...SHORT_REST_RECOVERY, ...Object.fromEntries(upgrades) } : SHORT_REST_RECOVERY;
 }
 
@@ -577,7 +608,7 @@ const clampLevel = (level: number): number => Math.max(1, Math.min(MAX_LEVEL, Ma
 /** The feats from class levels the character has reached; extra entries are ignored. */
 function levelFeats(build: CharacterBuild): LevelFeat[] {
   if (!isClassId(build.classId)) return [];
-  return (build.feats ?? []).slice(0, featSlots(build.classId, clampLevel(build.level)));
+  return classesOf(build).flatMap((part) => (part.feats ?? []).slice(0, featSlots(part.classId, clampLevel(part.level))));
 }
 
 /** Ability score increases a feat gives. */
@@ -624,7 +655,7 @@ function finalAbilities(build: CharacterBuild): AbilityScores {
     }
   }
   // Primal Champion and Body and Mind: four more in two scores, past 20 and up to 25.
-  const features = featuresAtLevel(build.classId, clampLevel(build.level));
+  const features = classesOf(build).flatMap((part) => featuresAtLevel(part.classId, clampLevel(part.level)));
   for (const [feature, raised] of CAPSTONE_SCORES) {
     if (features.includes(feature)) for (const ability of raised) scores[ability] = Math.min(CAPSTONE_SCORE_MAX, scores[ability] + 4);
   }
@@ -648,9 +679,10 @@ function originFeats(build: CharacterBuild): FeatChoice[] {
 
 /** The invocations a Warlock of this level knows; extra entries are ignored. */
 function knownInvocations(build: CharacterBuild): InvocationChoice[] {
-  if (build.classId !== 'warlock') return [];
-  const count = classLevel('warlock', clampLevel(build.level)).invocations ?? 0;
-  return (build.invocations ?? []).filter((entry) => entry && Object.hasOwn(INVOCATIONS, entry.id)).slice(0, count);
+  const warlock = classesOf(build).find((part) => part.classId === 'warlock');
+  if (!warlock) return [];
+  const count = classLevel('warlock', clampLevel(warlock.level)).invocations ?? 0;
+  return (warlock.invocations ?? []).filter((entry) => entry && Object.hasOwn(INVOCATIONS, entry.id)).slice(0, count);
 }
 
 /** Origin feats from Lessons of the First Ones. */
@@ -681,8 +713,11 @@ function proficientSkills(build: CharacterBuild): Skill[] {
     ...BACKGROUNDS[build.backgroundId].skills,
     ...(build.classSkills ?? []),
     ...(build.speciesSkill && SPECIES[build.speciesId].skillChoice ? [build.speciesSkill] : []),
-    ...(build.primalSkill && build.classId === 'barbarian' && clampLevel(build.level) >= 3 ? [build.primalSkill] : []),
-    ...(build.bonusSkills ?? []).slice(0, bonusChoice(SKILL_FEATURES, featuresAtLevel(build.classId, clampLevel(build.level), build.subclassId))?.choose ?? 0),
+    ...classesOf(build).flatMap((part, at) => [
+      ...(at > 0 ? (part.classSkills ?? []).slice(0, MULTICLASSING[part.classId].skills?.choose ?? 0) : []),
+      ...(part.primalSkill && part.classId === 'barbarian' && clampLevel(part.level) >= 3 ? [part.primalSkill] : []),
+      ...(part.bonusSkills ?? []).slice(0, bonusChoice(SKILL_FEATURES, featuresAtLevel(part.classId, clampLevel(part.level), part.subclassId))?.choose ?? 0),
+    ]),
     ...feats.flatMap((feat) => (feat.id === 'skilled' ? (feat.skills ?? []) : [])),
     ...generalFeats(build).flatMap((feat) => (feat.id === 'skill-expert' ? [feat.skill] : [])),
     // Boon of Skill, All-Around Adept: every skill.
@@ -779,24 +814,39 @@ function spellAs(index: string, ability: Ability, source: KnownSpell['source'], 
 }
 
 /**
- * How a build reads Spell Scrolls, if it can: the spell list a scroll has to
+ * How a build reads Spell Scrolls, if it can, one entry for each way: the spell list a scroll has to
  * be on, the ability it is read with, and the highest spell level it reads
  * without a check. A Thief with Use Magic Device reads any scroll with
  * Intelligence: a cantrip or a level 1 spell reliably, anything higher with
  * an Intelligence (Arcana) check.
  */
-function scrollReader(build: CharacterBuild, features: readonly FeatureId[]): { list?: ClassId; any?: true; ability: Ability; top: number; skill?: Skill } | undefined {
-  const casting = castingAt(build.classId, clampLevel(build.level), build.subclassId);
-  if (features.includes('use-magic-device')) {
-    const own = casting ? maxSpellLevel(build.classId, build.level, build.subclassId) : 0;
-    return { any: true, ability: 'int', top: Math.max(1, own), skill: 'arcana' };
-  }
-  return casting ? { list: casting.list, ability: casting.ability, top: maxSpellLevel(build.classId, build.level, build.subclassId) } : undefined;
+function scrollReaders(build: CharacterBuild, features: readonly FeatureId[]): ScrollReader[] {
+  const casters = classesOf(build).flatMap((part): ScrollReader[] => {
+    const casting = castingAt(part.classId, clampLevel(part.level), part.subclassId);
+    return casting ? [{ list: casting.list, ability: casting.ability, top: maxSpellLevel(part.classId, part.level, part.subclassId) }] : [];
+  });
+  if (!features.includes('use-magic-device')) return casters;
+  const thief: ScrollReader = { any: true, ability: 'int', top: Math.max(1, ...casters.map((caster) => caster.top)), skill: 'arcana' };
+  // A Thief reads every scroll as one; what another of its classes reads, it reads as that class.
+  return build.classes?.length ? [...casters, thief] : [thief];
+}
+
+interface ScrollReader {
+  list?: ClassId;
+  any?: true;
+  ability: Ability;
+  top: number;
+  skill?: Skill;
 }
 
 /** Every level 1+ spell in a Wizard's spellbook: what its levels wrote there, and what it copied in from scrolls. */
-export const spellbookOf = (build: Pick<CharacterBuild, 'classId' | 'spellbook' | 'copiedSpells'>): string[] =>
-  build.classId === 'wizard' ? [...(build.spellbook ?? []), ...(build.copiedSpells ?? [])] : [];
+export const spellbookOf = (build: CharacterBuild): string[] => {
+  const wizard = classesOf(build).find((part) => part.classId === 'wizard');
+  return wizard ? [...(wizard.spellbook ?? []), ...(wizard.copiedSpells ?? [])] : [];
+};
+
+/** Fast Movement (Barbarian) and Roving (Ranger): 10 feet each, in no armor heavier than Medium. */
+export const quickFeet = (features: readonly FeatureId[]): number => (['fast-movement', 'roving'] as const).filter((feature) => features.includes(feature)).length * 10;
 
 /**
  * The sheet a build makes. `gear`: what reaches the character from outside
@@ -804,16 +854,32 @@ export const spellbookOf = (build: Pick<CharacterBuild, 'classId' | 'spellbook' 
  * passes what the character's magic items give.
  */
 export function deriveSheet(build: CharacterBuild, content: Content, gear: Modifiers = {}, lent: Partial<Lent> = {}): CharacterSheet {
-  const cls = CLASSES[build.classId];
+  const parts = classesOf(build).map((own) => {
+    const level = clampLevel(own.level);
+    return {
+      own,
+      level,
+      cls: CLASSES[own.classId],
+      row: classLevel(own.classId, level),
+      subclass: level >= SUBCLASS_LEVEL ? subclassOf(own.classId, own.subclassId) : undefined,
+      features: featuresAtLevel(own.classId, level, own.subclassId),
+      casting: castingAt(own.classId, level, own.subclassId),
+    };
+  });
+  const first = parts[0]!;
+  const several = parts.length > 1;
+  const { cls, subclass } = first;
   const species = SPECIES[build.speciesId];
   const lineage = findLineage(build.speciesId, build.lineage);
   const level = clampLevel(build.level);
-  const row = classLevel(build.classId, level);
-  const subclass = level >= SUBCLASS_LEVEL ? subclassOf(build.classId, build.subclassId) : undefined;
   const abilities = changedScores(finalAbilities(build), gear.scores);
   const mods = Object.fromEntries(ABILITIES.map((a) => [a, abilityModifier(abilities[a])])) as AbilityScores;
   const pb = proficiencyBonus(level);
-  const features = featuresAtLevel(build.classId, level, build.subclassId);
+  const features = several ? unique(parts.flatMap((part) => part.features)) : first.features;
+  /** The class that gives a feature: its table row, its level and the choices made for it. */
+  const via = (feature: FeatureId) => parts.find((part) => part.features.includes(feature)) ?? first;
+  /** The class a choice was made for, or the first one. */
+  const partIn = (classId: ClassId) => parts.find((part) => part.own.classId === classId);
   const feats = featChoices(build);
   const featIds = unique<FeatId>([
     ...originFeats(build).map((feat) => feat.id),
@@ -827,13 +893,13 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   // Implements of Mercy: Insight and Medicine come with the subclass.
   const skillProficiencies = unique([...proficientSkills(build), ...(features.includes('implements-of-mercy') ? (['insight', 'medicine'] as const) : [])]);
   const skillExpertise = unique([
-    ...(build.expertise ?? []).slice(0, expertiseCount(build.classId, level)),
-    ...(features.includes('scholar') && build.scholarSkill ? [build.scholarSkill] : []),
+    ...parts.flatMap(({ own, level: reached }) => (own.expertise ?? []).slice(0, expertiseCount(own.classId, reached))),
+    ...(features.includes('scholar') && via('scholar').own.scholarSkill ? [via('scholar').own.scholarSkill!] : []),
     ...general.flatMap((feat) => (feat.id === 'skill-expert' || feat.id === 'boon-of-skill' ? [feat.expertise] : [])),
   ]).filter((skill) => skillProficiencies.includes(skill));
 
-  const divineOrder = build.classId === 'cleric' ? build.divineOrder : undefined;
-  const primalOrder = build.classId === 'druid' ? build.primalOrder : undefined;
+  const divineOrder = partIn('cleric')?.own.divineOrder;
+  const primalOrder = partIn('druid')?.own.primalOrder;
   const invocations = knownInvocations(build);
   const skills = {} as Record<Skill, number>;
   for (const skill of SKILLS) {
@@ -865,8 +931,9 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     savingThrows[ability] = mods[ability] + (savingThrowProficiencies.includes(ability) ? pb : 0);
   }
 
-  const armorTraining: ArmorTraining[] = [...cls.armorTraining, ...(subclass?.training?.armor ?? [])];
-  const weaponTraining: WeaponTraining[] = [...cls.weaponTraining, ...(subclass?.training?.weapons ?? [])];
+  // A class taken up later gives only some of its training.
+  const armorTraining: ArmorTraining[] = parts.flatMap((part, at) => [...(at === 0 ? part.cls : { armorTraining: MULTICLASSING[part.own.classId].armor }).armorTraining, ...(part.subclass?.training?.armor ?? [])]);
+  const weaponTraining: WeaponTraining[] = parts.flatMap((part, at) => [...(at === 0 ? part.cls : { weaponTraining: MULTICLASSING[part.own.classId].weapons }).weaponTraining, ...(part.subclass?.training?.weapons ?? [])]);
   if (divineOrder === 'protector') {
     armorTraining.push('heavy');
     weaponTraining.push('martial');
@@ -876,17 +943,21 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     weaponTraining.push('martial');
   }
 
-  const perLevel = Math.max(1, cls.hitDie / 2 + 1 + mods.con);
-  let hpMax = Math.max(1, cls.hitDie + mods.con) + (level - 1) * perLevel;
+  let hpMax = Math.max(1, cls.hitDie + mods.con);
+  parts.forEach((part, at) => {
+    hpMax += (at === 0 ? part.level - 1 : part.level) * Math.max(1, part.cls.hitDie / 2 + 1 + mods.con);
+  });
   if (traits.includes('dwarven-toughness')) hpMax += level;
   // Draconic Resilience: 3 Hit Points at Sorcerer level 3 and 1 more with every level after.
-  if (features.includes('draconic-resilience')) hpMax += level;
+  if (features.includes('draconic-resilience')) hpMax += via('draconic-resilience').level;
   // Tough: 2 Hit Points for every level.
   if (featIds.includes('tough')) hpMax += 2 * level;
   // Boon of Fortitude, Fortified Health.
   if (featIds.includes('boon-of-fortitude')) hpMax += FORTIFIED_HEALTH;
 
   const spells: KnownSpell[] = [];
+  /** For a character of several classes: the class the spells being added belong to. */
+  let owner: ClassId | undefined;
   const addSpell = (
     index: string,
     ability: Ability,
@@ -898,11 +969,15 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     if (known) {
       // A spell the character already has gains the ways to cast it without a slot.
       if (freeCast && !known.freeCast) known.freeCast = freeCast;
+      else if (freeCast && freeCast !== known.freeCast && !known.spareCast) known.spareCast = freeCast;
       if (extra.atWill && !known.atWill) known.atWill = extra.atWill;
+      // A spell two of its classes prepare is cast as the one that casts it better.
+      if (owner && known.of && mods[ability] > mods[known.ability]) Object.assign(known, { ability, source, of: owner });
       return;
     }
     spells.push({
       ...spellAs(index, ability, source, content),
+      ...(owner ? { of: owner } : {}),
       ...(extra.ritualOnly ? { castingTime: 'minutes' as const } : {}),
       ...(freeCast ? { freeCast } : {}),
       ...(extra.atWill ? { atWill: extra.atWill } : {}),
@@ -914,80 +989,96 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
 
   // A casting a later feature of the subclass pays for waits for that feature: Summon Fey comes at level 9, Fey Reinforcements at 11.
   const freeCastOf = (source: string | undefined): string | undefined => (source !== undefined && (FEATURE_IDS as readonly string[]).includes(source) && !features.includes(source as FeatureId) ? undefined : source);
-  let spellcasting: SpellcastingSheet | undefined;
-  const casting = castingAt(build.classId, level, build.subclassId);
-  // A subclass of a class without magic still casts its own few spells: a Monk's Minor Illusion.
-  const subclassAbility = casting?.ability ?? subclass?.spellAbility;
-  if (subclassAbility) {
-    // Some come with castings of their own: Steps of the Fey for Misty Step, Phantasmal Creatures for its two summons.
-    for (const index of subclassSpells(build.classId, level, build.subclassId)) addSpell(index, subclassAbility, 'subclass', freeCastOf(subclass?.freeCasts?.[index]));
-    // Fey Reinforcements: the Summon Fey of the day that takes no slot asks no Concentration either, and lasts a minute.
-    const fey = features.includes('fey-reinforcements') ? spells.find((spell) => spell.index === 'summon-fey') : undefined;
-    if (fey) fey.freeUnbound = true;
-    // Shadow Arts: Darkness for 1 Focus Point.
-    if (features.includes('shadow-arts')) addSpell('darkness', subclassAbility, 'subclass', 'focus');
-  }
-  if (casting) {
-    const ability = casting.ability;
-    spellcasting = {
-      ability,
-      saveDc: 8 + pb + mods[ability],
-      attackBonus: pb + mods[ability],
-      slotsMax: [...casting.spellSlots],
-      cantripsKnown: casting.cantrips + (divineOrder === 'thaumaturge' || primalOrder === 'magician' ? 1 : 0),
-      preparedCount: casting.preparedSpells,
-    };
-    for (const index of build.cantrips ?? []) addSpell(index, ability, 'class');
-    for (const index of build.preparedSpells ?? []) addSpell(index, ability, 'class');
-    // War God's Blessing: Channel Divinity casts these two without a slot and without Concentration.
-    if (features.includes('war-gods-blessing')) {
-      for (const index of ['shield-of-faith', 'spiritual-weapon']) {
-        addSpell(index, ability, 'subclass', 'channel-divinity');
-        spells.find((spell) => spell.index === index)!.freeUnbound = true;
-      }
+  const castings: Array<{ classId: ClassId } & NonNullable<SheetClass['spellcasting']>> = [];
+  for (const part of parts) {
+    const { own, casting } = part;
+    owner = several ? own.classId : undefined;
+    // A subclass of a class without magic still casts its own few spells: a Monk's Minor Illusion.
+    const subclassAbility = casting?.ability ?? part.subclass?.spellAbility;
+    if (subclassAbility) {
+      // Some come with castings of their own: Steps of the Fey for Misty Step, Phantasmal Creatures for its two summons.
+      for (const index of subclassSpells(own.classId, part.level, own.subclassId)) addSpell(index, subclassAbility, 'subclass', freeCastOf(part.subclass?.freeCasts?.[index]));
+      // Fey Reinforcements: the Summon Fey of the day that takes no slot asks no Concentration either, and lasts a minute.
+      const fey = part.features.includes('fey-reinforcements') ? spells.find((spell) => spell.index === 'summon-fey') : undefined;
+      if (fey) fey.freeUnbound = true;
+      // Shadow Arts: Darkness for 1 Focus Point.
+      if (part.features.includes('shadow-arts')) addSpell('darkness', subclassAbility, 'subclass', 'focus');
     }
-    // Divine Smite, Find Steed, Hunter's Mark and Contact Other Plane are always prepared and have castings without a slot.
-    for (const index of classSpells(build.classId, level)) addSpell(index, ability, 'class', cls.plainClassSpells ? undefined : `free-cast:${index}`);
-    // Circle of the Land: the spells of the chosen land; Natural Recovery casts one of them without a slot.
-    if (features.includes('circle-of-the-land-spells') && build.landType && Object.hasOwn(LANDS, build.landType)) {
-      for (const [at, list] of Object.entries(LANDS[build.landType].spells)) {
-        if (Number(at) > level) continue;
-        for (const index of list) {
-          const leveled = (content.spell(index)?.level ?? 0) > 0;
-          addSpell(index, ability, 'subclass', leveled && features.includes('natural-recovery') ? 'natural-recovery' : undefined);
+    if (casting) {
+      const ability = casting.ability;
+      castings.push({
+        classId: own.classId,
+        ability,
+        saveDc: 8 + pb + mods[ability],
+        attackBonus: pb + mods[ability],
+        cantripsKnown: casting.cantrips + (own.divineOrder === 'thaumaturge' || own.primalOrder === 'magician' ? 1 : 0),
+        preparedCount: casting.preparedSpells,
+      });
+      for (const index of own.cantrips ?? []) addSpell(index, ability, 'class');
+      for (const index of own.preparedSpells ?? []) addSpell(index, ability, 'class');
+      // War God's Blessing: Channel Divinity casts these two without a slot and without Concentration.
+      if (part.features.includes('war-gods-blessing')) {
+        for (const index of ['shield-of-faith', 'spiritual-weapon']) {
+          addSpell(index, ability, 'subclass', 'channel-divinity');
+          spells.find((spell) => spell.index === index)!.freeUnbound = true;
+        }
+      }
+      // Divine Smite, Find Steed, Hunter's Mark and Contact Other Plane are always prepared and have castings without a slot.
+      for (const index of classSpells(own.classId, part.level)) addSpell(index, ability, 'class', part.cls.plainClassSpells ? undefined : `free-cast:${index}`);
+      // Circle of the Land: the spells of the chosen land; Natural Recovery casts one of them without a slot.
+      if (part.features.includes('circle-of-the-land-spells') && own.landType && Object.hasOwn(LANDS, own.landType)) {
+        for (const [at, list] of Object.entries(LANDS[own.landType].spells)) {
+          if (Number(at) > part.level) continue;
+          for (const index of list) {
+            const leveled = (content.spell(index)?.level ?? 0) > 0;
+            addSpell(index, ability, 'subclass', leveled && part.features.includes('natural-recovery') ? 'natural-recovery' : undefined);
+          }
+        }
+      }
+      if (part.features.includes('magical-discoveries')) {
+        for (const index of (own.magicalDiscoveries ?? []).slice(0, 2)) addSpell(index, ability, 'subclass');
+      }
+      // Spell Mastery: cast at their own level as often as the Wizard likes. Signature Spells: each once between rests without a slot.
+      if (part.features.includes('spell-mastery')) for (const index of (own.spellMastery ?? []).slice(0, MASTERED_LEVELS.length)) addSpell(index, ability, 'class', undefined, { atWill: 'any' });
+      if (part.features.includes('signature-spells')) (own.signatureSpells ?? []).slice(0, SIGNATURE_SPELLS).forEach((index, at) => addSpell(index, ability, 'class', `signature-spell-${at + 1}`));
+      // Dragon Companion: Summon Dragon asks for no Material component, and one casting a day asks for no slot and no Concentration.
+      if (part.features.includes('dragon-companion')) {
+        addSpell('summon-dragon', ability, 'subclass', 'free-cast:summon-dragon');
+        const dragon = spells.find((spell) => spell.index === 'summon-dragon')!;
+        dragon.freeUnbound = true;
+        delete dragon.components;
+      }
+      if (part.features.includes('mystic-arcanum')) {
+        const arcana = [own.mysticArcanum, ...(own.mysticArcana ?? []).slice(0, mysticArcanaLevels(part.level).length)];
+        for (const index of arcana) if (index) addSpell(index, ability, 'class', `free-cast:${index}`);
+      }
+      for (const entry of own.classId === 'warlock' ? invocations : []) {
+        const def: InvocationDef = INVOCATIONS[entry.id];
+        if (def.spell) {
+          // Gift of the Depths casts Water Breathing once per Long Rest; the others cast their spell at will.
+          if (entry.id === 'gift-of-the-depths') addSpell(def.spell, ability, 'class', `free-cast:${def.spell}`);
+          else addSpell(def.spell, ability, 'class', undefined, { atWill: SELF_INVOCATIONS.includes(entry.id) ? 'self' : 'any' });
+        }
+        if (entry.id === 'pact-of-the-tome') {
+          for (const index of (entry.tome?.cantrips ?? []).slice(0, 3)) addSpell(index, ability, 'class');
+          for (const index of (entry.tome?.rituals ?? []).slice(0, 2)) addRitual(index, ability, 'class');
         }
       }
     }
-    if (features.includes('magical-discoveries')) {
-      for (const index of (build.magicalDiscoveries ?? []).slice(0, 2)) addSpell(index, ability, 'subclass');
-    }
-    // Spell Mastery: cast at their own level as often as the Wizard likes. Signature Spells: each once between rests without a slot.
-    if (features.includes('spell-mastery')) for (const index of (build.spellMastery ?? []).slice(0, MASTERED_LEVELS.length)) addSpell(index, ability, 'class', undefined, { atWill: 'any' });
-    if (features.includes('signature-spells')) (build.signatureSpells ?? []).slice(0, SIGNATURE_SPELLS).forEach((index, at) => addSpell(index, ability, 'class', `signature-spell-${at + 1}`));
-    // Dragon Companion: Summon Dragon asks for no Material component, and one casting a day asks for no slot and no Concentration.
-    if (features.includes('dragon-companion')) {
-      addSpell('summon-dragon', ability, 'subclass', 'free-cast:summon-dragon');
-      const dragon = spells.find((spell) => spell.index === 'summon-dragon')!;
-      dragon.freeUnbound = true;
-      delete dragon.components;
-    }
-    if (features.includes('mystic-arcanum')) {
-      const arcana = [build.mysticArcanum, ...(build.mysticArcana ?? []).slice(0, mysticArcanaLevels(level).length)];
-      for (const index of arcana) if (index) addSpell(index, ability, 'class', `free-cast:${index}`);
-    }
-    for (const entry of invocations) {
-      const def: InvocationDef = INVOCATIONS[entry.id];
-      if (def.spell) {
-        // Gift of the Depths casts Water Breathing once per Long Rest; the others cast their spell at will.
-        if (entry.id === 'gift-of-the-depths') addSpell(def.spell, ability, 'class', `free-cast:${def.spell}`);
-        else addSpell(def.spell, ability, 'class', undefined, { atWill: SELF_INVOCATIONS.includes(entry.id) ? 'self' : 'any' });
-      }
-      if (entry.id === 'pact-of-the-tome') {
-        for (const index of (entry.tome?.cantrips ?? []).slice(0, 3)) addSpell(index, ability, 'class');
-        for (const index of (entry.tome?.rituals ?? []).slice(0, 2)) addRitual(index, ability, 'class');
-      }
-    }
   }
+  owner = undefined;
+  // Several casting classes: their slots are one pool. What is no spell of a class (a magic item's) takes the best ability of theirs.
+  const best = castings.reduce<(typeof castings)[number] | undefined>((top, entry) => (top && mods[top.ability] >= mods[entry.ability] ? top : entry), undefined);
+  const { slots: slotsMax, pact } = several ? spellSlotsOf(parts.map((part) => part.own)) : { slots: [...(first.casting?.spellSlots ?? [])], pact: undefined };
+  const spellcasting: SpellcastingSheet | undefined = best && {
+    ability: best.ability,
+    saveDc: best.saveDc,
+    attackBonus: best.attackBonus,
+    slotsMax,
+    cantripsKnown: sum(castings.map((entry) => entry.cantripsKnown)),
+    preparedCount: sum(castings.map((entry) => entry.preparedCount)),
+    ...(pact ? { pact } : {}),
+  };
 
   const speciesAbility: Ability = species.spellAbility ?? build.speciesSpellAbility ?? 'int';
   if (species.cantrip) addSpell(species.cantrip, speciesAbility, 'species');
@@ -1011,10 +1102,12 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   }
   // Rituals come last, so that a spell the character also has prepared, or from a feat, is cast the usual way too.
   // Ritual Adept: a Ritual spell in the spellbook needs no preparing.
-  if (spellcasting && features.includes('ritual-adept')) {
-    for (const index of spellbookOf(build)) if (content.spell(index)?.ritual) addRitual(index, spellcasting.ability, 'class');
+  if (features.includes('ritual-adept')) {
+    if (several) owner = 'wizard';
+    for (const index of spellbookOf(build)) if (content.spell(index)?.ritual) addRitual(index, 'int', 'class');
   }
   for (const [feature, grant] of Object.entries(RITUAL_FEATURES)) {
+    if (several) owner = via(feature as FeatureId).own.classId;
     if (features.includes(feature as FeatureId)) for (const index of grant.spells) addRitual(index, grant.ability, 'subclass');
   }
 
@@ -1043,27 +1136,29 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     if (content.spell(spell.spell)) gearSpells.push(storedSpell(spellAs(spell.spell, spell.ability, 'item', content), spell, from, item));
   }
   // Spell Scrolls: a spell of the character's own spell list is read off the scroll, with the scroll's numbers.
-  const reads = scrollReader(build, features);
-  for (const { from, item, scroll, count } of reads ? (lent.scrolls ?? []) : []) {
-    if (!reads!.any && !scroll.classes.includes(reads!.list!)) continue;
-    const hard = scroll.level > reads!.top;
+  const readers = scrollReaders(build, features);
+  for (const { from, item, scroll, count } of lent.scrolls ?? []) {
+    // Of its ways to read it, the one that reads it without a check, or the one that is best at the check.
+    const reads = readers.filter((reader) => reader.any || scroll.classes.includes(reader.list!)).sort((x, y) => Number(scroll.level > x.top) - Number(scroll.level > y.top) || mods[y.ability] - mods[x.ability])[0];
+    if (!reads) continue;
+    const hard = scroll.level > reads.top;
     gearSpells.push({
-      ...spellAs(scroll.spell, reads!.ability, 'item', content),
+      ...spellAs(scroll.spell, reads.ability, 'item', content),
       fixed: { dc: scroll.dc, attack: scroll.attack },
       from,
       item,
       cost: 0,
       castLevel: scroll.level,
       higher: 0,
-      scroll: { count, ...(hard ? { check: scrollCheckDc(scroll.level), ...(reads!.skill ? { skill: reads!.skill } : {}) } : {}) },
+      scroll: { count, ...(hard ? { check: scrollCheckDc(scroll.level), ...(reads.skill ? { skill: reads.skill } : {}) } : {}) },
     });
   }
   const resourcesMax: Record<string, number> = {};
-  if (features.includes('second-wind')) resourcesMax['second-wind'] = row.secondWindUses ?? 2;
-  if (features.includes('action-surge')) resourcesMax['action-surge'] = level >= 17 ? 2 : 1;
-  if (features.includes('channel-divinity')) resourcesMax['channel-divinity'] = row.channelDivinityUses ?? 2;
+  if (features.includes('second-wind')) resourcesMax['second-wind'] = via('second-wind').row.secondWindUses ?? 2;
+  if (features.includes('action-surge')) resourcesMax['action-surge'] = via('action-surge').level >= 17 ? 2 : 1;
+  if (features.includes('channel-divinity')) resourcesMax['channel-divinity'] = sum(parts.filter((part) => part.features.includes('channel-divinity')).map((part) => part.row.channelDivinityUses ?? 2));
   if (features.includes('arcane-recovery')) resourcesMax['arcane-recovery'] = 1;
-  if (features.includes('indomitable')) resourcesMax['indomitable'] = level >= 17 ? 3 : level >= 13 ? 2 : 1;
+  if (features.includes('indomitable')) resourcesMax['indomitable'] = via('indomitable').level >= 17 ? 3 : via('indomitable').level >= 13 ? 2 : 1;
   if (features.includes('divine-intervention')) resourcesMax['divine-intervention'] = 1;
   if (traits.includes('adrenaline-rush')) resourcesMax['adrenaline-rush'] = pb;
   if (traits.includes('breath-weapon')) resourcesMax['breath-weapon'] = pb;
@@ -1072,25 +1167,25 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   for (const once of ['draconic-flight', 'large-form', 'healing-hands', 'celestial-revelation'] as const) if (traits.includes(once)) resourcesMax[once] = 1;
   if (lineage && species.id === 'goliath') resourcesMax['giant-ancestry'] = pb;
   if (lineage?.spell) resourcesMax[`free-cast:${lineage.spell}`] = pb;
-  for (const spell of spells) if (spell.freeCast) resourcesMax[spell.freeCast] ??= 1;
-  if (features.includes('favored-enemy')) resourcesMax['free-cast:hunters-mark'] = row.favoredEnemy ?? 2;
-  if (features.includes('rage')) resourcesMax['rage'] = row.rages ?? 2;
+  for (const spell of spells) for (const pool of [spell.freeCast, spell.spareCast]) if (pool) resourcesMax[pool] ??= 1;
+  if (features.includes('favored-enemy')) resourcesMax['free-cast:hunters-mark'] = via('favored-enemy').row.favoredEnemy ?? 2;
+  if (features.includes('rage')) resourcesMax['rage'] = via('rage').row.rages ?? 2;
   if (features.includes('relentless-rage')) resourcesMax['relentless-rage'] = RELENTLESS_RAGE_USES;
-  if (features.includes('monks-focus')) resourcesMax['focus'] = row.focusPoints ?? level;
+  if (features.includes('monks-focus')) resourcesMax['focus'] = via('monks-focus').row.focusPoints ?? via('monks-focus').level;
   if (features.includes('uncanny-metabolism')) resourcesMax['uncanny-metabolism'] = 1;
   if (features.includes('wholeness-of-body')) resourcesMax['wholeness-of-body'] = Math.max(1, mods.wis);
-  if (features.includes('lay-on-hands')) resourcesMax['lay-on-hands'] = 5 * level;
+  if (features.includes('lay-on-hands')) resourcesMax['lay-on-hands'] = 5 * via('lay-on-hands').level;
   if (features.includes('tireless')) resourcesMax['tireless'] = Math.max(1, mods.wis);
   if (features.includes('bardic-inspiration')) resourcesMax['bardic-inspiration'] = Math.max(1, mods.cha);
-  if (features.includes('wild-shape')) resourcesMax['wild-shape'] = row.wildShapes ?? 2;
+  if (features.includes('wild-shape')) resourcesMax['wild-shape'] = via('wild-shape').row.wildShapes ?? 2;
   if (features.includes('wild-resurgence')) resourcesMax['wild-resurgence'] = 1;
   if (features.includes('natural-recovery')) resourcesMax['natural-recovery-rest'] = 1;
   if (features.includes('innate-sorcery')) resourcesMax['innate-sorcery'] = 2;
-  if (features.includes('font-of-magic')) resourcesMax['sorcery-points'] = row.sorceryPoints ?? level;
+  if (features.includes('font-of-magic')) resourcesMax['sorcery-points'] = via('font-of-magic').row.sorceryPoints ?? via('font-of-magic').level;
   if (features.includes('sorcerous-restoration')) resourcesMax['sorcerous-restoration'] = 1;
   if (features.includes('magical-cunning')) resourcesMax['magical-cunning'] = 1;
   if (features.includes('dark-ones-own-luck')) resourcesMax['dark-ones-own-luck'] = Math.max(1, mods.cha);
-  if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = level >= 17 ? 7 : level >= 12 ? 6 : level >= 6 ? 5 : 4;
+  if (features.includes('warrior-of-the-gods')) resourcesMax['warrior-of-the-gods'] = via('warrior-of-the-gods').level >= 17 ? 7 : via('warrior-of-the-gods').level >= 12 ? 6 : via('warrior-of-the-gods').level >= 6 ? 5 : 4;
   if (features.includes('zealous-presence')) resourcesMax['zealous-presence'] = 1;
   // Once each per Long Rest (Unbreakable Majesty and Stroke of Luck: per Short Rest): the uses a Rage or a Psionic Energy Die buys back are bought in the fight.
   for (const once of ['intimidating-presence', 'rage-of-the-gods', 'persistent-rage', 'psychic-veil', 'undying-sentinel', 'unbreakable-majesty', 'dragon-wings', 'trance-of-order', 'hurl-through-hell', 'searing-vengeance', 'stroke-of-luck', 'rend-mind', 'hand-of-ultimate-mercy', 'spell-thief', 'holy-nimbus', 'avenging-angel', 'elder-champion', 'umbral-form', 'tamed-surge', 'clockwork-cavalcade'] as const) {
@@ -1102,7 +1197,7 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   // Archdruid, Nature Magician: uses of Wild Shape become a spell slot, once per Long Rest.
   if (features.includes('archdruid')) resourcesMax['nature-magician'] = 1;
   if (features.includes('overchannel')) resourcesMax['overchannel'] = OVERCHANNEL_USES;
-  const superiority = features.includes('combat-superiority') ? combatSuperiority(level) : undefined;
+  const superiority = features.includes('combat-superiority') ? combatSuperiority(via('combat-superiority').level) : undefined;
   if (superiority) resourcesMax['superiority-dice'] = superiority.dice;
   for (const feature of ['beguiling-magic', 'mantle-of-majesty', 'beguiling-defenses', 'clairvoyant-combatant'] as const) if (features.includes(feature)) resourcesMax[feature] = 1;
   if (features.includes('tides-of-chaos')) resourcesMax['tides-of-chaos'] = 1;
@@ -1111,10 +1206,12 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   // Epic Boons: Improve Fate once a fight or a rest, Last Stand once a Long Rest, and the ten d10s of Recover Vitality.
   if (featIds.includes('boon-of-fate')) resourcesMax['improve-fate'] = 1;
   if (featIds.includes('boon-of-recovery')) Object.assign(resourcesMax, { 'last-stand': 1, 'recover-vitality': VITALITY_DICE });
-  const psionic = features.includes('psionic-power') ? psionicDice(level) : undefined;
+  // A Psi Warrior and Soulknife has the dice of both, as one pool.
+  const psionics = parts.filter((part) => part.features.includes('psionic-power')).map((part) => psionicDice(part.level));
+  const psionic = psionics.length > 0 ? { dice: sum(psionics.map((pool) => pool.dice)), sides: Math.max(...psionics.map((pool) => pool.sides)) } : undefined;
   if (psionic) resourcesMax['psionic-dice'] = psionic.dice;
   // Psi Warrior: Telekinetic Movement and Psi-Powered Leap once a rest, Bulwark of Force once a Long Rest; a die buys each again.
-  if (psionic && build.subclassId === 'psi-warrior') resourcesMax['telekinetic-movement'] = 1;
+  if (psionic && parts.some((part) => part.own.subclassId === 'psi-warrior')) resourcesMax['telekinetic-movement'] = 1;
   if (features.includes('telekinetic-adept')) resourcesMax['psi-powered-leap'] = 1;
   for (const once of ['bulwark-of-force', 'living-legend', 'warping-implosion'] as const) if (features.includes(once)) resourcesMax[once] = 1;
   if (features.includes('glorious-defense')) resourcesMax['glorious-defense'] = Math.max(1, mods.cha);
@@ -1124,22 +1221,25 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
   // Phantasmal Creatures: each of the two summons once a day without a slot.
   if (features.includes('phantasmal-creatures')) for (const index of ['summon-beast', 'summon-fey']) resourcesMax[`free-cast:${index}`] = 1;
   // Healing Light: a pool of d6s, 1 + the Warlock level.
-  if (features.includes('healing-light')) resourcesMax['healing-light'] = 1 + level;
+  if (features.includes('healing-light')) resourcesMax['healing-light'] = 1 + via('healing-light').level;
   // Arcane Ward: Hit Points of its own, twice the Wizard level + the Intelligence modifier.
-  if (features.includes('arcane-ward')) resourcesMax['arcane-ward'] = 2 * level + Math.max(0, mods.int);
+  if (features.includes('arcane-ward')) resourcesMax['arcane-ward'] = 2 * via('arcane-ward').level + Math.max(0, mods.int);
   // Uses that follow an ability modifier, at least one.
   if (features.includes('moonlight-step')) resourcesMax['moonlight-step'] = Math.max(1, mods.wis);
   for (const feature of ['restore-balance', 'steps-of-the-fey'] as const) if (features.includes(feature)) resourcesMax[feature] = Math.max(1, mods.cha);
 
+  const { landType } = via('circle-of-the-land-spells').own;
+  const fiendishResilience = features.includes('fiendish-resilience') ? via('fiendish-resilience').own.fiendishResilience : undefined;
+  const elementalAffinity = features.includes('elemental-affinity') ? via('elemental-affinity').own.elementalAffinity : undefined;
   const blade = invocations.find((entry) => entry.id === 'pact-of-the-blade');
   const has = (id: InvocationId): boolean => invocations.some((entry) => entry.id === id);
   const energyResistances = general.flatMap((feat): DamageType[] => (feat.id === 'boon-of-energy-resistance' ? (build.energyResistances ?? feat.damageTypes ?? []).slice(0, ENERGY_RESISTANCES) : []));
   const resistances = unique<DamageType>([
     ...(species.resistances ?? []),
     ...(lineage?.resistances ?? []),
-    ...(features.includes('elemental-affinity') && build.elementalAffinity ? [build.elementalAffinity] : []),
-    ...(features.includes('natures-ward') && build.landType && Object.hasOwn(LANDS, build.landType) ? [LANDS[build.landType].ward] : []),
-    ...(features.includes('fiendish-resilience') && build.fiendishResilience ? [build.fiendishResilience] : []),
+    ...(elementalAffinity ? [elementalAffinity] : []),
+    ...(features.includes('natures-ward') && landType && Object.hasOwn(LANDS, landType) ? [LANDS[landType].ward] : []),
+    ...(fiendishResilience ? [fiendishResilience] : []),
     ...(features.includes('thought-shield') || features.includes('psi-guarded-mind') || features.includes('psychic-defenses') ? (['psychic'] as const) : []),
     ...(features.includes('radiant-soul') ? (['radiant'] as const) : []),
     ...energyResistances,
@@ -1151,6 +1251,22 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     classId: build.classId,
     className: cls.name,
     ...(subclass ? { subclassId: subclass.id, subclassName: subclass.name } : {}),
+    ...(several
+      ? {
+          classes: parts.map((part): SheetClass => {
+            const own = castings.find((entry) => entry.classId === part.own.classId);
+            const { classId: _classId, ...how } = own ?? {};
+            return {
+              classId: part.own.classId,
+              className: part.cls.name,
+              level: part.level,
+              hitDie: part.cls.hitDie,
+              ...(part.subclass ? { subclassId: part.subclass.id, subclassName: part.subclass.name } : {}),
+              ...(own ? { spellcasting: how as NonNullable<SheetClass['spellcasting']> } : {}),
+            };
+          }),
+        }
+      : {}),
     level,
     speciesId: build.speciesId,
     ...(lineage ? { lineage: lineage.id } : {}),
@@ -1165,8 +1281,8 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     skillExpertise,
     skills,
     passivePerception: 10 + skills.perception,
-    armorTraining,
-    weaponTraining,
+    armorTraining: several ? unique(armorTraining) : armorTraining,
+    weaponTraining: several ? unique(weaponTraining).filter((training) => training === 'simple' || training === 'martial' || !weaponTraining.includes('martial')) : weaponTraining,
     languages: unique([
       'common',
       ...(build.languages?.length ? build.languages.slice(0, LANGUAGE_CHOICES) : SPECIES[build.speciesId].languages),
@@ -1175,27 +1291,33 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     tools: unique([
       ...cls.tools,
       backgroundTool(BACKGROUNDS[build.backgroundId], build.backgroundTool),
-      ...(cls.toolChoices ? (build.classTools ?? []).slice(0, cls.toolChoices.choose) : []),
-      ...subclassTools(build.classId, level, build.subclassId),
-      ...(build.bonusTools ?? []).slice(0, bonusChoice(TOOL_FEATURES, features)?.choose ?? 0),
+      ...parts.flatMap((part, at) => {
+        const choices = at === 0 ? cls.toolChoices : MULTICLASSING[part.own.classId].toolChoices;
+        return [
+          ...(at > 0 ? (MULTICLASSING[part.own.classId].tools ?? []) : []),
+          ...(choices ? (part.own.classTools ?? []).slice(0, choices.choose) : []),
+          ...subclassTools(part.own.classId, part.level, part.own.subclassId),
+          ...(part.own.bonusTools ?? []).slice(0, bonusChoice(TOOL_FEATURES, part.features)?.choose ?? 0),
+        ];
+      }),
       ...feats.flatMap(featTools),
     ]),
     features,
     feats: featIds,
     traits,
     fightingStyles: unique([
-      ...(features.includes('fighting-style') && build.fightingStyle ? [build.fightingStyle] : []),
-      ...(features.includes('additional-fighting-style') && build.additionalFightingStyle ? [build.additionalFightingStyle] : []),
+      ...parts.flatMap((part) => (part.features.includes('fighting-style') && part.own.fightingStyle ? [part.own.fightingStyle] : [])),
+      ...parts.flatMap((part) => (part.features.includes('additional-fighting-style') && part.own.additionalFightingStyle ? [part.own.additionalFightingStyle] : [])),
     ]),
     // A Soulknife can always use the mastery of its Psychic Blades.
-    weaponMasteries: [...(build.weaponMasteries ?? []).slice(0, row.weaponMasteries ?? 0), ...(features.includes('psychic-blades') ? [PSYCHIC_BLADE.index] : [])],
+    weaponMasteries: [...parts.flatMap((part) => (part.own.weaponMasteries ?? []).slice(0, part.row.weaponMasteries ?? 0)), ...(features.includes('psychic-blades') ? [PSYCHIC_BLADE.index] : [])],
     ...(divineOrder ? { divineOrder } : {}),
-    ...(features.includes('blessed-strikes') && build.blessedStrikes ? { blessedStrikes: build.blessedStrikes } : {}),
+    ...(features.includes('blessed-strikes') && via('blessed-strikes').own.blessedStrikes ? { blessedStrikes: via('blessed-strikes').own.blessedStrikes } : {}),
     attacksPerAction: attacksPerAction(features),
     hitDie: cls.hitDie,
     hpMax,
-    // Fast Movement and Roving need no Heavy armor, which neither class is trained in.
-    speed: (lineage?.speed ?? species.speed) + (features.includes('fast-movement') || features.includes('roving') ? 10 : 0) + (features.includes('aura-of-alacrity') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0) + (featIds.includes('boon-of-speed') ? QUICKNESS_FEET : 0),
+    // Fast Movement and Roving work without Heavy armor: `walkingSpeed` takes them off in it.
+    speed: (lineage?.speed ?? species.speed) + quickFeet(features) + (features.includes('aura-of-alacrity') ? 10 : 0) + (featIds.includes('speedy') ? 10 : 0) + (featIds.includes('boon-of-speed') ? QUICKNESS_FEET : 0),
     featAbilities: Object.fromEntries(general.map((feat) => [feat.id, feat.ability])),
     elementalAdept: unique(general.flatMap((feat) => (feat.id === 'elemental-adept' ? [feat.damageType] : []))),
     ...(energyResistances.length > 0 ? { energyResistances } : {}),
@@ -1215,23 +1337,23 @@ export function deriveSheet(build: CharacterBuild, content: Content, gear: Modif
     // Beguiling Twist and Psychic Defenses: Advantage against Charmed and Frightened.
     conditionSaveAdvantage: unique<ConditionId>([...(species.conditionSaveAdvantage ?? []), ...(features.includes('beguiling-twist') || features.includes('psychic-defenses') ? (['charmed', 'frightened'] as const) : [])]),
     abilitySaveAdvantage: [...(species.abilitySaveAdvantage ?? [])],
-    sneakAttackDice: row.sneakAttackDice ?? 0,
-    rageDamage: features.includes('rage') ? (row.rageDamage ?? 2) : 0,
-    martialArtsDie: features.includes('martial-arts') ? (row.martialArtsDie ?? 6) : 0,
-    unarmoredMovement: features.includes('unarmored-movement') ? (row.unarmoredMovement ?? 10) : 0,
-    ...(features.includes('hunters-prey') && build.huntersPrey ? { huntersPrey: build.huntersPrey } : {}),
-    ...(features.includes('primal-companion') ? { companion: build.companion ?? COMPANION_IDS[0]! } : {}),
-    ...(features.includes('defensive-tactics') && build.defensiveTactics ? { defensiveTactics: build.defensiveTactics } : {}),
-    inspirationDie: features.includes('bardic-inspiration') ? (row.inspirationDie ?? 6) : 0,
-    maneuvers: superiority ? (build.maneuvers ?? []).filter((id) => MANEUVER_IDS.includes(id)).slice(0, superiority.maneuvers) : [],
+    sneakAttackDice: partIn('rogue')?.row.sneakAttackDice ?? 0,
+    rageDamage: features.includes('rage') ? (via('rage').row.rageDamage ?? 2) : 0,
+    martialArtsDie: features.includes('martial-arts') ? (via('martial-arts').row.martialArtsDie ?? 6) : 0,
+    unarmoredMovement: features.includes('unarmored-movement') ? (via('unarmored-movement').row.unarmoredMovement ?? 10) : 0,
+    ...(features.includes('hunters-prey') && via('hunters-prey').own.huntersPrey ? { huntersPrey: via('hunters-prey').own.huntersPrey } : {}),
+    ...(features.includes('primal-companion') ? { companion: via('primal-companion').own.companion ?? COMPANION_IDS[0]! } : {}),
+    ...(features.includes('defensive-tactics') && via('defensive-tactics').own.defensiveTactics ? { defensiveTactics: via('defensive-tactics').own.defensiveTactics } : {}),
+    inspirationDie: features.includes('bardic-inspiration') ? (via('bardic-inspiration').row.inspirationDie ?? 6) : 0,
+    maneuvers: superiority ? (via('combat-superiority').own.maneuvers ?? []).filter((id) => MANEUVER_IDS.includes(id)).slice(0, superiority.maneuvers) : [],
     superiorityDie: superiority?.die ?? 0,
     ...(psionic ? { psionicDie: psionic.sides } : {}),
     ...(primalOrder ? { primalOrder } : {}),
-    ...(features.includes('elemental-fury') && build.elementalFury ? { elementalFury: build.elementalFury } : {}),
-    ...(features.includes('circle-of-the-land-spells') && build.landType ? { landType: build.landType } : {}),
-    wildShapeForms: features.includes('wild-shape') ? (build.wildShapeForms ?? []).slice(0, row.wildShapeForms ?? 0) : [],
-    metamagic: features.includes('metamagic') ? (build.metamagic ?? []).slice(0, row.metamagic ?? 0) : [],
-    ...(features.includes('elemental-affinity') && build.elementalAffinity ? { elementalAffinity: build.elementalAffinity } : {}),
+    ...(features.includes('elemental-fury') && via('elemental-fury').own.elementalFury ? { elementalFury: via('elemental-fury').own.elementalFury } : {}),
+    ...(features.includes('circle-of-the-land-spells') && landType ? { landType } : {}),
+    wildShapeForms: features.includes('wild-shape') ? (via('wild-shape').own.wildShapeForms ?? []).slice(0, via('wild-shape').row.wildShapeForms ?? 0) : [],
+    metamagic: features.includes('metamagic') ? (via('metamagic').own.metamagic ?? []).slice(0, via('metamagic').row.metamagic ?? 0) : [],
+    ...(elementalAffinity ? { elementalAffinity } : {}),
     invocations,
     ...(blade?.weapon ? { pactWeapon: blade.weapon } : {}),
     pactAttacks: blade ? (has('devouring-blade') ? 3 : has('thirsting-blade') ? 2 : 0) : 0,
@@ -1397,6 +1519,7 @@ export function wildShapeProblem(index: string, level: number, content: Content,
 
 /** Spells the class and the subclass keep prepared, which are not part of `preparedSpells`. */
 export function alwaysPreparedSpells(build: CharacterBuild, features: readonly FeatureId[] = featuresAtLevel(build.classId, build.level, build.subclassId)): string[] {
+  if (build.classes?.length) return classesOf(build).flatMap((part) => alwaysPreparedSpells(part));
   const land = features.includes('circle-of-the-land-spells') && build.landType && Object.hasOwn(LANDS, build.landType) ? LANDS[build.landType] : undefined;
   return [
     ...subclassSpells(build.classId, build.level, build.subclassId),
@@ -1467,10 +1590,63 @@ function speciesCantrips(build: CharacterBuild): string[] {
 }
 
 export function validateBuild(build: CharacterBuild, content: Content): BuildIssue[] {
+  if (!build.classes?.length) return validateOne(build, content);
+  const shape = classesIssues(build);
+  if (shape.length > 0) return shape;
+  // Each class on its own, and what an earlier one gave counts for the next.
+  const taken: Taken = { skills: [], tools: [], expert: [], styles: [], feats: [], lists: [], spells: [], mastered: [] };
+  const sheet = deriveSheet(build, content);
+  return classesOf(build).flatMap((part, at) => validateOne(part, content, { whole: build, sheet, later: at > 0, taken }));
+}
+
+/** What is wrong with the classes of a build of several, before any of them is looked at. */
+function classesIssues(build: CharacterBuild): BuildIssue[] {
+  const later = build.classes ?? [];
+  const issue = (code: string, message: string): BuildIssue[] => [{ field: 'classes', code, message }];
+  const unknown = later.find((part) => !isClassId(part.classId));
+  if (unknown) return issue('class-unknown', `Unknown class "${unknown.classId}"`);
+  const ids = [build.classId, ...later.map((part) => part.classId)];
+  if (hasDuplicates(ids)) return issue('class-twice', 'Each class of a character is listed once, with all its levels');
+  if (!Number.isInteger(build.level) || build.level > MAX_LEVEL || later.some((part) => !Number.isInteger(part.level) || part.level < 1) || sum(later.map((part) => part.level)) >= build.level) {
+    return issue('class-levels', `The levels of all classes add up to the level of the character, at most ${MAX_LEVEL}, with at least one in the first`);
+  }
+  if (!isClassId(build.classId) || !isSpeciesId(build.speciesId) || !isBackgroundId(build.backgroundId)) return [];
+  const scores = finalAbilities(build);
+  const short = ids.filter((classId) => !qualifiesFor(classId, scores));
+  return short.flatMap((classId) => issue('multiclass-score', `${CLASSES[classId].name} as one of several classes needs ${primaryOf(classId)} ${MULTICLASS_SCORE} or higher`));
+}
+
+/** The primary abilities of a class in words: "Strength or Dexterity". */
+const primaryOf = (classId: ClassId): string => MULTICLASSING[classId].primary.map((ability) => ABILITY_NAMES[ability]).join(MULTICLASSING[classId].either ? ' or ' : ' and ');
+
+/** What the classes of a character looked at so far have given it. */
+interface Taken {
+  skills: Skill[];
+  tools: string[];
+  expert: Skill[];
+  styles: FightingStyle[];
+  feats: FeatId[];
+  lists: MagicInitiateList[];
+  spells: string[];
+  /** Damage types of Elemental Adept. */
+  mastered: string[];
+  /** The ability scores with the feats so far. */
+  scores?: AbilityScores;
+}
+
+/** Lists what is missing or against the rules in the build of one class. `among`: where it is one of several. */
+function validateOne(build: CharacterBuild, content: Content, among?: { whole: CharacterBuild; sheet: CharacterSheet; later: boolean; taken: Taken }): BuildIssue[] {
   const issues: BuildIssue[] = [];
+  const later = among?.later ?? false;
+  const whole = among?.whole ?? build;
+  const taken = among?.taken;
   const issue = (field: keyof CharacterBuild, code: string, message: string) => {
-    issues.push({ field, code, message });
+    // What is the character's own was looked at with its first class.
+    if (later && !(CLASS_CHOICES as readonly string[]).includes(field)) return;
+    issues.push({ field, ...(later ? { classId: build.classId } : {}), code, message });
   };
+  /** A class taken up later gives only some of its starting proficiencies. */
+  const given = later ? MULTICLASSING[build.classId] : undefined;
 
   if (!isClassId(build.classId)) issue('classId', 'class-unknown', `Unknown class "${build.classId}"`);
   if (!isSpeciesId(build.speciesId)) issue('speciesId', 'species-unknown', `Unknown species "${build.speciesId}"`);
@@ -1522,14 +1698,16 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
 
   // Skills
   const classSkills = build.classSkills ?? [];
+  const skillChoices = given ? (given.skills ?? { choose: 0, from: [] }) : cls.skillChoices;
   if (
-    classSkills.length !== cls.skillChoices.choose ||
+    classSkills.length !== skillChoices.choose ||
     hasDuplicates(classSkills) ||
-    classSkills.some((skill) => !cls.skillChoices.from.includes(skill))
+    classSkills.some((skill) => !skillChoices.from.includes(skill))
   ) {
-    issue('classSkills', 'class-skills', `Choose ${cls.skillChoices.choose} different ${cls.name} skills`);
+    issue('classSkills', 'class-skills', `Choose ${skillChoices.choose} different ${cls.name} skills`);
   }
-  const fixedSkills: Skill[] = [...background.skills, ...classSkills];
+  if (taken && classSkills.some((skill) => taken.skills.includes(skill))) issue('classSkills', 'skill-duplicate', 'The skill of a further class must be one the character does not have yet');
+  const fixedSkills: Skill[] = [...background.skills, ...(taken?.skills ?? []), ...classSkills];
   if (classSkills.some((skill) => background.skills.includes(skill))) {
     issue('classSkills', 'skill-duplicate', `${background.name} already gives ${background.skills.join(' and ')}`);
   }
@@ -1541,27 +1719,31 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   }
 
   // Class choices
-  const proficient = proficientSkills(build);
+  const proficient = proficientSkills(whole);
   const expertise = build.expertise ?? [];
-  const expertiseWanted = expertiseCount(build.classId, build.level);
+  // A character of several classes can run out of skills for what two of them ask: it then chooses what is left.
+  const free = (skills: readonly Skill[]): Skill[] => skills.filter((skill) => proficient.includes(skill) && !taken?.expert.includes(skill));
+  const expertiseWanted = among ? Math.min(expertiseCount(build.classId, build.level), free(SKILLS).length) : expertiseCount(build.classId, build.level);
   if (expertiseWanted > 0) {
-    if (expertise.length !== expertiseWanted || hasDuplicates(expertise) || expertise.some((skill) => !proficient.includes(skill))) {
+    if (expertise.length !== expertiseWanted || hasDuplicates(expertise) || expertise.some((skill) => !proficient.includes(skill) || taken?.expert.includes(skill))) {
       issue('expertise', 'expertise', `Choose Expertise in ${expertiseWanted} skills the character is proficient in`);
     }
   } else if (expertise.length > 0) {
     issue('expertise', 'expertise-unused', `${cls.name} has no Expertise choice at this level`);
   }
-  if (build.classId === 'wizard' && build.level >= 2) {
+  if (build.classId === 'wizard' && build.level >= 2 && (!among || build.scholarSkill || SCHOLAR_SKILLS.some((skill) => proficient.includes(skill)))) {
     if (!build.scholarSkill || !SCHOLAR_SKILLS.includes(build.scholarSkill) || !proficient.includes(build.scholarSkill)) {
       issue('scholarSkill', 'scholar', `Scholar: choose one of ${SCHOLAR_SKILLS.join(', ')} that the character is proficient in`);
     }
   }
   if (features.includes('fighting-style') && !(FIGHTING_STYLES as readonly string[]).includes(build.fightingStyle ?? '')) {
     issue('fightingStyle', 'fighting-style', `Choose a Fighting Style: ${FIGHTING_STYLES.join(', ')}`);
+  } else if (build.fightingStyle && taken?.styles.includes(build.fightingStyle)) {
+    issue('fightingStyle', 'fighting-style', 'Choose a Fighting Style the character does not have yet');
   }
   if (features.includes('additional-fighting-style')) {
     const second = build.additionalFightingStyle;
-    if (!second || !(FIGHTING_STYLES as readonly string[]).includes(second) || second === build.fightingStyle) {
+    if (!second || !(FIGHTING_STYLES as readonly string[]).includes(second) || second === build.fightingStyle || taken?.styles.includes(second)) {
       issue('additionalFightingStyle', 'fighting-style', 'Choose a second, different Fighting Style');
     }
   } else if (build.additionalFightingStyle !== undefined) {
@@ -1579,7 +1761,8 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   }
   if (features.includes('primal-knowledge')) {
     const skill = build.primalSkill;
-    if (!skill || !BARBARIAN_SKILLS.includes(skill) || fixedSkills.includes(skill)) {
+    const known = among !== undefined && !skill && BARBARIAN_SKILLS.every((one) => fixedSkills.includes(one));
+    if (!known && (!skill || !BARBARIAN_SKILLS.includes(skill) || fixedSkills.includes(skill))) {
       issue('primalSkill', 'primal-knowledge', `Primal Knowledge: choose one more of ${BARBARIAN_SKILLS.join(', ')}`);
     }
   } else if (build.primalSkill !== undefined) {
@@ -1618,7 +1801,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   const toolChoice = bonusChoice(TOOL_FEATURES, features);
   if (toolChoice) {
     const bonus = build.bonusTools ?? [];
-    const known = [...cls.tools, backgroundTool(background, build.backgroundTool), ...(build.classTools ?? [])];
+    const known = [...(given ? (given.tools ?? []) : cls.tools), ...(taken?.tools ?? []), backgroundTool(background, build.backgroundTool), ...(build.classTools ?? [])];
     if (bonus.length !== toolChoice.choose || hasDuplicates(bonus) || bonus.some((tool) => !toolChoice.from.includes(tool) || known.includes(tool))) {
       issue('bonusTools', toolChoice.feature, `Choose ${toolChoice.choose} of these tools the character is not proficient with yet: ${toolChoice.from.join(', ')}`);
     }
@@ -1647,7 +1830,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   choice('elementalAffinity', features.includes('elemental-affinity'), ELEMENTAL_AFFINITIES, 'elemental-affinity', 'Elemental Affinity');
   choice('fiendishResilience', features.includes('fiendish-resilience'), FIENDISH_RESILIENCE_TYPES, 'fiendish-resilience', 'Fiendish Resilience');
   if (build.energyResistances) {
-    if (!generalFeats(build).some((feat) => feat.id === 'boon-of-energy-resistance')) issue('energyResistances', 'energy-resistance-unused', 'Only the Boon of Energy Resistance has damage types to choose again');
+    if (!generalFeats(whole).some((feat) => feat.id === 'boon-of-energy-resistance')) issue('energyResistances', 'energy-resistance-unused', 'Only the Boon of Energy Resistance has damage types to choose again');
     else if (!energyTypesFit(build.energyResistances)) issue('energyResistances', 'feat-damage-type', ENERGY_TYPES_ASKED);
   }
   const forms = build.wildShapeForms ?? [];
@@ -1678,7 +1861,7 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     for (const index of masteries) {
       const weapon = content.weapon(index);
       if (!weapon?.mastery) issue('weaponMasteries', 'mastery-weapon', `"${index}" is not a weapon with a mastery property`);
-      else if (!isProficientWithWeapon(cls.weaponTraining, weapon)) {
+      else if (!isProficientWithWeapon(among?.sheet.weaponTraining ?? cls.weaponTraining, weapon)) {
         issue('weaponMasteries', 'mastery-proficiency', `${cls.name} is not proficient with ${weapon.name}`);
       } else if (cls.meleeMastery && weapon.ranged) {
         issue('weaponMasteries', 'mastery-ranged', `${cls.name} masters Melee weapons only: not ${weapon.name}`);
@@ -1800,13 +1983,13 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   // Feats
   const chosenSpells = [...cantrips, ...prepared, ...spellbook];
   const backgroundFeat = build.backgroundFeat;
-  const owned: FeatId[] = [];
-  const usedLists: MagicInitiateList[] = [];
+  const owned: FeatId[] = [...(taken?.feats ?? [])];
+  const usedLists: MagicInitiateList[] = [...(taken?.lists ?? [])];
   const takenSkills = [...fixedSkills];
-  const takenSpells = [...chosenSpells];
+  const takenSpells = [...(taken?.spells ?? []), ...chosenSpells];
   /** Damage types earlier Elemental Adept feats chose. */
-  const mastered: string[] = [];
-  const expert: Skill[] = [...(build.expertise ?? []), ...(build.scholarSkill ? [build.scholarSkill] : [])];
+  const mastered: string[] = [...(taken?.mastered ?? [])];
+  const expert: Skill[] = [...(taken?.expert ?? []), ...(build.expertise ?? []), ...(build.scholarSkill ? [build.scholarSkill] : [])];
   const remember = (feat: LevelFeat | undefined): void => {
     if (!feat) return;
     owned.push(feat.id);
@@ -1827,23 +2010,24 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
     content,
     issue,
   );
-  remember(backgroundFeat ?? (isPlainOriginFeat(background.feat) ? { id: background.feat } : undefined));
+  if (!later) remember(backgroundFeat ?? (isPlainOriginFeat(background.feat) ? { id: background.feat } : undefined));
   if (species.extraOriginFeat) {
     validateFeat(build.humanFeat, 'humanFeat', { usedLists, owned }, { skills: takenSkills, spells: takenSpells }, content, issue);
-    remember(build.humanFeat);
+    if (!later) remember(build.humanFeat);
   } else if (build.humanFeat) {
     issue('humanFeat', 'feat-unused', `${species.name} gets no extra Origin feat`);
   }
 
   const slots = featSlots(build.classId, build.level);
   const feats = build.feats ?? [];
-  const trained: readonly string[] = deriveSheet(build, content).armorTraining;
+  const trained: readonly string[] = (among?.sheet ?? deriveSheet(build, content)).armorTraining;
+  /** The ability scores the character had when it took its next feat. */
+  const scores = taken?.scores ?? { ...build.baseAbilities };
+  if (!taken?.scores) for (const ability of ABILITIES) scores[ability] = Math.min(FEAT_SCORE_MAX, (scores[ability] ?? 10) + (build.backgroundIncreases?.[ability] ?? 0));
   if (feats.length !== slots) {
     issue('feats', 'feat-count', slots === 0 ? 'Feats come at level 4' : `Choose ${slots} feat${slots === 1 ? '' : 's'}: one for each of levels ${cls.featLevels.filter((at) => at <= build.level).join(', ')}`);
   } else {
     // Feats are checked in the order they were taken, against the scores the character had then.
-    const scores = { ...build.baseAbilities };
-    for (const ability of ABILITIES) scores[ability] = Math.min(FEAT_SCORE_MAX, (scores[ability] ?? 10) + (build.backgroundIncreases?.[ability] ?? 0));
     for (const [slot, feat] of feats.entries()) {
       const most = featScoreMax(feat);
       if (feat.id === 'ability-score-improvement') {
@@ -1859,9 +2043,9 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
         const names = (list: readonly Ability[]): string => list.map((ability) => ABILITY_NAMES[ability]).join(' or ');
         const lacks =
           def.requires === 'spellcasting'
-            ? castingAt(build.classId, build.level, build.subclassId) === undefined
+            ? classesOf(whole).every((part) => castingAt(part.classId, part.level, part.subclassId) === undefined)
             : def.requires !== undefined && !trained.includes(def.requires === 'heavy-armor' ? 'heavy' : def.requires);
-        const saves = [...cls.savingThrows, ...(features.includes('iron-mind') ? ['wis'] : [])];
+        const saves = [...CLASSES[whole.classId].savingThrows, ...((among?.sheet.features ?? features).includes('iron-mind') ? ['wis'] : [])];
         if (!def.abilities.includes(feat.ability)) issue('feats', 'feat-ability', `${feat.id} raises ${names(def.abilities)}`);
         else if (owned.includes(feat.id) && !def.repeatable) issue('feats', 'feat-repeat', `The character already has ${feat.id}`);
         else if (def.epic && (cls.featLevels[slot] ?? 0) < EPIC_BOON_LEVEL) issue('feats', 'feat-prerequisite', `${feat.id} is an Epic Boon: it is for the feat of level ${EPIC_BOON_LEVEL}`);
@@ -1901,13 +2085,13 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
 
   // Tools
   const tools = build.classTools ?? [];
-  const toolChoices = cls.toolChoices;
+  const toolChoices = given ? given.toolChoices : cls.toolChoices;
   if (!toolChoices) {
     if (build.classTools !== undefined) issue('classTools', 'class-tools-unused', `${cls.name} has no tool proficiency to choose`);
   } else if (
     tools.length !== toolChoices.choose ||
     hasDuplicates(tools) ||
-    tools.some((tool) => !toolChoices.from.includes(tool) || cls.tools.includes(tool) || tool === backgroundTool(background, build.backgroundTool))
+    tools.some((tool) => !toolChoices.from.includes(tool) || cls.tools.includes(tool) || taken?.tools.includes(tool) || tool === backgroundTool(background, build.backgroundTool))
   ) {
     issue('classTools', 'class-tools', `Choose ${toolChoices.choose} different tool${toolChoices.choose === 1 ? '' : 's'} the character is not proficient with yet: ${toolChoices.from.join(', ')}`);
   }
@@ -1922,6 +2106,11 @@ export function validateBuild(build: CharacterBuild, content: Content): BuildIss
   }
   if (build.backgroundKit !== undefined && build.backgroundKit !== 'kit' && build.backgroundKit !== 'gold') {
     issue('backgroundKit', 'background-kit', 'Background equipment is "kit" or "gold"');
+  }
+  if (taken) {
+    Object.assign(taken, { skills: takenSkills, expert, feats: owned, lists: usedLists, spells: takenSpells, mastered, scores });
+    taken.tools.push(...(given ? (given.tools ?? []) : cls.tools), ...tools, ...(build.bonusTools ?? []), ...subclassTools(build.classId, build.level, build.subclassId));
+    for (const style of [build.fightingStyle, build.additionalFightingStyle]) if (style) taken.styles.push(style);
   }
   return issues;
 }
@@ -2138,7 +2327,7 @@ export const ASKED_REACTIONS = [
   'autoOpportunityAttack', 'autoShield', 'autoTacticalMind', 'autoIndomitable', 'autoUncannyDodge', 'autoDeflectAttacks', 'autoRetaliation', 'autoCuttingWords', 'autoDarkOnesLuck', 'autoHellishRebuke',
   'warding-flare', 'guided-strike', 'fanatical-focus', 'parry', 'riposte', 'combat-inspiration', 'beguiling-defenses', 'bend-luck', 'projected-ward', 'illusory-self', 'cosmic-omen', 'lucky', 'protection',
   'interception', 'defensive-duelist', 'guarded-mind', 'sentinel', 'reactive-strike', 'interpose-shield', 'feather-fall', 'counterspell', 'disciplined-survivor', 'shadowy-dodge', 'superior-hunters-defense',
-  'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field',
+  'peerless-skill', 'searing-vengeance', 'stroke-of-luck', 'spell-thief', 'improve-fate', 'energy-redirection', 'glorious-defense', 'protective-field', 'inspiring-movement',
 ] as const satisfies ReadonlyArray<AutoSetting | AutoReaction>;
 export type AskedReaction = (typeof ASKED_REACTIONS)[number];
 
@@ -2272,7 +2461,7 @@ const isAutoReaction = (id: string): id is AutoReaction => (AUTO_REACTIONS as re
 export function automatics(sheet: CharacterSheet, settings: CharacterSettings, party: readonly CharacterSheet[] = [sheet]): AutomaticView[] {
   const has = (source: AutoSource): boolean => {
     if (source === true) return true;
-    if ('feature' in source) return sheet.features.includes(source.feature) && (source.subclass === undefined || sheet.subclassId === source.subclass);
+    if ('feature' in source) return sheet.features.includes(source.feature) && (source.subclass === undefined || hasSubclass(sheet, source.subclass));
     if ('feat' in source) return sheet.feats.includes(source.feat);
     if ('style' in source) return sheet.fightingStyles.includes(source.style);
     if ('maneuver' in source) return sheet.maneuvers.includes(source.maneuver);
@@ -2388,6 +2577,8 @@ export interface Character {
    * once the character spends a spell slot.
    */
   spellChange?: 'all' | 'one';
+  /** Of a character of several classes: those that have changed theirs since. */
+  spellChanged?: ClassId[];
   /** Build choices the last rest opened again; each is gone once made. */
   restChoices?: RestChoice[];
   /**
@@ -2423,7 +2614,9 @@ export interface ArmorClassFrom {
 /** The features that work only on a character without armor, and what else each one minds: the Barbarian's Unarmored Defense goes with a Shield, the Monk's does not. */
 const UNARMORED_FEATURES = ['unarmored-defense', 'draconic-resilience', 'martial-arts', 'unarmored-movement', 'dazzling-footwork'] as const satisfies readonly FeatureId[];
 type UnarmoredFeature = (typeof UNARMORED_FEATURES)[number];
-const mindsShield = (sheet: CharacterSheet, feature: UnarmoredFeature): boolean => (feature === 'unarmored-defense' ? sheet.classId === 'monk' : feature !== 'draconic-resilience');
+/** Whose Unarmored Defense the character has: of a Barbarian and Monk, that of the class it took first. */
+export const unarmoredDefenseOf = (sheet: CharacterSheet): ClassId | undefined => sheetClasses(sheet).find((part) => part.classId === 'barbarian' || part.classId === 'monk')?.classId;
+const mindsShield = (sheet: CharacterSheet, feature: UnarmoredFeature): boolean => (feature === 'unarmored-defense' ? unarmoredDefenseOf(sheet) === 'monk' : feature !== 'draconic-resilience');
 /** What the character wears that keeps the feature from working. */
 function blockers(sheet: CharacterSheet, equipped: Character['equipped'], feature: UnarmoredFeature): Array<'armor' | 'shield'> {
   return [...(equipped.armor ? (['armor'] as const) : []), ...(equipped.shield && mindsShield(sheet, feature) ? (['shield'] as const) : [])];
@@ -2447,7 +2640,7 @@ export function armorClassFrom(sheet: CharacterSheet, equipped: Character['equip
   const mods = sheet.abilityModifiers;
   let from: ArmorClassFrom = { parts: armorParts(armor, mods.dex, longEffects.some((effect) => effect.id === 'mage-armor')) };
   for (const { feature, classId, ability } of UNARMORED_AC) {
-    if (!sheet.features.includes(feature) || (classId !== undefined && sheet.classId !== classId) || blockers(sheet, equipped, feature).length > 0) continue;
+    if (!sheet.features.includes(feature) || (classId !== undefined && unarmoredDefenseOf(sheet) !== classId) || blockers(sheet, equipped, feature).length > 0) continue;
     const own: ArmorClassFrom = { feature, parts: [...armorParts(undefined, mods.dex, false), { label: ABILITY_NAMES[ability], value: mods[ability] }] };
     if (totalOf(own.parts) >= totalOf(from.parts)) from = own;
   }
@@ -2482,7 +2675,7 @@ export function walkingSpeed(sheet: CharacterSheet, equipped: Character['equippe
   const armor = equipped.armor ? armorOf(equipped.armor, content) : undefined;
   const tooHeavy = armor !== undefined && armor.strMinimum > sheet.abilities.str && !traitOf(mods, 'striding');
   const unarmored = armor === undefined && !equipped.shield ? sheet.unarmoredMovement : 0;
-  return Math.max(0, sheet.speed + unarmored - (tooHeavy ? 10 : 0));
+  return Math.max(0, sheet.speed + unarmored - (tooHeavy ? 10 : 0) - (armor?.category === 'heavy' ? quickFeet(sheet.features) : 0));
 }
 
 /** Maximum Hit Points, including the bonus from Aid. */
@@ -2550,6 +2743,10 @@ function fitHitPoints(character: Character, content: Content): void {
 }
 
 /** Creates a ready-to-play character from a valid build. Throws BuildError otherwise. */
+/** What the Assassin's Tools of a Rogue are; they go into the pack with the subclass. */
+export const ASSASSINS_TOOLS = ['disguise-kit', 'poisoners-kit'] as const;
+const assassinsTools = (build: CharacterBuild): Array<{ index: string; count: number }> => (classesOf(build).some((part) => part.subclassId === 'assassin') ? ASSASSINS_TOOLS.map((index) => ({ index, count: 1 })) : []);
+
 export function createCharacter(id: string, build: CharacterBuild, content: Content): Character {
   const issues = validateBuild(build, content);
   if (issues.length > 0) throw new BuildError(issues);
@@ -2560,6 +2757,7 @@ export function createCharacter(id: string, build: CharacterBuild, content: Cont
   const inventory: InventoryItem[] = [];
   addItems(inventory, kit.items);
   if (kit.chosenTool && build.classTools?.[0]) addItems(inventory, [{ index: build.classTools[0], count: 1 }]);
+  addItems(inventory, assassinsTools(build));
   let gp = kit.gp;
   if ((build.backgroundKit ?? 'kit') === 'kit') {
     addItems(inventory, background.kit.items);
@@ -2715,7 +2913,7 @@ function bondBar(character: Character, sheet: CharacterSheet, need: NonNullable<
   if (need === true) return undefined;
   if (need.orWith !== undefined && character.attuned?.some((key) => itemRef(key).index === need.orWith)) return undefined;
   const orWith = need.orWith ? `, or to someone attuned to a ${content.itemName?.(need.orWith) ?? title(need.orWith)}` : '';
-  if (need.classes && !need.classes.includes(sheet.classId)) return { code: 'wrong-class', whom: `a ${need.classes.map(title).join(' or a ')}${orWith}` };
+  if (need.classes && !sheetClasses(sheet).some((part) => need.classes!.includes(part.classId))) return { code: 'wrong-class', whom: `a ${need.classes.map(title).join(' or a ')}${orWith}` };
   if (need.species && !need.species.includes(sheet.speciesId)) return { code: 'wrong-species', whom: `a ${need.species.map(title).join(' or a ')}${orWith}` };
   if (need.caster && !sheet.spellcasting) return { code: 'no-spellcasting', whom: `someone who casts spells${orWith}` };
   return undefined;
@@ -2860,33 +3058,43 @@ const GRANDFATHERED: readonly string[] = ['mastery-ranged', 'cantrip-known'];
 
 /**
  * Raises the character one level. `choices` carries the build fields the new
- * level changes, for example a longer spellbook or the Scholar skill.
+ * level changes, for example a longer spellbook or the Scholar skill. Its
+ * `classId` says which class the level is in, where that is not the first
+ * one; the choices are then those of that class. A class the character does
+ * not have yet is taken up with it (`nextClasses`).
  */
 export function levelUp(character: Character, choices: Partial<CharacterBuild>, content: Content): Character {
   if (character.build.level >= MAX_LEVEL) {
     throw new CharacterError('max-level', `Level ${MAX_LEVEL} is the highest level supported so far`);
   }
-  const { classId, speciesId, lineage, backgroundId, baseAbilities, abilityMethod, backgroundIncreases, level, subclassId, ...allowed } = choices;
-  const next = character.build.level + 1;
-  const build: CharacterBuild = {
-    ...character.build,
+  const { classId = character.build.classId, speciesId, lineage, backgroundId, baseAbilities, abilityMethod, backgroundIncreases, level, classes, subclassId, ...allowed } = choices;
+  if (!isClassId(classId)) throw new BuildError([{ field: 'classId', code: 'class-unknown', message: `Unknown class "${classId as string}"` }]);
+  /** The class that gains the level, as it was and as it becomes. */
+  const was = classPart(character.build, classId);
+  const next = was.level + 1;
+  const risen: CharacterBuild = {
+    ...was,
     ...allowed,
     // The subclass is chosen once, on reaching its level.
     ...(next === SUBCLASS_LEVEL && subclassId !== undefined ? { subclassId } : {}),
     level: next,
   };
+  const build = withPart(character.build, risen);
   // What a character made under looser rules already had does not hold it back from its next level.
   const old = validateBuild(character.build, content);
   const issues = validateBuild(build, content).filter(({ field, code }) => !(GRANDFATHERED.includes(code) && old.some((issue) => issue.field === field && issue.code === code)));
   // A level adds spells to the spellbook; it never takes one out.
-  if ((character.build.spellbook ?? []).some((index) => !(build.spellbook ?? []).includes(index))) {
+  if ((was.spellbook ?? []).some((index) => !(risen.spellbook ?? []).includes(index))) {
     issues.push({ field: 'spellbook', code: 'spellbook-kept', message: 'The spellbook keeps every spell it already holds' });
   }
   if (issues.length > 0) throw new BuildError(issues);
   const before = sheetOf(character, content);
   const after = sheetOf({ ...character, build }, content);
+  const inventory = structuredClone(character.inventory);
+  if (next === SUBCLASS_LEVEL) addItems(inventory, assassinsTools(risen).filter(({ index }) => !inventory.some((item) => item.index === index && item.count > 0)));
   return {
     ...structuredClone(character),
+    inventory,
     build: structuredClone(build),
     hp: character.hp + (after.hpMax - before.hpMax),
     xp: Math.max(character.xp, XP_FOR_LEVEL[build.level] ?? 0),
@@ -2897,17 +3105,27 @@ export function levelUp(character: Character, choices: Partial<CharacterBuild>, 
  * Which build fields a level-up asks the player about. At level 3 the other
  * fields depend on the subclass: pass the build with the `subclassId` being
  * considered to see them; without one they are those of the class's first subclass.
+ * `classId`: the class the level is in, the first one when left out.
  */
-export function levelUpChoices(build: CharacterBuild): Array<keyof CharacterBuild> {
+export function levelUpChoices(whole: CharacterBuild, classId: ClassId = whole.classId): Array<keyof CharacterBuild> {
+  if (whole.level >= MAX_LEVEL || !isClassId(classId)) return [];
+  const build = classPart(whole, classId);
   const next = build.level + 1;
-  if (next > MAX_LEVEL || !isClassId(build.classId)) return [];
+  const fresh = build.level === 0;
   const cls = CLASSES[build.classId];
-  const before = classLevel(build.classId, build.level);
+  const before: Partial<ClassLevel> = fresh ? {} : classLevel(build.classId, build.level);
   const after = classLevel(build.classId, next);
   const gained = featuresAtLevel(build.classId, next, build.subclassId).filter(
     (feature) => !featuresAtLevel(build.classId, build.level, build.subclassId).includes(feature),
   );
   const fields: Array<keyof CharacterBuild> = [];
+  // A class taken up now asks for what it gives a character that already has one.
+  if (fresh) {
+    if (MULTICLASSING[build.classId].skills) fields.push('classSkills');
+    if (MULTICLASSING[build.classId].toolChoices) fields.push('classTools');
+    if (gained.includes('divine-order')) fields.push('divineOrder');
+    if (gained.includes('primal-order')) fields.push('primalOrder');
+  }
   if (next === SUBCLASS_LEVEL && cls.subclasses.length > 1) fields.push('subclassId');
   if (cls.featLevels.includes(next)) fields.push('feats');
   if (expertiseCount(build.classId, next) > expertiseCount(build.classId, build.level)) fields.push('expertise');
@@ -2940,11 +3158,20 @@ export function levelUpChoices(build: CharacterBuild): Array<keyof CharacterBuil
   // A Warlock can also swap one invocation at every level.
   if (after.invocations !== undefined) fields.push('invocations');
   const magic = castingAt(build.classId, next, build.subclassId);
-  if ((magic?.cantrips ?? 0) > (castingAt(build.classId, build.level, build.subclassId)?.cantrips ?? 0)) fields.push('cantrips');
+  if ((magic?.cantrips ?? 0) > (fresh ? 0 : (castingAt(build.classId, build.level, build.subclassId)?.cantrips ?? 0))) fields.push('cantrips');
   if (build.classId === 'wizard') fields.push('spellbook');
   if (magic) fields.push('preparedSpells');
   return fields;
 }
+
+/** A class the next level can be in, with the build fields it asks the player about. */
+export interface LevelUpClass extends ClassOption {
+  fields: Array<keyof CharacterBuild>;
+}
+
+/** What the character's next level can be in, for a table that lets a character take several classes. */
+export const levelUpClasses = (character: Character): LevelUpClass[] =>
+  nextClasses(character.build, finalAbilities(character.build)).map((option) => ({ ...option, fields: levelUpChoices(character.build, option.classId) }));
 
 /* ------------------------------------------------------------------ */
 /* Weapon attacks                                                       */
@@ -3063,7 +3290,9 @@ export function weaponAttack(
   const pact = sheet.pactWeapon === weaponKind(weapon);
   if (pact && mods.cha > mods[ability]) ability = 'cha';
   const shillelagh = options.shillelagh === true && !weapon.ranged && SHILLELAGH_WEAPONS.includes(weaponKind(weapon));
-  if (shillelagh && sheet.spellcasting && mods[sheet.spellcasting.ability] > mods[ability]) ability = sheet.spellcasting.ability;
+  // The ability of whoever gave the spell: a Wizard's Intelligence does nothing for a Shillelagh its Druid levels know.
+  const branch = sheet.spells.find((spell) => spell.index === 'shillelagh')?.ability ?? sheet.spellcasting?.ability;
+  if (shillelagh && branch && mods[branch] > mods[ability]) ability = branch;
   const proficient =
     weapon.index === IMPROVISED.index
       ? sheet.feats.includes('tavern-brawler')
@@ -3099,6 +3328,8 @@ export interface CharacterView {
   build: CharacterBuild;
   /** With `canLevelUp`: the build fields the next level asks the player about. */
   levelUpFields?: Array<keyof CharacterBuild>;
+  /** With `canLevelUp`, at a table that lets a character take several classes: what the next level can be in, each with the build fields it asks about. */
+  levelUpClasses?: LevelUpClass[];
   sheet: CharacterSheet;
   armorClass: number;
   /** Where `armorClass` comes from: the parts add up to it. */
@@ -3110,6 +3341,8 @@ export interface CharacterView {
   hpMax: number;
   tempHp: number;
   hitDiceLeft: number;
+  /** Of a character of several classes: the sides of each Hit Point Die it has left, in the order they are spent. */
+  hitDice?: number[];
   /** Remaining spell slots; index 0 is level 1. */
   slots: number[];
   /** Remaining uses of each limited feature. */
@@ -3171,6 +3404,8 @@ export interface CharacterView {
   emptyHand?: boolean;
   /** The character may change prepared spells now: all of them, or one. */
   spellChange?: 'all' | 'one';
+  /** Of a character of several classes that may: whose spells can be changed, and how many. */
+  spellChanges?: Array<{ classId: ClassId; how: 'all' | 'one' }>;
   /** Build choices the last rest opened again. */
   restChoices?: RestChoice[];
   /** Fast Crafting: what the character can make now, and the item it made after its last Long Rest. */
@@ -3340,8 +3575,8 @@ function wearing(character: Character, key: string, content: Content): Character
 
 /** What copying the scroll's spell into this character's spellbook takes; nothing for one who keeps no spellbook, and for a spell no spellbook holds. */
 export function scrollCopy(character: Character, scroll: Scroll): NonNullable<ScrollView['copy']> | undefined {
-  const { build } = character;
-  if (build.classId !== 'wizard' || scroll.level < 1 || !scroll.classes.includes('wizard')) return undefined;
+  const build = classesOf(character.build).find((part) => part.classId === 'wizard');
+  if (!build || scroll.level < 1 || !scroll.classes.includes('wizard')) return undefined;
   const gp = scroll.level * COPY_GP_PER_LEVEL;
   const bar = spellbookOf(build).includes(scroll.spell) ? 'known' : scroll.level > maxSpellLevel(build.classId, build.level, build.subclassId) ? 'level' : character.gp < gp ? 'gold' : undefined;
   return { gp, hours: (scroll.level * COPY_MINUTES_PER_LEVEL) / 60, dc: scrollCheckDc(scroll.level), ...(bar ? { bar } : {}) };
@@ -3460,6 +3695,7 @@ export function characterView(character: Character, content: Content, party: rea
     hpMax: Math.max(0, hitPointMaximum(sheet, character.longEffects) - wastedOf(character)),
     tempHp: character.tempHp,
     hitDiceLeft: Math.max(0, sheet.level - character.hitDiceSpent),
+    ...(sheet.classes ? { hitDice: hitDiceOf(sheet).slice(character.hitDiceSpent) } : {}),
     slots: remainingSlots(sheet, character.slotsUsed),
     resources: remainingResources(sheet, character.resourcesUsed),
     ...(character.waits ? { waits: { ...character.waits } } : {}),

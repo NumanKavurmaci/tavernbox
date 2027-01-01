@@ -6,8 +6,12 @@ import { GM_SERVER_NAME, buildGmTools, gmToolNames } from '../tools.ts';
 import { MAX_MODEL_CALLS, type GmBackend } from './types.ts';
 
 /** The game's tools as an MCP server, all of them always in the prompt. */
-function createGmToolServer(game: Game) {
-  const tools = buildGmTools(game).map(({ name, description, inputSchema, handler }) => tool(name, description, inputSchema, handler, { alwaysLoad: true }));
+function createGmToolServer(game: Game, stopped: AbortSignal) {
+  const tools = buildGmTools(game).map(({ name, description, inputSchema, handler }) => {
+    // A call that was on its way when the table stopped the turn changes nothing any more.
+    const run: typeof handler = async (args, extra) => (stopped.aborted ? { content: [{ type: 'text', text: 'The turn was stopped.' }], isError: true } : handler(args, extra));
+    return tool(name, description, inputSchema, run, { alwaysLoad: true });
+  });
   const expected = gmToolNames(game);
   if (tools.length !== expected.length || tools.some((entry, index) => `mcp__${GM_SERVER_NAME}__${entry.name}` !== expected[index])) {
     throw new Error('GM tool list and tool names are out of step');
@@ -26,13 +30,15 @@ function createGmToolServer(game: Game) {
  * 3. The tool list the session reports at start-up is checked; if it holds
  *    anything else the turn is aborted with a GmSurfaceError.
  */
-export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onText }) => {
+export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onText, trace, signal }) => {
   const parts: string[] = [];
   let streamedText = false;
   let sessionTools: string[] = [];
   let sessionMcpServers: string[] = [];
   let surfaceError: GmSurfaceError | undefined;
   const abortController = new AbortController();
+  signal?.throwIfAborted();
+  signal?.addEventListener('abort', () => abortController.abort(signal.reason), { once: true });
   const toolNames = gmToolNames(game);
   const toolSet = new Set(toolNames);
 
@@ -47,7 +53,7 @@ export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onT
       // Always the login on this computer: a key in .env belongs to the claude-api provider.
       env: { ...process.env, ANTHROPIC_API_KEY: undefined },
       tools: [],
-      mcpServers: { [GM_SERVER_NAME]: createGmToolServer(game) },
+      mcpServers: { [GM_SERVER_NAME]: createGmToolServer(game, abortController.signal) },
       allowedTools: toolNames,
       strictMcpConfig: true,
       canUseTool: async (toolName) =>
@@ -87,6 +93,13 @@ export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onT
         } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
           streamedText = true;
           onText(event.delta.text);
+        } else if (event.type === 'message_start') {
+          const { input_tokens, output_tokens: _begun, cache_read_input_tokens, cache_creation_input_tokens, cache_creation } = event.message.usage;
+          const cacheReadTokens = cache_read_input_tokens ?? 0;
+          const cacheWriteTokens = cache_creation_input_tokens ?? 0;
+          trace?.usage({ inputTokens: input_tokens + cacheReadTokens + cacheWriteTokens, cacheReadTokens, cacheWriteTokens, longCacheWriteTokens: cache_creation?.ephemeral_1h_input_tokens ?? 0, outputTokens: 0 });
+        } else if (event.type === 'message_delta') {
+          trace?.usage({ inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: event.usage.output_tokens });
         }
       } else if (message.type === 'assistant' && message.parent_tool_use_id === null) {
         for (const block of message.message.content) {
@@ -117,7 +130,7 @@ export const claudeSdk: GmBackend = async ({ game, system, prompt, settings, onT
     }
   } catch (error) {
     // An abort surfaces as the SDK's own error; report the reason for it instead.
-    throw surfaceError ?? error;
+    throw surfaceError ?? (signal?.aborted ? signal.reason : error);
   }
   throw new Error('GM turn ended without a result');
 };

@@ -52,6 +52,7 @@ export async function runGmTurn(
   onDelta: (text: string) => void = () => {},
   settings: GmSettings = config.gm,
   trace?: GmTrace,
+  signal?: AbortSignal,
 ): Promise<GmTurnResult> {
   const started = Date.now();
   const arena = await arenaTurn(game);
@@ -71,6 +72,7 @@ export async function runGmTurn(
       if (visible) onDelta(visible);
     },
     ...(trace ? { trace } : {}),
+    ...(signal ? { signal } : {}),
   });
   const rest = shown.end();
   if (rest) onDelta(rest);

@@ -86,5 +86,5 @@ export function useWalks(map: RefObject<SVGSVGElement | null>, beat: Beat | unde
       // It shakes when it is hit.
       if (at && kind === 'damage' && !calmly()) move(id, [0, -0.09, 0.09, -0.06, 0.04, 0].map((off, index, all) => place({ x: at.x + off, y: at.y }, index / (all.length - 1))), 380, 260);
     }
-  }, [beat]);
+  }, [beat, map, cell]);
 }

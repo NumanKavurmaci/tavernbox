@@ -149,7 +149,7 @@ describe('a class feature that teleports on a board', () => {
     const me = 'suna-shadow';
     const enc = field([on(pc(hero(me, 11)), 1, 6), captain('h1', 11, 6), captain('h2', 11, 1)]);
     const offered = turnOptions(enc, me).features.filter((feature) => feature.feature === 'shadow-step' && feature.teleport);
-    expect(offered).toEqual([expect.objectContaining({ choices: ['focus'], teleport: { feet: 60, sight: true }, targets: ['h1', 'h2'], maxTargets: 1 })]);
+    expect(offered).toEqual([expect.objectContaining({ choices: ['focus', 'focus-stun'], teleport: { feet: 60, sight: true }, targets: ['h1', 'h2'], maxTargets: 1 })]);
     const step = act(enc, use(me, 'shadow-step', { at: { x: 10, y: 6 }, choice: 'focus', targets: ['h1'] }), d20s([15, 3], 3));
     expect(square(step.encounter, me)).toEqual({ x: 10, y: 6 });
     expect(eventsOf(step.events, 'attack')[0]).toMatchObject({ attackerId: me, targetId: 'h1', hit: true });

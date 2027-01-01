@@ -33,6 +33,21 @@ describe('making a character', () => {
     await shot(page, 'cc-name');
   });
 
+  it.each([['a computer', {}], ['a phone', PHONE]])('names the classes under their pictures, on %s', async (_, device) => {
+    const table = await seat({ lira: 'Lira' });
+    const page = await table.look(table.players[0]!.user, device);
+    await page.getByRole('button', { name: /Yeni karakter/ }).first().click();
+    await page.getByRole('button', { name: 'Sıfırdan oluştur' }).click();
+    const names = page.locator('.tile-name');
+    await names.first().waitFor();
+    expect(await names.allInnerTexts()).toEqual(expect.arrayContaining(['Barbarian', 'Fighter', 'Sorcerer', 'Wizard']));
+    expect(await names.count()).toBe(12);
+    // Every name has room on its own tile.
+    expect(await names.evaluateAll((all) => all.filter((name) => name.scrollWidth > name.parentElement!.clientWidth).length)).toBe(0);
+    expect(await fits(page)).toBe(true);
+    await shot(page, `cc-classes-${'isMobile' in device ? 'phone' : 'wide'}`);
+  });
+
   it('has the weapons of the starting equipment picked for Weapon Mastery, and follows another choice of it', async () => {
     const table = await seat({ lira: 'Lira' });
     const page = await table.look(table.players[0]!.user);

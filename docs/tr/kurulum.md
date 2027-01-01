@@ -147,6 +147,10 @@ savaşı saklanır. Parti masaya döndüğünde oyun kaldığı yerden sürer.
   karakter oyuncunun listesinde kalır, başka bir partiye eklenebilir.
 - Sahibi bağlı değilken bir karakteri başka bir oyuncu oynayabilir; seviye atlatamaz ve
   partiden çıkaramaz.
+- Oyuncu "Partilerim" ekranında partiden ayrılabilir; partiyi kuran da oradan oyuncu çıkarabilir. Karakter oyuncusuyla
+  gider; savaş varsa savaş bitene kadar kalır ve o sırada başka bir oyuncu oynayabilir. "Ayrılan oyuncunun karakteri"
+  masa ayarıyla karakter masada kalıp öbürlerine bırakılabilir ya da her seferinde sorulur. Çıkarılan oyuncu, yeniden
+  izin verilene kadar davet linkiyle geri dönemez. Partiyi kuran ayrılamaz, yalnızca masayı silebilir.
 - Her partinin masası kendi adresindedir: `/games/<masa-adı>`. Partiyi kuran, adresi ve
   masanın kayıt kodunu "Partilerim" ekranında değiştirebilir.
 - Ev sahibinin kendi adresinde (panelin açtığı geçici adres ya da yalnızca onun olan site)
@@ -164,6 +168,25 @@ kopyalanır ve ilk kaydolan kullanıcıya verilir; o dosyaya hiç yazılmaz.
 Veritabanı ileride Neon gibi barındırılan bir Postgres'e taşınabilir: `.env` içinde
 `DATABASE_URL` ayarlanınca sunucu aynı tabloları orada kurar ve orayı kullanır. Eldeki
 kayıtlar yalnızca bu ayarla taşınmaz.
+
+Yeni bir sürüm kayıtları ilk açışında onları `data/backups` içine kopyalar
+(`table-<zaman>-before-update.db`); panel bu kopyayı **Yedekler** altında gösterir. *Daha yeni* bir sürümün yazdığı
+kayıtlar açılmaz ve değiştirilmez: önce oyun güncellenir.
+
+## Bir şey ters giderse
+
+- Yapay zekâ yanıt vermezse masa nedenini bir cümleyle okur; panel de ev sahibine ne yapacağını ve sağlayıcının ne dediğini
+  söyler: kabul edilmeyen anahtar, biten bakiye, dolan kullanım sınırı, kopan bağlantı.
+- Bir ekran bozulursa oyuncu yenilenebilen bir sayfa ve kopyalanacak hatayı görür. Hata ev sahibinin bilgisayarındaki masa
+  günlüğüne de yazılır.
+- Günlükler `data/logs` klasöründedir: `table.log` (oyun sunucusu), `panel.log` ve `tunnel.log`. Yenisi başlarken sonuncusu
+  bittiği zamanın adıyla kenara konur; her birinden önceki on tanesi saklanır.
+- Paneldeki **Sorun bildir** `data/reports` içine tek bir dosya yazar: sürüm, sistem, ayarlar ve günlüklerin sonu. Anahtarların,
+  şifrelerin, adreslerin ve kodların değeri çıkarılır. Dosyaya göz at, sonra onu
+  [hata bildirim formuna](https://github.com/NumanKavurmaci/tavernbox/issues/new?template=bug_report.yml) sürükle; form
+  herkese açıktır.
+- Panel açılırken ve günde iki kez GitHub'dan sürüm listesini sorar, yenisi varsa söyler. Kendiliğinden bir şey indirmez.
+  `.env` içinde `UPDATE_CHECK=off` bunu kapatır.
 
 ## Oyuncular için paket
 
@@ -199,7 +222,7 @@ Gerekenler:
 ```
 pnpm install
 pnpm test        # kural motoru, SRD verisi ve sunucu testleri
-pnpm exec vitest run --config vitest.browser.config.ts   # tarayıcı testleri, pnpm build sonrası; global Playwright ister
+pnpm verify      # bir sürümün geçmesi gereken her şey: lint, tipler, derleme, testler, tarayıcı testleri (yaklaşık 15 dakika)
 pnpm gm:smoke    # seçili yapay zekâ ile tek bir GM turu dener; süreyi ve kullanımı yazar
 pnpm dev         # sunucu (8787) ve arayüz (5173) birlikte
 ```
@@ -214,7 +237,10 @@ Diğer komutlar:
 | `pnpm build` | Arayüzü `apps/web/dist` içine derler |
 | `pnpm start` | Sunucuyu başlatır; `apps/web/dist` varsa arayüzü de 8787'den sunar |
 | `pnpm user:password <ad>` | Şifresini unutan oyuncuya yeni şifre verir |
+| `pnpm save:sample` | Bu sürümün yazdığı kayıtların bir örneğini testler için üretir (aşağıda) |
 | `pnpm typecheck` | Bütün paketlerde tip denetimi |
+| `pnpm lint` | `apps/web/src` içinde React hook kurallarını ESLint ile denetler |
+| `pnpm test:browser` | Gerçek bir tarayıcıdaki testler, `pnpm build` sonrası. Playwright ister: `npm install -g playwright`, sonra `npx playwright install chromium`. `QA_BROWSER` ortam değişkeni `firefox` ya da `webkit` (Safari'nin ve her iPhone'un motoru) olursa testler orada koşar |
 
 `Tavernbox.exe` programının kaynağı `apps/host/launcher` klasöründedir; `node apps/host/src/main.mjs` aynı işi
 komut satırından yapar. Panel (http://127.0.0.1:8786) yalnızca bu bilgisayardan açılır ve masa kapalıyken beş
@@ -228,10 +254,21 @@ Ayarlar için `.env.example` dosyasını `.env` adıyla kopyala. Varsayılanlarl
 - `main` yalnız yayımlanmış sürümleri tutar. Ona doğrudan push yapılmaz.
 - Geliştirme doğrudan `development` dalına gider.
 - Yeni sürüm için bütün `package.json` dosyalarında `version` yükseltilir, sürüm iki dilde
-  [sürüm notlarına](surum-notlari.md) eklenir, bilgisayarda `pnpm typecheck`, `pnpm build` ve `pnpm test`
-  çalıştırılır ve `development` bir pull request ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin
-  `v1.0.0-alpha`.
-- CI yoktur: testler dakikalar sürer, bu yüzden pull request'ten önce elle çalıştırılır.
+  [sürüm notlarına](surum-notlari.md) eklenir ve `development`, bütün denetimleri yeşil olunca bir pull request
+  ile `main`'e birleştirilir. Sonra o commit etiketlenir, örneğin `v1.0.0-alpha`.
+- Kodu GitHub kendisi denetler (`.github/workflows`). `development` dalına her push'ta lint, tipler ve derleme
+  çalışır, yaklaşık bir dakika sürer. `main`'e açılan pull request'te bütün testler ve Chromium, Firefox ve
+  WebKit'teki tarayıcı testleri de yan yana çalışır. Aynısı Actions sayfasından elle başlatılabilir ya da
+  bilgisayarda `pnpm verify` ile çalıştırılabilir.
+
+### Kaydedilen bir şeyi değiştirmek
+
+Kayıtlar biçimlerinin numarasını taşır. Eski kayıtlarda bulunmayan isteğe bağlı bir alan için bir şey gerekmez. Kayıtlı
+bir alanın adı, yeri ya da anlamı, ya da bir tablo değişiyorsa `apps/server/src/save-format.ts` içindeki `SAVE_STEPS`
+listesine bir adım eklenir: sunucu eski kaydı açarken eksik adımlardan geçirir; her adım ya bütünüyle yazılır ya hiç.
+Sonra `pnpm save:sample` çalıştırılır ve `apps/server/src/testing/saves` içine yazdığı dosya commit edilir. Oyun yeni bir
+şey kaydediyorsa sürüm çıkarken de çalıştırılır. `old-saves.test.ts` 1.0.0 Alpha'dan beri bütün örnekleri açar ve oradan
+oynamayı sürdürür; eski sürümlerin örnekleri değiştirilmez.
 
 ## Klasör yapısı
 

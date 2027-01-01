@@ -49,6 +49,14 @@ export class GameStore {
     this.save.write(record.ownerId ? 'UPDATE characters SET party_id = NULL WHERE id = ?' : 'DELETE FROM characters WHERE id = ?', [record.uid]);
   }
 
+  /** The character belongs to nobody from now on, and stays in the party. */
+  disown(characterId: string): void {
+    const record = this.records.get(characterId);
+    if (!record?.ownerId) return;
+    record.ownerId = null;
+    this.save.write('UPDATE characters SET user_id = NULL WHERE id = ?', [record.uid]);
+  }
+
   get<T>(key: string): T | undefined {
     return this.state.get(key) as T | undefined;
   }
@@ -101,11 +109,11 @@ export class GameStore {
   }
 
   /** Keeps the adventure's list of heroes, with the level each has reached. One who leaves stays on it. */
-  private meetHero(uid: string, { build: { name, classId, level } }: Character): void {
+  private meetHero(uid: string, { build: { name, classId, level, classes } }: Character): void {
     if (!this.adventure) return;
     const known = this.adventure.heroes[uid];
     if (known?.name === name && known.level === level) return;
-    this.adventure.heroes[uid] = { name, classId, level };
+    this.adventure.heroes[uid] = { name, classId, level, ...(classes?.length ? { classes: classes.map((part) => ({ classId: part.classId, level: part.level })) } : {}) };
     this.save.write('UPDATE adventures SET heroes = ? WHERE id = ?', [JSON.stringify(this.adventure.heroes), this.adventure.id]);
   }
 }

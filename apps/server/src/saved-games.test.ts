@@ -1,63 +1,15 @@
-import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCharacter, fixedRng } from '@dnd/rules-engine';
 import { LEFT_TABLE, type AccountHome } from '@dnd/shared';
 import { srdContent } from '@dnd/srd-data';
 import Sqlite from 'better-sqlite3';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp, type AppOptions } from './app.ts';
+import { describe, expect, it } from 'vitest';
+import type { AppOptions } from './app.ts';
 import { openDatabase, type Database, type Statement } from './db.ts';
 import { loadParty } from './party-save.ts';
 import { SAMPLE_BUILDS } from './sample-party.ts';
 import { client, joinParty, newParty, newPlayer } from './test-client.ts';
-
-let folder: string;
-const cleanUp: Array<() => Promise<unknown>> = [];
-
-beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), 'dnd-'));
-});
-afterEach(async () => {
-  for (const step of cleanUp.splice(0).reverse()) await step();
-  rmSync(folder, { recursive: true, force: true });
-});
-
-/**
- * Every test runs on SQLite, and on Postgres too when TEST_POSTGRES_URL names a
- * server to try it on. Each test gets a database, or a schema, of its own.
- */
-const DATABASES: Array<[string, () => Promise<string>]> = [['SQLite', async () => join(folder, 'dnd.db')]];
-const postgres = process.env.TEST_POSTGRES_URL;
-if (postgres) {
-  DATABASES.push([
-    'Postgres',
-    async () => {
-      const schema = `test_${randomUUID().replaceAll('-', '')}`;
-      const admin = await openDatabase(postgres);
-      await admin.query(`CREATE SCHEMA ${schema}`);
-      cleanUp.push(async () => {
-        await admin.query(`DROP SCHEMA ${schema} CASCADE`);
-        await admin.close();
-      });
-      return `${postgres}?options=${encodeURIComponent(`-c search_path=${schema}`)}`;
-    },
-  ]);
-}
-
-async function start(database: string, options: Partial<AppOptions> = {}) {
-  const app = await buildApp({ database, webOrigins: [], logger: false, ...options });
-  await app.listen({ host: '127.0.0.1', port: 0 });
-  let open = true;
-  const stop = async () => {
-    if (open) await app.close();
-    open = false;
-  };
-  cleanUp.push(stop);
-  return { app, stop, url: `ws://127.0.0.1:${(app.server.address() as AddressInfo).port}/ws` };
-}
+import { DATABASES, folder, startServer } from './testing/databases.ts';
 
 const quietGm: AppOptions['gmTurn'] = async (game) => ({
   narration: `Rüzgâr ${game.scenarioView()?.locationName} üzerinde uğulduyor.`,
@@ -78,7 +30,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     const database = await newDatabase();
     let narrate = () => {};
     const slow = new Promise<void>((resolve) => (narrate = resolve));
-    const { app, url, stop } = await start(database, {
+    const { app, url, stop } = await startServer(database, {
       gmTurn: async (game, onDelta, ...rest) => {
         await slow;
         return quietGm!(game, onDelta, ...rest);
@@ -121,7 +73,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('registers a player once and lets only the right password in', async () => {
-    const { app } = await start(await newDatabase());
+    const { app } = await startServer(await newDatabase());
     await newPlayer(app, 'Işıl');
     const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
 
@@ -138,7 +90,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('refuses requests and tables without a session, and ends the session on signing out', async () => {
-    const { app, url } = await start(await newDatabase());
+    const { app, url } = await startServer(await newDatabase());
     expect((await app.inject({ method: 'GET', url: '/api/me' })).statusCode).toBe(401);
     const ada = await newPlayer(app, 'Ada');
     const bora = await newPlayer(app, 'Bora');
@@ -161,7 +113,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
 
   it('goes on after a restart exactly where the party stopped, in the middle of a fight', async () => {
     const database = await newDatabase();
-    const first = await start(database, { gmTurn: quietGm });
+    const first = await startServer(database, { gmTurn: quietGm });
     const ada = await newPlayer(first.app, 'Ada');
     const partyId = await newParty(ada, 'Gece Bekçileri');
     let seat = await ada.sit(first.url, partyId);
@@ -172,7 +124,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     await first.stop();
 
     // The GM starts a fight in the next run.
-    const second = await start(database, {
+    const second = await startServer(database, {
       gmTurn: async (game, onDelta) => {
         game.startCombat({ monsters: [{ monster: 'skeleton' }] });
         return quietGm!(game, onDelta);
@@ -195,7 +147,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     const { combat } = await seat.until('combat');
     await second.stop();
 
-    const third = await start(database);
+    const third = await startServer(database);
     seat = await ada.sit(third.url, partyId);
     expect(combat).not.toBeNull();
     expect(seat.welcome.combat).toEqual(combat);
@@ -210,7 +162,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('keeps parties apart, and seats at most four players in one', async () => {
-    const { app, url } = await start(await newDatabase(), { rng: fixedRng([7]) });
+    const { app, url } = await startServer(await newDatabase(), { rng: fixedRng([7]) });
     const [ada, bora, cem, derya, ece] = await Promise.all(['Ada', 'Bora', 'Cem', 'Derya', 'Ece'].map((name) => newPlayer(app, name)));
     const first = await newParty(ada!);
     const second = await newParty(bora!);
@@ -228,7 +180,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('gives a character back to its player when it leaves a party, ready for the next one', async () => {
-    const { app, url } = await start(await newDatabase());
+    const { app, url } = await startServer(await newDatabase());
     const ada = await newPlayer(app, 'Ada');
     const bora = await newPlayer(app, 'Bora');
     const first = await newParty(ada, 'İlk');
@@ -256,7 +208,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('lets a friend stand in for a player who is away, until they are back', async () => {
-    const { app, url } = await start(await newDatabase());
+    const { app, url } = await startServer(await newDatabase());
     const ada = await newPlayer(app, 'Ada');
     const bora = await newPlayer(app, 'Bora');
     const partyId = await newParty(ada);
@@ -281,7 +233,7 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
   });
 
   it('writes the adventures a party plays into its history', async () => {
-    const { app, url } = await start(await newDatabase(), { gmTurn: quietGm });
+    const { app, url } = await startServer(await newDatabase(), { gmTurn: quietGm });
     const ada = await newPlayer(app, 'Ada');
     const partyId = await newParty(ada);
     const seat = await ada.sit(url, partyId);
@@ -313,10 +265,10 @@ describe.each(DATABASES)('accounts and saved games on %s', (_name, newDatabase) 
     old.close();
 
     const database = await newDatabase();
-    const first = await start(database, { legacySavePath });
+    const first = await startServer(database, { legacySavePath });
     const ada = await newPlayer(first.app, 'Ada');
     await first.stop();
-    const { app, url } = await start(database, { legacySavePath });
+    const { app, url } = await startServer(database, { legacySavePath });
     const bora = await newPlayer(app, 'Bora');
     expect((await bora.call<AccountHome>('GET', '/api/me')).parties).toEqual([]);
     const again = await newPlayer(app, 'Ada', 'login');
@@ -333,7 +285,7 @@ describe('who may register', () => {
 
   /** Ada's table, with the address and code she chose. */
   async function numansGame(options: Partial<AppOptions> = {}) {
-    const { app } = await start(':memory:', options);
+    const { app } = await startServer(':memory:', options);
     const ada = await newPlayer(app, 'Ada');
     const partyId = await newParty(ada, "Numan's Game");
     const [party] = (await ada.call<AccountHome>('GET', '/api/me')).parties;
@@ -344,7 +296,7 @@ describe('who may register', () => {
   }
 
   it('lets only the host computer register without an invitation', async () => {
-    const { app } = await start(':memory:');
+    const { app } = await startServer(':memory:');
     expect((await app.inject({ ...register, headers: tunnel, payload: body })).json()).toMatchObject({ code: 'signup-closed' });
     expect((await app.inject({ url: '/api/auth/signup', headers: tunnel })).json()).toEqual({ open: false });
     expect((await app.inject({ url: '/api/auth/signup' })).json()).toEqual({ open: true });
@@ -386,7 +338,7 @@ describe('who may register', () => {
   });
 
   it('keeps the first account, and the earlier save with it, for the host computer', async () => {
-    const { app } = await start(':memory:', { openTables: true });
+    const { app } = await startServer(':memory:', { openTables: true });
     for (const payload of [body, { ...body, game: 'eski-masa' }]) {
       expect((await app.inject({ ...register, headers: tunnel, payload })).json()).toMatchObject({ code: 'signup-closed' });
     }
@@ -418,7 +370,7 @@ describe('who may register', () => {
   });
 
   it('stops guessing at a password', async () => {
-    const { app } = await start(':memory:');
+    const { app } = await startServer(':memory:');
     await newPlayer(app, 'Ada');
     const login = (password: string) => app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'ada', password } });
     const tries = await Promise.all(Array.from({ length: 14 }, (_, n) => login(`deneme-${n}`)));

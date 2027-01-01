@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { coinsText } from '@dnd/shared';
+import { useEffect, useEffectEvent } from 'react';
+import { shareOf } from '../coins.ts';
 import { t, tx } from '../i18n.ts';
 import { itemIcon, magicIcon } from '../itemIcons.ts';
 import type { GameView } from '../model.ts';
@@ -25,20 +27,24 @@ export function LootCards({ game }: { game: GameView }) {
   const waits = Boolean(game.fightOver || game.fightOpening || game.liveCheck);
   return (
     <div className="loot" role="status">
-      {!waits && loot.map((one) => <LootCard key={one.key} loot={one} onDone={dismiss} {...(one.mine && !one.passed && share ? { others, onShare: share } : {})} />)}
+      {!waits && loot.map((one) => <LootCard key={one.key} loot={one} onDone={dismiss} silver={game.settings?.current.silver ?? false} {...(one.mine && !one.passed && share ? { others, onShare: share } : {})} />)}
     </div>
   );
 }
 
-function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (key: string) => void; /** The friends a share goes to. */ others?: number; onShare?: (gp: number) => void }) {
+function LootCard({ loot, onDone, silver, others = 0, onShare }: { loot: Loot; /** The table counts Silver Pieces. */ silver: boolean; onDone: (key: string) => void; /** The friends a share goes to. */ others?: number; onShare?: (gp: number) => void }) {
   const { key, who, mine, passed, gp, items } = loot;
-  const coins = Math.floor(gp);
-  const shares = onShare !== undefined && coins > others;
-  useEffect(() => {
+  const sum = silver ? gp : Math.floor(gp);
+  const each = shareOf(sum, others + 1, silver);
+  const shares = onShare !== undefined && each > 0;
+  const appear = useEffectEvent(() => {
     // What a friend hands over has a sound of its own.
     if (!passed) playSound('loot');
     // A choice takes longer to make than a line to read.
-    const timer = setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
+    return setTimeout(() => onDone(key), shares ? 12000 : lasts(loot));
+  });
+  useEffect(() => {
+    const timer = appear();
     return () => clearTimeout(timer);
   }, [key]);
   const hidden = items.length - ROWS;
@@ -48,7 +54,7 @@ function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (
       {gp > 0 && (
         <span className="loot-row">
           <Icon name="two-coins" />
-          {gp} GP
+          {coinsText(gp)}
         </span>
       )}
       {items.slice(0, ROWS).map((item) => (
@@ -69,11 +75,11 @@ function LootCard({ loot, onDone, others = 0, onShare }: { loot: Loot; onDone: (
         type="button"
         className="small"
         onClick={() => {
-          onShare(coins);
+          onShare(sum);
           onDone(key);
         }}
       >
-        {t('Eşit paylaş: herkese {each} GP', { each: Math.floor(coins / (others + 1)) })}
+        {t('Eşit paylaş: herkese {each}', { each: coinsText(each) })}
       </button>
     </div>
   );

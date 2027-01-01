@@ -15,7 +15,7 @@ interface Flavor {
 
 /** OpenAI's Responses API, which xAI also speaks. The conversation is kept here and not stored by the provider. */
 const responsesApi = (flavor: Flavor) =>
-  toolLoop(({ system, prompt, settings }, gameTools) => {
+  toolLoop(({ system, prompt, settings, signal }, gameTools) => {
     const client = new OpenAI({ apiKey: settings.apiKey!, ...(flavor.baseURL ? { baseURL: flavor.baseURL } : {}) });
     const tools: OpenAI.Responses.FunctionTool[] = gameTools.map(({ name, description, parameters }) => ({
       type: 'function',
@@ -41,7 +41,7 @@ const responsesApi = (flavor: Flavor) =>
         include: ['reasoning.encrypted_content'],
         prompt_cache_key: 'dnd-game-master',
         stream: true,
-      });
+      }, { signal });
 
       // Notes the model writes to itself between tool calls are not narration.
       const hidden = new Set<number>();

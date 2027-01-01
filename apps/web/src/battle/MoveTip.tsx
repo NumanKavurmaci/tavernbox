@@ -57,6 +57,8 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The finger that opened the note must not also choose the move when it lifts. */
   const held = useRef(false);
+  /** What is pressing: Safari does not say it with the click itself. */
+  const finger = useRef(false);
 
   const close = () => {
     clearTimeout(timer.current);
@@ -94,16 +96,24 @@ export function useMoveTip({ tap = false } = {}): { about: (info: MoveInfo) => o
     onPointerLeave: (event: PointerEvent) => (event.pointerType === 'mouse' ? close() : clearTimeout(timer.current)),
     onPointerDown: (event: PointerEvent) => {
       held.current = false;
+      finger.current = event.pointerType === 'touch';
       if (tap) return;
       if (event.pointerType === 'mouse') close();
       else open(info, event.currentTarget, true, HOLD);
     },
     onPointerUp: () => clearTimeout(timer.current),
-    onPointerCancel: () => clearTimeout(timer.current),
+    onPointerCancel: () => {
+      finger.current = false;
+      clearTimeout(timer.current);
+    },
     onContextMenu: (event: MouseEvent) => held.current && event.preventDefault(),
     onClickCapture: (event: MouseEvent) => {
       // A mouse has the note open already, and so has the keyboard.
-      if (tap) return (event.nativeEvent as globalThis.PointerEvent).pointerType === 'touch' ? open(info, event.currentTarget, true, 0) : undefined;
+      if (tap) {
+        if (finger.current) open(info, event.currentTarget, true, 0);
+        finger.current = false;
+        return;
+      }
       if (!held.current) return close();
       held.current = false;
       event.preventDefault();

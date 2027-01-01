@@ -1,11 +1,27 @@
 import type { ServerMessage } from '@dnd/shared';
+import { config } from '../config.ts';
 import type { Game } from '../game.ts';
 import type { Phrases } from '../phrases.ts';
+import { gmPrice } from './backends/pricing.ts';
+import type { GmUsage } from './backends/types.ts';
 import type { GmTurnResult, runGmTurn } from './gm.ts';
+import { gmTrouble } from './trouble.ts';
 
 interface Logger {
   info(details: object, message: string): void;
   error(details: object, message: string): void;
+}
+
+/** Fails as soon as the signal is given, and never otherwise. */
+const aborted = (signal: AbortSignal): Promise<never> =>
+  new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }));
+
+/** The table stopped the turn: its time was up, or a player had enough of it. */
+class TurnStopped extends Error {
+  constructor(readonly told: string) {
+    super(told);
+    this.name = 'TurnStopped';
+  }
 }
 
 /**
@@ -18,6 +34,8 @@ export class AiSeat {
   /** Something happened while the GM was busy that it should narrate next. */
   private queued = false;
   private closed = false;
+  /** Stops the turn that is running. */
+  private halt: AbortController | undefined;
 
   constructor(
     private readonly game: Game,
@@ -30,6 +48,19 @@ export class AiSeat {
   /** Whether a turn is running: the players wait for it before they say more. */
   get busy(): boolean {
     return this.running;
+  }
+
+  /** Why no turn may begin any more today, by the limits the table set itself; undefined while one may. */
+  get barred(): string | undefined {
+    const { gmSpendLimit, gmTurnsPerDay } = this.game.settingsView().current;
+    const { turns, usd } = this.game.gmUse;
+    if (gmTurnsPerDay !== null && turns >= gmTurnsPerDay) return this.say.gmTurnsSpent(gmTurnsPerDay);
+    return gmSpendLimit !== null && usd >= gmSpendLimit ? this.say.gmMoneySpent(gmSpendLimit) : undefined;
+  }
+
+  /** A player stops the turn that is running. What the GM has done in it so far stays done. */
+  cancel(by: string): void {
+    this.halt?.abort(new TurnStopped(this.say.gmStopped(by)));
   }
 
   /** Runs a GM turn now, or right after the one in progress. */
@@ -51,11 +82,39 @@ export class AiSeat {
   }
 
   async run(): Promise<void> {
+    const { barred } = this;
+    if (barred) return this.broadcast({ type: 'error', code: 'gm-limit', message: barred });
     this.turns += 1;
     const turn = this.turns;
     this.setBusy(true, turn);
+    const halt = new AbortController();
+    this.halt = halt;
+    const seconds = this.game.settingsView().current.gmTurnLimit;
+    // The clock is the GM's: it stands still while the turn waits for a player to roll.
+    let left = seconds ?? 0;
+    const tick = (): void => {
+      if (this.game.rollRequest() === null) left -= 1;
+      if (left <= 0) halt.abort(new TurnStopped(this.say.gmTooSlow(seconds!)));
+      else clock = setTimeout(tick, 1000);
+    };
+    let clock = seconds === null ? undefined : setTimeout(tick, 1000);
+    /** What the calls of a turn that never ends have cost: one that ends says so itself. */
+    let spent = 0;
+    let calls = 0;
+    const trace = {
+      usage: (usage: GmUsage): void => {
+        calls += 1;
+        spent += gmPrice(config.gm, usage) ?? 0;
+      },
+      tool: (): void => {},
+    };
     try {
-      const result: GmTurnResult = await this.gmTurn(this.game, (text) => this.broadcast({ type: 'narration_delta', text, turn }));
+      const show = (text: string): void => {
+        if (!halt.signal.aborted) this.broadcast({ type: 'narration_delta', text, turn });
+      };
+      // Stopped, the players go on at once; what the provider still has to say about it is of no interest to anyone.
+      const result: GmTurnResult = await Promise.race([this.gmTurn(this.game, show, config.gm, trace, halt.signal), aborted(halt.signal)]);
+      if (result.modelCalls > 0) this.game.countGmTurn(result.costUsd);
       this.game.log.append({ type: 'narration', text: result.narration });
       this.game.setSuggestions(result.suggestions);
       this.logger.info(
@@ -70,18 +129,27 @@ export class AiSeat {
         'GM turn finished',
       );
     } catch (error) {
+      if (calls > 0 || error instanceof TurnStopped) this.game.countGmTurn(spent);
+      if (error instanceof TurnStopped) {
+        this.game.dropAsked();
+        this.logger.info({ turn, costUsd: spent }, 'GM turn stopped');
+        this.broadcast({ type: 'error', code: 'gm-stopped', message: error.told });
+        return;
+      }
       this.logger.error({ err: error }, 'GM turn failed');
       this.broadcast({
         type: 'error',
         code: 'gm-failed',
-        message: this.say.gmFailed,
+        message: this.say.gmFailed(gmTrouble(error, config.gm.provider).kind),
       });
     } finally {
+      clearTimeout(clock);
+      this.halt = undefined;
       this.setBusy(false, turn);
-    }
-    if (this.queued) {
-      this.queued = false;
-      void this.run();
+      if (this.queued) {
+        this.queued = false;
+        void this.run();
+      }
     }
   }
 

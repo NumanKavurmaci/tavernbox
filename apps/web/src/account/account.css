@@ -285,6 +285,27 @@
   border-top: 1px solid var(--border);
 }
 
+.lobby-members {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-members li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.lobby-members small {
+  color: var(--muted);
+}
+
 .lobby-delete-yes {
   background: var(--failure);
   border-color: var(--failure);

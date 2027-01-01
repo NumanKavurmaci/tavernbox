@@ -134,10 +134,26 @@ export function carryingCapacity(sheet: Pick<CharacterSheet, 'abilities' | 'size
 export const heldApart = (character: Pick<Character, 'inventory'>, content: Content): number =>
   character.inventory.reduce((sum, item) => sum + (item.count > 0 ? (content.magicItem?.(item.index)?.holds ?? 0) * item.count : 0), 0);
 
+/**
+ * A sum of money. Purses and prices are kept in Gold Pieces; a table that counts silver has tenths of them, which are its
+ * Silver Pieces. Adding up fractions drifts, so every sum goes through here.
+ */
+export const coins = (gp: number): number => Math.round(gp * 10) / 10;
+
+/** A sum of money as it is read: "12 GP", "12 GP 3 SP", "3 SP". */
+export function coinsText(gp: number): string {
+  const tenths = Math.abs(Math.round(gp * 10));
+  const [gold, silver] = [Math.floor(tenths / 10), tenths % 10];
+  return `${gp < 0 ? '-' : ''}${[...(gold > 0 || silver === 0 ? [`${gold} GP`] : []), ...(silver > 0 ? [`${silver} SP`] : [])].join(' ')}`;
+}
+
 /** What the character carries, in pounds: everything in the pack and on the body, and the coins. A magic item made from a plain piece weighs what the piece does; a thing the rule data gives no weight has none. */
 export function carriedWeight(character: Pick<Character, 'inventory' | 'gp'>, content: Content): number {
   const things = character.inventory.reduce((sum, item) => sum + item.count * (content.gear?.(item.base ?? item.index)?.weight ?? 0), 0);
-  return Math.round((things + Math.max(0, character.gp) / COINS_PER_POUND) * 10) / 10;
+  const gp = Math.max(0, character.gp);
+  // Each piece weighs the same, whatever it is made of.
+  const pieces = Math.floor(coins(gp)) + Math.round((coins(gp) % 1) * 10);
+  return Math.round((things + pieces / COINS_PER_POUND) * 10) / 10;
 }
 
 /** Who carries things: the part of a character this file reads. */

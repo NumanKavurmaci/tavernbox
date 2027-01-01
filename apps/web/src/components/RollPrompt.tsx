@@ -38,8 +38,9 @@ export function RollPrompt({ game }: { game: GameView }) {
   const landed = useRef(false);
   if (landing) landed.current = true;
   const told = landed.current && !landing;
+  const falling = landing !== null;
   useEffect(() => {
-    if (landing) return;
+    if (falling) return;
     if (landed.current) {
       landed.current = false;
       setSent(null);
@@ -48,7 +49,7 @@ export function RollPrompt({ game }: { game: GameView }) {
       return () => clearTimeout(timer);
     }
     return;
-  }, [landing === null, sent, request]);
+  }, [falling, sent, request]);
 
   const mine = request !== null && isMyRoll(game, request);
   const asked = mine ? (game.quietDice && rollsItself(game, request) ? null : request) : told ? null : sent;
@@ -70,7 +71,7 @@ export function RollPrompt({ game }: { game: GameView }) {
           onDone={game.dismissCheck}
         />
       ) : (
-        asked && <Question key={turns.current.count} game={game} request={asked} thrown={asked === sent} fresh={sent !== null} onThrow={setSent} />
+        asked && <Question key={turns.current.count} game={game} request={asked} thrown={asked === sent || (sent?.askId !== undefined && sent.askId === asked.askId)} fresh={sent !== null} onThrow={setSent} />
       )}
     </>
   );

@@ -429,6 +429,12 @@ export interface MonsterEffect {
    * `possession`: the monster goes into the creature and is nowhere to be found until that body drops to 0 Hit Points.
    */
   dominates?: { hurt?: true; possession?: true };
+  /**
+   * A song that draws the creature in (a harpy's Luring Song): Charmed and Incapacitated while the monster concentrates
+   * on it, and on its turn it walks toward the monster. It repeats the save at the end of each of its turns and when
+   * something other than the monster hurts it.
+   */
+  lures?: true;
 }
 
 /** Damage an attack deals only sometimes: on top of its own, or in place of its first roll. */

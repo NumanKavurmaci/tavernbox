@@ -29,6 +29,8 @@ export const config = {
   openTables: !process.env.SITE_URL?.trim() || process.env.SITE_OWN === '1',
   /** A hosted Postgres database when DATABASE_URL is set, otherwise a SQLite file on this computer. */
   database: process.env.DATABASE_URL || process.env.DATABASE_PATH || `${repoRoot}data/dnd.db`,
+  /** Where the setup panel keeps its backups. The copy made before an update goes there too. */
+  backupFolder: `${repoRoot}data/backups`,
   /** The save from before there were users. It is only read. */
   legacySavePath: `${repoRoot}data/game.db`,
   webDistPath: `${repoRoot}apps/web/dist`,

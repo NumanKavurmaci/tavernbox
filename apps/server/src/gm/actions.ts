@@ -129,6 +129,8 @@ export const takesItems = (game: Game): boolean => game.settingsView().current.s
  * the AI reads: changing one changes its prompt.
  */
 export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = false): GmAction[] {
+  /** Coins: whole GP, and tenths of them where the table counts silver. */
+  const sum = (least: number, most: number) => (game.settingsView().current.silver ? z.number().min(least).max(most) : z.number().int().min(least).max(most));
   const core = [
     action(
       'ability_check',
@@ -373,7 +375,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
         note: z.string().max(120).optional().describe('With find: its small, harmless property'),
         index: z.string().max(60).optional().describe('With find: the SRD index of the equipment or magic item'),
         items: z.array(z.object({ index: z.string().max(60).describe('SRD equipment index: dagger, rope, potion-of-healing'), count: z.number().int().min(1).max(99), base: z.string().max(60).optional().describe('For a magic item made from a plain weapon or armor (weapon-1, armor-1): which one, as longsword. For spell-scroll: the spell on it, as fireball') })).max(8).optional(),
-        gp: z.number().int().min(-10000).max(10000).optional(),
+        gp: sum(-10000, 10000).optional(),
       },
       (args) => {
         if (args.find === undefined) return game.giveItems(args.character, args.items ?? [], args.gp ?? 0, args.from);
@@ -479,7 +481,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
   const taken = {
     character,
     items: z.array(z.object({ index: z.string().max(130), count: z.number().int().min(1).max(99), base: z.string().max(60).optional() })).max(8).optional(),
-    gp: z.number().int().min(0).max(100000).optional(),
+    gp: sum(0, 100000).optional(),
   };
   const asTaken = (item: { index: string; count: number; base?: string | undefined }) => ({ index: item.index, count: item.count, ...(item.base !== undefined ? { base: item.base } : {}) });
   // For the AI, and only where casting asks for things in the pack: there it matters that the story can take them away.
@@ -516,7 +518,7 @@ export function gmActions(game: Game, seat: 'ai' | 'player' = 'ai', every = fals
     action(
       'stock_shop',
       'Rearrange the counter of the seller whose wares are laid out: put a ware on it, take one off it, or ask another price. Without a count a plain ware never runs out.',
-      { index: z.string().trim().min(1).max(130), price: z.number().int().min(0).max(1_000_000).optional(), count: z.number().int().min(1).max(99).optional(), remove: z.boolean().optional() },
+      { index: z.string().trim().min(1).max(130), price: sum(0, 1_000_000).optional(), count: z.number().int().min(1).max(99).optional(), remove: z.boolean().optional() },
       (args) => game.stockShop(args.index, { ...(args.price !== undefined ? { price: args.price } : {}), ...(args.count !== undefined ? { count: args.count } : {}), ...(args.remove ? { remove: true } : {}) }),
     ),
     action('story_item', 'Give a player character a thing of the story with no rules of its own: a letter, a key, a keepsake. It has a name and a note.', { character, name: z.string().trim().min(1).max(60), note: z.string().trim().max(200).optional() }, (args) =>

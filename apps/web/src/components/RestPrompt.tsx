@@ -1,4 +1,4 @@
-import type { RestOffer } from '@dnd/shared';
+import { diceOf, type RestOffer } from '@dnd/shared';
 import { useState } from 'react';
 import { featureIcon } from '../featureIcons.ts';
 import { t } from '../i18n.ts';
@@ -64,7 +64,9 @@ function Offer({ game, offer, waiting }: { game: GameView; offer: RestOffer; wai
             <span>
               <strong>{t('Kaç Sağlık Zarı harcayacaksın?')}</strong>
               <small>
-                {t('Sağlık Puanın {hp}/{max}. Her zar d{die}{plus} iyileştirir; {left} zarın var.', {
+                {offer.dice
+                  ? t('Sağlık Puanın {hp}/{max}. Zarların: {dice}. Büyük zardan başlanır, her zara {plus} eklenir.', { hp: offer.hp, max: offer.hpMax, dice: diceOf(offer.dice), plus: signed(offer.perDie) })
+                  : t('Sağlık Puanın {hp}/{max}. Her zar d{die}{plus} iyileştirir; {left} zarın var.', {
                   hp: offer.hp,
                   max: offer.hpMax,
                   die: offer.hitDie,

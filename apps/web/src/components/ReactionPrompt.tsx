@@ -9,8 +9,10 @@ import { RuleText } from './RuleText.tsx';
 const FREE: ReadonlySet<string> = new Set(['autoTacticalMind', 'autoIndomitable', 'autoDarkOnesLuck', 'fanatical-focus', 'disciplined-survivor', 'guarded-mind', 'lucky', 'peerless-skill', 'stroke-of-luck', 'searing-vengeance']);
 
 /** What just happens, told to the player `me` is played by, or with null to a Game Master, who plays more than one creature. */
-export function momentText({ when, by = '', target, amount }: ReactionAsked, me: string | null): string {
+export function momentText({ id, when, by = '', target, amount }: ReactionAsked, me: string | null): string {
   const mine = target === me;
+  // What the character held back with the Ready action.
+  if (id === 'ready') return when === 'attack' ? t('Beklediğin an: {by} saldırdı.', { by }) : when === 'spell' ? t('Beklediğin an: {by} büyü yaptı.', { by }) : t('Beklediğin an: {by} menziline girdi.', { by });
   const other = target ?? '';
   switch (when) {
     case 'attack':
@@ -36,6 +38,10 @@ export function momentText({ when, by = '', target, amount }: ReactionAsked, me:
       return mine ? t('{amount} ft düşüyorsun.', { amount: amount ?? 0 }) : t('{target} {amount} ft düşüyor.', { target: other, amount: amount ?? 0 });
     case 'failed':
       return mine ? t('Zarın yetmedi.') : t('Zarı yetmedi: {target}.', { target: other });
+    case 'struck':
+      return t('Saldırın isabet etti. Hedefin: {target}.', { target: other });
+    case 'ended':
+      return t('{by} turunu yanında bitirdi.', { by });
     case 'dying':
       return mine ? t('Ölüm Kurtarma Atışı yapmak üzeresin.') : t('{target} Ölüm Kurtarma Atışı yapmak üzere.', { target: other });
   }
@@ -50,14 +56,14 @@ export function failedText({ test }: ReactionAsked): string {
 }
 
 /** What saying yes spends. */
-function price({ id, by, slot, left }: ReactionAsked, me: string): string {
-  const reaction = !FREE.has(id) && !(id === 'guided-strike' && by === me);
-  return [reaction ? t('Reaksiyonunu harcar') : '', slot !== undefined ? t('{slot}. seviye bir Büyü Hanesi harcar', { slot }) : '', left !== undefined ? t('kalan hakkın: {left}', { left }) : ''].filter(Boolean).join(' · ');
+function price({ id, when, by, slot, left }: ReactionAsked, me: string): string {
+  const reaction = !FREE.has(id) && when !== 'struck' && !(id === 'guided-strike' && by === me);
+  return [reaction ? t('Reaksiyonunu harcar') : '', slot !== undefined && id !== 'ready' ? t('{slot}. seviye bir Büyü Hanesi harcar', { slot }) : '', left !== undefined ? t('kalan hakkın: {left}', { left }) : ''].filter(Boolean).join(' · ');
 }
 
 /** The question before a Reaction or a feature is used for the player's character. */
 export function ReactionQuestion({ request, reaction, foe, closed, onAnswer }: { request: RollRequest; reaction: ReactionAsked; /** An enemy's, asked of the Game Master who plays it. */ foe: boolean; closed: boolean; onAnswer: (accept: boolean) => void }) {
-  const { name: known, icon, text } = automaticLook(reaction.id);
+  const { name: known, icon, text } = reaction.id === 'ready' ? { name: '', icon: 'hourglass' as const, text: undefined } : automaticLook(reaction.id);
   const name = reaction.name ?? known;
   const failed = failedText(reaction);
   const cost = price(reaction, request.characterName);
@@ -72,6 +78,7 @@ export function ReactionQuestion({ request, reaction, foe, closed, onAnswer }: {
           <strong lang="en">{name}</strong>
           {text && !foe && <small><RuleText plain text={text} /></small>}
           {cost && <small className="reaction-cost">{cost}</small>}
+          {reaction.caught && <small className="area-danger">⚠ {t('Dostların da içinde: {names}', { names: reaction.caught.join(', ') })}</small>}
         </span>
       </div>
       <div className="roll-answers">

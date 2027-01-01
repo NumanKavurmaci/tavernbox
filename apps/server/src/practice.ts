@@ -1,4 +1,4 @@
-import { CLASSES, MAX_LEVEL, SUBCLASS_LEVEL, cryptoRng, longRest, type Character, type Rng } from '@dnd/rules-engine';
+import { CLASSES, MAX_LEVEL, SUBCLASS_LEVEL, classesOf, cryptoRng, longRest, type Character, type Rng } from '@dnd/rules-engine';
 import { encounterMapsOn, partyBudget } from '@dnd/scenarios';
 import type { PracticeOptions, PracticeSetup, User } from '@dnd/shared';
 import { allMonsters, findMonster } from '@dnd/srd-data';
@@ -58,7 +58,7 @@ export class Practice {
         const { name, subclasses } = CLASSES[classId];
         return { id, className: name, subclassName: (subclasses.find((entry) => entry.id === subclassId) ?? subclasses[0])?.name ?? '' };
       }),
-      characters: own.map(({ uid, character: { build, dead } }) => ({ id: uid, name: build.name, className: CLASSES[build.classId].name, level: build.level, dead })),
+      characters: own.map(({ uid, character: { build, dead } }) => ({ id: uid, name: build.name, className: CLASSES[build.classId].name, level: build.level, ...(build.classes?.length ? { classLine: classesOf(build).map((part) => `${CLASSES[part.classId].name} ${part.level}`).join(' / ') } : {}), dead })),
       monsters: allMonsters()
         .map(({ index, name, challengeRating, xp }) => ({ index, name, cr: challengeRating, xp }))
         .sort((a, b) => a.name.localeCompare(b.name)),

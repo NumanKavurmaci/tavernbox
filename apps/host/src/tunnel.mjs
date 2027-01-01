@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { newLog } from './logs.mjs';
 import { Problem } from './problem.mjs';
 import { becomesReachable, newNames, whatIsWrong } from './reach.mjs';
 
@@ -60,8 +61,7 @@ export class Tunnel {
   }
 
   newLog() {
-    mkdirSync(dirname(this.log), { recursive: true });
-    writeFileSync(this.log, '');
+    newLog(this.log);
   }
 
   /** Downloads the program and keeps it only when it is the file GitHub says it is. */

@@ -1,5 +1,6 @@
-import { PRISMATIC_COLORS, type ConditionSpan, type HelpKind } from '@dnd/rules-engine';
+import { PRISMATIC_COLORS, coinsText, type ConditionSpan, type HelpKind, type ReadyTrigger } from '@dnd/rules-engine';
 import { DEFAULT_LANGUAGE, LANGUAGES, ruleName, ruleWord, type Language } from '@dnd/srd-data';
+import type { GmTroubleKind } from './gm/trouble.ts';
 
 /** What a Game Master set right in a fight by hand, as the line about it names it. */
 interface GmChange {
@@ -175,6 +176,7 @@ const tr = {
   heal: (who: string, amount: number, source: string): string => `${who}, ${amount} Sağlık Puanı kazanıyor (${source}).`,
   unhurt: (who: string, source: string): string => `${who} zaten tam Sağlık Puanında (${source}).`,
   unhealed: (who: string, source: string): string => `${who} şu an iyileşemiyor: ${source} Sağlık Puanı kazandırmadı.`,
+  unreached: (who: string, spell: string): string => `${spell}, ${who} üzerinde etkisiz: bulunduğu yere ulaşamıyor.`,
   immune: (who: string, condition: string, from?: string): string => `${who} bağışık: ${condition} olmadı${from ? ` (${from})` : ''}.`,
   /** `from`: the spell, feature or attack that brought it. */
   condition: (who: string, condition: string, added: boolean, from?: string): string => `${who} artık ${condition}${added ? '' : ' değil'}${from ? ` (${from})` : ''}.`,
@@ -243,6 +245,12 @@ const tr = {
       : how === 'assist'
         ? `${who}, ${target} adlı dostuna el veriyor: kurtulmak için atacağı ilk zar Avantajla atılır.`
         : `${who}, ${target} için ilk yardıma girişti: ${success ? 'artık stabil' : 'durduramadı'}.`,
+  readied: (who: string, what: string, stage: 'set' | 'taken' | 'lost', when: ReadyTrigger, target: string): string =>
+    stage === 'set'
+      ? `${who} hazır bekliyor: ${when === 'near' ? 'bir düşman menziline girince' : when === 'attacks' ? 'bir düşman saldırınca' : 'bir düşman büyü yapınca'} ${what} kullanacak.`
+      : stage === 'taken'
+        ? `${who} beklediği anı buldu ve ${what} kullanıyor. Hedefi: ${target}.`
+        : `${who} hazır beklettiği ${what} için fırsat bulamadı.`,
   foretold: (roll: number): string => ` Sıradaki d20: ${roll}.`,
   concentration: (who: string, spell: string, kept: boolean, dropped = false): string => `${who} ${spell} için Konsantrasyonunu ${kept ? 'koruyor' : dropped ? 'bırakıyor' : 'kaybediyor'}.`,
   spellBursts: (who: string, spell: string): string => `${who} adlı karakterin ${spell} büyüsü sona erdi ve patladı.`,
@@ -254,7 +262,7 @@ const tr = {
   left: (name: string): string => `${name} partiden ayrıldı.`,
   gaveWay: (name: string): string => `${name} öldü; partideki yerini yeni bir karaktere bırakıyor.`,
   revived: (name: string, reason: string): string => `${name} hayata döndü (${reason}). Sağlık Puanı: 1.`,
-  leveledUp: (name: string, level: number): string => `${name} ${level}. seviyeye ulaştı.`,
+  leveledUp: (name: string, level: number, classes?: string): string => `${name} ${level}. seviyeye ulaştı${classes ? `: ${classes}` : ''}.`,
   prepared: (name: string, spells: string): string => `${name} hazırladığı büyüleri değiştirdi: ${spells}.`,
   choseAgain: (name: string, choices: string): string => `${name} seçimini değiştirdi: ${choices}.`,
   crafted: (name: string, item: string): string => `${name} Fast Crafting ile bir eşya yaptı: ${item}. Bir sonraki Uzun Dinlenmeye kadar dayanır.`,
@@ -302,14 +310,15 @@ const tr = {
   raised: (name: string, level: number): string => `${withSuffix(name, 'dative')} bu senaryo için ${level}. seviyeye yetecek XP verildi: seviye atlayabilir.`,
   caughtUp: (name: string, amount: number): string => `${name} partinin gerisinde kalmasın diye ${amount} XP aldı.`,
   received: (name: string, items: string): string => `${name} şunları aldı: ${items}.`,
+  paid: (name: string, gp: number, items: string): string => (items ? `${name} ${coinsText(gp)} ödeyip şunları aldı: ${items}.` : `${name} ${coinsText(gp)} ödedi.`),
   handedOver: (from: string, to: string, items: string): string => `${from}, ${withSuffix(to, 'dative')} şunları verdi: ${items}.`,
-  sharedOut: (name: string, gp: number, each: number): string => `${name} ${gp} GP’yi partiyle eşit paylaştı: herkese ${each} GP düştü.`,
-  wareSet: (seller: string, ware: string, gp: number, left?: number): string => `${seller} tezgâhında: ${ware}, ${gp} GP${left !== undefined ? `, ${left} tane` : ''}.`,
+  sharedOut: (name: string, gp: number, each: number): string => `${name} ${coinsText(gp)}’yi partiyle eşit paylaştı: herkese ${coinsText(each)} düştü.`,
+  wareSet: (seller: string, ware: string, gp: number, left?: number): string => `${seller} tezgâhında: ${ware}, ${coinsText(gp)}${left !== undefined ? `, ${left} tane` : ''}.`,
   wareGone: (seller: string, ware: string): string => `${seller} artık şunu satmıyor: ${ware}.`,
   withoutFocus: (name: string): string => `Bu masada büyüler artık malzeme istiyor. ${withSuffix(name, 'genitive')} çantasında büyü odağı da Component Pouch da yok: biri bulunana kadar malzeme isteyen büyülerini yapamaz.`,
   takenBack: (name: string, items: string): string => `GM, ${withSuffix(name, 'genitive')} çantasından şunları geri aldı: ${items}.`,
-  bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${gp} GP ödeyip şunu satın aldı: ${items}.`,
-  sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${gp} GP karşılığında şunu sattı: ${items}.`,
+  bought: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıdan ${coinsText(gp)} ödeyip şunu satın aldı: ${items}.`,
+  sold: (name: string, seller: string, items: string, gp: number): string => `${name}, ${seller} adlı satıcıya ${coinsText(gp)} karşılığında şunu sattı: ${items}.`,
   findReason: (name: string, what: string): string => `${name} ne buluyor: ${what}`,
   shortRest: (name: string, parts: string[], hp: number): string => `${name} Kısa Dinlenme yaptı${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Sağlık Puanı: ${hp}.`,
   longRest: (name: string, parts: string[], hp: number): string =>
@@ -329,6 +338,12 @@ const tr = {
   alreadySeated: 'Bu bağlantı zaten bir masada.',
   gmBusy: 'GM şu an anlatıyor, bitince tekrar dene.',
   noGm: 'Deneme dövüşünde Game Master yok: yalnız dövüşülür.',
+  gmStopped: (by: string) => `${by} GM’in turunu durdurdu. O ana kadar atılan zarlar ve olanlar geçerli. Devam etmek için yeniden yaz.`,
+  gmTooSlow: (seconds: number) => `GM ${seconds} saniyede bitiremedi, turu durduruldu. O ana kadar atılan zarlar ve olanlar geçerli. Devam etmek için yeniden yaz.`,
+  gmTurnsSpent: (most: number) => `Masanın bugünkü ${most} GM turu doldu. Gece yarısından sonra ya da masa ayarındaki sınır yükselince devam edilir.`,
+  gmMoneySpent: (usd: number) => `Masanın bugünkü ${usd} dolarlık GM harcama tavanı doldu. Gece yarısından sonra ya da masa ayarındaki tavan yükselince devam edilir.`,
+  alreadySpoken: 'Bu turda ne yaptığını söyledin. Değiştirmek için önce onu geri al.',
+  gmNotCancelled: 'Bu masada GM’in turu durdurulamıyor. Partiyi kuran bunu masa ayarlarından açabilir.',
   actionTooLong: (most: number) => `Mesaj en çok ${most} karakter olabilir.`,
   ownerOnly: 'Bu karakteri yalnızca sahibi değiştirebilir.',
   founderChangesScenario: 'Oynanan senaryoyu yalnızca partiyi kuran değiştirebilir.',
@@ -411,7 +426,20 @@ const tr = {
   diceSyntax: 'Zar ifadesi anlaşılamadı.',
   invalidBuild: 'Karakter kurallara uymuyor.',
   invalidDraft: 'Geçersiz karakter taslağı.',
-  gmFailed: 'GM yanıt veremedi. Sunucu günlüğüne bak; giriş, API anahtarı ya da kullanım limiti sorun olabilir.',
+  gmFailed: (why: GmTroubleKind) => `GM yanıt veremedi. ${tr.gmTrouble[why]}`,
+  /** One sentence to the whole table on each; the host reads more in the setup panel. */
+  gmTrouble: {
+    'sign-in': 'Ev sahibinin Claude hesabına yeniden giriş yapması gerekiyor.',
+    key: 'Yapay zekâ API anahtarını kabul etmedi; ev sahibinin anahtarı yenilemesi gerekiyor.',
+    credit: 'Yapay zekâ hesabının bakiyesi ya da kotası bitmiş; ev sahibinin hesabına bakması gerekiyor.',
+    limit: 'Yapay zekânın kullanım sınırı dolmuş. Biraz bekleyip yeniden yazın.',
+    busy: 'Yapay zekânın sunucusu şu anda çok yoğun ya da arızalı. Birazdan yeniden yazın.',
+    model: 'Seçilen yapay zekâ modeli bulunamadı; ev sahibinin başka bir model seçmesi gerekiyor.',
+    refused: 'Yapay zekâ bu sahneyi anlatmayı kabul etmedi. Ne yaptığınızı başka sözlerle yazın.',
+    network: 'Yapay zekâya ulaşılamadı. Ev sahibinin internet bağlantısına bakın ve yeniden yazın.',
+    local: 'Ev sahibinin bilgisayarındaki yapay zekâ hazır değil. Ayrıntısı kurulum panelinde yazar.',
+    unknown: 'Yeniden yazın. Sürerse ayrıntısı ev sahibinin kurulum panelinde yazar.',
+  } satisfies Record<GmTroubleKind, string>,
   unexpected: 'Sunucuda beklenmeyen bir hata oldu.',
 };
 
@@ -483,6 +511,7 @@ const en: Phrases = {
   heal: (who, amount, source) => `${who} regains ${amount} Hit Points (${source}).`,
   unhurt: (who, source) => `${who} already has all its Hit Points (${source}).`,
   unhealed: (who, source) => `${who} cannot be healed now: ${source} restores no Hit Points.`,
+  unreached: (who, spell) => `${spell} does nothing to ${who}: it cannot reach where they stand.`,
   immune: (who, condition, from) => `${who} is immune: not ${condition}${from ? ` (${from})` : ''}.`,
   condition: (who, condition, added, from) => `${who} is ${added ? 'now' : 'no longer'} ${condition}${from ? ` (${from})` : ''}.`,
   effect: (who, effect, added) => `${who}: ${effect} ${added ? 'begins' : 'ends'}.`,
@@ -547,6 +576,12 @@ const en: Phrases = {
       : how === 'assist'
         ? `${who} lends ${target} a hand with Help: their next check to get free has Advantage.`
         : `${who} tends to ${target} with Help: ${success ? 'stable now' : 'to no avail'}.`,
+  readied: (who, what, stage, when, target) =>
+    stage === 'set'
+      ? `${who} is ready: ${what} when an enemy ${when === 'near' ? 'comes within reach' : when === 'attacks' ? 'attacks' : 'casts a spell'}.`
+      : stage === 'taken'
+        ? `${who} lets go of the readied ${what} at ${target}.`
+        : `${who}'s readied ${what} comes to nothing.`,
   foretold: (roll) => ` Next d20: ${roll}.`,
   concentration: (who, spell, kept, dropped = false) => `${who} ${kept ? 'keeps' : dropped ? 'lets go of' : 'loses'} Concentration on ${spell}.`,
   spellBursts: (who, spell) => `${who}'s ${spell} ends and bursts.`,
@@ -557,7 +592,7 @@ const en: Phrases = {
   left: (name) => `${name} left the party.`,
   gaveWay: (name) => `${name} is dead and gives up its place in the party to a new character.`,
   revived: (name, reason) => `${name} is back among the living (${reason}). Hit Points: 1.`,
-  leveledUp: (name, level) => `${name} reached level ${level}.`,
+  leveledUp: (name, level, classes) => `${name} reached level ${level}${classes ? `: ${classes}` : ''}.`,
   prepared: (name, spells) => `${name} changed prepared spells: ${spells}.`,
   choseAgain: (name, choices) => `${name} changed a choice: ${choices}.`,
   crafted: (name, item) => `${name} made an item with Fast Crafting: ${item}. It lasts until the next Long Rest.`,
@@ -596,14 +631,15 @@ const en: Phrases = {
   raised: (name, level) => `${name} was given enough XP for level ${level} for this scenario and can level up.`,
   caughtUp: (name, amount) => `${name} gained ${amount} XP to keep up with the party.`,
   received: (name, items) => `${name} received: ${items}.`,
+  paid: (name, gp, items) => (items ? `${name} paid ${coinsText(gp)} and received: ${items}.` : `${name} paid ${coinsText(gp)}.`),
   handedOver: (from, to, items) => `${from} handed ${to}: ${items}.`,
-  sharedOut: (name, gp, each) => `${name} split ${gp} GP evenly with the party: ${each} GP each.`,
-  wareSet: (seller, ware, gp, left) => `On ${seller}'s counter: ${ware}, ${gp} GP${left !== undefined ? `, ${left} of them` : ''}.`,
+  sharedOut: (name, gp, each) => `${name} split ${coinsText(gp)} evenly with the party: ${coinsText(each)} each.`,
+  wareSet: (seller, ware, gp, left) => `On ${seller}'s counter: ${ware}, ${coinsText(gp)}${left !== undefined ? `, ${left} of them` : ''}.`,
   wareGone: (seller, ware) => `${seller} no longer sells ${ware}.`,
   withoutFocus: (name) => `Spells ask for their components at this table now. ${name} carries neither a Spellcasting Focus nor a Component Pouch, and cannot cast the spells that need one until it has either.`,
   takenBack: (name, items) => `The GM took back from ${name}: ${items}.`,
-  bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${gp} GP: ${items}.`,
-  sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${gp} GP: ${items}.`,
+  bought: (name, seller, items, gp) => `${name} bought from ${seller} for ${coinsText(gp)}: ${items}.`,
+  sold: (name, seller, items, gp) => `${name} sold to ${seller} for ${coinsText(gp)}: ${items}.`,
   findReason: (name, what) => `What ${name} finds: ${what}`,
   shortRest: (name, parts, hp) => `${name} took a Short Rest${parts.length > 0 ? `: ${parts.join('; ')}` : ''}. Hit Points: ${hp}.`,
   longRest: (name, parts, hp) => `${name} took a Long Rest: Hit Points ${hp}, every spell slot and feature is back${parts.map((part) => `; ${part}`).join('')}.`,
@@ -621,6 +657,12 @@ const en: Phrases = {
   alreadySeated: 'This connection already sits at a table.',
   gmBusy: 'The GM is narrating right now; try again when it is done.',
   noGm: 'A practice fight has no Game Master: there is only the fight.',
+  gmStopped: (by: string) => `${by} stopped the GM’s turn. What was rolled and done until then stands. Write again to go on.`,
+  gmTooSlow: (seconds: number) => `The GM did not finish within ${seconds} seconds and was stopped. What was rolled and done until then stands. Write again to go on.`,
+  gmTurnsSpent: (most: number) => `The table’s ${most} GM turns for today are used up. It goes on after midnight, or once the limit in the table settings is raised.`,
+  gmMoneySpent: (usd: number) => `The table’s GM spending limit of ${usd} dollars for today is reached. It goes on after midnight, or once the limit in the table settings is raised.`,
+  alreadySpoken: 'You have said what you do this time. To change it, take it back first.',
+  gmNotCancelled: 'The GM’s turn cannot be stopped at this table. The founder of the party can allow it in the table settings.',
   actionTooLong: (most: number) => `A message can be ${most} characters at most.`,
   ownerOnly: 'Only its owner can change this character.',
   founderChangesScenario: 'Only the founder of the party can change the scenario in play.',
@@ -699,7 +741,19 @@ const en: Phrases = {
   diceSyntax: 'The dice expression could not be understood.',
   invalidBuild: 'The character does not follow the rules.',
   invalidDraft: 'Invalid character draft.',
-  gmFailed: 'The GM could not answer. Look at the server log; the sign-in, the API key or a usage limit may be the problem.',
+  gmFailed: (why) => `The GM could not answer. ${en.gmTrouble[why]}`,
+  gmTrouble: {
+    'sign-in': 'The host has to sign in to their Claude account again.',
+    key: 'The AI did not accept the API key; the host has to enter a new one.',
+    credit: 'The AI account has run out of credit or quota; the host has to look at it.',
+    limit: 'The AI’s usage limit has been reached. Wait a little and write again.',
+    busy: 'The AI’s servers are overloaded or down right now. Write again in a moment.',
+    model: 'The chosen AI model was not found; the host has to choose another one.',
+    refused: 'The AI refused to tell this scene. Say what you do in other words.',
+    network: 'The AI could not be reached. Check the host’s internet connection and write again.',
+    local: 'The AI on the host’s computer is not ready. The setup panel says more.',
+    unknown: 'Write again. If it goes on, the host’s setup panel says more.',
+  },
   unexpected: 'Something unexpected went wrong on the server.',
 };
 

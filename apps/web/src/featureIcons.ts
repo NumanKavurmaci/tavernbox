@@ -185,6 +185,7 @@ const FEATURE_ICONS: Readonly<Record<string, IconName>> = {
   'primal-companion': 'beast-eye',
   'beasts-strike': 'claw-slashes',
   'exceptional-training': 'wolf-howl',
+  'beast-walk': 'paw',
   'bestial-fury': 'claw-slashes',
   // Bard
   'bardic-inspiration': 'musical-notes',

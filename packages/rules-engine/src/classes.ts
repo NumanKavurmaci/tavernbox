@@ -723,6 +723,8 @@ export interface ClassDef {
   plainClassSpells?: boolean;
   /** Pact Magic: every slot has the same level, and a Short Rest brings them all back. */
   pactMagic?: boolean;
+  /** Half of its levels, rounded up, count towards the spell slots of a character of several casting classes. */
+  halfCaster?: true;
   /**
    * When prepared spells can change: all of them after a Long Rest (the
    * default), one after a Long Rest, or only on gaining a level.
@@ -738,7 +740,7 @@ export interface ClassDef {
 }
 
 /** Spell slots of a full caster (Cleric, Wizard) by class level. */
-const FULL_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [
+export const FULL_CASTER_SLOTS: ReadonlyArray<readonly number[]> = [
   [2],
   [3],
   [4, 2],
@@ -1502,6 +1504,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple', 'martial'],
     tools: [],
     spellcastingAbility: 'cha',
+    halfCaster: true,
     preparation: 'long-rest-one',
     featLevels: [4, 8, 12, 16, 19],
     spells: { 2: ['divine-smite'], 5: ['find-steed'] },
@@ -1607,6 +1610,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     weaponTraining: ['simple', 'martial'],
     tools: [],
     spellcastingAbility: 'wis',
+    halfCaster: true,
     preparation: 'long-rest-one',
     featLevels: [4, 8, 12, 16, 19],
     expertise: [

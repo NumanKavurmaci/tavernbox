@@ -14,7 +14,11 @@ const quick = async (gm: Page, name: string) => {
 /** The input of a field of a form, by what stands over it. */
 const field = (form: Locator, label: string) => form.locator(`.gm-field:has(> span:text-matches("^${label}$"))`).locator('select, input').first();
 const apply = (gm: Page) => gm.getByRole('button', { name: 'Uygula' }).click();
-const hpOf = async (page: Page): Promise<number> => Number(/Sağlık Puanı\s*(\d+)/.exec(await page.locator('#side-panel').innerText())![1]);
+const hpOf = async (page: Page): Promise<number> => {
+  // The sheet comes a moment after the panel it stands in.
+  await page.locator('#side-panel dt', { hasText: 'Sağlık Puanı' }).first().waitFor();
+  return Number(/Sağlık Puanı\s*(\d+)/.exec(await page.locator('#side-panel').innerText())![1]);
+};
 
 describe('rolls and dangers of the story', () => {
   it('asks everyone at once for a group roll, and tells the GM what came of it', async () => {

@@ -1,4 +1,4 @@
-import { CURSES, languageName, type CharacterView } from '@dnd/rules-engine';
+import { CURSES, coinsText, languageName, sheetClasses, type CharacterView } from '@dnd/rules-engine';
 import { narrationCraft } from '@dnd/scenarios';
 import type { GameEvent, TableSettings } from '@dnd/shared';
 import { EVENTS_KEPT } from '../event-log.ts';
@@ -9,6 +9,10 @@ import { SUGGESTION_MARKER } from './suggestions.ts';
 
 const signed = (n: number): string => (n >= 0 ? `+${n}` : `${n}`);
 
+/** "Fighter (Champion)", or "Fighter 5 (Champion) / Wizard 3 (Evoker)" for one of several classes. */
+const classesOfSheet = (sheet: CharacterView['sheet']): string =>
+  sheetClasses(sheet).map((part) => `${part.className}${sheet.classes ? ` ${part.level}` : ''}${part.subclassName ? ` (${part.subclassName})` : ''}`).join(' / ');
+
 /** What rarely changes about a character. It sits in the system prompt, which the prompt cache keeps between turns. */
 function describeCharacter(view: CharacterView): string {
   const { sheet } = view;
@@ -17,7 +21,7 @@ function describeCharacter(view: CharacterView): string {
     .join(', ');
   const skills = sheet.skillProficiencies.map((skill) => `${skill} ${signed(sheet.skills[skill])}`).join(', ');
   const lines = [
-    `- ${sheet.name} (id: ${view.id}): level ${sheet.level} ${sheet.speciesId} ${sheet.className}${sheet.subclassName ? ` (${sheet.subclassName})` : ''}, ${sheet.backgroundId}. AC ${view.armorClass}, Speed ${view.speed}, passive Perception ${sheet.passivePerception}${sheet.darkvision > 0 ? `, Darkvision ${sheet.darkvision} ft.` : ''}.`,
+    `- ${sheet.name} (id: ${view.id}): level ${sheet.level} ${sheet.speciesId} ${classesOfSheet(sheet)}, ${sheet.backgroundId}. AC ${view.armorClass}, Speed ${view.speed}, passive Perception ${sheet.passivePerception}${sheet.darkvision > 0 ? `, Darkvision ${sheet.darkvision} ft.` : ''}.`,
     `  ${abilities}. Proficient skills: ${skills || 'none'}.${sheet.tools.length > 0 ? ` Tools: ${sheet.tools.join(', ')}.` : ''} Languages: ${sheet.languages.map(languageName).join(', ')}.`,
   ];
   if (sheet.spells.length > 0) lines.push(`  Spells: ${sheet.spells.map((spell) => (spell.ritualOnly ? `${spell.name} (as a Ritual only)` : spell.name)).join(', ')}.`);
@@ -46,7 +50,7 @@ function describeState(view: CharacterView): string {
   if (resources) parts.push(resources);
   // A thing of the story's own goes by the name it was given.
   const items = view.inventory.map((item) => (item.index.startsWith('found-') ? `"${item.name}"` : item.count > 1 ? `${item.count} ${item.index}` : item.index)).join(', ');
-  parts.push(`carries ${items || 'nothing'}`, `${view.gp} GP`, `${view.xp} XP${view.canLevelUp ? ' (can level up)' : ''}`);
+  parts.push(`carries ${items || 'nothing'}`, coinsText(view.gp), `${view.xp} XP${view.canLevelUp ? ' (can level up)' : ''}`);
   return `- ${view.sheet.name}: ${parts.join('; ')}.`;
 }
 
@@ -86,9 +90,13 @@ const LONG_RESTS =
 const SPELL_COMPONENTS =
   'At this table spells need their Material components. The rules engine checks and uses them up: a caster needs a Spellcasting Focus or a Component Pouch in its pack, and a component with a price has to be there itself, never coins in its place. Sellers of the kinds magic, temple and alchemist have the priced ones. As treasure or a gift, hand them out with give_items by index, such as diamond-50, diamond-300, pearl, incense-10, diamond-dust-100 or ruby-dust-50. When the story takes a focus, a pouch or anything else from a character, call take_items, and give_items when it comes back.';
 
+/** Said only where the table counts silver. */
+const SILVER =
+  'This table counts silver: 10 SP are 1 GP, and there is no smaller coin. Everyday things cost silver, such as a meal, a drink, a bed or a small bribe; weapons, armor and magic cost gold. Name every price in GP and SP. In tools gp takes both: 2.3 is 2 GP 3 SP, and -0.5 spends 5 SP.';
+
 /** The host's choices the GM has to keep to, as one more paragraph of the system prompt. */
 function tableRules(settings: TableSettings): string {
-  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null, settings.spellComponents ? SPELL_COMPONENTS : null].filter((rule) => rule !== null);
+  const rules = [TONE[settings.tone], DEFEAT[settings.defeat], settings.provisions ? PROVISIONS : null, settings.longRests === 'anytime' ? LONG_RESTS : null, settings.spellComponents ? SPELL_COMPONENTS : null, settings.silver ? SILVER : null].filter((rule) => rule !== null);
   return rules.length > 0 ? `\n\nThis table's own rules, chosen by its host:\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '';
 }
 
@@ -254,13 +262,17 @@ export function buildTurnPrompt(history: readonly GameEvent[], game: Game): Turn
   const last = history.at(-1);
   // A spell cast along with a player's words is logged right after them: the words are still what to answer.
   const acted = last?.type === 'player_action' || (last?.type === 'combat' && !game.inCombat && history.at(-2)?.type === 'player_action');
+  // Collected from the party before the turn (the table rule `gatherActions`): several of them may go before one answer.
+  const together = game.settingsView().current.gatherActions === null ? 1 : history.slice(history.findLastIndex((event) => event.type === 'narration') + 1).filter((event) => event.type === 'player_action').length;
   const task =
     history.length === 0 || (game.scenario !== null && !history.some((event) => event.type === 'narration'))
       ? 'Open the game: set the first scene for the party and stop where they decide what to do.'
       : game.log.isTakenUp
         ? 'The party comes back to this scenario after playing something else: the log above ends where they left it. Remind the players in two or three sentences where they are, what they were about to do and what is still open, then stop where they decide what to do. Who is in the party, and what they carry, may have changed since: go by the list below, not by the log.'
       : acted
-        ? 'Resolve the latest player action and continue the scene.'
+        ? together > 1
+          ? `The players spoke at the same time: the last ${together} player actions all happen now. Resolve every one of them in this one answer, those that help or hinder each other together, and continue the scene.`
+          : 'Resolve the latest player action and continue the scene.'
         : 'Continue from the latest events: tell the players what they see now and stop where they decide what to do.';
   const party = game.views().map(describeState).join('\n');
   const progress = game.scenarioProgress();

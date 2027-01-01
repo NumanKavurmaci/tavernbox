@@ -2,6 +2,45 @@
 
 [English](../en/release-notes.md) · **Türkçe**
 
+## Sıradaki sürüm
+
+Birden çok sınıf, beta öncesi kural düzeltmeleri ve yeni masa ayarları.
+
+- Sırası gelmeden sorulan bir soruya verilen yanıt artık ardından gelen soruyu yanıtlamıyor; Reaksiyon sorulmadan
+  harcanmıyor.
+- Versatile silah iki el boşsa iki elle tutuluyor, Fırsat Saldırısında da.
+- Bardic Inspiration, Inspiring Movement ve Tactical Mind, isteyen oyuncuya önce soruluyor.
+- Beast Master'ın yoldaşı kendi başına yürüyebiliyor, Exceptional Training ile Depar, Geri Çekilme, Sakınma ya da Yardım
+  yapabiliyor; ölürse dövüş içinde bir Büyü Hanesiyle geri geliyor.
+- Circle of the Moon formlarının kendi saldırıları var. Improved Shadow Step'e Stunning Strike eklenebiliyor. Life Bond,
+  Wormlike Movement, Remarkable Athlete ve Assassin's Tools kitaba uyuyor.
+- Darkness, Conjure Animals ve Gust of Wind sonraki turlarda yer değiştirebiliyor; Dimension Door bir dostu da götürüyor.
+  Harpy'nin şarkısı hedefi kendine çekiyor.
+- Ekranda: Arcane Ward'ın kalan canı, Kurtarma Atışını kimin istediği, Cutting Words'ün düşmanın zarından ne kadar
+  düştüğü, kürenin durdurduğu büyü, bedava hakkı bitince özelliğin fiyatı ve Tamed Surge'ün hangi etkisini GM'in anlattığı
+  yazıyor.
+- Yeni ayar sayfası "Yapay zekâ GM" (hepsi kapalı gelir): eylemleri birlikte toplama, GM'in süre sınırı, GM'i durdurma
+  düğmesi, günlük harcama tavanı ve günlük tur sayısı.
+- Eylemler toplanırken herkes ötekilerin ne yazdığını görüyor, yazdığını geri alıp değiştirebiliyor ya da beklemeden devam
+  ettirebiliyor.
+- Yeni ayar "Gümüş para" (kapalı gelir): fiyatlar ve keseler GP ve SP ile yazılıyor, ucuz eşyalar gerçek fiyatına iniyor.
+- Yeni ayar "Hazırlan (Ready)" (kapalı gelir): bir saldırı ya da büyü bekletiliyor; bir düşman menzile girince, saldırınca
+  ya da büyü yapınca oyuncuya soruluyor ve Reaksiyonla kullanılıyor.
+- Yeni sürüm ilk açılışında kayıtların bir kopyasını `data/backups` klasörüne koyuyor. Daha yeni bir sürümün kaydı
+  açılmıyor.
+- Yeni ayar "Birden çok sınıf (Multiclass)", açık gelir: seviye atlayan karakter, ana kabiliyetler en az 13 ise yeni
+  seviyesini başka bir sınıfta alabiliyor. Büyü Haneleri, Yeterlilikler ve Sağlık Zarları 2024 kurallarına göre
+  birleşiyor; her sınıfın büyüsü ayrı hazırlanıyor. Ayar kapanırsa karakterler sahip oldukları sınıflarda ilerliyor.
+- Yapay zekâ GM susunca masa nedenini söylüyor. Bozulan sayfa ne yapılacağını yazıyor, günlükler saklanıyor, kurulum
+  paneli "Sorun bildir" ile içinde anahtar olmayan bir dosya hazırlıyor.
+- Kurulum paneli yeni sürüm çıkınca haber veriyor. `UPDATE_CHECK=off` bunu kapatıyor.
+- Oyuncu partiden ayrılabiliyor, kurucu bir oyuncuyu çıkarabiliyor. Karaktere ne olacağını yeni bir masa ayarı
+  belirliyor: oyuncuyla gider, masada kalır ya da her seferinde sorulur.
+- Wild Shape'te öteki sınıftan gelen Unarmored Defense, ek hız, Extra Attack ve Reckless Attack kaybolmuyor. Shillelagh,
+  büyüyü bilen sınıfın kabiliyetini kullanıyor.
+- Yapay zekâ GM'in süresi, bir oyuncunun zar atması beklenirken işlemiyor. Durdurulan tur artık zar istemiyor.
+- Haritada hedefin uzaklığı adını örtmüyor, en alt sıradakilerin adı kesilmiyor.
+
 ## 1.0.14 Alpha (1 Ocak 2027)
 
 İsteyen masalarda büyüler artık malzeme istiyor.

@@ -1,16 +1,15 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { stamp } from './logs.mjs';
 import { Problem } from './problem.mjs';
 import { run } from './run.mjs';
 
-const NAME = /^table-(\d{8}-\d{6})-(automatic|manual|before-change|uploaded)(?:-\d+)?\.db$/;
-/** Automatic copies kept; those made by hand, or before a change, stay until the host deletes them. */
+const NAME = /^table-(\d{8}-\d{6})-(automatic|manual|before-change|before-update|uploaded)(?:-\d+)?\.db$/;
+/** Automatic copies kept; those made by hand, before a change or before an update (apps/server/src/update-backup.ts) stay until the host deletes them. */
 const AUTOMATIC_KEPT = 20;
 
-const stamp = (date = new Date()) => {
-  const two = (value) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
-};
+/** What the host is told about saved games that a newer version of the game wrote. */
+export const TOO_NEW = ['Bu kayıtlar oyunun daha yeni bir sürümüyle oynanmış', 'Kayıtlarına dokunulmadı. Tavernbox’ı güncelle ve yeniden dene.'];
 
 export const isCloud = (target) => /^postgres(ql)?:\/\//.test(target);
 
@@ -90,12 +89,18 @@ export class Saves {
     return true;
   }
 
+  /** Throws when the file is no saved game, or one that only a newer version of the game can read. */
+  async check(file, help) {
+    const { tooNew } = await this.info(file).catch((error) => {
+      throw new Problem('Bu dosya bir oyun kaydı değil', help, error.message);
+    });
+    if (tooNew) throw new Problem(...TOO_NEW);
+  }
+
   /** Puts a backup in place of the saved games. The table must be closed. What was there is backed up first. */
   async restore(name) {
     const file = this.file(name);
-    await this.info(file).catch((error) => {
-      throw new Problem('Bu dosya bir oyun kaydı değil', 'Başka bir yedek seç. Kayıtlarına dokunulmadı.', error.message);
-    });
+    await this.check(file, 'Başka bir yedek seç. Kayıtlarına dokunulmadı.');
     await this.backup('before-change');
     const target = this.target();
     if (isCloud(target)) return this.tool('copy', { from: file, to: target });

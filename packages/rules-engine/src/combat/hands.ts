@@ -1,9 +1,9 @@
 import { weaponAttack, type KnownSpell } from '../character.ts';
 import { itemRef } from '../gear.ts';
 import type { WeaponDef } from '../content.ts';
-import { focusOf, focusKinds, materialOf } from '../spell-components.ts';
-import { CASTERS, asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay } from './casting-kit.ts';
-import { grappling } from './core.ts';
+import { focusKinds, materialOf } from '../spell-components.ts';
+import { asked, fociOf, hasPouch, keepsHandEmpty, type Asked, type CastingWay, castsFirst, fociKinds } from './casting-kit.ts';
+import { grappling, profileOf, weaponDamageBonus } from './core.ts';
 import { RuleError, currentId, type Combatant, type Encounter } from './types.ts';
 
 /**
@@ -40,8 +40,7 @@ export const freeHands = (enc: Encounter, c: Combatant): number => (tracked(enc,
 const score = (c: Combatant, def: WeaponDef): number => {
   const profile = weaponAttack(c.sheet!, def, { shield: c.hasShield === true });
   // Whoever lives by spells holds the staff that is its focus too, however well it handles a dagger.
-  const kind = CASTERS.includes(c.sheet!.classId) ? focusOf(c.sheet!) : undefined;
-  const focus = kind && focusKinds(itemRef(def.index)).includes(kind) ? 100 : 0;
+  const focus = castsFirst(c.sheet!) && focusKinds(itemRef(def.index)).some((kind) => fociKinds(c.sheet!).includes(kind)) ? 100 : 0;
   return averageOf(profile.damageDice) + profile.damageModifier + profile.attackBonus + focus;
 };
 
@@ -54,7 +53,7 @@ const usual = (c: Combatant): string | undefined =>
 
 /** The focus that whoever fights with spells first holds in one hand while the other stays empty; undefined where a Shield, or another craft, leaves no such choice. */
 const castingHand = (c: Combatant): string | undefined => {
-  if (c.hasShield || !c.sheet || !CASTERS.includes(c.sheet.classId)) return undefined;
+  if (c.hasShield || !c.sheet || !castsFirst(c.sheet)) return undefined;
   const foci = fociOf(c).filter((key) => key !== '');
   const weapon = usual(c);
   return weapon !== undefined && foci.includes(weapon) ? weapon : foci[0];
@@ -154,6 +153,19 @@ export function handsFor(enc: Encounter, c: Combatant, spell: Spell, way: Castin
 
 /* ------------------------------ weapons ------------------------------ */
 
+/**
+ * Whether both hands are free for a Versatile weapon and it hits harder in
+ * them: then a strike nobody chose the grip of is made that way. It never is
+ * behind a Shield, with somebody grappled, or with something else in hand;
+ * and Dueling can make one hand the better choice.
+ */
+export function bothHands(enc: Encounter, c: Combatant, def: WeaponDef | undefined): boolean {
+  if (!def?.versatileDice || !c.sheet || c.hasShield || grappling(enc, c)) return false;
+  if (tracked(enc, c) && c.kit.held.some((key) => key !== def.index)) return false;
+  const worth = (twoHanded: boolean): number => averageOf(profileOf(c, def, twoHanded).damageDice) + weaponDamageBonus(c, def, { melee: true, twoHanded, extra: false, attackAction: true });
+  return worth(true) > worth(false);
+}
+
 /** Lets go of what the hands have no room for: things that are no weapon first, `keep` last. */
 function trim(c: Combatant & { kit: { held: string[] } }, most: number, keep?: string): number {
   let gone = 0;
@@ -214,7 +226,10 @@ export function dropHeld(c: Combatant): void {
  * Attack made with a weapon).
  */
 export function endHands(enc: Encounter, c: Combatant): void {
-  if (!tracked(enc, c) || !c.sheet) return;
+  // Whoever lies there Unconscious takes nothing up.
+  if (!tracked(enc, c) || !c.sheet || c.conditions.some((state) => state.id === 'unconscious')) return;
+  // A weapon held back with the Ready action stays in hand, whatever the player wants otherwise.
+  if (c.readied?.weapon !== undefined && c.kit.held.includes(c.readied.weapon)) return;
   if (wantsEmpty(c)) {
     if (freeHands(enc, c) > 0 || (c.turn.handled && !c.turn.swap)) return;
     // The spellcaster keeps the focus: put away, it would fill the hand again with the next spell.

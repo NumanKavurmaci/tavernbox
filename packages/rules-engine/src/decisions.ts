@@ -41,8 +41,8 @@ export type PlayerRoll = (typeof PLAYER_ROLLS)[number];
 
 /** What a player is asked about a feature or a spell their character could use this moment. */
 export interface ReactionAsked {
-  /** `monster`: a Reaction out of an enemy's stat block, by its `name`. */
-  id: AskedReaction | 'monster';
+  /** `monster`: a Reaction out of an enemy's stat block, by its `name`. `ready`: what the character holds back with the Ready action, by its `name`. */
+  id: AskedReaction | 'monster' | 'ready';
   name?: string;
   /**
    * What just happens. `attack`: `by` attacks `target`, and no die is rolled yet. `hit`: the attack is about to land; without
@@ -50,9 +50,9 @@ export interface ReactionAsked {
    * `miss`: an attack of `by` on `target` is about to miss. `damage`: `target` is about to take `amount`. `hurt`: `target`
    * has taken it from `by`. `leave`: `by` walks out of reach. `near`: `by` comes into it. `spell`: `by` casts one.
    * `fall`: `target` drops `amount` feet. `failed`: a d20 of `target` just failed. `dying`: `target` is about to make a
-   * Death Saving Throw.
+   * Death Saving Throw. `struck`: `by`'s own attack has hit `target`. `ended`: `by` has ended its turn next to the creature asked.
    */
-  when: 'attack' | 'hit' | 'miss' | 'damage' | 'hurt' | 'leave' | 'near' | 'spell' | 'fall' | 'failed' | 'dying';
+  when: 'attack' | 'hit' | 'miss' | 'damage' | 'hurt' | 'leave' | 'near' | 'spell' | 'fall' | 'failed' | 'dying' | 'struck' | 'ended';
   /** Names of the creatures it is about. */
   by?: string;
   target?: string;
@@ -63,6 +63,8 @@ export interface ReactionAsked {
   slot?: number;
   /** Uses of the feature the character has left, this one included. */
   left?: number;
+  /** `ready`: names of the friends an area held back would catch as well. */
+  caught?: string[];
 }
 
 /** A d20 the player is asked about, or a feature they may use on somebody's. */
@@ -83,6 +85,8 @@ export interface RollRequest {
   source: string;
   /** An attack roll: the name of the creature it is made against. */
   target?: string;
+  /** A saving throw somebody else forces: their name, who need not be the one whose turn it is. */
+  by?: string;
   /** Everything added to the die, by where it comes from. */
   bonuses: RollBonus[];
   mode: RollMode;
@@ -198,6 +202,6 @@ export function askToRoll(decisions: Decisions | undefined, asked: RollAsked): v
 export const askToReroll = (decisions: Decisions | undefined, asked: RollAsked, failed: NonNullable<RollRequest['failed']>, fallback: boolean): boolean =>
   decide(decisions, { ...asked, kind: 'inspiration', failed, fallback });
 
-/** Asks whether the character uses a feature or a spell the engine would otherwise use for it. With nobody there to answer it is used, as if it had not been asked. */
+/** Asks whether the character uses a feature or a spell the engine would otherwise use for it. With nobody there to answer it is used, as if it had not been asked, unless it would catch friends as well. */
 export const askToReact = (decisions: Decisions | undefined, characterId: string, reaction: ReactionAsked): boolean =>
-  decide(decisions, { kind: 'reaction', characterId, roll: 'attack', source: reaction.id, bonuses: [], mode: 'normal', advantage: [], disadvantage: [], reaction, fallback: true });
+  decide(decisions, { kind: 'reaction', characterId, roll: 'attack', source: reaction.id, bonuses: [], mode: 'normal', advantage: [], disadvantage: [], reaction, fallback: reaction.caught === undefined });

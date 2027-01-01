@@ -223,7 +223,8 @@ export function conditionNote({ source, ends, rides, wakes, slows }: LastingCond
 export const damageText = (amount: number | string, type?: string): string => (type ? t('{amount} {type} hasarı', { amount, type: termName(type) }) : t('{amount} hasar', { amount }));
 
 /** The Hit Points of a creature beside its name. */
-export const healthText = ({ hp, hpMax, tempHp }: { hp?: number | undefined; hpMax?: number | undefined; tempHp?: number | undefined }): string => t('Sağlık {hp}', { hp: `${hp}/${hpMax}${tempHp ? ` +${tempHp}` : ''}` });
+export const healthText = ({ hp, hpMax, tempHp, ward }: { hp?: number | undefined; hpMax?: number | undefined; tempHp?: number | undefined; ward?: number | undefined }): string =>
+  t('Sağlık {hp}', { hp: `${hp}/${hpMax}${tempHp ? ` +${tempHp}` : ''}` }) + (ward ? ` · Arcane Ward ${ward}` : '');
 
 /** "Bazbüyü" or "3. seviye", in English "Cantrip" or "Level 3". */
 export const spellLevelName = (level: number): string => (level === 0 ? t('Bazbüyü') : t('{level}. seviye', { level }));

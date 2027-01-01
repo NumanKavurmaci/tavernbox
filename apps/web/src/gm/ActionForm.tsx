@@ -266,8 +266,9 @@ function Field({ name, schema, value, known, needed = false, onChange }: { name:
   } else if (schema.type === 'integer' || schema.type === 'number') {
     input = (
       <>
-        <input type="number" inputMode="numeric" min={schema.minimum} max={schema.maximum} aria-invalid={outOfRange(schema, value)} value={typeof value === 'number' ? value : ''} onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} />
+        <input type="number" inputMode={schema.type === 'number' ? 'decimal' : 'numeric'} step={schema.type === 'number' ? 0.1 : 1} min={schema.minimum} max={schema.maximum} aria-invalid={outOfRange(schema, value)} value={typeof value === 'number' ? value : ''} onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} />
         {outOfRange(schema, value) && <small className="gm-limit">{limitText(schema)}</small>}
+        {schema.type === 'number' && <small className="gm-limit">{t('Virgülden sonrası gümüştür: 2,3 = 2 GP 3 SP.')}</small>}
         {name === 'dc' && (
           <span className="gm-presets">
             {DCS.map((dc) => (

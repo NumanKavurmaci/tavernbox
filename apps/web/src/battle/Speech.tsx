@@ -86,13 +86,14 @@ export function Speech({ beat, fighters, width, height }: { beat: Beat | undefin
     const up = stillUp(shouts, beat, fighters);
     return [shoutsOf(beat, fighters, up, { width, height }), up] as const;
     // Only a new beat says something new.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
     if (!beat) return;
     setShouts([...kept, ...fresh]);
     // Not cleared with the beat: it outlasts it.
     if (fresh.length > 0) setTimeout(() => setShouts((now) => now.filter((one) => !fresh.includes(one))), SHOUT_MS + ARRIVES_MS);
-  }, [beat]);
+  }, [beat, kept, fresh]);
   const shown = [...stillUp(shouts, undefined, fighters).filter((one) => !beat || kept.includes(one)), ...fresh];
   return (
     <g className="map-shouts" aria-hidden="true">

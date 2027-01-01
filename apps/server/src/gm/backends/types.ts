@@ -4,8 +4,8 @@ import type { GmSettings } from '../settings.ts';
 
 /**
  * Watches a turn as it happens: what each model call used and what each tool
- * was asked and answered, also in a turn that fails later. The plain APIs
- * report to it; the Agent SDK runs its own loop and does not.
+ * was asked and answered, also in a turn that fails later. The Agent SDK runs
+ * its own loop and reports only the usage.
  */
 export interface GmTrace {
   usage(usage: GmUsage): void;
@@ -21,6 +21,8 @@ export interface GmRequest {
   /** Receives the raw text as it streams, with the option marker still in it. */
   onText: (text: string) => void;
   trace?: GmTrace;
+  /** Aborted when the table stops the turn: no more model calls, and no tool is run any more. */
+  signal?: AbortSignal;
 }
 
 export interface GmUsage {

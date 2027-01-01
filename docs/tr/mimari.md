@@ -63,6 +63,13 @@ Bir karakterin başkasının turunda yaptıklarını (Shield, Opportunity Attack
 kendiliğinden kullanır. Oyuncu bunların her biri için oyunun önce sormasını isteyebilir; dövüş o zaman
 zar bekler gibi yanıtı bekler. Masa, sırada yan yana duran dostların turlarını istedikleri sırayla
 oynamasına da izin verebilir (`sharedTurns`, varsayılanı kapalı); araya girilen tur kaldığı yerden sürer.
+Ready aksiyonu masa isterse gelir (`readyAction`, varsayılanı kapalı, `combat/ready.ts`).
+
+**Birden çok sınıf** da bir masa ayarıdır (`multiclass`, varsayılanı açık). Karakterin ilk sınıfı `CharacterBuild`'in kendi
+alanlarında, sonrakiler `classes` içinde durur; `level` toplam seviyedir, tek sınıflı kayıtlar bu yüzden değişmez. Motorda
+bir sınıfın seviyesi, alt sınıfı ya da büyüleri gerektiğinde `class-parts.ts` (`classesOf`, `levelIn`, `hasSubclass`)
+sorulur, `build.classId` değil. Sınıf alma koşulları, ortak Büyü Haneleri ve ikinci sınıfın verdiği Yeterlilikler
+`multiclass.ts` içindedir. Ayar kapalıyken yeni sınıf alınmaz, birden çok sınıfı olanlar kendi sınıflarında ilerler.
 
 **Büyü malzemeleri** bir masa ayarıdır (`spellComponents`, varsayılan kapalı). Kapalıyken fiyatlı malzeme isteyen büyünün
 bedeli keseden düşer, başka bir şey aranmaz. Açıkken malzeme isteyen büyü için çantada büyü odağı ya da Component Pouch
@@ -129,7 +136,8 @@ Yapay zekânın koltuğu `gm/ai-seat.ts`, oyuncununki `gm/human-seat.ts` dosyas�
 
 Her parti bir kayıttır: üyeler, karakterler, yalnızca sonuna eklenen olay günlüğü, senaryonun durumu
 ve varsa süren savaş. Oyun bellekte çalışır; her değişiklik veritabanına sırayla ve tek işlemde
-yazılır, bu yüzden yavaş bir veritabanı masayı bekletmez.
+yazılır, bu yüzden yavaş bir veritabanı masayı bekletmez. Veritabanı biçiminin numarasını taşır; yeni sunucu eski
+kayıtları açarken güncel biçime getirir (`save-format.ts`).
 
 Şifreler scrypt özetiyle, oturumlar token'larının SHA-256 özetiyle saklanır. Oturum çerez değil
 token'dır, çünkü arayüz ile sunucu farklı adreslerde olabilir. Oyuncular birbirinin kalan spell

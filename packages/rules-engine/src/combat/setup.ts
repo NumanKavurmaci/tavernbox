@@ -1,3 +1,4 @@
+import { hasSubclass } from '../class-parts.ts';
 import { ABILITIES, ABILITY_NAMES, abilityModifier, type AbilityScores } from '../abilities.ts';
 import {
   afflict,
@@ -6,6 +7,7 @@ import {
   armorClass,
   characterModifiers,
   sheetOf,
+  ASSASSINS_TOOLS,
   hitPointMaximum,
   remainingResources,
   usesMax,
@@ -20,7 +22,7 @@ import {
   cursedBonds,
   wastedOf,
 } from '../character.ts';
-import { armorOf, carriedWeapons, itemKey, itemTitle, magicAmmoOf } from '../gear.ts';
+import { armorOf, carriedWeapons, coins, itemKey, itemTitle, magicAmmoOf } from '../gear.ts';
 import { SENSES, dealsDamage, lastsLong, spellDice, type Content, type MonsterAction, type MonsterDef, type MonsterLegendary, type MonsterSpellcasting, type Senses, type SpellDice } from '../content.ts';
 import { combineRollModes, rollD20 } from '../d20.ts';
 import { edgesFor, partsFor, totalOf, type D20Kind } from '../modifiers.ts';
@@ -30,14 +32,14 @@ import { bestLight, itemUse } from '../items.ts';
 import { title } from '../names.ts';
 import type { Rng } from '../rng.ts';
 import type { TableRules } from '../table-rules.ts';
-import type { InventoryItem } from '../classes.ts';
+import type { ClassId, InventoryItem } from '../classes.ts';
 import { castingKit, intoKit } from './casting-kit.ts';
 import { beginTurn, freshTurn } from './commands.ts';
 import { readyHands } from './hands.ts';
 import { cellsOf, footprint, formation, type Board } from './grid.ts';
 import { put, within } from './space.ts';
 import { modsOf } from './bonuses.ts';
-import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx } from './core.ts';
+import { LEGENDARY_ACTIONS, WISH, has, hasFeature, heal, innateKey, isIncapacitated, playersRoll, specialKey, testOf, type Ctx, levelAs } from './core.ts';
 import { carriedLight, itemFits, itemTargets } from './items.ts';
 import { senseFeet } from './sight.ts';
 import { lackingOutside, outsideCasts, powerOptions, storeOptions } from './options.ts';
@@ -149,7 +151,8 @@ export function characterCombatant(character: Character, content: Content, zone:
     ...(character.portent?.length ? { portent: [...character.portent] } : {}),
     ...(character.stored && Object.keys(character.stored).length > 0 ? { stored: structuredClone(character.stored) } : {}),
     gp: character.gp,
-    gear: character.inventory.filter((item) => item.count > 0).map((item) => item.index),
+    // Assassin's Tools: an Assassin has its kits, whenever it was made.
+    gear: [...character.inventory.filter((item) => item.count > 0).map((item) => item.index), ...(hasSubclass(sheet, 'assassin') ? ASSASSINS_TOOLS : [])],
     items: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && itemUse(item.index)).map((item) => [item.index, item.count])),
     // What its weapons shoot. A bow with no arrows in the pack has nothing here, and cannot be shot.
     ammo: Object.fromEntries(character.inventory.filter((item) => item.count > 0 && shotBy(weapons, item.index)).map((item) => [item.index, item.count])),
@@ -192,8 +195,8 @@ const WISH_LEVELS = 8;
  * that are not cast as a Reaction. They are cast with its own spellcasting
  * ability.
  */
-function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, of?: string): KnownSpell[] {
-  const ability = sheet.spellcasting?.ability ?? 'wis';
+function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, of?: ClassId): KnownSpell[] {
+  const ability = sheet.classes && of === 'cleric' ? 'wis' : (sheet.spellcasting?.ability ?? 'wis');
   // By level, then by name: the order is the list's own, whatever order the engine keeps its spells in.
   return [...SUPPORTED_SPELLS].sort().flatMap((index): KnownSpell[] => {
     const info = content.spell(index);
@@ -205,6 +208,7 @@ function grantedSpells(sheet: CharacterSheet, content: Content, levels: number, 
         level: info.level,
         ability,
         source: 'class',
+        ...(sheet.classes && of === 'cleric' ? { of } : {}),
         school: info.school,
         castingTime: info.castingTime,
         concentration: info.concentration,
@@ -261,6 +265,8 @@ function beastForm(def: MonsterDef): BeastForm {
     skills: { ...def.skills },
     attacks: def.attacks.map((attack) => ({ ...attack, damage: attack.damage.map((roll) => ({ ...roll })) })),
     ...(def.multiattack ? { multiattack: def.multiattack.map((entry) => ({ ...entry, options: [...entry.options] })) } : {}),
+    ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}),
+    ...(def.passives?.bonusActions ? { bonusActions: [...def.passives.bonusActions] } : {}),
   };
 }
 
@@ -290,7 +296,7 @@ function shapesOf(content: Content, greater: boolean): Shape[] {
       const def = content.monster(index);
       if (!def) return [];
       const { int, wis, cha } = def.abilities;
-      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp, ...(def.actions?.length ? { actions: structuredClone([...def.actions]) as MonsterAction[] } : {}) };
+      const shape: Shape = { ...beastForm(def), mind: { int, wis, cha }, hitPoints: def.hitPoints, challengeRating: def.challengeRating, xp: def.xp };
       if (beasts.includes(index)) return [shape];
       const { legendaryResistance: _, ...passives } = def.passives ?? {};
       return [
@@ -399,6 +405,8 @@ export interface EncounterSetup {
   levelGround?: boolean;
   /** Friends whose turns follow each other share them (see `Encounter.sharedTurns`). */
   sharedTurns?: boolean;
+  /** The table plays with the Ready action (see `Encounter.readyAction`). */
+  readyAction?: boolean;
   /** The table does not count Ammunition: nobody runs out of arrows (see `Combatant.ammo`). */
   freeAmmunition?: boolean;
   /** The fight is under water (see `Encounter.underwater`). */
@@ -483,6 +491,7 @@ function buildEncounter(setup: EncounterSetup, mode: Encounter['mode']): Encount
     ...(lights.length > 0 ? { lights } : {}),
     ...(setup.levelGround ? { levelGround: true as const } : {}),
     ...(setup.sharedTurns ? { sharedTurns: true as const } : {}),
+    ...(setup.readyAction ? { readyAction: true as const } : {}),
     ...(setup.underwater ? { underwater: true as const } : {}),
     ...(setup.controlLimit !== undefined ? { controlLimit: setup.controlLimit } : {}),
     round: 1,
@@ -606,7 +615,7 @@ export function startEncounter(setup: FightSetup, rng: Rng, decisions?: Decision
     c.resources!['uncanny-metabolism'] = 0;
     c.resources!['focus'] = focusMax;
     ctx.events.push({ type: 'feature', combatantId: c.id, feature: 'uncanny-metabolism', targets: [] });
-    heal(ctx, c, rng.die(c.sheet.martialArtsDie) + c.level, { source: 'Uncanny Metabolism', sourceId: c.id });
+    heal(ctx, c, rng.die(c.sheet.martialArtsDie) + levelAs(c, 'monk'), { source: 'Uncanny Metabolism', sourceId: c.id });
   }
   // Whoever came into the dark with a light: the table is told that it burns.
   for (const light of enc.lights ?? []) {
@@ -692,7 +701,7 @@ const shotBy = (weapons: readonly CarriedWeapon[], index: string): boolean => we
  * would be taken for spent when the fight is written back.
  */
 export function handIn(combatant: Combatant, items: ReadonlyArray<Pick<InventoryItem, 'index' | 'base' | 'count'>>, gp = 0): void {
-  if (combatant.gp !== undefined) combatant.gp += gp;
+  if (combatant.gp !== undefined) combatant.gp = coins(combatant.gp + gp);
   intoKit(combatant, items);
   for (const item of items) {
     if (combatant.gear && !combatant.gear.includes(item.index)) combatant.gear.push(item.index);
@@ -727,6 +736,8 @@ export function applyCombatant(character: Character, combatant: Combatant, follo
   // The companions as the fight left them: one that dropped to 0 Hit Points is no longer in the combatant's record.
   const companions = (combatant.companions ?? []).map(({ hp: before, ...companion }) => {
     const body = followers.find((c) => c.companion === companion.kind && c.nth === companion.nth && !c.gone);
+    // Its Ranger has called the slain beast back: it is there before anything else happens.
+    if (companion.kind === 'primal' && combatant.effects.some((state) => state.id === 'beast-returns')) return companion;
     const hp = body ? (body.hp < body.hpMax ? body.hp : undefined) : before;
     return { ...companion, ...(hp !== undefined ? { hp } : {}) };
   });

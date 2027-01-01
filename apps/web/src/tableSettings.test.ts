@@ -22,7 +22,7 @@ describe('the table settings by category', () => {
 
   it('says of every rule where it comes from, and nothing of what is no rule', () => {
     for (const { key, book, options } of choices) expect(options.map(({ rule }) => rule !== undefined), key).toEqual(options.map(() => book !== null));
-    expect(choices.filter(({ book }) => book === null).map(({ key }) => key)).toEqual(['rollTimeoutSeconds', 'gameSpeed', 'voices']);
+    expect(choices.filter(({ book }) => book === null).map(({ key }) => key)).toEqual(['rollTimeoutSeconds', 'gameSpeed', 'voices', 'gmTurnLimit', 'gmCancel', 'gmSpendLimit', 'gmTurnsPerDay']);
   });
 
   it('names the rulebooks by the answer that was picked', () => {

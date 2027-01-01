@@ -16,7 +16,7 @@ const THINKING: Record<GmEffort, 'low' | 'medium' | 'high'> = {
  * turn between its model calls, which is the documented way to continue after a
  * tool call.
  */
-export const gemini = toolLoop(({ system, prompt, settings }, gameTools) => {
+export const gemini = toolLoop(({ system, prompt, settings, signal }, gameTools) => {
   const client = new GoogleGenAI({ apiKey: settings.apiKey! });
   const tools: Interactions.Tool[] = gameTools.map(({ name, description, parameters }) => ({
     type: 'function',
@@ -44,7 +44,7 @@ export const gemini = toolLoop(({ system, prompt, settings }, gameTools) => {
             }))
           : promptText(prompt),
       stream: true,
-    });
+    }, { ...(signal ? { signal } : {}) });
 
     const text: string[] = [];
     const say = (part: string): void => {

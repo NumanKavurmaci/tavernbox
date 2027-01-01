@@ -8,6 +8,10 @@ import {
   InvocationChoiceSchema,
   LevelFeatSchema,
   LevelUpChoicesSchema,
+  classLine,
+  classPart,
+  classesOf,
+  withPart,
   type BuildIssue,
   type BuildPreview,
   type CharacterBuild,
@@ -19,7 +23,7 @@ import { Icon, abilityIcon, classIcon } from '../components/Icon.tsx';
 import { IconChoice, IconPicks, IconStrip, type TileOption } from '../components/IconPicks.tsx';
 import { locale, ruleTermOf, t, tx } from '../i18n.ts';
 import { METHOD_NAMES, abilityFullName, abilityName, optionName, signed, sizeName, termName } from '../labels.ts';
-import type { GameView } from '../model.ts';
+import type { CharacterProgress, GameView } from '../model.ts';
 import {
   ABILITY_IDS,
   abilitiesOf,
@@ -98,7 +102,7 @@ const STEPS: readonly Step[] = [
   { id: 'class', title: t('Sınıf'), fields: ['classId'] },
   { id: 'subclass', title: t('Alt sınıf'), fields: ['subclassId'], follows: true },
   { id: 'species', title: t('Irk'), fields: ['speciesId'] },
-  { id: 'lineage', title: 'Lineage', fields: ['lineage', 'size', 'speciesSkill', 'speciesSpellAbility', 'humanFeat'], follows: true },
+  { id: 'lineage', title: t('Soy'), fields: ['lineage', 'size', 'speciesSkill', 'speciesSpellAbility', 'humanFeat'], follows: true },
   { id: 'background', title: t('Geçmiş'), fields: ['backgroundId'] },
   { id: 'background-choices', title: t('Geçmiş'), fields: ['backgroundTool', 'backgroundFeat'], follows: true },
   { id: 'abilities', title: t('Kabiliyetler'), fields: ['abilityMethod', 'baseAbilities', 'backgroundIncreases'] },
@@ -218,6 +222,40 @@ interface Ctx {
   issues: (...fields: BuildField[]) => BuildIssue[];
   /** At a level-up: the character as it is, and the only choices the new level opens. Null for a new character. */
   before: { build: CharacterBuild; fields: ReadonlySet<BuildField> } | null;
+  /** The character whose level it is, with all its classes; `before` and the draft are the class the level is in. */
+  whole?: CharacterBuild | undefined;
+  /** At a level-up of a character that can have several classes: the sheet it has now, what its next level can be in, and the way to pick another. */
+  several: { sheet: CharacterSheet; options: readonly LevelUpClass[]; pick: (classId: ClassId) => void } | null;
+  /** What the other classes of the character have given it, so that none of it is taken twice. */
+  beside: { skills: readonly string[]; expertise: readonly string[]; styles: readonly string[]; spells: readonly string[] };
+}
+
+type ClassId = CharacterBuild['classId'];
+type LevelUpClass = NonNullable<CharacterProgress['levelUpClasses']>[number];
+
+const NOTHING_BESIDE: Ctx['beside'] = { skills: [], expertise: [], styles: [], spells: [] };
+
+/** What a character has that does not come from this part of its build: its other classes, and the rest of it. */
+function besideOf(sheet: CharacterSheet, part: CharacterBuild): Ctx['beside'] {
+  const own = (picks: readonly string[] | undefined) => (pick: string) => !picks?.includes(pick);
+  return {
+    skills: sheet.skillProficiencies.filter(own([...part.classSkills, ...(part.bonusSkills ?? []), ...(part.primalSkill ? [part.primalSkill] : [])])),
+    expertise: sheet.skillExpertise.filter(own(part.expertise)),
+    styles: sheet.fightingStyles.filter((style) => style !== part.fightingStyle && style !== part.additionalFightingStyle),
+    spells: sheet.spells.filter((spell) => spell.level === 0 && (spell.of ?? sheet.classId) !== part.classId).map((spell) => spell.index),
+  };
+}
+
+/** The class as one that is taken up after another gives it: fewer proficiencies, and weapons as the whole character knows them. */
+function asLater(data: CreationData, cls: ClassOption, sheet: CharacterSheet): ClassOption {
+  const given = data.multiclassing?.[cls.id];
+  const { toolChoices: _all, ...rest } = cls;
+  return {
+    ...rest,
+    skillChoices: given?.skills ?? { choose: 0, from: [] },
+    weaponTraining: [...new Set([...sheet.weaponTraining, ...(given?.weapons ?? [])])],
+    ...(given?.toolChoices ? { toolChoices: given.toolChoices } : {}),
+  };
 }
 
 /** The draft as the server accepts it for a preview, or null while the three basics are open. */
@@ -235,7 +273,8 @@ function forPreview(draft: Draft): Draft | null {
   return parsed.success ? (parsed.data as Draft) : null;
 }
 
-function usePreview(serverUrl: string, draft: Draft) {
+/** `whole`: at a level-up, the character whose class the draft is. */
+function usePreview(serverUrl: string, draft: Draft, whole: CharacterBuild | undefined) {
   const [state, setState] = useState<{ preview: BuildPreview | null; pending: boolean; failed: boolean }>({
     preview: null,
     pending: false,
@@ -243,8 +282,8 @@ function usePreview(serverUrl: string, draft: Draft) {
   });
   const body = useMemo(() => {
     const payload = forPreview(draft);
-    return payload ? JSON.stringify(payload) : null;
-  }, [draft]);
+    return payload ? JSON.stringify(whole ? withPart(whole, payload as CharacterBuild) : payload) : null;
+  }, [draft, whole]);
 
   useEffect(() => {
     if (!body) {
@@ -374,8 +413,9 @@ function grantedSpells(data: CreationData, draft: Draft): string[] {
 }
 
 /** Everything a build has besides one of its feats, for picking that feat. */
-function heldBeside(data: CreationData, draft: Draft, feat: LevelFeat | undefined, skills: readonly string[]): Held {
-  const others = [draft.backgroundFeat, draft.humanFeat, ...(draft.feats ?? [])].filter((other) => other !== undefined && other !== feat);
+function heldBeside({ data, draft, whole }: Ctx, feat: LevelFeat | undefined, skills: readonly string[]): Held {
+  const elsewhere = whole ? classesOf(whole).flatMap((part) => (part.classId === draft.classId ? [] : (part.feats ?? []))) : [];
+  const others = [draft.backgroundFeat, draft.humanFeat, ...elsewhere, ...(draft.feats ?? [])].filter((other) => other !== undefined && other !== feat);
   // A background's plain feat is not in the build until something is picked there.
   const background = draft.backgroundId && !draft.backgroundFeat ? data.backgrounds[draft.backgroundId]?.feat : undefined;
   return {
@@ -407,6 +447,7 @@ function ClassStep({ ctx }: { ctx: Ctx }) {
     <>
       <Field title={t('Sınıf')} issues={ctx.issues('classId')}>
         <IconChoice
+          named
           options={Object.values(data.classes).map((option) => ({
             id: option.id,
             name: option.name,
@@ -440,7 +481,7 @@ type SkillField = 'classSkills' | 'speciesSkill' | 'backgroundFeat' | 'humanFeat
 const skillsBeside = (ctx: Ctx, field: SkillField): string[] => [...skillSources(ctx, field).keys()];
 
 /** The same skills, each with what gives it. */
-function skillSources({ data, draft }: Ctx, field: SkillField): Map<string, string> {
+function skillSources({ data, draft, beside }: Ctx, field: SkillField): Map<string, string> {
   const given: Record<typeof field, readonly string[]> = {
     classSkills: draft.classSkills ?? [],
     speciesSkill: draft.speciesSkill ? [draft.speciesSkill] : [],
@@ -452,6 +493,7 @@ function skillSources({ data, draft }: Ctx, field: SkillField): Map<string, stri
   const species = draft.speciesId ? data.species[draft.speciesId] : undefined;
   const names: Record<SkillField, string> = { classSkills: cls?.name ?? '', speciesSkill: species?.name ?? '', backgroundFeat: termName('skilled'), humanFeat: termName('skilled') };
   return new Map([
+    ...beside.skills.map((skill) => [skill, ''] as const),
     ...(Object.keys(given) as SkillField[]).flatMap((from) => (from === field ? [] : given[from].map((skill) => [skill, names[from]] as const))),
     ...(background?.skills ?? []).map((skill) => [skill, background!.name] as const),
   ]);
@@ -558,12 +600,12 @@ function LineageStep({ ctx }: { ctx: Ctx }) {
         </Field>
       )}
       {species?.extraOriginFeat && (
-        <Field title="Origin feat" hint={t('Bu ırk fazladan bir Origin marifeti verir.')} issues={ctx.issues('humanFeat')}>
+        <Field title={t('Origin marifeti')} hint={t('Bu ırk fazladan bir Origin marifeti verir.')} issues={ctx.issues('humanFeat')}>
           <FeatPicker
             data={data}
             value={draft.humanFeat}
             onChange={(humanFeat) => patch({ humanFeat })}
-            held={heldBeside(data, draft, draft.humanFeat, skillsBeside(ctx, 'humanFeat'))}
+            held={heldBeside(ctx, draft.humanFeat, skillsBeside(ctx, 'humanFeat'))}
           />
         </Field>
       )}
@@ -653,7 +695,7 @@ function OriginFeat({ ctx, background }: { ctx: Ctx; background: BackgroundOptio
         onChange={(backgroundFeat) => patch({ backgroundFeat })}
         fixedId={background.feat}
         {...(background.magicInitiateList ? { fixedList: background.magicInitiateList } : {})}
-        held={heldBeside(data, draft, draft.backgroundFeat, skillsBeside(ctx, 'backgroundFeat'))}
+        held={heldBeside(ctx, draft.backgroundFeat, skillsBeside(ctx, 'backgroundFeat'))}
       />
     </Field>
   );
@@ -975,7 +1017,7 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
   const taken = skillSources(ctx, 'classSkills');
   return (
     <>
-      <Field
+      {cls.skillChoices.choose > 0 && <Field
         title={t('Sınıf becerileri')}
         count={[draft.classSkills?.length ?? 0, cls.skillChoices.choose]}
         hint={background ? t('{background} zaten şunları veriyor: {join}.', { background: background.name, join: background.skills.map(termName).join(', ') }) : undefined}
@@ -987,12 +1029,12 @@ function SkillsStep({ ctx }: { ctx: Ctx }) {
           max={cls.skillChoices.choose}
           onChange={(classSkills) => patch({ classSkills: classSkills as Skill[] })}
         />
-      </Field>
+      </Field>}
       {cls.toolChoices && (
         <Field
           title={t('{cls} aletleri', { cls: cls.name })}
           count={[draft.classTools?.length ?? 0, cls.toolChoices.choose]}
-          hint={t('Seçtiğin aletlerde Yeterlilik kazanırsın. Başlangıç eşyanda ilk seçtiğin alet bulunur.')}
+          hint={ctx.before ? t('Seçtiğin aletlerde Yeterlilik kazanırsın.') : t('Seçtiğin aletlerde Yeterlilik kazanırsın. Başlangıç eşyanda ilk seçtiğin alet bulunur.')}
           issues={ctx.issues('classTools')}
         >
           <Chips
@@ -1110,7 +1152,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
           issues={ctx.issues('expertise')}
         >
           <Chips
-            options={proficient.map((skill) => skillOption(skill))}
+            options={proficient.map((skill) => skillOption(skill, ctx.beside.expertise.includes(skill)))}
             value={draft.expertise ?? []}
             locked={before?.build.expertise ?? []}
             {...(expertiseCount ? { max: expertiseCount } : {})}
@@ -1131,7 +1173,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       {shows('fighting-style', 'fightingStyle', draft.fightingStyle) && (
         <Field title="Fighting Style" issues={ctx.issues('fightingStyle')}>
           <Cards
-            options={FIGHTING_STYLES.map((style) => ({ id: style, name: termName(style), icon: featureIcon(style), description: describe.feat(style) }))}
+            options={FIGHTING_STYLES.filter((style) => !ctx.beside.styles.includes(style)).map((style) => ({ id: style, name: termName(style), icon: featureIcon(style), description: describe.feat(style) }))}
             value={draft.fightingStyle}
             onChange={(style) => patch({ fightingStyle: style as CharacterBuild['fightingStyle'] })}
           />
@@ -1144,7 +1186,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
           issues={ctx.issues('additionalFightingStyle')}
         >
           <Cards
-            options={FIGHTING_STYLES.filter((style) => style !== draft.fightingStyle).map((style) => ({
+            options={FIGHTING_STYLES.filter((style) => style !== draft.fightingStyle && !ctx.beside.styles.includes(style)).map((style) => ({
               id: style,
               name: termName(style),
               icon: featureIcon(style),
@@ -1240,9 +1282,9 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
       )}
       {shows('combat-superiority', 'maneuvers', draft.maneuvers) && (
         <Field
-          title={t('Maneuver’lar')}
+          title={t('Manevralar')}
           count={[draft.maneuvers?.length ?? 0, maneuverCount]}
-          hint={t('Her kullanım bir Superiority Die harcar. Yeni maneuver öğrendiğin seviyede eskilerden birini de değiştirebilirsin.')}
+          hint={t('Her kullanım bir Superiority Die harcar. Yeni manevra öğrendiğin seviyede eskilerden birini de değiştirebilirsin.')}
           issues={ctx.issues('maneuvers')}
         >
           <IconPicks
@@ -1326,7 +1368,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
             cantrips={(sheet?.spells ?? [])
               .filter((spell) => spell.rolls && draft.cantrips?.includes(spell.index))
               .map((spell) => ({ id: spell.index, name: spell.name, attack: spell.rolls?.includes('attack') ?? false }))}
-            held={heldBeside(data, draft, undefined, proficient)}
+            held={heldBeside(ctx, undefined, proficient)}
             onChange={(invocations) => patch({ invocations })}
           />
         </Field>
@@ -1352,7 +1394,7 @@ function ChoicesStep({ ctx }: { ctx: Ctx }) {
                 at={at}
                 onChange={(next) => patch({ feats: feats.map((feat, position) => (position === index ? next : feat)) })}
                 abilities={ABILITY_IDS}
-                held={heldBeside(data, draft, draft.feats?.[index], proficient)}
+                held={heldBeside(ctx, draft.feats?.[index], proficient)}
                 sheet={sheet}
               />
             </div>
@@ -1390,7 +1432,9 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
   // The last free places go to the Savant's school while it still lacks spells.
   const schoolLacks = ofSchool - spellbook.filter((index) => list.find((spell) => spell.index === index)?.school === school).length;
   const onlySchool = schoolLacks > 0 && bookSize - spellbook.length <= schoolLacks ? school : undefined;
-  const preparable = hasSpellbook ? leveled.filter((spell) => spellbook.includes(spell.index)) : leveled;
+  // What was copied off scrolls is in the book too, whatever its level.
+  const inBook = [...spellbook, ...(draft.copiedSpells ?? [])];
+  const preparable = hasSpellbook ? leveled.filter((spell) => inBook.includes(spell.index)) : leveled;
   const asks = (field: BuildField, otherwise: boolean) => (before ? before.fields.has(field) : otherwise);
   const nameOf = (index: string) => list.find((spell) => spell.index === index)?.name ?? termName(index);
   /** Picks of one spell a level: the server reads them in the order of their levels. */
@@ -1412,7 +1456,7 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
           <SpellList
             spells={list.filter((spell) => spell.level === 0)}
             value={draft.cantrips ?? []}
-            taken={[...taken, ...always]}
+            taken={[...taken, ...always, ...ctx.beside.spells]}
             locked={before?.build.cantrips ?? []}
             {...(cantripCount ? { max: cantripCount } : {})}
             onChange={(cantrips) => patch({ cantrips })}
@@ -1429,12 +1473,12 @@ function SpellsStep({ ctx }: { ctx: Ctx }) {
           <SpellList
             spells={leveled}
             value={spellbook}
-            taken={taken}
+            taken={[...taken, ...(draft.copiedSpells ?? [])]}
             locked={before?.build.spellbook ?? []}
             {...(bookSize ? { max: bookSize } : {})}
             school={onlySchool}
             onChange={(next) =>
-              patch({ spellbook: next, preparedSpells: (draft.preparedSpells ?? []).filter((index) => next.includes(index)) })
+              patch({ spellbook: next, preparedSpells: (draft.preparedSpells ?? []).filter((index) => next.includes(index) || draft.copiedSpells?.includes(index)) })
             }
           />
         </Field>
@@ -1693,12 +1737,15 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
   }
   const { skillProficiencies, features: listed, feats, traits } = sheet ?? outline(ctx);
   // Until a subclass is picked the server's sheet has the first one's features; those are not the player's yet.
-  const own = cls && subclassUndecided(ctx) ? featuresAt(cls, draft.level ?? 1) : listed;
+  const undecided = cls && subclassUndecided(ctx);
+  const assumed = undecided && sheet?.classes ? subclassFeatures(cls) : [];
+  const own = undecided ? (sheet?.classes ? listed.filter((feature) => !assumed.includes(feature)) : featuresAt(cls, draft.level ?? 1)) : listed;
   const features = listed.filter((feature) => own.includes(feature));
   const scores = draft.baseAbilities !== undefined ? sheet : null;
   const main = mainAbility(recommendedScores(data, draft.classId));
   const powers = [...features, ...feats, ...traits];
-  const textOf = (id: string) => (cls && own.includes(id) ? featureText(data, cls, id) : feats.includes(id) ? describe.feat(id) : describe.trait(id));
+  const classes = sheet?.classes ? sheet.classes.flatMap((part) => data.classes[part.classId] ?? []) : cls ? [cls] : [];
+  const textOf = (id: string) => (own.includes(id) ? (classes.map((one) => featureText(data, one, id)).find((text) => text !== null) ?? null) : feats.includes(id) ? describe.feat(id) : describe.trait(id));
   const spells = spellShelves(ctx, tileOf);
   const missing = [cls ? null : t('sınıf'), species ? null : t('ırk'), background ? null : t('geçmiş')].filter((name) => name !== null);
   return (
@@ -1708,8 +1755,8 @@ function Summary({ ctx, pending }: { ctx: Ctx; pending: boolean }) {
         <div>
           <h2 className="cc-name">{draft.name?.trim() || t('Adsız')}</h2>
           <p className="cc-sub">
-            {[species && speciesName(species, lineage), cls?.name].filter(Boolean).join(' ')}
-            {cls && ` · ${t('{level}. seviye', { level: draft.level ?? 1 })}`}
+            {[species && speciesName(species, lineage), sheet?.classes ? classLine(sheet) : cls?.name].filter(Boolean).join(' ')}
+            {cls && ` · ${t('{level}. seviye', { level: sheet?.classes ? sheet.level : (draft.level ?? 1) })}`}
           </p>
           {background && (
             <p className="cc-sub" lang="en">
@@ -1892,6 +1939,46 @@ function Start(props: {
 /* The screen                                                           */
 /* ------------------------------------------------------------------ */
 
+/** Which class the level is in: one the character has, or a new one. */
+function NextClass({ data, several: { sheet, options, pick }, value }: { data: CreationData; several: NonNullable<Ctx['several']>; value: ClassId }) {
+  const known = options.filter((option) => option.level > 1);
+  const fresh = options.filter((option) => option.level === 1);
+  const taken = fresh.some((option) => option.classId === value);
+  const nameOf = (classId: string) => data.classes[classId]?.name ?? classId;
+  /** The classes that need more of an ability, each with what it asks. */
+  const why = ({ lacks }: LevelUpClass): string | undefined =>
+    lacks &&
+    t('Birden çok sınıf için ana kabiliyet en az 13 olmalı. Eksik: {lacks}.', {
+      lacks: lacks.map((classId) => `${nameOf(classId)} (${(data.multiclassing?.[classId]?.primary ?? []).map((ability) => `${abilityName(ability)} ${sheet.abilities[ability as keyof typeof sheet.abilities]}`).join(', ')})`).join(', '),
+    });
+  const tile = (option: LevelUpClass): TileOption => {
+    const cls = data.classes[option.classId];
+    return {
+      id: option.classId,
+      name: option.level > 1 ? `${nameOf(option.classId)} ${option.level}` : nameOf(option.classId),
+      icon: classIcon(nameOf(option.classId)),
+      facts: cls ? [`${t('Sağlık Zarı')} d${cls.hitDie}`] : [],
+      description: describe.cls(option.classId),
+      why: why(option),
+    };
+  };
+  const choose = (id: string) => pick(id as ClassId);
+  return (
+    <Field title={t('Bu seviye hangi sınıfta?')}>
+      <IconChoice named options={known.map(tile)} value={taken ? undefined : value} onChange={choose} />
+      {fresh.length > 0 && (
+        <details className="cc-more" open={taken}>
+          <summary>{t('Yeni bir sınıf al')}</summary>
+          <p className="cc-hint">
+            {t('Karakterin yeni sınıfın 1. seviyesinden başlar. Yeterlilik Bonusu toplam seviyeden gelir; sınıf özellikleri ve hazırladığın büyüler her sınıfta ayrı ilerler. Bu seçim geri alınmaz.')}
+          </p>
+          <IconChoice named options={fresh.map(tile)} value={taken ? value : undefined} onChange={choose} />
+        </details>
+      )}
+    </Field>
+  );
+}
+
 /** What the new level brings, before any choice is made. */
 function LevelStep({ ctx, choices }: { ctx: Ctx; choices: boolean }) {
   const { data, draft, sheet, before } = ctx;
@@ -1907,6 +1994,7 @@ function LevelStep({ ctx, choices }: { ctx: Ctx; choices: boolean }) {
   ].filter((line) => line !== false);
   return (
     <>
+      {ctx.several && <NextClass data={data} several={ctx.several} value={cls.id} />}
       <Field title={t('{cls} {level}. seviyede ne kazanır?', { cls: cls.name, level })}>
         {gained.length > 0 ? (
           <FeatureList features={gained} text={(feature) => featureText(data, cls, feature)} />
@@ -1970,7 +2058,7 @@ export default function CreateCharacter(props: {
   onClose: () => void;
 }) {
   const { serverUrl, game, levelUpId, goal, onDone, onClose } = props;
-  const [data, setData] = useState<CreationData | null>(null);
+  const [loaded, setData] = useState<CreationData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [abilities, setAbilities] = useState<AbilityState | null>(null);
@@ -1996,18 +2084,30 @@ export default function CreateCharacter(props: {
   // The character as it was when the screen opened; the party changes under us once the level is taken.
   const [opened] = useState(() =>
     leveling?.progress?.levelUpFields
-      ? { build: leveling.progress.build, fields: new Set<BuildField>(leveling.progress.levelUpFields) }
+      ? { build: leveling.progress.build, sheet: leveling.progress.sheet, fields: new Set<BuildField>(leveling.progress.levelUpFields), classes: leveling.progress.levelUpClasses }
       : null,
   );
+  /** The class the level is taken in: the first one, until the player picks another. */
+  const [levelIn, setLevelIn] = useState<ClassId | undefined>(opened?.build.classId);
+  // A class that came after the first gives less of what a class starts with.
+  const data = useMemo(() => {
+    const cls = levelIn && loaded?.classes[levelIn];
+    return loaded && cls && opened && levelIn !== opened.build.classId ? { ...loaded, classes: { ...loaded.classes, [levelIn]: asLater(loaded, cls, opened.sheet) } } : loaded;
+  }, [loaded, levelIn, opened]);
+  const fieldsIn = (classId: ClassId, of: Draft | null): ReadonlySet<BuildField> => {
+    const listed = classId === opened?.build.classId ? opened.fields : new Set<BuildField>(opened?.classes?.find((option) => option.classId === classId)?.fields);
+    return data && of ? levelFields(data, listed, of) : listed;
+  };
   const before = useMemo(
     () =>
-      opened && {
-        build: withSubclass(data?.classes[opened.build.classId], opened.build),
-        fields: data && draft ? levelFields(data, opened.fields, draft) : opened.fields,
+      !opened || !levelIn ? null : {
+        build: withSubclass(data?.classes[levelIn], classPart(opened.build, levelIn)),
+        fields: fieldsIn(levelIn, draft),
       },
-    [opened, data, draft],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fieldsIn` reads what is listed here
+    [opened, levelIn, data, draft],
   );
-  const target = before && goal !== undefined && goal > before.build.level + 1 ? t(' (hedef {goal}. seviye)', { goal }) : '';
+  const target = opened && goal !== undefined && goal > opened.build.level + 1 ? t(' (hedef {goal}. seviye)', { goal }) : '';
   const title = levelUpId ? t('Seviye atla{before}', { before: before ? `: ${before.build.name}${target}` : '' }) : t('Yeni karakter');
 
   useEffect(() => {
@@ -2037,11 +2137,11 @@ export default function CreateCharacter(props: {
   // The server answers a new character with a new party, and a level-up with a higher level; that is the sign it worked.
   useEffect(() => {
     if (!submitting) return;
-    if (before ? (leveling?.level ?? 0) > before.build.level : game.party.some((member) => !partyBefore.current.has(member.id))) {
+    if (opened ? (leveling?.level ?? 0) > opened.build.level : game.party.some((member) => !partyBefore.current.has(member.id))) {
       dropDraft(serverUrl, kept.current.id);
       onDone();
     }
-  }, [submitting, game.party, leveling, before, serverUrl, onDone]);
+  }, [submitting, game.party, leveling, opened, serverUrl, onDone]);
 
   // Every choice is kept at once: the phone may close the page without asking.
   const changed = !levelUpId && draft !== null && draft !== kept.current.opened;
@@ -2058,7 +2158,7 @@ export default function CreateCharacter(props: {
     document.querySelector('.cc-step.current')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [stepId]);
 
-  const { preview, pending, failed } = usePreview(serverUrl, draft ?? EMPTY);
+  const { preview, pending, failed } = usePreview(serverUrl, draft ?? EMPTY, opened?.build);
 
   // Another species can leave a choice behind that no longer has a place on the screen; it goes.
   useEffect(() => {
@@ -2134,10 +2234,11 @@ export default function CreateCharacter(props: {
   }
 
   const cls = draft.classId ? data.classes[draft.classId] : undefined;
+  const newLevel = opened ? opened.build.level + 1 : (draft.level ?? 1);
   const steps: Step[] = before
     ? [
-        { id: 'level', title: t('{level}. seviye', { level: draft.level ?? 1 }), fields: [] },
-        ...STEPS.filter((step) => ['subclass', 'mastery', 'choices', 'spells'].includes(step.id) && step.fields.some((field) => before.fields.has(field))).map(
+        { id: 'level', title: t('{level}. seviye', { level: newLevel }), fields: [] },
+        ...STEPS.filter((step) => ['subclass', 'skills', 'mastery', 'choices', 'spells'].includes(step.id) && step.fields.some((field) => before.fields.has(field))).map(
           ({ follows, ...step }) => ({ ...step, fields: step.fields.filter((field) => before.fields.has(field)) }),
         ),
       ]
@@ -2186,6 +2287,20 @@ export default function CreateCharacter(props: {
     components: game.settings?.current.spellComponents ?? false,
     issues: (...fields) => allIssues.filter((issue) => fields.includes(issue.field)),
     before,
+    whole: opened?.build,
+    several: opened?.classes
+      ? {
+          sheet: opened.sheet,
+          options: opened.classes,
+          pick: (classId) => {
+            const part = withSubclass(data.classes[classId], classPart(opened.build, classId));
+            setLevelIn(classId);
+            setDraft({ ...part, level: part.level + 1 });
+            setVisited(new Set());
+          },
+        }
+      : null,
+    beside: opened && before && (opened.build.classes?.length || before.build.level === 0) ? besideOf(opened.sheet, before.build) : NOTHING_BESIDE,
   };
   const changeAbilities = (next: AbilityState) => {
     setAbilities(next);
@@ -2230,7 +2345,11 @@ export default function CreateCharacter(props: {
   // A level-up sends only the choices the new level opened.
   const choices = before
     ? LevelUpChoicesSchema.safeParse(
-        Object.fromEntries([...before.fields].filter((field) => draft[field] !== undefined).map((field) => [field, draft[field]])),
+        Object.fromEntries([
+          ...[...before.fields].filter((field) => draft[field] !== undefined).map((field) => [field, draft[field]]),
+          // Told only where there is a choice, so a table without the rule gets what it always got.
+          ...(opened?.classes ? [['classId', draft.classId]] : []),
+        ]),
       )
     : null;
   const ready =
@@ -2340,7 +2459,7 @@ export default function CreateCharacter(props: {
         )}
         {last ? (
           <button type="button" disabled={!ready || submitting || game.status !== 'open'} onClick={submit}>
-            {before ? (submitting ? t('Seviye atlanıyor…') : t('{level}. seviyeye geç', { level: draft.level })) : submitting ? t('Oluşturuluyor…') : t('Karakteri oluştur')}
+            {before ? (submitting ? t('Seviye atlanıyor…') : t('{level}. seviyeye geç', { level: newLevel })) : submitting ? t('Oluşturuluyor…') : t('Karakteri oluştur')}
           </button>
         ) : (
           next && <NextButton key={step.id} pending={pending} blocked={missing.length > 0 && !failed} onNext={() => go(next.id)} onBlocked={showMissing} />

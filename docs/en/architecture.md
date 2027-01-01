@@ -64,6 +64,14 @@ What a character does on another creature's turn (Shield, an Opportunity Attack)
 as soon as it helps. A player can have the game ask first, one by one: the fight then waits for the
 answer the way it waits for a die. A table can also let friends whose turns follow each other take them
 in any order (`sharedTurns`, off by default); a turn somebody steps into goes on where it stopped.
+The Ready action is there when the table asks for it (`readyAction`, off by default, `combat/ready.ts`).
+
+**Several classes** are a table setting too (`multiclass`, on by default). The first class of a character is in the fields of
+`CharacterBuild` itself and the later ones are in `classes`; `level` is the total, so the saves of characters with one class
+stay as they were. Where the engine needs the level, the subclass or the spells of a class it asks `class-parts.ts`
+(`classesOf`, `levelIn`, `hasSubclass`) and not `build.classId`. What a class asks for, the shared spell slots and the
+proficiencies a later class gives are in `multiclass.ts`. With the setting off no new class is taken up, and those who have
+several go on in them.
 
 **Spell components** are a table setting (`spellComponents`, off by default). Without it a spell with a priced component
 takes its price from the purse, and nothing else is asked for. With it a spell with a Material component needs a
@@ -132,7 +140,8 @@ The AI's seat is `gm/ai-seat.ts` and the player's is `gm/human-seat.ts`.
 
 Each party is one save: members, characters, an append-only event log, the state of the scenario and
 any fight in progress. The game runs in memory, and each change is written to the database in order,
-in one transaction, so a slow database does not hold up the table.
+in one transaction, so a slow database does not hold up the table. The database carries the number of its form, and a
+newer server brings older saves up to date when it opens them (`save-format.ts`).
 
 Passwords are stored as scrypt hashes, and sessions as the SHA-256 hash of their token. A session is a
 token rather than a cookie, because the client and the server may be at different addresses. Players

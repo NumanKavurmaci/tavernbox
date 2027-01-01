@@ -1,3 +1,4 @@
+import { coinsText } from '@dnd/shared';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
 
@@ -47,7 +48,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
         type="button"
         className="ghost small deal-button"
         aria-expanded={open}
-        aria-label={`${verb}: ${name}, ${price} GP${trouble ? `, ${trouble}` : ''}`}
+        aria-label={`${verb}: ${name}, ${coinsText(price)}${trouble ? `, ${trouble}` : ''}`}
         title={trouble ?? undefined}
         disabled={trouble !== null}
         onClick={() => {
@@ -55,7 +56,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
           setAsking(!asking);
         }}
       >
-        {verb} <span className="deal-price">{price} GP</span>
+        {verb} <span className="deal-price">{coinsText(price)}</span>
       </button>
       {open && (
         <div ref={question} className="deal" role="group" aria-label={`${verb}: ${name}`}>
@@ -69,7 +70,7 @@ export function Deal(props: { kind: 'buy' | 'sell'; name: string; price: number;
               onDeal(count);
             }}
           >
-            {kind === 'buy' ? t('{gp} GP öde', { gp: price * count }) : t('{gp} GP’ye sat', { gp: price * count })}
+            {kind === 'buy' ? t('{sum} öde', { sum: coinsText(price * count) }) : t('{sum}’ye sat', { sum: coinsText(price * count) })}
           </button>
           <button type="button" className="ghost small" onClick={() => setAsking(false)}>
             {t('Vazgeç')}

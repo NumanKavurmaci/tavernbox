@@ -5,6 +5,7 @@ import {
   BLESSED_STRIKES,
   BRUTAL_STRIKES,
   WILD_SURGES,
+  CLASS_CHOICES,
   CLASS_IDS,
   COMPANION_IDS,
   CUNNING_STRIKES,
@@ -42,6 +43,7 @@ import {
   SKILLS,
   SPECIES_IDS,
   ESCAPES,
+  READY_TRIGGERS,
   STANDARD_ACTIONS,
   TACTICAL_MASTERIES,
   UNARMED_MODES,
@@ -61,9 +63,11 @@ import {
   type RollHelp,
   type RollRequest,
   type Allegiance,
+  type ReadyTrigger,
   type Size,
   type TurnOptions,
   type Zone,
+  type ClassChoice,
 } from '@dnd/rules-engine';
 import { z } from 'zod';
 
@@ -98,7 +102,11 @@ export { SKILL_ABILITY, isAskedReaction } from '@dnd/rules-engine';
  * take up; send the chosen square as `at`).
  */
 export { COVER_BONUS, aim, aimOf, canLand, coverBetween, coverFromPoint, feetBetween, feetToPoint, highGround, isIn, landings, shapeCells, shapeOrigin, squareOf } from '@dnd/rules-engine';
+/** How a sum of money is kept and read; see `silver` of the table settings. */
+export { coins, coinsText } from '@dnd/rules-engine';
 export { COMPONENT_POUCH, SPELLBOOK, focusKinds, focusOf } from '@dnd/rules-engine';
+/** A character of several classes, read one class at a time. */
+export { classLine, classPart, classesOf, diceOf, sheetClasses, withPart } from '@dnd/rules-engine';
 export type { CastingUse, LackingSpell, MissingMaterial } from '@dnd/rules-engine';
 
 export type {
@@ -120,6 +128,8 @@ export type {
   FeatureOption,
   HelpKind,
   HelpTarget,
+  ReadyOption,
+  ReadyTrigger,
   Gloom,
   ItemOption,
   LastingArea,
@@ -139,8 +149,10 @@ export const RollModeSchema = z.enum(['normal', 'advantage', 'disadvantage']);
  * did not succeed, and the player may spend Heroic Inspiration to roll again.
  * `bonuses` is everything added to the die. The DC is never part of it.
  */
-export interface RollRequestView extends Omit<RollRequest, 'fallback'> {
+export interface RollRequestView extends Omit<RollRequest, 'fallback' | 'by'> {
   characterName: string;
+  /** Tells this question from every other one: an answer carries it, so that a second press never answers the question that came after. */
+  askId: number;
   /** Whose move or turn the roll came up in. */
   actor?: string;
   /** An Initiative roll: the enemies the party sees as the fight begins. */
@@ -157,6 +169,8 @@ export interface RestOffer {
   hpMax: number;
   /** The sides of its Hit Point Die, what is added to each one spent, and how many are left. */
   hitDie: number;
+  /** Of a character of several classes: the sides of each die left, in the order they are spent. */
+  dice?: number[];
   perDie: number;
   hitDiceLeft: number;
   /** How many of them the game would spend. */
@@ -421,6 +435,8 @@ export interface CombatantView {
   health: Health;
   /** Spell the creature is concentrating on. */
   concentration?: string;
+  /** What it holds back with the Ready action, and what it waits for. */
+  readied?: { when: ReadyTrigger; name: string };
   /** Wild Shape: the Beast a Druid has turned into, as an SRD monster index and its name. */
   form?: { index: string; name: string };
   /** Turns of its own it still has to take outside the order: those Time Stop has left it, or a Thief's second turn of the first round. Left out when there is none. */
@@ -431,6 +447,8 @@ export interface CombatantView {
   hp?: number;
   hpMax?: number;
   tempHp?: number;
+  /** Hit Points its Arcane Ward still has, which take damage before its own. Left out without a ward or when it is spent. */
+  ward?: number;
   deathSaves?: { successes: number; failures: number };
   /** Party members only, at 0 Hit Points: it makes no more Death Saving Throws. */
   stable?: true;
@@ -627,16 +645,36 @@ const buildShape = {
   backstory: z.string().max(600).optional(),
 };
 
+/** A class taken up after the first, with the choices made in it (`CLASS_CHOICES` of the rules engine). */
+type PartField = 'classId' | 'level' | Exclude<ClassChoice, 'copiedSpells'>;
+const ClassPartSchema = z
+  .object(buildShape)
+  // What was copied off scrolls is the game's to say, as in the first class.
+  .pick(Object.fromEntries(['classId', 'level', ...CLASS_CHOICES.filter((field) => field !== 'copiedSpells')].map((field) => [field, true])) as { [Field in PartField]: true })
+  .partial()
+  .required({ classId: true, level: true });
+const classes = z.array(ClassPartSchema).max(CLASS_IDS.length - 1).optional();
+
 /** A finished build. The rules engine still decides whether it is legal. */
-export const CharacterBuildSchema = z.object(buildShape);
+export const CharacterBuildSchema = z.object({ ...buildShape, classes });
+
+/** What came off scrolls into the spellbook: told for a preview, never taken from a build that is sent. */
+const copiedSpells = z.array(index).max(300).optional();
 
 /** A build in progress, for previews: only class, species and background are required. */
-export const CharacterDraftSchema = z.object(buildShape).partial().required({ classId: true, speciesId: true, backgroundId: true });
+export const CharacterDraftSchema = z
+  .object({ ...buildShape, copiedSpells, classes: z.array(ClassPartSchema.extend({ copiedSpells })).max(CLASS_IDS.length - 1).optional() })
+  .partial().required({ classId: true, speciesId: true, backgroundId: true });
 
-/** The build fields a level-up may change. */
+/** The build fields a level-up may change. `classId`: the class the level is taken in, which is the first one without it. */
 export const LevelUpChoicesSchema = z
   .object(buildShape)
   .pick({
+    classId: true,
+    classSkills: true,
+    classTools: true,
+    divineOrder: true,
+    primalOrder: true,
     subclassId: true,
     feats: true,
     expertise: true,
@@ -770,6 +808,17 @@ export const CombatCommandSchema = z.discriminatedUnion('type', [
   // A monster's Multiattack at one of `multiattack`: the Game Master's, for an enemy they play.
   z.object({ type: z.literal('multiattack'), actorId: id, targetId: id, targets: z.array(id).max(12).optional() }),
   z.object({ type: z.literal('help'), actorId: id, targetId: id }),
+  // The Ready action: one of `ready`, and what it waits for.
+  z.object({
+    type: z.literal('ready'),
+    actorId: id,
+    when: z.enum(READY_TRIGGERS),
+    weapon: z.string().min(1).max(64).optional(),
+    thrown: z.boolean().optional(),
+    spell: index.optional(),
+    slotLevel: z.number().int().min(1).max(9).optional(),
+    choice: z.string().max(32).optional(),
+  }),
   // Getting on one of `mounts`, and off the mount one rides.
   z.object({ type: z.literal('mount'), actorId: id, targetId: id }),
   z.object({ type: z.literal('dismount'), actorId: id }),
@@ -900,7 +949,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * rolled whatever `accept` says; for Heroic Inspiration it says whether to
    * spend it and roll again.
    */
-  z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean() }),
+  z.object({ type: z.literal('answer_roll'), characterId: id, accept: z.boolean(), askId: z.number().int().optional() }),
   /**
    * What a character does with the Short Rest a "rest_asked" offered: how many
    * Hit Point Dice it spends, and the levels of the spell slots Arcane
@@ -928,9 +977,9 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /**
    * The full new list of prepared spells. Allowed while the character's view
    * has `spellChange`: after a Long Rest, or one spell after a Short Rest
-   * with Memorize Spell.
+   * with Memorize Spell. `classId`: whose spells, for a character of several classes.
    */
-  z.object({ type: z.literal('prepare_spells'), characterId: id, spells: z.array(index).max(30) }),
+  z.object({ type: z.literal('prepare_spells'), characterId: id, spells: z.array(index).max(30), classId: z.enum(CLASS_IDS).optional() }),
   /**
    * A build choice a rest opened again. Allowed for the fields in the
    * character view's `restChoices`: a Circle of the Land Druid's land after a
@@ -990,8 +1039,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * a fight.
    */
   z.object({ type: z.literal('give'), characterId: id, item: itemKey, to: id, count: z.number().int().min(1).max(999).optional() }),
-  /** Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
-  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().int().min(1).max(1_000_000) }),
+  /** `gp`: whole Gold Pieces; its tenths are Silver Pieces, where the table counts them. Hand coins to another character of the party, or with null split them evenly among everybody alive, the giver included. Not in a fight. */
+  z.object({ type: z.literal('give_gold'), characterId: id, to: id.nullable(), gp: z.number().min(0.1).max(1_000_000) }),
   /**
    * Start a scenario at its opening scene, or go back to free play with null.
    * Characters are kept, and so is the place in the scenario that is left:
@@ -1047,6 +1096,10 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gm_notes'), notes: z.array(GmNoteSchema).max(GM_NOTES_MOST) }),
   /** The Game Master looks through everything that has happened at the table; the answer is `gm_found` with this id. Without `text`, everything of `kind`. */
   z.object({ type: z.literal('gm_search'), id: z.number().int().min(0), text: z.string().trim().max(80), kind: z.enum(GM_SEARCH_KINDS), before: z.number().int().min(1).optional() }),
+  /** Stops the AI's turn that is running, where the table allows it (`gmCancel`). */
+  z.object({ type: z.literal('gm_stop') }),
+  /** While the party's actions are being collected: takes this player's back to change it, or lets the GM begin with those there are. */
+  z.object({ type: z.literal('round'), do: z.enum(['retract', 'proceed']) }),
   /** The Game Master is writing what happens next; sent again every few seconds for as long as they write. */
   z.object({ type: z.literal('gm_typing') }),
   z.object({ type: z.literal('gm_done'), ids: z.array(z.number().int()).max(50).optional() }),
@@ -1066,6 +1119,10 @@ export const ERROR_CODES = [
   'in-combat',
   'unknown-character',
   'gm-failed',
+  /** The GM's turn was stopped: by a player, or by the table's time limit. */
+  'gm-stopped',
+  /** The table has used up what it allows the AI for a day. */
+  'gm-limit',
   /** Only the player in the Game Master's seat may do that. */
   'not-gm',
   /** The session is over: sign in again. The server closes the connection. */
@@ -1096,6 +1153,20 @@ export const mayRule = (table: Pick<TableView, 'founder' | 'gm'>, username: stri
  * player keeps the place and the character for a few minutes.
  */
 export const LEFT_TABLE = 'left';
+
+/** The party's actions as they are collected, for one player. */
+export interface RoundView {
+  /** What was said so far, by the character who does it, in the order it came. */
+  said: Array<{ characterId: string; text: string }>;
+  /** How many players the GM waits for in all. */
+  total: number;
+  /** What this player sent; null as long as there is nothing. */
+  mine: string | null;
+  /** Whether it can still be changed: a spell cast with it has happened. */
+  fixed?: true;
+  /** When the GM begins with what there is. */
+  until: number;
+}
 
 /* ------------------------------ a player as Game Master ------------------------------ */
 
@@ -1180,6 +1251,12 @@ export const TableSettingsSchema = z.object({
    * the story offers to raise it at a price, or by choosing between the two.
    */
   fallen: z.enum(['new-character', 'quest', 'both']),
+  /**
+   * The character of a player who leaves the party or is taken out of it: 'with-player' goes with them, after the
+   * fight if there is one; 'stays' belongs to nobody from then on, for the others to play; 'ask' leaves it to whoever
+   * leaves or takes them out, each time.
+   */
+  leavers: z.enum(['with-player', 'stays', 'ask']),
   /** How the GM tells the story. */
   tone: z.enum(['family', 'normal', 'dark']),
   /** Heroic Inspiration one character can hold at a time. */
@@ -1198,6 +1275,10 @@ export const TableSettingsSchema = z.object({
   highGround: z.boolean(),
   /** Characters whose turns follow each other, with no enemy between, take them in any order they like. Not in the rulebook; off unless the table asks for it. */
   sharedTurns: z.boolean(),
+  /** The Ready action: one attack or one spell held back until something happens, and let go with the Reaction. In the rulebook; off unless the table asks for it. */
+  readyAction: z.boolean(),
+  /** A character may take a new level in another class. In the rulebook, and on unless the table says no; whoever has several classes already keeps them and goes on in them. */
+  multiclass: z.boolean(),
   /** How often the party may search for things between two rests. */
   finds: z.enum(['few', 'normal', 'many']),
   /** Attunement to a magic item: 'short-rest' has the bond form over the next Short Rest, as the rulebook does; 'anytime' has it at once, outside a fight. */
@@ -1235,6 +1316,21 @@ export const TableSettingsSchema = z.object({
    * the Game Master to play it; 'server' has the game play them, as it does at an AI's table.
    */
   enemies: z.enum(['gm', 'server']),
+  /** Silver Pieces are counted too, 10 to a Gold Piece: prices and purses go by tenths of one. Otherwise everything costs whole Gold Pieces. */
+  silver: z.boolean(),
+  /**
+   * At an AI's table with more than one player: what they want to do outside a fight is collected before the GM answers
+   * it all at once. The seconds it waits for those who have said nothing yet; null answers each player at once.
+   */
+  gatherActions: z.union([z.literal(60), z.literal(120), z.literal(300), z.null()]),
+  /** How many seconds the AI may take for one turn before it is stopped; null lets it finish. */
+  gmTurnLimit: z.union([z.literal(60), z.literal(120), z.literal(300), z.null()]),
+  /** Any player at the table may stop the AI's turn that is running. */
+  gmCancel: z.boolean(),
+  /** US dollars the AI may cost in one day by list prices. No new turn begins once it is reached; null sets no limit. */
+  gmSpendLimit: z.union([z.literal(1), z.literal(5), z.literal(10), z.literal(25), z.null()]),
+  /** How many turns the AI may take in one day; null sets no limit. */
+  gmTurnsPerDay: z.union([z.literal(50), z.literal(100), z.literal(200), z.null()]),
 });
 export type TableSettings = z.infer<typeof TableSettingsSchema>;
 
@@ -1242,6 +1338,7 @@ export type TableSettings = z.infer<typeof TableSettingsSchema>;
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   defeat: 'rescue',
   fallen: 'both',
+  leavers: 'with-player',
   tone: 'normal',
   heroicInspirationLimit: 1,
   playerRolls: 'all',
@@ -1251,6 +1348,8 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   startingLevel: 1,
   highGround: true,
   sharedTurns: false,
+  readyAction: false,
+  multiclass: true,
   finds: 'normal',
   attunement: 'short-rest',
   longRests: 'daily',
@@ -1265,6 +1364,12 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   voices: 'speech',
   gm: 'ai',
   enemies: 'gm',
+  silver: false,
+  gatherActions: null,
+  gmTurnLimit: null,
+  gmCancel: false,
+  gmSpendLimit: null,
+  gmTurnsPerDay: null,
 };
 
 /** The settings a table saved, with the defaults for whatever it did not: a table from before a setting existed plays as it always did. */
@@ -1278,6 +1383,7 @@ export function tableSettings(saved: unknown): TableSettings {
   return {
     defeat: read('defeat'),
     fallen: read('fallen'),
+    leavers: read('leavers'),
     tone: read('tone'),
     heroicInspirationLimit: read('heroicInspirationLimit'),
     playerRolls: read('playerRolls'),
@@ -1287,6 +1393,8 @@ export function tableSettings(saved: unknown): TableSettings {
     startingLevel: read('startingLevel'),
     highGround: read('highGround'),
     sharedTurns: read('sharedTurns'),
+    readyAction: read('readyAction'),
+    multiclass: read('multiclass'),
     finds: read('finds'),
     attunement: read('attunement'),
     longRests: read('longRests'),
@@ -1301,6 +1409,12 @@ export function tableSettings(saved: unknown): TableSettings {
     voices: read('voices'),
     gm: read('gm'),
     enemies: read('enemies'),
+    silver: read('silver'),
+    gatherActions: read('gatherActions'),
+    gmTurnLimit: read('gmTurnLimit'),
+    gmCancel: read('gmCancel'),
+    gmSpendLimit: read('gmSpendLimit'),
+    gmTurnsPerDay: read('gmTurnsPerDay'),
   };
 }
 
@@ -1420,6 +1534,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), current: TableSettingsSchema, pending: TableSettingsSchema.nullable() }),
   /** The GM started or finished working on a turn. `turn` counts GM turns. */
   z.object({ type: z.literal('gm_status'), busy: z.boolean(), turn: z.number().int().optional() }),
+  /** What the party wants to do is being collected for one answer of the GM (`gatherActions`); null when nothing waits. */
+  z.object({ type: z.literal('round'), round: typed<RoundView>().nullable() }),
   /** A player in the Game Master's seat is writing. Nobody is held up by it; it lapses by itself after a few seconds. */
   z.object({ type: z.literal('gm_writing') }),
   /** A piece of narration that is still being written. */

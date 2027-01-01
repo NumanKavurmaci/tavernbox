@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { HISTORY_WINDOW, buildTurnPrompt, promptText } from '../prompt.ts';
 import { ANY_LOCAL_MODEL, type GmEffort, type GmSettings } from '../settings.ts';
 import { FreshStory, TRIFLE, aroundQuestion, isRecorded, againQuestion, blowQuestion, LeadingMarker, NOT_SO, SILENT, StoryFilter, deedQuestion, gift, giftQuestion, giftRefusal, guardTools, inWords, lately, leftOut, lootQuestion, matterQuestion, nearQuestion, pastQuestion, placeOf, placeQuestion, playerLine, saleQuestion, reallySoQuestion, sceneQuestion, askedTrigger, OF_LEARNING, setsOutQuestion, takenQuestion, thinned, trueNowQuestion, unsaid, withOffer, withPoison, writtenCalls, wrongSum, plainOptions, speaksOfTrade, asksTheWay } from './local-guard.ts';
-import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
+import { AT_A_PRICE, BARGAIN, FOUND, LOCAL_GUIDE, NEARBY, NO_FIND, ON_THE_WAY, PRICE_PAID, SETTLED, STORY_OPTIONS, WARES_OPEN, WHOLE_GP, actorId, bringsReward, castMove, chosen, closingReminder, downMove, forcedQuestion, gateFight, gateQuestion, handedQuestion, hideEnemyNumbers, mayEndMatter, missedRewards, namesTool, ordersMove, outcomeChoices, paidQuestion, programQuestion, promisedThings, restMove, returnMove, returnQuestion, roadChoice, sceneMove, secondLook, soldQuestion, sortQuestion, sortedMove, speechMove, speechQuestion, waitsFirst, type Choice, type Move } from './local-guide.ts';
 import { loadOnCard, noRoom, takeLoadingTurn } from './local-memory.ts';
 import { styleReminder } from './local-style.ts';
 import { SUGGESTION_MARKER, splitNarration } from '../suggestions.ts';
@@ -353,13 +353,13 @@ interface Thinking {
  * Ollama and llama.cpp speak too. The conversation is kept here; the server
  * finds the start of the prompt it has seen before on its own.
  */
-export const local = toolLoop(({ game, system, prompt, settings }, gameTools) => {
+export const local = toolLoop(({ game, system, prompt, settings, signal }, gameTools) => {
   const client = new OpenAI({ apiKey: settings.apiKey ?? 'local', baseURL: baseUrl(settings), maxRetries: 0 });
   const tools: OpenAI.ChatCompletionTool[] = gameTools.map(({ name, description, parameters }) => ({ type: 'function', function: { name, description, parameters } }));
   // Counted for the usual context, so the notes read the same every turn and stay in the server's cache.
   const notesFor = (context: number): string => {
     const room = (context - RESERVE) * 2.6 - LOG_WANTED - NOW_ABOUT - LOCAL_GUIDE.length - JSON.stringify(tools).length;
-    return `${fitNotes(system, room, context < CONTEXT)}${LOCAL_GUIDE}`;
+    return `${fitNotes(system, room, context < CONTEXT)}${game.settingsView().current.silver ? LOCAL_GUIDE.replace(`${WHOLE_GP} `, '') : LOCAL_GUIDE}`;
   };
   const rules: OpenAI.ChatCompletionSystemMessageParam = { role: 'system', content: notesFor(CONTEXT) };
   let turn = '';
@@ -652,7 +652,7 @@ export const local = toolLoop(({ game, system, prompt, settings }, gameTools) =>
       ...(thinking ? { reasoning_effort: answerAtOnce ? 'none' : thinkingLevel(settings.effort, thinking) } : {}),
       stream: true,
       stream_options: { include_usage: true },
-    });
+    }, { signal });
 
     const filter = new StoryFilter();
     // A later part of the story may well hold the options alone.

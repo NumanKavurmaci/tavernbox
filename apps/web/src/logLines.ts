@@ -3,7 +3,7 @@ import type { Told } from './battle/voices.ts';
 import type { IconName } from './iconPaths.ts';
 
 /** What a line of the fight tells, so that it can be known at a glance. */
-export type LineKind = 'round' | 'hit' | 'miss' | 'critical' | 'damage' | 'heal' | 'magic' | 'condition' | 'success' | 'failure' | 'fall' | 'start' | 'end' | 'cry' | 'quiet';
+export type LineKind = 'round' | 'hit' | 'miss' | 'critical' | 'damage' | 'heal' | 'magic' | 'condition' | 'success' | 'failure' | 'fall' | 'start' | 'end' | 'cry' | 'wait' | 'quiet';
 export type Side = 'party' | 'enemy';
 export interface Someone {
   name: string;
@@ -29,6 +29,7 @@ export const LINE_ICONS: Readonly<Partial<Record<LineKind, IconName>>> = {
   start: 'swords-emblem',
   end: 'trumpet-flag',
   cry: 'shouting',
+  wait: 'hourglass',
 };
 
 const KINDS: Partial<Record<Entry['type'], LineKind>> = {
@@ -53,6 +54,7 @@ const KINDS: Partial<Record<Entry['type'], LineKind>> = {
   swallow: 'condition',
   disgorge: 'success',
   uncurse: 'success',
+  ready: 'wait',
   down: 'fall',
   knocked_out: 'fall',
   death: 'fall',

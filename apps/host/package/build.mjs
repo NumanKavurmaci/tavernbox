@@ -124,7 +124,7 @@ function addLibraries() {
 
 function addGame() {
   for (const path of ['apps/server/src', 'apps/server/package.json', 'apps/server/tsconfig.json', 'apps/web/dist', 'apps/host/src', 'apps/host/page', 'package.json', 'tsconfig.base.json', '.env.example', 'LICENSE', 'Tavernbox.exe']) copy(path);
-  for (const path of ['apps/server/src/qa', 'apps/server/src/scripts/gm-qa.ts']) rmSync(join(game, path), { recursive: true, force: true });
+  for (const path of ['apps/server/src/qa', 'apps/server/src/scripts/gm-qa.ts', 'apps/server/src/scripts/save-sample.ts']) rmSync(join(game, path), { recursive: true, force: true });
   // The game's own packages, where links would lead to them.
   for (const name of PACKAGES) copy(`packages/${name}`, `node_modules/@dnd/${name}`);
   copy('apps/web/NOTICE.md', 'licenses/pictures-and-icons.md');
